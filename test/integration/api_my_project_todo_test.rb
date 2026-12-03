@@ -1,0 +1,294 @@
+require "test_helper"
+
+# v2, the page of one to-do (GET /api/v1/my/projects/:project_id/todos/:id) and
+# where it can go (…/destinations). One test per line of the v1 page inventory
+# (`todos/show`): title, completion state and who added it, assignees, « Quand
+# c'est fait », due date, recurrence (series and occurrence), notes (rendered and
+# sanitized), subtasks, comments, boosts, subscribers; then the gestures the
+# React page takes from the existing doors (PATCH /todos/:id, subtasks,
+# comments, move, copy, trash). Access: member, read-only reader, 404 outside
+# the project's visible To-dos tool, closed Academy session, other hub, 401.
+class ApiMyProjectTodoTest < ActionDispatch::IntegrationTest
+  ORIGIN = "http://www.example.com".freeze
+
+  setup do
+    @me = users(:one)
+    @other = users(:two)
+    @hub = hubs(:wallonie)
+    memberships(:one_wallonie).update_column(:role, "member") # a hub admin writes everywhere
+    @project, @todoset = project("Verger", member: true)
+    @list = list("Printemps")
+    sign_in_as @me
+  end
+
+  def backstage(&) = Current.set(session: nil, user: @other, &)
+
+  def project(name, member: false, hub: @hub, **attrs)
+    backstage do
+      p = Project.create!(hub: hub, name: name, kind: "circle", creator: @other, access: "invite_only", **attrs)
+      p.project_memberships.create!(user: @me) if member
+      p.project_memberships.create!(user: @other)
+      [ p, p.install_tool!(kind: "todoset", name: "Tâches", creator: @other).root_recording ]
+    end
+  end
+
+  def list(title, todoset: @todoset, project: @project)
+    backstage { Recording.compose!(bucket: project, creator: @other, parent: todoset, recordable: Todolist.new, title: title) }
+  end
+
+  def todo(container, title, project: @project, **attrs)
+    backstage { Recording.compose!(bucket: project, creator: @other, parent: container, recordable: Todo.new(**attrs), title: title) }
+  end
+
+  def read(t, project: @project)
+    get "/api/v1/my/projects/#{project.id}/todos/#{t.id}"
+    assert_response :success
+    JSON.parse(response.body)["project_todo"]
+  end
+
+  def write(verb, path, body = {}, hub: @hub)
+    send(verb, path, params: body.to_json,
+                     headers: { "Content-Type" => "application/json", "Origin" => ORIGIN, "X-Hub-Id" => hub.id.to_s })
+  end
+
+  test "a member reads the page: header, assignees, watchers, due date, notes sanitized, subtasks, comments, boosts" do
+    group = backstage { Recording.compose!(bucket: @project, creator: @other, parent: @list, recordable: TodoGroup.new, title: "Semis") }
+    t = todo(group, "Tailler les pommiers", due_on: Date.new(2026, 12, 20))
+    backstage do
+      t.recordable.update!(notes: %(<p>Voir <a href="https://exemple.org/taille">le guide</a></p><script>alert(1)</script>))
+      t.recordable.assignee_ids = [ @me.id ]
+      t.recordable.completion_watcher_ids = [ @other.id ]
+      Recording.compose!(bucket: @project, creator: @other, parent: t, recordable: Comment.new(body: "<p>Je prends <strong>le sécateur</strong></p><img src=x onerror=alert(2)>"))
+      t.boost!(booster: @other, content: "🌳")
+      t.subscribe!(@other)
+    end
+    sub = todo(t, "Affûter le sécateur")
+    backstage { sub.recordable.complete!(by: @other) }
+
+    page = read(t)
+    assert page.dig("project", "writable")
+    assert_equal({ "id" => @list.id, "title" => "Printemps" }, page["list"])
+    assert_equal({ "id" => group.id, "title" => "Semis" }, page["group"])
+    assert_nil page["parent_todo"]
+    assert_equal @todoset.id, page.dig("todoset", "id")
+
+    todo = page["todo"]
+    assert_equal "Tailler les pommiers", todo["title"]
+    assert_not todo["completed"]
+    assert_equal @other.display_name, todo.dig("creator", "name")
+    assert_equal "2026-12-20", todo["due_on"]
+    assert_equal [ @me.id ], todo["assignees"].map { _1["id"] }
+    assert_equal [ @other.id ], todo["completion_watchers"].map { _1["id"] }
+    assert_includes todo["notes_html"], %(<a href="https://exemple.org/taille">le guide</a>)
+    assert_not_includes todo["notes_html"], "<script"
+    assert todo["notes_editable"]
+    assert_nil todo["recurrence"]
+
+    assert_equal [ [ "Affûter le sécateur", true ] ], page["subtasks"].map { [ _1["title"], _1["completed"] ] }
+    assert_equal 1, page["comments"].size
+    assert_includes page["comments"].first["body_html"], "<strong>le sécateur</strong>"
+    assert_not_includes page["comments"].first["body_html"], "onerror"
+    assert_equal [ "🌳" ], page["boosts"].map { _1["content"] }
+    assert_includes page["subscribers"].map { _1["id"] }, @other.id
+    assert_not page["subscribed"]
+    assert_equal [ @me.id, @other.id ].sort, page["people"].map { _1["id"] }.sort
+  end
+
+  test "a subtask has its own page, which names its parent to-do" do
+    t = todo(@list, "Tailler")
+    sub = todo(t, "Affûter")
+    page = read(sub)
+    assert_equal({ "id" => t.id, "title" => "Tailler" }, page["parent_todo"])
+    assert_equal @list.id, page.dig("list", "id")
+  end
+
+  test "a loose to-do has no list" do
+    loose = backstage { @todoset.loose_todolist!(creator: @other) }
+    assert_nil read(todo(loose, "Arroser"))["list"]
+  end
+
+  test "recurrence: a series lists its occurrences, an occurrence points to its series" do
+    series = backstage do
+      TodoComposer.add!(@list, creator: @other, attrs: { title: "Arroser", due_on: Date.current + 1, recurrence: "weekly" })
+    end
+    page = read(series)
+    assert_equal "series", page.dig("todo", "recurrence", "role")
+    assert page.dig("todo", "recurrence", "label").present?
+    instance_id = page.dig("todo", "recurrence", "instances").first["id"]
+
+    occ = read(Recording.find(instance_id))
+    assert_equal "instance", occ.dig("todo", "recurrence", "role")
+    assert_equal series.id, occ.dig("todo", "recurrence", "series", "id")
+  end
+
+  test "notes with an attachment are not editable in the app" do
+    t = todo(@list, "Plan")
+    blob = ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: "plan.png", content_type: "image/png")
+    backstage { t.recordable.update!(notes: %(<p>Le plan</p><action-text-attachment sgid="#{blob.attachable_sgid}"></action-text-attachment>)) }
+    todo = read(t)["todo"]
+    assert_not todo["notes_editable"]
+    assert_includes todo["notes_html"], "<img"
+  end
+
+  test "the project resolves in its own hub, without X-Hub-Id" do
+    p, set = project("Huerta", member: true, hub: hubs(:catalunya))
+    t = todo(list("Plantar", todoset: set, project: p), "Regar", project: p)
+    page = read(t, project: p)
+    assert_equal hubs(:catalunya).id, page.dig("project", "hub_id")
+  end
+
+  test "404: another project's to-do, trashed, under a trashed list, a card subtask, not a to-do" do
+    other_project, other_set = project("Ailleurs", member: true)
+    elsewhere = todo(list("Là-bas", todoset: other_set, project: other_project), "Pas ici", project: other_project)
+    get "/api/v1/my/projects/#{@project.id}/todos/#{elsewhere.id}"
+    assert_response :not_found
+
+    trashed = todo(@list, "Jetée")
+    trashed.update_columns(status: "trashed")
+    get "/api/v1/my/projects/#{@project.id}/todos/#{trashed.id}"
+    assert_response :not_found
+
+    gone = list("Partie")
+    under = todo(gone, "Dessous")
+    gone.update_columns(status: "trashed")
+    get "/api/v1/my/projects/#{@project.id}/todos/#{under.id}"
+    assert_response :not_found
+
+    get "/api/v1/my/projects/#{@project.id}/todos/#{@list.id}"
+    assert_response :not_found
+
+    card = backstage { Recording.compose!(bucket: @project, creator: @other, recordable: Card.new, title: "Carte") }
+    card_subtask = todo(card, "Sous-tâche de carte")
+    get "/api/v1/my/projects/#{@project.id}/todos/#{card_subtask.id}"
+    assert_response :not_found
+
+    tool_off = todo(@list, "Outil éteint")
+    @project.tools.find_by(kind: "todoset").update!(enabled: false)
+    get "/api/v1/my/projects/#{@project.id}/todos/#{tool_off.id}"
+    assert_response :not_found
+  end
+
+  test "closed Academy session and a hub I am not in: 404; no session: 401" do
+    academy, set = project("Session fermée", kind: "academy")
+    t = todo(list("Logistique", todoset: set, project: academy), "Réserver la salle", project: academy)
+    get "/api/v1/my/projects/#{academy.id}/todos/#{t.id}"
+    assert_response :not_found
+    assert_not_includes response.body, "Réserver"
+
+    secret, set2 = project("Secret", hub: hubs(:catalunya))
+    s = todo(list("Privé", todoset: set2, project: secret), "Confidentiel", project: secret)
+    memberships(:one_catalunya).delete
+    get "/api/v1/my/projects/#{secret.id}/todos/#{s.id}"
+    assert_response :not_found
+    assert_not_includes response.body, "Confidentiel"
+
+    reset!
+    get "/api/v1/my/projects/#{@project.id}/todos/#{todo(@list, "X").id}"
+    assert_response :unauthorized
+  end
+
+  test "a reader of an invite-only project reads, gets no people, and every write is refused" do
+    closed, set = project("Standard fermé")
+    t = todo(list("Liste", todoset: set, project: closed), "Lire seulement", project: closed)
+    page = read(t, project: closed)
+    assert_not page.dig("project", "writable")
+    assert_equal [], page["people"]
+
+    [
+      [ :patch, "/api/v1/todos/#{t.id}", { title: "Intrus" } ],
+      [ :post, "/api/v1/recordings/#{t.id}/subtasks", { title: "Intrus" } ],
+      [ :post, "/api/v1/recordings/#{t.id}/comments", { body: "<p>Intrus</p>" } ],
+      [ :delete, "/api/v1/recordings/#{t.id}", {} ]
+    ].each do |verb, path, body|
+      write(verb, path, body)
+      assert_response :forbidden, "#{verb} #{path}"
+      assert_equal "read_only_project", JSON.parse(response.body).dig("error", "code")
+    end
+    assert_equal "Lire seulement", t.reload.title
+  end
+
+  test "editing through PATCH /todos/:id: title, notes, due date, assignees, watchers, complete and reopen" do
+    t = todo(@list, "Tailler")
+    write(:patch, "/api/v1/todos/#{t.id}", { title: "Tailler les poiriers", notes: "<p>Avant la sève</p>", due_on: "2026-12-24",
+                                             assignee_ids: [ @other.id ], completion_watcher_ids: [ @me.id ] })
+    assert_response :success
+    page = read(t)
+    assert_equal "Tailler les poiriers", page.dig("todo", "title")
+    assert_includes page.dig("todo", "notes_html"), "Avant la sève"
+    assert_equal "2026-12-24", page.dig("todo", "due_on")
+    assert_equal [ @other.id ], page.dig("todo", "assignees").map { _1["id"] }
+    assert_equal [ @me.id ], page.dig("todo", "completion_watchers").map { _1["id"] }
+
+    write(:patch, "/api/v1/todos/#{t.id}", { due_on: "", assignee_ids: [] })
+    page = read(t)
+    assert_nil page.dig("todo", "due_on")
+    assert_equal [], page.dig("todo", "assignees")
+
+    write(:patch, "/api/v1/todos/#{t.id}", { completed: true })
+    page = read(t)
+    assert page.dig("todo", "completed")
+    assert_equal @me.display_name, page.dig("todo", "completer", "name")
+    write(:patch, "/api/v1/todos/#{t.id}", { completed: false })
+    assert_not read(t).dig("todo", "completed")
+  end
+
+  test "subtasks: add, check, trash" do
+    t = todo(@list, "Tailler")
+    write(:post, "/api/v1/recordings/#{t.id}/subtasks", { title: "Affûter" })
+    assert_response :created
+    sid = read(t)["subtasks"].first["id"]
+    write(:patch, "/api/v1/todos/#{sid}", { completed: true })
+    assert_response :success
+    assert read(t)["subtasks"].first["completed"]
+    write(:delete, "/api/v1/recordings/#{t.id}/subtasks/#{sid}")
+    assert_response :no_content
+    assert_equal [], read(t)["subtasks"]
+  end
+
+  test "comment, follow and trash through the spine" do
+    t = todo(@list, "Tailler")
+    write(:post, "/api/v1/recordings/#{t.id}/comments", { body: "<p>C'est fait pour le rang 1</p>" })
+    assert_response :created
+    write(:post, "/api/v1/recordings/#{t.id}/subscription")
+    page = read(t)
+    assert_includes page["comments"].last["body_html"], "rang 1"
+    assert page["subscribed"]
+
+    write(:delete, "/api/v1/recordings/#{t.id}")
+    assert_response :no_content
+    get "/api/v1/my/projects/#{@project.id}/todos/#{t.id}"
+    assert_response :not_found
+  end
+
+  test "destinations: move leaves the current list out, copy offers it; loose list, read-only, archived, templates and other hubs never" do
+    autumn = list("Automne")
+    group = backstage { Recording.compose!(bucket: @project, creator: @other, parent: autumn, recordable: TodoGroup.new, title: "Bulbes") }
+    backstage { @todoset.loose_todolist!(creator: @other) }
+    _closed, closed_set = project("Fermé")
+    list("Pas à moi", todoset: closed_set, project: _closed)
+    cat, cat_set = project("Huerta", member: true, hub: hubs(:catalunya))
+    list("Otro hub", todoset: cat_set, project: cat)
+    archived, archived_set = project("Rangé", member: true)
+    list("Archivée", todoset: archived_set, project: archived)
+    archived.update_columns(status: "archived")
+    template, template_set = project("Modèle", member: true)
+    list("Gabarit", todoset: template_set, project: template)
+    template.update_columns(is_template: true)
+    t = todo(@list, "Tailler")
+
+    get "/api/v1/my/projects/#{@project.id}/todos/#{t.id}/destinations"
+    assert_response :success
+    d = JSON.parse(response.body)["destinations"]
+    labels = ->(groups) { groups.flat_map { |g| g["entries"].map { "#{g.dig("project", "name")}: #{_1["label"]}" } } }
+    assert_equal [ "Verger: Automne", "Verger: Automne › Bulbes" ], labels.call(d["move"])
+    assert_equal [ "Verger: Printemps", "Verger: Automne", "Verger: Automne › Bulbes" ], labels.call(d["copy"])
+
+    write(:patch, "/api/v1/recordings/#{t.id}/move", { destination_parent_id: group.id })
+    assert_response :success
+    assert_equal({ "id" => group.id, "title" => "Bulbes" }, read(t)["group"])
+
+    write(:post, "/api/v1/recordings/#{t.id}/copy", { destination_parent_id: @list.id })
+    assert_response :created
+    assert_equal 1, Recording.where(parent: @list, recordable_type: "Todo").where(title: "Tailler").count
+  end
+end

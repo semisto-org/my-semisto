@@ -9,8 +9,10 @@ module Academio
   class SessionTasks
     def self.todoset(project) = project.tools.find_by(kind: "todoset")&.root_recording
 
+    # Sous le verrou de l'activité : deux « Activer » (ou deux ajouts) simultanés
+    # sur une session sans outil n'en installent qu'un, le second relit le premier.
     def self.todoset!(project, creator:)
-      todoset(project) || project.install_tool!(kind: "todoset", creator: creator).root_recording
+      todoset(project) || project.with_lock { todoset(project) || project.install_tool!(kind: "todoset", creator: creator).root_recording }
     end
 
     # Les listes de la session (la liste système des tâches libres comprise,

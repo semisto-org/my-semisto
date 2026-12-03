@@ -14,8 +14,11 @@ class ProjectsController < ApplicationController
   # membre du hub, en LECTURE. Les autres — `edit`, `update`, `move_to_trash`,
   # `save_as_template`, et même `trash`/`archived` (qui listent ce que le projet
   # a jeté ou rangé, deux vues de travail) — gardent la porte de l'appartenance.
-  before_action :set_project, only: %i[trash archived edit update move_to_trash save_as_template]
+  before_action :set_project, only: %i[trash archived edit update move_to_trash save_as_template remove_icon]
   before_action :set_openable_project, only: %i[show]
+  # C0 (v2 access model): the settings belong to the project's admins, and so do
+  # the template copy and the image (`remove_icon` had no access check at all).
+  before_action :require_manageable_project, only: %i[edit update save_as_template remove_icon]
 
   def index
     # ISC-924 (#1045) — la fête de qui vient d'entrer par l'écran d'accueil.
@@ -430,9 +433,8 @@ class ProjectsController < ApplicationController
   # d'initiale colorée par pôle (le défaut historique). Même résolution que
   # `update` (hub courant) — la pose passe, elle, par `update` (`project[:icon]`).
   def remove_icon
-    project = current_hub.projects.find(params[:id])
-    project.icon.purge
-    redirect_back fallback_location: project_path(project), notice: t("flash.projects.icon_removed")
+    @project.icon.purge
+    redirect_back fallback_location: project_path(@project), notice: t("flash.projects.icon_removed")
   end
 
   # « Projets archivés » du hub (parité Basecamp : les archivés gardent une
@@ -523,6 +525,12 @@ class ProjectsController < ApplicationController
   # La trace vit au MODÈLE (`Project#record_rename!`) : l'API renomme aussi.
   def record_rename_event(project, ancien_nom)
     project.record_rename!(from: ancien_nom, actor: Current.user)
+  end
+
+  def require_manageable_project
+    return unless @project.settings_restricted_for?(Current.user)
+
+    redirect_to project_path(@project), alert: t("flash.projects.settings_admins_only")
   end
 
   def set_project

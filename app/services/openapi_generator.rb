@@ -923,6 +923,30 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/projects/{project_id}/todos/{id}" => { "get" => {
+        "summary" => "One to-do of a project (the v1 to-do page), resolved like the Tasks tab (404 when the project cannot be " \
+                     "opened, or when the to-do is trashed, under a trashed list or parent, or outside the project's visible To-dos " \
+                     "tool: card subtasks and retrospective actions included). Requires projecto, checked in the project's hub. " \
+                     "project {id, name, hub_id, archived, writable}, todoset {id, title}, list {id, title} or null (loose to-dos), " \
+                     "group and parent_todo ({id, title} or null), todo {id, title, status, completed, completed_at, completer, creator, " \
+                     "created_at, due_on, notes_html (rendered by ActionText, sanitized), notes_editable (false when the notes hold " \
+                     "attachments), assignees, completion_watchers, recurrence {role, label, series, instances} or null}, subtasks " \
+                     "[{id, title, completed, due_on, assignees}], comments [{id, author, created_at, body_html, voice_note}], boosts, " \
+                     "subscribers, subscribed (the bearer), people (who can be assigned; empty when read only). Gestures stay on " \
+                     "PATCH /todos/{id}, /recordings/{id}/subtasks, /comments, /subscription, /move, /copy and DELETE /recordings/{id}, " \
+                     "with the project's hub in X-Hub-Id.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/projects/{project_id}/todos/{id}/destinations" => { "get" => {
+        "summary" => "Where the to-do can be moved or copied, resolved like GET /my/projects/{project_id}/todos/{id}: every project " \
+                     "of its hub the bearer can write to that has a To-dos tool, with its active lists and their groups (the system " \
+                     "list of loose to-dos is never offered). destinations {move, copy}: [{project {id, name}, entries [{id, label}]}]; " \
+                     "move leaves the to-do's current container out, copy offers it. Pass an entry id as destination_parent_id to " \
+                     "PATCH /recordings/{id}/move or POST /recordings/{id}/copy.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/projects/{project_id}/home" => { "get" => {
         "summary" => "The home page of a project, resolved in the project's own hub (one of mine; 404 otherwise, and for " \
                      "anything not openable there: closed Academy session, trash, template, the Builder project). Requires projecto, " \
@@ -1048,9 +1072,10 @@ class OpenapiGenerator
         "summary" => "The Accès tab of a contact's card: who this PERSON is in this hub. Hub ADMINS only (403 forbidden), requires contacto; 404 for a " \
                      "contact of another hub, 422 person_only for an organisation. contact_acces {contact {id, nom, prenom}, my_semisto {etat: membre, " \
                      "promouvoir or sans_email; promote with POST /contacto/contacts/{id}/portal_access}, compte (an account found through the linked " \
-                     "member or the e-mail), hub {id, nom, actif, and when active membership_id, role, seul_admin, moi, lentilles (governed by this hub)}, " \
+                     "member or the e-mail), hub {id, nom, actif, and when active membership_id, user_id, role, projects_access (own|all: " \
+                     "/my/hub/reglages/personnes/{membership_id}/projects_access), seul_admin, moi, lentilles (governed by this hub)}, " \
                      "lentilles [{cle, libelle}] (the ones a hub admin manages: /my/hub/reglages/personnes/{membership_id}/lentilles), projets [{id, nom, url, " \
-                     "archive, dernier_humain, groupes}], projets_ajoutables [{id, nom}] (every active project of the hub), activer {possible, nouveau_compte}, " \
+                     "archive, role (admin|member: /my/hub/reglages/projets/{id}/members/{user_id}/role), dernier_humain, groupes}], projets_ajoutables [{id, nom}] (every active project of the hub), activer {possible, nouveau_compte}, " \
                      "prise_identite {possible}, voit {espace_membre, application, admin, projets, projets_lisibles, lentilles}}. Role and leaving the hub: " \
                      "/hub_settings/people/{membership_id}; login link: /my/hub/reglages/personnes/{membership_id}/lien-connexion.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
@@ -1280,7 +1305,8 @@ class OpenapiGenerator
       # passent par /hub_settings (role, people, invitation_assignments, groups).
       "/my/hub/reglages/personnes" => { "get" => {
         "summary" => "Hub settings, People and roles (v2 /app/hub/reglages/personnes, v1 /hub_settings/people): hub_reglages_personnes {hub {id, nom}, " \
-                     "navigation [{cle, libelle, entrees [{cle, libelle, url}]}], personnes [{membership_id, user_id, nom, email, role (admin|member), seul_admin, " \
+                     "navigation [{cle, libelle, entrees [{cle, libelle, url}]}], personnes [{membership_id, user_id, nom, email, role (admin|member), " \
+                     "projects_access (own: « Ses projets », reads only the projects they can write; all: « Tous les projets », reads every project of the hub), seul_admin, " \
                      "moi, avatar_url or null, vu, lentilles [cle]}], lentilles [{cle, libelle}] (financio administratio contacto conceptio academio), " \
                      "projets [{id, nom}] (active, non-template: the « in which projects? » step), periode_calme}. Hub ADMINS only (403 forbidden), scope projecto."
       } },
@@ -1313,7 +1339,7 @@ class OpenapiGenerator
       } },
       "/my/hub/reglages/projets" => { "get" => {
         "summary" => "Hub settings, Projects of the hub (v1 /hub_settings/projects): hub_reglages_projets {hub, navigation, ouverts and invitation " \
-                     "[{id, nom, page, reglages_url, pole or null, acces (all_access|invite_only), membres [{id, nom}] (humans only), nova_watch, " \
+                     "[{id, nom, page, reglages_url, pole or null, acces (all_access|invite_only), membres [{id, nom, role (admin|member)}] (humans only), nova_watch, " \
                      "suivi_temps, mis_en_avant (null for the HQ), archivable (false for the HQ and the Builder)}], archives [{id, nom, page, pole}]}. " \
                      "Never templates. Write with /hub_settings/projects/{id} (archive, unarchive). Hub ADMINS only (403 forbidden)."
       } },
@@ -1383,6 +1409,22 @@ class OpenapiGenerator
         "summary" => "E-mail a login link to a member (v1 login_link, the password reset e-mail sent by an admin). An authentication door: only from " \
                      "the screen's session, 403 screen_only for a Bearer token. 202 {envoye_a}. Hub ADMINS only.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/hub/reglages/personnes/{id}/projects_access" => { "patch" => {
+        "summary" => "Set a person's projects level in the current hub ({id} = membership_id, 404 for another hub's): {projects_access} own " \
+                     "(« Ses projets »: reads only the projects they can write) or all (« Tous les projets »: also reads, read-only, every other " \
+                     "project of the hub; the default). 422 unknown_projects_access. Returns personne. Hub ADMINS only.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "projects_access", "in" => "query", "required" => true, "schema" => { "type" => "string", "enum" => %w[own all] } } ]
+      } },
+      "/my/hub/reglages/projets/{project_id}/members/{user_id}/role" => { "patch" => {
+        "summary" => "Set a member's role in a project of the current hub (any project, member or not; 404 for another hub's, a template or a trashed " \
+                     "project, or a person who is not a member): {role} admin (« Admin du projet »: content and settings) or member (« Membre »: content " \
+                     "only; PATCH /projects/{id} answers 403 project_admins_only). 422 unknown_role; 422 last_project_admin when it would leave the " \
+                     "project without a human admin. Returns projet (as in /my/hub/reglages/projets). Hub ADMINS only.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "user_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "role", "in" => "query", "required" => true, "schema" => { "type" => "string", "enum" => %w[admin member] } } ]
       } },
       # v2 (C7) : les réglages simples et les intégrations du hub (admins du hub).
       "/my/hub/settings/simple" => { "get" => {
@@ -2233,9 +2275,55 @@ class OpenapiGenerator
                      "modifier_question (the v2 type page, null without the academio grant), export_url (the v1 CSV export), " \
                      "reponses [{id, nom, fiche (the v2 registration page), date_label, reponse (or null), question_posee (the question asked at registration when it differs, else null)}] " \
                      "for every registration not cancelled, oldest first.",
+      # v2 : la page d'une réunion, en lecture.
+      "/my/meetings/{id}" => { "get" => {
+        "summary" => "A meeting page, read only, as the v1 /schedule_entries/{id} screen reads it ({id} = the ScheduleEntry recording). Same guard (openable, 404 when the tool is off in the hub); no side effect. " \
+                     "meeting {id, title, url_v1 (the v1 screen, where the gestures still live), project {id, name, url}, when_label, location, video_url (only while joinable), notes_html, " \
+                     "cancelled {reason, by} or null, meeting_mode, status (upcoming|running|ended, null outside meeting mode), type {id, name, url} or null, previous and next {id, title, date_label, url} " \
+                     "(the neighbouring editions of the same type this reader can see), organizers, participants, attendees (names), " \
+                     "agenda [{id, kind (point|pause), title, duration_minutes, owner, state (current|covered|pause|pending), description_html, note_html}], " \
+                     "meeting_notes [{id, author, html, updated_label}] (only those with content), actions [{id, body, assignees, state (outstanding|todo_open|todo_done|done_inline), carried, " \
+                     "todo {location, url (null when this reader cannot open its project)} or null}], minutes {html, by_nova, template, edited_by} or null}. Rich text is sanitized HTML (the ActionText render).",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       # v2 : l'onglet « Bilan » d'une session.
+      "/my/academy/sessions/{id}/feedbacks" => {
+        "get" => {
+          "summary" => "The « Retours de séance » page of an Academy session, as the v1 /participant_lists/{id}/session_feedbacks screen reads it ({id} = the ParticipantList recording; " \
+                       "projecto and a list the bearer can open, no academio lens; 404 otherwise). id, entete {session, onglets, reglages}, can_write (the bearer writes in the project " \
+                       "and the session has a dated seance), notes [{value 1-5, label}], seances [{id (ScheduleEntry recording), label, count_label, " \
+                       "retours [{id, rating, rating_label, recommend (true|false|null), recommend_label or null, comment or null, date_label}] (newest first)}] (dated seances, in time order).",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "post" => {
+          "summary" => "« Noter une séance »: composes a SessionFeedback under a dated seance of this session, as the v1 screen does. seance_id (a ScheduleEntry recording of this " \
+                       "session; another one is a 404), rating (whole number 1 to 5; 422 invalid with field rating otherwise), comment, would_recommend (true, false, or empty for not said). " \
+                       "201 {retour {id}}. 403 read_only_project for a reader.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        }
+      },
+      "/my/academy/sessions/{id}/tasks" => {
+        "get" => {
+          "summary" => "The « Tâches » tab of an Academy session, as the v1 /participant_lists/{id}/tasks screen reads it ({id} = the ParticipantList recording; " \
+                       "projecto and a list the bearer can open, no academio lens; 404 otherwise). id, entete {session, onglets, reglages}, " \
+                       "can_write (the bearer writes in the project and the hub offers the To-dos tool), can_enable (same, and the session has no To-dos tool yet), " \
+                       "personnes [{id, nom}] (the session's human members, who a task can be for; empty when read only), outil_url (/app project To-dos tab) or null, " \
+                       "then the project To-dos tab matter (date, projet, todoset or null), as GET /my/projects/{id}/todoset. " \
+                       "Check and add in a list through PATCH /recordings/{id} and POST /todolists/{id}/todos.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "post" => {
+          "summary" => "« Ajouter une tâche » from the session's « Tâches » tab: TodoComposer.add! in the session's loose to-dos. " \
+                       "Needs the To-dos tool (none: 422 tool_missing, see seed). title (required: 422 title_required), due_on (YYYY-MM-DD; unreadable: 422 invalid_due_on), assignee_ids (only the session's human members are kept). 201 {tache {id, title}, absent_assignees?, avertissement?}. " \
+                       "403 read_only_project for a reader; 422 tool_unavailable when the hub does not offer To-dos.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        }
+      },
+      "/my/academy/sessions/{id}/tasks/seed" => { "post" => {
+        "summary" => "« Activer les tâches »: installs the To-dos tool on an Academy session that has none (Academio::SessionTasks.todoset!, idempotent). " \
+                     "201 {todoset_id}. 403 read_only_project for a reader; 422 tool_unavailable when the hub does not offer To-dos.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/academy/sessions/{id}/finances" => { "get" => {
         "summary" => "The « Bilan » tab of an Academy session, as the v1 /participant_lists/{id}/finances screen reads it ({id} = the ParticipantList recording), from Academio::ActivityFinancialReport. " \
                      "Same guard as the « Inscrit·es » tab (project membership, no academio grant). Read only. id, entete {session, onglets, reglages}, anything (false: nothing moved and nothing due), " \
@@ -3140,7 +3228,8 @@ class OpenapiGenerator
         "patch" => {
           "summary" => "Update name, description, color, status (active|archived only), pole_id, featured, the two design axes " \
                        "and the three design fields (next_step, received_on, area_m2). " \
-                       "`design_phase` is REFUSED here (422 use_phase_transitions) — see POST /projects/{id}/phase_transitions. time_tracking_enabled is hub-admins-only (403 time_tracking_admin_only otherwise).",
+                       "`design_phase` is REFUSED here (422 use_phase_transitions), see POST /projects/{id}/phase_transitions. time_tracking_enabled is hub-admins-only (403 time_tracking_admin_only otherwise). " \
+                       "A project member whose role is member (« Membre ») gets 403 project_admins_only: settings belong to the project's admins and the hub admins.",
           "parameters" => [
             { "name" => "name", "in" => "query", "schema" => { "type" => "string" } },
             { "name" => "description", "in" => "query", "schema" => { "type" => "string" } },

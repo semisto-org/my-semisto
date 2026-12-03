@@ -147,7 +147,7 @@ describe("Tâches d'un projet", () => {
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Printemps"]);
     expect(within(printemps).getByText("Avant la reprise de végétation.")).toBeInTheDocument();
     expect(within(printemps).getByRole("heading", { level: 3, name: "Semis" })).toBeInTheDocument();
-    expect(within(printemps).getByRole("link", { name: "Tailler les pommiers" })).toHaveAttribute("href", "/ouvrir/recording/21");
+    expect(within(printemps).getByRole("link", { name: "Tailler les pommiers" })).toHaveAttribute("href", "/projets/7/todos/21");
     expect(within(printemps).getByRole("checkbox", { name: "Tailler les pommiers" })).toHaveAttribute("aria-checked", "false");
     expect(within(printemps).getByRole("img", { name: "Assignée à Julie Exemple, Tom Exemple, Zoé Exemple" })).toHaveTextContent("+1");
     expect(within(printemps).getByText("En retard, échéance :").parentElement).toHaveClass("text-danger-700");
@@ -342,7 +342,7 @@ describe("Tâches d'un projet", () => {
     expect(screen.queryByRole("checkbox", { name: "Arroser chaque semaine" })).not.toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Chaque semaine" })).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Arroser (cette semaine)" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Voir la série (Chaque semaine)" })).toHaveAttribute("href", "/ouvrir/recording/26");
+    expect(screen.getByRole("link", { name: "Voir la série (Chaque semaine)" })).toHaveAttribute("href", "/projets/7/todos/26");
   });
 
   it("chargement, puis erreur et « Réessayer » qui rend le focus au titre", async () => {

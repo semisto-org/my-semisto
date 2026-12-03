@@ -1,11 +1,15 @@
 class Membership < ApplicationRecord
   ROLES = %w[admin member].freeze
+  # C0 (v2 access model): « Ses projets » or « Tous les projets ». "all" is
+  # today's reading for everyone and the column default (see the migration).
+  PROJECTS_ACCESS_LEVELS = %w[own all].freeze
 
   belongs_to :user
   belongs_to :hub
   scope_regime :hub # ISC-204
 
   validates :role, inclusion: { in: ROLES }
+  validates :projects_access, inclusion: { in: PROJECTS_ACCESS_LEVELS }
   validates :user_id, uniqueness: { scope: :hub_id }
 
   # Last-admin guard (issue #30). A hub must always keep at least one admin, so
@@ -21,6 +25,9 @@ class Membership < ApplicationRecord
   after_create :ensure_member_enrollment
 
   def admin? = role == "admin"
+
+  # « Ses projets »: this person reads only the projects they can write.
+  def own_projects_only? = projects_access == "own"
 
   # An admin is the last one when no other admin exists in the same hub.
   def last_admin? = admin? && !hub.memberships.where(role: "admin").where.not(id: id).exists?
