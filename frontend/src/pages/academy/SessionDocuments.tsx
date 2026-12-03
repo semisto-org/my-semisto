@@ -1,0 +1,538 @@
+import { useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
+import { useParams } from "react-router";
+import { ApiError } from "../../api/client";
+import {
+  useDepositDocuments,
+  useRemoveDocument,
+  useRenameDocument,
+  useSessionDocuments,
+  type DocumentGroup,
+  type SessionDocument,
+  type SessionDocumentsPage,
+} from "../../api/academySessionDocuments";
+import { tailleLisible } from "../../api/envoiDirect";
+import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
+import { bouton, carte, focus } from "./CadreAcademy";
+import { EnteteSession } from "./EnteteSession";
+import { FilSession } from "./Presences";
+
+// L'onglet « Documents » d'une session, d'après l'écran v1 `training_documents/index` :
+// les documents GÉNÉRAUX d'abord (plan d'accès, liste de matériel), puis une
+// section par séance dans l'ordre chronologique ; une séance sans document ne
+// fait pas de section. Le dépôt est replié en tête de liste, l'état vide porte
+// la même action. Sur une ligne : télécharger, renommer en place, retirer (la
+// corbeille du projet, après une confirmation qui nomme le document).
+
+const secondary = `${bouton} border border-loam-900/20 bg-white text-loam-900`;
+const small = `inline-flex min-h-11 items-center justify-center rounded-full px-3 text-sm font-bold ${focus}`;
+const field = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-[15px] font-normal text-loam-900 ${focus}`;
+const labelClass = "flex min-w-0 flex-col gap-1 text-sm font-bold text-loam-700";
+const hint = "m-0 text-xs font-normal text-loam-600";
+
+const countLabel = (n: number) => (n === 0 ? "Aucun document" : `${n} document${n > 1 ? "s" : ""}`);
+
+// « 3 déc. 2026 », comme `l(date, format: "%-d %b %Y")` de la v1 ; la date ISO
+// se lit en jour local, sans passer par minuit UTC.
+function shortDate(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "short", year: "numeric" }).format(new Date(y!, m! - 1, d!));
+}
+
+function apiMessage(e: unknown): string | undefined {
+  if (!(e instanceof ApiError)) return undefined;
+  return (e.details.error as { message?: string } | undefined)?.message;
+}
+
+export function SessionDocuments() {
+  const { id } = useParams();
+  const page = useSessionDocuments(id);
+  const notFound = page.error instanceof ApiError && (page.error.status === 404 || page.error.status === 403);
+
+  return (
+    <div className="flex max-w-[1280px] flex-col gap-6">
+      <FilSession id={id} nom={page.data?.entete.session.nom} page="Documents" />
+      {page.isPending && page.fetchStatus !== "idle" ? (
+        <p role="status" className="m-0 text-loam-500">
+          Chargement des documents…
+        </p>
+      ) : notFound || !page.data ? (
+        page.isError && !notFound ? (
+          <div role="alert" className="flex flex-wrap items-center gap-3">
+            <p className="m-0">Impossible de charger les documents.</p>
+            <button type="button" onClick={() => void page.refetch()} className={`${bouton} bg-brand-600 text-white`}>
+              Réessayer
+            </button>
+          </div>
+        ) : (
+          <p className="m-0 text-loam-700">Cette session est introuvable, ou tu n'y as pas accès.</p>
+        )
+      ) : (
+        <>
+          <EnteteSession entete={page.data.entete} actif="documents" />
+          <Tab d={page.data} />
+        </>
+      )}
+    </div>
+  );
+}
+
+function Tab({ d }: { d: SessionDocumentsPage }) {
+  const countHeading = useRef<HTMLHeadingElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const emptyTrigger = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const [announce, setAnnounce] = useState("");
+  const [error, setError] = useState<{ text: string; n: number } | null>(null);
+  const alert = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (error) alert.current?.focus();
+  }, [error]);
+
+  const close = (returnFocus: false | "trigger" | "count") => {
+    setOpen(false);
+    // Le premier dépôt fait disparaître l'état vide et son bouton : le focus va
+    // alors au compte, qui reste en place.
+    if (returnFocus) requestAnimationFrame(() => (returnFocus === "count" ? countHeading.current : (trigger.current ?? emptyTrigger.current))?.focus());
+  };
+  const fail = (text: string) => setError((x) => ({ text, n: (x?.n ?? 0) + 1 }));
+
+  return (
+    <section aria-labelledby="session-documents-title" className="flex flex-col gap-5">
+      <div className="min-w-0">
+        <h2 id="session-documents-title" className="m-0 text-2xl font-extrabold text-encre">
+          Documents
+        </h2>
+        <p className="m-0 mt-1 max-w-2xl text-loam-600">Les supports de cette formation. Ce qui est déposé ici, les inscrit·e·s le retrouvent dans My Semisto.</p>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 ref={countHeading} tabIndex={-1} className="m-0 text-sm font-bold uppercase tracking-wide text-loam-600 outline-none" data-testid="documents-count">
+          {countLabel(d.total)}
+        </h3>
+        {d.can_write && d.total > 0 && (
+          <button
+            ref={trigger}
+            type="button"
+            aria-expanded={open}
+            aria-controls={open ? "session-document-deposit" : undefined}
+            onClick={() => (open ? close(false) : setOpen(true))}
+            className={`${bouton} bg-brand-600 text-white`}
+            data-testid="new-document"
+          >
+            Ajouter des documents
+          </button>
+        )}
+      </div>
+
+      <p role="status" className="sr-only" data-testid="documents-announce">
+        {announce}
+      </p>
+      {error && (
+        <p key={error.n} ref={alert} role="alert" tabIndex={-1} className="m-0 font-bold text-danger-700 focus:outline-none">
+          {error.text}
+        </p>
+      )}
+
+      {open && d.can_write && (
+        <DepositForm
+          d={d}
+          onCancel={() => close("trigger")}
+          onDone={(count) => {
+            setError(null);
+            setAnnounce(`${count} document${count > 1 ? "s" : ""} déposé${count > 1 ? "s" : ""}.`);
+            close(d.total === 0 ? "count" : "trigger");
+          }}
+        />
+      )}
+
+      {d.total === 0 && !open && (
+        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-loam-300 px-4 py-8 text-center" data-testid="documents-empty">
+          <p className="m-0 font-bold text-loam-800">Aucun document pour cette formation</p>
+          {d.can_write && (
+            <>
+              <p className="m-0 max-w-xl text-loam-600">Dépose ici les supports de cours, la liste de matériel, le plan d'accès. Les inscrit·e·s les retrouvent dans My Semisto.</p>
+              <button ref={emptyTrigger} type="button" aria-expanded={false} onClick={() => setOpen(true)} className={`${bouton} bg-brand-600 text-white`} data-testid="new-document">
+                Ajouter des documents
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
+      {d.groups.map((g) => (
+        <Group
+          key={g.key}
+          group={g}
+          d={d}
+          countHeading={countHeading}
+          onAnnounce={(text) => {
+            setError(null);
+            setAnnounce(text);
+          }}
+          onError={fail}
+        />
+      ))}
+    </section>
+  );
+}
+
+function DepositForm({ d, onCancel, onDone }: { d: SessionDocumentsPage; onCancel: () => void; onDone: (count: number) => void }) {
+  const deposit = useDepositDocuments(d.id);
+  const input = useRef<HTMLInputElement>(null);
+  const [files, setFiles] = useState<File[]>([]);
+  const [target, setTarget] = useState("");
+  const [name, setName] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [progress, setProgress] = useState<number | null>(null);
+  const limit = tailleLisible(d.max_bytes);
+
+  useEffect(() => input.current?.focus(), []);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (deposit.isPending) return;
+    const tooBig = files.find((f) => f.size > d.max_bytes);
+    const problem = files.length === 0 ? "Choisis au moins un fichier." : tooBig ? `Le fichier « ${tooBig.name} » dépasse la limite de ${limit}.` : null;
+    if (problem) {
+      setError(problem);
+      input.current?.focus();
+      return;
+    }
+    setError(null);
+    setProgress(0);
+    deposit.mutate(
+      { files, sessionId: target, name, onProgress: setProgress },
+      {
+        onSuccess: (r) => onDone(r.count),
+        onError: (x) => {
+          setProgress(null);
+          setError(
+            x instanceof ApiError && x.code === "read_only_project"
+              ? "Tu ne fais que lire cette session : les documents ne se déposent pas d'ici."
+              : (apiMessage(x) ?? "Les documents n'ont pas pu être déposés. Réessaie."),
+          );
+          input.current?.focus();
+        },
+      },
+    );
+  };
+
+  return (
+    <section id="session-document-deposit" aria-labelledby="session-document-deposit-title" className={`${carte} p-5`}>
+      <h3 id="session-document-deposit-title" className="m-0 text-lg font-black text-brand-800">
+        Ajouter des documents
+      </h3>
+      <form
+        noValidate
+        onSubmit={submit}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            e.preventDefault();
+            onCancel();
+          }
+        }}
+        className="mt-4 grid gap-4 sm:grid-cols-2"
+        data-testid="document-form"
+      >
+        <label className={`${labelClass} sm:col-span-2`}>
+          Fichiers
+          <input
+            ref={input}
+            type="file"
+            multiple
+            onChange={(e) => {
+              setFiles(Array.from(e.target.files ?? []));
+              setError(null);
+            }}
+            aria-invalid={error !== null}
+            aria-describedby={`session-document-files-hint${error ? " session-document-error" : ""}`}
+            className={`${field} py-2`}
+          />
+          <span id="session-document-files-hint" className={hint}>
+            Plusieurs fichiers d'un coup, {limit} au maximum par fichier.
+          </span>
+        </label>
+        <label className={labelClass}>
+          Rattacher à
+          <select value={target} onChange={(e) => setTarget(e.target.value)} className={field}>
+            <option value="">Général : toute la formation</option>
+            {d.sessions.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className={labelClass}>
+          Nom
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={255} autoComplete="off" aria-describedby="session-document-name-hint" className={field} />
+          <span id="session-document-name-hint" className={hint}>
+            Facultatif : sans nom, celui du fichier est repris.
+          </span>
+        </label>
+        {error && (
+          <p id="session-document-error" role="alert" className="m-0 text-sm text-danger-700 sm:col-span-2">
+            {error}
+          </p>
+        )}
+        {progress !== null && deposit.isPending && (
+          <p role="status" className="m-0 text-sm text-loam-600 sm:col-span-2" data-testid="document-progress">
+            Envoi : {Math.round(progress * 100)} %
+          </p>
+        )}
+        <div className="flex flex-wrap items-end gap-2 sm:col-span-2">
+          <button type="submit" aria-disabled={deposit.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
+            {deposit.isPending ? "Dépôt en cours…" : "Déposer"}
+          </button>
+          <button type="button" onClick={onCancel} className={`${bouton} border border-loam-900/15 bg-white text-loam-700`}>
+            Annuler
+          </button>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+function Group({
+  group,
+  d,
+  countHeading,
+  onAnnounce,
+  onError,
+}: {
+  group: DocumentGroup;
+  d: SessionDocumentsPage;
+  countHeading: RefObject<HTMLHeadingElement | null>;
+  onAnnounce: (text: string) => void;
+  onError: (text: string) => void;
+}) {
+  const titleId = `documents-${group.key}`;
+  return (
+    <section aria-labelledby={titleId} className={`${carte} overflow-hidden`} data-testid="documents-group">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-loam-100 px-4 py-3">
+        <h3 id={titleId} className="m-0 text-base font-extrabold text-encre">
+          {group.title}
+        </h3>
+        <span className="text-sm text-loam-600">{countLabel(group.documents.length)}</span>
+        {group.dates && <span className="text-sm text-loam-600">{group.dates}</span>}
+      </div>
+      <ul className="m-0 list-none p-0">
+        {group.documents.map((doc) => (
+          <Row key={doc.recording_id} doc={doc} d={d} countHeading={countHeading} onAnnounce={onAnnounce} onError={onError} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Row({
+  doc,
+  d,
+  countHeading,
+  onAnnounce,
+  onError,
+}: {
+  doc: SessionDocument;
+  d: SessionDocumentsPage;
+  countHeading: RefObject<HTMLHeadingElement | null>;
+  onAnnounce: (text: string) => void;
+  onError: (text: string) => void;
+}) {
+  const rename = useRenameDocument(d.id);
+  const remove = useRemoveDocument(d.id);
+  const renameButton = useRef<HTMLButtonElement>(null);
+  const removeButton = useRef<HTMLButtonElement>(null);
+  const [renaming, setRenaming] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const team = doc.origin === "team";
+  const meta = [doc.bytes !== null ? tailleLisible(doc.bytes) : null, doc.uploaded_on ? shortDate(doc.uploaded_on) : null].filter(Boolean);
+
+  const stopRenaming = () => {
+    setRenaming(false);
+    requestAnimationFrame(() => renameButton.current?.focus());
+  };
+
+  return (
+    <li className="border-b border-loam-100 px-4 py-3 last:border-0" data-testid="document-item">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="min-w-0 flex-1">
+          <span className="block break-words font-bold text-loam-900" data-testid="document-name">
+            {doc.name}
+          </span>
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-loam-600">
+            <span
+              className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold ring-1 ring-inset ${team ? "bg-brand-50 text-brand-700 ring-brand-100" : "bg-humus-50 text-humus-700 ring-humus-200"}`}
+              data-testid="document-origin"
+            >
+              {doc.origin_label}
+            </span>
+            {meta.length > 0 && <span className="whitespace-nowrap">{meta.join(" · ")}</span>}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-1">
+          {doc.download_url && (
+            <a href={doc.download_url} download aria-label={`Télécharger ${doc.name}`} className={`${small} text-brand-700 underline`}>
+              Télécharger
+            </a>
+          )}
+          {d.can_write && (
+            <>
+              <button
+                ref={renameButton}
+                type="button"
+                aria-expanded={renaming}
+                aria-label={`Renommer ${doc.name}`}
+                onClick={() => (renaming ? stopRenaming() : setRenaming(true))}
+                className={`${small} text-loam-700 hover:bg-loam-50`}
+              >
+                Renommer
+              </button>
+              <button
+                ref={removeButton}
+                type="button"
+                aria-label={`Retirer ${doc.name}`}
+                onClick={() => setConfirming(true)}
+                className={`${small} text-danger-700 hover:bg-danger-50`}
+              >
+                Retirer
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+
+      {renaming && (
+        <RenameForm
+          doc={doc}
+          pending={rename.isPending}
+          onCancel={stopRenaming}
+          onSubmit={(name, fail) =>
+            rename.mutate(
+              { recordingId: doc.recording_id, name },
+              {
+                onSuccess: () => {
+                  onAnnounce("Document renommé.");
+                  stopRenaming();
+                },
+                onError: (x) =>
+                  fail(
+                    x instanceof ApiError && x.code === "name_required"
+                      ? "Un document a besoin d'un nom."
+                      : x instanceof ApiError && x.code === "read_only_project"
+                        ? "Tu ne fais que lire cette session : le document ne se renomme pas d'ici."
+                        : "Le document n'a pas pu être renommé. Réessaie.",
+                  ),
+              },
+            )
+          }
+        />
+      )}
+
+      {confirming && (
+        <div className="mt-3">
+          <ConfirmationEnLigne
+            texte={`Retirer « ${doc.name} » ? Le document part à la corbeille du projet et disparaît de My Semisto ; tu peux l'y restaurer.`}
+            libelle="Retirer"
+            danger
+            envoi={remove.isPending}
+            testId="document-remove-confirm"
+            onAnnuler={() => {
+              setConfirming(false);
+              requestAnimationFrame(() => removeButton.current?.focus());
+            }}
+            onConfirmer={() =>
+              remove.mutate(doc.recording_id, {
+                onSuccess: () => {
+                  onAnnounce("Document retiré : il est dans la corbeille du projet.");
+                  // La ligne s'en va : le focus va au compte, qui a changé.
+                  requestAnimationFrame(() => countHeading.current?.focus());
+                },
+                onError: (x) => {
+                  setConfirming(false);
+                  onError(
+                    x instanceof ApiError && x.code === "read_only_project"
+                      ? "Tu ne fais que lire cette session : le document ne se retire pas d'ici."
+                      : `« ${doc.name} » n'a pas pu être retiré. Réessaie dans un instant.`,
+                  );
+                },
+              })
+            }
+          />
+        </div>
+      )}
+    </li>
+  );
+}
+
+function RenameForm({
+  doc,
+  pending,
+  onCancel,
+  onSubmit,
+}: {
+  doc: SessionDocument;
+  pending: boolean;
+  onCancel: () => void;
+  onSubmit: (name: string, fail: (text: string) => void) => void;
+}) {
+  const [name, setName] = useState(doc.name);
+  const [error, setError] = useState<string | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const errorId = `document-rename-error-${doc.recording_id}`;
+  useEffect(() => {
+    input.current?.focus();
+    input.current?.select();
+  }, []);
+
+  const fail = (text: string) => {
+    setError(text);
+    input.current?.focus();
+  };
+
+  return (
+    <form
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (pending) return;
+        const value = name.trim();
+        if (!value) return fail("Un document a besoin d'un nom.");
+        setError(null);
+        onSubmit(value, fail);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          onCancel();
+        }
+      }}
+      className="mt-3 flex flex-wrap items-start gap-2"
+      data-testid="document-rename-form"
+    >
+      <label className="flex min-w-0 max-w-sm flex-1 basis-56 flex-col gap-1">
+        <span className="sr-only">Nom du document</span>
+        <input
+          ref={input}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          maxLength={255}
+          autoComplete="off"
+          aria-invalid={error !== null}
+          aria-describedby={error ? errorId : undefined}
+          className={field}
+        />
+      </label>
+      <button type="submit" aria-disabled={pending || undefined} className={`${secondary} aria-disabled:cursor-wait aria-disabled:opacity-70`}>
+        {pending ? "En cours…" : "Renommer"}
+      </button>
+      <button type="button" onClick={onCancel} className={`${bouton} text-loam-700`}>
+        Annuler
+      </button>
+      {error && (
+        <p id={errorId} role="alert" className="m-0 w-full text-sm text-danger-700">
+          {error}
+        </p>
+      )}
+    </form>
+  );
+}

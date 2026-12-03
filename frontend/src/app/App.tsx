@@ -59,6 +59,7 @@ import { Seance as AcademySeance } from "../pages/academy/Seance";
 import { Workflow as AcademyWorkflow } from "../pages/academy/Workflow";
 import { Presences as AcademyPresences } from "../pages/academy/Presences";
 import { Emails as AcademyEmails } from "../pages/academy/Emails";
+import { SessionDocuments as AcademySessionDocuments } from "../pages/academy/SessionDocuments";
 import { EmailMessage as AcademyEmailMessage } from "../pages/academy/EmailMessage";
 import { Finances as AcademyBilan } from "../pages/academy/Finances";
 import { Finances as AcademyFinances } from "../pages/academy/reporting/Finances";
@@ -161,6 +162,7 @@ export const routes = [
       { path: "academy/contacts/:id/edit", element: <AcademyModifierContact /> },
       { path: "academy/sessions/:id/presences", element: <AcademyPresences /> },
       { path: "academy/sessions/:id/emails", element: <AcademyEmails /> },
+      { path: "academy/sessions/:id/documents", element: <AcademySessionDocuments /> },
       { path: "academy/sessions/:id/messages/:messageId", element: <AcademyEmailMessage /> },
       { path: "academy/sessions/:id/finances", element: <AcademyBilan /> },
       { path: "academy/sessions/:id/jour-j", element: <AcademyJourJ /> },
