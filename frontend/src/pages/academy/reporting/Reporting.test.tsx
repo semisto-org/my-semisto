@@ -128,9 +128,6 @@ function renderPage(entree: string) {
   return router;
 }
 
-// La règle du dépôt : jamais de tiret cadratin dans ce qu'on affiche.
-const sansCadratin = () => expect(document.body.textContent).not.toContain("—");
-
 describe("euros", () => {
   it("écrit les montants comme la v1", () => {
     expect(euros(123_456)).toBe("1 234,56 €");
@@ -163,7 +160,6 @@ describe("Academy, Reporting › Finances", () => {
     const sous = screen.getByRole("navigation", { name: "Reporting" });
     expect(within(sous).getByRole("link", { name: "Finances" })).toHaveAttribute("aria-current", "page");
     expect(within(sous).getByRole("link", { name: "Remplissage" })).toHaveAttribute("href", "/academy/reporting/remplissage");
-    sansCadratin();
   });
 
   it("encaissé, attendu, en retard ; recettes, dépenses, solde ; pot commun et codes promo", async () => {
@@ -272,7 +268,6 @@ describe("Academy, Reporting › Remplissage", () => {
     const sous = screen.getByRole("navigation", { name: "Reporting" });
     expect(within(sous).getByRole("link", { name: "Remplissage" })).toHaveAttribute("aria-current", "page");
     expect(within(sous).getByRole("link", { name: "Finances" })).toHaveAttribute("href", "/academy/reporting/finances");
-    sansCadratin();
   });
 
   it("par type puis par date : inscrits / places, attente d'acompte en clair, annulée barrée", async () => {

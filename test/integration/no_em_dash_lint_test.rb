@@ -1,0 +1,65 @@
+require "test_helper"
+
+# The repository rule: never an em dash in what people read. The React side has
+# a strict scan (frontend/src/test/noEmDash.test.ts, zero allowed). Rails still
+# carries several hundred, in French locale values and in views (text and ERB
+# comments alike), too many to rewrite in one go without reading each sentence.
+#
+# So this is a RATCHET, file by file, against `test/lint/em_dash_baseline.yml`:
+#   • a file that gains one fails, and the message names the file and its lines;
+#   • a file that loses some (or all) fails too, asking to lower its line in the
+#     baseline, so the count can only go down and never quietly back up;
+#   • a NEW file starts at zero.
+# To refresh after a cleanup: `EM_DASH_BASELINE=write bin/rails test test/integration/no_em_dash_lint_test.rb`.
+class NoEmDashLintTest < ActiveSupport::TestCase
+  EM_DASH = [ 0x2014 ].pack("U")
+  FORMS = [ EM_DASH, "&mdash;", "&#8212;", "&#x2014;" ].freeze
+  BASELINE = Rails.root.join("test/lint/em_dash_baseline.yml")
+
+  # Locale VALUES only (a comment in a YAML file is not shown); every line of a view.
+  def self.counts
+    locales = (Dir[Rails.root.join("config/locales/**/*.fr.yml")] + [ Rails.root.join("config/locales/fr.yml").to_s ]).uniq.sort.to_h do |path|
+      [ relative(path), strings(YAML.load_file(path, aliases: true)).count { |s| s.include?(EM_DASH) } ]
+    end
+    views = Dir[Rails.root.join("app/views/**/*")].select { File.file?(_1) }.sort.to_h do |path|
+      [ relative(path), lines_with_dash(path).size ]
+    end
+    locales.merge(views).reject { |_, n| n.zero? }
+  end
+
+  def self.strings(value)
+    case value
+    when Hash then value.values.flat_map { strings(_1) }
+    when Array then value.flat_map { strings(_1) }
+    when String then [ value ]
+    else []
+    end
+  end
+
+  def self.lines_with_dash(path)
+    File.readlines(path, encoding: "UTF-8").each_with_index.filter_map do |line, i|
+      i + 1 if FORMS.any? { line.downcase.include?(_1) }
+    end
+  end
+
+  def self.relative(path) = Pathname(path).relative_path_from(Rails.root).to_s
+
+  test "no file gains an em dash; a file that loses some lowers its baseline" do
+    counts = self.class.counts
+    if ENV["EM_DASH_BASELINE"] == "write"
+      File.write(BASELINE, "# #{counts.values.sum} em dashes left, file by file (no_em_dash_lint_test.rb).\n#{counts.to_yaml.delete_prefix("---\n")}")
+      skip "baseline written"
+    end
+
+    baseline = YAML.load_file(BASELINE)
+    grown = counts.select { |file, n| n > baseline.fetch(file, 0) }.map do |file, n|
+      where = file.end_with?(".yml") ? "" : " (lines #{self.class.lines_with_dash(Rails.root.join(file)).join(", ")})"
+      "#{file}: #{n} em dashes, #{baseline.fetch(file, 0)} allowed#{where}"
+    end
+    assert_empty grown, "An em dash came in. Use a colon or a comma instead:\n#{grown.join("\n")}"
+
+    shrunk = baseline.select { |file, n| counts.fetch(file, 0) < n }.map { |file, n| "#{file}: #{n} → #{counts.fetch(file, 0)}" }
+    assert_empty shrunk, "Fewer em dashes than the baseline says: lower these lines in #{self.class.relative(BASELINE)} " \
+                         "(or rerun with EM_DASH_BASELINE=write):\n#{shrunk.join("\n")}"
+  end
+end

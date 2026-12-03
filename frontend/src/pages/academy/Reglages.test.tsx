@@ -105,7 +105,6 @@ describe("Academy, l'onglet Réglages d'une session", () => {
     expect(screen.getByText((_, el) => el?.tagName === "DD" && el.textContent === "1\u202f450\u00a0€")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Gérer les séances" })).toHaveAttribute("href", "/academy/sessions/3/apercu");
     expect(screen.getByRole("button", { name: "Retirer Fanny EXEMPLE" })).toBeInTheDocument();
-    expect(document.body.textContent).not.toContain("\u2014");
   });
 
   it("le nom et les dates partent par PATCH /projects/:id, au bouton seulement", async () => {

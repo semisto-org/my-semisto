@@ -109,7 +109,6 @@ describe("Academy, l'onglet Workflow d'une session", () => {
     fireEvent.click(screen.getByRole("button", { name: "Lancer le workflow" }));
     await waitFor(() => expect(ecritures).toEqual([{ methode: "POST", url: "/participant_lists/3/workflow/start", corps: null }]));
     expect(await screen.findByText("Le workflow est lancé.")).toBeInTheDocument();
-    expect(document.body.textContent).not.toContain("\u2014");
   });
 
   it("lancé : les échéances par phase, l'aperçu de l'email à relire, puis « Envoyer »", async () => {
