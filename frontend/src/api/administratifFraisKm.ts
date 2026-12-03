@@ -93,6 +93,10 @@ const chemin = (id: number, geste = "") => `/administratio/mileage_claims/${id}$
 export const valider = (id: number) => api<unknown>(chemin(id, "/approve"), { method: "POST" });
 export const refuser = (id: number, motif: string) => api<unknown>(chemin(id, "/reject"), { method: "POST", body: { decision_reason: motif } });
 export const payer = (id: number, date: string) => api<unknown>(chemin(id, "/mark_paid"), { method: "POST", body: { paid_on: date } });
+// v1 `MileageClaimsController#destroy` : l'auteur retire sa note tant qu'elle
+// est à valider ; un admin supprime une note sans dépense liée, motif exigé
+// (gardé au journal des pièces avec la note entière).
+export const supprimer = (id: number, motif: string) => api<void>(chemin(id), { method: "DELETE", body: motif ? { reason: motif } : {} });
 // Les saisies partent telles qu'on les a tapées : le serveur les lit comme
 // `lireSaisie` ci-dessous, et refuse ce qui ne se lit pas.
 export const corriger = (id: number, champs: { period?: string; journey?: string; kilometers?: string; rate_euros?: string }) =>

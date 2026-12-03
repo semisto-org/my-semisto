@@ -8,6 +8,7 @@ import {
   lireSaisie,
   payer,
   refuser,
+  supprimer,
   useFraisKm,
   useNoteKm,
   valider,
@@ -79,6 +80,8 @@ export function FraisKm() {
   const [annonce, setAnnonce] = useState("");
   // La cellule ouverte : période, trajet ou kilomètres, comme le tableau v1.
   const [edition, setEdition] = useState<{ id: number; champ: string } | null>(null);
+  // Après une suppression, le focus va à la rangée voisine (sinon au titre).
+  const retourApres = useRef<number | null | undefined>(undefined);
   const cellule: Cellules = {
     edition,
     ouvrir: (id, champ) => setEdition({ id, champ }),
@@ -151,12 +154,42 @@ export function FraisKm() {
               id={piece}
               titre={l.lignes.find((n) => n.id === piece)?.reference ?? null}
               onFermer={() => naviguer(avec(params, { piece: null }), { replace: true })}
+              onSupprimee={(id, reference) => {
+                retourApres.current = voisine(l.lignes, id);
+                client.setQueriesData<ListeFraisKm>({ queryKey: ["administratif", "frais-km"] }, (x) =>
+                  x ? { ...x, lignes: x.lignes.filter((r) => r.id !== id) } : x,
+                );
+                client.removeQueries({ queryKey: ["administratif", "note-km", id] });
+                void client.invalidateQueries({ queryKey: ["administratif", "frais-km"] });
+                void client.invalidateQueries({ queryKey: ["administratif", "accueil"] });
+                setAnnonce(`Note ${reference} supprimée.`);
+                naviguer(avec(params, { piece: null }), { replace: true });
+              }}
+              retour={() => {
+                const cible = retourApres.current;
+                if (cible === undefined) return null;
+                retourApres.current = undefined;
+                return lienDeRangee(cible);
+              }}
             />
           )}
         </div>
       )}
     </CadreAdministratif>
   );
+}
+
+// La rangée voisine (la suivante, sinon la précédente) d'une note qui quitte la liste.
+function voisine(lignes: LigneNoteKm[], id: number): number | null {
+  const i = lignes.findIndex((r) => r.id === id);
+  if (i < 0) return null;
+  return (lignes[i + 1] ?? lignes[i - 1])?.id ?? null;
+}
+
+// Le lien d'ouverture d'une rangée, sinon le titre de l'écran.
+function lienDeRangee(id: number | null): HTMLElement | null {
+  const lien = id === null ? null : document.querySelector<HTMLElement>(`tr[data-cle="${id}"] [data-ouvre-tiroir]`);
+  return lien ?? document.querySelector<HTMLElement>("main h1");
 }
 
 function Onglets({ liste }: { liste: ListeFraisKm }) {
@@ -247,13 +280,25 @@ function definitions(liste: ListeFraisKm, params: URLSearchParams, cellule: Cell
 
 // ── Le tiroir ────────────────────────────────────────────────────────────────
 
-function TiroirNote({ id, titre, onFermer }: { id: number; titre: string | null; onFermer: () => void }) {
+function TiroirNote({
+  id,
+  titre,
+  onFermer,
+  onSupprimee,
+  retour,
+}: {
+  id: number;
+  titre: string | null;
+  onFermer: () => void;
+  onSupprimee: (id: number, reference: string) => void;
+  retour: () => HTMLElement | null;
+}) {
   const requete = useNoteKm(id);
   const titreId = useId();
   return (
-    <Tiroir titreId={titreId} onFermer={onFermer}>
+    <Tiroir titreId={titreId} onFermer={onFermer} retour={retour}>
       {requete.data ? (
-        <Fiche note={requete.data} titreId={titreId} onFermer={onFermer} />
+        <Fiche note={requete.data} titreId={titreId} onFermer={onFermer} onSupprimee={onSupprimee} />
       ) : (
         <div className="flex flex-col gap-3 p-6">
           <div className="flex justify-end">
@@ -288,9 +333,19 @@ function Fermer({ onFermer }: { onFermer: () => void }) {
   );
 }
 
-type Geste = null | "refuser" | "payer" | "corriger";
+type Geste = null | "refuser" | "payer" | "corriger" | "supprimer";
 
-function Fiche({ note, titreId, onFermer }: { note: FicheNoteKm; titreId: string; onFermer: () => void }) {
+function Fiche({
+  note,
+  titreId,
+  onFermer,
+  onSupprimee,
+}: {
+  note: FicheNoteKm;
+  titreId: string;
+  onFermer: () => void;
+  onSupprimee: (id: number, reference: string) => void;
+}) {
   const client = useQueryClient();
   const [geste, setGeste] = useState<Geste>(null);
   const [envoi, setEnvoi] = useState(false);
@@ -365,6 +420,16 @@ function Fiche({ note, titreId, onFermer }: { note: FicheNoteKm; titreId: string
               Corriger
             </button>
           )}
+          {note.can.delete && (
+            <button
+              type="button"
+              aria-expanded={geste === "supprimer"}
+              onClick={() => setGeste(geste === "supprimer" ? null : "supprimer")}
+              className={`${bouton} border border-danger-200 bg-white text-danger-700`}
+            >
+              Supprimer
+            </button>
+          )}
         </div>
         <p role="status" className="m-0 mt-2 text-sm text-success-700 empty:hidden">
           {annonce}
@@ -386,6 +451,25 @@ function Fiche({ note, titreId, onFermer }: { note: FicheNoteKm; titreId: string
             envoi={envoi}
             onAnnuler={() => setGeste(null)}
             onEnvoyer={(date) => agir(() => payer(note.id, date), "Note payée : la dépense de remboursement est enregistrée.", "Le paiement n'a pas pu être enregistré. Réessaie.")}
+          />
+        )}
+        {geste === "supprimer" && (
+          <FormSuppression
+            note={note}
+            envoi={envoi}
+            onAnnuler={() => setGeste(null)}
+            onEnvoyer={async (motif) => {
+              if (envoi) return;
+              setEnvoi(true);
+              setErreur(null);
+              try {
+                await supprimer(note.id, motif);
+                onSupprimee(note.id, note.reference);
+              } catch (e) {
+                setErreur(messageDe(e, "La note n'a pas pu être supprimée. Réessaie."));
+                setEnvoi(false);
+              }
+            }}
           />
         )}
         {geste === "corriger" && (
@@ -510,6 +594,68 @@ function FormPaiement({ note, envoi, onAnnuler, onEnvoyer }: { note: FicheNoteKm
         <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} className={champ} />
       </label>
       <Boutons envoi={envoi} libelle="Confirmer le paiement" onAnnuler={onAnnuler} />
+    </Formulaire>
+  );
+}
+
+// La suppression, comme la v1 (`_fiche.html.erb`) : l'auteur retire sa note
+// tant qu'elle est à valider, sur simple confirmation ; une fois décidée, un
+// admin la supprime avec un motif exigé, gardé au journal des pièces.
+function FormSuppression({
+  note,
+  envoi,
+  onAnnuler,
+  onEnvoyer,
+}: {
+  note: FicheNoteKm;
+  envoi: boolean;
+  onAnnuler: () => void;
+  onEnvoyer: (motif: string) => Promise<void>;
+}) {
+  const id = useId();
+  const motifExige = note.status !== "submitted";
+  const [motif, setMotif] = useState("");
+  const [manque, setManque] = useState(false);
+  const champMotif = useRef<HTMLTextAreaElement>(null);
+  return (
+    <Formulaire
+      titre={motifExige ? "Supprimer la note" : "Retirer la note"}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (motifExige && !motif.trim()) {
+          setManque(true);
+          champMotif.current?.focus();
+          return;
+        }
+        void onEnvoyer(motifExige ? motif.trim() : "");
+      }}
+    >
+      {motifExige ? (
+        <>
+          <p className="m-0 text-sm text-loam-700">La note quitte la liste mais reste au journal des pièces, entière, avec le motif donné ici.</p>
+          <label className={etiquette}>
+            Motif de la suppression
+            <textarea
+              ref={champMotif}
+              value={motif}
+              onChange={(e) => setMotif(e.target.value)}
+              rows={2}
+              required
+              aria-invalid={manque || undefined}
+              aria-describedby={manque ? `${id}-motif` : undefined}
+              className={`${champ} py-2`}
+            />
+            {manque && (
+              <span id={`${id}-motif`} className="font-normal text-danger-700">
+                Indique le motif de la suppression : le journal des pièces le garde avec la note.
+              </span>
+            )}
+          </label>
+        </>
+      ) : (
+        <p className="m-0 text-sm text-loam-700">Retirer cette note de frais ? Elle n'a pas encore été validée.</p>
+      )}
+      <Boutons envoi={envoi} libelle={motifExige ? "Supprimer définitivement" : "Retirer la note"} onAnnuler={onAnnuler} />
     </Formulaire>
   );
 }

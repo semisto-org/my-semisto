@@ -85,6 +85,7 @@ function stub({ grants = ["administratio"], liste = LISTE, note = fiche(), refus
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
       if (url.includes("/my/administratif/colonnes/")) return ok({ colonnes: liste.colonnes });
+      if (url.includes("/administratio/mileage_claims/") && method === "DELETE" && !refus) return Promise.resolve(new Response(null, { status: 204 }));
       if (url.includes("/administratio/mileage_claims/") && method !== "GET") return refus ? ok({ error: refus }, 422) : ok({ mileage_claim: note });
       if (/\/administratio\/mileage_claims\/\d+/.test(url)) return ok({ mileage_claim: note });
       if (url.includes("/my/administratif/frais-km")) return ok({ administratif_frais_km: liste });
@@ -194,6 +195,52 @@ describe("Administratif, Frais kilométriques", () => {
     await waitFor(() => expect(ecritures(appels2)).toHaveLength(1));
     expect(ecritures(appels2)[0]!.url).toContain("/mark_paid");
     expect(JSON.parse(ecritures(appels2)[0]!.body!)).toEqual({ paid_on: "2026-11-30" });
+  });
+
+  it("supprimer : l'auteur retire sa note à valider ; le focus va à la rangée voisine, et c'est annoncé", async () => {
+    const appels = stub();
+    renderPage("/administratif/frais-km?piece=1");
+    const f = await screen.findByTestId("fiche-note-km");
+    fireEvent.click(within(f).getByRole("button", { name: "Supprimer" }));
+    const form = within(f).getByRole("form", { name: "Retirer la note" });
+    expect(within(form).queryByRole("textbox")).toBeNull();
+    fireEvent.click(within(form).getByRole("button", { name: "Retirer la note" }));
+    await waitFor(() => expect(ecritures(appels)).toHaveLength(1));
+    expect(ecritures(appels)[0]).toMatchObject({ url: "/api/v1/administratio/mileage_claims/1", method: "DELETE" });
+    expect(JSON.parse(ecritures(appels)[0]!.body!)).toEqual({});
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByTestId("annonce")).toHaveTextContent("Note KM-1 supprimée.");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("link", { name: "KM-2" })));
+  });
+
+  it("supprimer une note décidée : un admin donne un motif, exigé avant l'envoi", async () => {
+    const appels = stub({ note: fiche({ status: "approved", can: { edit: true, decide: false, pay: true, delete: true, edit_fields: [] } }) });
+    renderPage("/administratif/frais-km?piece=1");
+    const f = await screen.findByTestId("fiche-note-km");
+    fireEvent.click(within(f).getByRole("button", { name: "Supprimer" }));
+    const form = within(f).getByRole("form", { name: "Supprimer la note" });
+    const motif = within(form).getByRole("textbox", { name: /Motif de la suppression/ });
+    fireEvent.click(within(form).getByRole("button", { name: "Supprimer définitivement" }));
+    expect(motif).toHaveAttribute("aria-invalid", "true");
+    expect(document.activeElement).toBe(motif);
+    expect(ecritures(appels)).toHaveLength(0);
+    fireEvent.change(motif, { target: { value: "Saisie en double" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Supprimer définitivement" }));
+    await waitFor(() => expect(ecritures(appels)).toHaveLength(1));
+    expect(JSON.parse(ecritures(appels)[0]!.body!)).toEqual({ reason: "Saisie en double" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("supprimer refusé par le serveur : le tiroir reste ouvert et dit pourquoi", async () => {
+    stub({ note: fiche({ status: "approved", can: { edit: false, decide: false, pay: false, delete: true, edit_fields: [] } }), refus: { code: "undeletable", messages: ["Une note liée à une dépense ne se supprime pas."] } });
+    renderPage("/administratif/frais-km?piece=1");
+    const f = await screen.findByTestId("fiche-note-km");
+    fireEvent.click(within(f).getByRole("button", { name: "Supprimer" }));
+    const form = within(f).getByRole("form", { name: "Supprimer la note" });
+    fireEvent.change(within(form).getByRole("textbox"), { target: { value: "Erreur" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Supprimer définitivement" }));
+    expect(await within(f).findByRole("alert")).toHaveTextContent("Une note liée à une dépense ne se supprime pas.");
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
   it("un membre sans décision : ni Approuver ni Refuser ni Payer", async () => {
