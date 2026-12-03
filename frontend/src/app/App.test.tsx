@@ -74,7 +74,7 @@ describe("App", () => {
 
       fireEvent.click(plus);
       expect(plus).toHaveAttribute("aria-expanded", "true");
-      const feuille = within(barre).getByRole("dialog", { name: "Plus" });
+      const feuille = within(barre).getByRole("dialog", { name: "Plus de destinations" });
       expect(plus).toHaveAttribute("aria-controls", feuille.id);
       expect(within(feuille).getAllByRole("link").map((l) => l.textContent)).toEqual([
         "Recherche",
@@ -107,12 +107,17 @@ describe("App", () => {
 
       // Sans lentille, ni Academy, ni Administratif, ni Contacts.
       fireEvent.click(plus);
-      const feuille = within(barre).getByRole("dialog", { name: "Plus" });
+      const feuille = within(barre).getByRole("dialog", { name: "Plus de destinations" });
       for (const nom of ["Academy", "Administratif", "Contacts"]) expect(within(feuille).queryByRole("link", { name: nom })).toBeNull();
-      fireEvent.click(within(feuille).getByRole("link", { name: "Sondages" }));
+      const sondages = within(feuille).getByRole("link", { name: "Sondages" });
+      sondages.focus();
+      fireEvent.click(sondages);
       await waitFor(() => expect(router.state.location.pathname).toBe("/outils/sondages"));
       await waitFor(() => expect(within(barre).queryByRole("dialog")).toBeNull());
+      // Le lien suivi a disparu avec la feuille : le focus va à la page, jamais à BODY.
+      await waitFor(() => expect(document.getElementById("contenu")!.contains(document.activeElement)).toBe(true));
       expect(plus.className).toContain("bg-white/15");
+      expect(plus).toHaveAccessibleName("Plus (page en cours : Sondages)");
 
       fireEvent.click(plus);
       expect(within(within(barre).getByRole("dialog")).getByRole("link", { name: "Sondages" })).toHaveAttribute("aria-current", "page");
@@ -131,6 +136,16 @@ describe("App", () => {
       fireEvent.click(plus);
       fireEvent.pointerDown(document.getElementById("contenu")!);
       expect(within(barre).queryByRole("dialog")).toBeNull();
+
+      // Tab après « Fermer » sans destination (hors de la page) : refermée aussi.
+      fireEvent.click(plus);
+      fireEvent.blur(within(within(barre).getByRole("dialog")).getByRole("button", { name: "Fermer" }), { relatedTarget: null });
+      expect(within(barre).queryByRole("dialog")).toBeNull();
+
+      // Maj+Tab depuis « Plus » : le focus arrive sur l'entrée d'avant, la feuille se referme.
+      fireEvent.click(plus);
+      within(barre).getByRole("link", { name: "Projets" }).focus();
+      await waitFor(() => expect(within(barre).queryByRole("dialog")).toBeNull());
     });
   });
 });

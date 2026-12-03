@@ -138,14 +138,17 @@ function MenuPlus({ entrees, actif }: { entrees: Entry[]; actif: string }) {
   const feuille = useRef<HTMLDivElement>(null);
   const id = useId();
   const location = useLocation();
-  const dedans = entrees.some((e) => "to" in e && (e.to === location.pathname || (e.to !== "/" && location.pathname.startsWith(`${e.to}/`))));
+  const courante = entrees.find((e) => "to" in e && (e.to === location.pathname || (e.to !== "/" && location.pathname.startsWith(`${e.to}/`))));
+  const dedans = !!courante;
 
   const fermer = (rendre: boolean) => {
     setOuvert(false);
     if (rendre) bouton.current?.focus();
   };
 
-  // Une navigation (une entrée suivie) referme la feuille.
+  // Une navigation (une entrée suivie) referme la feuille. Le lien qui avait le
+  // focus disparaît avec elle : le focus va à la page (son titre dès qu'il est
+  // là, `main` en attendant), jamais à BODY, sauf si la page l'a déjà pris.
   useEffect(() => setOuvert(false), [location.pathname]);
   useEffect(() => {
     if (!ouvert) return;
@@ -159,11 +162,19 @@ function MenuPlus({ entrees, actif }: { entrees: Entry[]; actif: string }) {
       const t = e.target as Node;
       if (!feuille.current?.contains(t) && !bouton.current?.contains(t)) fermer(false);
     };
+    // Le focus qui sort au clavier (Tab après « Fermer », Maj+Tab depuis
+    // « Plus ») referme la feuille.
+    const entre = (e: FocusEvent) => {
+      const t = e.target as Node | null;
+      if (t && !feuille.current?.contains(t) && !bouton.current?.contains(t)) setOuvert(false);
+    };
     document.addEventListener("keydown", touche);
     document.addEventListener("pointerdown", pointe);
+    document.addEventListener("focusin", entre);
     return () => {
       document.removeEventListener("keydown", touche);
       document.removeEventListener("pointerdown", pointe);
+      document.removeEventListener("focusin", entre);
     };
   }, [ouvert]);
 
@@ -175,7 +186,7 @@ function MenuPlus({ entrees, actif }: { entrees: Entry[]; actif: string }) {
         type="button"
         aria-expanded={ouvert}
         aria-controls={id}
-        aria-label="Plus"
+        aria-label={courante ? `Plus (page en cours : ${courante.label})` : "Plus"}
         onClick={() => setOuvert((o) => !o)}
         className={`${itemClass} ${ouvert || dedans ? actif : ""}`}
       >
@@ -186,10 +197,12 @@ function MenuPlus({ entrees, actif }: { entrees: Entry[]; actif: string }) {
           ref={feuille}
           id={id}
           role="dialog"
-          aria-label="Plus"
+          aria-label="Plus de destinations"
+          tabIndex={-1}
           onBlur={(e) => {
+            // Sans destination (Tab hors de la page, fenêtre quittée), elle se referme aussi.
             const vers = e.relatedTarget as Node | null;
-            if (vers && !feuille.current?.contains(vers) && vers !== bouton.current) setOuvert(false);
+            if (!vers || (!feuille.current?.contains(vers) && vers !== bouton.current)) setOuvert(false);
           }}
           className="absolute inset-x-0 bottom-[calc(100%+0.5rem)] max-h-[70vh] overflow-y-auto rounded-2xl bg-encre p-2 shadow-xl"
         >
@@ -197,7 +210,14 @@ function MenuPlus({ entrees, actif }: { entrees: Entry[]; actif: string }) {
             {entrees.map((entry) => (
               <li key={entry.label}>
                 {"to" in entry ? (
-                  <NavLink to={entry.to} end className={({ isActive }) => `${ligne} ${isActive ? "bg-white/15 text-white" : ""}`}>
+                  <NavLink
+                    to={entry.to}
+                    end
+                    onClick={() => {
+                      donnerLeFocusALaPage();
+                      setOuvert(false);
+                    }}
+                    className={({ isActive }) => `${ligne} ${isActive ? "bg-white/15 text-white" : ""}`}>
                     <Icon name={entry.icon} size={20} />
                     {entry.label}
                   </NavLink>
@@ -217,6 +237,33 @@ function MenuPlus({ entrees, actif }: { entrees: Entry[]; actif: string }) {
       )}
     </>
   );
+}
+
+// Après une navigation depuis la feuille « Plus » : `main` tout de suite, puis
+// le titre de la page dès qu'il s'affiche (une page qui charge le pose plus
+// tard). Une page qui prend elle-même le focus garde la main.
+function donnerLeFocusALaPage() {
+  const lien = document.activeElement;
+  const fin = Date.now() + 3000;
+  let cible: HTMLElement | null = null;
+  // Pendant trois secondes au plus : la page peut remplacer son titre (chargement
+  // puis contenu), le focus le suit ; dès qu'un autre élément le prend, on s'arrête.
+  const veiller = () => {
+    const ici = document.activeElement;
+    const main = document.getElementById("contenu");
+    const surCible = !!cible && ici === cible && cible.isConnected;
+    if (ici && ici !== document.body && ici !== lien && ici !== main && !surCible) return;
+    if (!(ici === lien && lien?.isConnected) && !surCible) {
+      const h1 = main?.querySelector<HTMLElement>("h1") ?? null;
+      if (h1) {
+        if (!h1.hasAttribute("tabindex")) h1.setAttribute("tabindex", "-1");
+        h1.focus({ preventScroll: true });
+        cible = h1;
+      } else main?.focus({ preventScroll: true });
+    }
+    if (Date.now() < fin) window.setTimeout(veiller, 100);
+  };
+  window.setTimeout(veiller, 0);
 }
 
 // Le message qu'un geste laisse à la page où il mène (`navigate(url, { state:
