@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useLocation } from "react-router";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { ApiError } from "../../api/client";
@@ -27,6 +27,38 @@ export function raison(x: unknown, repli: string) {
 }
 
 // Admin du hub courant : sans ce rôle, ni requête ni écran (le serveur refuse).
+// Un refus d'un formulaire des Réglages. Il porte son numéro (n) : le même
+// refus répété se rejoue, et le focus part dans un effet, après le rendu qui
+// pose aria-invalid et le message. Avec un champ fautif (son id), c'est le
+// champ qui prend le focus et cite le message ; sinon, l'alerte elle-même.
+export function useRefus(idMessage: string) {
+  const [refus, set] = useState<{ texte: string; champ: string | null; n: number } | null>(null);
+  const alerte = useRef<HTMLParagraphElement>(null);
+  const tour = refus?.n;
+  useEffect(() => {
+    if (tour === undefined) return;
+    (refus?.champ ? document.getElementById(refus.champ) : alerte.current)?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tour]);
+  const poser = useCallback((texte: string | null, champ: string | null = null) => set((av) => (texte ? { texte, champ, n: (av?.n ?? 0) + 1 } : null)), []);
+  const fautif = (id: string) => refus?.champ === id;
+  // Les attributs d'un champ qui peut être fautif.
+  const marque = (id: string) => ({ "aria-invalid": fautif(id) || undefined, "aria-describedby": fautif(id) ? idMessage : undefined });
+  // Le message sous les champs (refus sur un champ) ou l'alerte (refus du serveur).
+  const message = refus ? (
+    refus.champ ? (
+      <p key={refus.n} id={idMessage} role="alert" className="m-0 basis-full text-sm font-bold text-brand-700">
+        {refus.texte}
+      </p>
+    ) : (
+      <p key={refus.n} ref={alerte} role="alert" tabIndex={-1} className="m-0 basis-full font-bold text-brand-800 focus:outline-none">
+        {refus.texte}
+      </p>
+    )
+  ) : null;
+  return { refus, poser, fautif, marque, message };
+}
+
 export function useAdminDuHub() {
   const me = useMe();
   return me.data ? me.data.hubs.find((h) => h.id === me.data.current_hub.id)?.role === "admin" : null;

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useCreerPole, useModifierPole, usePoserRegle, useReglagesPoles, useRetirerRegle, type Pole, type Regle } from "../../api/hubReglages";
-import { bouton, CadreReglages, carte, champ, etiquette, lienDiscret, raison, useAdminDuHub } from "./CadreReglages";
+import { bouton, CadreReglages, carte, champ, etiquette, lienDiscret, raison, useAdminDuHub, useRefus } from "./CadreReglages";
 
 // Les Pôles des Réglages du hub, d'après l'écran v1 `/hub_settings/poles` : on
 // renomme un pôle, on l'active ou le désactive, on en ajoute un en bas de la
@@ -46,24 +46,12 @@ export function Poles() {
   );
 }
 
-function Alerte({ texte }: { texte: string | null }) {
-  const ref = useRef<HTMLParagraphElement>(null);
-  useEffect(() => {
-    if (texte) ref.current?.focus();
-  }, [texte]);
-  if (!texte) return null;
-  return (
-    <p ref={ref} role="alert" tabIndex={-1} className="m-0 basis-full font-bold text-brand-800 focus:outline-none">
-      {texte}
-    </p>
-  );
-}
-
 function CartePole({ pole, annoncer }: { pole: Pole; annoncer: (t: string) => void }) {
   const modifier = useModifierPole();
   const [nom, setNom] = useState(pole.libelle);
-  const [erreur, setErreur] = useState<string | null>(null);
   const idT = `pole-${pole.id}-titre`;
+  const idNom = `pole-${pole.id}-nom`;
+  const { poser: setErreur, marque, message } = useRefus(`${idNom}-erreur`);
   useEffect(() => setNom(pole.libelle), [pole.libelle]);
 
   const renommer = (e: FormEvent) => {
@@ -71,7 +59,7 @@ function CartePole({ pole, annoncer }: { pole: Pole; annoncer: (t: string) => vo
     if (modifier.isPending) return;
     const n = nom.trim();
     if (!n) {
-      setErreur("Nom du pôle : à remplir.");
+      setErreur("Nom du pôle : à remplir.", idNom);
       return;
     }
     if (n === pole.libelle) return;
@@ -117,15 +105,15 @@ function CartePole({ pole, annoncer }: { pole: Pole; annoncer: (t: string) => vo
       </div>
       <form onSubmit={renommer} noValidate className="flex flex-wrap items-end gap-3">
         <div className="flex min-w-0 flex-1 basis-56 flex-col gap-1">
-          <label htmlFor={`pole-${pole.id}-nom`} className={etiquette}>
+          <label htmlFor={idNom} className={etiquette}>
             Nom
           </label>
-          <input id={`pole-${pole.id}-nom`} value={nom} onChange={(e) => setNom(e.target.value)} aria-required="true" className={champ} />
+          <input id={idNom} value={nom} onChange={(e) => setNom(e.target.value)} aria-required="true" {...marque(idNom)} className={champ} />
         </div>
         <button type="submit" aria-disabled={modifier.isPending || undefined} aria-label={`Renommer le pôle ${pole.libelle}`} className={`${bouton} border border-loam-200 text-brand-700 hover:bg-loam-900/5`}>
           Renommer
         </button>
-        <Alerte texte={erreur} />
+        {message}
       </form>
       <Regles pole={pole} annoncer={annoncer} />
     </li>
@@ -136,23 +124,19 @@ function Regles({ pole, annoncer }: { pole: Pole; annoncer: (t: string) => void 
   const poser = usePoserRegle();
   const [taux, setTaux] = useState("");
   const [date, setDate] = useState("");
-  const [erreur, setErreur] = useState<{ champ: "taux" | "date" | null; message: string } | null>(null);
-  const champTaux = useRef<HTMLInputElement>(null);
-  const champDate = useRef<HTMLInputElement>(null);
   const id = `pole-${pole.id}-regle`;
+  const { poser: setErreur, fautif, marque, message } = useRefus(`${id}-erreur`);
 
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
     if (poser.isPending) return;
     const t = taux.trim();
     if (!/^\d{1,3}$/.test(t) || Number(t) > 100) {
-      setErreur({ champ: "taux", message: "Part au pot commun : un nombre entier de 0 à 100." });
-      champTaux.current?.focus();
+      setErreur("Part au pot commun : un nombre entier de 0 à 100.", `${id}-taux`);
       return;
     }
     if (!date) {
-      setErreur({ champ: "date", message: "À partir du : à remplir." });
-      champDate.current?.focus();
+      setErreur("À partir du : à remplir.", `${id}-date`);
       return;
     }
     setErreur(null);
@@ -165,14 +149,14 @@ function Regles({ pole, annoncer }: { pole: Pole; annoncer: (t: string) => void 
           setDate("");
           annoncer(`Règle posée pour ${pole.libelle} : ${t} % au pot commun à partir du ${jourLong(date)}.`);
         },
-        onError: (x) => setErreur({ champ: null, message: `Règle pas posée : ${raison(x, "réessaie.")}` }),
+        onError: (x) => setErreur(`Règle pas posée : ${raison(x, "réessaie.")}`),
       },
     );
   };
 
   return (
     <div className="flex flex-col gap-3 border-t border-loam-900/10 pt-4">
-      <h4 id={`${id}-titre`} className="m-0 text-sm font-bold text-loam-700">
+      <h4 id={`${id}-titre`} tabIndex={-1} className="m-0 text-sm font-bold text-loam-700 focus:outline-none">
         Contribution au pot commun
       </h4>
       {pole.regles.length === 0 ? (
@@ -190,16 +174,14 @@ function Regles({ pole, annoncer }: { pole: Pole; annoncer: (t: string) => void 
             Part au pot commun (%)
           </label>
           <input
-            ref={champTaux}
             id={`${id}-taux`}
             inputMode="numeric"
             value={taux}
             onChange={(e) => {
               setTaux(e.target.value);
-              if (erreur?.champ === "taux") setErreur(null);
+              if (fautif(`${id}-taux`)) setErreur(null);
             }}
-            aria-invalid={erreur?.champ === "taux" || undefined}
-            aria-describedby={erreur?.champ === "taux" ? `${id}-erreur` : undefined}
+            {...marque(`${id}-taux`)}
             className={champ}
           />
         </div>
@@ -208,28 +190,21 @@ function Regles({ pole, annoncer }: { pole: Pole; annoncer: (t: string) => void 
             À partir du
           </label>
           <input
-            ref={champDate}
             id={`${id}-date`}
             type="date"
             value={date}
             onChange={(e) => {
               setDate(e.target.value);
-              if (erreur?.champ === "date") setErreur(null);
+              if (fautif(`${id}-date`)) setErreur(null);
             }}
-            aria-invalid={erreur?.champ === "date" || undefined}
-            aria-describedby={erreur?.champ === "date" ? `${id}-erreur` : undefined}
+            {...marque(`${id}-date`)}
             className={champ}
           />
         </div>
         <button type="submit" aria-disabled={poser.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
           {poser.isPending ? "Envoi…" : "Poser la règle"}
         </button>
-        {erreur?.champ && (
-          <p id={`${id}-erreur`} className="m-0 basis-full text-sm font-bold text-brand-700">
-            {erreur.message}
-          </p>
-        )}
-        <Alerte texte={erreur && !erreur.champ ? erreur.message : null} />
+        {message}
       </form>
     </div>
   );
@@ -238,7 +213,7 @@ function Regles({ pole, annoncer }: { pole: Pole; annoncer: (t: string) => void 
 function LigneRegle({ pole, regle, annoncer }: { pole: Pole; regle: Regle; annoncer: (t: string) => void }) {
   const retirer = useRetirerRegle();
   const [confirmer, setConfirmer] = useState(false);
-  const [erreur, setErreur] = useState<string | null>(null);
+  const { poser: setErreur, message } = useRefus(`regle-${regle.id}-erreur`);
   const question = useRef<HTMLParagraphElement>(null);
   const declencheur = useRef<HTMLButtonElement>(null);
   const texte = `${regle.taux} % au pot commun, ${regle.taux_pole} % au pot ${pole.libelle}, à partir du ${jourLong(regle.a_partir_du)}`;
@@ -303,7 +278,7 @@ function LigneRegle({ pole, regle, annoncer }: { pole: Pole; regle: Regle; annon
           </button>
         </div>
       )}
-      <Alerte texte={erreur} />
+      {message}
     </li>
   );
 }
@@ -311,16 +286,14 @@ function LigneRegle({ pole, regle, annoncer }: { pole: Pole; regle: Regle; annon
 function AjouterPole({ annoncer }: { annoncer: (t: string) => void }) {
   const creer = useCreerPole();
   const [nom, setNom] = useState("");
-  const [erreur, setErreur] = useState<{ champ: boolean; message: string } | null>(null);
-  const saisie = useRef<HTMLInputElement>(null);
+  const { poser: setErreur, fautif, marque, message } = useRefus("pole-ajouter-erreur");
 
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
     if (creer.isPending) return;
     const n = nom.trim();
     if (!n) {
-      setErreur({ champ: true, message: "Nom du pôle : à remplir." });
-      saisie.current?.focus();
+      setErreur("Nom du pôle : à remplir.", "pole-ajouter-nom");
       return;
     }
     setErreur(null);
@@ -330,7 +303,7 @@ function AjouterPole({ annoncer }: { annoncer: (t: string) => void }) {
         setNom("");
         annoncer(`Pôle « ${n} » ajouté en bas de la liste.`);
       },
-      onError: (x) => setErreur({ champ: false, message: `Pas ajouté : ${raison(x, "réessaie.")}` }),
+      onError: (x) => setErreur(`Pas ajouté : ${raison(x, "réessaie.")}`),
     });
   };
 
@@ -345,28 +318,21 @@ function AjouterPole({ annoncer }: { annoncer: (t: string) => void }) {
             Nom du pôle
           </label>
           <input
-            ref={saisie}
             id="pole-ajouter-nom"
             value={nom}
             aria-required="true"
-            aria-invalid={erreur?.champ || undefined}
-            aria-describedby={erreur?.champ ? "pole-ajouter-erreur" : undefined}
+            {...marque("pole-ajouter-nom")}
             onChange={(e) => {
               setNom(e.target.value);
-              if (erreur?.champ) setErreur(null);
+              if (fautif("pole-ajouter-nom")) setErreur(null);
             }}
             className={champ}
           />
-          {erreur?.champ && (
-            <p id="pole-ajouter-erreur" className="m-0 text-sm font-bold text-brand-700">
-              {erreur.message}
-            </p>
-          )}
         </div>
         <button type="submit" aria-disabled={creer.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
           {creer.isPending ? "Ajout…" : "Ajouter le pôle"}
         </button>
-        <Alerte texte={erreur && !erreur.champ ? erreur.message : null} />
+        {message}
       </form>
     </section>
   );
