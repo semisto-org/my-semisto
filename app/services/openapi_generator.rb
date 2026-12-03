@@ -1068,6 +1068,17 @@ class OpenapiGenerator
                               "category_id" => { "type" => "integer", "nullable" => true } }
           } } } }
         } },
+      "/my/projects/{project_id}/todolists/{id}" => { "get" => {
+        "summary" => "One to-do list of a project (the v1 list page), resolved like the Tasks tab (404 when the project cannot be opened, " \
+                     "when the list is trashed, is the loose-to-dos system list, or lives outside the project's To-dos tool). Requires " \
+                     "projecto, checked in the project's hub. date, projet {id, name, hub_id, archived, read_only, writable}, todoset {id, title}, " \
+                     "liste (the list shape of GET /my/projects/{project_id}/todoset, plus status, auteur, created_at and description_html " \
+                     "rendered by ActionText, sanitized), fraction {done, total}, commentaires, commentaires_clos, boosts, abonnes, abonne, " \
+                     "edit {description_editable, description_source_html} or null when read-only. Gestures stay on PATCH /todolists/{id}, " \
+                     "POST /todolists/{id}/todos, PATCH /recordings/{id} and the recordings spine, with the project's hub in X-Hub-Id.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/projects/{project_id}/todos/{id}" => { "get" => {
         "summary" => "One to-do of a project (the v1 to-do page), resolved like the Tasks tab (404 when the project cannot be " \
                      "opened, or when the to-do is trashed, under a trashed list or parent, or outside the project's visible To-dos " \

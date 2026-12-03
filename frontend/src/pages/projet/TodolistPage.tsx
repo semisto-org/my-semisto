@@ -1,0 +1,380 @@
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
+import { Link, useParams } from "react-router";
+import { ApiError } from "../../api/client";
+import { projectTodosetKey, type TachesDuProjet } from "../../api/projectTodoset";
+import { useArchiveTodolist, useProjectTodolist, useUpdateTodolist, type ProjectTodolist } from "../../api/projectTodolist";
+import { ouvrirRecording } from "../../lib/v1";
+import { type EditeurHandle } from "../messagerie/EditeurRiche";
+import { useAnnonceDArrivee } from "./annonceDArrivee";
+import { Corps, boutonSecondaire, champ, etiquette, lienDiscret } from "./ecriture";
+import { Abonnes, Boosts, Commentaires, corpsRiche, type Annoncer, type Cible } from "./FilDuRecording";
+import { OutilTaches } from "./Taches";
+
+// La page d'une liste de tâches (v1 todolists/show) : son nom (modifiable avec
+// sa description), la fraction accomplie, la description, les boosts et les
+// abonnés, les tâches avec leurs gestes (cocher, ajouter), les groupes, les
+// accomplies visibles, archiver, puis le fil de commentaires.
+
+const bouton = "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
+const READ_ONLY = "Tu lis ce projet sans pouvoir y écrire.";
+
+export function TodolistPage() {
+  const { id = "", todolistId = "" } = useParams();
+  const valide = [id, todolistId].every((n) => /^[1-9]\d*$/.test(n));
+  const requete = useProjectTodolist(valide ? id : "", valide ? todolistId : "");
+  const titre = useRef<HTMLHeadingElement>(null);
+  const donnees = requete.data;
+  const [annonce, setAnnonce] = useState("");
+  const [texte, setTexte] = useState("");
+
+  const minuteur = useRef<number | undefined>(undefined);
+  const annoncer: Annoncer = useCallback((t) => {
+    setAnnonce("");
+    window.clearTimeout(minuteur.current);
+    minuteur.current = window.setTimeout(() => setAnnonce(t), 50);
+  }, []);
+  useEffect(() => () => window.clearTimeout(minuteur.current), []);
+  useAnnonceDArrivee(Boolean(donnees), titre, annoncer);
+
+  const introuvable = !valide || (!donnees && requete.error instanceof ApiError && [403, 404].includes(requete.error.status));
+  // Arriver sur la page pose le focus sur son titre dès qu'il est là, une fois.
+  const pret = Boolean(donnees) || introuvable || requete.isError;
+  const focusPose = useRef(false);
+  useEffect(() => {
+    if (!pret || focusPose.current) return;
+    focusPose.current = true;
+    titre.current?.focus();
+  }, [pret]);
+
+  return (
+    <div className="flex max-w-[860px] flex-col gap-5 pb-10">
+      <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
+        <Link
+          to={valide ? `/projets/${id}/taches` : "/projets"}
+          className="inline-flex min-h-11 items-center gap-1 font-bold text-brand-700 no-underline hover:underline focus-visible:outline-2 focus-visible:outline-brand-600"
+        >
+          <span aria-hidden="true">←</span>
+          {donnees ? donnees.todoset.title : "Tâches"}
+        </Link>
+        {donnees && <span className="min-w-0 text-loam-600 [overflow-wrap:anywhere]">{donnees.projet.name}</span>}
+      </nav>
+
+      <p role="status" className="sr-only">
+        {annonce}
+      </p>
+
+      {introuvable ? (
+        <>
+          <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-brand-600 focus:outline-none">
+            Liste introuvable
+          </h1>
+          <p className="m-0 text-loam-700">
+            Cette liste est introuvable, ou tu n'y as pas accès.{" "}
+            <Link
+              to={valide ? `/projets/${id}/taches` : "/projets"}
+              className="font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600"
+            >
+              {valide ? "Voir les tâches du projet" : "Voir les projets"}
+            </Link>
+          </p>
+        </>
+      ) : donnees ? (
+        <Page donnees={donnees} projetId={id} titre={titre} annoncer={annoncer} texte={texte} setTexte={setTexte} />
+      ) : requete.isError ? (
+        <>
+          <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-brand-600 focus:outline-none">
+            Liste de tâches
+          </h1>
+          <div role="alert" className="flex flex-wrap items-center gap-3">
+            <p className="m-0">Impossible de charger la liste.</p>
+            <button type="button" onClick={() => void requete.refetch().finally(() => titre.current?.focus())} className={`${bouton} bg-brand-600 text-white`}>
+              Réessayer
+            </button>
+          </div>
+        </>
+      ) : (
+        <p role="status" className="text-loam-500">
+          Chargement de la liste…
+        </p>
+      )}
+    </div>
+  );
+}
+
+type PropsPage = {
+  donnees: ProjectTodolist;
+  projetId: string;
+  titre: React.RefObject<HTMLHeadingElement | null>;
+  annoncer: Annoncer;
+  texte: string;
+  setTexte: (t: string) => void;
+};
+
+function Page({ donnees, projetId, titre, annoncer, texte, setTexte }: PropsPage) {
+  const { liste, projet, fraction } = donnees;
+  const [edition, setEdition] = useState(false);
+  const modifier = useRef<HTMLButtonElement>(null);
+  // Le focus revient à « Modifier la liste » APRÈS le rendu qui le fait réapparaître.
+  const [retourAuBouton, setRetourAuBouton] = useState(0);
+  useEffect(() => {
+    if (retourAuBouton > 0) modifier.current?.focus();
+  }, [retourAuBouton]);
+
+  const cible: Cible = {
+    ...donnees,
+    genre: "liste",
+    recordingId: liste.id,
+    cles: [projectTodosetKey(projetId)],
+  };
+  // L'outil Tâches, réduit à cette liste : mêmes lignes, mêmes gestes que l'onglet.
+  const outil: TachesDuProjet = useMemo(
+    () => ({
+      date: donnees.date,
+      projet: { ...projet, outils: {} },
+      todoset: { ...donnees.todoset, listes_terminees_affichees: true, libres: { list_id: null, taches: [], terminees: [] }, listes: [liste] },
+    }),
+    [donnees, projet, liste],
+  );
+  const archivee = liste.status === "archived";
+
+  return (
+    <>
+      <article className="rounded-2xl border border-loam-200/70 bg-white p-5 shadow-sm sm:p-7">
+        {archivee && <span className="rounded-full bg-loam-100 px-2 py-0.5 text-xs font-bold text-loam-700">Archivée</span>}
+        {edition ? (
+          <>
+            <h1 ref={titre} tabIndex={-1} className="sr-only">
+              {liste.title}
+            </h1>
+            <Edition
+              donnees={donnees}
+              projetId={projetId}
+              annoncer={annoncer}
+              fermer={() => {
+                setEdition(false);
+                setRetourAuBouton((n) => n + 1);
+              }}
+            />
+          </>
+        ) : (
+          <>
+            <h1
+              ref={titre}
+              tabIndex={-1}
+              className="m-0 mt-2 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-loam-900 [overflow-wrap:anywhere] focus:outline-none"
+            >
+              {liste.title}
+            </h1>
+            <Fraction done={fraction.done} total={fraction.total} />
+            {liste.description_html && <div className={`${corpsRiche} mt-3`} dangerouslySetInnerHTML={{ __html: liste.description_html }} />}
+            {donnees.edit && (
+              <p className="m-0 mt-3">
+                <button ref={modifier} type="button" onClick={() => setEdition(true)} className={boutonSecondaire}>
+                  Modifier la liste
+                </button>
+              </p>
+            )}
+          </>
+        )}
+        <Boosts boosts={donnees.boosts} />
+        <Abonnes cible={cible} annoncer={annoncer} />
+      </article>
+
+      <section aria-label="Tâches de la liste" className="rounded-2xl border border-loam-900/10 bg-white px-4 py-3 shadow-sm sm:px-6">
+        <OutilTaches donnees={outil} projetId={projetId} titre={titre} pageTache pageListe />
+      </section>
+
+      {projet.writable && <Gestes donnees={donnees} projetId={projetId} titre={titre} annoncer={annoncer} />}
+
+      <p className="m-0 flex justify-end">
+        <a href={ouvrirRecording(liste.id)} className={lienDiscret}>
+          Ouvrir dans l'ancienne version
+        </a>
+      </p>
+
+      <Commentaires cible={cible} annoncer={annoncer} texte={texte} setTexte={setTexte} />
+    </>
+  );
+}
+
+// « 2/4 accomplies » et son camembert, comme la v1.
+function Fraction({ done, total }: { done: number; total: number }) {
+  const angle = total > 0 ? Math.round((done * 360) / total) : 0;
+  return (
+    <p className="m-0 mt-3 flex items-center gap-2 text-sm text-loam-600">
+      <span
+        aria-hidden="true"
+        className="relative h-5 w-5 flex-none rounded-full"
+        style={{ background: `conic-gradient(var(--color-feuille-600) ${angle}deg, var(--color-loam-200) 0deg)` }}
+      >
+        <span className="absolute inset-[3px] rounded-full bg-white" />
+      </span>
+      {total === 0 ? "Aucune tâche pour l'instant" : `${done}/${total} accomplie${done > 1 ? "s" : ""}`}
+    </p>
+  );
+}
+
+// Renommer la liste et changer sa description (v1 : `rename`, depuis sa page).
+function Edition({ donnees, projetId, annoncer, fermer }: { donnees: ProjectTodolist; projetId: string; annoncer: Annoncer; fermer: () => void }) {
+  const { liste, edit, projet } = donnees;
+  const enregistrer = useUpdateTodolist(projetId, liste.id);
+  const ids = useId();
+  const [nom, setNom] = useState(liste.title);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [nErreur, setNErreur] = useState(0);
+  const champNom = useRef<HTMLInputElement>(null);
+  const editeur = useRef<EditeurHandle>(null);
+  const editable = Boolean(edit?.description_editable);
+
+  useEffect(() => {
+    champNom.current?.focus();
+  }, []);
+
+  const echouer = (texteErreur: string) => {
+    setErreur(texteErreur);
+    setNErreur((n) => n + 1);
+    champNom.current?.focus();
+  };
+
+  const envoyer = (e: FormEvent) => {
+    e.preventDefault();
+    if (enregistrer.isPending) return;
+    const titre = nom.trim();
+    if (!titre) return echouer("Donne un nom à la liste.");
+    enregistrer.mutate(
+      { hubId: projet.hub_id, title: titre, description: editable ? (editeur.current?.html() ?? "") : undefined },
+      {
+        onSuccess: () => {
+          annoncer("Liste mise à jour.");
+          fermer();
+        },
+        onError: (err) => echouer(err instanceof ApiError && err.code === "read_only_project" ? READ_ONLY : "La liste n'a pas pu être enregistrée. Réessaie."),
+      },
+    );
+  };
+
+  return (
+    <form
+      noValidate
+      onSubmit={envoyer}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          fermer();
+        }
+      }}
+      aria-label="Modifier la liste"
+      className="mt-2 flex flex-col gap-4"
+    >
+      <div className="flex flex-col gap-1">
+        <label htmlFor={`${ids}-nom`} className={etiquette}>
+          Nom de la liste
+        </label>
+        <input
+          ref={champNom}
+          id={`${ids}-nom`}
+          type="text"
+          value={nom}
+          autoComplete="off"
+          maxLength={500}
+          readOnly={enregistrer.isPending}
+          aria-invalid={erreur ? true : undefined}
+          aria-describedby={erreur ? `${ids}-erreur` : undefined}
+          onChange={(e) => setNom(e.target.value)}
+          className={`${champ} font-bold`}
+        />
+        {erreur && (
+          <p key={nErreur} id={`${ids}-erreur`} role="alert" className="m-0 text-sm font-bold text-danger-700">
+            {erreur}
+          </p>
+        )}
+      </div>
+      {editable ? (
+        <Corps ids={ids} editeur={editeur} initial={edit?.description_source_html ?? ""} libelle="Description (facultative)" />
+      ) : (
+        <p className="m-0 text-sm text-loam-700">
+          La description porte une pièce jointe : modifie-la dans l'ancienne version.{" "}
+          <a href={ouvrirRecording(liste.id)} className="font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600">
+            Ouvrir dans l'ancienne version
+          </a>
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="submit"
+          aria-disabled={enregistrer.isPending || undefined}
+          className={`${bouton} bg-brand-600 text-white focus-visible:outline-offset-2 aria-disabled:cursor-wait aria-disabled:opacity-70`}
+        >
+          {enregistrer.isPending ? "Enregistrement…" : "Enregistrer"}
+        </button>
+        <button type="button" onClick={fermer} className={boutonSecondaire}>
+          Annuler
+        </button>
+      </div>
+    </form>
+  );
+}
+
+// Le menu ••• de la page de liste v1, réduit ici à archiver ou restaurer. Ce
+// menu v1 offre aussi la Corbeille (et déplacer, copier) : ces gestes restent
+// dans l'ancienne version, que le lien « Ouvrir dans l'ancienne version »
+// ouvre même quand la liste est archivée (`/ouvrir` accepte un objet archivé).
+function Gestes({
+  donnees,
+  projetId,
+  titre,
+  annoncer,
+}: {
+  donnees: ProjectTodolist;
+  projetId: string;
+  titre: React.RefObject<HTMLHeadingElement | null>;
+  annoncer: Annoncer;
+}) {
+  const { liste, projet } = donnees;
+  const archiver = useArchiveTodolist(projetId, liste.id);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [nErreur, setNErreur] = useState(0);
+  const archivee = liste.status === "archived";
+
+  return (
+    <div className="flex flex-col gap-2">
+      <ul aria-label="Gestes sur la liste" className="m-0 flex list-none flex-wrap items-center gap-2 p-0">
+        <li>
+          <button
+            type="button"
+            aria-disabled={archiver.isPending || undefined}
+            onClick={() => {
+              if (archiver.isPending) return;
+              archiver.mutate(
+                { hubId: projet.hub_id, archiver: !archivee },
+                {
+                  onSuccess: () => {
+                    setErreur(null);
+                    annoncer(archivee ? "Liste restaurée." : "Liste archivée.");
+                  },
+                  onError: (e) => {
+                    if (e instanceof ApiError && e.code === "read_only_project") {
+                      annoncer(READ_ONLY);
+                      window.setTimeout(() => titre.current?.focus());
+                      return;
+                    }
+                    setErreur(archivee ? "La liste n'a pas pu être restaurée." : "La liste n'a pas pu être archivée.");
+                    setNErreur((n) => n + 1);
+                  },
+                },
+              );
+            }}
+            className={`${boutonSecondaire} aria-disabled:opacity-60`}
+          >
+            {archivee ? "Restaurer" : "Archiver"}
+          </button>
+        </li>
+      </ul>
+      {erreur && (
+        <p key={nErreur} role="alert" className="m-0 text-sm font-bold text-red-700">
+          {erreur}
+        </p>
+      )}
+    </div>
+  );
+}

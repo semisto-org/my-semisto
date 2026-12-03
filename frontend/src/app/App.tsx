@@ -136,6 +136,7 @@ import { Messages as MessagesDuProjet } from "../pages/projet/Messages";
 import { Message as MessageDuProjet } from "../pages/projet/Message";
 import { ModifierMessage, NouveauMessage } from "../pages/projet/MessageEcrire";
 import { TodoDetail } from "../pages/projet/TodoDetail";
+import { TodolistPage } from "../pages/projet/TodolistPage";
 import { NewRetrospective, Retrospectives } from "../pages/projet/Retrospectives";
 import { Retrospective } from "../pages/projet/Retrospective";
 import { Recherche } from "../pages/Recherche";
@@ -168,6 +169,7 @@ export const routes = [
       { path: "projets/:id/messages/:messageId", element: <MessageDuProjet /> },
       { path: "projets/:id/messages/:messageId/modifier", element: <ModifierMessage /> },
       { path: "projets/:id/todos/:todoId", element: <TodoDetail /> },
+      { path: "projets/:id/todolists/:todolistId", element: <TodolistPage /> },
       { path: "projets/:id/retrospectives", element: <Retrospectives /> },
       { path: "projets/:id/retrospectives/new", element: <NewRetrospective /> },
       { path: "projets/:id/retrospectives/:retroId", element: <Retrospective /> },
