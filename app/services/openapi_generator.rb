@@ -1156,6 +1156,22 @@ class OpenapiGenerator
                      "appel_sujets, rappel_organisateurs, reunions (meetings carrying the type), page, liens [{id, libelle, url, interne}] (in order)}]}. Write with " \
                      "/meeting_types and /meeting_types/{id}/links (move: direction up|down). Hub ADMINS only (403 forbidden)."
       } },
+      "/my/hub/reglages/projets" => { "get" => {
+        "summary" => "Hub settings, Projects of the hub (v1 /hub_settings/projects): hub_reglages_projets {hub, navigation, ouverts and invitation " \
+                     "[{id, nom, page, reglages_url, pole or null, acces (all_access|invite_only), membres [{id, nom}] (humans only), nova_watch, " \
+                     "suivi_temps, mis_en_avant (null for the HQ), archivable (false for the HQ and the Builder)}], archives [{id, nom, page, pole}]}. " \
+                     "Never templates. Write with /hub_settings/projects/{id} (archive, unarchive). Hub ADMINS only (403 forbidden)."
+      } },
+      "/my/hub/reglages/modeles" => { "get" => {
+        "summary" => "Hub settings, Project templates (v1 /hub_settings/templates): hub_reglages_modeles {hub, navigation, modeles and archives " \
+                     "[{id, nom, page, outils [name]}]}. Write with /hub_settings/templates; create a project from one with POST /projects/from_template. " \
+                     "Hub ADMINS only (403 forbidden)."
+      } },
+      "/my/hub/reglages/modeles-listes" => { "get" => {
+        "summary" => "Hub settings, To-do list templates (v1 /hub_settings/todolist_templates): hub_reglages_modeles_listes {hub, navigation, " \
+                     "modeles [{id, nom, description, taches, lignes (one task per line, optional \"| J+7\")}]}. Write with /hub_settings/todolist_templates. " \
+                     "Hub ADMINS only (403 forbidden)."
+      } },
       "/my/hub/reglages/personnes/{id}/lentilles" => { "post" => {
         "summary" => "Grant a lens to a person ({id} = membership_id of the current hub, 404 otherwise), as v1 hub_settings/people#grant: {lentille} " \
                      "among financio, administratio, contacto, conceptio, academio (422 unknown_lens); 422 already_granted. Records an " \

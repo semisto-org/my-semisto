@@ -121,15 +121,15 @@
   <%# ── #875 — les écrans descendus d'Adminland le 2026-08-27 ─────────────────
       Un hub → ici. Rien n'est refondu au passage : ce sont les mêmes écrans,
       aux mêmes gardes, à une nouvelle adresse. %>
-  <%= link_to hub_settings_projects_path, class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-projects-link" } do %>
+  <%= link_to "/app/hub/reglages/projets", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-projects-link" } do %>
     <div class="text-loam-700"><%= nav_icon("projects", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500"><%= t("ui.adminland_projets_titre") %></div>
   <% end %>
-  <%= link_to hub_settings_templates_path, class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-templates-link" } do %>
+  <%= link_to "/app/hub/reglages/modeles", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-templates-link" } do %>
     <div class="text-loam-700"><%= nav_icon("template", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500"><%= t("ui.templates_titre") %></div>
   <% end %>
-  <%= link_to hub_settings_todolist_templates_path, class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-todolist-templates-link" } do %>
+  <%= link_to "/app/hub/reglages/modeles-listes", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-todolist-templates-link" } do %>
     <div class="text-loam-700"><%= nav_icon("todoset", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500"><%= t("ui.todolist_templates_title") %></div>
   <% end %>

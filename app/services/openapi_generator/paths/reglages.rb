@@ -229,6 +229,17 @@ class OpenapiGenerator
             "patch" => { "summary" => "Cancel a pending voucher: the purchase is reversed in the ledger (Semos back to the " \
                                       "member) and the stock restored. 422 not_pending otherwise. #{ADMIN}" }
           },
+          "/hub_settings/projects/{id}" => {
+            "patch" => { "summary" => "One-gesture settings of an active project of the hub (never a template), as v1 /hub_settings/projects: " \
+                                      "body {access (all_access|invite_only), time_tracking_enabled, featured, nova_watch}, flat or under project. " \
+                                      "422 nothing_to_update, 422 hq_protected for featured on the HQ. #{ADMIN}" }
+          },
+          "/hub_settings/projects/{id}/archive" => {
+            "post" => { "summary" => "Archive an active project of the hub. 422 hq_protected / builder_protected. #{ADMIN}" }
+          },
+          "/hub_settings/projects/{id}/unarchive" => {
+            "post" => { "summary" => "Bring an archived project of the hub back to active. #{ADMIN}" }
+          },
           "/hub_settings/templates" => {
             "get" => { "summary" => "Project templates of the hub (status=active|archived, default active). #{ADMIN}",
                        "parameters" => [ query("status", enum: %w[active archived]) ] },
@@ -236,7 +247,8 @@ class OpenapiGenerator
                                      "a project FROM a template, use POST /projects. #{ADMIN}" }
           },
           "/hub_settings/templates/{id}" => {
-            "patch" => { "summary" => "Rename a template. Body: {name}. Trashing a template is a screen-only gesture. #{ADMIN}" }
+            "patch" => { "summary" => "Rename a template. Body: {name}. #{ADMIN}" },
+            "delete" => { "summary" => "Move a template to the hub trash (restorable from there), as the v1 screen. 204. #{ADMIN}" }
           },
           "/hub_settings/templates/{id}/duplicate" => {
             "post" => { "summary" => "Duplicate a template (tools and content are re-cloned; the copy is a template). #{ADMIN}" }
