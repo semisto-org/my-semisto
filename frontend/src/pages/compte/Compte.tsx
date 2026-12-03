@@ -13,6 +13,7 @@ import {
   useUploadAvatar,
   type Account,
   type AccountChoices,
+  type TimesheetRatio,
 } from "../../api/account";
 import { initials } from "../../ui/Avatar";
 import { ListeCherchable } from "../../ui/ListeCherchable";
@@ -21,6 +22,7 @@ import { Announcement, useAnnouncement } from "../hub/SimpleSettings";
 import { Lien } from "../academy/CadreAcademy";
 import { envoyerFichier } from "../../api/envoiDirect";
 import { EmailsBloc } from "./CompteSecurite";
+import { V1 } from "../../lib/v1";
 
 // « Compte et réglages » (v2), d'après les écrans v1 `/account/…` : le profil,
 // la langue, les préférences (format de l'heure, absence) et les notifications,
@@ -136,12 +138,76 @@ export function Profil() {
 }
 
 function ProfilContenu({ a, c }: { a: Account; c: AccountChoices }) {
+  const ratio = useAccount().data?.timesheet_ratio;
   return (
     <>
       <AvatarBloc a={a} />
+      {ratio && <RatioHeures r={ratio} />}
       <ProfilFormulaire a={a} c={c} />
       <EmailsBloc a={a} />
     </>
+  );
+}
+
+// ── Facturé vs bénévole (#747) ─────────────────────────────────────────────
+// Le bloc du profil v1 (shared/_timesheet_ratio), sur l'année en cours : la part
+// d'abord, puis les trois volumes qui s'additionnent au total, puis la
+// valorisation s'il y a des taux. Une année sans heure le dit (et non « 0 % »).
+
+const nombre = (n: number, max = 2) => n.toLocaleString("fr-BE", { maximumFractionDigits: max }).replace(/[\u00a0\u202f]/g, " ");
+const heures = (h: number) => `${nombre(h)} h`;
+const euros = (cents: number) =>
+  `${(cents / 100).toLocaleString("fr-BE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/[\u00a0\u202f]/g, " ")} €`;
+
+function RatioHeures({ r }: { r: TimesheetRatio }) {
+  const volumes: [string, number, string][] = [
+    ["Facturable · dans le forfait", r.within_package_hours, "text-brand-700"],
+    ["Hors forfait", r.beyond_package_hours, "text-brand-700"],
+    ["Bénévole", r.volunteer_hours, "text-loam-700"],
+  ];
+  return (
+    <Bloc titre="Facturé vs bénévole" intro={`Tes heures depuis le 1er janvier ${r.from.slice(0, 4)}.`} testId="compte-ratio">
+      {r.share === null ? (
+        <p className="m-0 text-loam-600" data-testid="compte-ratio-vide">
+          Aucune heure sur cette période.
+        </p>
+      ) : (
+        <>
+          <p className="m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span className="text-3xl font-black text-brand-700" data-testid="compte-ratio-part">
+              {r.share} % facturé
+            </span>
+            <span className="text-sm text-loam-600">sur {heures(r.total_hours)}</span>
+          </p>
+          {/* La barre redit la part : elle est décorative, le texte au-dessus la porte. */}
+          <div className="flex h-2.5 overflow-hidden rounded-full bg-loam-900/10" aria-hidden="true">
+            <span className="block bg-brand-600" style={{ width: `${r.share}%` }} />
+            <span className="block bg-humus-300" style={{ width: `${100 - r.share}%` }} />
+          </div>
+          <dl className="m-0 grid gap-3 sm:grid-cols-3">
+            {volumes.map(([libelle, h, teinte]) => (
+              <div key={libelle} className="min-w-0">
+                <dt className="text-sm text-loam-600">{libelle}</dt>
+                <dd className={`m-0 text-lg font-bold ${teinte}`}>{heures(h)}</dd>
+              </div>
+            ))}
+          </dl>
+          {r.value_cents !== null && (
+            <p className="m-0 flex flex-col border-t border-loam-900/10 pt-3">
+              <span className="text-lg font-bold text-loam-900" data-testid="compte-ratio-valeur">
+                {euros(r.value_cents)}
+              </span>
+              <span className="text-sm text-loam-600">
+                {r.valued_hours === r.billable_hours ? "Valorisation des heures facturables" : `Valorisation de ${heures(r.valued_hours ?? 0)} tarifées`}
+              </span>
+            </p>
+          )}
+        </>
+      )}
+      <a href={V1.mesHeures} className={`${lienDiscret} self-start`}>
+        Voir mes heures sur une autre période
+      </a>
+    </Bloc>
   );
 }
 
@@ -459,7 +525,7 @@ function FormatHeure({ a, c }: { a: Account; c: AccountChoices }) {
 // message en aria-describedby, juste dessous) et prend le focus, dans un effet
 // keyé par un compteur pour qu'une même erreur répétée se redise. Toucher au
 // champ l'efface.
-function useErreurChamp() {
+export function useErreurChamp() {
   const [erreur, setErreur] = useState<{ champ: string; texte: string; n: number } | null>(null);
   const tour = erreur?.n;
   useEffect(() => {

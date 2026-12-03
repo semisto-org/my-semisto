@@ -16,7 +16,7 @@ import { ApiError } from "../../api/client";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { bouton, champ, etiquette, raison, useFocusApres } from "../hub/CadreReglages";
 import { Announcement, useAnnouncement } from "../hub/SimpleSettings";
-import { aide, Bloc, CadreCompte, caseACocher, Enregistrer, ligneChoix } from "./Compte";
+import { aide, Bloc, CadreCompte, caseACocher, Enregistrer, ligneChoix, useErreurChamp } from "./Compte";
 
 // « Mon compte » v2 : les portes d'accès au compte, d'après les écrans v1
 // (profil, mot de passe, jetons API). Le serveur les réserve à l'écran et les
@@ -30,10 +30,18 @@ function champFautif(x: unknown): string | null {
   return (x.details as { error?: { field?: string } }).error?.field ?? null;
 }
 
+// Les attributs d'un champ qui peut porter une erreur : aria-invalid, et son
+// message (s'il y en a un) avant son aide dans aria-describedby.
+function decrit(erreur: ReturnType<typeof useErreurChamp>, champ: string, aideId?: string) {
+  const m = erreur.marque(champ);
+  return { "aria-invalid": m["aria-invalid"], "aria-describedby": [m["aria-describedby"], aideId].filter(Boolean).join(" ") || undefined };
+}
+
 // ── Adresses e-mail (Profil) ──────────────────────────────────────────────
 
 export function EmailsBloc({ a }: { a: Account }) {
   const [principale, setPrincipale] = useState(a.email);
+  const [motDePasse, setMotDePasse] = useState("");
   const [nouvelle, setNouvelle] = useState("");
   const [confirme, setConfirme] = useState<{ id: number; geste: "remove" | "primary" } | null>(null);
   const save = useSaveEmail();
@@ -45,29 +53,46 @@ export function EmailsBloc({ a }: { a: Account }) {
   const focusApres = useFocusApres();
   const id = useId();
   const idGeste = (e: number, geste: string) => `${id}-${geste}-${e}`;
+  const erreur = useErreurChamp();
+  const idPrincipale = `${id}-principale`;
+  const idMotDePasse = `${id}-mot-de-passe`;
+  const idAjout = `${id}-ajout`;
+  // Un refus du serveur qui nomme son champ va sur ce champ ; sinon, l'alerte générale.
+  const refuser = (x: unknown, champs: Record<string, string>, repli: string) => {
+    const f = champFautif(x);
+    if (f && champs[f]) erreur.poser(champs[f], raison(x, repli));
+    else announce(raison(x, repli), true);
+  };
 
   const enregistrer = (e: FormEvent) => {
     e.preventDefault();
     if (save.isPending) return;
-    save.mutate(principale.trim(), {
-      onSuccess: (r) => {
-        setPrincipale(r.email);
-        announce(`Adresse principale enregistrée : ${r.email}.`);
+    if (!principale.trim()) return erreur.poser(idPrincipale, "Écris ton adresse principale.");
+    if (!motDePasse) return erreur.poser(idMotDePasse, "Écris ton mot de passe actuel pour changer d'adresse.");
+    save.mutate(
+      { email_address: principale.trim(), current_password: motDePasse },
+      {
+        onSuccess: (r) => {
+          setPrincipale(r.email);
+          setMotDePasse("");
+          announce(`Adresse principale enregistrée : ${r.email}.`);
+        },
+        onError: (x) =>
+          refuser(x, { current_password: idMotDePasse, email_address: idPrincipale }, "L'adresse n'a pas pu être enregistrée. Réessaie dans un instant."),
       },
-      onError: (x) => announce(raison(x, "L'adresse n'a pas pu être enregistrée. Réessaie dans un instant."), true),
-    });
+    );
   };
   const ajouter = (e: FormEvent) => {
     e.preventDefault();
     if (add.isPending) return;
     const email = nouvelle.trim();
-    if (!email) return announce("Écris l'adresse à ajouter.", true);
+    if (!email) return erreur.poser(idAjout, "Écris l'adresse à ajouter.");
     add.mutate(email, {
       onSuccess: () => {
         setNouvelle("");
         announce(`Lien de confirmation envoyé à ${email}.`);
       },
-      onError: (x) => announce(raison(x, "L'adresse n'a pas pu être ajoutée. Réessaie dans un instant."), true),
+      onError: (x) => refuser(x, { email: idAjout }, "L'adresse n'a pas pu être ajoutée. Réessaie dans un instant."),
     });
   };
   const confirmer = (email: Account["secondary_emails"][number]) => {
@@ -80,11 +105,11 @@ export function EmailsBloc({ a }: { a: Account }) {
         if (confirme.geste === "remove") {
           announce(`${email.email} est retirée.`);
           // La ligne disparaît : le focus va au champ d'ajout.
-          focusApres(`${id}-ajout`);
+          focusApres(idAjout);
         } else {
           setPrincipale(r.email);
           announce(`${email.email} est maintenant l'adresse principale.`);
-          focusApres(`${id}-principale`);
+          focusApres(idPrincipale);
         }
       },
       onError: (x) => announce(raison(x, "Le geste n'a pas pu être fait. Réessaie dans un instant."), true),
@@ -93,26 +118,49 @@ export function EmailsBloc({ a }: { a: Account }) {
 
   return (
     <Bloc titre="Adresses e-mail" intro="Tu peux te connecter avec chacune de ces adresses. Les notifications partent toujours à l'adresse principale." testId="compte-adresses">
-      <form onSubmit={enregistrer} className="flex min-w-0 flex-col gap-2" noValidate>
-        <label htmlFor={`${id}-principale`} className={etiquette}>
-          Adresse principale
-        </label>
-        <div className="flex min-w-0 flex-wrap gap-2">
+      <form onSubmit={enregistrer} className="flex min-w-0 flex-col gap-3" noValidate>
+        <div className="flex min-w-0 flex-col gap-1">
+          <label htmlFor={idPrincipale} className={etiquette}>
+            Adresse principale
+          </label>
           <input
-            id={`${id}-principale`}
+            id={idPrincipale}
             type="email"
             autoComplete="email"
             value={principale}
-            onChange={(e) => setPrincipale(e.target.value)}
-            aria-describedby={`${id}-principale-aide`}
-            className={`${champ} min-w-0 flex-1 basis-60`}
+            onChange={(e) => (setPrincipale(e.target.value), erreur.effacer(idPrincipale))}
+            {...decrit(erreur, idPrincipale, `${idPrincipale}-aide`)}
+            className={champ}
             data-testid="compte-email"
           />
-          <Enregistrer pending={save.isPending} testId="compte-email-enregistrer" />
+          {erreur.message(idPrincipale)}
+          <p id={`${idPrincipale}-aide`} className={aide}>
+            Ton adresse principale : c'est là que partent les notifications.
+          </p>
         </div>
-        <p id={`${id}-principale-aide`} className={aide}>
-          Ton adresse principale : c'est là que partent les notifications.
-        </p>
+        <div className="flex min-w-0 flex-col gap-1">
+          <label htmlFor={idMotDePasse} className={etiquette}>
+            Mot de passe actuel
+          </label>
+          <input
+            id={idMotDePasse}
+            type="password"
+            autoComplete="current-password"
+            maxLength={72}
+            value={motDePasse}
+            onChange={(e) => (setMotDePasse(e.target.value), erreur.effacer(idMotDePasse))}
+            {...decrit(erreur, idMotDePasse, `${idMotDePasse}-aide`)}
+            className={`${champ} sm:max-w-md`}
+            data-testid="compte-email-mot-de-passe"
+          />
+          {erreur.message(idMotDePasse)}
+          <p id={`${idMotDePasse}-aide`} className={aide}>
+            Demandé pour changer d'adresse principale : c'est là que part le lien pour réinitialiser ton mot de passe.
+          </p>
+        </div>
+        <Enregistrer pending={save.isPending} testId="compte-email-enregistrer">
+          Changer d'adresse
+        </Enregistrer>
       </form>
 
       {a.secondary_emails.length > 0 && (
@@ -186,18 +234,18 @@ export function EmailsBloc({ a }: { a: Account }) {
       )}
 
       <form onSubmit={ajouter} className="flex min-w-0 flex-col gap-2" noValidate>
-        <label htmlFor={`${id}-ajout`} className={etiquette}>
+        <label htmlFor={idAjout} className={etiquette}>
           Ajouter une adresse
         </label>
         <div className="flex min-w-0 flex-wrap gap-2">
           <input
-            id={`${id}-ajout`}
+            id={idAjout}
             type="email"
             autoComplete="off"
             value={nouvelle}
-            onChange={(e) => setNouvelle(e.target.value)}
+            onChange={(e) => (setNouvelle(e.target.value), erreur.effacer(idAjout))}
             placeholder="autre.adresse@exemple.org"
-            aria-describedby={`${id}-ajout-aide`}
+            {...decrit(erreur, idAjout, `${idAjout}-aide`)}
             className={`${champ} min-w-0 flex-1 basis-60`}
             data-testid="compte-email-ajout"
           />
@@ -205,7 +253,8 @@ export function EmailsBloc({ a }: { a: Account }) {
             Ajouter l'adresse
           </Enregistrer>
         </div>
-        <p id={`${id}-ajout-aide`} className={aide}>
+        {erreur.message(idAjout)}
+        <p id={`${idAjout}-aide`} className={aide}>
           Un lien de confirmation part à l'adresse ajoutée ; elle sert dès qu'on l'a suivi.
         </p>
       </form>
@@ -224,10 +273,11 @@ const VIDE = { current_password: "", password: "", password_confirmation: "" };
 
 function MotDePasseFormulaire({ email }: { email: string }) {
   const [v, setV] = useState(VIDE);
-  const [fautif, setFautif] = useState<string | null>(null);
   const change = useChangePassword();
   const [message, announce, alertRef] = useAnnouncement();
   const id = useId();
+  const erreur = useErreurChamp();
+  const idDe = (cle: keyof typeof VIDE) => `${id}-${cle}`;
   const champs: { cle: keyof typeof VIDE; libelle: string; auto: string }[] = [
     { cle: "current_password", libelle: "Mot de passe actuel", auto: "current-password" },
     { cle: "password", libelle: "Nouveau mot de passe", auto: "new-password" },
@@ -236,18 +286,21 @@ function MotDePasseFormulaire({ email }: { email: string }) {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (change.isPending) return;
+    // Ce que le serveur refuserait, dit sur le bon champ avant l'envoi.
+    if (!v.current_password) return erreur.poser(idDe("current_password"), "Écris ton mot de passe actuel.");
+    if (!v.password) return erreur.poser(idDe("password"), "Choisis un nouveau mot de passe.");
+    if (v.password !== v.password_confirmation) return erreur.poser(idDe("password_confirmation"), "La confirmation ne correspond pas au nouveau mot de passe.");
     change.mutate(v, {
       onSuccess: () => {
         setV(VIDE);
-        setFautif(null);
         announce("Ton mot de passe a été modifié.");
       },
       onError: (x) => {
         const f = champFautif(x);
-        const champ = f === "current_password" ? "current_password" : f === "password" ? (v.password ? "password_confirmation" : "password") : null;
-        setFautif(champ);
-        // L'alerte prend le focus et dit pourquoi ; le champ fautif est marqué.
-        announce(raison(x, "Le mot de passe n'a pas pu être modifié. Réessaie dans un instant."), true);
+        const repli = "Le mot de passe n'a pas pu être modifié. Réessaie dans un instant.";
+        // Le refus va sur son champ (message et focus) ; sans champ, l'alerte générale.
+        if (f === "current_password" || f === "password") erreur.poser(idDe(f), raison(x, repli));
+        else announce(raison(x, repli), true);
       },
     });
   };
@@ -258,20 +311,21 @@ function MotDePasseFormulaire({ email }: { email: string }) {
         <input type="email" autoComplete="username" value={email} readOnly hidden aria-hidden="true" tabIndex={-1} />
         {champs.map((c) => (
           <div key={c.cle} className="flex min-w-0 flex-col gap-1">
-            <label htmlFor={`${id}-${c.cle}`} className={etiquette}>
+            <label htmlFor={idDe(c.cle)} className={etiquette}>
               {c.libelle}
             </label>
             <input
-              id={`${id}-${c.cle}`}
+              id={idDe(c.cle)}
               type="password"
               autoComplete={c.auto}
               maxLength={72}
               value={v[c.cle]}
-              onChange={(e) => setV({ ...v, [c.cle]: e.target.value })}
-              aria-invalid={fautif === c.cle || undefined}
+              onChange={(e) => (setV({ ...v, [c.cle]: e.target.value }), erreur.effacer(idDe(c.cle)))}
+              {...decrit(erreur, idDe(c.cle))}
               className={champ}
               data-testid={`compte-${c.cle}`}
             />
+            {erreur.message(idDe(c.cle))}
           </div>
         ))}
         <Announcement message={message} alertRef={alertRef} />
@@ -301,6 +355,8 @@ function JetonsContenu() {
   const [message, announce, alertRef] = useAnnouncement();
   const focusApres = useFocusApres();
   const id = useId();
+  const erreur = useErreurChamp();
+  const idNom = `${id}-nom`;
   const champSecret = useRef<HTMLInputElement>(null);
   const mcp = `${window.location.origin}/mcp`;
 
@@ -323,10 +379,7 @@ function JetonsContenu() {
   const creer = (e: FormEvent) => {
     e.preventDefault();
     if (create.isPending) return;
-    if (!nom.trim()) {
-      announce("Dis à quoi sert ce jeton.", true);
-      return focusApres(`${id}-nom`);
-    }
+    if (!nom.trim()) return erreur.poser(idNom, "Dis à quoi sert ce jeton.");
     create.mutate(
       { name: nom.trim(), scopes },
       {
@@ -337,7 +390,11 @@ function JetonsContenu() {
           announce(`Jeton « ${r.created.name} » créé. Copie-le maintenant : il ne sera plus affiché.`);
           focusApres(() => champSecret.current);
         },
-        onError: (x) => announce(raison(x, "Le jeton n'a pas pu être créé. Réessaie dans un instant."), true),
+        onError: (x) => {
+          const repli = "Le jeton n'a pas pu être créé. Réessaie dans un instant.";
+          if (champFautif(x) === "name") erreur.poser(idNom, raison(x, repli));
+          else announce(raison(x, repli), true);
+        },
       },
     );
   };
@@ -402,7 +459,7 @@ function JetonsContenu() {
             <button type="button" onClick={() => void copier()} className={`${bouton} bg-brand-600 text-white`}>
               {copie ? "Copié" : "Copier le jeton"}
             </button>
-            <button type="button" onClick={() => (setSecret(null), focusApres(`${id}-nom`))} className={secondaire}>
+            <button type="button" onClick={() => (setSecret(null), focusApres(idNom))} className={secondaire}>
               J'ai copié mon jeton
             </button>
           </div>
@@ -458,17 +515,19 @@ function JetonsContenu() {
       <Bloc titre="Créer un jeton" testId="compte-jeton-creer">
         <form onSubmit={creer} className="flex min-w-0 flex-col gap-4" noValidate>
           <div className="flex min-w-0 flex-col gap-1">
-            <label htmlFor={`${id}-nom`} className={etiquette}>
+            <label htmlFor={idNom} className={etiquette}>
               À quoi sert-il ?
             </label>
             <input
-              id={`${id}-nom`}
+              id={idNom}
               value={nom}
-              onChange={(e) => setNom(e.target.value)}
+              onChange={(e) => (setNom(e.target.value), erreur.effacer(idNom))}
               placeholder="ex. terranova-cli sur mon portable"
+              {...decrit(erreur, idNom)}
               className={champ}
               data-testid="compte-jeton-nom"
             />
+            {erreur.message(idNom)}
           </div>
           <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0" aria-describedby={d.out_of_reach.length > 0 ? `${id}-hors` : undefined}>
             <legend className={`${etiquette} p-0`}>Ce que ce jeton pourra atteindre</legend>

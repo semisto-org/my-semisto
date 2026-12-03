@@ -23,4 +23,6 @@ export const V1 = {
   semosDepenser: "/app/marketplace?filter=semisto",
   semosGuide: "/my/semos/guide",
   notifications: "/notifications",
+  // « Mes heures » v1 : la plage de dates et le ratio sur n'importe quelle période.
+  mesHeures: "/my/timesheets",
 } as const;

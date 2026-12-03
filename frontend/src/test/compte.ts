@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import type { Account, AccountChoices, ApiTokens } from "../api/account";
+import type { Account, AccountChoices, ApiTokens, TimesheetRatio } from "../api/account";
 import { repondreSommaireVide } from "./sommaireVide";
 
 // Un compte fictif, ses choix, et un `fetch` qui répond à chaque geste par le
@@ -67,7 +67,21 @@ export const choix: AccountChoices = {
 
 export type Call = { url: string; method: string; body?: unknown };
 
-export function stub(refus: Record<string, [unknown, number]> = {}) {
+// #747 : une année de Léa, 75 % facturé, dont 5 h tarifées.
+export const ratioDeLea: TimesheetRatio = {
+  from: "2026-01-01",
+  to: "2026-12-03",
+  share: 75,
+  total_hours: 8,
+  within_package_hours: 5,
+  beyond_package_hours: 1,
+  volunteer_hours: 2,
+  billable_hours: 6,
+  value_cents: 25000,
+  valued_hours: 5,
+};
+
+export function stub(refus: Record<string, [unknown, number]> = {}, { ratio = ratioDeLea as TimesheetRatio | null } = {}) {
   const calls: Call[] = [];
   let a = compte();
   let jetons: ApiTokens = {
@@ -90,7 +104,7 @@ export function stub(refus: Record<string, [unknown, number]> = {}) {
       if (sommaire) return sommaire;
       const r = refus[`${method} ${url}`];
       if (r) return ok(r[0], r[1]);
-      if (url === "/api/v1/account" && method === "GET") return ok({ account: a, choices: choix });
+      if (url === "/api/v1/account" && method === "GET") return ok({ account: a, choices: choix, timesheet_ratio: ratio });
       if (url === "/api/v1/notifications/silence") return ok({ silenced: method === "POST" });
       if (url === "/api/v1/account" && method === "PATCH") a = { ...a, ...body, birthday: body.birthday_day ? { day: body.birthday_day, month: body.birthday_month } : null };
       if (url === "/api/v1/account/avatar") a = { ...a, avatar: false, avatar_url: null };

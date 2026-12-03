@@ -48,7 +48,22 @@ export type AccountChoices = {
   days: Choice<number>[];
 };
 
-type AccountPage = { account: Account; choices: AccountChoices };
+// #747 : la part facturée de mes heures, de janvier à aujourd'hui (lecture seule).
+// `share` est null sans aucune heure ; `value_cents` est null sans aucun taux.
+export type TimesheetRatio = {
+  from: string;
+  to: string;
+  share: number | null;
+  total_hours: number;
+  within_package_hours: number;
+  beyond_package_hours: number;
+  volunteer_hours: number;
+  billable_hours: number;
+  value_cents: number | null;
+  valued_hours: number | null;
+};
+
+type AccountPage = { account: Account; choices: AccountChoices; timesheet_ratio: TimesheetRatio | null };
 
 const KEY = ["account"] as const;
 
@@ -128,7 +143,9 @@ function useEmailsWrite<V>(call: (v: V) => Promise<Emails>) {
   });
 }
 
-export const useSaveEmail = () => useEmailsWrite((email_address: string) => api<Emails>("/account/email", { method: "PATCH", body: { email_address } }));
+// Changer l'adresse principale demande le mot de passe actuel (c'est là que part le lien de réinitialisation).
+export const useSaveEmail = () =>
+  useEmailsWrite((v: { email_address: string; current_password: string }) => api<Emails>("/account/email", { method: "PATCH", body: v }));
 export const useAddEmail = () => useEmailsWrite((email: string) => api<Emails>("/account/emails", { method: "POST", body: { email } }));
 export const useRemoveEmail = () => useEmailsWrite((id: number) => api<Emails>(`/account/emails/${id}`, { method: "DELETE" }));
 export const useResendEmail = () => useEmailsWrite((id: number) => api<Emails>(`/account/emails/${id}/resend`, { method: "POST" }));

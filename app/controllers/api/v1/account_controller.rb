@@ -32,7 +32,7 @@ module Api
       # leurs libellés (langues, formats d'heure, fuseaux, mois, portée, types
       # de notification, jours) : rien de plus que ce que montre l'écran v1.
       def show
-        render json: { account: account_json, choices: choices }
+        render json: { account: account_json, choices: choices, timesheet_ratio: timesheet_ratio }
       end
 
       def update
@@ -108,6 +108,31 @@ module Api
       end
 
       private
+
+      # #747 — le ratio facturé/bénévole du profil v1, sur l'année en cours, en
+      # lecture seule : la même requête que l'écran (`Reports::TimesheetQuery`,
+      # mêmes droits, heures de démo et projets sans suivi du temps exclus).
+      # Hors d'un hub, pas de périmètre où compter : `nil`, comme la v1 qui ne
+      # rend pas la section.
+      def timesheet_ratio
+        return nil if Current.hub.nil?
+
+        today = Time.use_zone(user.timezone.presence || Time.zone) { Date.current }
+        from = today.beginning_of_year
+        q = Reports::TimesheetQuery.new(user: user, hub: Current.hub, from: from, to: today, person: user, tracked_only: true)
+        {
+          from: from.iso8601, to: today.iso8601,
+          share: q.billable_share,
+          total_hours: q.total_hours,
+          within_package_hours: q.within_package_hours,
+          beyond_package_hours: q.beyond_package_hours,
+          volunteer_hours: q.volunteer_hours,
+          billable_hours: q.billable_hours,
+          # Pas de « 0 € » sur du travail non chiffré : la valorisation n'existe que s'il y a un taux.
+          value_cents: q.valued? ? q.billable_value_cents : nil,
+          valued_hours: q.valued? ? q.valued_hours : nil
+        }
+      end
 
       def user = Current.user
 

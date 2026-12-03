@@ -16,6 +16,7 @@ describe("Compte et réglages : les portes d'accès", () => {
     renderPage("/account");
     const principale = await screen.findByLabelText("Adresse principale");
     fireEvent.change(principale, { target: { value: "lea.neuve@exemple.org" } });
+    fireEvent.change(screen.getByLabelText("Mot de passe actuel"), { target: { value: "password" } });
     fireEvent.click(screen.getByTestId("compte-email-enregistrer"));
     const bloc = screen.getByTestId("compte-adresses");
     await waitFor(() => expect(within(bloc).getByRole("status")).toHaveTextContent("Adresse principale enregistrée : lea.neuve@exemple.org."));
@@ -37,10 +38,45 @@ describe("Compte et réglages : les portes d'accès", () => {
     await waitFor(() => expect(screen.getByLabelText("Ajouter une adresse")).toHaveFocus());
 
     expect(ecritures(calls)).toEqual([
-      { url: "/api/v1/account/email", method: "PATCH", body: { email_address: "lea.neuve@exemple.org" } },
+      { url: "/api/v1/account/email", method: "PATCH", body: { email_address: "lea.neuve@exemple.org", current_password: "password" } },
       { url: "/api/v1/account/emails", method: "POST", body: { email: "lea.perso@exemple.org" } },
       { url: "/api/v1/account/emails/9", method: "DELETE", body: undefined },
     ]);
+  });
+
+  it("Adresses : une erreur va sur son champ (marqué, décrit, focalisé), avant l'envoi comme après un refus", async () => {
+    const { calls } = stub({
+      "PATCH /api/v1/account/email": [{ error: { code: "current_password_invalid", field: "current_password", messages: ["Mot de passe actuel n'est pas valide"] } }, 422],
+      "POST /api/v1/account/emails": [{ error: { code: "invalid", field: "email", messages: ["Adresse e-mail n'est pas valide"] } }, 422],
+    });
+    renderPage("/account");
+    const principale = await screen.findByLabelText("Adresse principale");
+    const motDePasse = screen.getByLabelText("Mot de passe actuel");
+    fireEvent.change(principale, { target: { value: "lea.neuve@exemple.org" } });
+    fireEvent.click(screen.getByTestId("compte-email-enregistrer"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Écris ton mot de passe actuel pour changer d'adresse.");
+    await waitFor(() => expect(motDePasse).toHaveFocus());
+    expect(motDePasse).toHaveAttribute("aria-invalid", "true");
+    expect(motDePasse).toHaveAccessibleDescription(/Écris ton mot de passe actuel pour changer d'adresse\./);
+    expect(ecritures(calls)).toEqual([]);
+
+    fireEvent.change(motDePasse, { target: { value: "faux" } });
+    expect(motDePasse).not.toHaveAttribute("aria-invalid");
+    fireEvent.click(screen.getByTestId("compte-email-enregistrer"));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Mot de passe actuel n'est pas valide"));
+    await waitFor(() => expect(motDePasse).toHaveFocus());
+    expect(motDePasse).toHaveAttribute("aria-invalid", "true");
+
+    const ajout = screen.getByLabelText("Ajouter une adresse");
+    fireEvent.click(screen.getByTestId("compte-email-ajouter"));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Écris l'adresse à ajouter."));
+    await waitFor(() => expect(ajout).toHaveFocus());
+    fireEvent.change(ajout, { target: { value: "pas-une-adresse" } });
+    fireEvent.click(screen.getByTestId("compte-email-ajouter"));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Adresse e-mail n'est pas valide"));
+    expect(ajout).toHaveAttribute("aria-invalid", "true");
+    expect(ajout).toHaveAccessibleDescription(/Adresse e-mail n'est pas valide/);
+    await waitFor(() => expect(ajout).toHaveFocus());
   });
 
   it("Avatar : une image part en envoi direct puis par son signed_id ; un autre type est refusé sans envoi", async () => {
@@ -57,7 +93,7 @@ describe("Compte et réglages : les portes d'accès", () => {
     expect(ecritures(calls)).toEqual([{ url: "/api/v1/account/avatar", method: "POST", body: { avatar: "signe-avatar" } }]);
   });
 
-  it("Mot de passe : un refus marque le champ et prend le focus ; le succès vide le formulaire", async () => {
+  it("Mot de passe : un refus du serveur va sur son champ, qui garde le focus et le décrit", async () => {
     const { calls } = stub({
       "PATCH /api/v1/account/password": [
         { error: { code: "current_password_invalid", field: "current_password", messages: ["Mot de passe actuel ne correspond pas à ton mot de passe actuel"] } },
@@ -72,13 +108,27 @@ describe("Compte et réglages : les portes d'accès", () => {
     fireEvent.change(screen.getByLabelText("Nouveau mot de passe"), { target: { value: "une phrase longue" } });
     fireEvent.change(screen.getByLabelText("Confirme le nouveau mot de passe"), { target: { value: "une phrase longue" } });
     fireEvent.click(screen.getByTestId("compte-mot-de-passe-enregistrer"));
-    const alerte = await screen.findByRole("alert");
-    expect(alerte).toHaveTextContent("ne correspond pas à ton mot de passe actuel");
-    await waitFor(() => expect(alerte).toHaveFocus());
+    expect(await screen.findByRole("alert")).toHaveTextContent("ne correspond pas à ton mot de passe actuel");
+    await waitFor(() => expect(actuel).toHaveFocus());
     expect(actuel).toHaveAttribute("aria-invalid", "true");
+    expect(actuel).toHaveAccessibleDescription(/ne correspond pas à ton mot de passe actuel/);
     expect(ecritures(calls)).toEqual([
       { url: "/api/v1/account/password", method: "PATCH", body: { current_password: "faux", password: "une phrase longue", password_confirmation: "une phrase longue" } },
     ]);
+  });
+
+  it("Mot de passe : une confirmation qui diffère est dite sur son champ, sans envoi", async () => {
+    const { calls } = stub();
+    renderPage("/account/password");
+    fireEvent.change(await screen.findByLabelText("Mot de passe actuel"), { target: { value: "password" } });
+    fireEvent.change(screen.getByLabelText("Nouveau mot de passe"), { target: { value: "une phrase longue" } });
+    const confirmation = screen.getByLabelText("Confirme le nouveau mot de passe");
+    fireEvent.change(confirmation, { target: { value: "une autre phrase" } });
+    fireEvent.click(screen.getByTestId("compte-mot-de-passe-enregistrer"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("La confirmation ne correspond pas au nouveau mot de passe.");
+    await waitFor(() => expect(confirmation).toHaveFocus());
+    expect(confirmation).toHaveAttribute("aria-invalid", "true");
+    expect(ecritures(calls)).toEqual([]);
   });
 
   it("Mot de passe : changé, le formulaire se vide et le succès s'annonce", async () => {
@@ -102,6 +152,10 @@ describe("Compte et réglages : les portes d'accès", () => {
 
     fireEvent.click(screen.getByTestId("compte-jeton-creer-bouton"));
     expect(await screen.findByRole("alert")).toHaveTextContent("Dis à quoi sert ce jeton.");
+    const nom = screen.getByLabelText("À quoi sert-il ?");
+    await waitFor(() => expect(nom).toHaveFocus());
+    expect(nom).toHaveAttribute("aria-invalid", "true");
+    expect(nom).toHaveAccessibleDescription("Dis à quoi sert ce jeton.");
     expect(ecritures(calls)).toEqual([]);
 
     fireEvent.change(screen.getByLabelText("À quoi sert-il ?"), { target: { value: "terranova-cli" } });

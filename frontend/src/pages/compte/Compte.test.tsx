@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderPage } from "../../test/hubSettings";
-import { ecritures, stub } from "../../test/compte";
+import { ecritures, ratioDeLea, stub } from "../../test/compte";
 
 
 describe("Compte et réglages", () => {
@@ -42,6 +42,36 @@ describe("Compte et réglages", () => {
     const alerte = await within(screen.getByTestId("compte-profil")).findByRole("alert");
     expect(alerte).toHaveTextContent("Anniversaire invalide");
     await waitFor(() => expect(alerte).toHaveFocus());
+  });
+
+  it("Profil : la part facturée de l'année se lit, avec ses trois volumes, sa valorisation et le lien vers « Mes heures »", async () => {
+    stub();
+    renderPage("/account");
+    const bloc = await screen.findByRole("region", { name: "Facturé vs bénévole" });
+    expect(within(bloc).getByText("Tes heures depuis le 1er janvier 2026.")).toBeInTheDocument();
+    expect(within(bloc).getByTestId("compte-ratio-part")).toHaveTextContent("75 % facturé");
+    expect(within(bloc).getByText("sur 8 h")).toBeInTheDocument();
+    const volumes = within(bloc).getAllByRole("definition").map((d) => d.textContent);
+    expect(volumes).toEqual(["5 h", "1 h", "2 h"]);
+    expect(within(bloc).getByTestId("compte-ratio-valeur")).toHaveTextContent("250,00 €");
+    expect(within(bloc).getByText("Valorisation de 5 h tarifées")).toBeInTheDocument();
+    expect(within(bloc).getByRole("link", { name: "Voir mes heures sur une autre période" })).toHaveAttribute("href", "/my/timesheets");
+  });
+
+  it("Profil : une année sans heure le dit, sans « 0 % » ni montant", async () => {
+    stub({}, { ratio: { ...ratioDeLea, share: null, total_hours: 0, within_package_hours: 0, beyond_package_hours: 0, volunteer_hours: 0, billable_hours: 0, value_cents: null, valued_hours: null } });
+    renderPage("/account");
+    const bloc = await screen.findByRole("region", { name: "Facturé vs bénévole" });
+    expect(within(bloc).getByText("Aucune heure sur cette période.")).toBeInTheDocument();
+    expect(within(bloc).queryByText(/%/)).toBeNull();
+    expect(within(bloc).queryByText(/€/)).toBeNull();
+  });
+
+  it("Profil : hors d'un hub, pas de bloc", async () => {
+    stub({}, { ratio: null });
+    renderPage("/account");
+    await screen.findByLabelText("Adresse principale");
+    expect(screen.queryByTestId("compte-ratio")).toBeNull();
   });
 
   it("Avatar : le retirer rend les initiales et pose le focus sur le lien de dépôt", async () => {
