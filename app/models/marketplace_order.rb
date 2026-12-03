@@ -21,7 +21,16 @@ class MarketplaceOrder < ApplicationRecord
   MAX_QUANTITY = 99
   REVENUE_CATEGORY = "Dons"
 
-  class Refused < StandardError; end
+  # `field` : le champ du formulaire « Je prends » en cause (quantité ou dates),
+  # pour que l'écran dise le refus à côté de lui.
+  class Refused < StandardError
+    attr_reader :field
+
+    def initialize(message = nil, field: nil)
+      super(message)
+      @field = field
+    end
+  end
 
   belongs_to :hub
   scope_regime :hub # ISC-204
@@ -72,7 +81,7 @@ class MarketplaceOrder < ApplicationRecord
       else
         starts_on = ends_on = nil
         quantity = Integer(quantity.to_s, exception: false)
-        raise Refused, I18n.t("marketplace.orders.errors.quantity") unless quantity&.between?(1, MAX_QUANTITY)
+        raise Refused.new(I18n.t("marketplace.orders.errors.quantity"), field: "quantity") unless quantity&.between?(1, MAX_QUANTITY)
       end
       kind = payment_kind.to_s.presence || (listing.price_semos_cents ? "semos" : "donation")
       unit = kind == "semos" ? listing.price_semos_cents : (listing.donation_cents if kind == "donation")
@@ -91,10 +100,10 @@ class MarketplaceOrder < ApplicationRecord
     def rental_period!(starts_on, ends_on)
       from = parse_date(starts_on)
       to = parse_date(ends_on) || from
-      raise Refused, I18n.t("marketplace.orders.errors.dates_missing") unless from && to
-      raise Refused, I18n.t("marketplace.orders.errors.dates_past") if from < Date.current
-      raise Refused, I18n.t("marketplace.orders.errors.dates_order") if to < from
-      raise Refused, I18n.t("marketplace.orders.errors.dates_too_long", count: MAX_QUANTITY) if (to - from).to_i + 1 > MAX_QUANTITY
+      raise Refused.new(I18n.t("marketplace.orders.errors.dates_missing"), field: "dates") unless from && to
+      raise Refused.new(I18n.t("marketplace.orders.errors.dates_past"), field: "dates") if from < Date.current
+      raise Refused.new(I18n.t("marketplace.orders.errors.dates_order"), field: "dates") if to < from
+      raise Refused.new(I18n.t("marketplace.orders.errors.dates_too_long", count: MAX_QUANTITY), field: "dates") if (to - from).to_i + 1 > MAX_QUANTITY
       [ from, to ]
     end
 
@@ -105,8 +114,8 @@ class MarketplaceOrder < ApplicationRecord
       taken = taken.where.not(id: except.id) if except
       clash = taken.order(:starts_on).first
       return unless clash
-      raise Refused, I18n.t("marketplace.orders.errors.dates_taken",
-                            from: I18n.l(clash.starts_on, format: :long), to: I18n.l(clash.ends_on, format: :long))
+      raise Refused.new(I18n.t("marketplace.orders.errors.dates_taken",
+                               from: I18n.l(clash.starts_on, format: :long), to: I18n.l(clash.ends_on, format: :long)), field: "dates")
     end
 
     def parse_date(value)
@@ -120,7 +129,8 @@ class MarketplaceOrder < ApplicationRecord
     # dates qui le tiennent.
     def check_stock!(listing, quantity)
       return if listing.rental? || listing.stock.nil? || quantity <= listing.stock
-      raise Refused, listing.stock.zero? ? I18n.t("marketplace.orders.errors.sold_out") : I18n.t("marketplace.orders.errors.stock", count: listing.stock)
+      message = listing.stock.zero? ? I18n.t("marketplace.orders.errors.sold_out") : I18n.t("marketplace.orders.errors.stock", count: listing.stock)
+      raise Refused.new(message, field: "quantity")
     end
   end
 

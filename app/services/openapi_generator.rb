@@ -934,6 +934,47 @@ class OpenapiGenerator
       "/my/marketplace/listings/{id}/republish" => { "patch" => {
         "summary" => "Put one's own archived or withdrawn listing back online (the author only), without its badge after a withdrawal. Same guards as PATCH.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] } },
+      "/my/marketplace/exchanges" => { "get" => {
+        "summary" => "« Mes échanges », as the v1 screen: incoming (I am the seller) and outgoing (I am the buyer), newest first. Each row: " \
+                     "id, role, listing {id, title}, quantity (null for a rental), period (a rental's days), other {id, name}, price, status " \
+                     "(requested|accepted|refused|received|cancelled), status_label, created_on. Members of the association only (403 not_a_member). Scope projecto." } },
+      "/my/marketplace/exchanges/{id}" => { "get" => {
+        "summary" => "One exchange, for its buyer or seller only (404 otherwise): the row, heading, next_step (what happens now, said to the " \
+                     "one looking), message and seller_note {label, text}, payment_pending (with paid=1, back from Stripe), and gestures: " \
+                     "answer {note_label} (the seller, while requested), receive {label, confirm} (the buyer, accepted, in Semos), pay {hint} " \
+                     "(the buyer, accepted, as a donation), cancel (either, while open). Scope projecto.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "paid", "in" => "query", "schema" => { "type" => "string" } } ] } },
+      "/my/marketplace/listings/{listing_id}/exchanges" => { "post" => {
+        "summary" => "« Je prends »: ask for a published listing of one of my hubs, not mine. quantity (1 to the stock, max 99) or, for a " \
+                     "rental, starts_on and ends_on (ISO dates, not in the past, free of accepted rentals); payment_kind (semos|donation, " \
+                     "among those the listing offers); message (optional). The seller is told by email. 201 {id, message}; 422 order_refused " \
+                     "{message}; 404 not_found. A gesture of the screen only (403 screen_only for a Bearer token), refused while impersonating. Scope projecto.",
+        "parameters" => [ { "name" => "listing_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] } },
+      "/my/marketplace/exchanges/{id}/accept" => { "patch" => {
+        "summary" => "The seller accepts a requested exchange, with an optional seller_note; the stock is reserved (a rental's dates are " \
+                     "checked again). The buyer is told by email. Answers the exchange as GET does, plus flash (the v1 sentence). 422 order_refused, 404 for anyone else. Same guards as POST.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] } },
+      "/my/marketplace/exchanges/{id}/refuse" => { "patch" => {
+        "summary" => "The seller refuses a requested exchange, with an optional seller_note. The buyer is told by email. Same guards and answers as accept.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] } },
+      "/my/marketplace/exchanges/{id}/cancel" => { "patch" => {
+        "summary" => "The buyer or the seller cancels an open exchange; a reserved stock comes back. Refused once the donation is paid. " \
+                     "The other one is told by email. Same guards and answers as accept.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] } },
+      "/my/marketplace/exchanges/{id}/receive" => { "patch" => {
+        "summary" => "« Reçu », in Semos (the buyer, accepted): the transfer to the seller leaves now and for good, the seller is told by " \
+                     "email once it is committed. Requires an Idempotency-Key header (16 to 100 letters, digits, - or _), one per screen: " \
+                     "a replay answers 200 with the first result and writes nothing; 422 idempotency_key_required without one; 409 " \
+                     "idempotency_key_reused for a key served to another exchange. 422 order_refused {message} (not accepted, below the " \
+                     "floor, a frozen wallet). Same guards as POST.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] } },
+      "/my/marketplace/exchanges/{id}/pay" => { "post" => {
+        "summary" => "« Reçu », as a donation (the buyer, accepted): opens a Stripe Checkout session for the donation to Semisto, as v1 " \
+                     "does (same return page and webhook). method: bancontact (default) or card. 200 {id, checkout_url}; 503 " \
+                     "payment_unavailable; 422 order_refused. Same guards as POST.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "method", "in" => "query", "schema" => { "type" => "string", "enum" => %w[bancontact card] } } ] } },
       "/my/projects/{project_id}/messages" => { "get" => {
         "summary" => "The message board tab of a project, resolved in the project's own hub (one of mine; 404 otherwise, " \
                      "and for anything not openable there, like a closed Academy session): projet {id, name, hub_id, archived, " \

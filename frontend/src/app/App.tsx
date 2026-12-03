@@ -107,6 +107,8 @@ import { Introuvable } from "../pages/Introuvable";
 import { Marketplace } from "../pages/Marketplace";
 import { MarketplaceListing } from "../pages/marketplace/MarketplaceListing";
 import { MarketplaceListingForm } from "../pages/marketplace/MarketplaceListingForm";
+import { MarketplaceOrder } from "../pages/marketplace/MarketplaceOrder";
+import { MarketplaceOrders } from "../pages/marketplace/MarketplaceOrders";
 import { Messagerie } from "../pages/messagerie/Messagerie";
 import { MesTaches } from "../pages/MesTaches";
 import { PourToi } from "../pages/PourToi";
@@ -160,6 +162,8 @@ export const routes = [
       { path: "recherche", element: <Recherche /> },
       { path: "marketplace", element: <Marketplace /> },
       { path: "marketplace/new", element: <MarketplaceListingForm key="new" /> },
+      { path: "marketplace/orders", element: <MarketplaceOrders /> },
+      { path: "marketplace/orders/:id", element: <MarketplaceOrder /> },
       { path: "marketplace/:id", element: <MarketplaceListing /> },
       { path: "marketplace/:id/edit", element: <MarketplaceListingForm key="edit" /> },
       { path: "outils/sondages", element: <Sondages /> },
