@@ -357,6 +357,8 @@ function JetonsContenu() {
   const id = useId();
   const erreur = useErreurChamp();
   const idNom = `${id}-nom`;
+  // Le premier accès porte le focus d'une erreur sur les accès ; le groupe porte l'état.
+  const idAcces = `${id}-acces`;
   const champSecret = useRef<HTMLInputElement>(null);
   const mcp = `${window.location.origin}/mcp`;
 
@@ -380,6 +382,7 @@ function JetonsContenu() {
     e.preventDefault();
     if (create.isPending) return;
     if (!nom.trim()) return erreur.poser(idNom, "Dis à quoi sert ce jeton.");
+    if (scopes.length === 0) return erreur.poser(idAcces, "Choisis au moins un accès pour ce jeton.");
     create.mutate(
       { name: nom.trim(), scopes },
       {
@@ -393,6 +396,7 @@ function JetonsContenu() {
         onError: (x) => {
           const repli = "Le jeton n'a pas pu être créé. Réessaie dans un instant.";
           if (champFautif(x) === "name") erreur.poser(idNom, raison(x, repli));
+          else if (x instanceof ApiError && (x.details as { error?: { code?: string } }).error?.code === "no_scope") erreur.poser(idAcces, raison(x, repli));
           else announce(raison(x, repli), true);
         },
       },
@@ -474,7 +478,7 @@ function JetonsContenu() {
             {d.tokens.map((t) => (
               <li key={t.id} className="flex min-w-0 flex-col gap-2 rounded-xl bg-loam-900/5 p-3" data-testid={`compte-jeton-${t.id}`}>
                 <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-                  <span id={`${id}-jeton-${t.id}`} tabIndex={-1} className="break-all font-bold text-loam-900 focus:outline-none">
+                  <span id={`${id}-jeton-${t.id}`} tabIndex={-1} className="break-all rounded font-bold text-loam-900 focus:outline-2 focus:outline-offset-2 focus:outline-brand-600">
                     {t.name}
                   </span>
                   <span className="text-sm text-loam-700">{t.revoked ? "révoqué" : "actif"}</span>
@@ -529,15 +533,20 @@ function JetonsContenu() {
             />
             {erreur.message(idNom)}
           </div>
-          <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0" aria-describedby={d.out_of_reach.length > 0 ? `${id}-hors` : undefined}>
+          <fieldset
+            className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0"
+            aria-invalid={erreur.marque(idAcces)["aria-invalid"]}
+            aria-describedby={[erreur.marque(idAcces)["aria-describedby"], d.out_of_reach.length > 0 ? `${id}-hors` : null].filter(Boolean).join(" ") || undefined}
+          >
             <legend className={`${etiquette} p-0`}>Ce que ce jeton pourra atteindre</legend>
             <div className="flex flex-wrap gap-x-4">
-              {d.grantable_scopes.map((s) => (
+              {d.grantable_scopes.map((s, i) => (
                 <label key={s} className={ligneChoix}>
                   <input
+                    id={i === 0 ? idAcces : undefined}
                     type="checkbox"
                     checked={scopes.includes(s)}
-                    onChange={(e) => setScopes(e.target.checked ? [...scopes, s] : scopes.filter((x) => x !== s))}
+                    onChange={(e) => (setScopes(e.target.checked ? [...scopes, s] : scopes.filter((x) => x !== s)), erreur.effacer(idAcces))}
                     className={caseACocher}
                     data-testid={`compte-jeton-acces-${s}`}
                   />
@@ -545,6 +554,7 @@ function JetonsContenu() {
                 </label>
               ))}
             </div>
+            {erreur.message(idAcces)}
             {d.out_of_reach.length > 0 && (
               <p id={`${id}-hors`} className={aide}>
                 Hors de ta portée pour l'instant : {d.out_of_reach.join(", ")}. Un admin du hub peut t'ouvrir ces accès. Un jeton ne peut jamais donner plus que ce que

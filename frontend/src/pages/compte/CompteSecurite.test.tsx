@@ -143,6 +143,23 @@ describe("Compte et réglages : les portes d'accès", () => {
     expect(actuel).toHaveValue("");
   });
 
+  it("Jetons : sans aucun accès coché, l'erreur va sur le groupe des accès et le focus sur la première case, sans envoi", async () => {
+    const { calls } = stub();
+    renderPage("/account/api_tokens");
+    fireEvent.change(await screen.findByLabelText("À quoi sert-il ?"), { target: { value: "terranova-cli" } });
+    const projecto = screen.getByLabelText("projecto");
+    fireEvent.click(projecto);
+    fireEvent.click(screen.getByTestId("compte-jeton-creer-bouton"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Choisis au moins un accès pour ce jeton.");
+    const groupe = screen.getByRole("group", { name: "Ce que ce jeton pourra atteindre" });
+    expect(groupe).toHaveAttribute("aria-invalid", "true");
+    expect(groupe).toHaveAccessibleDescription(/Choisis au moins un accès pour ce jeton\./);
+    await waitFor(() => expect(projecto).toHaveFocus());
+    expect(ecritures(calls)).toEqual([]);
+    fireEvent.click(projecto);
+    expect(groupe).not.toHaveAttribute("aria-invalid");
+  });
+
   it("Jetons : le secret s'affiche une fois, focalisé ; il disparaît quand on l'a copié ; révoquer demande confirmation", async () => {
     const { calls } = stub();
     renderPage("/account/api_tokens");
