@@ -2807,6 +2807,8 @@ end
       delete "my/administratif/ventes/:id", to: "my_administratif_ventes#destroy"
       patch "my/administratif/ventes/:id/champ", to: "my_administratif_ventes#champ"
       get "my/administratif/membres", to: "my_administratif_membres#index"
+      get "my/administratif/membres/contacts", to: "my_administratif_membres_masse#contacts"
+      get "my/administratif/membres/bareme", to: "my_administratif_membres_masse#bareme"
       get "my/administratif/membres/:id", to: "my_administratif_membres#show", constraints: { id: /\d+/ }
       patch "my/administratif/membres/:id/champ", to: "my_administratif_membres#champ", constraints: { id: /\d+/ }
       post "my/administratif/membres/:id/adresses", to: "my_administratif_membres#ajouter_adresse", constraints: { id: /\d+/ }

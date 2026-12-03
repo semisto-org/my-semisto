@@ -25,11 +25,12 @@ class OfferedMembershipConversion
     @on = on
   end
 
-  # Les adhésions visées : en ordre, couverture offerte, email connu, pas de
-  # cotisation déjà en attente (la campagne 2026 ou une demande manuelle).
+  # Les adhésions visées : en cours (ni inactive, ni sortie inscrite au
+  # registre : on n'invite pas à cotiser qui part), en ordre, couverture
+  # offerte, email connu, pas de cotisation déjà en attente (la campagne 2026 ou une demande manuelle).
   def targets
     @hub.member_enrollments.includes(:membership_fees, :member).select do |enrollment|
-      enrollment.status == "active" &&
+      enrollment.status == "active" && enrollment.left_on.nil? &&
         enrollment.member&.email.present? &&
         enrollment.coverage_offered? &&
         enrollment.membership_fees.none? { |f| f.status == "pending" }

@@ -128,6 +128,11 @@ class Contact < ApplicationRecord
   # promotion, partagé par Administratio « Membres » (unitaire/masse, P2) et
   # l'action Contacto (ex-toggle portail, P6). Renvoie l'enrollment ; nil si pas
   # d'email ou déjà membre du hub (idempotent).
+  # La fin de l'adhésion offerte à la promotion : celle de la campagne de
+  # cotisation (MembershipFeeCampaign::PERIOD_END), au plus tôt aujourd'hui.
+  # L'écran de promotion (v2) la lit ici pour la dire, sans date recopiée.
+  def self.fin_adhesion_offerte(on = Date.current) = [ MembershipFeeCampaign::PERIOD_END, on ].max
+
   def promote_to_member!(send_welcome: true)
     return nil if email.blank?
 
@@ -139,7 +144,7 @@ class Contact < ApplicationRecord
       e = hub.member_enrollments.create!(member: member, membership_type: "adherent", joined_on: Date.current)
       e.membership_fees.create!(
         hub: hub, source: "offered_manual", status: "paid", paid_at: Time.current,
-        starts_on: Date.current, ends_on: [ Date.new(2026, 12, 31), Date.current ].max, amount_cents: 0
+        starts_on: Date.current, ends_on: self.class.fin_adhesion_offerte, amount_cents: 0
       )
       e
     end

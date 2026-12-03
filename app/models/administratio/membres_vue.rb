@@ -3,7 +3,8 @@
 # toutes les adhésions du hub (la structure de la barre si elle est choisie),
 # triées par nom, filtrées par type et par statut de cotisation (mêmes noms de
 # paramètres que la v1), les cotisations à régler totalisées en pied, et les
-# colonnes choisies par la personne (table « members »). Lecture pure.
+# colonnes choisies par la personne (table « members »), les demandes
+# « devenir effectif » et, pour un admin, les envois groupés (A17). Lecture pure.
 class Administratio::MembresVue
   TABLE = "members".freeze
   D = Administratio::DepensesVue
@@ -36,14 +37,40 @@ class Administratio::MembresVue
       totaux: { fee_due: lignes.sum { |e| self.class.a_regler(e)&.amount_cents.to_i } },
       aucun: !hub.member_enrollments.exists?,
       options: self.class.options,
+      admin: admin?,
+      demandes: demandes,
+      prochaine_ag: GeneralAssembly.next_for(hub)&.held_on&.iso8601,
+      envois: admin? ? envois : nil,
       liens: {
         nouveau: CHEMINS.new_administratio_member_path,
-        promouvoir: CHEMINS.from_contacts_administratio_members_path,
-        bareme: CHEMINS.administratio_membership_fee_rates_path,
-        # Les envois groupés et les demandes « devenir effectif » restent sur
-        # l'écran v1 jusqu'à leur écran React (A17).
-        envois: CHEMINS.administratio_members_path
+        promouvoir: "#{V2}/promouvoir",
+        bareme: "#{V2}/bareme"
       }
+    }
+  end
+
+  V2 = "/app/administratif/membres".freeze
+
+  def admin? = defined?(@admin) ? @admin : (@admin = hub.memberships.exists?(user_id: user.id, role: "admin"))
+
+  # A17 : les demandes « devenir effectif » en attente (le bandeau v1), pour
+  # tout le hub ; seul un admin les décide (`admin`).
+  def demandes
+    hub.effectif_requests.pending.includes(member_enrollment: :member).order(:created_at).map do |r|
+      { id: r.id, nom: self.class.nom(r.member_enrollment.member), demandee_le: r.created_at.to_date.iso8601, motivation: r.motivation.presence }
+    end
+  end
+
+  # A17 : les envois groupés et combien chacun toucherait aujourd'hui, lus
+  # aux mêmes règles que l'envoi (`MembershipFeeCampaign#cibles`,
+  # `OfferedMembershipConversion`) : le nombre annoncé est celui qui partirait.
+  def envois
+    conversion = OfferedMembershipConversion.new(hub)
+    {
+      campagne: { jusqu_au: MembershipFeeCampaign::PERIOD_END.iso8601, nombre: MembershipFeeCampaign.new(hub).cibles.size },
+      valeur: conversion.value_pending.size,
+      invitation: conversion.invitation_ready.size,
+      invitation_en_attente: conversion.invitation_waiting.size
     }
   end
 

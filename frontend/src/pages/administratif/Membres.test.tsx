@@ -60,7 +60,11 @@ const LISTE: ListeMembres = {
     cotisations: [{ cle: "current", libelle: "En ordre" }, { cle: "offered", libelle: "Offerte" }, { cle: "pending", libelle: "À régler" }, { cle: "overdue", libelle: "Échue" }, { cle: "none", libelle: "Aucune" }],
     sorties: [{ cle: "demission", libelle: "Démission" }, { cle: "exclusion", libelle: "Exclusion" }],
   },
-  liens: { nouveau: "/administratio/members/new", promouvoir: "/administratio/members/from_contacts", bareme: "/administratio/membership_fee_rates", envois: "/administratio/members" },
+  admin: false,
+  demandes: [],
+  prochaine_ag: null,
+  envois: null,
+  liens: { nouveau: "/administratio/members/new", promouvoir: "/app/administratif/membres/promouvoir", bareme: "/app/administratif/membres/bareme" },
 };
 
 const fiche = (extra: Partial<FicheMembre> = {}): FicheMembre => ({
@@ -138,7 +142,11 @@ describe("Administratif, Membres", () => {
     expect(within(seconde!).getByText("Payée le 01/02/2026")).toBeInTheDocument();
     expect(screen.getByTestId("pied").textContent).toMatch(/20,00\s?€/);
     expect(screen.getByRole("link", { name: "Ajouter un membre" })).toHaveAttribute("href", "/administratio/members/new");
-    expect(screen.getByRole("link", { name: "envois groupés et demandes" })).toHaveAttribute("href", "/administratio/members");
+    expect(screen.getByRole("link", { name: "Barème des cotisations" })).toHaveAttribute("href", "/administratif/membres/bareme");
+    // Pas admin du hub : ni promotion, ni envois groupés, ni demandes à décider.
+    expect(screen.queryByRole("link", { name: "Promouvoir des contacts" })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("envois-groupes")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("demandes-effectif")).not.toBeInTheDocument();
 
     fireEvent.click(within(screen.getByRole("navigation", { name: "Filtrer par type" })).getByRole("link", { name: "Effectif 1" }));
     await waitFor(() => expect(router.state.location.search).toBe("?membership_type=effectif"));

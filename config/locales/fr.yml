@@ -2043,6 +2043,7 @@ fr:
       confirm_delete: "Supprimer cette période tarifaire ?"
       empty_heading: "Aucune période tarifaire"
       empty_body: "Ajoute une première période pour fixer le montant des cotisations."
+      montant_illisible: "Montant illisible : écris-le en euros, par exemple 20 ou 20,50."
     reconciliation:
       title: "Rapprochement"
       subtitle: "Rattache chaque mouvement bancaire à sa dépense ou sa recette — en un clic quand le montant correspond."
