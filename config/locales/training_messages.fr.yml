@@ -107,6 +107,7 @@ fr:
         other: "%{count} emails renvoyés à %{name}."
       dismissed: "C'est noté : on ne le lui proposera plus."
       failed: "Le rattrapage n'est pas parti : %{error}"
+      failed_generic: "Le rattrapage n'est pas parti. Réessaie dans un instant."
     mail:
       footer_page: "La page de l'activité sur My Semisto :"
       footer_login: "Pour t'y connecter, utilise l'adresse e-mail à laquelle tu as reçu ce message."

@@ -34,7 +34,7 @@ class AcademySessionApercuResource
       prevus: p.header.upcoming_emails.map do |e|
         { genre: e.kind.to_s, libelle: I18n.t("academio.session.auto_emails.kinds.#{e.kind}"), date: e.date.iso8601 }
       end,
-      url: CHEMINS.participant_list_emails_path(p.list)
+      url: "/app/academy/sessions/#{p.list.id}/emails"
     }
   end
 

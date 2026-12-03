@@ -51,7 +51,8 @@ class AcademyRegistrationResource
           payments: participant.payments.order(:created_at, :id).map { |p| payment(p) },
           pending_payment: pending(participant, base_url),
           emails: {
-            journal_url: recording.bucket.academy? ? CHEMINS.participant_list_emails_path(list) : nil,
+            # Le journal de la session, déjà filtré sur cette personne (onglet E-mails v2).
+            journal_url: recording.bucket.academy? ? "/app/academy/sessions/#{list.id}/emails?participant=#{recording.id}" : nil,
             can_resend: contact.email.present?,
             sent: AcademyEmailDelivery.where(participant: participant).includes(schedule_entry: :recording).recent_first.map do |d|
               { id: d.id, kind: d.kind, label: I18n.t("training.emails.kinds.#{d.kind}", default: d.kind.to_s),
