@@ -1,5 +1,5 @@
 # v2 : « Mes échanges » et la page d'un échange de la marketplace
-# (`/api/v1/my/marketplace/orders`), comme les vues v1 de
+# (`/api/v1/my/marketplace/exchanges`), comme les vues v1 de
 # `MySemisto::MarketplaceOrdersController` : la liste en deux (ce qu'on me
 # demande, ce que j'ai demandé), puis un échange avec ce qui se passe
 # maintenant et les gestes ouverts à celui qui regarde.

@@ -2,14 +2,17 @@ module Api
   module V1
     # v2 : les échanges de la marketplace des membres, jumeau de
     # `MySemisto::MarketplaceOrdersController`, garde pour garde :
-    #   GET   my/marketplace/orders                 « Mes échanges » ;
-    #   GET   my/marketplace/orders/:id             un échange (acheteur ou vendeur seulement) ;
-    #   POST  my/marketplace/listings/:id/orders    « Je prends » ;
-    #   PATCH my/marketplace/orders/:id/accept      le vendeur (le stock est réservé) ;
-    #   PATCH my/marketplace/orders/:id/refuse      le vendeur ;
-    #   PATCH my/marketplace/orders/:id/cancel      l'un ou l'autre, avant « Reçu » ;
-    #   PATCH my/marketplace/orders/:id/receive     l'acheteur, en Semos : le transfert part ;
-    #   POST  my/marketplace/orders/:id/pay         l'acheteur, en don : Stripe Checkout, comme la v1.
+    #   GET   my/marketplace/exchanges                 « Mes échanges » ;
+    #   GET   my/marketplace/exchanges/:id             un échange (acheteur ou vendeur seulement) ;
+    #   POST  my/marketplace/listings/:id/exchanges    « Je prends » ;
+    #   PATCH my/marketplace/exchanges/:id/accept      le vendeur (le stock est réservé) ;
+    #   PATCH my/marketplace/exchanges/:id/refuse      le vendeur ;
+    #   PATCH my/marketplace/exchanges/:id/cancel      l'un ou l'autre, avant « Reçu » ;
+    #   PATCH my/marketplace/exchanges/:id/receive     l'acheteur, en Semos : le transfert part ;
+    #   POST  my/marketplace/exchanges/:id/pay         l'acheteur, en don : Stripe Checkout, comme la v1.
+    # `my/marketplace/orders` reste l'API en lecture des jetons
+    # (`MarketplaceOrdersController`, sa forme, ses filtres, son hub) : l'écran
+    # v2 a ses propres chemins, il ne la masque pas.
     # Réservé aux membres de l'association. Écrire est un geste de l'écran
     # (`require_screen!`), jamais en prise d'identité.
     #

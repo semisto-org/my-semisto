@@ -46,9 +46,9 @@ function stub({ page = PAGE, gesture = null as Reply | null, notFound = false, o
       if (url.endsWith("/me")) return reply({ status: 200, body: ME });
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (url.endsWith("/my/marketplace/listings/5/orders") && method === "POST")
+      if (url.endsWith("/my/marketplace/listings/5/exchanges") && method === "POST")
         return reply(order ?? { status: 201, body: { marketplace_order: { id: 77, message: "Ta demande est envoyée à Camille Fictive." } } });
-      if (url.endsWith("/my/marketplace/orders/77")) return reply({ status: 404, body: { error: { code: "not_found" } } });
+      if (url.endsWith("/my/marketplace/exchanges/77")) return reply({ status: 404, body: { error: { code: "not_found" } } });
       const archive = url.match(/\/my\/marketplace\/listings\/5\/(archive|republish)$/);
       if (archive && method === "PATCH") {
         if (gesture) return reply(gesture);

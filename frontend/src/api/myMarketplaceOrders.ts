@@ -50,7 +50,7 @@ export function useMarketplaceOrders() {
   return useQuery<{ incoming: OrderRow[]; outgoing: OrderRow[] }>({
     queryKey: ["my-marketplace-orders"],
     queryFn: ({ signal }) =>
-      api<{ marketplace_orders: { incoming: OrderRow[]; outgoing: OrderRow[] } }>("/my/marketplace/orders", { signal }).then((r) => r.marketplace_orders),
+      api<{ marketplace_orders: { incoming: OrderRow[]; outgoing: OrderRow[] } }>("/my/marketplace/exchanges", { signal }).then((r) => r.marketplace_orders),
   });
 }
 
@@ -58,7 +58,7 @@ export function useMarketplaceOrder(id: number, paid: boolean) {
   return useQuery<OrderPage>({
     queryKey: [...pageKey(id), paid],
     queryFn: ({ signal }) =>
-      api<{ marketplace_order: OrderPage }>(`/my/marketplace/orders/${id}${paid ? "?paid=1" : ""}`, { signal }).then((r) => r.marketplace_order),
+      api<{ marketplace_order: OrderPage }>(`/my/marketplace/exchanges/${id}${paid ? "?paid=1" : ""}`, { signal }).then((r) => r.marketplace_order),
     enabled: Number.isInteger(id) && id > 0,
     // Back from Stripe, the donation waits for its webhook: look again until
     // it is confirmed, as the v1 page updates itself.
@@ -70,7 +70,7 @@ export function useRequestOrder(listingId: number) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (input: OrderRequestInput) =>
-      api<{ marketplace_order: { id: number; message: string } }>(`/my/marketplace/listings/${listingId}/orders`, { method: "POST", body: input }).then(
+      api<{ marketplace_order: { id: number; message: string } }>(`/my/marketplace/listings/${listingId}/exchanges`, { method: "POST", body: input }).then(
         (r) => r.marketplace_order,
       ),
     onSuccess: () => {
@@ -94,7 +94,7 @@ export function useOrderGesture(id: number) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (g: Gesture) =>
-      api<{ marketplace_order: OrderAfterGesture }>(`/my/marketplace/orders/${id}/${g.kind}`, {
+      api<{ marketplace_order: OrderAfterGesture }>(`/my/marketplace/exchanges/${id}/${g.kind}`, {
         method: "PATCH",
         body: g.kind === "accept" || g.kind === "refuse" ? { seller_note: g.note } : {},
         idempotencyKey: g.kind === "receive" ? g.idempotencyKey : undefined,
@@ -110,7 +110,7 @@ export function useOrderGesture(id: number) {
 export function usePayOrder(id: number) {
   return useMutation({
     mutationFn: (method: "bancontact" | "card") =>
-      api<{ marketplace_order: { id: number; checkout_url: string } }>(`/my/marketplace/orders/${id}/pay`, { method: "POST", body: { method } }).then(
+      api<{ marketplace_order: { id: number; checkout_url: string } }>(`/my/marketplace/exchanges/${id}/pay`, { method: "POST", body: { method } }).then(
         (r) => r.marketplace_order.checkout_url,
       ),
   });

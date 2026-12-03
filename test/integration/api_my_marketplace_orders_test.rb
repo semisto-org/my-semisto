@@ -1,6 +1,6 @@
 require "test_helper"
 
-# v2, les échanges de la marketplace (`/api/v1/my/marketplace/orders`), jumeaux
+# v2, les échanges de la marketplace (`/api/v1/my/marketplace/exchanges`), jumeaux
 # de `MySemisto::MarketplaceOrdersController`. Ce que ce banc gèle :
 # - « Je prends » depuis la page de l'annonce : ce qu'elle montre pour demander,
 #   la demande (quantité, mode de paiement, un mot), l'email au vendeur, les refus ;
@@ -39,7 +39,7 @@ class ApiMyMarketplaceOrdersTest < ActionDispatch::IntegrationTest
   def order!(kind = "semos", quantity: 2) = MarketplaceOrder.request!(listing: @listing, buyer: @buyer, quantity: quantity, payment_kind: kind)
 
   def receive(order, key: SecureRandom.uuid)
-    write :patch, "orders/#{order.id}/receive", headers: ORIGIN.merge(key ? { "Idempotency-Key" => key } : {})
+    write :patch, "exchanges/#{order.id}/receive", headers: ORIGIN.merge(key ? { "Idempotency-Key" => key } : {})
   end
 
   def with_stripe_configured
@@ -68,7 +68,7 @@ class ApiMyMarketplaceOrdersTest < ActionDispatch::IntegrationTest
   test "ask: the seller is told, the stock waits for the answer, and the listing page shows my open request" do
     sign_in_as @buyer_user
     assert_enqueued_emails 1 do
-      write :post, "listings/#{@listing.id}/orders", quantity: 2, payment_kind: "semos", message: "Je passe samedi."
+      write :post, "listings/#{@listing.id}/exchanges", quantity: 2, payment_kind: "semos", message: "Je passe samedi."
     end
     assert_response :created
     assert_equal "Ta demande est envoyée à Camille Fictive.", body.dig("marketplace_order", "message")
@@ -84,12 +84,12 @@ class ApiMyMarketplaceOrdersTest < ActionDispatch::IntegrationTest
 
   test "the model's refusals come back with their v1 sentence" do
     sign_in_as @buyer_user
-    write :post, "listings/#{@listing.id}/orders", quantity: 4, payment_kind: "semos"
+    write :post, "listings/#{@listing.id}/exchanges", quantity: 4, payment_kind: "semos"
     assert_response :unprocessable_content
     assert_equal [ "order_refused", "Il n'en reste que 3" ], body["error"].values_at("code", "message")
 
     sign_in_as @seller_user
-    write :post, "listings/#{@listing.id}/orders", quantity: 1, payment_kind: "semos"
+    write :post, "listings/#{@listing.id}/exchanges", quantity: 1, payment_kind: "semos"
     assert_equal "C'est ton annonce", body.dig("error", "message")
     assert_equal 0, MarketplaceOrder.count
   end
@@ -97,7 +97,7 @@ class ApiMyMarketplaceOrdersTest < ActionDispatch::IntegrationTest
   test "« Mes échanges » in two, and an exchange is read by its two parties only" do
     order = order!
     sign_in_as @buyer_user
-    get "/api/v1/my/marketplace/orders"
+    get "/api/v1/my/marketplace/exchanges"
     assert_response :success
     lists = body["marketplace_orders"]
     assert_empty lists["incoming"]
@@ -106,7 +106,7 @@ class ApiMyMarketplaceOrdersTest < ActionDispatch::IntegrationTest
                  [ row["id"], row["role"], row.dig("listing", "title"), row["quantity"], row.dig("other", "name"), row["price"], row["status_label"] ]
 
     sign_in_as @seller_user
-    get "/api/v1/my/marketplace/orders/#{order.id}"
+    get "/api/v1/my/marketplace/exchanges/#{order.id}"
     page = body["marketplace_order"]
     assert_equal "Demande de Léa Exemple", page["heading"]
     assert_equal "Un mot pour Léa (facultatif)", page.dig("gestures", "answer", "note_label")
@@ -118,26 +118,26 @@ class ApiMyMarketplaceOrdersTest < ActionDispatch::IntegrationTest
     Membership.create!(user: outsider, hub: @hub, role: "member")
     assert outsider.member.reload.asbl_member?
     sign_in_as outsider
-    get "/api/v1/my/marketplace/orders/#{order.id}"
+    get "/api/v1/my/marketplace/exchanges/#{order.id}"
     assert_response :not_found
   end
 
   test "accept reserves the stock and tells the buyer; the buyer cannot answer for the seller" do
     order = order!
     sign_in_as @buyer_user
-    write :patch, "orders/#{order.id}/accept"
+    write :patch, "exchanges/#{order.id}/accept"
     assert_response :not_found
     assert order.reload.requested?
 
     sign_in_as @seller_user
     assert_enqueued_emails 1 do
-      write :patch, "orders/#{order.id}/accept", seller_note: "Passe samedi matin."
+      write :patch, "exchanges/#{order.id}/accept", seller_note: "Passe samedi matin."
     end
     assert_response :success
     assert_equal [ "accepted", "Tu as accepté. L'acheteur est prévenu par email." ], body["marketplace_order"].values_at("status", "flash")
     assert_equal 1, @listing.reload.stock
     assert_equal "Passe samedi matin.", order.reload.seller_note
-    write :patch, "orders/#{order.id}/refuse"
+    write :patch, "exchanges/#{order.id}/refuse"
     assert_response :unprocessable_content
     assert_equal "Cette demande a déjà reçu une réponse", body.dig("error", "message")
   end
@@ -145,14 +145,14 @@ class ApiMyMarketplaceOrdersTest < ActionDispatch::IntegrationTest
   test "refuse, then cancel by the buyer gives the reserved stock back" do
     refused = order!(quantity: 1)
     sign_in_as @seller_user
-    write :patch, "orders/#{refused.id}/refuse", seller_note: "Plus de pots."
+    write :patch, "exchanges/#{refused.id}/refuse", seller_note: "Plus de pots."
     assert_equal "refused", body.dig("marketplace_order", "status")
 
     order = order!
     order.accept!
     assert_equal 1, @listing.reload.stock
     sign_in_as @buyer_user
-    write :patch, "orders/#{order.id}/cancel"
+    write :patch, "exchanges/#{order.id}/cancel"
     assert_response :success
     assert_equal "cancelled", body.dig("marketplace_order", "status")
     assert_equal 3, @listing.reload.stock
@@ -163,7 +163,7 @@ class ApiMyMarketplaceOrdersTest < ActionDispatch::IntegrationTest
     order = order!
     order.accept!
     sign_in_as @buyer_user
-    get "/api/v1/my/marketplace/orders/#{order.id}"
+    get "/api/v1/my/marketplace/exchanges/#{order.id}"
     assert_equal "Reçu : verser 1 Semos à Camille", plain(body.dig("marketplace_order", "gestures", "receive", "label"))
     before = [ buyer_wallet.balance_cents, seller_wallet.balance_cents ]
     key = SecureRandom.uuid
@@ -243,11 +243,11 @@ class ApiMyMarketplaceOrdersTest < ActionDispatch::IntegrationTest
     fake = Struct.new(:id, :url).new("cs_mkt_api", "https://checkout.stripe.com/c/pay/cs_mkt_api")
     captured = nil
     sign_in_as @buyer_user
-    get "/api/v1/my/marketplace/orders/#{order.id}"
+    get "/api/v1/my/marketplace/exchanges/#{order.id}"
     assert_match "6,00 €", body.dig("marketplace_order", "gestures", "pay", "hint")
     with_stripe_configured do
       stub_singleton(Stripe::Checkout::Session, :create, ->(params) { captured = params; fake }) do
-        write :post, "orders/#{order.id}/pay", method: "card"
+        write :post, "exchanges/#{order.id}/pay", method: "card"
       end
     end
     assert_response :success
@@ -256,7 +256,7 @@ class ApiMyMarketplaceOrdersTest < ActionDispatch::IntegrationTest
     assert_match %r{/my/marketplace/orders/#{order.id}\?paid=1\z}, captured[:success_url]
     assert_equal [ "pending", "cs_mkt_api" ], order.payments.sole.values_at(:status, :stripe_checkout_session_id)
 
-    get "/api/v1/my/marketplace/orders/#{order.id}", params: { paid: 1 }
+    get "/api/v1/my/marketplace/exchanges/#{order.id}", params: { paid: 1 }
     assert_match "Merci !", plain(body.dig("marketplace_order", "payment_pending"))
   end
 
@@ -264,26 +264,37 @@ class ApiMyMarketplaceOrdersTest < ActionDispatch::IntegrationTest
     order = order!
     token = ApiToken.create!(user: @seller_user, hub: @hub, name: "essai", scopes: [ "projecto" ])
     bearer = { "Authorization" => "Bearer #{token.raw_token}" }
-    get "/api/v1/my/marketplace/orders", headers: bearer
+    get "/api/v1/my/marketplace/exchanges", headers: bearer
     assert_response :success
-    write :patch, "orders/#{order.id}/accept", headers: bearer
+    write :patch, "exchanges/#{order.id}/accept", headers: bearer
     assert_response :forbidden
     assert_equal "screen_only", body.dig("error", "code")
 
     sign_in_as @seller_user
-    write :patch, "orders/#{order.id}/accept", headers: { "Origin" => "https://ailleurs.exemple.org" }
+    write :patch, "exchanges/#{order.id}/accept", headers: { "Origin" => "https://ailleurs.exemple.org" }
     assert_equal "cross_origin", body.dig("error", "code")
     assert order.reload.requested?
 
     @seller_user.update!(superadmin: true)
     post switch_hub_path(@hub)
     post network_impersonations_path, params: { user_id: @buyer_user.id, hub_id: @hub.id }
-    get "/api/v1/my/marketplace/orders/#{order.id}"
+    get "/api/v1/my/marketplace/exchanges/#{order.id}"
     assert_response :success
-    write :patch, "orders/#{order.id}/cancel"
+    write :patch, "exchanges/#{order.id}/cancel"
     assert_response :forbidden
     assert_equal "impersonation_refused", body.dig("error", "code")
     assert order.reload.requested?
+  end
+
+  test "the screen's paths leave the token API alone: my/marketplace/orders is still MarketplaceOrdersController" do
+    order!
+    token = ApiToken.create!(user: @seller_user, hub: @hub, name: "essai", scopes: [ "projecto" ])
+    get "/api/v1/my/marketplace/orders", headers: { "Authorization" => "Bearer #{token.raw_token}" }
+    assert_response :success
+    assert_equal "api/v1/marketplace_orders", request.params[:controller]
+    assert_kind_of Array, body["marketplace_orders"], "the token API's list, not the screen's two lists"
+    assert_equal "api/v1/my_marketplace_orders",
+                 Rails.application.routes.recognize_path("/api/v1/my/marketplace/exchanges")[:controller]
   end
 
   test "members of the association only" do
@@ -292,7 +303,7 @@ class ApiMyMarketplaceOrdersTest < ActionDispatch::IntegrationTest
     outsider.member.update!(name: "Ali Produit", city: "")
     Membership.create!(user: outsider, hub: product, role: "member")
     sign_in_as outsider
-    get "/api/v1/my/marketplace/orders"
+    get "/api/v1/my/marketplace/exchanges"
     assert_response :forbidden
     assert_equal "not_a_member", body.dig("error", "code")
   end

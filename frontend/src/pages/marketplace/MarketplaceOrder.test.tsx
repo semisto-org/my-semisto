@@ -55,10 +55,10 @@ function stub({ page = BUYER, list = { incoming: [] as OrderRow[], outgoing: [RO
       if (url.endsWith("/me")) return reply({ status: 200, body: ME });
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (url.endsWith("/my/marketplace/orders")) return reply({ status: 200, body: { marketplace_orders: list } });
-      if (url.endsWith("/my/marketplace/orders/77/pay") && method === "POST")
+      if (url.endsWith("/my/marketplace/exchanges")) return reply({ status: 200, body: { marketplace_orders: list } });
+      if (url.endsWith("/my/marketplace/exchanges/77/pay") && method === "POST")
         return reply(pay ?? { status: 200, body: { marketplace_order: { id: 77, checkout_url: "https://checkout.exemple.org/s/1" } } });
-      const g = url.match(/\/my\/marketplace\/orders\/77\/(accept|refuse|cancel|receive)$/);
+      const g = url.match(/\/my\/marketplace\/exchanges\/77\/(accept|refuse|cancel|receive)$/);
       if (g && method === "PATCH") {
         const next = gesture.shift();
         if (next) return reply(next);
@@ -67,7 +67,7 @@ function stub({ page = BUYER, list = { incoming: [] as OrderRow[], outgoing: [RO
         current = { ...current, status, status_label: status, gestures: NONE };
         return reply({ status: 200, body: { marketplace_order: { ...current, flash: `Fait : ${verb}.` } } });
       }
-      if (/\/my\/marketplace\/orders\/77(\?paid=1)?$/.test(url)) return reply({ status: 200, body: { marketplace_order: current } });
+      if (/\/my\/marketplace\/exchanges\/77(\?paid=1)?$/.test(url)) return reply({ status: 200, body: { marketplace_order: current } });
       return reply({ status: 404, body: { error: { code: "not_found" } } });
     }),
   );
@@ -193,7 +193,7 @@ describe("Mes échanges", () => {
     const back = stub({ page: { ...page, payment_pending: "Merci ! Le paiement est en cours de confirmation." } });
     renderAt("/marketplace/orders/77?paid=1");
     expect(await screen.findByTestId("marketplace-order-payment-pending")).toHaveTextContent("Merci ! Le paiement est en cours de confirmation.");
-    expect(back.some((c) => c.url.endsWith("/my/marketplace/orders/77?paid=1"))).toBe(true);
+    expect(back.some((c) => c.url.endsWith("/my/marketplace/exchanges/77?paid=1"))).toBe(true);
   });
 
   it("not mine: said plainly", async () => {
