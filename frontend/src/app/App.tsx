@@ -115,6 +115,7 @@ import { Activite as ActiviteDuProjet } from "../pages/projet/Activite";
 import { Documents } from "../pages/projet/Documents";
 import { Messages as MessagesDuProjet } from "../pages/projet/Messages";
 import { Message as MessageDuProjet } from "../pages/projet/Message";
+import { ModifierMessage, NouveauMessage } from "../pages/projet/MessageEcrire";
 import { TodoDetail } from "../pages/projet/TodoDetail";
 import { Recherche } from "../pages/Recherche";
 import { MesSemos } from "../pages/semos/MesSemos";
@@ -140,7 +141,9 @@ export const routes = [
       { path: "projets/:id", element: <AccueilDuProjet /> },
       { path: "projets/:id/taches", element: <TachesDuProjet /> },
       { path: "projets/:id/messages", element: <MessagesDuProjet /> },
+      { path: "projets/:id/messages/nouveau", element: <NouveauMessage /> },
       { path: "projets/:id/messages/:messageId", element: <MessageDuProjet /> },
+      { path: "projets/:id/messages/:messageId/modifier", element: <ModifierMessage /> },
       { path: "projets/:id/todos/:todoId", element: <TodoDetail /> },
       { path: "projets/:id/documents/:dossierId?", element: <Documents /> },
       { path: "projets/:id/activite", element: <ActiviteDuProjet /> },

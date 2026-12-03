@@ -95,7 +95,7 @@ describe("Messages d'un projet", () => {
     expect(within(nav).getAllByRole("link").map((l) => l.textContent).slice(0, 2)).toEqual(["Accueil du projet", "Activité"]);
     expect(within(nav).queryByRole("link", { name: "Ouvrir dans l'ancienne version" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/72");
-    expect(screen.getByRole("link", { name: /Nouveau message/ })).toHaveAttribute("href", "/ouvrir/nouveau_message/72");
+    expect(screen.getByRole("link", { name: /Nouveau message/ })).toHaveAttribute("href", "/projets/7/messages/nouveau");
 
     const epingles = screen.getByRole("region", { name: "Épinglés" });
     expect(within(epingles).getByRole("link", { name: "Règles du chantier" })).toHaveAttribute("href", "/projets/7/messages/101");
@@ -171,7 +171,7 @@ describe("Messages d'un projet", () => {
     expect(within(nav).getByRole("link", { name: "Tableau de messages" })).not.toHaveAttribute("aria-current");
     expect(within(nav).getByRole("link", { name: "Annonces" })).toHaveAttribute("aria-current", "page");
     expect(within(nav).getByRole("link", { name: "Annonces" })).toHaveAttribute("href", "/projets/7/messages?tableau=73");
-    expect(screen.getByRole("link", { name: /Nouveau message/ })).toHaveAttribute("href", "/ouvrir/nouveau_message/73");
+    expect(screen.getByRole("link", { name: /Nouveau message/ })).toHaveAttribute("href", "/projets/7/messages/nouveau?tableau=73");
   });
 
   it("lecture seule : pas de « Nouveau message »", async () => {

@@ -38,6 +38,9 @@ export function MeetingBoosts({ m, feedback }: { m: MeetingPage; feedback: Feedb
   const [ouvert, setOuvert] = useState(false);
   const [texte, setTexte] = useState("");
   const [erreur, setErreur, cle] = useAlertText();
+  // Only what the field holds marks it invalid; a refusal from the server or a
+  // lost connection is said in the same place without blaming the field.
+  const [invalide, setInvalide] = useState(false);
   const occupe = boost.isPending || unboost.isPending;
   if (m.boosts.length === 0 && !m.can_boost) return null;
 
@@ -45,6 +48,7 @@ export function MeetingBoosts({ m, feedback }: { m: MeetingPage; feedback: Feedb
     setOuvert(false);
     setTexte("");
     setErreur(null);
+    setInvalide(false);
     refocus("boost-open");
   };
 
@@ -53,6 +57,7 @@ export function MeetingBoosts({ m, feedback }: { m: MeetingPage; feedback: Feedb
     const c = contenu.trim();
     if (!c) {
       setErreur("Écris ton boost, ou choisis un emoji.");
+      setInvalide(true);
       refocus("boost-text");
       return;
     }
@@ -62,9 +67,15 @@ export function MeetingBoosts({ m, feedback }: { m: MeetingPage; feedback: Feedb
         setOuvert(false);
         setTexte("");
         setErreur(null);
+        setInvalide(false);
         refocus("boost-open");
       },
-      onError: (e) => setErreur(boostRefusal(e)),
+      onError: (e) => {
+        const champ = e instanceof ApiError && e.code === "invalid";
+        setErreur(boostRefusal(e));
+        setInvalide(champ);
+        refocus(champ ? "boost-text" : "boost-error");
+      },
     });
   };
 
@@ -73,7 +84,9 @@ export function MeetingBoosts({ m, feedback }: { m: MeetingPage; feedback: Feedb
     unboost.mutate(id, {
       onSuccess: () => {
         feedback.announce(`Ton boost ${contenu} est retiré.`);
-        refocus("boost-open");
+        // « Booster » is not drawn while the composer is open: the focus then
+        // goes back into the composer, never to the page.
+        refocus(ouvert ? "boost-first" : "boost-open");
       },
       onError: (e) => feedback.refuse(boostRefusal(e)),
     });
@@ -168,8 +181,9 @@ export function MeetingBoosts({ m, feedback }: { m: MeetingPage; feedback: Feedb
               onChange={(e) => {
                 setTexte(e.target.value);
                 if (erreur) setErreur(null);
+                setInvalide(false);
               }}
-              aria-invalid={erreur ? true : undefined}
+              aria-invalid={invalide || undefined}
               aria-describedby={erreur ? "boost-error" : "boost-hint"}
               className={`min-h-11 w-40 min-w-0 rounded-lg border border-loam-300 bg-white px-3 ${focus}`}
             />
@@ -184,7 +198,7 @@ export function MeetingBoosts({ m, feedback }: { m: MeetingPage; feedback: Feedb
             {BOOST_MAX} caractères au plus.
           </p>
           {erreur && (
-            <p id="boost-error" key={cle} role="alert" className="m-0 text-sm font-bold text-danger-700">
+            <p id="boost-error" key={cle} role="alert" data-focus="boost-error" tabIndex={-1} className="m-0 text-sm font-bold text-danger-700 outline-none">
               {erreur}
             </p>
           )}
@@ -199,6 +213,7 @@ export function MeetingComments({ m, feedback }: { m: MeetingPage; feedback: Fee
   const editeur = useRef<EditeurHandle>(null);
   const liste = useRef<HTMLOListElement>(null);
   const [erreur, setErreur, cle] = useAlertText();
+  const [vide, setVide] = useState(false);
   // How many comments there were when one was posted: once the page is reread
   // with one more, the focus goes to the newest.
   const [attendu, setAttendu] = useState<number | null>(null);
@@ -216,10 +231,12 @@ export function MeetingComments({ m, feedback }: { m: MeetingPage; feedback: Fee
     const html = editeur.current?.html() ?? "";
     if (!texteDe(html)) {
       setErreur("Écris ton commentaire avant de le publier.");
+      setVide(true);
       editeur.current?.focus();
       return;
     }
     setErreur(null);
+    setVide(false);
     const avant = m.comments.length;
     comment.mutate(html, {
       onSuccess: () => {
@@ -245,9 +262,9 @@ export function MeetingComments({ m, feedback }: { m: MeetingPage; feedback: Fee
         <ol ref={liste} className="m-0 flex list-none flex-col gap-3 p-0" data-testid="meeting-thread">
           {avecSeparateurs(m.comments, m.thread_separators).map((x) =>
             x.kind === "separator" ? (
-              <li key={`s-${x.label}`} className="flex items-center gap-3" data-testid="thread-separator">
+              <li key={`s-${x.label}`} role="separator" aria-label={x.label} className="flex items-center gap-3" data-testid="thread-separator">
                 <span aria-hidden="true" className="h-px flex-1 bg-loam-200" />
-                <span className="text-xs font-bold uppercase tracking-wide text-loam-600">{x.label}</span>
+                <span aria-hidden="true" className="text-xs font-bold uppercase tracking-wide text-loam-600">{x.label}</span>
                 <span aria-hidden="true" className="h-px flex-1 bg-loam-200" />
               </li>
             ) : (
@@ -270,7 +287,7 @@ export function MeetingComments({ m, feedback }: { m: MeetingPage; feedback: Fee
                 id="meeting-comment"
                 label="Ajouter un commentaire"
                 labelledBy="meeting-comment-label"
-                invalid={erreur ? true : undefined}
+                invalid={vide || undefined}
                 describedBy={erreur ? "meeting-comment-error" : undefined}
                 initial=""
               />

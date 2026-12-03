@@ -33,6 +33,7 @@ const DONNEES: MessageDuProjet = {
   boosts: [{ id: 5, content: "👏", auteur: JULIE }],
   abonnes: [JULIE],
   abonne: false,
+  edit: null,
 };
 
 type Appel = { url: string; method: string; body?: string; hub?: string };
