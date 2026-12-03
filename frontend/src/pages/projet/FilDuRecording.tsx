@@ -13,8 +13,8 @@ export type Cible = FilDuRecording & {
   projet: { hub_id: number; writable: boolean };
   recordingId: number;
   cles: readonly QueryKey[];
-  // « Suivre ce message », « Suivre ce document ».
-  genre: "message" | "document";
+  // « Suivre ce message », « Suivre ce document », « Suivre ce fichier ».
+  genre: "message" | "document" | "fichier";
 };
 
 const bouton = "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";

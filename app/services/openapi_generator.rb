@@ -1053,6 +1053,55 @@ class OpenapiGenerator
           } } } }
         }
       },
+      "/my/projects/{project_id}/uploads" => { "post" => {
+        "summary" => "Add files to a folder of a project's « Docs & fichiers » vault (v1 uploads#create), resolved like the other " \
+                     "project tabs. Reserve and PUT each file with POST /direct_uploads in the project's hub first, then pass the " \
+                     "signed_ids here (at most 50). vault_id is one of the project's folders under a visible vault (default: the " \
+                     "first vault's root; any other id gives 404). Each file lands on its own: 201 {uploads [{id, title}], failures " \
+                     "[{signed_id, code}]} when at least one landed; 422 no_file_added, with the same uploads and failures, when none did. 403 read_only_project; 422 " \
+                     "files_required, too_many_files.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
+          "type" => "object",
+          "properties" => {
+            "vault_id" => { "type" => "integer" },
+            "signed_ids" => { "type" => "array", "items" => { "type" => "string" } },
+            "caption" => { "type" => "string" }
+          }
+        } } } }
+      } },
+      "/my/projects/{project_id}/uploads/{id}" => {
+        "get" => {
+          "summary" => "One file of a project's vault (the v1 file page), resolved like the other project tabs (404 when the " \
+                       "project cannot be opened, or when the file is trashed or outside the project's visible vaults): projet {id, " \
+                       "name, hub_id, archived, writable}, dossier {id, title}, fichier {id, title, status, auteur, created_at, caption, " \
+                       "notes_html (sanitized), file {filename, content_type, byte_size, checksum, download_url, preview_url, " \
+                       "expires_at} (signed links that open without a session and expire), transcribable}, versions [{id, filename, " \
+                       "auteur, created_at, file}] (newest first), voisins {precedent, suivant} ({id, title} or null, the files next to " \
+                       "it in its folder), commentaires, commentaires_clos, boosts, abonnes, abonne, edit (null unless I can write; else " \
+                       "{notes_editable, notes_source_html}). Gestures stay on /recordings/{id}/…, with the project's hub in X-Hub-Id.",
+          "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }, { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "patch" => {
+          "summary" => "Rename and annotate a file (v1 uploads#update): title, caption, notes (HTML). 403 read_only_project, 422 " \
+                       "title_required, 422 notes_not_editable when notes are sent while they carry attachments. Answers the file " \
+                       "page, as GET.",
+          "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }, { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+          "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
+            "type" => "object",
+            "properties" => { "title" => { "type" => "string" }, "caption" => { "type" => "string" }, "notes" => { "type" => "string" } }
+          } } } }
+        }
+      },
+      "/my/projects/{project_id}/uploads/{id}/replace" => { "post" => {
+        "summary" => "Replace a file with a new version (v1 uploads#replace, Upload#replace_with!): the current file is kept in " \
+                     "versions. signed_id comes from POST /direct_uploads in the project's hub. 403 read_only_project; 422 " \
+                     "invalid_signed_id, upload_incomplete, too_large. Answers the file page, as GET.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }, { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
+          "type" => "object", "required" => [ "signed_id" ], "properties" => { "signed_id" => { "type" => "string" } }
+        } } } }
+      } },
       "/my/projects/{project_id}/home" => { "get" => {
         "summary" => "The home page of a project, resolved in the project's own hub (one of mine; 404 otherwise, and for " \
                      "anything not openable there: closed Academy session, trash, template, the Builder project). Requires projecto, " \
