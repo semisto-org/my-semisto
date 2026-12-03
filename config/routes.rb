@@ -2765,6 +2765,15 @@ end
       delete "my/administratif/recettes/:id/justificatifs/:attachment_id", to: "my_administratif_recettes#retirer_justificatif"
       get "my/administratif/mouvements", to: "my_administratif_mouvements#index"
       get "my/administratif/mouvements/:id", to: "my_administratif_mouvements#show"
+      # v2 (A22) : le budget annuel d'une structure et ses lignes.
+      get "my/administratif/budget", to: "my_administratif_budget#show"
+      post "my/administratif/budget", to: "my_administratif_budget#creer"
+      patch "my/administratif/budget/lignes/:id", to: "my_administratif_budget#modifier_ligne", constraints: { id: /\d+/ }
+      delete "my/administratif/budget/lignes/:id", to: "my_administratif_budget#retirer_ligne", constraints: { id: /\d+/ }
+      patch "my/administratif/budget/:id", to: "my_administratif_budget#notes", constraints: { id: /\d+/ }
+      patch "my/administratif/budget/:id/approbation", to: "my_administratif_budget#approuver", constraints: { id: /\d+/ }
+      delete "my/administratif/budget/:id/approbation", to: "my_administratif_budget#retirer_approbation", constraints: { id: /\d+/ }
+      post "my/administratif/budget/:id/lignes", to: "my_administratif_budget#ajouter_ligne", constraints: { id: /\d+/ }
       # Les listes cherchées (client, fournisseur, projet) des Dépenses et des Recettes.
       get "my/administratif/contacts", to: "my_administratif_choix#contacts"
       get "my/administratif/projets", to: "my_administratif_choix#projets"
