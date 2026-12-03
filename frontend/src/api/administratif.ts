@@ -299,6 +299,119 @@ export function useDepense(id: number | null) {
   });
 }
 
+// ── Les fournisseurs (GET /my/administratif/fournisseurs, /:id, /par-nom) ───
+
+export type LigneFournisseur = {
+  // La clé de la rangée : « c<id> » pour un contact, « n:<nom> » pour un nom tapé.
+  cle: string;
+  contact_id: number | null;
+  name: string;
+  role: Option;
+  pieces: number;
+  depenses: number;
+  depenses_nb: number;
+  recettes: number;
+  recettes_nb: number;
+  a_payer: number;
+  derniere: string | null;
+  membre: { etat: "en_ordre" | "echue"; jusquau: string | null } | null;
+  semos: number | null;
+  vat_number: string | null;
+  email: string | null;
+  city: string | null;
+  page: string;
+};
+
+export type ListeFournisseurs = Pick<AccueilAdministratif, "contexte" | "barre"> & {
+  filtres: {
+    q: string | null;
+    roles: string[];
+    tri: string | null;
+    sens: "asc" | "desc" | null;
+    actifs: boolean;
+    options: { roles: Option[]; tris: Option[] };
+  };
+  colonnes: Colonnes;
+  lignes: LigneFournisseur[];
+  total: number;
+  plafond: number;
+  tronque: boolean;
+  totaux: { depenses: number; recettes: number; a_payer: number };
+  aucun: boolean;
+};
+
+export type FicheFournisseur = {
+  contact_id: number | null;
+  nom: string;
+  role: Option;
+  premiere_piece: string | null;
+  derniere_piece: string | null;
+  chiffres: {
+    depenses_ttc: number;
+    depenses_nb: number;
+    recettes_ttc: number;
+    recettes_nb: number;
+    a_payer: number;
+    a_encaisser: number;
+    sans_justificatif: number;
+  };
+  facturation: { vat_number: string | null; email: string | null; adresse: string | null } | null;
+  // Les valeurs de la fiche de facturation (un contact du hub), pour « Modifier ».
+  contact: ({ kind: string } & Record<ChampContact, string | null>) | null;
+  pieces: { type: "depense" | "recette"; id: number; date: string | null; libelle: string | null; montant_cents: number; url: string }[];
+  liens: { page: string };
+};
+
+// Les paramètres de l'écran, ceux de la v1 (`roles[]` à choix multiple), sans
+// `contact` ni `nom`, qui n'ouvrent que le tiroir.
+export const FILTRES_FOURNISSEURS = ["structure_id", "exercice", "q", "tri", "sens"] as const;
+
+export function requeteFournisseurs(params: URLSearchParams): string {
+  const p = new URLSearchParams();
+  for (const cle of FILTRES_FOURNISSEURS) {
+    const v = params.get(cle);
+    if (v) p.set(cle, v);
+  }
+  for (const r of params.getAll("roles[]")) p.append("roles[]", r);
+  const q = p.toString();
+  return `/my/administratif/fournisseurs${q ? `?${q}` : ""}`;
+}
+
+export function useFournisseurs(params: URLSearchParams, actif: boolean) {
+  const chemin = requeteFournisseurs(params);
+  return useQuery<ListeFournisseurs>({
+    queryKey: ["administratif", "fournisseurs", chemin],
+    queryFn: ({ signal }) => api<{ administratif_fournisseurs: ListeFournisseurs }>(chemin, { signal }).then((r) => r.administratif_fournisseurs),
+    enabled: actif,
+    placeholderData: keepPreviousData,
+  });
+}
+
+// La fiche de facturation d'un contact, comme la v1 (`InvoiceBuyersController::FIELDS`).
+export const CHAMPS_CONTACT = ["organisation_name", "first_name", "last_name", "vat_number", "email", "street", "postal_code", "city", "country"] as const;
+export type ChampContact = (typeof CHAMPS_CONTACT)[number];
+
+export function modifierFournisseur(id: number, champs: Partial<Record<ChampContact, string>>) {
+  return api<{ fournisseur: FicheFournisseur }>(`/my/administratif/fournisseurs/${id}`, { method: "PATCH", body: { contact: champs } }).then((r) => r.fournisseur);
+}
+
+// Le tiroir : un contact (`contact`) ou un nom tapé (`nom`), sur l'exercice de l'écran.
+export function useFournisseur(choix: { contact: number | null; nom: string | null }, params: URLSearchParams) {
+  const p = new URLSearchParams();
+  for (const cle of ["structure_id", "exercice"]) {
+    const v = params.get(cle);
+    if (v) p.set(cle, v);
+  }
+  if (choix.contact === null && choix.nom) p.set("nom", choix.nom);
+  const q = p.toString();
+  const chemin = `/my/administratif/fournisseurs/${choix.contact ?? "par-nom"}${q ? `?${q}` : ""}`;
+  return useQuery<FicheFournisseur>({
+    queryKey: ["administratif", "fournisseur", chemin],
+    queryFn: ({ signal }) => api<{ fournisseur: FicheFournisseur }>(chemin, { signal }).then((r) => r.fournisseur),
+    enabled: choix.contact !== null || !!choix.nom,
+  });
+}
+
 // ── L'édition (cellule, formulaire du tiroir, suppression) ───────────────────
 
 // Une écriture refusée : `fiscal_year_closed` (exercice clôturé) ou `invalid`,
@@ -744,4 +857,116 @@ export function chercherProjets(q: string, signal?: AbortSignal, ventiles?: "dep
   const params = new URLSearchParams({ q });
   if (ventiles) params.set("ventiles", ventiles);
   return api<{ groupes: GroupeOptions[] }>(`/my/administratif/projets?${params}`, { signal }).then((r) => r.groupes);
+}
+
+// ── Le Rapprochement ─────────────────────────────────────────────────────────
+// La coquille vient de /my/administratif/rapprochement ; la file, ses
+// propositions notées, les vues écartés et rapprochés et la recherche, de
+// /administratio/reconciliation (A6) ; les gestes, de /administratio/transactions/:id/….
+
+export type VueRapprochement = "to_process" | "ignored" | "reconciled";
+
+export type PropositionRapprochement = {
+  kind: "expense" | "revenue" | "km" | "payment" | "vat_declaration";
+  id: number;
+  title: string;
+  date: string | null;
+  counterparty: string | null;
+  reference?: string | null;
+  status: string | null;
+  amount_cents: number;
+  // Montant de la pièce moins celui du mouvement.
+  amount_gap_cents: number;
+  level?: "sur" | "probable" | "faible";
+  reasons?: string[];
+  warnings?: string[];
+  obvious?: boolean;
+  settled?: boolean;
+  url: string | null;
+  action: { method: "POST"; path: string; params: Record<string, string | number> };
+};
+
+export type MouvementARapprocher = {
+  id: number;
+  date: string;
+  amount_cents: number;
+  counterpart: string | null;
+  memo: string | null;
+  status: string;
+  direction: "in" | "out";
+  cash_account: CompteMouvement | null;
+  fiscal_locked: boolean;
+  ready?: boolean;
+  hint?: { level: "sur" | "piste" | "faible" | "aucune"; leads: number };
+  create_document?: "expense" | "revenue";
+  propositions?: PropositionRapprochement[];
+  reconciled_document?: { type: string; id: number; name: string | null; url: string | null } | null;
+};
+
+export type FileRapprochement = Pick<AccueilAdministratif, "contexte" | "barre"> & {
+  view: VueRapprochement;
+  counts: { to_process: number; ignored: number; reconciled: number };
+  total_open_cents: number;
+  months: string[];
+  accounts: CompteMouvement[];
+  filtered: boolean;
+  ready_count?: number;
+  total_count: number;
+  page: number;
+  pages: number;
+  movements: MouvementARapprocher[];
+};
+
+export const VUES_RAPPROCHEMENT: Record<string, VueRapprochement> = { a_traiter: "to_process", ecartes: "ignored", rapproches: "reconciled" };
+
+// `status` dans l'adresse (rien : à traiter ; ecartes, rapproches), comme les
+// onglets des autres écrans ; les filtres q, compte, sens, mois ; la page.
+export function useRapprochement(params: URLSearchParams, actif: boolean) {
+  const cadre = new URLSearchParams();
+  for (const cle of ["structure_id", "exercice"]) if (params.get(cle)) cadre.set(cle, params.get(cle)!);
+  const vue = VUES_RAPPROCHEMENT[params.get("status") ?? ""] ?? "to_process";
+  const filtres = new URLSearchParams({ view: vue });
+  for (const [adresse, api] of [["q", "q"], ["compte", "account_id"], ["sens", "direction"], ["mois", "month"], ["page", "page"]] as const) {
+    const v = params.get(adresse)?.trim();
+    if (v) filtres.set(api, v);
+  }
+  return useQuery<FileRapprochement>({
+    queryKey: ["administratif", "rapprochement", cadre.toString(), filtres.toString()],
+    queryFn: async ({ signal }) => {
+      const c = await api<{ administratif_rapprochement: Pick<FileRapprochement, "contexte" | "barre"> }>(
+        `/my/administratif/rapprochement${cadre.toString() ? `?${cadre}` : ""}`,
+        { signal },
+      ).then((r) => r.administratif_rapprochement);
+      if (c.contexte.exercice) filtres.set("year", String(c.contexte.exercice));
+      const f = await api<Omit<FileRapprochement, "contexte" | "barre">>(`/administratio/reconciliation?${filtres}`, { signal });
+      return { ...c, ...f };
+    },
+    enabled: actif,
+    placeholderData: keepPreviousData,
+  });
+}
+
+// « Chercher une autre pièce » : dépenses et recettes ouvertes, tous montants.
+export function chercherPieces(transactionId: number, q: string) {
+  return api<{ results: PropositionRapprochement[] }>(`/administratio/reconciliation/search?${new URLSearchParams({ transaction_id: String(transactionId), q })}`).then(
+    (r) => r.results,
+  );
+}
+
+// Le geste d'une proposition (rapprocher, payer une note km, encaisser une
+// inscription) : le chemin et les paramètres viennent de l'API.
+export function rapprocher(p: PropositionRapprochement) {
+  return api<unknown>(p.action.path, { method: "POST", body: p.action.params });
+}
+
+export function defaireRapprochement(id: number) {
+  return api<unknown>(`/administratio/transactions/${id}/reconcile`, { method: "DELETE" });
+}
+
+export function messageRefusRapprochement(r: Refus): string {
+  if (r.code === "direction_mismatch") return "Cette pièce attend un mouvement dans l'autre sens : une dépense se rapproche d'une sortie, une recette d'une entrée.";
+  if (r.code === "document_already_reconciled") return "Cette pièce est déjà rapprochée d'un autre mouvement.";
+  if (r.code === "document_not_found") return "Cette pièce n'existe plus ou n'est pas de ce hub.";
+  if (r.code === "movement_not_reconciled") return "Ce mouvement n'est plus rapproché.";
+  return messageRefusMouvement(r, "Le rapprochement n'a pas abouti. Réessaie.");
 }

@@ -117,6 +117,13 @@ class MySemistoAuthTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/my/academy"
   end
 
+  test "a redirect param leaving the app falls back to the portal home" do
+    [ "//evil.example", "/\\evil.example" ].each do |retour|
+      get "/my/auth/verify", params: { token: MySemisto::Token.login_link(@member), redirect: retour }
+      assert_redirected_to "/my", retour
+    end
+  end
+
   test "an expired token is rejected without a cookie" do
     expired = Rails.application.message_verifier(:member_login)
                    .generate({ member_id: @member.id }, purpose: :member_login, expires_in: -1.second)

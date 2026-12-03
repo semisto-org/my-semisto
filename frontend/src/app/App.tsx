@@ -5,8 +5,11 @@ import { Accueil } from "../pages/Accueil";
 import { Accueil as AdministratifAccueil } from "../pages/administratif/Accueil";
 import { Caisse as AdministratifCaisse } from "../pages/administratif/Caisse";
 import { Depenses as AdministratifDepenses } from "../pages/administratif/Depenses";
+import { FraisKm as AdministratifFraisKm } from "../pages/administratif/FraisKm";
+import { Fournisseurs as AdministratifFournisseurs } from "../pages/administratif/Fournisseurs";
 import { Recettes as AdministratifRecettes } from "../pages/administratif/Recettes";
 import { Mouvements as AdministratifMouvements } from "../pages/administratif/Mouvements";
+import { Rapprochement as AdministratifRapprochement } from "../pages/administratif/Rapprochement";
 import { Tva as AdministratifTva } from "../pages/administratif/Tva";
 import { Activites as AcademyActivites } from "../pages/academy/Activites";
 import { DocumentsAcademy } from "../pages/academy/lentille/DocumentsAcademy";
@@ -133,8 +136,11 @@ export const routes = [
       { path: "academy/experience/:id", element: <AcademyExperienceDate /> },
       { path: "administratif", element: <AdministratifAccueil /> },
       { path: "administratif/depenses", element: <AdministratifDepenses /> },
+      { path: "administratif/frais-km", element: <AdministratifFraisKm /> },
+      { path: "administratif/fournisseurs", element: <AdministratifFournisseurs /> },
       { path: "administratif/recettes", element: <AdministratifRecettes /> },
       { path: "administratif/mouvements", element: <AdministratifMouvements /> },
+      { path: "administratif/rapprochement", element: <AdministratifRapprochement /> },
       { path: "administratif/tva", element: <AdministratifTva /> },
       { path: "administratif/caisse", element: <AdministratifCaisse /> },
       { path: "conges-scolaires", element: <CongesScolaires /> },

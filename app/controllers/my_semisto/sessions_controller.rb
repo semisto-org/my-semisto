@@ -81,12 +81,10 @@ module MySemisto
       cookies.delete(:session_id)
     end
 
-    # ISC-210.7 — garde anti open-redirect : chemin relatif commençant par "/" et
-    # PAS "//" (sinon protocol-relative vers un hôte externe). Tout le reste → "/".
+    # ISC-210.7 — garde anti open-redirect : un chemin interne seulement
+    # (`CheminInterne` refuse aussi « //hote » et « /\hote »). Tout le reste → "/".
     def safe_redirect_path(raw)
-      path = raw.to_s
-      return "/" unless path.start_with?("/") && !path.start_with?("//")
-      path
+      CheminInterne.sur(raw) || "/"
     end
 
     def journaliser_lien_retenu(email, reason)
