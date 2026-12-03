@@ -186,7 +186,11 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
     composer(p, tableau, Message.new, "Visible")
     composer(p, tableau, Message.new, "Jeté").update_columns(status: "trashed")
     composer(p, tableau, Message.new, "Rangé").update_columns(status: "archived")
-    colonne = Recording.find_by!(bucket: p, recordable_type: "CardColumn")
+    # La première colonne que l'aperçu montre (même ordre que lui : position,
+    # puis création). Un `find_by!` sans ordre rendait la ligne que PostgreSQL
+    # lit en premier dans le tas : après un UPDATE, ce pouvait être « Terminé »
+    # (position 3), hors des trois colonnes de l'aperçu (#87, NoMethodError sur nil).
+    colonne = racine(p, "CardTable").children.where(recordable_type: "CardColumn").active.order(:position, :created_at).first!
     composer(p, colonne, Card.new, "Carte vivante")
     composer(p, colonne, Card.new, "Carte jetée").update_columns(status: "trashed")
     composer(p, colonne, Card.new, "Carte rangée").update_columns(status: "archived")
