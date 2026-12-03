@@ -69,15 +69,24 @@ module Api
           step = params[:step].to_s
           return render_error("unknown_step", :unprocessable_content) unless STEPS.include?(step)
 
-          step == "publish_design" ? carnet.publish_design!(params[:pdf]) : carnet.public_send(:"#{step}!", params[:note])
+          step == "publish_design" ? carnet.publish_design!(uploaded_pdf(params[:pdf])) : carnet.public_send(:"#{step}!", params[:note])
           render json: { carnet: carnet_json(carnet.reload) }
         rescue Carnet::Editorial::StepRefused
           render_error("wrong_stage", :unprocessable_content)
         rescue ActiveRecord::RecordInvalid
           render_error("invalid", :unprocessable_content, messages: carnet.errors.full_messages)
+        rescue ApiDirectUpload::Refused => e
+          render_error(e.code, :unprocessable_content, field: "pdf")
         end
 
         private
+
+        # The PDF is the `signed_id` of a direct upload reserved by ME for THIS
+        # hub (`ApiDirectUpload.blob_for!`): a blob signed for someone else, or
+        # for another hub, is refused (422 `invalid_signed_id`), never attached.
+        def uploaded_pdf(signed_id)
+          signed_id.present? ? ApiDirectUpload.blob_for!(signed_id, user: Current.user, hub: current_hub) : nil
+        end
 
         def find_carnet = current_hub.carnets.find(params[:id])
 
@@ -85,11 +94,14 @@ module Api
           fields = attrs(:carnet, *FIELDS)
           author_ids = params.key?(:author_ids) ? Array(params[:author_ids]) : params.dig(:carnet, :author_ids)&.then { Array(_1) }
           publish = fields.key?(:published) ? boolean(fields[:published]) : nil
-          if carnet.apply(fields.slice(*Carnet::EDITABLE_ATTRIBUTES), pdf: fields[:pdf], author_ids: author_ids, publish: publish)
+          pdf = uploaded_pdf(fields[:pdf])
+          if carnet.apply(fields.slice(*Carnet::EDITABLE_ATTRIBUTES), pdf: pdf, author_ids: author_ids, publish: publish)
             render json: { carnet: carnet_json(carnet.reload) }, status: status
           else
-            render_error("invalid", :unprocessable_content, messages: carnet.errors.full_messages)
+            render_error("invalid", :unprocessable_content, messages: carnet.errors.full_messages, fields: carnet.errors.attribute_names)
           end
+        rescue ApiDirectUpload::Refused => e
+          render_error(e.code, :unprocessable_content, field: "pdf")
         end
 
         def carnet_json(carnet, stats: nil)

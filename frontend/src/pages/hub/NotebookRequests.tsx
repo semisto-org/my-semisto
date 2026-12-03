@@ -152,8 +152,16 @@ function OpenRequest({
         <div className="flex flex-wrap items-center gap-2">
           {carnets.length > 0 && (
             <form onSubmit={fulfill} noValidate aria-label={`Marquer réalisée ${request.title}`} className="flex flex-wrap items-center gap-2">
-              <div id={`${prefix}-carnet`} tabIndex={-1} className="w-64 max-w-full focus:outline-none" {...refusal.marque(`${prefix}-carnet`)}>
-                <ListeCherchable etiquette={`Le carnet qui répond à « ${request.title} »`} options={options} valeur={carnetId} onChoisir={setCarnetId} />
+              <div className="w-64 max-w-full">
+                <ListeCherchable
+                  etiquette={`Le carnet qui répond à « ${request.title} »`}
+                  options={options}
+                  valeur={carnetId}
+                  onChoisir={setCarnetId}
+                  inputId={`${prefix}-carnet`}
+                  invalid={refusal.fautif(`${prefix}-carnet`)}
+                  describedBy={refusal.fautif(`${prefix}-carnet`) ? `${prefix}-error` : undefined}
+                />
               </div>
               <button type="submit" aria-disabled={act.isPending || undefined} className={`${bouton} px-3 text-brand-700 hover:bg-loam-900/5 aria-disabled:opacity-60`}>
                 Marquer réalisée

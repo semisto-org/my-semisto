@@ -149,13 +149,15 @@ class OpenapiGenerator
                                     "last_read_at) and pdf {filename, byte_size, download_url (signed, 30 min)…}. #{ADMIN}" },
             "post" => { "summary" => "Create a carnet. Body: {title, description (HTML), pdf (signed_id from POST /direct_uploads, " \
                                      "application/pdf, 100 MB max), author_ids (ordered Member ids enrolled in the hub; others " \
-                                     "are ignored), published (true = online now; default draft)}. 422 invalid. #{ADMIN}" }
+                                     "are ignored), published (true = online now; default draft)}. 422 invalid (messages, fields)." \
+                                     " The pdf signed_id must come from a direct upload reserved by the caller for this hub: anything else is 422 invalid_signed_id (field pdf), nothing attached. #{ADMIN}" }
           },
           "/hub_settings/notebooks/{id}" => {
             "get" => { "summary" => "One carnet, with readers [{member_id, name, opens, last_read_at}] (who opened " \
                                     "it in the reader, most recent first). #{ADMIN}" },
             "patch" => { "summary" => "Update a carnet: only the keys sent are written; pdf replaces the file, author_ids " \
-                                      "replaces the ordered list, published=false takes it back offline. #{ADMIN}" },
+                                      "replaces the ordered list, published=false takes it back offline. 422 invalid (messages, fields)." \
+                                      " The pdf signed_id must come from a direct upload reserved by the caller for this hub: anything else is 422 invalid_signed_id (field pdf), nothing attached. #{ADMIN}" },
             "delete" => { "summary" => "Delete a carnet and its PDF. #{ADMIN}" }
           },
           "/hub_settings/notebooks/{id}/publish" => {
@@ -173,7 +175,8 @@ class OpenapiGenerator
                                       "topic_approved → manuscript_submitted ⇄ changes_requested → in_design → published). Body " \
                                       "{step: approve_topic | request_changes | approve_manuscript (with optional note, emailed to " \
                                       "the author) | publish_design (with pdf = signed_id of the formatted PDF)}. Each step emails " \
-                                      "who acts next. 422 wrong_stage / unknown_step. #{ADMIN}" }
+                                      "who acts next. 422 wrong_stage / unknown_step." \
+                                      " The pdf signed_id must come from a direct upload reserved by the caller for this hub: anything else is 422 invalid_signed_id (field pdf), nothing attached. #{ADMIN}" }
           },
           "/hub_settings/notebook_team" => {
             "get" => { "summary" => "The carnets editorial team: reviewers [{id, name}] (validate topics and manuscripts) and " \

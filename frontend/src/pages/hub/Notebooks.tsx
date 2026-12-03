@@ -377,14 +377,18 @@ function AuthorPicker({
   onChange: (ids: number[]) => void;
 }) {
   const focusAfter = useFocusApres();
+  // Each change to the list is said: the list moves under a screen reader too.
+  const [said, setSaid] = useState("");
   const byId = new Map(candidates.map((c) => [c.id, c]));
   const chosen = ids.filter((id) => byId.has(id));
+  const rank = (n: number) => (n === 1 ? "1er auteur" : `${n}e auteur`);
   const options = [{ valeur: "", libelle: "Ajouter un membre…" }, ...candidates.filter((c) => !ids.includes(c.id)).map((c) => ({ valeur: String(c.id), libelle: `${c.name} (${c.email})` }))];
   const move = (i: number, by: -1 | 1) => {
     const next = [...chosen];
     [next[i], next[i + by]] = [next[i + by]!, next[i]!];
     onChange(next);
     const lands = i + by;
+    setSaid(`${byId.get(next[lands]!)!.name} passe ${rank(lands + 1)}.`);
     const edge = lands === 0 || lands === next.length - 1;
     focusAfter(`${prefix}-author-${next[lands]}-${edge ? (by === -1 ? "down" : "up") : by === -1 ? "up" : "down"}`);
   };
@@ -431,6 +435,7 @@ function AuthorPicker({
                     onClick={() => {
                       const rest = chosen.filter((x) => x !== id);
                       onChange(rest);
+                      setSaid(`${c.name} retiré·e des auteurs.`);
                       const neighbour = rest[i] ?? rest[i - 1];
                       focusAfter(neighbour ? `${prefix}-author-${neighbour}-remove` : `${prefix}-authors-add`);
                     }}
@@ -446,11 +451,35 @@ function AuthorPicker({
           })}
         </ol>
       )}
-      <div id={`${prefix}-authors-add`} tabIndex={-1} className="sm:w-96 focus:outline-none">
-        <ListeCherchable etiquette="Ajouter un auteur" options={options} valeur="" onChoisir={(v) => v && onChange([...chosen, Number(v)])} />
+      <div className="sm:w-96">
+        <ListeCherchable
+          etiquette="Ajouter un auteur"
+          inputId={`${prefix}-authors-add`}
+          options={options}
+          valeur=""
+          onChoisir={(v) => {
+            const added = v ? byId.get(Number(v)) : undefined;
+            if (!added) return;
+            onChange([...chosen, added.id]);
+            setSaid(`${added.name} ajouté·e, ${rank(chosen.length + 1)}.`);
+          }}
+        />
       </div>
+      <p role="status" className="sr-only">
+        {said}
+      </p>
     </fieldset>
   );
+}
+
+// The server names the refused field (`field`, or `fields` from the model's
+// errors): the refusal goes on that input, which takes the focus.
+const FIELD_IDS: Record<string, string> = { title: "title", pdf: "pdf" };
+function faultyField(x: unknown, id: (name: string) => string): string | null {
+  if (!(x instanceof ApiError)) return null;
+  const error = (x.details as { error?: { field?: string; fields?: string[] } } | undefined)?.error;
+  const name = [error?.field, ...(error?.fields ?? [])].find((f) => f && FIELD_IDS[f]);
+  return name ? id(FIELD_IDS[name]!) : null;
 }
 
 function NotebookForm({
@@ -500,8 +529,8 @@ function NotebookForm({
       await submit({ title: t, description: editor.current?.html() ?? start?.description ?? "", author_ids: authors, ...(pdf ? { pdf } : {}), ...(published === undefined ? {} : { published }) });
     } catch (x) {
       setProgress(null);
-      const upload = x instanceof ApiError && (x.code === "upload_failed" || x.code === "too_large");
-      refusal.poser(upload ? "Le PDF n'a pas pu être envoyé : réessaie." : `Pas enregistré : ${raison(x, "réessaie.")}`, upload ? id("pdf") : null);
+      const upload = x instanceof ApiError && ["upload_failed", "too_large", "invalid_signed_id", "upload_incomplete"].includes(x.code);
+      refusal.poser(upload ? "Le PDF n'a pas pu être envoyé : réessaie." : `Pas enregistré : ${raison(x, "réessaie.")}`, upload ? id("pdf") : faultyField(x, id));
     }
   };
 

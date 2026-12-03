@@ -195,12 +195,16 @@ describe("Hub settings: Carnets", () => {
     fireEvent.click(within(authors).getByRole("button", { name: "Descendre Jeanne Dupont" }));
     // At the bottom, its « down » no longer moves: the focus goes to « up ».
     await waitFor(() => expect(within(authors).getByRole("button", { name: "Monter Jeanne Dupont" })).toHaveFocus());
+    const said = () => within(authors).getByRole("status");
+    expect(said()).toHaveTextContent("Jeanne Dupont passe 2e auteur.");
     expect(within(authors).getAllByRole("listitem").map((l) => l.textContent?.split("↑")[0])).toEqual(["1. Éloi Martin", "2. Jeanne Dupont"]);
     fireEvent.click(within(authors).getByRole("button", { name: "Retirer Éloi Martin des auteurs" }));
     await waitFor(() => expect(within(authors).getByRole("button", { name: "Retirer Jeanne Dupont des auteurs" })).toHaveFocus());
+    expect(said()).toHaveTextContent("Éloi Martin retiré·e des auteurs.");
     const add = within(authors).getByRole("combobox", { name: "Ajouter un auteur" });
     fireEvent.change(add, { target: { value: "ines" } });
     fireEvent.click(within(authors).getByRole("option", { name: /Inès Lambert/ }));
+    expect(said()).toHaveTextContent("Inès Lambert ajouté·e, 2e auteur.");
 
     fireEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Modifier Les mares vivantes" })).toHaveFocus());
@@ -209,6 +213,21 @@ describe("Hub settings: Carnets", () => {
     expect(body.carnet.description).toContain("Greffer.");
     expect(body.carnet).not.toHaveProperty("pdf");
     expect(announcement()).toHaveTextContent("Carnet enregistré.");
+  });
+
+  it("a field the server refuses gets the refusal and the focus", async () => {
+    stub("notebooks", "hub_reglages_notebooks", structuredClone(NOTEBOOKS), {
+      replies: { "PATCH /api/v1/hub_settings/notebooks/10": [{ error: { code: "invalid", messages: ["Titre est trop long"], fields: ["title"] } }, 422] },
+    });
+    renderPage("/hub/reglages/notebooks");
+    await screen.findByRole("heading", { level: 3, name: "Les mares" });
+    fireEvent.click(screen.getByRole("button", { name: "Modifier Les mares" }));
+    const form = screen.getByRole("form", { name: "Modifier Les mares" });
+    const title = within(form).getByLabelText("Titre");
+    fireEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(title).toHaveAccessibleDescription("Pas enregistré : Titre est trop long"));
+    expect(title).toHaveAttribute("aria-invalid", "true");
+    await waitFor(() => expect(title).toHaveFocus());
   });
 
   it("new carnet: the PDF is required, then sent by direct upload, and the new carnet takes the focus", async () => {
@@ -295,10 +314,12 @@ describe("Hub settings: Sujets demandés", () => {
     fireEvent.click(within(form).getByRole("button", { name: "Marquer réalisée" }));
     const alert = await within(item("Les champignons")).findByRole("alert");
     expect(alert).toHaveTextContent("Choisis le carnet qui répond à la demande.");
-    await waitFor(() => expect(document.getElementById("request-40-carnet")).toHaveFocus());
+    const chooser = within(form).getByRole("combobox", { name: "Le carnet qui répond à « Les champignons »" });
+    await waitFor(() => expect(chooser).toHaveFocus());
+    expect(chooser).toHaveAttribute("aria-invalid", "true");
+    expect(chooser).toHaveAccessibleDescription("Choisis le carnet qui répond à la demande.");
     expect(calls.some((c) => c.method === "PATCH")).toBe(false);
 
-    const chooser = within(form).getByRole("combobox", { name: "Le carnet qui répond à « Les champignons »" });
     fireEvent.change(chooser, { target: { value: "comest" } });
     fireEvent.click(within(form).getByRole("option", { name: "Les champignons des forêts comestibles" }));
     fireEvent.click(within(form).getByRole("button", { name: "Marquer réalisée" }));

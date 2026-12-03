@@ -120,4 +120,16 @@ class ApiMyHubSettingsNotebooksTest < ActionDispatch::IntegrationTest
     assert_equal [ { "id" => done.id, "title" => "La greffe", "state_label" => I18n.t("carnets.admin.requests.state_fulfilled", title: "La greffe") } ], r["resolved"]
     assert_equal [ { "id" => carnet.id, "title" => "La greffe" } ], r["published_carnets"]
   end
+
+  test "a carnet's PDF comes only from a direct upload reserved by me for this hub, also at publish_design" do
+    carnet = carnet!("Les mares", publish: false)
+    stray = ActiveStorage::Blob.create_and_upload!(io: file_fixture("document.pdf").open, filename: "ailleurs.pdf", content_type: "application/pdf")
+    patch "/api/v1/hub_settings/notebooks/#{carnet.id}/step", headers: SAME_ORIGIN, params: { step: "publish_design", pdf: stray.signed_id }, as: :json
+    assert_response :unprocessable_content
+    assert_equal({ "code" => "invalid_signed_id", "field" => "pdf" }, json["error"])
+    patch "/api/v1/hub_settings/notebooks/#{carnet.id}", headers: SAME_ORIGIN, params: { carnet: { pdf: stray.signed_id } }, as: :json
+    assert_response :unprocessable_content
+    assert_equal "invalid_signed_id", json.dig("error", "code")
+    assert_equal "document.pdf", carnet.reload.pdf.filename.to_s, "the PDF in place did not move"
+  end
 end
