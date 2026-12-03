@@ -9,14 +9,23 @@ export type OngletSession = { cle: string; libelle: string; url: string; compte:
 
 export type EtatPaiement = "settled" | "partial" | "unpaid" | "covered" | "free" | "refund_due" | "activity_cancelled";
 
-export type Echeance = { id: number; libelle: string | null; montant_cents: number; echeance: string | null; payee: boolean; etat: string; etat_libelle: string };
+export type Echeance = {
+  id: number;
+  libelle: string | null;
+  montant_cents: number;
+  echeance: string | null;
+  payee: boolean;
+  etat: string;
+  etat_libelle: string;
+  // Ticked paid by hand (not through Stripe): it can be unticked.
+  unmarkable: boolean;
+};
 
 export type Inscription = {
   id: number;
   participant_id: number;
   nom: string;
   fiche: string;
-  encaisser_v1: string;
   statut: "registered" | "confirmed" | "waitlist" | "cancelled";
   statut_libelle: string;
   email: string | null;
@@ -36,7 +45,7 @@ export type Inscription = {
     paye_cents: number;
     du_cents: number;
   };
-  echeancier: { echeances: Echeance[]; reste_cents: number } | null;
+  echeancier: { echeances: Echeance[]; reste_cents: number; total_cents: number } | null;
 };
 
 export type PageSession = {
@@ -80,6 +89,7 @@ export type PageSession = {
     tarifs: { id: number; libelle: string }[];
     statuts: { cle: Inscription["statut"]; libelle: string }[];
     genres_paiement: { cle: string; libelle: string }[];
+    plan_reminder_days: { before: number; after: number };
   } | null;
 };
 
@@ -156,5 +166,45 @@ export function useEcheancePayee(listeId: number) {
     mutationFn: (c: { inscriptionId: number; echeanceId: number }) =>
       api(`/participants/${c.inscriptionId}/payment_plan/installments/${c.echeanceId}/mark_paid`, { method: "POST" }),
     onSettled: relire,
+  });
+}
+
+// The payment plan of a registration (`PaymentPlan.define!`, `#deliver_to_participant!`,
+// `#remove!`, `PaymentInstallment#unmark_paid!`), the same API the v1 row uses.
+// Each row is sent as typed, blank ones included: a refusal names its row by
+// its index (`field: "installments.<i>.amount|due_on"`).
+export type PaymentPlanRow = { amount_cents?: number; amount_euros?: ""; due_on: string; label: string };
+
+export function useSavePaymentPlan(listId: number) {
+  const reread = useRelire(listId);
+  return useMutation({
+    mutationFn: (c: { registrationId: number; installments: PaymentPlanRow[] }) =>
+      api(`/participants/${c.registrationId}/payment_plan`, { method: "POST", body: { installments: c.installments } }),
+    onSuccess: reread,
+  });
+}
+
+export function useDeliverPaymentPlan(listId: number) {
+  const reread = useRelire(listId);
+  return useMutation({
+    mutationFn: (c: { registrationId: number }) => api<{ sent_to: string }>(`/participants/${c.registrationId}/payment_plan/deliver`, { method: "POST" }),
+    onSettled: reread,
+  });
+}
+
+export function useRemovePaymentPlan(listId: number) {
+  const reread = useRelire(listId);
+  return useMutation({
+    mutationFn: (c: { registrationId: number }) => api(`/participants/${c.registrationId}/payment_plan`, { method: "DELETE" }),
+    onSettled: reread,
+  });
+}
+
+export function useUnmarkInstallment(listId: number) {
+  const reread = useRelire(listId);
+  return useMutation({
+    mutationFn: (c: { registrationId: number; installmentId: number }) =>
+      api(`/participants/${c.registrationId}/payment_plan/installments/${c.installmentId}/unmark_paid`, { method: "POST" }),
+    onSettled: reread,
   });
 }

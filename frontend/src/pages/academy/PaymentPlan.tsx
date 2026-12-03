@@ -1,0 +1,454 @@
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { ApiError } from "../../api/client";
+import {
+  useDeliverPaymentPlan,
+  useEcheancePayee,
+  useRemovePaymentPlan,
+  useSavePaymentPlan,
+  useUnmarkInstallment,
+  type Inscription,
+  type PaymentPlanRow,
+} from "../../api/academySession";
+import { lireMontantPositif, versSaisieCourte } from "../../lib/montantSaisi";
+import { euros } from "./EnteteSession";
+
+// The payment plan of one registration, in its « Encaisser » panel, after the
+// v1 `participant_lists/_payment_plan`. You can:
+// - read every installment and its state;
+// - tick an unpaid one paid, or untick one that was ticked by hand;
+// - send the plan to the person, or remove it after confirming;
+// - pose or rewrite it: one row per installment (amount, date, optional
+//   label), with the total against what is due.
+// Amounts are read like everywhere (`lireMontantPositif`, the twin of the
+// server's `MontantSaisi`). The server refuses what does not read with the row
+// named; the screen says it first, on that field. Rewriting a plan never
+// touches what is already paid: it covers the new installments in order.
+
+const focusRing = "focus-visible:outline-2 focus-visible:outline-brand-600";
+const button = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focusRing}`;
+const secondary = `${button} border border-loam-900/15 bg-white text-sm text-brand-700 aria-disabled:opacity-60`;
+const input = `min-h-11 w-full rounded-xl border border-loam-300 bg-white px-3 text-[15px] text-encre aria-[invalid=true]:border-danger-600 ${focusRing}`;
+const fieldLabel = "flex min-w-0 flex-col gap-1 text-sm font-semibold text-loam-700";
+
+const PILL: Record<string, string> = {
+  paid: "bg-success-50 text-success-700 ring-success-100",
+  overdue: "bg-danger-50 text-danger-700 ring-danger-100",
+  partial: "bg-humus-50 text-humus-600 ring-humus-200",
+  upcoming: "bg-loam-50 text-loam-600 ring-loam-200",
+};
+
+const longDay = (iso: string) =>
+  new Intl.DateTimeFormat("fr-BE", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
+
+// What the server says when it refuses, in words for the person.
+export function planErrorText(e: unknown): string {
+  if (e instanceof ApiError) {
+    const message = (e.details as { error?: { message?: string } } | undefined)?.error?.message;
+    if (e.code === "invalid_payment_plan" && message) return message;
+    if (e.code === "no_email") return "Rien n'est parti : pas d'adresse e-mail, ou l'inscription est annulée.";
+    if (e.code === "no_payment_plan") return "Cette inscription n'a plus d'échéancier.";
+    if (e.code === "already_paid") return "Cette échéance est déjà payée.";
+    if (e.code === "not_unmarkable") return message ?? "Seul un paiement coché à la main se décoche ici.";
+    if (e.code === "read_only_project") return "Tu ne fais que lire cette session : ce geste ne t'est pas ouvert.";
+  }
+  return "Ça n'a pas marché : réessaie.";
+}
+
+type Row = { key: number; amount: string; dueOn: string; label: string };
+type Fault = { row: number; field: "amount" | "due_on"; text: string };
+
+export type PaymentPlanProps = {
+  registration: Inscription;
+  listId: number;
+  reminderDays: { before: number; after: number };
+  announce: (message: string) => void;
+  // Puts the focus on the row's plan (its heading, or the next box to tick)
+  // once the page is read again, unless the person went elsewhere meanwhile.
+  focusAfterReread: (what: "plan" | "echeance", from: Element | null) => void;
+};
+
+export function PaymentPlan({ registration: r, listId, reminderDays, announce, focusAfterReread }: PaymentPlanProps) {
+  const plan = r.echeancier;
+  const markPaid = useEcheancePayee(listId);
+  const unmark = useUnmarkInstallment(listId);
+  const deliver = useDeliverPaymentPlan(listId);
+  const remove = useRemovePaymentPlan(listId);
+  // Without a plan, the form is simply there; with one, it opens on demand.
+  const [editing, setEditing] = useState(false);
+  const showForm = !plan || editing;
+  const [confirming, setConfirming] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const prefix = `plan-${r.id}`;
+  const confirmQuestion = useRef<HTMLParagraphElement>(null);
+  const [focusTarget, setFocusTarget] = useState<{ id: string; n: number } | null>(null);
+  // Focus moves after the render that shows its target, never in the click.
+  useEffect(() => {
+    if (focusTarget) document.getElementById(focusTarget.id)?.focus();
+  }, [focusTarget]);
+  const focusAfter = (id: string) => setFocusTarget((t) => ({ id, n: (t?.n ?? 0) + 1 }));
+  useEffect(() => {
+    if (confirming) confirmQuestion.current?.focus();
+  }, [confirming]);
+
+  const busy = markPaid.isPending || unmark.isPending || deliver.isPending || remove.isPending;
+  const mismatch = plan && r.paiement.du_cents > 0 && plan.total_cents !== r.paiement.du_cents;
+
+  const act = (run: () => Promise<unknown>, said: string, what: "plan" | "echeance") => {
+    if (busy) return;
+    setError(null);
+    const from = document.activeElement;
+    run().then(
+      () => {
+        announce(said);
+        focusAfterReread(what, from);
+      },
+      (e) => setError(planErrorText(e)),
+    );
+  };
+
+  return (
+    <div className="flex flex-col gap-3 sm:col-span-2" data-testid="payment-plan">
+      <div className="flex flex-col gap-1">
+        <h4 id={`${prefix}-heading`} data-titre-echeancier tabIndex={-1} className="m-0 text-sm font-bold text-loam-700 outline-none">
+          Échéancier
+        </h4>
+        <p className="m-0 text-xs text-loam-600">
+          {plan
+            ? `Rappel automatique ${reminderDays.before} jours avant chaque échéance, puis ${reminderDays.after} jours après si rien n'est arrivé, avec copie à formations@semisto.org. Un virement rapproché en banque coche l'échéance tout seul.`
+            : "La personne paie en plusieurs fois ? Pose chaque échéance (montant et date) : My Semisto prépare un lien de paiement par échéance et envoie les rappels."}
+        </p>
+      </div>
+
+      {plan && (
+        <>
+          <ul className="m-0 flex list-none flex-col divide-y divide-loam-100 rounded-xl border border-loam-200/70 bg-white p-0" aria-label={`Échéances de ${r.nom}`}>
+            {plan.echeances.map((e, i) => (
+              <li key={e.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5 text-sm" data-testid="plan-installment">
+                <span className="min-w-0 grow basis-40 text-loam-700">{e.libelle ?? `Échéance ${i + 1}`}</span>
+                <span className="text-loam-600">{e.echeance ? longDay(e.echeance) : "Sans date"}</span>
+                <span className="font-semibold tabular-nums text-encre">{euros(e.montant_cents)}</span>
+                <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${PILL[e.etat] ?? PILL.upcoming}`}>{e.etat_libelle}</span>
+                {!e.payee ? (
+                  <button
+                    type="button"
+                    data-marquer-payee
+                    aria-disabled={busy || undefined}
+                    aria-label={`Marquer payée l'échéance de ${euros(e.montant_cents)}`}
+                    onClick={() =>
+                      act(
+                        () => markPaid.mutateAsync({ inscriptionId: r.id, echeanceId: e.id }),
+                        `Échéance de ${euros(e.montant_cents)} marquée payée pour ${r.nom}.`,
+                        "echeance",
+                      )
+                    }
+                    className={secondary}
+                  >
+                    Marquer payée
+                  </button>
+                ) : e.unmarkable ? (
+                  <button
+                    type="button"
+                    aria-disabled={busy || undefined}
+                    aria-label={`Annuler le paiement coché de ${euros(e.montant_cents)}`}
+                    onClick={() =>
+                      act(
+                        () => unmark.mutateAsync({ registrationId: r.id, installmentId: e.id }),
+                        `Échéance de ${euros(e.montant_cents)} remise à payer pour ${r.nom}.`,
+                        "echeance",
+                      )
+                    }
+                    className={`${button} text-sm text-loam-600 hover:bg-loam-900/5 aria-disabled:opacity-60`}
+                  >
+                    Annuler
+                  </button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+          <p className="m-0 text-xs text-loam-600">
+            Total {euros(plan.total_cents)}
+            {plan.reste_cents > 0 && <> · reste {euros(plan.reste_cents)}</>}
+          </p>
+          {mismatch && (
+            <p className="m-0 text-xs font-semibold text-humus-700" data-testid="plan-total-mismatch">
+              Le total de l'échéancier ({euros(plan.total_cents)}) ne correspond pas au montant dû ({euros(r.paiement.du_cents)}).
+            </p>
+          )}
+
+          {confirming ? (
+            <div className="flex flex-wrap items-center gap-3 rounded-xl bg-white p-3">
+              <p ref={confirmQuestion} tabIndex={-1} className="m-0 basis-full text-sm font-bold text-encre outline-none">
+                Retirer l'échéancier de {r.nom} ? Les liens de paiement des échéances non réglées ne fonctionneront plus ; ce qui est déjà payé reste payé.
+              </p>
+              <button
+                type="button"
+                aria-disabled={busy || undefined}
+                onClick={() => {
+                  if (busy) return;
+                  setError(null);
+                  remove.mutateAsync({ registrationId: r.id }).then(
+                    () => {
+                      setConfirming(false);
+                      setEditing(false);
+                      announce(`Échéancier de ${r.nom} retiré.`);
+                      focusAfter(`${prefix}-heading`);
+                    },
+                    (e) => {
+                      setConfirming(false);
+                      setError(planErrorText(e));
+                    },
+                  );
+                }}
+                className={`${button} bg-brand-600 text-white aria-disabled:opacity-60`}
+              >
+                {remove.isPending ? "Retrait…" : "Retirer l'échéancier"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirming(false);
+                  focusAfter(`${prefix}-remove`);
+                }}
+                className={`${button} text-sm text-loam-700 underline`}
+              >
+                Garder l'échéancier
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                aria-disabled={busy || undefined}
+                onClick={() => {
+                  if (busy) return;
+                  setError(null);
+                  deliver.mutateAsync({ registrationId: r.id }).then(
+                    (res) => announce(`Échéancier envoyé à ${res.sent_to}, copie à formations@semisto.org.`),
+                    (e) => setError(planErrorText(e)),
+                  );
+                }}
+                className={secondary}
+              >
+                {deliver.isPending ? "Envoi…" : "Envoyer l'échéancier"}
+              </button>
+              <button
+                id={`${prefix}-edit`}
+                type="button"
+                aria-expanded={showForm}
+                aria-controls={`${prefix}-form`}
+                onClick={() => setEditing((x) => !x)}
+                className={secondary}
+              >
+                Modifier l'échéancier
+              </button>
+              <button
+                id={`${prefix}-remove`}
+                type="button"
+                onClick={() => {
+                  setError(null);
+                  setConfirming(true);
+                }}
+                aria-label={`Retirer l'échéancier de ${r.nom}`}
+                className={`${button} text-sm text-loam-700 hover:bg-loam-900/5`}
+              >
+                Retirer
+              </button>
+            </div>
+          )}
+        </>
+      )}
+
+      {error && (
+        <p role="alert" className="m-0 text-sm font-semibold text-danger-700">
+          {error}
+        </p>
+      )}
+
+      {showForm && (
+        <PlanForm
+          key={plan ? plan.echeances.map((e) => `${e.id}:${e.montant_cents}`).join(",") : "new"}
+          id={`${prefix}-form`}
+          prefix={prefix}
+          registration={r}
+          listId={listId}
+          autoFocus={!!plan}
+          onSaved={(from) => {
+            announce(`Échéancier de ${r.nom} enregistré.`);
+            setEditing(false);
+            focusAfterReread("plan", from);
+          }}
+          onCancel={
+            plan
+              ? () => {
+                  setEditing(false);
+                  focusAfter(`${prefix}-edit`);
+                }
+              : undefined
+          }
+        />
+      )}
+    </div>
+  );
+}
+
+let rowKey = 0;
+const blankRow = (): Row => ({ key: ++rowKey, amount: "", dueOn: "", label: "" });
+
+function PlanForm({
+  id,
+  prefix,
+  registration: r,
+  listId,
+  autoFocus,
+  onSaved,
+  onCancel,
+}: {
+  id: string;
+  prefix: string;
+  registration: Inscription;
+  listId: number;
+  autoFocus: boolean;
+  onSaved: (from: Element | null) => void;
+  onCancel?: () => void;
+}) {
+  const save = useSavePaymentPlan(listId);
+  const plan = r.echeancier;
+  const [rows, setRows] = useState<Row[]>(() =>
+    plan ? plan.echeances.map((e) => ({ key: ++rowKey, amount: versSaisieCourte(e.montant_cents), dueOn: e.echeance ?? "", label: e.libelle ?? "" })) : [blankRow(), blankRow()],
+  );
+  const [fault, setFault] = useState<Fault | null>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
+  const errorId = useId();
+  const [focusTarget, setFocusTarget] = useState<{ id: string; n: number } | null>(
+    autoFocus ? { id: `${prefix}-row-0-amount`, n: 0 } : null,
+  );
+  useEffect(() => {
+    if (focusTarget) document.getElementById(focusTarget.id)?.focus();
+  }, [focusTarget]);
+  const focusAfter = (target: string) => setFocusTarget((t) => ({ id: target, n: (t?.n ?? 0) + 1 }));
+  const fieldId = (i: number, field: "amount" | "due_on") => `${prefix}-row-${i}-${field === "amount" ? "amount" : "due"}`;
+
+  const update = (i: number, change: Partial<Row>) => {
+    setRows((all) => all.map((row, j) => (j === i ? { ...row, ...change } : row)));
+    if (fault?.row === i) setFault(null);
+  };
+
+  // The total of what reads, against what is due: said under the rows.
+  const readable = rows.map((row) => lireMontantPositif(row.amount));
+  const total = readable.reduce<number>((sum, c) => sum + (c ?? 0), 0);
+  const due = r.paiement.du_cents;
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (save.isPending) return;
+    setServerError(null);
+    const sent: PaymentPlanRow[] = [];
+    for (const [i, row] of rows.entries()) {
+      const typed = row.amount.trim() !== "" || row.dueOn !== "" || row.label.trim() !== "";
+      const cents = readable[i] ?? null;
+      if (typed && row.amount.trim() === "") return refuse({ row: i, field: "amount", text: `Échéance ${i + 1} : indique son montant, ou vide la ligne.` });
+      if (row.amount.trim() !== "" && cents === null)
+        return refuse({ row: i, field: "amount", text: `Échéance ${i + 1} : le montant ne se lit pas. Écris-le comme 120 ou 120,50, plus grand que zéro, deux décimales au plus.` });
+      sent.push(cents === null ? { amount_euros: "", due_on: row.dueOn, label: row.label.trim() } : { amount_cents: cents, due_on: row.dueOn, label: row.label.trim() });
+    }
+    if (!sent.some((row) => row.amount_cents)) return refuse({ row: 0, field: "amount", text: "Indique au moins une échéance avec un montant." });
+    setFault(null);
+    const from = document.activeElement;
+    save.mutate(
+      { registrationId: r.id, installments: sent },
+      {
+        onSuccess: () => onSaved(from),
+        onError: (x) => {
+          const field = x instanceof ApiError ? (x.details as { error?: { field?: string } } | undefined)?.error?.field : undefined;
+          const match = field?.match(/^installments\.(\d+)\.(amount|due_on)$/);
+          if (match) refuse({ row: Number(match[1]), field: match[2] as "amount" | "due_on", text: planErrorText(x) });
+          else setServerError(planErrorText(x));
+        },
+      },
+    );
+  };
+
+  function refuse(f: Fault) {
+    setFault(f);
+    focusAfter(fieldId(f.row, f.field));
+  }
+
+  const marks = (i: number, field: "amount" | "due_on") =>
+    fault && fault.row === i && fault.field === field ? { "aria-invalid": true as const, "aria-describedby": errorId } : {};
+
+  return (
+    <form id={id} onSubmit={submit} noValidate aria-label={`${plan ? "Modifier" : "Poser"} l'échéancier de ${r.nom}`} className="flex flex-col gap-3 rounded-xl border border-loam-200/70 bg-white p-3" data-testid="plan-form">
+      <ol className="m-0 flex list-none flex-col gap-3 p-0">
+        {rows.map((row, i) => (
+          <li key={row.key}>
+            <fieldset className="m-0 flex min-w-0 flex-wrap items-end gap-2 border-0 p-0">
+              <legend className="mb-1 p-0 text-xs font-bold uppercase tracking-wide text-loam-500">Échéance {i + 1}</legend>
+              <label className={`${fieldLabel} w-32`}>
+                Montant (€)
+                <input id={fieldId(i, "amount")} inputMode="decimal" autoComplete="off" value={row.amount} onChange={(e) => update(i, { amount: e.target.value })} className={input} {...marks(i, "amount")} />
+              </label>
+              <label className={`${fieldLabel} w-44`}>
+                Date de l'échéance
+                <input id={fieldId(i, "due_on")} type="date" value={row.dueOn} onChange={(e) => update(i, { dueOn: e.target.value })} className={input} {...marks(i, "due_on")} />
+              </label>
+              <label className={`${fieldLabel} min-w-40 grow basis-40`}>
+                Libellé (facultatif)
+                <input value={row.label} onChange={(e) => update(i, { label: e.target.value })} maxLength={120} className={input} />
+              </label>
+              {rows.length > 1 && (
+                <button
+                  type="button"
+                  aria-label={`Retirer l'échéance ${i + 1}`}
+                  onClick={() => {
+                    setRows((all) => all.filter((_, j) => j !== i));
+                    setFault(null);
+                    focusAfter(fieldId(Math.min(i, rows.length - 2), "amount"));
+                  }}
+                  className={`${button} min-w-11 px-2 text-loam-600 hover:bg-loam-900/5`}
+                >
+                  <span aria-hidden="true">×</span>
+                </button>
+              )}
+            </fieldset>
+            {fault?.row === i && (
+              <p id={errorId} role="alert" className="m-0 mt-1 text-sm font-semibold text-danger-700">
+                {fault.text}
+              </p>
+            )}
+          </li>
+        ))}
+      </ol>
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            setRows((all) => [...all, blankRow()]);
+            focusAfter(fieldId(rows.length, "amount"));
+          }}
+          className={secondary}
+        >
+          + Ajouter une échéance
+        </button>
+        <p className="m-0 text-sm tabular-nums text-loam-600" data-testid="plan-live-total">
+          Total {euros(total)}
+          {due > 0 && (total === due ? " · égal au montant dû" : ` · montant dû ${euros(due)}`)}
+        </p>
+      </div>
+      {serverError && (
+        <p role="alert" className="m-0 text-sm font-semibold text-danger-700">
+          {serverError}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="submit" aria-disabled={save.isPending || undefined} className={`${button} bg-brand-600 text-white aria-disabled:opacity-60`}>
+          {save.isPending ? "Enregistrement…" : "Enregistrer l'échéancier"}
+        </button>
+        {onCancel && (
+          <button type="button" onClick={onCancel} className={`${button} text-sm text-loam-700 underline`}>
+            Annuler
+          </button>
+        )}
+      </div>
+    </form>
+  );
+}
