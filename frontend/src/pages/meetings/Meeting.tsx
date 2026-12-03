@@ -87,6 +87,13 @@ function Page({ m }: { m: MeetingPage }) {
           </p>
         )}
         {m.ended_times && <p className="m-0 text-xs text-loam-600">{m.ended_times}</p>}
+        {m.can_write && (
+          <div>
+            <Link to={`/events/${m.id}/edit`} className={`${bouton} border border-loam-900/15 bg-white text-loam-800`} data-testid="meeting-edit">
+              Modifier
+            </Link>
+          </div>
+        )}
         {m.can_organize && m.meeting_mode && !m.cancelled && <MeetingState m={m} feedback={feedback} />}
       </header>
 
