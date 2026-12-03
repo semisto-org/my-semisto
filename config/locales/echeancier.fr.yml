@@ -35,6 +35,11 @@ fr:
       nth: "Échéance %{n}"
     errors:
       empty: "Indique au moins une échéance avec un montant."
+      amount_missing: "Échéance %{n} : indique son montant, ou vide la ligne."
+      amount_unreadable: "Échéance %{n} : le montant ne se lit pas. Écris-le comme 120 ou 120,50, deux décimales au plus."
+      amount_not_positive: "Échéance %{n} : le montant doit être plus grand que zéro."
+      amount_too_big: "Échéance %{n} : ce montant est trop grand."
+      date_unreadable: "Échéance %{n} : la date ne se lit pas."
       already_paid: "Cette échéance est déjà payée."
       not_unmarkable: "Seul un paiement coché à la main se décoche ici."
     flash:

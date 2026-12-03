@@ -100,7 +100,53 @@ class PaymentPlan < ApplicationRecord
     I18n.t("echeancier.labels.nth", n: index + 1)
   end
 
-  def self.euros_to_cents(value) = (value.to_s.tr(",", ".").to_f * 100).round
+  # A typed amount in euros, read by the shared `MontantSaisi`: « 1.234 » is
+  # not 1,23 € and « abc » is not 0. Unreadable gives nil, for the caller to
+  # refuse.
+  def self.euros_to_cents(value) = MontantSaisi.cents(value)
+
+  INT4_MAX = 2_147_483_647
+
+  # The rows a person typed (v1 form or API), read once for both. Each row is
+  # `{ amount_euros | amount_cents, due_on, label }`. A row left entirely
+  # blank is skipped (the v1 editor starts with two). Anything else that does
+  # not read is refused with the row and the field named, never dropped:
+  # `RowInvalid#row` is the 0-based index, `#field` is :amount or :due_on.
+  class RowInvalid < Invalid
+    attr_reader :row, :field
+
+    def initialize(message, row:, field:)
+      super(message)
+      @row = row
+      @field = field
+    end
+  end
+
+  def self.read_rows(list)
+    list.each_with_index.filter_map do |raw, index|
+      row = raw.to_h.symbolize_keys
+      given = ->(key) { !row[key].to_s.strip.empty? }
+      next nil unless given.(:amount_cents) || given.(:amount_euros) || given.(:due_on) || given.(:label)
+
+      n = index + 1
+      refuse = ->(key, field) { raise RowInvalid.new(I18n.t("echeancier.errors.#{key}", n: n), row: index, field: field) }
+      cents =
+        if given.(:amount_cents)
+          value = row[:amount_cents]
+          value.is_a?(Integer) || value.to_s.strip.match?(/\A\d+\z/) ? value.to_s.strip.to_i : refuse.(:amount_unreadable, :amount)
+        elsif given.(:amount_euros)
+          euros_to_cents(row[:amount_euros]) || refuse.(:amount_unreadable, :amount)
+        else
+          refuse.(:amount_missing, :amount)
+        end
+      refuse.(:amount_not_positive, :amount) unless cents.positive?
+      refuse.(:amount_too_big, :amount) if cents > INT4_MAX
+
+      due_on = given.(:due_on) ? (Date.iso8601(row[:due_on].to_s.strip) rescue refuse.(:date_unreadable, :due_on)) : nil
+
+      { label: row[:label].to_s.strip.presence, amount_cents: cents, due_on: due_on }
+    end
+  end
 
   # Chaque échéance encore due reçoit son Payment en attente, du montant qui
   # reste à couvrir — c'est lui que le lien de paiement et le Rapprochement
