@@ -2730,6 +2730,16 @@ end
       # l'auteur, les admins et la coordination Academy clôturent, rouvrent, suppriment).
       # v2 : la TVA du trimestre d'Administratif (A13), lentille administratio.
       get "my/administratif/tva", to: "my_administratif_tva#show"
+      # v2 : les Volontaires d'Administratif (A19), lentille administratio.
+      get "my/administratif/volontaires", to: "my_administratif_volontaires#index"
+      get "my/administratif/volontaires/personne", to: "my_administratif_volontaires#personne"
+      post "my/administratif/volontaires/forfaits", to: "my_administratif_volontaires#creer_forfait"
+      delete "my/administratif/volontaires/forfaits/:id", to: "my_administratif_volontaires#retirer_forfait", constraints: { id: /\d+/ }
+      # v2 : l'Échéancier d'Administratif (A20), lentille administratio.
+      get "my/administratif/echeancier", to: "my_administratif_echeancier#index"
+      post "my/administratif/echeancier", to: "my_administratif_echeancier#create"
+      patch "my/administratif/echeancier/:id", to: "my_administratif_echeancier#update", constraints: { id: /\d+/ }
+      delete "my/administratif/echeancier/:id", to: "my_administratif_echeancier#destroy", constraints: { id: /\d+/ }
       patch "my/administratif/tva/pieces/:sorte/:id", to: "my_administratif_tva#piece", constraints: { sorte: /depense|recette/, id: /\d+/ }
       get "my/sondages", to: "my_sondages#index"
       get "my/sondages/new", to: "my_sondages#new"
@@ -2741,6 +2751,15 @@ end
       post "my/sondages/:id/reopen", to: "my_sondages#reopen", constraints: { id: /\d+/ }
       delete "my/sondages/:id", to: "my_sondages#destroy", constraints: { id: /\d+/ }
       # v2 : l'accueil d'Administratif (lentille `administratio`).
+      get "my/administratif/subsides", to: "my_administratif_subsides#index"
+      post "my/administratif/subsides", to: "my_administratif_subsides#create"
+      get "my/administratif/subsides/:id", to: "my_administratif_subsides#show", constraints: { id: /\d+/ }
+      patch "my/administratif/subsides/:id", to: "my_administratif_subsides#update", constraints: { id: /\d+/ }
+      delete "my/administratif/subsides/:id", to: "my_administratif_subsides#destroy", constraints: { id: /\d+/ }
+      patch "my/administratif/subsides/:id/champ", to: "my_administratif_subsides#champ", constraints: { id: /\d+/ }
+      post "my/administratif/subsides/:id/pieces", to: "my_administratif_subsides#relier", constraints: { id: /\d+/ }
+      delete "my/administratif/subsides/:id/pieces/:sorte/:piece_id", to: "my_administratif_subsides#detacher",
+                                                                       constraints: { id: /\d+/, sorte: /tranches|depenses/, piece_id: /\d+/ }
       get "my/administratif/accueil", to: "my_administratif#accueil"
       get "my/administratif/depenses", to: "my_administratif#depenses"
       get "my/administratif/depenses/formulaire", to: "my_administratif#formulaire_depense"
@@ -2796,6 +2815,9 @@ end
       delete "my/administratif/membres/:id/adresses/:email_id", to: "my_administratif_membres#retirer_adresse", constraints: { id: /\d+/, email_id: /\d+/ }
       post "my/administratif/membres/:id/adresses/:email_id/renvoyer", to: "my_administratif_membres#renvoyer_adresse", constraints: { id: /\d+/, email_id: /\d+/ }
       patch "my/administratif/membres/:id/adresses/:email_id/principale", to: "my_administratif_membres#adresse_principale", constraints: { id: /\d+/, email_id: /\d+/ }
+      get "my/administratif/assemblees", to: "my_administratif_gouvernance#assemblees"
+      get "my/administratif/gouvernance", to: "my_administratif_gouvernance#gouvernance"
+      post "my/administratif/gouvernance/ubo", to: "my_administratif_gouvernance#confirmer_ubo"
       # Les listes cherchées (client, fournisseur, projet) des Dépenses et des Recettes.
       get "my/administratif/contacts", to: "my_administratif_choix#contacts"
       get "my/administratif/projets", to: "my_administratif_choix#projets"
@@ -2808,6 +2830,15 @@ end
       post "my/administratif/exercices/:id/rouvrir", to: "my_administratif_exercices#rouvrir", constraints: { id: /\d+/ }
       patch "my/administratif/exercices/:id/annexe", to: "my_administratif_exercices#annexe", constraints: { id: /\d+/ }
       patch "my/administratif/exercices/:id/approbation", to: "my_administratif_exercices#approbation", constraints: { id: /\d+/ }
+      # v2 (A22) : le budget annuel d'une structure et ses lignes.
+      get "my/administratif/budget", to: "my_administratif_budget#show"
+      post "my/administratif/budget", to: "my_administratif_budget#creer"
+      patch "my/administratif/budget/lignes/:id", to: "my_administratif_budget#modifier_ligne", constraints: { id: /\d+/ }
+      delete "my/administratif/budget/lignes/:id", to: "my_administratif_budget#retirer_ligne", constraints: { id: /\d+/ }
+      patch "my/administratif/budget/:id", to: "my_administratif_budget#notes", constraints: { id: /\d+/ }
+      patch "my/administratif/budget/:id/approbation", to: "my_administratif_budget#approuver", constraints: { id: /\d+/ }
+      delete "my/administratif/budget/:id/approbation", to: "my_administratif_budget#retirer_approbation", constraints: { id: /\d+/ }
+      post "my/administratif/budget/:id/lignes", to: "my_administratif_budget#ajouter_ligne", constraints: { id: /\d+/ }
       patch "my/administratif/colonnes/:table", to: "my_administratif#colonnes"
       delete "my/administratif/colonnes/:table", to: "my_administratif#colonnes"
       # v2 : l'accueil « Activités » de l'Academy (lentille `academio`).

@@ -5,7 +5,6 @@ import { euros, type Colonnes } from "../../api/administratif";
 import {
   corriger,
   corrigerCellule,
-  lireSaisie,
   payer,
   refuser,
   supprimer,
@@ -17,6 +16,7 @@ import {
   type ListeFraisKm,
 } from "../../api/administratifFraisKm";
 import { ApiError } from "../../api/client";
+import { lireMontant, versSaisie } from "../../lib/montantSaisi";
 import { bouton, carte, focus } from "../academy/CadreAcademy";
 import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministratif";
 import { CelluleEditable, type Editeur, type Valeur } from "./CelluleEditable";
@@ -761,7 +761,7 @@ function FormCorrection({
     period: note.period,
     journey: note.journey ?? "",
     kilometers: String(note.kilometers).replace(".", ","),
-    rate: (note.rate_cents / 100).toFixed(2).replace(".", ","),
+    rate: versSaisie(note.rate_cents),
   };
   const [v, setV] = useState(initial);
   const [erreurs, setErreurs] = useState<{ period?: string; kilometers?: string; rate?: string }>({});
@@ -772,9 +772,9 @@ function FormCorrection({
     const e2: typeof erreurs = {};
     if (!v.period.trim()) e2.period = "Indique la période, par exemple 01-03/2026.";
     if (!note.amount_locked) {
-      const k = lireSaisie(v.kilometers);
+      const k = lireMontant(v.kilometers);
       if (k === null || k <= 0 || k % 10 !== 0) e2.kilometers = "Indique un nombre de kilomètres, une décimale au plus, par exemple 95,5.";
-      const t = lireSaisie(v.rate);
+      const t = lireMontant(v.rate);
       if (t === null || t <= 0) e2.rate = "Indique un tarif en euros, deux décimales au plus, par exemple 0,42.";
     }
     setErreurs(e2);

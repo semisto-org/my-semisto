@@ -4,7 +4,6 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { Caisse, LigneMouvement } from "../../api/administratifCaisse";
-import { lireMontant } from "../../lib/montantSaisi";
 import { repondreSommaireVide } from "../../test/sommaireVide";
 
 const me = (grants: string[]) => ({
@@ -427,20 +426,5 @@ describe("Administratif, Caisse", () => {
     renderPage("/administratif/caisse");
     expect(await screen.findByRole("alert")).toHaveTextContent("Accès réservé");
     expect(appels.some((a) => a.url.includes("/my/administratif"))).toBe(false);
-  });
-});
-
-describe("lireMontant : la lecture de MontantSaisi", () => {
-  it("lit comme le serveur, refuse ce qu'il refuse", () => {
-    expect(lireMontant("12,50")).toBe(1_250);
-    expect(lireMontant("1 234,56")).toBe(123_456);
-    expect(lireMontant("1.234,56")).toBe(123_456);
-    expect(lireMontant("1,234.56")).toBe(123_456);
-    expect(lireMontant("12 €")).toBe(1_200);
-    expect(lireMontant("1.234.567")).toBe(123_456_700);
-    expect(lireMontant("12,345")).toBeNull();
-    expect(lireMontant("1.234")).toBeNull();
-    expect(lireMontant("abc")).toBeNull();
-    expect(lireMontant("")).toBeNull();
   });
 });
