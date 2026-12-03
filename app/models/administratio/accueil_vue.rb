@@ -341,7 +341,9 @@ class Administratio::AccueilVue
          administratio_deadlines_path: "/app/administratif/echeancier",
          administratio_volunteers_path: "/app/administratif/volontaires",
          administratio_subsidies_path: "/app/administratif/subsides",
-         administratio_budget_path: "/app/administratif/budget" }.freeze
+         administratio_budget_path: "/app/administratif/budget",
+         administratio_general_assemblies_path: "/app/administratif/assemblees",
+         administratio_governance_path: "/app/administratif/gouvernance" }.freeze
 
   def v1(chemin, **args)
     base = { exercice: annee || Administratio::Exercice::TOUS }

@@ -20,6 +20,8 @@ import { Budget as AdministratifBudget } from "../pages/administratif/Budget";
 import { Volontaires as AdministratifVolontaires } from "../pages/administratif/Volontaires";
 import { Produits as AdministratifProduits } from "../pages/administratif/Produits";
 import { Ventes as AdministratifVentes } from "../pages/administratif/Ventes";
+import { Assemblees as AdministratifAssemblees } from "../pages/administratif/Assemblees";
+import { Gouvernance as AdministratifGouvernance } from "../pages/administratif/Gouvernance";
 import { Activites as AcademyActivites } from "../pages/academy/Activites";
 import { DocumentsAcademy } from "../pages/academy/lentille/DocumentsAcademy";
 import { Lieux as AcademyReglagesLieux } from "../pages/academy/lentille/Lieux";
@@ -161,6 +163,8 @@ export const routes = [
       { path: "administratif/peppol", element: <AdministratifPeppol /> },
       { path: "administratif/subsides", element: <AdministratifSubsides /> },
       { path: "administratif/membres", element: <AdministratifMembres /> },
+      { path: "administratif/assemblees", element: <AdministratifAssemblees /> },
+      { path: "administratif/gouvernance", element: <AdministratifGouvernance /> },
       { path: "conges-scolaires", element: <CongesScolaires /> },
       { path: "messagerie/fils", element: <Messagerie vue="fils" /> },
       { path: "messagerie/gardes", element: <Messagerie vue="gardes" /> },

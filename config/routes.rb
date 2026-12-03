@@ -2813,6 +2813,9 @@ end
       delete "my/administratif/membres/:id/adresses/:email_id", to: "my_administratif_membres#retirer_adresse", constraints: { id: /\d+/, email_id: /\d+/ }
       post "my/administratif/membres/:id/adresses/:email_id/renvoyer", to: "my_administratif_membres#renvoyer_adresse", constraints: { id: /\d+/, email_id: /\d+/ }
       patch "my/administratif/membres/:id/adresses/:email_id/principale", to: "my_administratif_membres#adresse_principale", constraints: { id: /\d+/, email_id: /\d+/ }
+      get "my/administratif/assemblees", to: "my_administratif_gouvernance#assemblees"
+      get "my/administratif/gouvernance", to: "my_administratif_gouvernance#gouvernance"
+      post "my/administratif/gouvernance/ubo", to: "my_administratif_gouvernance#confirmer_ubo"
       # Les listes cherchées (client, fournisseur, projet) des Dépenses et des Recettes.
       get "my/administratif/contacts", to: "my_administratif_choix#contacts"
       get "my/administratif/projets", to: "my_administratif_choix#projets"

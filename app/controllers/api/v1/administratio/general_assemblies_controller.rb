@@ -5,19 +5,24 @@ module Api
       # (Epic #355, P5), comme l'écran Administratio › AG : créer, modifier,
       # supprimer une AG, et retirer UN de ses documents (l'AG reste). Hub-scopé via
       # `current_hub.general_assemblies` ; la structure porteuse est validée dans le
-      # hub par le modèle (`BelongsToStructure`, ISC-204). Le dépôt de documents
-      # reste un geste d'écran (pas d'envoi de fichiers par cette surface) ; la
-      # liste vit déjà à `GET /asbl/assemblies`.
+      # hub par le modèle (`BelongsToStructure`, ISC-204). Les documents arrivent
+      # en multipart (`documents[]`) ou par `signed_id` (POST /direct_uploads) et
+      # s'AJOUTENT à ceux déjà attachés, comme le formulaire v1 ; le retrait
+      # passe par `purge_document`. La liste vit à `GET /my/administratif/assemblees`.
       class GeneralAssembliesController < BaseController
         before_action :set_assembly, only: %i[update destroy purge_document]
 
         def create
+          documents = piece_documents_param
           assembly = current_hub.general_assemblies.create!(assembly_params)
+          assembly.documents.attach(documents) if documents.any?
           render json: { assembly: serialize(assembly) }, status: :created
         end
 
         def update
+          documents = piece_documents_param
           @assembly.update!(assembly_params)
+          @assembly.documents.attach(documents) if documents.any?
           render json: { assembly: serialize(@assembly) }
         end
 
