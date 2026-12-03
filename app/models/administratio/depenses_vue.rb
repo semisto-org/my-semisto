@@ -24,24 +24,18 @@ class Administratio::DepensesVue
   # Un montant saisi en euros (« 1 234,56 », « 12.345,67 », « 99.5 ») en cents,
   # nil s'il ne se lit pas. Une virgule présente est la décimale : les points
   # sont alors des séparateurs de milliers.
-  def self.cents(texte)
-    t = texte.to_s.gsub(/[\s  €]/, "")
-    t = t.delete(".").tr(",", ".") if t.include?(",")
-    return nil unless t.match?(/\A-?\d+(\.\d+)?\z/)
-    (BigDecimal(t) * 100).round.to_i
-  end
+  def self.cents(texte) = MontantSaisi.cents(texte)
 
   def as_json(*)
     lignes = filtre.recent.includes(:poles, :lines, :supplier_contact, allocations: :project)
                    .with_attached_documents.limit(plafond).to_a
-    rapprochees = Transaction.where(reconciled_document_type: "Expense", reconciled_document_id: lignes.map(&:id))
-                             .group(:reconciled_document_id).count
+    rapprochees = self.class.rapprochements(lignes)
     total = filtre.count
     {
       filtres: filtres_json,
       onglets: onglets,
       colonnes: colonnes_json,
-      lignes: lignes.map { |e| ligne(e, rapprochees[e.id].to_i) },
+      lignes: lignes.map { |e| self.class.ligne(e, *rapprochees.fetch(e.id, [ 0, [] ])) },
       total: total,
       plafond: plafond,
       tronque: total > plafond,
@@ -146,7 +140,31 @@ class Administratio::DepensesVue
 
   # ── Une rangée ───────────────────────────────────────────────────────────
 
-  def ligne(e, rapprochements)
+  # La rangée d'UNE pièce, telle que l'édition en ligne la rend.
+  def self.ligne_seule(e) = ligne(e, *rapprochements([ e ]).fetch(e.id, [ 0, [] ]))
+
+  # Par pièce : [nombre de mouvements rapprochés, comptes de ces mouvements]
+  # (v1 `reconciled_counts_for` / `reconciled_accounts_for`).
+  def self.rapprochements(pieces)
+    return {} if pieces.empty?
+    mouvements = Transaction.where(reconciled_document_type: "Expense", reconciled_document_id: pieces.map(&:id))
+                            .pluck(:reconciled_document_id, :cash_account_id)
+    comptes = CashAccount.where(id: mouvements.map(&:last).uniq).index_by(&:id)
+    mouvements.group_by(&:first).transform_values do |paires|
+      [ paires.size, paires.map(&:last).uniq.filter_map { |id| comptes[id] }.sort_by(&:id) ]
+    end
+  end
+
+  # Le logo d'un compte de trésorerie (v1 `compte_logo`) : une clé connue
+  # (stripe, triodos, caisse…) que l'écran dessine, sinon des lettres sur un fond.
+  def self.compte(c)
+    cle = H.compte_logo_cle(c)
+    logo = AdministratioHelper::COMPTE_LOGOS[cle] || {}
+    lettres = logo[:lettres] || (cle ? nil : c.name.to_s.scan(/[[:alnum:]]+/).first(2).map { |m| m[0] }.join.upcase.presence || "?")
+    { id: c.id, nom: c.name.to_s, logo: cle || "initiales", fond: logo[:fond], lettres: lettres }
+  end
+
+  def self.ligne(e, rapprochements, comptes)
     qui = e.supplier.presence || e.supplier_contact&.display_name
     {
       id: e.id,
@@ -170,11 +188,30 @@ class Administratio::DepensesVue
       payment_type: I18n.t("administratio.expenses.payment_label.#{e.payment_type}", default: e.payment_type.to_s),
       piece: justificatif(e),
       rapprochements: rapprochements,
-      total_incl_vat: e.total_incl_vat_cents.to_i
+      comptes: comptes.map { |c| compte(c) },
+      total_incl_vat: e.total_incl_vat_cents.to_i,
+      # Les valeurs brutes que les cellules éditables rouvrent.
+      valeurs: {
+        name: e.name.to_s,
+        category: e.category.to_s,
+        invoice_date: e.invoice_date&.iso8601,
+        payment_date: e.payment_date&.iso8601,
+        supplier_contact_id: e.supplier_contact_id&.to_s,
+        pole_ids: e.poles.map { |p| p.id.to_s },
+        project_id: e.allocations.size == 1 ? e.allocations.first.project_id.to_s : nil,
+        plusieurs_projets: e.allocations.size > 1,
+        amount_excl_vat: saisie(e.amount_excl_vat_cents),
+        total_incl_vat: saisie(e.total_incl_vat_cents),
+        vat_rate: e.vat_rate.to_s,
+        status: e.status.to_s,
+        payment_type: e.payment_type.to_s
+      }
     }
   end
 
-  def justificatif(e)
+  def self.saisie(cents) = cents.nil? ? "" : format("%.2f", cents / 100.0).tr(".", ",")
+
+  def self.justificatif(e)
     docs = e.documents.attachments
     if docs.any?
       { etat: "present", nombre: docs.size, url: CHEMINS.rails_blob_path(docs.first, disposition: "inline", only_path: true) }

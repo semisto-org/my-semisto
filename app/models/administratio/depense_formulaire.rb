@@ -1,0 +1,73 @@
+# v2 : le formulaire d'une DÉPENSE dans le tiroir (v1 `administratio/expenses/_form`),
+# et les listes que les cellules éditables proposent (statuts, taux, pôles,
+# fournisseurs, projets, types de paiement).
+#
+# `valeurs` est la pièce telle que le formulaire l'ouvre : la pièce elle-même
+# (Modifier), sa copie (Dupliquer, `PieceDuplicable#duplicata` : montants vides,
+# date du jour) ou une pièce neuve (Nouvelle dépense, mêmes défauts qu'en v1).
+class Administratio::DepenseFormulaire
+  H = ApplicationController.helpers
+
+  def initialize(hub:, expense: nil, source: nil)
+    @hub = hub
+    @expense = expense || source&.duplicata ||
+               hub.expenses.new(invoice_date: Date.current, status: "processing", vat_rate: hub.default_vat_rate)
+    @persistee = expense.present?
+  end
+
+  def as_json(*)
+    { valeurs: valeurs, options: self.class.options(@hub, @expense) }
+  end
+
+  def self.options(hub, expense = hub.expenses.new)
+    {
+      structures: hub.structures.ordered.map { |s| { cle: s.id.to_s, libelle: s.name } },
+      statuts: Expense::STATUSES.map { |s| { cle: s, libelle: I18n.t("administratio.expenses.status_label.#{s}") } },
+      taux: H.vat_rate_options_for(expense).map { |libelle, cle| { cle: cle.to_s, libelle: libelle } },
+      zones: Expense::BILLING_ZONES.map { |z| { cle: z, libelle: I18n.t("administratio.expenses.zone_label.#{z}") } },
+      taux_autoliquidation: [ { cle: "", libelle: I18n.t("administratio.expenses.none") } ] + hub.vat_rates.map { |r| { cle: r.to_s, libelle: "#{r} %" } },
+      natures: Expense::SUPPLY_NATURES.map { |n| { cle: n, libelle: I18n.t("administratio.expenses.supply_nature_label.#{n}") } },
+      types: Expense::EXPENSE_TYPES.map { |t| { cle: t, libelle: I18n.t("administratio.expenses.type_label.#{t}") } },
+      paiements: Expense::PAYMENT_TYPES.map { |p| { cle: p, libelle: I18n.t("administratio.expenses.payment_label.#{p}") } },
+      categories: FinanceCategory.labels_for(hub, "expense"),
+      poles: hub.poles.where(enabled: true).order(:position).map { |p| { cle: p.id.to_s, libelle: p.label, couleur: H.pole_color_of(p) } },
+      contacts: hub.contacts.order(:organisation_name, :last_name, :first_name).map { |c| { cle: c.id.to_s, libelle: c.display_name.to_s } },
+      projets: hub.projects.active.where(is_template: false).order(:name).map { |p| { cle: p.id.to_s, libelle: p.name } }
+    }
+  end
+
+  private
+
+  def valeurs
+    e = @expense
+    {
+      id: (@persistee ? e.id : nil),
+      name: e.name.to_s,
+      structure_id: (e.structure_id || Structure.default_for(@hub)&.id).to_s,
+      status: e.status.to_s,
+      supplier: e.supplier.to_s,
+      supplier_contact_id: e.supplier_contact_id.to_s,
+      vat_included: e.vat_included? ? true : false,
+      amount_euros: saisie(e.vat_included? ? e.total_incl_vat_cents : e.amount_excl_vat_cents),
+      vat_rate: e.vat_rate.to_s,
+      billing_zone: e.billing_zone.to_s,
+      eu_vat_rate: e.eu_vat_rate.to_s,
+      supply_nature: e.supply_nature.to_s,
+      expense_type: e.expense_type.to_s,
+      category: e.category.to_s,
+      pole_ids: e.poles.map { |p| p.id.to_s },
+      payment_type: e.payment_type.to_s,
+      invoice_date: e.invoice_date&.iso8601,
+      payment_date: e.payment_date&.iso8601,
+      reimbursed: e.reimbursed ? true : false,
+      notes: e.notes.to_plain_text.to_s,
+      lines: e.lines.map { |l| { id: l.id, label: l.label.to_s, amount_euros: saisie(l.amount_excl_vat_cents), vat_rate: l.vat_rate.to_s } },
+      allocations: e.allocations.map { |a| { id: a.id, project_id: a.project_id.to_s, amount_euros: saisie(a.amount_cents), note: a.note.to_s } },
+      justificatifs: @persistee ? e.documents.attachments.map { |a| { id: a.id, nom: a.filename.to_s } } : [],
+      verrouillee: @persistee && e.fiscal_locked?
+    }
+  end
+
+  # Un montant tel qu'on le retape (« 1234,50 »), vide s'il n'y en a pas.
+  def saisie(cents) = cents.nil? ? "" : format("%.2f", cents / 100.0).tr(".", ",")
+end

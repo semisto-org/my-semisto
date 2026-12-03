@@ -1,0 +1,449 @@
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  enregistrerDepense,
+  messageRefus,
+  refusDe,
+  retirerJustificatif,
+  useFormulaireDepense,
+  type FicheDepense,
+  type LigneSaisie,
+  type Refus,
+  type ValeursDepense,
+  type VentilationSaisie,
+} from "../../api/administratif";
+import { envoyerFichier } from "../../api/envoiDirect";
+import { focus } from "../academy/CadreAcademy";
+
+// Le formulaire d'une dépense dans le tiroir (v1 `administratio/expenses/_form`) :
+// Nouvelle dépense, Modifier, Dupliquer (la copie part des champs qui se
+// répètent, montants vides). Le montant se saisit HT ou TVA comprise, en texte
+// (« 1 234,56 », « 12.345,67 ») ; les lignes multi-taux, la ventilation par
+// projet et les justificatifs suivent. Rien ne part avant « Enregistrer ».
+
+const champ = `min-h-11 w-full rounded-xl border bg-white px-3 text-[15px] text-loam-900 ${focus}`;
+const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-loam-600";
+const secondaire = `inline-flex min-h-11 items-center rounded-full border border-loam-200 bg-white px-4 text-sm font-bold text-loam-800 ${focus}`;
+
+export function FormulaireDepense({
+  id,
+  dupliquer,
+  titreId,
+  entete,
+  onEnregistree,
+  onAnnuler,
+}: {
+  id: number | null;
+  dupliquer: number | null;
+  titreId: string;
+  entete: ReactNode;
+  onEnregistree: (fiche: FicheDepense, creee: boolean) => void;
+  onAnnuler: () => void;
+}) {
+  const requete = useFormulaireDepense({ id, dupliquer });
+  const titre = id ? "Modifier la dépense" : dupliquer ? "Dupliquer la dépense" : "Nouvelle dépense";
+  return (
+    <div className="flex flex-col">
+      <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-loam-100 bg-white px-6 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
+        <h2 id={titreId} tabIndex={-1} className="m-0 text-lg font-black text-loam-900 focus:outline-none">
+          {titre}
+        </h2>
+        {entete}
+      </header>
+      {requete.data ? (
+        <Champs key={`${id}-${dupliquer}`} id={id} initial={requete.data.valeurs} options={requete.data.options} onEnregistree={onEnregistree} onAnnuler={onAnnuler} />
+      ) : requete.isError ? (
+        <p role="alert" className="m-0 px-6 py-5">
+          {messageRefus(refusDe(requete.error), "Impossible de charger le formulaire.")}
+        </p>
+      ) : (
+        <p role="status" className="m-0 px-6 py-5 text-loam-600">
+          Chargement…
+        </p>
+      )}
+    </div>
+  );
+}
+
+type Options = NonNullable<ReturnType<typeof useFormulaireDepense>["data"]>["options"];
+
+function Champs({
+  id,
+  initial,
+  options,
+  onEnregistree,
+  onAnnuler,
+}: {
+  id: number | null;
+  initial: ValeursDepense;
+  options: Options;
+  onEnregistree: (fiche: FicheDepense, creee: boolean) => void;
+  onAnnuler: () => void;
+}) {
+  const uid = useId();
+  const client = useQueryClient();
+  const [v, setV] = useState<ValeursDepense>(initial);
+  const [fichiers, setFichiers] = useState<File[]>([]);
+  const [envoi, setEnvoi] = useState(false);
+  const [refus, setRefus] = useState<Refus | null>(null);
+  const [annonce, setAnnonce] = useState("");
+  const alerte = useRef<HTMLDivElement>(null);
+  const premier = useRef<HTMLInputElement>(null);
+  const poser = <K extends keyof ValeursDepense>(cle: K, valeur: ValeursDepense[K]) => setV((x) => ({ ...x, [cle]: valeur }));
+
+  useEffect(() => {
+    if (!initial.verrouillee) premier.current?.focus();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (refus) alerte.current?.focus();
+  }, [refus]);
+
+  const invalide = (...cles: string[]) => cles.some((c) => (refus?.champs?.[c]?.length ?? 0) > 0);
+  const aria = (...cles: string[]) => (invalide(...cles) ? { "aria-invalid": true as const, "aria-describedby": `${uid}-refus` } : {});
+
+  const envoyer = async (e: FormEvent) => {
+    e.preventDefault();
+    if (envoi) return;
+    setEnvoi(true);
+    setRefus(null);
+    try {
+      const documents = [];
+      for (const f of fichiers) documents.push(await envoyerFichier(f, { hubId: null }));
+      const corps: Record<string, unknown> = {
+        name: v.name,
+        structure_id: v.structure_id,
+        status: v.status,
+        supplier: v.supplier,
+        supplier_contact_id: v.supplier_contact_id,
+        vat_included: v.vat_included,
+        amount_euros: v.amount_euros,
+        vat_rate: v.vat_rate,
+        billing_zone: v.billing_zone,
+        eu_vat_rate: v.eu_vat_rate,
+        supply_nature: v.supply_nature,
+        expense_type: v.expense_type,
+        category: v.category,
+        pole_ids: v.pole_ids.length ? v.pole_ids : [""],
+        payment_type: v.payment_type,
+        invoice_date: v.invoice_date ?? "",
+        payment_date: v.payment_date ?? "",
+        reimbursed: v.reimbursed,
+        lines_attributes: v.lines.filter((l) => l.id || !l._destroy).map(({ id: lid, label, amount_euros, vat_rate, _destroy }) => ({ id: lid ?? undefined, label, amount_euros, vat_rate, _destroy: _destroy || undefined })),
+        allocations_attributes: v.allocations.filter((a) => a.id || !a._destroy).map(({ id: aid, project_id, amount_euros, note, _destroy }) => ({ id: aid ?? undefined, project_id, amount_euros, note, _destroy: _destroy || undefined })),
+      };
+      if (v.notes !== initial.notes) corps.notes = v.notes;
+      if (documents.length) corps.documents = documents;
+      const fiche = await enregistrerDepense(id, corps);
+      client.invalidateQueries({ queryKey: ["administratif"] });
+      onEnregistree(fiche, id === null);
+    } catch (err) {
+      setEnvoi(false);
+      setRefus(refusDe(err));
+    }
+  };
+
+  const retirer = (attachmentId: number, nom: string, bouton: HTMLElement) => {
+    if (!id) return;
+    retirerJustificatif(id, attachmentId).then(
+      () => {
+        apresRetrait(bouton);
+        poser(
+          "justificatifs",
+          v.justificatifs.filter((j) => j.id !== attachmentId),
+        );
+        client.invalidateQueries({ queryKey: ["administratif"] });
+        setAnnonce(`${nom} retiré. Le fichier reste lisible depuis le journal de la pièce.`);
+      },
+      (err) => setRefus(refusDe(err)),
+    );
+  };
+
+  const lignes = v.lines.filter((l) => !l._destroy);
+  const ventilations = v.allocations.filter((a) => !a._destroy);
+  const changerLigne = (i: number, ligne: Partial<LigneSaisie>) => poser("lines", v.lines.map((l, j) => (j === i ? { ...l, ...ligne } : l)));
+  // Une rangée retirée reste dans la liste, marquée `_destroy` (Rails ne crée
+  // pas une rangée neuve ainsi marquée) : les autres gardent leur clé, et le
+  // focus peut passer à la voisine.
+  const retirerLigne = (i: number) => poser("lines", v.lines.map((l, j) => (j === i ? { ...l, _destroy: true } : l)));
+  const changerVentilation = (i: number, a: Partial<VentilationSaisie>) => poser("allocations", v.allocations.map((x, j) => (j === i ? { ...x, ...a } : x)));
+  const retirerVentilation = (i: number) => poser("allocations", v.allocations.map((x, j) => (j === i ? { ...x, _destroy: true } : x)));
+
+  return (
+    <form onSubmit={envoyer} noValidate className="flex flex-col gap-5 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5" data-testid="formulaire-depense">
+      <p role="status" className="sr-only">
+        {annonce}
+      </p>
+      {initial.verrouillee && (
+        <p className="m-0 rounded-xl bg-humus-50 px-4 py-3 text-sm text-humus-700">
+          Cette pièce est dans un exercice clôturé : seuls le suivi du paiement et l'affectation (pôles, projets) se modifient encore.
+        </p>
+      )}
+      {refus && (
+        <div id={`${uid}-refus`} ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-danger-50 px-4 py-3 text-sm font-bold text-danger-700 focus:outline-none">
+          {messageRefus(refus)}
+        </div>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className={`${etiquette} sm:col-span-2`}>
+          Objet
+          <input ref={premier} required value={v.name} onChange={(e) => poser("name", e.target.value)} className={champ} {...aria("name")} />
+        </label>
+        {options.structures.length > 1 && (
+          <label className={etiquette}>
+            Structure
+            <select value={v.structure_id} onChange={(e) => poser("structure_id", e.target.value)} className={champ} {...aria("structure", "structure_id")}>
+              {options.structures.map((o) => (
+                <option key={o.cle} value={o.cle}>
+                  {o.libelle}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <label className={etiquette}>
+          Statut
+          <select value={v.status} onChange={(e) => poser("status", e.target.value)} className={champ} {...aria("status")}>
+            {options.statuts.map((o) => (
+              <option key={o.cle} value={o.cle}>
+                {o.libelle}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className={etiquette}>
+          Fournisseur (nom affiché)
+          <input value={v.supplier} onChange={(e) => poser("supplier", e.target.value)} className={champ} />
+        </label>
+        <label className={etiquette}>
+          Contact fournisseur
+          <select value={v.supplier_contact_id} onChange={(e) => poser("supplier_contact_id", e.target.value)} className={champ} {...aria("supplier_contact")}>
+            <option value="">Aucun contact</option>
+            {options.contacts.map((o) => (
+              <option key={o.cle} value={o.cle}>
+                {o.libelle}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      <fieldset className="m-0 grid gap-4 border-0 p-0 sm:grid-cols-2">
+        <legend className="mb-2 p-0 text-sm font-black text-loam-900">Montant</legend>
+        <div className="flex flex-col gap-1 sm:col-span-2">
+          <span className="text-xs font-bold text-loam-600" id={`${uid}-mode`}>
+            Le montant saisi est
+          </span>
+          <div role="radiogroup" aria-labelledby={`${uid}-mode`} className="flex flex-wrap gap-2">
+            {[
+              [false, "Hors TVA"],
+              [true, "TVA comprise"],
+            ].map(([valeur, libelle]) => (
+              <label key={String(valeur)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-loam-200 px-3 text-sm text-loam-800 has-[:checked]:border-[var(--color-pole-heroes)] has-[:checked]:font-bold">
+                <input type="radio" name={`${uid}-tvac`} checked={v.vat_included === valeur} onChange={() => poser("vat_included", valeur as boolean)} className="h-4 w-4 accent-[var(--color-pole-heroes)]" />
+                {libelle as string}
+              </label>
+            ))}
+          </div>
+        </div>
+        <label className={etiquette}>
+          Montant, en euros
+          <input
+            type="text"
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder="0,00"
+            value={v.amount_euros}
+            onChange={(e) => poser("amount_euros", e.target.value)}
+            disabled={lignes.length > 0}
+            className={`${champ} tabular-nums disabled:bg-loam-50 disabled:text-loam-600`}
+            {...aria("amount_euros", "amount_excl_vat_euros")}
+          />
+          {lignes.length > 0 && <span className="font-normal text-loam-600">Avec des lignes, ce sont elles qui font le montant.</span>}
+        </label>
+        <Choix libelle="Taux de TVA" valeur={v.vat_rate} options={options.taux} onChange={(x) => poser("vat_rate", x)} />
+        <Choix libelle="Zone de facturation" valeur={v.billing_zone} options={options.zones} onChange={(x) => poser("billing_zone", x)} />
+        <Choix libelle="TVA à autoliquider" valeur={v.eu_vat_rate} options={options.taux_autoliquidation} onChange={(x) => poser("eu_vat_rate", x)} />
+        <Choix libelle="Nature de l'achat" valeur={v.supply_nature} options={options.natures} onChange={(x) => poser("supply_nature", x)} />
+      </fieldset>
+
+      <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+        <legend className="mb-2 p-0 text-sm font-black text-loam-900">Lignes à plusieurs taux</legend>
+        {lignes.length === 0 && <p className="m-0 text-sm text-loam-700">Une seule ligne : le montant et le taux ci-dessus.</p>}
+        {v.lines.map((l, i) =>
+          l._destroy ? null : (
+            <div key={l.id ?? `n${i}`} data-rangee="" className="grid gap-2 rounded-xl border border-loam-100 p-3 sm:grid-cols-[2fr_1fr_1fr_auto]">
+              <label className={etiquette}>
+                Libellé de la ligne
+                <input value={l.label} onChange={(e) => changerLigne(i, { label: e.target.value })} className={champ} />
+              </label>
+              <label className={etiquette}>
+                Montant HT
+                <input type="text" inputMode="decimal" autoComplete="off" value={l.amount_euros} onChange={(e) => changerLigne(i, { amount_euros: e.target.value })} className={`${champ} tabular-nums`} />
+              </label>
+              <Choix libelle="Taux" valeur={l.vat_rate} options={options.taux} onChange={(x) => changerLigne(i, { vat_rate: x })} />
+              <button type="button" onClick={(e) => apresRetrait(e.currentTarget, () => retirerLigne(i))} className={`${secondaire} self-end`}>
+                Retirer<span className="sr-only"> la ligne {l.label || i + 1}</span>
+              </button>
+            </div>
+          ),
+        )}
+        <button type="button" data-ajouter="" onClick={() => poser("lines", [...v.lines, { id: null, label: "", amount_euros: "", vat_rate: v.vat_rate }])} className={`${secondaire} self-start`}>
+          Ajouter une ligne
+        </button>
+      </fieldset>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Choix libelle="Type de dépense" valeur={v.expense_type} options={options.types} onChange={(x) => poser("expense_type", x)} />
+        <label className={etiquette}>
+          Catégorie
+          <input value={v.category} onChange={(e) => poser("category", e.target.value)} list={`${uid}-categories`} autoComplete="off" className={champ} />
+          <datalist id={`${uid}-categories`}>
+            {options.categories.map((c) => (
+              <option key={c} value={c} />
+            ))}
+          </datalist>
+        </label>
+      </div>
+
+      {options.poles.length > 0 && (
+        <fieldset className="m-0 border-0 p-0">
+          <legend className="mb-1 p-0 text-sm font-black text-loam-900">Pôles</legend>
+          <div className="flex flex-wrap gap-x-4">
+            {options.poles.map((p) => {
+              const coche = v.pole_ids.includes(p.cle);
+              return (
+                <label key={p.cle} className="inline-flex min-h-11 items-center gap-2 text-sm text-loam-800">
+                  <input
+                    type="checkbox"
+                    checked={coche}
+                    onChange={() => poser("pole_ids", coche ? v.pole_ids.filter((x) => x !== p.cle) : [...v.pole_ids, p.cle])}
+                    className="h-5 w-5 accent-[var(--color-pole-heroes)]"
+                  />
+                  {p.libelle}
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+      )}
+
+      <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+        <legend className="mb-2 p-0 text-sm font-black text-loam-900">Ventilation par projet</legend>
+        {ventilations.length === 0 && <p className="m-0 text-sm text-loam-700">Aucun projet.</p>}
+        {v.allocations.map((a, i) =>
+          a._destroy ? null : (
+            <div key={a.id ?? `n${i}`} data-rangee="" className="grid gap-2 rounded-xl border border-loam-100 p-3 sm:grid-cols-[2fr_1fr_auto]">
+              <Choix libelle="Projet" valeur={a.project_id} options={options.projets} vide="Choisir un projet" onChange={(x) => changerVentilation(i, { project_id: x })} />
+              <label className={etiquette}>
+                Montant HT
+                <input type="text" inputMode="decimal" autoComplete="off" value={a.amount_euros} onChange={(e) => changerVentilation(i, { amount_euros: e.target.value })} className={`${champ} tabular-nums`} />
+              </label>
+              <button type="button" onClick={(e) => apresRetrait(e.currentTarget, () => retirerVentilation(i))} className={`${secondaire} self-end`}>
+                Retirer<span className="sr-only"> ce projet</span>
+              </button>
+            </div>
+          ),
+        )}
+        <button type="button" data-ajouter="" onClick={() => poser("allocations", [...v.allocations, { id: null, project_id: "", amount_euros: "", note: "" }])} className={`${secondaire} self-start`}>
+          Ajouter un projet
+        </button>
+      </fieldset>
+
+      <fieldset className="m-0 grid gap-4 border-0 p-0 sm:grid-cols-2">
+        <legend className="mb-2 p-0 text-sm font-black text-loam-900">Paiement</legend>
+        <Choix libelle="Mode de paiement" valeur={v.payment_type} options={options.paiements} onChange={(x) => poser("payment_type", x)} />
+        <label className={etiquette}>
+          Date de facture
+          <input type="date" value={v.invoice_date ?? ""} onChange={(e) => poser("invoice_date", e.target.value || null)} className={champ} {...aria("invoice_date")} />
+        </label>
+        <label className={etiquette}>
+          Date de paiement
+          <input type="date" value={v.payment_date ?? ""} onChange={(e) => poser("payment_date", e.target.value || null)} className={champ} {...aria("payment_date")} />
+        </label>
+        <label className="inline-flex min-h-11 items-center gap-2 self-end text-sm text-loam-800">
+          <input type="checkbox" checked={v.reimbursed} onChange={(e) => poser("reimbursed", e.target.checked)} className="h-5 w-5 accent-[var(--color-pole-heroes)]" />
+          Remboursée
+        </label>
+      </fieldset>
+
+      <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+        <legend className="mb-2 p-0 text-sm font-black text-loam-900">Justificatifs</legend>
+        {v.justificatifs.length > 0 && (
+          <ul className="m-0 flex list-none flex-col gap-1 p-0">
+            {v.justificatifs.map((j) => (
+              <li key={j.id} data-rangee="" className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <span className="min-w-0 break-words">{j.nom}</span>
+                <button type="button" onClick={(e) => retirer(j.id, j.nom, e.currentTarget)} className={secondaire}>
+                  Retirer<span className="sr-only"> {j.nom}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <label className={etiquette}>
+          Ajouter des justificatifs
+          <input type="file" data-ajouter="" multiple onChange={(e) => setFichiers(Array.from(e.target.files ?? []))} className={`min-h-11 text-sm text-loam-800 ${focus}`} />
+        </label>
+        {fichiers.length > 0 && (
+          <p className="m-0 text-xs text-loam-600">{fichiers.length === 1 ? `1 fichier sera joint : ${fichiers[0]!.name}` : `${fichiers.length} fichiers seront joints.`}</p>
+        )}
+      </fieldset>
+
+      <label className={etiquette}>
+        Notes
+        <textarea value={v.notes} onChange={(e) => poser("notes", e.target.value)} rows={4} className={`${champ} py-2`} />
+      </label>
+
+      <div className="sticky bottom-0 -mx-6 flex flex-wrap gap-2 border-t border-loam-100 bg-white px-6 py-3">
+        <button type="submit" aria-disabled={envoi || undefined} className={`inline-flex min-h-11 items-center rounded-full bg-[var(--color-pole-heroes)] px-5 text-sm font-bold text-white aria-disabled:opacity-50 ${focus}`}>
+          {envoi ? "Enregistrement…" : "Enregistrer"}
+        </button>
+        <button type="button" onClick={onAnnuler} className={secondaire}>
+          Annuler
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function Choix({
+  libelle,
+  valeur,
+  options,
+  onChange,
+  vide,
+}: {
+  libelle: string;
+  valeur: string;
+  options: { cle: string; libelle: string }[];
+  onChange: (valeur: string) => void;
+  vide?: string;
+}) {
+  return (
+    <label className={etiquette}>
+      {libelle}
+      <select value={valeur} onChange={(e) => onChange(e.target.value)} className={champ}>
+        {vide !== undefined && <option value="">{vide}</option>}
+        {options.map((o) => (
+          <option key={o.cle} value={o.cle}>
+            {o.libelle}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+// « Retirer » disparaît avec sa rangée : le focus passe au premier champ de la
+// rangée suivante, sinon de la précédente, sinon à « Ajouter … » du groupe.
+// Cherché avant le retrait, posé une fois l'écran à jour.
+function apresRetrait(bouton: HTMLElement, retirer?: () => void) {
+  const rangee = bouton.closest("[data-rangee]");
+  const voisine = [rangee?.nextElementSibling, rangee?.previousElementSibling].find((x) => x?.matches("[data-rangee]"));
+  const cible =
+    voisine?.querySelector<HTMLElement>("input, select, textarea, button") ?? bouton.closest("fieldset")?.querySelector<HTMLElement>("[data-ajouter]") ?? null;
+  retirer?.();
+  requestAnimationFrame(() => cible?.focus());
+}
