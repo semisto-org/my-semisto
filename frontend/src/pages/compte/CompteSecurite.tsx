@@ -381,7 +381,7 @@ function JetonsContenu() {
       </Bloc>
 
       {secret && (
-        <section aria-labelledby={`${id}-secret-titre`} className="flex min-w-0 flex-col gap-3 rounded-[22px] bg-lichen-50 p-5 ring-1 ring-inset ring-lichen-200 sm:p-6" data-testid="compte-jeton-secret">
+        <section aria-labelledby={`${id}-secret-titre`} className="flex min-w-0 flex-col gap-3 rounded-[22px] bg-success-50 p-5 ring-1 ring-inset ring-success-100 sm:p-6" data-testid="compte-jeton-secret">
           <h3 id={`${id}-secret-titre`} className="m-0 text-lg font-black text-loam-900">
             Ton jeton « {secret.nom} »
           </h3>
