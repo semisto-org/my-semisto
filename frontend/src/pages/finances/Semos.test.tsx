@@ -117,11 +117,15 @@ describe("Finances, Les Semos", () => {
     fireEvent.click(ecarter);
     expect(ecarter).toHaveAttribute("aria-expanded", "true");
     const mot = screen.getByRole("textbox", { name: "Un mot pour la personne" });
-    await waitFor(() => expect(mot).toHaveFocus());
+    expect(mot).toHaveFocus();
 
     fireEvent.click(screen.getByRole("button", { name: "Écarter la ligne" }));
     expect(mot).toHaveAttribute("aria-invalid", "true");
     expect(mot).toHaveAccessibleDescription(/Écris un mot pour la personne\./);
+    const alerte = screen.getByRole("alert");
+    expect(alerte).toHaveTextContent("Écris un mot pour la personne.");
+    fireEvent.click(screen.getByRole("button", { name: "Écarter la ligne" }));
+    expect(screen.getByRole("alert")).not.toBe(alerte);
     expect(calls.some((c) => c.url.includes("/flags/7/reject"))).toBe(false);
 
     fireEvent.change(mot, { target: { value: "Merci de découper en deux jours." } });

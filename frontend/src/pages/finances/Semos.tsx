@@ -155,6 +155,9 @@ function Relecture({ flags }: { flags: NonNullable<FinancesSemos["flags"]> }) {
   const id = useId();
   const h2 = useRef<HTMLHeadingElement>(null);
   const champs = useRef(new Map<number, HTMLTextAreaElement>());
+  // Le champ qui vient de s'ouvrir prend le focus quand il est rendu.
+  const aOuvrir = useRef<number | null>(null);
+  const [refusMot, setRefusMot] = useState(0);
   const ecarteurs = useRef(new Map<number, HTMLButtonElement>());
   const [ouvert, setOuvert] = useState<number | null>(null);
   const [mots, setMots] = useState<Record<number, string>>({});
@@ -187,6 +190,7 @@ function Relecture({ flags }: { flags: NonNullable<FinancesSemos["flags"]> }) {
     const note = (mots[flagId] ?? "").trim();
     if (!note) {
       setManque(flagId);
+      setRefusMot((n) => n + 1);
       champs.current.get(flagId)?.focus();
       return;
     }
@@ -252,7 +256,7 @@ function Relecture({ flags }: { flags: NonNullable<FinancesSemos["flags"]> }) {
                     onClick={() => {
                       setManque(null);
                       setOuvert(ouvert === f.id ? null : f.id);
-                      if (ouvert !== f.id) window.setTimeout(() => champs.current.get(f.id)?.focus(), 0);
+                      aOuvrir.current = ouvert === f.id ? null : f.id;
                     }}
                     className={`${geste} border border-loam-300 text-loam-700 hover:bg-loam-50`}
                     data-testid="finances-semos-flag-reject"
@@ -285,6 +289,10 @@ function Relecture({ flags }: { flags: NonNullable<FinancesSemos["flags"]> }) {
                       ref={(t) => {
                         if (t) champs.current.set(f.id, t);
                         else champs.current.delete(f.id);
+                        if (t && aOuvrir.current === f.id) {
+                          aOuvrir.current = null;
+                          t.focus();
+                        }
                       }}
                       rows={2}
                       value={mots[f.id] ?? ""}
@@ -297,7 +305,7 @@ function Relecture({ flags }: { flags: NonNullable<FinancesSemos["flags"]> }) {
                       {L.note_placeholder}
                     </span>
                     {erreur && (
-                      <span id={`${id}-mot-${f.id}-erreur`} className="text-sm text-danger-700">
+                      <span key={refusMot} id={`${id}-mot-${f.id}-erreur`} role="alert" className="text-sm text-danger-700">
                         {flags.note_required}
                       </span>
                     )}
