@@ -147,6 +147,5 @@ describe("Réglages du hub : réglages simples", () => {
     fireEvent.click(within(screen.getByRole("main")).getByRole("button", { name: "Allumer" }));
     await waitFor(() => expect(announcement()).toHaveTextContent("La synchronisation Google Agenda est allumée pour ce hub."));
     expect(writes(calls)).toEqual([{ url: "/api/v1/hub_settings/google_calendar", method: "PATCH", body: { enabled: true } }]);
-    expect(document.body.textContent).not.toContain("—");
   });
 });

@@ -1,8 +1,7 @@
-# 4754 em dashes left, file by file (no_em_dash_lint_test.rb).
+# 4689 em dashes left, file by file (no_em_dash_lint_test.rb).
 config/locales/adhesion.fr.yml: 4
 config/locales/adresses_secondaires.fr.yml: 2
 config/locales/echeancier.fr.yml: 3
-config/locales/email_deliveries.fr.yml: 40
 config/locales/financio.fr.yml: 17
 config/locales/fiscal_years.fr.yml: 2
 config/locales/fr.yml: 281
@@ -17,7 +16,6 @@ config/locales/tool_blurbs.fr.yml: 6
 config/locales/training_messages.fr.yml: 1
 config/locales/views.fr.yml: 194
 config/locales/volunteers.fr.yml: 1
-config/locales/welcome.fr.yml: 8
 app/views/academio/_header.html.erb: 1
 app/views/academio/_nav.html.erb: 12
 app/views/academio/activities/_frise.html.erb: 1
@@ -401,7 +399,6 @@ app/views/layouts/my_semisto.html.erb: 6
 app/views/layouts/my_semisto_auth.html.erb: 1
 app/views/layouts/projection.html.erb: 2
 app/views/layouts/public_plan.html.erb: 1
-app/views/layouts/welcome.html.erb: 4
 app/views/login_codes/code.html.erb: 2
 app/views/login_codes/dead.html.erb: 2
 app/views/login_codes/new.html.erb: 2
@@ -978,9 +975,3 @@ app/views/welcome/_celebration.html.erb: 3
 app/views/welcome/_meeting.html.erb: 3
 app/views/welcome/_nova.html.erb: 1
 app/views/welcome/_tools.html.erb: 1
-app/views/welcome/confirm.html.erb: 2
-app/views/welcome/discover.html.erb: 2
-app/views/welcome/hubs.html.erb: 2
-app/views/welcome/index.html.erb: 3
-app/views/welcome/password.html.erb: 2
-app/views/welcome/projects.html.erb: 2

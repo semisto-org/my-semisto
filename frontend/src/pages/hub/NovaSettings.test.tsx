@@ -23,7 +23,6 @@ describe("Réglages du hub : Nova", () => {
     expect(screen.getByTestId("nova-network-skills")).toHaveTextContent("Semisto en bref");
     expect(screen.getByText("Aucun gabarit : Nova rédige alors au plan par défaut (L'essentiel, Décisions, Par sujet).")).toBeInTheDocument();
     expect(screen.getByTestId("nova-repos")).toHaveTextContent("(avec jeton)");
-    expect(document.body.textContent).not.toContain("—");
   });
 
   it("valider la dernière proposition : un appel, annoncé même quand la ligne disparaît ; le focus va à « Savoirs de ce hub »", async () => {
