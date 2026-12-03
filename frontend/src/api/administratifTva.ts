@@ -160,7 +160,9 @@ export type Tva = Pick<AccueilAdministratif, "contexte" | "barre"> & {
     contacts: string[];
   };
   gestes: { corriger_pieces: boolean; deposer: boolean };
-  liens: { depenses: string; recettes: string; listing: string; intervat: string; depot: string; structures: string };
+  // intervat : avec restitution=1 quand le dépôt inscrit l'a demandée ; intervat_restitution :
+  // avant le dépôt, le même fichier qui demande la restitution d'un crédit (null sans crédit).
+  liens: { depenses: string; recettes: string; listing: string; intervat: string; intervat_restitution: string | null; depot: string; structures: string };
 };
 
 // L'adresse de l'écran garde les noms de la v1 (`quarter`, comme les liens de

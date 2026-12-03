@@ -38,7 +38,10 @@ class AdministratifTvaResource
         recettes: "/administratio/revenues?quarter=#{quarter.key}",
         listing: "/administratio/vat/listing?structure_id=#{structure&.id}",
         # Le fichier Intervat et l'inscription du dépôt restent des gestes de la v1.
-        intervat: "/administratio/vat/intervat?#{{ quarter: quarter.key, structure_id: structure&.id }.compact.to_query}",
+        # Retélécharger reprend la restitution demandée au dépôt ; avant le dépôt,
+        # un crédit (solde en faveur du hub) peut la demander, comme la case v1.
+        intervat: intervat_url(restitution: @vat.declaration&.restitution_requested?),
+        intervat_restitution: (intervat_url(restitution: true) if @vat.declaration.nil? && @vat.balance.negative?),
         depot: "/administratio/vat?#{{ quarter: quarter.key, structure_id: structure&.id }.compact.to_query}#depot",
         structures: "/administratio/structures"
       }
@@ -49,6 +52,10 @@ class AdministratifTvaResource
   def piece(p) = p.is_a?(Expense) ? depense_json(p) : recette_json(p)
 
   private
+
+  def intervat_url(restitution:)
+    "/administratio/vat/intervat?#{{ quarter: quarter.key, structure_id: structure&.id, restitution: ("1" if restitution) }.compact.to_query}"
+  end
 
   def quarter = @vat.quarter
   def structure = @vat.structure

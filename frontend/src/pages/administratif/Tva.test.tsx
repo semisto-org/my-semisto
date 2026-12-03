@@ -111,7 +111,7 @@ const TVA: Tva = {
   gestes: { corriger_pieces: true, deposer: true },
   liens: {
     depenses: "/app/administratif/depenses?quarter=2026-T3", recettes: "/administratio/revenues?quarter=2026-T3", listing: "/administratio/vat/listing?structure_id=1",
-    intervat: "/administratio/vat/intervat?quarter=2026-T3&structure_id=1", depot: "/administratio/vat?quarter=2026-T3&structure_id=1#depot", structures: "/administratio/structures",
+    intervat: "/administratio/vat/intervat?quarter=2026-T3&structure_id=1", intervat_restitution: "/administratio/vat/intervat?quarter=2026-T3&restitution=1&structure_id=1", depot: "/administratio/vat?quarter=2026-T3&structure_id=1#depot", structures: "/administratio/structures",
   },
 };
 
@@ -203,7 +203,11 @@ describe("Administratif, TVA du trimestre", () => {
     expect(within(sorties).getByText("12,00 €")).toBeInTheDocument();
     expect(within(screen.getByTestId("ventilation")).getByRole("rowheader", { name: "TVA non déductible" })).toBeInTheDocument();
     expect(screen.getByTestId("echeance")).toHaveTextContent("L'échéance du 25 octobre 2026 est passée");
-    expect(screen.getByRole("link", { name: "Télécharger le fichier Intervat" })).toHaveAttribute("href", "/administratio/vat/intervat?quarter=2026-T3&structure_id=1");
+    const fichier = screen.getByRole("link", { name: "Télécharger le fichier Intervat" });
+    expect(fichier).toHaveAttribute("href", "/administratio/vat/intervat?quarter=2026-T3&structure_id=1");
+    // Un crédit : la case de la v1 demande la restitution dans le fichier.
+    fireEvent.click(screen.getByRole("checkbox", { name: "Demander la restitution du crédit" }));
+    expect(fichier).toHaveAttribute("href", "/administratio/vat/intervat?quarter=2026-T3&restitution=1&structure_id=1");
     expect(screen.getByRole("link", { name: "Inscrire le dépôt" })).toHaveAttribute("href", "/administratio/vat?quarter=2026-T3&structure_id=1#depot");
     expect(document.body.textContent).not.toContain("—");
   });
@@ -265,6 +269,8 @@ describe("Administratif, TVA du trimestre", () => {
     fireEvent.blur(select);
     expect(await screen.findByRole("alert")).toHaveTextContent("Plants de haie, Taux TVA : L'exercice 2026 est clôturé.");
     await waitFor(() => expect(cellule()).toHaveAccessibleDescription("L'exercice 2026 est clôturé."));
+    // Fini en sortant du champ (et non au clavier) : le focus n'est pas ramené à la cellule.
+    expect(cellule()).not.toHaveFocus();
   });
 
   it("le tiroir d'une pièce : ses manques et ses champs, chacun labellisé ; Fermer rend le focus au lien", async () => {
@@ -325,6 +331,21 @@ describe("Administratif, TVA du trimestre", () => {
     fireEvent.click(within(bloc).getByRole("button", { name: /Retirer la régularisation/ }));
     fireEvent.click(within(bloc).getByRole("button", { name: /Confirmer le retrait de la régularisation « Écart du T2 » \(29,50\s€, grille 61\)/ }));
     await waitFor(() => expect(appels.some((a) => a.method === "DELETE" && a.url.endsWith("/administratio/vat-adjustments/7"))).toBe(true));
+  });
+
+  it("après le dépôt, le fichier retéléchargé reprend la restitution demandée ; sans crédit, pas de case", async () => {
+    stub({
+      tva: {
+        ...TVA,
+        depot: { ...TVA.depot!, declaration: { id: 1, filed_on: "2026-10-20", paid_on: null, balance_cents: -1392, restitution_requested: true, notes: null, due_on: "2026-10-25", en_retard: false, a_payer: false, payee: false, ecarts: [] } },
+        liens: { ...TVA.liens, intervat: "/administratio/vat/intervat?quarter=2026-T3&restitution=1&structure_id=1", intervat_restitution: null },
+      },
+    });
+    renderPage("/administratif/tva?quarter=2026-T3&structure_id=1");
+    await screen.findByTestId("synthese");
+    expect(screen.getByRole("link", { name: "Retélécharger le fichier Intervat" })).toHaveAttribute("href", "/administratio/vat/intervat?quarter=2026-T3&restitution=1&structure_id=1");
+    expect(screen.queryByRole("checkbox", { name: "Demander la restitution du crédit" })).toBeNull();
+    expect(screen.getByTestId("depot")).toHaveTextContent("en ta faveur · restitution demandée");
   });
 
   it("un membre voit les régularisations sans les gestes ; une recette interne porte son badge", async () => {

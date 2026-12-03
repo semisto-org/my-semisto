@@ -636,8 +636,10 @@ function Cellule({ piece, champ, ctx }: { piece: Piece; champ: string; ctx: Cont
         champ={champ}
         ctx={ctx}
         compact
-        onFini={() => {
-          rendre.current = true;
+        onFini={(clavier) => {
+          // Fini au clavier (Entrée, Échap) : le focus revient à la cellule.
+          // Fini en sortant du champ (Tab, clic ailleurs) : il reste où la personne l'a mis.
+          rendre.current = clavier;
           setEdition(false);
         }}
       />
@@ -665,8 +667,21 @@ function Cellule({ piece, champ, ctx }: { piece: Piece; champ: string; ctx: Cont
 }
 
 // Le contrôle d'un champ. `compact` : dans la cellule (libellé pour les seuls
-// lecteurs d'écran, `onFini` à la sortie) ; sinon dans le tiroir, libellé visible.
-function Controle({ piece, champ, ctx, compact = false, onFini }: { piece: Piece; champ: string; ctx: Contexte; compact?: boolean; onFini?: () => void }) {
+// lecteurs d'écran, `onFini(clavier)` à la fin : vrai si elle vient d'Entrée ou
+// d'Échap) ; sinon dans le tiroir, libellé visible.
+function Controle({
+  piece,
+  champ,
+  ctx,
+  compact = false,
+  onFini,
+}: {
+  piece: Piece;
+  champ: string;
+  ctx: Contexte;
+  compact?: boolean;
+  onFini?: (clavier: boolean) => void;
+}) {
   const spec = specDe(piece, champ, ctx.options);
   const initial = valeurDe(piece, champ);
   const [v, setV] = useState(initial);
@@ -680,18 +695,18 @@ function Controle({ piece, champ, ctx, compact = false, onFini }: { piece: Piece
 
   // Annulé par Échap : la sortie qui suit (le contrôle retiré) n'envoie rien.
   const annule = useRef(false);
-  const envoyer = async (valeur: string) => {
+  const envoyer = async (valeur: string, clavier = false) => {
     if (envoi.current || annule.current) return;
-    if (valeur === initial) return onFini?.();
+    if (valeur === initial) return onFini?.(clavier);
     envoi.current = true;
     await ctx.enregistrer(piece, champ, valeur);
     envoi.current = false;
-    onFini?.();
+    onFini?.(clavier);
   };
   const annuler = () => {
     annule.current = true;
     setV(initial);
-    onFini?.();
+    onFini?.(true);
   };
   const classe = `min-h-11 w-full min-w-28 rounded-lg border border-loam-300 bg-white px-2 text-sm text-loam-900 ${focus} ${spec.genre === "texte" && spec.mono ? "font-mono" : ""}`;
   const libelle = libelleChamp(piece, champ);
@@ -725,7 +740,7 @@ function Controle({ piece, champ, ctx, compact = false, onFini }: { piece: Piece
             clavier(e);
             if (e.key === "Enter") {
               e.preventDefault();
-              void envoyer(v);
+              void envoyer(v, true);
             }
           }}
           className={classe}
@@ -754,7 +769,7 @@ function Controle({ piece, champ, ctx, compact = false, onFini }: { piece: Piece
           clavier(e);
           if (e.key === "Enter") {
             e.preventDefault();
-            void envoyer(v);
+            void envoyer(v, true);
           }
         }}
         onBlur={() => void envoyer(v)}
@@ -1217,6 +1232,8 @@ function Ventilation({ tva }: { tva: DonneesTva }) {
 function Depot({ tva }: { tva: DonneesTva }) {
   const d = tva.depot!;
   const decl = d.declaration;
+  // Un solde en faveur du hub : le fichier peut demander la restitution du crédit (v1).
+  const [restitution, setRestitution] = useState(false);
   return (
     <section aria-labelledby="tva-depot" className="flex min-w-0 flex-col gap-3">
       <h2 id="tva-depot" className={titreSection}>
@@ -1267,9 +1284,15 @@ function Depot({ tva }: { tva: DonneesTva }) {
         )}
         <div className="flex flex-wrap gap-2">
           {d.intervat.pret && (
-            <a href={tva.liens.intervat} className={`${bouton} bg-brand-700 text-white`}>
+            <a href={restitution && tva.liens.intervat_restitution ? tva.liens.intervat_restitution : tva.liens.intervat} className={`${bouton} bg-brand-700 text-white`}>
               {decl ? "Retélécharger le fichier Intervat" : "Télécharger le fichier Intervat"}
             </a>
+          )}
+          {d.intervat.pret && !decl && tva.liens.intervat_restitution && (
+            <label className="flex min-h-11 items-center gap-2 text-sm text-loam-800">
+              <input type="checkbox" checked={restitution} onChange={(e) => setRestitution(e.target.checked)} className="h-5 w-5 accent-[var(--color-pole-heroes)]" />
+              Demander la restitution du crédit
+            </label>
           )}
           {tva.gestes.deposer && (
             <a href={tva.liens.depot} className={`${bouton} border border-loam-200 bg-white text-loam-800`}>

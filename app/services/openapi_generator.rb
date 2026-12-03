@@ -1418,7 +1418,7 @@ class OpenapiGenerator
                      "opens), justificatif_requis, origine_interne (comptoir|inscription|cotisation, the « Interne » badge) and origine_interne_libelle, " \
                      "manques [{cle, niveau, libelle, aide, champs}], verrouillee, champs: the cells it may correct), vide}, options (cell choices; " \
                      "autoliquidation for a piece outside Belgium, autoliquidation_belgique for a Belgian one), gestes {corriger_pieces, deposer (hub admin)}, " \
-                     "liens {depenses (the v2 screen), recettes, listing, intervat, depot, structures (v1 urls)}; pieces.colonnes is the person's column " \
+                     "liens {depenses (the v2 screen), recettes, listing, intervat (with restitution=1 when the filed declaration asked for it), intervat_restitution (before filing, a credit balance: the file that asks for the restitution; null otherwise), depot, structures (v1 urls)}; pieces.colonnes is the person's column " \
                      "choice for the table (tva_depenses or tva_recettes, written by PATCH /my/administratif/colonnes/{table}); contexte and barre are the " \
                      "Administratif shell, as on the other screens.",
         "parameters" => %w[structure_id exercice trimestre onglet a_corriger].map { |n| { "name" => n, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }

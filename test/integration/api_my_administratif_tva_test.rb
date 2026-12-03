@@ -174,6 +174,24 @@ class ApiMyAdministratifTvaTest < ActionDispatch::IntegrationTest
     assert_equal "/app/administratif/depenses?exercice=2026&quarter=2026-T3&structure_id=#{@structure.id}", lire["liens"]["depenses"]
   end
 
+  test "Intervat : un crédit offre le fichier qui demande la restitution ; après le dépôt, le retéléchargement reprend la restitution demandée" do
+    depense(amount_excl_vat_euros: "100", vat_rate: "21") # TVA déductible : solde en faveur du hub
+    connecter(@admin)
+    base = "/administratio/vat/intervat?quarter=2026-T3&structure_id=#{@structure.id}"
+    avec = "/administratio/vat/intervat?quarter=2026-T3&restitution=1&structure_id=#{@structure.id}"
+    l = lire["liens"]
+    assert_equal [ base, avec ], l.values_at("intervat", "intervat_restitution")
+
+    VatDeclaration.file!(vat, filed_on: Date.new(2026, 10, 20), restitution: true, user: @admin)
+    assert_equal [ avec, nil ], lire["liens"].values_at("intervat", "intervat_restitution")
+
+    VatDeclaration.where(hub: @hub).destroy_all
+    recette(amount_excl_vat_euros: "1000", vat_rate: "21") # solde à payer : pas de restitution
+    assert_equal [ base, nil ], lire["liens"].values_at("intervat", "intervat_restitution")
+    VatDeclaration.file!(vat, filed_on: Date.new(2026, 10, 20), user: @admin)
+    assert_equal base, lire["liens"]["intervat"], "un dépôt sans restitution retélécharge sans elle"
+  end
+
   test "filtres : la structure d'un autre hub ne sélectionne rien, l'exercice borne les trimestres, un trimestre emmène son exercice" do
     depense(invoice_date: Date.new(2025, 2, 1))
     connecter(@admin)
