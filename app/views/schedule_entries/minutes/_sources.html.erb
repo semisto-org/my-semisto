@@ -53,7 +53,7 @@
           <span class="w-5 flex-none text-right tabular-nums text-loam-400"><%= i + 1 %>.</span>
           <span class="text-loam-800"><%= point["title"] %></span>
           <span class="<%= point['note'] ? 'text-brand-700' : 'text-loam-500' %>">
-            — <%= t("meeting_minutes.sources.point_note.#{point['note'] ? 'oui' : 'non'}") %>
+            · <%= t("meeting_minutes.sources.point_note.#{point['note'] ? 'oui' : 'non'}") %>
           </span>
           <span class="text-loam-400">· <%= t("meeting_minutes.sources.etat.#{point['state'].presence || 'skipped'}") %></span>
         </li>

@@ -87,7 +87,7 @@
               <svg class="mt-0.5 h-4 w-4 flex-none text-humus-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>
               <p class="min-w-0 flex-1 break-words">
                 <span class="text-loam-800" data-testid="last-time-outstanding-body"><%= action.body %></span>
-                <span class="whitespace-nowrap text-loam-500">— <%= action.owner&.display_name || t("meeting_recap.sans_porteur") %></span>
+                <span class="whitespace-nowrap text-loam-500">(<%= action.owner&.display_name || t("meeting_recap.sans_porteur") %>)</span>
               </p>
             </div>
             <% if recap.carried?(action) %>

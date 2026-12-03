@@ -20,7 +20,7 @@
           <div class="tn-row flex items-center justify-between px-2 py-2 text-sm">
             <span>
               <span class="font-medium italic text-loam-800"><%= pi.name %></span>
-              <% if pi.common_name.present? %><span class="text-loam-400">— <%= pi.common_name %></span><% end %>
+              <% if pi.common_name.present? %><span class="text-loam-400">(<%= pi.common_name %>)</span><% end %>
             </span>
             <span class="text-loam-400">×<%= pi.quantity %> · <%= number_to_currency(pi.unit_price_euros, unit: "€", format: "%n %u") %></span>
           </div>

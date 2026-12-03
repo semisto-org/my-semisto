@@ -79,7 +79,7 @@
                 <% g[:breakdown].each do |b| %>
                   <li class="flex items-baseline gap-2" data-testid="picking-breakdown">
                     <span class="font-mono text-xs font-semibold text-loam-500 tabular-nums"><%= b[:order].order_number %></span>
-                    <span class="text-loam-700"><%= b[:order].customer_name.presence || "—" %></span>
+                    <span class="text-loam-700"><%= b[:order].customer_name.presence || "–" %></span>
                     <span class="ml-auto tabular-nums"><%= t("nurserio.preparation.qty", count: b[:quantity]) %></span>
                   </li>
                 <% end %>

@@ -5,7 +5,7 @@
 
     Son PROPRE flux (`[entry, :projection]`) et pas celui de la page réunion :
     les diffusions de la page rejouent les partials de la page, à sa taille. %>
-<% content_for :title, "#{@recording.title} — #{t('meeting_projection.titre')}" %>
+<% content_for :title, "#{@recording.title} : #{t('meeting_projection.titre')}" %>
 <%= turbo_stream_from @entry, :projection %>
 <main class="mx-auto flex min-h-dvh max-w-6xl flex-col px-8 py-8" data-testid="meeting-projection">
   <div id="<%= dom_id(@entry, :projection_stream) %>" class="flex flex-1 flex-col">

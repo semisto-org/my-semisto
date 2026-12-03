@@ -2226,6 +2226,20 @@ class OpenapiGenerator
                      "Writes go through PATCH /projects/{id} (name, starts_on, ends_on) and PATCH /projects/{id}/training.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      # v2 : l'onglet « Bilan » d'une session.
+      "/my/academy/sessions/{id}/finances" => { "get" => {
+        "summary" => "The « Bilan » tab of an Academy session, as the v1 /participant_lists/{id}/finances screen reads it ({id} = the ParticipantList recording), from Academio::ActivityFinancialReport. " \
+                     "Same guard as the « Inscrit·es » tab (project membership, no academio grant). Read only. id, entete {session, onglets, reglages}, anything (false: nothing moved and nothing due), " \
+                     "summary {collected_cents, pending_cents, other_revenue_cents, expenses_cents, net_cents, expected_cents, outstanding_cents, discounts_cents}, " \
+                     "contribution (null outside any rule) {kind (pole|experience), status (open|closed), closed_on, closed_by, net_cents, drift_cents, can_close, can_reopen (the model's right AND write access to the project), " \
+                     "figures (what closing freezes, to send back to POST /participant_lists/{id}/finance_closing; null when closed or not applicable), " \
+                     "pole {label, rate_percent, pole_rate_percent, common_pot_cents, pole_pot_cents} or experience {rule {effective_from, trainer_percent, pole_percent, project_percent} or null, " \
+                     "pot_name, revenue_cents, reimbursed_cents, net_cents, trainer_cents, pole_cents, project_cents, invoice_cents, cancelled, uncovered_cents}}, " \
+                     "registrations [{id, name, url (the v2 registration page), status, status_label, category, packs, expected_cents, paid_cents, last_paid_on, outstanding_cents}] (unpaid first), " \
+                     "revenues [{id, name, date, amount_cents (incl. VAT, this training's share)}], expenses [{id, name, date, category, amount_cents (excl. VAT, this training's share), " \
+                     "total_excl_vat_cents (the whole document when shared, else null)}], record_expense_url (null without the administratio grant).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       # v2 : la fiche d'une inscription (v1 participants#edit).
       "/my/academy/sessions/{id}/registrations/{registration_id}" => { "get" => {
         "summary" => "One registration of an Academy session, as the v1 registration form (participants#edit) reads it ({id} = the ParticipantList recording, " \

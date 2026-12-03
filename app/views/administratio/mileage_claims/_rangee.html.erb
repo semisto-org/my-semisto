@@ -7,7 +7,7 @@
 <% figee = (t("administratio.mileage_claims.tableau.figee") unless claim.editable_by?(Current.user)) %>
 <% km_figee = figee || (t("administratio.mileage_claims.amount_locked_hint") if claim.amount_locked?) %>
 <% edition = { piece: claim, url: champ_administratio_mileage_claim_path(claim), enregistre: local_assigns[:enregistre], erreur: local_assigns[:erreur], figee: nil } %>
-<% vide = tag.span("—", class: "text-loam-300") %>
+<% vide = tag.span("–", class: "text-loam-300") %>
 <% cells = {} %>
 <% reference = capture do %>
   <span class="flex min-w-0 items-center gap-1.5">
@@ -18,7 +18,7 @@
   </span>
 <% end %>
 <% cells["reference"] = tag.td(reference, class: "#{td} whitespace-nowrap", data: { col: "reference" }) %>
-<% cells["requester"] = tag.td(tag.span(claim.requester_display_name.presence || "—", class: "block truncate"), class: "#{td} max-w-52 text-loam-800", data: { col: "requester" }) %>
+<% cells["requester"] = tag.td(tag.span(claim.requester_display_name.presence || "–", class: "block truncate"), class: "#{td} max-w-52 text-loam-800", data: { col: "requester" }) %>
 <% editable = lambda do |field, kind, td_class, valeur, affichage, message|
      if message
        tag.td(affichage, class: td_class, title: message, data: { col: field, testid: "mileage-claim-cell-#{field}" })

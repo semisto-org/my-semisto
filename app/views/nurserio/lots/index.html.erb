@@ -41,14 +41,14 @@
         <% @lots.each do |lot| %>
           <tr class="border-b border-loam-100 transition last:border-0 hover:bg-loam-50/60" data-testid="lot-row">
             <td class="px-4 py-2.5">
-              <div class="font-medium text-loam-800"><%= lot.display_name || "—" %></div>
+              <div class="font-medium text-loam-800"><%= lot.display_name || "–" %></div>
               <% if lot.variety && lot.species %><div class="text-xs italic text-loam-400"><%= lot.species.latin_name %></div><% end %>
             </td>
-            <td class="px-4 py-2.5 text-loam-600"><%= lot.container&.display_name || "—" %></td>
+            <td class="px-4 py-2.5 text-loam-600"><%= lot.container&.display_name || "–" %></td>
             <td class="px-4 py-2.5 text-loam-500"><%= lot.site.name %></td>
             <td class="whitespace-nowrap px-4 py-2.5 text-right tabular-nums text-loam-700"><%= t("nurserio.lots.stock_value", available: lot.available_quantity, reserved: lot.reserved_quantity) %></td>
-            <td class="whitespace-nowrap px-4 py-2.5 text-right font-semibold tabular-nums text-loam-900"><%= lot.price_cents ? eur_cents(lot.price_cents) : "—" %></td>
-            <td class="whitespace-nowrap px-4 py-2.5 text-loam-500"><%= lot.expected_availability_on ? l(lot.expected_availability_on, format: "%-d %b %Y") : lot.availability_label.presence || "—" %></td>
+            <td class="whitespace-nowrap px-4 py-2.5 text-right font-semibold tabular-nums text-loam-900"><%= lot.price_cents ? eur_cents(lot.price_cents) : "–" %></td>
+            <td class="whitespace-nowrap px-4 py-2.5 text-loam-500"><%= lot.expected_availability_on ? l(lot.expected_availability_on, format: "%-d %b %Y") : lot.availability_label.presence || "–" %></td>
             <td class="px-4 py-2.5">
               <%= form_with url: status_nurserio_lot_path(lot), method: :patch, data: { testid: "lot-status-form" } do %>
                 <%= select_tag :status,

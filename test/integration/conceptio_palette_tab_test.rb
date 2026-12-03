@@ -55,7 +55,7 @@ class ConceptioPaletteTabTest < ActionDispatch::IntegrationTest
     end
     # Hors catalogue : les cellules botaniques restent muettes, jamais inventées.
     assert_select "[data-testid=palette-row-#{@consoude.id}]" do
-      assert_select "span.text-loam-300", text: "—", minimum: 1
+      assert_select "span.text-loam-300", text: "–", minimum: 1
     end
   end
 

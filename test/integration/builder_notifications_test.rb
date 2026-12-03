@@ -161,7 +161,7 @@ class BuilderNotificationsTest < ActionDispatch::IntegrationTest
     sign_in_as @auteur
     post switch_hub_path(@wallonie)
     get notifications_path
-    assert_select "[data-testid=notif-builder-status]", text: /Refusé — Le calendrier vient/
+    assert_select "[data-testid=notif-builder-status]", text: /Refusé : Le calendrier vient/
   end
 
   test "la notification de LIVRAISON appelle une réponse" do

@@ -50,7 +50,7 @@
     <% @by_day.each do |day, s| %>
       <% h = @peak_day.zero? ? 0 : (s[:total_tokens] * 100.0 / @peak_day).round %>
       <div class="flex-1 min-w-[6px] bg-loam-300 rounded-t" style="height: <%= h %>%;"
-           title="<%= l(day, format: :long) %> — <%= tok.(s[:total_tokens]) %> tokens · <%= eur.(s[:cost_usd]) %>"></div>
+           title="<%= l(day, format: :long) %> : <%= tok.(s[:total_tokens]) %> tokens · <%= eur.(s[:cost_usd]) %>"></div>
     <% end %>
   </div>
   <p class="mt-1 text-xs text-loam-400"><%= l(@start_date) %> → <%= l(@end_date) %></p>

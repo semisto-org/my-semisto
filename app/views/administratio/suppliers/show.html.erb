@@ -215,14 +215,14 @@
             <p class="mb-2 text-xs text-loam-500"><%= t("administratio.fournisseurs.page.a_rapprocher_aide") %></p>
           <% end %>
           <% if mouvements.empty? %>
-            <p class="rounded-xl border border-loam-100 px-4 py-5 text-xs text-loam-500"><%= cle == :rapproches ? t("administratio.fournisseurs.page.aucun_mouvement") : "—" %></p>
+            <p class="rounded-xl border border-loam-100 px-4 py-5 text-xs text-loam-500"><%= cle == :rapproches ? t("administratio.fournisseurs.page.aucun_mouvement") : "–" %></p>
           <% else %>
             <ul class="divide-y divide-loam-100 overflow-hidden rounded-xl border border-loam-100">
               <% mouvements.first(20).each do |tx| %>
                 <li class="flex items-center gap-3 px-4 py-2.5 text-sm" data-testid="fournisseur-mouvement">
                   <span class="w-20 flex-none tabular-nums text-xs text-loam-600"><%= l(tx.date, format: "%d/%m/%Y") %></span>
                   <span class="min-w-0 flex-1">
-                    <span class="block truncate text-loam-800"><%= tx.counterpart.presence || tx.memo.presence || "—" %></span>
+                    <span class="block truncate text-loam-800"><%= tx.counterpart.presence || tx.memo.presence || "–" %></span>
                     <span class="block truncate text-xs text-loam-500"><%= [ tx.cash_account&.name, (tx.memo if tx.counterpart.present?) ].compact_blank.join(" · ") %></span>
                   </span>
                   <span class="flex-none font-semibold tabular-nums <%= tx.amount_cents.negative? ? "text-loam-900" : "text-feuille-700" %>"><%= eur_cents(tx.amount_cents) %></span>

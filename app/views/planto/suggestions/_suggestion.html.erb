@@ -42,7 +42,7 @@
       <% end %>
       <% if suggestion.source.present? %>
         <figcaption class="mt-1 text-xs text-loam-400">
-          —
+          –
           <% if (source_href = safe_external_url(suggestion.source_url)) %>
             <%= link_to suggestion.source, source_href, target: "_blank", rel: "noopener",
                   class: "font-medium text-feuille-700 hover:text-feuille-800 hover:underline", data: { testid: "suggestion-source" } %>

@@ -23,7 +23,7 @@
               class: "truncate font-medium text-loam-800 transition hover:text-brand-700", data: { testid: "edit-registration" } %>
         <span class="flex flex-none items-center gap-1.5 text-loam-400" data-testid="participant-markers">
           <% if pa.carpooling? %>
-            <span class="text-xs leading-none" title="<%= t("academio.carpooling.#{pa.carpooling}", default: pa.carpooling) %><%= " — #{pa.departure}" if pa.departure.present? %>" data-testid="carpool-badge">🚗</span>
+            <span class="text-xs leading-none" title="<%= t("academio.carpooling.#{pa.carpooling}", default: pa.carpooling) %><%= ", #{pa.departure}" if pa.departure.present? %>" data-testid="carpool-badge">🚗</span>
           <% end %>
           <% if pa.photo_consent %>
             <span class="text-xs leading-none" title="<%= t("academio.plist.photo_consent") %>" data-testid="consent-badge">📷</span>
@@ -53,7 +53,7 @@
         </span>
       <% end %>
       <% if pa.registration_answer.present? %>
-        <span class="line-clamp-2 min-w-0 text-xs italic text-loam-500" title="<%= pa.registration_question %> — <%= pa.registration_answer %>" data-testid="participant-answer">« <%= pa.registration_answer %> »</span>
+        <span class="line-clamp-2 min-w-0 text-xs italic text-loam-500" title="<%= pa.registration_question %> : <%= pa.registration_answer %>" data-testid="participant-answer">« <%= pa.registration_answer %> »</span>
       <% end %>
     </span>
 
@@ -84,7 +84,7 @@
         <span class="font-semibold <%= pay_state == :settled ? "text-success-700" : "text-loam-800" %>"><%= eur_cents(pa.paid_cents) %></span>
         <% if pa.expected_cents.positive? %><span class="text-loam-400">/ <%= eur_cents(pa.expected_cents) %></span><% end %>
       <% else %>
-        <span class="text-loam-300">—</span>
+        <span class="text-loam-300">–</span>
       <% end %>
     </span>
 
@@ -101,7 +101,7 @@
       <span><%= t("ui.echeancier") %></span>
       <% pa.payment_plan.payment_installments.each do |inst| %>
         <% pill_classes, pill_label, state = installment_state_pill(inst) %>
-        <span class="rounded px-1.5 py-0.5 tabular-nums ring-1 ring-inset <%= pill_classes %>" title="<%= inst.label %> — <%= pill_label %>" data-testid="plan-chip" data-state="<%= state %>"><%= "✓ " if state == :paid %><%= eur_cents(inst.amount_cents) %><%= " · #{l(inst.due_on, format: :short)}" if inst.due_on %></span>
+        <span class="rounded px-1.5 py-0.5 tabular-nums ring-1 ring-inset <%= pill_classes %>" title="<%= inst.label %> : <%= pill_label %>" data-testid="plan-chip" data-state="<%= state %>"><%= "✓ " if state == :paid %><%= eur_cents(inst.amount_cents) %><%= " · #{l(inst.due_on, format: :short)}" if inst.due_on %></span>
       <% end %>
       <% if pa.payment_plan.outstanding_cents.positive? %>
         <span><%= t("ui.echeancier_reste") %> <span class="font-medium tabular-nums text-loam-500"><%= eur_cents(pa.payment_plan.outstanding_cents) %></span></span>

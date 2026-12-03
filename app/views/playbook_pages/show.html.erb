@@ -42,7 +42,7 @@
       <% if playbook_manager? %>
         <details class="mt-2 text-sm text-loam-500">
           <summary class="cursor-pointer"><%= t("playbook.lecteurs", count: page.reads.count) %></summary>
-          <p class="mt-1"><%= page.reads.includes(:user).order(:created_at).map { |r| r.user.display_name }.to_sentence.presence || "—" %></p>
+          <p class="mt-1"><%= page.reads.includes(:user).order(:created_at).map { |r| r.user.display_name }.to_sentence.presence || "–" %></p>
         </details>
       <% end %>
     <% end %>

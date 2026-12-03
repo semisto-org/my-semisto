@@ -55,7 +55,7 @@
       <% @order.order_lines.each do |line| %>
         <div class="my-card flex flex-wrap items-center gap-4 p-4" data-testid="order-line">
           <div class="min-w-0 flex-1">
-            <p class="my-serif text-[#1B4332]"><%= [ line.species_name, line.variety_name.presence ].compact.join(" — ") %></p>
+            <p class="my-serif text-[#1B4332]"><%= [ line.species_name, line.variety_name.presence ].compact.join(" · ") %></p>
             <p class="text-sm text-loam-500">
               <%= line.container_name.presence %>
               <span class="text-loam-400">· <%= t("my_semisto.nursery.cart.line_site", site: line.site_name) %></span>
