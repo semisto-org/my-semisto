@@ -37,7 +37,7 @@ class OpenapiGenerator
             "patch" => { "summary" => "Hub fiscality: {vat_rates_text: \"0, 6, 12, 21\", mileage_rate_euros: \"0,42\"}. " \
                                       "422 invalid (with messages) on a malformed rate, on a comma between two digits " \
                                       "(\"5,5\": decimals take a point), or when a removed rate is still carried by documents " \
-                                      "of the hub (expenses, revenues and their lines, sales invoice lines): the message names " \
+                                      "of the hub (expenses, revenues and their lines, sales invoice lines, shop products): the message names " \
                                       "the rate and the count. #{ADMIN}" }
           },
           "/hub_settings/google_calendar" => {

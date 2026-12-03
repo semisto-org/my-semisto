@@ -191,8 +191,8 @@ class Hub < ApplicationRecord
   # nombre de pièces : on retire un taux quand plus rien ne s'en sert.
   validate :removed_vat_rates_unused, if: -> { persisted? && will_save_change_to_vat_rates? }
 
-  # Les pièces dont le taux est contrôlé contre ceux du hub, et la colonne
-  # qui le porte.
+  # Les pièces et les produits de la boutique dont le taux est contrôlé
+  # contre ceux du hub.
   def vat_rate_usage(rate)
     [
       Expense.where(hub_id: id).where(vat_rate: rate),
@@ -200,7 +200,8 @@ class Hub < ApplicationRecord
       ExpenseLine.joins(:expense).where(expenses: { hub_id: id }).where(vat_rate: rate),
       Revenue.where(hub_id: id).where(vat_rate: rate),
       RevenueLine.joins(:revenue).where(revenues: { hub_id: id }).where(vat_rate: rate),
-      SalesInvoiceLine.joins(:sales_invoice).where(sales_invoices: { hub_id: id }).where(vat_rate: rate)
+      SalesInvoiceLine.joins(:sales_invoice).where(sales_invoices: { hub_id: id }).where(vat_rate: rate),
+      Shop::Product.where(hub_id: id).where(vat_rate: rate)
     ].sum { |scope| scope.unscope(where: :deleted_at).count }
   end
 

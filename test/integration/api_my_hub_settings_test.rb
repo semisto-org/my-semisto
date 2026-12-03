@@ -114,12 +114,23 @@ class ApiMyHubSettingsTest < ActionDispatch::IntegrationTest
     patch "/api/v1/hub_settings/fiscality", params: { vat_rates_text: "0, 21" }, headers: MEME_ORIGINE, as: :json
     assert_response :unprocessable_content
     assert_equal "invalid", corps.dig("error", "code")
-    assert_match "le taux 6 % : 1 pièce du hub le porte encore", corps.dig("error", "messages").join(" ")
+    assert_match "le taux 6 % : 1 pièce ou produit du hub le porte encore", corps.dig("error", "messages").join(" ")
     assert_equal %w[0 6 21], @hub.reload.vat_rates
     assert piece.reload.update(name: "Achat de plants, corrigé (essai)"), piece.errors.full_messages.to_sentence
 
     patch "/api/v1/hub_settings/fiscality", params: { vat_rates_text: "0, 6, 12, 21" }, headers: MEME_ORIGINE, as: :json
     assert_response :success, "ajouter un taux reste libre"
+  end
+
+  test "fiscalité : retirer un taux qu'un produit de la boutique porte encore est refusé" do
+    @hub.update!(vat_rates_text: "0, 6, 12, 21")
+    produit = @hub.shop_products.create!(name: "Confiture de sureau (essai)", price_euros: "5", vat_rate: "12")
+
+    patch "/api/v1/hub_settings/fiscality", params: { vat_rates_text: "0, 6, 21" }, headers: MEME_ORIGINE, as: :json
+    assert_response :unprocessable_content
+    assert_match "le taux 12 % : 1 pièce ou produit du hub le porte encore", corps.dig("error", "messages").join(" ")
+    assert_equal %w[0 6 12 21], @hub.reload.vat_rates
+    assert produit.reload.valid?, produit.errors.full_messages.to_sentence
   end
 
   test "fiscalité : une virgule entre deux chiffres (« 5,5 ») est refusée plutôt que lue comme deux taux" do

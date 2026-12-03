@@ -73,7 +73,7 @@ describe("Réglages du hub : réglages simples", () => {
   });
 
   it("Fiscalité : retirer un taux qu'une pièce porte encore est refusé, l'alerte le nomme ; « 5,5 » est refusé sans appel", async () => {
-    const message = "La liste des taux de TVA ne peut pas perdre le taux 6 % : 3 pièces du hub le portent encore";
+    const message = "La liste des taux de TVA ne peut pas perdre le taux 6 % : 3 pièces ou produits du hub le portent encore";
     const { calls } = stub({ responses: { "PATCH /api/v1/hub_settings/fiscality": [{ error: { code: "invalid", messages: [message] } }, 422] } });
     renderPage("/hub/settings/taxes");
     const vat = await screen.findByLabelText("Taux de TVA (%)");
