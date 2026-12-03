@@ -124,7 +124,7 @@ class ApiAdministratioFacturesTest < ActionDispatch::IntegrationTest
                    "url" => routes.administratio_revenue_path(emise.revenue_id) }, fiche["revenue"])
     assert_equal 12_100, fiche["creditable_cents"]
     assert_equal({ "update" => false, "destroy" => false, "issue" => false, "credit_note" => true, "duplicate" => true,
-                   "mark_sent" => true, "unmark_sent" => false }, fiche["actions"])
+                   "mark_sent" => true, "unmark_sent" => false, "deliver" => true, "refresh_delivery" => false }, fiche["actions"])
 
     draft = brouillon(contact: nil)
     get "/api/v1/administratio/sales_invoices/#{draft.id}", headers: @auth
@@ -204,11 +204,47 @@ class ApiAdministratioFacturesTest < ActionDispatch::IntegrationTest
     assert_equal [ "not_creditable", "credit_note" ], [ code, body.dig("error", "reason") ]
   end
 
+  test "la fiche dessine le panneau d'envoi v1 : qui, quand, e-mail direct ou Recommand, codes des bloquants" do
+    emise = brouillon.issue!(@user)
+    get "/api/v1/administratio/sales_invoices/#{emise.id}", headers: @auth
+    fiche = body["sales_invoice"]
+    assert_equal [ true, [], nil, nil ], fiche.values_at("direct_email", "send_blocker_codes", "sent_by", "delivery_checked_at")
+    assert_equal [ true, false ], fiche["actions"].values_at("deliver", "refresh_delivery")
+
+    verifie = Time.zone.local(2026, 11, 30, 9, 0)
+    emise.update_columns(sent_at: verifie, sent_by_id: @user.id, delivery_channel: "peppol", recommand_document_id: "doc_exemple",
+                         delivery_status: "pending", delivery_checked_at: verifie)
+    get "/api/v1/administratio/sales_invoices/#{emise.id}", headers: @auth
+    fiche = body["sales_invoice"]
+    assert_equal({ "id" => @user.id, "name" => @user.full_name }, fiche["sent_by"])
+    assert_equal verifie, Time.zone.parse(fiche["delivery_checked_at"])
+    assert_equal true, fiche.dig("actions", "refresh_delivery")
+
+    # Un particulier sans e-mail : rien ne part, le code le dit.
+    sans_email = brouillon(contact: @hub.contacts.create!(kind: "person", first_name: "Sans", last_name: "Courriel",
+                                                          street: "Rue 1", postal_code: "4000", city: "Liège", country: "BE")).issue!(@user)
+    get "/api/v1/administratio/sales_invoices/#{sans_email.id}", headers: @auth
+    assert_equal [ [ "no_email" ], false ], [ body.dig("sales_invoice", "send_blocker_codes"), body.dig("sales_invoice", "actions", "deliver") ]
+
+    # Une entreprise : Recommand, pas d'e-mail direct (sans configuration, le code le dit).
+    societe = @hub.contacts.create!(kind: "organisation", organisation_name: "Société Exemple", email: "compta@societe.exemple.org",
+                                    vat_number: "BE0123456749", street: "Rue 2", postal_code: "5000", city: "Namur", country: "BE")
+    pro = brouillon(contact: societe).issue!(@user)
+    get "/api/v1/administratio/sales_invoices/#{pro.id}", headers: @auth
+    assert_equal false, body.dig("sales_invoice", "direct_email")
+    assert_equal SalesInvoiceDelivery.new(pro).blocker_entries.map(&:first), body.dig("sales_invoice", "send_blocker_codes")
+
+    # Un brouillon n'a pas de bloquant d'envoi à montrer, et ne s'envoie pas.
+    get "/api/v1/administratio/sales_invoices/#{brouillon.id}", headers: @auth
+    assert_equal [ [], false ], [ body.dig("sales_invoice", "send_blocker_codes"), body.dig("sales_invoice", "actions", "deliver") ]
+  end
+
   test "l'OpenAPI décrit le tableau, la fiche et les codes" do
     get "/api/v1/openapi.json"
     paths = response.parsed_body["paths"]
     assert_match(/issued_incl_vat_cents/, paths.dig("/administratio/sales_invoices", "get", "summary"))
     assert_match(/pdf_path/, paths.dig("/administratio/sales_invoices/{id}", "get", "summary"))
+    assert_match(/send_blocker_codes.*direct_email/m, paths.dig("/administratio/sales_invoices/{id}", "get", "summary"))
     assert_match(/fiscal_year_closed/, paths.dig("/administratio/sales_invoices/{id}/issue", "post", "summary"))
     assert_match(/already_sent/, paths.dig("/administratio/sales_invoices/{id}/mark_sent", "post", "summary"))
   end

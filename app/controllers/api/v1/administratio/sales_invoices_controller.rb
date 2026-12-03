@@ -187,6 +187,8 @@ module Api
           exercice = invoice.draft? && exercice_clos(invoice.structure_id, date_emission)
           bloquants = invoice.draft? ? invoice.issue_blocker_entries.map(&:first) : []
           bloquants += [ "fiscal_year_closed" ] if exercice
+          envoi = SalesInvoiceDelivery.new(invoice)
+          envoi_bloquants = invoice.issued? ? envoi.blocker_entries.map(&:first) : []
           {
             reference: invoice.reference,
             structure: invoice.structure && { id: invoice.structure.id, name: invoice.structure.name },
@@ -198,6 +200,12 @@ module Api
             credit_notes: invoice.credit_notes.map { |n| { id: n.id, label: n.label, status: n.status, total_incl_vat_cents: n.total_incl_vat_cents } },
             creditable_cents: (invoice.creditable_cents if invoice.issued? && !invoice.credit_note?),
             issue_blocker_codes: bloquants,
+            # Le panneau d'envoi v1 : qui a envoyé, dernier relevé Recommand,
+            # e-mail direct (particulier sans n° d'entreprise) ou Recommand.
+            send_blocker_codes: envoi_bloquants,
+            sent_by: invoice.sent_by && { id: invoice.sent_by.id, name: invoice.sent_by.full_name },
+            delivery_checked_at: invoice.delivery_checked_at,
+            direct_email: envoi.direct_email?,
             pdf_path: routes.pdf_administratio_sales_invoice_path(invoice),
             fiscal_locked: verrou,
             edit_fields: invoice.draft? ? CHAMPS_EN_LIGNE : [],
@@ -205,7 +213,9 @@ module Api
               update: invoice.draft?, destroy: invoice.draft?, issue: invoice.draft? && bloquants.empty?,
               credit_note: invoice.issued? && !invoice.credit_note?, duplicate: !invoice.credit_note?,
               mark_sent: invoice.issued? && (!invoice.sent? || invoice.delivery_channel == "manual"),
-              unmark_sent: invoice.delivery_channel == "manual"
+              unmark_sent: invoice.delivery_channel == "manual",
+              deliver: invoice.issued? && envoi_bloquants.empty?,
+              refresh_delivery: invoice.recommand_document_id.present?
             }
           }
         end

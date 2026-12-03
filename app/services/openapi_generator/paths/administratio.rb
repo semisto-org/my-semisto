@@ -76,8 +76,11 @@ class OpenapiGenerator
           "/administratio/sales_invoices/{id}" => {
             "get" => { "summary" => "The record of the v1 drawer: the whole invoice (lines, VAT breakdown, buyer, delivery, issue_blockers, " \
                                     "send_blockers), plus structure, pole, contact, revenue {id, name, received, url}, credited_invoice, credit_notes, " \
-                                    "creditable_cents, issue_blocker_codes (named, fiscal_year_closed included), pdf_path (served by Rails with the " \
-                                    "screen session: the draft preview or the issued file), fiscal_locked, edit_fields and the allowed actions" },
+                                    "creditable_cents, issue_blocker_codes (named, fiscal_year_closed included), send_blocker_codes (not_issued, no_email, " \
+                                    "not_configured, no_company, no_route), the delivery panel (sent_by {id, name}, delivery_checked_at, direct_email: " \
+                                    "true when the client has no enterprise number and gets the PDF by email from My Semisto), pdf_path (served by Rails with the " \
+                                    "screen session: the draft preview or the issued file), fiscal_locked, edit_fields and the allowed actions " \
+                                    "(deliver: issued with no send blocker; refresh_delivery: a Recommand document exists)" },
             "patch" => { "summary" => "Change a draft (lines with `id` are updated, `_destroy: true` removes one). 422 issued_invoice_frozen once issued" },
             "delete" => { "summary" => "Delete a draft (no number was taken). 422 issued_invoice_frozen once issued: correct it with a credit note" }
           },
