@@ -122,6 +122,7 @@ fr:
         no_iban: "La structure émettrice n'a pas d'IBAN : complète-la dans Réglages."
         no_credited_invoice: "Une note de crédit doit citer la facture qu'elle annule."
         exceeds_credited: "La note de crédit dépasse ce qui reste à créditer sur la facture (%{amount})."
+        date_future: "La date d'émission (%{date}) est dans le futur : une facture s'émet au plus tard aujourd'hui."
         date_anterieure: "La date d'émission (%{date}) précède celle de la dernière facture émise par la structure (%{derniere}) : la numérotation doit suivre les dates. Choisis une date à partir du %{derniere}."
       vat_line: "TVA %{rate} %"
       flash:

@@ -246,6 +246,9 @@ class SalesInvoice < ApplicationRecord
         reasons << [ "fiscal_year_closed", I18n.t("activerecord.errors.messages.fiscal_year_closed",
                                                   label: exercice.label, structure: exercice.structure.name) ]
       end
+      # Pas d'émission datée dans le futur : une telle facture bloquerait toute
+      # la suite de la structure (date_anterieure) jusqu'à ce jour-là.
+      reasons << t.(:date_future, date: I18n.l(date)) if date > Date.current
       # La numérotation suit les dates : pas d'émission datée avant la dernière
       # facture (ou note de crédit) émise par la structure.
       if (derniere = derniere_date_emise) && date < derniere

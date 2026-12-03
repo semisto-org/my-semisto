@@ -97,7 +97,7 @@ module Api
         rescue SalesInvoice::NotIssuable => e
           render_error("not_issuable", :unprocessable_content, messages: e.reasons)
         rescue ActiveRecord::RecordInvalid => e
-          render_error("invalid", :unprocessable_content, messages: e.record.errors.full_messages)
+          render_invalid(e)
         end
 
         # Une note de crédit en brouillon, qui reprend la facture émise.

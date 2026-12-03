@@ -90,7 +90,7 @@ class OpenapiGenerator
             "post" => { "summary" => "Issue a draft: legal number, frozen client, revenue created (or the linked one completed), PDF attached to both. " \
                                      "422 not_issuable with `blockers` (named: not_draft, no_lines, no_total, no_client, no_address, no_credited_invoice, " \
                                      "exceeds_credited, no_iban, date_anterieure: the issue date is earlier than the structure's last issued invoice or credit " \
-                                     "note, numbering follows dates) and their messages; 422 fiscal_year_closed when the issue date (today if none) falls " \
+                                     "note, numbering follows dates; date_future: an issue date after today) and their messages; 422 fiscal_year_closed when the issue date (today if none) falls " \
                                      "in a closed fiscal year of the structure: nothing is numbered. The screen and the API share these checks" }
           },
           "/administratio/sales_invoices/{id}/deliver" => {

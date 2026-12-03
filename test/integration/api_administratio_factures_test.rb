@@ -267,6 +267,28 @@ class ApiAdministratioFacturesTest < ActionDispatch::IntegrationTest
     assert_nil avant.reload.number
   end
 
+  test "émettre : date future refusée (date_future), et une recette refusée en route passe par render_invalid" do
+    futur = brouillon(issue_date: Date.current + 1)
+    geste(futur, "issue")
+    assert_equal [ "not_issuable", %w[date_future] ], [ code, body.dig("error", "blockers") ]
+
+    draft = brouillon
+    recette = Revenue.new
+    recette.errors.add(:base, :fiscal_year_closed, label: "2026", structure: @structure.name)
+    origine = SalesInvoice.instance_method(:record_revenue!)
+    prive = SalesInvoice.private_method_defined?(:record_revenue!)
+    begin
+      SalesInvoice.define_method(:record_revenue!) { raise ActiveRecord::RecordInvalid, recette }
+      geste(draft, "issue")
+    ensure
+      SalesInvoice.define_method(:record_revenue!, origine)
+      SalesInvoice.send(:private, :record_revenue!) if prive
+    end
+    assert_response :unprocessable_content
+    assert_equal "fiscal_year_closed", code
+    assert_equal [ nil, "draft" ], [ draft.reload.number, draft.status ]
+  end
+
   test "l'OpenAPI décrit le tableau, la fiche et les codes" do
     get "/api/v1/openapi.json"
     paths = response.parsed_body["paths"]
@@ -274,6 +296,7 @@ class ApiAdministratioFacturesTest < ActionDispatch::IntegrationTest
     assert_match(/pdf_path/, paths.dig("/administratio/sales_invoices/{id}", "get", "summary"))
     assert_match(/send_blocker_codes.*direct_email/m, paths.dig("/administratio/sales_invoices/{id}", "get", "summary"))
     assert_match(/fiscal_year_closed/, paths.dig("/administratio/sales_invoices/{id}/issue", "post", "summary"))
+    assert_match(/date_future/, paths.dig("/administratio/sales_invoices/{id}/issue", "post", "summary"))
     assert_match(/date_anterieure/, paths.dig("/administratio/sales_invoices/{id}/issue", "post", "summary"))
     assert_match(/montant_illisible/, paths.dig("/administratio/sales_invoices", "post", "summary"))
     assert_match(/already_sent/, paths.dig("/administratio/sales_invoices/{id}/mark_sent", "post", "summary"))

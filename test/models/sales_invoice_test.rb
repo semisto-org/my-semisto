@@ -316,6 +316,13 @@ class SalesInvoiceTest < ActiveSupport::TestCase
     assert_equal 40, draft(issue_date: Date.new(2026, 11, 20)).issue!(@user).number
     assert_equal 41, draft.issue!(@user, on: Date.new(2026, 11, 25)).number
 
+    # Pas de date future : elle bloquerait toute la suite jusqu'à ce jour-là.
+    futur = draft(issue_date: Date.current + 1)
+    assert_includes futur.issue_blocker_entries.map(&:first), "date_future"
+    assert_raises(SalesInvoice::NotIssuable) { futur.issue!(@user) }
+    assert_raises(SalesInvoice::NotIssuable) { draft.issue!(@user, on: Date.current + 3) }
+    assert_not_includes draft(issue_date: Date.current).issue_blocker_entries.map(&:first), "date_future"
+
     # Une autre structure a sa propre suite.
     autre = Structure.create!(hub: @hub, name: "Structure exemple", iban: "BE68 5390 0754 7034", address: "Rue 1\n5000 Namur", next_invoice_number: 1)
     assert_not_includes draft(structure: autre, issue_date: Date.new(2026, 1, 5)).issue_blocker_entries.map(&:first), "date_anterieure"
