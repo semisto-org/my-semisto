@@ -234,7 +234,7 @@ class MeetingActionsCenterWebTest < ActionDispatch::IntegrationTest
     connecter @lecteur
     get schedule_entry_path(@recording)
     assert_select "#row_meeting_action_#{action.id} [data-testid=meeting-action-assignee-noaccess]",
-                  text: /Zoé n'a pas accès à Comité restreint — il ne verra pas cette tâche\./
+                  text: /Zoé n'a pas accès à Comité restreint : il ne verra pas cette tâche\./
 
     ferme.project_memberships.create!(user: dehors)
     get schedule_entry_path(@recording)

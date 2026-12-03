@@ -2343,13 +2343,13 @@ class OpenapiGenerator
                      "(the session tabs; inscrits and attendance are v2 urls), reglages (v2 url or null), places {prises (deposit received), capacite (null = unlimited), " \
                      "libres, en_attente_acompte}, prix {base_cents, acompte_cents, tva, autres_tarifs, packs, modifier}, resume {inscriptions, confirmees, " \
                      "a_confirmer, liste_attente, encaisse_cents, attendu_cents, reste_cents, reste_partiel, reste_sans_paiement}, " \
-                     "inscriptions, a_traiter (nothing received for jours_a_traiter days), liste_attente, annulees: [{id, participant_id, nom, fiche (v1 url), encaisser_v1 (the v1 list with this row's « Encaisser » panel open, where the payment schedule is edited), statut, " \
+                     "inscriptions, a_traiter (nothing received for jours_a_traiter days), liste_attente, annulees: [{id, participant_id, nom, fiche (v1 url), statut, " \
                      "statut_libelle, email, telephone, covoiturage {cle, libelle, depart} or null, photos, tarif (only when the list mixes several), " \
                      "promo {code, remise_cents, avant_cents} or null, question, reponse, paiement {etat (settled|partial|unpaid|covered|free|refund_due|" \
                      "activity_cancelled), libelle, attente_jours, place_liberee, echeance_en_retard, paye_cents, du_cents}, echeancier {echeances " \
-                     "[{id, libelle, montant_cents, echeance, payee, etat, etat_libelle}], reste_cents} or null}], inscription_publique {mode, mode_libelle, lien, apercu}, " \
+                     "[{id, libelle, montant_cents, echeance, payee, etat, etat_libelle, unmarkable}], reste_cents, total_cents} or null}], inscription_publique {mode, mode_libelle, lien, apercu}, " \
                      "emails_auto {prevus [{genre, libelle, date}], url}, formulaire {tarifs [{id (recording), libelle}], statuts [{cle, libelle}], " \
-                     "genres_paiement [{cle, libelle}]} or null when lecture. The gestures go through the existing endpoints: " \
+                     "genres_paiement [{cle, libelle}], plan_reminder_days {before, after}, plan_cc_email} or null when lecture. The gestures go through the existing endpoints: " \
                      "POST /participant_lists/{id}/participants, PATCH /participants/{id}, POST /payments then POST /payments/{id}/mark_paid, " \
                      "POST /participants/{id}/payment_plan/installments/{id}/mark_paid.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]

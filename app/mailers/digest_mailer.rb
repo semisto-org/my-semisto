@@ -35,6 +35,6 @@ class DigestMailer < ApplicationMailer
 
     parties = [ t("mailers.digest.subject_waiting", count: attend) ]
     parties << t("mailers.digest.subject_moved", count: bouge) if bouge.positive?
-    "#{I18n.t("app.name")} — #{parties.join(' · ')}"
+    "#{I18n.t("app.name")} : #{parties.join(' · ')}"
   end
 end

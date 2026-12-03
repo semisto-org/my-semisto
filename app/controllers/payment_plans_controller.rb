@@ -36,23 +36,24 @@ class PaymentPlansController < ApplicationController
     @participant = @recording.recordable
   end
 
+  # Read by `PaymentPlan.read_rows`, shared with the API: an amount that does
+  # not read is refused with its row named, never saved as something else.
   def rows_from(p)
-    return installment_rows(p[:installments]) if p[:installments].present?
+    return PaymentPlan.read_rows(installment_rows(p[:installments])) if p[:installments].present?
 
     # Ancienne forme : acompte + solde.
     q = p.permit(:deposit_euros, :deposit_due_on, :balance_euros, :balance_due_on)
-    [ { label: t("echeancier.labels.deposit"), amount_cents: PaymentPlan.euros_to_cents(q[:deposit_euros]), due_on: q[:deposit_due_on] },
-      { label: t("echeancier.labels.balance"), amount_cents: PaymentPlan.euros_to_cents(q[:balance_euros]), due_on: q[:balance_due_on] } ]
+    PaymentPlan.read_rows([
+      { label: t("echeancier.labels.deposit"), amount_euros: q[:deposit_euros], due_on: q[:deposit_due_on] },
+      { label: t("echeancier.labels.balance"), amount_euros: q[:balance_euros], due_on: q[:balance_due_on] }
+    ].reject { |r| r[:amount_euros].blank? && r[:due_on].blank? })
   end
 
   # Les lignes du formulaire, indexées (`installments[0][amount_euros]`) ou en
-  # liste — dans l'ordre où elles ont été saisies.
+  # liste, dans l'ordre où elles ont été saisies.
   def installment_rows(raw)
     list = raw.respond_to?(:values) ? raw.values : Array(raw)
-    list.map do |row|
-      row = row.permit(:amount_euros, :due_on, :label)
-      { label: row[:label], amount_cents: PaymentPlan.euros_to_cents(row[:amount_euros]), due_on: row[:due_on] }
-    end
+    list.map { |row| row.permit(:amount_euros, :due_on, :label).to_h }
   end
 
   def back(**flash)

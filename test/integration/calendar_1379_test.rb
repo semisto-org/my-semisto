@@ -210,7 +210,7 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
     assert_includes p[@pole_academy.id.to_s]["style"], ACADEMY
     assert_includes p["none"]["style"], PRUNE
     assert p.values.all? { |x| x["data-on"] == "true" }, "aucune pastille éteinte = tous les pôles"
-    assert_equal "Academy — 2 événement(s) ce mois-ci", p[@pole_academy.id.to_s]["title"]
+    assert_equal "Academy : 2 événement(s) ce mois-ci", p[@pole_academy.id.to_s]["title"]
     assert_nil p[in_situ.id.to_s], "un pôle désactivé n'a pas de pastille"
     assert_no_match(/Formation|Standard|Quartier général/, css_select("[data-testid=calendar-pole-pills]").text,
       "plus aucun libellé de TYPE dans la rangée")
@@ -601,7 +601,7 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
     assert_includes replis, "23 – 24 sept. · rien de prévu"
     assert_operator css_select("[data-testid=agenda-empty-run]").size, :<, 12,
       "22 lignes « Rien de prévu. » pour 14 événements, c'était le défaut"
-    assert_equal "Aujourd'hui — rien de prévu.", css_select("[data-testid=agenda-today-empty]").text.strip
+    assert_equal "Aujourd'hui : rien de prévu.", css_select("[data-testid=agenda-today-empty]").text.strip
     assert_select "[data-testid=agenda-day-2026-09-22][aria-current=date]", 1
 
     semaines = css_select("[data-testid=agenda-week]").map { |n| n.text.strip }

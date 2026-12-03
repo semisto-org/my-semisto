@@ -48,7 +48,7 @@ class ConceptioDataLayersTest < ActionDispatch::IntegrationTest
       get project_conception_editor_path(@design)
       assert_select "[data-testid=contours] polyline[data-contour-level]", minimum: 3
       # La mention de source cohabite avec le lien vers les réglages (F5).
-      assert_select "[data-testid=geo-source]", text: /Source : SPW — MNT LiDAR 2021-2022/
+      assert_select "[data-testid=geo-source]", text: /Source : SPW, MNT LiDAR 2021-2022/
       assert_select "[data-testid=configure-layers]"
       assert_select "[data-testid=altitude-range]", text: /Altitudes 100.*121/
 
@@ -63,14 +63,14 @@ class ConceptioDataLayersTest < ActionDispatch::IntegrationTest
   test "an uncalibrated scene refuses anchoring with the canonical alert" do
     @scene.recordable.update!(width_m: nil, height_m: nil)
     patch conception_data_layers_path, params: { concept_id: @scene.id, data_layers: { lambert_x: "185000", lambert_y: "128000" } }
-    assert_equal "Cale d'abord l'échelle de la scène — l'emprise réelle en dépend.", flash[:alert]
+    assert_equal "Cale d'abord l'échelle de la scène : l'emprise réelle en dépend.", flash[:alert]
   end
 
   test "a WalOnMap failure lands as a soft alert, nothing cached" do
     with_grid_stub(->(**) { raise "timeout" }) do
       patch conception_data_layers_path, params: { concept_id: @scene.id, data_layers: { lambert_x: "185000", lambert_y: "128000" } }
     end
-    assert_equal "WalOnMap n'a pas répondu — réessaie dans un instant.", flash[:alert]
+    assert_equal "WalOnMap n'a pas répondu : réessaie dans un instant.", flash[:alert]
     assert_not @scene.recordable.reload.geo_anchored?
   end
 

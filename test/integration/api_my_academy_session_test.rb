@@ -258,7 +258,7 @@ class ApiMyAcademySessionTest < ActionDispatch::IntegrationTest
     rec.recordable.payments.create!(amount_cents: 10_000, kind: "deposit", status: "pending")
     ligne = lire["a_traiter"].find { |l| l["id"] == rec.id } || lire["inscriptions"].find { |l| l["id"] == rec.id }
     assert_not_nil ligne.dig("paiement", "attente_jours"), "la ligne attend l'acompte : l'écran offre la relance"
-    assert_equal "/participant_lists/#{@liste.id}?collect=#{rec.id}#participant-#{rec.id}", ligne["encaisser_v1"]
+    assert_not ligne.key?("encaisser_v1"), "the payment plan is edited in v2 now"
 
     post "/api/v1/participants/#{rec.id}/remind_deposit", headers: ORIGINE
     assert_response :success

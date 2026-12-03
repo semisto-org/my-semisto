@@ -39,11 +39,11 @@ class ConceptioLifecycleSystemTest < ApplicationSystemTestCase
 
     find("[data-testid=role-switch] summary").click
     find("[data-testid=role-reader]").click
-    assert_selector "[data-testid=reader-banner]", text: "Mode lecteur — consultation seule."
+    assert_selector "[data-testid=reader-banner]", text: "Mode lecteur : consultation seule."
 
     # L'outil de tracé répond par le toast explicite, sans s'activer.
     find("[data-testid=tool-patch]").click
-    assert_selector "[data-testid=reader-toast]", text: "Mode lecteur — cet outil est en consultation seule."
+    assert_selector "[data-testid=reader-toast]", text: "Mode lecteur : cet outil est en consultation seule."
 
     find("[data-testid=role-switch] summary").click
     find("[data-testid=role-editor]").click

@@ -49,7 +49,7 @@ class MeetingLifecycleTest < ApplicationSystemTestCase
 
     # APRÈS — badge « Terminée », horodatages, plus ni bandeau ni bouton.
     assert_selector "[data-testid=meeting-ended-badge]", text: "Terminée"
-    assert_selector "[data-testid=meeting-ended-times]", text: /Réunion terminée — de \d{2}:\d{2} à \d{2}:\d{2}/
+    assert_selector "[data-testid=meeting-ended-times]", text: /Réunion terminée, de \d{2}:\d{2} à \d{2}:\d{2}/
     assert_no_selector "[data-testid=meeting-banner]"
     assert_no_selector "[data-testid=meeting-start]"
     assert_eventually(false) { @entry.reload.meeting_ended_at.nil? }
