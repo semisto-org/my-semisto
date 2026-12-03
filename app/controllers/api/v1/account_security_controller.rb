@@ -18,19 +18,19 @@ module Api
       before_action :require_screen!
       before_action :refuse_impersonation!, except: :api_tokens
 
-      # Dix essais du mot de passe actuel par personne et par 3 minutes : la
+      # Dix essais du mot de passe actuel (mot de passe et adresse principale
+      # confondus) par personne et par 3 minutes : la
       # session ouverte ne doit pas servir à le deviner. Même magasin que la
       # connexion par code (testable, `Rails.cache` en production).
-      rate_limit to: 10, within: 3.minutes, only: :password, store: LoginCode::Throttle, name: "mot_de_passe_compte",
+      rate_limit to: 10, within: 3.minutes, only: %i[password email], store: LoginCode::Throttle, name: "mot_de_passe_compte",
                  by: -> { Current.user&.id }, with: -> { render_error("rate_limited", :too_many_requests) }
 
       # PATCH /account/password — {current_password, password, password_confirmation}.
-      # La session courante reste ouverte, comme en v1.
+      # La session courante reste ouverte ; toutes les AUTRES sont fermées : un
+      # mot de passe changé parce qu'on le croit connu ne doit pas laisser
+      # ouverte la session de qui le connaissait.
       def password
-        unless user.authenticate(params[:current_password].to_s)
-          user.errors.add(:current_password, :invalid)
-          return refuse("current_password_invalid", field: "current_password")
-        end
+        return unless current_password_ok?
         if params[:password].blank?
           # has_secure_password n'exige la présence qu'à la création : un mot de
           # passe vide passerait sans rien changer.
@@ -39,12 +39,15 @@ module Api
         end
         return refuse("invalid", field: "password") unless user.update(params.permit(:password, :password_confirmation))
 
+        user.sessions.where.not(id: Current.session&.id).destroy_all
         render json: { account: { id: user.id } }
       end
 
-      # PATCH /account/email — {email_address} : l'adresse principale, comme le
-      # champ du profil v1.
+      # PATCH /account/email — {email_address, current_password} : l'adresse
+      # principale. Plus strict que le profil v1 : c'est là que part le lien de
+      # réinitialisation, donc la changer demande le mot de passe actuel.
       def email
+        return unless current_password_ok?
         return refuse("invalid", field: "email_address") unless user.update(email_address: params.require(:email_address))
 
         render json: emails_json
@@ -107,6 +110,8 @@ module Api
         token = user.api_tokens.new(hub: scopes == %w[planto] ? nil : Current.hub, name: params[:name].to_s.strip, scopes: scopes)
         return render_error("invalid", :unprocessable_content, field: "name", messages: token.errors.full_messages) unless token.save
 
+        # Le secret ne doit rester dans aucun cache (navigateur, proxy) : `no-store`.
+        no_store
         render json: tokens_json.merge(created: token_json(token), raw_token: token.raw_token), status: :created
       end
 
@@ -127,6 +132,14 @@ module Api
         return if performed? || Current.impersonation.nil?
 
         render_error("impersonation_refused", :forbidden, messages: [ I18n.t("account.security.impersonation_refused") ])
+      end
+
+      def current_password_ok?
+        return true if user.authenticate(params[:current_password].to_s)
+
+        user.errors.add(:current_password, :invalid)
+        refuse("current_password_invalid", field: "current_password")
+        false
       end
 
       def refuse(code, field:)

@@ -56,15 +56,34 @@ class ApiAccountSecurityTest < ActionDispatch::IntegrationTest
     LoginCode::Throttle.backend = nil
   end
 
-  test "e-mail: the main address changes, a taken one is refused" do
-    patch "#{BASE}/email", params: { email_address: users(:two).email_address }, headers: ORIGIN, as: :json
+  test "e-mail: the current password is required, a taken address is refused, then it changes" do
+    patch "#{BASE}/email", params: { email_address: "lea.nouvelle@exemple.org", current_password: "faux" }, headers: ORIGIN, as: :json
+    assert_response :unprocessable_content
+    assert_equal [ "current_password_invalid", "current_password" ], [ error_code, json.dig("error", "field") ]
+    patch "#{BASE}/email", params: { email_address: "lea.nouvelle@exemple.org" }, headers: ORIGIN, as: :json
+    assert_equal "current_password_invalid", error_code
+    assert_equal "one@example.com", @user.reload.email_address
+
+    patch "#{BASE}/email", params: { email_address: users(:two).email_address, current_password: "password" }, headers: ORIGIN, as: :json
     assert_response :unprocessable_content
     assert_equal "email_address", json.dig("error", "field")
 
-    patch "#{BASE}/email", params: { email_address: "lea.nouvelle@exemple.org" }, headers: ORIGIN, as: :json
+    patch "#{BASE}/email", params: { email_address: "lea.nouvelle@exemple.org", current_password: "password" }, headers: ORIGIN, as: :json
     assert_response :success
     assert_equal "lea.nouvelle@exemple.org", json["email"]
     assert_equal "lea.nouvelle@exemple.org", @user.reload.email_address
+  end
+
+  test "password: changing it closes my other sessions, never the current one" do
+    autre = @user.sessions.create!(user_agent: "autre appareil", ip_address: "192.0.2.1")
+    current_ids = @user.sessions.pluck(:id) - [ autre.id ]
+    patch "#{BASE}/password", params: { current_password: "password", password: "nouveau-mot-de-passe", password_confirmation: "nouveau-mot-de-passe" },
+                              headers: ORIGIN, as: :json
+    assert_response :success
+    assert_not Session.exists?(autre.id), "l'autre session est fermée"
+    assert_equal current_ids, @user.sessions.reload.pluck(:id), "la session courante reste"
+    get "#{BASE}/api_tokens"
+    assert_response :success
   end
 
   test "secondary addresses: add (with its link), resend, refuse an unconfirmed primary, remove; someone else's is not found" do
@@ -126,6 +145,7 @@ class ApiAccountSecurityTest < ActionDispatch::IntegrationTest
 
     post "#{BASE}/api_tokens", params: { name: "terranova-cli", scopes: [ "projecto", out ].compact }, headers: ORIGIN, as: :json
     assert_response :created
+    assert_includes response.headers["Cache-Control"], "no-store", "le secret ne reste dans aucun cache"
     token = @user.api_tokens.find(json.dig("created", "id"))
     assert_equal %w[projecto], token.scopes, "un accès hors de portée ne s'accorde pas"
     assert_equal token, ApiToken.authenticate(json["raw_token"])
@@ -173,7 +193,7 @@ class ApiAccountSecurityTest < ActionDispatch::IntegrationTest
 
     [
       [ :patch, "password", { current_password: "password", password: "x" * 12, password_confirmation: "x" * 12 } ],
-      [ :patch, "email", { email_address: "vol@exemple.org" } ],
+      [ :patch, "email", { email_address: "vol@exemple.org", current_password: "password" } ],
       [ :post, "emails", { email: "vol@exemple.org" } ],
       [ :post, "api_tokens", { name: "x", scopes: %w[projecto] } ]
     ].each do |verb, chemin, params|
