@@ -2728,6 +2728,8 @@ end
       get "my/projects/:project_id/retrospectives", to: "my_project_retrospectives#index"
       get "my/projects/:project_id/retrospectives/:id", to: "my_project_retrospectives#show"
       get "my/projects/:project_id/todos/:id/destinations", to: "my_project_todos#destinations"
+      # v2: the page of one to-do list.
+      get "my/projects/:project_id/todolists/:id", to: "my_project_todolists#show"
       # v2: the documents of a project's « Docs & fichiers » vaults.
       get "my/projects/:project_id/documents/new", to: "my_project_documents#new"
       post "my/projects/:project_id/documents", to: "my_project_documents#create"
@@ -2749,6 +2751,7 @@ end
       get "my/projects/:project_id/home", to: "my_project_homes#show"
       # v2 : l'onglet « Activité » d'un projet, le fil v1 par tranches (curseur).
       get "my/projects/:project_id/activity", to: "my_project_activities#show"
+      get "my/timesheets/report", to: "my_timesheets_reports#show"
       get "my/activity", to: "my_activity#show"
       # v2 : « Pour toi », les notifications tous hubs.
       get "my/notifications", to: "my_notifications#index"

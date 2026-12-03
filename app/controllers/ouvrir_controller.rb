@@ -97,10 +97,16 @@ class OuvrirController < ApplicationController
   # Le hub d'où la personne voit ce recording : celui de son projet d'abord,
   # sinon un autre de ses hubs (le projet builder est ouvert à tout le réseau,
   # par l'exception de `visible_to`).
+  #
+  # Un objet ARCHIVÉ s'ouvre aussi : la v1 sert une liste ou un message archivé
+  # (bandeau « archivé », bouton Restaurer), et c'est souvent pour ce geste-là
+  # que la v2 renvoie vers elle. Seul un objet à la corbeille répond 404.
+  STATUTS_OUVRABLES = %w[active archived].freeze
+
   def hub_qui_montre(recording)
     hubs = Current.user.memberships.includes(:hub).map(&:hub)
     hubs = hubs.sort_by { |h| h.id == recording.bucket&.hub_id ? 0 : 1 }
-    hubs.find { |h| Recording.openable_by(Current.user, h).active.exists?(recording.id) }
+    hubs.find { |h| Recording.openable_by(Current.user, h).where(status: STATUTS_OUVRABLES).exists?(recording.id) }
   end
 
   def hub_membre(hub_id) = Current.user.memberships.find_by(hub_id: hub_id)&.hub

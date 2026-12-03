@@ -199,6 +199,16 @@ function Fraicheur({ frame }: { frame: FinancesFrame }) {
 // gardent la structure et les filtres, et ramènent à la première page.
 export function Periodes({ periods }: { periods: Periods }) {
   const { pathname, search } = useLocation();
+  // Une autre période est dite quand ses chiffres sont arrivés (les données
+  // précédentes restent affichées jusque-là), jamais à l'arrivée sur l'écran.
+  const courante = periods.items.find((p) => p.current);
+  const precedente = useRef(courante?.key);
+  const [dit, annoncer] = useAnnouncer();
+  useEffect(() => {
+    if (!courante || precedente.current === courante.key) return;
+    precedente.current = courante.key;
+    annoncer(`${periods.label} : ${courante.label}`);
+  }, [courante, periods.label, annoncer]);
   const vers = (key: string) => {
     const params = new URLSearchParams(search);
     params.set("period", key);
@@ -223,6 +233,9 @@ export function Periodes({ periods }: { periods: Periods }) {
           {p.label}
         </Link>
       ))}
+      <span role="status" className="sr-only" data-testid="finances-periods-status">
+        {dit}
+      </span>
     </div>
   );
 }

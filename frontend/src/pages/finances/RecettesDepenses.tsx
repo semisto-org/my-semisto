@@ -127,7 +127,7 @@ function Categories({ lignes }: { lignes: NonNullable<FinancesLedger["lines"]>[n
         {lignes.items.map((item) => (
           <li key={item.label}>
             <div className="flex items-center gap-3 text-sm">
-              <Lien url={item.url} className={`inline-flex min-h-11 min-w-0 items-center truncate font-medium text-loam-900 hover:text-brand-700 ${focus}`}>
+              <Lien url={item.url} className={`inline-flex min-h-11 min-w-11 items-center truncate font-medium text-loam-900 hover:text-brand-700 ${focus}`}>
                 {item.label}
               </Lien>
               <div className="flex-1" />
