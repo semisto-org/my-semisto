@@ -1520,6 +1520,108 @@ class OpenapiGenerator
           { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } }
         end
       } },
+      # v2 (A24) : les Réglages d'Administratif (lentille administratio).
+      "/my/administratif/structures" => {
+        "get" => {
+          "summary" => "The legal structures of the current hub, like the v1 /administratio/structures screen. Requires administratio (403 insufficient_scope " \
+                       "otherwise). administratif_structures {contexte, barre, structures [{id, name, default, enterprise_number, vat_regime {cle, libelle}, " \
+                       "address, email, phone, iban, website, terms_url, next_invoice_number, recommand_company_id, depenses, recettes, manquant (what a quote " \
+                       "still lacks), supprimable}], regimes [{cle, libelle}], liens {messages_factures}}."
+        },
+        "post" => {
+          "summary" => "Add a structure (name, enterprise_number, vat_regime). Requires administratio. 201 {structure_id, message}; " \
+                       "422 {error {code invalid, messages, champs}}."
+        }
+      },
+      "/my/administratif/structures/{id}" => {
+        "patch" => {
+          "summary" => "Update a structure of the current hub: name, enterprise_number, vat_regime, default (only one per hub), address, email, phone, iban, " \
+                       "website and terms_url (http(s) only), next_invoice_number (never below an issued invoice), recommand_company_id. Requires administratio. " \
+                       "{structure_id, message}; 422 {error {code invalid, messages, champs}}; 404 for another hub.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "delete" => {
+          "summary" => "Delete a structure that carries nothing (no expense, revenue, sales invoice, cash account or VAT declaration): 422 undeletable " \
+                       "otherwise. Requires administratio. {message}; 404 for another hub.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        }
+      },
+      "/my/administratif/categories" => {
+        "get" => {
+          "summary" => "The finance categories of the current hub, like the v1 /administratio/categories screen. Requires administratio. administratif_categories " \
+                       "{contexte, barre, actives and archivees [{id, label, kind {cle, libelle}, enabled, system, depenses, recettes, premier, dernier}] (input order), " \
+                       "hors_liste [{libelle, depenses, recettes, cote}] (labels typed on pieces but not in the list), cotes [{cle, libelle}]}."
+        },
+        "post" => {
+          "summary" => "Add a category, or adopt an unlisted label: label, kind (expense, revenue, both). Requires administratio. 201 {categorie_id, message}; " \
+                       "422 {error {code invalid, messages, champs}} (a duplicate label, case ignored)."
+        }
+      },
+      "/my/administratif/categories/{id}" => {
+        "patch" => {
+          "summary" => "Rename a category (the pieces that carry it follow, except in a closed fiscal year), change its kind, archive or restore it " \
+                       "(enabled). A label set by My Semisto itself (system) is not renamed. Requires administratio. {message} (with the moved and kept counts); " \
+                       "422 {error {code invalid, messages, champs}}; 404 for another hub.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "delete" => {
+          "summary" => "Delete a category. Used by pieces: replace_with (a category of this hub) receives them; when some keep the label (closed fiscal " \
+                       "year) the category is archived instead. Requires administratio. {resultat deleted|archived, message}; 422 invalid (in use without " \
+                       "replace_with, system label); 404 for another hub.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                            { "name" => "replace_with", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
+        }
+      },
+      "/my/administratif/categories/{id}/deplacer" => { "patch" => {
+        "summary" => "Move a category one step up or down among the categories of the same state (direction up|down, 422 otherwise). Requires administratio. " \
+                     "{deplace, message}.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "direction", "in" => "query", "required" => true, "schema" => { "type" => "string", "enum" => %w[up down] } } ]
+      } },
+      "/my/administratif/categories/rattacher" => { "post" => {
+        "summary" => "An unlisted label joins an existing category: from (the label), into (a category id of this hub, 404 otherwise). Its pieces receive the " \
+                     "category, except in a closed fiscal year. Requires administratio. {message}."
+      } },
+      "/my/administratif/coda" => {
+        "get" => {
+          "summary" => "The CODA import screen, like v1 /administratio/coda-imports. Requires administratio. administratif_coda {contexte, barre, comptes " \
+                       "[{id, nom, iban}] (bank accounts of the hub), imports [{id, quand, compte, fichier, periode {du, au}, resultat, controle {etat ok|ecart|inconnu, " \
+                       "ecart_cents, grand_livre_cents} or null when undone, par, defait}] (the 50 latest)}."
+        },
+        "post" => {
+          "summary" => "Import a CODA statement for good, all or nothing: cash_account_id (a bank account of this hub, 404 otherwise), content (the text of the " \
+                       "file the person dropped, at most 2 MB; Latin-1 is accepted), filename. No outbound call. Requires administratio. 201 {import_id, message}; " \
+                       "422 {error {code coda_refused|no_file|too_large, messages}} (unreadable file, another account, unbalanced, closed fiscal year)."
+        }
+      },
+      "/my/administratif/coda/apercu" => { "post" => {
+        "summary" => "Preview a CODA statement: nothing is written. Same parameters as POST /my/administratif/coda. Requires administratio. apercu {compte {id, nom}, " \
+                     "iban, iban_pose, periode {du, au}, soldes {ancien_cents, nouveau_cents}, comptes {create, adopt, skip, ignored}, mouvements [{date, " \
+                     "montant_cents, contrepartie, memo, action create|adopt|skip|ignored, libelle}]}; 422 as the import."
+      } },
+      "/my/administratif/coda/{id}" => {
+        "get" => {
+          "summary" => "One CODA import of the current hub: the row of GET /my/administratif/coda plus soldes, cree, bloquants (created movements already " \
+                       "reconciled, which block undoing), fichier_url, mouvements [{id, date, montant_cents, contrepartie, memo, cree, rapproche, ecarte, url}]. " \
+                       "Requires administratio. 404 for another hub.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "delete" => {
+          "summary" => "Undo a CODA import: the movements it created leave the ledger (with the reason in the piece journal), recognised ones lose their " \
+                       "fingerprint, the trace stays. Requires administratio. {message}; 422 coda_refused when already undone or a created movement is reconciled.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        }
+      },
+      "/my/administratif/journal" => { "get" => {
+        "summary" => "The piece journal of the current hub (read only), as /administratio/journal: type (Expense, Revenue, Transaction, MileageClaim, FiscalYear, " \
+                     "VatDeclaration), geste (an action), du and au (ISO dates; an unreadable date is ignored), offset (pages of 100). Requires administratio. " \
+                     "administratif_journal {contexte, barre, filtres, options {types, gestes}, chaine {intacte, premiere_rompue}, total, page {offset, " \
+                     "par_page, precedent, suivant}, evenements [{id, sequence, action, libelle, quand, qui, source, piece {type, type_libelle, reference, id, " \
+                     "url or null when deleted}, structure, changements [{champ, avant, apres}], motif, documents [{nom, url}]}] (newest first)}.",
+        "parameters" => %w[type geste du au offset structure_id exercice].map do |nom|
+          { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } }
+        end
+      } },
       # v2 : les Subsides d'Administratif (A23, lentille administratio).
       "/my/administratif/subsides" => {
         "get" => {

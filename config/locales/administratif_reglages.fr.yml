@@ -1,0 +1,50 @@
+# v2 (A24) : les Réglages d'Administratif. Les noms des champs d'une structure
+# et d'une catégorie, pour que les refus se lisent en français.
+fr:
+  activerecord:
+    models:
+      structure: "Structure"
+      finance_category: "Catégorie"
+    attributes:
+      structure:
+        name: "Le nom"
+        enterprise_number: "Le n° d'entreprise"
+        vat_regime: "Le régime TVA"
+        address: "L'adresse"
+        email: "Le courriel"
+        phone: "Le téléphone"
+        iban: "L'IBAN"
+        website: "Le site web"
+        terms_url: "L'adresse des conditions générales"
+        next_invoice_number: "Le prochain n° de facture"
+        recommand_company_id: "L'identifiant Recommand"
+      finance_category:
+        label: "Le libellé"
+        kind: "Le côté"
+    errors:
+      models:
+        structure:
+          attributes:
+            base:
+              registres_portes: "Cette structure porte %{registres} : elle ne se supprime pas."
+          registres:
+            expenses: "des dépenses"
+            revenues: "des recettes"
+            sales_invoices: "des factures de vente"
+            cash_accounts: "des comptes de trésorerie"
+            vat_declarations: "des déclarations TVA"
+            general_assemblies: "des assemblées générales"
+            member_enrollments: "des adhésions de membres"
+            board_mandates: "des mandats au conseil d'administration"
+            volunteer_allowances: "des défraiements de volontaires"
+            closed_fiscal_years: "des exercices clôturés"
+            approved_budgets: "des budgets votés"
+  administratif_reglages:
+    structures:
+      liee: "Cette structure est encore liée à d'autres données : elle ne se supprime pas."
+    categories:
+      deplacee_up: "« %{label} » monte d'un cran."
+      deplacee_down: "« %{label} » descend d'un cran."
+      au_bout: "« %{label} » est déjà au bout de la liste."
+      sens_inconnu: "Sens inconnu : monter ou descendre."
+      pas_hors_liste: "« %{label} » n'est pas un libellé hors liste : il ne se rattache pas."

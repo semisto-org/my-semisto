@@ -142,7 +142,8 @@ class Administratio::AccueilVue
           end }
       end,
       reglages: [ { cle: "structures", libelle: t("barre.entrees.structures"), url: v1(:administratio_structures_path) },
-                  { cle: "finance_categories", libelle: t("barre.entrees.finance_categories"), url: v1(:administratio_finance_categories_path) } ]
+                  { cle: "finance_categories", libelle: t("barre.entrees.finance_categories"), url: v1(:administratio_finance_categories_path) },
+                  { cle: "journal", libelle: t("barre.entrees.journal"), url: v1(:journal_v2) } ]
     }
   end
 
@@ -343,7 +344,12 @@ class Administratio::AccueilVue
          administratio_subsidies_path: "/app/administratif/subsides",
          administratio_budget_path: "/app/administratif/budget",
          administratio_general_assemblies_path: "/app/administratif/assemblees",
-         administratio_governance_path: "/app/administratif/gouvernance" }.freeze
+         administratio_governance_path: "/app/administratif/gouvernance",
+         administratio_structures_path: "/app/administratif/structures",
+         administratio_finance_categories_path: "/app/administratif/categories",
+         administratio_coda_imports_path: "/app/administratif/coda",
+         # Le journal des pièces n'a pas d'écran v1 : il naît en v2 (A24).
+         journal_v2: "/app/administratif/journal" }.freeze
 
   def v1(chemin, **args)
     base = { exercice: annee || Administratio::Exercice::TOUS }

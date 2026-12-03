@@ -42,6 +42,7 @@ fr:
         subsidies: "Subsides"
         structures: "Réglages"
         finance_categories: "Catégories"
+        journal: "Journal des pièces"
       structure:
         toutes: "Toutes les structures"
         toutes_detail:

@@ -4,6 +4,10 @@ import { ApiError } from "../api/client";
 import { Accueil } from "../pages/Accueil";
 import { Accueil as AdministratifAccueil } from "../pages/administratif/Accueil";
 import { Caisse as AdministratifCaisse } from "../pages/administratif/Caisse";
+import { Categories as AdministratifCategories } from "../pages/administratif/Categories";
+import { Coda as AdministratifCoda } from "../pages/administratif/Coda";
+import { Journal as AdministratifJournal } from "../pages/administratif/Journal";
+import { Structures as AdministratifStructures } from "../pages/administratif/Structures";
 import { Depenses as AdministratifDepenses } from "../pages/administratif/Depenses";
 import { Echeancier as AdministratifEcheancier } from "../pages/administratif/Echeancier";
 import { FraisKm as AdministratifFraisKm } from "../pages/administratif/FraisKm";
@@ -163,6 +167,10 @@ export const routes = [
       { path: "administratif/caisse", element: <AdministratifCaisse /> },
       { path: "administratif/volontaires", element: <AdministratifVolontaires /> },
       { path: "administratif/peppol", element: <AdministratifPeppol /> },
+      { path: "administratif/structures", element: <AdministratifStructures /> },
+      { path: "administratif/categories", element: <AdministratifCategories /> },
+      { path: "administratif/coda", element: <AdministratifCoda /> },
+      { path: "administratif/journal", element: <AdministratifJournal /> },
       { path: "administratif/subsides", element: <AdministratifSubsides /> },
       { path: "administratif/membres", element: <AdministratifMembres /> },
       { path: "administratif/assemblees", element: <AdministratifAssemblees /> },

@@ -52,7 +52,7 @@ class FinanceCategory < ApplicationRecord
   # les supprimer ferait renaître l'ancien libellé à la pièce suivante. Ils
   # s'ordonnent, changent de côté et s'archivent, c'est tout.
   def self.system_labels
-    [ MileageClaim::EXPENSE_CATEGORY, Shop::Sale::REVENUE_CATEGORY,
+    [ MileageClaim::EXPENSE_CATEGORY, VolunteerAllowance::EXPENSE_CATEGORY, Shop::Sale::REVENUE_CATEGORY,
       BillitInvoice::REVENUE_CATEGORY, BillitInvoice::EXPENSE_CATEGORY,
       "Frais bancaires", "Cotisations", "Formations", MarketplaceOrder::REVENUE_CATEGORY,
       I18n.t("conceptio.quotes.revenue_category", locale: :fr) ]
