@@ -58,7 +58,8 @@ class HubSimpleSettings
   def api_tokens
     {
       tokens: ApiToken.where(hub: hub).includes(:user).order(created_at: :desc).map { |t| api_token(t) },
-      issue_url: ROUTES.api_tokens_account_path
+      # Les jetons s'émettent dans « Mon compte » v2.
+      issue_url: "/app/account/api_tokens"
     }
   end
 

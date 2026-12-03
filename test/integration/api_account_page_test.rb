@@ -57,4 +57,41 @@ class ApiAccountPageTest < ActionDispatch::IntegrationTest
     get "/api/v1/account"
     assert_response :unauthorized
   end
+
+  # #747 : le ratio facturé/bénévole du profil v1, sur l'année en cours : mes
+  # heures seulement, ni celles d'un autre, ni celles d'avant le 1er janvier,
+  # ni celles d'un projet sans suivi du temps.
+  test "le ratio facturé/bénévole de l'année se lit avec le compte" do
+    projet = Project.create!(hub: @hub, name: "Chantier", kind: "circle", creator: @user, time_tracking_enabled: true)
+    projet.project_memberships.find_or_create_by!(user: @user)
+    sans_suivi = Project.create!(hub: @hub, name: "Sans suivi", kind: "circle", creator: @user, time_tracking_enabled: false)
+    sans_suivi.project_memberships.find_or_create_by!(user: @user)
+    heure = lambda do |hours:, billable:, project: projet, user: @user, worked_on: Date.current, rate_cents: nil, beyond_package: false|
+      Recording.compose!(bucket: project, creator: user, parent: nil, title: "temps",
+                         recordable: Timesheet.new(user: user, hours: hours, billable: billable, worked_on: worked_on,
+                                                   rate_cents: rate_cents, beyond_package: beyond_package))
+    end
+    heure.(hours: 5, billable: true, rate_cents: 5_000)
+    heure.(hours: 1, billable: true, beyond_package: true)
+    heure.(hours: 2, billable: false)
+    heure.(hours: 40, billable: false, worked_on: Date.current.beginning_of_year - 1)
+    heure.(hours: 40, billable: false, project: sans_suivi)
+    heure.(hours: 40, billable: false, user: users(:two))
+
+    get "/api/v1/account", headers: @auth
+    assert_response :success
+    r = json["timesheet_ratio"]
+    assert_equal Date.current.beginning_of_year.iso8601, r["from"]
+    assert_equal 75, r["share"]
+    assert_equal [ 8.0, 5.0, 1.0, 2.0, 6.0 ], r.values_at("total_hours", "within_package_hours", "beyond_package_hours", "volunteer_hours", "billable_hours")
+    assert_equal [ 25_000, 5.0 ], r.values_at("value_cents", "valued_hours")
+  end
+
+  test "sans heure cette année, la part est vide (pas « 0 % ») et sans valorisation" do
+    get "/api/v1/account", headers: @auth
+    r = json["timesheet_ratio"]
+    assert_nil r["share"]
+    assert_nil r["value_cents"]
+    assert_equal 0, r["total_hours"]
+  end
 end
