@@ -53,7 +53,7 @@ class MyBarLayoutsTest < ActionDispatch::IntegrationTest
   # atterrissent sur leur premier écran : /conceptio → /conceptio/designs).
   # Une lentille dont la racine mène à l'app React (v2) se mesure sur un écran
   # v1 encore servi : la barre est celle des écrans Rails.
-  ECRANS_V1 = { "administratio" => "/administratio/overview" }.freeze
+  ECRANS_V1 = { "administratio" => "/administratio/overview", "contacto" => "/contacto/contacts" }.freeze
 
   def ouvrir_lentille(key)
     get ECRANS_V1.fetch(key) { Interface.path(key) }
