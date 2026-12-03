@@ -1,0 +1,24 @@
+fr:
+  # v2 (C5) : la navigation des Réglages du hub (`HubReglagesVue#cadre`), d'après
+  # la maquette HubReglages.
+  hub_reglages:
+    groupes:
+      hub: "Le hub"
+      personnes: "Personnes"
+      semos: "Semos et Marketplace"
+      connexions: "Connexions"
+    entrees:
+      general: "Général"
+      poles: "Pôles"
+      categories_messages: "Catégories de messages"
+      types_reunion: "Types de réunion"
+      modeles: "Modèles"
+      conges: "Congés scolaires"
+      personnes: "Personnes et rôles"
+      groupes: "Groupes"
+      reaffecter: "Réaffecter"
+      debouches: "Débouchés Semos"
+      marketplace: "Marketplace"
+      google: "Google Agenda"
+      jetons: "Jetons API"
+      exports: "Exports"

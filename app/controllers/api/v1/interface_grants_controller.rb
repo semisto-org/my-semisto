@@ -19,24 +19,20 @@ module Api
 
       def create
         interface = params.require(:interface_grant).require(:interface).to_s
-        user = User.find(params.require(:interface_grant).require(:user_id))
+        # 2026-12 (C5) : la personne est cherchée PARMI LES MEMBRES du hub, comme
+        # à l'écran (`current_hub.memberships.find`). Un admin d'ici n'attribue
+        # plus de lentille à un compte d'un autre hub : 404, rien n'est écrit.
+        user = User.where(id: Current.hub.memberships.select(:user_id))
+                   .find(params.require(:interface_grant).require(:user_id))
 
-        grant = InterfaceGrant.new(user: user, interface: interface, granted_by: Current.user)
-        if InterfaceGrant::GLOBAL_INTERFACES.include?(interface)
-          grant.source_hub = Current.hub # planto : tracé réseau, hub null
-        else
-          grant.hub = Current.hub
-        end
-        grant.save!
+        grant = InterfaceGrant.accorder_depuis_hub(hub: Current.hub, user: user, interface: interface, par: Current.user)
+        raise ActiveRecord::RecordInvalid, grant unless grant.persisted?
 
-        record_event("interface_grant_granted", grant)
         render json: InterfaceGrantResource.new(grant).serialize, status: :created
       end
 
       def destroy
-        grant = governed_scope.find(params[:id])
-        record_event("interface_grant_revoked", grant)
-        grant.destroy!
+        governed_scope.find(params[:id]).retirer_depuis_hub!(par: Current.user)
         head :no_content
       end
 
@@ -46,15 +42,6 @@ module Api
         InterfaceGrant
           .where(hub: Current.hub)
           .or(InterfaceGrant.where(interface: InterfaceGrant::GLOBAL_INTERFACES, source_hub: Current.hub))
-      end
-
-      def record_event(action, grant)
-        Event.create!(
-          action: action,
-          actor: Current.user,
-          target: grant,
-          details: { interface: grant.interface, user_id: grant.user_id, hub_id: grant.hub_id }
-        )
       end
     end
   end

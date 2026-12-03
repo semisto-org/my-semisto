@@ -9,7 +9,8 @@ module Api
       #
       #   POST   /hub_settings/people             → `HubInvitation#inviter!` (même
       #     compte créé, même langue de naissance, même e-mail d'invitation)
-      #   PATCH  /hub_settings/people/{id}/role   → `Membership#update!(role:)`
+      #   PATCH  /hub_settings/people/{id}/role   → `Membership#changer_role!` (le
+      #     dernier admin ne redevient pas membre : 422 `last_admin`)
       #   DELETE /hub_settings/people/{id}        → `Membership#leave!` (le dernier
       #     admin ne part pas : 422 `last_admin`)
       #   DELETE /hub_settings/people/{id}/avatar → retour aux initiales
@@ -53,7 +54,8 @@ module Api
             return render_error("invalid_role", :unprocessable_content, allowed: Membership::ROLES)
           end
 
-          @membership.update!(role: role)
+          return render_error("last_admin", :unprocessable_content) unless @membership.changer_role!(role)
+
           render json: { person: person_json(@membership) }
         end
 

@@ -30,6 +30,58 @@ class InterfaceGrant < ApplicationRecord
 
   scope :for_interface, ->(name) { where(interface: name.to_s) }
 
+  # ISC-205 / décision 2026-07-02 c : les lentilles qu'un admin attribue depuis
+  # « Personnes et rôles ». Projecto n'y est pas (simple Membership, ISC-203).
+  # 2026-10-27 : In Situ, Nurserio, Planto et le Builder ne s'attribuent plus
+  # d'ici ; leurs grants existants restent en base.
+  GERABLES_DEPUIS_LE_HUB = %w[financio administratio contacto conceptio academio].freeze
+
+  # Le geste d'ATTRIBUTION depuis un hub, partagé par l'écran v1
+  # (`HubSettings::PeopleController#grant`), l'écran v2 (`MyHubReglagesController`)
+  # et `/api/v1/interface_grants` : un grant tracé (`granted_by`, hub d'origine)
+  # et un `Event` auditable. Rend le grant, enregistré ou porteur de ses erreurs
+  # (déjà accordé, régime de hub) ; l'appelant choisit comment le dire.
+  def self.accorder_depuis_hub(hub:, user:, interface:, par:)
+    grant = new(user: user, interface: interface.to_s, granted_by: par)
+    if GLOBAL_INTERFACES.include?(grant.interface)
+      grant.source_hub = hub # tracé réseau, hub null (contrainte DB)
+    else
+      grant.hub = hub
+    end
+    transaction do
+      grant.journaliser!("interface_grant_granted", par) if grant.save
+    end
+    grant
+  end
+
+  # Le grant que CE hub gouverne pour une personne et une lentille gérable :
+  # hub-scopé, borné au hub ; global, révocable seulement par le hub qui l'a
+  # attribué (source_hub). nil sinon.
+  def self.gouverne_par(hub, user, interface)
+    interface = interface.to_s
+    return nil unless GERABLES_DEPUIS_LE_HUB.include?(interface)
+
+    scope = user.interface_grants.for_interface(interface)
+    if GLOBAL_INTERFACES.include?(interface)
+      scope.where(hub_id: nil, source_hub_id: hub.id).first
+    else
+      scope.where(hub_id: hub.id).first
+    end
+  end
+
+  # Le geste de RETRAIT, journalisé avant la suppression (l'Event garde la cible).
+  def retirer_depuis_hub!(par:)
+    transaction do
+      journaliser!("interface_grant_revoked", par)
+      destroy!
+    end
+  end
+
+  def journaliser!(action, par)
+    Event.create!(action: action, actor: par, target: self,
+                  details: { interface: interface, user_id: user_id, hub_id: hub_id, source_hub_id: source_hub_id })
+  end
+
   private
 
   # Miroir applicatif de la contrainte DB (interface_grants_hub_presence) : une

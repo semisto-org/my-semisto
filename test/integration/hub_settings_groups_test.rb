@@ -36,7 +36,7 @@ class HubSettingsGroupsTest < ActionDispatch::IntegrationTest
 
   test "le tableau de bord des Paramètres du hub y mène, celui d'Adminland non" do
     get hub_settings_root_path
-    assert_select "[data-testid=hub-settings-groups-link][href=?]", hub_settings_groups_path, 1
+    assert_select "[data-testid=hub-settings-groups-link][href=?]", "/app/hub/reglages/groupes", 1
 
     get adminland_root_path
     assert_select "a[href=?]", "/adminland/groups", 0, "plus de carte Groupes dans Adminland"

@@ -4529,6 +4529,7 @@ fr:
       login_link_sent: "Lien de connexion envoyé à %{name}."
       removed: "Personne retirée du hub."
       last_admin: "Impossible de retirer le·la dernier·ère admin du hub."
+      last_admin_role: "Le hub garde au moins un·e admin : nomme quelqu'un d'autre avant de quitter ce rôle."
       avatar_updated: "Avatar de %{name} mis à jour."
       avatar_removed: "Avatar de %{name} retiré."
     interface_grants:

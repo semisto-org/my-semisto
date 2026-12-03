@@ -27,6 +27,16 @@ class Membership < ApplicationRecord
 
   def removable? = !last_admin?
 
+  # 2026-12 (C5) : le dernier admin ne redevient pas membre, pour la même raison
+  # qu'il ne part pas (un hub sans admin n'a plus personne pour le régler). La
+  # garde ne couvrait que le départ : « Membre » dans le menu de rôle laissait le
+  # hub sans admin. Rend false sans rien écrire ; l'écran v1 et l'API le disent.
+  def changer_role!(nouveau)
+    return false if nouveau.to_s != "admin" && last_admin?
+
+    update!(role: nouveau)
+  end
+
   # Remove this person from the hub: drop the membership and every
   # ProjectMembership they hold in the hub's projects, in one transaction.
   # Recordings they created are untouched (creator is preserved — no cascade).
