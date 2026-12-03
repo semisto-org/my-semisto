@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { useLocation } from "react-router";
 import {
   useAccount,
@@ -10,6 +10,7 @@ import {
   useSaveProfile,
   useSaveTimeFormat,
   useSilence,
+  useUploadAvatar,
   type Account,
   type AccountChoices,
 } from "../../api/account";
@@ -18,32 +19,34 @@ import { ListeCherchable } from "../../ui/ListeCherchable";
 import { bouton, carte, champ, etiquette, focus, lienDiscret, raison, useFocusApres } from "../hub/CadreReglages";
 import { Announcement, useAnnouncement } from "../hub/SimpleSettings";
 import { Lien } from "../academy/CadreAcademy";
+import { envoyerFichier } from "../../api/envoiDirect";
+import { EmailsBloc } from "./CompteSecurite";
 
 // « Compte et réglages » (v2), d'après les écrans v1 `/account/…` : le profil,
 // la langue, les préférences (format de l'heure, absence) et les notifications,
-// toujours sur le compte de la personne connectée. Le mot de passe, les jetons
-// API, le dépôt d'un avatar et les adresses e-mail restent en v1 pour l'instant
-// (des portes d'authentification, qui viendront avec leurs propres gardes).
+// toujours sur le compte de la personne connectée. Les portes d'accès (mot de
+// passe, adresses, dépôt d'un avatar, jetons API) sont dans CompteSecurite.tsx :
+// à l'écran seulement, jamais sous impersonation. L'appareil push reste en v1.
 
-type Section = "profile" | "password" | "language" | "preferences" | "notifications" | "api_tokens";
+export type Section = "profile" | "password" | "language" | "preferences" | "notifications" | "api_tokens";
 
 const SECTIONS: { cle: Section; libelle: string; url: string }[] = [
   { cle: "profile", libelle: "Profil", url: "/app/account" },
-  { cle: "password", libelle: "Mot de passe", url: "/account/password" },
+  { cle: "password", libelle: "Mot de passe", url: "/app/account/password" },
   { cle: "language", libelle: "Langue", url: "/app/account/language" },
   { cle: "preferences", libelle: "Préférences", url: "/app/account/preferences" },
   { cle: "notifications", libelle: "Notifications", url: "/app/account/notifications" },
-  { cle: "api_tokens", libelle: "Jetons API", url: "/account/api_tokens" },
+  { cle: "api_tokens", libelle: "Jetons API", url: "/app/account/api_tokens" },
 ];
 
-const titreSection = "m-0 text-xl font-black text-loam-900";
-const aide = "m-0 text-sm text-loam-600";
-const caseACocher = "h-5 w-5 flex-none accent-brand-600";
-const ligneChoix = `flex min-h-11 items-center gap-3 rounded-xl px-1 text-[15px] text-loam-800 ${focus}`;
+export const titreSection = "m-0 text-xl font-black text-loam-900";
+export const aide = "m-0 text-sm text-loam-600";
+export const caseACocher = "h-5 w-5 flex-none accent-brand-600";
+export const ligneChoix = `flex min-h-11 items-center gap-3 rounded-xl px-1 text-[15px] text-loam-800 ${focus}`;
 
 let sectionPrecedente: string | null = null;
 
-function CadreCompte({ section, children }: { section: Section; children: (a: Account, c: AccountChoices) => ReactNode }) {
+export function CadreCompte({ section, children }: { section: Section; children: (a: Account, c: AccountChoices) => ReactNode }) {
   const requete = useAccount();
   const h1 = useRef<HTMLHeadingElement>(null);
   const { pathname } = useLocation();
@@ -102,7 +105,7 @@ function CadreCompte({ section, children }: { section: Section; children: (a: Ac
   );
 }
 
-function Bloc({ titre, intro, testId, children, id }: { titre: string; intro?: ReactNode; testId?: string; id?: string; children: ReactNode }) {
+export function Bloc({ titre, intro, testId, children, id }: { titre: string; intro?: ReactNode; testId?: string; id?: string; children: ReactNode }) {
   const idTitre = useId();
   return (
     <section id={id} aria-labelledby={idTitre} className={`${carte} flex min-w-0 flex-col gap-4 p-5 sm:p-6`} data-testid={testId}>
@@ -117,7 +120,7 @@ function Bloc({ titre, intro, testId, children, id }: { titre: string; intro?: R
   );
 }
 
-function Enregistrer({ pending, children = "Enregistrer", testId }: { pending: boolean; children?: ReactNode; testId?: string }) {
+export function Enregistrer({ pending, children = "Enregistrer", testId }: { pending: boolean; children?: ReactNode; testId?: string }) {
   return (
     <button type="submit" aria-disabled={pending} className={`${bouton} self-start bg-brand-600 text-white aria-disabled:opacity-60`} data-testid={testId}>
       {pending ? "Enregistrement…" : children}
@@ -136,49 +139,51 @@ function ProfilContenu({ a, c }: { a: Account; c: AccountChoices }) {
     <>
       <AvatarBloc a={a} />
       <ProfilFormulaire a={a} c={c} />
-      <Bloc titre="Adresses e-mail" intro="Tu peux te connecter avec chacune de ces adresses. Les notifications partent toujours à l'adresse principale." testId="compte-adresses">
-        <dl className="m-0 flex flex-col gap-3">
-          <div className="flex flex-col gap-0.5">
-            <dt className={etiquette}>Adresse principale</dt>
-            <dd className="m-0 break-all text-[15px] text-loam-900" data-testid="compte-email">
-              {a.email}
-            </dd>
-          </div>
-          {a.secondary_emails.length > 0 && (
-            <div className="flex flex-col gap-0.5">
-              <dt className={etiquette}>Autres adresses</dt>
-              {a.secondary_emails.map((e) => (
-                <dd key={e.id} className="m-0 break-all text-[15px] text-loam-800">
-                  {e.email}
-                  {!e.confirmed && <span className="text-loam-600"> (pas encore confirmée)</span>}
-                </dd>
-              ))}
-            </div>
-          )}
-        </dl>
-        <a href="/account#adresses" className={lienDiscret} data-testid="compte-adresses-v1">
-          Gérer mes adresses (ancienne interface)
-        </a>
-      </Bloc>
+      <EmailsBloc a={a} />
     </>
   );
 }
 
+const TYPES_AVATAR = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+const AVATAR_MAX = 5 * 1024 * 1024;
+
 function AvatarBloc({ a }: { a: Account }) {
   const retirer = useRemoveAvatar();
+  const deposer = useUploadAvatar();
+  const [envoi, setEnvoi] = useState(false);
   const [message, announce, alertRef] = useAnnouncement();
   const focusApres = useFocusApres();
-  const idLienV1 = useId();
+  const idFichier = useId();
+  const occupe = envoi || deposer.isPending || retirer.isPending;
   const retirerAvatar = () => {
-    if (retirer.isPending) return;
+    if (occupe) return;
     retirer.mutate(undefined, {
       onSuccess: () => {
         announce("Avatar retiré : tes initiales s'affichent à sa place.");
-        // Le bouton disparaît avec l'avatar : le focus passe au lien qui en dépose un autre.
-        focusApres(idLienV1);
+        // Le bouton disparaît avec l'avatar : le focus passe au choix d'une image.
+        focusApres(idFichier);
       },
       onError: (x) => announce(raison(x, "L'avatar n'a pas pu être retiré. Réessaie dans un instant."), true),
     });
+  };
+  // Le fichier choisi part tout de suite (envoi direct, puis son `signed_id`), comme le formulaire v1.
+  const choisir = async (e: ChangeEvent<HTMLInputElement>) => {
+    const fichier = e.target.files?.[0];
+    e.target.value = "";
+    if (!fichier || occupe) return;
+    if (!TYPES_AVATAR.includes(fichier.type)) return announce("Choisis une image PNG, JPEG, WebP ou GIF.", true);
+    if (fichier.size > AVATAR_MAX) return announce("Cette image dépasse 5 Mo. Choisis-en une plus légère.", true);
+    setEnvoi(true);
+    announce("Envoi de l'avatar…");
+    try {
+      const signe = await envoyerFichier(fichier, { hubId: null });
+      await deposer.mutateAsync(signe);
+      announce("Avatar mis à jour.");
+    } catch (x) {
+      announce(raison(x, "L'avatar n'a pas pu être envoyé. Réessaie dans un instant."), true);
+    } finally {
+      setEnvoi(false);
+    }
   };
 
   return (
@@ -196,14 +201,27 @@ function AvatarBloc({ a }: { a: Account }) {
           </span>
         )}
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <a id={idLienV1} href="/account" className={lienDiscret} data-testid="compte-avatar-v1">
-            Mettre à jour l'avatar (ancienne interface)
-          </a>
+          {/* Le vrai champ fichier, visuellement caché, garde le focus et le clavier ; son libellé fait le bouton. */}
+          <input
+            id={idFichier}
+            type="file"
+            accept={TYPES_AVATAR.join(",")}
+            onChange={(e) => void choisir(e)}
+            aria-disabled={occupe}
+            className="peer sr-only"
+            data-testid="compte-avatar-fichier"
+          />
+          <label
+            htmlFor={idFichier}
+            className={`${bouton} cursor-pointer bg-white text-loam-800 ring-1 ring-inset ring-loam-900/15 hover:bg-loam-900/5 peer-focus-visible:outline-2 peer-focus-visible:outline-brand-600`}
+          >
+            {envoi || deposer.isPending ? "Envoi…" : "Mettre à jour l'avatar"}
+          </label>
           {a.avatar && (
             <button
               type="button"
               onClick={retirerAvatar}
-              aria-disabled={retirer.isPending}
+              aria-disabled={occupe}
               className={`${bouton} text-danger-700 ring-1 ring-inset ring-loam-900/15 hover:bg-loam-900/5 aria-disabled:opacity-60`}
               data-testid="compte-avatar-retirer"
             >

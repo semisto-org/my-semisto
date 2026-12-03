@@ -1,104 +1,8 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Account, AccountChoices } from "../../api/account";
 import { renderPage } from "../../test/hubSettings";
-import { repondreSommaireVide } from "../../test/sommaireVide";
+import { ecritures, stub } from "../../test/compte";
 
-// Un compte fictif, ses choix, et un `fetch` qui répond à chaque geste par le
-// compte modifié (comme l'API) en notant chaque appel.
-
-const compte = (): Account => ({
-  id: 1,
-  name: "Léa Martin",
-  first_name: "Léa",
-  last_name: "Martin",
-  email: "lea@exemple.org",
-  timezone: "Brussels",
-  locale: "fr",
-  birthday: null,
-  secondary_emails: [{ id: 3, email: "lea.martin@exemple.org", confirmed: false }],
-  time_format: "24h",
-  avatar: true,
-  avatar_url: "/rails/active_storage/representations/avatar.png",
-  away: { from: null, until: null, message: null, text: null },
-  notifications_silenced: false,
-  notifications: {
-    boost_notifications: true,
-    web_push_enabled: true,
-    notification_scope: "all",
-    event_reminders: true,
-    deadline_reminders: false,
-    daily_digest_enabled: false,
-    quiet_hours_enabled: false,
-    quiet_hours_start: null,
-    quiet_hours_end: null,
-    quiet_hours_days: [1, 2, 3, 4, 5],
-    muted_kinds: ["checkin"],
-    mutable_kinds: ["mention", "comment", "checkin"],
-  },
-});
-
-const choix: AccountChoices = {
-  locales: [
-    { key: "fr", label: "Français" },
-    { key: "en", label: "English" },
-  ],
-  time_formats: [
-    { key: "24h", label: "24 heures (14:30)", preview: "14:30" },
-    { key: "12h", label: "12 heures (2:30 PM)", preview: "2:30 PM" },
-  ],
-  timezones: [
-    { key: "Brussels", label: "(GMT+01:00) Brussels" },
-    { key: "Paris", label: "(GMT+01:00) Paris" },
-  ],
-  months: [
-    { key: 1, label: "Janvier" },
-    { key: 2, label: "Février" },
-  ],
-  notification_scopes: [
-    { key: "all", label: "Me notifier pour tout" },
-    { key: "mentions_only", label: "Seulement les messages directs et les @mentions" },
-  ],
-  notification_kinds: [
-    { key: "mention", label: "Quand on me mentionne" },
-    { key: "comment", label: "Nouveaux commentaires sur mes fils suivis" },
-    { key: "checkin", label: "Demandes de check-in" },
-  ],
-  days: [1, 2, 3, 4, 5, 6, 0].map((d) => ({ key: d, label: ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"][d] ?? "" })),
-};
-
-type Call = { url: string; method: string; body?: unknown };
-
-function stub(refus: Record<string, [unknown, number]> = {}) {
-  const calls: Call[] = [];
-  let a = compte();
-  vi.stubGlobal(
-    "fetch",
-    vi.fn().mockImplementation((url: string, init?: RequestInit) => {
-      const method = init?.method ?? "GET";
-      const body = init?.body ? JSON.parse(String(init.body)) : undefined;
-      calls.push({ url, method, body });
-      const ok = (b: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(b), { status: s }));
-      if (url.endsWith("/me")) {
-        return ok({ me: { id: 1, name: a.name, first_name: "Léa", last_name: "Martin", email: a.email, kind: "member", current_hub: { id: 1, name: "Semisto Wallonie" }, hubs: [], grants: [] } });
-      }
-      const sommaire = repondreSommaireVide(url);
-      if (sommaire) return sommaire;
-      const r = refus[`${method} ${url}`];
-      if (r) return ok(r[0], r[1]);
-      if (url === "/api/v1/account" && method === "GET") return ok({ account: a, choices: choix });
-      if (url === "/api/v1/notifications/silence") return ok({ silenced: method === "POST" });
-      if (url === "/api/v1/account" && method === "PATCH") a = { ...a, ...body, birthday: body.birthday_day ? { day: body.birthday_day, month: body.birthday_month } : null };
-      if (url === "/api/v1/account/avatar") a = { ...a, avatar: false, avatar_url: null };
-      if (url === "/api/v1/account/away" && method === "PATCH") a = { ...a, away: { from: body.away_from, until: body.away_until, message: body.away_message, text: "Absence prévue du 1 février 2027 au 5 février 2027." } };
-      if (url === "/api/v1/account/away" && method === "DELETE") a = { ...a, away: { from: null, until: null, message: null, text: null } };
-      return ok({ account: a });
-    }),
-  );
-  return { calls };
-}
-
-const ecritures = (calls: Call[]) => calls.filter((c) => c.method !== "GET");
 
 describe("Compte et réglages", () => {
   afterEach(() => {
@@ -112,10 +16,8 @@ describe("Compte et réglages", () => {
     const prenom = await screen.findByLabelText("Prénom");
     expect(screen.getByRole("heading", { level: 1, name: "Compte et réglages" })).toBeInTheDocument();
     expect(screen.getByTestId("compte-onglet-profile")).toHaveAttribute("aria-current", "page");
-    // Le mot de passe et les jetons restent en v1 : des liens ordinaires.
     expect(screen.getByTestId("compte-onglet-password")).toHaveAttribute("href", "/account/password");
-    expect(screen.getByTestId("compte-email")).toHaveTextContent("lea@exemple.org");
-    expect(screen.getByText(/lea\.martin@exemple\.org/)).toHaveTextContent("(pas encore confirmée)");
+    expect(screen.getByLabelText("Adresse principale")).toHaveValue("lea@exemple.org");
     fireEvent.change(prenom, { target: { value: "Léonie" } });
     const fuseau = screen.getByRole("combobox", { name: "Fuseau horaire" });
     expect(fuseau).toHaveValue("(GMT+01:00) Brussels");
@@ -148,7 +50,7 @@ describe("Compte et réglages", () => {
     fireEvent.click(screen.getByTestId("compte-avatar-retirer"));
     expect(await screen.findByRole("img", { name: "Tes initiales : LM" })).toBeInTheDocument();
     expect(screen.queryByTestId("compte-avatar-retirer")).toBeNull();
-    await waitFor(() => expect(screen.getByTestId("compte-avatar-v1")).toHaveFocus());
+    await waitFor(() => expect(screen.getByTestId("compte-avatar-fichier")).toHaveFocus());
     expect(ecritures(calls)).toEqual([{ url: "/api/v1/account/avatar", method: "DELETE", body: undefined }]);
   });
 

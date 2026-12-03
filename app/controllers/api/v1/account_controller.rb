@@ -21,7 +21,8 @@ module Api
     # (des portes d'authentification), le dépôt d'un avatar (un fichier), et
     # l'ADRESSE E-MAIL — la changer par jeton suffirait à prendre le compte,
     # puisque le lien de réinitialisation partirait à la nouvelle adresse. Un
-    # jeton volé ne doit pas pouvoir se convertir en compte volé.
+    # jeton volé ne doit pas pouvoir se convertir en compte volé. Ces gestes-là
+    # vivent dans `AccountSecurityController`, à l'écran seulement.
     class AccountController < BaseController
       CHEMINS = Rails.application.routes.url_helpers
 
@@ -113,11 +114,12 @@ module Api
       def boolean(value) = ActiveModel::Type::Boolean.new.cast(value) ? true : false
 
       def choices
-        now = Time.current
+        # L'aperçu à l'heure de la personne (son fuseau), pas à celle de la requête.
+        now = user.timezone.present? ? Time.current.in_time_zone(user.timezone) : Time.current
         {
           locales: User::LOCALES.map { |code| { key: code, label: I18n.t("account.locales.#{code}") } },
           time_formats: User::TIME_FORMATS.map do |code|
-            { key: code, label: I18n.t("account.time_formats.#{code}"), preview: now.strftime(code == "12h" ? "%-I:%M %p" : "%H:%M") }
+            { key: code, label: I18n.t("account.time_formats.#{code}"), preview: now.strftime(User.new(time_format: code).time_format_pattern) }
           end,
           timezones: ActiveSupport::TimeZone.all.map { |z| { key: z.name, label: z.to_s } },
           months: (1..12).map { |m| { key: m, label: I18n.t("date.month_names")[m].capitalize } },
