@@ -213,6 +213,21 @@ describe("Administratif, Rapprochement", () => {
     expect(screen.getByTestId("annonce")).toHaveTextContent("Mouvement « Pépinière Exemple » écarté.");
   });
 
+  it("un mouvement d'un exercice clôturé : les gestes le disent et ne partent pas", async () => {
+    const fige = { ...A_TRAITER, movements: A_TRAITER.movements.map((m) => (m.id === 1 ? { ...m, fiscal_locked: true } : m)) } as Liste;
+    const appels = stub({ vues: { to_process: fige } });
+    renderPage("/administratif/rapprochement");
+    const detail = await screen.findByTestId("detail");
+    const rapprocher = within(detail).getByRole("button", { name: nom("Rapprocher", "Facture 31") });
+    const ecarter = within(detail).getByRole("button", { name: "Écarter (frais bancaires, transfert interne)" });
+    for (const b of [rapprocher, ecarter]) {
+      expect(b).toHaveAttribute("aria-disabled", "true");
+      expect(b).toHaveAccessibleDescription("Exercice clôturé : ce mouvement ne bouge plus.");
+      fireEvent.click(b);
+    }
+    expect(appels.some((a) => a.method !== "GET" && a.url.includes("/administratio/transactions/"))).toBe(false);
+  });
+
   it("Chercher une autre pièce : le résultat se compte et se rapproche", async () => {
     const appels = stub({ recherche: [proposition(61, { title: "Facture partielle", amount_cents: 10000, amount_gap_cents: -2500, level: undefined, reasons: [] })] });
     renderPage("/administratif/rapprochement");
@@ -233,12 +248,19 @@ describe("Administratif, Rapprochement", () => {
     renderPage("/administratif/rapprochement?status=ecartes");
     const liste = await screen.findByTestId("ecartes");
     expect(appels.some((a) => a.url.includes("view=ignored"))).toBe(true);
-    expect(within(liste).getByRole("button", { name: nom("Remettre dans la file", "Virement interne") })).toBeDisabled();
-    expect(within(liste).getByText("Exercice clôturé : ce mouvement ne bouge plus.")).toBeInTheDocument();
+    // Jamais `disabled` : le bouton garde le focus, dit pourquoi, et ne part pas.
+    const fige = within(liste).getByRole("button", { name: nom("Remettre dans la file", "Virement interne") });
+    expect(fige).not.toBeDisabled();
+    expect(fige).toHaveAttribute("aria-disabled", "true");
+    expect(fige).toHaveAccessibleDescription("Exercice clôturé : ce mouvement ne bouge plus.");
+    fireEvent.click(fige);
+    expect(appels.some((a) => a.url.endsWith("/administratio/transactions/9/restore"))).toBe(false);
     fireEvent.click(within(liste).getByRole("button", { name: nom("Remettre dans la file", "Frais bancaires") }));
     await waitFor(() => expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/administratio/transactions/8/restore"))).toBe(true));
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Mouvement « Frais bancaires » remis dans la file à traiter."));
     await waitFor(() => expect(screen.queryByRole("button", { name: nom("Remettre dans la file", "Frais bancaires") })).toBeNull());
+    // La rangée suivante est figée : le focus s'y pose quand même, jamais sur BODY.
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: nom("Remettre dans la file", "Virement interne") })));
   });
 
   it("Rapprochés : défaire remet le mouvement dans la file, le focus passe à la rangée suivante", async () => {

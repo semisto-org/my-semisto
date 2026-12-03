@@ -368,8 +368,10 @@ function Detail({
     if (erreur) alerte.current?.focus();
   }, [erreur]);
 
+  // Exercice clôturé : le mouvement ne bouge plus, aucun geste ne part.
+  const verrou = m.fiscal_locked ? `${id}-verrou` : undefined;
   const geste = (cle: string, action: () => Promise<unknown>, texte: string) => {
-    if (envoi) return;
+    if (envoi || m.fiscal_locked) return;
     setEnvoi(cle);
     setErreur(null);
     action().then(
@@ -405,6 +407,12 @@ function Detail({
         )}
       </div>
 
+      {verrou && (
+        <p id={verrou} className="m-0 rounded-xl bg-loam-50 px-3 py-2 text-sm font-bold text-loam-700">
+          Exercice clôturé : ce mouvement ne bouge plus.
+        </p>
+      )}
+
       {erreur && (
         <p ref={alerte} tabIndex={-1} role="alert" className="m-0 rounded-xl bg-danger-50 px-4 py-3 text-sm font-bold text-danger-700 focus:outline-none">
           {erreur}
@@ -419,7 +427,7 @@ function Detail({
           <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
             {visibles.map((p) => (
               <li key={`${p.kind}-${p.id}`}>
-                <Proposition p={p} mouvement={m} envoi={envoi} onRapprocher={() => rapprocherAvec(p)} />
+                <Proposition p={p} mouvement={m} envoi={envoi} verrou={verrou} onRapprocher={() => rapprocherAvec(p)} />
               </li>
             ))}
           </ul>
@@ -442,7 +450,7 @@ function Detail({
             <ul className="m-0 flex list-none flex-col gap-2 p-2">
               {faibles.map((p) => (
                 <li key={`${p.kind}-${p.id}`}>
-                  <Proposition p={p} mouvement={m} envoi={envoi} onRapprocher={() => rapprocherAvec(p)} />
+                  <Proposition p={p} mouvement={m} envoi={envoi} verrou={verrou} onRapprocher={() => rapprocherAvec(p)} />
                 </li>
               ))}
             </ul>
@@ -460,20 +468,21 @@ function Detail({
           </a>
           <button
             type="button"
-            aria-disabled={envoi !== null || undefined}
+            aria-disabled={envoi !== null || Boolean(verrou) || undefined}
+            aria-describedby={verrou}
             onClick={() => geste("ecarter", () => ecarterMouvement(m.id, true), `Mouvement « ${nomDe(m)} » écarté. Mouvement suivant affiché.`)}
             className={`${secondaire} aria-disabled:opacity-50`}
           >
             {envoi === "ecarter" ? "Un instant…" : "Écarter (frais bancaires, transfert interne)"}
           </button>
         </div>
-        <Chercher mouvement={m} envoi={envoi} onRapprocher={rapprocherAvec} />
+        <Chercher mouvement={m} envoi={envoi} verrou={verrou} onRapprocher={rapprocherAvec} />
       </section>
     </section>
   );
 }
 
-function Proposition({ p, mouvement, envoi, onRapprocher }: { p: PropositionRapprochement; mouvement: MouvementARapprocher; envoi: string | null; onRapprocher: () => void }) {
+function Proposition({ p, mouvement, envoi, verrou, onRapprocher }: { p: PropositionRapprochement; mouvement: MouvementARapprocher; envoi: string | null; verrou?: string; onRapprocher: () => void }) {
   const cle = `${p.kind}-${p.id}`;
   const meilleure = Boolean(p.obvious);
   const meta = [jour(p.date) && `${jour(p.date)} (${ecart(p.date, mouvement.date)})`, p.counterparty, p.reference && `réf. ${p.reference}`, p.status].filter(Boolean);
@@ -518,7 +527,8 @@ function Proposition({ p, mouvement, envoi, onRapprocher }: { p: PropositionRapp
       </div>
       <button
         type="button"
-        aria-disabled={envoi !== null || undefined}
+        aria-disabled={envoi !== null || Boolean(verrou) || undefined}
+        aria-describedby={verrou}
         onClick={onRapprocher}
         className={`inline-flex min-h-11 flex-none items-center rounded-full px-4 text-sm font-bold aria-disabled:opacity-50 ${focus} ${
           meilleure ? "bg-[var(--color-pole-heroes)] text-white" : "border border-loam-200 bg-white text-loam-800"
@@ -532,7 +542,7 @@ function Proposition({ p, mouvement, envoi, onRapprocher }: { p: PropositionRapp
 }
 
 // « Chercher une autre pièce » : tous montants, le bon sens seulement.
-function Chercher({ mouvement, envoi, onRapprocher }: { mouvement: MouvementARapprocher; envoi: string | null; onRapprocher: (p: PropositionRapprochement) => void }) {
+function Chercher({ mouvement, envoi, verrou, onRapprocher }: { mouvement: MouvementARapprocher; envoi: string | null; verrou?: string; onRapprocher: (p: PropositionRapprochement) => void }) {
   const [q, setQ] = useState("");
   const [resultats, setResultats] = useState<PropositionRapprochement[] | null>(null);
   const [cherche, setCherche] = useState(false);
@@ -574,7 +584,7 @@ function Chercher({ mouvement, envoi, onRapprocher }: { mouvement: MouvementARap
           <ul className="m-0 flex list-none flex-col gap-2 p-0" data-testid="resultats">
             {resultats.map((p) => (
               <li key={`${p.kind}-${p.id}`}>
-                <Proposition p={p} mouvement={mouvement} envoi={envoi} onRapprocher={() => onRapprocher(p)} />
+                <Proposition p={p} mouvement={mouvement} envoi={envoi} verrou={verrou} onRapprocher={() => onRapprocher(p)} />
               </li>
             ))}
           </ul>
@@ -613,7 +623,7 @@ function Traites({ liste, traite }: { liste: FileRapprochement; traite: (l: File
     );
 
   const agir = (m: MouvementARapprocher) => {
-    if (envoi !== null) return;
+    if (m.fiscal_locked || envoi !== null) return;
     setEnvoi(m.id);
     setErreur(null);
     const action = ecartes ? ecarterMouvement(m.id, false) : defaireRapprochement(m.id);
@@ -662,14 +672,14 @@ function Traites({ liste, traite }: { liste: FileRapprochement; traite: (l: File
               <button
                 type="button"
                 aria-disabled={envoi !== null || m.fiscal_locked || undefined}
-                disabled={m.fiscal_locked}
+                aria-describedby={m.fiscal_locked ? `verrou-${m.id}` : undefined}
                 onClick={() => agir(m)}
                 className={`${secondaire} aria-disabled:opacity-50`}
               >
                 {envoi === m.id ? "Un instant…" : ecartes ? "Remettre dans la file" : "Défaire le rapprochement"}
                 <span className="sr-only"> : {nomDe(m)}</span>
               </button>
-              {m.fiscal_locked && <p className="m-0 w-full text-xs text-loam-700">Exercice clôturé : ce mouvement ne bouge plus.</p>}
+              {m.fiscal_locked && <p id={`verrou-${m.id}`} className="m-0 w-full text-xs text-loam-700">Exercice clôturé : ce mouvement ne bouge plus.</p>}
             </li>
           );
         })}
