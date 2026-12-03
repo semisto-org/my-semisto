@@ -278,8 +278,13 @@ module Api
                                                    held_on: params[:held_on], facilitator_id: params[:facilitator_id])
           return render json: RecordingResource.new(recording).serialize, status: :created
         end
-        if type == "RetroNote" && parent&.recordable_type != "Retrospective"
-          return render_error("invalid_parent", :unprocessable_content, expected: "Retrospective")
+        if type == "RetroNote"
+          return render_error("invalid_parent", :unprocessable_content, expected: "Retrospective") unless parent&.recordable_type == "Retrospective"
+
+          # Le texte d'un post-it, nettoyé comme à l'écran (`Retrospective#add_note!`) ;
+          # vide, il n'y a pas de post-it.
+          params[:title] = params[:title].to_s.squish
+          return render_error("title_required", :unprocessable_content, type: type) if params[:title].empty?
         end
         if type == "Todo" && parent&.recordable_type == "Retrospective"
           retro = parent.recordable
@@ -348,6 +353,11 @@ module Api
         # commentaire, lu sur le MÊME prédicat que l'écran. Le PATCH polymorphe
         # laissait n'importe quel lecteur du fil réécrire celui d'un autre.
         if recordable.is_a?(Comment) && !recordable.editable_by?(Current.user)
+          return render_error("not_editable", :forbidden, type: recording.recordable_type)
+        end
+        # #157 — le texte d'un post-it de rétro est à son auteur : les autres le
+        # votent (`voted`), ils ne le réécrivent pas. Seul le texte est gardé.
+        if recordable.is_a?(RetroNote) && params.key?(:title) && !recordable.editable_by?(Current.user)
           return render_error("not_editable", :forbidden, type: recording.recordable_type)
         end
         # ISC-1152/1154 (#1183) — LES NOTES INTERNES NE S'ÉCRIVENT QU'AVEC LE
@@ -900,7 +910,7 @@ module Api
         touched = false
 
         if params.key?(:title)
-          recording.update!(title: params[:title])
+          recording.update!(title: recordable.is_a?(RetroNote) ? params[:title].to_s.squish : params[:title])
           touched = true
         end
         if params.key?(:body) && recordable.respond_to?(:body)
@@ -942,7 +952,7 @@ module Api
         # la personne du jeton ; 3 gommettes par rétro, comme à l'écran.
         if params.key?(:voted) && recordable.is_a?(RetroNote)
           unless recordable.vote!(Current.user, on: ActiveModel::Type::Boolean.new.cast(params[:voted]) || false)
-            raise ActiveRecord::RecordInvalid.new(recordable.tap { _1.errors.add(:base, :no_votes_left) })
+            raise ActiveRecord::RecordInvalid.new(recordable.tap { _1.errors.add(:base, :no_votes_left, count: Retrospective::VOTES_PER_PERSON) })
           end
           touched = true
         end
