@@ -2227,6 +2227,21 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       # v2 : l'onglet « Bilan » d'une session.
+      "/my/academy/sessions/{id}/feedbacks" => {
+        "get" => {
+          "summary" => "The « Retours de séance » page of an Academy session, as the v1 /participant_lists/{id}/session_feedbacks screen reads it ({id} = the ParticipantList recording; " \
+                       "projecto and a list the bearer can open, no academio lens; 404 otherwise). id, entete {session, onglets, reglages}, can_write (the bearer writes in the project " \
+                       "and the session has a dated seance), notes [{value 1-5, label}], seances [{id (ScheduleEntry recording), label, count_label, " \
+                       "retours [{id, rating, rating_label, recommend (true|false|null), recommend_label or null, comment or null, date_label}] (newest first)}] (dated seances, in time order).",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "post" => {
+          "summary" => "« Noter une séance »: composes a SessionFeedback under a dated seance of this session, as the v1 screen does. seance_id (a ScheduleEntry recording of this " \
+                       "session; another one is a 404), rating (whole number 1 to 5; 422 invalid with field rating otherwise), comment, would_recommend (true, false, or empty for not said). " \
+                       "201 {retour {id}}. 403 read_only_project for a reader.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        }
+      },
       "/my/academy/sessions/{id}/finances" => { "get" => {
         "summary" => "The « Bilan » tab of an Academy session, as the v1 /participant_lists/{id}/finances screen reads it ({id} = the ParticipantList recording), from Academio::ActivityFinancialReport. " \
                      "Same guard as the « Inscrit·es » tab (project membership, no academio grant). Read only. id, entete {session, onglets, reglages}, anything (false: nothing moved and nothing due), " \

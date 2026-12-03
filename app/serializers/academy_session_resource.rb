@@ -128,7 +128,7 @@ class AcademySessionResource
       onglet(:tasks, I18n.t("academio.session.tabs.tasks"), CHEMINS.participant_list_tasks_path(l), compte: h.open_tasks_count),
       onglet(:workflow, I18n.t("academio.workflow.session.tab"), "/app/academy/sessions/#{l.id}/workflow"),
       onglet(:attendance, I18n.t("training.attendance.link"), "/app/academy/sessions/#{l.id}/presences"),
-      onglet(:feedbacks, I18n.t("training.feedbacks.link"), CHEMINS.participant_list_session_feedbacks_path(l)),
+      onglet(:feedbacks, I18n.t("training.feedbacks.link"), "/app/academy/sessions/#{l.id}/retours"),
       onglet(:documents, I18n.t("training.documents.link"), CHEMINS.participant_list_documents_path(l), compte: h.documents_count),
       onglet(:emails, I18n.t("training.emails.link"), "/app/academy/sessions/#{l.id}/emails", compte: h.emails_count)
     ]
