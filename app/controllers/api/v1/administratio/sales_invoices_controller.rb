@@ -121,6 +121,21 @@ module Api
           render json: SalesInvoiceResource.new(copy).serialize, status: :created
         end
 
+        # 2026-12-02 : les acomptes qu'on peut déduire pour un client (parité avec
+        # le panneau « Déduire un acompte » de l'écran) : ses recettes non brouillon,
+        # chacune avec ses lignes `kind: "advance"` prêtes à poser dans `lines`.
+        def advances
+          except = current_hub.sales_invoices.find_by(id: params[:invoice_id])&.revenue_id
+          incl = ActiveModel::Type::Boolean.new.cast(params[:prices_include_vat])
+          candidats = SalesInvoice.advance_candidates(current_hub, params[:contact_id], except_revenue_id: except)
+          restes = SalesInvoice.advance_remaining(candidats)
+          list = candidats.map do |revenue|
+            { id: revenue.id, name: revenue.name, date: revenue.date&.iso8601, total_incl_vat_cents: revenue.total_incl_vat_cents,
+              lines: SalesInvoice.advance_lines_for(revenue, prices_include_vat: incl, restes: restes) }
+          end
+          render json: { advances: list }
+        end
+
         # Envoi au client : Recommand.eu (Peppol, ou email), ou email direct de My Semisto pour un particulier.
         def deliver
           SalesInvoiceDelivery.new(@invoice).deliver!(Current.user)
@@ -251,8 +266,8 @@ module Api
         def invoice_params
           raw = params[:sales_invoice].present? && !params.key?(:title) ? params.require(:sales_invoice) : params
           permitted = raw.permit(:title, :structure_id, :contact_id, :pole_id, :issue_date, :due_date, :buyer_reference, :note, :prices_include_vat,
-                                 lines: %i[id kind description quantity unit_price_cents unit_price_euros vat_rate position _destroy],
-                                 lines_attributes: %i[id kind description quantity unit_price_cents unit_price_euros vat_rate position _destroy])
+                                 lines: %i[id kind description quantity unit_price_cents unit_price_euros vat_rate position advance_revenue_id _destroy],
+                                 lines_attributes: %i[id kind description quantity unit_price_cents unit_price_euros vat_rate position advance_revenue_id _destroy])
           lines = permitted.delete(:lines)
           permitted[:lines_attributes] = lines if lines
           %i[structure_id contact_id pole_id].each do |key|

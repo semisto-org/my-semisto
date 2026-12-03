@@ -1867,6 +1867,7 @@ end
     # 2026-10-27 — les factures de vente émises dans Administratif (Billit →
     # Recommand.eu) : brouillon, puis émission (numéro, PDF, recette).
     resources :sales_invoices, path: "invoices" do
+      get :advances, on: :collection # 2026-12-01 : les acomptes déductibles d'un client
       member do
         post :issue
         get  :pdf
@@ -2982,6 +2983,7 @@ end
         resources :revenues, only: %i[index show create update]
         # 2026-10-27 — factures de vente émises dans Administratif (mêmes gestes que l'écran).
         resources :sales_invoices, only: %i[index show create update destroy] do
+          get :advances, on: :collection # 2026-12-02 : acomptes déductibles d'un client
           post :issue, on: :member
           post :deliver, on: :member
           post :mark_sent, on: :member # 2026-11-27 — envoyée hors My Semisto

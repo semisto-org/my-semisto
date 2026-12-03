@@ -173,7 +173,7 @@ class SalesInvoice < ApplicationRecord
     note.assign_attributes(snapshot_attributes(buyer))
     lines.each do |line|
       note.lines.build(kind: line.kind, description: line.description, quantity: line.quantity, unit_price_cents: line.unit_price_cents,
-                       vat_rate: line.vat_rate, position: line.position)
+                       vat_rate: line.vat_rate, position: line.position, advance_revenue_id: line.advance_revenue_id)
     end
     note
   end
@@ -193,7 +193,8 @@ class SalesInvoice < ApplicationRecord
       kind: "invoice", status: "draft", structure: structure, contact: contact, pole: pole, title: title,
       buyer_reference: buyer_reference, note: note, prices_include_vat: prices_include_vat, created_by: user
     )
-    lines.each do |line|
+    # Un acompte déduit n'appartient qu'à la facture qui le solde.
+    lines.reject(&:advance?).each do |line|
       copy.lines.build(kind: line.kind, description: line.description, quantity: line.quantity,
                        unit_price_cents: line.unit_price_cents, vat_rate: line.vat_rate, position: line.position)
     end
@@ -218,6 +219,8 @@ class SalesInvoice < ApplicationRecord
     reasons << t.(:not_draft) unless draft?
     reasons << t.(:no_lines) if active_lines.empty?
     reasons << t.(:no_total) unless total_incl_vat_cents.to_i.positive?
+    reasons << t.(:advance_exceeds) if vat_breakdown.any? { _1[:base_cents].negative? }
+    reasons << t.(:advance_already_deducted) if !credit_note? && advance_overdrawn?
     b = buyer
     reasons << t.(:no_client) if b[:name].blank?
     # L'adresse n'est exigée que d'un client avec un n° d'entreprise (Peppol, et
@@ -269,6 +272,117 @@ class SalesInvoice < ApplicationRecord
 
   def issuable? = issue_blockers.empty?
 
+  # 2026-12-01 : les ACOMPTES qu'on peut déduire : les recettes du client (une
+  # facture d'acompte émise ici ou chez Billit, un paiement enregistré), hors la
+  # recette de cette facture-ci, la plus récente d'abord.
+  #
+  # 2026-12-02 : seulement celles dont il RESTE quelque chose à déduire, et pas
+  # la recette d'une facture de solde (une facture qui déduit elle-même un
+  # acompte n'en est pas un). Un acompte déjà déduit par une facture émise ne se propose plus (sauf ce qu'une
+  # note de crédit sur cette facture a rendu). Une déduction partielle laisse le
+  # reste à déduire sur une facture suivante.
+  ADVANCE_LIMIT = 50
+  ADVANCE_BATCH = 100
+
+  def self.advance_candidates(hub, contact_id, except_revenue_id: nil)
+    return [] if contact_id.blank?
+    # Une facture de solde (qui déduit elle-même un acompte) n'est pas un acompte.
+    soldes = SalesInvoice.where(kind: "invoice").where.not(revenue_id: nil)
+                         .where(id: SalesInvoiceLine.where(kind: "advance").select(:sales_invoice_id)).select(:revenue_id)
+    scope = hub.revenues.where(contact_id: contact_id).where.not(status: "draft").where("total_incl_vat_cents > 0")
+               .where.not(id: except_revenue_id).where.not(id: soldes).includes(:lines).recent
+    # Les 50 plus récentes AVEC un reste : le reste se filtre avant la limite
+    # (relecture compta #83), par paquets, quelques requêtes par paquet.
+    choisies = []
+    (0..).step(ADVANCE_BATCH) do |depart|
+      revenues = scope.offset(depart).limit(ADVANCE_BATCH).to_a
+      restes = advance_remaining(revenues)
+      choisies.concat(revenues.select { |r| restes.any? { |(id, _), cents| id == r.id && cents.positive? } })
+      break if choisies.size >= ADVANCE_LIMIT || revenues.size < ADVANCE_BATCH
+    end
+    choisies.first(ADVANCE_LIMIT)
+  end
+
+  # La base d'un acompte par taux : [taux, HT, TVA] (les lignes de la recette,
+  # sinon la recette elle-même).
+  def self.advance_bases(revenue)
+    groups = if revenue.lines.any?
+      revenue.lines.group_by(&:vat_rate).map { |rate, ls| [ rate.to_s, ls.sum(&:amount_excl_vat_cents), ls.sum(&:vat_cents) ] }
+    else
+      [ [ revenue.vat_rate.to_s, revenue.amount_excl_vat_cents.to_i, revenue.vat_cents.to_i ] ]
+    end
+    groups.select { _2.to_i.positive? }
+  end
+
+  # Ce qui a déjà été déduit, par [recette, taux], en HT : les lignes d'acompte
+  # des factures ÉMISES, moins celles des notes de crédit émises qui les
+  # annulent. Une requête pour toutes les recettes.
+  def self.advance_deducted(revenue_ids)
+    return {} if revenue_ids.empty?
+    SalesInvoiceLine.joins(:sales_invoice)
+                    .where(kind: "advance", advance_revenue_id: revenue_ids, sales_invoices: { status: "issued" })
+                    .group(:advance_revenue_id, :vat_rate, "sales_invoices.kind")
+                    .sum(:amount_excl_vat_cents)
+                    .each_with_object(Hash.new(0)) do |((id, rate, kind), cents), acc|
+                      acc[[ id, rate.to_s ]] += kind == "credit_note" ? -cents.abs : cents.abs
+                    end
+  end
+
+  # Le reste à déduire, par [recette, taux], en HT.
+  def self.advance_remaining(revenues)
+    deduit = advance_deducted(revenues.map(&:id))
+    revenues.each_with_object({}) do |r, acc|
+      advance_bases(r).each { |rate, net, _| acc[[ r.id, rate ]] = net - deduit[[ r.id, rate ]] }
+    end
+  end
+
+  # Les lignes d'acompte tirées d'une recette : une par taux de TVA, pour ce
+  # qui RESTE à déduire, au HT (ou au TTC si la facture est saisie TVAC),
+  # libellées d'après la pièce.
+  # `restes` : `advance_remaining` déjà lu pour toute une liste (une requête).
+  def self.advance_lines_for(revenue, prices_include_vat: false, restes: nil)
+    restes ||= advance_remaining([ revenue ])
+    label = advance_label(revenue)
+    advance_bases(revenue).filter_map do |rate, net, vat|
+      reste = restes[[ revenue.id, rate ]].to_i
+      next unless reste.positive?
+      ttc = reste == net ? net + vat : (reste * (net + vat).to_r / net).round
+      { kind: "advance", description: label, quantity: 1, vat_rate: rate, advance_revenue_id: revenue.id,
+        unit_price_cents: prices_include_vat ? ttc : reste }
+    end
+  end
+
+  # Ce brouillon déduit-il plus que ce qui reste d'un acompte, à un taux ? Ses
+  # propres lignes d'acompte comptent ensemble. Un cent de tolérance par taux :
+  # en prix TTC, le HT d'une ligne est réparti et peut s'écarter d'un cent.
+  def advance_overdrawn?
+    cites = lines.reject(&:marked_for_destruction?).select { |l| l.advance? && l.advance_revenue_id }
+    return false if cites.empty?
+    revenues = hub.revenues.where(id: cites.map(&:advance_revenue_id).uniq).includes(:lines).to_a
+    restes = self.class.advance_remaining(revenues)
+    cites.group_by { |l| [ l.advance_revenue_id, l.vat_rate.to_s ] }.any? do |cle, ls|
+      ls.sum { |l| l.amount_excl_vat_cents.to_i.abs } > restes[cle].to_i + 1
+    end
+  end
+
+  # « Acompte déjà facturé : facture 41 du 12/11/2026 » (sinon la pièce R-…).
+  def self.advance_label(revenue)
+    invoice = revenue.sales_invoices.issued.where(kind: "invoice").first
+    ref = if invoice then I18n.t("administratio.sales_invoices.advance.ref_invoice", number: invoice.reference)
+    elsif revenue.external_ref.present? then I18n.t("administratio.sales_invoices.advance.ref_invoice", number: revenue.external_ref)
+    else revenue.try(:piece_reference).presence || revenue.name
+    end
+    date = revenue.date && I18n.l(revenue.date)
+    I18n.t("administratio.sales_invoices.advance.label", ref: [ ref, (I18n.t("administratio.sales_invoices.advance.of_date", date: date) if date) ].compact.join(" "))
+  end
+
+  # Les factures d'acompte citées (Peppol : BillingReference).
+  def advance_invoice_references
+    ids = lines.select(&:advance?).filter_map(&:advance_revenue_id).uniq
+    return [] if ids.empty?
+    SalesInvoice.issued.where(kind: "invoice", revenue_id: ids).map { { id: _1.reference, issueDate: _1.issue_date&.iso8601 } }
+  end
+
   # Les lignes dans l'ordre choisi (`position`), même chargées en mémoire juste
   # après une modification : celles du formulaire gardent l'ordre de saisie.
   def ordered_lines
@@ -285,6 +399,12 @@ class SalesInvoice < ApplicationRecord
 
     transaction do
       structure.lock!
+      # Sous verrou (la structure et les recettes d'acompte citées) : une autre
+      # facture a pu déduire le même acompte entre-temps.
+      if !credit_note? && (ids = lines.select(&:advance?).filter_map(&:advance_revenue_id).uniq).any?
+        Revenue.where(id: ids).order(:id).lock.to_a
+        raise NotIssuable, [ I18n.t("administratio.sales_invoices.blockers.advance_already_deducted") ] if advance_overdrawn?
+      end
       # Sous le verrou : une émission concurrente a pu dater plus tard entre-temps.
       if (derniere = derniere_date_emise) && date_d_emission(on) < derniere
         raise NotIssuable, [ I18n.t("administratio.sales_invoices.blockers.date_anterieure",

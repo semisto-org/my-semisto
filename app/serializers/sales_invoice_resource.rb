@@ -1,7 +1,8 @@
 # Sérialisation API d'une facture de vente émise dans Administratif (2026-10-27).
 # Montants en CENTS. `buyer` : le client tel qu'il sera (brouillon) ou figé
 # (émise) ; `lines` : description, quantité, prix unitaire HT, taux, HT, dans
-# l'ordre (`position`) ; `kind: "section"` = séparateur, sans montant.
+# l'ordre (`position`) ; `kind: "section"` = séparateur, sans montant ;
+# `kind: "advance"` = acompte déduit (prix positif, HT négatif, `advance_revenue_id`).
 class SalesInvoiceResource
   include Alba::Resource
 
@@ -20,7 +21,8 @@ class SalesInvoiceResource
   attribute(:lines) do |invoice|
     invoice.ordered_lines.map do |l|
       { id: l.id, kind: l.kind, position: l.position, description: l.description, quantity: l.quantity.to_s,
-        unit_price_cents: l.unit_price_cents, vat_rate: l.vat_rate, amount_excl_vat_cents: l.amount_excl_vat_cents }
+        unit_price_cents: l.unit_price_cents, vat_rate: l.vat_rate, amount_excl_vat_cents: l.amount_excl_vat_cents,
+        advance_revenue_id: l.advance_revenue_id }
     end
   end
   attribute(:issue_blockers) { |invoice| invoice.draft? ? invoice.issue_blockers : [] }

@@ -61,6 +61,63 @@ class AdministratioTvaFilingTest < ActionDispatch::IntegrationTest
 
     post regularisation_administratio_tva_path(@params), params: { adjustment: { grid: "61", amount: "beaucoup", reason: "x" } }
     assert_equal "Montant invalide.", flash[:alert]
+
+    # MontantSaisi : « 1.234 » (trois décimales) ne se lit pas, au lieu de devenir 1,23 € ;
+    # le point des milliers avec une virgule décimale se lit.
+    post regularisation_administratio_tva_path(@params), params: { adjustment: { grid: "61", amount: "1.234", reason: "x" } }
+    assert_equal "Montant invalide.", flash[:alert]
+    assert_not VatAdjustment.exists?
+    post regularisation_administratio_tva_path(@params), params: { adjustment: { grid: "62", amount: "1.234,50", reason: "Trop déclaré" } }
+    assert_equal 123_450, @hub.vat_adjustments.sole.amount_cents
+  end
+
+  # Suivi compta de #80 : un trimestre couvert par un exercice clôturé ne se
+  # régularise plus, ni à l'écran v1 ni à l'API (même verrou que les pièces).
+  test "exercice clôturé : la régularisation n'entre plus et ne sort plus, à l'écran comme à l'API" do
+    adj = @hub.vat_adjustments.create!(structure: @structure, year: 2026, quarter: 3, grid: "61", amount_cents: 2_950, reason: "Écart du T2 2026")
+    year = @hub.fiscal_years.create!(structure: @structure, starts_on: Date.new(2026, 1, 1), ends_on: Date.new(2026, 12, 31))
+    year.update_columns(status: "closed")
+
+    get administratio_tva_path(@params)
+    assert_select "[data-testid=tva-regularisation]", text: /Écart du T2 2026/
+    assert_select "[data-testid=tva-regularisation-form]", count: 0
+    assert_select "[data-testid=tva-regularisation] button", count: 0
+    post regularisation_administratio_tva_path(@params), params: { adjustment: { grid: "62", amount: "10", reason: "Trop déclaré" } }
+    assert_match "clôturé", flash[:alert]
+    delete destroy_regularisation_administratio_tva_path(@params.merge(adjustment_id: adj.id))
+    assert_match "clôturé", flash[:alert]
+    assert_equal [ adj ], @hub.vat_adjustments.to_a
+
+    token = ApiToken.create!(user: @user, hub: @hub, name: "tva", scopes: %w[administratio])
+    auth = { "Authorization" => "Bearer #{token.raw_token}" }
+    post "/api/v1/administratio/vat-adjustments", headers: auth, as: :json,
+         params: @params.merge(grid: "62", amount_cents: 1_000, reason: "Trop déclaré")
+    assert_response :unprocessable_content
+    assert_equal "fiscal_year_closed", response.parsed_body.dig("error", "code")
+    delete "/api/v1/administratio/vat-adjustments/#{adj.id}", headers: auth
+    assert_response :unprocessable_content
+    assert_equal "fiscal_year_closed", response.parsed_body.dig("error", "code")
+    assert_equal [ adj ], @hub.vat_adjustments.to_a
+
+    # Un trimestre d'un exercice ouvert de la même structure reste libre.
+    post "/api/v1/administratio/vat-adjustments", headers: auth, as: :json,
+         params: @params.merge(quarter: "2027-T1", grid: "62", amount_cents: 1_000, reason: "Trop déclaré")
+    assert_response :created
+  end
+
+  test "API : une structure d'un autre hub ou inconnue donne 404, sans repli sur la structure par défaut" do
+    token = ApiToken.create!(user: @user, hub: @hub, name: "tva", scopes: %w[administratio])
+    auth = { "Authorization" => "Bearer #{token.raw_token}" }
+    [ structures(:catalunya_default).id, 0 ].each do |id|
+      post "/api/v1/administratio/vat-adjustments", headers: auth, as: :json,
+           params: { quarter: "2026-T3", structure_id: id, grid: "61", amount_cents: 2_950, reason: "Écart" }
+      assert_response :not_found
+    end
+    assert_not VatAdjustment.exists?
+    post "/api/v1/administratio/vat-adjustments", headers: auth, as: :json,
+         params: { quarter: "2026-T3", grid: "61", amount_cents: 2_950, reason: "Écart" }
+    assert_response :created
+    assert_equal Structure.default_for(@hub), @hub.vat_adjustments.sole.structure
   end
 
   test "un membre non admin ne dépose pas" do
