@@ -964,6 +964,38 @@ class OpenapiGenerator
           ]
         }
       },
+      # v2 : la liste de la lentille Contacts (lentille contacto).
+      "/my/contacts" => { "get" => {
+        "summary" => "The Contacts list in the current hub, with the rules of the v1 /contacto/contacts screen. Requires contacto " \
+                     "(the bearer's lens grant in this hub; 403 insufficient_scope otherwise). contacts_liste {type (person|organisation), " \
+                     "filtres {q, tag_id, acces, tri, sens}, etiquettes [{id, nom}] (the hub tags), total, page, pages, par_page (60), " \
+                     "autre_famille (matches of the search in the other family, null without q), admin, liens {nouveau, doublons, fusion} (v1 urls), " \
+                     "lignes [{id, nom, initiales, organisation, ligne (e-mail, else phone), url (the v1 record), organisations [names], etiquettes [names], " \
+                     "acces (hub admins and persons only: membre|promouvoir|sans_email, else null), derniere_visite, jamais_venu, mis_a_jour}]}.",
+        "parameters" => [
+          { "name" => "type", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => %w[person organisation] } },
+          { "name" => "q", "in" => "query", "required" => false, "description" => "Search in every field (the Academy search).", "schema" => { "type" => "string" } },
+          { "name" => "tag_id", "in" => "query", "required" => false, "description" => "A tag of this hub.", "schema" => { "type" => "integer" } },
+          { "name" => "acces", "in" => "query", "required" => false, "description" => "Persons only: on = ASBL member, off = the rest.", "schema" => { "type" => "string", "enum" => %w[on off] } },
+          { "name" => "tri", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => %w[nom maj] } },
+          { "name" => "sens", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => %w[asc desc] } },
+          { "name" => "page", "in" => "query", "required" => false, "schema" => { "type" => "integer" } }
+        ]
+      } },
+      "/my/contacts/export" => { "get" => {
+        "summary" => "The same filtered list as GET /my/contacts, every page, as a CSV file (UTF-8 BOM, « ; » separator): Nom, E-mail, Téléphone, " \
+                     "Organisations (persons), Étiquettes, Accès My Semisto and Dernière connexion (persons; the access cell is empty for non admins), Mise à jour. " \
+                     "Requires contacto, as the list.",
+        "parameters" => [
+          { "name" => "type", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => %w[person organisation] } },
+          { "name" => "q", "in" => "query", "required" => false, "description" => "Search in every field (the Academy search).", "schema" => { "type" => "string" } },
+          { "name" => "tag_id", "in" => "query", "required" => false, "description" => "A tag of this hub.", "schema" => { "type" => "integer" } },
+          { "name" => "acces", "in" => "query", "required" => false, "description" => "Persons only: on = ASBL member, off = the rest.", "schema" => { "type" => "string", "enum" => %w[on off] } },
+          { "name" => "tri", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => %w[nom maj] } },
+          { "name" => "sens", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => %w[asc desc] } }
+        ],
+        "responses" => { "200" => { "description" => "The CSV file.", "content" => { "text/csv" => { "schema" => { "type" => "string" } } } } }
+      } },
       # v2 : l'accueil « Activités » de l'Academy (lentille academio).
       "/my/academy/activities" => { "get" => {
         "summary" => "The Academy « Activités » home in the current hub, as the v1 /academio/activities screen reads it. Requires academio " \

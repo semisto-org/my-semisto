@@ -29,7 +29,7 @@ class ContactoContactsTableTest < ApplicationSystemTestCase
   # clics passent par `js_click`, la parade du banc (#1042).
   test "the table lists contacts, switches persons / organisations, and toggles My Semisto access inline" do
     sign_in_as @admin
-    visit contacto_root_path
+    visit contacto_contacts_path
 
     assert_selector "table[data-testid=contacts-table]"
     # Signal OBSERVABLE de fin de rendu : le nombre EXACT de lignes. Capybara attend
@@ -80,7 +80,7 @@ class ContactoContactsTableTest < ApplicationSystemTestCase
 
   test "a contact row opens the contact card (name link — works without JS)" do
     sign_in_as @admin
-    visit contacto_root_path
+    visit contacto_contacts_path
     assert_selector "[data-testid=contact-row]", count: 2 # rendu stabilisé (personnes)
     # Le lien focusable du nom est l'affordance garantie de la ligne (progressive
     # enhancement) ; la rangée ENTIÈRE est cliquable via le contrôleur Stimulus partagé

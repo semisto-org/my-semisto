@@ -147,23 +147,9 @@ class TraitUniqueLintTest < ActiveSupport::TestCase
     "app/views/projects/_project_card.html.erb"                     => 1,
     "app/views/public/inscriptions/show.html.erb"                   => 6,
     "app/views/public/payments/show.html.erb"                       => 1,
-    # #1206 — LE SEUL CRAN QUI MONTE, ET IL EST ASSUMÉ (159 → 160).
-    #
-    # La règle du trait unique parle des blocs de CONTENU dans le flux d'un
-    # écran de travail. La carte d'authentification n'en est pas un : elle EST
-    # l'écran, seule sur une page vide, et son cadre est ce qui la fait tenir —
-    # c'est la même exception que `sessions/new` s'accorde depuis toujours, une
-    # ligne plus bas et pour la même raison.
-    #
-    # Michael a tranché (#1206) que les trois écrans de mot de passe portent
-    # cette carte : sans elle, le premier écran que voit un nouveau membre reste
-    # un échafaudage Rails nu, et l'écran suivant est fini. Le cumul est donc
-    # voulu, et le cliquet doit l'enregistrer plutôt que l'interdire.
-    #
-    # UN, pour TROIS écrans : la coquille est écrite une seule fois dans ce
-    # partiel. Recopiée dans chaque vue, elle aurait coûté trois crans — c'est
-    # la raison la plus concrète d'avoir factorisé.
-    "app/views/passwords/_screen.html.erb"                          => 1,
+    # C10 : `passwords/_screen` QUITTE l'inventaire (1 → 0). La maquette
+    # ActivationCompte pose le formulaire à même la page, sans carte : le cran
+    # que #1206 avait assumé pour la carte d'authentification redescend.
     "app/views/sessions/new.html.erb"                               => 1,
     "app/views/todosets/_cards.html.erb"                            => 1,
     # T-j (2026-08-05) : le Hill Chart a perdu son cumul (surface sans bordure
