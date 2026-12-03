@@ -12,7 +12,7 @@ import {
   type LienUtile,
   type TypeReunion,
 } from "../../api/hubReglages";
-import { bouton, CadreReglages, carte, champ, etiquette, focus, lienDiscret, raison, useAdminDuHub, useRefus } from "./CadreReglages";
+import { bouton, CadreReglages, carte, champ, etiquette, focus, lienDiscret, raison, useAdminDuHub, useFocusApres, useRefus } from "./CadreReglages";
 
 // Les Types de réunion des Réglages du hub, d'après les écrans v1
 // `/hub_settings/meeting_types` (la liste, l'ajout) et `/hub_settings/meeting_types/:id`
@@ -222,6 +222,7 @@ function CarteType({ type, suivant, annoncer }: { type: TypeReunion; suivant?: T
   const refus = useRefus(`type-${type.id}-erreur`);
   const boutonModifier = useRef<HTMLButtonElement>(null);
   const boutonSupprimer = useRef<HTMLButtonElement>(null);
+  const rendreFocus = useFocusApres();
   const question = useRef<HTMLParagraphElement>(null);
   const idT = `type-${type.id}-titre`;
   useEffect(() => {
@@ -237,7 +238,7 @@ function CarteType({ type, suivant, annoncer }: { type: TypeReunion; suivant?: T
         onSuccess: () => {
           setMode("lecture");
           annoncer(`Type « ${v.name} » mis à jour.`);
-          requestAnimationFrame(() => boutonModifier.current?.focus());
+          rendreFocus(() => boutonModifier.current);
         },
         onError: (x) => refus.poser(`Pas enregistré : ${raison(x, "réessaie.")}`),
       },
@@ -323,7 +324,7 @@ function CarteType({ type, suivant, annoncer }: { type: TypeReunion; suivant?: T
             type="button"
             onClick={() => {
               setMode("lecture");
-              requestAnimationFrame(() => boutonSupprimer.current?.focus());
+              rendreFocus(() => boutonSupprimer.current);
             }}
             className={lienDiscret}
           >
@@ -344,7 +345,7 @@ function CarteType({ type, suivant, annoncer }: { type: TypeReunion; suivant?: T
             annuler={() => {
               refus.poser(null);
               setMode("lecture");
-              requestAnimationFrame(() => boutonModifier.current?.focus());
+              rendreFocus(() => boutonModifier.current);
             }}
             refus={refus}
           />
@@ -510,7 +511,8 @@ function LigneLien({ type, lien, rang, annoncer }: { type: TypeReunion; lien: Li
     if (mode === "supprimer") question.current?.focus();
   }, [mode, prefixe]);
 
-  const retour = (quoi: string) => requestAnimationFrame(() => document.getElementById(`${prefixe}-${quoi}`)?.focus());
+  const rendreFocus = useFocusApres();
+  const retour = (quoi: string) => rendreFocus(`${prefixe}-${quoi}`);
 
   const bouger = (direction: "up" | "down") => {
     if (deplacer.isPending || (direction === "up" ? premier : dernier)) return;
