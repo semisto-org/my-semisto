@@ -78,13 +78,14 @@ export type Mandat = {
   alertes: Option[];
 };
 
+// Un hub sans structure : `structure`, `ubo` et `registre` à null, listes vides.
 export type Gouvernance = Pick<AccueilAdministratif, "contexte" | "barre"> & {
-  structure: { id: number; nom: string };
+  structure: { id: number; nom: string } | null;
   admin: boolean;
   conseil: { en_fonction: Mandat[]; termines: Mandat[] };
   comptes: { id: number; titre: string; etape: string; texte: string; en_retard: boolean; url: string }[];
-  ubo: { statut: "never" | "changed" | "overdue" | "ok"; texte: string; confirme_le: string | null; echeance: string | null };
-  registre: { effectifs: number; pdf: string; sans_domicile: { id: number; nom: string; url: string }[] };
+  ubo: { statut: "never" | "changed" | "overdue" | "ok"; texte: string; confirme_le: string | null; echeance: string | null } | null;
+  registre: { effectifs: number; pdf: string; sans_domicile: { id: number; nom: string; url: string }[] } | null;
   options: { roles: Option[]; structures: Option[]; membres: Option[]; assemblees: Option[] } | null;
 };
 

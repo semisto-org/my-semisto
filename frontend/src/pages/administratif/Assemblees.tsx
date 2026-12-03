@@ -217,11 +217,15 @@ function TiroirAssemblee({
     if (nbRefus) alerte.current?.focus();
   }, [nbRefus]);
   const [focusApres, setFocusApres] = useState<"titre" | "declencheur" | null>(null);
+  // « Supprimer l'AG » est remplacé par sa confirmation : annulée, le focus
+  // revient au bouton remonté (relu après le rendu), pas au titre.
+  const boutonSupprimer = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!focusApres) return;
-    (focusApres === "declencheur" && declencheur.current?.isConnected ? declencheur.current : titre.current)?.focus();
+    const remonte = confirmer === null && declencheur.current?.dataset.geste === "supprimer" ? boutonSupprimer.current : null;
+    (remonte ?? (focusApres === "declencheur" && declencheur.current?.isConnected ? declencheur.current : titre.current))?.focus();
     setFocusApres(null);
-  }, [focusApres, ag]);
+  }, [focusApres, ag, confirmer]);
 
   const relire = () =>
     Promise.all([client.invalidateQueries({ queryKey: ["administratif", "assemblees"] }), client.invalidateQueries({ queryKey: ["administratif", "accueil"] })]);
@@ -389,7 +393,7 @@ function TiroirAssemblee({
                   {ag.documents.map((d) => (
                     <li key={d.id} className="flex flex-col gap-2 py-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <a href={d.url} className={`inline-flex min-h-11 min-w-0 items-center break-all font-bold text-[var(--color-pole-heroes)] underline ${focus}`}>
+                        <a href={d.url} className={`inline-flex min-h-11 min-w-11 items-center break-all font-bold text-[var(--color-pole-heroes)] underline ${focus}`}>
                           {d.nom}
                         </a>
                         <button type="button" aria-expanded={confirmer === d.id} onClick={(e) => ouvrirConfirmation(d.id, e.currentTarget)} className={`${secondaire} text-danger-700`}>
@@ -418,7 +422,13 @@ function TiroirAssemblee({
               ) : confirmer === "supprimer" ? (
                 <Confirmation texte="Supprimer cette AG et ses documents ?" libelle="Supprimer l'AG" envoi={envoi} onAnnuler={annulerConfirmation} onConfirmer={() => void supprimer()} />
               ) : (
-                <button type="button" onClick={(e) => ouvrirConfirmation("supprimer", e.currentTarget)} className={`${secondaire} text-danger-700`}>
+                <button
+                  ref={boutonSupprimer}
+                  type="button"
+                  data-geste="supprimer"
+                  onClick={(e) => ouvrirConfirmation("supprimer", e.currentTarget)}
+                  className={`${secondaire} text-danger-700`}
+                >
                   Supprimer l'AG
                 </button>
               )}

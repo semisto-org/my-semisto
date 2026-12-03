@@ -80,6 +80,7 @@ fr:
       ubo_confirm: "Inscrire la confirmation"
       ubo_confirmed: "Confirmation du registre UBO inscrite."
       ubo_bad_date: "Cette date n'est pas lisible."
+      ubo_future_date: "Une confirmation ne se date pas dans le futur."
       register_title: "Registre des membres"
       register_hint: "Les membres effectifs avec leur domicile, leur date d'admission et, s'ils sont sortis, la décision et sa date. Le registre se tient au siège et se montre à tout membre qui le demande."
       register_count:

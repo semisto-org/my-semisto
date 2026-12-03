@@ -7,7 +7,7 @@ import { bouton, carte, focus } from "../academy/CadreAcademy";
 import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministratif";
 import { ChoixCherche } from "./ChoixCherche";
 import { champ, etiquette, secondaire } from "./FormulaireDepense";
-import { Fermer, avec as avecBase, jour } from "./PiecesCommunes";
+import { Fermer, avec as avecBase, jour, useTitreFiche } from "./PiecesCommunes";
 import { Tiroir } from "./Tiroir";
 
 // v2 (A18) : la Gouvernance d'une structure (v1 `administratio/governance`).
@@ -35,6 +35,13 @@ const chercheur = (options: Option[]) => (q: string) => {
 const mandatsTermines = (n: number) => (n === 1 ? "1 mandat terminé" : `${n} mandats terminés`);
 const effectifs = (n: number) => (n === 0 ? "Aucun membre effectif" : n === 1 ? "1 membre effectif" : `${n} membres effectifs`);
 const sansDomicile = (n: number) => (n === 1 ? "1 membre effectif sans domicile au registre" : `${n} membres effectifs sans domicile au registre`);
+
+// La gouvernance d'une structure (le cas sans structure est rendu à part).
+type Tenue = DonneesGouvernance & {
+  structure: NonNullable<DonneesGouvernance["structure"]>;
+  ubo: NonNullable<DonneesGouvernance["ubo"]>;
+  registre: NonNullable<DonneesGouvernance["registre"]>;
+};
 
 const TONS_ALERTE: Record<string, string> = { expiring: "bg-humus-50 text-humus-700" };
 const tonAlerte = (cle: string) => TONS_ALERTE[cle] ?? "bg-danger-50 text-danger-700";
@@ -66,9 +73,12 @@ export function Gouvernance() {
       lentille={lentille}
       requete={requete}
       structureRequise
-      sousTitre={(g) => `Ce que ${g.structure.nom} doit tenir à côté de ses comptes : son conseil d'administration, son registre UBO et son registre des membres.`}
+      sousTitre={(g) =>
+        g.structure ? `Ce que ${g.structure.nom} doit tenir à côté de ses comptes : son conseil d'administration, son registre UBO et son registre des membres.` : "Le conseil d'administration, le registre UBO et le registre des membres d'une structure."
+      }
       actions={(g) =>
-        g.admin && (
+        g.admin &&
+        g.structure && (
           <Link to={avec(params, { piece: "nouveau" })} className={`${bouton} bg-[var(--color-pole-heroes)] text-white`}>
             Inscrire un mandat
           </Link>
@@ -76,6 +86,14 @@ export function Gouvernance() {
       }
     >
       {(g) => {
+        if (!g.structure || !g.ubo || !g.registre)
+          return (
+            <div className={`${carte} p-6`} data-testid="sans-structure">
+              <h2 className="m-0 text-xl font-black text-loam-900">Aucune structure pour l'instant</h2>
+              <p className="mb-0 mt-2 text-loam-700">La gouvernance se tient par structure : son conseil, son registre UBO et son registre des membres.</p>
+            </div>
+          );
+        const donnees = { ...g, structure: g.structure, ubo: g.ubo, registre: g.registre };
         const tous = [...g.conseil.en_fonction, ...g.conseil.termines];
         const courant = piece === "nouveau" ? null : (tous.find((m) => m.id === Number(piece)) ?? null);
         return (
@@ -83,19 +101,26 @@ export function Gouvernance() {
             <p role="status" className="sr-only" data-testid="annonce">
               {annonce}
             </p>
-            <Conseil g={g} params={params} />
-            <Comptes g={g} />
-            <Ubo g={g} annoncer={setAnnonce} />
-            <Registre g={g} />
+            <Conseil g={donnees} params={params} />
+            <Comptes g={donnees} />
+            <Ubo g={donnees} annoncer={setAnnonce} />
+            <Registre g={donnees} />
             {g.admin && g.options && piece !== null && (piece === "nouveau" || courant) && (
               <TiroirMandat
                 key={piece}
                 mandat={courant}
-                g={g}
+                g={donnees}
                 onFermer={fermer}
                 annoncer={setAnnonce}
                 onFini={(id) => {
                   retourApres.current = id;
+                  fermer();
+                }}
+                onSupprime={(id) => {
+                  // Le focus va au mandat voisin (suivant, sinon précédent).
+                  const ids = tous.map((m) => m.id);
+                  const i = ids.indexOf(id);
+                  retourApres.current = ids[i + 1] ?? ids[i - 1] ?? null;
                   fermer();
                 }}
                 retour={() => {
@@ -201,7 +226,7 @@ function Conseil({ g, params }: { g: DonneesGouvernance; params: URLSearchParams
 
 // ── L'approbation des comptes (écran v1 de l'exercice) ───────────────────────
 
-function Comptes({ g }: { g: DonneesGouvernance }) {
+function Comptes({ g }: { g: Tenue }) {
   return (
     <section aria-labelledby="gouv-comptes" className="flex flex-col gap-3" data-testid="comptes">
       <h2 id="gouv-comptes" className="m-0 text-lg font-black text-loam-900">
@@ -235,7 +260,7 @@ function Comptes({ g }: { g: DonneesGouvernance }) {
 
 // ── Le registre UBO ──────────────────────────────────────────────────────────
 
-function Ubo({ g, annoncer }: { g: DonneesGouvernance; annoncer: (t: string) => void }) {
+function Ubo({ g, annoncer }: { g: Tenue; annoncer: (t: string) => void }) {
   const client = useQueryClient();
   const uid = useId();
   const [date, setDate] = useState(aujourdhui());
@@ -254,7 +279,7 @@ function Ubo({ g, annoncer }: { g: DonneesGouvernance; annoncer: (t: string) => 
     setErreur(null);
     try {
       const frais = await confirmerUbo(g.structure.id, date);
-      client.setQueriesData<DonneesGouvernance>({ queryKey: ["administratif", "gouvernance"] }, (x) => (x && x.structure.id === frais.structure.id ? frais : x));
+      client.setQueriesData<DonneesGouvernance>({ queryKey: ["administratif", "gouvernance"] }, (x) => (x && x.structure?.id === frais.structure?.id ? frais : x));
       void client.invalidateQueries({ queryKey: ["administratif"] });
       annoncer("Confirmation du registre UBO inscrite.");
     } catch (x) {
@@ -313,7 +338,7 @@ function Ubo({ g, annoncer }: { g: DonneesGouvernance; annoncer: (t: string) => 
 
 // ── Le registre des membres ──────────────────────────────────────────────────
 
-function Registre({ g }: { g: DonneesGouvernance }) {
+function Registre({ g }: { g: Tenue }) {
   const manque = g.registre.sans_domicile;
   return (
     <section aria-labelledby="gouv-registre" className="flex flex-col gap-3" data-testid="registre">
@@ -362,13 +387,15 @@ function TiroirMandat({
   onFermer,
   annoncer,
   onFini,
+  onSupprime,
   retour,
 }: {
   mandat: Mandat | null;
-  g: DonneesGouvernance;
+  g: Tenue;
   onFermer: () => void;
   annoncer: (texte: string) => void;
   onFini: (id: number | null) => void;
+  onSupprime: (id: number) => void;
   retour: () => HTMLElement | null;
 }) {
   const client = useQueryClient();
@@ -395,6 +422,7 @@ function TiroirMandat({
   const [erreur, setErreur] = useState<{ texte: string; champs: Record<string, string[]> } | null>(null);
   const [confirmer, setConfirmer] = useState(false);
   const alerte = useRef<HTMLParagraphElement>(null);
+  const titre = useTitreFiche();
   const declencheur = useRef<HTMLButtonElement>(null);
   const [nbRefus, setNbRefus] = useState(0);
   useEffect(() => {
@@ -446,7 +474,7 @@ function TiroirMandat({
       );
       void relire();
       annoncer(`Mandat de ${mandat.full_name} supprimé.`);
-      onFini(null);
+      onSupprime(mandat.id);
     } catch (x) {
       refus(x, "Le mandat n'a pas pu être supprimé. Réessaie.");
       setEnvoi(false);
@@ -467,7 +495,7 @@ function TiroirMandat({
           <div className="flex justify-end">
             <Fermer onFermer={onFermer} />
           </div>
-          <h2 id={titreId} tabIndex={-1} className="m-0 text-lg font-black text-loam-900 focus:outline-none">
+          <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 text-lg font-black text-loam-900 focus:outline-none">
             {mandat ? `Modifier le mandat de ${mandat.full_name}` : "Inscrire un mandat"}
           </h2>
           {erreur && (

@@ -121,8 +121,11 @@ class ApiMyAdministratifGouvernanceTest < ActionDispatch::IntegrationTest
 
   test "l'UBO : un admin inscrit la confirmation datée ; un membre lit sans pouvoir écrire" do
     admin!
-    post "#{GOUV}/ubo", params: { confirmed_on: "pas une date" }, as: :json, headers: MEME_ORIGINE
-    assert_response :unprocessable_content
+    [ "pas une date", "3", "03/12/2026", (Date.current + 1).iso8601 ].each do |illisible_ou_future|
+      post "#{GOUV}/ubo", params: { confirmed_on: illisible_ou_future }, as: :json, headers: MEME_ORIGINE
+      assert_response :unprocessable_content
+      assert_equal "ubo_bad_date", response.parsed_body.dig("error", "code"), illisible_ou_future
+    end
     assert_nil @structure.reload.ubo_confirmed_on
 
     post "#{GOUV}/ubo", params: { confirmed_on: Date.current.iso8601, structure_id: @structure.id }, as: :json, headers: MEME_ORIGINE
@@ -152,6 +155,57 @@ class ApiMyAdministratifGouvernanceTest < ActionDispatch::IntegrationTest
     manque = registre["sans_domicile"].find { _1["id"] == e.id }
     assert_equal "Zoé Exemple", manque["nom"]
     assert_match %r{/administratio/members/#{e.id}/edit_registry}, manque["url"]
+  end
+
+  test "le membre lié et les notes d'un mandat ne vont qu'aux admins, ici comme à /administratio/mandates" do
+    lie = MemberEnrollment.enroll!(hub: @hub, email: "zoe.mandat@exemple.org", name: "Zoé Exemple", membership_type: "effectif").member
+    m = @hub.board_mandates.create!(structure: @structure, member: lie, full_name: "Zoé Exemple", role: "secretaire",
+                                    starts_on: Date.current - 10, notes: "Note interne au conseil")
+    membre!
+    get GOUV
+    vu = response.parsed_body.dig("administratif_gouvernance", "conseil", "en_fonction").find { _1["id"] == m.id }
+    assert_nil vu["notes"]
+    assert_nil vu["member_id"]
+    get "/api/v1/administratio/mandates"
+    vu = response.parsed_body["board_mandates"].find { _1["id"] == m.id }
+    assert_nil vu["notes"]
+    assert_nil vu["member_id"]
+
+    admin!
+    get GOUV
+    vu = response.parsed_body.dig("administratif_gouvernance", "conseil", "en_fonction").find { _1["id"] == m.id }
+    assert_equal "Note interne au conseil", vu["notes"]
+    assert_equal lie.id, vu["member_id"]
+    get "/api/v1/administratio/mandates"
+    assert_equal "Note interne au conseil", response.parsed_body["board_mandates"].find { _1["id"] == m.id }["notes"]
+  end
+
+  test "l'UBO d'une structure inconnue ou d'un autre hub : 404, sans repli sur la structure par défaut" do
+    admin!
+    autre = Structure.default_for(hubs(:catalunya))
+    [ autre.id, 0 ].each do |id|
+      post "#{GOUV}/ubo", params: { structure_id: id, confirmed_on: Date.current.iso8601 }, as: :json, headers: MEME_ORIGINE
+      assert_response :not_found
+    end
+    assert_nil @structure.reload.ubo_confirmed_on
+    assert_nil autre.reload.ubo_confirmed_on
+  end
+
+  # Un hub sans structure ne se crée pas par l'écran (l'adhésion en exige une) ;
+  # on le simule en ôtant la structure par défaut que la gouvernance regarde.
+  test "sans structure à regarder : un état vide, pas une erreur" do
+    admin!
+    stub_singleton(Structure, :default_for, ->(_hub) { nil }) do
+      get GOUV
+      assert_response :success
+      g = response.parsed_body["administratif_gouvernance"]
+      assert_nil g["structure"]
+      assert_nil g["ubo"]
+      assert_nil g["registre"]
+      assert_empty g.dig("conseil", "en_fonction")
+      post "#{GOUV}/ubo", params: { confirmed_on: Date.current.iso8601 }, as: :json, headers: MEME_ORIGINE
+      assert_response :not_found
+    end
   end
 
   test "isolation : une structure d'un autre hub ne sélectionne rien" do

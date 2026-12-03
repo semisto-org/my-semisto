@@ -523,7 +523,7 @@ class OpenapiGenerator
           },
           "/administratio/mandates" => {
             "get" => {
-              "summary" => "Board mandates of the hub's structures (president, treasurer, directors…), with their alerts: to_publish (not published in the Moniteur belge a month after appointment), expired, expiring (within 90 days)",
+              "summary" => "Board mandates of the hub's structures (president, treasurer, directors…), with their alerts: to_publish (not published in the Moniteur belge a month after appointment), expired, expiring (within 90 days). member_id and notes go to hub admins only (null otherwise)",
               "parameters" => [ param("structure_id", "integer"), param("current", "boolean", "Only the mandates in force today") ]
             },
             "post" => { "summary" => "Record a board mandate (hub admins)", "parameters" => board_mandate_params }
@@ -762,7 +762,7 @@ class OpenapiGenerator
           },
           "/administratio/general_assemblies/{id}" => {
             "patch" => { "summary" => "Update a general assembly", "parameters" => assembly_params },
-            "delete" => { "summary" => "Delete a general assembly — refused (422 undeletable) while it carries the approval of accounts" }
+            "delete" => { "summary" => "Delete a general assembly : refused (422 undeletable) while it carries the approval of accounts" }
           },
           "/administratio/general_assemblies/{id}/documents/{document_id}" => {
             "delete" => {

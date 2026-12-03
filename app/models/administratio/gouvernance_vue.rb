@@ -16,6 +16,11 @@ class Administratio::GouvernanceVue
     @hub, @structure, @admin, @today = hub, structure, admin, today
   end
 
+  # Un hub sans structure : rien à tenir encore, l'écran le dit.
+  def self.sans_structure(admin:)
+    { structure: nil, admin: admin, conseil: { en_fonction: [], termines: [] }, comptes: [], ubo: nil, registre: nil, options: nil }
+  end
+
   def as_json(*)
     mandats = structure.board_mandates.includes(:appointed_by_assembly, :member).ordered.to_a
     en_fonction = mandats.select { |m| m.current?(today) }
@@ -51,14 +56,14 @@ class Administratio::GouvernanceVue
       id: m.id,
       full_name: m.full_name,
       role: { cle: m.role, libelle: t("roles.#{m.role}") },
-      member_id: m.member_id,
+      member_id: (m.member_id if admin),
       starts_on: m.starts_on.iso8601,
       ends_on: m.ends_on&.iso8601,
       ended_on: m.ended_on&.iso8601,
       published_on: m.published_on&.iso8601,
       appointed_by_assembly_id: m.appointed_by_assembly_id,
       nomme_par: m.appointed_by_assembly && t(:appointed_by, date: I18n.l(m.appointed_by_assembly.held_on)),
-      notes: m.notes,
+      notes: (m.notes if admin),
       alertes: m.alerts(today).map { |a| { cle: a.to_s, libelle: t("alerts.#{a}") } }
     }
   end

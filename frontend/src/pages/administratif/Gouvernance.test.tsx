@@ -158,6 +158,13 @@ describe("Administratif, Gouvernance", () => {
     expect(within(registre).getByRole("link", { name: "Zoé Exemple" })).toHaveAttribute("href", "/administratio/members/7/edit_registry");
   });
 
+  it("sans structure : un état vide, sans geste", async () => {
+    stub({ gouv: { ...GOUV, structure: null, ubo: null, registre: null, conseil: { en_fonction: [], termines: [] }, comptes: [], options: null } });
+    renderPage("/administratif/gouvernance");
+    expect(await screen.findByTestId("sans-structure")).toHaveTextContent("Aucune structure pour l'instant");
+    expect(screen.queryByRole("link", { name: "Inscrire un mandat" })).toBeNull();
+  });
+
   it("un membre lit sans gestes : ni inscrire, ni modifier, ni confirmer l'UBO", async () => {
     stub({ gouv: { ...GOUV, admin: false, options: null } });
     renderPage("/administratif/gouvernance");
@@ -237,6 +244,19 @@ describe("Administratif, Gouvernance", () => {
     expect(JSON.parse(ecritures(appels)[0]!.body!)).toMatchObject({ ended_on: "2026-11-30", full_name: "Maëlle Exemple 1" });
   });
 
+  it("supprimer un mandat (erreur de saisie) : le focus va au mandat voisin, l'historique se déplie", async () => {
+    const appels = stub();
+    renderPage("/administratif/gouvernance?piece=1");
+    const fiche = await screen.findByTestId("fiche-mandat");
+    await waitFor(() => expect(within(fiche).getByRole("heading", { level: 2 })).toHaveFocus());
+    fireEvent.click(within(fiche).getByRole("button", { name: "Supprimer ce mandat" }));
+    fireEvent.click(within(within(fiche).getByRole("group", { name: "Supprimer le mandat" })).getByRole("button", { name: "Supprimer le mandat" }));
+    await waitFor(() => expect(ecritures(appels)).toHaveLength(1));
+    expect(ecritures(appels)[0]).toMatchObject({ url: "/api/v1/administratio/mandates/1", method: "DELETE" });
+    await waitFor(() => expect(screen.getByRole("link", { name: /^Modifier\s?le mandat de Ancien Exemple$/ })).toHaveFocus());
+    expect(screen.getByTestId("mandats-termines")).toHaveAttribute("open");
+  });
+
   it("un mandat refusé : l'alerte prend le focus, le champ en cause est marqué", async () => {
     stub({ refus: { code: "invalid", messages: ["Fin effective ne peut pas précéder le début"], champs: { ended_on: ["ne peut pas précéder le début"] } } });
     renderPage("/administratif/gouvernance?piece=1");
@@ -288,6 +308,17 @@ describe("Administratif, Assemblées générales", () => {
     expect(JSON.parse(ecritures(appels)[0]!.body!)).toEqual({ held_on: "2027-03-20", title: "AG 2027", notes: "", structure_id: "1", documents: [] });
     await waitFor(() => expect(router.state.location.search).toBe(""));
     expect(screen.getByTestId("annonce")).toHaveTextContent("AG du 20/03/2027 créée.");
+  });
+
+  it("supprimer l'AG puis annuler : le focus revient au bouton « Supprimer l'AG »", async () => {
+    stub();
+    renderPage("/administratif/assemblees?piece=1");
+    const fiche = await screen.findByTestId("fiche-assemblee");
+    fireEvent.click(within(fiche).getByRole("button", { name: "Supprimer l'AG" }));
+    const conf = within(fiche).getByRole("group", { name: "Supprimer l'AG" });
+    expect(within(conf).getByRole("button", { name: "Supprimer l'AG" })).toHaveFocus();
+    fireEvent.click(within(conf).getByRole("button", { name: "Annuler" }));
+    await waitFor(() => expect(within(fiche).getByRole("button", { name: "Supprimer l'AG" })).toHaveFocus());
   });
 
   it("retirer un document : après confirmation, un par un", async () => {
