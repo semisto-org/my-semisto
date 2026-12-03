@@ -1,0 +1,6 @@
+<%# C11 : le titre d'un écran d'accueil, à la taille des écrans du compte
+    (C10). UN SEUL `h1` par écran ; `subtitle:` est facultatif. %>
+<h1 class="mb-3 break-words text-3xl font-black leading-tight tracking-tight text-brand-900 sm:text-4xl"><%= title %></h1>
+<% if local_assigns[:subtitle] %>
+  <p class="mb-7 text-base leading-relaxed text-loam-500"><%= subtitle %></p>
+<% end %>

@@ -1,0 +1,17 @@
+<%# C11 : the foot of the projects and discovery screens. « Passer » is on
+    EVERY screen and leads exactly where the last discovery does
+    (`welcome#finish`, ISC-923). On phones the main action comes first, full
+    width, and « Passer » sits under it; from `sm` they share one line.
+    `next_path:` is the next screen; without it, the last screen finishes. %>
+<div class="mt-8 flex flex-col gap-3 border-t border-loam-200 pt-6 sm:flex-row-reverse sm:items-center sm:justify-between">
+  <% if next_path %>
+    <%= render "welcome/pill", label: next_label, href: next_path, testid: next_testid, extra_class: "sm:w-auto" %>
+  <% else %>
+    <%= form_with url: welcome_finish_path, method: :post, class: "sm:w-auto" do %>
+      <%= render "welcome/pill", label: t("welcome.tour.finish"), testid: "welcome-finish", extra_class: "sm:w-auto" %>
+    <% end %>
+  <% end %>
+  <%= button_to t("welcome.tour.skip"), welcome_finish_path,
+        class: "inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-full px-4 text-sm font-bold text-loam-600 underline-offset-2 hover:text-brand-900 hover:underline sm:w-auto",
+        form_class: "sm:w-auto", data: { testid: "welcome-skip" } %>
+</div>
