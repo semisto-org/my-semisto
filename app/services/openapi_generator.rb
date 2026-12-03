@@ -2171,7 +2171,7 @@ class OpenapiGenerator
       # v2 (F1b) : la lentille Finances en React, en lecture (scope financio).
       "/my/finances/overview" => {
         "get" => {
-          "summary" => "The Finances overview screen (/financio, « En bref »): frame {structure_id (id or all), structure_name, structures [{id, name, empty}] " \
+          "summary" => "The Finances overview screen (/app/finances, « En bref »): frame {structure_id (id or all), structure_name, structures [{id, name, empty}] " \
                        "(only when the hub has several), empty, freshness {state empty|stale|fresh|unknown, title, text}, nav [{key, label, url, current}], ask_url}, " \
                        "title, subtitle, and unless the structure is empty: verdict {key, title, chip, text, consolidated}, kpis {available, autonomy (gauge), result, " \
                        "outstanding {to_collect, to_pay, late, late_text}}, chart (SVG geometry and legend), moves, bars, trust. Every computed amount carries " \
@@ -2183,7 +2183,7 @@ class OpenapiGenerator
       },
       "/my/finances/treasury" => {
         "get" => {
-          "summary" => "The Finances treasury screen (/financio/treasury, « Trésorerie »): frame (as /my/finances/overview), title, subtitle, and unless " \
+          "summary" => "The Finances treasury screen (/app/finances/treasury, « Trésorerie »): frame (as /my/finances/overview), title, subtitle, and unless " \
                        "the structure is empty: accounts {title, total_label, total, calcul, items [{id, name, structure (when all structures), balance, negative, " \
                        "bar, last_movement}]}, projection {title, hint, line, months, rows [{key start|receivables|habitual|payables|planned|running|end, label, " \
                        "hint, strong, cells [{value, tone strong|zero|plus|minus, calcul}]}], threshold {label, cells [{below, text}]} (null without a threshold), " \
@@ -2195,7 +2195,7 @@ class OpenapiGenerator
       },
       "/my/finances/ledger" => {
         "get" => {
-          "summary" => "The Finances ledger screen (/financio/ledger, « Recettes et dépenses »): frame, title, subtitle, periods {label, items [{key ytd|last_year|rolling, " \
+          "summary" => "The Finances ledger screen (/app/finances/ledger, « Recettes et dépenses »): frame, title, subtitle, periods {label, items [{key ytd|last_year|rolling, " \
                        "label, current}]}, and unless the structure is empty: totals [{key revenues|expenses|result, label, value, negative, sub, calcul}], " \
                        "hundred [{key, title, empty, parts [{label, share, unclassified}]}] (shares add up to 100), lines [{key, title, previous, all_pieces, " \
                        "all_pieces_url, coverage, items [{label, unclassified, url, delta, delta_tone good|bad|neutral, value, calcul, bar, previous_bar}]}] " \
@@ -2207,7 +2207,7 @@ class OpenapiGenerator
       },
       "/my/finances/pieces" => {
         "get" => {
-          "summary" => "The Finances pieces screen (/financio/documents, « Les pièces »): every revenue or expense of the period with its document, read only, " \
+          "summary" => "The Finances pieces screen (/app/finances/pieces, « Les pièces »): every revenue or expense of the period with its document, read only, " \
                        "30 per page. frame, title, subtitle, periods, kinds [{key expenses|revenues, label, current}], filters {category {label, all, current, " \
                        "options [{value, label}]} (none = unclassified), pole {label, all, current, options} (none = without a pôle: for expenses, the " \
                        "common costs), clear}, summary, columns, empty, pieces [{id, date, name, who, poles, category, amount, document {label, url} or null, " \
@@ -2223,7 +2223,7 @@ class OpenapiGenerator
       },
       "/my/finances/poles" => {
         "get" => {
-          "summary" => "The Finances pôles screen (/financio/poles, « Qui fait vivre quoi »): frame, title, subtitle, periods, pots {title, hint, empty, any, " \
+          "summary" => "The Finances pôles screen (/app/finances/poles, « Qui fait vivre quoi »): frame, title, subtitle, periods, pots {title, hint, empty, any, " \
                        "items [{kind common|pole|project, label, value, negative, closings}]} (closed statements of the period, as GET /financio/pots; shown " \
                        "even for an empty structure), and unless the structure is empty: waterfall {title, hint, height, zero, coverage [text], bars [{label, " \
                        "kind pole|outside|common|result, value, negative, bottom, height, value_bottom, calcul}]} (pixel geometry out of height), cards [{id, " \
@@ -2236,7 +2236,7 @@ class OpenapiGenerator
       },
       "/my/finances/semos" => {
         "get" => {
-          "summary" => "The Finances Semos screen (/financio/semos, « Les Semos »), for the whole hub (Semos have no structure): frame, title, subtitle, open, " \
+          "summary" => "The Finances Semos screen (/app/finances/semos, « Les Semos »), for the whole hub (Semos have no structure): frame, title, subtitle, open, " \
                        "not_open (when the hub has not opened Semos), and once open: kpis [{key circulation|pot|ratio|floor, label, value, sub, good}], " \
                        "chain {ok, text}, flags {labels, cleared, rejected, note_required, to_review [{id, user, line, reason}], reviewed [{id, user, line, " \
                        "cleared, decision}]} (review with PATCH /financio/semos/flags/{id}/clear or /reject {note}), months {title, hint, columns, rows [{month, " \
@@ -2247,7 +2247,7 @@ class OpenapiGenerator
       },
       "/my/finances/decide" => {
         "get" => {
-          "summary" => "The Finances decide screen (/financio/decide, « Décider ensemble »): frame, title, subtitle, signals {title, none, items [{key " \
+          "summary" => "The Finances decide screen (/app/finances/decide, « Décider ensemble »): frame, title, subtitle, signals {title, none, items [{key " \
                        "below_threshold|late_receivables|pending_quotes|missing_documents, level watch|act|follow, level_label, title, body, items [{label, days, " \
                        "amount}], moves [{label, url}]}]}, simulator (null without a safety threshold or for an empty structure) {labels, threshold_cents, " \
                        "spend_max_cents, extra_max_cents, step_cents, months [{label, end_cents}]}: the starting point of a draft computed in the browser, " \
@@ -2257,7 +2257,7 @@ class OpenapiGenerator
       },
       "/my/finances/unit_costs" => {
         "get" => {
-          "summary" => "The Finances costs and budget screen (/financio/costs-and-budget, « Coûts et budget »): frame, title, subtitle, no_data, trainings " \
+          "summary" => "The Finances costs and budget screen (/app/finances/costs-and-budget, « Coûts et budget »): frame, title, subtitle, no_data, trainings " \
                        "{title, hint, columns, rows [{id, name, url, totals, participants, revenue_pp, cost_pp {value, calcul}, margin_pp {value, negative, " \
                        "calcul}]}}, designs {title, hint, none, missing, columns, rows [{id, name, url, area, expenses, hours, per_m2 {value, calcul}]}}, budget " \
                        "{title, export, export_url (the CSV stays GET /financio/budget), hint, poles [{label, revenues, expenses, result, negative, lines " \
@@ -2267,7 +2267,7 @@ class OpenapiGenerator
       },
       "/my/finances/mileage" => {
         "get" => {
-          "summary" => "The Finances mileage screen (/financio/mileage, « Nos kilomètres »), for the hub's missions (km have no structure): frame, title, " \
+          "summary" => "The Finances mileage screen (/app/finances/mileage, « Nos kilomètres »), for the hub's missions (km have no structure): frame, title, " \
                        "subtitle, periods, empty (when no km on the period), and otherwise kpis [{key km|cost|co2|shared, label, value, sub, tone, calcul}], " \
                        "months {title, hint, legend [{label, color}], items [{month, label, km, per_hour, parts [{label, color, km, height}]}]}, missions " \
                        "{title, columns, no_hours, rows [{name, pole, km, trips, per_trip, hours, per_hour, per_hour_bar}]} (15 at most), drivers {title, " \
@@ -2279,7 +2279,7 @@ class OpenapiGenerator
       },
       "/my/finances/method" => {
         "get" => {
-          "summary" => "The Finances method screen (/financio/methodology, « Comment lire ces chiffres »): frame, title, subtitle, sources {title, items " \
+          "summary" => "The Finances method screen (/app/finances/method, « Comment lire ces chiffres »): frame, title, subtitle, sources {title, items " \
                        "[{key, name, what, state fresh|stale|never, last}]}, bridge (null for an empty structure) {title, intro, note, columns, rows [{key, " \
                        "label, total, revenues, expenses}]}, conventions {title, items [{title, body}]}, shows {title, items}, accounts {title, body}, " \
                        "glossary {title, items [{term, definition}]}. Requires financio.",

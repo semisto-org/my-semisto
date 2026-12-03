@@ -74,7 +74,8 @@ class FinancioTest < ApplicationSystemTestCase
       SCREENS.each do |screen|
         visit screen
         assert_selector "[data-testid=finances-nav]", wait: ATTENTE_SERVEUR
-        assert_selector "h2", wait: ATTENTE_SERVEUR # le contenu, pas seulement le cadre
+        # le contenu, pas seulement le cadre (Semos fermés : une phrase, sans titre)
+        assert_selector "main#contenu h2, [data-testid=finances-semos-not-open]", wait: ATTENTE_SERVEUR
         largeurs = page.evaluate_script("[document.documentElement.scrollWidth, window.innerWidth]")
         assert largeurs[0] <= largeurs[1], "#{screen} déborde : scrollWidth #{largeurs[0]} > innerWidth #{largeurs[1]}"
         assert_empty page.evaluate_script(hors_du_panneau("main#contenu")), "#{screen} : un bloc sort de sa carte"
