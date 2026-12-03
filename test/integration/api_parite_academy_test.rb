@@ -801,4 +801,20 @@ class ApiPariteAcademyTest < ActionDispatch::IntegrationTest
     get "/api/v1/academio/polls", headers: @member_auth
     assert_response :forbidden
   end
+
+  test "sondages : des lignes qui ne sont pas des objets sont refusées en 422 items_invalid, sans rien écrire" do
+    assert_no_difference -> { Poll.count } do
+      [ "texte", [ "2026-11-14" ], [ 1, 2 ] ].each do |items|
+        post "/api/v1/academio/polls", params: { kind: "dates", title: "Greffe", items: items }, headers: @auth, as: :json
+        assert_response :unprocessable_content, items.inspect
+        assert_equal "items_invalid", JSON.parse(response.body).dig("error", "code")
+      end
+    end
+    post "/api/v1/academio/polls", params: { kind: "questions", title: "Avis", items: [ { label: "Quel thème ?" } ] }, headers: @auth, as: :json
+    poll = @hub.polls.find(JSON.parse(response.body).dig("poll", "id"))
+    patch "/api/v1/academio/polls/#{poll.id}", params: { title: "Piraté", items: "texte" }, headers: @auth, as: :json
+    assert_response :unprocessable_content
+    assert_equal "items_invalid", JSON.parse(response.body).dig("error", "code")
+    assert_equal [ "Avis", 1 ], [ poll.reload.title, poll.items.count ]
+  end
 end

@@ -17,15 +17,34 @@ class TeamToolsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "/team-tools", team_tools_path
     assert_select "h1", text: "Outils d'équipe"
-    assert_select "[data-testid=team-tools] a[data-testid=team-tool-polls][href=?]", polls_path
-    get polls_path
-    assert_select "[data-testid=page-eyebrow] a[href=?]", team_tools_path, text: "Outils d'équipe"
+    assert_select "[data-testid=team-tools] a[data-testid=team-tool-polls][href=?]", "/app/outils/sondages"
+  end
+
+  # 2026-12 — les écrans des Sondages sont en React : les adresses v1 y mènent.
+  test "les adresses v1 des sondages mènent à l'écran React" do
+    get "/team-tools/polls"
+    assert_redirected_to "/app/outils/sondages"
+    get "/team-tools/polls/new"
+    assert_redirected_to "/app/outils/sondages/nouveau"
+    get "/team-tools/polls/new?kind=questions"
+    assert_redirected_to "/app/outils/sondages/nouveau?sorte=questions"
+    get "/team-tools/polls/42"
+    assert_redirected_to "/app/outils/sondages/42"
+    get "/team-tools/polls/42/edit"
+    assert_redirected_to "/app/outils/sondages/42/modifier"
   end
 
   test "les sondages ouverts se comptent sur la tuile" do
     @hub.polls.create!(kind: "questions", title: "Ton avis", created_by: @user, status: "open")
     get team_tools_path
     assert_select "[data-testid=team-tool-polls-open]", text: /1 ouvert/
+  end
+
+  test "les anciennes adresses de l'Academy mènent aux Sondages" do
+    get "/academio/sondages"
+    assert_redirected_to "/team-tools/polls"
+    get "/academio/sondages/42"
+    assert_redirected_to "/team-tools/polls/42"
   end
 
   test "les anciennes adresses /polls mènent sous /team-tools" do

@@ -124,7 +124,7 @@ class ApiPariteAdministratioTest < ActionDispatch::IntegrationTest
     assert_response :no_content
   end
 
-  test "transaction create refuses a zero amount, and a foreign cash account falls back to the hub's cash box" do
+  test "transaction create refuses a zero amount, and a foreign cash account is a 404 (never a silent fallback)" do
     post "/api/v1/administratio/transactions", headers: @auth, as: :json,
          params: { amount_cents: 0, direction: "in", date: "2026-05-02" }
     assert_response :unprocessable_content
@@ -132,9 +132,9 @@ class ApiPariteAdministratioTest < ActionDispatch::IntegrationTest
     foreign_account = CashAccount.caisse_for(@other_hub)
     post "/api/v1/administratio/transactions", headers: @auth, as: :json,
          params: { amount_cents: 500, direction: "in", date: "2026-05-02", cash_account_id: foreign_account.id }
-    assert_response :created
-    assert_equal @caisse.id, JSON.parse(response.body).dig("transaction", "cash_account_id")
+    assert_response :not_found
     assert_equal 0, foreign_account.transactions.count
+    assert_equal 0, @caisse.transactions.where(amount_cents: 500).count, "rien ne s'écrit sur la caisse du hub non plus"
   end
 
   test "propositions returns the scored proposals of the screen, never another hub's movement" do
