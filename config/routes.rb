@@ -2893,6 +2893,8 @@ end
       get "my/hub/settings/nova", to: "my_hub_settings#nova"
       get "my/hub/settings/api_tokens", to: "my_hub_settings#api_tokens"
       delete "my/hub/settings/api_tokens/:id", to: "my_hub_settings#revoke_api_token", constraints: { id: /\d+/ }
+      get "my/hub/settings/reassign", to: "my_hub_settings#reassign"
+      post "my/hub/settings/reassign", to: "my_hub_settings#apply_reassignment"
       # v2 (C9) : Réglages du hub › Données (exports, corbeille, journal des e-mails).
       get "my/hub/reglages/exports", to: "my_hub_data#exports"
       post "my/hub/reglages/exports", to: "my_hub_data#start_export"

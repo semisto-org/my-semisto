@@ -84,6 +84,7 @@ import { Groupes as HubReglagesGroupes } from "../pages/hub/Groupes";
 import { FinancesSettings, GoogleCalendarSettings, LanguageSettings, TaxSettings, WelcomeScreenSettings } from "../pages/hub/SimpleSettings";
 import { NovaSettings } from "../pages/hub/NovaSettings";
 import { ApiTokens } from "../pages/hub/ApiTokens";
+import { ReassignWork } from "../pages/hub/ReassignWork";
 import { Emails as HubEmails, Exports as HubExports, Trash as HubTrash } from "../pages/hub/HubData";
 import { Modeles as HubReglagesModeles } from "../pages/hub/Modeles";
 import { ModelesListes as HubReglagesModelesListes } from "../pages/hub/ModelesListes";
@@ -262,6 +263,7 @@ export const routes = [
       { path: "hub/settings/google-calendar", element: <GoogleCalendarSettings /> },
       { path: "hub/settings/nova", element: <NovaSettings /> },
       { path: "hub/settings/api-tokens", element: <ApiTokens /> },
+      { path: "hub/settings/reassign", element: <ReassignWork /> },
       { path: "hub/reglages/exports", element: <HubExports /> },
       { path: "hub/reglages/trash", element: <HubTrash /> },
       { path: "hub/reglages/emails", element: <HubEmails /> },
