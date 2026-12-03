@@ -1,6 +1,8 @@
 import { useId } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import {
+  chercherContacts,
+  chercherProjets,
   enregistrerChamp,
   euros,
   supprimerDepense,
@@ -53,6 +55,7 @@ const ECRAN: Ecran = {
   base: "/administratif/depenses",
   singulier: "dépense",
   pluriel: "dépenses",
+  ventiles: "depenses",
   Nom: "Dépense",
   recherche: "Libellé, fournisseur, catégorie",
   vide: "Enregistre ici les factures, frais et autres sorties d'argent du hub.",
@@ -186,16 +189,18 @@ function definitions(liste: ListeDepenses, params: URLSearchParams, cellule: Cel
     number: { rendu: (d) => d.number && <span className="font-mono text-xs text-loam-700">{d.number}</span> },
     allocation: { rendu: (d) => (d.allocation ? "Oui" : "Non") },
     supplier: {
-      rendu: editable("supplier", "supplier_contact_id", fournisseur, (d) => d.valeurs.supplier_contact_id ?? "", o && { type: "choix", options: o.contacts, vide: "Aucun fournisseur" }, {
+      rendu: editable("supplier", "supplier_contact_id", fournisseur, (d) => d.valeurs.supplier_contact_id ?? "", { type: "recherche", chercher: chercherContacts, vide: "Aucun fournisseur" }, {
         declencheur: "crayon",
+        libelle: (d) => (d.valeurs.supplier_contact_id ? (d.supplier?.nom ?? null) : null),
       }),
     },
     name: { rendu: editable("name", "name", ouvrir, (d) => d.valeurs.name, { type: "texte" }, { declencheur: "crayon" }) },
     category: { rendu: editable("category", "category", (d) => d.category, (d) => d.valeurs.category, { type: "texte", suggestions: o?.categories }) },
     poles: { rendu: editable("poles", "pole_ids", poles, (d) => d.valeurs.pole_ids, o && { type: "multiple", options: o.poles }) },
     project: {
-      rendu: editable("project", "project_id", (d) => d.project.join(", "), (d) => d.valeurs.project_id ?? "", o && { type: "choix", options: o.projets, vide: "Aucun projet" }, {
+      rendu: editable("project", "project_id", (d) => d.project.join(", "), (d) => d.valeurs.project_id ?? "", { type: "recherche", chercher: (q, signal) => chercherProjets(q, signal), vide: "Aucun projet" }, {
         figee: (d) => (d.valeurs.plusieurs_projets ? "plusieurs projets : se répartit depuis la fiche" : null),
+        libelle: (d) => (d.valeurs.project_id ? (d.project[0] ?? null) : null),
       }),
     },
     amount_excl_vat: {

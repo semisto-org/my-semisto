@@ -1,6 +1,6 @@
 # v2 : le formulaire d'une DÉPENSE dans le tiroir (v1 `administratio/expenses/_form`),
 # et les listes que les cellules éditables proposent (statuts, taux, pôles,
-# fournisseurs, projets, types de paiement).
+# types de paiement) ; fournisseurs et projets se cherchent (`ChoixCherches`).
 #
 # `valeurs` est la pièce telle que le formulaire l'ouvre : la pièce elle-même
 # (Modifier), sa copie (Dupliquer, `PieceDuplicable#duplicata` : montants vides,
@@ -30,9 +30,7 @@ class Administratio::DepenseFormulaire
       types: Expense::EXPENSE_TYPES.map { |t| { cle: t, libelle: I18n.t("administratio.expenses.type_label.#{t}") } },
       paiements: Expense::PAYMENT_TYPES.map { |p| { cle: p, libelle: I18n.t("administratio.expenses.payment_label.#{p}") } },
       categories: FinanceCategory.labels_for(hub, "expense"),
-      poles: hub.poles.where(enabled: true).order(:position).map { |p| { cle: p.id.to_s, libelle: p.label, couleur: H.pole_color_of(p) } },
-      contacts: hub.contacts.order(:organisation_name, :last_name, :first_name).map { |c| { cle: c.id.to_s, libelle: c.display_name.to_s } },
-      projets: hub.projects.active.where(is_template: false).order(:name).map { |p| { cle: p.id.to_s, libelle: p.name } }
+      poles: hub.poles.where(enabled: true).order(:position).map { |p| { cle: p.id.to_s, libelle: p.label, couleur: H.pole_color_of(p) } }
     }
   end
 
@@ -47,6 +45,8 @@ class Administratio::DepenseFormulaire
       status: e.status.to_s,
       supplier: e.supplier.to_s,
       supplier_contact_id: e.supplier_contact_id.to_s,
+      # Le nom du contact choisi : la liste des contacts se cherche (`/my/administratif/contacts`).
+      supplier_contact: e.supplier_contact&.display_name,
       vat_included: e.vat_included? ? true : false,
       amount_euros: saisie(e.vat_included? ? e.total_incl_vat_cents : e.amount_excl_vat_cents),
       vat_rate: e.vat_rate.to_s,
@@ -62,7 +62,7 @@ class Administratio::DepenseFormulaire
       reimbursed: e.reimbursed ? true : false,
       notes: e.notes.to_plain_text.to_s,
       lines: e.lines.map { |l| { id: l.id, label: l.label.to_s, amount_euros: saisie(l.amount_excl_vat_cents), vat_rate: l.vat_rate.to_s } },
-      allocations: e.allocations.map { |a| { id: a.id, project_id: a.project_id.to_s, amount_euros: saisie(a.amount_cents), note: a.note.to_s } },
+      allocations: e.allocations.map { |a| { id: a.id, project_id: a.project_id.to_s, projet: a.project&.name, amount_euros: saisie(a.amount_cents), note: a.note.to_s } },
       justificatifs: @persistee ? e.documents.attachments.map { |a| { id: a.id, nom: a.filename.to_s } } : [],
       verrouillee: @persistee && e.fiscal_locked?
     }

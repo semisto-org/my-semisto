@@ -1,6 +1,6 @@
 # v2 : le formulaire d'une RECETTE dans le tiroir (v1 `administratio/revenues/_form`),
 # et les listes que les cellules éditables proposent (statuts, taux, pôles,
-# clients, projets, modes d'encaissement).
+# modes d'encaissement) ; clients et projets se cherchent (`ChoixCherches`).
 #
 # `valeurs` est la pièce telle que le formulaire l'ouvre : la pièce elle-même
 # (Modifier), sa copie (Dupliquer, `PieceDuplicable#duplicata` : montants vides,
@@ -29,9 +29,7 @@ class Administratio::RecetteFormulaire
       rubriques: Revenue::LEGAL_RUBRICS.map { |r| { cle: r, libelle: I18n.t("administratio.fiscal_years.pdf.rubrics.#{r}") } },
       encaissements: Revenue::PAYMENT_METHODS.map { |p| { cle: p, libelle: I18n.t("administratio.revenues.payment_label.#{p}") } },
       categories: FinanceCategory.labels_for(hub, "revenue"),
-      poles: hub.poles.where(enabled: true).order(:position).map { |p| { cle: p.id.to_s, libelle: p.label, couleur: H.pole_color_of(p) } },
-      contacts: hub.contacts.order(:organisation_name, :last_name, :first_name).map { |c| { cle: c.id.to_s, libelle: c.display_name.to_s } },
-      projets: hub.projects.active.where(is_template: false).order(:name).map { |p| { cle: p.id.to_s, libelle: p.name } }
+      poles: hub.poles.where(enabled: true).order(:position).map { |p| { cle: p.id.to_s, libelle: p.label, couleur: H.pole_color_of(p) } }
     }
   end
 
@@ -45,6 +43,8 @@ class Administratio::RecetteFormulaire
       structure_id: (r.structure_id || Structure.default_for(@hub)&.id).to_s,
       status: r.status.to_s,
       contact_id: r.contact_id.to_s,
+      # Le nom du client choisi : la liste des contacts se cherche (`/my/administratif/contacts`).
+      contact: r.contact&.display_name,
       category: r.category.to_s,
       # Vide sur une recette neuve : la rubrique suit alors la catégorie (v1).
       legal_rubric: (@persistee || @source ? r.legal_rubric.to_s : ""),
@@ -59,7 +59,7 @@ class Administratio::RecetteFormulaire
       received_at: r.received_at&.iso8601,
       notes: r.notes.to_plain_text.to_s,
       lines: r.lines.map { |l| { id: l.id, label: l.label.to_s, amount_euros: D.saisie(l.amount_excl_vat_cents), vat_rate: l.vat_rate.to_s } },
-      allocations: r.allocations.map { |a| { id: a.id, project_id: a.project_id.to_s, amount_euros: D.saisie(a.amount_cents), note: a.note.to_s } },
+      allocations: r.allocations.map { |a| { id: a.id, project_id: a.project_id.to_s, projet: a.project&.name, amount_euros: D.saisie(a.amount_cents), note: a.note.to_s } },
       justificatifs: @persistee ? r.documents.attachments.map { |a| { id: a.id, nom: a.filename.to_s } } : [],
       verrouillee: @persistee && r.fiscal_locked?,
       peppol: @persistee && r.billit_order_id.present?

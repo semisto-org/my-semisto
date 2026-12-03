@@ -1,0 +1,222 @@
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { messageRefus, refusDe, type GroupeOptions, type Option } from "../../api/administratif";
+import { focus } from "../academy/CadreAcademy";
+
+// Un champ qui cherche dans une liste de données dynamiques (contacts,
+// projets) : Michael, toute liste de ce genre se cherche, jamais un <select>
+// de tout le hub. Motif « combobox » de l'ARIA APG (liste à sélection unique,
+// options groupées) : on tape, l'API répond (`chercher`), les flèches
+// parcourent, Entrée choisit, Échap referme et rend le libellé choisi. Le
+// focus reste sur le champ. Choisir n'enregistre rien : liste fermée, Entrée
+// soumet le formulaire qui porte le champ (cellule, filtres, tiroir).
+
+export type Chercheur = (q: string, signal: AbortSignal) => Promise<GroupeOptions[]>;
+
+const ATTENTE = 200;
+
+export function ChoixCherche({
+  valeur,
+  libelle,
+  chercher,
+  vide,
+  onChoisir,
+  etiquette,
+  ouvrirAuDepart = false,
+  invalide = false,
+  decritPar,
+  desactive = false,
+  className = "",
+  testId,
+}: {
+  // La clé choisie ("" : aucune) et son libellé.
+  valeur: string;
+  libelle: string | null;
+  chercher: Chercheur;
+  // Le choix « aucun » en tête de liste (« Aucun client ») ; absent, on ne
+  // peut que choisir une option.
+  vide?: string;
+  onChoisir: (cle: string, libelle: string | null) => void;
+  // Le nom du champ. Toujours donné : un <label> qui entoure le champ
+  // entourerait aussi la liste et l'annonce, et les lirait dans son nom.
+  etiquette: string;
+  ouvrirAuDepart?: boolean;
+  invalide?: boolean;
+  decritPar?: string;
+  desactive?: boolean;
+  className?: string;
+  testId?: string;
+}) {
+  const id = useId();
+  const liste = `${id}-liste`;
+  const [ouverte, setOuverte] = useState(false);
+  const [texte, setTexte] = useState<string | null>(null);
+  const [groupes, setGroupes] = useState<GroupeOptions[] | null>(null);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [active, setActive] = useState(0);
+  const champ = useRef<HTMLInputElement>(null);
+
+  // La recherche suit la frappe, un peu après la dernière touche ; une réponse
+  // dépassée est abandonnée.
+  const requete = (texte ?? "").trim();
+  useEffect(() => {
+    if (!ouverte) return;
+    const arret = new AbortController();
+    const minuterie = window.setTimeout(
+      () => {
+        chercher(requete, arret.signal).then(
+          (g) => {
+            setGroupes(g);
+            setErreur(null);
+            setActive(0);
+          },
+          (err) => {
+            if (!arret.signal.aborted) setErreur(messageRefus(refusDe(err)));
+          },
+        );
+      },
+      groupes === null ? 0 : ATTENTE,
+    );
+    return () => {
+      window.clearTimeout(minuterie);
+      arret.abort();
+    };
+  }, [ouverte, requete]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (ouvrirAuDepart) setOuverte(true);
+  }, [ouvrirAuDepart]);
+
+  // Les options dans l'ordre des flèches : « aucun » d'abord (sans recherche
+  // en cours), puis chaque groupe.
+  const avecVide = vide !== undefined && requete === "";
+  const options: Option[] = [...(avecVide ? [{ cle: "", libelle: vide }] : []), ...(groupes ?? []).flatMap((g) => g.options)];
+  const enCours = ouverte && groupes === null && !erreur;
+
+  const fermer = () => {
+    setOuverte(false);
+    setTexte(null);
+  };
+  const choisir = (o: Option) => {
+    fermer();
+    if (o.cle !== valeur) onChoisir(o.cle, o.cle === "" ? null : o.libelle);
+  };
+  const ouvrir = () => {
+    if (desactive) return;
+    setOuverte(true);
+    setActive(Math.max(0, options.findIndex((o) => o.cle === valeur)));
+  };
+
+  const touche = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!ouverte) return ouvrir();
+      const pas = e.key === "ArrowDown" ? 1 : -1;
+      setActive((a) => Math.min(Math.max(a + pas, 0), Math.max(options.length - 1, 0)));
+    } else if (e.key === "Enter") {
+      // Liste ouverte, Entrée choisit (et ne soumet rien) ; fermée, elle
+      // soumet le formulaire.
+      if (ouverte) {
+        e.preventDefault();
+        if (options[active]) choisir(options[active]);
+      }
+    } else if (e.key === "Escape") {
+      if (ouverte) {
+        e.preventDefault();
+        e.stopPropagation();
+        fermer();
+      }
+    }
+  };
+
+  const actif = ouverte && options[active] ? `${id}-${active}` : undefined;
+  const annonce = !ouverte ? "" : erreur ?? (enCours ? "Recherche…" : options.length === 0 ? "Aucun résultat" : `${options.length - (avecVide ? 1 : 0)} résultat${options.length - (avecVide ? 1 : 0) > 1 ? "s" : ""}`);
+
+  let rang = avecVide ? 1 : 0;
+  const option = (o: Option, i: number) => (
+    <li
+      key={o.cle || "aucun"}
+      id={`${id}-${i}`}
+      role="option"
+      aria-selected={o.cle === valeur}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={(e) => {
+        // Dans un <label>, le clic irait aussi au champ et rouvrirait la liste.
+        e.preventDefault();
+        choisir(o);
+      }}
+      onMouseEnter={() => setActive(i)}
+      className={`flex min-h-11 cursor-pointer items-center rounded-xl px-3 text-[15px] font-normal ${i === active ? "bg-loam-900/5" : ""} ${
+        o.cle === valeur ? "font-bold text-loam-900" : "text-loam-700"
+      }`}
+    >
+      {o.libelle}
+    </li>
+  );
+
+  return (
+    <div className={`relative min-w-0 ${className}`} data-testid={testId}>
+      <input
+        ref={champ}
+        type="text"
+        role="combobox"
+        autoComplete="off"
+        aria-label={etiquette}
+        aria-expanded={ouverte}
+        aria-controls={liste}
+        aria-autocomplete="list"
+        aria-activedescendant={actif}
+        aria-invalid={invalide || undefined}
+        aria-describedby={decritPar}
+        disabled={desactive}
+        value={texte ?? libelle ?? ""}
+        placeholder={vide}
+        onChange={(e) => {
+          setTexte(e.target.value);
+          setOuverte(true);
+          setActive(0);
+        }}
+        onFocus={(e) => e.currentTarget.select()}
+        onClick={() => (ouverte ? undefined : ouvrir())}
+        onKeyDown={touche}
+        onBlur={() => window.setTimeout(fermer, 120)}
+        className={`min-h-11 w-full rounded-xl border bg-white py-2 pl-3 pr-9 text-[15px] font-normal text-loam-900 disabled:bg-loam-50 disabled:text-loam-500 ${
+          invalide ? "border-danger-500" : "border-loam-200"
+        } ${focus}`}
+      />
+      <span aria-hidden="true" className="pointer-events-none absolute right-3 top-[22px] -translate-y-1/2 text-loam-500">
+        ▾
+      </span>
+      <span role="status" className="sr-only">
+        {annonce}
+      </span>
+      <ul
+        id={liste}
+        role="listbox"
+        aria-label={etiquette}
+        hidden={!ouverte}
+        className="absolute left-0 right-0 z-40 m-0 mt-1 max-h-72 list-none overflow-y-auto rounded-2xl border border-loam-900/10 bg-white p-1 shadow-[0_8px_24px_rgba(43,40,64,.12)]"
+      >
+        {avecVide && option({ cle: "", libelle: vide }, 0)}
+        {(groupes ?? []).map((g, n) =>
+          g.libelle ? (
+            <li key={g.libelle} role="group" aria-labelledby={`${id}-g${n}`} className="m-0 p-0">
+              <span id={`${id}-g${n}`} role="presentation" className="block px-3 pb-1 pt-2 text-xs font-bold uppercase tracking-wide text-loam-600">
+                {g.libelle}
+              </span>
+              <ul role="presentation" className="m-0 list-none p-0">
+                {g.options.map((o) => option(o, rang++))}
+              </ul>
+            </li>
+          ) : (
+            g.options.map((o) => option(o, rang++))
+          ),
+        )}
+        {ouverte && (enCours || erreur || options.length === 0) && (
+          <li role="presentation" className={`flex min-h-11 items-center px-3 text-[15px] ${erreur ? "text-danger-700" : "text-loam-600"}`}>
+            {erreur ?? (enCours ? "Recherche…" : "Aucun résultat")}
+          </li>
+        )}
+      </ul>
+    </div>
+  );
+}

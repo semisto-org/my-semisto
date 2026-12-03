@@ -164,8 +164,7 @@ class ApiMyAdministratifRecettesTest < ActionDispatch::IntegrationTest
     assert_equal [ nil, "draft", "0", Date.current.iso8601, "" ], v.values_at("id", "status", "vat_rate", "date", "legal_rubric")
     assert_equal Revenue::PAYMENT_METHODS, f.dig("options", "encaissements").map { |o| o["cle"] }
     assert_equal Revenue::LEGAL_RUBRICS, f.dig("options", "rubriques").map { |o| o["cle"] }
-    ailleurs = contact("Ailleurs", hub: hubs(:catalunya))
-    assert_not_includes f.dig("options", "contacts").map { |o| o["cle"] }, ailleurs.id.to_s
+    assert_nil f.dig("options", "contacts")
 
     piece = recette("Cotisation 2026", 1234.5, category: "Cotisations", contribution_euros: "12,5")
     get "#{URL}/formulaire", params: { id: piece.id }
