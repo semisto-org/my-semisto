@@ -502,6 +502,7 @@ class Contact < ApplicationRecord
       reassign_pieces!(other)
       reassign_project_holders!(other)
       reassign_session_feedbacks!(other)
+      reassign_recording_thread!(other)
       coordonnees = coordonnees_a_reprendre(other)
       member_repris = other.member_id if member_id.nil?
       notes_reprises = [ other.notes&.body&.to_html.presence, coordonnees_perdues(other, coordonnees) ].compact.join("<br>")
@@ -558,6 +559,27 @@ class Contact < ApplicationRecord
     Expense.where(beneficiary_contact_id: other.id).update_all(beneficiary_contact_id: id)
     Shop::Sale.where(contact_id: other.id).update_all(contact_id: id)
     SalesInvoice.where(contact_id: other.id).update_all(contact_id: id)
+    # C3 (v2) : un subside dont le perdant était le financeur restait sans
+    # financeur (`funded_subsidies`, dependent: :nullify) : il suit la fiche gardée.
+    Subsidy.where(funder_id: other.id).update_all(funder_id: id)
+  end
+
+  # C3 (v2) : LE FIL DE LA FICHE ABSORBÉE NE SE PERD PLUS. Ses commentaires
+  # (les enfants de son `Recording`) passent sous le `Recording` de la fiche
+  # gardée, avec ses abonnés ; sans ça, `other.destroy!` les détruisait avec
+  # leur parent. Les abonnés déjà abonnés à la fiche gardée ne sont pas
+  # doublés (`idx_subscriptions_unique`).
+  def reassign_recording_thread!(other)
+    theirs = other.recording
+    return unless theirs
+
+    mine = recording_for_spine
+    return unless mine
+
+    Recording.where(parent_id: theirs.id).update_all(parent_id: mine.id, bucket_id: mine.bucket_id)
+    deja = mine.subscriptions.pluck(:user_id)
+    theirs.subscriptions.where.not(user_id: deja).update_all(subscribable_id: mine.id)
+    other.association(:recording).reset
   end
 
   # Porteur d'un design : une ligne par (projet, contact). Si les deux fiches

@@ -198,6 +198,30 @@ class ContactMergeTest < ActiveSupport::TestCase
   # 2026-10-24 — fusion de Clément Lecomte en 500 juste après un déploiement :
   # le vieux plan préparé refusé en pleine transaction. Le geste est rejoué une
   # fois, sur une base intacte, et la fusion passe.
+  # C3 (v2) : rien ne se perd. Le financeur d'un subside et le fil de la fiche
+  # absorbée (ses commentaires, ses abonnés) suivent la fiche gardée.
+  test "merge moves the subsidies the loser funded to the winner" do
+    winner = @hub.contacts.create!(kind: "organisation", organisation_name: "Région Exemple")
+    loser = @hub.contacts.create!(kind: "organisation", organisation_name: "Region Exemple (doublon)")
+    subside = @hub.subsidies.create!(structure: structures(:semisto_asbl), funder: loser, title: "Haies (essai)", status: "granted",
+                                     granted_cents: 1_000_00, report_due_on: Date.new(2027, 3, 31))
+    winner.merge_into!(loser, actor: @actor)
+    assert_equal winner.id, subside.reload.funder_id
+  end
+
+  test "merge moves the loser's comments and subscribers under the winner's recording" do
+    autre = users(:two)
+    commentaire = @loser.recording_for_spine.comment!(creator: autre, body: "<p>Vue au marché</p>", summon: false)
+    @winner.recording_for_spine.subscribe!(@actor)
+
+    @winner.merge_into!(@loser, actor: @actor)
+
+    assert_equal @winner.recording.id, commentaire.reload.parent_id
+    assert_equal "Vue au marché", commentaire.recordable.body.to_plain_text.strip, "le texte du commentaire est intact"
+    assert @winner.recording.subscriptions.exists?(user_id: autre.id)
+    assert_equal 1, @winner.recording.subscriptions.where(user_id: @actor.id).count
+  end
+
   test "transaction_rejouable rejoue une fois après un plan préparé périmé" do
     tentatives = 0
     Contact.transaction_rejouable do

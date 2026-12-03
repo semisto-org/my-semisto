@@ -78,8 +78,8 @@ function liste(p: URLSearchParams, { admin = true, promue = false }: { admin?: b
     admin,
     liens: {
       nouveau: type === "organisation" ? "/contacto/contacts/new?kind=organisation" : "/contacto/contacts/new",
-      doublons: "/contacto/duplicates",
-      fusion: "/contacto/merges/new",
+      doublons: "/app/contacts/doublons",
+      fusion: "/app/contacts/fusion",
     },
     lignes,
   };
@@ -150,8 +150,8 @@ describe("Contacts, la liste", () => {
     expect(within(lignes[2]!).getByTestId("contact-acces")).toHaveTextContent("Pas d'e-mail");
 
     expect(screen.getByRole("link", { name: "Nouveau contact" })).toHaveAttribute("href", "/contacto/contacts/new");
-    expect(screen.getByRole("link", { name: "Doublons" })).toHaveAttribute("href", "/contacto/duplicates");
-    expect(screen.getByRole("link", { name: "Fusionner" })).toHaveAttribute("href", "/contacto/merges/new");
+    expect(screen.getByRole("link", { name: "Doublons" })).toHaveAttribute("href", "/contacts/doublons");
+    expect(screen.getByRole("link", { name: "Fusionner" })).toHaveAttribute("href", "/contacts/fusion");
     expect(screen.getByRole("link", { name: "Exporter en CSV" })).toHaveAttribute("href", "/api/v1/my/contacts/export");
     expect(screen.getByRole("region", { name: "Personnes" })).toHaveAttribute("tabindex", "0");
     expect(document.body.textContent).not.toContain("\u2014");
