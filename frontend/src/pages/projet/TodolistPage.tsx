@@ -315,8 +315,10 @@ function Edition({ donnees, projetId, annoncer, fermer }: { donnees: ProjectTodo
   );
 }
 
-// Le menu de liste v1, réduit à ce qui vit sur la page : archiver ou restaurer
-// (la v1 n'offre pas la corbeille à une liste).
+// Le menu ••• de la page de liste v1, réduit ici à archiver ou restaurer. Ce
+// menu v1 offre aussi la Corbeille (et déplacer, copier) : ces gestes restent
+// dans l'ancienne version, que le lien « Ouvrir dans l'ancienne version »
+// ouvre même quand la liste est archivée (`/ouvrir` accepte un objet archivé).
 function Gestes({
   donnees,
   projetId,
