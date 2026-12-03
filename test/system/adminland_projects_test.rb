@@ -17,8 +17,11 @@ class AdminlandProjectsTest < ApplicationSystemTestCase
   end
 
   test "de l'Adminland à la page Projets, puis au projet lui-même" do
+    # v2 (C6, partie B) : la carte du tableau de bord mène à l'écran React ; la
+    # page v1 reste en place et s'ouvre à son adresse.
     visit hub_settings_root_path
-    find("[data-testid=hub-settings-projects-link]").click
+    assert_selector "[data-testid=hub-settings-projects-link][href='/app/hub/reglages/projets']"
+    visit hub_settings_projects_path
 
     assert_selector "[data-testid=adminland-projects]"
     assert_selector "[data-testid=adminland-project-row]", minimum: 2

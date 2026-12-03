@@ -27,7 +27,9 @@ class HubReglagesVue
           entree("outils", "/app/hub/reglages/outils"),
           entree("categories_messages", "/app/hub/reglages/categories-messages"),
           entree("types_reunion", "/app/hub/reglages/types-reunion"),
-          entree("modeles", CHEMINS.hub_settings_templates_path),
+          entree("projets", "/app/hub/reglages/projets"),
+          entree("modeles", "/app/hub/reglages/modeles"),
+          entree("modeles_listes", "/app/hub/reglages/modeles-listes"),
           entree("conges", "/app/conges-scolaires")
         ]),
         groupe("personnes", [
@@ -152,7 +154,53 @@ class HubReglagesVue
     }
   end
 
+  # C6 (partie B) : « Projets du hub », la vue de gouvernance de la v1
+  # (`HubSettings::ProjectsController#index`) : les projets ouverts à tout le
+  # hub, ceux sur invitation, puis les archivés ; pour chacun ses membres
+  # HUMAINS (Nova est membre de tout projet, la compter ferait mentir la page)
+  # et ses réglages en un geste. Jamais les modèles.
+  def projets
+    actifs = hub.projects.active.where(is_template: false).includes(:pole, :members).order(:name).to_a
+    ouverts, invitation = actifs.partition { |p| p.access == "all_access" }
+    archives = hub.projects.where(status: "archived", is_template: false).includes(:pole).order(:name)
+    {
+      ouverts: ouverts.map { |p| projet(p) },
+      invitation: invitation.map { |p| projet(p) },
+      archives: archives.map { |p| { id: p.id, nom: p.name, page: "/app/projets/#{p.id}", pole: p.pole&.label } }
+    }
+  end
+
+  # « Modèles de projet » : les modèles actifs et archivés, leurs outils.
+  def modeles
+    modeles = hub.projects.where(is_template: true, status: %w[active archived]).includes(:tools).order(:name)
+    actifs, archives = modeles.partition { |m| m.status == "active" }
+    ligne = ->(m) { { id: m.id, nom: m.name, page: "/projects/#{m.id}", outils: m.tools.select(&:enabled).sort_by(&:position).map(&:name) } }
+    { modeles: actifs.map(&ligne), archives: archives.map(&ligne) }
+  end
+
+  # « Modèles de liste » : chaque modèle, sa description et ses tâches sous la
+  # forme qu'on édite d'une traite (une ligne par tâche, « | J+7 » en option).
+  def modeles_listes
+    {
+      modeles: hub.todolist_templates.ordered.includes(:items).map do |t|
+        { id: t.id, nom: t.name, description: t.description.to_s, taches: t.items.size, lignes: t.items.map(&:to_line).join("\n") }
+      end
+    }
+  end
+
   private
+
+  def projet(p)
+    humains = p.members.select(&:human?).sort_by { |u| u.display_name.to_s.downcase }
+    {
+      id: p.id, nom: p.name, page: "/app/projets/#{p.id}", reglages_url: CHEMINS.edit_project_path(p), pole: p.pole&.label,
+      acces: p.access, membres: humains.map { |u| { id: u.id, nom: u.display_name } },
+      nova_watch: p.nova_watch, suivi_temps: p.time_tracking_enabled,
+      # Le QG a déjà son bandeau d'accueil : pas de mise en avant (null).
+      mis_en_avant: p.hq? ? nil : p.featured,
+      archivable: !(p.hq? || p.builder?)
+    }
+  end
 
   def groupe(cle, entrees) = { cle: cle, libelle: I18n.t("hub_reglages.groupes.#{cle}"), entrees: entrees }
 

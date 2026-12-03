@@ -204,3 +204,59 @@ export const useDeplacerLien = () =>
   useEcriture<{ typeId: number; id: number; direction: "up" | "down" }, unknown>(({ typeId, id, direction }) =>
     api(`/meeting_types/${typeId}/links/${id}/move`, { method: "PATCH", body: { direction } }),
   );
+
+// C6 (partie B) : Projets du hub, Modèles de projet, Modèles de liste.
+export type MembreProjet = { id: number; nom: string };
+export type ProjetHub = {
+  id: number;
+  nom: string;
+  page: string;
+  reglages_url: string;
+  pole: string | null;
+  acces: "all_access" | "invite_only";
+  membres: MembreProjet[];
+  nova_watch: boolean;
+  suivi_temps: boolean;
+  mis_en_avant: boolean | null;
+  archivable: boolean;
+};
+export type ProjetArchive = { id: number; nom: string; page: string; pole: string | null };
+export type ReglagesProjets = CadreReglages & { ouverts: ProjetHub[]; invitation: ProjetHub[]; archives: ProjetArchive[] };
+
+export type ModeleProjet = { id: number; nom: string; page: string; outils: string[] };
+export type ReglagesModeles = CadreReglages & { modeles: ModeleProjet[]; archives: ModeleProjet[] };
+
+export type ModeleListe = { id: number; nom: string; description: string; taches: number; lignes: string };
+export type ReglagesModelesListes = CadreReglages & { modeles: ModeleListe[] };
+
+export const useReglagesProjets = (enabled = true) => useQuery(lecture<ReglagesProjets>("projets", "hub_reglages_projets", enabled));
+export const useReglagesModeles = (enabled = true) => useQuery(lecture<ReglagesModeles>("modeles", "hub_reglages_modeles", enabled));
+export const useReglagesModelesListes = (enabled = true) => useQuery(lecture<ReglagesModelesListes>("modeles-listes", "hub_reglages_modeles_listes", enabled));
+
+export type ReglageProjet = { access?: "all_access" | "invite_only"; time_tracking_enabled?: boolean; featured?: boolean; nova_watch?: boolean };
+export const useReglerProjet = () =>
+  useEcriture<{ id: number } & ReglageProjet, unknown>(({ id, ...project }) => api(`/hub_settings/projects/${id}`, { method: "PATCH", body: { project } }));
+export const useArchiverProjet = () => useEcriture<number, unknown>((id) => api(`/hub_settings/projects/${id}/archive`, { method: "POST" }));
+export const useDesarchiverProjet = () => useEcriture<number, unknown>((id) => api(`/hub_settings/projects/${id}/unarchive`, { method: "POST" }));
+
+export const useCreerModele = () => useEcriture<string, { template: { id: number } }>((name) => api("/hub_settings/templates", { method: "POST", body: { name } }));
+export const useRenommerModele = () =>
+  useEcriture<{ id: number; name: string }, unknown>(({ id, name }) => api(`/hub_settings/templates/${id}`, { method: "PATCH", body: { name } }));
+export const useDupliquerModele = () =>
+  useEcriture<number, { template: { id: number } }>((id) => api(`/hub_settings/templates/${id}/duplicate`, { method: "POST" }));
+export const useArchiverModele = () => useEcriture<number, unknown>((id) => api(`/hub_settings/templates/${id}/archive`, { method: "POST" }));
+export const useRestaurerModele = () => useEcriture<number, unknown>((id) => api(`/hub_settings/templates/${id}/restore`, { method: "POST" }));
+export const useJeterModele = () => useEcriture<number, unknown>((id) => api(`/hub_settings/templates/${id}`, { method: "DELETE" }));
+export const useProjetDepuisModele = () =>
+  useEcriture<{ template_id: number; name: string }, { project: { id: number } }>((body) => api("/projects/from_template", { method: "POST", body }));
+
+export type ChampsModeleListe = { name: string; description: string; items: string };
+export const useCreerModeleListe = () =>
+  useEcriture<ChampsModeleListe, { todolist_template: { id: number } }>(({ items, ...todolist_template }) =>
+    api("/hub_settings/todolist_templates", { method: "POST", body: { todolist_template, items } }),
+  );
+export const useModifierModeleListe = () =>
+  useEcriture<{ id: number } & ChampsModeleListe, unknown>(({ id, items, ...todolist_template }) =>
+    api(`/hub_settings/todolist_templates/${id}`, { method: "PATCH", body: { todolist_template, items } }),
+  );
+export const useSupprimerModeleListe = () => useEcriture<number, unknown>((id) => api(`/hub_settings/todolist_templates/${id}`, { method: "DELETE" }));
