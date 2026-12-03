@@ -211,8 +211,10 @@ class Payment < ApplicationRecord
     end
     self
   rescue Stripe::StripeError => e
+    # Le message brut de Stripe reste dans le journal : il peut nommer la carte ou
+    # le compte, et il est en anglais. La personne lit un refus générique.
     Rails.logger.error("[Stripe] Refund failed for payment ##{id}: #{e.class} — #{e.message}")
-    raise NotRefundable, I18n.t("academio.payments.errors.stripe", message: e.message)
+    raise NotRefundable, I18n.t("academio.payments.errors.stripe")
   end
 
   private
@@ -220,11 +222,20 @@ class Payment < ApplicationRecord
   # La transaction négative « à rapprocher » du remboursement — écrite ICI, sans attendre
   # le webhook, avec le tag qu'il poserait (`[stripe-refund:<charge>]`) : les deux chemins
   # se neutralisent, aucun doublon. Ne bloque jamais le remboursement (l'argent est parti).
+  #
+  # Dans son PROPRE point de sauvegarde : `refund!` l'appelle sous `with_lock` (et
+  # l'API sous `Payment.transaction { lock! }`). Une erreur SQL ici (la création
+  # concurrente du compte « Stripe », par exemple) avorte la transaction PostgreSQL ;
+  # sans savepoint, le `rescue` ci-dessous l'avalerait et Rails changerait le COMMIT
+  # en ROLLBACK silencieux : remboursement parti chez Stripe, paiement resté `paid`.
+  # Le savepoint annule l'écriture comptable seule, le paiement passe `refunded`.
   def record_refund_in_stripe_ledger(refund)
-    StripeLedger.record_refund!(
-      charge_id: refund.charge, amount_cents: refund.amount.to_i,
-      date: Date.current, description: description
-    )
+    Payment.transaction(requires_new: true) do
+      StripeLedger.record_refund!(
+        charge_id: refund.charge, amount_cents: refund.amount.to_i,
+        date: Date.current, description: description
+      )
+    end
   rescue StandardError => e
     Rails.logger.error("[StripeLedger] échec d'enregistrement du remboursement #{id}: #{e.class} #{e.message}")
   end

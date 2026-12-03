@@ -2969,7 +2969,7 @@ class OpenapiGenerator
       },
       "/payments/{id}" => { "get" => { "summary" => "Show a payment" } },
       "/payments/{id}/mark_paid" => { "post" => { "summary" => "Mark paid via Payment#mark_paid! — the same gesture as the Stripe webhook" } },
-      "/payments/{id}/refund" => { "post" => { "summary" => "Refund in full via Payment#refund! — issued at Stripe when the payment went through it; `manual=true` records a refund made from the bank. 422 not_refundable otherwise" } },
+      "/payments/{id}/refund" => { "post" => { "summary" => "Refund in full via Payment#refund! — issued at Stripe when the payment went through it; `manual=true` records a refund made from the bank. 422 not_refundable otherwise (a Stripe refusal reads as a generic message, Stripe's own stays in the log). Screen session only: a Bearer token gets 403 screen_only." } },
       "/payments/outstanding" => { "get" => { "summary" => "Who has not settled: expected vs paid per participant (filter: participant_list_id)" } },
       "/payments/plans" => { "get" => { "summary" => "Payment plans with their installments and outstanding (filter: participant_id)" } },
       # ISC-408 — les pings : MES conversations 1:1/groupe, scopées hub ; archive irréversible.

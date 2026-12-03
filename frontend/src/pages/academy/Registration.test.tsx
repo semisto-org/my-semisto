@@ -223,6 +223,24 @@ describe("Academy, la fiche d'une inscription", () => {
     expect(ecritures.map((x) => x.url)).toEqual(["/participants/101/create_payment", "/participants/101/send_payment_link", "/participants/101/resend_confirmation"]);
   });
 
+  it("copying twice announces twice; without the clipboard the link is selected", async () => {
+    stub({}, { ...FICHE, pending_payment: { id: 600, amount_cents: 15000, url: "http://www.example.com/pay/tok" } });
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    renderPage();
+    const annonce = await screen.findByTestId("fiche-annonce");
+    fireEvent.click(await screen.findByRole("button", { name: "Copier" }));
+    await waitFor(() => expect(annonce).toHaveTextContent("Lien copié."));
+    fireEvent.click(screen.getByRole("button", { name: "Copier" }));
+    await waitFor(() => expect(annonce).toHaveTextContent(/^$/));
+    await waitFor(() => expect(annonce).toHaveTextContent("Lien copié."));
+    expect(writeText).toHaveBeenCalledTimes(2);
+
+    writeText.mockRejectedValue(new Error("refusé"));
+    fireEvent.click(screen.getByRole("button", { name: "Copier" }));
+    await waitFor(() => expect(annonce).toHaveTextContent("Le lien est sélectionné : copie-le."));
+  });
+
   it("nothing due: the refusal says so", async () => {
     stub({ "/participants/101/create_payment": [{ error: { code: "nothing_due" } }, 422] });
     renderPage();

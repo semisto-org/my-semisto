@@ -472,15 +472,20 @@ function LienPaiement({ fiche, ecrit, annoncer }: Section) {
     }
   }, [viserLien, enAttente?.id]);
 
+  // L'annonce se vide d'abord, puis revient un instant plus tard : copier deux
+  // fois de suite poserait sinon le même texte, et le lecteur d'écran se tairait.
   const copier = async () => {
     if (!enAttente) return;
+    annoncer("");
+    let texte: string;
     try {
       await navigator.clipboard.writeText(enAttente.url);
-      annoncer("Lien copié.");
+      texte = "Lien copié.";
     } catch {
       lien.current?.select();
-      annoncer("Le lien est sélectionné : copie-le avec Ctrl+C.");
+      texte = "Le lien est sélectionné : copie-le.";
     }
+    window.setTimeout(() => annoncer(texte), 100);
   };
 
   return (

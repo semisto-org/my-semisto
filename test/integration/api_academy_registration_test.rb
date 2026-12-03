@@ -157,4 +157,36 @@ class ApiAcademyRegistrationTest < ActionDispatch::IntegrationTest
     assert_response :not_found
     assert payment.reload.paid?
   end
+
+  test "money leaves only from the screen: a Bearer token gets 403 screen_only" do
+    payment = @participant.payments.create!(amount_cents: 5_000, kind: "balance", status: "paid", paid_at: Time.current)
+    token = ApiToken.create!(user: @me, hub: @hub, name: "cli")
+    post "/api/v1/participants/#{@rec.id}/refund_payment", headers: { "Authorization" => "Bearer #{token.raw_token}" },
+                                                             params: { payment_id: payment.id, amount_cents: 5_000, manual: true }, as: :json
+    assert_response :forbidden
+    assert_equal "screen_only", body.dig("error", "code")
+    assert payment.reload.paid?
+  end
+
+  test "a Stripe refusal reads as a generic French message; Stripe's own words stay in the log" do
+    payment = @participant.payments.create!(amount_cents: 10_000, kind: "deposit", status: "paid", paid_at: Time.current, stripe_payment_intent_id: "pi_refus")
+    refuse = ->(*_a, **_k) { raise Stripe::InvalidRequestError.new("Charge ch_123 for card ending 4242 has been disputed", "charge") }
+    stub_singleton(Stripe::Refund, :create, refuse) { refund(payment, amount_cents: 10_000) }
+    assert_response :unprocessable_content
+    assert_equal [ "not_refundable", I18n.t("academio.payments.errors.stripe") ], body["error"].values_at("code", "message")
+    assert_no_match(/4242|ch_123/, response.body)
+    assert payment.reload.paid?
+  end
+
+  test "an archived tariff stays in the options, marked inactive, so saving does not detach it" do
+    @category.archive!
+    get show_path
+    r = body["registration"]
+    assert_equal @category.id, r.dig("fields", "participant_category_id")
+    assert_equal [ { "id" => @category.id, "label" => "Participation (inactif)" } ], r.dig("options", "categories")
+
+    patch "/api/v1/participants/#{@rec.id}", headers: ORIGIN, params: { participant_category_id: @category.id }, as: :json
+    assert_response :success
+    assert_equal @category.recordable, @participant.reload.participant_category
+  end
 end

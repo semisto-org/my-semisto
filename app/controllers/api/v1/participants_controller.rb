@@ -11,6 +11,8 @@ module Api
     # `POST /payments/{id}/refund` ; `refund_payment` est le jumeau de la fiche v1,
     # qui cherche le paiement PAR l'inscription et confirme le montant.
     class ParticipantsController < TrainingToolController
+      # L'argent ne part que depuis l'écran : jamais un jeton Bearer.
+      before_action :require_screen!, only: :refund_payment
       before_action { @recording = find_writable!("Participant", params[:id]) }
 
       # Les champs de `Participant::EDITABLE_ATTRIBUTES`. `participant_category_id`

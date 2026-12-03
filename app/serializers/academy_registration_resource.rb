@@ -45,8 +45,7 @@ class AcademyRegistrationResource
           options: {
             statuses: Participant::STATUSES.map { |s| { value: s, label: I18n.t("academio.participant_status.#{s}", default: s.humanize) } },
             carpoolings: Participant::CARPOOLINGS.map { |c| { value: c, label: I18n.t("academio.carpooling.#{c}", default: c.humanize) } },
-            categories: list.children.where(recordable_type: "ParticipantCategory").active.includes(:recordable)
-                            .map { |c| { id: c.id, label: c.recordable.label } }
+            categories: categories(list, participant)
           },
           money: { expected_cents: participant.expected_cents, paid_cents: participant.paid_cents },
           payments: participant.payments.order(:created_at, :id).map { |p| payment(p) },
@@ -78,6 +77,20 @@ class AcademyRegistrationResource
     # Un paiement de l'inscription et ce qui peut lui arriver : `refund` dit le geste
     # possible (`stripe` émis chez Stripe, `manual` à marquer après un virement de
     # retour fait depuis la banque), null quand il n'est pas encaissé.
+    # Les tarifs actifs de la session, PLUS le tarif actuel de l'inscription s'il a
+    # été archivé ou mis à la corbeille : sans lui, la liste s'afficherait vide et
+    # enregistrer détacherait le tarif sans qu'on l'ait demandé.
+    def categories(list, participant)
+      rows = list.children.where(recordable_type: "ParticipantCategory").active.includes(:recordable).to_a
+      current = participant.participant_category&.recording
+      rows << current if current && rows.none? { |c| c.id == current.id }
+      rows.map do |c|
+        label = c.recordable.label
+        label = I18n.t("academio.registration.inactive_category", label: label) unless c.status == "active"
+        { id: c.id, label: label }
+      end
+    end
+
     def payment(p)
       {
         id: p.id, amount_cents: p.amount_cents,

@@ -2921,7 +2921,7 @@ fr:
       errors:
         not_paid: "Seul un paiement encaissé peut être remboursé."
         no_stripe: "Ce paiement n'est pas passé par Stripe : rembourse-le depuis la banque, puis marque-le remboursé."
-        stripe: "Stripe a refusé le remboursement : %{message}"
+        stripe: "Stripe a refusé le remboursement. Réessaie plus tard, ou rembourse depuis le tableau de bord Stripe puis marque-le remboursé."
     # inc. 2 — statut de l'activité + mode d'inscription (libellés FR).
     status:
       idea: "Idée"
@@ -2989,6 +2989,7 @@ fr:
       preview: "Aperçu"
       no_list: "Ajoute d'abord l'outil « Participants » à l'activité pour ouvrir les inscriptions."
       closed_hint: "Passe le mode d'inscription à « Ouverte » dans les Réglages pour obtenir un lien public."
+      inactive_category: "%{label} (inactif)"
     # inc. 5 — inscription : covoiturage.
     carpooling:
       none: "Non concerné"
