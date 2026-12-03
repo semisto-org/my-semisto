@@ -118,7 +118,8 @@ describe("Marketplace listing page", () => {
     expect(send).toHaveAccessibleDescription("Camille accepte d'abord. Rien n'est payé avant que tu confirmes « Reçu ».");
     fireEvent.click(send);
     await waitFor(() => expect(router.state.location.pathname).toBe("/marketplace/orders/77"));
-    expect(router.state.location.state).toEqual({ message: "Ta demande est envoyée à Camille Fictive." });
+    // The Shell reads the message, then clears it from the history entry: what counts is that it is said.
+    await waitFor(() => expect(screen.getByTestId("message-navigation")).toHaveTextContent("Ta demande est envoyée à Camille Fictive."));
     expect(calls.find((c) => c.method === "POST")?.body).toEqual({ quantity: 2, payment_kind: "donation", message: "Samedi ?" });
   });
 
