@@ -43,7 +43,6 @@ const versDate = (iso: string) => {
 export const jour = (iso: string | null) =>
   iso ? new Intl.DateTimeFormat("fr-BE", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" }).format(versDate(iso)) : null;
 // Un montant en cents, tel qu'on le retape (« 1234,5 »), pour les champs du filtre.
-const saisie = (cents: number | null) => (cents === null ? "" : String(cents / 100).replace(".", ","));
 
 // L'adresse de l'écran, les paramètres changés (null ou vide : retiré).
 export function avec(base: string, params: URLSearchParams, changements: Record<string, string | null>) {
@@ -290,14 +289,18 @@ export function Filtres({ ecran, liste }: { ecran: Ecran; liste: ListePieces<unk
   const id = useId();
   const f = liste.filtres;
   const location = useLocation();
+  // Le formulaire se lit dans l'adresse, jamais dans la réponse affichée :
+  // celle-ci peut être la précédente (le temps que la nouvelle arrive), et une
+  // réinitialisation y retrouverait les anciens filtres. Seul le libellé du
+  // projet vient de la réponse, s'il est bien celui de l'adresse.
   const initial = () => ({
-    q: f.q ?? "",
-    quarter: f.quarter ?? "",
-    pole_id: f.pole_id ?? "",
-    project_id: f.project_id ?? "",
-    projet: f.projet?.libelle ?? null,
-    montant_min: params.get("montant_min") ?? saisie(f.montant_min),
-    montant_max: params.get("montant_max") ?? saisie(f.montant_max),
+    q: params.get("q") ?? "",
+    quarter: params.get("quarter") ?? "",
+    pole_id: params.get("pole_id") ?? "",
+    project_id: params.get("project_id") ?? "",
+    projet: params.get("project_id") && params.get("project_id") === f.projet?.cle ? f.projet.libelle : null,
+    montant_min: params.get("montant_min") ?? "",
+    montant_max: params.get("montant_max") ?? "",
   });
   const [v, setV] = useState(initial);
   const recherche = useRef<HTMLInputElement>(null);
@@ -556,7 +559,10 @@ export function useTitreFiche() {
   const titre = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     const actif = document.activeElement;
-    if (!actif || actif === document.body || !titre.current?.closest("dialog")?.contains(actif)) titre.current?.focus();
+    const dlg = titre.current?.closest("dialog");
+    // Le dialogue lui-même ne compte pas comme une place : le focus y tombe
+    // quand le bouton qui le portait disparaît.
+    if (!actif || actif === document.body || actif === dlg || !dlg?.contains(actif)) titre.current?.focus();
   }, []);
   return titre;
 }

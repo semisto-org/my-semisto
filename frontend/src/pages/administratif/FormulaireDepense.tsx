@@ -343,7 +343,7 @@ function Champs({
         {v.allocations.map((a, i) =>
           a._destroy ? null : (
             <div key={a.id ?? `n${i}`} data-rangee="" className="grid gap-2 rounded-xl border border-loam-100 p-3 sm:grid-cols-[2fr_1fr_auto]">
-              <ChoixProjet ventilation={a} onChoisir={(project_id, projet) => changerVentilation(i, { project_id, projet })} />
+              <ChoixProjet ventilation={a} ligne={ventilations.length > 1 ? ventilations.indexOf(a) + 1 : undefined} onChoisir={(project_id, projet) => changerVentilation(i, { project_id, projet })} />
               <label className={etiquette}>
                 Montant HT
                 <input type="text" inputMode="decimal" autoComplete="off" value={a.amount_euros} onChange={(e) => changerVentilation(i, { amount_euros: e.target.value })} className={`${champ} tabular-nums`} />
@@ -417,11 +417,12 @@ function Champs({
 }
 
 // Le projet d'une ligne de ventilation : il se cherche, groupé par type (v1).
-export function ChoixProjet({ ventilation, onChoisir }: { ventilation: VentilationSaisie; onChoisir: (cle: string, libelle: string | null) => void }) {
+// Plusieurs lignes, plusieurs champs « Projet » : le nom dit laquelle.
+export function ChoixProjet({ ventilation, onChoisir, ligne }: { ventilation: VentilationSaisie; onChoisir: (cle: string, libelle: string | null) => void; ligne?: number }) {
   return (
     <label className={etiquette}>
       Projet
-      <ChoixCherche valeur={ventilation.project_id} libelle={ventilation.projet ?? null} chercher={(q, signal) => chercherProjets(q, signal)} vide="Choisir un projet" etiquette="Projet" onChoisir={onChoisir} />
+      <ChoixCherche valeur={ventilation.project_id} libelle={ventilation.projet ?? null} chercher={(q, signal) => chercherProjets(q, signal)} vide="Choisir un projet" etiquette={ligne ? `Projet, ligne ${ligne}` : "Projet"} onChoisir={onChoisir} />
     </label>
   );
 }
