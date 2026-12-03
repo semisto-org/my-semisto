@@ -202,11 +202,12 @@ class HubSettingsNovaSkillsTest < ActionDispatch::IntegrationTest
     assert_equal "Savoir retiré.", flash[:notice]
   end
 
+  # v2 (C7) : la carte ouvre l'écran Nova de l'app React.
   test "la carte « Savoirs de Nova » ouvre l'écran depuis les paramètres du hub" do
     connecter @admin
     get hub_settings_root_path
     assert_response :success
-    assert_select "[data-testid=hub-settings-nova-skills-link][href=?]", hub_settings_nova_skills_path
+    assert_select "[data-testid=hub-settings-nova-skills-link][href=?]", "/app/hub/reglages/nova"
   end
 
   # LA SONDE qui prouve que l'écran pilote Nova, et pas seulement une table :

@@ -1159,6 +1159,34 @@ class OpenapiGenerator
                      "the screen's session, 403 screen_only for a Bearer token. 202 {envoye_a}. Hub ADMINS only.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      # v2 (C7) : les réglages simples et les intégrations du hub (admins du hub).
+      "/my/hub/reglages/simples" => { "get" => {
+        "summary" => "The simple hub settings for the v2 screens Langue, Finances, Fiscalité, Écran d'accueil and Google Agenda (as v1 /hub_settings/*): " \
+                     "hub_reglages_simples {hub, navigation (as /my/hub/reglages/personnes), langue {actuelle, choix [{cle, libelle}]}, " \
+                     "finances {mois_securite, taux_horaire (\"85,00\" or null)}, fiscalite {taux_tva (\"0, 6, 12, 21\"), tarif_km (\"0,42\"), plafond_km (the legal " \
+                     "ceiling in force, or null), au_dessus_du_plafond}, google {allume, configure, manque [missing settings], compte}, accueil {allume, adresse " \
+                     "(the public address, when on), en_attente [{id, nom}] (members who never joined)}}. Write with PATCH /hub_settings/locale, finances, " \
+                     "fiscality, google_calendar and welcome_screen. Hub ADMINS only (403 forbidden)."
+      } },
+      "/my/hub/reglages/nova" => { "get" => {
+        "summary" => "Nova for the v2 screen (as v1 /hub_settings/nova_skills and nova_skill_repos): hub_reglages_nova {hub, navigation, propositions " \
+                     "(knowledge Nova proposed, waiting for approval), savoirs (approved knowledge), gabarits (meeting minutes templates), each " \
+                     "{id, titre, usage, kind, type_reunion {id, nom} or null, actif, propose, propose_par, propose_le, modifie_le, corps_html, edition_v1 " \
+                     "(the v1 edit address when the body holds attachments, else null)}, globaux [{id, titre, usage}] (network knowledge, read only), " \
+                     "depots and depots_globaux [{id, url, actif, jeton (whether an access token is stored; never the token)}], types_reunion [{id, nom}], " \
+                     "max_corps}. Write with /hub_settings/nova_skills (create, update, toggle, approve, destroy) and /hub_settings/nova_skill_repos. " \
+                     "Hub ADMINS only."
+      } },
+      "/my/hub/reglages/jetons" => { "get" => {
+        "summary" => "The API tokens of the hub, admin view (v1 /hub_settings/api_tokens): hub_reglages_jetons {hub, navigation, jetons [{id, nom, personne, " \
+                     "scopes, cree_le, dernier_usage (label), revoque, expire}], emettre_url (where each person issues their own token)}. Never the " \
+                     "token secret. Hub ADMINS only."
+      } },
+      "/my/hub/reglages/jetons/{id}" => { "delete" => {
+        "summary" => "Revoke an API token of the hub (ApiToken#revoke!, as v1 /hub_settings/api_tokens/{id}/revoke). A token of another hub is a 404; " \
+                     "revoking a revoked token changes nothing. Returns {jeton} as in /my/hub/reglages/jetons. Hub ADMINS only.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/administratif/assemblees" => { "get" => {
         "summary" => "The general assemblies of the hub (v1 /administratio/general_assemblies), of the structure when structure_id is given: " \
                      "administratif_assemblees {contexte, barre, prochaine (the next one, today included, with jours) or null, lignes (all others, newest first) " \

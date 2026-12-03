@@ -33,11 +33,9 @@ class HubSettingsNovaSavoirsTest < ApplicationSystemTestCase
     sign_in_as @user
     bascule_sur_le_hub!
 
-    # ── L'entrée : la carte du tableau de bord des paramètres du hub
-    visit hub_settings_root_path
-    # La carte est SOUS LE PLI du tableau de bord : `js_click` est la parade du
-    # dépôt pour un déclencheur qu'il faut d'abord amener à l'écran (#1042).
-    js_click("[data-testid=hub-settings-nova-skills-link]")
+    # ── L'entrée : l'écran v1, ouvert directement. Depuis C7 (v2), la carte du
+    # tableau de bord mène à l'écran Nova de l'app React (test/system/hub_reglages_nova_test.rb).
+    visit hub_settings_nova_skills_path
     assert_selector "h1", text: I18n.t("nova_skills.titre"), wait: ATTENTE_SERVEUR
 
     # Ce dont le hub hérite se lit, et ne s'édite pas d'ici.

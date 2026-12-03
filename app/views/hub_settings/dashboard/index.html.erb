@@ -5,7 +5,8 @@
 </div>
 
 <div class="mt-6 grid gap-4 sm:grid-cols-3">
-  <%# v2 (C5) : Personnes et Groupes s'ouvrent dans l'app React. %>
+  <%# v2 (C5) : Personnes et Groupes s'ouvrent dans l'app React ; (C7) Finances,
+      Fiscalité, Jetons API, Écran d'accueil, Google Agenda et Nova aussi. %>
   <%= link_to "/app/hub/reglages/personnes", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-people-link" } do %>
     <div class="text-3xl font-bold"><%= @members_count %></div>
     <div class="mt-1 text-sm text-loam-500"><%= t("ui.personnes_roles") %></div>
@@ -23,16 +24,16 @@
     <div class="text-loam-700"><%= nav_icon("reporting", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500"><%= t("hub_settings.finance_categories.title") %></div>
   <% end %>
-  <%= link_to hub_settings_api_tokens_path, class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow" do %>
+  <%= link_to "/app/hub/reglages/jetons", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow" do %>
     <div class="text-loam-700"><%= nav_icon("key", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500"><%= t("ui.tokens_api") %></div>
   <% end %>
-  <%= link_to hub_settings_fiscality_path, class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-fiscality-link" } do %>
+  <%= link_to "/app/hub/reglages/fiscalite", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-fiscality-link" } do %>
     <div class="text-loam-700"><%= nav_icon("reporting", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500"><%= t("ui.fiscality_titre") %></div>
   <% end %>
   <%# ISC-1536/1545 — les deux réglages de la lentille Finances. %>
-  <%= link_to hub_settings_finances_path, class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-finances-link" } do %>
+  <%= link_to "/app/hub/reglages/finances", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-finances-link" } do %>
     <div class="text-loam-700"><%= nav_icon("reporting", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500"><%= t("financio.settings.title") %></div>
   <% end %>
@@ -72,7 +73,7 @@
   <%# ISC-918 (#1045) — l'interrupteur de l'écran d'accueil public. La tuile dit
       l'état dans son libellé : un écran ouvert sans mot de passe ne doit pas
       demander un clic pour qu'on sache s'il est allumé. %>
-  <%= link_to hub_settings_welcome_screen_path, class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-welcome-screen-link" } do %>
+  <%= link_to "/app/hub/reglages/accueil", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-welcome-screen-link" } do %>
     <div class="text-loam-700"><%= nav_icon("users", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500">
       <%= t("welcome.settings.title") %>
@@ -85,7 +86,7 @@
       Comme la tuile de l'écran d'accueil, celle-ci dit l'ÉTAT dans son libellé :
       une bascule qui fait partir des e-mails à des externes ne doit pas demander
       un clic pour qu'on sache si elle est allumée. %>
-  <%= link_to hub_settings_google_calendar_path, class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-google-calendar-link" } do %>
+  <%= link_to "/app/hub/reglages/google", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-google-calendar-link" } do %>
     <div class="text-loam-700"><%= nav_icon("schedule", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500">
       <%= t("google_calendar.reglage_titre") %>
@@ -106,13 +107,13 @@
     <div class="text-loam-700"><%= nav_icon("calendar", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500"><%= t("meeting_type_links.admin.tuile") %></div>
   <% end %>
-  <%= link_to hub_settings_nova_skill_repos_path, class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow" do %>
+  <%= link_to "/app/hub/reglages/nova", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow" do %>
     <div class="text-loam-700"><%= nav_icon("robot", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500"><%= t("ui.nova_skills") %></div>
   <% end %>
   <%# ISC-618/835 — les savoirs de Nova écrits DANS Terranova, et ses gabarits
       de compte rendu (D4). Voisins des dépôts GitHub : même sujet, deux sources. %>
-  <%= link_to hub_settings_nova_skills_path, class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-nova-skills-link" } do %>
+  <%= link_to "/app/hub/reglages/nova", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-nova-skills-link" } do %>
     <div class="text-loam-700"><%= nav_icon("robot", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500"><%= t("nova_skills.titre") %></div>
   <% end %>
