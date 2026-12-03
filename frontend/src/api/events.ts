@@ -1,0 +1,142 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "./client";
+
+// The event composer (v1 `calendar#new_event` and `schedule_entries#edit`).
+// It reads GET /my/events/new and GET /my/events/:id/edit, and writes through
+// the doors the v1 screen shares with the API: POST /calendar/events, PATCH and
+// DELETE /recordings/:id/schedule_entry (`ScheduleEntryComposition`, recurrence
+// and scope included).
+
+export type DateTime = { date: string; time: string };
+export type ProjectOption = { value: string; label: string; pole?: string | null };
+export type PersonOption = { id: number; name: string };
+export type MeetingTypeOption = { id: number; name: string };
+
+type ComposerCommon = {
+  people: PersonOption[];
+  meeting_types: MeetingTypeOption[];
+  meeting_types_admin: boolean;
+};
+
+export type EventComposerNew = ComposerCommon & {
+  hub: { id: number; name: string };
+  hubs: { id: number; name: string }[];
+  no_project: boolean;
+  targets: ProjectOption[];
+  target: string;
+  starts: DateTime;
+  ends: DateTime;
+  recurrences: { value: string; label: string }[];
+};
+
+export type EventComposerEdit = ComposerCommon & {
+  id: number;
+  hub_id: number;
+  title: string;
+  starts: DateTime;
+  ends: DateTime | null;
+  all_day: boolean;
+  in_series: boolean;
+  recurrence_label: string | null;
+  meeting_mode: boolean;
+  meeting_type_id: number | null;
+  organizer_ids: number[];
+  participant_ids: number[];
+  project_id: number;
+  can_write: boolean;
+  projects: ProjectOption[];
+};
+
+export type Scope = "this" | "following" | "all";
+
+// The fields the composer sends, under `schedule_entry` (the v1 form's keys).
+export type EventFields = {
+  title: string;
+  starts_at: string;
+  ends_at: string;
+  all_day: boolean;
+  meeting_mode: boolean;
+  meeting_type_id?: string;
+  organizer_ids?: number[];
+  participant_ids: number[];
+  recurrence?: string;
+  recurrence_until?: string;
+  interval?: string;
+  monthday?: string;
+  weekdays?: string[];
+};
+
+export const eventsKey = ["events"] as const;
+
+export function useEventComposerNew(hubId: number | null, date: string | null, target: string | null) {
+  const params = new URLSearchParams();
+  if (date) params.set("date", date);
+  if (target) params.set("target_project_id", target);
+  return useQuery({
+    queryKey: [...eventsKey, "new", hubId, date, target],
+    queryFn: ({ signal }) => api<{ composer: EventComposerNew }>(`/my/events/new?${params}`, { signal, hubId }).then((r) => r.composer),
+    retry: false,
+  });
+}
+
+export function useEventComposerEdit(id: string | undefined) {
+  return useQuery({
+    queryKey: [...eventsKey, "edit", id],
+    queryFn: ({ signal }) => api<{ event: EventComposerEdit }>(`/my/events/${encodeURIComponent(id ?? "")}/edit`, { signal }).then((r) => r.event),
+    enabled: Boolean(id && /^\d+$/.test(id)),
+    retry: false,
+    // A composer works on a snapshot: refetching under the person's hands would reset nothing, but would waste a request.
+    refetchOnWindowFocus: false,
+  });
+}
+
+// Writes refresh the agenda and the meeting pages, which read the same events.
+function useRefresh() {
+  const client = useQueryClient();
+  return () =>
+    Promise.all([
+      client.invalidateQueries({ queryKey: ["agenda"] }),
+      client.invalidateQueries({ queryKey: ["meetings"] }),
+      client.invalidateQueries({ queryKey: eventsKey }),
+    ]);
+}
+
+export function useCreateEvent() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (c: { hubId: number; target: string; fields: EventFields }) =>
+      api<{ recording: { id: number } }>("/calendar/events", {
+        method: "POST",
+        hubId: c.hubId,
+        body: { target_project_id: c.target, organizers_in_participants: "1", schedule_entry: c.fields },
+      }),
+    onSuccess: () => void refresh(),
+  });
+}
+
+export function useUpdateEvent(id: number) {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (u: { hubId: number; scope: Scope; targetProjectId?: string; fields: EventFields }) =>
+      api<{ recording: { id: number } }>(`/recordings/${id}/schedule_entry`, {
+        method: "PATCH",
+        hubId: u.hubId,
+        body: {
+          recurring_scope: u.scope,
+          organizers_in_participants: "1",
+          ...(u.targetProjectId ? { target_project_id: u.targetProjectId } : {}),
+          schedule_entry: u.fields,
+        },
+      }),
+    onSuccess: () => void refresh(),
+  });
+}
+
+export function useDeleteEvent(id: number) {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (d: { hubId: number; scope: Scope }) =>
+      api<void>(`/recordings/${id}/schedule_entry?recurring_scope=${d.scope}`, { method: "DELETE", hubId: d.hubId }),
+    onSuccess: () => void refresh(),
+  });
+}

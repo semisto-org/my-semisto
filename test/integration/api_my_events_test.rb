@@ -186,6 +186,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     assert_response :success
 
     assert_equal 8, @serie.reload.starts_at.hour
+    assert_equal [ @moi.id ], @serie.organizer_ids, "sans la clé, les organisateurs de la série restent"
     assert_equal 8, actives_du(Date.new(2026, 11, 25)).sole.starts_at.hour
     assert_equal 1, actives_du(detachee).count, "la date détachée n'est pas reposée"
   end
