@@ -3,6 +3,7 @@ import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
 import { ApiError } from "../api/client";
 import { Accueil } from "../pages/Accueil";
 import { Accueil as AdministratifAccueil } from "../pages/administratif/Accueil";
+import { Caisse as AdministratifCaisse } from "../pages/administratif/Caisse";
 import { Depenses as AdministratifDepenses } from "../pages/administratif/Depenses";
 import { FraisKm as AdministratifFraisKm } from "../pages/administratif/FraisKm";
 import { Fournisseurs as AdministratifFournisseurs } from "../pages/administratif/Fournisseurs";
@@ -142,6 +143,7 @@ export const routes = [
       { path: "administratif/mouvements", element: <AdministratifMouvements /> },
       { path: "administratif/rapprochement", element: <AdministratifRapprochement /> },
       { path: "administratif/tva", element: <AdministratifTva /> },
+      { path: "administratif/caisse", element: <AdministratifCaisse /> },
       { path: "administratif/volontaires", element: <AdministratifVolontaires /> },
       { path: "conges-scolaires", element: <CongesScolaires /> },
       { path: "messagerie/fils", element: <Messagerie vue="fils" /> },

@@ -327,7 +327,8 @@ class Administratio::AccueilVue
   # les mêmes paramètres.
   V2 = { administratio_expenses_path: "/app/administratif/depenses", administratio_revenues_path: "/app/administratif/recettes",
          administratio_fournisseurs_path: "/app/administratif/fournisseurs", administratio_mileage_claims_path: "/app/administratif/frais-km",
-         administratio_tva_path: "/app/administratif/tva", administratio_transactions_path: "/app/administratif/mouvements",
+         administratio_tva_path: "/app/administratif/tva", administratio_caisse_path: "/app/administratif/caisse",
+         administratio_transactions_path: "/app/administratif/mouvements",
          administratio_reconciliation_path: "/app/administratif/rapprochement",
          administratio_volunteers_path: "/app/administratif/volontaires" }.freeze
 
