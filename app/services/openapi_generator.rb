@@ -1069,6 +1069,67 @@ class OpenapiGenerator
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                             { "name" => "reason", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
         } },
+      # v2 : les Recettes d'Administratif (lentille administratio), sur le patron des Dépenses.
+      "/my/administratif/recettes" => { "get" => {
+        "summary" => "The Administratif revenues list in the current hub, filtered like the v1 /administratio/revenues screen (same parameter names; pole_id filters " \
+                     "the revenue's single pole, « aucun » for none). Requires administratio (403 insufficient_scope otherwise). administratif_recettes {contexte, barre, " \
+                     "filtres (as /my/administratif/depenses), onglets [{cle, libelle, nombre}] (confirmed, draft, received), colonnes {table: revenues, …}, " \
+                     "lignes [{id, date, number, allocation, pole {id, nom, couleur} or null, amount_excl_vat, category, name, client {nom, url} or null, especes, " \
+                     "project [names], vat_rate, multi_taux, status {cle, libelle}, received_at, payment_method, piece {etat (present|manquant|interne|attendu), nombre, url, titre}, " \
+                     "rapprochements, comptes, total_incl_vat, contribution (cents or null), valeurs}], total, plafond, tronque, totaux {amount_excl_vat, total_incl_vat}, aucune, liens}.",
+        "parameters" => %w[structure_id exercice status q quarter pole_id project_id montant_min montant_max justificatif].map do |nom|
+          { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } }
+        end
+      },
+        "post" => {
+          "summary" => "Create a revenue from the drawer form (Nouvelle recette, or Dupliquer once saved): the fields of /my/administratif/recettes/formulaire, " \
+                       "amount_euros typed HT, or TTC with vat_included, contribution_euros (« 12.345,67 » reads; an unreadable amount is a 422, never 0), " \
+                       "lines_attributes, allocations_attributes, documents[] added. Requires administratio. 201 recette (the fiche); " \
+                       "422 {error {code invalid|fiscal_year_closed, messages, champs}}; 404 for a contact, structure or pole of another hub."
+        } },
+      "/my/administratif/recettes/formulaire" => { "get" => {
+        "summary" => "The revenue form of the drawer (v1 administratio/revenues/_form) in the current hub. Requires administratio. formulaire {valeurs {id (null for a new one), " \
+                     "name, structure_id, status, contact_id, category, legal_rubric (empty: follows the category), vat_included, amount_euros (as typed, « 1234,50 »), vat_rate, " \
+                     "pole_id, contribution_euros, registration_income, payment_method, date, received_at, notes (plain text), lines [{id, label, amount_euros, vat_rate}], " \
+                     "allocations [{id, project_id, amount_euros, note}], justificatifs [{id, nom}], verrouillee, peppol}, options {structures, statuts, taux, rubriques, " \
+                     "encaissements, categories, poles, contacts, projets} (this hub only)}. id: that revenue; dupliquer: its copy (amounts empty, today's date, draft); " \
+                     "neither: a new revenue with the v1 defaults. 404 for another hub.",
+        "parameters" => %w[id dupliquer].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "integer" } } }
+      } },
+      "/my/administratif/recettes/{id}/champ" => { "patch" => {
+        "summary" => "Inline edit of ONE cell of the revenues table (v1 PATCH /administratio/revenues/:id/champ, same whitelist and gestures): field in category, status, " \
+                     "received_at, pole_id, contact_id, date, name, amount_excl_vat, total_incl_vat, vat_rate, project_id, payment_method; value as typed. " \
+                     "Requires administratio. ligne (the row as in the list). 422 {error {code invalid|fiscal_year_closed, field, messages}}; 404 for an id of another hub.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object",
+                           "properties" => { "field" => { "type" => "string" }, "value" => {} }, "required" => [ "field" ] } } } }
+      } },
+      "/my/administratif/recettes/{id}/justificatifs/{attachment_id}" => { "delete" => {
+        "summary" => "Remove ONE supporting document of a revenue (kept, and logged in the piece journal). Requires administratio. recette (the drawer fiche); " \
+                     "422 fiscal_year_closed in a closed fiscal year.",
+        "parameters" => %w[id attachment_id].map { |nom| { "name" => nom, "in" => "path", "required" => true, "schema" => { "type" => "integer" } } }
+      } },
+      "/my/administratif/recettes/{id}" => { "get" => {
+        "summary" => "One revenue of the current hub for the list drawer (v1 administratio/revenues/_detail). Requires administratio; 404 for another hub. " \
+                     "recette {id, numero, statut, client {nom, url}, especes, libelle, ttc_cents, ht_cents, tva_cents, taux, contribution_cents, " \
+                     "facture {libelle, url, avoir, envoi {canal, statut {cle, libelle}}} or null (its sales invoice and how it was sent: Peppol, email…), emettre_facture (url when none), " \
+                     "peppol (imported from Peppol), lignes, date, date_encaissement, mode_encaissement, categorie, rubrique, pole, structure, inscriptions, " \
+                     "ventilation, justificatifs, justificatif_requis, origine_interne (why no document is expected), mouvements, soldee, comptes, verrouillee, " \
+                     "suppression {possible, motif_requis, refus (rapprochee|exercice_cloture|facturee|null)}, journal, liens {page, dupliquer_facture}}.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      },
+        "patch" => {
+          "summary" => "Update a revenue from the drawer form: the fields of /my/administratif/recettes/formulaire, lines_attributes and allocations_attributes, " \
+                       "documents[] (multipart files or direct-upload signed_ids, added). Requires administratio. recette (the fiche); " \
+                       "422 {error {code invalid|fiscal_year_closed, messages, champs}}; 404 for an id (revenue, contact, structure, pole) of another hub.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "delete" => {
+          "summary" => "Delete a revenue, as the v1 screen: reason required when it is numbered; 422 undeletable when reconciled, invoiced or without the reason, " \
+                       "422 fiscal_year_closed in a closed fiscal year. Requires administratio. 204.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                            { "name" => "reason", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
+        } },
       "/my/administratif/colonnes/{table}" => {
         "patch" => {
           "summary" => "Remember the person's columns for an Administratif table (Administratio::TableColumns): order[] (the full order) and hidden[]. " \

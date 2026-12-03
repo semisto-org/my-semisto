@@ -1,0 +1,65 @@
+# v2 : ce que partagent les écrans React d'Administratif (Accueil, Dépenses,
+# Recettes) côté API : la structure et l'exercice regardés (retenus comme en
+# v1), la coquille de l'écran, les notes saisies en texte, et le refus d'une
+# pièce (`fiscal_year_closed` ou `invalid`, avec le champ fautif).
+#
+# Inclus dans les contrôleurs `Api::V1::MyAdministratif*`, qui héritent
+# d'`Api::V1::Administratio::BaseController` (son `VERROUS_EXERCICE`).
+module Administratio::EcranV2
+  extend ActiveSupport::Concern
+
+  private
+
+  # La coquille (barre, structures, exercices) d'un écran de la lentille.
+  def cadre(structure, annee)
+    ::Administratio::AccueilVue.new(hub: current_hub, user: Current.user, structure: structure, annee: annee).cadre
+  end
+
+  # Les notes se saisissent en texte simple dans le tiroir : un paragraphe
+  # par bloc, les retours à la ligne gardés.
+  def texte_en_html(texte)
+    texte.to_s.strip.split(/\n{2,}/).map { |bloc| "<p>#{ERB::Util.html_escape(bloc).gsub("\n", "<br>")}</p>" }.join
+  end
+
+  # 422 : `fiscal_year_closed` pour une pièce d'un exercice clôturé, sinon
+  # `invalid` ; les messages, et pour une cellule le champ et son message.
+  def refus_piece(record, field: nil)
+    verrou = (record.errors.details[:base].map { |d| d[:error] } & self.class::VERROUS_EXERCICE).any?
+    code = verrou ? "fiscal_year_closed" : "invalid"
+    messages = field ? [ ::Administratio::ChampDePiece.message(record, field) ] : record.errors.full_messages
+    render_error(code, :unprocessable_content, messages: messages, field: field, champs: record.errors.to_hash.transform_keys(&:to_s))
+  end
+
+  # `structure_id` d'un AUTRE hub ne sélectionne rien (ISC-204) : « toutes ».
+  def structure_demandee
+    current_hub.structures.find_by(id: params[:structure_id]) if params[:structure_id].present?
+  end
+
+  # L'exercice : `exercice` (une année, ou « tous ») quand il est passé, sinon
+  # celui que l'écran v1 retient en session pour ce hub, sinon l'année en
+  # cours. Un choix fait ici est retenu de même (cookie de session), pour que
+  # v1 et v2 restent sur le même exercice.
+  def exercice_demande
+    memoire = request.session[::Administratio::Exercice::SESSION]
+    memoire = memoire.is_a?(Hash) ? memoire[current_hub.id.to_s] : nil
+    choix = params[:exercice].presence
+    if choix && (choix == ::Administratio::Exercice::TOUS || annee_valide(choix))
+      retenir(choix) if @current_api_token.is_a?(SessionApiToken)
+      memoire = choix
+    end
+    return nil if memoire == ::Administratio::Exercice::TOUS
+    annee_valide(memoire) || Date.current.year
+  end
+
+  def retenir(choix)
+    memoire = request.session[::Administratio::Exercice::SESSION]
+    memoire = memoire.is_a?(Hash) ? memoire.dup : {}
+    memoire[current_hub.id.to_s] = choix.to_s
+    request.session[::Administratio::Exercice::SESSION] = memoire
+  end
+
+  def annee_valide(valeur)
+    a = valeur.to_s.to_i
+    a if a.between?(2000, 2100)
+  end
+end

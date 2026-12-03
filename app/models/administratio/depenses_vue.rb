@@ -143,11 +143,11 @@ class Administratio::DepensesVue
   # La rangée d'UNE pièce, telle que l'édition en ligne la rend.
   def self.ligne_seule(e) = ligne(e, *rapprochements([ e ]).fetch(e.id, [ 0, [] ]))
 
-  # Par pièce : [nombre de mouvements rapprochés, comptes de ces mouvements]
-  # (v1 `reconciled_counts_for` / `reconciled_accounts_for`).
+  # Par pièce (dépenses ou recettes) : [nombre de mouvements rapprochés, comptes
+  # de ces mouvements] (v1 `reconciled_counts_for` / `reconciled_accounts_for`).
   def self.rapprochements(pieces)
     return {} if pieces.empty?
-    mouvements = Transaction.where(reconciled_document_type: "Expense", reconciled_document_id: pieces.map(&:id))
+    mouvements = Transaction.where(reconciled_document_type: pieces.first.class.polymorphic_name, reconciled_document_id: pieces.map(&:id))
                             .pluck(:reconciled_document_id, :cash_account_id)
     comptes = CashAccount.where(id: mouvements.map(&:last).uniq).index_by(&:id)
     mouvements.group_by(&:first).transform_values do |paires|
