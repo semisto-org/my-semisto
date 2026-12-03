@@ -1,0 +1,25 @@
+fr:
+  administratif:
+    comptoir:
+      # v2 (A15) : une quantité se tape en nombre entier ; « 1,5 » n'est jamais lu 1.
+      quantite_illisible: "Une quantité se tape en nombre entier (par exemple 3)."
+  activerecord:
+    attributes:
+      # v2 (A15) : les champs du comptoir, nommés dans les refus.
+      shop/product:
+        name: "Le nom"
+        price_euros: "Le prix TTC"
+        price_cents: "Le prix TTC"
+        vat_rate: "La TVA"
+        stock_quantity: "Le stock"
+        stock_kind: "Le type de stock"
+      shop/sale:
+        sold_at: "La date"
+        payment_method: "Le paiement"
+        contact: "L'acheteur"
+      shop/sale_item:
+        product_name: "Le libellé de l'article"
+        unit_price_euros: "Le prix TVAC"
+        unit_price_cents: "Le prix TVAC"
+        quantity: "La quantité"
+        vat_rate: "La TVA"
