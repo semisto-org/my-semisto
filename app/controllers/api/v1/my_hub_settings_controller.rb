@@ -11,7 +11,15 @@ module Api
     # cherché dans les jetons de CE hub (un jeton d'un autre hub est un 404).
     # On ne rend jamais rien du secret d'un jeton : son nom, sa personne, ses
     # scopes et ses dates.
+    #
+    # « Réassigner le travail de quelqu'un » (`reassign`) : l'écran lit les
+    # personnes, les projets et le décompte, puis applique `MassReassignment`.
+    #
+    # Révoquer un jeton et réassigner sont des gestes de l'écran
+    # (`require_screen!`) : un jeton Bearer, même d'un admin, ne s'en sert pas.
     class MyHubSettingsController < Api::V1::HubSettings::BaseController
+      before_action :require_screen!, only: %i[revoke_api_token apply_reassignment]
+
       def simple
         render json: { hub_simple_settings: frame.merge(view.simple) }
       end
@@ -30,7 +38,27 @@ module Api
         render json: { token: view.api_token(token) }
       end
 
+      def reassign
+        render json: { hub_reassignment: frame.merge(reassignment_page.as_json(person: person, project: project)) }
+      end
+
+      def apply_reassignment
+        page = reassignment_page
+        target = page.find_person(params[:target_id])
+        gesture = page.build(person: person, project: project, action: params[:mass_action], target: target)
+        return render_error("invalid_reassignment", :unprocessable_content, message: I18n.t("ui.reassign_invalid")) unless person && gesture.valid?
+
+        touched = gesture.apply!
+        total = touched.values.sum
+        render json: { hub_reassignment: page.as_json(person: person, project: project)
+                                             .merge(touched: total, message: I18n.t("ui.reassign_done", count: total, person: person.full_name)) }
+      end
+
       private
+
+      def reassignment_page = @reassignment_page ||= HubReassignmentPage.new(hub: current_hub, actor: Current.user)
+      def person = @person ||= reassignment_page.find_person(params[:person_id])
+      def project = @project ||= reassignment_page.find_project(params[:project_id])
 
       def view = @view ||= HubSimpleSettings.new(hub: current_hub, welcome_address: welcome_url)
 
