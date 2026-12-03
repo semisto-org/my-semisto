@@ -239,6 +239,34 @@ class ApiAdministratioFacturesTest < ActionDispatch::IntegrationTest
     assert_equal [ [], false ], [ body.dig("sales_invoice", "send_blocker_codes"), body.dig("sales_invoice", "actions", "deliver") ]
   end
 
+  test "un prix illisible : 422 montant_illisible, jamais 0 ; une émission datée avant la dernière : date_anterieure" do
+    post "/api/v1/administratio/sales_invoices", headers: @auth, as: :json, params: {
+      title: "Plants", structure_id: @structure.id, contact_id: @client.id,
+      lines: [ { description: "Plants", quantity: 1, unit_price_euros: "1.234", vat_rate: "21" } ]
+    }
+    assert_response :unprocessable_content
+    assert_equal "montant_illisible", code
+
+    draft = brouillon
+    patch "/api/v1/administratio/sales_invoices/#{draft.id}", headers: @auth, as: :json,
+                                                               params: { lines: [ { id: draft.lines.first.id, unit_price_euros: "douze" } ] }
+    assert_equal "montant_illisible", code
+    assert_equal 10_000, draft.lines.first.reload.unit_price_cents
+
+    patch "/api/v1/administratio/sales_invoices/#{draft.id}", headers: @auth, as: :json,
+                                                               params: { lines: [ { id: draft.lines.first.id, unit_price_euros: "1 234,56" } ] }
+    assert_response :success
+    assert_equal 123_456, draft.lines.first.reload.unit_price_cents
+
+    brouillon.issue!(@user, on: Date.new(2026, 11, 20))
+    avant = brouillon(issue_date: Date.new(2026, 11, 2))
+    get "/api/v1/administratio/sales_invoices/#{avant.id}", headers: @auth
+    assert_includes body.dig("sales_invoice", "issue_blocker_codes"), "date_anterieure"
+    geste(avant, "issue")
+    assert_equal [ "not_issuable", %w[date_anterieure] ], [ code, body.dig("error", "blockers") ]
+    assert_nil avant.reload.number
+  end
+
   test "l'OpenAPI décrit le tableau, la fiche et les codes" do
     get "/api/v1/openapi.json"
     paths = response.parsed_body["paths"]
@@ -246,6 +274,8 @@ class ApiAdministratioFacturesTest < ActionDispatch::IntegrationTest
     assert_match(/pdf_path/, paths.dig("/administratio/sales_invoices/{id}", "get", "summary"))
     assert_match(/send_blocker_codes.*direct_email/m, paths.dig("/administratio/sales_invoices/{id}", "get", "summary"))
     assert_match(/fiscal_year_closed/, paths.dig("/administratio/sales_invoices/{id}/issue", "post", "summary"))
+    assert_match(/date_anterieure/, paths.dig("/administratio/sales_invoices/{id}/issue", "post", "summary"))
+    assert_match(/montant_illisible/, paths.dig("/administratio/sales_invoices", "post", "summary"))
     assert_match(/already_sent/, paths.dig("/administratio/sales_invoices/{id}/mark_sent", "post", "summary"))
   end
 end

@@ -264,4 +264,60 @@ class SalesInvoiceTest < ActiveSupport::TestCase
     company = @hub.contacts.create!(kind: "organisation", organisation_name: "Commune de Gesves", vat_number: "BE 0428.643.097")
     assert_includes draft(contact: company).issue_blockers, no_address
   end
+
+  # Relecture compta #81 : le prix d'une ligne se lit par `MontantSaisi`.
+  test "le prix d'une ligne se lit comme à l'écran, deux décimales au plus, jamais 0 ni 1,23 € par défaut" do
+    { "1 234,56" => 123_456, "1.234,56" => 123_456, "12 €" => 1_200, "0,5" => 50, 12.5 => 1_250 }.each do |saisie, cents|
+      line = SalesInvoiceLine.new(unit_price_euros: saisie)
+      assert_equal cents, line.unit_price_cents, saisie.inspect
+    end
+
+    invoice = draft
+    line = invoice.lines.first
+    [ "1.234", "12,345", "douze" ].each do |saisie|
+      line.unit_price_euros = saisie
+      assert_not line.valid?, saisie
+      assert line.errors.added?(:unit_price_euros, :montant_illisible), saisie
+      assert_equal 148_350, line.unit_price_cents, "l'ancien prix reste (#{saisie})"
+    end
+    assert_raises(ActiveRecord::RecordInvalid) { line.save! }
+    assert_equal 148_350, line.reload.unit_price_cents
+
+    neuve = @hub.sales_invoices.new(structure: @structure, contact: @client, title: "Plants")
+    neuve.lines.build(description: "Plants", quantity: 1, unit_price_euros: "1.234", vat_rate: "21")
+    assert_not neuve.save
+    assert neuve.errors.details.values.flatten.any? { _1[:error] == :montant_illisible }
+  end
+
+  test "un exercice clôturé bloque l'émission, dans la liste partagée par l'écran et l'API" do
+    exercice = @hub.fiscal_years.create!(structure: @structure, starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31))
+    exercice.update_column(:status, "closed")
+    invoice = draft(issue_date: Date.new(2025, 12, 20))
+    assert_includes invoice.issue_blocker_entries.map(&:first), "fiscal_year_closed"
+    assert_raises(SalesInvoice::NotIssuable) { invoice.issue!(@user) }
+    assert_equal [ nil, 39 ], [ invoice.reload.number, @structure.reload.next_invoice_number ]
+
+    # Sans date sur le brouillon, c'est la date d'émission prévue qui compte.
+    sans_date = draft
+    assert_includes sans_date.issue_blocker_entries(on: Date.new(2025, 6, 1)).map(&:first), "fiscal_year_closed"
+    assert_not_includes sans_date.issue_blocker_entries.map(&:first), "fiscal_year_closed"
+  end
+
+  test "la numérotation suit les dates : pas d'émission avant la dernière facture émise par la structure" do
+    draft.issue!(@user, on: Date.new(2026, 11, 20))
+    avant = draft(issue_date: Date.new(2026, 11, 10))
+    assert_includes avant.issue_blocker_entries.map(&:first), "date_anterieure"
+    erreur = assert_raises(SalesInvoice::NotIssuable) { avant.issue!(@user) }
+    assert_match(/20\/11\/2026/, erreur.reasons.join)
+    assert_nil avant.reload.number
+
+    # Une date sur le brouillon ou passée à l'émission : le même contrôle.
+    assert_raises(SalesInvoice::NotIssuable) { draft.issue!(@user, on: Date.new(2026, 11, 19)) }
+    assert_equal 40, draft(issue_date: Date.new(2026, 11, 20)).issue!(@user).number
+    assert_equal 41, draft.issue!(@user, on: Date.new(2026, 11, 25)).number
+
+    # Une autre structure a sa propre suite.
+    autre = Structure.create!(hub: @hub, name: "Structure exemple", iban: "BE68 5390 0754 7034", address: "Rue 1\n5000 Namur", next_invoice_number: 1)
+    assert_not_includes draft(structure: autre, issue_date: Date.new(2026, 1, 5)).issue_blocker_entries.map(&:first), "date_anterieure"
+  end
 end

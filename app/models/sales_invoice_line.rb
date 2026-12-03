@@ -14,6 +14,7 @@
 class SalesInvoiceLine < ApplicationRecord
   require "bigdecimal"
   require "bigdecimal/util"
+  include MontantsSaisis
 
   KINDS = %w[item section].freeze
 
@@ -37,12 +38,19 @@ class SalesInvoiceLine < ApplicationRecord
     unit_price_cents && unit_price_cents / 100.0
   end
 
+  # Lu par `MontantSaisi` via `MontantsSaisis` (« 1 234,56 », « 1.234,56 »,
+  # « 12 € ») : deux décimales au plus. Une saisie illisible (« 1.234 »,
+  # « douze ») garde l'ancien prix et refuse la ligne (`montant_illisible`),
+  # elle ne vaut jamais 0 ni 1,23 €.
   def unit_price_euros=(value)
-    text = value.to_s.gsub(/[\s €]/, "").tr(",", ".")
-    self.unit_price_cents = text.blank? ? 0 : (BigDecimal(text) * 100).round
-  rescue ArgumentError
-    self.unit_price_cents = 0
+    cents = lire_montant(:unit_price_euros, value)
+    self.unit_price_cents = cents if cents
   end
+
+  # Une saisie illisible ne change aucune colonne : sans ceci, la facture qui
+  # enregistre ses lignes (autosave) sauterait la ligne sans la valider, et le
+  # prix refusé passerait en silence pour un succès.
+  def changed_for_autosave? = super || @montants_illisibles.present?
 
   def quantity=(value)
     super(value.is_a?(String) ? value.tr(",", ".").strip : value)
