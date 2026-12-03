@@ -6,7 +6,7 @@ import { ouvrirRetrospective } from "../../lib/v1";
 import { ListeCherchable } from "../../ui/ListeCherchable";
 import { focus } from "../academy/CadreAcademy";
 import { LoadState, useFeedback, type Feedback } from "../meetings/Common";
-import { useAnnonceDArrivee } from "./annonceDArrivee";
+import { useAnnonceDArrivee, useFocusALArrivee } from "./annonceDArrivee";
 import { Frame, lien, primaire, retrosPath, titre, useBoardId } from "./Retrospectives";
 
 // One retrospective, after v1 `retrospectives#show`: the guided session, one
@@ -183,6 +183,7 @@ function Session({ data, feedback }: { data: RetrospectivePage; feedback: Feedba
   const moved = useRef(false);
   const { autosave, state } = useAutosave(data, feedback);
   useAnnonceDArrivee(true, h1, feedback.announce);
+  useFocusALArrivee(r.id, h1);
 
   // A step reached by the strip or the pager puts the focus on its heading.
   useEffect(() => {
@@ -214,7 +215,9 @@ function Session({ data, feedback }: { data: RetrospectivePage; feedback: Feedba
           </span>
           {!autosave.readOnly && (
             <span className="ml-auto text-sm text-loam-600" data-testid="retro-save-state">
-              {state === "saving" ? "Enregistrement…" : state === "failed" ? "Non enregistré" : state === "saved" ? "Enregistré" : ""}
+              {/* Only the outcome is announced; « Enregistrement… » is for the eye. */}
+              {state === "saving" && <span aria-hidden="true">Enregistrement…</span>}
+              <span role="status">{state === "failed" ? "Non enregistré" : state === "saved" ? "Enregistré" : ""}</span>
             </span>
           )}
         </div>
@@ -255,7 +258,7 @@ function Session({ data, feedback }: { data: RetrospectivePage; feedback: Feedba
           {stepLabel(step)}
         </h2>
         {step === "prep" ? (
-          <Prep data={data} autosave={autosave} href={href} />
+          <Prep data={data} autosave={autosave} href={href} go={go} />
         ) : (
           <p className="m-0 text-loam-700">
             Cette étape s'ouvre encore dans l'ancienne version.{" "}
@@ -326,11 +329,12 @@ function Sub({ children }: { children: ReactNode }) {
   return <h3 className="m-0 mt-2 text-base font-extrabold text-loam-800">{children}</h3>;
 }
 
-function Prep({ data, autosave, href }: { data: RetrospectivePage; autosave: Autosave; href: (s: RetroStep) => string }) {
+function Prep({ data, autosave, href, go }: { data: RetrospectivePage; autosave: Autosave; href: (s: RetroStep) => string; go: (s: RetroStep) => void }) {
   const r = data.retrospective;
   const [facilitator, setFacilitator] = useState(r.facilitator ? String(r.facilitator.id) : "");
   const [title, setTitle] = useState(r.title);
-  const [titleError, setTitleError] = useState(false);
+  // Each refusal has its number: the same refusal, repeated, is said again.
+  const [titleError, setTitleError] = useState(0);
   // The facilitator offered: the project's people, and the one already chosen
   // even if they left the project since.
   const people = [...data.members];
@@ -359,7 +363,14 @@ function Prep({ data, autosave, href }: { data: RetrospectivePage; autosave: Aut
           <ol className="m-0 mt-2 list-none p-0">
             {AGENDA.map(([s, min]) => (
               <li key={s} className="flex items-center justify-between gap-2 border-b border-loam-100">
-                <Link to={href(s)} className={lien}>
+                <Link
+                  to={href(s)}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    go(s);
+                  }}
+                  className={lien}
+                >
                   {stepLabel(s)}
                 </Link>
                 <span className="text-sm text-loam-600">{min} min</span>
@@ -378,21 +389,21 @@ function Prep({ data, autosave, href }: { data: RetrospectivePage; autosave: Aut
             id="retro-title"
             value={title}
             readOnly={autosave.readOnly}
-            aria-invalid={titleError || undefined}
-            aria-describedby={titleError ? "retro-title-error" : undefined}
+            aria-invalid={titleError > 0 || undefined}
+            aria-describedby={titleError > 0 ? "retro-title-error" : undefined}
             onChange={(e) => {
               setTitle(e.target.value);
-              setTitleError(false);
+              setTitleError(0);
               if (e.target.value.trim()) autosave.queue("title", { title: e.target.value.trim() });
             }}
             onBlur={() => {
-              if (!title.trim()) setTitleError(true);
+              if (!title.trim()) setTitleError((n) => n + 1);
               else if (title.trim() !== r.title) autosave.now("title", { title: title.trim() });
             }}
             className={`${champ} min-h-11`}
           />
-          {titleError && (
-            <p id="retro-title-error" role="alert" className="m-0 text-sm font-bold text-danger-700">
+          {titleError > 0 && (
+            <p key={titleError} id="retro-title-error" role="alert" className="m-0 text-sm font-bold text-danger-700">
               Une rétro garde un titre : celui d'avant reste enregistré.
             </p>
           )}

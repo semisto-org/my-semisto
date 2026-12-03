@@ -5,7 +5,7 @@ import { useCreateRetrospective, useRetrospectives, type RetroKind, type Retrosp
 import { ListeCherchable } from "../../ui/ListeCherchable";
 import { bouton, focus } from "../academy/CadreAcademy";
 import { Breadcrumb, LoadState, useFeedback } from "../meetings/Common";
-import { useAnnonceDArrivee } from "./annonceDArrivee";
+import { useAnnonceDArrivee, useFocusALArrivee } from "./annonceDArrivee";
 
 // The « Rétrospective » tool of a project, after the v1 screens: the list of
 // its retros (`retrospective_boards#show`, newest first, the create button on
@@ -47,6 +47,7 @@ export function Retrospectives() {
   const { feedback, regions } = useFeedback();
   const h1 = useRef<HTMLHeadingElement>(null);
   useAnnonceDArrivee(!!data, h1, feedback.announce);
+  useFocusALArrivee(data ? data.board.id : null, h1);
   return (
     <Frame current={data?.board.title ?? "Rétrospectives"} steps={[{ label: data?.project.name ?? "Projet", to: `/projets/${projectId}` }]}>
       {regions}
