@@ -207,6 +207,27 @@ class ApiMyProjectRetrospectivesTest < ActionDispatch::IntegrationTest
     assert_equal 3, read["retrospectives"].find { _1["id"] == rec.id }["actions_count"]
   end
 
+  test "an action is never posed on someone who cannot see the project, here a person of another hub" do
+    rec = retro
+    elsewhere = User.create!(email_address: "catalunya-only@exemple.org", full_name: "Jordi Exemple", password: SecureRandom.hex(16))
+    hubs(:catalunya).memberships.create!(user: elsewhere, role: "member")
+    assert_no_difference -> { Recording.where(recordable_type: "Todo").count } do
+      write :post, "/api/v1/recordings", { type: "Todo", project_id: @project.id, parent_id: rec.id, title: "Fuite",
+                                           due_on: "2027-01-10", assignee_ids: [ @other.id, elsewhere.id ] }
+    end
+    assert_response :unprocessable_content
+    body = JSON.parse(response.body)["error"]
+    assert_equal [ "not_project_members", [ elsewhere.id ] ], [ body["code"], body["user_ids"] ]
+    assert_empty read_retro(rec)["retrospective"]["actions"]
+  end
+
+  test "the cap is counted again under the retro's lock, past the door's own check" do
+    rec = retro
+    3.times { |i| backstage { rec.recordable.add_action!(title: "Tâche #{i}", due_on: "2027-01-10", creator: @other) } }
+    assert_raises(Retrospective::ActionsFull) { backstage { rec.recordable.add_action!(title: "De trop", due_on: "2027-01-10", creator: @other) } }
+    assert_equal 3, rec.recordable.reload.actions.size
+  end
+
   test "follow: the checklist, the visit date and the observations save; « Préparer la rétro de suivi » is a new retro of the follow-up kind" do
     rec = retro(facilitator_id: @other.id)
     write :patch, "/api/v1/recordings/#{rec.id}", { checklist: { thanks: true, playbook: true }, follow_up_on: "2027-11-15" }

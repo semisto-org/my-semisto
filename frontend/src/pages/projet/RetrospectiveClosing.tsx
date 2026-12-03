@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { ApiError } from "../../api/client";
 import { useAddAction, useCompleteAction, useStartFollowUp, type RetrospectivePage } from "../../api/projectRetrospectives";
+import { ouvrirRecording } from "../../lib/v1";
 import { ListeCherchable } from "../../ui/ListeCherchable";
 import { focus } from "../academy/CadreAcademy";
 import { useRefocus, type Feedback } from "../meetings/Common";
@@ -98,9 +99,10 @@ export function Decisions({ data, feedback }: Omit<Props, "autosave">) {
         {r.actions_list ? (
           <>
             Chaque tâche rejoint le projet, dans la liste « {r.actions_list.title} » : elle arrive dans « Mes tâches » de la personne responsable.{" "}
-            <Link to={`/projets/${projectId}/taches`} className={lien}>
+            {/* The list itself, as v1 `todolist_path` (the Tasks tab links its lists the same way). */}
+            <a href={ouvrirRecording(r.actions_list.id)} className={lien}>
               Voir la liste de tâches
-            </Link>
+            </a>
           </>
         ) : (
           "Chaque tâche rejoint le projet, dans une liste à son nom ; elle arrive dans « Mes tâches » de la personne responsable."

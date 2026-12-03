@@ -188,7 +188,7 @@ describe("Rétrospective, décisions, suivi et fil", () => {
     expect(post.body).toEqual({ type: "Todo", project_id: 7, parent_id: 61, title: "Le carnet de terrain partagé", due_on: "2027-01-15", assignee_ids: [] });
     const item = await screen.findByTestId("retro-action");
     expect(within(item).getByRole("link", { name: "Le carnet de terrain partagé" })).toHaveAttribute("href", "/projets/7/todos/200");
-    expect(screen.getByRole("link", { name: "Voir la liste de tâches" })).toHaveAttribute("href", "/projets/7/taches");
+    expect(screen.getByRole("link", { name: "Voir la liste de tâches" })).toHaveAttribute("href", "/ouvrir/recording/99");
     await waitFor(() => expect(title).toHaveFocus());
     expect(title).toHaveValue("");
   });
