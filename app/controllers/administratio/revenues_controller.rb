@@ -163,8 +163,7 @@ class Administratio::RevenuesController < Administratio::BaseController
   end
 
   def safe_return_to
-    rt = params[:return_to].to_s
-    rt if rt.start_with?("/")
+    CheminInterne.sur(params[:return_to])
   end
 
   def set_referentials

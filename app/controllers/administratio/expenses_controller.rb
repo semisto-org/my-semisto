@@ -181,8 +181,7 @@ class Administratio::ExpensesController < Administratio::BaseController
 
   # Retour post-création (page TVA) — chemins internes uniquement.
   def safe_return_to
-    rt = params[:return_to].to_s
-    rt if rt.start_with?("/")
+    CheminInterne.sur(params[:return_to])
   end
 
   def set_referentials

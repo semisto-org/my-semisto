@@ -188,9 +188,12 @@ class AdministratioFournisseur
     candidats.select { |_, ids| ids.uniq.one? }.transform_values(&:first)
   end
 
-  def initialize(hub, contact: nil, nom: nil, structure: nil, annee: nil)
+  # `periode` : la plage exacte de l'exercice choisi quand elle n'est pas
+  # l'année civile `annee` (l'exercice propre d'une structure, écran v2).
+  def initialize(hub, contact: nil, nom: nil, structure: nil, annee: nil, periode: nil)
     raise ArgumentError, "contact ou nom" if contact.nil? && nom.blank?
     @hub, @contact, @structure, @annee = hub, contact, structure, annee
+    @periode = periode
     @nom = nom.to_s.squish.presence
   end
 
@@ -223,7 +226,7 @@ class AdministratioFournisseur
   end
 
   # ── …et sur la période choisie (une année civile, ou tout) ──────────────
-  def periode = annee && (Date.new(annee, 1, 1)..Date.new(annee, 12, 31))
+  def periode = @periode || (annee && (Date.new(annee, 1, 1)..Date.new(annee, 12, 31)))
   def depenses = toutes_depenses.for_period(periode)
   def recettes = toutes_recettes.for_period(periode)
 
