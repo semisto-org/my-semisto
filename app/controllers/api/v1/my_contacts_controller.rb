@@ -12,6 +12,9 @@ module Api
     #   DELETE /my/contacts/:id             supprimer, comme `#destroy`
     #   POST   /my/contacts/:id/comments    commenter, comme `#comment`
     #   GET    /my/contacts/tva?numero=     ce que le registre TVA dit d'un numéro (`/vat_lookup`)
+    #   GET    /my/contacts/doublons        les groupes de doublons (C3, `Contacto::DoublonsController#index`)
+    #   GET    /my/contacts/fusion          le choix et la comparaison (C3, `Contacto::MergesController#new`)
+    #   POST   /my/contacts/fusion          une fiche gardée absorbe une ou plusieurs fiches (C3)
     #
     # LA GARDE EST CELLE DE LA v1 : le scope `contacto`, croisé avec le grant
     # Contacto du hub à chaque requête. Tout se lit et s'écrit dans le hub
@@ -108,7 +111,34 @@ module Api
         render json: { vat_lookup: data }
       end
 
+      def doublons
+        render json: { contacts_doublons: fusion.doublons_json }
+      end
+
+      def comparaison
+        render json: { contacts_fusion: fusion.comparaison_json(contact_id: params[:contact_id].presence, q: params[:q]) }
+      end
+
+      # Définitif, et tout ou rien : la confirmation se demande à l'écran, avant
+      # l'appel. Même garde que la v1 : la lentille Contacto du hub, rien de plus.
+      def fusionner
+        gardee, noms = fusion.fusionner!(garder_id: params.require(:garder_id), absorber_ids: params[:absorber_ids], actor: Current.user)
+        render json: {
+          message: I18n.t("contacto_doublons.fusionnes", count: noms.size, nom: gardee.display_name),
+          absorbees: noms,
+          gardee: fusion.fiche(gardee, ContactDoublons.liens_par_contact([ gardee.id ])[gardee.id])
+        }
+      rescue ContactsFusion::RienACocher
+        render_error("nothing_to_merge", :unprocessable_content, message: I18n.t("contacts_fusion.rien_coche"))
+      rescue Contact::MergeError => e
+        render_error("merge_refused", :unprocessable_content, message: e.message)
+      end
+
       private
+
+      def fusion
+        @fusion ||= ContactsFusion.new(hub: Current.hub)
+      end
 
       def liste
         @liste ||= ContactsListe.new(hub: Current.hub, user: Current.user, params: params)

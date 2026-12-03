@@ -124,7 +124,7 @@ class PingsSidebarOnlyTest < ActionDispatch::IntegrationTest
   # ── La permission tient SOUS l'API, pas seulement dans la vue ──────────────
 
   test "un non-admin ne peut pas pinguer quelqu'un sans projet commun, même par l'API" do
-    Membership.find_or_create_by!(user: @membre, hub: @hub).update!(role: "member")
+    Membership.find_or_create_by!(user: @membre, hub: @hub).update_column(:role, "member")
     # @tiers ne partage aucun projet avec @membre.
     assert_not User.pingable_by(@membre, @hub).exists?(@tiers.id),
       "prémisse : sans projet commun, @tiers n'est pas pingable par @membre"
@@ -148,7 +148,7 @@ class PingsSidebarOnlyTest < ActionDispatch::IntegrationTest
   end
 
   test "un non-admin PEUT pinguer quelqu'un avec qui il partage un projet" do
-    Membership.find_or_create_by!(user: @membre, hub: @hub).update!(role: "member")
+    Membership.find_or_create_by!(user: @membre, hub: @hub).update_column(:role, "member")
     projet = Project.create!(hub: @hub, name: "Chantier commun", kind: "circle", creator: @admin)
     projet.project_memberships.find_or_create_by!(user: @membre)
     projet.project_memberships.find_or_create_by!(user: @tiers)
@@ -164,7 +164,7 @@ class PingsSidebarOnlyTest < ActionDispatch::IntegrationTest
 
   # La règle est écrite UNE fois : l'écran et l'API lisent la même.
   test "l'écran et l'API lisent la même règle" do
-    Membership.find_or_create_by!(user: @membre, hub: @hub).update!(role: "member")
+    Membership.find_or_create_by!(user: @membre, hub: @hub).update_column(:role, "member")
     sign_in_as @membre
     post switch_hub_path(@hub)
 

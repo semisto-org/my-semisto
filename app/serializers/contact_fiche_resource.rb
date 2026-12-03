@@ -46,7 +46,7 @@ class ContactFicheResource
           },
           liens: {
             modifier: "/app/contacts/#{contact.id}/modifier",
-            fusion: CHEMINS.new_contacto_merge_path(contact_id: contact.id),
+            fusion: "/app/contacts/fusion?contact_id=#{contact.id}",
             # L'onglet Accès (C4) n'est pas encore refait : il ouvre la fiche v1.
             acces_v1: personne ? CHEMINS.contacto_contact_path(contact) : nil
           },

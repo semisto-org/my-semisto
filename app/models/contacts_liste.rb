@@ -108,8 +108,8 @@ class ContactsListe
       admin: admin?,
       liens: {
         nouveau: type == "organisation" ? "/app/contacts/nouveau?kind=organisation" : "/app/contacts/nouveau",
-        doublons: "/contacto/duplicates",
-        fusion: "/contacto/merges/new"
+        doublons: "/app/contacts/doublons",
+        fusion: "/app/contacts/fusion"
       },
       lignes: lignes(contacts)
     }

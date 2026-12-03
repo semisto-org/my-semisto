@@ -82,8 +82,8 @@ function liste(
     admin,
     liens: {
       nouveau: type === "organisation" ? "/app/contacts/nouveau?kind=organisation" : "/app/contacts/nouveau",
-      doublons: "/contacto/duplicates",
-      fusion: "/contacto/merges/new",
+      doublons: "/app/contacts/doublons",
+      fusion: "/app/contacts/fusion",
     },
     lignes,
   };
@@ -107,7 +107,7 @@ const ficheBruno = {
     liees: { titre: "Organisations liées", contacts: [{ id: 20, nom: "Coopérative Exemple", url: "/app/contacts/20" }] },
     notes_html: "",
   },
-  liens: { modifier: "/app/contacts/6/modifier", fusion: "/contacto/merges/new?contact_id=6", acces_v1: "/contacto/contacts/6" },
+  liens: { modifier: "/app/contacts/6/modifier", fusion: "/app/contacts/fusion?contact_id=6", acces_v1: "/contacto/contacts/6" },
   academy: null,
   commentable: true,
   commentaires: [],
@@ -186,8 +186,8 @@ describe("Contacts, la liste", () => {
 
     expect(screen.getByTestId("contacts-compte")).toHaveTextContent("3 personnes");
     expect(screen.getByRole("link", { name: "Nouveau contact" })).toHaveAttribute("href", "/contacts/nouveau");
-    expect(screen.getByRole("link", { name: "Doublons" })).toHaveAttribute("href", "/contacto/duplicates");
-    expect(screen.getByRole("link", { name: "Fusionner" })).toHaveAttribute("href", "/contacto/merges/new");
+    expect(screen.getByRole("link", { name: "Doublons" })).toHaveAttribute("href", "/contacts/doublons");
+    expect(screen.getByRole("link", { name: "Fusionner" })).toHaveAttribute("href", "/contacts/fusion");
     expect(screen.getByRole("link", { name: "Exporter en CSV" })).toHaveAttribute("href", "/api/v1/my/contacts/export");
     expect(screen.getByRole("region", { name: "Personnes" })).toHaveAttribute("tabindex", "0");
     expect(document.body.textContent).not.toContain("\u2014");

@@ -109,7 +109,7 @@ class HubMessageCategoriesTest < ActionDispatch::IntegrationTest
   end
 
   test "un membre ordinaire n'accède pas à l'écran" do
-    Membership.find_by(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_by(user: @user, hub: @hub).update_column(:role, "member")
 
     get hub_settings_message_categories_path
     assert_redirected_to root_path

@@ -14,7 +14,7 @@ import { AccesReserveContacts, ArianeContacts, useLentilleContacts } from "./Com
 // étiquettes, organisations ou personnes liées, notes), l'Academy (pour qui a
 // aussi cette lentille), les Commentaires, l'Activité et, pour une personne,
 // l'Accès (refait en C4 : il ouvre la fiche v1 en attendant). En tête :
-// Modifier (v2), Fusionner (v1) et Supprimer (confirmé dans la page).
+// Modifier, Fusionner (v2, la fiche présélectionnée) et Supprimer (confirmé dans la page).
 
 type Onglet = "fiche" | "academy" | "commentaires" | "activite" | "acces";
 
@@ -172,9 +172,9 @@ function Gestes({ d }: { d: FicheContactCrm }) {
         <Lien url={d.liens.modifier} className={`${bouton} border border-loam-900/20 text-loam-900`}>
           Modifier
         </Lien>
-        <a href={d.liens.fusion} className={`${bouton} border border-loam-900/20 text-loam-900`}>
+        <Lien url={d.liens.fusion} className={`${bouton} border border-loam-900/20 text-loam-900`}>
           Fusionner
-        </a>
+        </Lien>
         <button
           ref={declencheur}
           type="button"

@@ -43,7 +43,7 @@ class ConceptioConceptionTest < ActionDispatch::IntegrationTest
   # `conceptio_project_governed_test.rb`.
   test "l'éditeur s'ouvre à un membre du projet SANS le grant conceptio" do
     InterfaceGrant.where(user: @user, hub: @hub, interface: "conceptio").destroy_all
-    Membership.find_or_create_by!(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_or_create_by!(user: @user, hub: @hub).update_column(:role, "member")
 
     get project_conception_editor_path(@design)
 
@@ -59,7 +59,7 @@ class ConceptioConceptionTest < ActionDispatch::IntegrationTest
   # Ce qui reste vrai mot pour mot, et qui garde son test juste dessous : SANS
   # grant, le même chantier n'existe pas.
   test "a design of the hub opens in read for the grant holder" do
-    Membership.find_or_create_by!(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_or_create_by!(user: @user, hub: @hub).update_column(:role, "member")
     ferme = Project.create!(hub: @hub, name: "Design confidentiel", kind: "design", creator: users(:two), access: "invite_only")
 
     get project_conception_editor_path(ferme)
@@ -175,7 +175,7 @@ class ConceptioConceptionTest < ActionDispatch::IntegrationTest
     rec = Recording.compose!(bucket: autre, creator: users(:two), parent: scene,
                              recordable: Patch.new(name: "Secret", vertices: [ [ 0, 0 ], [ 0.5, 0 ], [ 0.5, 0.5 ] ]),
                              title: "Secret")
-    Membership.find_or_create_by!(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_or_create_by!(user: @user, hub: @hub).update_column(:role, "member")
 
     get conception_patch_path(rec)
     assert_response :success

@@ -42,7 +42,7 @@ const FICHE: FicheContactCrm = {
     liees: { titre: "Organisations liées", contacts: [{ id: 20, nom: "Ferme Exemple", url: "/app/contacts/20" }] },
     notes_html: "<div>Préfère le <strong>matin</strong></div>",
   },
-  liens: { modifier: "/app/contacts/5/modifier", fusion: "/contacto/merges/new?contact_id=5", acces_v1: "/contacto/contacts/5" },
+  liens: { modifier: "/app/contacts/5/modifier", fusion: "/app/contacts/fusion?contact_id=5", acces_v1: "/contacto/contacts/5" },
   academy: null,
   commentable: true,
   commentaires: [],
@@ -145,7 +145,7 @@ describe("Contacts, la fiche et son formulaire", () => {
     expect(screen.getByRole("link", { name: "alice@exemple.org" })).toHaveAttribute("href", "mailto:alice@exemple.org");
     expect(screen.getByRole("link", { name: "Ferme Exemple" })).toHaveAttribute("href", "/contacts/20");
     expect(screen.getByRole("link", { name: "Modifier" })).toHaveAttribute("href", "/contacts/5/modifier");
-    expect(screen.getByRole("link", { name: "Fusionner" })).toHaveAttribute("href", "/contacto/merges/new?contact_id=5");
+    expect(screen.getByRole("link", { name: "Fusionner" })).toHaveAttribute("href", "/contacts/fusion?contact_id=5");
     expect(document.body.textContent).toContain("Préfère le matin");
 
     const onglets = within(screen.getByRole("navigation", { name: "Sections de la fiche" })).getAllByRole("link");

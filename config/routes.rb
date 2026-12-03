@@ -2832,6 +2832,13 @@ end
       delete "my/administratif/membres/:id/adresses/:email_id", to: "my_administratif_membres#retirer_adresse", constraints: { id: /\d+/, email_id: /\d+/ }
       post "my/administratif/membres/:id/adresses/:email_id/renvoyer", to: "my_administratif_membres#renvoyer_adresse", constraints: { id: /\d+/, email_id: /\d+/ }
       patch "my/administratif/membres/:id/adresses/:email_id/principale", to: "my_administratif_membres#adresse_principale", constraints: { id: /\d+/, email_id: /\d+/ }
+      # v2 (C5) : les Réglages du hub, Personnes et Groupes (admins du hub).
+      get "my/hub/reglages/personnes", to: "my_hub_reglages#personnes"
+      get "my/hub/reglages/groupes", to: "my_hub_reglages#groupes"
+      post "my/hub/reglages/personnes/:id/lentilles", to: "my_hub_reglages#accorder_lentille", constraints: { id: /\d+/ }
+      delete "my/hub/reglages/personnes/:id/lentilles/:lentille", to: "my_hub_reglages#retirer_lentille", constraints: { id: /\d+/ }
+      put "my/hub/reglages/personnes/:id/avatar", to: "my_hub_reglages#avatar", constraints: { id: /\d+/ }
+      post "my/hub/reglages/personnes/:id/lien-connexion", to: "my_hub_reglages#lien_connexion", constraints: { id: /\d+/ }
       get "my/administratif/assemblees", to: "my_administratif_gouvernance#assemblees"
       get "my/administratif/gouvernance", to: "my_administratif_gouvernance#gouvernance"
       post "my/administratif/gouvernance/ubo", to: "my_administratif_gouvernance#confirmer_ubo"
@@ -2870,6 +2877,10 @@ end
       patch "my/contacts/:id", to: "my_contacts#update", constraints: { id: /\d+/ }
       delete "my/contacts/:id", to: "my_contacts#destroy", constraints: { id: /\d+/ }
       post "my/contacts/:id/comments", to: "my_contacts#comment", constraints: { id: /\d+/ }
+      # v2 (C3) : les doublons et la fusion de contacts.
+      get "my/contacts/doublons", to: "my_contacts#doublons"
+      get "my/contacts/fusion", to: "my_contacts#comparaison"
+      post "my/contacts/fusion", to: "my_contacts#fusionner"
       # v2 : l'accueil « Activités » de l'Academy (lentille `academio`).
       get "my/academy/activities", to: "my_academy#activities"
       # v2 : « Idées » et « Réglages › Codes promo » de l'Academy (lentille `academio`).

@@ -158,7 +158,7 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
 
   test "une session fermée dont je ne suis pas membre n'est pas dans la liste (simple membre du hub)" do
     session!("Session fermée", jours: [ Date.current + 10 ], membre: false)
-    memberships(:one_wallonie).update!(role: "member")
+    memberships(:one_wallonie).update_column(:role, "member")
     a = lire
     assert_empty a["a_venir"]
     assert_empty a["frise"]["lignes"], "ni ses séances dans la frise (Recording.visible_to)"

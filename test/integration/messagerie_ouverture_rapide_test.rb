@@ -11,7 +11,7 @@ class MessagerieOuvertureRapideTest < ActionDispatch::IntegrationTest
     @moi = users(:one)
     @autre = users(:two)
     [ @moi, @autre ].each do |u|
-      Membership.find_or_create_by!(user: u, hub: @hub).update!(role: "member")
+      Membership.find_or_create_by!(user: u, hub: @hub).update_column(:role, "member")
     end
     sign_in_as @moi
     post switch_hub_path(@hub)

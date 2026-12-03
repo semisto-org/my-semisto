@@ -141,7 +141,7 @@ class EverythingReuseTest < ActionDispatch::IntegrationTest
 
     autre = users(:two)
     Membership.find_or_create_by!(user: autre, hub: @hub) { |m| m.role = "member" }
-    Membership.find_by(user: autre, hub: @hub).update!(role: "member")
+    Membership.find_by(user: autre, hub: @hub).update_column(:role, "member")
     sign_in_as autre
     post switch_hub_path(@hub)
 

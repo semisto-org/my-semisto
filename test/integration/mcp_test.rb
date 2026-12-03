@@ -95,7 +95,7 @@ class McpTest < ActionDispatch::IntegrationTest
 
   test "un projet invite_only d'autrui : absent de mes projets, et fermé à l'écriture" do
     autre = users(:two)
-    Membership.find_or_create_by!(user: autre, hub: @hub) { |m| m.role = "member" }.update!(role: "member")
+    Membership.find_or_create_by!(user: autre, hub: @hub) { |m| m.role = "member" }.update_column(:role, "member")
     prive = Project.create!(hub: @hub, name: "Jardin secret", kind: "circle", creator: @user, access: "invite_only")
     prive.project_memberships.create!(user: @user)
     token = ApiToken.create!(user: autre, hub: @hub, name: "claude")

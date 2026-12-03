@@ -184,7 +184,7 @@ class AdressesSecondairesTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     post switch_hub_path(hub)
     InterfaceGrant.create!(user: @user, interface: "administratio", hub: hub)
-    Membership.find_by!(user: @user, hub: hub).update!(role: "member")
+    Membership.find_by!(user: @user, hub: hub).update_column(:role, "member")
     enrollment = MemberEnrollment.enroll!(hub: hub, email: "sans.compte@exemple.org", name: "Sans Compte", membership_type: "adherent")
 
     post add_email_administratio_member_path(enrollment), params: { member_email: { email: "intrus@exemple.org" } }
