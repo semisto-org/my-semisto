@@ -269,6 +269,10 @@ class UserMerge
     # Ses bons suivent le survivant (et comptent dans SES plafonds annuels) ;
     # chacun garde le portefeuille qui l'a payé, clos avec l'absorbé.
     "semos_redemptions.member_id"         => {},
+    # Ses clés d'envoi (idempotence d'un formulaire) suivent le survivant, pour
+    # qu'un envoi rejoué après la fusion ne reparte pas ; une clé que le survivant
+    # avait déjà, la sienne reste.
+    "semos_transfer_requests.member_id"   => { dedupe: %w[key] },
     # Gouvernance (priorité 4) — ses mandats au conseil suivent le survivant.
     "board_mandates.member_id"            => {},
     # 2026-10-21 — ses adresses secondaires suivent le survivant (l'index unique

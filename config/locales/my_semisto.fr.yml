@@ -367,6 +367,7 @@ fr:
       sent: "C'est envoyé : %{amount} Semos à %{name}. Un email l'a prévenu·e."
       confirm_required: Coche la case de confirmation avant d'envoyer.
       impersonation_refused: En prise d'identité, tu vois cette page, mais tu ne peux pas envoyer de Semos à la place du membre.
+      idempotency_key_required: Recharge la page avant d'envoyer, pour que cet envoi ne parte qu'une fois.
       empty: Personne d'autre n'a encore ouvert son portefeuille parmi les membres de l'annuaire. Dès que quelqu'un le fait, tu pourras lui envoyer des Semos.
       frozen: "Ton portefeuille est gelé : il ne peut pas envoyer de Semos."
       from_directory: Envoyer des Semos

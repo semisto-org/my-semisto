@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_120100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -3704,6 +3704,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120100) do
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'honored'::character varying::text, 'cancelled'::character varying::text])", name: "semos_redemptions_status_known"
   end
 
+  create_table "semos_transfer_requests", force: :cascade do |t|
+    t.bigint "member_id", null: false
+    t.string "key", null: false
+    t.bigint "semos_entry_id", null: false
+    t.datetime "created_at", null: false
+    t.index ["member_id", "key"], name: "index_semos_transfer_requests_on_member_id_and_key", unique: true
+    t.index ["semos_entry_id"], name: "index_semos_transfer_requests_on_semos_entry_id", unique: true
+  end
+
   create_table "session_feedbacks", force: :cascade do |t|
     t.text "comment", default: "", null: false
     t.bigint "contact_id"
@@ -4875,6 +4884,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120100) do
   add_foreign_key "semos_redemptions", "semos_outlets", column: "outlet_id"
   add_foreign_key "semos_redemptions", "users", column: "cancelled_by_id"
   add_foreign_key "semos_redemptions", "users", column: "honored_by_id"
+  add_foreign_key "semos_transfer_requests", "members"
+  add_foreign_key "semos_transfer_requests", "semos_entries"
   add_foreign_key "session_feedbacks", "contacts"
   add_foreign_key "session_feedbacks", "schedule_entries"
   add_foreign_key "sessions", "users"

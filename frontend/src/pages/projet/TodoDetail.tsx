@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import {
@@ -25,6 +25,7 @@ import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { ChoixPersonnes } from "../academy/Reglages";
 import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
 import { texteDe } from "../messagerie/riche";
+import { useAlertText } from "../../lib/announce";
 
 // The page of one to-do, after v1 (todos/show): title, completion, who added
 // it, assignees, « Quand c'est fait », due date, recurrence, notes, subtasks,
@@ -32,14 +33,6 @@ import { texteDe } from "../messagerie/riche";
 // is read and written except what stays in the old version (one link at the
 // foot of the page): the recurrence rule, notes holding attachments, boosting,
 // voice notes, and editing, trashing or reacting to a comment.
-
-// An alert remounts on each refusal (key `n`), so the same sentence twice in a
-// row is read again.
-function useAlertText() {
-  const [state, setState] = useState<{ text: string | null; n: number }>({ text: null, n: 0 });
-  const set = useCallback((text: string | null) => setState((s) => ({ text, n: text ? s.n + 1 : s.n })), []);
-  return [state.text, set, state.n] as const;
-}
 
 // Focus moves once React has committed: a trigger swapped by the reload is the
 // new one, never a node already gone (focus would fall to <body>).

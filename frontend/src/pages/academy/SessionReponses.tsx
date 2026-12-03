@@ -1,0 +1,101 @@
+import { useParams } from "react-router";
+import { ApiError } from "../../api/client";
+import { useReponsesSession, type ReponsesSession } from "../../api/academySessionReponses";
+import { bouton, carte, focus } from "./CadreAcademy";
+import { EnteteSession, Lien } from "./EnteteSession";
+import { FilSession } from "./Presences";
+
+// La sous-page « Réponses à la question » d'une session, d'après l'écran v1
+// `participant_lists/answers` : la question libre du formulaire d'inscription,
+// une ligne par inscrit·e avec sa réponse en entier, et l'export CSV pour la
+// partager avec les formateurs.
+
+export function SessionReponses() {
+  const { id } = useParams();
+  const page = useReponsesSession(id);
+  const introuvable = page.error instanceof ApiError && (page.error.status === 404 || page.error.status === 403);
+
+  return (
+    <div className="flex max-w-[1280px] flex-col gap-6">
+      <FilSession id={id} nom={page.data?.entete.session.nom} page="Réponses" />
+      {page.isPending && page.fetchStatus !== "idle" ? (
+        <p role="status" className="m-0 text-loam-500">
+          Chargement des réponses…
+        </p>
+      ) : introuvable || !page.data ? (
+        page.isError && !introuvable ? (
+          <div role="alert" className="flex flex-wrap items-center gap-3">
+            <p className="m-0">Impossible de charger les réponses.</p>
+            <button type="button" onClick={() => void page.refetch()} className={`${bouton} bg-brand-600 text-white`}>
+              Réessayer
+            </button>
+          </div>
+        ) : (
+          <p className="m-0 text-loam-700">Cette session est introuvable, ou tu n'y as pas accès.</p>
+        )
+      ) : (
+        <>
+          <EnteteSession entete={page.data.entete} actif="answers" />
+          <Reponses d={page.data} />
+        </>
+      )}
+    </div>
+  );
+}
+
+function Reponses({ d }: { d: ReponsesSession }) {
+  return (
+    <section aria-labelledby="session-reponses-titre" className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h2 id="session-reponses-titre" className="m-0 text-2xl font-extrabold text-encre">
+            Réponses à la question
+          </h2>
+          <p className="m-0 mt-1 max-w-2xl text-loam-600">Ce que les inscrit·es ont répondu à la question libre du formulaire d'inscription.</p>
+        </div>
+        {/* Le fichier vient de la porte v1 : un vrai lien, téléchargé, hors du routeur. */}
+        <a href={d.export_url} download className={`${bouton} border border-loam-900/20 bg-white text-loam-900`} data-testid="export-answers">
+          Exporter (CSV)
+        </a>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-loam-200 bg-loam-50/60 px-5 py-4" data-testid="answers-question">
+        {d.question ? (
+          <p className="m-0 min-w-0 break-words text-base font-bold text-loam-800">« {d.question} »</p>
+        ) : (
+          <p className="m-0 text-sm text-loam-600">
+            Aucune question libre n'est posée pour cette activité. Elle se règle dans le gabarit du type d'activité (Academy › Réglages › Types d'activité).
+          </p>
+        )}
+        {d.modifier_question && (
+          <Lien url={d.modifier_question} className={`inline-flex min-h-11 items-center text-sm font-bold text-brand-700 underline ${focus}`}>
+            Modifier la question
+          </Lien>
+        )}
+      </div>
+
+      {d.reponses.length === 0 ? (
+        <p className="m-0 rounded-xl border border-dashed border-loam-300 px-4 py-6 text-center text-loam-600">Personne n'a encore répondu.</p>
+      ) : (
+        <ul className={`${carte} m-0 list-none divide-y divide-loam-100 p-0`} data-testid="answers-list">
+          {d.reponses.map((r) => (
+            <li key={r.id} className="px-5 py-4" data-testid="answer-row">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                <Lien url={r.fiche} className={`inline-flex min-h-11 items-center break-words font-bold text-loam-800 underline hover:text-brand-700 ${focus}`}>
+                  {r.nom}
+                </Lien>
+                <span className="text-sm text-loam-600">Inscrit·e le {r.date_label}</span>
+              </div>
+              {r.reponse ? (
+                <p className="m-0 whitespace-pre-line break-words text-loam-800">{r.reponse}</p>
+              ) : (
+                <p className="m-0 italic text-loam-600">Pas de réponse</p>
+              )}
+              {r.question_posee && <p className="m-0 mt-1 text-sm text-loam-600">Question posée : « {r.question_posee} »</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
