@@ -290,7 +290,7 @@ module DesignMethodology
         "Support (biomasse, fixateur d'azote, mellifère)", "Bien-être (ornemental)", "Pépinière"
       ]
     },
-    stun: "STUN (Mark Shepard) — Sheer, Total, Utter Negligence : négligence pure, totale et absolue."
+    stun: "STUN (Mark Shepard), Sheer, Total, Utter Negligence : négligence pure, totale et absolue."
   }.freeze
 
   # Références externes contextualisables par étape.
@@ -299,7 +299,7 @@ module DesignMethodology
       { label: "Géoportail de Wallonie", url: "https://geoportail.wallonie.be/walonmap" },
       { label: "Inondations Wallonie", url: "https://inondations.wallonie.be/accueil.html" },
       { label: "Fichier des essences écologiques", url: "https://www.fichierecologique.be" },
-      { label: "IRM — climat communal", url: "https://www.meteo.be/fr/climat/climat-de-la-belgique/climat-dans-votre-commune" },
+      { label: "IRM : climat communal", url: "https://www.meteo.be/fr/climat/climat-de-la-belgique/climat-dans-votre-commune" },
       { label: "ShadeMap", url: "https://shademap.app" },
       { label: "SunEarthTools", url: "https://www.sunearthtools.com/" },
       { label: "PFAF", url: "https://pfaf.org" },

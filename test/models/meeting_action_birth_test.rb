@@ -49,7 +49,7 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
     liste = @entry.meeting_todolist!(creator: @orga)
 
     assert_equal "Todolist", liste.recordable_type
-    assert_equal "Weekly Academy — 9 septembre 2026", liste.title
+    assert_equal "Weekly Academy du 9 septembre 2026", liste.title
     assert_equal @project, liste.bucket
     assert_equal @todoset, liste.parent
     assert_equal @entry.id, liste.recordable.schedule_entry_id
@@ -59,6 +59,16 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
     assert_no_difference -> { Todolist.count } do
       assert_equal liste.id, @entry.meeting_todolist!(creator: @lecteur).id
     end
+  end
+
+  test "une liste d'avant décembre 2026, titrée avec un tiret cadratin, est adoptée et pas doublée" do
+    ancienne = Recording.compose!(bucket: @project, creator: @orga, parent: @todoset, recordable: Todolist.new,
+                                  title: "Weekly Academy \u2014 9 septembre 2026")
+
+    assert_no_difference -> { Todolist.count } do
+      assert_equal ancienne.id, @entry.meeting_todolist!(creator: @orga).id
+    end
+    assert_equal @entry.id, ancienne.recordable.reload.schedule_entry_id
   end
 
   test "la liste de réunion reste offerte par without_loose_todolist (liste ordinaire)" do
@@ -105,7 +115,7 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
     todo_rec = action.todo_recording
     assert_equal "Todo", todo_rec.recordable_type
     assert_equal @project, todo_rec.bucket
-    assert_equal "Weekly Academy — 9 septembre 2026", todo_rec.parent.title
+    assert_equal "Weekly Academy du 9 septembre 2026", todo_rec.parent.title
     assert_equal action.body, todo_rec.title
     assert_equal [ @orga.id ], todo_rec.recordable.assignee_ids, "le porteur devient l'assigné"
     assert_includes todo_rec.recordable.notes.body.to_html,
@@ -155,7 +165,7 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
     assert_equal source.id, reprise.carried_from_id, "la provenance est intacte"
     assert reprise.promoted?
     assert_not_equal source.todo_recording_id, reprise.todo_recording_id, "une tâche NEUVE, pas la même"
-    assert_equal "Weekly Academy — 16 septembre 2026", reprise.todo_recording.parent.title
+    assert_equal "Weekly Academy du 16 septembre 2026", reprise.todo_recording.parent.title
   end
 
   # ── ISC-1055 — ranger la tâche ─────────────────────────────────────────────
@@ -274,7 +284,7 @@ class MeetingActionBirthTest < ActiveSupport::TestCase
 
   test "todo_location dit « Projet · Liste », et rien quand il n'y a pas de tâche" do
     action = creer!
-    assert_equal "Coordination · Weekly Academy — 9 septembre 2026", action.todo_location
+    assert_equal "Coordination · Weekly Academy du 9 septembre 2026", action.todo_location
     assert_nil MeetingAction.new.todo_location
   end
 

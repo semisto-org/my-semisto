@@ -5,7 +5,7 @@
 <% if @activity_name.present? %><%= t("mailers.membership.academy_welcome.body_text", activity: @activity_name) %><% else %><%= t("mailers.membership.academy_welcome.body_generic_text") %><% end %>
 
 --- <%= t("mailers.membership.academy_welcome.member_label") %> ---
-<%= t("mailers.membership.academy_welcome.member_until_text", date: (@member_until ? l(@member_until, format: "%-d %B %Y") : "—")) %>
+<%= t("mailers.membership.academy_welcome.member_until_text", date: (@member_until ? l(@member_until, format: "%-d %B %Y") : "–")) %>
 
 <%= t("mailers.membership.academy_welcome.my_semisto_blurb") %>
 <%= t("mailers.membership.academy_welcome.button") %> : <%= @my_semisto_url %>

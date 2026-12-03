@@ -151,7 +151,7 @@ class AcademyContactResource
         echeancier: plan && plan.payment_installments.map { |inst| echeance(inst) },
         # « Gérer dans la formation » (un échéancier existe) ou « Proposer un
         # échéancier » (il reste dû) : la ligne de l'inscription, « Encaisser »
-        # déplié, en v1 (`academio_collect_path`).
+        # déplié, dans l'écran v2 de la session (`academio_collect_path`).
         encaisser_url: (plan || pa.due_cents.positive?) ? encaisser_url(pa) : nil
       }
     end
@@ -173,7 +173,7 @@ class AcademyContactResource
       racine = pa.project.training_root
       return CHEMINS.project_path(pa.project) unless racine
 
-      CHEMINS.participant_list_path(racine, collect: pa.recording.id, anchor: "participant-#{pa.recording.id}")
+      "/app/academy/sessions/#{racine.id}?collect=#{pa.recording.id}"
     end
 
     def evenement(e)

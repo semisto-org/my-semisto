@@ -16,7 +16,7 @@ export default class extends Controller {
 
     const markers = pins.map((p) => {
       const icon = L.divIcon({ className: "ms-map-pin", html: this.pinHtml(p), iconSize: [40, 52], iconAnchor: [20, 50], popupAnchor: [0, -46] })
-      const marker = L.marker([p.lat, p.lng], { icon, title: `${p.name} — ${p.city}` }).addTo(this.map)
+      const marker = L.marker([p.lat, p.lng], { icon, title: `${p.name}, ${p.city}` }).addTo(this.map)
       marker.bindTooltip(`${this.esc(p.name)} · ${this.esc(p.city)}`, { direction: "top", offset: [0, -46] })
       marker.on("click", () => document.getElementById(p.anchor)?.scrollIntoView({ behavior: "smooth", block: "start" }))
       return marker

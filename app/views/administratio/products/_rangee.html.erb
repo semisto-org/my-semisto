@@ -4,7 +4,7 @@
     Locals : product, courante, enregistre / erreur (retour de `champ`). %>
 <% td = "px-3 py-2 align-middle first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8" %>
 <% edition = { piece: product, url: champ_administratio_product_path(product), enregistre: local_assigns[:enregistre], erreur: local_assigns[:erreur], figee: nil } %>
-<% vide = tag.span("—", class: "text-loam-300") %>
+<% vide = tag.span("–", class: "text-loam-300") %>
 <% cellule = lambda do |field, col, kind, td_class, valeur, affichage, **extra|
      render("administratio/cellule_editable", **edition, field: field, kind: kind, col: col, td_class: td_class,
             valeur: valeur, testid: "product-cell-#{col}", affichage: affichage, **extra)

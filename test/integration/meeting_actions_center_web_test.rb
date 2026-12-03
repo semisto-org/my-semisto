@@ -122,7 +122,7 @@ class MeetingActionsCenterWebTest < ActionDispatch::IntegrationTest
       assert_select "h3", text: "Supprimer cette tâche ?"
       assert_select "[data-testid=meeting-action-delete-body]", text: "Demander un second devis"
       assert_select "[data-testid=meeting-action-delete-todo]",
-                    text: /La tâche créée dans Coordination · Weekly Academy — 9 septembre 2026 sera mise à la corbeille\./
+                    text: /La tâche créée dans Coordination · Weekly Academy du 9 septembre 2026 sera mise à la corbeille\./
       assert_select "[data-testid=meeting-action-delete-confirm]"
     end
   end
@@ -151,7 +151,7 @@ class MeetingActionsCenterWebTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=meeting-action-detail-modal]" do
       assert_select "[data-testid=meeting-action-detail-body]", text: "Demander un second devis"
       assert_select "[data-testid=meeting-action-detail-location]",
-                    text: "Coordination · Weekly Academy — 9 septembre 2026"
+                    text: "Coordination · Weekly Academy du 9 septembre 2026"
       assert_select "[data-testid=meeting-action-description]"
       assert_select "[data-testid=meeting-action-subtasks-empty]", text: "Aucune sous-tâche."
       assert_select "[data-testid=meeting-action-subtask-form]"
@@ -234,7 +234,7 @@ class MeetingActionsCenterWebTest < ActionDispatch::IntegrationTest
     connecter @lecteur
     get schedule_entry_path(@recording)
     assert_select "#row_meeting_action_#{action.id} [data-testid=meeting-action-assignee-noaccess]",
-                  text: /Zoé n'a pas accès à Comité restreint — il ne verra pas cette tâche\./
+                  text: /Zoé n'a pas accès à Comité restreint : il ne verra pas cette tâche\./
 
     ferme.project_memberships.create!(user: dehors)
     get schedule_entry_path(@recording)

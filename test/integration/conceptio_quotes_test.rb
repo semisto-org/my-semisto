@@ -111,7 +111,7 @@ class ConceptioQuotesTest < ActionDispatch::IntegrationTest
 
     get new_project_quote_path(@design, from: "palette")
     assert_select "[data-testid=proposed-lines] input[value=?]",
-                  "Châtaignier (Castanea sativa) — Racines nues 150/175"
+                  "Châtaignier (Castanea sativa), Racines nues 150/175"
     # Sans conditionnement connu, on n'invente pas de calibre : on le tait.
     assert_select "[data-testid=proposed-lines] input[value=?]", "Ail des ours (Allium ursinum)"
     assert_select "[data-testid=proposed-lines] input[value=?]", "plant", 1
@@ -243,7 +243,7 @@ class ConceptioQuotesTest < ActionDispatch::IntegrationTest
                  "la comparaison ignore accents et ponctuation"
     assert_equal "jardin-foret démo", Quote.default_title("jardin-foret démo")
     # Et le préfixe reste quand le nom ne le dit pas.
-    assert_equal "Jardin-forêt — Clos des Sureaux", Quote.default_title("Clos des Sureaux")
+    assert_equal "Jardin-forêt : Clos des Sureaux", Quote.default_title("Clos des Sureaux")
 
     @design.update!(name: "Jardin-forêt Petitjean")
     get new_project_quote_path(@design)

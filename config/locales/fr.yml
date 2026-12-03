@@ -50,13 +50,13 @@ fr:
       scopes_legend: "Ce que ce jeton pourra atteindre"
       last_used: "utilisé %{when}"
       never_used: "jamais utilisé"
-      out_of_reach: "Hors de ta portée pour l'instant : %{scopes}. Un admin du hub peut t'ouvrir ces accès — un jeton ne peut jamais donner plus que ce que tu as toi-même."
+      out_of_reach: "Hors de ta portée pour l'instant : %{scopes}. Un admin du hub peut t'ouvrir ces accès. Un jeton ne peut jamais donner plus que ce que tu as toi-même."
     fields:
       first_name: Prénom
       last_name: Nom
       email: Adresse e-mail
       timezone: Fuseau horaire
-      timezone_blank: "— Choisis un fuseau —"
+      timezone_blank: "Choisis un fuseau"
       timezone_hint: "Utilisé pour afficher les dates et les heures à ton heure locale."
       current_password: Mot de passe actuel
       new_password: Nouveau mot de passe
@@ -72,7 +72,7 @@ fr:
     # #823 — « Out of Office » : l'absence datée, visible de l'équipe.
     away:
       title: Absence
-      intro: "Dis à l'équipe que tu ne seras pas là. Ton avatar portera la mention, et qui t'assigne une tâche pendant cette période en sera prévenu — rien n'est bloqué, et tes notifications ne changent pas."
+      intro: "Dis à l'équipe que tu ne seras pas là. Ton avatar portera la mention, et qui t'assigne une tâche pendant cette période en sera prévenu : rien n'est bloqué, et tes notifications ne changent pas."
       from: Du
       until: Au
       message: "Message (facultatif)"
@@ -81,7 +81,7 @@ fr:
       clear: "Je suis de retour"
       current: "Absent·e du %{from} au %{until}."
       planned: "Absence prévue du %{from} au %{until}."
-      badge: "Absent·e — de retour le %{on}"
+      badge: "Absent·e, de retour le %{on}"
     # #76 — avatar (upload simple, sans recadrage).
     avatar:
       title: Avatar
@@ -173,7 +173,7 @@ fr:
         # #794 — le silence MET EN PAUSE les alertes ; il ne jette plus rien. Le
         # texte disait « coupe toutes les notifications », ce qui était vrai et
         # décrivait un piège : une après-midi de silence les effaçait pour de bon.
-        hint: "Met les alertes en pause, quel que soit le réglage ci-dessus. Tes notifications continuent d'arriver — tu les retrouveras toutes en levant le silence."
+        hint: "Met les alertes en pause, quel que soit le réglage ci-dessus. Tes notifications continuent d'arriver : tu les retrouveras toutes en levant le silence."
         silence: "Silencer les notifications"
     errors:
       heading:
@@ -458,7 +458,7 @@ fr:
   # l'application, éventuellement des années plus tard : ses mots vivent ici,
   # pas en dur dans le job.
   exports:
-    index_title: "%{hub} — export My Semisto"
+    index_title: "%{hub} : export My Semisto"
     index_intro: "Archive complète du hub, produite le %{date}. Chaque projet a son dossier ; les fichiers joints sont dans « fichiers »."
     back_home: "← Tous les projets"
     archived: archivé
@@ -557,7 +557,7 @@ fr:
         impersonated: a ouvert My Semisto au nom de
         portal_enabled: a activé l'accès My Semisto de
         portal_disabled: a désactivé l'accès My Semisto de
-        promoted_to_member: "Contact promu en membre adhérent — email de bienvenue envoyé."
+        promoted_to_member: "Contact promu en membre adhérent : email de bienvenue envoyé."
         already_member: "Cette personne est déjà membre."
     # Blocs « par sujet » de la frise (parité Basecamp 5 — « Completely revamped
     # activity view ») : les événements consécutifs d'une même journée sur le
@@ -676,7 +676,7 @@ fr:
     plan:
       fallback_title: Plan Semisto
       badge: Un plan Semisto
-      default_description: "Un jardin-forêt de %{plants} plants — cliquez un numéro pour découvrir la plante."
+      default_description: "Un jardin-forêt de %{plants} plants. Cliquez un numéro pour découvrir la plante."
       counter: "%{plants} · %{species}"
       counter_plants:
         one: "%{count} plant"
@@ -687,7 +687,7 @@ fr:
       legend: Strates
       list_title: Les plantes du plan
       map_label: "Carte du plan « %{title} »"
-      marker_label: "Plant %{number} — %{name}"
+      marker_label: "Plant %{number} : %{name}"
       unknown_species: Espèce non précisée
       plant_number: "Plant n° %{number}"
       close: Fermer la fiche
@@ -779,9 +779,9 @@ fr:
       contact_question: "Une question ?"
       contact_reach: "Contacte-nous à"
       contact_or: "ou au"
-      category_full: "Ce tarif est complet — choisis-en un autre."
+      category_full: "Ce tarif est complet : choisis-en un autre."
       missing_fields: "Le nom, l'e-mail et le numéro de téléphone sont obligatoires."
-      already_registered: "Tu es déjà inscrit·e à cette activité avec cette adresse e-mail — ton inscription est enregistrée, il n'y a rien à refaire. Une question ? Écris-nous."
+      already_registered: "Tu es déjà inscrit·e à cette activité avec cette adresse e-mail : ton inscription est enregistrée, il n'y a rien à refaire. Une question ? Écris-nous."
       already_registered_pay: "Tu es déjà inscrit·e à cette activité : voici le paiement de ton inscription. Tu peux choisir le moyen de paiement qui te convient."
       full_title: "Complet, plus de places"
       full_body: "Toutes les places de cette activité sont prises : les inscriptions sont closes."
@@ -799,13 +799,13 @@ fr:
       thanks_title: "C'est confirmé !"
       thanks_body: "Ton inscription à « %{activity} » est enregistrée."
       thanks_pending_title: "Inscription enregistrée !"
-      thanks_pending_body: "Ton inscription à « %{activity} » est enregistrée — elle sera confirmée à la réception du paiement."
+      thanks_pending_body: "Ton inscription à « %{activity} » est enregistrée : elle sera confirmée à la réception du paiement."
       checkout_failed: "Le paiement en ligne n'a pas pu démarrer. Tu peux réessayer ci-dessous."
       thanks_email: "Tu recevras un e-mail de confirmation avec tous les détails."
       pay_prompt: "Il reste %{amount} à régler pour confirmer ton inscription."
       pay_now: "Payer en ligne"
       processing_title: "Paiement en cours de traitement"
-      processing_body: "Dès que Stripe confirme ton paiement, ton inscription est finalisée — tu recevras un e-mail. Pour un virement bancaire, cela peut prendre quelques jours ouvrables."
+      processing_body: "Dès que Stripe confirme ton paiement, ton inscription est finalisée : tu recevras un e-mail. Pour un virement bancaire, cela peut prendre quelques jours ouvrables."
       paid_note: "Ton paiement a bien été reçu."
     payment:
       eyebrow: "Paiement"
@@ -813,7 +813,7 @@ fr:
       amount_paid: "Montant réglé"
       pay_now: "Payer %{amount}"
       loading: "Chargement du paiement sécurisé…"
-      secure_note: "Paiement sécurisé par Stripe — carte bancaire ou Bancontact."
+      secure_note: "Paiement sécurisé par Stripe : carte bancaire ou Bancontact."
       error: "Le paiement n'a pas pu aboutir. Réessaie ou contacte-nous."
       load_error: "Le module de paiement n'a pas pu se charger. Réessaie plus tard."
       paid_title: "Paiement reçu, merci !"
@@ -826,7 +826,7 @@ fr:
       my_semisto_title: "Ton espace membre t'attend"
       my_semisto_blurb: "L'annuaire du réseau, tes formations et les commandes de la pépinière-école."
       my_semisto_cta: "Ouvrir My Semisto"
-      my_semisto_email_html: "Connecte-toi avec l'adresse %{email} — un lien de connexion t'y sera envoyé."
+      my_semisto_email_html: "Connecte-toi avec l'adresse %{email} : un lien de connexion t'y sera envoyé."
       nothing_due: "Rien à régler en ligne pour ce lien."
       soon_title: "Paiement en ligne bientôt disponible"
       soon_body: "Le paiement en ligne n'est pas encore activé. On te recontacte pour le règlement."
@@ -835,7 +835,7 @@ fr:
     # au flux Terranova (inscription + paiement en ligne intégrés).
     legal:
       terms:
-        title: "Conditions générales — activités et formations"
+        title: "Conditions générales : activités et formations"
         updated: "Dernière mise à jour : 18 septembre 2026"
         sections:
           - title: "1. Organisateur"
@@ -843,7 +843,7 @@ fr:
           - title: "2. Inscription"
             body: "L'inscription se fait via le formulaire en ligne. Elle est effective dès la réception du paiement (ou de l'acompte, si cette option est proposée). Les places sont attribuées dans l'ordre d'arrivée des paiements. L'inscription à une activité comprend l'adhésion à Semisto ASBL pour un an à partir du paiement."
           - title: "3. Paiement"
-            body: "Le paiement s'effectue en ligne (Bancontact, carte de crédit ou virement bancaire) via notre prestataire Stripe — aucune donnée bancaire n'est transmise à Semisto. En cas de paiement par virement, celui-ci doit nous parvenir dans les 5 jours suivant l'inscription, faute de quoi la place peut être libérée.\n\nLorsqu'un acompte est proposé, le solde complet doit être versé au plus tard 30 jours avant le démarrage de l'activité. Pour les inscriptions tardives (moins de 30 jours avant le démarrage), l'intégralité des frais est exigible immédiatement. L'ASBL Semisto se réserve le droit d'annuler l'inscription en cas de non-paiement de l'intégralité du solde dans les délais impartis."
+            body: "Le paiement s'effectue en ligne (Bancontact, carte de crédit ou virement bancaire) via notre prestataire Stripe : aucune donnée bancaire n'est transmise à Semisto. En cas de paiement par virement, celui-ci doit nous parvenir dans les 5 jours suivant l'inscription, faute de quoi la place peut être libérée.\n\nLorsqu'un acompte est proposé, le solde complet doit être versé au plus tard 30 jours avant le démarrage de l'activité. Pour les inscriptions tardives (moins de 30 jours avant le démarrage), l'intégralité des frais est exigible immédiatement. L'ASBL Semisto se réserve le droit d'annuler l'inscription en cas de non-paiement de l'intégralité du solde dans les délais impartis."
           - title: "4. Annulation par le·la participant·e"
             body: "À plus de 90 jours du démarrage : Remboursement intégral.\n\nEntre 90 jours et 14 jours : Retenue de 50 % de la somme.\n\nÀ moins de 14 jours : Aucun remboursement.\n\nException : Quel que soit le moment de l'annulation, si la place est reprise par une personne en liste d'attente ou par un remplaçant proposé par le participant, la totalité de la somme payée est remboursée.\n\nEn t'inscrivant, tu t'engages à payer l'intégralité de l'activité, même si tu l'interromps avant la fin."
           - title: "5. Absence"
@@ -935,7 +935,7 @@ fr:
       empty:
         all: "Rien pour l'instant. La première demande sera peut-être la tienne."
         mine: "Tu n'as encore rien demandé. Dis ce qui te manque, ça commence là."
-        filtered: "Aucune demande ne correspond — enlève un filtre ou dépose la tienne."
+        filtered: "Aucune demande ne correspond : enlève un filtre ou dépose la tienne."
     # ── ISC-1148 (#1183) — LES TROIS TRIS ──────────────────────────────────────
     # « Top » d'abord : ce que le plus de gens demandent est ce qu'on veut voir
     # en ouvrant la page. « Tendance » compte les voix des SEPT DERNIERS JOURS —
@@ -959,9 +959,9 @@ fr:
       # garde cette dérivation pour que personne ne les fasse diverger.
       "off": "Moi aussi"
       "on": "Moi aussi ✓"
-      own_request: "C'est ta demande — tu l'as déjà dit en la déposant."
+      own_request: "C'est ta demande : tu l'as déjà dit en la déposant."
       count:
-        zero: "Personne encore — sois la première."
+        zero: "Personne encore, sois la première."
         one: "1 personne a aussi besoin de ça."
         other: "%{count} personnes ont aussi besoin de ça."
     # ── ISC-1149 (#1183) — LES FILTRES ─────────────────────────────────────────
@@ -998,7 +998,7 @@ fr:
       title_help: "Une phrase courte : c'est elle qu'on lira dans la liste."
       kind: "De quoi s'agit-il ?"
       body: "Raconte"
-      body_help: "Ce que tu faisais, ce que tu attendais, ce qui s'est passé. Une capture d'écran vaut mille mots — glisse-la dans le cadre."
+      body_help: "Ce que tu faisais, ce que tu attendais, ce qui s'est passé. Une capture d'écran vaut mille mots : glisse-la dans le cadre."
       body_placeholder: "Prends ton temps…"
     kinds:
       bug:
@@ -1028,7 +1028,7 @@ fr:
     flash:
       created: "Merci, ta demande est notée."
       updated: "Ta demande est à jour."
-      not_editable: "Cette demande n'est plus modifiable — dis-le en commentaire, on la lira."
+      not_editable: "Cette demande n'est plus modifiable : dis-le en commentaire, on la lira."
     # ── ISC-1150 (#1183) — LES ÉTIQUETTES ──────────────────────────────────────
     tags:
       title: "Étiquettes"
@@ -1042,13 +1042,13 @@ fr:
       back: "Retour aux demandes"
       rename: "Renommer"
       renamed: "L'étiquette s'appelle maintenant « %{name} »."
-      rename_failed: "Ce nom ne convient pas — il est vide, ou déjà pris."
+      rename_failed: "Ce nom ne convient pas : il est vide, ou déjà pris."
       delete: "Supprimer"
       delete_confirm: "Supprimer l'étiquette"
       deleted: "L'étiquette « %{name} » a été supprimée."
       delete_heading: "Supprimer l'étiquette « %{name} » ?"
       delete_impact:
-        zero: "Aucune demande ne la porte — rien d'autre ne bouge."
+        zero: "Aucune demande ne la porte : rien d'autre ne bouge."
         one: "1 demande la perdra. La demande, elle, ne bouge pas."
         other: "%{count} demandes la perdront. Les demandes, elles, ne bougent pas."
       count:
@@ -1069,11 +1069,11 @@ fr:
       irreversible: "C'est définitif : on ne défusionne pas. Les voix et les abonnés partent avec."
       confirm: "Fusionner « %{title} » ? C'est définitif."
       done: "Fusionnée dans « %{title} »."
-      not_found: "Impossible de retrouver la demande visée — vérifie le lien."
+      not_found: "Impossible de retrouver la demande visée : vérifie le lien."
       also_asked: "Aussi demandé via"
       banner_html: "Cette demande a été fusionnée dans %{title}."
-      comment_duplicate_html: "<div>Fusionnée dans <a href=\"%{url}\">« %{title} »</a> — suis-la là-bas.</div>"
-      comment_master_html: "<div>« %{title} » a été fusionnée ici — %{count} voix la rejoignent.</div>"
+      comment_duplicate_html: "<div>Fusionnée dans <a href=\"%{url}\">« %{title} »</a> : suis-la là-bas.</div>"
+      comment_master_html: "<div>« %{title} » a été fusionnée ici : %{count} voix la rejoignent.</div>"
       refused:
         generic: "Cette fusion n'est pas possible."
         no_master: "Il faut choisir la demande qui reste."
@@ -1085,7 +1085,7 @@ fr:
       title: "Notes internes"
       hint: "Visible des bâtisseurs seulement."
       saved: "Enregistré."
-      save_error: "L'enregistrement a échoué — réessaie en cliquant ailleurs."
+      save_error: "L'enregistrement a échoué : réessaie en cliquant ailleurs."
       placeholder: "Ce qu'on se dit entre nous sur cette demande…"
     # ── ISC-1167/1168 (#1185) — NOVA CHEFFE DE PRODUIT ─────────────────────────
     nova:
@@ -1104,7 +1104,7 @@ fr:
       synced_at: "Dernier point : %{date}"
       draft: "Rédiger l'issue"
       draft_confirm: "Nova va rédiger l'issue de fabrication pour cette demande. On y va ?"
-      draft_queued: "Nova rédige l'issue — ça prend quelques minutes."
+      draft_queued: "Nova rédige l'issue : ça prend quelques minutes."
       resume: "Relancer la fabrication"
       resume_confirm: "L'équipe pourra reprendre le travail cette nuit. On relance ?"
       resume_queued: "C'est relancé."
@@ -1113,22 +1113,22 @@ fr:
       # Le mot posté à l'auteur quand sa demande part en fabrication. Composé
       # par le code (aucun fait à trouver) et SANS DATE — le savoir de ton
       # interdit les promesses de délai, autant ne pas laisser la tentation.
-      planned_comment_html: "<div>C'est planifié : j'ai préparé le travail pour l'équipe. Je te dis dès que ça bouge.</div><div>— Nova</div>"
+      planned_comment_html: "<div>C'est planifié : j'ai préparé le travail pour l'équipe. Je te dis dès que ça bouge.</div><div>Nova</div>"
       delivery_question: "C'est réglé pour toi ? Dis-le-moi avec les boutons sous ce message."
       in_progress_note: "Quelqu'un s'y est mis."
       # Le pied de l'issue : l'agent nocturne n'a QUE l'issue, et sans ce lien il
       # ne peut pas remonter à la personne qui a demandé.
-      issue_footer: "Demande d'origine : %{url} — %{name}, %{count} voix."
+      issue_footer: "Demande d'origine : %{url} (%{name}, %{count} voix)."
       delivered_issue_comment: "Livré et annoncé dans le Builder : %{url}"
-      reopened_issue_comment: "Réouvert par %{name} dans le Builder : « %{comment} » — %{url}"
+      reopened_issue_comment: "Réouvert par %{name} dans le Builder (%{url}) : « %{comment} »"
       reopened_no_comment: "(sans commentaire)"
       answer_issue_comment: "Réponse de %{name} via le Builder : « %{text} »"
       resumed_issue_comment: "Relancé par %{name} depuis le Builder : %{url}"
       # Ce que les bâtisseurs lisent dans les notes internes, sans ouvrir les
       # journaux (ISC-1181).
-      incomplete_note: "Nova : issue incomplète (%{sections}) — à relire"
-      draft_failed_note: "Nova : %{date} — rédaction abandonnée (%{message})"
-      failure_note: "Nova : %{date} — échec %{step} (%{message})"
+      incomplete_note: "Nova : issue incomplète (%{sections}), à relire"
+      draft_failed_note: "Nova : %{date}, rédaction abandonnée (%{message})"
+      failure_note: "Nova : %{date}, échec %{step} (%{message})"
       technical_note: "Note de l'équipe, non relayée (rien à demander à l'auteur) : « %{comment} »"
       steps:
         draft: "de la rédaction"
@@ -1158,17 +1158,17 @@ fr:
       note_placeholder: "Ce qu'elles ont besoin de savoir, en une ou deux phrases…"
       reason_label: "Pourquoi pas ?"
       reason_placeholder: "Dis ce qui bloque, ou ce qu'on fait à la place…"
-      reason_help: "Au moins 20 caractères. Cette raison sera lue par la personne qui a demandé — c'est tout l'intérêt."
+      reason_help: "Au moins 20 caractères. Cette raison sera lue par la personne qui a demandé : c'est tout l'intérêt."
       reason_counter: "%{count} / %{min}"
       confirm: "Confirmer"
       cancel: "Annuler"
       # Le corps du commentaire posté par une transition avec un mot. Il commence
       # par la pastille du nouveau statut : lu six mois plus tard, il dit tout
       # seul de quel pas il parle.
-      comment_html: "<div><strong>%{status}</strong> — %{note}</div>"
+      comment_html: "<div><strong>%{status}</strong> : %{note}</div>"
       done: "C'est passé à %{status}."
       not_allowed: "Cette transition n'est pas possible depuis %{status}."
-      reason_required: "Il faut écrire pourquoi — au moins 20 caractères."
+      reason_required: "Il faut écrire pourquoi : au moins 20 caractères."
       not_a_builder: "Seuls les bâtisseurs font avancer une demande."
       timeline_title: "Où ça en est"
       timeline_empty: "Rien n'a encore bougé."
@@ -1182,7 +1182,7 @@ fr:
     # ── ISC-1161 — « RÉSOLU POUR TOI ? » ───────────────────────────────────────
     resolution:
       title: "On a livré ça. C'est réglé pour toi ?"
-      hint: "Toi seule peux répondre — c'est ta demande."
+      hint: "Toi seule peux répondre : c'est ta demande."
       comment_label: "Un mot (facultatif)"
       comment_placeholder: "Ce qui va, ou ce qui manque encore…"
       # Guillemets OBLIGATOIRES : en YAML 1.1, `yes` et `no` sont les booléens
@@ -1190,11 +1190,11 @@ fr:
       # `builder.vote."on"`, déjà documenté plus haut.
       "yes": "Oui, c'est réglé"
       "no": "Non, pas pour moi"
-      confirmed: "Merci — c'est noté comme réglé."
+      confirmed: "Merci, c'est noté comme réglé."
       rejected: "C'est noté : on rouvre le chantier."
       answered:
         confirmed: "Tu as dit que c'était réglé. Merci."
-        rejected: "Tu as dit que ce n'était pas réglé — on a rouvert."
+        rejected: "Tu as dit que ce n'était pas réglé : on a rouvert."
       not_the_author: "Seule la personne qui a déposé la demande peut répondre à ça."
       # La phrase qui accompagne la notification de livraison.
       ask: "Dis-nous si c'est réglé pour toi."
@@ -1211,7 +1211,7 @@ fr:
     news:
       title: "Les nouveautés"
       subtitle: "Ce qui est arrivé dans My Semisto, et qui l'avait demandé."
-      empty: "Rien de livré pour l'instant. Ça viendra — et tu le liras ici."
+      empty: "Rien de livré pour l'instant. Ça viendra, et tu le liras ici."
       asked_by: "demandé par %{name}"
       and_others:
         one: "et 1 autre personne"
@@ -1242,7 +1242,7 @@ fr:
       top_tags: "Les sujets qui reviennent"
       unanswered: "Sans réponse"
       unanswered_link: "Les voir"
-      none: "—"
+      none: "n.d."
       empty_list: "Rien sur la période."
       duration:
         hours:
@@ -1630,14 +1630,14 @@ fr:
           other: "%{count} sautées :"
       skipped:
         no_id: "une soumission sans identifiant Tally"
-        unknown_author: "%{id} — aucun compte pour %{email}"
+        unknown_author: "%{id} : aucun compte pour %{email}"
   # ISC-242 / phase 6b.1 — Academio : lentille de gestion des activités de formation
   # du hub (projets kind: academy) et de leur planning (ScheduleEntry).
   # Administratio — la lentille FINANCES du hub (caisse, transactions, dépenses, recettes).
   administratio:
     finances_tagline: "La trésorerie du hub : caisse, transactions, dépenses et recettes."
     contact_picker:
-      none: "—"
+      none: "Aucun contact"
       placeholder: "Rechercher un contact…"
       hint: "Tape au moins 2 lettres. Si le contact n'existe pas, tu peux le créer d'ici."
       create: "Créer « %{query} » comme contact"
@@ -1647,7 +1647,7 @@ fr:
       confirm_remove: "Retirer cette pièce jointe ?"
       piece_index: "Pièce %{index}"
     finance_preview:
-      multi_badge: "Multi-taux — les lignes font foi"
+      multi_badge: "Multi-taux : les lignes font foi"
     finance_amount:
       label: "Montant (€)"
       mode: "Montant saisi hors TVA ou TVA comprise"
@@ -1659,7 +1659,7 @@ fr:
     structures:
       title: "Structures"
       label: "Structure"
-      subtitle: "Les structures juridiques du hub — chaque pièce comptable appartient à l'une d'elles, chacune avec son régime TVA."
+      subtitle: "Les structures juridiques du hub : chaque pièce comptable appartient à l'une d'elles, chacune avec son régime TVA."
       list: "Structures"
       add: "Ajouter une structure"
       create: "Créer la structure"
@@ -1685,7 +1685,7 @@ fr:
       iban: "IBAN"
       website: "Site web"
       terms_url: "Conditions générales (URL)"
-      missing_for_quoting: "Incomplète pour émettre un devis — il manque : %{list}."
+      missing_for_quoting: "Incomplète pour émettre un devis. Il manque : %{list}."
     filters:
       search_placeholder: "Rechercher (objet, fournisseur, client, catégorie…)"
       all_quarters: "Tous les trimestres"
@@ -1710,10 +1710,10 @@ fr:
       back_to_list: "Retour à la liste"
     tva:
       title: "TVA"
-      title_with_quarter: "TVA — %{quarter}"
+      title_with_quarter: "TVA : %{quarter}"
       subtitle: "Le tableau de bord du trimestre : recettes, dépenses, grilles de la déclaration périodique et contrôles de complétude."
       franchise_title: "%{structure} est en franchise de la taxe"
-      franchise_hint: "Pas de déclaration périodique pour cette structure : pas de TVA portée en compte, pas de déduction. Les grilles ne s'appliquent pas — la ventilation ci-dessous reste indicative."
+      franchise_hint: "Pas de déclaration périodique pour cette structure : pas de TVA portée en compte, pas de déduction. Les grilles ne s'appliquent pas : la ventilation ci-dessous reste indicative."
       kpi_revenues: "Recettes HT"
       kpi_expenses: "Dépenses HT"
       kpi_ttc: "%{amount} TTC"
@@ -1734,10 +1734,10 @@ fr:
         unreconciled_transactions: "Transactions bancaires non rapprochées sur le trimestre"
       declaration: "Déclaration périodique (grilles)"
       callout_pay: "TVA à payer pour %{quarter} : %{amount}"
-      callout_pay_hint: "Solde en faveur de l'État (grille 71) — paiement à effectuer avec la déclaration."
+      callout_pay_hint: "Solde en faveur de l'État (grille 71) : paiement à effectuer avec la déclaration."
       callout_pay_account: "À partir du 1er mai, le nouveau numéro de compte est d'application. Merci d'utiliser le numéro de compte BE41 6792 0036 4210."
       callout_refund: "TVA à récupérer pour %{quarter} : %{amount}"
-      callout_refund_hint: "Solde en ta faveur (grille 72) — l'État te doit ce montant (restitution ou report)."
+      callout_refund_hint: "Solde en ta faveur (grille 72) : l'État te doit ce montant (restitution ou report)."
       outputs: "Sorties (livraisons)"
       inputs: "Entrées (acquisitions)"
       base_ht: "Base HT"
@@ -1871,7 +1871,7 @@ fr:
       see_revenues: "Recettes du trimestre"
     general_assemblies:
       title: "Assemblées Générales"
-      subtitle: "Convocations, PV et documents. C'est l'AG qui accepte les nouveaux membres effectifs — les adhérents rejoignent sans passage par l'AG."
+      subtitle: "Convocations, PV et documents. C'est l'AG qui accepte les nouveaux membres effectifs : les adhérents rejoignent sans passage par l'AG."
       new: "Nouvelle AG"
       edit: "Modifier l'AG"
       create: "Créer l'AG"
@@ -1887,7 +1887,7 @@ fr:
       confirm_delete: "Supprimer cette AG et ses documents ?"
       confirm_delete_document: "Supprimer ce document ?"
       empty_heading: "Aucune AG pour l'instant"
-      empty_body: "C'est l'AG qui accepte les nouveaux membres effectifs — planifie la prochaine pour les accueillir."
+      empty_body: "C'est l'AG qui accepte les nouveaux membres effectifs : planifie la prochaine pour les accueillir."
       empty_cta: "Planifier la prochaine AG"
       form:
         held_on: "Date de l'AG"
@@ -1910,7 +1910,7 @@ fr:
       fee: "Cotisation"
       account: "Compte My Semisto"
       account_yes: "Oui"
-      account_no: "—"
+      account_no: "Pas de compte"
       filter_type: "Type"
       filter_fee_status: "Cotisation"
       all_types: "Tous"
@@ -1936,7 +1936,7 @@ fr:
       mark_fee_paid_title: "Marquer la cotisation payée"
       mark_fee_paid_submit: "Marquer comme payée"
       paid_on: "Payée le"
-      fee_recap: "Cotisation de %{amount} — période du %{from} au %{to}."
+      fee_recap: "Cotisation de %{amount}, période du %{from} au %{to}."
       fee_requested_on: "Demande envoyée le %{date}"
       fee_paid_on: "Payée le %{date}"
       fee_reminded_on: "Rappel envoyé le %{date}"
@@ -1955,12 +1955,12 @@ fr:
       accept_effectif: "Accepter"
       decline_effectif: "Décliner"
       decline_confirm: "Décliner cette demande ? La personne reste membre adhérent."
-      effectif_requests_note: "L'acceptation passe le membre en effectif à la date choisie (par défaut la prochaine AG) — journalisée."
-      campaign_confirm: "Envoyer la demande de cotisation 2026 à tous les membres qui ne sont pas en ordre jusqu'au 31 décembre ? Chaque membre ne la reçoit qu'une fois — tu peux relancer sans créer de doublon."
+      effectif_requests_note: "L'acceptation passe le membre en effectif à la date choisie (par défaut la prochaine AG), journalisée."
+      campaign_confirm: "Envoyer la demande de cotisation 2026 à tous les membres qui ne sont pas en ordre jusqu'au 31 décembre ? Chaque membre ne la reçoit qu'une fois : tu peux relancer sans créer de doublon."
       create_account: "Créer le compte"
       confirm_create_account: "Créer un compte My Semisto pour %{email} ? La personne recevra un lien de connexion par email."
       # Période calme (jusqu'au 4/09) : le compte se crée, l'email se tait.
-      confirm_create_account_quiet: "Créer un compte My Semisto pour %{email} ? Aucun email ne partira — le compte est créé en silence."
+      confirm_create_account_quiet: "Créer un compte My Semisto pour %{email} ? Aucun email ne partira : le compte est créé en silence."
       from_contacts_cta: "Promouvoir des contacts"
       from_contacts_title: "Promouvoir des contacts en membres"
       from_contacts_subtitle: "Ces contacts du hub ont un email et ne sont pas encore membres. La promotion crée une adhésion d'adhérent offerte jusqu'à fin 2026."
@@ -2005,7 +2005,7 @@ fr:
       decision: "Décision"
       decided_by: "Par %{name}, le %{date}"
       expense: "Pièce comptable"
-      expense_name: "Remboursement %{reference} — %{period}"
+      expense_name: "Remboursement %{reference}, %{period}"
       rate_hint: "Le montant se calcule tout seul : kilomètres × %{rate} par km (tarif du hub, copié dans la note)."
       approve: "Approuver"
       reject: "Refuser"
@@ -2052,14 +2052,14 @@ fr:
       montant_illisible: "Montant illisible : écris-le en euros, par exemple 20 ou 20,50."
     reconciliation:
       title: "Rapprochement"
-      subtitle: "Rattache chaque mouvement bancaire à sa dépense ou sa recette — en un clic quand le montant correspond."
+      subtitle: "Rattache chaque mouvement bancaire à sa dépense ou sa recette, en un clic quand le montant correspond."
       to_reconcile: "À rapprocher"
       reconciled: "Déjà rapprochées"
       suggestions: "Correspondances"
       reconcile_verb: "Rapprocher"
       pick_other: "Choisir une autre pièce"
       pick_manual: "Choisir une pièce à rapprocher"
-      no_candidate: "Aucune pièce ouverte du bon montant — enregistre d'abord la dépense/recette."
+      no_candidate: "Aucune pièce ouverte du bon montant : enregistre d'abord la dépense/recette."
       kind_debit: "Sortie"
       kind_credit: "Entrée"
       no_label: "Mouvement sans libellé"
@@ -2128,7 +2128,7 @@ fr:
       object: "Objet"
       object_ph: "ex. Vente de plants, subside…"
       client: "Client / payeur"
-      none: "—"
+      none: "Aucun"
       ht: "Montant HT (€)"
       vat_rate: "Taux TVA"
       ttc: "TTC"
@@ -2142,7 +2142,7 @@ fr:
       contribution_short: "dont %{amount} de contribution"
       pole: "Pôle"
       allocations: "Ventilation par projet"
-      allocations_hint: "Répartis le montant HT sur un ou plusieurs projets (design, formation, chantier…) — c'est ce que lisent leurs bilans. Le plus souvent : une seule ligne avec tout le HT."
+      allocations_hint: "Répartis le montant HT sur un ou plusieurs projets (design, formation, chantier…) : c'est ce que lisent leurs bilans. Le plus souvent : une seule ligne avec tout le HT."
       add_allocation: "Ventiler sur un projet"
       registration_income: "Recette d’inscriptions"
       registration_income_hint: "Ces inscriptions sont déjà comptées dans Academy par leurs paiements : le bilan de la formation ne la compte pas une seconde fois."
@@ -2155,7 +2155,7 @@ fr:
       notes: "Notes"
       paid_cash: "Espèces"
       multi_rate_title: "Recette multi-taux ? Ventiler par taux de TVA"
-      multi_rate_hint: "Ex. vente shop : produit à 6 % + livraison à 21 %. Dès qu'une ligne existe, le montant HT et le taux ci-dessus sont ignorés — les lignes font foi."
+      multi_rate_hint: "Ex. vente shop : produit à 6 % + livraison à 21 %. Dès qu'une ligne existe, le montant HT et le taux ci-dessus sont ignorés : les lignes font foi."
       line_label_ph: "ex. Produit, Livraison…"
       line_amount_ph: "Montant (€)"
       add_line: "Ajouter une ligne"
@@ -2244,7 +2244,7 @@ fr:
       add_free: "Ligne libre"
       remove_item: "Retirer l'article"
       buyer: "Acheteur"
-      buyer_contact_title: "Contact lié : %{name} — ouvrir sa fiche"
+      buyer_contact_title: "Contact lié : %{name}, ouvrir sa fiche"
       buyer_kind:
         comptoir: "Vente comptoir"
         contact: "Contact"
@@ -2261,7 +2261,7 @@ fr:
         other: "Autre"
     expenses:
       title: "Dépenses"
-      subtitle: "L'argent sortant du hub : factures, frais, salaires — HT, TVA et TTC."
+      subtitle: "L'argent sortant du hub : factures, frais, salaires (HT, TVA et TTC)."
       new: "Nouvelle dépense"
       edit_title: "Modifier la dépense"
       create: "Enregistrer la dépense"
@@ -2277,7 +2277,7 @@ fr:
       supplier: "Fournisseur"
       supplier_ph: "Nom du fournisseur"
       supplier_contact: "Fournisseur (contact)"
-      none: "—"
+      none: "Aucun"
       ht: "Montant HT (€)"
       vat_rate: "Taux TVA"
       vat_rate_short: "TVA"
@@ -2305,7 +2305,7 @@ fr:
       documents: "Justificatifs"
       document_attached: "Pièce jointe : %{name}"
       multi_rate_title: "Dépense multi-taux ? Ventiler par taux de TVA"
-      multi_rate_hint: "Ex. facture avec biens à 6 % et services à 21 %. Dès qu'une ligne existe, le montant HT et le taux ci-dessus sont ignorés — les lignes font foi."
+      multi_rate_hint: "Ex. facture avec biens à 6 % et services à 21 %. Dès qu'une ligne existe, le montant HT et le taux ci-dessus sont ignorés : les lignes font foi."
       line_label_ph: "ex. Biens, Services…"
       line_amount_ph: "Montant (€)"
       add_line: "Ajouter une ligne"
@@ -2316,10 +2316,10 @@ fr:
         services: "Services"
         goods: "Biens"
       project: "Projet"
-      document_present: "Justificatif joint — ouvrir"
+      document_present: "Justificatif joint : ouvrir"
       document_missing: "Aucun justificatif"
       document_open: "Ouvrir"
-      document_no_preview: "Pas d'aperçu pour ce type de fichier — utilise « Ouvrir »."
+      document_no_preview: "Pas d'aperçu pour ce type de fichier : utilise « Ouvrir »."
       notes: "Notes"
       paid_cash: "Espèces"
       confirm_delete: "Supprimer cette dépense ?"
@@ -2361,7 +2361,7 @@ fr:
       movements: "Mouvements"
       total_in: "Total des entrées"
       total_out: "Total des sorties"
-      negative_warning: "Le solde de la caisse est négatif — un mouvement a-t-il été oublié ?"
+      negative_warning: "Le solde de la caisse est négatif : un mouvement a-t-il été oublié ?"
       see_ledger: "Voir dans le grand livre →"
       empty_heading: "Aucun mouvement de caisse"
       empty_body: "Enregistre ici les entrées et sorties d'espèces du hub."
@@ -2411,7 +2411,7 @@ fr:
     finances:
       link: "Bilan"
       title: "Bilan de la formation"
-      subtitle: "Ce qui est rentré, ce qui reste dû, ce qui a été dépensé — pour cette formation seulement."
+      subtitle: "Ce qui est rentré, ce qui reste dû, ce qui a été dépensé, pour cette formation seulement."
       back: "Retour à la formation"
       collected: "Encaissé"
       other_revenue: "Autres recettes"
@@ -2444,7 +2444,7 @@ fr:
       footnote: "Recettes = inscriptions encaissées + recettes de l'Administratif rattachées à cette formation. Dépenses = la part affectée de chaque dépense de l'Administratif. Les montants se saisissent dans l'Administratif."
     settings:
       title: "Réglages de la formation"
-      subtitle: "Le type, le lieu et tous les détails administratifs de cette formation. Ce qui vit au quotidien — inscriptions, participants, séances — reste sur la page de l'outil."
+      subtitle: "Le type, le lieu et tous les détails administratifs de cette formation. Ce qui vit au quotidien (inscriptions, participants, séances) reste sur la page de l'outil."
       back: "Retour à la formation"
       # 2026-11-04 — supprimer une session (doublon) : corbeille du hub.
       trash:
@@ -2475,8 +2475,8 @@ fr:
       file_label: "Fichiers"
       file_hint: "Plusieurs fichiers d'un coup, 200 Mo au maximum par fichier."
       attach_to: "Rattacher à"
-      general_option: "Général — toute la formation"
-      session_option: "%{topic} — %{date}"
+      general_option: "Général : toute la formation"
+      session_option: "%{topic}, %{date}"
       name_label: "Nom"
       name_hint: "Facultatif : sans nom, celui du fichier est repris."
       submit: "Déposer"
@@ -2489,7 +2489,7 @@ fr:
       renamed: "Document renommé."
       remove: "Retirer"
       remove_confirm: "Retirer « %{name} » ? Le document part à la corbeille du projet et disparaît de My Semisto ; tu peux l'y restaurer."
-      deleted: "Document retiré — il est dans la corbeille du projet."
+      deleted: "Document retiré : il est dans la corbeille du projet."
       uploaded_by:
         team: "Équipe"
         trainer: "Formateur"
@@ -2625,7 +2625,7 @@ fr:
     attendance:
       title: "Présences"
       link: "Présences"
-      subtitle: "Qui était là, séance par séance. Un clic bascule la case — présent, absent, ou pas encore saisi."
+      subtitle: "Qui était là, séance par séance. Un clic bascule la case : présent, absent, ou pas encore saisi."
       back: "Retour à la formation"
       participant: "Participant"
       present: "Présent·e"
@@ -2637,7 +2637,7 @@ fr:
     feedbacks:
       title: "Retours de séance"
       link: "Retours"
-      subtitle: "Ce qu'on retient de chaque séance — la note, le commentaire, la recommandation."
+      subtitle: "Ce qu'on retient de chaque séance : la note, le commentaire, la recommandation."
       back: "Retour à la formation"
       new: "Noter une séance"
       session: "Séance"
@@ -2649,7 +2649,7 @@ fr:
       recommends: "Recommande"
       recommends_not: "Ne recommande pas"
       create: "Enregistrer le retour"
-      record_title: "Retour — %{session}"
+      record_title: "Retour : %{session}"
       count:
         zero: "Aucun retour"
         one: "%{count} retour"
@@ -2726,7 +2726,7 @@ fr:
       col_led: "Sessions animées"
       col_types: "Types d'activité"
       col_venue: "Lieu"
-      nothing_due: "—"
+      nothing_due: "Rien"
       led:
         upcoming:
           zero: "rien à venir"
@@ -2776,7 +2776,7 @@ fr:
     # Sous-titres PROPRES à chaque section. Auparavant Activités et Planning partageaient
     # le tagline générique : l'en-tête n'apprenait rien et ne disait pas ce que la page promet.
     activities_subtitle: "Le catalogue de l'Academy : chaque activité, ses sessions à venir et ses inscrits, avec les idées du carnet qui attendent d'y entrer."
-    planning_subtitle: "Les séances à venir, jour par jour — et les jours où l'on ne forme pas."
+    planning_subtitle: "Les séances à venir, jour par jour, et les jours où l'on ne forme pas."
     # Carte d'activité — remplissage.
     card:
       enrolled:
@@ -2859,8 +2859,8 @@ fr:
         other: "%{count} séances"
       empty_month: "Aucune formation ce mois-ci."
       past_count:
-        one: "Voir la séance passée — les présences se saisissent depuis la fiche de l'activité."
-        other: "Voir les %{count} séances passées — les présences se saisissent depuis la fiche de l'activité."
+        one: "Voir la séance passée : les présences se saisissent depuis la fiche de l'activité."
+        other: "Voir les %{count} séances passées : les présences se saisissent depuis la fiche de l'activité."
       period_label: "Période"
       upcoming_tab: "À venir"
       past_tab: "Passées"
@@ -2908,7 +2908,7 @@ fr:
       none: "Aucun paiement."
       refund: "Rembourser via Stripe"
       refund_manual: "Marquer remboursé"
-      refund_confirm: "Rembourser %{amount} à %{name} ? Le remboursement part chez Stripe vers le moyen de paiement d'origine — c'est irréversible."
+      refund_confirm: "Rembourser %{amount} à %{name} ? Le remboursement part chez Stripe vers le moyen de paiement d'origine : c'est irréversible."
       refund_manual_confirm: "Marquer ce paiement de %{amount} comme remboursé ? Il n'est pas passé par Stripe : le virement de retour se fait depuis la banque."
       kind:
         deposit: "Acompte"
@@ -2921,7 +2921,7 @@ fr:
       errors:
         not_paid: "Seul un paiement encaissé peut être remboursé."
         no_stripe: "Ce paiement n'est pas passé par Stripe : rembourse-le depuis la banque, puis marque-le remboursé."
-        stripe: "Stripe a refusé le remboursement : %{message}"
+        stripe: "Stripe a refusé le remboursement. Réessaie plus tard, ou rembourse depuis le tableau de bord Stripe puis marque-le remboursé."
     # inc. 2 — statut de l'activité + mode d'inscription (libellés FR).
     status:
       idea: "Idée"
@@ -2955,7 +2955,7 @@ fr:
       newsletter_opt_in: "Accepte la newsletter"
       terms_accepted_at: "Conditions acceptées le"
       not_accepted: "Non acceptées"
-      none: "Aucune réponse enregistrée — inscription encodée à la main."
+      none: "Aucune réponse enregistrée : inscription encodée à la main."
       question: "Question libre"
       "yes": "Oui"
       "no": "Non"
@@ -2989,6 +2989,7 @@ fr:
       preview: "Aperçu"
       no_list: "Ajoute d'abord l'outil « Participants » à l'activité pour ouvrir les inscriptions."
       closed_hint: "Passe le mode d'inscription à « Ouverte » dans les Réglages pour obtenir un lien public."
+      inactive_category: "%{label} (inactif)"
     # inc. 5 — inscription : covoiturage.
     carpooling:
       none: "Non concerné"
@@ -3050,7 +3051,7 @@ fr:
         unpaid: "Rien reçu"
         covered: "Couvert par le pack de %{name}"
         covered_unnamed: "Couvert par le pack"
-        free: "—"
+        free: "Gratuit"
         refund_due: "À rembourser"
         activity_cancelled: "Activité annulée"
       collect: "Encaisser"
@@ -3117,7 +3118,7 @@ fr:
     # répond à l'autre question (« est-ce que ça se remplit ? »), chaque semaine.
     finances:
       title: "Argent"
-      subtitle: "Ce qui est encaissé, ce qui est attendu, ce qui est en retard — puis les bilans et le pot commun."
+      subtitle: "Ce qui est encaissé, ce qui est attendu, ce qui est en retard, puis les bilans et le pot commun."
       # Refonte, étape 6 (2026-10-16) — les trois chiffres de tête, à la Stripe.
       status:
         paid: "Encaissé"
@@ -3158,7 +3159,7 @@ fr:
     # L'ancien statut d'activité « Idée » a été retiré : le mot désignait deux choses.
     ideas:
       title: "Carnet d'idées"
-      subtitle: "Les formations, visites et activités à monter un jour — avant qu'elles ne se perdent."
+      subtitle: "Les formations, visites et activités à monter un jour, avant qu'elles ne se perdent."
       new: "Nouvelle idée"
       promote: "En faire une activité"
       promote_title: "En faire une activité"
@@ -3180,7 +3181,7 @@ fr:
       # « Note ICI tes idées » désignait un endroit qui n'était pas là (le formulaire était
       # AILLEURS, plus bas). Le texte dit maintenant à quoi sert le carnet ; le BOUTON fait
       # le reste. Une action ne se décrit pas, elle s'offre.
-      empty_body: "Les formations, visites et activités qu'on aimerait monter un jour — avant qu'elles ne se perdent."
+      empty_body: "Les formations, visites et activités qu'on aimerait monter un jour, avant qu'elles ne se perdent."
       # 2026-10-07 (Michael) — retrouver une note : recherche + filtres.
       search_ph: "Chercher dans le carnet…"
       all_categories: "Toutes les catégories"
@@ -3347,7 +3348,7 @@ fr:
     reporting:
       title: "Remplissage"
       tagline: "Est-ce que ça se remplit ? Inscrits, places et présence, activité par activité."
-      na: "—"
+      na: "n.d."
       totals:
         activities: "Activités actives"
         inscrits: "Total inscrits"
@@ -3390,7 +3391,7 @@ fr:
       # La confirmation annonce le COÛT, pas la question. Le décompte vient du serveur.
       confirm_heading: "Supprimer « %{name} » ?"
       confirm_impact:
-        zero: "Aucune activité ne s'y tient — la suppression est sans conséquence. Le lieu ne pourra pas être récupéré."
+        zero: "Aucune activité ne s'y tient : la suppression est sans conséquence. Le lieu ne pourra pas être récupéré."
         one: "1 activité s'y tient et perdra son lieu. Le lieu ne pourra pas être récupéré."
         other: "%{count} activités s'y tiennent et perdront leur lieu. Le lieu ne pourra pas être récupéré."
       confirm_submit: "Supprimer le lieu"
@@ -3442,7 +3443,7 @@ fr:
       # La confirmation annonce le COÛT, pas la question. Le décompte vient du serveur.
       confirm_heading: "Supprimer « %{name} » ?"
       confirm_impact:
-        zero: "Aucune activité ne porte ce type — la suppression est sans conséquence. Le gabarit ne pourra pas être récupéré."
+        zero: "Aucune activité ne porte ce type : la suppression est sans conséquence. Le gabarit ne pourra pas être récupéré."
         one: "1 activité porte ce type : elle perdra son type et sa couleur de repérage dans le planning. Le gabarit ne pourra pas être récupéré."
         other: "%{count} activités portent ce type : elles perdront leur type et leur couleur de repérage dans le planning. Le gabarit ne pourra pas être récupéré."
       confirm_submit: "Supprimer le type"
@@ -3461,7 +3462,7 @@ fr:
       title: "Type et lieu"
       type: "Type d'activité"
       location: "Lieu de formation"
-      none: "— Aucun —"
+      none: "Aucun"
       no_type: "Type non renseigné"
       no_location: "Lieu non renseigné"
       save: "Enregistrer"
@@ -3479,7 +3480,7 @@ fr:
       search_submit: "Chercher"
       search_hint: "La liste de tous les membres de tous les hubs ne tiendrait pas à l'écran : tapez une partie du nom, du prénom ou de l'adresse e-mail."
       results_heading: "Résultats"
-      truncated: "Plus de %{count} personnes correspondent — affinez la recherche."
+      truncated: "Plus de %{count} personnes correspondent : affinez la recherche."
       no_results: "Aucune personne ne correspond à cette recherche."
       role_admin: "Admin"
       role_member: "Membre"
@@ -3495,7 +3496,7 @@ fr:
       collapse: "Réduire"
       collapse_title: "Réduire le bandeau en languette"
       expand: "Rouvrir le bandeau de prise d'identité"
-      tab_title: "Vous agissez en tant que %{name} — cliquez pour rouvrir le bandeau"
+      tab_title: "Vous agissez en tant que %{name}, cliquez pour rouvrir le bandeau"
       started: "Vous agissez maintenant en tant que %{name}."
       ended: "Vous avez repris votre identité (fin de l'impersonation de %{name})."
       ended_logged_out: "Fin de l'impersonation. Reconnectez-vous."
@@ -3514,7 +3515,7 @@ fr:
     hubs:
       manage: "Gérer les hubs"
       title: "Réseau des hubs"
-      subtitle: "Vue d'ensemble des hubs et de leur activité — agrégats uniquement."
+      subtitle: "Vue d'ensemble des hubs et de leur activité : agrégats uniquement."
       new: "Nouveau hub"
       new_hint: "Un hub clé-en-main : projet HQ, pôles par défaut et un admin invité par email."
       create_button: "Créer le hub"
@@ -3523,7 +3524,7 @@ fr:
       back: "← Tous les hubs"
       slug_hint: "Laisser vide pour le dériver automatiquement du nom."
       admin_hint: "Cette personne reçoit une invitation pour poser son mot de passe et devient admin du hub."
-      aggregates_only: "Cette interface n'affiche que des agrégats — jamais le contenu d'un hub."
+      aggregates_only: "Cette interface n'affiche que des agrégats : jamais le contenu d'un hub."
       col:
         hub: "Hub"
       field:
@@ -3552,13 +3553,13 @@ fr:
     # une configuration dont on ne mesure pas la portée se pose au mauvais étage.
     nova_skills:
       title: "Savoirs de Nova"
-      subtitle: "Ce que Nova sait dans TOUS les hubs du réseau. Un savoir écrit ici part avec elle dans chaque conversation, partout — un hub peut le nuancer chez lui, jamais le réécrire d'ici."
+      subtitle: "Ce que Nova sait dans TOUS les hubs du réseau. Un savoir écrit ici part avec elle dans chaque conversation, partout : un hub peut le nuancer chez lui, jamais le réécrire d'ici."
       link: "Savoirs de Nova"
       new: "Ajouter un savoir global"
       new_title: "Nouveau savoir du réseau"
       portee: "Ce savoir vaudra pour tous les hubs."
       skills_heading: "Savoirs du réseau"
-      empty: "Aucun savoir global — chaque hub n'a que les siens."
+      empty: "Aucun savoir global : chaque hub n'a que les siens."
       updated_at: "Modifié le %{date}"
       state:
         enabled: "Actif"
@@ -3719,8 +3720,8 @@ fr:
     # n'existerait que pour qui le voit. À zéro non-lu, le bouton reprend
     # `ui.pings_2` — on ne dit pas « 0 message non lu », on ne dit rien.
     pings_unread:
-      one: "Messages — 1 non lu"
-      other: "Messages — %{count} non lus"
+      one: "Messages (1 non lu)"
+      other: "Messages (%{count} non lus)"
     my_account: Mon compte
     my_profile: Mon profil
     my_activity: Mon activité
@@ -3876,15 +3877,15 @@ fr:
     # validation qui parle.
     spotlight:
       cap: "≤ %{cap} éléments mis en avant par projet"
-      not_deep_linked: "ce type d'élément n'a pas de page à lui — le raccourci ne mènerait nulle part"
+      not_deep_linked: "ce type d'élément n'a pas de page à lui : le raccourci ne mènerait nulle part"
       not_active: "un élément archivé ou à la corbeille ne se met pas en avant"
       actor_required: "doit être renseigné : une mise en avant dit qui l'a décidée"
       members_only: "réservé aux membres du projet"
     # #904 — le QG est le projet singleton du hub : ni archivable, ni jetable, ni copiable en modèle.
     project:
-      hq_protected: "Le QG est le projet du hub — il ne peut être ni archivé, ni mis à la corbeille, ni copié en modèle."
+      hq_protected: "Le QG est le projet du hub : il ne peut être ni archivé, ni mis à la corbeille, ni copié en modèle."
       # ISC-1131 — le projet du Terranova Builder est le singleton GLOBAL du produit.
-      builder_protected: "Le projet Terranova Builder porte toutes les demandes du réseau — il ne peut être ni archivé, ni mis à la corbeille."
+      builder_protected: "Le projet Terranova Builder porte toutes les demandes du réseau : il ne peut être ni archivé, ni mis à la corbeille."
       builder_unique: "il n'existe qu'un seul projet Terranova Builder, pour tout le réseau"
     scoped:
       global_has_hub: "un modèle global ne peut pas être rattaché à un hub"
@@ -3902,7 +3903,7 @@ fr:
     # #1021 (ISC-862) — tant qu'un groupe lié contient la personne, l'accès
     # existe PAR LUI : un retrait individuel qui prétendrait le fermer mentirait.
     project_membership:
-      carried_by_groups: "cette personne a accès par %{groups} — sors-la du groupe, ou délie le groupe du projet"
+      carried_by_groups: "cette personne a accès par %{groups} : sors-la du groupe, ou délie le groupe du projet"
     card_column:
       rename_locked: "Cette colonne ne peut pas être renommée."
       remove_locked: "Cette colonne ne peut pas être archivée ou supprimée."
@@ -3913,7 +3914,7 @@ fr:
     # MODÈLE : ils ressortent mot pour mot par l'écran et par l'API, parce que
     # c'est la même validation de spine qui parle.
     worksite_photo_link:
-      subject_not_attachable: "Une photo de chantier se rattache à un plant du plan ou à un élément de calque — pas à autre chose."
+      subject_not_attachable: "Une photo de chantier se rattache à un plant du plan ou à un élément de calque, pas à autre chose."
       subject_other_project: "Ce plant appartient à un autre projet : une photo ne se rattache qu'à ce qui vit sur le même chantier."
       already_linked: "Cette photo est déjà rattachée à cet élément."
     voice_note:
@@ -3948,7 +3949,7 @@ fr:
   hub_settings:
     people:
       # #1059 (ISC-951) — la vérité du droit, sur l'écran qui l'attribue.
-      grant_conceptio_note: "L'accès « %{lens} » est le droit de coordination de l'équipe design : qui le porte VOIT et COORDONNE tous les chantiers design du hub, y compris ceux dont il n'est pas membre — il peut y noter la prochaine étape et faire passer une phase, rien de plus. Un étudiant du cursus n'en a pas besoin : son exercice s'ouvre par l'appartenance à son projet."
+      grant_conceptio_note: "L'accès « %{lens} » est le droit de coordination de l'équipe design : qui le porte VOIT et COORDONNE tous les chantiers design du hub, y compris ceux dont il n'est pas membre. Il peut y noter la prochaine étape et faire passer une phase, rien de plus. Un étudiant du cursus n'en a pas besoin : son exercice s'ouvre par l'appartenance à son projet."
     nova_skill_repos:
       portee: "Les repos globaux s'appliquent à tous les hubs ; ceux d'ici n'affectent que %{hub}."
     locale:
@@ -3981,8 +3982,8 @@ fr:
       updated: "Mouvement mis à jour."
       deleted: "Mouvement supprimé."
     administratio_effectif_requests:
-      accepted: "Demande acceptée — le membre est effectif à la date choisie."
-      declined: "Demande déclinée — la personne reste membre adhérent."
+      accepted: "Demande acceptée : le membre est effectif à la date choisie."
+      declined: "Demande déclinée : la personne reste membre adhérent."
     administratio_general_assemblies:
       created: "AG créée."
       updated: "AG mise à jour."
@@ -3999,15 +4000,15 @@ fr:
       user_created: "Compte créé : la personne reçoit un lien de connexion par email."
       user_created_quiet: "Compte créé, en silence : aucun email n'a été envoyé (période calme)."
       no_pending_fee: "Aucune cotisation en attente pour ce membre."
-      fee_marked_paid: "Cotisation marquée payée — le membre reçoit la confirmation par email."
+      fee_marked_paid: "Cotisation marquée payée : le membre reçoit la confirmation par email."
       reminder_sent: "Rappel envoyé à %{email}."
       no_reminder: "Pas de rappel possible : aucune cotisation à régler, montant nul ou membre sans adresse e-mail."
       campaign_sent:
-        zero: "Tout le monde est déjà en ordre (ou a une demande en cours) — aucun envoi."
+        zero: "Tout le monde est déjà en ordre (ou a une demande en cours) : aucun envoi."
         one: "1 demande de cotisation envoyée."
         other: "%{count} demandes de cotisation envoyées."
       conversion_value_sent:
-        zero: "Aucun email de valeur à envoyer — tout le monde l'a déjà reçu."
+        zero: "Aucun email de valeur à envoyer : tout le monde l'a déjà reçu."
         one: "1 email de valeur envoyé."
         other: "%{count} emails de valeur envoyés."
       conversion_invitations_sent:
@@ -4026,7 +4027,7 @@ fr:
       not_editable: "Tu ne peux pas modifier cette note de frais."
       approved: "Note de frais approuvée."
       rejected: "Note de frais refusée."
-      paid: "Note de frais marquée payée — la dépense de remboursement est créée."
+      paid: "Note de frais marquée payée : la dépense de remboursement est créée."
       not_payable: "Seule une note approuvée peut être marquée payée."
       not_decidable: "Tu ne peux pas décider de cette note de frais."
     administratio_expenses:
@@ -4045,11 +4046,11 @@ fr:
       deleted: "Produit supprimé."
       blocked: "Impossible de supprimer ce produit."
     administratio_sales:
-      created: "Vente enregistrée — recette et caisse mises à jour."
-      updated: "Vente modifiée — recette, stock et caisse mis à jour."
+      created: "Vente enregistrée : recette et caisse mises à jour."
+      updated: "Vente modifiée : recette, stock et caisse mis à jour."
       deleted: "Vente supprimée."
     administratio_reconciliation:
-      reconciled: "Mouvement rapproché — la pièce est soldée."
+      reconciled: "Mouvement rapproché : la pièce est soldée."
       unreconciled: "Rapprochement défait."
       not_found: "Pièce introuvable."
       already: "Cette pièce est déjà rapprochée avec un autre mouvement."
@@ -4073,7 +4074,7 @@ fr:
         one: "1 élément déplacé."
         other: "%{count} éléments déplacés."
       bulk_copy:
-        zero: "Aucun élément copié — seuls les documents se copient."
+        zero: "Aucun élément copié : seuls les documents se copient."
         one: "1 élément copié."
         other: "%{count} éléments copiés."
       bulk_rename:
@@ -4081,19 +4082,19 @@ fr:
         one: "Élément renommé."
         other: "Élément renommé."
       bulk_color:
-        zero: "Aucune couleur posée — seuls les dossiers en portent une."
+        zero: "Aucune couleur posée : seuls les dossiers en portent une."
         one: "Couleur posée sur 1 dossier."
         other: "Couleur posée sur %{count} dossiers."
       bulk_download:
         zero: "Rien à télécharger."
-        one: "Archive en préparation pour 1 élément — le lien apparaîtra ici."
-        other: "Archive en préparation pour %{count} éléments — le lien apparaîtra ici."
+        one: "Archive en préparation pour 1 élément : le lien apparaîtra ici."
+        other: "Archive en préparation pour %{count} éléments : le lien apparaîtra ici."
       bulk_trashed:
         zero: "Aucun élément mis à la corbeille."
         one: "1 élément mis à la corbeille."
         other: "%{count} éléments mis à la corbeille."
     vaults:
-      archive_preparing: "L'archive du dossier est en préparation — le lien de téléchargement apparaîtra ici dans quelques instants."
+      archive_preparing: "L'archive du dossier est en préparation : le lien de téléchargement apparaîtra ici dans quelques instants."
     account:
       profile_saved: "Profil mis à jour."
       password_changed: "Ton mot de passe a été modifié."
@@ -4102,19 +4103,19 @@ fr:
       background_tint_refused: "Cette teinte n'existe pas dans la palette."
       notifications_saved: "Préférences de notifications enregistrées."
       avatar_removed: "Avatar retiré."
-      api_token_no_scope: "Coche au moins un accès que tu détiens — un jeton sans portée ne servirait à rien."
+      api_token_no_scope: "Coche au moins un accès que tu détiens : un jeton sans portée ne servirait à rien."
       # #823 — « Out of Office ».
-      away_saved: "Absence enregistrée — l'équipe la verra sur ton avatar."
+      away_saved: "Absence enregistrée : l'équipe la verra sur ton avatar."
       away_cleared: "Absence retirée."
     chatbots:
       created: "Chatbot créé."
       updated: "Chatbot mis à jour."
-      token_regenerated: "Nouveau token généré — l'ancienne URL de webhook ne fonctionne plus."
+      token_regenerated: "Nouveau token généré : l'ancienne URL de webhook ne fonctionne plus."
       deleted: "Chatbot supprimé."
     messages:
       pinned: "Message épinglé en tête du tableau."
       unpinned: "Message désépinglé."
-      pin_cap: "Dix messages épinglés au maximum par tableau — désépingle d'abord."
+      pin_cap: "Dix messages épinglés au maximum par tableau : désépingle d'abord."
       published: "Message publié."
       updated: "Message mis à jour."
       schedule_needs_date: "Choisis une date et une heure pour programmer la publication."
@@ -4128,7 +4129,7 @@ fr:
     # #813 — l'export des données du hub.
     exports:
       started: "L'export est lancé. Tu seras prévenu·e ici dès que l'archive est prête."
-      already_running: "Un export est déjà en cours — inutile d'en lancer un second."
+      already_running: "Un export est déjà en cours : inutile d'en lancer un second."
       not_ready: "Cette archive n'est pas (ou plus) téléchargeable."
     tools:
       added: "Outil ajouté."
@@ -4170,7 +4171,7 @@ fr:
       # partir dès que quelqu'un d'autre reste. `owner_protected` n'a plus
       # d'appelant ; la clé reste le temps qu'aucune traduction ne s'y accroche.
       owner_protected: "Impossible de retirer le·la propriétaire du projet."
-      last_member: "Tu es la dernière personne sur ce projet — invite quelqu'un avant de partir, sinon plus personne ne saura qu'il existe."
+      last_member: "Tu es la dernière personne sur ce projet : invite quelqu'un avant de partir, sinon plus personne ne saura qu'il existe."
       # #1021 (ISC-862) — le retrait individuel ne suffit pas tant qu'un groupe
       # lié porte la personne. On NOMME les groupes plutôt que de refuser sec.
       carried_by_groups: "%{name} a accès à ce projet par %{groups}. Sors cette personne du groupe, ou délie le groupe du projet."
@@ -4207,7 +4208,7 @@ fr:
       # vient d'apparaître, sinon le geste reste abstrait.
       spotlighted: "Mis en avant sur la page du projet."
       unspotlighted: "Retiré des mis en avant."
-      spotlight_cap: "Déjà %{cap} éléments mis en avant sur ce projet — retires-en un avant d'en ajouter."
+      spotlight_cap: "Déjà %{cap} éléments mis en avant sur ce projet : retires-en un avant d'en ajouter."
       spotlight_forbidden: "Seuls les membres du projet mettent un élément en avant."
     templates:
       created: "Template créé."
@@ -4232,7 +4233,7 @@ fr:
     notifications:
       all_read: "Tout est marqué comme lu."
       updated: "Notification mise à jour."
-      silenced: "🤫 Alertes en pause. Tes notifications continuent d'arriver — rien ne se perd."
+      silenced: "🤫 Alertes en pause. Tes notifications continuent d'arriver : rien ne se perd."
       unsilenced: "🔔 Alertes réactivées. Ce qui est arrivé pendant le silence t'attend."
     subscriptions:
       stopped: "Tu ne recevras plus de notifications pour ce fil."
@@ -4243,7 +4244,7 @@ fr:
       saved: "Réponse enregistrée."
     card_columns:
       not_empty: "Vide la colonne avant de la supprimer."
-      archived: "Colonne archivée avec ses cartes — consultable dans les archivés du projet."
+      archived: "Colonne archivée avec ses cartes : consultable dans les archivés du projet."
     cards:
       added: "Carte ajoutée."
     timesheets:
@@ -4318,7 +4319,7 @@ fr:
       meeting_organizers_only: "Seul un organisateur peut démarrer ou terminer la réunion."
       meeting_wrong_state: "La réunion a déjà changé d'état entre-temps."
       carry_off_limits: "Cette tâche ne vient pas de la dernière édition de cette réunion."
-      carry_already_settled: "Cette tâche est déjà soldée — rien à reprendre."
+      carry_already_settled: "Cette tâche est déjà soldée : rien à reprendre."
       # T10 (ISC-833) — planifier la prochaine n'a de sens que sur une réunion
       # TYPÉE et TERMINÉE : sans type il n'y a pas de lignée, avant la fin la
       # question ne se pose pas encore.
@@ -4326,8 +4327,8 @@ fr:
       # T10 — le rattrapage d'une réunion tenue sans qu'on ait cliqué « Démarrer ».
       meeting_held: "Réunion enregistrée comme tenue."
       # ISC-1255/1256/1260 (#1255) — le mode réunion : la bascule et ses refus.
-      meeting_mode_on: "Mode réunion activé — l'ordre du jour et le compte rendu sont de retour."
-      meeting_mode_off: "Mode réunion désactivé — rien n'a été supprimé."
+      meeting_mode_on: "Mode réunion activé : l'ordre du jour et le compte rendu sont de retour."
+      meeting_mode_off: "Mode réunion désactivé : rien n'a été supprimé."
       meeting_mode_running: "La réunion est en cours : termine-la d'abord."
       not_a_meeting: "Cet événement n'est pas en mode réunion."
       # ISC-1039 (#1161) — annuler sans supprimer, et rétablir.
@@ -4344,7 +4345,7 @@ fr:
         other: "%{count} fichiers ajoutés au coffre."
       none: "Aucun fichier reçu."
       partial: "%{ok} fichier(s) ajouté(s). Ceux-ci n'ont pas pu l'être : %{echecs}"
-      failed_one: "« %{name} » — %{reason}"
+      failed_one: "« %{name} » : %{reason}"
       added: "Fichier ajouté."
       replaced: "Nouvelle version enregistrée."
       # #816 — renommer + notes.
@@ -4367,7 +4368,7 @@ fr:
       # #823 — l'avertissement DOUX : la tâche est bien assignée, on le signale
       # seulement. Pluriel sur le nombre de personnes absentes.
       assignee_away:
-        one: "%{names} est absent·e — de retour le %{on}."
+        one: "%{names} est absent·e, de retour le %{on}."
         other: "%{names} sont absent·es."
       # #791 — les gestes groupés. Le compte rendu dit COMBIEN de tâches ont
       # bougé : un lot où certaines n'avaient pas d'échéance en déplace moins
@@ -4389,7 +4390,7 @@ fr:
       bulk_shift:
         # `zero` explicite : la règle de pluriel FRANÇAISE range 0 dans `one`,
         # si bien qu'un lot sans effet annonçait « 1 tâche… ».
-        zero: "Aucune tâche décalée — les tâches sans échéance ne bougent pas."
+        zero: "Aucune tâche décalée : les tâches sans échéance ne bougent pas."
         one: "1 tâche décalée."
         other: "%{count} tâches décalées."
       bulk_move:
@@ -4415,19 +4416,19 @@ fr:
       renamed: "Groupe renommé."
     concepts:
       background_updated: "Fond de plan mis à jour."
-      calibrated: "Échelle calée — surfaces et quantités deviennent fiables."
-      calibration_invalid: "Calage impossible — deux points distincts et une distance positive."
+      calibrated: "Échelle calée : surfaces et quantités deviennent fiables."
+      calibration_invalid: "Calage impossible : il faut deux points distincts et une distance positive."
       rotated: "Fond de plan réorienté."
-      calibrated_from_drone: "Échelle calée depuis les données de vol — vérifie une distance connue sur le plan."
+      calibrated_from_drone: "Échelle calée depuis les données de vol : vérifie une distance connue sur le plan."
       rescaled: "Échelle ajustée."
-      tiles_started: "Découpage du fond en tuiles lancé — compte quelques minutes, puis recharge la page."
+      tiles_started: "Découpage du fond en tuiles lancé : compte quelques minutes, puis recharge la page."
       tiles_not_applicable: "Ce fond de plan est assez petit pour être affiché en entier : il n'a pas besoin de tuiles."
     projects:
       created_from_template: "Projet créé depuis le template « %{template} »."
       created: "Projet créé."
       updated: "Projet mis à jour."
       update_failed: "Impossible d'enregistrer : %{errors}"
-      icon_removed: "Image du projet retirée — retour à la pastille colorée."
+      icon_removed: "Image du projet retirée : retour à la pastille colorée."
       # #807 — la corbeille des projets.
       trashed: "« %{name} » est à la corbeille du hub. Un admin peut l'en ressortir depuis l'Adminland."
       restored: "« %{name} » est de retour."
@@ -4437,16 +4438,16 @@ fr:
       # #809 — la copie en modèle.
       saved_as_template: "« %{name} » est prêt : le projet d'origine n'a pas bougé."
       # #904 — les trois gestes que le QG refuse.
-      hq_protected: "Le QG est le projet du hub — il ne peut être ni archivé, ni mis à la corbeille, ni copié en modèle."
+      hq_protected: "Le QG est le projet du hub : il ne peut être ni archivé, ni mis à la corbeille, ni copié en modèle."
     drafts:
       saved: "Brouillon enregistré."
       deleted: "Brouillon supprimé."
       published: "Brouillon publié."
       updated: "Brouillon mis à jour."
       needs_destination: "Ce brouillon n'a pas de destination : choisis son tableau avant de publier."
-      destination_gone: "Tu n'as plus accès à ce projet — le brouillon reste chez toi, sa programmation est levée."
-      shared: "Lien de relecture prêt — « Copier le lien » l'envoie à qui a accès au projet."
-      unscheduled: "Programmation annulée — le document reste un brouillon."
+      destination_gone: "Tu n'as plus accès à ce projet : le brouillon reste chez toi, sa programmation est levée."
+      shared: "Lien de relecture prêt : « Copier le lien » l'envoie à qui a accès au projet."
+      unscheduled: "Programmation annulée : le document reste un brouillon."
     nova_sharings:
       shared: "Projet partagé au réseau Nova."
       unshared: "Projet retiré du réseau Nova."
@@ -4457,15 +4458,15 @@ fr:
       ajoute: "Savoir ajouté."
       enregistre: "Savoir enregistré."
       retire: "Savoir retiré."
-      active: "Savoir activé — Nova l'emporte à nouveau."
-      coupe: "Savoir coupé — Nova ne l'emporte plus."
-      valide: "Savoir validé — Nova l'emporte dès maintenant."
+      active: "Savoir activé : Nova l'emporte à nouveau."
+      coupe: "Savoir coupé : Nova ne l'emporte plus."
+      valide: "Savoir validé : Nova l'emporte dès maintenant."
     # T8 Réunions (ISC-815/832) — la rédaction part en tâche de fond ; la carte
     # arrive toute seule sur la page quand Nova a fini (Turbo Streams).
     meeting_minutes:
-      demande: "Nova rédige le compte rendu — il apparaîtra ici dans un instant."
+      demande: "Nova rédige le compte rendu : il apparaîtra ici dans un instant."
       ecrit: "Compte rendu enregistré."
-      partage: "Compte rendu partagé — les participants sont prévenus."
+      partage: "Compte rendu partagé : les participants sont prévenus."
     plant_markers:
       added: "Marqueur ajouté."
       item_etranger: "Cet item de palette appartient à un autre projet."
@@ -4484,7 +4485,7 @@ fr:
         one: "1 personne ajoutée. Ignorée, hors de ce hub : %{ids}."
         other: "%{count} personnes ajoutées. Ignorées, hors de ce hub : %{ids}."
       members_none: "Choisis au moins une personne à ajouter."
-      members_all_unknown: "Aucune de ces personnes n'appartient à ce hub — rien n'a été ajouté."
+      members_all_unknown: "Aucune de ces personnes n'appartient à ce hub : rien n'a été ajouté."
     training_locations:
       created: "Lieu de formation ajouté."
       updated: "Lieu de formation mis à jour."
@@ -4505,11 +4506,11 @@ fr:
       deleted: "Jour de congé scolaire supprimé."
       created_period:
         zero: "Ces jours étaient déjà posés."
-        one: "Période posée — 1 jour ajouté."
-        other: "Période posée — %{count} jours ajoutés."
+        one: "Période posée : 1 jour ajouté."
+        other: "Période posée : %{count} jours ajoutés."
       deleted_period:
-        one: "Période supprimée — 1 jour retiré."
-        other: "Période supprimée — %{count} jours retirés."
+        one: "Période supprimée : 1 jour retiré."
+        other: "Période supprimée : %{count} jours retirés."
     academio_activities:
       updated: "Activité mise à jour."
       template_applied: "Gabarit du type appliqué à l'activité."
@@ -4525,10 +4526,10 @@ fr:
       # #812 — invitation multiple + étape d'affectation aux projets.
       invited_count:
         zero: "Personne ajoutée au hub."
-        one: "1 personne invitée — elle a reçu son email."
-        other: "%{count} personnes invitées — elles ont reçu leur email."
+        one: "1 personne invitée : elle a reçu son email."
+        other: "%{count} personnes invitées : elles ont reçu leur email."
       none_invited: "Aucun email valide : personne n'a été invité."
-      assigned: "C'est fait — %{people} maintenant dans %{projects}."
+      assigned: "C'est fait : %{people} maintenant dans %{projects}."
       added: "Personne ajoutée au hub."
       invited: "Invitation envoyée : la personne reçoit un lien pour se connecter."
       role_updated: "Rôle mis à jour."
@@ -4544,7 +4545,7 @@ fr:
       unknown: "Interface inconnue."
       not_found: "Aucun accès à retirer."
     api_tokens:
-      created: "Token créé — copie-le maintenant, il ne sera plus affiché : %{token}"
+      created: "Token créé. Copie-le maintenant, il ne sera plus affiché : %{token}"
       revoked: "Token révoqué."
     poles:
       added: "Pôle ajouté."
@@ -4609,7 +4610,7 @@ fr:
   # journaux et Sentry, l'écran reçoit ce qui s'est passé et quoi faire.
   nova:
     failure:
-      timeout: "🤖 Je n'ai pas réussi à obtenir ma réponse dans le temps imparti — j'ai réessayé une fois, sans succès. Cite-moi à nouveau pour relancer ; si ça se reproduit, préviens un admin : le détail technique est dans les journaux de l'application."
+      timeout: "🤖 Je n'ai pas réussi à obtenir ma réponse dans le temps imparti : j'ai réessayé une fois, sans succès. Cite-moi à nouveau pour relancer ; si ça se reproduit, préviens un admin : le détail technique est dans les journaux de l'application."
       generic: "🤖 Je n'ai pas réussi à produire ma réponse cette fois-ci. Cite-moi à nouveau pour relancer ; si ça se reproduit, préviens un admin : le détail technique est dans les journaux de l'application."
   needle:
     on_track: "Sur les rails"
@@ -4641,7 +4642,7 @@ fr:
     intro: "Ces réglages ne valent que pour cet outil-ci, dans ce projet."
     show_dated_todos:
       label: "Afficher les tâches datées"
-      hint: "Décoché, ce calendrier ne montre que des événements — dans ses vues comme dans son flux d'abonnement."
+      hint: "Décoché, ce calendrier ne montre que des événements, dans ses vues comme dans son flux d'abonnement."
     auto_subscribe:
       label: "Abonner les membres du projet"
       hint: "Décoché, personne n'est abonné d'office : seuls celles et ceux qui suivent ce salon, ou qui y sont mentionné·es, sont prévenu·es."
@@ -4711,7 +4712,7 @@ fr:
   # variétés), façon feuille de calcul. Libellés FR canoniques (design fait foi).
   planto:
     title: "Base de données végétale"
-    tagline: "Le catalogue botanique — genres, espèces et variétés du réseau."
+    tagline: "Le catalogue botanique : genres, espèces et variétés du réseau."
     search_placeholder: "Rechercher (nom latin, nom commun…)"
     clear_filters: "Effacer les filtres"
     rows_count:
@@ -4720,19 +4721,19 @@ fr:
       other: "%{count} lignes"
     readonly_badge: "Lecture seule"
     readonly_hint: "Tu peux tout consulter. Pour corriger les fiches, demande l'accès en édition à un·e admin du hub (Réglages du hub → Personnes)."
-    blank_option: "—"
+    blank_option: "Non renseigné"
     empty: "Le catalogue attend ses premières fiches."
-    empty_filtered: "Rien ne pousse par ici — aucune fiche ne correspond."
+    empty_filtered: "Rien ne pousse par ici : aucune fiche ne correspond."
     form:
       add_species: "Ajouter une espèce"
       add_genus: "Ajouter un genre"
       add_variety: "Ajouter une variété"
       new_species_title: "Nouvelle espèce"
-      new_species_help: "L'essentiel suffit pour démarrer — tu enrichiras la fiche ensuite, dans le tableur."
+      new_species_help: "L'essentiel suffit pour démarrer : tu enrichiras la fiche ensuite, dans le tableur."
       new_genus_title: "Nouveau genre"
       new_genus_help: "Le genre regroupe ses espèces. Nom latin et nom commun suffisent."
       new_variety_title: "Nouvelle variété"
-      new_variety_help: "Un cultivar rattaché à son espèce — le goût et la maturité d'abord, le reste ensuite."
+      new_variety_help: "Un cultivar rattaché à son espèce : le goût et la maturité d'abord, le reste ensuite."
       latin_hint: "Le nom scientifique, genre + épithète (ex. Malus domestica)."
       genus_blank: "Sans genre pour l'instant"
       species_blank: "Choisir l'espèce…"
@@ -4762,7 +4763,7 @@ fr:
       review: "À valider"
     home:
       title: "Vue d'ensemble"
-      subtitle: "Ce que le catalogue sait — et où lui apprendre le reste."
+      subtitle: "Ce que le catalogue sait, et où lui apprendre le reste."
       nova_prefix: "Demander à"
       nova_name: "Nova"
       nova_criterion_help:
@@ -4771,13 +4772,13 @@ fr:
       nova_waiting:
         one: "1 proposition de Nova à valider"
         other: "%{count} propositions de Nova à valider"
-      nova_batch: "En cours : %{label} — %{done} / %{total} fiches"
+      nova_batch: "En cours : %{label}, %{done} / %{total} fiches"
       nova_review_cta: "À valider"
       levels:
         documented: "Documentées"
         documented_help: "Au moins 9 des 12 critères de conception sont renseignés."
         partial: "Partielles"
-        partial_help: "Entre 4 et 8 critères connus — le squelette est là."
+        partial_help: "Entre 4 et 8 critères connus : le squelette est là."
         undocumented: "Muettes"
         undocumented_help: "Moins de 4 critères connus : on planterait à l'aveugle."
       gaps_title: "Où le catalogue se tait"
@@ -4788,7 +4789,7 @@ fr:
         other: "Compléter %{count} fiches"
       workbench:
         title: "Chantiers par genre"
-        help: "Les genres où une heure de travail rapporte le plus — les grands genres troués d'abord."
+        help: "Les genres où une heure de travail rapporte le plus : les grands genres troués d'abord."
         documented_ratio: "%{documented} / %{total} documentées"
         open:
           zero: "Ouvrir le genre"
@@ -4796,7 +4797,7 @@ fr:
           other: "Compléter %{count} fiches"
       activity:
         title: "Dernières contributions"
-        empty: "Personne n'a encore touché au catalogue — la première contribution s'affichera ici."
+        empty: "Personne n'a encore touché au catalogue : la première contribution s'affichera ici."
         created: "a créé la fiche"
         updated: "a renseigné %{field} sur"
         updated_generic: "a enrichi la fiche"
@@ -4846,7 +4847,7 @@ fr:
     documentation:
       subtitle: "Nova lit les sources, Jev juge chaque critère ; rien n'entre dans la fiche sans toi."
       running: "Nova lit les sources…"
-      queued: "En file — Nova documente une fiche à la fois."
+      queued: "En file : Nova documente une fiche à la fois."
       nothing_new: "Les sources n'apportent rien de nouveau sur cette fiche."
       zone: "zone %{zone}"
       source_status:
@@ -4861,7 +4862,7 @@ fr:
         error: "Jev n'a pas répondu"
       errors:
         missing_key: "Nova ne peut pas lire : la clé TypeSafe (TYPESAFE_API_KEY) n'est pas configurée sur ce serveur."
-        jev_unavailable: "Jev (TypeSafe) n'a répondu pour aucune source — réessaie dans un moment."
+        jev_unavailable: "Jev (TypeSafe) n'a répondu pour aucune source : réessaie dans un moment."
         unexpected: "La documentation s'est interrompue : %{message}"
       batch:
         selection:
@@ -4876,7 +4877,7 @@ fr:
           other: "Nova documente %{count} fiches (%{label}). Les propositions arrivent ici, fiche après fiche."
     review:
       title: "À valider"
-      subtitle: "Ce que Nova a trouvé dans les sources et qui attend une relecture — la preuve sous les yeux."
+      subtitle: "Ce que Nova a trouvé dans les sources et qui attend une relecture, la preuve sous les yeux."
       batch_by: "lancé par %{name}"
       batch_progress: "%{done} / %{total} fiches"
       kinds:
@@ -4910,15 +4911,15 @@ fr:
       title: "Propositions de Nova"
       ask_nova: "Demander à Nova de documenter"
       ask_nova_batch: "Demander à Nova (sélection)"
-      requested: "Nova lit ses sources — suis-la ci-dessous."
+      requested: "Nova lit ses sources : suis-la ci-dessous."
       already_running: "Nova documente déjà cette fiche."
       batch_requested:
         zero: "Aucune fiche sélectionnée."
-        one: "Nova cherche pour 1 fiche — ses propositions arrivent sur la fiche."
-        other: "Nova cherche pour %{count} fiches — ses propositions arrivent sur chaque fiche."
+        one: "Nova cherche pour 1 fiche : ses propositions arrivent sur la fiche."
+        other: "Nova cherche pour %{count} fiches : ses propositions arrivent sur chaque fiche."
       accepted: "La valeur est écrite dans la fiche, à ton nom."
       rejected: "Proposition écartée."
-      invalid: "La fiche a refusé cette valeur — proposition laissée en attente."
+      invalid: "La fiche a refusé cette valeur : proposition laissée en attente."
       none: "Aucune proposition en attente. Demande à Nova : elle lit PFAF, Wikipédia et les références de la fiche, et ne propose que ce qu'une source dit."
       source: "Source : %{source}"
       accept: "Accepter"
@@ -5269,7 +5270,7 @@ fr:
       cta: "Ouvrir mes tâches"
     academy:
       confirmation:
-        subject: "Confirmation d'inscription — %{activity}"
+        subject: "Confirmation d'inscription : %{activity}"
         title: "C'est confirmé !"
         hello: "Bonjour %{name},"
         body: "Ton inscription à <strong>%{activity}</strong> est bien enregistrée. Voici le récapitulatif :"
@@ -5277,11 +5278,11 @@ fr:
         recap: "Récapitulatif"
         sessions: "Séances"
         due: "Montant total : %{amount}"
-        covered: "Ta place est comprise dans le pack de %{name} — rien à régler de ton côté."
-        pending: "Reste à régler : %{amount} — on te recontacte pour le paiement."
+        covered: "Ta place est comprise dans le pack de %{name} : rien à régler de ton côté."
+        pending: "Reste à régler : %{amount}. On te recontacte pour le paiement."
         footer: "À très bientôt,\nL'équipe Semisto"
       payment_link:
-        subject: "Lien de paiement — %{activity}"
+        subject: "Lien de paiement : %{activity}"
         title: "Règle ton inscription en ligne"
         hello: "Bonjour %{name},"
         body: "Voici le lien pour régler ton inscription à <strong>%{activity}</strong> en ligne, en toute sécurité :"
@@ -5291,7 +5292,7 @@ fr:
         fallback: "Si le bouton ne fonctionne pas, copie ce lien dans ton navigateur :"
         footer: "Merci, et à bientôt,\nL'équipe Semisto"
       reminder:
-        subject: "Rappel — %{activity}, c'est le %{date}"
+        subject: "Rappel : %{activity}, c'est le %{date}"
         title: "Ta séance approche"
         hello: "Bonjour %{name},"
         body: "Petit rappel : <strong>%{activity}</strong> arrive bientôt. Voici les infos pratiques :"
@@ -5302,7 +5303,7 @@ fr:
         packing: "À emporter"
         footer: "À très vite,\nL'équipe Semisto"
       deposit_reminder:
-        subject: "Ton inscription n'est pas encore confirmée — %{activity}"
+        subject: "Ton inscription n'est pas encore confirmée : %{activity}"
         title: "Il manque l'acompte"
         hello: "Bonjour %{name},"
         body: "Ton inscription à <strong>%{activity}</strong> est bien enregistrée, mais l'acompte de <strong>%{amount}</strong> ne nous est pas encore parvenu. Tant qu'il n'est pas reçu, ta place n'est pas confirmée."
@@ -5311,11 +5312,11 @@ fr:
         amount: "Acompte à régler"
         cta: "Régler l'acompte"
         fallback: "Si le bouton ne fonctionne pas, copie ce lien dans ton navigateur :"
-        transfer: "Tu as choisi le virement bancaire ? Compte quelques jours avant qu'il nous parvienne — si tu l'as déjà fait, ce message s'est croisé avec ton paiement, et tu peux l'ignorer."
+        transfer: "Tu as choisi le virement bancaire ? Compte quelques jours avant qu'il nous parvienne. Si tu l'as déjà fait, ce message s'est croisé avec ton paiement, et tu peux l'ignorer."
         reply: "Un empêchement, une question, une autre date ? Réponds simplement à cet e-mail : on regarde ça avec toi."
         footer: "Merci, et à bientôt,\nL'équipe Semisto"
       balance:
-        subject: "Solde à régler — %{activity}"
+        subject: "Solde à régler : %{activity}"
         title: "Un solde reste à régler"
         hello: "Bonjour %{name},"
         body: "Il reste <strong>%{amount}</strong> à régler pour ton inscription à <strong>%{activity}</strong>."
@@ -5339,36 +5340,36 @@ fr:
         subject: "Bienvenue parmi les membres de Semisto"
         title: "Bienvenue parmi les membres !"
         hello: "Bonjour %{name},"
-        body: "Au titre de ton lien avec Semisto — une formation, une activité, un projet mené ensemble — nous t'offrons l'<strong>adhésion à l'association</strong> en tant que membre adhérent."
-        body_text: "Au titre de ton lien avec Semisto — une formation, une activité, un projet mené ensemble — nous t'offrons l'adhésion à l'association en tant que membre adhérent."
+        body: "Au titre de ton lien avec Semisto (une formation, une activité, un projet mené ensemble), nous t'offrons l'<strong>adhésion à l'association</strong> en tant que membre adhérent."
+        body_text: "Au titre de ton lien avec Semisto (une formation, une activité, un projet mené ensemble), nous t'offrons l'adhésion à l'association en tant que membre adhérent."
         offer_label: "Ton adhésion"
-        offer: "Adhésion de membre adhérent <strong>offerte jusqu'au %{date}</strong> — rien à payer d'ici là."
-        offer_text: "Adhésion de membre adhérent offerte jusqu'au %{date} — rien à payer d'ici là."
+        offer: "Adhésion de membre adhérent <strong>offerte jusqu'au %{date}</strong> : rien à payer d'ici là."
+        offer_text: "Adhésion de membre adhérent offerte jusqu'au %{date} : rien à payer d'ici là."
         my_semisto_blurb: "Ton adhésion ouvre l'accès à My Semisto : l'annuaire du réseau et les commandes de la pépinière-école, réservées aux membres."
         button: "Découvrir My Semisto"
-        footer: "Au plaisir — l'équipe Semisto."
+        footer: "Au plaisir, l'équipe Semisto."
       academy_welcome:
         subject: "Bienvenue parmi les membres de Semisto"
         title: "Te voilà membre de Semisto !"
         hello: "Bonjour %{name},"
         # Clés _html : le nom d'activité est une donnée libre — l'interpolation est
         # échappée automatiquement par Rails (pas de .html_safe sur du contenu variable).
-        body_html: "En t'inscrivant à <strong>%{activity}</strong>, tu as choisi de devenir membre de Semisto ASBL — ton adhésion est comprise dans ton inscription. Bienvenue !"
-        body_text: "En t'inscrivant à %{activity}, tu as choisi de devenir membre de Semisto ASBL — ton adhésion est comprise dans ton inscription. Bienvenue !"
-        body_generic_html: "En t'inscrivant à une de nos activités, tu as choisi de devenir membre de Semisto ASBL — ton adhésion est comprise dans ton inscription. Bienvenue !"
-        body_generic_text: "En t'inscrivant à une de nos activités, tu as choisi de devenir membre de Semisto ASBL — ton adhésion est comprise dans ton inscription. Bienvenue !"
+        body_html: "En t'inscrivant à <strong>%{activity}</strong>, tu as choisi de devenir membre de Semisto ASBL : ton adhésion est comprise dans ton inscription. Bienvenue !"
+        body_text: "En t'inscrivant à %{activity}, tu as choisi de devenir membre de Semisto ASBL : ton adhésion est comprise dans ton inscription. Bienvenue !"
+        body_generic_html: "En t'inscrivant à une de nos activités, tu as choisi de devenir membre de Semisto ASBL : ton adhésion est comprise dans ton inscription. Bienvenue !"
+        body_generic_text: "En t'inscrivant à une de nos activités, tu as choisi de devenir membre de Semisto ASBL : ton adhésion est comprise dans ton inscription. Bienvenue !"
         member_label: "Ton adhésion"
-        member_until_html: "Membre adhérent, adhésion comprise dans ton inscription — <strong>valable jusqu'au %{date}</strong>."
-        member_until_text: "Membre adhérent, adhésion comprise dans ton inscription — valable jusqu'au %{date}."
+        member_until_html: "Membre adhérent, adhésion comprise dans ton inscription, <strong>valable jusqu'au %{date}</strong>."
+        member_until_text: "Membre adhérent, adhésion comprise dans ton inscription, valable jusqu'au %{date}."
         my_semisto_blurb: "Ton adhésion ouvre l'accès à My Semisto : l'annuaire du réseau et les commandes de la pépinière-école, réservées aux membres."
         button: "Découvrir My Semisto"
-        footer: "Au plaisir de te croiser sur le terrain — l'équipe Semisto."
+        footer: "Au plaisir de te croiser sur le terrain, l'équipe Semisto."
       renewal:
         subject: "Ta cotisation Semisto %{year}"
         title: "C'est le moment de régler ta cotisation"
         hello: "Bonjour %{name},"
-        intro: "En réglant ta cotisation, tu soutiens concrètement Semisto et sa raison d'être : tisser un maillage de forêts comestibles à travers la Wallonie et au-delà. C'est ta contribution qui fait vivre l'association — ses formations, sa pépinière-école, ses chantiers et la communauté qui les porte."
-        intro_text: "En réglant ta cotisation, tu soutiens concrètement Semisto et sa raison d'être : tisser un maillage de forêts comestibles à travers la Wallonie et au-delà. C'est ta contribution qui fait vivre l'association — ses formations, sa pépinière-école, ses chantiers et la communauté qui les porte."
+        intro: "En réglant ta cotisation, tu soutiens concrètement Semisto et sa raison d'être : tisser un maillage de forêts comestibles à travers la Wallonie et au-delà. C'est ta contribution qui fait vivre l'association : ses formations, sa pépinière-école, ses chantiers et la communauté qui les porte."
+        intro_text: "En réglant ta cotisation, tu soutiens concrètement Semisto et sa raison d'être : tisser un maillage de forêts comestibles à travers la Wallonie et au-delà. C'est ta contribution qui fait vivre l'association : ses formations, sa pépinière-école, ses chantiers et la communauté qui les porte."
         benefits_label: "Ce que ton adhésion t'apporte"
         benefit_support: "Le soutien direct aux missions de l'association et à son développement."
         benefit_my_semisto_html: "L'accès à <a href=\"https://my.semisto.org\" style=\"color: #2D6A4F; font-weight: 600;\">My Semisto</a> : l'annuaire du réseau, l'échange de Semos (notre monnaie interne) et le catalogue de la pépinière-école."
@@ -5379,11 +5380,11 @@ fr:
         type_label:
           adherent: "Membre adhérent"
           effectif: "Membre effectif"
-        payment: "Tu peux la régler <strong>en ligne, en deux minutes</strong> : par Bancontact, carte bancaire ou virement — le tout directement sur la page de paiement sécurisée."
-        payment_text: "Tu peux la régler en ligne, en deux minutes : par Bancontact, carte bancaire ou virement — le tout directement sur la page de paiement sécurisée."
+        payment: "Tu peux la régler <strong>en ligne, en deux minutes</strong> : par Bancontact, carte bancaire ou virement, le tout directement sur la page de paiement sécurisée."
+        payment_text: "Tu peux la régler en ligne, en deux minutes : par Bancontact, carte bancaire ou virement, le tout directement sur la page de paiement sécurisée."
         button: "Régler ma cotisation"
         link_fallback: "Ou copie ce lien dans ton navigateur :"
-        footer: "Un grand merci de faire vivre l'association — l'équipe Semisto."
+        footer: "Un grand merci de faire vivre l'association, l'équipe Semisto."
       # Rappel envoyé à la main par un admin, membre par membre (Administratio › Membres).
       reminder:
         subject: "Petit rappel : ta cotisation Semisto %{year}"
@@ -5401,13 +5402,13 @@ fr:
         intro: "Depuis ton passage à une activité Semisto, tu fais partie de nos membres : ton adhésion t'a été offerte jusqu'au %{date}. On voulait prendre le temps de te raconter ce qu'elle a rendu possible."
         highlights_label: "Cette année, ensemble"
         highlight_forests: "De nouvelles forêts comestibles plantées avec des communes, des écoles et des particuliers, souvent en chantier participatif."
-        highlight_academy: "Des formations pour apprendre à concevoir, planter, tailler et greffer — de la journée découverte au parcours de 30 jours."
+        highlight_academy: "Des formations pour apprendre à concevoir, planter, tailler et greffer, de la journée découverte au parcours de 30 jours."
         highlight_nursery: "Une pépinière-école qui multiplie des plants résilients et transmet le geste."
         highlight_network: "Un réseau de membres qui s'agrandit, avec My Semisto pour se trouver et s'entraider."
         my_semisto_blurb: "Ton adhésion t'ouvre My Semisto : l'annuaire du réseau, les Semos et le catalogue de la pépinière-école."
         button: "Faire un tour sur My Semisto"
         next_text: "Dans quelques jours, on t'écrira une seconde fois pour te proposer, si tu le souhaites, de continuer l'aventure avec nous en 2027."
-        footer: "Au plaisir de te croiser sur le terrain — l'équipe Semisto."
+        footer: "Au plaisir de te croiser sur le terrain, l'équipe Semisto."
       conversion_invitation:
         subject: "Et si tu restais membre de Semisto en %{year} ?"
         title: "Continuer l'aventure avec nous"
@@ -5419,26 +5420,26 @@ fr:
         payment_text: "Si tu as envie de nous soutenir, ça se règle en ligne en deux minutes : Bancontact, carte bancaire ou virement."
         button: "Je reste membre"
         link_fallback: "Ou copie ce lien dans ton navigateur :"
-        footer: "Merci, quelle que soit ta réponse — l'équipe Semisto."
+        footer: "Merci, quelle que soit ta réponse, l'équipe Semisto."
       effectif_request:
         subject: "Ta demande pour devenir membre effectif"
         title: "Demande bien reçue"
         hello: "Bonjour %{name},"
-        body_with_ag_html: "Ta demande pour devenir <strong>membre effectif</strong> de Semisto est enregistrée. La décision sera prise à l'Assemblée Générale du <strong>%{date}</strong> — on revient vers toi juste après."
-        body_with_ag_text: "Ta demande pour devenir membre effectif de Semisto est enregistrée. La décision sera prise à l'Assemblée Générale du %{date} — on revient vers toi juste après."
-        body_no_ag_html: "Ta demande pour devenir <strong>membre effectif</strong> de Semisto est enregistrée. La décision sera prise à la prochaine Assemblée Générale — la date arrive bientôt, on revient vers toi juste après."
-        body_no_ag_text: "Ta demande pour devenir membre effectif de Semisto est enregistrée. La décision sera prise à la prochaine Assemblée Générale — la date arrive bientôt, on revient vers toi juste après."
-        footer: "Merci de vouloir t'impliquer davantage — l'équipe Semisto."
+        body_with_ag_html: "Ta demande pour devenir <strong>membre effectif</strong> de Semisto est enregistrée. La décision sera prise à l'Assemblée Générale du <strong>%{date}</strong>. On revient vers toi juste après."
+        body_with_ag_text: "Ta demande pour devenir membre effectif de Semisto est enregistrée. La décision sera prise à l'Assemblée Générale du %{date}. On revient vers toi juste après."
+        body_no_ag_html: "Ta demande pour devenir <strong>membre effectif</strong> de Semisto est enregistrée. La décision sera prise à la prochaine Assemblée Générale. La date arrive bientôt, on revient vers toi juste après."
+        body_no_ag_text: "Ta demande pour devenir membre effectif de Semisto est enregistrée. La décision sera prise à la prochaine Assemblée Générale. La date arrive bientôt, on revient vers toi juste après."
+        footer: "Merci de vouloir t'impliquer davantage, l'équipe Semisto."
       effectif_request_admin:
-        subject: "Demande de statut effectif — %{name}"
+        subject: "Demande de statut effectif : %{name}"
         title: "Nouvelle demande de membre effectif"
-        body_html: "<strong>%{name}</strong> demande à devenir membre effectif de %{hub}. La décision revient à l'AG — la demande attend dans Administratif › Membres."
-        body_text: "%{name} demande à devenir membre effectif de %{hub}. La décision revient à l'AG — la demande attend dans Administratif › Membres."
+        body_html: "<strong>%{name}</strong> demande à devenir membre effectif de %{hub}. La décision revient à l'AG : la demande attend dans Administratif › Membres."
+        body_text: "%{name} demande à devenir membre effectif de %{hub}. La décision revient à l'AG : la demande attend dans Administratif › Membres."
         motivation_label: "Sa motivation"
         next_ag: "Prochaine AG : le %{date}."
-        no_ag: "Aucune AG planifiée — pense à en fixer une."
+        no_ag: "Aucune AG planifiée : pense à en fixer une."
         button: "Voir la demande dans Administratif"
-        footer: "Email automatique — My Semisto."
+        footer: "Email automatique de My Semisto."
       payment_confirmation:
         subject: "Ta cotisation Semisto est en ordre"
         title: "Cotisation reçue, merci !"
@@ -5447,7 +5448,7 @@ fr:
         body_text: "Nous avons bien reçu ta cotisation : ton adhésion à Semisto est en ordre jusqu'au %{date}."
         my_semisto_blurb: "Ton espace membre t'attend : l'annuaire du réseau et les commandes de la pépinière-école."
         button: "Ouvrir My Semisto"
-        footer: "Merci de faire vivre l'association — l'équipe Semisto."
+        footer: "Merci de faire vivre l'association, l'équipe Semisto."
     password_reset:
       subject: "Réinitialise ton mot de passe"
       intro: "Tu peux réinitialiser ton mot de passe sur"
@@ -5471,8 +5472,8 @@ fr:
     # notifications en attente : le sujet compte donc les objets qui ont bougé.
     digest:
       subject:
-        one: "My Semisto — 1 nouveauté dans tes projets"
-        other: "My Semisto — %{count} nouveautés dans tes projets"
+        one: "My Semisto : 1 nouveauté dans tes projets"
+        other: "My Semisto : %{count} nouveautés dans tes projets"
       no_project: "Hors projet"
       starred_mark: "★"
       # Boucle « emails utiles » (2026-09-27) — pings et salons en tête du mail.
@@ -5548,36 +5549,36 @@ fr:
     mine_title: "Mes notes"
     others_title: "Autres prises de notes"
     by: "Notes de %{name}"
-    placeholder: "Tes notes de la réunion — visibles par les participants, en direct."
-    autosave_hint: "Tape — c'est enregistré tout seul."
+    placeholder: "Tes notes de la réunion, visibles par les participants, en direct."
+    autosave_hint: "Tape, c'est enregistré tout seul."
     saved_just_now: "Enregistré à l'instant"
     saved_ago: "Enregistré il y a %{delay}"
-    save_error: "Ta note n'a pas pu être enregistrée — vérifie ta connexion, la prochaine frappe retentera."
+    save_error: "Ta note n'a pas pu être enregistrée : vérifie ta connexion, la prochaine frappe retentera."
     visible_hint: "Visible par les participants"
     just_now: "à l'instant"
     updated_ago: "il y a %{delay}"
     live: "en direct"
-    read_only: "Lecture seule — %{name} écrit, tu lis"
-    empty: "Rien encore — la page s'ouvre à peine."
-    modal_hint: "Cliquer une prise de notes l'ouvre en modale, en direct — on ne quitte pas la page."
+    read_only: "Lecture seule : %{name} écrit, tu lis"
+    empty: "Rien encore : la page s'ouvre à peine."
+    modal_hint: "Cliquer une prise de notes l'ouvre en modale, en direct : on ne quitte pas la page."
     # ISC-1047→1049 (#1162) — importer ses notes depuis un fichier Word.
     import:
       lien: "Importer depuis Word…"
       titre: "Importer mes notes depuis Word"
       champ: "Ton fichier Word (.docx)"
-      aide: "Un fichier Word .docx — titres, gras, italique, listes et liens sont repris ; images et tableaux ne le sont pas."
+      aide: "Un fichier Word .docx : titres, gras, italique, listes et liens sont repris ; images et tableaux ne le sont pas."
       mode_titre: "Tes notes contiennent déjà du texte"
       mode_append: "Ajouter à la suite"
       mode_replace: "Remplacer mes notes"
       valider: "Importer"
       annuler: "Annuler"
-      accuse: "Importé depuis %{fichier} — enregistré"
+      accuse: "Importé depuis %{fichier}, enregistré"
       images_ignored:
         one: "%{count} image ignorée"
         other: "%{count} images ignorées"
       erreur_manquant: "Choisis un fichier Word (.docx)."
-      erreur_type: "Ce n'est pas un .docx — dans Word, Fichier → Enregistrer sous → Document Word (.docx)."
-      erreur_trop_lourd: "Ce fichier dépasse 10 Mo — allège-le ou coupe-le en deux."
+      erreur_type: "Ce n'est pas un .docx. Dans Word, Fichier → Enregistrer sous → Document Word (.docx)."
+      erreur_trop_lourd: "Ce fichier dépasse 10 Mo : allège-le ou coupe-le en deux."
       erreur_illisible: "Ce fichier Word n'a pas pu être lu."
       erreur_vide: "Le fichier ne contient aucun texte."
   agenda:
@@ -5664,7 +5665,7 @@ fr:
     report_titre: "Reporter à la prochaine réunion"
     report_vers: "Ce point rejoindra les propositions de « %{title} », le %{date}."
     report_confirmer: "Reporter"
-    report_impossible: "Aucune prochaine réunion « %{type} » n'est planifiée — planifie-la d'abord pour y reporter ce point."
+    report_impossible: "Aucune prochaine réunion « %{type} » n'est planifiée : planifie-la d'abord pour y reporter ce point."
     report_sans_type: "Cette réunion n'a pas de type : il n'y a pas de « prochaine réunion du même type » où reporter ce point."
     report_fait: "Reporté à « %{title} »."
     planifier: "Planifier la prochaine"
@@ -5687,20 +5688,20 @@ fr:
     ouvrir_aria: "Prendre des notes sur ce point"
     pastille: "notes"
     lien: "Notes du point"
-    placeholder: "Les notes de la réunion sur ce point — tout le monde les voit, en direct."
-    autosave_hint: "Tape — c'est enregistré tout seul."
+    placeholder: "Les notes de la réunion sur ce point : tout le monde les voit, en direct."
+    autosave_hint: "Tape, c'est enregistré tout seul."
     enregistre: "Enregistré à l'instant"
     enregistre_il_y_a: "Enregistré il y a %{delay}"
-    save_error: "La note n'a pas pu être enregistrée — vérifie ta connexion, la prochaine frappe retentera."
+    save_error: "La note n'a pas pu être enregistrée : vérifie ta connexion, la prochaine frappe retentera."
     visible_hint: "Visible par les participants"
     en_direct: "en direct"
     vide: "Rien encore sur ce point."
-    partagee_hint: "Ces notes sont celles de la réunion, pas les tiennes — tout le monde peut les écrire."
+    partagee_hint: "Ces notes sont celles de la réunion, pas les tiennes : tout le monde peut les écrire."
     derniere_plume: "Dernière plume : %{name}"
     # ISC-1445 (2026-09-21) — la colonne de notes de la réunion en cours.
     colonne_titre: "Notes du point"
-    aucun_point_en_cours: "Aucun point en cours — choisis un point ci-dessus, ou passe à un point dans l'ordre du jour."
-    aucun_point: "Pas de point à l'ordre du jour — les notes se prennent point par point."
+    aucun_point_en_cours: "Aucun point en cours : choisis un point ci-dessus, ou passe à un point dans l'ordre du jour."
+    aucun_point: "Pas de point à l'ordre du jour : les notes se prennent point par point."
 
   # ISC-1437→1442 (2026-09-21) — l'éditeur CO-ÉDITÉ (Yjs + ProseMirror) des
   # notes de point : la barre, et les états que la ligne de statut peut dire.
@@ -5712,8 +5713,8 @@ fr:
     liste: "Liste à puces"
     numerotee: "Liste numérotée"
     connexion: "Connexion…"
-    hors_ligne: "Hors ligne — tes frappes partiront à la reconnexion."
-    lecture_seule: "Lecture seule — tu n'es pas membre de ce projet."
+    hors_ligne: "Hors ligne : tes frappes partiront à la reconnexion."
+    lecture_seule: "Lecture seule : tu n'es pas membre de ce projet."
     ensemble: "Tout le monde écrit dans la même note, en direct."
 
   # ── ISC-813/814 (T5 Réunions, #997) — le relevé d'actions d'un événement ─────
@@ -5736,7 +5737,7 @@ fr:
     ajouter_bouton: "Ajouter"
     enregistrer: "Enregistrer"
     ajoute_par: "ajouté par %{who}"
-    pas_encore_todos: "Pas encore de tâches — le tri se fait après la réunion."
+    pas_encore_todos: "Pas encore de tâches : le tri se fait après la réunion."
     # ISC-1053 (#1167) — une action NAÎT to-do : la phrase de pied dit où la
     # tâche atterrit, et ce qu'il reste à faire (la ranger).
     todos_nes: "Chaque tâche est créée dans « %{liste} ». Range-la dans le bon projet quand c'est décidé."
@@ -5745,7 +5746,7 @@ fr:
     regle_bouton: "Réglé"
     regle_annuler: "Annuler « réglé en séance »"
     tri_titre: "Le tri des tâches"
-    tri_hint: "Chacun peut promouvoir — la modale choisit le projet (parmi ceux auxquels tu as accès), l'assigné et l'échéance · « Réglé » pour ce qui s'est fait en séance."
+    tri_hint: "Chacun peut promouvoir : la modale choisit le projet (parmi ceux auxquels tu as accès), l'assigné et l'échéance · « Réglé » pour ce qui s'est fait en séance."
     promouvoir: "En faire une tâche"
     todo_cree_dans: "Tâche créée dans %{project}"
     modal_titre: "En faire une tâche"
@@ -5754,7 +5755,7 @@ fr:
     modal_assigne: "Assigné à"
     modal_assigne_vide: "Personne pour l'instant"
     modal_pour_quand: "Pour quand ?"
-    modal_pour_quand_hint: "Optionnel — laisse vide si rien n'est arrêté."
+    modal_pour_quand_hint: "Optionnel, laisse vide si rien n'est arrêté."
     modal_creer: "Créer la tâche"
     modal_aucun_projet: "Aucun projet avec des tâches ne t'est accessible."
     # La trace d'origine écrite dans les notes du to-do né (lien retour).
@@ -5782,7 +5783,7 @@ fr:
     ranger_nouvelle_liste_projet: "Dans quel projet ?"
     ranger_nouvelle_liste_nom: "Nom de la liste"
     ranger_nouvelle_liste_placeholder: "Ex. : Rentrée 2026"
-    ranger_nouvelle_liste_hint: "Avec un nom, la tâche part dans cette liste neuve — le choix du dessus ne compte plus."
+    ranger_nouvelle_liste_hint: "Avec un nom, la tâche part dans cette liste neuve : le choix du dessus ne compte plus."
     # ISC-1056 : description et sous-tâches, sans quitter la réunion.
     description: "Description"
     description_placeholder: "Ce qu'il faut savoir pour faire cette tâche…"
@@ -5792,9 +5793,9 @@ fr:
     sous_tache_placeholder: "Ajouter une sous-tâche…"
     sous_tache_terminer: "Terminer cette sous-tâche"
     sous_tache_rouvrir: "Rouvrir cette sous-tâche"
-    sans_tache: "Cette tâche n'existe encore que dans la réunion — son projet n'a pas d'outil Tâches. « Ranger la tâche » la crée où tu veux."
+    sans_tache: "Cette tâche n'existe encore que dans la réunion : son projet n'a pas d'outil Tâches. « Ranger la tâche » la crée où tu veux."
     # ISC-1058 : on assigne à quiconque du hub, et on le DIT quand ça coince.
-    assigne_sans_acces: "%{who} n'a pas accès à %{project} — il ne verra pas cette tâche."
+    assigne_sans_acces: "%{who} n'a pas accès à %{project} : il ne verra pas cette tâche."
     inviter_au_projet: "Inviter au projet"
 
   # T6 Réunions (ISC-810/817) — « La dernière fois » : la mémoire d'une édition
@@ -5804,11 +5805,11 @@ fr:
     sans_compte_rendu: "Pas de compte rendu écrit pour cette édition."
     # ISC-1090/1091 (#1173) — le résumé narratif, et son geste de rattrapage.
     resume_regenerer: "Regénérer le résumé"
-    resume_demande: "Nova reprend le résumé de cette réunion — il apparaîtra sur la prochaine édition."
+    resume_demande: "Nova reprend le résumé de cette réunion : il apparaîtra sur la prochaine édition."
     resume_erreur_organisateur: "Seuls les organisateurs peuvent regénérer le résumé."
     resume_erreur_sans_cr: "Il n'y a pas de compte rendu à résumer."
     voir_compte_rendu: "Voir le compte rendu"
-    par_personne: "Les tâches de %{quand} — par personne"
+    par_personne: "Les tâches de %{quand}, par personne"
     sans_porteur: "Sans porteur"
     faites:
       # « 0 faite sur 1 » se lisait comme un chiffre qu'on a oublié d'écrire.
@@ -5898,7 +5899,7 @@ fr:
     protege: "Un compte rendu écrit à la main est là : Nova te demandera confirmation avant de le remplacer."
     partager: "Partager le compte rendu"
     confirm_titre: "Remplacer le compte rendu existant ?"
-    confirm_corps: "Ce compte rendu a été écrit ou retouché à la main. Nova va le remplacer par le sien — le texte actuel sera perdu."
+    confirm_corps: "Ce compte rendu a été écrit ou retouché à la main. Nova va le remplacer par le sien : le texte actuel sera perdu."
     confirm_bouton: "Remplacer"
     oublis_titre: "On avait dit que…"
     oublis_hint: "Nova a relu la réunion et propose ces engagements ; rien ne rejoint le relevé sans ton clic."
@@ -5922,7 +5923,7 @@ fr:
     prete: "%{restes} · %{odj}"
     a_preparer_avec_restes: "%{restes} · l'ordre du jour est encore vide"
     prete_sans_restes: "%{odj} · rien n'est resté ouvert la dernière fois"
-    a_preparer: "L'ordre du jour est encore vide — c'est le moment de le poser."
+    a_preparer: "L'ordre du jour est encore vide : c'est le moment de le poser."
     lien: "Préparer l'ordre du jour"
 
   # ISC-827 — l'appel à sujets, une semaine avant.
@@ -5944,7 +5945,7 @@ fr:
   meeting_held:
     bouton: "Cette réunion a eu lieu"
     titre: "Cette réunion a eu lieu ?"
-    corps: "Personne n'a démarré la réunion sur le moment. Enregistre-la comme tenue pour ouvrir le compte rendu et le tri des tâches — les horaires prévus sont pré-remplis, corrige-les si besoin."
+    corps: "Personne n'a démarré la réunion sur le moment. Enregistre-la comme tenue pour ouvrir le compte rendu et le tri des tâches : les horaires prévus sont pré-remplis, corrige-les si besoin."
     debut: "Début réel"
     fin: "Fin réelle"
     sans_presents: "Les présents ne seront pas connus : personne n'était sur la page pendant la réunion."
@@ -5954,19 +5955,19 @@ fr:
   # nomme qui a terminé et dit ce qui a changé, deux gestes, et une pastille de
   # repli qui garde l'information vivante après « Plus tard ».
   meeting_ended_notice:
-    annonce: "%{qui} a terminé la réunion — recharge la page quand tu veux pour voir le compte rendu et le tri des tâches."
+    annonce: "%{qui} a terminé la réunion. Recharge la page quand tu veux pour voir le compte rendu et le tri des tâches."
     garantie: "Rien ne se recharge tant que tu n'as pas cliqué : finis ce que tu écris."
     quelqu_un: "Un organisateur"
     recharger: "Recharger la page"
     plus_tard: "Plus tard"
-    pastille: "Réunion terminée — recharger"
+    pastille: "Réunion terminée, recharger"
 
   # ISC-833 — planifier la prochaine édition. La DATE reste vide (décision
   # Michael) : proposer un jour que personne n'a choisi, c'est le choisir.
   meeting_next:
     bouton: "Planifier la prochaine"
     titre: "Planifier la prochaine édition"
-    hint: "Le type « %{type} », le lieu et les personnes repartent avec toi — à toi de choisir la date."
+    hint: "Le type « %{type} », le lieu et les personnes repartent avec toi : à toi de choisir la date."
     creer: "Créer l'édition"
     # ISC-1450 — quand la prochaine édition existe déjà, le callout la nomme
     # au lieu de proposer d'en planifier une.
@@ -5985,12 +5986,12 @@ fr:
     titre: "Remplir les timesheets de la réunion"
     titre_corriger: "Corriger les heures de la réunion"
     corriger_aide: "Les lignes déjà pointées sont reprises ci-dessous : corrige-les, ajoute quelqu'un, ou décoche une personne pour mettre sa ligne à la corbeille."
-    jour: "Journée du %{date} — les heures s'inscrivent à cette date."
-    duree: "Durée (h) — pour tout le monde"
+    jour: "Journée du %{date} : les heures s'inscrivent à cette date."
+    duree: "Durée (h), pour tout le monde"
     note: "Note"
     qui: "Qui pointe"
     trajet_km: "Trajet · km"
-    km_aide: "Kilomètres aller-retour, pas des heures — la durée se règle une fois, en haut, pour tout le monde."
+    km_aide: "Kilomètres aller-retour, pas des heures : la durée se règle une fois, en haut, pour tout le monde."
     deja_pointe: "déjà pointé"
     personne: "Ni invité ni présent relevé sur cette réunion : il n'y a personne à pointer."
     pointer: "Remplir les timesheets"
@@ -6032,8 +6033,8 @@ fr:
       other: "%{count} lignes · %{hours}"
     aucune: "Aucune ligne d'heures n'est rattachée à cet événement."
     presumees_aide:
-      one: "1 ligne présumée — même projet, même jour, rattachée à aucun événement. Une présomption, pas un lien."
-      other: "%{count} lignes présumées — même projet, même jour, rattachées à aucun événement. Une présomption, pas un lien."
+      one: "1 ligne présumée : même projet, même jour, rattachée à aucun événement. Une présomption, pas un lien."
+      other: "%{count} lignes présumées : même projet, même jour, rattachées à aucun événement. Une présomption, pas un lien."
     suppression_aide: "Supprimer cet événement ne supprime aucune heure : les lignes restent dans « Mes heures » et dans le reporting du projet, et la fiche part à la corbeille. Ce qui se perd, c'est leur rattachement à cet événement."
 
   # ISC-821 (T9/D13) — le lien de visio : bouton organisateur sur la ligne Lieu,
@@ -6046,7 +6047,7 @@ fr:
       other: "%{count} en ligne"
     en_ligne_aide: "Personnes dans la visio Google Meet en ce moment (mis à jour toutes les 30 secondes)"
     indisponible: "Visio Google pas encore branchée"
-    indisponible_aide: "Le compte Google de Semisto n'est pas encore configuré. En attendant, colle ton lien de visio dans le champ Lieu — il s'affichera pareil."
+    indisponible_aide: "Le compte Google de Semisto n'est pas encore configuré. En attendant, colle ton lien de visio dans le champ Lieu : il s'affichera pareil."
     flash_cree: "Lien Google Meet créé et posé dans le lieu."
     erreur_organisateur: "Seuls les organisateurs obtiennent le lien de visio."
     erreur_deja: "Cette réunion a déjà un lien de visio."
@@ -6060,7 +6061,7 @@ fr:
   google_calendar:
     reglage_titre: "Synchroniser les événements avec Google Agenda"
     reglage_sous_titre: "Les événements de ce hub arrivent dans l'agenda Google de leurs participants. La synchronisation va dans un seul sens : My Semisto écrit dans Google, jamais l'inverse."
-    reglage_prudence: "Une fois allumée, chaque création, modification ou annulation d'un événement part réellement dans les agendas — et les personnes hors @semisto.org reçoivent une invitation Google par e-mail."
+    reglage_prudence: "Une fois allumée, chaque création, modification ou annulation d'un événement part réellement dans les agendas, et les personnes hors @semisto.org reçoivent une invitation Google par e-mail."
     reglage_active: "La synchronisation Google Agenda est allumée pour ce hub."
     reglage_desactive: "La synchronisation Google Agenda est éteinte pour ce hub."
     etat_allume: "Allumée"
@@ -6072,7 +6073,7 @@ fr:
     compte: "Compte Google utilisé"
     configuration: "Configuration"
     configuration_ok: "Les identifiants Google sont en place."
-    configuration_manquante: "Les identifiants Google ne sont pas en place — rien ne partira, même allumé."
+    configuration_manquante: "Les identifiants Google ne sont pas en place : rien ne partira, même allumé."
     configuration_aide: "Marche à suivre complète : Plans/GoogleCalendar.md."
     ligne_label: "Google Agenda"
     etat_synchronise: "Dans Google Agenda"
@@ -6113,7 +6114,7 @@ fr:
       other: "%{count} tâches soldées sur %{total}"
     sans_action: "aucune tâche relevée"
     decisions_titre: "Registre des décisions"
-    decisions_hint: "Les sections « Décisions » des comptes rendus, bout à bout — extraites telles quelles, jamais résumées."
+    decisions_hint: "Les sections « Décisions » des comptes rendus, bout à bout, extraites telles quelles, jamais résumées."
     decisions_vides: "Aucune décision consignée pour l'instant."
     # 2026-11-27 — créer, renommer, supprimer un type : Réglages du hub seulement.
     admin:
@@ -6194,7 +6195,7 @@ fr:
   # les gabarits de compte rendu (D4 : un par hub, un par type qui prime).
   # Veille de Nova — le titre du message qu'elle poste le lundi.
   nova_watch:
-    titre: "Veille de Nova — semaine du %{date}"
+    titre: "Veille de Nova, semaine du %{date}"
   nova_skills:
     titre: "Savoirs de Nova"
     intro: "Ce que Nova sait du hub « %{hub} », écrit ici plutôt que dans un dépôt. Chaque savoir part avec elle dans chaque conversation."
@@ -6216,7 +6217,7 @@ fr:
     nouveau: "Nouveau savoir"
     gabarits: "Gabarits de compte rendu"
     gabarits_intro: "La structure constante des comptes rendus de réunion : sections, ton, ce que tu veux y voir. Le gabarit d'un type de réunion prime sur celui du hub."
-    gabarits_vides: "Aucun gabarit — Nova rédige alors au plan par défaut (L'essentiel · Décisions · Par sujet)."
+    gabarits_vides: "Aucun gabarit : Nova rédige alors au plan par défaut (L'essentiel · Décisions · Par sujet)."
     ajouter_gabarit: "Ajouter un gabarit"
     par_defaut: "Par défaut du hub"
     pour_type: "Pour « %{type} »"
@@ -6226,7 +6227,7 @@ fr:
     champ_type_hint: "Laisse vide pour le gabarit par défaut du hub. Ne vaut que pour un gabarit de compte rendu."
     champ_usage: "Quand l'utiliser (optionnel)"
     champ_corps: "Le savoir"
-    champ_corps_hint: "%{max} caractères au plus — au-delà, découpe en plusieurs savoirs."
+    champ_corps_hint: "%{max} caractères au plus : au-delà, découpe en plusieurs savoirs."
     champ_actif: "Actif"
     retirer_confirm: "Retirer ce savoir ?"
     kinds:
@@ -6266,7 +6267,7 @@ fr:
     # d'un pipeline plus récent que cet écran.
     echec:
       no_audio: "L'enregistrement n'était plus attaché quand le serveur s'y est mis. Redépose le fichier."
-      ffmpeg_failed: "Le serveur n'a pas réussi à lire ce fichier audio. Réexporte-le en MP3 ou en WAV et redépose-le — ou dépose un transcript déjà fait."
+      ffmpeg_failed: "Le serveur n'a pas réussi à lire ce fichier audio. Réexporte-le en MP3 ou en WAV et redépose-le, ou dépose un transcript déjà fait."
       whisper_failed: "La reconnaissance de la parole s'est arrêtée en route. Relancer suffit souvent ; si ça recommence, dépose un transcript déjà fait."
       diarization_failed: "La parole a été reconnue, mais le serveur n'a pas su séparer les voix. Relance ; si ça recommence, dépose un transcript déjà fait."
       pipeline_error: "Une panne imprévue a interrompu le traitement. Elle est remontée à la surveillance ; relance quand tu veux."
@@ -6274,7 +6275,7 @@ fr:
       # remplace le conteneur, worker compris) : rien n'a « échoué », le
       # processus a simplement disparu. La phrase le dit tel quel, et rappelle
       # que les tranches déjà transcrites sont gardées (ISC-1029).
-      worker_lost: "Le serveur a été redémarré pendant le traitement : la transcription n'est pas allée au bout. Relance quand tu veux — ce qui était déjà transcrit est gardé."
+      worker_lost: "Le serveur a été redémarré pendant le traitement : la transcription n'est pas allée au bout. Relance quand tu veux : ce qui était déjà transcrit est gardé."
       inconnu: "Le traitement s'est arrêté sans que cet écran sache dire où."
     # #1112 (ISC-1032) — le geste qui reste, sous la notification de réussite.
     notif_voix_restantes:
@@ -6282,7 +6283,7 @@ fr:
       other: "%{count} voix à attribuer"
     echec_detail_titre: "Détail technique"
     echec_detail_hint: "La sortie d'erreur du serveur, telle quelle. Visible par les admins du hub."
-    echec_hint: "Relance quand tu veux — l'enregistrement est toujours là."
+    echec_hint: "Relance quand tu veux : l'enregistrement est toujours là."
     relancer: "Relancer la transcription"
     voix_attribuees: "Voix attribuées · %{faites}/%{total}"
     attribuer: "Attribuer les voix"
@@ -6300,7 +6301,7 @@ fr:
     depot_audio: "Déposer l'enregistrement"
     depot_audio_hint: "Le serveur le transcrit et sépare les voix. Une réunion de 3 h demande environ 3 h de traitement."
     depot_json: "Déposer un transcript déjà fait"
-    depot_json_hint: "Un JSON au format { speaker, text } — celui qu'exporte MacWhisper. Ce chemin marche toujours, même serveur indisponible."
+    depot_json_hint: "Un JSON au format { speaker, text }, celui qu'exporte MacWhisper. Ce chemin marche toujours, même serveur indisponible."
     depot_json_coller: "…ou colle le JSON ici"
     deposer: "Déposer"
     # #1109 (ISC-1015→1019) — L'ÉCRAN d'attribution. Ce n'est plus une modale :
@@ -6308,15 +6309,15 @@ fr:
     # travail où l'on lit plusieurs endroits du transcript et où l'on ÉCOUTE.
     page_attribuer_titre: "Attribuer les voix"
     page_attribuer_intro:
-      one: "Le serveur a détecté %{count} voix — attribue-la à la personne qui parle."
-      other: "Le serveur a détecté %{count} voix — attribue chacune à la personne qui parle."
+      one: "Le serveur a détecté %{count} voix : attribue-la à la personne qui parle."
+      other: "Le serveur a détecté %{count} voix : attribue chacune à la personne qui parle."
     modal_attribuer_reconnues:
       one: "%{count} est reconnue des réunions passées."
       other: "%{count} sont reconnues des réunions passées."
     retour_reunion: "Retour à la réunion"
     section_voix: "Les voix détectées"
     section_transcript: "Le transcript · %{repliques}"
-    ecoute_hint: "Chaque réplique se réécoute d'un clic — repositionne-toi autant que nécessaire."
+    ecoute_hint: "Chaque réplique se réécoute d'un clic : repositionne-toi autant que nécessaire."
     ecouter_replique: "Écouter cette réplique, à %{horodatage}"
     sans_audio_hint: "Ce transcript a été déposé sans enregistrement : il n'y a rien à écouter, seulement à lire."
     attribution_en_cours: "enregistrement…"
@@ -6343,18 +6344,18 @@ fr:
     reconnue: "reconnue"
     attribution_hint: "Chaque attribution confirmée améliore la reconnaissance des prochaines réunions."
     enregistrer: "Enregistrer"
-    aucun_candidat: "Personne n'est encore participant ni présent à cette réunion — ajoute des participants pour attribuer les voix."
+    aucun_candidat: "Personne n'est encore participant ni présent à cette réunion : ajoute des participants pour attribuer les voix."
     # La MODALE transcript (ISC-824).
-    modal_transcript_titre: "Transcript — %{titre}"
+    modal_transcript_titre: "Transcript : %{titre}"
     modal_transcript_meta: "%{repliques} · %{voix}"
     # Flashes et refus NOMMÉS.
-    flash_audio_depose: "Enregistrement déposé — le serveur s'en occupe."
+    flash_audio_depose: "Enregistrement déposé : le serveur s'en occupe."
     flash_transcript_depose: "Transcript déposé."
     flash_relance: "Transcription relancée."
     erreur_audio_manquant: "Choisis un fichier audio à déposer."
     erreur_json_manquant: "Choisis un fichier JSON, ou colle son contenu."
     erreur_format: "Ce n'est pas un transcript au format { speaker, text }."
-    erreur_en_cours: "La transcription est en cours — attends qu'elle finisse avant de redéposer."
+    erreur_en_cours: "La transcription est en cours : attends qu'elle finisse avant de redéposer."
     erreur_participant: "Cette personne ne fait pas partie du hub."
     erreur_contact_nom: "Il faut un nom pour ajouter une personne extérieure."
     erreur_voix_inconnue: "Cette voix n'appartient pas à ce transcript."
@@ -6385,7 +6386,7 @@ fr:
       failed: "la transcription a échoué"
       unavailable: "transcription serveur indisponible"
     processing_depuis: "En cours depuis %{duree}. La page se met à jour toute seule à mesure que le serveur avance."
-    unavailable_hint: "La chaîne de transcription n'est pas installée sur ce serveur. Relance quand elle le sera — le fichier reste là."
+    unavailable_hint: "La chaîne de transcription n'est pas installée sur ce serveur. Relance quand elle le sera : le fichier reste là."
     unavailable_manquants: "Ce qui manque : %{manquants}."
     # Le DOCUMENT produit (ISC-1296). La première ligne dit d'où il vient, et
     # ramène au fichier d'un clic.
@@ -6400,14 +6401,14 @@ fr:
     echec:
       no_audio: "Ce fichier n'a pas de piste sonore lisible. Vérifie qu'il s'agit bien d'un enregistrement, puis relance."
       ffmpeg_failed: "Le serveur n'a pas réussi à lire ce fichier. Réexporte-le en MP3 ou en WAV, remplace-le par cette nouvelle version, puis relance."
-      whisper_failed: "La reconnaissance de la parole s'est arrêtée en route. Relancer suffit souvent — ce qui était déjà transcrit est gardé."
+      whisper_failed: "La reconnaissance de la parole s'est arrêtée en route. Relancer suffit souvent : ce qui était déjà transcrit est gardé."
       diarization_failed: "La parole a été reconnue, mais le serveur n'a pas su séparer les voix. Relance quand tu veux."
       pipeline_error: "La transcription s'est arrêtée sur une erreur inattendue. Relance ; si ça recommence, préviens un admin du hub."
-      worker_lost: "Le serveur a été redémarré pendant le traitement : la transcription n'est pas allée au bout. Relance quand tu veux — ce qui était déjà transcrit est gardé."
+      worker_lost: "Le serveur a été redémarré pendant le traitement : la transcription n'est pas allée au bout. Relance quand tu veux : ce qui était déjà transcrit est gardé."
       inconnu: "La transcription s'est arrêtée sans qu'on sache dire pourquoi. Relance quand tu veux."
     # Flashes et refus NOMMÉS.
-    flash_lancee: "Transcription lancée — le serveur s'en occupe, tu seras prévenu·e quand elle sera prête."
+    flash_lancee: "Transcription lancée : le serveur s'en occupe, tu seras prévenu·e quand elle sera prête."
     flash_relancee: "Transcription relancée."
-    erreur_en_cours: "Une transcription de ce fichier est déjà en cours — attends qu'elle finisse."
+    erreur_en_cours: "Une transcription de ce fichier est déjà en cours : attends qu'elle finisse."
     erreur_type: "Ce fichier n'est ni un enregistrement audio ni une vidéo : il n'y a rien à transcrire."
     erreur_rien_a_relancer: "Ce fichier n'a encore jamais été transcrit."

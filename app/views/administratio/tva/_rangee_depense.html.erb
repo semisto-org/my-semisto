@@ -7,7 +7,7 @@
 <% enregistre = local_assigns[:enregistre]; erreur = local_assigns[:erreur] %>
 <% url = administratio_tva_piece_champ_path(contexte.merge(kind: "expense", id: ex.id)) %>
 <% issues = vat.piece_issues(ex) %>
-<% vide = tag.span("—", class: "text-loam-300") %>
+<% vide = tag.span("–", class: "text-loam-300") %>
 <% cellule = ->(field, kind, classes, **opts) {
      render "administratio/cellule_editable", piece: ex, field: field, kind: kind, url: url,
             td_class: "#{td} #{classes}#{tva_cellule_alerte(issues, field)}", testid: "tva-depense-#{field.dasherize}",
@@ -23,7 +23,7 @@
         affichage: (ex.invoice_date ? l(ex.invoice_date, format: "%d/%m/%Y") : tva_vide(issues, "invoice_date", vide))) %>
   <td class="<%= td %> max-w-44">
     <span class="block truncate">
-      <%= link_to ex.name.presence || "—", administratio_expense_path(ex), title: ex.name,
+      <%= link_to ex.name.presence || "–", administratio_expense_path(ex), title: ex.name,
             class: "link-plain font-medium text-loam-900 hover:text-adm-ink", data: { turbo_frame: "document_modal", testid: "tva-piece-ouvrir" } %>
     </span>
   </td>

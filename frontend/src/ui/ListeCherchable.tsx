@@ -21,6 +21,9 @@ export function ListeCherchable({
   onChoisir,
   testId,
   className = "",
+  inputId,
+  invalid,
+  describedBy,
 }: {
   etiquette: string;
   // La première option est celle de « tout » (valeur vide).
@@ -29,8 +32,14 @@ export function ListeCherchable({
   onChoisir: (valeur: string) => void;
   testId?: string;
   className?: string;
+  // For a form that refuses a choice: the input's own id (so a refusal can
+  // focus it), and its invalid state with the message that says why.
+  inputId?: string;
+  invalid?: boolean;
+  describedBy?: string;
 }) {
   const id = useId();
+  const champId = inputId ?? `${id}-champ`;
   const liste = `${id}-liste`;
   const choisie = options.find((o) => o.valeur === valeur) ?? options[0];
   const [ouverte, setOuverte] = useState(false);
@@ -81,12 +90,12 @@ export function ListeCherchable({
 
   return (
     <div className={`relative min-w-0 ${className}`} data-testid={testId}>
-      <label htmlFor={`${id}-champ`} className="sr-only">
+      <label htmlFor={champId} className="sr-only">
         {etiquette}
       </label>
       <input
         ref={champ}
-        id={`${id}-champ`}
+        id={champId}
         type="text"
         role="combobox"
         autoComplete="off"
@@ -94,6 +103,8 @@ export function ListeCherchable({
         aria-controls={liste}
         aria-autocomplete="list"
         aria-activedescendant={actif}
+        aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
         value={texte ?? choisie?.libelle ?? ""}
         onChange={(e) => {
           setTexte(e.target.value);

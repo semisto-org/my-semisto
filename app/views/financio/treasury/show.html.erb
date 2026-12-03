@@ -54,7 +54,7 @@
               <% @treasury.projection.each_with_index do |m, i| %>
                 <% value = m.public_send(attr) %>
                 <td class="py-2.5 pl-3 text-right tabular-nums <%= strong ? "font-semibold text-loam-900" : (value.zero? ? "text-loam-400" : (sign == :plus ? "text-feuille-700" : "text-danger-700")) %>" data-testid="financio-projection-<%= key %>">
-                  <% shown = if value.zero? && !strong then "—" elsif sign == :plus then "+ #{eur(value)}" elsif sign == :minus then "− #{eur(value)}" else eur(value) end %>
+                  <% shown = if value.zero? && !strong then "–" elsif sign == :plus then "+ #{eur(value)}" elsif sign == :minus then "− #{eur(value)}" else eur(value) end %>
                   <% if value.zero? && !strong && %i[habitual running].exclude?(key) %>
                     <%= shown %>
                   <% else %>
@@ -100,7 +100,7 @@
                   que 32 px au nom et à l'échéance ; ils descendent en dessous. %>
               <li class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
                 <span class="min-w-[9rem] flex-1">
-                  <span class="block truncate text-sm font-medium text-loam-900"><%= doc.name.presence || "—" %></span>
+                  <span class="block truncate text-sm font-medium text-loam-900"><%= doc.name.presence || "–" %></span>
                   <span class="block text-xs text-loam-500">
                     <%= key == :receivables ? doc.contact&.display_name : doc.supplier.presence %>
                     <%= t(".due", date: l(item.due_on, format: :short)) %>

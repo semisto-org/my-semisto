@@ -1,0 +1,167 @@
+import { useEffect, useRef, useState } from "react";
+import { useParams } from "react-router";
+import { ApiError } from "../../api/client";
+import { useMessage, useRetry, type PageMessage } from "../../api/academyEmails";
+import { assainir } from "../messagerie/riche";
+import { bouton, carte } from "./CadreAcademy";
+import { pastilleStatut } from "./Emails";
+import { EnteteSession } from "./EnteteSession";
+import { FilSession } from "./Presences";
+
+// Un e-mail écrit aux participant·es, tel qu'il est parti (v1 `participant_lists/messages#show`) :
+// par où, à qui (et qui l'a reçu en rattrapage), avec quels fichiers. Un envoi en
+// file se relit seul ; un échec se relance d'ici, pour qui écrit dans la session.
+
+export function EmailMessage() {
+  const { id, messageId } = useParams();
+  const page = useMessage(id, messageId);
+  const introuvable = page.error instanceof ApiError && (page.error.status === 404 || page.error.status === 403);
+
+  return (
+    <div className="flex max-w-[1280px] flex-col gap-6">
+      <FilSession id={id} nom={page.data?.entete.session.nom} parent={{ libelle: "E-mails", vers: `/academy/sessions/${id}/emails` }} page={page.data?.subject ?? "E-mail"} />
+      {page.isPending && page.fetchStatus !== "idle" ? (
+        <p role="status" className="m-0 text-loam-500">
+          Chargement de l'e-mail…
+        </p>
+      ) : introuvable || !page.data ? (
+        page.isError && !introuvable ? (
+          <div role="alert" className="flex flex-wrap items-center gap-3">
+            <p className="m-0">Impossible de charger l'e-mail.</p>
+            <button type="button" onClick={() => void page.refetch()} className={`${bouton} bg-brand-600 text-white`}>
+              Réessayer
+            </button>
+          </div>
+        ) : (
+          <p className="m-0 text-loam-700">Cet e-mail est introuvable, ou tu n'y as pas accès.</p>
+        )
+      ) : (
+        <>
+          <EnteteSession entete={page.data.entete} actif="emails" />
+          <Message m={page.data} sessionId={Number(id)} />
+        </>
+      )}
+    </div>
+  );
+}
+
+function Message({ m, sessionId }: { m: PageMessage; sessionId: number }) {
+  const retry = useRetry(sessionId, m.id);
+  const [annonce, setAnnonce] = useState("");
+  const [erreur, setErreur] = useState<{ texte: string; n: number } | null>(null);
+  const titre = useRef<HTMLHeadingElement>(null);
+  const alerte = useRef<HTMLParagraphElement>(null);
+  const [viser, setViser] = useState<{ cible: "titre" | "alerte"; n: number } | null>(null);
+  useEffect(() => {
+    if (viser) (viser.cible === "titre" ? titre.current : alerte.current)?.focus();
+  }, [viser]);
+  const focusSur = (cible: "titre" | "alerte") => setViser((v) => ({ cible, n: (v?.n ?? 0) + 1 }));
+  // L'issue d'un envoi relancé se dit quand la relecture la connaît.
+  const avant = useRef(m.status);
+  useEffect(() => {
+    if (avant.current === "sending" && m.status !== "sending") setAnnonce(m.status === "sent" ? `${m.status_label}.` : "L'envoi a de nouveau échoué.");
+    avant.current = m.status;
+  }, [m.status, m.status_label]);
+
+  const relancer = () => {
+    if (retry.isPending) return;
+    setAnnonce("");
+    retry.mutate(undefined, {
+      onSuccess: () => {
+        setErreur(null);
+        setAnnonce("C'est reparti : l'e-mail s'envoie.");
+        focusSur("titre");
+      },
+      onError: (e) => {
+        const code = e instanceof ApiError ? e.code : null;
+        setErreur((x) => ({
+          texte: code === "not_failed" ? "Cet envoi n'est plus en échec : rien à relancer." : code === "read_only_project" ? "Tu ne fais que lire cette session : l'envoi ne se relance pas d'ici." : "Le geste n'a pas abouti. Réessaie dans un instant.",
+          n: (x?.n ?? 0) + 1,
+        }));
+        focusSur("alerte");
+      },
+    });
+  };
+
+  return (
+    <article className="flex max-w-3xl flex-col gap-6" aria-labelledby="message-titre">
+      <p role="status" className="sr-only" data-testid="message-annonce">
+        {annonce}
+      </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 id="message-titre" ref={titre} tabIndex={-1} className="m-0 text-2xl font-extrabold text-encre outline-none [overflow-wrap:anywhere]">
+            {m.subject}
+          </h2>
+          <p className="m-0 mt-1 text-loam-600">{m.by}</p>
+        </div>
+        <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-sm font-semibold ring-1 ring-inset ${pastilleStatut[m.status]}`} data-testid="message-statut">
+          {m.status_label}
+        </span>
+      </div>
+
+      {m.status === "sending" && <p className="m-0 text-loam-600">L'envoi est en cours : la page se met à jour d'elle-même.</p>}
+      {erreur && (
+        <p key={erreur.n} ref={alerte} role="alert" tabIndex={-1} className="m-0 font-bold text-brand-800 focus:outline-none">
+          {erreur.texte}
+        </p>
+      )}
+      {m.status === "failed" ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-danger-50 px-4 py-3 text-danger-700" data-testid="message-echec">
+          <span className="min-w-0 [overflow-wrap:anywhere]">L'envoi n'est pas parti{m.error ? ` : ${m.error}` : "."}</span>
+          {m.can_retry && (
+            <button type="button" aria-disabled={retry.isPending || undefined} onClick={relancer} className={`${bouton} border border-loam-900/20 bg-white text-loam-900`}>
+              {retry.isPending ? "Envoi…" : "Réessayer l'envoi"}
+            </button>
+          )}
+        </div>
+      ) : (
+        m.error && <p className="m-0 rounded-xl bg-humus-50 px-4 py-3 text-humus-800 [overflow-wrap:anywhere]">{m.error}</p>
+      )}
+
+      <dl className={`${carte} m-0 grid gap-x-4 gap-y-2 p-5 text-[15px] sm:grid-cols-[10rem_minmax(0,1fr)]`} data-testid="message-entetes">
+        <dt className="text-loam-600">De</dt>
+        <dd className="m-0 text-loam-900 [overflow-wrap:anywhere]">{m.from}</dd>
+        <dt className="text-loam-600">Destinataires</dt>
+        <dd className="m-0 text-loam-900">{m.mode}</dd>
+        {m.cc.length > 0 && (
+          <>
+            <dt className="text-loam-600">Cc</dt>
+            <dd className="m-0 text-loam-900 [overflow-wrap:anywhere]">{m.cc.join(", ")}</dd>
+          </>
+        )}
+        {m.files.length > 0 && (
+          <>
+            <dt className="text-loam-600">Pièces jointes</dt>
+            <dd className="m-0 flex flex-col">
+              {m.files.map((f) => (
+                <a key={f.url} href={f.url} className="inline-flex min-h-11 items-center font-bold text-brand-700 underline [overflow-wrap:anywhere]">
+                  {f.name}
+                </a>
+              ))}
+            </dd>
+          </>
+        )}
+      </dl>
+
+      <div className={`${carte} prose-sm max-w-none p-6 text-loam-900 [overflow-wrap:anywhere] [&_p]:my-3 [&_ol]:pl-6 [&_ul]:pl-6`} data-testid="message-corps" dangerouslySetInnerHTML={{ __html: assainir(m.body_html) }} />
+
+      <section aria-labelledby="message-recu-titre" className="flex flex-col gap-3">
+        <h3 id="message-recu-titre" className="m-0 text-lg font-extrabold text-encre">
+          Reçu par <span className="font-semibold text-loam-600">({m.delivered.length})</span>
+        </h3>
+        <ul className="m-0 grid list-none gap-x-6 gap-y-1 p-0 text-[15px] sm:grid-cols-2" data-testid="message-recu">
+          {m.delivered.map((r) => (
+            <li key={r.email} className="flex flex-wrap items-baseline justify-between gap-2 py-0.5">
+              <span className="min-w-0 [overflow-wrap:anywhere]">
+                <span className="text-loam-900">{r.name}</span> <span className="text-sm text-loam-600">{r.email}</span>
+              </span>
+              {r.catch_up && <span className="shrink-0 rounded-full bg-humus-50 px-2 py-0.5 text-xs font-semibold text-humus-800">{r.catch_up}</span>}
+            </li>
+          ))}
+        </ul>
+        {m.excluded.length > 0 && <p className="m-0 text-sm text-loam-600">Laissé·es de côté à l'envoi : {m.excluded.join(", ")}.</p>}
+      </section>
+    </article>
+  );
+}

@@ -25,7 +25,7 @@ class ExperienceRelayMailbox < ApplicationMailbox
 
     message = relay.experience_messages.create!(
       hub: relay.hub, direction: direction, subject: mail.subject.to_s,
-      body: ExperienceRelayMailbox.clean_body(body_text, hide: sender_email).presence || "—",
+      body: ExperienceRelayMailbox.clean_body(body_text, hide: sender_email).presence || "–",
       attachments_count: files.size
     )
     ExperienceMailer.relay(message, files).deliver_now

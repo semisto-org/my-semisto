@@ -117,7 +117,7 @@ class AcademyDepositReminderJobTest < ActiveJob::TestCase
     mail = travel_to(J0 + 7.days) { AcademyMailer.deposit_reminder(@paiement) }
     texte = mail.text_part.decoded
 
-    assert_equal "Ton inscription n'est pas encore confirmée — Focus sur mon jardin-forêt 03/2027", mail.subject
+    assert_equal "Ton inscription n'est pas encore confirmée : Focus sur mon jardin-forêt 03/2027", mail.subject
     assert_includes texte, "100,00 €"
     assert_includes texte, "Focus sur mon jardin-forêt 03/2027"
     assert_includes texte, "/pay/#{@paiement.pay_token}"

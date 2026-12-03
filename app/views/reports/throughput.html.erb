@@ -32,7 +32,7 @@
   <div class="flex items-end gap-1" style="height: 9rem" data-testid="throughput-chart">
     <% @series.each do |day| %>
       <div class="flex min-w-[8px] flex-1 flex-col justify-end gap-0.5"
-           title="<%= l day[:date], format: :long %> — <%= t("ui.report_throughput_added") %> <%= day[:added] %> · <%= t("ui.report_throughput_completed") %> <%= day[:completed] %>">
+           title="<%= l day[:date], format: :long %> : <%= t("ui.report_throughput_added") %> <%= day[:added] %> · <%= t("ui.report_throughput_completed") %> <%= day[:completed] %>">
         <div class="rounded-t bg-brand-600" style="height: <%= (day[:completed] * 100.0 / peak).round(1) %>%"></div>
         <div class="rounded-t bg-loam-300" style="height: <%= (day[:added] * 100.0 / peak).round(1) %>%"></div>
       </div>

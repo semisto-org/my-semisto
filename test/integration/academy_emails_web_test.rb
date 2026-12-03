@@ -84,9 +84,9 @@ class AcademyEmailsWebTest < ActionDispatch::IntegrationTest
     # Un envoi manuel se distingue à l'œil : il est le seul qui puisse se refaire.
     manuel = css_select("[data-testid=email-row][data-email-kind=payment_link]").first
     assert_includes manuel.text, I18n.t("training.emails.manual")
-    # …et une confirmation automatique n'a pas de séance : un tiret, pas un vide.
+    # …et une confirmation automatique n'a pas de séance : un tiret court, pas un vide.
     confirmation = css_select("[data-testid=email-row][data-email-kind=confirmation]").first
-    assert_includes confirmation.text, "—"
+    assert_includes confirmation.text, "–"
   end
 
   test "le filtre par TYPE ne garde que ce type" do

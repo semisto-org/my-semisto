@@ -87,7 +87,7 @@
         <% elsif avancement[:declined] %>
           <%# Un refus dit sa RAISON à même la ligne. %>
           <span data-testid="notif-builder-status">
-            à <%= avancement[:status] %><% if avancement[:note].present? %> — <%= avancement[:note] %><% end %>
+            à <%= avancement[:status] %><% if avancement[:note].present? %> : <%= avancement[:note] %><% end %>
           </span>
         <% else %>
           <span data-testid="notif-builder-status">à <%= avancement[:status] %></span>

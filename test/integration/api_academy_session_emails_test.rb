@@ -1,0 +1,170 @@
+require "test_helper"
+
+# v2 : l'onglet « E-mails » d'une session (`GET /api/v1/my/academy/sessions/:id/emails`)
+# et un e-mail écrit aux participant·es (`GET /api/v1/my/academy/sessions/:id/messages/:id`),
+# jumeaux de l'écran v1 `participant_lists/emails` et `participant_lists/messages#show`.
+# Même ordre, mêmes règles : le journal complet, la matrice qui ne suit aucun
+# filtre, les dates à venir de la règle du job, le rattrapage de qui s'est
+# inscrit après un envoi. Lecture pure, sans grant, par appartenance au projet.
+class ApiAcademySessionEmailsTest < ActionDispatch::IntegrationTest
+  include ActiveJob::TestHelper
+
+  ORIGIN = { "Origin" => "http://www.example.com" }.freeze
+
+  setup do
+    @hub = hubs(:wallonie)
+    @user = users(:two) # simple membre du hub, sans grant
+    sign_in_as @user
+    post switch_hub_path(@hub)
+    GmailAcademy.reset_token!
+
+    @type = @hub.training_types.create!(name: "Cursus")
+    @activity = Project.create!(hub: @hub, name: "Concevoir sa forêt comestible", kind: "academy", academy_status: "confirmed",
+                                registration_mode: "closed", creator: @user, access: "invite_only", training_type: @type)
+    @activity.project_memberships.create!(user: @user)
+    @list = @activity.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
+    @ada = inscrire!("Ada")
+    @bruno = inscrire!("Bruno")
+    @seance = Recording.compose!(bucket: @activity, creator: @user, title: "Week-end 1",
+                                 recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 10, 3, 9), ends_at: Time.zone.local(2026, 10, 4, 17))).recordable
+    journaliser!(@ada, "confirmation", Time.zone.local(2026, 8, 1, 9, 15))
+    journaliser!(@ada, "reminder", Time.zone.local(2026, 9, 26, 8, 0), seance: @seance)
+    journaliser!(@bruno, "payment_link", Time.zone.local(2026, 9, 30, 17, 42), manual: true)
+  end
+
+  teardown { GmailAcademy.reset_token! }
+
+  def inscrire!(prenom)
+    contact = @hub.contacts.create!(kind: "person", first_name: prenom, last_name: "Exemple", email: "#{prenom.downcase}@exemple.org")
+    Recording.compose!(bucket: @activity, creator: @user, parent: @list, title: prenom,
+                       recordable: Participant.new(contact: contact, status: "confirmed", source: "manual"))
+  end
+
+  def journaliser!(rec, kind, at, seance: nil, manual: false)
+    AcademyEmailDelivery.create!(participant: rec.recordable, kind: kind, schedule_entry: seance, sent_at: at, manual: manual)
+  end
+
+  def ecrire!(subject = "Infos pratiques")
+    perform_enqueued_jobs do
+      Academio::TrainingMessages.compose!(project: @activity, author: @user, attributes: { subject: subject, body: "<p>Prends tes bottes.</p>", recipients_mode: "bcc" },
+                                          participant_ids: [ @ada.recordable_id, @bruno.recordable_id ], cc_facilitators: false, files: [])
+    end
+  end
+
+  def lire(path = "/api/v1/my/academy/sessions/#{@list.id}/emails")
+    get path
+    assert_response :success
+    JSON.parse(response.body)
+  end
+
+  test "the journal, newest first, says who, what, which seance and whether it was by hand" do
+    e = lire["academy_session_emails"]
+    rows = e.dig("journal", "rows")
+    assert_equal %w[payment_link reminder confirmation], rows.map { |r| r["kind"] }
+    assert_equal [ "Bruno EXEMPLE", true, "30/09/2026 à 17:42" ], rows.first.values_at("name", "manual", "sent_at_label")
+    assert_equal "/app/academy/sessions/#{@list.id}/registrations/#{@bruno.id}", rows.first["url"]
+    assert_equal "Week-end 1", rows.second["seance"]
+    assert_equal AcademyEmailDelivery::KINDS, e.dig("journal", "kinds").map { |k| k["value"] }
+    assert_equal [ @ada.id, @bruno.id ], e.dig("journal", "participants").map { |p| p["id"] }
+    assert_equal "/app/academy/sessions/#{@list.id}/emails", e.dig("entete", "onglets").find { |o| o["cle"] == "emails" }["url"]
+  end
+
+  test "the matrix holds the last send per person and kind, on the whole journal" do
+    m = lire.dig("academy_session_emails", "matrix")
+    col = ->(kind) { m["kinds"].index { |k| k["value"] == kind } }
+    ada, bruno = m["rows"]
+    assert_equal "01/08/2026 à 09:15", ada["cells"][col.("confirmation")]["label"]
+    assert_nil ada["cells"][col.("payment_link")]
+    assert_nil bruno["cells"][col.("confirmation")], "Bruno never got his confirmation: that is what one comes to see"
+    assert bruno["cells"][col.("payment_link")]
+  end
+
+  test "what will leave comes from the job's rule, and a kind switched off says so" do
+    @type.update!(email_settings: { "reminder" => "0" })
+    travel_to Time.zone.local(2026, 9, 1, 10) do
+      u = lire.dig("academy_session_emails", "upcoming")
+      assert_equal "Cursus", u.dig("type", "name")
+      assert_nil u.dig("type", "url"), "no link to the type without the academio grant"
+      reminder = u["settings"].find { |s| s["kind"] == "reminder" }
+      assert_equal [ false, I18n.t("training.emails.disabled") ], reminder.values_at("enabled", "off")
+      cells = u["sessions"].sole["cells"].index_by { |c| c["kind"] }
+      assert_nil cells.dig("reminder", "date")
+      assert_equal "2026-09-26", cells.dig("balance", "date")
+      assert_equal "2026-10-05", cells.dig("feedback", "date")
+    end
+    travel_to Time.zone.local(2026, 12, 1, 10) do
+      assert_empty lire.dig("academy_session_emails", "upcoming", "sessions")
+    end
+  end
+
+  test "written emails are listed; someone who registered after is offered the catch-up, through the API" do
+    message = ecrire!
+    cleo = inscrire!("Cleo")
+    e = lire["academy_session_emails"]
+    assert e["can_write"]
+    assert_equal [ [ "Infos pratiques", "sent", "/app/academy/sessions/#{@list.id}/messages/#{message.id}" ] ], e["messages"].map { |m| m.values_at("subject", "status", "url") }
+    assert_match(/2 destinataires, en Cci/, e["messages"].first["meta"])
+    assert_equal [ [ cleo.id, "Cleo EXEMPLE", 1 ] ], e["catch_ups"].map { |c| c.values_at("registration_id", "name", "count") }
+
+    post "/api/v1/participants/#{cleo.id}/catch_up_messages", headers: ORIGIN, as: :json
+    assert_response :success
+    assert_equal 1, JSON.parse(response.body)["sent_count"]
+    assert_empty lire.dig("academy_session_emails", "catch_ups")
+  end
+
+  test "a catch-up that cannot leave says so in French, without the technical detail" do
+    ecrire!
+    cleo = inscrire!("Cleo")
+    boom = ->(*_a, **_k) { raise IOError, "smtp.exemple.org:587 connection reset" }
+    stub_singleton(Academio::TrainingMessages, :catch_up!, boom) do
+      post "/api/v1/participants/#{cleo.id}/catch_up_messages", headers: ORIGIN, as: :json
+    end
+    assert_response :bad_gateway
+    body = JSON.parse(response.body)["error"]
+    assert_equal [ "send_failed", I18n.t("training_messages.catch_up.failed_generic") ], body.values_at("code", "message")
+    assert_no_match(/smtp/, response.body)
+  end
+
+  test "one written email, as it left: headers, body, who got it, retry only when failed" do
+    message = ecrire!
+    m = lire("/api/v1/my/academy/sessions/#{@list.id}/messages/#{message.id}")["academy_session_message"]
+    assert_equal "Infos pratiques", m["subject"]
+    assert_includes m["body_html"], "Prends tes bottes."
+    assert_equal I18n.t("training_messages.modes.bcc"), m["mode"]
+    assert_equal [ "Ada EXEMPLE", "Bruno EXEMPLE" ], m["delivered"].map { |r| r["name"] }
+    assert_not m["can_retry"]
+
+    message.update!(status: "failed", error: "Le serveur a refusé l'envoi.")
+    m = lire("/api/v1/my/academy/sessions/#{@list.id}/messages/#{message.id}")["academy_session_message"]
+    assert m["can_retry"]
+    assert_equal "Le serveur a refusé l'envoi.", m["error"]
+  end
+
+  test "outside the project, a message of another session, or another hub: 404" do
+    other = Project.create!(hub: @hub, name: "Autre", kind: "academy", creator: @user, access: "invite_only")
+    other.project_memberships.create!(user: @user)
+    other_list = other.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
+    message = ecrire!
+    get "/api/v1/my/academy/sessions/#{other_list.id}/messages/#{message.id}"
+    assert_response :not_found
+
+    outsider = User.create!(email_address: "outsider@exemple.org", password: "secret-password-123", first_name: "Hors", last_name: "Projet")
+    @hub.memberships.create!(user: outsider, role: "member")
+    sign_in_as outsider
+    post switch_hub_path(@hub)
+    get "/api/v1/my/academy/sessions/#{@list.id}/emails"
+    assert_response :not_found
+    get "/api/v1/my/academy/sessions/#{@list.id}/messages/#{message.id}"
+    assert_response :not_found
+
+    sign_in_as users(:one)
+    post switch_hub_path(@hub)
+
+    far = Current.set(user: users(:one), hub: hubs(:catalunya)) do
+      p = Project.create!(hub: hubs(:catalunya), name: "Ailleurs", kind: "academy", creator: users(:one))
+      p.install_tool!(kind: "participant_list", name: "Participants", creator: users(:one)).root_recording
+    end
+    get "/api/v1/my/academy/sessions/#{far.id}/emails"
+    assert_response :not_found
+  end
+end

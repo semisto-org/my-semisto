@@ -35,7 +35,7 @@
                 <span><%= t("ui.echeancier") %></span>
                 <% plan.payment_installments.each do |inst| %>
                   <% pill_classes, pill_label, state = installment_state_pill(inst) %>
-                  <span class="rounded px-1.5 py-0.5 tabular-nums ring-1 ring-inset <%= pill_classes %>" title="<%= [ inst.label.presence, pill_label ].compact.join(" — ") %>" data-testid="history-plan-chip" data-state="<%= state %>"><%= "✓ " if state == :paid %><%= eur_cents(inst.amount_cents) %><%= " · #{l(inst.due_on, format: :short)}" if inst.due_on %></span>
+                  <span class="rounded px-1.5 py-0.5 tabular-nums ring-1 ring-inset <%= pill_classes %>" title="<%= [ inst.label.presence, pill_label ].compact.join(" : ") %>" data-testid="history-plan-chip" data-state="<%= state %>"><%= "✓ " if state == :paid %><%= eur_cents(inst.amount_cents) %><%= " · #{l(inst.due_on, format: :short)}" if inst.due_on %></span>
                 <% end %>
                 <%= link_to t("academio.people.history.manage_plan"), academio_collect_path(pa),
                       class: "ml-1 font-semibold text-brand-600 transition hover:text-brand-700", data: { turbo_frame: "_top", testid: "history-plan-manage" } %>

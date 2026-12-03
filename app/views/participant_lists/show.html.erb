@@ -132,7 +132,7 @@
     <div class="bg-white px-5 py-4">
       <div class="text-xs font-semibold uppercase tracking-[0.08em] text-loam-400"><%= t("academio.plist.summary_outstanding_label") %></div>
       <% if @activity.academy_cancelled? %>
-        <div class="mt-1 text-2xl font-bold text-loam-400" data-testid="summary-outstanding">—</div>
+        <div class="mt-1 text-2xl font-bold text-loam-400" data-testid="summary-outstanding">–</div>
         <div class="mt-1 text-xs text-loam-500"><%= t("academio.plist.outstanding_cancelled") %></div>
       <% elsif @outstanding_count.positive? %>
         <div class="mt-1 text-2xl font-bold tabular-nums text-danger-700" data-testid="summary-outstanding"><%= eur_cents(@expected_cents - @paid_cents) %></div>

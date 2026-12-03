@@ -588,7 +588,7 @@ fr:
         col_name: Nom
         col_email: Email
         col_phone: Téléphone
-        none: "—"
+        none: "Non renseigné"
 
     # ── Annuaire (ISC-276/277) ──────────────────────────────────────────────
     directory:

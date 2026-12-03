@@ -88,7 +88,7 @@ class NovaWatchTest < ActiveSupport::TestCase
       assert message
       assert_equal User.nova, message.creator
       assert_equal @board, message.parent
-      assert_match "Veille de Nova — semaine du 12 octobre 2026", message.title
+      assert_match "Veille de Nova, semaine du 12 octobre 2026", message.title
       assert_match "plants ne sont pas commandés", message.recordable.body.to_plain_text
     end
     assert_match "Commander les plants", recu[:context]

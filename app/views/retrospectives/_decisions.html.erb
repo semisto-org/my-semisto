@@ -34,8 +34,8 @@
               <% end %>
             </td>
             <td class="py-2 pr-3"><%= link_to action.title, todo_path(action), class: "font-medium #{todo.completed? ? "text-loam-400 line-through" : "text-loam-900"} hover:underline" %></td>
-            <td class="py-2 pr-3 text-loam-700"><%= todo.assignees.map(&:display_name).join(", ").presence || "—" %></td>
-            <td class="py-2 text-loam-700"><%= todo.due_on ? l(todo.due_on, format: :long) : "—" %></td>
+            <td class="py-2 pr-3 text-loam-700"><%= todo.assignees.map(&:display_name).join(", ").presence || "–" %></td>
+            <td class="py-2 text-loam-700"><%= todo.due_on ? l(todo.due_on, format: :long) : "–" %></td>
           </tr>
         <% end %>
         <% if actions.empty? %>

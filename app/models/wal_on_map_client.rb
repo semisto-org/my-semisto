@@ -7,7 +7,7 @@
 class WalOnMapClient
   BASE = "https://geoservices.wallonie.be/arcgis/rest/services".freeze
   MNT = "#{BASE}/RELIEF/WALLONIE_MNT_2021_2022/MapServer".freeze
-  SOURCE_LABEL = "Source : SPW — MNT LiDAR 2021-2022".freeze
+  SOURCE_LABEL = "Source : SPW, MNT LiDAR 2021-2022".freeze
 
   # Le service PUBLIC ne tient pas la rafale. Retour de Michael du 2026-08-12 sur
   # « Les 4 Sources » : on saisit l'ancrage, ça tourne longtemps, ça échoue. Les

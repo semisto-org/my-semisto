@@ -110,7 +110,7 @@
       <% actions.last(5).each do |action| %>
         <li class="flex items-baseline gap-4 text-loam-700" data-testid="projection-action">
           <span class="flex-none text-feuille-500" aria-hidden="true">•</span>
-          <span><%= action.body %><% if action.owner %><span class="text-loam-400"> — <%= action.owner.display_name %></span><% end %></span>
+          <span><%= action.body %><% if action.owner %><span class="text-loam-400"> (<%= action.owner.display_name %>)</span><% end %></span>
         </li>
       <% end %>
       <% if actions.empty? %>

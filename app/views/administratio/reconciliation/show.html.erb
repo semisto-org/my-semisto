@@ -136,13 +136,13 @@
         <% doc = tx.reconciled_document %>
         <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3" data-testid="reconciled-row">
           <div class="min-w-0">
-            <div class="truncate text-sm font-semibold text-loam-800"><%= tx.counterpart.presence || tx.memo.presence || "—" %></div>
+            <div class="truncate text-sm font-semibold text-loam-800"><%= tx.counterpart.presence || tx.memo.presence || "–" %></div>
             <div class="flex flex-wrap items-center gap-x-1.5 text-xs text-loam-500">
               <span class="tabular-nums"><%= tx.date.strftime("%d/%m/%Y") %></span>
               <span aria-hidden="true">·</span>
               <span><%= t("#{dv}.vers") %></span>
               <% lien = rapprochement_lien_piece(doc) %>
-              <% libelle = "#{t("administratio.reconciliation.doc_#{doc.class.name.underscore}", default: "")} · #{doc&.name.presence || "—"}" %>
+              <% libelle = "#{t("administratio.reconciliation.doc_#{doc.class.name.underscore}", default: "")} · #{doc&.name.presence || "–"}" %>
               <%= lien ? link_to(libelle, lien, class: "font-medium text-adm-ink hover:underline", data: { turbo_frame: "_top" }) : libelle %>
             </div>
           </div>

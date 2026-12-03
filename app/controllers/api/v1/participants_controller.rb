@@ -7,9 +7,12 @@ module Api
     # journal des envois (`AcademyEmailDelivery`) et les e-mails sont donc les
     # mêmes, quelle que soit la porte.
     #
-    # `:id` est l'id du RECORDING du participant. Rembourser n'est pas ici : c'est
-    # `POST /payments/{id}/refund`, qui appelle déjà `Payment#refund!`.
+    # `:id` est l'id du RECORDING du participant. Rembourser se fait aussi par
+    # `POST /payments/{id}/refund` ; `refund_payment` est le jumeau de la fiche v1,
+    # qui cherche le paiement PAR l'inscription et confirme le montant.
     class ParticipantsController < TrainingToolController
+      # L'argent ne part que depuis l'écran : jamais un jeton Bearer.
+      before_action :require_screen!, only: :refund_payment
       before_action { @recording = find_writable!("Participant", params[:id]) }
 
       # Les champs de `Participant::EDITABLE_ATTRIBUTES`. `participant_category_id`
@@ -55,6 +58,39 @@ module Api
         render json: { sent_to: @recording.recordable.contact.email }
       end
 
+      # Rembourser un paiement ENCAISSÉ de cette inscription, jumeau du geste de la
+      # fiche v1 (`ParticipantsController#refund_payment`) : `Payment#refund!`, émis
+      # chez Stripe quand le paiement y est passé, ou `manual=true` pour un
+      # remboursement déjà fait depuis la banque. Toujours le montant ENTIER du
+      # paiement, jamais plus : `amount_cents` est le montant que la personne a
+      # confirmé à l'écran, et un paiement qui ne porte plus ce montant répond 409
+      # `amount_changed` sans rien faire. Rejoué (double clic, coupure), un
+      # paiement déjà remboursé répond 200 `already_refunded` sans second geste.
+      def refund_payment
+        participant = @recording.recordable
+        payment = participant.payments.find(params.require(:payment_id))
+        confirmed = params[:amount_cents].to_s.strip
+        return render_error("amount_required", :unprocessable_content, field: "amount_cents") unless confirmed.match?(/\A\d+\z/)
+
+        manual = ActiveModel::Type::Boolean.new.cast(params[:manual]) == true
+        outcome = Payment.transaction do
+          payment.lock!
+          if payment.refunded? then :already
+          elsif confirmed.to_i != payment.amount_cents then :amount_changed
+          else payment.refund!(manual: manual) && :refunded
+          end
+        end
+        return render_error("amount_changed", :conflict, amount_cents: payment.amount_cents) if outcome == :amount_changed
+
+        render json: {
+          payment: AcademyRegistrationResource.payment(payment.reload),
+          already_refunded: outcome == :already,
+          money: { expected_cents: participant.expected_cents, paid_cents: participant.paid_cents }
+        }
+      rescue Payment::NotRefundable => e
+        render_error("not_refundable", :unprocessable_content, message: e.message)
+      end
+
       # 2026-10-24 — le RATTRAPAGE : renvoie à cette personne, à elle seule, les
       # emails écrits aux participant·es envoyés avant son inscription
       # (`Academio::TrainingMessages.catch_up!`). `dismiss=true` les écarte.
@@ -68,6 +104,11 @@ module Api
           return render json: { sent_count: 0, dismissed: true }
         end
         render json: { sent_count: ::Academio::TrainingMessages.catch_up!(activity, participant) }
+      rescue GmailAcademy::Error, Net::SMTPError, IOError, SystemCallError => e
+        # Comme l'écran v1 : l'échec se dit, et ne se perd pas. Le détail technique
+        # reste au journal ; la réponse dit seulement que rien n'est parti.
+        Rails.error.report(e, handled: true)
+        render_error("send_failed", :bad_gateway, message: I18n.t("training_messages.catch_up.failed_generic"))
       end
     end
   end

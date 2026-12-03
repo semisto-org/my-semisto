@@ -20,7 +20,7 @@ const ME = {
 };
 
 const inscrit = (id: number, nom: string, x: Partial<Inscription> = {}, p: Partial<Inscription["paiement"]> = {}): Inscription => ({
-  id, participant_id: id + 1000, nom, fiche: `/participants/${id}/edit`, encaisser_v1: `/participant_lists/1?collect=${id}#participant-${id}`, statut: "registered", statut_libelle: "Inscrit",
+  id, participant_id: id + 1000, nom, fiche: `/participants/${id}/edit`, statut: "registered", statut_libelle: "Inscrit",
   email: null, telephone: null, covoiturage: null, photos: false, tarif: null, promo: null, question: null, reponse: null,
   paiement: { etat: "unpaid", libelle: "Rien reçu", attente_jours: null, place_liberee: false, echeance_en_retard: false, paye_cents: 0, du_cents: 30000, ...p },
   echeancier: null,
@@ -58,9 +58,9 @@ const PAGE: PageSession = {
       102, "Bruno EXEMPLE",
       { promo: { code: "AMIS10", remise_cents: 14500, avant_cents: 145000 }, reponse: "Un verger", question: "Ton jardin ?",
         echeancier: { echeances: [
-          { id: 1, libelle: "Acompte", montant_cents: 30000, echeance: "2026-11-01", etat: "paid", payee: true, etat_libelle: "Payée" },
-          { id: 2, libelle: "Solde", montant_cents: 100500, echeance: "2026-12-01", etat: "overdue", payee: false, etat_libelle: "En retard" },
-        ], reste_cents: 100500 } },
+          { id: 1, libelle: "Acompte", montant_cents: 30000, echeance: "2026-11-01", etat: "paid", payee: true, etat_libelle: "Payée", unmarkable: true },
+          { id: 2, libelle: "Solde", montant_cents: 100500, echeance: "2026-12-01", etat: "overdue", payee: false, etat_libelle: "En retard", unmarkable: false },
+        ], reste_cents: 100500, total_cents: 130500 } },
       { etat: "partial", libelle: "Acompte reçu", paye_cents: 30000, du_cents: 130500, echeance_en_retard: true },
     ),
   ],
@@ -77,6 +77,8 @@ const PAGE: PageSession = {
       { cle: "waitlist", libelle: "Liste d'attente" }, { cle: "cancelled", libelle: "Annulé" },
     ],
     genres_paiement: [{ cle: "deposit", libelle: "Acompte" }, { cle: "balance", libelle: "Solde" }, { cle: "full", libelle: "Total" }],
+    plan_reminder_days: { before: 7, after: 3 },
+    plan_cc_email: "formations@exemple.org",
   },
 };
 
@@ -362,7 +364,8 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     renderPage();
     const alice = within(await screen.findByTestId("inscriptions")).getAllByTestId("inscrit")[0]!;
     fireEvent.click(within(alice).getByRole("button", { name: "Encaisser pour Alice EXEMPLE" }));
-    const panneau = within(alice).getByTestId("encaisser");
+    // The payment form only: the plan below has amount fields of its own.
+    const panneau = within(alice).getByRole("form", { name: "Encoder un paiement pour Alice EXEMPLE" });
     fireEvent.change(within(panneau).getByLabelText("Montant (€)"), { target: { value: "" } });
     fireEvent.click(within(panneau).getByRole("button", { name: "Enregistrer le paiement" }));
     expect(within(panneau).getByRole("alert")).toHaveTextContent("Indique un montant plus grand que zéro.");
@@ -395,7 +398,7 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     reponseEcriture = () => [{ error: { code: "deposit_reminder_already_today" } }, 409];
     fireEvent.click(within(carla).getByRole("button", { name: "Relancer l'acompte de Carla EXEMPLE" }));
     expect(await within(carla).findByRole("alert")).toHaveTextContent("Une relance est déjà partie aujourd'hui pour cette inscription.");
-    expect(within(carla).getByRole("link", { name: "Poser un échéancier" })).toHaveAttribute("href", "/participant_lists/1?collect=103#participant-103");
+    expect(within(carla).getByRole("form", { name: "Poser l'échéancier de Carla EXEMPLE" })).toBeInTheDocument();
 
     const alice = within(screen.getByTestId("inscriptions")).getAllByTestId("inscrit")[0]!;
     fireEvent.click(within(alice).getByRole("button", { name: "Encaisser pour Alice EXEMPLE" }));
@@ -409,7 +412,7 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     fireEvent.click(within(bruno).getByRole("button", { name: "Encaisser pour Bruno EXEMPLE" }));
     const boutons = within(bruno).getAllByRole("button", { name: /^Marquer payée/ });
     expect(boutons).toHaveLength(1);
-    expect(within(bruno).getByRole("link", { name: "Modifier l'échéancier" })).toBeInTheDocument();
+    expect(within(bruno).getByRole("button", { name: "Modifier l'échéancier" })).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(boutons[0]!);
     await waitFor(() => expect(ecritures).toEqual([{ methode: "POST", url: "/participants/102/payment_plan/installments/2/mark_paid", corps: null }]));
     // Le geste ne laisse pas le focus au corps : la prochaine échéance à cocher, ou le titre.
@@ -463,5 +466,136 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     stub(200, { ...PAGE, session: { ...PAGE.session, annulee: true } });
     renderPage();
     expect(await screen.findByTestId("resume")).toHaveTextContent("Activité annulée : rien à encaisser");
+  });
+});
+
+describe("Academy, l'échéancier d'une inscription (dans « Encaisser »)", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    reponseEcriture = () => [{}, 200];
+  });
+
+  const ligne = async (groupe: string, i: number) => within(await screen.findByTestId(groupe)).getAllByTestId("inscrit")[i]!;
+
+  it("poser un échéancier : un montant illisible est refusé sur son champ, puis les lignes partent telles quelles", async () => {
+    stub();
+    reponseEcriture = () => [{ payment_plan: {} }, 201];
+    renderPage();
+    const carla = await ligne("a-traiter", 0);
+    fireEvent.click(within(carla).getByRole("button", { name: "Encaisser pour Carla EXEMPLE" }));
+    const form = within(carla).getByRole("form", { name: "Poser l'échéancier de Carla EXEMPLE" });
+    const montants = within(form).getAllByLabelText("Montant (€)");
+    expect(montants).toHaveLength(2);
+    // Opening « Encaisser » does not move the focus into the plan form.
+    expect(montants[0]).not.toHaveFocus();
+
+    fireEvent.change(montants[0]!, { target: { value: "100" } });
+    fireEvent.change(montants[1]!, { target: { value: "1.234" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Enregistrer l'échéancier" }));
+    await waitFor(() => expect(montants[1]).toHaveFocus());
+    expect(montants[1]).toHaveAttribute("aria-invalid", "true");
+    expect(montants[1]).toHaveAccessibleDescription(/^Échéance 2 : le montant ne se lit pas/);
+    expect(ecritures).toHaveLength(0);
+    // The same refusal again is announced again: a new alert, not the old one left in place.
+    const premiere = within(form).getByRole("alert");
+    fireEvent.click(within(form).getByRole("button", { name: "Enregistrer l'échéancier" }));
+    await waitFor(() => expect(within(form).getByRole("alert")).not.toBe(premiere));
+    expect(within(form).getByRole("alert")).toHaveTextContent(/^Échéance 2 : le montant ne se lit pas/);
+
+    fireEvent.change(montants[1]!, { target: { value: "200,50" } });
+    expect(montants[1]).not.toHaveAttribute("aria-invalid");
+    fireEvent.change(within(form).getAllByLabelText("Date de l'échéance")[1]!, { target: { value: "2027-01-05" } });
+    fireEvent.change(within(form).getAllByLabelText("Libellé (facultatif)")[1]!, { target: { value: "Solde" } });
+    expect(within(form).getByTestId("plan-live-total")).toHaveTextContent(`Total ${euros(30050)} · montant dû ${euros(30000)}`);
+    fireEvent.click(within(form).getByRole("button", { name: "Ajouter une échéance" }));
+    await waitFor(() => expect(within(form).getAllByLabelText("Montant (€)")[2]).toHaveFocus());
+
+    fireEvent.click(within(form).getByRole("button", { name: "Enregistrer l'échéancier" }));
+    await waitFor(() => expect(ecritures).toHaveLength(1));
+    expect(ecritures[0]).toEqual({
+      methode: "POST",
+      url: "/participants/103/payment_plan",
+      corps: { installments: [{ amount_cents: 10000, due_on: "", label: "" }, { amount_cents: 20050, due_on: "2027-01-05", label: "Solde" }, { amount_euros: "", due_on: "", label: "" }] },
+    });
+    expect(await screen.findByText("Échéancier de Carla EXEMPLE enregistré.")).toBeInTheDocument();
+    await waitFor(() => expect(within(carla).getByRole("heading", { name: "Échéancier" })).toHaveFocus());
+  });
+
+  it("le refus du serveur sur une ligne va sur son champ ; un montant sans date ni libellé seulement, c'est une ligne à compléter", async () => {
+    stub();
+    reponseEcriture = () => [{ error: { code: "invalid_payment_plan", message: "Échéance 1 : la date ne se lit pas.", field: "installments.0.due_on" } }, 422];
+    renderPage();
+    const carla = await ligne("a-traiter", 0);
+    fireEvent.click(within(carla).getByRole("button", { name: "Encaisser pour Carla EXEMPLE" }));
+    const form = within(carla).getByRole("form", { name: "Poser l'échéancier de Carla EXEMPLE" });
+    fireEvent.change(within(form).getAllByLabelText("Libellé (facultatif)")[1]!, { target: { value: "Solde" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Enregistrer l'échéancier" }));
+    const deuxieme = within(form).getAllByLabelText("Montant (€)")[1]!;
+    await waitFor(() => expect(deuxieme).toHaveFocus());
+    expect(deuxieme).toHaveAccessibleDescription("Échéance 2 : indique son montant, ou vide la ligne.");
+
+    fireEvent.change(within(form).getAllByLabelText("Libellé (facultatif)")[1]!, { target: { value: "" } });
+    fireEvent.change(within(form).getAllByLabelText("Montant (€)")[0]!, { target: { value: "300" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Enregistrer l'échéancier" }));
+    const date = within(form).getAllByLabelText("Date de l'échéance")[0]!;
+    await waitFor(() => expect(date).toHaveFocus());
+    expect(date).toHaveAttribute("aria-invalid", "true");
+    expect(date).toHaveAccessibleDescription("Échéance 1 : la date ne se lit pas.");
+  });
+
+  it("un échéancier posé : le modifier, l'envoyer, décocher un paiement coché à la main, le retirer après confirmation", async () => {
+    stub();
+    renderPage();
+    const bruno = await ligne("inscriptions", 1);
+    fireEvent.click(within(bruno).getByRole("button", { name: "Encaisser pour Bruno EXEMPLE" }));
+    expect(within(bruno).queryByTestId("plan-total-mismatch")).toBeNull();
+
+    const modifier = within(bruno).getByRole("button", { name: "Modifier l'échéancier" });
+    fireEvent.click(modifier);
+    const form = within(bruno).getByRole("form", { name: "Modifier l'échéancier de Bruno EXEMPLE" });
+    const montants = within(form).getAllByLabelText("Montant (€)");
+    expect(montants.map((m) => (m as HTMLInputElement).value)).toEqual(["300", "1005"]);
+    await waitFor(() => expect(montants[0]).toHaveFocus());
+    fireEvent.click(within(form).getByRole("button", { name: "Annuler" }));
+    await waitFor(() => expect(modifier).toHaveFocus());
+
+    reponseEcriture = () => [{ sent_to: "bruno@exemple.org" }, 200];
+    fireEvent.click(within(bruno).getByRole("button", { name: "Envoyer l'échéancier" }));
+    expect(await screen.findByText("Échéancier envoyé à bruno@exemple.org, copie à formations@exemple.org.")).toBeInTheDocument();
+    expect(ecritures.at(-1)).toEqual({ methode: "POST", url: "/participants/102/payment_plan/deliver", corps: null });
+
+    reponseEcriture = () => [{ payment_plan: {} }, 200];
+    fireEvent.click(within(bruno).getByRole("button", { name: new RegExp(`^Annuler le paiement coché de ${eurosBrut(30000)}, `) }));
+    await waitFor(() => expect(ecritures.at(-1)).toEqual({ methode: "POST", url: "/participants/102/payment_plan/installments/1/unmark_paid", corps: null }));
+
+    const retirer = within(bruno).getByRole("button", { name: "Retirer l'échéancier de Bruno EXEMPLE" });
+    fireEvent.click(retirer);
+    await waitFor(() => expect(within(bruno).getByText(/^Retirer l'échéancier de Bruno EXEMPLE \?/)).toHaveFocus());
+    fireEvent.click(within(bruno).getByRole("button", { name: "Garder l'échéancier" }));
+    await waitFor(() => expect(within(bruno).getByRole("button", { name: "Retirer l'échéancier de Bruno EXEMPLE" })).toHaveFocus());
+
+    // A refused removal gives the focus back to « Retirer », never to « Modifier » in its place.
+    reponseEcriture = () => [{ error: { code: "invalid_payment_plan", message: "Refusé." } }, 422];
+    fireEvent.click(within(bruno).getByRole("button", { name: "Retirer l'échéancier de Bruno EXEMPLE" }));
+    fireEvent.click(within(bruno).getByRole("button", { name: "Retirer l'échéancier" }));
+    await waitFor(() => expect(within(bruno).getByRole("button", { name: "Retirer l'échéancier de Bruno EXEMPLE" })).toHaveFocus());
+    expect(within(bruno).getByRole("button", { name: "Modifier l'échéancier" })).toHaveAttribute("aria-expanded", "false");
+
+    reponseEcriture = () => [{}, 200];
+    fireEvent.click(within(bruno).getByRole("button", { name: "Retirer l'échéancier de Bruno EXEMPLE" }));
+    fireEvent.click(within(bruno).getByRole("button", { name: "Retirer l'échéancier" }));
+    await waitFor(() => expect(ecritures.at(-1)).toEqual({ methode: "DELETE", url: "/participants/102/payment_plan", corps: null }));
+    expect(await screen.findByText("Échéancier de Bruno EXEMPLE retiré.")).toBeInTheDocument();
+    await waitFor(() => expect(within(bruno).getByRole("heading", { name: "Échéancier" })).toHaveFocus());
+  });
+
+  it("arriver par ?collect= : « Encaisser » est ouvert sur cette ligne, le focus sur son titre", async () => {
+    stub();
+    renderPage("/academy/sessions/4?collect=102");
+    const bruno = await ligne("inscriptions", 1);
+    await waitFor(() => expect(within(bruno).getByText("Encoder un paiement reçu")).toHaveFocus());
+    expect(within(bruno).getByRole("button", { name: "Encaisser pour Bruno EXEMPLE" })).toHaveAttribute("aria-expanded", "true");
+    expect(within(await ligne("inscriptions", 0)).getByRole("button", { name: "Encaisser pour Alice EXEMPLE" })).toHaveAttribute("aria-expanded", "false");
   });
 });

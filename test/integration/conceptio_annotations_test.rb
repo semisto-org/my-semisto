@@ -64,7 +64,7 @@ class ConceptioAnnotationsTest < ActionDispatch::IntegrationTest
     patch conception_annotation_path(rec), params: { annotation: { resolved: "true" } }
     assert_redirected_to project_conception_editor_path(@design, annotation: nil)
     assert rec.recordable.reload.resolved?
-    assert_equal "Fil résolu — masqué du plan, conservé aux archives.", flash[:notice]
+    assert_equal "Fil résolu : masqué du plan, conservé aux archives.", flash[:notice]
 
     follow_redirect!
     assert_select "[data-annotation-id='#{rec.id}']", count: 0 # retiré du plan
@@ -74,7 +74,7 @@ class ConceptioAnnotationsTest < ActionDispatch::IntegrationTest
 
     patch conception_annotation_path(rec), params: { annotation: { resolved: "false" } }
     assert_not rec.recordable.reload.resolved?
-    assert_equal "Fil rouvert — de retour sur le plan.", flash[:notice]
+    assert_equal "Fil rouvert : de retour sur le plan.", flash[:notice]
   end
 
   test "the panel filters open, resolved and mine" do

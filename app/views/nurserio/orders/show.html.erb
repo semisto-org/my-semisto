@@ -62,7 +62,7 @@
   <%# Client ------------------------------------------------------------------ %>
   <section class="rounded-2xl border border-loam-200/70 bg-white p-5 shadow-xs" data-testid="order-customer">
     <h2 class="text-xs font-bold uppercase tracking-[0.12em] text-loam-400"><%= t("nurserio.orders.customer") %></h2>
-    <p class="mt-2 text-lg font-semibold text-loam-800"><%= @order.customer_name.presence || "—" %></p>
+    <p class="mt-2 text-lg font-semibold text-loam-800"><%= @order.customer_name.presence || "–" %></p>
     <% if @order.customer_email.present? %>
       <%= mail_to @order.customer_email, @order.customer_email, class: "mt-1 block text-sm text-brand-600 hover:text-brand-700", data: { testid: "customer-email" } %>
     <% end %>
@@ -75,8 +75,8 @@
   <section class="rounded-2xl border border-loam-200/70 bg-white p-5 shadow-xs" data-testid="order-dates">
     <h2 class="text-xs font-bold uppercase tracking-[0.12em] text-loam-400"><%= t("nurserio.orders.dates") %></h2>
     <dl class="mt-2 space-y-1.5 text-sm">
-      <div class="flex justify-between gap-4"><dt class="text-loam-500"><%= t("nurserio.orders.pickup_date") %></dt><dd class="font-medium text-loam-800"><%= @order.desired_pickup_on ? l(@order.desired_pickup_on, format: "%-d %B %Y") : "—" %></dd></div>
-      <div class="flex justify-between gap-4"><dt class="text-loam-500"><%= t("nurserio.orders.pickup") %></dt><dd class="font-medium text-loam-800"><%= @order.pickup_site&.name || "—" %></dd></div>
+      <div class="flex justify-between gap-4"><dt class="text-loam-500"><%= t("nurserio.orders.pickup_date") %></dt><dd class="font-medium text-loam-800"><%= @order.desired_pickup_on ? l(@order.desired_pickup_on, format: "%-d %B %Y") : "–" %></dd></div>
+      <div class="flex justify-between gap-4"><dt class="text-loam-500"><%= t("nurserio.orders.pickup") %></dt><dd class="font-medium text-loam-800"><%= @order.pickup_site&.name || "–" %></dd></div>
       <div class="flex justify-between gap-4"><dt class="text-loam-500"><%= t("nurserio.orders.ordered_on") %></dt><dd class="text-loam-600"><%= l(@order.created_at.to_date, format: "%-d %B %Y") %></dd></div>
       <% if @order.prepared_at %><div class="flex justify-between gap-4"><dt class="text-loam-500"><%= t("nurserio.statuses.processing") %></dt><dd class="text-loam-600"><%= l(@order.prepared_at.to_date, format: "%-d %B %Y") %></dd></div><% end %>
       <% if @order.ready_at %><div class="flex justify-between gap-4"><dt class="text-loam-500"><%= t("nurserio.statuses.ready") %></dt><dd class="text-loam-600"><%= l(@order.ready_at.to_date, format: "%-d %B %Y") %></dd></div><% end %>

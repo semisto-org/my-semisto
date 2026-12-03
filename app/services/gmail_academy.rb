@@ -136,7 +136,7 @@ module GmailAcademy
   def traduire(erreur)
     explication = case erreur.code
     when "invalid_grant"
-      "le jeton Gmail de formations@ n'est plus valable (révoqué, mot de passe changé ou consentement retiré) — " \
+      "le jeton Gmail de formations@ n'est plus valable (révoqué, mot de passe changé ou consentement retiré) : " \
       "il faut en refaire un (Plans/GmailAcademy.md)"
     when "invalid_client", "unauthorized_client"
       "l'identifiant client OAuth ou son secret ne sont pas les bons (GOOGLE_MEET_CLIENT_ID / GOOGLE_MEET_CLIENT_SECRET)"

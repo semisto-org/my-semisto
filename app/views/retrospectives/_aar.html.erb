@@ -16,7 +16,7 @@
               <td class="py-2 pr-3">
                 <%= text_area_tag "retrospective[aar][#{axis}][#{col}]", retro.aar_cell(axis, col), rows: 2, disabled: ro,
                       class: "input-sm w-full resize-none", data: { controller: "autogrow", action: "input->autogrow#grow" },
-                      "aria-label": "#{t("retrospectives.show.aar.axes.#{axis}")} — #{t("retrospectives.show.aar.columns.#{col}")}" %>
+                      "aria-label": "#{t("retrospectives.show.aar.axes.#{axis}")}, #{t("retrospectives.show.aar.columns.#{col}")}" %>
               </td>
             <% end %>
           </tr>

@@ -33,7 +33,7 @@
             <% pill_classes, pill_label, state = installment_state_pill(inst) %>
             <tr class="border-b border-loam-100 last:border-0" data-testid="plan-installment" data-state="<%= state %>">
               <td class="px-3 py-1.5 text-loam-700"><%= inst.label %></td>
-              <td class="px-3 py-1.5 text-loam-500 tabular-nums"><%= inst.due_on ? l(inst.due_on, format: :long_day) : "—" %></td>
+              <td class="px-3 py-1.5 text-loam-500 tabular-nums"><%= inst.due_on ? l(inst.due_on, format: :long_day) : "–" %></td>
               <td class="px-3 py-1.5 text-right font-medium tabular-nums text-loam-800"><%= eur_cents(inst.amount_cents) %></td>
               <td class="px-3 py-1.5 text-right"><span class="rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset <%= pill_classes %>"><%= pill_label %></span></td>
               <td class="w-px whitespace-nowrap px-3 py-1.5 text-right">

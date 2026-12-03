@@ -2847,6 +2847,9 @@ end
       get "my/hub/reglages/modeles-listes", to: "my_hub_reglages#modeles_listes"
       get "my/hub/reglages/semos-outlets", to: "my_hub_reglages#semos_outlets"
       get "my/hub/reglages/marketplace", to: "my_hub_reglages#marketplace"
+      get "my/hub/reglages/notebooks", to: "my_hub_reglages#notebooks"
+      get "my/hub/reglages/notebook-team", to: "my_hub_reglages#notebook_team"
+      get "my/hub/reglages/notebook-requests", to: "my_hub_reglages#notebook_requests"
       post "my/hub/reglages/personnes/:id/lentilles", to: "my_hub_reglages#accorder_lentille", constraints: { id: /\d+/ }
       delete "my/hub/reglages/personnes/:id/lentilles/:lentille", to: "my_hub_reglages#retirer_lentille", constraints: { id: /\d+/ }
       put "my/hub/reglages/personnes/:id/avatar", to: "my_hub_reglages#avatar", constraints: { id: /\d+/ }
@@ -2948,10 +2951,15 @@ end
       # v2 : le prix d'une session et ses autres tarifs (section « Prix » des réglages v1).
       get "my/academy/sessions/:id/prix", to: "my_academy_prix#show"
       get "my/academy/sessions/:id/apercu", to: "my_academy_sessions#apercu"
+      get "my/academy/sessions/:id/finances", to: "my_academy_sessions#finances"
+      get "my/academy/sessions/:id/registrations/:registration_id", to: "my_academy_sessions#registration", constraints: { registration_id: /\d+/ }
       get "my/academy/sessions/:id/seances/new", to: "my_academy_sessions#seance_nouvelle"
       get "my/academy/sessions/:id/seances/:seance_id", to: "my_academy_sessions#seance", constraints: { seance_id: /\d+/ }
       # v2 : l'onglet « Workflow » d'une session Academy.
       get "my/academy/sessions/:id/workflow", to: "my_academy_workflows#show"
+      # v2 : l'onglet « E-mails » d'une session, et un e-mail écrit aux participant·es.
+      get "my/academy/sessions/:id/emails", to: "my_academy_emails#show"
+      get "my/academy/sessions/:id/messages/:message_id", to: "my_academy_emails#message", constraints: { message_id: /\d+/ }
       # v2 : l'onglet Reporting de l'Academy (Finances, Remplissage), en lecture.
       get "my/academy/reporting/finances", to: "my_academy_reporting#finances"
       get "my/academy/reporting/remplissage", to: "my_academy_reporting#remplissage"

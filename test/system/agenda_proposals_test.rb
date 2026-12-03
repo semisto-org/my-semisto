@@ -130,7 +130,7 @@ class AgendaProposalsTest < ApplicationSystemTestCase
     js_click "#row_agenda_proposal_#{serre.id} [data-testid=proposal-postpone]"
     assert_selector "[data-testid=proposal-postpone-modal]", wait: ATTENTE_SERVEUR
     assert_selector "[data-testid=proposal-postpone-impossible]",
-                    text: "Aucune prochaine réunion « Semisto Day » n'est planifiée — planifie-la d'abord pour y reporter ce point."
+                    text: "Aucune prochaine réunion « Semisto Day » n'est planifiée : planifie-la d'abord pour y reporter ce point."
     assert_no_selector "[data-testid=proposal-postpone-confirm]"
     capturer("propositions-report-impossible")
     js_click "[data-testid=proposal-postpone-close]"

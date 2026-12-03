@@ -104,7 +104,7 @@ class ScheduleEntryGroupTimesheetsModelTest < ActiveSupport::TestCase
     assert_equal 3.0, corrigee.hours.to_f
     assert_equal 0, corrigee.kilometers
     assert_equal "CA de rentrée — corrigé", corrigee.description
-    assert_equal "#{@orga.display_name} — 3.0 h", corrigee.recording.title
+    assert_equal "#{@orga.display_name} · 3.0 h", corrigee.recording.title
 
     ajoutee = lignes.find_by(user_id: @tiers.id)
     assert_equal 42, ajoutee.kilometers
