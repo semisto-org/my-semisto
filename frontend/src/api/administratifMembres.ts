@@ -62,7 +62,13 @@ export type FicheMembre = {
     rappel_le: string | null;
     rappel_possible: boolean;
   } | null;
-  adresses: { principale: string | null; secondaires: { id: number; email: string; confirmee: boolean }[] };
+  adresses: {
+    // null : un admin du hub les gère ici. Sinon pourquoi pas : la personne a un
+    // compte (elle les gère dans « Mon compte »), ou on n'est pas admin du hub.
+    refus: { code: "compte_gere_par_la_personne" | "admins_seulement"; message: string } | null;
+    principale: string | null;
+    secondaires: { id: number; email: string; confirmee: boolean }[];
+  };
 };
 
 export const FILTRES_MEMBRES = ["structure_id", "exercice", "membership_type", "fee_status"] as const;

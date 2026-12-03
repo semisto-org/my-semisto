@@ -23,6 +23,14 @@ module Api
       CHAMPS = %w[joined_on address].freeze
 
       before_action :trouver, except: :index
+      # #98 (sécurité) — ajouter une adresse à quelqu'un qui a un compte, c'est
+      # pouvoir s'y connecter à sa place (mot de passe oublié, lien magique,
+      # « Rendre principale » qui change son identifiant). Les adresses d'un
+      # membre : admins du hub, et seulement pour un membre sans compte ; une
+      # personne qui a un compte les gère elle-même dans « Mon compte ».
+      GESTES_ADRESSES = %i[ajouter_adresse retirer_adresse renvoyer_adresse adresse_principale].freeze
+      before_action :require_api_admin!, only: GESTES_ADRESSES
+      before_action :garder_compte_personnel, only: GESTES_ADRESSES
 
       def index
         structure = structure_demandee
@@ -87,11 +95,18 @@ module Api
 
       private
 
+      def garder_compte_personnel
+        return unless @enrollment.member.adresses_gerees_par_la_personne?
+        render_error("compte_gere_par_la_personne", :unprocessable_content, messages: [ I18n.t("adresses_secondaires.flash.compte_gere_par_la_personne") ])
+      end
+
       def trouver
         @enrollment = current_hub.member_enrollments.includes(:membership_fees, :membership_type_changes, member: :secondary_emails).find(params[:id])
       end
 
-      def fiche = ::Administratio::MembreFiche.new(@enrollment.reload).as_json
+      def fiche = ::Administratio::MembreFiche.new(@enrollment.reload, admin: admin_du_hub?).as_json
+
+      def admin_du_hub? = Current.user.memberships.find_by(hub_id: current_hub.id)&.admin? || false
 
       def refus(field, message) = render_error("invalid", :unprocessable_content, field: field, messages: [ message ])
     end

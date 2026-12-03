@@ -910,6 +910,11 @@ function Adresses({ membre: m, titreId }: { membre: FicheMembre; titreId: string
       <p role="status" className="m-0 mb-2 text-sm text-success-700 empty:hidden">
         {annonce}
       </p>
+      {m.adresses.refus && (
+        <p className="m-0 mb-2 text-sm text-loam-700" data-testid="adresses-refus">
+          {m.adresses.refus.message}
+        </p>
+      )}
       <ul className="m-0 flex list-none flex-col divide-y divide-loam-100 p-0 text-sm">
         {m.adresses.principale && (
           <li className="flex flex-wrap items-center gap-2 py-2">
@@ -923,6 +928,7 @@ function Adresses({ membre: m, titreId }: { membre: FicheMembre; titreId: string
               <span className="min-w-0 break-all text-loam-900">{a.email}</span>
               {a.confirmee ? <Pastille ton="bg-success-50 text-success-700">Confirmée</Pastille> : <Pastille ton="bg-humus-50 text-humus-700">En attente de confirmation</Pastille>}
             </div>
+            {!m.adresses.refus && (
             <div className="flex flex-wrap gap-2">
               {a.confirmee ? (
                 <button type="button" aria-expanded={confirmer?.id === a.id && confirmer.geste === "principale"} onClick={(e) => demander(a.id, "principale", e.currentTarget)} className={secondaire}>
@@ -947,6 +953,7 @@ function Adresses({ membre: m, titreId }: { membre: FicheMembre; titreId: string
                 Retirer<span className="sr-only"> {a.email}</span>
               </button>
             </div>
+            )}
             {confirmer?.id === a.id && (
               <ConfirmationAdresse
                 texte={
@@ -970,6 +977,7 @@ function Adresses({ membre: m, titreId }: { membre: FicheMembre; titreId: string
           </li>
         ))}
       </ul>
+      {!m.adresses.refus && (
       <form onSubmit={(e) => void ajouter(e)} className="mt-3 flex flex-col gap-2" noValidate aria-label="Ajouter une adresse e-mail">
         <label className={etiquette}>
           Ajouter une adresse
@@ -999,6 +1007,7 @@ function Adresses({ membre: m, titreId }: { membre: FicheMembre; titreId: string
           </button>
         </div>
       </form>
+      )}
     </section>
   );
 }

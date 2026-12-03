@@ -10,6 +10,11 @@ class Member < ApplicationRecord
   # Un humain ne peut jamais être orphelin de Member (ISC-208) → on refuse la
   # destruction d'un Member encore rattaché à un User.
   has_one :user, dependent: :restrict_with_error
+
+  # #98 (sécurité) — les adresses d'une personne qui a un compte ouvrent sa
+  # connexion (mot de passe oublié, lien magique) : seule elle les gère, depuis
+  # « Mon compte ». Un admin du hub gère celles d'un membre sans compte.
+  def adresses_gerees_par_la_personne? = User.exists?(member_id: id)
   has_many :contacts, dependent: :nullify # inverse de contacts.member_id (lien CRM dérivé)
   has_many :board_mandates, dependent: :nullify # gouvernance — le mandat garde le nom (`full_name`)
   # P.2 — panier pépinière serveur (My Semisto). Purge avec le membre (RGPD).

@@ -8,10 +8,11 @@
 class Administratio::MembreFiche
   V = Administratio::MembresVue
 
-  attr_reader :enrollment
+  attr_reader :enrollment, :admin
 
-  def initialize(enrollment)
+  def initialize(enrollment, admin: false)
     @enrollment = enrollment
+    @admin = admin
   end
 
   def as_json(*)
@@ -47,9 +48,20 @@ class Administratio::MembreFiche
         rappel_possible: attente.amount_cents.to_i.positive? && m.email.present?
       },
       adresses: {
+        # #98 (sécurité) — null : un admin les gère ici ; sinon pourquoi pas.
+        refus: adresses_refus(compte),
         principale: m.email,
         secondaires: m.secondary_emails.order(:id).map { |a| { id: a.id, email: a.email, confirmee: a.confirmed? } }
       }
     }
+  end
+
+  private
+
+  def adresses_refus(compte)
+    code = if compte then "compte_gere_par_la_personne"
+    elsif !admin then "admins_seulement"
+    end
+    code && { code: code, message: I18n.t("adresses_secondaires.flash.#{code}") }
   end
 end

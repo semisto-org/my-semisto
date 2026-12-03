@@ -160,8 +160,11 @@ class ApiMyAdministratifMembresTest < ActionDispatch::IntegrationTest
     assert registre["raison"].present?
   end
 
-  test "les adresses e-mail : ajout à confirmer, renvoi, principale refusée tant que non confirmée, retrait" do
+  test "les adresses e-mail d'un membre sans compte (admin du hub) : ajout à confirmer, renvoi, principale refusée tant que non confirmée, retrait" do
+    Membership.find_by!(user: @user, hub: @hub).update!(role: "admin")
     e = membre("ines@exemple.org", nom: "Inès Exemple")
+    get "#{URL}/#{e.id}"
+    assert_nil response.parsed_body.dig("membre", "adresses", "refus")
     post "#{URL}/#{e.id}/adresses", params: { email: "ines.bis@exemple.org" }, as: :json, headers: MEME_ORIGINE
     assert_response :created
     secondaire = response.parsed_body.dig("membre", "adresses", "secondaires").sole
@@ -190,11 +193,57 @@ class ApiMyAdministratifMembresTest < ActionDispatch::IntegrationTest
     assert_empty response.parsed_body.dig("membre", "adresses", "secondaires")
   end
 
+  # #98 (sécurité) — ajouter une adresse à quelqu'un qui a un compte, c'est
+  # pouvoir s'y connecter à sa place (mot de passe oublié, « Rendre principale »).
+  test "les adresses : un non-admin du hub n'y touche pas (403)" do
+    Membership.find_by!(user: @user, hub: @hub).update!(role: "member")
+    e = membre("jade@exemple.org", nom: "Jade Exemple")
+    adresse = e.member.secondary_emails.create!(email: "jade.bis@exemple.org", confirmed_at: Time.current)
+    post "#{URL}/#{e.id}/adresses", params: { email: "intrus@exemple.org" }, as: :json, headers: MEME_ORIGINE
+    assert_response :forbidden
+    patch "#{URL}/#{e.id}/adresses/#{adresse.id}/principale", as: :json, headers: MEME_ORIGINE
+    assert_response :forbidden
+    delete "#{URL}/#{e.id}/adresses/#{adresse.id}", as: :json, headers: MEME_ORIGINE
+    assert_response :forbidden
+    post "#{URL}/#{e.id}/adresses/#{adresse.id}/renvoyer", as: :json, headers: MEME_ORIGINE
+    assert_response :forbidden
+    assert_equal [ "jade.bis@exemple.org" ], e.member.reload.secondary_emails.map(&:email)
+    get "#{URL}/#{e.id}"
+    assert_equal "admins_seulement", response.parsed_body.dig("membre", "adresses", "refus", "code")
+  end
+
+  test "les adresses : même un admin du hub ne touche pas celles d'une personne qui a un compte, admin d'un autre hub compris" do
+    Membership.find_by!(user: @user, hub: @hub).update!(role: "admin")
+    cible = users(:two)
+    Membership.find_or_create_by!(user: cible, hub: hubs(:catalunya)).update!(role: "admin")
+    e = @hub.member_enrollments.find_by(member: cible.member) ||
+        @hub.member_enrollments.create!(member: cible.member, membership_type: "adherent", joined_on: Date.current, status: "active")
+    adresse = cible.member.secondary_emails.create!(email: "two.bis@exemple.org", confirmed_at: Time.current)
+    avant = cible.email_address
+
+    post "#{URL}/#{e.id}/adresses", params: { email: "intrus@exemple.org" }, as: :json, headers: MEME_ORIGINE
+    assert_response :unprocessable_content
+    assert_equal "compte_gere_par_la_personne", response.parsed_body.dig("error", "code")
+    assert_match(/Mon compte/, response.parsed_body.dig("error", "messages", 0))
+    patch "#{URL}/#{e.id}/adresses/#{adresse.id}/principale", as: :json, headers: MEME_ORIGINE
+    assert_response :unprocessable_content
+    delete "#{URL}/#{e.id}/adresses/#{adresse.id}", as: :json, headers: MEME_ORIGINE
+    assert_response :unprocessable_content
+    post "#{URL}/#{e.id}/adresses/#{adresse.id}/renvoyer", as: :json, headers: MEME_ORIGINE
+    assert_response :unprocessable_content
+
+    assert_equal avant, cible.reload.email_address
+    assert_equal [ "two.bis@exemple.org" ], cible.member.reload.secondary_emails.map(&:email)
+    get "#{URL}/#{e.id}"
+    assert_equal "compte_gere_par_la_personne", response.parsed_body.dig("membre", "adresses", "refus", "code")
+  end
+
   test "isolation : l'adhésion ou l'adresse d'un autre hub est introuvable" do
     ailleurs = membre("jules@exemple.org", nom: "Jules Exemple", hub: hubs(:catalunya))
     autre = membre("karim@exemple.org", nom: "Karim Exemple", hub: hubs(:catalunya))
     adresse = autre.member.secondary_emails.create!(email: "karim.bis@exemple.org")
     ici = membre("lea@exemple.org", nom: "Léa Exemple")
+    Membership.find_by!(user: @user, hub: @hub).update!(role: "admin")
 
     get URL
     assert_nil ligne(response.parsed_body["administratif_membres"], ailleurs.id)

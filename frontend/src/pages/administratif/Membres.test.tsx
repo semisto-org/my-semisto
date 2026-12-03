@@ -70,7 +70,7 @@ const fiche = (extra: Partial<FicheMembre> = {}): FicheMembre => ({
   journal_types: [{ type: "Adhérent", effective_on: "2026-03-01" }, { type: "Effectif", effective_on: "2026-06-01" }, { type: "Adhérent", effective_on: "2026-10-01" }],
   cotisations: [{ id: 7, du: "2026-01-01", au: "2026-12-31", montant_cents: 2_000, statut: "à régler", payee_le: null }],
   a_regler: { id: 7, montant_cents: 2_000, du: "2026-01-01", au: "2026-12-31", demande_le: "2026-10-02", rappel_le: null, rappel_possible: true },
-  adresses: { principale: "anna1@exemple.org", secondaires: [{ id: 31, email: "anna.bis@exemple.org", confirmee: true }, { id: 32, email: "anna.ter@exemple.org", confirmee: false }] },
+  adresses: { refus: null, principale: "anna1@exemple.org", secondaires: [{ id: 31, email: "anna.bis@exemple.org", confirmee: true }, { id: 32, email: "anna.ter@exemple.org", confirmee: false }] },
   ...extra,
 });
 
@@ -290,5 +290,25 @@ describe("Administratif, Membres", () => {
     expect(await within(section).findByRole("alert")).toHaveTextContent("E-mail n'est pas valide");
     expect(champ).toHaveAttribute("aria-invalid", "true");
     await waitFor(() => expect(champ).toHaveFocus());
+  });
+
+  it("une personne qui a un compte gère ses adresses elle-même : ni ajout, ni retrait, ni principale ici, et l'écran dit pourquoi", async () => {
+    stub({
+      membre: fiche({
+        compte: true,
+        adresses: {
+          refus: { code: "compte_gere_par_la_personne", message: "Cette personne a un compte My Semisto : elle gère elle-même ses adresses, depuis « Mon compte »." },
+          principale: "anna1@exemple.org",
+          secondaires: [{ id: 31, email: "anna.bis@exemple.org", confirmee: true }],
+        },
+      }),
+    });
+    renderPage("/administratif/membres?piece=1");
+    const f = await screen.findByTestId("fiche-membre");
+    const section = within(f).getByTestId("adresses");
+    expect(within(section).getByTestId("adresses-refus")).toHaveTextContent(/depuis « Mon compte »/);
+    expect(within(section).getByText("anna.bis@exemple.org")).toBeInTheDocument();
+    expect(within(section).queryByRole("button")).toBeNull();
+    expect(within(section).queryByLabelText("Ajouter une adresse")).toBeNull();
   });
 });

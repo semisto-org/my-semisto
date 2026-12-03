@@ -90,7 +90,39 @@ class AdressesSecondairesTest < ActionDispatch::IntegrationTest
     assert_equal [ @gmail ], ActionMailer::Base.deliveries.last.to
   end
 
-  test "admin : ajoute la Gmail d'un membre depuis Administratif › Membres, puis la rend principale" do
+  test "admin : ajoute la Gmail d'un membre sans compte depuis Administratif › Membres, puis la rend principale" do
+    hub = hubs(:wallonie)
+    sign_in_as @user
+    post switch_hub_path(hub)
+    InterfaceGrant.create!(user: @user, interface: "administratio", hub: hub)
+    Membership.find_by!(user: @user, hub: hub).update!(role: "admin")
+    enrollment = MemberEnrollment.enroll!(hub: hub, email: "sans.compte@exemple.org", name: "Sans Compte", membership_type: "adherent")
+    membre = enrollment.member
+    assert_nil User.find_by(member_id: membre.id)
+
+    get edit_emails_administratio_member_path(enrollment)
+    assert_response :success
+    perform_enqueued_jobs do
+      post add_email_administratio_member_path(enrollment), params: { member_email: { email: "sans.compte.perso@exemple.org" } }
+    end
+    assert_redirected_to edit_emails_administratio_member_path(enrollment)
+    me = membre.secondary_emails.sole
+    assert_includes ActionMailer::Base.deliveries.map(&:to), [ "sans.compte.perso@exemple.org" ]
+
+    patch primary_email_administratio_member_path(enrollment, email_id: me.id)
+    assert_equal "sans.compte@exemple.org", membre.reload.email, "non confirmée : on ne la rend pas principale"
+
+    me.confirm!
+    patch primary_email_administratio_member_path(enrollment, email_id: me.id)
+    assert_equal "sans.compte.perso@exemple.org", membre.reload.email
+
+    get administratio_members_path
+    assert_select "[data-testid=member-secondary-emails]", text: /1 autre adresse/
+  end
+
+  # #98 : ajouter une adresse à quelqu'un qui a un compte, c'est pouvoir
+  # réinitialiser son mot de passe. Ses adresses, c'est lui qui les gère.
+  test "admin : les adresses d'un membre qui a un compte se gèrent depuis « Mon compte », pas d'ici" do
     hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(hub)
@@ -101,24 +133,28 @@ class AdressesSecondairesTest < ActionDispatch::IntegrationTest
                  hub.member_enrollments.create!(member: designer.member, membership_type: "adherent", joined_on: Date.current)
 
     get edit_emails_administratio_member_path(enrollment)
-    assert_response :success
+    assert_redirected_to administratio_members_path(piece: enrollment.id)
+    assert_match(/Mon compte/, flash[:alert])
     perform_enqueued_jobs do
       post add_email_administratio_member_path(enrollment), params: { member_email: { email: "two.design@exemple.org" } }
     end
-    assert_redirected_to edit_emails_administratio_member_path(enrollment)
-    me = designer.member.secondary_emails.sole
-    assert_includes ActionMailer::Base.deliveries.map(&:to), [ "two.design@exemple.org" ]
+    assert_redirected_to administratio_members_path(piece: enrollment.id)
+    assert_empty designer.member.reload.secondary_emails
+    assert_not_includes ActionMailer::Base.deliveries.map(&:to), [ "two.design@exemple.org" ]
+  end
 
-    patch primary_email_administratio_member_path(enrollment, email_id: me.id)
-    assert_equal "two@example.com", designer.reload.email_address, "non confirmée : on ne la rend pas principale"
+  test "membre non admin : ne gère pas les adresses d'un autre" do
+    hub = hubs(:wallonie)
+    sign_in_as @user
+    post switch_hub_path(hub)
+    InterfaceGrant.create!(user: @user, interface: "administratio", hub: hub)
+    Membership.find_by!(user: @user, hub: hub).update!(role: "member")
+    enrollment = MemberEnrollment.enroll!(hub: hub, email: "sans.compte@exemple.org", name: "Sans Compte", membership_type: "adherent")
 
-    me.confirm!
-    patch primary_email_administratio_member_path(enrollment, email_id: me.id)
-    assert_equal "two.design@exemple.org", designer.reload.email_address
-    assert_equal "two.design@exemple.org", designer.member.reload.email
-
-    get administratio_members_path
-    assert_select "[data-testid=member-secondary-emails]", text: /1 autre adresse/
+    post add_email_administratio_member_path(enrollment), params: { member_email: { email: "intrus@exemple.org" } }
+    assert_redirected_to administratio_members_path(piece: enrollment.id)
+    assert_match(/admins du hub/, flash[:alert])
+    assert_empty enrollment.member.reload.secondary_emails
   end
 
   test "adhésion en ligne avec la secondaire : la cotisation rejoint l'adhésion existante" do
