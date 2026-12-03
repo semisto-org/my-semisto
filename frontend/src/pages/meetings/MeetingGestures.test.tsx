@@ -39,6 +39,7 @@ const BASE: MeetingPage = {
   meeting_notes: [], actions: [], minutes: null, minutes_gestures: null,
   creator: null, recurrence_label: null, ended_times: null, type_links: [], last_time: null, transcript: null,
   comments: [], comments_closed: false, can_comment: false, thread_separators: [], boosts: [], can_boost: false, proposals: null,
+  subscription: { sentence: "Personne ne sera prévenu quand quelqu'un commentera.", subscribers: [], subscribed: false, can_subscribe: false, candidates: [] },
 };
 
 type Call = { method: string; path: string; body: unknown };

@@ -49,7 +49,7 @@ const DONNEES: ProjectTodo = {
     recurrence: null,
   },
   subtasks: [{ id: 111, title: "Faire la liste", completed: true, due_on: null, assignees: [] }],
-  comments: [{ id: 201, author: JULIE, created_at: "2026-11-21T08:30:00Z", body_html: "<p>J'appelle <em>demain</em>.</p>", voice_note: false }],
+  comments: [{ id: 201, author: JULIE, created_at: "2026-11-21T08:30:00Z", body_html: "<p>J'appelle <em>demain</em>.</p>", voice_note: false, boosts: [], can_boost: true, can_edit: false, can_trash: false, bookmarked: false, notified: [] }],
   boosts: [{ id: 5, content: "🌱", author: JULIE }],
   subscribers: [JULIE],
   subscribed: false,
