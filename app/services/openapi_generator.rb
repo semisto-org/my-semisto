@@ -1017,8 +1017,9 @@ class OpenapiGenerator
         },
         "post" => {
           "summary" => "Merge: the kept record absorbs each listed record (Contact#merge_into!: registrations, accounting pieces, sales, designs, " \
-                       "feedbacks, tags, links, meeting voices, funded subsidies, comments and subscribers move to the kept record; its blank fields " \
-                       "are filled, a different e-mail or phone goes to its notes; the absorbed records are deleted). All or nothing, IRREVERSIBLE: " \
+                       "feedbacks, tags, links, meeting voices, funded subsidies, Academy roles (project access and facilitators, session facilitators, " \
+                       "training type trainers), and the comments, subscribers, boosts, bookmarks and incoming references of its record move to the " \
+                       "kept record; its blank fields are filled, a different e-mail, phone or member goes to its notes; the absorbed records are deleted). All or nothing, IRREVERSIBLE: " \
                        "confirm before calling. Every record must belong to the current hub (404 otherwise). 422 nothing_to_merge (no other record), " \
                        "422 merge_refused (different kinds). Answers {message, absorbees [names], gardee {id, nom, initiales, organisation, email, telephone, tva, cree_le, url (the v1 record), porte [what the record carries, as labels], poids}}. Requires contacto; " \
                        "a session cookie must come from the same origin.",

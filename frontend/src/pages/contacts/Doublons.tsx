@@ -70,8 +70,8 @@ export function Doublons() {
         <>
           <p className="m-0 max-w-3xl text-sm leading-relaxed text-loam-700">
             Chaque groupe rassemble des fiches qui partagent une adresse, un nom (casse, accents et ordre ignorés), un téléphone, un numéro de TVA ou une
-            raison sociale. Choisis la fiche à garder et coche celles à fusionner : leurs inscriptions, recettes, dépenses, ventes, designs, étiquettes,
-            liens et commentaires passent sur la fiche gardée, ses champs vides sont complétés, puis elles sont supprimées. C'est définitif.
+            raison sociale. Choisis la fiche à garder et coche celles à fusionner : leurs inscriptions, recettes, dépenses, ventes, factures, subsides,
+            designs, rôles Academy, étiquettes, liens et commentaires passent sur la fiche gardée, ses champs vides sont complétés, puis elles sont supprimées. C'est définitif.
           </p>
           {d.groupes.length === 0 ? (
             <Vide titre="Aucun doublon" texte="Aucune fiche ne ressemble à une autre dans ce hub." />

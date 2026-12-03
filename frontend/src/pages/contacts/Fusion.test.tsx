@@ -45,6 +45,32 @@ describe("Contacts, fusionner deux fiches", () => {
     fireEvent.click(candidats[0]!);
     await waitFor(() => expect(router.state.location.search).toBe("?contact_id=5"));
     expect(await screen.findByTestId("fusion-perdant")).toHaveTextContent("Alice EXEMPLE");
+    // L'étape change : le focus va à son titre, jamais sur BODY.
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Fiche fusionnée puis supprimée" })).toHaveFocus());
+
+    fireEvent.click(screen.getByRole("link", { name: "Choisir une autre fiche à fusionner" }));
+    await waitFor(() => expect(router.state.location.search).toBe(""));
+    await screen.findAllByTestId("fusion-candidat");
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toHaveFocus());
+  });
+
+  it("au premier chargement d'une comparaison, le focus ne bouge pas", async () => {
+    stub({ comparaison });
+    renderPage("/contacts/fusion?contact_id=5");
+    await screen.findByTestId("fusion-perdant");
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("Échap ferme la confirmation sans rien envoyer et rend le focus au bouton", async () => {
+    const appels = stub({ comparaison });
+    renderPage("/contacts/fusion?contact_id=5");
+    fireEvent.click(await screen.findByTestId("fusion-lancer"));
+    const question = await screen.findByRole("heading", { name: /^Fusionner « Alice EXEMPLE »/ });
+    await waitFor(() => expect(question).toHaveFocus());
+    fireEvent.keyDown(question, { key: "Escape" });
+    await waitFor(() => expect(screen.getByTestId("fusion-lancer")).toHaveFocus());
+    expect(screen.queryByTestId("confirmer-fusion")).toBeNull();
+    expect(appels.some((a) => a.method === "POST")).toBe(false);
   });
 
   it("la comparaison : la fiche supprimée et ce qui passe, la suggestion choisie d'abord", async () => {

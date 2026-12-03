@@ -58,7 +58,17 @@ export function Confirmation({
   const question = useRef<HTMLHeadingElement>(null);
   useEffect(() => question.current?.focus(), []);
   return (
-    <div role="group" aria-labelledby={`${testId}-titre`} className="rounded-2xl border-2 border-danger-500/40 bg-danger-50 p-4" data-testid={testId}>
+    <div
+      role="group"
+      aria-labelledby={`${testId}-titre`}
+      onKeyDown={(e) => {
+        // Échap annule, comme le bouton « Annuler ».
+        if (e.key === "Escape") {
+          e.preventDefault();
+          onAnnuler();
+        }
+      }}
+      className="rounded-2xl border-2 border-danger-500/40 bg-danger-50 p-4" data-testid={testId}>
       <h3 id={`${testId}-titre`} ref={question} tabIndex={-1} className="m-0 text-base font-black text-danger-700 [overflow-wrap:anywhere] focus:outline-none">
         {titre}
       </h3>

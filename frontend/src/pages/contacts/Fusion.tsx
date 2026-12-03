@@ -26,6 +26,17 @@ export function Fusion() {
   const introuvable = requete.error instanceof ApiError && requete.error.status === 404;
   const d = requete.data;
   const naviguer = useNavigate();
+  // Changer d'étape (choisir la fiche en double, ou en changer) ne doit pas
+  // laisser le focus sur BODY : une fois les nouvelles données arrivées, il va
+  // au titre de l'étape, ce qui l'annonce.
+  const precedent = useRef(contactId);
+  const pret = (d && !requete.isPlaceholderData) || introuvable;
+  useEffect(() => {
+    if (precedent.current === contactId || !pret) return;
+    precedent.current = contactId;
+    const cible = introuvable ? "fusion-introuvable" : d?.perdant ? "perdant-titre" : null;
+    (cible ? document.getElementById(cible) : titre.current)?.focus();
+  }, [contactId, pret, introuvable, d]);
 
   return (
     <div className="flex min-w-0 max-w-[1100px] flex-col gap-6">
@@ -52,7 +63,9 @@ export function Fusion() {
         />
       ) : introuvable ? (
         <div role="alert" className={`${carte} p-6`}>
-          <h2 className="m-0 text-xl font-black text-loam-900">Fiche introuvable</h2>
+          <h2 id="fusion-introuvable" tabIndex={-1} className="m-0 text-xl font-black text-loam-900 focus:outline-none">
+            Fiche introuvable
+          </h2>
           <p className="mb-3 mt-2 text-loam-700">Cette fiche n'existe pas, ou plus, dans ce hub.</p>
           <Link to="/contacts/fusion" className={`${bouton} border border-loam-900/20 text-loam-900`}>
             Choisir une autre fiche
@@ -216,7 +229,7 @@ function Comparer({ d, onFait, poser, chargement }: { d: Comparaison; onFait: (r
   return (
     <>
       <section aria-labelledby="perdant-titre" className="rounded-[22px] border-2 border-danger-500/30 bg-danger-50 p-4 sm:p-5" data-testid="fusion-perdant">
-        <h2 id="perdant-titre" className="m-0 text-xs font-bold uppercase tracking-wider text-danger-700">
+        <h2 id="perdant-titre" tabIndex={-1} className="m-0 text-xs font-bold uppercase tracking-wider text-danger-700 focus:outline-none">
           Fiche fusionnée puis supprimée
         </h2>
         <div className="mt-2 flex">
@@ -228,7 +241,7 @@ function Comparer({ d, onFait, poser, chargement }: { d: Comparaison; onFait: (r
           <li>{pluriel(t.liens, "lien passe", "liens passent", "Aucun lien à reprendre")}{t.liens ? " sur la fiche gardée" : ""}</li>
         </ul>
         <p className="mb-0 mt-2 text-sm text-loam-700">
-          Ses recettes, dépenses, ventes, designs et commentaires suivent aussi. Une adresse ou un téléphone différents passent aux notes de la fiche gardée.
+          Ses recettes, dépenses, ventes, factures, subsides, designs, rôles Academy et commentaires suivent aussi. Une adresse, un téléphone ou un membre différents passent aux notes de la fiche gardée.
         </p>
         <Link to="/contacts/fusion" className={`mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 underline underline-offset-2 ${focus}`}>
           Choisir une autre fiche à fusionner
