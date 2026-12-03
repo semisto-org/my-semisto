@@ -94,7 +94,7 @@ class ConceptioWebTest < ActionDispatch::IntegrationTest
   # ISC-231 — sans le grant conceptio, la lentille est refusée.
   test "a user without the conceptio grant is refused" do
     InterfaceGrant.where(user: @user, hub: @hub, interface: "conceptio").destroy_all
-    Membership.find_or_create_by!(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_or_create_by!(user: @user, hub: @hub).update_column(:role, "member")
 
     get conceptio_designs_path
 

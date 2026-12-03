@@ -112,7 +112,7 @@ class ProjectChatButtonTest < ActionDispatch::IntegrationTest
   test "un non-membre du projet ne peut ni activer ni ajouter de salon" do
     @projet.project_memberships.find_by(user: @moi).destroy!
     # Un admin du hub garde le geste, comme partout ailleurs : on teste un membre.
-    Membership.find_by(user: @moi, hub: @hub).update!(role: "member")
+    Membership.find_by(user: @moi, hub: @hub).update_column(:role, "member")
 
     patch project_chat_path(@projet), params: { enabled: true }
     assert_response :forbidden

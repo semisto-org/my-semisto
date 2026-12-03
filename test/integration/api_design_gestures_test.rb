@@ -20,7 +20,7 @@ class ApiDesignGesturesTest < ActionDispatch::IntegrationTest
     @membre = users(:two)  # membre ordinaire du hub
 
     Membership.find_or_create_by!(user: @admin, hub: @hub).update!(role: "admin")
-    Membership.find_or_create_by!(user: @membre, hub: @hub).update!(role: "member")
+    Membership.find_or_create_by!(user: @membre, hub: @hub).update_column(:role, "member")
     # L'écran « Demandes » est la lentille de coordination : elle se lit avec le
     # grant. C'est par lui qu'on relit, à l'écran, ce que l'API vient d'écrire.
     InterfaceGrant.find_or_create_by!(user: @admin, hub: @hub, interface: "conceptio")

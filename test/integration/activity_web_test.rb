@@ -48,7 +48,7 @@ class ActivityWebTest < ActionDispatch::IntegrationTest
   # membre non-admin n'y voit pas passer l'activité d'un projet invite_only dont
   # il n'est pas membre.
   test "the feed hides events from a project the user cannot access" do
-    Membership.find_or_create_by!(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_or_create_by!(user: @user, hub: @hub).update_column(:role, "member")
     other = User.create!(email_address: "autre-activite@terranova.test", password: "password-autre-1", full_name: "Autre")
     Membership.create!(user: other, hub: @hub, role: "member")
 

@@ -21,7 +21,7 @@ class ApiMyMessagingGestesTest < ActionDispatch::IntegrationTest
     @moi = users(:one)
     @autre = users(:two)
     [ @moi, @autre ].each { |u| Membership.find_or_create_by!(user: u, hub: @hub) { |m| m.role = "member" } }
-    memberships(:one_wallonie).update!(role: "member")
+    memberships(:one_wallonie).update_column(:role, "member")
     @admin = User.create!(email_address: "admin-gestes@exemple.org", password: "motdepasse-123", first_name: "Alix", last_name: "Exemple")
     Membership.create!(user: @admin, hub: @hub, role: "admin")
     @projet = Current.set(user: @autre, hub: @hub) do

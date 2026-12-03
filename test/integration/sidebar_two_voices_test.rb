@@ -13,7 +13,7 @@ class SidebarTwoVoicesTest < ActionDispatch::IntegrationTest
     @autre = users(:two)
     @hub   = hubs(:wallonie)
     Membership.find_or_create_by!(user: @moi, hub: @hub).update!(role: "admin")
-    Membership.find_or_create_by!(user: @autre, hub: @hub).update!(role: "member")
+    Membership.find_or_create_by!(user: @autre, hub: @hub).update_column(:role, "member")
     sign_in_as @moi
     post switch_hub_path(@hub)
   end

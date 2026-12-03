@@ -7,7 +7,7 @@ module HubSettings
     # passée dans Semisto Designer) et le Terranova Builder (gelé) ne s'attribuent
     # plus d'ici. Les grants existants restent en base et ces écrans gardent leur
     # garde : on retire la pastille, pas la fonctionnalité.
-    MANAGEABLE_INTERFACES = %w[financio administratio contacto conceptio academio].freeze
+    MANAGEABLE_INTERFACES = InterfaceGrant::GERABLES_DEPUIS_LE_HUB
 
     def index
       @memberships = current_hub.memberships.includes(user: :interface_grants).order("users.first_name", "users.last_name")
@@ -37,7 +37,8 @@ module HubSettings
 
     def role
       membership = current_hub.memberships.find(params[:id])
-      membership.update!(role: role_param)
+      return redirect_to(hub_settings_people_path, alert: t("flash.people.last_admin_role")) unless membership.changer_role!(role_param)
+
       redirect_to hub_settings_people_path, notice: t("flash.people.role_updated")
     end
 
@@ -90,15 +91,10 @@ module HubSettings
       interface = params[:interface].to_s
       return redirect_to hub_settings_people_path, alert: t("flash.interface_grants.unknown") unless MANAGEABLE_INTERFACES.include?(interface)
 
-      record = InterfaceGrant.new(user: membership.user, interface: interface, granted_by: Current.user)
-      if InterfaceGrant::GLOBAL_INTERFACES.include?(interface)
-        record.source_hub = current_hub # Planto : tracé réseau, hub null (contrainte DB)
-      else
-        record.hub = current_hub
-      end
-
-      if record.save
-        record_grant_event("interface_grant_granted", record)
+      # Le geste vit dans `InterfaceGrant.accorder_depuis_hub` : l'écran v2 et
+      # l'API l'appellent aussi.
+      record = InterfaceGrant.accorder_depuis_hub(hub: current_hub, user: membership.user, interface: interface, par: Current.user)
+      if record.persisted?
         redirect_to hub_settings_people_path,
           notice: t("flash.interface_grants.granted", interface: interface_label(interface), name: membership.user.display_name)
       else
@@ -113,10 +109,9 @@ module HubSettings
     def revoke_grant
       membership = current_hub.memberships.find(params[:id])
       interface = params[:interface].to_s
-      record = manageable_grant(membership.user, interface)
+      record = InterfaceGrant.gouverne_par(current_hub, membership.user, interface)
       if record
-        record_grant_event("interface_grant_revoked", record)
-        record.destroy!
+        record.retirer_depuis_hub!(par: Current.user)
         redirect_to hub_settings_people_path,
           notice: t("flash.interface_grants.revoked", interface: interface_label(interface), name: membership.user.display_name)
       else
@@ -147,30 +142,10 @@ module HubSettings
       Membership::ROLES.include?(params[:role]) ? params[:role] : "member"
     end
 
-    # Retrouve le grant révocable par ce hub pour une personne + interface donnée.
-    def manageable_grant(user, interface)
-      return nil unless MANAGEABLE_INTERFACES.include?(interface)
-      scope = user.interface_grants.for_interface(interface)
-      if InterfaceGrant::GLOBAL_INTERFACES.include?(interface)
-        scope.where(hub_id: nil, source_hub_id: current_hub.id).first
-      else
-        scope.where(hub_id: current_hub.id).first
-      end
-    end
-
     # Décision 2026-09-01 (3) — un seul endroit nomme une interface :
     # `interface.<clé>`. Pas de `default:` : un libellé manquant doit se voir.
     def interface_label(interface)
       t("interface.#{interface}")
-    end
-
-    def record_grant_event(action, record)
-      Event.create!(
-        action: action,
-        actor: Current.user,
-        target: record,
-        details: { interface: record.interface, user_id: record.user_id, hub_id: record.hub_id, source_hub_id: record.source_hub_id }
-      )
     end
   end
 end

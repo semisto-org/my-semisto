@@ -76,10 +76,10 @@ class OpenapiGenerator
           },
           "/hub_settings/people/{id}/role" => {
             "patch" => { "summary" => "Change a member's role ({id} = membership_id). Body: {role: admin|member}; 422 " \
-                                      "invalid_role. #{ADMIN}" }
+                                      "invalid_role; 422 last_admin when the hub's only admin would become a member. #{ADMIN}" }
           },
           "/hub_settings/people/{id}/avatar" => {
-            "delete" => { "summary" => "Remove a member's avatar (back to initials). Uploading one is not part of the API. " \
+            "delete" => { "summary" => "Remove a member's avatar (back to initials). Set one with PUT /my/hub/reglages/personnes/{id}/avatar. " \
                                        "#{ADMIN}" }
           },
           "/hub_settings/invitation_assignments" => {

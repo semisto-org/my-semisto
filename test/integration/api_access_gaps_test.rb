@@ -7,7 +7,7 @@ class ApiAccessGapsTest < ActionDispatch::IntegrationTest
     @hub = hubs(:wallonie)
     @admin = users(:one)  # admin de Wallonie
     @member = users(:two) # simple membre de Wallonie
-    Membership.find_or_create_by!(user: @member, hub: @hub) { |m| m.role = "member" }.update!(role: "member")
+    Membership.find_or_create_by!(user: @member, hub: @hub) { |m| m.role = "member" }.update_column(:role, "member")
 
     # Une session à laquelle le membre n'est PAS invité.
     @session = Project.create!(hub: @hub, name: "Greffe", kind: "academy", creator: @admin, access: "invite_only")

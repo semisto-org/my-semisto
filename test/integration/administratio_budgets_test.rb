@@ -53,7 +53,7 @@ class AdministratioBudgetsTest < ActionDispatch::IntegrationTest
   end
 
   test "un membre non admin ne note pas l'approbation" do
-    Membership.find_by!(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_by!(user: @user, hub: @hub).update_column(:role, "member")
     budget = Budget.for(@structure, @year).tap(&:save!)
     ag = @hub.general_assemblies.create!(held_on: Date.new(@year, 3, 15), structure: @structure)
     patch approbation_administratio_budget_path(structure_id: @structure.id, year: @year), params: { approved_by_assembly_id: ag.id }

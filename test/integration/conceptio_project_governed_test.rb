@@ -38,7 +38,7 @@ class ConceptioProjectGovernedTest < ActionDispatch::IntegrationTest
 
     Membership.find_or_create_by!(user: @designer, hub: @hub).update!(role: "admin")
     InterfaceGrant.find_or_create_by!(user: @designer, hub: @hub, interface: "conceptio")
-    Membership.find_or_create_by!(user: @membre, hub: @hub).update!(role: "member")
+    Membership.find_or_create_by!(user: @membre, hub: @hub).update_column(:role, "member")
     InterfaceGrant.where(user: @membre, hub: @hub).destroy_all
 
     @design = Project.create!(hub: @hub, name: "Beauvechain", kind: "design",

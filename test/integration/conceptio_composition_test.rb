@@ -283,7 +283,7 @@ class ConceptioCompositionTest < ActionDispatch::IntegrationTest
   # inchangé, et c'est la dernière assertion qui le dit : la ligne de composition
   # n'a pas bougé d'un plant.
   test "composition routes from another design are refused, and change nothing" do
-    Membership.find_or_create_by!(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_or_create_by!(user: @user, hub: @hub).update_column(:role, "member")
     autre = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
     autre.project_memberships.find_or_create_by!(user: users(:two))
     # #1170 — le décor est posé par le membre du chantier fermé.

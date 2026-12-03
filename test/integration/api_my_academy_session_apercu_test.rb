@@ -130,7 +130,7 @@ class ApiMyAcademySessionApercuTest < ActionDispatch::IntegrationTest
   test "une session fermée dont je ne suis pas membre : 404, rien ne sort" do
     fermee = session!("Session secrète", membre: @autre)
     fermee.update!(coordinator_note: "Note secrète")
-    memberships(:one_wallonie).update!(role: "member")
+    memberships(:one_wallonie).update_column(:role, "member")
     get "/api/v1/my/academy/sessions/#{fermee.training_root.id}/apercu"
     assert_response :not_found
     assert_not_includes response.body, "secrète"

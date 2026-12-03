@@ -47,7 +47,7 @@
 <section class="mt-8" data-testid="adminland-admins">
   <div class="mb-3 flex items-center justify-between">
     <h2 class="text-xs font-bold uppercase tracking-[0.12em] text-loam-400"><%= t("ui.adminland_admins") %> (<%= @admins.size %>)</h2>
-    <%= link_to t("ui.adminland_manage_roles"), hub_settings_people_path, class: "text-xs font-semibold text-brand-700 hover:underline" %>
+    <%= link_to t("ui.adminland_manage_roles"), "/app/hub/reglages/personnes", class: "text-xs font-semibold text-brand-700 hover:underline" %>
   </div>
   <div class="flex flex-wrap gap-2">
     <% @admins.each do |a| %>

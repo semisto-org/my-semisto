@@ -19,7 +19,7 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
     @moi = users(:one)
     @autre = users(:two)
     [ @moi, @autre ].each { |u| Membership.find_or_create_by!(user: u, hub: @hub) { |m| m.role = "member" } }
-    memberships(:one_wallonie).update!(role: "member")
+    memberships(:one_wallonie).update_column(:role, "member")
     sign_in_as @moi
     post switch_hub_path(@hub)
   end

@@ -82,7 +82,7 @@ class VaultManualSortTest < ActionDispatch::IntegrationTest
       [ v, Recording.compose!(bucket: ferme, creator: users(:two), parent: v,
                               recordable: Document.new, title: "Privé") ]
     end
-    Membership.find_by(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_by(user: @user, hub: @hub).update_column(:role, "member")
 
     patch reorder_vault_path(vault), params: { ids: [ dedans.id ] }
     assert_response :forbidden

@@ -66,7 +66,7 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
 
   test "à venir ne compte que les sessions que je peux ouvrir (simple membre du hub)" do
     session!("Session fermée", membre: false)
-    memberships(:one_wallonie).update!(role: "member")
+    memberships(:one_wallonie).update_column(:role, "member")
     taille = lire("/api/v1/my/academy/types", "academy_types")["types"].find { |t| t["id"] == @type.id }
     assert_equal 0, taille["a_venir"]
   end

@@ -341,7 +341,7 @@ class ConceptioWorksiteLinksTest < ActionDispatch::IntegrationTest
   test "un coordinateur non membre LIT l'album mais ne peut pas rattacher" do
     @design.update!(access: "invite_only")
     lecteur = users(:two)
-    Membership.find_or_create_by!(user: lecteur, hub: @hub).update!(role: "member")
+    Membership.find_or_create_by!(user: lecteur, hub: @hub).update_column(:role, "member")
     InterfaceGrant.find_or_create_by!(user: lecteur, hub: @hub, interface: "conceptio")
 
     sign_in_as lecteur

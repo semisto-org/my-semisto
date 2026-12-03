@@ -111,7 +111,7 @@ class ConceptioAnnotationsTest < ActionDispatch::IntegrationTest
   # lit le fil, il ne l'écrit pas. `Conceptio::AnnotationsController` était l'un
   # des deux trous d'écriture que l'issue nommait — ici, il est bouché.
   test "annotations of a coordinated design are read, never written" do
-    Membership.find_or_create_by!(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_or_create_by!(user: @user, hub: @hub).update_column(:role, "member")
     autre = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
     autre.project_memberships.find_or_create_by!(user: users(:two))
     # #1170 — le décor est écrit par son membre ; la personne connectée ne l'est

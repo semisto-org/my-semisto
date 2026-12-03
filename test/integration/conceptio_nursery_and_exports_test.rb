@@ -379,7 +379,7 @@ class ConceptioNurseryAndExportsTest < ActionDispatch::IntegrationTest
   # (l'ajout depuis la pépinière, une écriture) — et c'est exactement la ligne
   # qu'ISC-950 demande de tenir.
   test "un chantier coordonné s'exporte mais ne se garnit pas" do
-    Membership.find_or_create_by!(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_or_create_by!(user: @user, hub: @hub).update_column(:role, "member")
     autre = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
 
     get project_palette_export_path(autre, format: :csv)
@@ -583,7 +583,7 @@ class ConceptioNurseryAndExportsTest < ActionDispatch::IntegrationTest
   # (tests ci-dessus). Ce qui reste fermé, c'est l'écriture sur un chantier
   # qu'on ne fait que coordonner.
   test "un coordinateur non membre ne voit pas la porte et ne la force pas" do
-    Membership.find_or_create_by!(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_or_create_by!(user: @user, hub: @hub).update_column(:role, "member")
     autre = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
 
     get conception_nursery_path(design_id: autre.id, q: "Diospyros kaki")

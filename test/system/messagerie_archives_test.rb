@@ -9,7 +9,7 @@ class MessagerieArchivesSystemTest < ApplicationSystemTestCase
     @user = users(:one)
     @hub = @user.memberships.order(:created_at, :id).first.hub
     @user.memberships.where.not(hub_id: @hub.id).delete_all
-    Membership.find_or_create_by!(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_or_create_by!(user: @user, hub: @hub).update_column(:role, "member")
 
     vivant = Project.create!(hub: @hub, name: "Verger Dupont", kind: "circle", creator: @user)
     vivant.project_memberships.find_or_create_by!(user: @user)

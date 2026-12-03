@@ -1,0 +1,166 @@
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useLocation } from "react-router";
+import type { UseQueryResult } from "@tanstack/react-query";
+import { ApiError } from "../../api/client";
+import type { CadreReglages as Cadre, EntreeReglages } from "../../api/hubReglages";
+import { useMe } from "../../api/me";
+import { bouton, carte, focus, Lien } from "../academy/CadreAcademy";
+
+// La coquille des Réglages du hub (maquette HubReglages) : le fil d'Ariane
+// « hub › Réglages du hub », le titre, la navigation de réglages à gauche
+// (groupes Le hub, Personnes, Semos et Marketplace, Connexions) et le contenu
+// à droite. Les écrans déjà refaits s'ouvrent dans l'app, les autres en v1.
+// Elle dit aussi l'accès réservé (admins du hub), le chargement et l'échec.
+
+export { bouton, carte, focus };
+export const champ = `min-h-11 w-full rounded-xl border border-loam-900/20 bg-white px-3 text-[15px] text-loam-900 ${focus}`;
+export const etiquette = "text-sm font-bold text-loam-800";
+export const lienDiscret = `inline-flex min-h-11 items-center text-[15px] text-loam-700 underline ${focus}`;
+
+// Admin du hub courant : sans ce rôle, ni requête ni écran (le serveur refuse).
+export function useAdminDuHub() {
+  const me = useMe();
+  return me.data ? me.data.hubs.find((h) => h.id === me.data.current_hub.id)?.role === "admin" : null;
+}
+
+let sectionPrecedente: string | null = null;
+
+export function CadreReglages<T extends Cadre>({
+  titre,
+  ecran,
+  admin,
+  requete,
+  h1,
+  children,
+}: {
+  titre: string;
+  ecran: string;
+  admin: boolean | null;
+  requete: UseQueryResult<T>;
+  h1?: RefObject<HTMLHeadingElement | null>;
+  children: (donnees: T) => ReactNode;
+}) {
+  const titreLocal = useRef<HTMLHeadingElement>(null);
+  const refH1 = h1 ?? titreLocal;
+  const { pathname } = useLocation();
+  // Passer d'une section à l'autre depuis la navigation : le focus va au
+  // titre de la nouvelle section, pas sur BODY. Au premier chargement de la
+  // page, on ne déplace rien.
+  useEffect(() => {
+    const venuDuneSection = sectionPrecedente !== null && sectionPrecedente !== pathname;
+    sectionPrecedente = pathname;
+    if (venuDuneSection) refH1.current?.focus();
+  }, [pathname, refH1]);
+  const refuse = admin === false || (requete.error instanceof ApiError && requete.error.status === 403);
+  const donnees = requete.data;
+  const nomHub = donnees?.hub.nom;
+
+  return (
+    <div className="flex min-w-0 max-w-[1280px] flex-col gap-6">
+      <div className="flex min-w-0 flex-col gap-1">
+        <nav aria-label="Fil d'Ariane" className="text-sm text-loam-600">
+          <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
+            {nomHub && (
+              <li className="flex items-center gap-x-2">
+                <span>{nomHub}</span>
+                <span aria-hidden="true">›</span>
+              </li>
+            )}
+            <li>
+              <a href="/hub_settings" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+                Réglages du hub
+              </a>
+            </li>
+            <li className="flex items-center gap-x-2">
+              <span aria-hidden="true">›</span>
+              <span aria-current="page">{titre}</span>
+            </li>
+          </ol>
+        </nav>
+        <h1 ref={refH1} tabIndex={-1} className="m-0 text-[clamp(1.75rem,6vw,2.6rem)] font-black leading-tight text-loam-900 focus:outline-none">
+          {titre}
+        </h1>
+      </div>
+
+      <div className="flex min-w-0 flex-col gap-6 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-10">
+        {donnees && !refuse ? <Navigation navigation={donnees.navigation} ecran={ecran} /> : <div className="hidden lg:block" />}
+        <div className="flex min-w-0 flex-col gap-6">
+          {refuse ? (
+            <div role="alert" className={`${carte} p-6`}>
+              <h2 className="m-0 text-xl font-black text-loam-900">Accès réservé</h2>
+              <p className="mb-0 mt-2 text-loam-700">Les réglages du hub sont réservés à ses admins. Demande à un·e admin du hub si tu as besoin d'un changement.</p>
+            </div>
+          ) : requete.isPending ? (
+            <p role="status" className="m-0 text-loam-600">
+              Chargement…
+            </p>
+          ) : requete.isError && !donnees ? (
+            <div role="alert" className="flex flex-wrap items-center gap-3">
+              <p className="m-0">Impossible de charger cette page.</p>
+              <button type="button" onClick={() => void requete.refetch().then(() => refH1.current?.focus())} className={`${bouton} bg-brand-600 text-white`}>
+                Réessayer
+              </button>
+            </div>
+          ) : donnees ? (
+            children(donnees)
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Navigation({ navigation, ecran }: { navigation: Cadre["navigation"]; ecran: string }) {
+  const [ouverte, setOuverte] = useState(false);
+  const idNav = useId();
+  const location = useLocation();
+  // Changer d'écran referme la navigation du téléphone.
+  useEffect(() => setOuverte(false), [location.pathname]);
+
+  return (
+    <aside className={`${carte} flex min-w-0 flex-col gap-3 p-3 lg:sticky lg:top-6`} aria-label="Réglages du hub">
+      <button
+        type="button"
+        aria-expanded={ouverte}
+        aria-controls={idNav}
+        onClick={() => setOuverte((o) => !o)}
+        className={`flex min-h-11 items-center justify-between rounded-xl border border-loam-200 px-3 text-[15px] font-bold text-loam-800 lg:hidden ${focus}`}
+      >
+        Sections des réglages
+        <span aria-hidden="true">{ouverte ? "▴" : "▾"}</span>
+      </button>
+      <nav id={idNav} aria-label="Sections des réglages" className={`${ouverte ? "flex" : "hidden"} flex-col gap-1 lg:flex`}>
+        {navigation.map((groupe) => (
+          <div key={groupe.cle} data-testid={`groupe-${groupe.cle}`}>
+            {/* Un libellé de groupe, pas un titre : la navigation précède le contenu. */}
+            <p id={`${idNav}-${groupe.cle}`} className="mb-1 mt-3 px-3 text-xs font-bold uppercase tracking-wide text-loam-600 first:mt-0">
+              {groupe.libelle}
+            </p>
+            <ul aria-labelledby={`${idNav}-${groupe.cle}`} className="m-0 flex list-none flex-col gap-0.5 p-0">
+              {groupe.entrees.map((e) => (
+                <li key={e.cle}>
+                  <Entree entree={e} actif={ecran === e.cle} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </nav>
+    </aside>
+  );
+}
+
+function Entree({ entree, actif }: { entree: EntreeReglages; actif: boolean }) {
+  return (
+    <Lien
+      url={entree.url}
+      aria-current={actif ? "page" : undefined}
+      data-testid={`entree-${entree.cle}`}
+      className={`flex min-h-11 items-center rounded-xl px-3 text-[15px] no-underline ${focus} ${
+        actif ? "bg-brand-50 font-bold text-brand-800" : "text-loam-800 hover:bg-loam-900/5"
+      }`}
+    >
+      <span className="min-w-0 flex-1 truncate">{entree.libelle}</span>
+    </Lien>
+  );
+}

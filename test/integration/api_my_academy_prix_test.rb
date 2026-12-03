@@ -17,7 +17,7 @@ class ApiMyAcademyPrixTest < ActionDispatch::IntegrationTest
     @hub = hubs(:wallonie)
     @moi = users(:two)
     @autre = users(:one)
-    memberships(:two_wallonie).update!(role: "member")
+    memberships(:two_wallonie).update_column(:role, "member")
     @activity = Project.create!(hub: @hub, name: "CFC 2027", kind: "academy", academy_status: "planned",
                                 registration_mode: "closed", creator: @moi, access: "invite_only")
     @activity.project_memberships.create!(user: @moi)

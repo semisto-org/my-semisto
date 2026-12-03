@@ -13,7 +13,7 @@ class ApiPariteProjetsTest < ActionDispatch::IntegrationTest
     @admin = users(:one)   # admin de wallonie
     @membre = users(:two)  # simple membre de wallonie
     Membership.find_or_create_by!(user: @admin, hub: @hub).update!(role: "admin")
-    Membership.find_or_create_by!(user: @membre, hub: @hub).update!(role: "member")
+    Membership.find_or_create_by!(user: @membre, hub: @hub).update_column(:role, "member")
 
     @projet = Project.create!(hub: @hub, name: "Pépinière du Nord", kind: "circle", creator: @admin,
                               access: "invite_only")
@@ -137,7 +137,7 @@ class ApiPariteProjetsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert Membership.find_by(user: @membre, hub: @hub).admin?
 
-    Membership.find_by(user: @membre, hub: @hub).update!(role: "member")
+    Membership.find_by(user: @membre, hub: @hub).update_column(:role, "member")
     patch "/api/v1/projects/#{@projet.id}/people/#{@admin.id}/role", params: { role: "member" }, headers: @auth_membre
     assert_response :forbidden
   end

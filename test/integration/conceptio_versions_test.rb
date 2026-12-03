@@ -103,7 +103,7 @@ class ConceptioVersionsTest < ActionDispatch::IntegrationTest
   # #1059 (ISC-949/950) — la timeline est une LECTURE : elle s'ouvre sur un
   # chantier coordonné. Sauvegarder une version, non.
   test "versions of a coordinated design are read, never saved" do
-    Membership.find_or_create_by!(user: @user, hub: @hub).update!(role: "member")
+    Membership.find_or_create_by!(user: @user, hub: @hub).update_column(:role, "member")
     autre = Project.create!(hub: @hub, name: "Fermé", kind: "design", creator: users(:two), access: "invite_only")
     autre.project_memberships.find_or_create_by!(user: users(:two))
     # La timeline se lit SUR une scène : sans outil `plan`, il n'y a rien à lire
