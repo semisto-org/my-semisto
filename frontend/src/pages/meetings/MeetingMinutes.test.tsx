@@ -52,13 +52,15 @@ function serve(base: MeetingPage, refuse: Record<string, [number, string]> = {},
       if (refus) return ok({ error: { code: refus[1] } }, refus[0]);
       if (method === "GET" && path === "/my/meetings/40") {
         if (attente >= 0 && attente-- === 0) {
-          state.minutes = { html: "<p>Par Nova</p>", by_nova: true, retouched: false, template: "Classique", edited_by: null };
+          state.minutes = { html: "<p>Par Nova</p>", by_nova: true, retouched: false, template: "Classique", edited_by: null, edited_at: null, nova_stamp: "le 3 décembre à 10 h 05 · gabarit « Classique »", edit_stamp: null };
           state.minutes_gestures = { ...state.minutes_gestures!, by_hand: false, source: "<p>Par Nova</p>" };
         }
         return ok({ meeting: structuredClone(state) });
       }
       if (method === "PATCH" && path === "/recordings/40/minutes") {
-        state.minutes = body.minutes ? { html: body.minutes, by_nova: false, retouched: false, template: null, edited_by: "Léa Martin" } : null;
+        state.minutes = body.minutes
+          ? { html: body.minutes, by_nova: false, retouched: false, template: null, edited_by: "Léa Martin", edited_at: "2026-12-03T10:05:00+01:00", nova_stamp: null, edit_stamp: "Écrit par Léa Martin le 3 décembre à 10 h 05" }
+          : null;
         state.minutes_gestures = { ...state.minutes_gestures!, by_hand: !!body.minutes, source: body.minutes };
         return ok({});
       }
@@ -109,7 +111,7 @@ describe("Meeting minutes", () => {
     await waitFor(() => expect(said()).toHaveTextContent("Le compte rendu est enregistré."));
     expect(calls.at(-1)).toEqual({ method: "PATCH", path: "/recordings/40/minutes", body: { minutes: "<p>On garde l'enveloppe.</p>" } });
     await waitFor(() => expect(document.activeElement).toHaveAccessibleName("Modifier le compte rendu"));
-    expect(screen.getByText("Écrit par Léa Martin.")).toBeInTheDocument();
+    expect(screen.getByText("Écrit par Léa Martin le 3 décembre à 10 h 05.")).toBeInTheDocument();
     expect(within(screen.getByTestId("meeting-minutes")).getByText("On garde l'enveloppe.")).toBeInTheDocument();
   });
 
@@ -132,14 +134,14 @@ describe("Meeting minutes", () => {
     expect(document.activeElement).toHaveAccessibleName("Demander à Nova");
     expect(document.activeElement).toHaveAttribute("aria-disabled", "true");
     await waitFor(() => expect(said()).toHaveTextContent("Le compte rendu de Nova est arrivé."), { timeout: 8000 });
-    expect(screen.getByText("Rédigé par Nova, gabarit « Classique ».")).toBeInTheDocument();
+    expect(screen.getByText("Rédigé par Nova, le 3 décembre à 10 h 05 · gabarit « Classique ».")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Redemander à Nova" })).toBeInTheDocument();
   }, 12000);
 
   it("minutes written by hand are replaced only after a confirmation; Escape is « Annuler »", async () => {
     const calls = serve({
       ...BASE,
-      minutes: { html: "<p>À la main</p>", by_nova: false, retouched: false, template: null, edited_by: "Léa Martin" },
+      minutes: { html: "<p>À la main</p>", by_nova: false, retouched: false, template: null, edited_by: "Léa Martin", edited_at: null, nova_stamp: null, edit_stamp: null },
       minutes_gestures: { source: "<p>À la main</p>", by_hand: true, can_request: true, can_share: false },
     });
     renderPage();
@@ -158,21 +160,54 @@ describe("Meeting minutes", () => {
     serve(BASE, { "POST /recordings/40/minutes": [403, "organizers_only"] });
     renderPage();
     press(await screen.findByRole("button", { name: "Demander à Nova" }));
-    const alerte = await screen.findByTestId("meeting-alert");
+    const alerte = await screen.findByTestId("minutes-alert");
     expect(alerte).toHaveTextContent("Seuls les organisateurs, les participants et les admins du hub demandent le compte rendu à Nova.");
     expect(document.activeElement).toBe(alerte);
+    expect(screen.getByRole("region", { name: "Compte rendu" })).toContainElement(alerte);
+    expect(screen.queryByTestId("meeting-alert")).not.toBeInTheDocument();
     press(screen.getByRole("button", { name: "Demander à Nova" }));
-    await waitFor(() => expect(screen.getByTestId("meeting-alert")).not.toBe(alerte));
+    await waitFor(() => expect(screen.getByTestId("minutes-alert")).not.toBe(alerte));
   });
+
+  it("sharing has its own refusal, said next to the minutes", async () => {
+    serve(
+      {
+        ...BASE,
+        minutes: { html: "<p>Par Nova</p>", by_nova: true, retouched: false, template: null, edited_by: null, edited_at: null, nova_stamp: null, edit_stamp: null },
+        minutes_gestures: { source: "<p>Par Nova</p>", by_hand: false, can_request: true, can_share: true },
+      },
+      { "POST /recordings/40/minutes/share": [403, "organizers_only"] },
+    );
+    renderPage();
+    press(await screen.findByRole("button", { name: "Partager le compte rendu" }));
+    const alerte = await screen.findByTestId("minutes-alert");
+    expect(alerte).toHaveTextContent("Seuls les organisateurs partagent le compte rendu.");
+    expect(document.activeElement).toBe(alerte);
+  });
+
+  it("when Nova takes too long, the wait ends and says to come back later", async () => {
+    serve(BASE, {}, 10_000);
+    renderPage();
+    const demander = await screen.findByRole("button", { name: "Demander à Nova" });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    press(demander);
+    await waitFor(() => expect(screen.getByTestId("minutes-waiting")).toBeInTheDocument());
+    await vi.advanceTimersByTimeAsync(4000 * 47);
+    await waitFor(() => expect(said()).toHaveTextContent("Nova n'a pas encore fini : recharge la page plus tard."));
+    expect(screen.queryByTestId("minutes-waiting")).not.toBeInTheDocument();
+  }, 15000);
 
   it("organizers share Nova's minutes again; a reader gets no gesture", async () => {
     const calls = serve({
       ...BASE,
-      minutes: { html: "<p>Par Nova</p>", by_nova: false, retouched: true, template: null, edited_by: "Tom Exemple" },
+      minutes: {
+        html: "<p>Par Nova</p>", by_nova: false, retouched: true, template: null, edited_by: "Tom Exemple", edited_at: "2026-12-03T10:05:00+01:00",
+        nova_stamp: "le 2 décembre à 17 h 32", edit_stamp: "Retouché par Tom Exemple le 3 décembre à 10 h 05",
+      },
       minutes_gestures: { source: "<p>Par Nova</p>", by_hand: true, can_request: true, can_share: true },
     });
     renderPage();
-    expect(await screen.findByText("Rédigé par Nova, retouché par Tom Exemple.")).toBeInTheDocument();
+    expect(await screen.findByText("Rédigé par Nova, le 2 décembre à 17 h 32. Retouché par Tom Exemple le 3 décembre à 10 h 05.")).toBeInTheDocument();
     press(screen.getByRole("button", { name: "Partager le compte rendu" }));
     await waitFor(() => expect(said()).toHaveTextContent("Les participants sont prévenus du compte rendu."));
     expect(calls.at(-1)).toMatchObject({ method: "POST", path: "/recordings/40/minutes/share" });

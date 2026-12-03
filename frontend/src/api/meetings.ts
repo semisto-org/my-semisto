@@ -91,7 +91,16 @@ export type MeetingPage = {
   my_note: { id: number; html: string; updated_label: string } | null;
   actions: MeetingAction[];
   task_targets: TaskTargets | null;
-  minutes: { html: string; by_nova: boolean; retouched: boolean; template: string | null; edited_by: string | null } | null;
+  minutes: {
+    html: string;
+    by_nova: boolean;
+    retouched: boolean;
+    template: string | null;
+    edited_by: string | null;
+    edited_at: string | null;
+    nova_stamp: string | null;
+    edit_stamp: string | null;
+  } | null;
   minutes_gestures: { source: string; by_hand: boolean; can_request: boolean; can_share: boolean } | null;
 };
 

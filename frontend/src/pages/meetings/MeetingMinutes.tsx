@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "../../api/client";
 import { useAskNova, useShareMinutes, useWriteMinutes, type MeetingPage } from "../../api/meetings";
 import { RichText } from "../../components/RichText";
@@ -23,15 +23,36 @@ const neutre = `${bouton} border border-loam-900/15 bg-white text-loam-700`;
 const ATTENTE_MS = 4000;
 const ATTENTE_MAX = 45;
 
-function minutesRefusal(error: unknown): string {
+function minutesRefusal(error: unknown, geste: "ask" | "share" | "write" = "ask"): string {
   const code = error instanceof ApiError ? error.code : null;
+  if (code === "organizers_only" && geste === "share") return "Seuls les organisateurs partagent le compte rendu.";
   if (code === "organizers_only") return "Seuls les organisateurs, les participants et les admins du hub demandent le compte rendu à Nova.";
+  if (code === "rate_limited") return "Trop de demandes à la suite : attends quelques minutes avant de redemander à Nova.";
   if (code === "meeting_wrong_state") return "La réunion n'est pas terminée : le compte rendu attend sa fin.";
   if (code === "minutes_by_hand") return "Un compte rendu écrit à la main est là : confirme avant que Nova le remplace.";
   return refusal(error);
 }
 
-export function MeetingMinutes({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
+export function MeetingMinutes({ m, feedback: page }: { m: MeetingPage; feedback: Feedback }) {
+  // The refusals of the minutes are shown next to the minutes, not above the
+  // page header; announcements still go through the page's live region.
+  const [refus, setRefus] = useState<{ text: string; n: number } | null>(null);
+  const refusRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (refus) refusRef.current?.focus();
+  }, [refus]);
+  const feedback = useMemo<Feedback>(
+    () => ({
+      announce: (text) => {
+        setRefus(null);
+        page.announce(text);
+      },
+      fail: (error) => setRefus((x) => ({ text: minutesRefusal(error), n: (x?.n ?? 0) + 1 })),
+      refuse: (text) => setRefus((x) => ({ text, n: (x?.n ?? 0) + 1 })),
+      clear: () => setRefus(null),
+    }),
+    [page],
+  );
   const g = m.minutes_gestures;
   const client = useQueryClient();
   const refocus = useRefocus();
@@ -60,6 +81,7 @@ export function MeetingMinutes({ m, feedback }: { m: MeetingPage; feedback: Feed
       if (n > ATTENTE_MAX) {
         window.clearInterval(t);
         setAttente(null);
+        feedback.announce("Nova n'a pas encore fini : recharge la page plus tard.");
         return;
       }
       void client.invalidateQueries({ queryKey: ["meetings", "page", String(m.id)] });
@@ -117,22 +139,17 @@ export function MeetingMinutes({ m, feedback }: { m: MeetingPage; feedback: Feed
         feedback.announce("Les participants sont prévenus du compte rendu.");
         refocus("minutes-share");
       },
-      onError: (e) => feedback.refuse(minutesRefusal(e)),
+      onError: (e) => feedback.refuse(minutesRefusal(e, "share")),
     });
   };
 
+  // The signature of the v1 card: Nova's badge with its date and template,
+  // then the last human hand (« Retouché par … le … à … »), or « Écrit par …
+  // le … à … » for minutes written by hand.
+  const parNova = !!m.minutes && (m.minutes.by_nova || m.minutes.retouched);
   const signature = m.minutes
-    ? m.minutes.by_nova || m.minutes.retouched
-      ? [
-          `Rédigé par Nova${m.minutes.template ? `, gabarit « ${m.minutes.template} »` : ""}`,
-          m.minutes.retouched && m.minutes.edited_by ? `retouché par ${m.minutes.edited_by}` : null,
-        ]
-          .filter(Boolean)
-          .join(", ") + "."
-      : m.minutes.edited_by
-        ? `Écrit par ${m.minutes.edited_by}.`
-        : null
-    : null;
+    ? [parNova ? ["Rédigé par Nova", m.minutes.nova_stamp].filter(Boolean).join(", ") : null, m.minutes.edit_stamp].filter(Boolean).map((x) => `${x}.`)
+    : [];
 
   return (
     <section aria-labelledby="meeting-minutes" className="flex flex-col gap-3">
@@ -147,9 +164,19 @@ export function MeetingMinutes({ m, feedback }: { m: MeetingPage; feedback: Feed
         )}
       </div>
 
+      {refus && (
+        <p key={refus.n} ref={refusRef} role="alert" tabIndex={-1} className="m-0 rounded-xl bg-danger-50 px-4 py-3 font-bold text-danger-700 outline-none" data-testid="minutes-alert">
+          {refus.text}
+        </p>
+      )}
+
       {edition ? null : m.minutes ? (
         <>
-          {signature && <p className="m-0 text-sm text-loam-600">{signature}</p>}
+          {signature.length > 0 && (
+            <p className="m-0 text-sm text-loam-600" data-testid="meeting-minutes-signature">
+              {signature.join(" ")}
+            </p>
+          )}
           <RichText html={m.minutes.html} className={`${carte} p-5`} data-testid="meeting-minutes" />
         </>
       ) : (

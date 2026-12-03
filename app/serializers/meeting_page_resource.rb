@@ -104,7 +104,7 @@ class MeetingPageResource
     # l'assainit avant de l'afficher), même vide.
     def ma_note(entry, viewer)
       n = entry.meeting_notes.find_by(user_id: viewer.id)
-      n && { id: n.id, html: n.body&.body&.to_html.to_s, updated_label: horodatage(n.updated_at) }
+      n && { id: n.id, html: travail(n.body), updated_label: horodatage(n.updated_at) }
     end
 
     # Où ranger une tâche : les mêmes offres que la modale v1, bornées à ce
@@ -146,7 +146,7 @@ class MeetingPageResource
     def gestes_compte_rendu(entry, viewer)
       {
         # Le HTML de travail, pour préremplir l'éditeur (le client l'assainit).
-        source: entry.minutes? ? entry.minutes.body&.to_html.to_s : "",
+        source: entry.minutes? ? travail(entry.minutes) : "",
         by_hand: entry.minutes_written_by_hand?,
         can_request: entry.minutes_requestable_by?(viewer),
         can_share: entry.actionable_by?(viewer) && entry.nova_minutes?
@@ -159,8 +159,32 @@ class MeetingPageResource
         by_nova: entry.nova_minutes?,
         retouched: entry.nova_minutes_retouched?,
         template: entry.nova_minutes_template.presence,
-        edited_by: entry.minutes_edited_by&.display_name
+        edited_by: entry.minutes_edited_by&.display_name,
+        # La signature datée de la v1 (`minutes/_stream`) : « le 4 septembre à
+        # 17 h 32 · gabarit … » pour Nova, « Retouché par … le … à … » ou
+        # « Écrit par … le … à … » pour la dernière main humaine.
+        edited_at: entry.minutes_edited_at&.iso8601,
+        nova_stamp: (HELPERS.minutes_stamp(entry) if entry.nova_minutes_at && (entry.nova_minutes? || entry.nova_minutes_retouched?)),
+        edit_stamp: signature_humaine(entry)
       }
+    end
+
+    def signature_humaine(entry)
+      return nil unless entry.minutes_edited_at
+
+      if entry.nova_minutes_retouched? then HELPERS.minutes_edit_stamp(entry, "retouche")
+      elsif !entry.nova_minutes? then HELPERS.minutes_edit_stamp(entry, "ecrit_par")
+      end
+    end
+
+    # Le HTML de TRAVAIL d'un texte riche, pour préremplir un éditeur : le
+    # contenu sans sa mise en page, passé au même assainisseur qu'ActionText
+    # (balises et attributs permis, pièces jointes `action-text-attachment`
+    # gardées pour l'aller-retour). Jamais le corps brut : il peut porter
+    # `<script>`, un `onerror` ou un lien `javascript:` venu d'un autre client.
+    def travail(texte)
+      contenu = texte&.body
+      contenu ? HELPERS.sanitize_action_text_content(contenu).to_s : ""
     end
 
     def date(t) = t && I18n.l(t.to_date, format: "%-d %B %Y")
