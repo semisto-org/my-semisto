@@ -1,0 +1,268 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeQueryClient, routes } from "../../app/App";
+import { lireSaisie, type FicheNoteKm, type LigneNoteKm, type ListeFraisKm } from "../../api/administratifFraisKm";
+import { repondreSommaireVide } from "../../test/sommaireVide";
+
+const me = (grants: string[]) => ({
+  me: {
+    id: 1, name: "Léa Martin", first_name: "Léa", last_name: "Martin", email: "lea@exemple.org", kind: "member",
+    current_hub: { id: 1, name: "Semisto Wallonie" },
+    hubs: [{ id: 1, name: "Semisto Wallonie", role: "admin", default: true }],
+    grants,
+  },
+});
+
+const LIBELLES: Record<string, string> = {
+  reference: "Référence", requester: "Demandeur", period: "Période", journey: "Trajet / motif", kilometers: "Kilomètres", rate: "Tarif par km",
+  amount: "Montant", status: "Statut", expense: "Pièce comptable", created: "Créée le",
+};
+
+const STATUT = {
+  submitted: { cle: "submitted", libelle: "À valider" },
+  approved: { cle: "approved", libelle: "Approuvée" },
+};
+
+const ligne = (id: number, extra: Partial<LigneNoteKm> = {}): LigneNoteKm => ({
+  id, reference: `KM-${id}`, requester: "Tom Exemple", period: "01-03/2026", journey: "Ciney vers Namur", kilometers: 95.5, rate_cents: 42,
+  amount_cents: 4_011, status: STATUT.submitted, expense: null, created: "2026-03-31", amount_locked: false,
+  edit_fields: ["period", "journey", "kilometers"], ...extra,
+});
+
+const LISTE: ListeFraisKm = {
+  contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: null, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: true },
+  barre: {
+    accueil: { cle: "overview", libelle: "Accueil", url: "/app/administratif" },
+    groupes: [{ cle: "pieces", libelle: "Pièces", entrees: [{ cle: "mileage_claims", libelle: "Frais km", url: "/app/administratif/frais-km?exercice=2026", badge: 1 }] }],
+    reglages: [],
+  },
+  filtres: { status: null },
+  onglets: [
+    { cle: null, libelle: "Toutes", nombre: 2 },
+    { cle: "submitted", libelle: "À valider", nombre: 1 },
+    { cle: "approved", libelle: "Approuvée", nombre: 1 },
+    { cle: "paid", libelle: "Payée", nombre: 0 },
+    { cle: "rejected", libelle: "Refusée", nombre: 0 },
+  ],
+  colonnes: {
+    table: "mileage_claims",
+    ordre: ["reference", "requester", "period", "journey", "kilometers", "rate", "amount", "status", "expense", "created"],
+    masquees: ["journey", "rate", "expense", "created"],
+    requises: ["reference"],
+    defaut: true,
+    libelles: LIBELLES,
+  },
+  lignes: [ligne(1), ligne(2, { status: STATUT.approved, kilometers: 120, amount_cents: 5_040, edit_fields: ["period", "journey", "kilometers"] })],
+  total: 2,
+  plafond: 5000,
+  tronque: false,
+  totaux: { amount: 9_051, kilometers: 215.5 },
+  admin: true,
+  aucune: false,
+  avis: "Le remboursement des kilomètres suit le circuit habituel.",
+};
+
+const fiche = (extra: Partial<FicheNoteKm> = {}): FicheNoteKm => ({
+  id: 1, reference: "KM-1", requester: "Tom Exemple", requester_display_name: "Tom Exemple", period: "01-03/2026", journey: "Ciney vers Namur\nNamur vers Ciney",
+  kilometers: 95.5, rate_cents: 42, amount_cents: 4_011, status: "submitted", decision_reason: null, decided_at: null, decided_by_name: null,
+  decided_by_system: false, paid_on: null, amount_locked: false, expense: null,
+  can: { edit: true, decide: true, pay: false, delete: true, edit_fields: ["period", "kilometers"] }, ...extra,
+});
+
+type Appel = { url: string; method: string; body?: string };
+
+function stub({ grants = ["administratio"], liste = LISTE, note = fiche(), refus }: { grants?: string[]; liste?: ListeFraisKm; note?: FicheNoteKm; refus?: { code: string; messages?: string[] } } = {}) {
+  const appels: Appel[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      appels.push({ url, method, body: init?.body as string | undefined });
+      const ok = (corps: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(corps), { status: s }));
+      if (url.endsWith("/me")) return ok(me(grants));
+      const sommaire = repondreSommaireVide(url);
+      if (sommaire) return sommaire;
+      if (url.includes("/my/administratif/colonnes/")) return ok({ colonnes: liste.colonnes });
+      if (url.includes("/administratio/mileage_claims/") && method !== "GET") return refus ? ok({ error: refus }, 422) : ok({ mileage_claim: note });
+      if (/\/administratio\/mileage_claims\/\d+/.test(url)) return ok({ mileage_claim: note });
+      if (url.includes("/my/administratif/frais-km")) return ok({ administratif_frais_km: liste });
+      return ok({});
+    }),
+  );
+  return appels;
+}
+
+function renderPage(entree: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [entree] });
+  render(
+    <QueryClientProvider client={makeQueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  return router;
+}
+
+const entetes = () => within(screen.getByTestId("tableau")).getAllByRole("columnheader").map((h) => h.textContent);
+const ecritures = (appels: Appel[]) => appels.filter((a) => a.method !== "GET");
+
+describe("Administratif, Frais kilométriques", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("le tableau : onglets, colonnes choisies, totaux en pied, l'avis de la v1", async () => {
+    stub();
+    const router = renderPage("/administratif/frais-km");
+    await screen.findByTestId("tableau");
+    expect(screen.getByRole("heading", { level: 1, name: "Frais kilométriques" })).toBeInTheDocument();
+    expect(screen.getByText(/circuit habituel/)).toBeInTheDocument();
+    expect(entetes()).toEqual(["Référence", "Demandeur", "Période", "Kilomètres", "Montant", "Statut"]);
+    const [premiere] = screen.getAllByTestId("rangee");
+    expect(within(premiere!).getByRole("link", { name: "KM-1" })).toHaveAttribute("href", "/administratif/frais-km?piece=1");
+    expect(within(premiere!).getByText("95,5 km")).toBeInTheDocument();
+    const pied = screen.getByTestId("pied");
+    expect(pied).toHaveTextContent("Total · 2 notes");
+    expect(pied).toHaveTextContent("215,5 km");
+    expect(pied.textContent).toMatch(/90,51\s?€/);
+    fireEvent.click(within(screen.getByRole("navigation", { name: "Statut des notes" })).getByRole("link", { name: "À valider 1" }));
+    await waitFor(() => expect(router.state.location.search).toBe("?status=submitted"));
+  });
+
+  it("une cellule se corrige sur place, par le geste de la v1, et c'est annoncé", async () => {
+    const appels = stub();
+    renderPage("/administratif/frais-km");
+    await screen.findByTestId("tableau");
+    fireEvent.click(within(screen.getAllByTestId("rangee")[0]!).getByRole("button", { name: /modifier kilomètres/ }));
+    const panneau = screen.getByRole("group", { name: "Modifier kilomètres" });
+    fireEvent.change(within(panneau).getByRole("textbox"), { target: { value: "96,5" } });
+    fireEvent.submit(panneau);
+    await waitFor(() => expect(ecritures(appels)).toHaveLength(1));
+    expect(ecritures(appels)[0]!.url).toContain("/administratio/mileage_claims/1/field");
+    expect(JSON.parse(ecritures(appels)[0]!.body!)).toEqual({ field: "kilometers", value: "96,5" });
+    await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Modification enregistrée (kilomètres) pour KM-1."));
+  });
+
+  it("une cellule refusée par le serveur garde le panneau ouvert et dit pourquoi", async () => {
+    stub({ refus: { code: "invalid", messages: ["Kilomètres ne se lisent pas (par exemple 95,5 : une décimale au plus)."] } });
+    renderPage("/administratif/frais-km");
+    await screen.findByTestId("tableau");
+    fireEvent.click(within(screen.getAllByTestId("rangee")[0]!).getByRole("button", { name: /modifier kilomètres/ }));
+    const panneau = screen.getByRole("group", { name: "Modifier kilomètres" });
+    fireEvent.change(within(panneau).getByRole("textbox"), { target: { value: "1.234" } });
+    fireEvent.submit(panneau);
+    expect(await within(panneau).findByText(/une décimale au plus/)).toBeInTheDocument();
+  });
+
+  it("le tiroir : la note, le calcul ; un admin approuve, et la liste se relit", async () => {
+    const appels = stub();
+    renderPage("/administratif/frais-km?piece=1");
+    const f = await screen.findByTestId("fiche-note-km");
+    expect(screen.getByRole("dialog", { name: "KM-1" })).toBeInTheDocument();
+    expect(within(f).getByText(/95,5 km × 0,42\s?€ par km/)).toBeInTheDocument();
+    expect(within(f).getByText(/Namur vers Ciney/)).toBeInTheDocument();
+    const avant = appels.filter((a) => a.url.includes("/my/administratif/frais-km")).length;
+    fireEvent.click(within(f).getByRole("button", { name: "Approuver" }));
+    await waitFor(() => expect(ecritures(appels).map((a) => a.url)).toEqual(["/api/v1/administratio/mileage_claims/1/approve"]));
+    expect(await within(f).findByText("Note approuvée.")).toBeInTheDocument();
+    expect(appels.filter((a) => a.url.includes("/my/administratif/frais-km")).length).toBeGreaterThan(avant);
+  });
+
+  it("refuser avec un motif ; payer avec une date", async () => {
+    const appels = stub();
+    renderPage("/administratif/frais-km?piece=1");
+    let f = await screen.findByTestId("fiche-note-km");
+    fireEvent.click(within(f).getByRole("button", { name: "Refuser" }));
+    const refus = within(f).getByRole("form", { name: "Refuser la note" });
+    fireEvent.change(within(refus).getByRole("textbox", { name: /Motif/ }), { target: { value: "Trajet en double" } });
+    fireEvent.click(within(refus).getByRole("button", { name: "Refuser la note" }));
+    await waitFor(() => expect(ecritures(appels)).toHaveLength(1));
+    expect(JSON.parse(ecritures(appels)[0]!.body!)).toEqual({ decision_reason: "Trajet en double" });
+
+    cleanup();
+    vi.unstubAllGlobals();
+    const appels2 = stub({ note: fiche({ status: "approved", can: { edit: true, decide: false, pay: true, delete: false, edit_fields: [] } }) });
+    renderPage("/administratif/frais-km?piece=1");
+    f = await screen.findByTestId("fiche-note-km");
+    expect(within(f).queryByRole("button", { name: "Approuver" })).toBeNull();
+    fireEvent.click(within(f).getByRole("button", { name: "Marquer payée" }));
+    const paiement = within(f).getByRole("form", { name: "Marquer la note payée" });
+    fireEvent.change(within(paiement).getByLabelText("Date du paiement"), { target: { value: "2026-11-30" } });
+    fireEvent.click(within(paiement).getByRole("button", { name: "Confirmer le paiement" }));
+    await waitFor(() => expect(ecritures(appels2)).toHaveLength(1));
+    expect(ecritures(appels2)[0]!.url).toContain("/mark_paid");
+    expect(JSON.parse(ecritures(appels2)[0]!.body!)).toEqual({ paid_on: "2026-11-30" });
+  });
+
+  it("un membre sans décision : ni Approuver ni Refuser ni Payer", async () => {
+    stub({ note: fiche({ can: { edit: false, decide: false, pay: false, delete: false, edit_fields: [] } }) });
+    renderPage("/administratif/frais-km?piece=1");
+    const f = await screen.findByTestId("fiche-note-km");
+    for (const nom of ["Approuver", "Refuser", "Marquer payée", "Corriger"]) expect(within(f).queryByRole("button", { name: nom })).toBeNull();
+  });
+
+  it("corriger : une saisie illisible est signalée avant l'envoi ; seuls les champs changés partent", async () => {
+    const appels = stub();
+    renderPage("/administratif/frais-km?piece=1");
+    const f = await screen.findByTestId("fiche-note-km");
+    fireEvent.click(within(f).getByRole("button", { name: "Corriger" }));
+    const form = within(f).getByRole("form", { name: "Corriger la note" });
+    const kms = within(form).getByRole("textbox", { name: /Kilomètres/ });
+    fireEvent.change(kms, { target: { value: "1.234" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+    expect(kms).toHaveAttribute("aria-invalid", "true");
+    expect(within(form).getByText(/une décimale au plus/)).toBeInTheDocument();
+    expect(document.activeElement).toBe(kms);
+    expect(ecritures(appels)).toHaveLength(0);
+
+    fireEvent.change(kms, { target: { value: "1 234,5" } });
+    fireEvent.change(within(form).getByRole("textbox", { name: /Tarif/ }), { target: { value: "0,4246" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+    expect(within(form).getByText(/deux décimales au plus/)).toBeInTheDocument();
+    fireEvent.change(within(form).getByRole("textbox", { name: /Tarif/ }), { target: { value: "0,43" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(ecritures(appels)).toHaveLength(1));
+    expect(JSON.parse(ecritures(appels)[0]!.body!)).toEqual({ kilometers: "1 234,5", rate_euros: "0,43" });
+  });
+
+  it("corriger : une note liée à sa dépense garde ses kilomètres et son tarif", async () => {
+    stub({ note: fiche({ amount_locked: true, expense: { id: 7, name: "Remboursement KM-1", total_incl_vat_cents: 4_011, status: "ready_for_payment" } }) });
+    renderPage("/administratif/frais-km?piece=1");
+    const f = await screen.findByTestId("fiche-note-km");
+    expect(within(f).getByRole("link", { name: "Remboursement KM-1" })).toHaveAttribute("href", "/administratif/depenses?piece=7");
+    fireEvent.click(within(f).getByRole("button", { name: "Corriger" }));
+    const form = within(f).getByRole("form", { name: "Corriger la note" });
+    expect(within(form).queryByRole("textbox", { name: /Kilomètres/ })).toBeNull();
+    expect(within(form).queryByRole("textbox", { name: /Tarif/ })).toBeNull();
+  });
+
+  it("le paiement dans un exercice clôturé : le refus est dit en clair", async () => {
+    stub({ note: fiche({ status: "approved", can: { edit: true, decide: false, pay: true, delete: false, edit_fields: [] } }), refus: { code: "fiscal_year_closed" } });
+    renderPage("/administratif/frais-km?piece=1");
+    const f = await screen.findByTestId("fiche-note-km");
+    fireEvent.click(within(f).getByRole("button", { name: "Marquer payée" }));
+    fireEvent.click(within(f).getByRole("button", { name: "Confirmer le paiement" }));
+    expect(await within(f).findByRole("alert")).toHaveTextContent("Cet exercice est clôturé");
+  });
+
+  it("sans la lentille : l'accès réservé, sans requête", async () => {
+    const appels = stub({ grants: [] });
+    renderPage("/administratif/frais-km");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Accès réservé");
+    expect(appels.some((a) => a.url.includes("/my/administratif"))).toBe(false);
+  });
+});
+
+describe("lireSaisie : la lecture de MontantSaisi", () => {
+  it("lit comme le serveur, refuse ce qu'il refuse", () => {
+    expect(lireSaisie("95,5")).toBe(9_550);
+    expect(lireSaisie("1 234,5")).toBe(123_450);
+    expect(lireSaisie("1.234,56")).toBe(123_456);
+    expect(lireSaisie("1,234.56")).toBe(123_456);
+    expect(lireSaisie("0,42")).toBe(42);
+    expect(lireSaisie("12 €")).toBe(1_200);
+    for (const illisible of ["1.234", "12,345", "douze", "", "1,2,3"]) expect(lireSaisie(illisible)).toBeNull();
+  });
+});

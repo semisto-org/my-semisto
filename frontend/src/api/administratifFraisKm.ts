@@ -98,6 +98,10 @@ export const payer = (id: number, date: string) => api<unknown>(chemin(id, "/mar
 export const corriger = (id: number, champs: { period?: string; journey?: string; kilometers?: string; rate_euros?: string }) =>
   api<unknown>(chemin(id), { method: "PATCH", body: champs });
 
+// UNE cellule du tableau (période, trajet, kilomètres), comme la v1.
+export const corrigerCellule = (id: number, champ: string, valeur: string) =>
+  api<unknown>(chemin(id, "/field"), { method: "PATCH", body: { field: champ, value: valeur } });
+
 // La lecture de `MontantSaisi` côté serveur, pour prévenir avant l'envoi :
 // « 95,5 », « 1 234,5 », « 1.234,5 », « 0,42 » se lisent ; avec la virgule et
 // le point ensemble, le dernier sépare les décimales ; deux décimales au plus.

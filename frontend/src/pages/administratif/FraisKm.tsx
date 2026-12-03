@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { euros, type Colonnes } from "../../api/administratif";
 import {
   corriger,
+  corrigerCellule,
   lireSaisie,
   payer,
   refuser,
@@ -17,6 +18,7 @@ import {
 import { ApiError } from "../../api/client";
 import { bouton, carte, focus } from "../academy/CadreAcademy";
 import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministratif";
+import { CelluleEditable, type Editeur, type Valeur } from "./CelluleEditable";
 import { Tableau, type DefinitionColonne } from "./Tableau";
 import { Tiroir } from "./Tiroir";
 
@@ -74,6 +76,23 @@ export function FraisKm() {
   const lentille = useLentilleAdministratif();
   const requete = useFraisKm(params, lentille === true);
   const piece = Number(params.get("piece")) || null;
+  const [annonce, setAnnonce] = useState("");
+  // La cellule ouverte : période, trajet ou kilomètres, comme le tableau v1.
+  const [edition, setEdition] = useState<{ id: number; champ: string } | null>(null);
+  const cellule: Cellules = {
+    edition,
+    ouvrir: (id, champ) => setEdition({ id, champ }),
+    fermer: () => setEdition(null),
+    enregistrer: async (n, champ, colonne, valeur) => {
+      setAnnonce("");
+      await corrigerCellule(n.id, champ, String(valeur));
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ["administratif", "frais-km"] }),
+        client.invalidateQueries({ queryKey: ["administratif", "note-km", n.id] }),
+      ]);
+      setAnnonce(`Modification enregistrée (${colonne.toLowerCase()}) pour ${n.reference}.`);
+    },
+  };
 
   const poserColonnes = (c: Colonnes) =>
     client.setQueriesData<ListeFraisKm>({ queryKey: ["administratif", "frais-km"] }, (d) => (d ? { ...d, colonnes: c } : d));
@@ -90,6 +109,9 @@ export function FraisKm() {
         <div className="flex min-w-0 flex-col gap-4" aria-busy={requete.isPlaceholderData || undefined}>
           <p role="status" className="sr-only">
             {requete.isPlaceholderData ? "Mise à jour de la liste…" : ""}
+          </p>
+          <p role="status" className="sr-only" data-testid="annonce">
+            {annonce}
           </p>
           <p className="m-0 rounded-xl bg-loam-50 px-4 py-3 text-sm text-loam-700">{l.avis}</p>
           <Onglets liste={l} />
@@ -114,7 +136,7 @@ export function FraisKm() {
               <Tableau<LigneNoteKm>
                 legende="Notes de frais kilométriques"
                 colonnes={l.colonnes}
-                definitions={definitions(l, params)}
+                definitions={definitions(l, params, cellule)}
                 lignes={l.lignes}
                 cle={(n) => n.id}
                 courante={piece}
@@ -167,7 +189,32 @@ function Statut({ cle, libelle }: { cle: string; libelle?: string }) {
   return <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${STATUTS[cle] ?? STATUTS.submitted}`}>{libelle ?? LIBELLES_STATUT[cle] ?? cle}</span>;
 }
 
-function definitions(liste: ListeFraisKm, params: URLSearchParams): Record<string, DefinitionColonne<LigneNoteKm>> {
+type Cellules = {
+  edition: { id: number; champ: string } | null;
+  ouvrir: (id: number, champ: string) => void;
+  fermer: () => void;
+  enregistrer: (n: LigneNoteKm, champ: string, colonne: string, valeur: Valeur) => Promise<unknown>;
+};
+
+function definitions(liste: ListeFraisKm, params: URLSearchParams, cellule: Cellules): Record<string, DefinitionColonne<LigneNoteKm>> {
+  // Une cellule se corrige sur place quand le serveur le permet à la personne
+  // (`edit_fields`) ; sinon elle s'affiche, et la fiche dit pourquoi.
+  const editable = (champ: string, affichage: (n: LigneNoteKm) => ReactNode, valeur: (n: LigneNoteKm) => string, editeur: Editeur) => (n: LigneNoteKm) => {
+    if (!n.edit_fields.includes(champ)) return affichage(n);
+    const colonne = liste.colonnes.libelles[champ] ?? champ;
+    return (
+      <CelluleEditable
+        colonne={colonne}
+        affichage={affichage(n)}
+        valeur={valeur(n)}
+        editeur={editeur}
+        ouvert={cellule.edition?.id === n.id && cellule.edition.champ === champ}
+        onOuvrir={() => cellule.ouvrir(n.id, champ)}
+        onFermer={cellule.fermer}
+        onEnregistrer={(v) => cellule.enregistrer(n, champ, colonne, v)}
+      />
+    );
+  };
   return {
     reference: {
       rendu: (n) => (
@@ -181,9 +228,15 @@ function definitions(liste: ListeFraisKm, params: URLSearchParams): Record<strin
       ),
     },
     requester: { rendu: (n) => n.requester },
-    period: { rendu: (n) => n.period },
-    journey: { rendu: (n) => n.journey && <span title={n.journey}>{n.journey.replace(/\s*\n\s*/g, " · ")}</span> },
-    kilometers: { droite: true, rendu: (n) => km(n.kilometers), total: km(liste.totaux.kilometers) },
+    period: { rendu: editable("period", (n) => n.period, (n) => n.period ?? "", { type: "texte" }) },
+    journey: {
+      rendu: editable("journey", (n) => n.journey && <span title={n.journey}>{n.journey.replace(/\s*\n\s*/g, " · ")}</span>, (n) => n.journey ?? "", { type: "texte" }),
+    },
+    kilometers: {
+      droite: true,
+      rendu: editable("kilometers", (n) => km(n.kilometers), (n) => String(n.kilometers).replace(".", ","), { type: "montant" }),
+      total: km(liste.totaux.kilometers),
+    },
     rate: { droite: true, rendu: (n) => tarif(n.rate_cents) },
     amount: { droite: true, rendu: (n) => <span className="font-bold text-loam-900">{euros(n.amount_cents)}</span>, total: euros(liste.totaux.amount) },
     status: { rendu: (n) => <Statut cle={n.status.cle} libelle={n.status.libelle} /> },

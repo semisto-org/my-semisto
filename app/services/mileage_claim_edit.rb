@@ -1,7 +1,7 @@
 # Les champs modifiables d'une note de frais kilométriques (2026-10-20), lus de
 # la même façon par l'écran et par l'API : seules les clés ENVOYÉES s'écrivent.
 #
-#   • kilometers — « 95,5 » (écran) ou 95.5 (API), une décimale au plus ;
+#   • kilometers : « 95,5 » (écran) ou 95.5 (API), une décimale au plus ;
 #   • rate_cents (API) ou rate_euros « 0,42 » (écran), le tarif par km ;
 #   • period, journey ;
 #   • external_requester_name / _email — seulement pour une note SANS compte
