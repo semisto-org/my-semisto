@@ -98,29 +98,10 @@ export const payer = (id: number, date: string) => api<unknown>(chemin(id, "/mar
 // (gardé au journal des pièces avec la note entière).
 export const supprimer = (id: number, motif: string) => api<void>(chemin(id), { method: "DELETE", body: motif ? { reason: motif } : {} });
 // Les saisies partent telles qu'on les a tapées : le serveur les lit comme
-// `lireSaisie` ci-dessous, et refuse ce qui ne se lit pas.
+// `lireMontant` (lib/montantSaisi), et refuse ce qui ne se lit pas.
 export const corriger = (id: number, champs: { period?: string; journey?: string; kilometers?: string; rate_euros?: string }) =>
   api<unknown>(chemin(id), { method: "PATCH", body: champs });
 
 // UNE cellule du tableau (période, trajet, kilomètres), comme la v1.
 export const corrigerCellule = (id: number, champ: string, valeur: string) =>
   api<unknown>(chemin(id, "/field"), { method: "PATCH", body: { field: champ, value: valeur } });
-
-// La lecture de `MontantSaisi` côté serveur, pour prévenir avant l'envoi :
-// « 95,5 », « 1 234,5 », « 1.234,5 », « 0,42 » se lisent ; avec la virgule et
-// le point ensemble, le dernier sépare les décimales ; deux décimales au plus.
-// Rend des centièmes (cents pour un tarif), ou null quand rien ne se lit.
-export function lireSaisie(texte: string): number | null {
-  let t = texte.replace(/[\s  €]/g, "");
-  if (!t) return null;
-  const virgule = t.lastIndexOf(","), point = t.lastIndexOf(".");
-  if (virgule >= 0 && point >= 0) t = virgule > point ? t.replace(/\./g, "").replace(",", ".") : t.replace(/,/g, "");
-  else if (virgule >= 0) {
-    if (t.split(",").length > 2) return null;
-    t = t.replace(",", ".");
-  } else if (point >= 0 && t.split(".").length > 2) t = t.replace(/\./g, "");
-  if (!/^-?\d+(\.\d{1,2})?$/.test(t)) return null;
-  const [entier, decimales = ""] = t.replace("-", "").split(".");
-  const centiemes = Number(entier) * 100 + Number(decimales.padEnd(2, "0"));
-  return t.startsWith("-") ? -centiemes : centiemes;
-}

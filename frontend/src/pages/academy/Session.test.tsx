@@ -371,6 +371,11 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     expect(montant).toHaveFocus();
     expect(montant).toHaveAccessibleDescription("Indique un montant plus grand que zéro.");
     expect(ecritures).toHaveLength(0);
+    // « 1.234 » ne se lit pas (ni 1,23 € ni 1 234 €) : refusé sur place, comme au serveur.
+    fireEvent.change(montant, { target: { value: "1.234" } });
+    fireEvent.click(within(panneau).getByRole("button", { name: "Enregistrer le paiement" }));
+    expect(within(panneau).getByRole("alert")).toBeInTheDocument();
+    expect(ecritures).toHaveLength(0);
     fireEvent.change(within(panneau).getByLabelText("Montant (€)"), { target: { value: "40" } });
     fireEvent.click(within(panneau).getByLabelText("Déjà reçu"));
     fireEvent.click(within(panneau).getByRole("button", { name: "Enregistrer le paiement" }));
