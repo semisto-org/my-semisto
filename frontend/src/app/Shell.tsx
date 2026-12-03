@@ -81,7 +81,12 @@ export function Shell() {
             </a>
           ),
         )}
-        <div className="mt-auto">{me.data && <Avatar name={me.data.name} />}</div>
+        {/* L'avatar mène à « Compte et réglages », comme le menu perso de la v1. */}
+        {me.data && (
+          <NavLink to="/account" className={({ isActive }) => `${itemClass} mt-auto ${isActive ? actif : ""}`} aria-label="Compte et réglages" title="Compte et réglages">
+            <Avatar name={me.data.name} />
+          </NavLink>
+        )}
       </nav>
 
       <main data-shell-fond="" id="contenu" tabIndex={-1} className={`w-full px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-6 md:pl-28 md:pr-10 ${barre.ouvert ? "lg:pr-[28.5rem]" : ""}`}>

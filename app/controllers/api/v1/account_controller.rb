@@ -23,10 +23,15 @@ module Api
     # puisque le lien de réinitialisation partirait à la nouvelle adresse. Un
     # jeton volé ne doit pas pouvoir se convertir en compte volé.
     class AccountController < BaseController
+      CHEMINS = Rails.application.routes.url_helpers
+
       before_action { require_scope!(:projecto) }
 
+      # La lecture porte aussi les choix de l'écran v2 « Mon compte », avec
+      # leurs libellés (langues, formats d'heure, fuseaux, mois, portée, types
+      # de notification, jours) : rien de plus que ce que montre l'écran v1.
       def show
-        render json: { account: account_json }
+        render json: { account: account_json, choices: choices }
       end
 
       def update
@@ -107,6 +112,36 @@ module Api
 
       def boolean(value) = ActiveModel::Type::Boolean.new.cast(value) ? true : false
 
+      def choices
+        now = Time.current
+        {
+          locales: User::LOCALES.map { |code| { key: code, label: I18n.t("account.locales.#{code}") } },
+          time_formats: User::TIME_FORMATS.map do |code|
+            { key: code, label: I18n.t("account.time_formats.#{code}"), preview: now.strftime(code == "12h" ? "%-I:%M %p" : "%H:%M") }
+          end,
+          timezones: ActiveSupport::TimeZone.all.map { |z| { key: z.name, label: z.to_s } },
+          months: (1..12).map { |m| { key: m, label: I18n.t("date.month_names")[m].capitalize } },
+          notification_scopes: User::NOTIFICATION_SCOPES.map { |k| { key: k, label: I18n.t("account.notifications.scope.#{k}") } },
+          notification_kinds: User::MUTABLE_NOTIFICATION_KINDS.map { |k| { key: k, label: I18n.t("account.notifications.kinds.#{k}") } },
+          days: [ 1, 2, 3, 4, 5, 6, 0 ].map { |d| { key: d, label: I18n.t("account.notifications.days.#{d}") } }
+        }
+      end
+
+      def avatar_url(u)
+        return nil unless u.avatar.attached?
+        return CHEMINS.rails_blob_path(u.avatar, only_path: true) unless u.avatar.variable?
+
+        CHEMINS.rails_representation_path(u.avatar_variant, only_path: true)
+      end
+
+      # La phrase v1 de l'absence : en cours, ou prévue.
+      def away_text(u)
+        return nil unless u.away_from.present? && u.away_until.present?
+
+        I18n.t(u.away? ? "account.away.current" : "account.away.planned",
+               from: I18n.l(u.away_from, format: :long), until: I18n.l(u.away_until, format: :long))
+      end
+
       def account_json
         u = user.reload
         {
@@ -119,8 +154,9 @@ module Api
           secondary_emails: (u.member&.secondary_emails || []).map { |me| { id: me.id, email: me.email, confirmed: me.confirmed? } },
           available_locales: User::LOCALES,
           time_format: u.time_format, background_tint: u.background_tint,
-          background_tints: User::BACKGROUND_TINT_KEYS, avatar: u.avatar.attached?,
-          away: { from: u.away_from, until: u.away_until, message: u.away_message },
+          background_tints: User::BACKGROUND_TINT_KEYS, avatar: u.avatar.attached?, avatar_url: avatar_url(u),
+          away: { from: u.away_from, until: u.away_until, message: u.away_message, text: away_text(u) },
+          notifications_silenced: u.notifications_silenced?,
           notifications: {
             boost_notifications: u.boost_notifications, web_push_enabled: u.web_push_enabled,
             notification_scope: u.notification_scope,
