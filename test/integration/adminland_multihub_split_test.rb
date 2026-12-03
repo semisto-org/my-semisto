@@ -123,7 +123,7 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
     { "hub-settings-projects-link" => hub_settings_projects_path,
       "hub-settings-templates-link" => hub_settings_templates_path,
       "hub-settings-todolist-templates-link" => hub_settings_todolist_templates_path,
-      "hub-settings-trash-link" => "/app/hub/reglages/corbeille",
+      "hub-settings-trash-link" => "/app/hub/reglages/trash",
       "hub-settings-message-categories-link" => hub_settings_message_categories_path,
       "hub-settings-tools-link" => hub_settings_tools_path,
       "hub-settings-reassign-link" => hub_settings_new_reassignment_path,

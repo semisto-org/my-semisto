@@ -7,7 +7,7 @@ fr:
       personnes: "Personnes"
       semos: "Semos et Marketplace"
       connexions: "Connexions"
-      donnees: "Données"
+      data: "Données"
     entrees:
       general: "Général"
       poles: "Pôles"
@@ -23,5 +23,5 @@ fr:
       google: "Google Agenda"
       jetons: "Jetons API"
       exports: "Exports"
-      corbeille: "Corbeille"
+      trash: "Corbeille"
       emails: "E-mails envoyés"

@@ -67,6 +67,7 @@ import { ExperienceRepartition as AcademyExperienceRepartition } from "../pages/
 import { CongesScolaires } from "../pages/CongesScolaires";
 import { Personnes as HubReglagesPersonnes } from "../pages/hub/Personnes";
 import { Groupes as HubReglagesGroupes } from "../pages/hub/Groupes";
+import { Emails as HubEmails, Exports as HubExports, Trash as HubTrash } from "../pages/hub/HubData";
 import { ExperienceMessages as AcademyExperienceMessages } from "../pages/academy/ExperienceMessages";
 import { ExperienceFil as AcademyExperienceFil } from "../pages/academy/ExperienceFil";
 import { Agenda } from "../pages/Agenda";
@@ -185,6 +186,9 @@ export const routes = [
       { path: "hub/reglages", element: <Navigate to="/hub/reglages/personnes" replace /> },
       { path: "hub/reglages/personnes", element: <HubReglagesPersonnes /> },
       { path: "hub/reglages/groupes", element: <HubReglagesGroupes /> },
+      { path: "hub/reglages/exports", element: <HubExports /> },
+      { path: "hub/reglages/trash", element: <HubTrash /> },
+      { path: "hub/reglages/emails", element: <HubEmails /> },
       { path: "messagerie/fils", element: <Messagerie vue="fils" /> },
       { path: "messagerie/gardes", element: <Messagerie vue="gardes" /> },
       { path: "messagerie/:lieu/:id/fil/:racine", element: <Messagerie /> },

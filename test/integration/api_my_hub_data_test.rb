@@ -2,9 +2,9 @@ require "test_helper"
 require "zip"
 
 # v2 (C9) : Réglages du hub › Données (`/api/v1/my/hub/reglages/exports`,
-# `/corbeille`, `/emails`). Admins du hub seulement ; rien d'un autre hub ;
+# `/trash`, `/emails`). Admins du hub seulement ; rien d'un autre hub ;
 # l'archive ne sort que par un lien signé, nominatif et de 5 minutes.
-class ApiMyHubDonneesTest < ActionDispatch::IntegrationTest
+class ApiMyHubDataTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper
 
   BASE = "/api/v1/my/hub/reglages".freeze
@@ -19,35 +19,35 @@ class ApiMyHubDonneesTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def corps = JSON.parse(response.body)
+  def body_json = JSON.parse(response.body)
 
-  def projet!(hub, nom, titre)
-    projet = Project.create!(hub: hub, name: nom, kind: "circle", creator: @admin, access: "all_access")
-    board = projet.install_tool!(kind: "message_board", name: "Annonces", creator: @admin).root_recording
-    message = Recording.compose!(bucket: projet, creator: @admin, parent: board,
-                                 recordable: Message.new(body: "<div>#{titre}</div>"), title: titre)
-    [ projet, message ]
+  def project!(hub, name, title)
+    project = Project.create!(hub: hub, name: name, kind: "circle", creator: @admin, access: "all_access")
+    board = project.install_tool!(kind: "message_board", name: "Annonces", creator: @admin).root_recording
+    message = Recording.compose!(bucket: project, creator: @admin, parent: board,
+                                 recordable: Message.new(body: "<div>#{title}</div>"), title: title)
+    [ project, message ]
   end
 
-  def export_pret!(hub = @hub)
-    projet!(hub, "Verger Exemple", "Plan de plantation")
+  def ready_export!(hub = @hub)
+    project!(hub, "Verger Exemple", "Plan de plantation")
     export = hub.hub_exports.create!(requester: @admin)
     HubExportJob.perform_now(export.id)
     export.reload
   end
 
-  def lien(export)
-    post "#{BASE}/exports/#{export.id}/telechargement", headers: MEME_ORIGINE
+  def download_link(export)
+    post "#{BASE}/exports/#{export.id}/download_link", headers: MEME_ORIGINE
     assert_response :created
-    corps.fetch("url")
+    body_json.fetch("url")
   end
 
   test "un membre non admin : 403 partout, aucun export lancé" do
     sign_in_as @membre
     post switch_hub_path(@hub)
-    %w[exports corbeille emails].each do |ecran|
-      get "#{BASE}/#{ecran}"
-      assert_response :forbidden, ecran
+    %w[exports trash emails].each do |screen|
+      get "#{BASE}/#{screen}"
+      assert_response :forbidden, screen
     end
     assert_no_difference -> { HubExport.count } do
       post "#{BASE}/exports", headers: MEME_ORIGINE
@@ -58,56 +58,56 @@ class ApiMyHubDonneesTest < ActionDispatch::IntegrationTest
   test "la navigation : une section Données qui ouvre les trois écrans React" do
     get "#{BASE}/exports"
     assert_response :success
-    donnees = corps.dig("hub_reglages_exports", "navigation").find { |g| g["cle"] == "donnees" }
-    assert_equal({ "exports" => "/app/hub/reglages/exports", "corbeille" => "/app/hub/reglages/corbeille", "emails" => "/app/hub/reglages/emails" },
-                 donnees["entrees"].to_h { |e| [ e["cle"], e["url"] ] })
+    data = body_json.dig("hub_settings_exports", "navigation").find { |g| g["cle"] == "data" }
+    assert_equal({ "exports" => "/app/hub/reglages/exports", "trash" => "/app/hub/reglages/trash", "emails" => "/app/hub/reglages/emails" },
+                 data["entrees"].to_h { |e| [ e["cle"], e["url"] ] })
   end
 
   test "lancer, suivre : un seul export en vol, le job en file, rien d'un autre hub" do
     get "#{BASE}/exports"
-    assert_equal [], corps.dig("hub_reglages_exports", "exports")
-    assert_not corps.dig("hub_reglages_exports", "en_cours")
+    assert_equal [], body_json.dig("hub_settings_exports", "exports")
+    assert_not body_json.dig("hub_settings_exports", "running")
 
     assert_enqueued_with(job: HubExportJob) do
       post "#{BASE}/exports", headers: MEME_ORIGINE
     end
     assert_response :accepted
-    id = corps.dig("export", "id")
-    assert_equal "pending", corps.dig("export", "statut")
-    assert_equal @admin.display_name, corps.dig("export", "par")
+    id = body_json.dig("export", "id")
+    assert_equal "pending", body_json.dig("export", "status")
+    assert_equal @admin.display_name, body_json.dig("export", "requested_by")
 
     assert_no_difference -> { HubExport.count } do
       post "#{BASE}/exports", headers: MEME_ORIGINE
     end
     assert_response :unprocessable_content
-    assert_equal "already_running", corps.dig("error", "code")
+    assert_equal "already_running", body_json.dig("error", "code")
 
     perform_enqueued_jobs
     get "#{BASE}/exports/#{id}"
     assert_response :success
-    assert_equal "ready", corps.dig("export", "statut")
-    assert corps.dig("export", "telechargeable")
+    assert_equal "ready", body_json.dig("export", "status")
+    assert body_json.dig("export", "downloadable")
 
-    ailleurs = @autre_hub.hub_exports.create!(requester: @admin)
-    get "#{BASE}/exports/#{ailleurs.id}"
+    elsewhere = @autre_hub.hub_exports.create!(requester: @admin)
+    get "#{BASE}/exports/#{elsewhere.id}"
     assert_response :not_found
-    post "#{BASE}/exports/#{ailleurs.id}/telechargement", headers: MEME_ORIGINE
+    post "#{BASE}/exports/#{elsewhere.id}/download_link", headers: MEME_ORIGINE
     assert_response :not_found
     get "#{BASE}/exports"
-    assert_not_includes corps.dig("hub_reglages_exports", "exports").map { |e| e["id"] }, ailleurs.id
+    assert_not_includes body_json.dig("hub_settings_exports", "exports").map { |e| e["id"] }, elsewhere.id
   end
 
   test "un export échoué le dit, sans rendre l'erreur brute" do
     @hub.hub_exports.create!(requester: @admin, status: "failed", error_message: "PG::Error Verger de Zoé Exemple", completed_at: Time.current)
     get "#{BASE}/exports"
-    assert_equal "failed", corps.dig("hub_reglages_exports", "exports", 0, "statut")
+    assert_equal "failed", body_json.dig("hub_settings_exports", "exports", 0, "status")
     assert_not_includes response.body, "Zoé Exemple"
   end
 
   test "télécharger : un lien signé de 5 minutes, à cette personne, pour cet export ; l'archive est un zip" do
-    export = export_pret!
-    url = lien(export)
-    assert_equal 300, corps["expire_dans"]
+    export = ready_export!
+    url = download_link(export)
+    assert_equal 300, body_json["expires_in"]
     assert_match %r{\Ahttp://www\.example\.com/api/v1/my/hub/reglages/exports/#{export.id}/archive\?token=}, url
 
     get url
@@ -126,19 +126,19 @@ class ApiMyHubDonneesTest < ActionDispatch::IntegrationTest
     # Sans jeton, ou un jeton altéré : refusé.
     get "#{BASE}/exports/#{export.id}/archive"
     assert_response :forbidden
-    assert_equal "link_invalid", corps.dig("error", "code")
+    assert_equal "link_invalid", body_json.dig("error", "code")
     get "#{url}x"
     assert_response :forbidden
 
     # Le jeton d'un AUTRE admin du hub ne m'ouvre rien.
     memberships(:two_wallonie).update!(role: "admin")
-    jeton_autre = Api::V1::MyHubDonneesController.verificateur.generate({ "e" => export.id, "u" => @membre.id }, expires_in: 5.minutes, purpose: :archive)
-    get "#{BASE}/exports/#{export.id}/archive", params: { token: jeton_autre }
+    other_token = Api::V1::MyHubDataController.verifier.generate({ "e" => export.id, "u" => @membre.id }, expires_in: 5.minutes, purpose: :archive)
+    get "#{BASE}/exports/#{export.id}/archive", params: { token: other_token }
     assert_response :forbidden
 
     # Le jeton d'un autre export ne vaut pas pour celui-ci.
-    autre = export_pret!
-    get url.sub("/exports/#{export.id}/", "/exports/#{autre.id}/")
+    other = ready_export!
+    get url.sub("/exports/#{export.id}/", "/exports/#{other.id}/")
     assert_response :forbidden
 
     # Après 5 minutes, le lien ne sert plus.
@@ -149,22 +149,22 @@ class ApiMyHubDonneesTest < ActionDispatch::IntegrationTest
   end
 
   test "un export périmé : plus de lien, et un ancien lien est fermé" do
-    export = export_pret!
-    url = lien(export)
+    export = ready_export!
+    url = download_link(export)
     export.update!(expires_at: 1.minute.ago)
     get url
     assert_response :gone
-    post "#{BASE}/exports/#{export.id}/telechargement", headers: MEME_ORIGINE
+    post "#{BASE}/exports/#{export.id}/download_link", headers: MEME_ORIGINE
     assert_response :unprocessable_content
-    assert_equal "not_ready", corps.dig("error", "code")
+    assert_equal "not_ready", body_json.dig("error", "code")
   end
 
   test "par l'API : un jeton Bearer d'admin lance, suit et télécharge ; le lien exige encore le jeton" do
-    export = export_pret!
+    export = ready_export!
     bearer = { "Authorization" => "Bearer #{ApiToken.create!(user: @admin, hub: @hub, name: 'export').raw_token}" }
-    post "#{BASE}/exports/#{export.id}/telechargement", headers: bearer
+    post "#{BASE}/exports/#{export.id}/download_link", headers: bearer
     assert_response :created
-    url = corps["url"]
+    url = body_json["url"]
     reset!
     get url
     assert_response :unauthorized, "le lien seul, sans authentification, ne suffit pas"
@@ -174,37 +174,37 @@ class ApiMyHubDonneesTest < ActionDispatch::IntegrationTest
   end
 
   test "rien de personnel dans les journaux : le jeton et la recherche sont filtrés" do
-    filtre = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
-    assert_equal({ "token" => "[FILTERED]", "q" => "[FILTERED]", "statut" => "sent" },
-                 filtre.filter("token" => "abc", "q" => "zoe@exemple.org", "statut" => "sent"))
+    filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+    assert_equal({ "token" => "[FILTERED]", "q" => "[FILTERED]", "status" => "sent" },
+                 filter.filter("token" => "abc", "q" => "zoe@exemple.org", "status" => "sent"))
   end
 
   test "corbeille : projets et éléments jetés du hub, rien d'un autre hub" do
-    projet_jete, = projet!(@hub, "Mare Exemple", "Inventaire")
-    projet_jete.trash!
-    _, message = projet!(@hub, "Haie Exemple", "Note jetée")
+    trashed_project, = project!(@hub, "Mare Exemple", "Inventaire")
+    trashed_project.trash!
+    _, message = project!(@hub, "Haie Exemple", "Note jetée")
     message.trash!
-    _, ailleurs = projet!(@autre_hub, "Projet Ailleurs", "Missatge esborrat")
-    ailleurs.trash!
+    _, elsewhere = project!(@autre_hub, "Projet Ailleurs", "Missatge esborrat")
+    elsewhere.trash!
 
-    get "#{BASE}/corbeille"
+    get "#{BASE}/trash"
     assert_response :success
-    c = corps["hub_reglages_corbeille"]
-    assert_equal [ "Mare Exemple" ], c["projets"].map { |p| p["nom"] }
-    element = c["elements"].find { |e| e["id"] == message.id }
-    assert_equal "Note jetée", element["titre"]
-    assert_equal "Haie Exemple", element.dig("projet", "nom")
+    trash = body_json["hub_settings_trash"]
+    assert_equal [ "Mare Exemple" ], trash["projects"].map { |p| p["name"] }
+    item = trash["items"].find { |e| e["id"] == message.id }
+    assert_equal "Note jetée", item["title"]
+    assert_equal "Haie Exemple", item.dig("project", "name")
     assert_not_includes response.body, "Missatge esborrat"
-    assert_not c["tronque"]
+    assert_not trash["truncated"]
 
     # Restaurer passe par les gestes déjà dans l'API.
-    post "/api/v1/hub_settings/trash/projects/#{projet_jete.id}/restore", headers: MEME_ORIGINE
+    post "/api/v1/hub_settings/trash/projects/#{trashed_project.id}/restore", headers: MEME_ORIGINE
     assert_response :success
     post "/api/v1/recordings/#{message.id}/restore", headers: MEME_ORIGINE
     assert_response :success
-    get "#{BASE}/corbeille"
-    assert_equal [], corps.dig("hub_reglages_corbeille", "projets")
-    assert_not_includes corps.dig("hub_reglages_corbeille", "elements").map { |e| e["id"] }, message.id
+    get "#{BASE}/trash"
+    assert_equal [], body_json.dig("hub_settings_trash", "projects")
+    assert_not_includes body_json.dig("hub_settings_trash", "items").map { |e| e["id"] }, message.id
   end
 
   test "journal des e-mails : les adresses du hub seulement, filtres, sans tiret cadratin" do
@@ -214,19 +214,19 @@ class ApiMyHubDonneesTest < ActionDispatch::IntegrationTest
 
     get "#{BASE}/emails"
     assert_response :success
-    e = corps["hub_reglages_emails"]
-    assert_equal 2, e["emails"].size
+    emails = body_json["hub_settings_emails"]
+    assert_equal 2, emails["emails"].size
     assert_not_includes response.body, "inconnu@exemple.org"
-    assert_not_includes response.body, "—"
-    echec = e["emails"].find { |l| l["statut"] == "failed" }
-    assert_equal "554 refus", echec["erreur"]
-    assert_equal "Academy : lien de paiement", echec["type"]
+    assert_not_includes response.body, "\u2014"
+    failed = emails["emails"].find { |l| l["status"] == "failed" }
+    assert_equal "554 refus", failed["error"]
+    assert_equal "Academy : lien de paiement", failed["kind"]
 
-    get "#{BASE}/emails", params: { type: "connexion" }
-    assert_equal [ "sent" ], corps.dig("hub_reglages_emails", "emails").map { |l| l["statut"] }
-    get "#{BASE}/emails", params: { statut: "failed" }
-    assert_equal [ "failed" ], corps.dig("hub_reglages_emails", "emails").map { |l| l["statut"] }
+    get "#{BASE}/emails", params: { kind: "sign_in" }
+    assert_equal [ "sent" ], body_json.dig("hub_settings_emails", "emails").map { |l| l["status"] }
+    get "#{BASE}/emails", params: { status: "failed" }
+    assert_equal [ "failed" ], body_json.dig("hub_settings_emails", "emails").map { |l| l["status"] }
     get "#{BASE}/emails", params: { q: "personne-absente" }
-    assert_equal [], corps.dig("hub_reglages_emails", "emails")
+    assert_equal [], body_json.dig("hub_settings_emails", "emails")
   end
 end

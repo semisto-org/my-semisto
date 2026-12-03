@@ -4,12 +4,12 @@ module Api
     # `/hub_settings/exports`, `/hub_settings/trash` et
     # `/hub_settings/email_deliveries`.
     #
-    #   GET  /my/hub/reglages/exports                       la liste (`HubDonneesVue#exports`)
+    #   GET  /my/hub/reglages/exports                       la liste (`HubDataView#exports`)
     #   POST /my/hub/reglages/exports                       lancer un export (un seul à la fois)
     #   GET  /my/hub/reglages/exports/:id                   suivre un export
-    #   POST /my/hub/reglages/exports/:id/telechargement    un lien signé de 5 minutes
+    #   POST /my/hub/reglages/exports/:id/download_link     un lien signé de 5 minutes
     #   GET  /my/hub/reglages/exports/:id/archive?token=…   l'archive, par ce lien
-    #   GET  /my/hub/reglages/corbeille                     projets et éléments jetés
+    #   GET  /my/hub/reglages/trash                         projets et éléments jetés
     #   GET  /my/hub/reglages/emails                        le journal des e-mails
     #
     # Même garde que les autres Réglages : le scope `projecto` et les ADMINS du
@@ -30,40 +30,40 @@ module Api
     # Rien de personnel dans les journaux : le jeton s'appelle `token` (filtré
     # par `filter_parameters`), la recherche du journal `q` aussi (une adresse
     # e-mail), et l'erreur brute d'un export échoué ne sort pas de la base.
-    class MyHubDonneesController < Api::V1::HubSettings::BaseController
-      LIEN_TTL = 5.minutes
+    class MyHubDataController < Api::V1::HubSettings::BaseController
+      LINK_TTL = 5.minutes
 
-      before_action :set_export, only: %i[export telechargement archive]
+      before_action :set_export, only: %i[show_export download_link archive]
 
       def exports
-        render json: { hub_reglages_exports: vue.cadre.merge(vue.exports) }
+        render json: { hub_settings_exports: view.frame.merge(view.exports) }
       end
 
       # `HubSettings::ExportsController#create` : un seul export en vol à la fois.
-      def lancer_export
-        en_cours = current_hub.hub_exports.where(status: %w[pending running]).order(:created_at).first
-        return render_error("already_running", :unprocessable_content, export: vue.export(en_cours)) if en_cours
+      def start_export
+        running = current_hub.hub_exports.where(status: %w[pending running]).order(:created_at).first
+        return render_error("already_running", :unprocessable_content, export: view.export(running)) if running
 
         export = current_hub.hub_exports.create!(requester: Current.user)
         HubExportJob.perform_later(export.id)
-        render json: { export: vue.export(export) }, status: :accepted
+        render json: { export: view.export(export) }, status: :accepted
       end
 
-      def export
-        render json: { export: vue.export(@export) }
+      def show_export
+        render json: { export: view.export(@export) }
       end
 
-      def telechargement
+      def download_link
         return render_error("not_ready", :unprocessable_content) unless @export.downloadable?
 
-        jeton = self.class.verificateur.generate({ "e" => @export.id, "u" => Current.user.id }, expires_in: LIEN_TTL, purpose: :archive)
-        url = "#{request.base_url}/api/v1/my/hub/reglages/exports/#{@export.id}/archive?#{{ token: jeton }.to_query}"
-        render json: { url: url, expire_dans: LIEN_TTL.to_i }, status: :created
+        token = self.class.verifier.generate({ "e" => @export.id, "u" => Current.user.id }, expires_in: LINK_TTL, purpose: :archive)
+        url = "#{request.base_url}/api/v1/my/hub/reglages/exports/#{@export.id}/archive?#{{ token: token }.to_query}"
+        render json: { url: url, expires_in: LINK_TTL.to_i }, status: :created
       end
 
       def archive
-        donnees = self.class.verificateur.verified(params[:token].to_s, purpose: :archive)
-        unless donnees.is_a?(Hash) && donnees["e"] == @export.id && donnees["u"] == Current.user.id
+        payload = self.class.verifier.verified(params[:token].to_s, purpose: :archive)
+        unless payload.is_a?(Hash) && payload["e"] == @export.id && payload["u"] == Current.user.id
           return render_error("link_invalid", :forbidden)
         end
         return render_error("expired", :gone) unless @export.downloadable?
@@ -74,25 +74,25 @@ module Api
         response.headers["Content-Length"] = blob.byte_size.to_s
         response.headers["Cache-Control"] = "private, no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
-        self.response_body = Enumerator.new { |sortie| blob.download { |morceau| sortie << morceau } }
+        self.response_body = Enumerator.new { |out| blob.download { |chunk| out << chunk } }
       end
 
-      def corbeille
-        render json: { hub_reglages_corbeille: vue.cadre.merge(vue.corbeille) }
+      def trash
+        render json: { hub_settings_trash: view.frame.merge(view.trash) }
       end
 
       def emails
-        statut = params[:statut].presence_in(EmailDelivery::STATUSES)
+        status = params[:status].presence_in(EmailDelivery::STATUSES)
         page = [ params[:page].to_i, 1 ].max
-        render json: { hub_reglages_emails: vue.cadre.merge(vue.emails(q: params[:q].to_s.strip, statut: statut,
-                                                                         connexion: params[:type] == "connexion", page: page)) }
+        render json: { hub_settings_emails: view.frame.merge(view.emails(query: params[:q].to_s.strip, status: status,
+                                                                           sign_in: params[:kind] == "sign_in", page: page)) }
       end
 
-      def self.verificateur = Rails.application.message_verifier("hub_export_archive")
+      def self.verifier = Rails.application.message_verifier("hub_export_archive")
 
       private
 
-      def vue = @vue ||= HubDonneesVue.new(hub: current_hub, lecteur: Current.user)
+      def view = @view ||= HubDataView.new(hub: current_hub, reader: Current.user)
 
       def set_export
         @export = current_hub.hub_exports.find(params[:id])

@@ -2840,13 +2840,13 @@ end
       put "my/hub/reglages/personnes/:id/avatar", to: "my_hub_reglages#avatar", constraints: { id: /\d+/ }
       post "my/hub/reglages/personnes/:id/lien-connexion", to: "my_hub_reglages#lien_connexion", constraints: { id: /\d+/ }
       # v2 (C9) : Réglages du hub › Données (exports, corbeille, journal des e-mails).
-      get "my/hub/reglages/exports", to: "my_hub_donnees#exports"
-      post "my/hub/reglages/exports", to: "my_hub_donnees#lancer_export"
-      get "my/hub/reglages/exports/:id", to: "my_hub_donnees#export", constraints: { id: /\d+/ }
-      post "my/hub/reglages/exports/:id/telechargement", to: "my_hub_donnees#telechargement", constraints: { id: /\d+/ }
-      get "my/hub/reglages/exports/:id/archive", to: "my_hub_donnees#archive", constraints: { id: /\d+/ }
-      get "my/hub/reglages/corbeille", to: "my_hub_donnees#corbeille"
-      get "my/hub/reglages/emails", to: "my_hub_donnees#emails"
+      get "my/hub/reglages/exports", to: "my_hub_data#exports"
+      post "my/hub/reglages/exports", to: "my_hub_data#start_export"
+      get "my/hub/reglages/exports/:id", to: "my_hub_data#show_export", constraints: { id: /\d+/ }
+      post "my/hub/reglages/exports/:id/download_link", to: "my_hub_data#download_link", constraints: { id: /\d+/ }
+      get "my/hub/reglages/exports/:id/archive", to: "my_hub_data#archive", constraints: { id: /\d+/ }
+      get "my/hub/reglages/trash", to: "my_hub_data#trash"
+      get "my/hub/reglages/emails", to: "my_hub_data#emails"
       get "my/administratif/assemblees", to: "my_administratif_gouvernance#assemblees"
       get "my/administratif/gouvernance", to: "my_administratif_gouvernance#gouvernance"
       post "my/administratif/gouvernance/ubo", to: "my_administratif_gouvernance#confirmer_ubo"
