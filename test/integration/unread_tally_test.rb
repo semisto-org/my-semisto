@@ -322,7 +322,7 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
 
   test "le libellé du bouton vient du catalogue FR, au pluriel juste" do
     assert I18n.exists?("my_bar.pings_unread", :fr)
-    assert_equal "Messages — 1 non lu", I18n.t("my_bar.pings_unread", count: 1, locale: :fr)
-    assert_equal "Messages — 4 non lus", I18n.t("my_bar.pings_unread", count: 4, locale: :fr)
+    assert_equal "Messages (1 non lu)", I18n.t("my_bar.pings_unread", count: 1, locale: :fr)
+    assert_equal "Messages (4 non lus)", I18n.t("my_bar.pings_unread", count: 4, locale: :fr)
   end
 end

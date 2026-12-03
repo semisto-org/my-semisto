@@ -122,7 +122,7 @@ class RetrospectivesTest < ActionDispatch::IntegrationTest
     end
     retro = recording.reload.recordable
     list = retro.actions_list
-    assert_equal "Tâches — Rétro École", list.title
+    assert_equal "Tâches : Rétro École", list.title
     assert_equal "Todoset", list.parent.recordable_type, "le projet sans To-dos en reçoit un"
     action = retro.actions.first
     assert_equal [ @autre ], action.recordable.assignees.to_a

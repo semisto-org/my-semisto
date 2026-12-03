@@ -130,7 +130,7 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
 
       find("[data-testid=role-switch] summary").click
       find("[data-testid=role-reader]").click
-      assert_selector "[data-testid=reader-banner]", text: "Mode lecteur — consultation seule."
+      assert_selector "[data-testid=reader-banner]", text: "Mode lecteur : consultation seule."
       assert_selector "[data-testid=impersonation-banner]"
       assert_bas_de_leditateur_atteignable "lecteur + bandeau déplié"
 

@@ -83,7 +83,7 @@ class MeetingNotesSystemTest < ApplicationSystemTestCase
       assert_selector "h3", text: "Notes de #{prenom}"
       assert_selector "[data-testid=meeting-note-modal-content]", text: /second devis à la coopérative de Ciney/
       assert_selector "[data-testid=meeting-note-live]", text: "en direct"
-      assert_text "Lecture seule — #{prenom} écrit, tu lis"
+      assert_text "Lecture seule : #{prenom} écrit, tu lis"
     end
     screenshot_fullpage("reunions-t4-notes-modale")
 

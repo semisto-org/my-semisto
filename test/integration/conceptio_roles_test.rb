@@ -35,7 +35,7 @@ class ConceptioRolesTest < ActionDispatch::IntegrationTest
     become_reader
     assert_equal "Tu es en mode lecteur sur ce design.", flash[:notice]
     get project_conception_editor_path(@design)
-    assert_select "[data-testid=reader-banner]", text: "Mode lecteur — consultation seule."
+    assert_select "[data-testid=reader-banner]", text: "Mode lecteur : consultation seule."
     assert_select "[data-testid=role-switch]", text: /Lecteur/
   end
 
@@ -45,7 +45,7 @@ class ConceptioRolesTest < ActionDispatch::IntegrationTest
     assert_no_difference -> { Patch.count } do
       post conception_patches_path, params: { concept_id: @scene.id, patch: { vertices: [ [ 0.1, 0.1 ], [ 0.4, 0.1 ], [ 0.4, 0.4 ] ].to_json } }
     end
-    assert_equal "Mode lecteur — consultation seule. Repasse en éditeur pour modifier.", flash[:alert]
+    assert_equal "Mode lecteur : consultation seule. Repasse en éditeur pour modifier.", flash[:alert]
 
     patch conception_patch_path(@patch), params: { patch: { name: "Piraté" } }
     assert_equal "Verger", @patch.recordable.reload.name

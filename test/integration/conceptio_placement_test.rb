@@ -84,7 +84,7 @@ class ConceptioPlacementTest < ActionDispatch::IntegrationTest
 
   test "an invalid calibration is refused with the canonical alert" do
     patch concept_path(@scene), params: { concept: { calibrate: { ax: "0.5", ay: "0.5", bx: "0.5", by: "0.5", distance_m: "10" } } }
-    assert_equal "Calage impossible — deux points distincts et une distance positive.", flash[:alert]
+    assert_equal "Calage impossible : il faut deux points distincts et une distance positive.", flash[:alert]
     assert_not @scene.recordable.reload.calibrated?
   end
 
