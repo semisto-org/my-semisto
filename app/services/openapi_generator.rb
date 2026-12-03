@@ -1680,6 +1680,13 @@ class OpenapiGenerator
                           { "name" => "user_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "role", "in" => "query", "required" => true, "schema" => { "type" => "string", "enum" => %w[admin member] } } ]
       } },
+      # v2 : « Général », l'accueil des réglages du hub (admins du hub).
+      "/my/hub/settings/overview" => { "get" => {
+        "summary" => "The home of the v2 hub settings (as v1 /hub_settings): hub_settings_overview {hub, navigation (as /my/hub/reglages/personnes), " \
+                     "states {<navigation entry key> => {text, attention}}}: the state each tile shows (people count, language, welcome screen and " \
+                     "Google Agenda on or off, Semos vouchers to hand over, listings to review, notebook proposals or drafts); attention is true when it " \
+                     "waits for a gesture. Hub ADMINS only (403 forbidden)."
+      } },
       # v2 (C7) : les réglages simples et les intégrations du hub (admins du hub).
       "/my/hub/settings/simple" => { "get" => {
         "summary" => "The simple hub settings for the v2 screens Langue, Finances, Fiscalité, Écran d'accueil and Google Agenda (as v1 /hub_settings/*): " \

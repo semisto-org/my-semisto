@@ -38,3 +38,9 @@ fr:
       exports: "Exports"
       trash: "Corbeille"
       emails: "E-mails envoyés"
+    # « Général » (`HubSettingsOverview`) : l'état d'une tuile qui n'a pas déjà
+    # sa phrase ailleurs.
+    etats:
+      personnes:
+        one: "1 personne"
+        other: "%{count} personnes"

@@ -84,6 +84,7 @@ import { Groupes as HubReglagesGroupes } from "../pages/hub/Groupes";
 import { FinancesSettings, GoogleCalendarSettings, LanguageSettings, TaxSettings, WelcomeScreenSettings } from "../pages/hub/SimpleSettings";
 import { NovaSettings } from "../pages/hub/NovaSettings";
 import { ApiTokens } from "../pages/hub/ApiTokens";
+import { SettingsHome } from "../pages/hub/SettingsHome";
 import { ReassignWork } from "../pages/hub/ReassignWork";
 import { Emails as HubEmails, Exports as HubExports, Trash as HubTrash } from "../pages/hub/HubData";
 import { Modeles as HubReglagesModeles } from "../pages/hub/Modeles";
@@ -111,6 +112,7 @@ import { MarketplaceListingForm } from "../pages/marketplace/MarketplaceListingF
 import { MarketplaceOrder } from "../pages/marketplace/MarketplaceOrder";
 import { MarketplaceOrders } from "../pages/marketplace/MarketplaceOrders";
 import { Messagerie } from "../pages/messagerie/Messagerie";
+import { MesNotes } from "../pages/MesNotes";
 import { MesTaches } from "../pages/MesTaches";
 import { PourToi } from "../pages/PourToi";
 import { Projets } from "../pages/Projets";
@@ -144,6 +146,7 @@ export const routes = [
     children: [
       { index: true, element: <Accueil /> },
       { path: "taches", element: <MesTaches /> },
+      { path: "notes", element: <MesNotes /> },
       { path: "agenda", element: <Agenda /> },
       { path: "meetings", element: <Meetings /> },
       { path: "meetings/types/:id", element: <MeetingType /> },
@@ -265,6 +268,7 @@ export const routes = [
       { path: "hub/reglages", element: <Navigate to="/hub/reglages/personnes" replace /> },
       { path: "hub/reglages/personnes", element: <HubReglagesPersonnes /> },
       { path: "hub/reglages/groupes", element: <HubReglagesGroupes /> },
+      { path: "hub/settings", element: <SettingsHome /> },
       { path: "hub/settings/language", element: <LanguageSettings /> },
       { path: "hub/settings/finances", element: <FinancesSettings /> },
       { path: "hub/settings/taxes", element: <TaxSettings /> },

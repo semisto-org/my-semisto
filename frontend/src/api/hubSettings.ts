@@ -68,6 +68,11 @@ function useRead<T>(screen: string, envelope: string, enabled: boolean) {
   });
 }
 
+// « Général » : les tuiles de la navigation, et l'état de celles qui en ont un
+// (clé d'entrée → texte ; `attention` quand il attend un geste).
+export type SettingsOverview = CadreReglages & { states: Record<string, { text: string; attention: boolean }> };
+
+export const useSettingsOverview = (enabled = true) => useRead<SettingsOverview>("overview", "hub_settings_overview", enabled);
 export const useSimpleSettings = (enabled = true) => useRead<SimpleSettings>("simple", "hub_simple_settings", enabled);
 export const useNovaSettings = (enabled = true) => useRead<NovaSettings>("nova", "hub_nova_settings", enabled);
 export const useApiTokens = (enabled = true) => useRead<ApiTokensSettings>("api_tokens", "hub_api_tokens", enabled);
