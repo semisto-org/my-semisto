@@ -21,7 +21,24 @@ export const heures = (h: number) => `${espaces(h.toLocaleString("fr-BE", { maxi
 export const euros = (cents: number) =>
   `${espaces((cents / 100).toLocaleString("fr-BE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }))} €`;
 
-export function RatioHeures({ r, titre, intro, pied, testId }: { r: Ratio; titre: string; intro?: ReactNode; pied?: ReactNode; testId?: string }) {
+// `niveau` : le titre du bloc, h2 sur une page (« Mes heures »), h3 sous une
+// section déjà titrée (le profil de « Compte et réglages »).
+export function RatioHeures({
+  r,
+  titre,
+  intro,
+  pied,
+  testId,
+  niveau = 2,
+}: {
+  r: Ratio;
+  titre: string;
+  intro?: ReactNode;
+  pied?: ReactNode;
+  testId?: string;
+  niveau?: 2 | 3;
+}) {
+  const Titre = niveau === 3 ? "h3" : "h2";
   const volumes: [string, number, string][] = [
     ["Facturable · dans le forfait", r.within_package_hours, "text-brand-700"],
     ["Hors forfait", r.beyond_package_hours, "text-brand-700"],
@@ -34,7 +51,7 @@ export function RatioHeures({ r, titre, intro, pied, testId }: { r: Ratio; titre
       data-testid={testId}
     >
       <div className="flex flex-col gap-1">
-        <h2 className="m-0 text-lg font-black text-loam-900">{titre}</h2>
+        <Titre className="m-0 text-lg font-black text-loam-900">{titre}</Titre>
         {intro && <p className="m-0 text-sm text-loam-600">{intro}</p>}
       </div>
       {r.share === null ? (
