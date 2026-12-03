@@ -133,7 +133,7 @@ class AcademySessionResource
       onglet(:emails, I18n.t("training.emails.link"), "/app/academy/sessions/#{l.id}/emails", compte: h.emails_count)
     ]
     answers = h.answers_count
-    o << onglet(:answers, I18n.t("training.answers.link"), CHEMINS.participant_list_answers_path(l), compte: answers) if answers
+    o << onglet(:answers, I18n.t("training.answers.link"), "/app/academy/sessions/#{l.id}/reponses", compte: answers) if answers
     o << onglet(:finances, I18n.t("training.finances.link"), "/app/academy/sessions/#{l.id}/finances", solde_cents: h.finances.net_cents)
     o
   end

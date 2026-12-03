@@ -58,6 +58,7 @@ import { Apercu as AcademyApercu } from "../pages/academy/Apercu";
 import { Seance as AcademySeance } from "../pages/academy/Seance";
 import { Workflow as AcademyWorkflow } from "../pages/academy/Workflow";
 import { Presences as AcademyPresences } from "../pages/academy/Presences";
+import { SessionReponses } from "../pages/academy/SessionReponses";
 import { SessionRetours } from "../pages/academy/SessionRetours";
 import { Emails as AcademyEmails } from "../pages/academy/Emails";
 import { EmailEcrire as AcademyEmailEcrire } from "../pages/academy/EmailEcrire";
@@ -171,6 +172,7 @@ export const routes = [
       { path: "academy/contacts/:id", element: <AcademyFicheContact /> },
       { path: "academy/contacts/:id/edit", element: <AcademyModifierContact /> },
       { path: "academy/sessions/:id/presences", element: <AcademyPresences /> },
+      { path: "academy/sessions/:id/reponses", element: <SessionReponses /> },
       { path: "academy/sessions/:id/retours", element: <SessionRetours /> },
       { path: "academy/sessions/:id/emails", element: <AcademyEmails /> },
       { path: "academy/sessions/:id/messages/new", element: <AcademyEmailEcrire /> },
