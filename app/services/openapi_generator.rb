@@ -889,7 +889,8 @@ class OpenapiGenerator
           { "name" => "to", "in" => "query", "schema" => { "type" => "string", "format" => "date" } }
         ]
       } },
-      "/my/bookmarks" => { "get" => { "summary" => "The bearer's bookmarked recordings, in bookmark order" } },
+      "/my/bookmarks" => { "get" => { "summary" => "The bearer's bookmarked recordings in the current hub, most recent first: " \
+                                                      "[{id, type, type_label (the type's name in the bearer's language), title (may be null), project, project_id}]" } },
       # v2 — l'accueil unique.
       "/home" => { "get" => { "summary" => "The v2 home for the bearer, all hubs merged: agir (unread messages, today's and overdue " \
                                            "tasks, unread mentions), semaine (own events in the next 7 days), projets (own projects " \
