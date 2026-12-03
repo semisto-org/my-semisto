@@ -189,20 +189,25 @@ class Payment < ApplicationRecord
   # « dé-rembourse » pas — d'où un GESTE explicite, jamais un statut posé à la main,
   # et une clé d'idempotence : un appel rejoué après une coupure ne rembourse pas deux
   # fois. Seul un paiement encaissé se rembourse.
+  #
+  # Sous verrou de ligne : deux gestes simultanés (deux onglets, la v1 et l'API)
+  # se suivent, et le second relit un paiement déjà `refunded`, donc refusé.
   def refund!(manual: false)
-    raise NotRefundable, I18n.t("academio.payments.errors.not_paid") unless paid?
+    with_lock do
+      raise NotRefundable, I18n.t("academio.payments.errors.not_paid") unless paid?
 
-    if manual
-      update!(status: "refunded", refunded_at: Time.current)
-    elsif stripe?
-      refund = Stripe::Refund.create(
-        { payment_intent: stripe_payment_intent_id, metadata: { payment_id: id } },
-        { idempotency_key: "payment-#{id}-refund" }
-      )
-      update!(status: "refunded", refunded_at: Time.current, stripe_refund_id: refund.id)
-      record_refund_in_stripe_ledger(refund)
-    else
-      raise NotRefundable, I18n.t("academio.payments.errors.no_stripe")
+      if manual
+        update!(status: "refunded", refunded_at: Time.current)
+      elsif stripe?
+        refund = Stripe::Refund.create(
+          { payment_intent: stripe_payment_intent_id, metadata: { payment_id: id } },
+          { idempotency_key: "payment-#{id}-refund" }
+        )
+        update!(status: "refunded", refunded_at: Time.current, stripe_refund_id: refund.id)
+        record_refund_in_stripe_ledger(refund)
+      else
+        raise NotRefundable, I18n.t("academio.payments.errors.no_stripe")
+      end
     end
     self
   rescue Stripe::StripeError => e

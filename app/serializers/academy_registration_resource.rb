@@ -1,0 +1,98 @@
+# v2 : la fiche d'UNE inscription d'une session Academy
+# (`GET /api/v1/my/academy/sessions/:id/registrations/:registration_id`), lue comme
+# l'écran v1 `participants#edit` (`RegistrationEditable#load_registration!`) :
+# coordonnées du contact, inscription (statut, tarif, covoiturage, départ,
+# consentement photo, note interne), paiements et remboursement, lien de
+# paiement, e-mails reçus et renvoi de la confirmation, réponses au formulaire.
+#
+# DONNÉES PERSONNELLES : rien de plus que ce que la v1 montre à la même personne.
+# `writable` faux : la personne ne fait que lire la session, l'écran n'offre aucun
+# geste (les écritures répondent de toute façon 403 `read_only_project`).
+class AcademyRegistrationResource
+  CHEMINS = Rails.application.routes.url_helpers
+
+  class << self
+    def call(recording, writable:, user:, base_url:)
+      participant = recording.recordable
+      list = recording.parent
+      contact = participant.contact
+      contacts = user&.granted?("contacto")
+      helpers = ApplicationController.helpers
+      {
+        registration: {
+          id: recording.id,
+          session: { id: list.id, name: recording.bucket.name, url: "/app/academy/sessions/#{list.id}" },
+          writable: writable,
+          contact: {
+            id: contact.id,
+            name: contact.display_name,
+            first_name: contact.first_name, last_name: contact.last_name,
+            email: contact.email, phone: contact.phone, region: contact.region,
+            organisations: contact.linked_organisations.map(&:display_name).compact_blank,
+            contacts_url: contacts ? "/app/contacts/#{contact.id}" : nil,
+            can_merge: contacts ? true : false
+          },
+          fields: {
+            status: participant.status,
+            participant_category_id: participant.participant_category&.recording&.id,
+            carpooling: participant.carpooling.presence || "none",
+            departure_postal_code: participant.departure_postal_code,
+            departure_city: participant.departure_city,
+            departure_country: participant.departure_country,
+            photo_consent: participant.photo_consent ? true : false,
+            internal_note_html: participant.internal_note&.body&.to_html.to_s
+          },
+          options: {
+            statuses: Participant::STATUSES.map { |s| { value: s, label: I18n.t("academio.participant_status.#{s}", default: s.humanize) } },
+            carpoolings: Participant::CARPOOLINGS.map { |c| { value: c, label: I18n.t("academio.carpooling.#{c}", default: c.humanize) } },
+            categories: list.children.where(recordable_type: "ParticipantCategory").active.includes(:recordable)
+                            .map { |c| { id: c.id, label: c.recordable.label } }
+          },
+          money: { expected_cents: participant.expected_cents, paid_cents: participant.paid_cents },
+          payments: participant.payments.order(:created_at, :id).map { |p| payment(p) },
+          pending_payment: pending(participant, base_url),
+          emails: {
+            journal_url: recording.bucket.academy? ? CHEMINS.participant_list_emails_path(list) : nil,
+            can_resend: contact.email.present?,
+            sent: AcademyEmailDelivery.where(participant: participant).includes(schedule_entry: :recording).recent_first.map do |d|
+              { id: d.id, kind: d.kind, label: I18n.t("training.emails.kinds.#{d.kind}", default: d.kind.to_s),
+                seance: helpers.training_email_session_label(d.schedule_entry), manual: d.manual ? true : false,
+                sent_at: d.sent_at&.iso8601 }
+            end
+          },
+          answers: {
+            source: participant.source,
+            source_label: I18n.t("academio.form_answers.sources.#{participant.source}", default: participant.source.to_s),
+            membership_opt_in: participant.membership_opt_in ? true : false,
+            newsletter_opt_in: participant.newsletter_opt_in ? true : false,
+            terms_accepted_at: participant.terms_accepted_at&.iso8601,
+            question: participant.registration_question.presence,
+            answer: participant.registration_answer.presence,
+            fields: helpers.participant_form_answers(participant).map { |label, value| { label: label, value: value.to_s } },
+            form_empty: participant.form_data.blank?
+          }
+        }
+      }
+    end
+
+    # Un paiement de l'inscription et ce qui peut lui arriver : `refund` dit le geste
+    # possible (`stripe` émis chez Stripe, `manual` à marquer après un virement de
+    # retour fait depuis la banque), null quand il n'est pas encaissé.
+    def payment(p)
+      {
+        id: p.id, amount_cents: p.amount_cents,
+        kind: p.kind, kind_label: I18n.t("academio.payments.kind.#{p.kind}", default: p.kind.to_s),
+        status: p.status, status_label: I18n.t("academio.payments.status.#{p.status}", default: p.status.to_s),
+        paid_at: p.paid_at&.iso8601, refunded_at: p.refunded_at&.iso8601,
+        stripe: p.stripe?,
+        refund: p.paid? ? (p.stripe? ? "stripe" : "manual") : nil
+      }
+    end
+
+    # Le paiement en attente le plus récent et son lien public, comme la v1.
+    def pending(participant, base_url)
+      p = participant.payments.where(status: "pending").order(:created_at, :id).last
+      p && { id: p.id, amount_cents: p.amount_cents, url: "#{base_url}#{CHEMINS.public_payment_path(p.pay_token)}" }
+    end
+  end
+end
