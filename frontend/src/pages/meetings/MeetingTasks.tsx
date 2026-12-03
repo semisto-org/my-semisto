@@ -1,17 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import { ApiError } from "../../api/client";
-import {
-  useAddAction,
-  useEditAction,
-  useFileTask,
-  useRemoveAction,
-  useSettleAction,
-  type FileTask,
-  type MeetingAction,
-  type MeetingPage,
-  type Person,
-} from "../../api/meetings";
+import { useAddAction, useEditAction, useFileTask, useRemoveAction, useSettleAction, type FileTask, type MeetingAction, type MeetingPage, type Person } from "../../api/meetings";
 import { useAlertText } from "../../lib/announce";
 import { ListeCherchable } from "../../ui/ListeCherchable";
 import { bouton, carte, focus } from "../academy/CadreAcademy";
@@ -93,9 +83,7 @@ export function MeetingTasks({ m, feedback }: { m: MeetingPage; feedback: Feedba
           </button>
         )}
       </div>
-      {ended && m.can_write && n > 0 && (
-        <p className="m-0 text-loam-700">Range chaque tâche dans le bon projet, ou marque « Réglé » ce qui s'est fait en séance.</p>
-      )}
+      {ended && m.can_write && n > 0 && <p className="m-0 text-loam-700">Range chaque tâche dans le bon projet, ou marque « Réglé » ce qui s'est fait en séance.</p>}
 
       {n === 0 ? (
         <p className="m-0 italic text-loam-600">Pas encore de tâche.</p>
@@ -110,14 +98,31 @@ export function MeetingTasks({ m, feedback }: { m: MeetingPage; feedback: Feedba
                   <Facts a={a} />
                   {m.can_write && mode?.id === a.id && mode.kind === "file" && <FileForm m={m} a={a} feedback={feedback} onDone={() => fermer(a, "file")} />}
                   {m.can_write && mode?.id === a.id && mode.kind === "remove" && (
-                    <div role="group" aria-labelledby={`task-${a.id}-remove-q`} className="flex flex-col gap-2 rounded-xl bg-loam-50 px-4 py-3" data-testid="task-remove-confirm">
+                    <div
+                      role="group"
+                      aria-labelledby={`task-${a.id}-remove-q`}
+                      className="flex flex-col gap-2 rounded-xl bg-loam-50 px-4 py-3"
+                      data-testid="task-remove-confirm"
+                      onKeyDown={(e) => {
+                        if (e.key === "Escape") {
+                          e.preventDefault();
+                          fermer(a, "remove");
+                        }
+                      }}
+                    >
                       <p id={`task-${a.id}-remove-q`} className="m-0 font-bold text-loam-900">
                         Supprimer cette tâche ?
                       </p>
                       {a.todo?.location && <p className="m-0 text-sm text-loam-700">La tâche créée dans {a.todo.location} sera mise à la corbeille.</p>}
                       <div className="flex flex-wrap gap-2">
-                        <button type="button" data-focus={`${a.id}-remove-yes`} aria-disabled={occupe || undefined} onClick={() => supprimer(a)} className={`${petit} border-danger-700 text-danger-700`}>
-                          Oui, supprimer
+                        <button
+                          type="button"
+                          data-focus={`${a.id}-remove-yes`}
+                          aria-disabled={occupe || undefined}
+                          onClick={() => supprimer(a)}
+                          className={`${petit} border-danger-700 text-danger-700`}
+                        >
+                          Oui, supprimer <span className="sr-only">« {a.body} »</span>
                         </button>
                         <button type="button" onClick={() => fermer(a, "remove")} className={petit}>
                           Non, la garder
@@ -130,7 +135,12 @@ export function MeetingTasks({ m, feedback }: { m: MeetingPage; feedback: Feedba
                       {a.state !== "todo_done" && (
                         <button type="button" data-focus={`${a.id}-settle`} aria-disabled={occupe || undefined} onClick={() => regler(a)} className={petit}>
                           {a.state === "done_inline" ? "Annuler « réglé en séance »" : "Réglé"}
-                          {a.state !== "done_inline" && <span className="sr-only"> en séance : « {a.body} »</span>}
+                          {a.state !== "done_inline" && (
+                            <>
+                              {" "}
+                              <span className="sr-only">en séance : « {a.body} »</span>
+                            </>
+                          )}
                         </button>
                       )}
                       {a.state !== "done_inline" && (
@@ -143,12 +153,11 @@ export function MeetingTasks({ m, feedback }: { m: MeetingPage; feedback: Feedba
                           }}
                           className={petit}
                         >
-                          {a.todo ? "Ranger la tâche" : "En faire une tâche"}
-                          <span className="sr-only"> « {a.body} »</span>
+                          {a.todo ? "Ranger la tâche" : "En faire une tâche"} <span className="sr-only">« {a.body} »</span>
                         </button>
                       )}
                       <button type="button" data-focus={`${a.id}-edit`} onClick={() => setMode({ id: a.id, kind: "edit" })} className={petit}>
-                        Modifier<span className="sr-only"> « {a.body} »</span>
+                        Modifier <span className="sr-only">« {a.body} »</span>
                       </button>
                       <button
                         type="button"
@@ -159,7 +168,7 @@ export function MeetingTasks({ m, feedback }: { m: MeetingPage; feedback: Feedba
                         }}
                         className={petit}
                       >
-                        Supprimer<span className="sr-only"> « {a.body} »</span>
+                        Supprimer <span className="sr-only">« {a.body} »</span>
                       </button>
                     </div>
                   )}
@@ -193,10 +202,10 @@ function Facts({ a }: { a: MeetingAction }) {
   else if (a.todo)
     etat = a.todo.url ? (
       <Link to={a.todo.url.replace(/^\/app/, "")} className={`inline-flex min-h-11 items-center ${lien}`}>
-        Tâche dans {a.todo.location ?? "un projet"}
+        Tâche créée dans {a.todo.location ?? "un projet"}
       </Link>
     ) : (
-      `Tâche dans ${a.todo.location ?? "un projet"}`
+      `Tâche créée dans ${a.todo.location ?? "un projet"}`
     );
   return (
     <>
@@ -247,7 +256,11 @@ function AddForm({ m, feedback, onClose }: { m: MeetingPage; feedback: Feedback;
     if (!t) return erreur.setTexte("Décris la tâche.");
     erreur.setTexte(null);
     add.mutate(
-      { body: t, assignee_ids: porteur ? [Number(porteur)] : [], project_id: projet ? Number(projet) : null },
+      {
+        body: t,
+        assignee_ids: porteur ? [Number(porteur)] : [],
+        project_id: projet ? Number(projet) : null,
+      },
       {
         onSuccess: () => {
           setBody("");
@@ -263,7 +276,13 @@ function AddForm({ m, feedback, onClose }: { m: MeetingPage; feedback: Feedback;
     );
   };
 
-  const projets = [{ valeur: "", libelle: "La liste de la réunion" }, ...(m.task_targets?.projects ?? []).map((p) => ({ valeur: String(p.id), libelle: p.name }))];
+  const projets = [
+    { valeur: "", libelle: "La liste de la réunion" },
+    ...(m.task_targets?.projects ?? []).map((p) => ({
+      valeur: String(p.id),
+      libelle: p.name,
+    })),
+  ];
 
   return (
     <form
@@ -279,11 +298,23 @@ function AddForm({ m, feedback, onClose }: { m: MeetingPage; feedback: Feedback;
       className="grid gap-3 sm:grid-cols-2"
       data-testid="task-add-form"
     >
-      <label className={`${etiquette} sm:col-span-2`}>
-        Description de la tâche
-        <input ref={champBody} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Décris la tâche…" autoComplete="off" className={champ} {...erreur.props("task-add-body")} />
+      <div className={`${etiquette} sm:col-span-2`}>
+        <label htmlFor={"task-add-body"}>Description de la tâche</label>
+        <input
+          id={"task-add-body"}
+          ref={champBody}
+          value={body}
+          onChange={(e) => {
+            setBody(e.target.value);
+            if (erreur.texte) erreur.setTexte(null);
+          }}
+          placeholder="Décris la tâche…"
+          autoComplete="off"
+          className={champ}
+          {...erreur.props("task-add-body")}
+        />
         {erreur.message("task-add-body")}
-      </label>
+      </div>
       <div className={etiquette}>
         <span aria-hidden="true">Projet (optionnel)</span>
         <ListeCherchable etiquette="Projet (optionnel)" options={projets} valeur={projet} onChoisir={setProjet} testId="task-add-project" />
@@ -355,11 +386,22 @@ function EditForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction
       className="flex flex-col gap-3"
       data-testid="task-edit-form"
     >
-      <label className={etiquette}>
-        Description de la tâche
-        <input ref={champBody} value={body} onChange={(e) => setBody(e.target.value)} autoComplete="off" className={champ} {...erreur.props(`${ident}-body`)} />
+      <div className={etiquette}>
+        <label htmlFor={`${ident}-body`}>Description de la tâche</label>
+        <input
+          id={`${ident}-body`}
+          ref={champBody}
+          value={body}
+          onChange={(e) => {
+            setBody(e.target.value);
+            if (erreur.texte) erreur.setTexte(null);
+          }}
+          autoComplete="off"
+          className={champ}
+          {...erreur.props(`${ident}-body`)}
+        />
         {erreur.message(`${ident}-body`)}
-      </label>
+      </div>
       <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
         <legend className="mb-1 p-0 text-sm font-bold text-loam-700">Assignée à</legend>
         {ids.length === 0 ? (
@@ -452,14 +494,34 @@ function FileForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction
   const envoyer = (ev: FormEvent) => {
     ev.preventDefault();
     if (file.isPending) return;
-    const suite = { assignee_id: assigne ? Number(assigne) : null, due_on: echeance || null };
+    const suite = {
+      assignee_id: assigne ? Number(assigne) : null,
+      due_on: echeance || null,
+    };
     let geste: FileTask;
     if (neuve) {
       const nom = nomListe.trim();
       if (!nom) return erreur.setTexte("Donne un nom à la nouvelle liste.");
-      geste = { kind: "new_list", actionId: a.id, project_id: Number(projet), name: nom, ...(naissance ? suite : {}) };
-    } else if (naissance) geste = { kind: "promote", actionId: a.id, todolist_recording_id: Number(liste), ...suite };
-    else geste = { kind: "move", actionId: a.id, todolist_recording_id: Number(liste) };
+      geste = {
+        kind: "new_list",
+        actionId: a.id,
+        project_id: Number(projet),
+        name: nom,
+        ...(naissance ? suite : {}),
+      };
+    } else if (naissance)
+      geste = {
+        kind: "promote",
+        actionId: a.id,
+        todolist_recording_id: Number(liste),
+        ...suite,
+      };
+    else
+      geste = {
+        kind: "move",
+        actionId: a.id,
+        todolist_recording_id: Number(liste),
+      };
     erreur.setTexte(null);
     file.mutate(geste, {
       onSuccess: () => {
@@ -512,7 +574,16 @@ function FileForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction
         <div className={etiquette}>
           <span aria-hidden="true">Projet et liste</span>
           <div data-focus={t.list_projects.length > 0 ? undefined : `${a.id}-file-first`}>
-            <ListeCherchable etiquette="Projet et liste" options={t.lists.map((l) => ({ valeur: String(l.id), libelle: l.label }))} valeur={liste} onChoisir={setListe} testId="task-file-list" />
+            <ListeCherchable
+              etiquette="Projet et liste"
+              options={t.lists.map((l) => ({
+                valeur: String(l.id),
+                libelle: l.label,
+              }))}
+              valeur={liste}
+              onChoisir={setListe}
+              testId="task-file-list"
+            />
           </div>
           <span className="text-xs font-normal text-loam-600">Seulement les projets auxquels tu as accès.</span>
         </div>
@@ -521,14 +592,35 @@ function FileForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction
           <div className={etiquette}>
             <span aria-hidden="true">Dans quel projet ?</span>
             <div data-focus={t.lists.length === 0 ? `${a.id}-file-first` : undefined}>
-              <ListeCherchable etiquette="Dans quel projet ?" options={t.list_projects.map((p) => ({ valeur: String(p.id), libelle: p.name }))} valeur={projet} onChoisir={setProjet} testId="task-file-new-project" />
+              <ListeCherchable
+                etiquette="Dans quel projet ?"
+                options={t.list_projects.map((p) => ({
+                  valeur: String(p.id),
+                  libelle: p.name,
+                }))}
+                valeur={projet}
+                onChoisir={setProjet}
+                testId="task-file-new-project"
+              />
             </div>
           </div>
-          <label className={etiquette}>
-            Nom de la liste
-            <input ref={champNom} value={nomListe} onChange={(e) => setNomListe(e.target.value)} placeholder="Ex. : Rentrée 2026" autoComplete="off" className={champ} {...erreur.props(`${ident}-name`)} />
+          <div className={etiquette}>
+            <label htmlFor={`${ident}-name`}>Nom de la liste</label>
+            <input
+              id={`${ident}-name`}
+              ref={champNom}
+              value={nomListe}
+              onChange={(e) => {
+                setNomListe(e.target.value);
+                if (erreur.texte) erreur.setTexte(null);
+              }}
+              placeholder="Ex. : Rentrée 2026"
+              autoComplete="off"
+              className={champ}
+              {...erreur.props(`${ident}-name`)}
+            />
             {erreur.message(`${ident}-name`)}
-          </label>
+          </div>
         </div>
       )}
       {naissance && (

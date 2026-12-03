@@ -31,22 +31,23 @@ export function MeetingNotes({ m, feedback }: { m: MeetingPage; feedback: Feedba
         {n > 0 && <span className="text-sm text-loam-600">{`${n} ${n > 1 ? "prises de notes" : "prise de notes"}`}</span>}
       </div>
       {m.can_write && <MyNote m={m} feedback={feedback} />}
-      {m.can_write && autres.length > 0 && (
-        <h3 className="m-0 mt-2 text-base font-extrabold text-loam-800">Autres prises de notes</h3>
-      )}
+      {m.can_write && autres.length > 0 && <h3 className="m-0 mt-2 text-base font-extrabold text-loam-800">Autres prises de notes</h3>}
       {autres.length === 0 ? (
         !m.can_write && <p className="m-0 italic text-loam-600">Rien encore.</p>
       ) : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2" data-testid="meeting-notes-others">
-          {autres.map((x) => (
-            <article key={x.id} aria-labelledby={`note-${x.id}`} className={`${carte} min-w-0 p-4`}>
-              <h4 id={`note-${x.id}`} className="m-0 text-base font-extrabold text-loam-800">
-                Notes de {x.author}
-              </h4>
-              <p className="m-0 text-xs text-loam-600">{x.updated_label}</p>
-              <RichText html={x.html} level={5} className="mt-2" />
-            </article>
-          ))}
+          {autres.map((x) => {
+            const Titre = m.can_write ? "h4" : "h3";
+            return (
+              <article key={x.id} aria-labelledby={`note-${x.id}`} className={`${carte} min-w-0 p-4`}>
+                <Titre id={`note-${x.id}`} className="m-0 text-base font-extrabold text-loam-800">
+                  Notes de {x.author}
+                </Titre>
+                <p className="m-0 text-xs text-loam-600">{x.updated_label}</p>
+                <RichText html={x.html} level={m.can_write ? 5 : 4} className="mt-2" />
+              </article>
+            );
+          })}
         </div>
       )}
     </section>
@@ -70,7 +71,11 @@ function MyNote({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
     () => () => {
       window.clearTimeout(timer.current);
       if (courant.current !== envoye.current)
-        void api(`/recordings/${m.id}/meeting_notes`, { method: "POST", body: { body: corps(courant.current) }, keepalive: true }).catch(() => undefined);
+        void api(`/recordings/${m.id}/meeting_notes`, {
+          method: "POST",
+          body: { body: corps(courant.current) },
+          keepalive: true,
+        }).catch(() => undefined);
     },
     [m.id],
   );
