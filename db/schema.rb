@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_120100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -1787,9 +1787,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_100000) do
     t.string "role", default: "member", null: false
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
+    t.string "projects_access", default: "all", null: false
     t.index ["hub_id"], name: "index_memberships_on_hub_id"
     t.index ["user_id", "hub_id"], name: "index_memberships_on_user_id_and_hub_id", unique: true
     t.index ["user_id"], name: "index_memberships_on_user_id"
+    t.check_constraint "projects_access::text = ANY (ARRAY['own'::character varying, 'all'::character varying]::text[])", name: "memberships_projects_access_check"
   end
 
   create_table "mentions", force: :cascade do |t|
@@ -3001,9 +3003,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_100000) do
     t.boolean "starred", default: false, null: false
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
+    t.string "role", default: "admin", null: false
     t.index ["project_id", "user_id"], name: "index_project_memberships_on_project_id_and_user_id", unique: true
     t.index ["project_id"], name: "index_project_memberships_on_project_id"
     t.index ["user_id"], name: "index_project_memberships_on_user_id"
+    t.check_constraint "role::text = ANY (ARRAY['admin'::character varying, 'member'::character varying]::text[])", name: "project_memberships_role_check"
   end
 
   create_table "project_visits", force: :cascade do |t|

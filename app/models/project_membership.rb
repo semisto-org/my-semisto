@@ -4,6 +4,19 @@ class ProjectMembership < ApplicationRecord
 
   validates :user_id, uniqueness: { scope: :project_id }
 
+  # C0 (v2 access model): « Admin du projet » or « Membre ». Both write the
+  # project's content; only an admin (or a hub admin) changes its settings
+  # (`Project#manageable_by?`). "admin" is the column default: it is what
+  # every project member could do before roles existed.
+  ROLES = %w[admin member].freeze
+  validates :role, inclusion: { in: ROLES }
+
+  def admin? = role == "admin"
+
+  # Last-admin guard, as for the hub (`Membership#pas_le_dernier_admin`): a
+  # project that has admins keeps at least one human admin. Nova does not count.
+  validate :keeps_a_project_admin, on: :update, if: -> { will_save_change_to_role?(from: "admin") }
+
   # #803 — l'étoile, nommée une fois. Elle était lue par `where(starred: true)`
   # recopié dans quatre appelants ; le résumé quotidien en ajoutait un cinquième,
   # hors des contrôleurs cette fois.
@@ -131,4 +144,10 @@ class ProjectMembership < ApplicationRecord
   # continuerait de recevoir les notifications d'un salon qu'elle ne peut plus
   # ouvrir — une notification qui mène à un 404.
   def desabonner_des_salons = Subscription.where(subscribable: salons, user_id: user_id).destroy_all
+
+  def keeps_a_project_admin
+    others = ProjectMembership.where(project_id: project_id, role: "admin").where.not(id: id)
+                              .joins(:user).merge(User.where.not(kind: "ai"))
+    errors.add(:role, :last_project_admin, message: I18n.t("project_memberships.last_admin")) unless others.exists?
+  end
 end

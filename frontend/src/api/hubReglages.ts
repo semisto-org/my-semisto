@@ -17,6 +17,8 @@ export type Personne = {
   nom: string;
   email: string;
   role: "admin" | "member";
+  // C0: « Ses projets » (own) or « Tous les projets » (all).
+  projects_access: ProjectsAccess;
   seul_admin: boolean;
   moi: boolean;
   avatar_url: string | null;
@@ -24,6 +26,7 @@ export type Personne = {
   lentilles: string[];
 };
 
+export type ProjectsAccess = "own" | "all";
 export type Lentille = { cle: string; libelle: string };
 export type Projet = { id: number; nom: string };
 
@@ -68,6 +71,12 @@ function useEcriture<V, R>(appel: (v: V) => Promise<R>) {
 
 export const useChangerRole = () =>
   useEcriture<{ id: number; role: "admin" | "member" }, unknown>(({ id, role }) => api(`/hub_settings/people/${id}/role`, { method: "PATCH", body: { role } }));
+
+// C0: the projects level of a person in this hub.
+export const useSetProjectsAccess = () =>
+  useEcriture<{ id: number; projectsAccess: ProjectsAccess }, unknown>(({ id, projectsAccess }) =>
+    api(`/my/hub/reglages/personnes/${id}/projects_access`, { method: "PATCH", body: { projects_access: projectsAccess } }),
+  );
 
 export const useRetirerPersonne = () => useEcriture<number, unknown>((id) => api(`/hub_settings/people/${id}`, { method: "DELETE" }));
 
@@ -206,7 +215,9 @@ export const useDeplacerLien = () =>
   );
 
 // C6 (partie B) : Projets du hub, Modèles de projet, Modèles de liste.
-export type MembreProjet = { id: number; nom: string };
+// C0: « Admin du projet » (admin) or « Membre » (member).
+export type ProjectRole = "admin" | "member";
+export type MembreProjet = { id: number; nom: string; role: ProjectRole };
 export type ProjetHub = {
   id: number;
   nom: string;
@@ -234,6 +245,12 @@ export const useReglagesModeles = (enabled = true) => useQuery(lecture<ReglagesM
 export const useReglagesModelesListes = (enabled = true) => useQuery(lecture<ReglagesModelesListes>("modeles-listes", "hub_reglages_modeles_listes", enabled));
 
 export type ReglageProjet = { access?: "all_access" | "invite_only"; time_tracking_enabled?: boolean; featured?: boolean; nova_watch?: boolean };
+// C0: a member's role in a project of the hub.
+export const useSetProjectRole = () =>
+  useEcriture<{ projectId: number; userId: number; role: ProjectRole }, unknown>(({ projectId, userId, role }) =>
+    api(`/my/hub/reglages/projets/${projectId}/members/${userId}/role`, { method: "PATCH", body: { role } }),
+  );
+
 export const useReglerProjet = () =>
   useEcriture<{ id: number } & ReglageProjet, unknown>(({ id, ...project }) => api(`/hub_settings/projects/${id}`, { method: "PATCH", body: { project } }));
 export const useArchiverProjet = () => useEcriture<number, unknown>((id) => api(`/hub_settings/projects/${id}/archive`, { method: "POST" }));

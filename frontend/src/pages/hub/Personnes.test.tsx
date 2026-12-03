@@ -16,7 +16,7 @@ const me = (role: string) => ({
 });
 
 const personne = (x: Partial<Personne> & Pick<Personne, "membership_id" | "user_id" | "nom" | "email">): Personne => ({
-  role: "member", seul_admin: false, moi: false, avatar_url: null, vu: "Vu en ligne : jamais", lentilles: [], ...x,
+  role: "member", projects_access: "all", seul_admin: false, moi: false, avatar_url: null, vu: "Vu en ligne : jamais", lentilles: [], ...x,
 });
 
 const BASE: ReglagesPersonnes = {
@@ -146,11 +146,26 @@ describe("Réglages du hub : Personnes et rôles", () => {
     await waitFor(() => expect(annonce()).toHaveTextContent("Accès « Contacts » retiré à Tom Dupont."));
   });
 
+  it("le niveau Projets : « Ses projets » ou « Tous les projets », envoyé puis annoncé", async () => {
+    const appels = stub({
+      reponses: { "PATCH /api/v1/my/hub/reglages/personnes/12/projects_access": [{}, 200, (e) => (e.personnes[1]!.projects_access = "own")] },
+    });
+    renderPage();
+    await screen.findByText("Tom Dupont");
+    const select = within(ligne("Tom Dupont")).getByRole("combobox", { name: "Projets de Tom Dupont" });
+    expect(select).toHaveValue("all");
+    expect(within(select).getAllByRole("option").map((o) => o.textContent)).toEqual(["Ses projets", "Tous les projets"]);
+    fireEvent.change(select, { target: { value: "own" } });
+    await waitFor(() => expect(annonce()).toHaveTextContent("Projets de Tom Dupont : Ses projets."));
+    expect(appels.find((a) => a.method === "PATCH")?.body).toEqual({ projects_access: "own" });
+    await waitFor(() => expect(within(ligne("Tom Dupont")).getByRole("combobox", { name: "Projets de Tom Dupont" })).toHaveValue("own"));
+  });
+
   it("le dernier admin ne redevient pas membre : l'alerte prend le focus", async () => {
     stub({ reponses: { "PATCH /api/v1/hub_settings/people/12/role": [{ error: { code: "last_admin" } }, 422] } });
     renderPage();
     await screen.findByText("Tom Dupont");
-    fireEvent.change(within(ligne("Tom Dupont")).getByRole("combobox"), { target: { value: "admin" } });
+    fireEvent.change(within(ligne("Tom Dupont")).getByRole("combobox", { name: "Rôle de Tom Dupont" }), { target: { value: "admin" } });
     const alerte = await within(ligne("Tom Dupont")).findByRole("alert");
     expect(alerte).toHaveTextContent("Rôle inchangé. Le hub garde au moins un·e admin");
     await waitFor(() => expect(alerte).toHaveFocus());
@@ -160,7 +175,7 @@ describe("Réglages du hub : Personnes et rôles", () => {
     const appels = stub();
     renderPage();
     await screen.findByText("Tom Dupont");
-    fireEvent.change(within(ligne("Léa Martin")).getByRole("combobox"), { target: { value: "member" } });
+    fireEvent.change(within(ligne("Léa Martin")).getByRole("combobox", { name: "Rôle de Léa Martin" }), { target: { value: "member" } });
     const question = await within(ligne("Léa Martin")).findByText(/Redevenir membre \? Tu ne pourras plus ouvrir les réglages du hub/);
     await waitFor(() => expect(question).toHaveFocus());
     expect(appels.some((a) => a.method === "PATCH")).toBe(false);

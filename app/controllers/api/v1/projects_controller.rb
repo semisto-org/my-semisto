@@ -60,6 +60,9 @@ module Api
 
       def update
         project = find_writable_project
+        # C0 (v2 access model): a « Membre » of the project writes its content,
+        # not its settings.
+        return render_error("project_admins_only", :forbidden) if project.settings_restricted_for?(Current.user)
         # #731 — même refus qu'à la création : un client qui envoie `kind: hq`
         # doit l'entendre, pas voir son paramètre ignoré en silence.
         return render_error("hq_reserved", :unprocessable_content) if params[:kind].to_s == "hq"

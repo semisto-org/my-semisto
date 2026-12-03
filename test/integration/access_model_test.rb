@@ -1,0 +1,244 @@
+require "test_helper"
+
+# C0 (v2 access model, decisions of 2026-11-30): the projects level of a hub
+# membership (« Ses projets » / « Tous les projets ») and the role of a project
+# membership (« Admin du projet » / « Membre »).
+#
+# What is held here:
+#   • the migration takes nothing from anyone: rows written the way they were
+#     before C0 (without the new columns) read and write exactly the projects
+#     the pre-C0 rules gave them;
+#   • « Ses projets » narrows reading to the projects one can write, and only
+#     that; « Tous les projets » is today's reading;
+#   • « Membre » keeps the content and loses the settings;
+#   • only hub admins change either level, and only inside their hub.
+class AccessModelTest < ActionDispatch::IntegrationTest
+  BASE = "/api/v1/my/hub/reglages".freeze
+  SAME_ORIGIN = { "Origin" => "http://www.example.com" }.freeze
+
+  setup do
+    @admin = users(:one)
+    @member = users(:two)
+    @hub = hubs(:wallonie)
+    @other_hub = hubs(:catalunya)
+    @membership = memberships(:two_wallonie)
+  end
+
+  def json = JSON.parse(response.body)
+
+  def project!(name, hub: @hub, access: "invite_only", kind: "circle")
+    Project.create!(hub: hub, name: name, kind: kind, creator: @admin, access: access)
+  end
+
+  def person!(first_name, hub: @hub, role: "member")
+    user = User.create!(email_address: "#{first_name.downcase}@exemple.org", first_name: first_name, last_name: "Exemple", password: "secret-secret-1")
+    hub.memberships.create!(user: user, role: role)
+    user
+  end
+
+  def sign_in_admin!
+    sign_in_as @admin
+    post switch_hub_path(@hub)
+  end
+
+  # The rules as they were before C0, written out: reading opened every live
+  # non-template project of the hub except academy ones (#1170), plus what one
+  # can write; writing was hub admin, all_access, or a project membership.
+  def pre_c0_writable(user, hub)
+    live = hub.projects.where.not(status: "trashed")
+    return live.pluck(:id).sort if Membership.exists?(user: user, hub: hub, role: "admin")
+
+    live.where("access = 'all_access' OR id IN (?)", ProjectMembership.where(user: user).select(:project_id)).pluck(:id).sort
+  end
+
+  def pre_c0_readable(user, hub)
+    live = hub.projects.where.not(status: "trashed").where(is_template: false)
+    (live.where.not(kind: "academy").pluck(:id) + (live.pluck(:id) & pre_c0_writable(user, hub))).uniq.sort
+  end
+
+  test "the backfill preserves access: every user reads, writes and manages the same projects as before" do
+    open_project = project!("Mare Exemple", access: "all_access")
+    closed = project!("Haie Exemple")
+    academy = project!("Session Exemple", kind: "academy")
+    archived = project!("Verger Exemple")
+    archived.update!(status: "archived")
+    trashed = project!("Jardin Exemple")
+    elsewhere = project!("Projet Ailleurs", hub: @other_hub)
+    lea = person!("Lea")
+    bruno = person!("Bruno")
+    @other_hub.memberships.create!(user: bruno, role: "member")
+
+    # Project memberships written as before C0: no role column in the insert.
+    now = Time.current
+    ProjectMembership.insert_all([
+      { project_id: closed.id, user_id: lea.id, created_at: now, updated_at: now },
+      { project_id: academy.id, user_id: bruno.id, created_at: now, updated_at: now },
+      { project_id: elsewhere.id, user_id: bruno.id, created_at: now, updated_at: now },
+      { project_id: trashed.id, user_id: lea.id, created_at: now, updated_at: now }
+    ])
+    trashed.trash!
+    # Hub memberships written as before C0: no projects_access in the insert.
+    carla = User.create!(email_address: "carla@exemple.org", first_name: "Carla", last_name: "Exemple", password: "secret-secret-1")
+    Membership.insert_all([ { user_id: carla.id, hub_id: @hub.id, role: "member", created_at: now, updated_at: now } ])
+
+    assert_equal [ "all" ], Membership.distinct.pluck(:projects_access), "every existing membership keeps « Tous les projets »"
+    assert_equal [ "admin" ], ProjectMembership.distinct.pluck(:role), "every existing project membership keeps the settings"
+
+    users = [ @admin, @member, lea, bruno, carla ]
+    [ @hub, @other_hub ].each do |hub|
+      users.each do |user|
+        next unless Membership.exists?(user: user, hub: hub)
+
+        assert_equal pre_c0_readable(user, hub), Project.readable_in_hub(user, hub).pluck(:id).sort, "#{user.first_name} reads the same in #{hub.name}"
+        assert_equal pre_c0_writable(user, hub), Project.accessible_to(user, hub).pluck(:id).sort, "#{user.first_name} writes the same in #{hub.name}"
+        hub.projects.where.not(status: "trashed").find_each do |project|
+          assert_equal project.writable_by?(user), project.manageable_by?(user), "#{user.first_name} manages #{project.name} as before"
+        end
+      end
+    end
+    assert_includes Project.readable_in_hub(carla, @hub), open_project
+    assert_includes Project.readable_in_hub(carla, @hub), archived
+  end
+
+  test "« Ses projets » reads only what one can write; « Tous les projets » is today's reading; hub isolation holds" do
+    open_project = project!("Mare Exemple", access: "all_access")
+    mine = project!("Haie Exemple")
+    theirs = project!("Verger Exemple")
+    academy = project!("Session Exemple", kind: "academy")
+    elsewhere = project!("Projet Ailleurs", hub: @other_hub, access: "all_access")
+    mine.project_memberships.create!(user: @member)
+
+    all_level = Project.readable_in_hub(@member, @hub)
+    assert_includes all_level, theirs
+    assert_not_includes all_level, academy
+
+    @membership.update!(projects_access: "own")
+    own_level = Project.readable_in_hub(@member, @hub)
+    assert_includes own_level, mine
+    assert_includes own_level, open_project
+    assert_not_includes own_level, theirs
+    assert_not_includes own_level, academy
+    assert_not_includes own_level, elsewhere
+    assert_not_includes Project.openable_by(@member, @hub), theirs
+    assert_equal [ mine.id, open_project.id ].sort, Project.accessible_to(@member, @hub).pluck(:id).sort, "writing does not move"
+
+    sign_in_as @member
+    post switch_hub_path(@hub)
+    get "/api/v1/projects/#{theirs.id}"
+    assert_response :not_found
+    get "/api/v1/projects/#{mine.id}"
+    assert_response :success
+    get "/api/v1/projects/#{elsewhere.id}"
+    assert_response :not_found
+
+    # « Ses projets » in one hub does not narrow another hub.
+    @other_hub.memberships.create!(user: @member, role: "member")
+    assert_includes Project.readable_in_hub(@member, @other_hub), elsewhere
+
+    # A hub admin set to « Ses projets » still reads everything (they can write it all).
+    memberships(:one_wallonie).update!(projects_access: "own")
+    assert_includes Project.readable_in_hub(@admin, @hub), theirs
+  end
+
+  test "« Membre » of a project writes its content but not its settings; « Admin du projet » and hub admins do" do
+    project = project!("Haie Exemple")
+    lea = person!("Lea")
+    project.project_memberships.create!(user: lea, role: "admin")
+    pm = project.project_memberships.create!(user: @member, role: "member")
+    open_project = project!("Mare Exemple", access: "all_access")
+
+    assert project.writable_by?(@member)
+    assert_not project.manageable_by?(@member)
+    assert project.manageable_by?(lea)
+    assert project.manageable_by?(@admin)
+    assert open_project.manageable_by?(@member), "writing an all_access project without a membership keeps its settings, as before"
+
+    sign_in_as @member
+    post switch_hub_path(@hub)
+    patch "/api/v1/projects/#{project.id}", params: { name: "Renommé" }, headers: SAME_ORIGIN
+    assert_response :forbidden
+    assert_equal "project_admins_only", json.dig("error", "code")
+    patch project_path(project), params: { project: { name: "Renommé" } }
+    assert_redirected_to project_path(project)
+    assert_equal "Haie Exemple", project.reload.name
+
+    pm.update!(role: "admin")
+    patch "/api/v1/projects/#{project.id}", params: { name: "Renommé" }, headers: SAME_ORIGIN
+    assert_response :success
+    assert_equal "Renommé", project.reload.name
+  end
+
+  test "hub admins set the projects level; members get 403; another hub's membership is a 404" do
+    sign_in_admin!
+    patch "#{BASE}/personnes/#{@membership.id}/projects_access", params: { projects_access: "own" }, headers: SAME_ORIGIN
+    assert_response :success
+    assert_equal "own", json.dig("personne", "projects_access")
+    assert_equal "own", @membership.reload.projects_access
+
+    patch "#{BASE}/personnes/#{@membership.id}/projects_access", params: { projects_access: "everything" }, headers: SAME_ORIGIN
+    assert_response :unprocessable_content
+    assert_equal "unknown_projects_access", json.dig("error", "code")
+
+    patch "#{BASE}/personnes/#{memberships(:one_catalunya).id}/projects_access", params: { projects_access: "own" }, headers: SAME_ORIGIN
+    assert_response :not_found
+    assert_equal "all", memberships(:one_catalunya).reload.projects_access
+
+    get "#{BASE}/personnes"
+    row = json["hub_reglages_personnes"]["personnes"].find { |p| p["membership_id"] == @membership.id }
+    assert_equal "own", row["projects_access"]
+
+    sign_in_as @member
+    post switch_hub_path(@hub)
+    patch "#{BASE}/personnes/#{@membership.id}/projects_access", params: { projects_access: "all" }, headers: SAME_ORIGIN
+    assert_response :forbidden
+    assert_equal "own", @membership.reload.projects_access
+  end
+
+  test "hub admins set a project role on any project of the hub; the last human admin stays; isolation holds" do
+    project = project!("Haie Exemple")
+    lea = person!("Lea")
+    project.project_memberships.create!(user: lea, role: "admin")
+    project.project_memberships.create!(user: @member)
+    elsewhere = project!("Projet Ailleurs", hub: @other_hub)
+    elsewhere.project_memberships.create!(user: @admin)
+    outsider = person!("Nina")
+
+    sign_in_admin!
+    assert_not project.project_memberships.exists?(user: @admin), "a hub admin manages a project they are not a member of"
+    patch "#{BASE}/projets/#{project.id}/members/#{@member.id}/role", params: { role: "member" }, headers: SAME_ORIGIN
+    assert_response :success
+    assert_equal "member", project.project_memberships.find_by(user: @member).role
+    row = json["projet"]["membres"].find { |m| m["id"] == @member.id }
+    assert_equal "member", row["role"]
+
+    # Lea is now the only human admin: Nova (member of every project) does not count.
+    patch "#{BASE}/projets/#{project.id}/members/#{lea.id}/role", params: { role: "member" }, headers: SAME_ORIGIN
+    assert_response :unprocessable_content
+    assert_equal "last_project_admin", json.dig("error", "code")
+    assert_equal "admin", project.project_memberships.find_by(user: lea).role
+
+    patch "#{BASE}/projets/#{project.id}/members/#{@member.id}/role", params: { role: "owner" }, headers: SAME_ORIGIN
+    assert_response :unprocessable_content
+    assert_equal "unknown_role", json.dig("error", "code")
+
+    patch "#{BASE}/projets/#{project.id}/members/#{outsider.id}/role", params: { role: "member" }, headers: SAME_ORIGIN
+    assert_response :not_found
+
+    patch "#{BASE}/projets/#{elsewhere.id}/members/#{@admin.id}/role", params: { role: "member" }, headers: SAME_ORIGIN
+    assert_response :not_found
+    assert_equal "admin", elsewhere.project_memberships.find_by(user: @admin).role
+
+    get "#{BASE}/projets"
+    listed = (json["hub_reglages_projets"]["ouverts"] + json["hub_reglages_projets"]["invitation"]).find { |p| p["id"] == project.id }
+    assert_equal({ lea.id => "admin", @member.id => "member" }, listed["membres"].to_h { |m| [ m["id"], m["role"] ] }.slice(lea.id, @member.id))
+
+    sign_in_as @member
+    post switch_hub_path(@hub)
+    patch "#{BASE}/projets/#{project.id}/members/#{@member.id}/role", params: { role: "admin" }, headers: SAME_ORIGIN
+    assert_response :forbidden
+  end
+
+  test "the database refuses any other value" do
+    assert_raises(ActiveRecord::StatementInvalid) { @membership.update_column(:projects_access, "some") }
+  end
+end

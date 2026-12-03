@@ -14,9 +14,14 @@ import {
   type Lentille,
   type Personne,
   type Projet,
+  type ProjectsAccess,
+  useSetProjectsAccess,
 } from "../../api/hubReglages";
 import { initials } from "../../ui/Avatar";
 import { bouton, CadreReglages, carte, champ, etiquette, focus, lienDiscret, useAdminDuHub } from "./CadreReglages";
+
+// C0: the projects level of a person, as the screen names it.
+const PROJECTS_ACCESS_LABELS: Record<ProjectsAccess, string> = { own: "Ses projets", all: "Tous les projets" };
 
 // « Personnes et rôles » des Réglages du hub, d'après l'écran v1
 // `/hub_settings/people` : la liste des personnes du hub (nom, adresse de
@@ -156,6 +161,7 @@ function Ligne({
   roleRetire: () => void;
 }) {
   const changerRole = useChangerRole();
+  const setProjectsAccess = useSetProjectsAccess();
   const retirer = useRetirerPersonne();
   const lien = useLienConnexion();
   const poser = usePoserAvatar();
@@ -169,7 +175,7 @@ function Ligne({
   const fichier = useRef<HTMLInputElement>(null);
   const question = useRef<HTMLParagraphElement>(null);
   const alerte = useRef<HTMLParagraphElement>(null);
-  const occupe = changerRole.isPending || retirer.isPending || lien.isPending || poser.isPending || retirerAvatar.isPending || envoiAvatar;
+  const occupe = changerRole.isPending || setProjectsAccess.isPending || retirer.isPending || lien.isPending || poser.isPending || retirerAvatar.isPending || envoiAvatar;
 
   useEffect(() => {
     if (erreur) alerte.current?.focus();
@@ -199,6 +205,19 @@ function Ligne({
         if (p.moi && nouveau === "member") roleRetire();
       },
       (x: unknown) => setErreur(`Rôle inchangé. ${messageErreur(x, "Le rôle n'a pas pu être changé. Réessaie.")}`),
+    );
+  };
+
+  const changeProjectsAccess = (level: ProjectsAccess) => {
+    if (occupe) return;
+    setErreur(null);
+    annoncer("");
+    setProjectsAccess.mutate(
+      { id: p.membership_id, projectsAccess: level },
+      {
+        onSuccess: () => annoncer(`Projets de ${p.nom} : ${PROJECTS_ACCESS_LABELS[level]}.`),
+        onError: (x: unknown) => setErreur(`Niveau inchangé. ${messageErreur(x, "Le niveau Projets n'a pas pu être changé. Réessaie.")}`),
+      },
     );
   };
 
@@ -298,6 +317,20 @@ function Ligne({
           >
             <option value="member">Membre</option>
             <option value="admin">Admin</option>
+          </select>
+          <label htmlFor={`projects-access-${p.membership_id}`} className="sr-only">
+            Projets de {p.nom}
+          </label>
+          <select
+            id={`projects-access-${p.membership_id}`}
+            value={p.projects_access}
+            aria-disabled={setProjectsAccess.isPending || undefined}
+            onChange={(e) => changeProjectsAccess(e.target.value as ProjectsAccess)}
+            className={`${champ} w-auto min-w-40`}
+            data-testid="projects-access"
+          >
+            <option value="own">{PROJECTS_ACCESS_LABELS.own}</option>
+            <option value="all">{PROJECTS_ACCESS_LABELS.all}</option>
           </select>
           {/* Le menu se place par rapport à la ligne : sur téléphone, il en prend la largeur. */}
           <div

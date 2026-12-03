@@ -2846,6 +2846,10 @@ end
       delete "my/hub/reglages/personnes/:id/lentilles/:lentille", to: "my_hub_reglages#retirer_lentille", constraints: { id: /\d+/ }
       put "my/hub/reglages/personnes/:id/avatar", to: "my_hub_reglages#avatar", constraints: { id: /\d+/ }
       post "my/hub/reglages/personnes/:id/lien-connexion", to: "my_hub_reglages#lien_connexion", constraints: { id: /\d+/ }
+      # C0 : le modèle d'accès v2 (niveau Projets d'une personne, rôle dans un projet).
+      patch "my/hub/reglages/personnes/:id/projects_access", to: "my_hub_reglages#update_projects_access", constraints: { id: /\d+/ }
+      patch "my/hub/reglages/projets/:project_id/members/:user_id/role", to: "my_hub_reglages#update_project_role",
+                                                                         constraints: { project_id: /\d+/, user_id: /\d+/ }
       get "my/administratif/assemblees", to: "my_administratif_gouvernance#assemblees"
       get "my/administratif/gouvernance", to: "my_administratif_gouvernance#gouvernance"
       post "my/administratif/gouvernance/ubo", to: "my_administratif_gouvernance#confirmer_ubo"

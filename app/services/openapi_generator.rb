@@ -1246,7 +1246,8 @@ class OpenapiGenerator
       # passent par /hub_settings (role, people, invitation_assignments, groups).
       "/my/hub/reglages/personnes" => { "get" => {
         "summary" => "Hub settings, People and roles (v2 /app/hub/reglages/personnes, v1 /hub_settings/people): hub_reglages_personnes {hub {id, nom}, " \
-                     "navigation [{cle, libelle, entrees [{cle, libelle, url}]}], personnes [{membership_id, user_id, nom, email, role (admin|member), seul_admin, " \
+                     "navigation [{cle, libelle, entrees [{cle, libelle, url}]}], personnes [{membership_id, user_id, nom, email, role (admin|member), " \
+                     "projects_access (own: « Ses projets », reads only the projects they can write; all: « Tous les projets », reads every project of the hub), seul_admin, " \
                      "moi, avatar_url or null, vu, lentilles [cle]}], lentilles [{cle, libelle}] (financio administratio contacto conceptio academio), " \
                      "projets [{id, nom}] (active, non-template: the « in which projects? » step), periode_calme}. Hub ADMINS only (403 forbidden), scope projecto."
       } },
@@ -1279,7 +1280,7 @@ class OpenapiGenerator
       } },
       "/my/hub/reglages/projets" => { "get" => {
         "summary" => "Hub settings, Projects of the hub (v1 /hub_settings/projects): hub_reglages_projets {hub, navigation, ouverts and invitation " \
-                     "[{id, nom, page, reglages_url, pole or null, acces (all_access|invite_only), membres [{id, nom}] (humans only), nova_watch, " \
+                     "[{id, nom, page, reglages_url, pole or null, acces (all_access|invite_only), membres [{id, nom, role (admin|member)}] (humans only), nova_watch, " \
                      "suivi_temps, mis_en_avant (null for the HQ), archivable (false for the HQ and the Builder)}], archives [{id, nom, page, pole}]}. " \
                      "Never templates. Write with /hub_settings/projects/{id} (archive, unarchive). Hub ADMINS only (403 forbidden)."
       } },
@@ -1317,6 +1318,22 @@ class OpenapiGenerator
         "summary" => "E-mail a login link to a member (v1 login_link, the password reset e-mail sent by an admin). An authentication door: only from " \
                      "the screen's session, 403 screen_only for a Bearer token. 202 {envoye_a}. Hub ADMINS only.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/hub/reglages/personnes/{id}/projects_access" => { "patch" => {
+        "summary" => "Set a person's projects level in the current hub ({id} = membership_id, 404 for another hub's): {projects_access} own " \
+                     "(« Ses projets »: reads only the projects they can write) or all (« Tous les projets »: also reads, read-only, every other " \
+                     "project of the hub; the default). 422 unknown_projects_access. Returns personne. Hub ADMINS only.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "projects_access", "in" => "query", "required" => true, "schema" => { "type" => "string", "enum" => %w[own all] } } ]
+      } },
+      "/my/hub/reglages/projets/{project_id}/members/{user_id}/role" => { "patch" => {
+        "summary" => "Set a member's role in a project of the current hub (any project, member or not; 404 for another hub's, a template or a trashed " \
+                     "project, or a person who is not a member): {role} admin (« Admin du projet »: content and settings) or member (« Membre »: content " \
+                     "only; PATCH /projects/{id} answers 403 project_admins_only). 422 unknown_role; 422 last_project_admin when it would leave the " \
+                     "project without a human admin. Returns projet (as in /my/hub/reglages/projets). Hub ADMINS only.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "user_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "role", "in" => "query", "required" => true, "schema" => { "type" => "string", "enum" => %w[admin member] } } ]
       } },
       "/my/administratif/assemblees" => { "get" => {
         "summary" => "The general assemblies of the hub (v1 /administratio/general_assemblies), of the structure when structure_id is given: " \
@@ -2931,7 +2948,8 @@ class OpenapiGenerator
         "patch" => {
           "summary" => "Update name, description, color, status (active|archived only), pole_id, featured, the two design axes " \
                        "and the three design fields (next_step, received_on, area_m2). " \
-                       "`design_phase` is REFUSED here (422 use_phase_transitions) — see POST /projects/{id}/phase_transitions. time_tracking_enabled is hub-admins-only (403 time_tracking_admin_only otherwise).",
+                       "`design_phase` is REFUSED here (422 use_phase_transitions), see POST /projects/{id}/phase_transitions. time_tracking_enabled is hub-admins-only (403 time_tracking_admin_only otherwise). " \
+                       "A project member whose role is member (« Membre ») gets 403 project_admins_only: settings belong to the project's admins and the hub admins.",
           "parameters" => [
             { "name" => "name", "in" => "query", "schema" => { "type" => "string" } },
             { "name" => "description", "in" => "query", "schema" => { "type" => "string" } },

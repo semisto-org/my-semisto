@@ -36,7 +36,7 @@ const CADRE = {
 
 const projet = (id: number, nom: string, acces: "all_access" | "invite_only", extra = {}) => ({
   id, nom, page: `/app/projets/${id}`, reglages_url: `/projects/${id}/edit`, pole: null, acces,
-  membres: [{ id: 1, nom: "Léa Martin" }], nova_watch: false, suivi_temps: true, mis_en_avant: false, archivable: true, ...extra,
+  membres: [{ id: 1, nom: "Léa Martin", role: "admin" as const }, { id: 2, nom: "Tom Dupont", role: "member" as const }], nova_watch: false, suivi_temps: true, mis_en_avant: false, archivable: true, ...extra,
 });
 const PROJETS: ReglagesProjets = {
   ...CADRE,
@@ -123,6 +123,33 @@ describe("Réglages du hub : Projets du hub", () => {
     fireEvent.change(screen.getByLabelText("Chercher un projet"), { target: { value: "haie" } });
     expect(screen.queryByRole("heading", { level: 3, name: "Verger partagé" })).toBeNull();
     expect(screen.getByRole("heading", { level: 3, name: "Haie nourricière" })).toBeInTheDocument();
+  });
+
+  it("le rôle d'un membre dans un projet : « Admin du projet » ou « Membre » ; le dernier admin se refuse dans une alerte", async () => {
+    const appels = stub("projets", "hub_reglages_projets", structuredClone(PROJETS), {
+      reponses: {
+        "PATCH /api/v1/my/hub/reglages/projets/12/members/2/role": [{}, 200, (e) => (e.invitation[0]!.membres[1]!.role = "admin")],
+        "PATCH /api/v1/my/hub/reglages/projets/12/members/1/role": [
+          { error: { code: "last_project_admin", message: "C'est le dernier admin de ce projet." } },
+          422,
+        ],
+      },
+    });
+    renderPage("/hub/reglages/projets");
+    await screen.findByRole("heading", { level: 3, name: "Haie nourricière" });
+    const haie = carte("Haie nourricière");
+    const tom = within(haie).getByRole("combobox", { name: "Rôle de Tom Dupont dans Haie nourricière" });
+    expect(tom).toHaveValue("member");
+    expect(within(tom).getAllByRole("option").map((o) => o.textContent)).toEqual(["Admin du projet", "Membre"]);
+    fireEvent.change(tom, { target: { value: "admin" } });
+    await waitFor(() => expect(annonce()).toHaveTextContent("Tom Dupont : Admin du projet de « Haie nourricière »."));
+    expect(appels.find((a) => a.method === "PATCH")?.body).toEqual({ role: "admin" });
+    await waitFor(() => expect(within(carte("Haie nourricière")).getByRole("combobox", { name: "Rôle de Tom Dupont dans Haie nourricière" })).toHaveFocus());
+
+    fireEvent.change(within(carte("Haie nourricière")).getByRole("combobox", { name: "Rôle de Léa Martin dans Haie nourricière" }), { target: { value: "member" } });
+    const alert = await within(carte("Haie nourricière")).findByRole("alert");
+    expect(alert).toHaveTextContent("Rôle inchangé");
+    await waitFor(() => expect(alert).toHaveFocus());
   });
 
   it("passer sur invitation : le projet change de section, le focus le suit", async () => {

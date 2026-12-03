@@ -74,6 +74,7 @@ class HubReglagesVue
       nom: user.full_name,
       email: user.email_address,
       role: membership.role,
+      projects_access: membership.projects_access,
       seul_admin: seul_admin,
       moi: user.id == lecteur.id,
       avatar_url: avatar_url(user),
@@ -156,7 +157,7 @@ class HubReglagesVue
   # HUMAINS (Nova est membre de tout projet, la compter ferait mentir la page)
   # et ses réglages en un geste. Jamais les modèles.
   def projets
-    actifs = hub.projects.active.where(is_template: false).includes(:pole, :members).order(:name).to_a
+    actifs = hub.projects.active.where(is_template: false).includes(:pole, :members, :project_memberships).order(:name).to_a
     ouverts, invitation = actifs.partition { |p| p.access == "all_access" }
     archives = hub.projects.where(status: "archived", is_template: false).includes(:pole).order(:name)
     {
@@ -184,19 +185,21 @@ class HubReglagesVue
     }
   end
 
-  private
-
+  # One row of « Projets » (also the answer of a project role change).
   def projet(p)
     humains = p.members.select(&:human?).sort_by { |u| u.display_name.to_s.downcase }
+    roles = p.project_memberships.to_h { |pm| [ pm.user_id, pm.role ] }
     {
       id: p.id, nom: p.name, page: "/app/projets/#{p.id}", reglages_url: CHEMINS.edit_project_path(p), pole: p.pole&.label,
-      acces: p.access, membres: humains.map { |u| { id: u.id, nom: u.display_name } },
+      acces: p.access, membres: humains.map { |u| { id: u.id, nom: u.display_name, role: roles[u.id] } },
       nova_watch: p.nova_watch, suivi_temps: p.time_tracking_enabled,
       # Le QG a déjà son bandeau d'accueil : pas de mise en avant (null).
       mis_en_avant: p.hq? ? nil : p.featured,
       archivable: !(p.hq? || p.builder?)
     }
   end
+
+  private
 
   def groupe(cle, entrees) = { cle: cle, libelle: I18n.t("hub_reglages.groupes.#{cle}"), entrees: entrees }
 

@@ -4,6 +4,8 @@ import {
   useDesarchiverProjet,
   useReglagesProjets,
   useReglerProjet,
+  useSetProjectRole,
+  type ProjectRole,
   type ProjetArchive,
   type ProjetHub,
   type ReglageProjet,
@@ -16,6 +18,9 @@ import { bouton, CadreReglages, carte, champ, etiquette, focus, lienDiscret, rai
 // le hub, puis ceux sur invitation, en bas les archivés. Les réglages qui tiennent
 // en un geste (accès, veille de Nova, suivi du temps, mise en avant) se basculent
 // ici ; le reste mène aux réglages du projet. Jamais les modèles. Admins du hub.
+
+// C0: a member's role in a project, as the screen names it.
+const PROJECT_ROLE_LABELS: Record<ProjectRole, string> = { admin: "Admin du projet", member: "Membre" };
 
 const sansAccents = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const membres = (n: number) => (n === 0 ? "Personne" : n === 1 ? "1 membre" : `${n} membres`);
@@ -106,6 +111,7 @@ function Section({ id, titre, aide, compte, vide = "Aucun projet ici.", children
 function CarteProjet({ projet, voisin, section, annoncer }: { projet: ProjetHub; voisin?: ProjetHub; section: string; annoncer: (t: string) => void }) {
   const regler = useReglerProjet();
   const archiver = useArchiverProjet();
+  const setProjectRole = useSetProjectRole();
   const [confirmer, setConfirmer] = useState(false);
   const question = useRef<HTMLParagraphElement>(null);
   const idT = `projet-${projet.id}-titre`;
@@ -134,6 +140,19 @@ function CarteProjet({ projet, voisin, section, annoncer }: { projet: ProjetHub;
       (x) => {
         refus.poser(`Rien n'a changé : ${raison(x, "réessaie.")}`);
       },
+    );
+  };
+
+  const changeRole = (userId: number, name: string, role: ProjectRole) => {
+    if (setProjectRole.isPending) return;
+    refus.poser(null);
+    annoncer("");
+    setProjectRole.mutateAsync({ projectId: projet.id, userId, role }).then(
+      () => {
+        annoncer(`${name} : ${PROJECT_ROLE_LABELS[role]} de « ${projet.nom} ».`);
+        apresRelecture(`role-${userId}`);
+      },
+      (x) => refus.poser(`Rôle inchangé : ${raison(x, "réessaie.")}`),
     );
   };
 
@@ -182,8 +201,22 @@ function CarteProjet({ projet, voisin, section, annoncer }: { projet: ProjetHub;
       {projet.membres.length > 0 && (
         <ul aria-label={`Membres de ${projet.nom}`} className="m-0 flex list-none flex-wrap gap-1.5 p-0">
           {projet.membres.map((m) => (
-            <li key={m.id} className="rounded-full bg-loam-50 px-2.5 py-0.5 text-sm text-loam-800">
-              {m.nom}
+            <li key={m.id} className="flex items-center gap-1.5 rounded-full bg-loam-50 py-0.5 pl-2.5 pr-1 text-sm text-loam-800">
+              <span>{m.nom}</span>
+              <label htmlFor={`projet-${projet.id}-role-${m.id}`} className="sr-only">
+                Rôle de {m.nom} dans {projet.nom}
+              </label>
+              <select
+                id={`projet-${projet.id}-role-${m.id}`}
+                value={m.role}
+                aria-disabled={setProjectRole.isPending || undefined}
+                onChange={(e) => changeRole(m.id, m.nom, e.target.value as ProjectRole)}
+                className={`${champ} min-h-11 w-auto py-0 text-sm`}
+                data-testid="project-role"
+              >
+                <option value="admin">{PROJECT_ROLE_LABELS.admin}</option>
+                <option value="member">{PROJECT_ROLE_LABELS.member}</option>
+              </select>
             </li>
           ))}
         </ul>

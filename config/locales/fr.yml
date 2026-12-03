@@ -4417,6 +4417,8 @@ fr:
       tiles_started: "Découpage du fond en tuiles lancé — compte quelques minutes, puis recharge la page."
       tiles_not_applicable: "Ce fond de plan est assez petit pour être affiché en entier : il n'a pas besoin de tuiles."
     projects:
+      # C0 : un membre « Membre » d'un projet n'en change pas les réglages.
+      settings_admins_only: "Seuls les admins du projet (et les admins du hub) en changent les réglages."
       created_from_template: "Projet créé depuis le template « %{template} »."
       created: "Projet créé."
       updated: "Projet mis à jour."

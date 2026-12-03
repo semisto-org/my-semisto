@@ -16,6 +16,8 @@ class ProjectsController < ApplicationController
   # a jeté ou rangé, deux vues de travail) — gardent la porte de l'appartenance.
   before_action :set_project, only: %i[trash archived edit update move_to_trash save_as_template]
   before_action :set_openable_project, only: %i[show]
+  # C0 (v2 access model): the settings belong to the project's admins.
+  before_action :require_manageable_project, only: %i[edit update]
 
   def index
     # ISC-924 (#1045) — la fête de qui vient d'entrer par l'écran d'accueil.
@@ -523,6 +525,12 @@ class ProjectsController < ApplicationController
   # La trace vit au MODÈLE (`Project#record_rename!`) : l'API renomme aussi.
   def record_rename_event(project, ancien_nom)
     project.record_rename!(from: ancien_nom, actor: Current.user)
+  end
+
+  def require_manageable_project
+    return unless @project.settings_restricted_for?(Current.user)
+
+    redirect_to project_path(@project), alert: t("flash.projects.settings_admins_only")
   end
 
   def set_project
