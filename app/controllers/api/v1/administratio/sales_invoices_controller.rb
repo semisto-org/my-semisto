@@ -5,18 +5,54 @@ module Api
       # Administratif › Factures : écrire et corriger un brouillon, le supprimer,
       # l'émettre (numéro, PDF, recette). Une facture émise ne bouge plus.
       class SalesInvoicesController < BaseController
+        # A9 : le tableau v1 (`Administratio::SalesInvoicesController#index`) est
+        # sans pagination ; ici tout le filtre, plafonné, et `capped` le dit.
+        CAP = 5_000
+        class_attribute :plafond, default: CAP # abaissé par un test, jamais ailleurs
+        # Le montant signé : une note de crédit se retranche (même règle que l'écran).
+        SIGNE = ::Administratio::SalesInvoicesController::SIGNE
+        # Ce que la cellule d'un brouillon accepte (`CHAMPS_EN_LIGNE` v1), par PATCH.
+        CHAMPS_EN_LIGNE = ::Administratio::SalesInvoicesController::CHAMPS_EN_LIGNE
+        LIGNE = %i[id kind status number title structure_id contact_id pole_id revenue_id credited_invoice_id
+                   issue_date due_date issued_at buyer_reference prices_include_vat
+                   amount_excl_vat_cents vat_cents total_incl_vat_cents created_at updated_at
+                   sent_at delivery_channel delivery_status].freeze
+
         before_action :set_invoice, only: %i[show update destroy issue deliver mark_sent unmark_sent refresh_delivery credit_note duplicate]
         before_action :drafts_only, only: %i[update destroy]
 
+        # GET /administratio/sales_invoices : le tableau v1. Onglets et
+        # compteurs (sur la recherche, avant l'onglet), totaux sur tout le
+        # filtre (les notes de crédit se retranchent), et chaque ligne sans appel
+        # par ligne : client, structure, pôle, recette encaissée, envoi, verrou.
         def index
-          scope = current_hub.sales_invoices.recent.includes(:lines, :contact)
-          scope = scope.where(status: params[:status]) if SalesInvoice::STATUSES.include?(params[:status])
-          scope = scope.search(params[:q]) if params[:q].present?
-          render json: SalesInvoiceResource.new(scope.limit(200)).serialize
+          base = current_hub.sales_invoices.search(params[:q].presence)
+          counts = base.group(:status).count
+          tab = params[:status].presence_in(SalesInvoice::STATUSES)
+          scope = tab ? base.where(status: tab) : base
+          total = scope.count
+          lignes = scope.recent.includes(:contact, :structure, :revenue, :pole).limit(plafond)
+          clotures = exercices_clotures
+
+          render json: {
+            sales_invoices: lignes.map { |invoice| ligne_json(invoice, clotures) },
+            status: tab, counts: SalesInvoice::STATUSES.index_with { counts[_1].to_i }, count_all: counts.values.sum,
+            totals: {
+              count: total,
+              amount_excl_vat_cents: scope.sum(Arel.sql("#{SIGNE} * sales_invoices.amount_excl_vat_cents")).to_i,
+              total_incl_vat_cents: scope.sum(Arel.sql("#{SIGNE} * sales_invoices.total_incl_vat_cents")).to_i,
+              issued_incl_vat_cents: scope.issued.sum(Arel.sql("#{SIGNE} * sales_invoices.total_incl_vat_cents")).to_i
+            },
+            cap: plafond, capped: total > plafond
+          }
         end
 
+        # La fiche du panneau v1 : la facture entière (lignes, ventilation TVA,
+        # client, envoi), plus ses liens et les gestes qu'elle permet.
         def show
-          render json: SalesInvoiceResource.new(@invoice).serialize
+          clotures = exercices_clotures
+          corps = SalesInvoiceResource.new(@invoice).to_h
+          render json: { sales_invoice: corps.stringify_keys.merge(fiche_json(@invoice, clotures).stringify_keys) }
         end
 
         def create
@@ -48,6 +84,14 @@ module Api
         end
 
         def issue
+          if @invoice.draft? && (exercice = exercice_clos(@invoice.structure_id, @invoice.issue_date || Date.current))
+            return render_error("fiscal_year_closed", :unprocessable_content, messages: [ message_exercice(exercice) ])
+          end
+          entrees = @invoice.issue_blocker_entries
+          if entrees.any?
+            return render_error("not_issuable", :unprocessable_content, blockers: entrees.map(&:first), messages: entrees.map(&:last))
+          end
+
           @invoice.issue!(Current.user)
           render json: SalesInvoiceResource.new(@invoice.reload).serialize
         rescue SalesInvoice::NotIssuable => e
@@ -56,7 +100,10 @@ module Api
 
         # Une note de crédit en brouillon, qui reprend la facture émise.
         def credit_note
-          return render_error("not_creditable", :unprocessable_content, messages: [ "seule une facture émise se crédite" ]) unless @invoice.issued? && !@invoice.credit_note?
+          unless @invoice.issued? && !@invoice.credit_note?
+            return render_error("not_creditable", :unprocessable_content, reason: (@invoice.credit_note? ? "credit_note" : "draft"),
+                                                                           messages: [ "seule une facture émise se crédite" ])
+          end
 
           note = @invoice.build_credit_note(Current.user)
           note.save!
@@ -101,6 +148,11 @@ module Api
 
         # 2026-11-27 — envoyée au client hors My Semisto (`sent_on`, défaut aujourd'hui).
         def mark_sent
+          return render_error("invoice_not_issued", :unprocessable_content) unless @invoice.issued?
+          if @invoice.sent? && @invoice.delivery_channel != "manual"
+            return render_error("already_sent", :unprocessable_content, delivery_channel: @invoice.delivery_channel)
+          end
+
           SalesInvoiceDelivery.new(@invoice).mark_sent_manually!(Current.user, on: params[:sent_on].presence || Date.current)
           render json: SalesInvoiceResource.new(@invoice.reload).serialize
         rescue SalesInvoiceDelivery::NotSendable => e
@@ -124,6 +176,83 @@ module Api
         end
 
         private
+
+        # Une ligne du tableau v1 (`sales_invoices/_rangee`), sans appel par
+        # ligne : tout vient des colonnes et des associations préchargées.
+        def ligne_json(invoice, clotures)
+          signe = invoice.credit_note? ? -1 : 1
+          invoice.slice(*LIGNE).to_h.merge(
+            label: invoice.label, reference: invoice.reference,
+            buyer_name: invoice.buyer[:name],
+            structure: invoice.structure && { id: invoice.structure.id, name: invoice.structure.name },
+            pole: invoice.pole && { id: invoice.pole.id, name: invoice.pole.name },
+            signed_total_incl_vat_cents: signe * invoice.total_incl_vat_cents.to_i,
+            sent: invoice.sent?, received: invoice.revenue&.received? || false,
+            fiscal_locked: verrouillee?(invoice, clotures),
+            edit_fields: invoice.draft? ? CHAMPS_EN_LIGNE : []
+          )
+        end
+
+        # Les liens et les gestes de la fiche. Le PDF reste servi par Rails :
+        # `pdf_path` (aperçu du brouillon ou fichier de l'émission), même session.
+        def fiche_json(invoice, clotures)
+          routes = Rails.application.routes.url_helpers
+          verrou = verrouillee?(invoice, clotures)
+          date_emission = invoice.issue_date || Date.current
+          exercice = invoice.draft? && exercice_clos(invoice.structure_id, date_emission)
+          bloquants = invoice.draft? ? invoice.issue_blocker_entries.map(&:first) : []
+          bloquants += [ "fiscal_year_closed" ] if exercice
+          envoi = SalesInvoiceDelivery.new(invoice)
+          envoi_bloquants = invoice.issued? ? envoi.blocker_entries.map(&:first) : []
+          {
+            reference: invoice.reference,
+            structure: invoice.structure && { id: invoice.structure.id, name: invoice.structure.name },
+            pole: invoice.pole && { id: invoice.pole.id, name: invoice.pole.name },
+            contact: invoice.contact && { id: invoice.contact.id, name: invoice.contact.display_name },
+            revenue: invoice.revenue && { id: invoice.revenue.id, name: invoice.revenue.name, received: invoice.revenue.received?,
+                                          url: routes.administratio_revenue_path(invoice.revenue) },
+            credited_invoice: invoice.credited_invoice && { id: invoice.credited_invoice.id, label: invoice.credited_invoice.label },
+            credit_notes: invoice.credit_notes.map { |n| { id: n.id, label: n.label, status: n.status, total_incl_vat_cents: n.total_incl_vat_cents } },
+            creditable_cents: (invoice.creditable_cents if invoice.issued? && !invoice.credit_note?),
+            issue_blocker_codes: bloquants,
+            # Le panneau d'envoi v1 : qui a envoyé, dernier relevé Recommand,
+            # e-mail direct (particulier sans n° d'entreprise) ou Recommand.
+            send_blocker_codes: envoi_bloquants,
+            sent_by: invoice.sent_by && { id: invoice.sent_by.id, name: invoice.sent_by.full_name },
+            delivery_checked_at: invoice.delivery_checked_at,
+            direct_email: envoi.direct_email?,
+            pdf_path: routes.pdf_administratio_sales_invoice_path(invoice),
+            fiscal_locked: verrou,
+            edit_fields: invoice.draft? ? CHAMPS_EN_LIGNE : [],
+            actions: {
+              update: invoice.draft?, destroy: invoice.draft?, issue: invoice.draft? && bloquants.empty?,
+              credit_note: invoice.issued? && !invoice.credit_note?, duplicate: !invoice.credit_note?,
+              mark_sent: invoice.issued? && (!invoice.sent? || invoice.delivery_channel == "manual"),
+              unmark_sent: invoice.delivery_channel == "manual",
+              deliver: invoice.issued? && envoi_bloquants.empty?,
+              refresh_delivery: invoice.recommand_document_id.present?
+            }
+          }
+        end
+
+        # Émise dans un exercice clôturé de sa structure : sa recette est figée.
+        def verrouillee?(invoice, clotures)
+          invoice.issued? && invoice.issue_date.present? &&
+            clotures.fetch(invoice.structure_id, []).any? { |r| r.cover?(invoice.issue_date) }
+        end
+
+        def exercice_clos(structure_id, date) = FiscalYear.closed_covering(structure_id, date)
+
+        def message_exercice(exercice)
+          I18n.t("activerecord.errors.messages.fiscal_year_closed", label: exercice.label, structure: exercice.structure.name,
+                                                                     default: "#{exercice.label} : exercice clôturé")
+        end
+
+        # Les exercices clôturés du hub, par structure, lus une fois par requête.
+        def exercices_clotures
+          current_hub.fiscal_years.closed.pluck(:structure_id, :starts_on, :ends_on)
+                     .group_by(&:first).transform_values { |l| l.map { |_, du, au| du..au } }
+        end
 
         def set_invoice
           @invoice = current_hub.sales_invoices.find_by(id: params[:id])

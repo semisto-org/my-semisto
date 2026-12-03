@@ -1,0 +1,251 @@
+require "test_helper"
+
+# A9 : Administratif › Factures de vente en API, jumeau du tableau v1
+# (`Administratio::SalesInvoicesController#index`, `_rangee`) et de la fiche du
+# panneau (`_fiche`) : onglets, totaux sur tout le filtre, lignes dessinées sans
+# appel par ligne, et les gestes (émettre, marquer envoyée, note de crédit)
+# avec leurs codes nommés et le verrou d'exercice. Rien ne part vers
+# l'extérieur : aucun de ces gestes n'envoie la facture.
+class ApiAdministratioFacturesTest < ActionDispatch::IntegrationTest
+  setup do
+    @user = users(:one)
+    @hub = hubs(:wallonie)
+    @other_hub = hubs(:catalunya)
+    grant!(@user, :administratio, hub: @hub)
+    @token = ApiToken.create!(user: @user, hub: @hub, name: "factures", scopes: %w[administratio])
+    @auth = { "Authorization" => "Bearer #{@token.raw_token}" }
+    @structure = structures(:semisto_asbl)
+    @structure.update!(iban: "BE68 5390 0754 7034", address: "Rue de la Forêt 1\n5530 Yvoir", next_invoice_number: 39)
+    @client = @hub.contacts.create!(kind: "person", first_name: "Florence", last_name: "Mertens", email: "florence@exemple.org",
+                                    street: "Rue des Saules 4", postal_code: "4000", city: "Liège", country: "BE")
+  end
+
+  def brouillon(prix = "100,00", hub: @hub, structure: @structure, contact: @client, **attrs)
+    invoice = hub.sales_invoices.new({ structure: structure, contact: contact, title: "Conception de votre forêt comestible" }.merge(attrs))
+    invoice.lines.build(description: "Conception", quantity: 1, unit_price_euros: prix, vat_rate: "21")
+    invoice.save!
+    invoice
+  end
+
+  def body = response.parsed_body
+  def code = body.dig("error", "code")
+  def lignes = body["sales_invoices"].index_by { _1["id"] }
+  def geste(invoice, chemin, **params)
+    post "/api/v1/administratio/sales_invoices/#{invoice.id}/#{chemin}", params: params, headers: @auth, as: :json
+  end
+
+  def cloturer_2025
+    @hub.fiscal_years.create!(structure: @structure, starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31))
+        .update_column(:status, "closed")
+  end
+
+  test "sans jeton : 401 ; sans le scope administratio : 403" do
+    get "/api/v1/administratio/sales_invoices"
+    assert_response :unauthorized
+    autre = ApiToken.create!(user: @user, hub: @hub, name: "p", scopes: %w[projecto])
+    get "/api/v1/administratio/sales_invoices", headers: { "Authorization" => "Bearer #{autre.raw_token}" }
+    assert_response :forbidden
+  end
+
+  test "le tableau : onglets, compteurs, totaux sur tout le filtre, les notes de crédit se retranchent" do
+    emise = brouillon("100,00").issue!(@user)
+    note = emise.build_credit_note(@user)
+    note.save!
+    note.issue!(@user)
+    brouillon("50,00", title: "Taille fruitière")
+    brouillon("9,00", hub: @other_hub, structure: Structure.default_for(@other_hub), contact: nil, title: "Ailleurs")
+
+    get "/api/v1/administratio/sales_invoices", headers: @auth
+    assert_response :success
+    assert_equal({ "draft" => 1, "issued" => 2 }, body["counts"])
+    assert_equal 3, body["count_all"]
+    # 121 − 121 + 60,50 : la note de crédit annule la facture.
+    assert_equal({ "count" => 3, "amount_excl_vat_cents" => 5_000, "total_incl_vat_cents" => 6_050, "issued_incl_vat_cents" => 0 }, body["totals"])
+    assert_equal [ 5_000, false ], body.values_at("cap", "capped")
+
+    get "/api/v1/administratio/sales_invoices", params: { status: "issued" }, headers: @auth
+    assert_equal [ "issued", 2 ], [ body["status"], body["sales_invoices"].size ]
+    assert_equal({ "draft" => 1, "issued" => 2 }, body["counts"], "les compteurs restent ceux de la recherche, avant l'onglet")
+    assert_equal [ 12_100, -12_100 ].sort, body["sales_invoices"].pluck("signed_total_incl_vat_cents").sort
+
+    get "/api/v1/administratio/sales_invoices", params: { q: "Taille" }, headers: @auth
+    assert_equal [ "Taille fruitière" ], body["sales_invoices"].pluck("title")
+    assert_equal 6_050, body.dig("totals", "total_incl_vat_cents")
+  end
+
+  test "une ligne se dessine sans appel par ligne : client, structure, pôle, envoi, encaissement, cellules" do
+    emise = brouillon.issue!(@user)
+    emise.revenue.update!(status: "received", received_at: Date.current)
+    draft = brouillon("20,00")
+
+    get "/api/v1/administratio/sales_invoices", headers: @auth
+    ligne = lignes[emise.id]
+    assert_equal [ 39, "39", "Florence Mertens", { "id" => @structure.id, "name" => @structure.name } ],
+                 ligne.values_at("number", "reference", "buyer_name", "structure")
+    assert_equal [ "issued", true, false, [] ], ligne.values_at("status", "received", "sent", "edit_fields")
+    assert_equal [ "draft", %w[title due_date], nil ], lignes[draft.id].values_at("status", "edit_fields", "number")
+    assert_nil ligne["lines"], "les lignes sont sur la fiche"
+  end
+
+  test "pas de requête par ligne : le nombre de requêtes ne grandit pas avec les factures" do
+    compter = lambda do
+      n = 0
+      abonne = ActiveSupport::Notifications.subscribe("sql.active_record") { |*, p| n += 1 unless p[:name] == "SCHEMA" || p[:cached] }
+      get "/api/v1/administratio/sales_invoices", headers: @auth
+      ActiveSupport::Notifications.unsubscribe(abonne)
+      n
+    end
+    2.times { brouillon.issue!(@user) }
+    avant = compter.call
+    6.times { brouillon.issue!(@user) }
+    brouillon
+    assert_equal avant, compter.call
+  end
+
+  test "le plafond se dit (capped), les totaux couvrent quand même tout le filtre" do
+    3.times { brouillon("10,00") }
+    Api::V1::Administratio::SalesInvoicesController.plafond = 2
+    get "/api/v1/administratio/sales_invoices", headers: @auth
+    assert_equal [ 2, true, 2 ], [ body["cap"], body["capped"], body["sales_invoices"].size ]
+    assert_equal [ 3, 3_630 ], body["totals"].values_at("count", "total_incl_vat_cents")
+  ensure
+    Api::V1::Administratio::SalesInvoicesController.plafond = Api::V1::Administratio::SalesInvoicesController::CAP
+  end
+
+  test "la fiche : la facture entière, ses liens, le PDF servi par Rails et les gestes permis" do
+    emise = brouillon.issue!(@user)
+    get "/api/v1/administratio/sales_invoices/#{emise.id}", headers: @auth
+    assert_response :success
+    fiche = body["sales_invoice"]
+    routes = Rails.application.routes.url_helpers
+    assert_equal 1, fiche["lines"].size
+    assert_equal routes.pdf_administratio_sales_invoice_path(emise), fiche["pdf_path"]
+    assert_equal({ "id" => emise.revenue_id, "name" => emise.revenue.name, "received" => false,
+                   "url" => routes.administratio_revenue_path(emise.revenue_id) }, fiche["revenue"])
+    assert_equal 12_100, fiche["creditable_cents"]
+    assert_equal({ "update" => false, "destroy" => false, "issue" => false, "credit_note" => true, "duplicate" => true,
+                   "mark_sent" => true, "unmark_sent" => false, "deliver" => true, "refresh_delivery" => false }, fiche["actions"])
+
+    draft = brouillon(contact: nil)
+    get "/api/v1/administratio/sales_invoices/#{draft.id}", headers: @auth
+    assert_equal [ %w[no_client], false ], [ body.dig("sales_invoice", "issue_blocker_codes"), body.dig("sales_invoice", "actions", "issue") ]
+
+    get "/api/v1/administratio/sales_invoices/#{brouillon(hub: @other_hub, structure: Structure.default_for(@other_hub), contact: nil).id}", headers: @auth
+    assert_response :not_found
+  end
+
+  test "émettre : bloquants nommés, puis le numéro ; rien ne part vers le client" do
+    draft = brouillon(contact: nil)
+    geste(draft, "issue")
+    assert_response :unprocessable_content
+    assert_equal [ "not_issuable", %w[no_client] ], [ code, body.dig("error", "blockers") ]
+    assert_nil draft.reload.number
+
+    draft.update!(contact: @client)
+    geste(draft, "issue")
+    assert_response :success
+    assert_equal [ 39, "issued" ], body["sales_invoice"].values_at("number", "status")
+    assert_nil draft.reload.sent_at, "émettre n'envoie rien"
+  end
+
+  test "le verrou d'exercice : une émission datée d'un exercice clôturé est refusée, aucun numéro n'est pris" do
+    cloturer_2025
+    draft = brouillon(issue_date: Date.new(2025, 12, 20))
+    get "/api/v1/administratio/sales_invoices/#{draft.id}", headers: @auth
+    assert_includes body.dig("sales_invoice", "issue_blocker_codes"), "fiscal_year_closed"
+
+    geste(draft, "issue")
+    assert_response :unprocessable_content
+    assert_equal "fiscal_year_closed", code
+    assert_equal [ nil, "draft", 39 ], [ draft.reload.number, draft.status, @structure.reload.next_invoice_number ]
+
+    emise = brouillon(issue_date: Date.new(2025, 6, 1))
+    emise.update_columns(status: "issued", number: 12, issued_at: Time.current)
+    get "/api/v1/administratio/sales_invoices", headers: @auth
+    assert lignes[emise.id]["fiscal_locked"]
+    assert_not lignes[draft.id]["fiscal_locked"]
+  end
+
+  test "marquer envoyée : codes nommés, la date, et la mention se retire" do
+    draft = brouillon
+    geste(draft, "mark_sent")
+    assert_equal "invoice_not_issued", code
+
+    emise = brouillon.issue!(@user)
+    geste(emise, "mark_sent", sent_on: Date.current.iso8601)
+    assert_response :success
+    assert_equal "manual", body.dig("sales_invoice", "delivery_channel")
+    geste(emise, "mark_sent", sent_on: (Date.current + 1).iso8601)
+    assert_equal "invalid_date", code
+    geste(emise, "unmark_sent")
+    assert_response :success
+    assert_nil emise.reload.sent_at
+
+    envoyee = brouillon.issue!(@user)
+    envoyee.update!(sent_at: Time.current, delivery_channel: "email", delivery_status: "delivered", delivery_address: "florence@exemple.org")
+    geste(envoyee, "mark_sent")
+    assert_equal [ "already_sent", "email" ], [ code, body.dig("error", "delivery_channel") ]
+    geste(envoyee, "unmark_sent")
+    assert_equal "not_manual", code
+  end
+
+  test "la note de crédit : un brouillon qui reprend la facture ; refus nommés" do
+    draft = brouillon
+    geste(draft, "credit_note")
+    assert_equal [ "not_creditable", "draft" ], [ code, body.dig("error", "reason") ]
+
+    emise = brouillon.issue!(@user)
+    geste(emise, "credit_note")
+    assert_response :created
+    note = body["sales_invoice"]
+    assert_equal [ "credit_note", "draft", emise.id ], note.values_at("kind", "status", "credited_invoice_id")
+
+    geste(SalesInvoice.find(note["id"]), "credit_note")
+    assert_equal [ "not_creditable", "credit_note" ], [ code, body.dig("error", "reason") ]
+  end
+
+  test "la fiche dessine le panneau d'envoi v1 : qui, quand, e-mail direct ou Recommand, codes des bloquants" do
+    emise = brouillon.issue!(@user)
+    get "/api/v1/administratio/sales_invoices/#{emise.id}", headers: @auth
+    fiche = body["sales_invoice"]
+    assert_equal [ true, [], nil, nil ], fiche.values_at("direct_email", "send_blocker_codes", "sent_by", "delivery_checked_at")
+    assert_equal [ true, false ], fiche["actions"].values_at("deliver", "refresh_delivery")
+
+    verifie = Time.zone.local(2026, 11, 30, 9, 0)
+    emise.update_columns(sent_at: verifie, sent_by_id: @user.id, delivery_channel: "peppol", recommand_document_id: "doc_exemple",
+                         delivery_status: "pending", delivery_checked_at: verifie)
+    get "/api/v1/administratio/sales_invoices/#{emise.id}", headers: @auth
+    fiche = body["sales_invoice"]
+    assert_equal({ "id" => @user.id, "name" => @user.full_name }, fiche["sent_by"])
+    assert_equal verifie, Time.zone.parse(fiche["delivery_checked_at"])
+    assert_equal true, fiche.dig("actions", "refresh_delivery")
+
+    # Un particulier sans e-mail : rien ne part, le code le dit.
+    sans_email = brouillon(contact: @hub.contacts.create!(kind: "person", first_name: "Sans", last_name: "Courriel",
+                                                          street: "Rue 1", postal_code: "4000", city: "Liège", country: "BE")).issue!(@user)
+    get "/api/v1/administratio/sales_invoices/#{sans_email.id}", headers: @auth
+    assert_equal [ [ "no_email" ], false ], [ body.dig("sales_invoice", "send_blocker_codes"), body.dig("sales_invoice", "actions", "deliver") ]
+
+    # Une entreprise : Recommand, pas d'e-mail direct (sans configuration, le code le dit).
+    societe = @hub.contacts.create!(kind: "organisation", organisation_name: "Société Exemple", email: "compta@societe.exemple.org",
+                                    vat_number: "BE0123456749", street: "Rue 2", postal_code: "5000", city: "Namur", country: "BE")
+    pro = brouillon(contact: societe).issue!(@user)
+    get "/api/v1/administratio/sales_invoices/#{pro.id}", headers: @auth
+    assert_equal false, body.dig("sales_invoice", "direct_email")
+    assert_equal SalesInvoiceDelivery.new(pro).blocker_entries.map(&:first), body.dig("sales_invoice", "send_blocker_codes")
+
+    # Un brouillon n'a pas de bloquant d'envoi à montrer, et ne s'envoie pas.
+    get "/api/v1/administratio/sales_invoices/#{brouillon.id}", headers: @auth
+    assert_equal [ [], false ], [ body.dig("sales_invoice", "send_blocker_codes"), body.dig("sales_invoice", "actions", "deliver") ]
+  end
+
+  test "l'OpenAPI décrit le tableau, la fiche et les codes" do
+    get "/api/v1/openapi.json"
+    paths = response.parsed_body["paths"]
+    assert_match(/issued_incl_vat_cents/, paths.dig("/administratio/sales_invoices", "get", "summary"))
+    assert_match(/pdf_path/, paths.dig("/administratio/sales_invoices/{id}", "get", "summary"))
+    assert_match(/send_blocker_codes.*direct_email/m, paths.dig("/administratio/sales_invoices/{id}", "get", "summary"))
+    assert_match(/fiscal_year_closed/, paths.dig("/administratio/sales_invoices/{id}/issue", "post", "summary"))
+    assert_match(/already_sent/, paths.dig("/administratio/sales_invoices/{id}/mark_sent", "post", "summary"))
+  end
+end

@@ -113,6 +113,26 @@ class ApiAdministratioAcomptesTest < ActionDispatch::IntegrationTest
     @structure.update!(iban: "BE68 5390 0754 7034", address: "Rue 1\n5000 Namur")
     facture.issue!(@user)
     get "/api/v1/administratio/sales_invoices/advances", params: { contact_id: @client.id }, headers: @auth
-    assert_not_includes response.parsed_body["advances"].map { _1["id"] }, revenue.id
+    assert_equal [], response.parsed_body["advances"], "ni l'acompte déduit, ni la recette de la facture de solde"
+  end
+
+  test "les bloquants d'acompte ont leurs codes nommés : advance_exceeds, advance_already_deducted" do
+    @structure.update!(iban: "BE68 5390 0754 7034", address: "Rue 1\n5000 Namur")
+    revenue = acompte
+    premiere = @hub.sales_invoices.create!(title: "Solde", structure: @structure, contact: @client,
+                                           lines_attributes: [ { description: "Conception", quantity: 1, unit_price_cents: 80_000, vat_rate: "21" },
+                                                               SalesInvoice.advance_lines_for(revenue).first ])
+    premiere.issue!(@user)
+
+    seconde = @hub.sales_invoices.create!(title: "Autre solde", structure: @structure, contact: @client,
+                                          lines_attributes: [ { description: "Suivi", quantity: 1, unit_price_cents: 30_000, vat_rate: "21" },
+                                                              { kind: "advance", description: "Acompte", quantity: 1, unit_price_cents: 50_000,
+                                                                vat_rate: "21", advance_revenue_id: revenue.id } ])
+    get "/api/v1/administratio/sales_invoices/#{seconde.id}", headers: @auth
+    assert_equal %w[advance_exceeds advance_already_deducted], response.parsed_body.dig("sales_invoice", "issue_blocker_codes") & %w[advance_exceeds advance_already_deducted]
+    post "/api/v1/administratio/sales_invoices/#{seconde.id}/issue", headers: @auth
+    assert_response :unprocessable_content
+    assert_equal "not_issuable", response.parsed_body.dig("error", "code")
+    assert_includes response.parsed_body.dig("error", "blockers"), "advance_already_deducted"
   end
 end

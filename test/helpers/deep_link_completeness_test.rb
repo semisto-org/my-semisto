@@ -15,6 +15,11 @@ require "test_helper"
 # route n'est qu'un PATCH/DELETE, et m'a fait déclarer `Todolist` liée en
 # profondeur alors qu'elle n'a pas de page. Un test existant l'a refusé.
 class DeepLinkCompletenessTest < ActionDispatch::IntegrationTest
+  # Rails 8 charge les routes à la demande en test : `named_routes` reste vide
+  # tant que rien ne les a tirées, et le test qui la lit en premier (selon la
+  # graine) voyait zéro route. On les charge avant chaque test.
+  setup { Rails.application.reload_routes_unless_loaded }
+
   # Contrôleurs qui servent un `GET …/:id` en action `show`.
   def show_controllers
     @show_controllers ||= Rails.application.routes.routes.filter_map do |r|

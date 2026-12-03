@@ -16,6 +16,38 @@ module Api
         render json: { administratif_accueil: vue.as_json }
       end
 
+      # Les dépenses : la liste filtrée (paramètres de l'écran v1), ses comptes,
+      # ses totaux, les colonnes de la personne, et la coquille.
+      def depenses
+        annee = exercice_demande
+        structure = structure_demandee
+        cadre = ::Administratio::AccueilVue.new(hub: current_hub, user: Current.user, structure: structure, annee: annee).cadre
+        liste = ::Administratio::DepensesVue.new(hub: current_hub, user: Current.user, structure: structure, annee: annee, params: params)
+        render json: { administratif_depenses: cadre.merge(liste.as_json) }
+      end
+
+      # La fiche d'une dépense de ce hub (404 sinon), pour le tiroir.
+      def depense
+        expense = current_hub.expenses.includes(:poles, :lines, :supplier_contact, :structure).find(params[:id])
+        render json: { depense: ::Administratio::DepenseFiche.new(expense).as_json }
+      end
+
+      # Les colonnes d'un tableau, choisies par personne (comme
+      # `Administratio::TableColumnsController`) : PATCH order[] et hidden[],
+      # DELETE pour revenir aux colonnes par défaut.
+      def colonnes
+        table = params[:table].to_s
+        return render_error("not_found", :not_found) unless ::Administratio::TableColumns::TABLES.key?(table)
+        colonnes =
+          if request.delete?
+            ::Administratio::TableColumns.reset!(Current.user, table)
+            ::Administratio::TableColumns.new(table)
+          else
+            ::Administratio::TableColumns.save!(Current.user, table, order: Array(params[:order]).map(&:to_s), hidden: Array(params[:hidden]).map(&:to_s))
+          end
+        render json: { colonnes: ::Administratio::DepensesVue.colonnes_json(colonnes, table) }
+      end
+
       private
 
       # `structure_id` d'un AUTRE hub ne sélectionne rien (ISC-204) : « toutes ».

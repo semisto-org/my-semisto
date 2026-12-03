@@ -208,34 +208,37 @@ class SalesInvoice < ApplicationRecord
   end
 
   # Ce qui empêche d'émettre, en clair (vide = émissible).
-  def issue_blockers
+  def issue_blockers = issue_blocker_entries.map(&:last)
+
+  # Les mêmes, avec leur clé (`no_lines`, `no_client`…) : l'API les rend comme
+  # codes nommés, l'écran n'en lit que le texte.
+  def issue_blocker_entries
+    t = ->(key, **opts) { [ key.to_s, I18n.t("administratio.sales_invoices.blockers.#{key}", **opts) ] }
     reasons = []
-    reasons << I18n.t("administratio.sales_invoices.blockers.not_draft") unless draft?
-    reasons << I18n.t("administratio.sales_invoices.blockers.no_lines") if active_lines.empty?
-    reasons << I18n.t("administratio.sales_invoices.blockers.no_total") unless total_incl_vat_cents.to_i.positive?
-    if vat_breakdown.any? { _1[:base_cents].negative? }
-      reasons << I18n.t("administratio.sales_invoices.blockers.advance_exceeds")
-    end
-    reasons << I18n.t("administratio.sales_invoices.blockers.advance_already_deducted") if !credit_note? && advance_overdrawn?
+    reasons << t.(:not_draft) unless draft?
+    reasons << t.(:no_lines) if active_lines.empty?
+    reasons << t.(:no_total) unless total_incl_vat_cents.to_i.positive?
+    reasons << t.(:advance_exceeds) if vat_breakdown.any? { _1[:base_cents].negative? }
+    reasons << t.(:advance_already_deducted) if !credit_note? && advance_overdrawn?
     b = buyer
-    reasons << I18n.t("administratio.sales_invoices.blockers.no_client") if b[:name].blank?
+    reasons << t.(:no_client) if b[:name].blank?
     # L'adresse n'est exigée que d'un client avec un n° d'entreprise (Peppol, et
     # Recommand la réclame). Un particulier peut n'en avoir aucune : sa facture
     # part par email depuis My Semisto (2026-11-03, Michael).
     if b[:vat_number].present? && (b[:street].blank? || b[:postal_code].blank? || b[:city].blank?)
-      reasons << I18n.t("administratio.sales_invoices.blockers.no_address")
+      reasons << t.(:no_address)
     end
     if credit_note?
       credited = credited_invoice
       if credited.nil?
-        reasons << I18n.t("administratio.sales_invoices.blockers.no_credited_invoice")
+        reasons << t.(:no_credited_invoice)
       elsif total_incl_vat_cents.to_i > credited.creditable_cents
-        reasons << I18n.t("administratio.sales_invoices.blockers.exceeds_credited",
-                          amount: ActiveSupport::NumberHelper.number_to_currency(credited.creditable_cents / 100.0, unit: "€", format: "%n %u",
-                                                                                 separator: ",", delimiter: " "))
+        reasons << t.(:exceeds_credited,
+                         amount: ActiveSupport::NumberHelper.number_to_currency(credited.creditable_cents / 100.0, unit: "€", format: "%n %u",
+                                                                                separator: ",", delimiter: " "))
       end
     else
-      reasons << I18n.t("administratio.sales_invoices.blockers.no_iban") if structure&.iban.blank?
+      reasons << t.(:no_iban) if structure&.iban.blank?
     end
     reasons
   end
@@ -246,14 +249,18 @@ class SalesInvoice < ApplicationRecord
   # facture d'acompte émise ici ou chez Billit, un paiement enregistré), hors la
   # recette de cette facture-ci, la plus récente d'abord.
   #
-  # 2026-12-02 : seulement celles dont il RESTE quelque chose à déduire : un
-  # acompte déjà déduit par une facture émise ne se propose plus (sauf ce qu'une
+  # 2026-12-02 : seulement celles dont il RESTE quelque chose à déduire, et pas
+  # la recette d'une facture de solde (une facture qui déduit elle-même un
+  # acompte n'en est pas un). Un acompte déjà déduit par une facture émise ne se propose plus (sauf ce qu'une
   # note de crédit sur cette facture a rendu). Une déduction partielle laisse le
   # reste à déduire sur une facture suivante.
   def self.advance_candidates(hub, contact_id, except_revenue_id: nil)
     return [] if contact_id.blank?
+    # Une facture de solde (qui déduit elle-même un acompte) n'est pas un acompte.
+    soldes = SalesInvoice.where(kind: "invoice").where.not(revenue_id: nil)
+                         .where(id: SalesInvoiceLine.where(kind: "advance").select(:sales_invoice_id)).select(:revenue_id)
     revenues = hub.revenues.where(contact_id: contact_id).where.not(status: "draft").where("total_incl_vat_cents > 0")
-                  .where.not(id: except_revenue_id).includes(:lines).recent.limit(50).to_a
+                  .where.not(id: except_revenue_id).where.not(id: soldes).includes(:lines).recent.limit(50).to_a
     restes = advance_remaining(revenues)
     revenues.select { |r| restes.any? { |(id, _), cents| id == r.id && cents.positive? } }
   end
