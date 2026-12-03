@@ -148,6 +148,18 @@ module Api
         refus_piece(e.record, field: field)
       end
 
+      # La Caisse (v1 `Administratio::CaisseController#show`) : UNE structure à la
+      # fois (celle demandée, sinon la structure par défaut du hub ; jamais
+      # « toutes »), sa caisse créée à la demande comme en v1, le solde sur
+      # toutes les dates, les mouvements de l'exercice. La saisie, la cellule et
+      # la suppression passent par `/administratio/transactions`.
+      def caisse
+        structure = structure_demandee || ::Structure.default_for(current_hub)
+        accueil = ::Administratio::AccueilVue.new(hub: current_hub, user: Current.user, structure: structure, annee: exercice_demande)
+        vue = ::Administratio::CaisseVue.new(hub: current_hub, user: Current.user, structure: structure, periode: accueil.exercice_periode)
+        render json: { administratif_caisse: accueil.cadre.merge(vue.as_json) }
+      end
+
       # Les colonnes d'un tableau, choisies par personne (comme
       # `Administratio::TableColumnsController`) : PATCH order[] et hidden[],
       # DELETE pour revenir aux colonnes par défaut.

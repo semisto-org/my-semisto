@@ -2755,6 +2755,14 @@ end
       delete "my/administratif/depenses/:id", to: "my_administratif#supprimer_depense"
       patch "my/administratif/depenses/:id/champ", to: "my_administratif#champ_depense"
       delete "my/administratif/depenses/:id/justificatifs/:attachment_id", to: "my_administratif#retirer_justificatif"
+      # v2 (A11) : les factures d'achat Peppol à traiter.
+      get "my/administratif/peppol", to: "my_administratif_peppol#show"
+      post "my/administratif/peppol/relever", to: "my_administratif_peppol#relever"
+      get "my/administratif/peppol/:id", to: "my_administratif_peppol#fiche", constraints: { id: /\d+/ }
+      post "my/administratif/peppol/:id/creer", to: "my_administratif_peppol#creer", constraints: { id: /\d+/ }
+      post "my/administratif/peppol/:id/rattacher", to: "my_administratif_peppol#rattacher", constraints: { id: /\d+/ }
+      post "my/administratif/peppol/:id/ecarter", to: "my_administratif_peppol#ecarter", constraints: { id: /\d+/ }
+      post "my/administratif/peppol/:id/remettre", to: "my_administratif_peppol#remettre", constraints: { id: /\d+/ }
       get "my/administratif/recettes", to: "my_administratif_recettes#index"
       get "my/administratif/recettes/formulaire", to: "my_administratif_recettes#formulaire"
       post "my/administratif/recettes", to: "my_administratif_recettes#create"
@@ -2766,12 +2774,27 @@ end
       get "my/administratif/mouvements", to: "my_administratif_mouvements#index"
       get "my/administratif/rapprochement", to: "my_administratif_rapprochement#show"
       get "my/administratif/mouvements/:id", to: "my_administratif_mouvements#show"
+      # v2 (A15) : le Comptoir, ses produits et ses ventes.
+      get "my/administratif/produits", to: "my_administratif_produits#index"
+      post "my/administratif/produits", to: "my_administratif_produits#create"
+      patch "my/administratif/produits/:id", to: "my_administratif_produits#update"
+      delete "my/administratif/produits/:id", to: "my_administratif_produits#destroy"
+      patch "my/administratif/produits/:id/champ", to: "my_administratif_produits#champ"
+      get "my/administratif/ventes", to: "my_administratif_ventes#index"
+      get "my/administratif/ventes/formulaire", to: "my_administratif_ventes#formulaire"
+      post "my/administratif/ventes", to: "my_administratif_ventes#create"
+      get "my/administratif/ventes/:id", to: "my_administratif_ventes#show"
+      patch "my/administratif/ventes/:id", to: "my_administratif_ventes#update"
+      delete "my/administratif/ventes/:id", to: "my_administratif_ventes#destroy"
+      patch "my/administratif/ventes/:id/champ", to: "my_administratif_ventes#champ"
       get "my/administratif/assemblees", to: "my_administratif_gouvernance#assemblees"
       get "my/administratif/gouvernance", to: "my_administratif_gouvernance#gouvernance"
       post "my/administratif/gouvernance/ubo", to: "my_administratif_gouvernance#confirmer_ubo"
       # Les listes cherchées (client, fournisseur, projet) des Dépenses et des Recettes.
       get "my/administratif/contacts", to: "my_administratif_choix#contacts"
       get "my/administratif/projets", to: "my_administratif_choix#projets"
+      # v2 (A7) : la Caisse d'une structure, son solde et ses mouvements.
+      get "my/administratif/caisse", to: "my_administratif#caisse"
       patch "my/administratif/colonnes/:table", to: "my_administratif#colonnes"
       delete "my/administratif/colonnes/:table", to: "my_administratif#colonnes"
       # v2 : l'accueil « Activités » de l'Academy (lentille `academio`).
