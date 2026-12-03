@@ -47,7 +47,8 @@ function Column({ data, kind, label, tone, feedback, vote }: { data: Retrospecti
   const voting = useVote(data.project.id, r.id, data.project.hub_id);
   const refocus = useRefocus();
   const [text, setText] = useState("");
-  const [empty, setEmpty] = useState(false);
+  // Each refusal has its number: the same refusal, repeated, is said again.
+  const [empty, setEmpty] = useState(0);
   const field = `retro-note-${kind}`;
   const notes = r.notes.filter((n) => n.kind === kind);
   // KISS: the most voted first, as v1 sorts them; the timeline in the order written.
@@ -58,7 +59,7 @@ function Column({ data, kind, label, tone, feedback, vote }: { data: Retrospecti
     if (add.isPending) return;
     const t = text.trim();
     if (!t) {
-      setEmpty(true);
+      setEmpty((n) => n + 1);
       refocus(field);
       return;
     }
@@ -178,11 +179,11 @@ function Column({ data, kind, label, tone, feedback, vote }: { data: Retrospecti
               value={text}
               autoComplete="off"
               placeholder="Écrire un post-it…"
-              aria-invalid={empty || undefined}
-              aria-describedby={empty ? `${field}-error` : undefined}
+              aria-invalid={empty > 0 || undefined}
+              aria-describedby={empty > 0 ? `${field}-error` : undefined}
               onChange={(e) => {
                 setText(e.target.value);
-                setEmpty(false);
+                setEmpty(0);
               }}
               className={`${champ} min-h-11 flex-1`}
             />
@@ -190,8 +191,8 @@ function Column({ data, kind, label, tone, feedback, vote }: { data: Retrospecti
               Coller
             </button>
           </div>
-          {empty && (
-            <p id={`${field}-error`} role="alert" className="m-0 text-sm font-bold text-danger-700">
+          {empty > 0 && (
+            <p key={empty} id={`${field}-error`} role="alert" className="m-0 text-sm font-bold text-danger-700">
               Écris le post-it avant de le coller.
             </p>
           )}

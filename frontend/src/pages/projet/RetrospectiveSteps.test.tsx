@@ -150,6 +150,9 @@ describe("Rétrospective, étapes 1 à 3", () => {
     expect(field).toHaveAttribute("aria-invalid", "true");
     await waitFor(() => expect(field).toHaveFocus());
     expect(calls.some((c) => c.method === "POST")).toBe(false);
+    const first = within(high).getByRole("alert");
+    fireEvent.click(within(high).getByRole("button", { name: "Coller" }));
+    await waitFor(() => expect(within(high).getByRole("alert")).not.toBe(first));
 
     fireEvent.change(field, { target: { value: "La présentation au client" } });
     expect(field).not.toHaveAttribute("aria-invalid");
