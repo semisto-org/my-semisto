@@ -1010,7 +1010,7 @@ class OpenapiGenerator
           "summary" => "One contact's card in the Contacts lens, as the v1 /contacto/contacts/{id} screen reads it. Requires contacto " \
                        "(403 insufficient_scope otherwise); 404 for a contact of another hub. contacts_fiche {contact {id, nom, initiales, organisation, email, " \
                        "telephone, tva, linkedin (people only, http(s) only), region (people only), derniere_visite {le, libelle} or null, stage, adhesion_declinee, " \
-                       "etiquettes, liees {titre, contacts [{id, nom, url}]}, notes_html (sanitized) or null}, liens {modifier (v2), fusion (v2, this record preselected), acces_v1 (people only, v1 card)}, " \
+                       "etiquettes, liees {titre, contacts [{id, nom, url}]}, notes_html (sanitized) or null}, liens {modifier (v2), fusion (v2, this record preselected)}, onglet_acces (true for a person when the reader is a hub admin: GET /my/contacts/{id}/acces), " \
                        "academy {suivies, animees} (as GET /my/academy/contacts/{id} historique) only when the bearer also has academio and there is some, else null; " \
                        "commentable, commentaires [{id, auteur {id, nom}, cree_le, body_html}], activite [{id, acteur, action, le}] (20 latest)}.",
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
@@ -1043,6 +1043,40 @@ class OpenapiGenerator
                      "body (HTML) required, 422 invalid when empty. 201 with commentaire {id, auteur, cree_le, body_html} and message.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
         "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "properties" => { "body" => { "type" => "string" } }, "required" => [ "body" ] } } } }
+      } },
+      "/my/contacts/{id}/acces" => { "get" => {
+        "summary" => "The Accès tab of a contact's card: who this PERSON is in this hub. Hub ADMINS only (403 forbidden), requires contacto; 404 for a " \
+                     "contact of another hub, 422 person_only for an organisation. contact_acces {contact {id, nom, prenom}, my_semisto {etat: membre, " \
+                     "promouvoir or sans_email; promote with POST /contacto/contacts/{id}/portal_access}, compte (an account found through the linked " \
+                     "member or the e-mail), hub {id, nom, actif, and when active membership_id, role, seul_admin, moi, lentilles (governed by this hub)}, " \
+                     "lentilles [{cle, libelle}] (the ones a hub admin manages: /my/hub/reglages/personnes/{membership_id}/lentilles), projets [{id, nom, url, " \
+                     "archive, dernier_humain, groupes}], projets_ajoutables [{id, nom}] (every active project of the hub), activer {possible, nouveau_compte}, " \
+                     "prise_identite {possible}, voit {espace_membre, application, admin, projets, projets_lisibles, lentilles}}. Role and leaving the hub: " \
+                     "/hub_settings/people/{membership_id}; login link: /my/hub/reglages/personnes/{membership_id}/lien-connexion.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/contacts/{id}/acces/hub" => { "post" => {
+        "summary" => "Make the person active in the hub (a membership), by the Réglages invite gesture: an existing account joins without an e-mail; " \
+                     "without one, an account is created and invited. 422 email_required. 201 {contact_acces, invite}. Hub ADMINS only, requires contacto.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/contacts/{id}/acces/projets" => { "post" => {
+        "summary" => "Add the person to an active project of the hub, even one the admin is not a member of. 422 not_in_hub when the person is not " \
+                     "active in the hub; 404 for a project of another hub. 201 {contact_acces}. Hub ADMINS only, requires contacto.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "project_id", "in" => "query", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/contacts/{id}/acces/projets/{project_id}" => { "delete" => {
+        "summary" => "Remove the person from a project of the hub, with the guards of DELETE /projects/{id}/people: 422 last_member (a project never " \
+                     "stays without a human), 422 carried_by_groups {groups}, 404 not_a_member. 200 {contact_acces}. Hub ADMINS only, requires contacto.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/contacts/{id}/acces/prise-identite" => { "post" => {
+        "summary" => "Open the member space as this person (v1 impersonate): a 5-minute impersonation token for the LINKED member and an Event " \
+                     "my_semisto.impersonated on the contact. An authentication door: only from the screen's session, 403 screen_only for a Bearer " \
+                     "token; 422 impersonation_unavailable without an e-mail or a linked member. 201 {url, expire_dans}. Hub ADMINS only, requires contacto.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/contacts/tva" => { "get" => {
         "summary" => "What a VAT number says about a company, to fill the contact form while typing (v1 /vat_lookup). Requires contacto. vat_lookup as " \
