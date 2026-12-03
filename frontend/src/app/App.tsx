@@ -138,6 +138,8 @@ import { Recherche } from "../pages/Recherche";
 import { MesSemos } from "../pages/semos/MesSemos";
 import { EnBref as FinancesEnBref } from "../pages/finances/EnBref";
 import { NouvelleDepensePrevue } from "../pages/finances/NouvelleDepensePrevue";
+import { Pieces as FinancesPieces } from "../pages/finances/Pieces";
+import { RecettesDepenses } from "../pages/finances/RecettesDepenses";
 import { Tresorerie as FinancesTresorerie } from "../pages/finances/Tresorerie";
 import { SendSemos } from "../pages/semos/SendSemos";
 import { Sondage } from "../pages/outils/Sondage";
@@ -256,6 +258,8 @@ export const routes = [
       { path: "finances", element: <FinancesEnBref /> },
       { path: "finances/treasury", element: <FinancesTresorerie /> },
       { path: "finances/planned-expenses/new", element: <NouvelleDepensePrevue /> },
+      { path: "finances/ledger", element: <RecettesDepenses /> },
+      { path: "finances/pieces", element: <FinancesPieces /> },
       { path: "administratif", element: <AdministratifAccueil /> },
       { path: "administratif/depenses", element: <AdministratifDepenses /> },
       { path: "administratif/frais-km", element: <AdministratifFraisKm /> },

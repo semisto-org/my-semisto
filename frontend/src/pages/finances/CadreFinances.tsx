@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { ApiError } from "../../api/client";
-import type { FinancesFrame } from "../../api/finances";
+import type { FinancesFrame, Periods } from "../../api/finances";
 import { useMe } from "../../api/me";
 import { useAnnouncer } from "../../lib/announce";
 import { useAnnonceDArrivee, useFocusALArrivee } from "../projet/annonceDArrivee";
@@ -193,4 +193,36 @@ function Fraicheur({ frame }: { frame: FinancesFrame }) {
       </p>
     );
   return null;
+}
+
+// Le choix de la période (v1 `financio/_period_switcher`) : des liens qui
+// gardent la structure et les filtres, et ramènent à la première page.
+export function Periodes({ periods }: { periods: Periods }) {
+  const { pathname, search } = useLocation();
+  const vers = (key: string) => {
+    const params = new URLSearchParams(search);
+    params.set("period", key);
+    params.delete("page");
+    return `${pathname}?${params}`;
+  };
+  return (
+    <div role="group" aria-labelledby="finances-period-label" className="flex flex-wrap items-center gap-2" data-testid="finances-periods">
+      <span id="finances-period-label" className="mr-1 text-xs font-semibold uppercase tracking-[0.12em] text-loam-600">
+        {periods.label}
+      </span>
+      {periods.items.map((p) => (
+        <Link
+          key={p.key}
+          to={vers(p.key)}
+          aria-current={p.current ? "true" : undefined}
+          className={`inline-flex min-h-11 items-center rounded-md border px-3 text-sm font-semibold no-underline ${focus} ${
+            p.current ? "border-brand-800 bg-brand-800 text-white" : "border-loam-200 bg-white text-loam-700 hover:border-brand-300"
+          }`}
+          data-testid={`finances-period-${p.key}`}
+        >
+          {p.label}
+        </Link>
+      ))}
+    </div>
+  );
 }

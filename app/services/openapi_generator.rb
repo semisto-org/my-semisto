@@ -2136,6 +2136,34 @@ class OpenapiGenerator
           "parameters" => [ { "name" => "structure_id", "in" => "query", "schema" => { "type" => "string" } } ]
         }
       },
+      "/my/finances/ledger" => {
+        "get" => {
+          "summary" => "The Finances ledger screen (/financio/ledger, « Recettes et dépenses »): frame, title, subtitle, periods {label, items [{key ytd|last_year|rolling, " \
+                       "label, current}]}, and unless the structure is empty: totals [{key revenues|expenses|result, label, value, negative, sub, calcul}], " \
+                       "hundred [{key, title, empty, parts [{label, share, unclassified}]}] (shares add up to 100), lines [{key, title, previous, all_pieces, " \
+                       "all_pieces_url, coverage, items [{label, unclassified, url, delta, delta_tone good|bad|neutral, value, calcul, bar, previous_bar}]}] " \
+                       "(10 categories at most), team {title, hint, empty, columns, not_member, rows [{name, member, paid, paid_calcul, billable, semos}]}. " \
+                       "Requires financio; an unknown period reads as ytd.",
+          "parameters" => [ { "name" => "structure_id", "in" => "query", "schema" => { "type" => "string" } },
+                            { "name" => "period", "in" => "query", "schema" => { "type" => "string", "enum" => %w[ytd last_year rolling] } } ]
+        }
+      },
+      "/my/finances/pieces" => {
+        "get" => {
+          "summary" => "The Finances pieces screen (/financio/documents, « Les pièces »): every revenue or expense of the period with its document, read only, " \
+                       "30 per page. frame, title, subtitle, periods, kinds [{key expenses|revenues, label, current}], filters {category {label, all, current, " \
+                       "options [{value, label}]} (none = unclassified), pole {label, all, current, options} (none = without a pôle: for expenses, the " \
+                       "common costs), clear}, summary, columns, empty, pieces [{id, date, name, who, poles, category, amount, document {label, url} or null, " \
+                       "missing}], pagination {label, page, pages, text}. common=1 is read as pole=none for expenses. Requires financio.",
+          "parameters" => [ { "name" => "structure_id", "in" => "query", "schema" => { "type" => "string" } },
+                            { "name" => "period", "in" => "query", "schema" => { "type" => "string", "enum" => %w[ytd last_year rolling] } },
+                            { "name" => "kind", "in" => "query", "schema" => { "type" => "string", "enum" => %w[expenses revenues] } },
+                            { "name" => "category", "in" => "query", "schema" => { "type" => "string" } },
+                            { "name" => "pole", "in" => "query", "schema" => { "type" => "string" } },
+                            { "name" => "common", "in" => "query", "schema" => { "type" => "string" } },
+                            { "name" => "page", "in" => "query", "schema" => { "type" => "integer" } } ]
+        }
+      },
       "/my/finances/planned_expense_form" => {
         "get" => {
           "summary" => "What the « Signaler une dépense prévue » form offers: frame, labels, created (the confirmation text), default_structure_id, " \

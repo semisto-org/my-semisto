@@ -1,0 +1,82 @@
+# v2 (F3) : « Les pièces » (`/app/finances/pieces`), jumeau de l'écran v1
+# `financio/pieces` (ISC-1527) : chaque recette et chaque dépense de la
+# période, avec son justificatif, en lecture, 30 par page. Les filtres de la
+# v1 (sorte, catégorie, pôle, frais communs) se choisissent ici dans l'écran :
+# la catégorie parmi celles de la période, le pôle parmi ceux du hub, et
+# « Sans pôle » (pour une dépense, ce sont les frais communs de la v1,
+# `common=1`, qui reste lu pour les liens déjà donnés).
+module Financio
+  class PiecesPage < Screen
+    P = "financio.pieces.index".freeze
+    PER_PAGE = 30
+    KINDS = %w[expenses revenues].freeze
+    NONE = "none".freeze
+
+    def initialize(period: nil, kind: nil, category: nil, pole: nil, common: nil, page: nil, **options)
+      super(**options)
+      @ledger = Financio::Ledger.new(scope, period: period)
+      @kind = KINDS.include?(kind) ? kind : "expenses"
+      @category = category.presence
+      @pole = hub.poles.find_by(id: pole) if pole.present? && pole != NONE
+      @without_pole = @pole.nil? && (pole == NONE || (expenses? && common == "1"))
+      @requested_page = page.to_i
+    end
+
+    def as_json(*)
+      relation = filtered
+      count = relation.count
+      pages = [ (count.to_f / PER_PAGE).ceil, 1 ].max
+      page = @requested_page.clamp(1, pages)
+      { frame: frame_json(:ledger), title: t("#{P}.title"), subtitle: t("#{P}.subtitle"), periods: periods_json(@ledger.period),
+        kinds: KINDS.map { { key: _1, label: t("#{P}.kinds.#{_1}"), current: _1 == @kind } },
+        filters: filters_json, summary: t("#{P}.summary", count: count, total: eur(relation.sum(:amount_excl_vat_cents))),
+        columns: columns_json, empty: t("financio.common.no_data"),
+        pieces: relation.limit(PER_PAGE).offset((page - 1) * PER_PAGE).map { piece_json(_1) },
+        pagination: { label: t("#{P}.pagination"), page: page, pages: pages, text: t("#{P}.page", page: page, pages: pages) } }
+    end
+
+    private
+
+    def expenses? = @kind == "expenses"
+    def base = expenses? ? @ledger.expense_pieces : @ledger.revenue_pieces
+
+    def filtered
+      relation = base
+      relation = relation.where(category: @category) if @category && @category != NONE
+      relation = relation.where(category: [ nil, "" ]) if @category == NONE
+      if @pole
+        relation = expenses? ? relation.where(id: ExpensePole.where(pole_id: @pole.id).select(:expense_id)) : relation.where(pole_id: @pole.id)
+      elsif @without_pole
+        relation = expenses? ? relation.where.missing(:expense_poles) : relation.where(pole_id: nil)
+      end
+      relation
+    end
+
+    def filters_json
+      categories = base.unscope(:order, :includes).distinct.pluck(:category).map { _1.to_s.strip }.reject(&:empty?).uniq.sort
+      { category: { label: t("#{P}.category"), all: t("financio.pieces.filters.all_categories"), current: @category || "",
+                    options: [ { value: NONE, label: t("financio.common.unclassified") } ] + categories.map { { value: _1, label: _1 } } },
+        pole: { label: t("#{P}.pole"), all: t("financio.pieces.filters.all_poles"), current: @pole ? @pole.id.to_s : (@without_pole ? NONE : ""),
+                options: [ { value: NONE, label: t("financio.common.without_pole") } ] +
+                         hub.poles.where(enabled: true).order(:position).map { { value: _1.id.to_s, label: _1.label } } },
+        clear: t("#{P}.clear_filter") }
+    end
+
+    def columns_json
+      { date: t("#{P}.date"), label: t("#{P}.label"), who: expenses? ? t("#{P}.supplier") : t("#{P}.client"), pole: t("#{P}.pole"),
+        category: t("#{P}.category"), amount: t("#{P}.amount"), document: t("#{P}.document") }
+    end
+
+    def piece_json(piece)
+      date = expenses? ? piece.invoice_date : piece.date
+      poles = expenses? ? piece.poles.to_a : [ piece.pole ].compact
+      who = expenses? ? (piece.supplier_contact&.display_name || piece.supplier) : piece.contact&.display_name
+      document = piece.documents.first if piece.documents.attached?
+      { id: piece.id, date: date ? l(date, format: :short) : "–", name: piece.name.presence || "–", who: who.presence || "–",
+        poles: poles.any? ? poles.map(&:label).join(", ") : t("financio.common.without_pole"),
+        category: piece.category.presence || t("financio.common.unclassified"), amount: eur(piece.amount_excl_vat_cents),
+        document: document && { label: t("#{P}.attached"), url: rails_blob_path(document, disposition: "inline", only_path: true) },
+        missing: (t("#{P}.missing") unless document) }
+    end
+  end
+end
