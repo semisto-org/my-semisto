@@ -36,7 +36,7 @@ module FinancioCalculsHelper
     end
     Financio::Calcul.new(title: t("financio.calcul.autonomy.title"), lines: lines,
                          result: calcul_line(t("financio.calcul.autonomy.result"), nil, op: "=",
-                                             value: treasury.autonomy_months ? t("financio.home.show.kpi.months", n: financio_decimal(treasury.autonomy_months)) : "—"),
+                                             value: treasury.autonomy_months ? t("financio.home.show.kpi.months", n: financio_decimal(treasury.autonomy_months)) : "–"),
                          note: t("financio.calcul.outflow_note"),
                          links: [ Financio::Calcul.link(t("financio.calcul.links.treasury"), financio_treasury_path(financio_link_params)) ])
   end
@@ -151,7 +151,7 @@ module FinancioCalculsHelper
     rows = poles.direct_expenses_of(card.pole)
     lines = rows.map do |expense, share, shared|
       hint = [ calcul_piece_date(expense), (t("financio.calcul.poles.shared", count: shared, total: eur(expense.amount_excl_vat_cents)) if shared > 1) ].compact.join(" · ")
-      calcul_line(expense.name.presence || "—", share, hint: hint)
+      calcul_line(expense.name.presence || "–", share, hint: hint)
     end
     Financio::Calcul.new(title: t("financio.calcul.poles.direct", pole: card.pole.label), lines: lines,
                          result: calcul_line(t("financio.calcul.total"), card.direct_expenses_cents, op: "="),
@@ -176,7 +176,7 @@ module FinancioCalculsHelper
                calcul_line(t("financio.calcul.hours.total"), nil, op: "÷", value: financio_hours(card.hours),
                            hint: t("financio.calcul.hours.split", billable: financio_hours(card.billable_hours), semos: financio_hours(card.semos_hours))) ],
       result: calcul_line(t("financio.poles.show.card.per_hour"), nil, op: "=",
-                          value: card.contribution_per_hour_cents ? t("financio.poles.show.card.per_hour_value", amount: eur(card.contribution_per_hour_cents)) : "—"),
+                          value: card.contribution_per_hour_cents ? t("financio.poles.show.card.per_hour_value", amount: eur(card.contribution_per_hour_cents)) : "–"),
       note: t("financio.calcul.poles.per_hour_note")
     )
   end
@@ -334,7 +334,7 @@ module FinancioCalculsHelper
     count = pieces.respond_to?(:limit) ? pieces.count : pieces.size
     Financio::Calcul.new(
       title: title,
-      lines: shown.map { |piece| calcul_line(piece.name.presence || "—", piece.amount_excl_vat_cents, hint: calcul_piece_date(piece)) },
+      lines: shown.map { |piece| calcul_line(piece.name.presence || "–", piece.amount_excl_vat_cents, hint: calcul_piece_date(piece)) },
       more: count - shown.size,
       result: calcul_line(t("financio.calcul.total"), total_cents, op: "="),
       note: note || t("financio.calcul.pieces_note"),
@@ -347,6 +347,6 @@ module FinancioCalculsHelper
     doc = item.document
     who = kind == :receivables ? doc.try(:contact)&.display_name : doc.try(:supplier).presence
     hint = [ who, t("financio.calcul.due", date: l(item.due_on, format: :long)), (t("financio.calcul.late", days: item.days_late) if item.days_late.positive?) ].compact.join(" · ")
-    calcul_line(doc.name.presence || "—", item.amount_cents, hint: hint)
+    calcul_line(doc.name.presence || "–", item.amount_cents, hint: hint)
   end
 end

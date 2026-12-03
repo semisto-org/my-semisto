@@ -18,7 +18,7 @@ module FinancioHelper
   # « 37 287 € » — sans centimes : à l'échelle d'un écran de pilotage, les
   # centimes sont du bruit. Le détail au centime vit dans Administratif.
   def eur(cents, signed: false)
-    return "—" if cents.nil?
+    return "–" if cents.nil?
     value = number_with_delimiter((cents.abs / 100.0).round, delimiter: "\u202F")
     sign = ""
     sign = "−" if cents.negative?
@@ -37,12 +37,12 @@ module FinancioHelper
   end
 
   def financio_decimal(value, digits: 1)
-    return "—" if value.nil?
+    return "–" if value.nil?
     number_with_precision(value, precision: digits, separator: ",", delimiter: "\u202F")
   end
 
   def financio_percent(ratio)
-    return "—" if ratio.nil?
+    return "–" if ratio.nil?
     "#{(ratio * 100).round} %"
   end
 

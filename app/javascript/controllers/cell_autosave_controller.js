@@ -35,6 +35,6 @@ export default class extends Controller {
     const cell = document.querySelector(`[data-spacing-for="${CSS.escape(id)}"]`)
     if (!cell) return
     const d = Number(input.value)
-    cell.textContent = d > 0 ? `${Math.round(100 / Math.sqrt(d))} cm` : "—"
+    cell.textContent = d > 0 ? `${Math.round(100 / Math.sqrt(d))} cm` : "–"
   }
 }

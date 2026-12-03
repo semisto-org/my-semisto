@@ -187,7 +187,7 @@ class NovaBrain
     Dis que tu ne connais pas la cause, que le détail technique est dans les journaux de l'application,
     et propose simplement de réessayer.
   SYS
-  PLACEHOLDER = "🤖 Je suis Nova ! Ma clé API Claude n'est pas encore configurée — ajoute-la (Adminland → Nova) pour activer mes réponses."
+  PLACEHOLDER = "🤖 Je suis Nova ! Ma clé API Claude n'est pas encore configurée : ajoute-la (Adminland → Nova) pour activer mes réponses."
 
   # #753 — `addressed:` dit si le dernier message S'ADRESSE à Nova. `false` sur un
   # follow-up de fil : elle suit la conversation sans avoir été re-taggée, le

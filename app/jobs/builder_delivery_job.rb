@@ -119,7 +119,7 @@ class BuilderDeliveryJob < BuilderGithubJob
       et ce qu'elle peut aller vérifier.
       Termine EXACTEMENT par cette phrase, seule sur sa ligne :
       « #{I18n.t("builder.github.delivery_question")} »
-      Puis signe « — Nova ».
+      Puis signe « Nova », seul sur sa ligne.
 
       Ne parle pas du travail technique : ni du code, ni des tests, ni de la mise en ligne.
       Ne promets aucun délai. N'invente rien qui ne soit pas dans ce qui suit.

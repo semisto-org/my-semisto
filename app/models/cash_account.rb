@@ -39,7 +39,7 @@ class CashAccount < ApplicationRecord
   def self.caisse_name_for(hub, structure)
     base = I18n.t("administratio.caisse.default_name", default: "Caisse")
     return base if structure.nil? || hub.structures.count <= 1 || structure.default?
-    "#{base} — #{structure.name}"
+    "#{base} · #{structure.name}"
   end
 
   def caisse? = kind == "cash"

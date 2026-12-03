@@ -77,14 +77,14 @@ class BillitInvoice < ApplicationRecord
   # La pièce qui en est sortie (recette ou dépense).
   def piece = cost? ? expense : revenue
 
-  # « Facture Billit 37 — Semisto Academy » : le libellé de la recette créée.
-  # Un achat se nomme par son fournisseur : « UNDO SRL BV — facture 00716 ».
+  # « Facture Billit 37 : Semisto Academy » : le libellé de la recette créée.
+  # Un achat se nomme par son fournisseur : « UNDO SRL BV, facture 00716 ».
   def name
     return purchase_name if cost?
 
     label = credit_note? ? "Note de crédit Billit" : "Facture Billit"
     head = [ label, order_number.presence ].compact.join(" ")
-    [ head, title.presence || counterparty.presence ].compact.join(" — ")
+    [ head, title.presence || counterparty.presence ].compact.join(" : ")
   end
 
   # Crée la pièce, aux montants Billit tels quels (une facture multi-taux ne se
@@ -248,7 +248,7 @@ class BillitInvoice < ApplicationRecord
   def purchase_name
     label = credit_note? ? "note de crédit" : "facture"
     head = counterparty.presence || title.presence || "Fournisseur"
-    [ head, [ label, order_number.presence ].compact.join(" ") ].join(" — ")
+    [ head, [ label, order_number.presence ].compact.join(" ") ].join(", ")
   end
 
   # La dépense, aux montants et aux taux Billit, au nom du fournisseur (retrouvé

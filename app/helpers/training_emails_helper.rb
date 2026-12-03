@@ -6,7 +6,7 @@ module TrainingEmailsHelper
   # `in_time_zone`, une confirmation partie à 00:30 s'afficherait la veille, et
   # c'est exactement la minute où quelqu'un vient vérifier.
   def training_email_sent_at(time)
-    return "—" if time.blank?
+    return "–" if time.blank?
 
     l(time.in_time_zone, format: :training_email)
   end

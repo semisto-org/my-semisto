@@ -64,10 +64,10 @@ class BuilderQuestionRelayJob < BuilderGithubJob
 
       «#{" "}#{corps.to_s.truncate(4_000)} »
 
-      Si ce message DEMANDE quelque chose à la personne qui a déposé la demande — une
-      précision, un choix, un exemple —, écris-lui sa question dans ses mots à elle,
+      Si ce message DEMANDE quelque chose à la personne qui a déposé la demande (une
+      précision, un choix, un exemple), écris-lui sa question dans ses mots à elle,
       en commençant par « L'équipe a une question pour avancer : ». Une seule question.
-      Signe « — Nova ».
+      Signe « Nova », seul sur sa ligne.
 
       Si ce message n'appelle RIEN d'elle (un point d'avancement, une note technique,
       une difficulté interne), réponds EXACTEMENT #{NovaBrain::SILENCE} et rien d'autre.

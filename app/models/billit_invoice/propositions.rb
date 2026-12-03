@@ -99,7 +99,7 @@ class BillitInvoice::Propositions
     end
 
     score = [ score, SUR - 1 ].min unless exact
-    Proposition.new(kind: :expense, record: expense, titre: expense.name.presence || "—", date:, ecart_jours: ecart,
+    Proposition.new(kind: :expense, record: expense, titre: expense.name.presence || "–", date:, ecart_jours: ecart,
                     tiers:, reference: expense.piece_reference.presence, statut: expense.status,
                     montant_cents: expense.total_incl_vat_cents, ecart_cents:, raisons:, alertes:, score:)
   end
