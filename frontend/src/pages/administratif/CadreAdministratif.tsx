@@ -31,6 +31,7 @@ export function CadreAdministratif<T extends Donnees>({
   requete,
   actions,
   structureRequise = false,
+  nonFiltre = false,
   children,
 }: {
   titre: string;
@@ -41,6 +42,9 @@ export function CadreAdministratif<T extends Donnees>({
   actions?: (donnees: T) => ReactNode;
   // L'écran regarde toujours UNE structure (TVA, caisse) : pas de « Toutes ».
   structureRequise?: boolean;
+  // L'écran ne lit ni la structure ni l'exercice (la boîte Peppol) : les choix
+  // restent proposés (ils suivent la personne d'un écran à l'autre) et le disent.
+  nonFiltre?: boolean;
   children: (donnees: T) => ReactNode;
 }) {
   const h1 = useRef<HTMLHeadingElement>(null);
@@ -49,7 +53,7 @@ export function CadreAdministratif<T extends Donnees>({
 
   return (
     <div className="flex min-w-0 max-w-[1280px] flex-col gap-6 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-10">
-      {donnees && !refuse ? <BarreAdministratif barre={donnees.barre} contexte={donnees.contexte} ecran={ecran} structureRequise={structureRequise} /> : <div className="hidden lg:block" />}
+      {donnees && !refuse ? <BarreAdministratif barre={donnees.barre} contexte={donnees.contexte} ecran={ecran} structureRequise={structureRequise} nonFiltre={nonFiltre} /> : <div className="hidden lg:block" />}
 
       <div className="flex min-w-0 flex-col gap-6">
         <header className="flex flex-wrap items-end justify-between gap-4">
@@ -97,7 +101,19 @@ export function CadreAdministratif<T extends Donnees>({
 
 // ── La barre ───────────────────────────────────────────────────────────────
 
-function BarreAdministratif({ barre, contexte, ecran, structureRequise }: { barre: Barre; contexte: ContexteAdministratif; ecran: string; structureRequise: boolean }) {
+function BarreAdministratif({
+  barre,
+  contexte,
+  ecran,
+  structureRequise,
+  nonFiltre,
+}: {
+  barre: Barre;
+  contexte: ContexteAdministratif;
+  ecran: string;
+  structureRequise: boolean;
+  nonFiltre: boolean;
+}) {
   const [ouverte, setOuverte] = useState(false);
   const idNav = useId();
   const location = useLocation();
@@ -106,8 +122,8 @@ function BarreAdministratif({ barre, contexte, ecran, structureRequise }: { barr
 
   return (
     <aside className={`${carte} flex min-w-0 flex-col gap-3 p-3 lg:sticky lg:top-6`} aria-label="Administratif">
-      <ChoixStructure contexte={contexte} requise={structureRequise} />
-      <ChoixExercice contexte={contexte} />
+      <ChoixStructure contexte={contexte} requise={structureRequise} nonFiltre={nonFiltre} />
+      <ChoixExercice contexte={contexte} nonFiltre={nonFiltre} />
       <button
         type="button"
         aria-expanded={ouverte}
@@ -268,7 +284,9 @@ function Deroulant({
   );
 }
 
-function ChoixStructure({ contexte, requise }: { contexte: ContexteAdministratif; requise: boolean }) {
+const NON_FILTRE = "Non filtré ici";
+
+function ChoixStructure({ contexte, requise, nonFiltre }: { contexte: ContexteAdministratif; requise: boolean; nonFiltre: boolean }) {
   const { search, pathname } = useLocation();
   const { structures, structure } = contexte;
   const affichee = structure ?? (structures.length === 1 ? structures[0]! : null);
@@ -278,6 +296,7 @@ function ChoixStructure({ contexte, requise }: { contexte: ContexteAdministratif
       <p className="m-0 flex min-h-11 flex-col justify-center rounded-xl px-3 leading-tight" data-testid="structure">
         <span className="text-xs text-loam-600">Structure</span>
         <span className="truncate text-[15px] font-bold text-loam-900">{nom}</span>
+        {nonFiltre && <span className="truncate text-xs text-loam-600">{NON_FILTRE}</span>}
       </p>
     );
   }
@@ -285,19 +304,19 @@ function ChoixStructure({ contexte, requise }: { contexte: ContexteAdministratif
     ...(requise ? [] : [{ cle: "toutes", libelle: "Toutes les structures", vers: pathname + avec(search, { structure_id: null }), actif: !structure }]),
     ...structures.map((s) => ({ cle: String(s.id), libelle: s.nom, vers: pathname + avec(search, { structure_id: String(s.id) }), actif: structure?.id === s.id })),
   ];
-  const detail = requise ? "Déclarante" : structure ? "Filtre de cet écran" : `${structures.length} structures`;
+  const detail = nonFiltre ? NON_FILTRE : requise ? "Déclarante" : structure ? "Filtre de cet écran" : `${structures.length} structures`;
   return <Deroulant libelle="Structure" valeur={nom} detail={detail} choix={choix} testid="structure" />;
 }
 
 const SANS_PERIODE = { periode: null, quarter: null, piece: null };
 
-function ChoixExercice({ contexte }: { contexte: ContexteAdministratif }) {
+function ChoixExercice({ contexte, nonFiltre }: { contexte: ContexteAdministratif; nonFiltre: boolean }) {
   const { search, pathname } = useLocation();
   const { exercice, exercices } = contexte;
   const annee = new Date().getFullYear();
   const statut = (a: number) => (exercices.find((e) => e.annee === a)?.cloture ? "Clôturé" : a === annee ? "En cours" : "Ouvert");
   const valeur = exercice ? `Exercice ${exercice}` : "Tous les exercices";
-  const detail = exercice ? statut(exercice) : "Aucun filtre de date";
+  const detail = nonFiltre ? NON_FILTRE : exercice ? statut(exercice) : "Aucun filtre de date";
   // Changer d'exercice retire les filtres de période et la pièce ouverte, comme
   // en v1 (`administratio_barre_vers_exercice`) : ils appartenaient à l'ancien.
   const choix = [
