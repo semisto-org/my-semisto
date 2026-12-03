@@ -2,16 +2,10 @@ class MyTimesheetsController < ApplicationController
   include TimesheetTray
   before_action :require_hub
 
-  # #747 — les plages proposées. Le libellé vit en i18n, la borne ici : un preset
-  # est une DATE de début, « aujourd'hui » étant toujours la fin.
-  PRESETS = {
-    "month" => ->(today) { today.beginning_of_month },
-    "quarter" => ->(today) { today.beginning_of_quarter },
-    "year" => ->(today) { today.beginning_of_year },
-    "all" => ->(_today) { nil } # nil = depuis toujours
-  }.freeze
-
-  DEFAULT_PRESET = "year"
+  # #747 : les plages proposées, résolues une fois pour l'écran v1 et l'API v2
+  # (`MyTimesheetsReport`). Le libellé vit en i18n.
+  PRESETS = MyTimesheetsReport::PRESETS
+  DEFAULT_PRESET = MyTimesheetsReport::DEFAULT_PRESET
 
   # Les champs qu'on édite depuis la cellule. Le projet n'y est pas : déplacer une
   # ligne est un geste d'admin, journalisé (#1647).
@@ -146,28 +140,14 @@ class MyTimesheetsController < ApplicationController
     render turbo_stream: flux, status: status
   end
 
-  # La plage : un preset, ou deux dates libres. Les dates libres priment — on les
-  # a tapées exprès. L'URL les porte toutes les deux, donc l'écran est
-  # partageable et rechargeable.
+  # La plage : un preset, ou deux dates libres (qui priment). L'URL les porte
+  # toutes les deux : l'écran est partageable et rechargeable.
   def resolve_range
-    @to = parse_date(params[:to]) || Date.current
-    libre = parse_date(params[:from])
-    @preset = PRESETS.key?(params[:preset]) ? params[:preset] : (libre ? nil : DEFAULT_PRESET)
-    @from = libre || (@preset && PRESETS[@preset].call(@to)) || first_worked_on || @to
+    plage = MyTimesheetsReport.range(Current.user, preset: params[:preset], from: params[:from], to: params[:to])
+    @from, @to, @preset = plage.from, plage.to, plage.preset
   end
 
-  # « Tout » : la borne basse est la première heure jamais enregistrée par cette
-  # personne dans ce hub. Une date arbitraire (1970) ferait un champ de
-  # formulaire absurde et une URL qui ne dit rien.
-  def first_worked_on
-    Timesheet.where(user: Current.user).minimum(:worked_on)
-  end
-
-  def parse_date(value)
-    Date.iso8601(value.to_s) if value.present?
-  rescue Date::Error
-    nil
-  end
+  def parse_date(value) = MyTimesheetsReport.date(value)
 
   def timesheets_csv
     require "csv"
