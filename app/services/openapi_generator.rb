@@ -2280,6 +2280,27 @@ class OpenapiGenerator
           "parameters" => [ { "name" => "structure_id", "in" => "query", "schema" => { "type" => "string" } } ]
         }
       },
+      "/my/finances/mileage" => {
+        "get" => {
+          "summary" => "The Finances mileage screen (/financio/mileage, « Nos kilomètres »), for the hub's missions (km have no structure): frame, title, " \
+                       "subtitle, periods, empty (when no km on the period), and otherwise kpis [{key km|cost|co2|shared, label, value, sub, tone, calcul}], " \
+                       "months {title, hint, legend [{label, color}], items [{month, label, km, per_hour, parts [{label, color, km, height}]}]}, missions " \
+                       "{title, columns, no_hours, rows [{name, pole, km, trips, per_trip, hours, per_hour, per_hour_bar}]} (15 at most), drivers {title, " \
+                       "rate, hint, items [{name, trips, km, amount, bar}]}, shared {title, hint, columns, items [{day, mission, cars, avoidable}]} (8 at " \
+                       "most), coverage (null under 1 %). Requires financio.",
+          "parameters" => [ { "name" => "structure_id", "in" => "query", "schema" => { "type" => "string" } },
+                            { "name" => "period", "in" => "query", "schema" => { "type" => "string", "enum" => %w[ytd last_year rolling] } } ]
+        }
+      },
+      "/my/finances/method" => {
+        "get" => {
+          "summary" => "The Finances method screen (/financio/methodology, « Comment lire ces chiffres »): frame, title, subtitle, sources {title, items " \
+                       "[{key, name, what, state fresh|stale|never, last}]}, bridge (null for an empty structure) {title, intro, note, columns, rows [{key, " \
+                       "label, total, revenues, expenses}]}, conventions {title, items [{title, body}]}, shows {title, items}, accounts {title, body}, " \
+                       "glossary {title, items [{term, definition}]}. Requires financio.",
+          "parameters" => [ { "name" => "structure_id", "in" => "query", "schema" => { "type" => "string" } } ]
+        }
+      },
       "/my/finances/planned_expense_form" => {
         "get" => {
           "summary" => "What the « Signaler une dépense prévue » form offers: frame, labels, created (the confirmation text), default_structure_id, " \

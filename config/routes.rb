@@ -2953,6 +2953,8 @@ end
       get "my/finances/semos", to: "my_finances#semos"
       get "my/finances/decide", to: "my_finances#decide"
       get "my/finances/unit_costs", to: "my_finances#unit_costs"
+      get "my/finances/mileage", to: "my_finances#mileage"
+      get "my/finances/method", to: "my_finances#method_page"
       get "my/finances/planned_expense_form", to: "my_finances#planned_expense_form"
       get "my/administratif/budget", to: "my_administratif_budget#show"
       post "my/administratif/budget", to: "my_administratif_budget#creer"
