@@ -117,7 +117,10 @@ function ListingFormBody({ id, d }: { id: number | null; d: ListingForm }) {
   const nextKey = useRef(1);
   const fileInput = useRef<HTMLInputElement>(null);
 
-  const [errors, setErrors] = useState<{ fields: Partial<Record<Field, string>>; n: number }>({ fields: {}, n: 0 });
+  // `n` remounts each error line (a keyed role=alert), so a refusal repeated
+  // while the focus already sits on its field is read again; `focus` is false
+  // for a failed upload, said without pulling the person away from what they type.
+  const [errors, setErrors] = useState<{ fields: Partial<Record<Field, string>>; n: number; focus: boolean }>({ fields: {}, n: 0, focus: false });
   const [alert, setAlert, alertKey] = useAlertText();
   const [announcement, announce] = useAnnouncer();
   const refs = useRef<Partial<Record<Field | "alert", HTMLElement | null>>>({});
@@ -128,15 +131,17 @@ function ListingFormBody({ id, d }: { id: number | null; d: ListingForm }) {
   // Focus moves once React has committed the refusal: to the first field at
   // fault in the form's order, or to the alert when no field is named.
   useEffect(() => {
-    if (!errors.n) return;
+    if (!errors.n || !errors.focus) return;
     const first = ORDER.find((f) => errors.fields[f]);
     (first ? refs.current[first] : refs.current.alert)?.focus();
   }, [errors.n]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const refuse = (fields: Partial<Record<Field, string>>, message: string | null) => {
-    setErrors((e) => ({ fields, n: e.n + 1 }));
+    setErrors((e) => ({ fields, n: e.n + 1, focus: true }));
     setAlert(message);
   };
+  // A photo problem: the other fields keep what the server said about them.
+  const refusePhotos = (text: string, focus = true) => setErrors((e) => ({ fields: { ...e.fields, photos: text }, n: e.n + 1, focus }));
 
   const kept = (v?.photos ?? []).filter((p) => !removed.includes(p.id));
   const live = uploads.filter((u) => u.state !== "failed");
@@ -173,18 +178,18 @@ function ListingFormBody({ id, d }: { id: number | null; d: ListingForm }) {
         })
         .catch(() => {
           setUploads((u) => u.map((x) => (x.key === key ? { ...x, state: "failed" } : x)));
-          refuse({ photos: `${file.name} n'a pas pu être envoyée. Réessaie.` }, null);
+          refusePhotos(`${file.name} n'a pas pu être envoyée. Réessaie.`, false);
         });
     }
-    if (problems.length) refuse({ photos: problems.join(" ") }, null);
-    else if (errors.fields.photos) setErrors((e) => ({ fields: { ...e.fields, photos: undefined }, n: e.n }));
+    if (problems.length) refusePhotos(problems.join(" "));
+    else if (errors.fields.photos) setErrors((e) => ({ ...e, fields: { ...e.fields, photos: undefined } }));
     if (fileInput.current) fileInput.current.value = "";
   };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (save.isPending) return;
-    if (sending) return refuse({ photos: "Attends la fin de l'envoi des photos." }, null);
+    if (sending) return refusePhotos("Attends la fin de l'envoi des photos.");
     setAlert(null);
     announce("");
     save.mutate(
@@ -229,7 +234,7 @@ function ListingFormBody({ id, d }: { id: number | null; d: ListingForm }) {
     [...hints.filter(Boolean), err(f) ? `marketplace-error-${f}` : null].filter(Boolean).join(" ") || undefined;
   const errorLine = (f: Field) =>
     err(f) && (
-      <p id={`marketplace-error-${f}`} className={fieldError}>
+      <p key={errors.n} id={`marketplace-error-${f}`} role="alert" className={fieldError}>
         {err(f)}
       </p>
     );
@@ -365,6 +370,7 @@ function ListingFormBody({ id, d }: { id: number | null; d: ListingForm }) {
                     aria-label={`Retirer ${u.name}`}
                     onClick={() => {
                       setUploads((all) => all.filter((x) => x.key !== u.key));
+                      announce(`${u.name} est retirée.`);
                       fileInput.current?.focus();
                     }}
                     className="inline-flex min-h-11 items-center rounded-full px-3 text-xs font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600"
@@ -401,7 +407,7 @@ function ListingFormBody({ id, d }: { id: number | null; d: ListingForm }) {
           En Semos, en don à Semisto, ou les deux au choix de la personne. Au moins l'un des deux.
         </p>
         {err("base") && (
-          <p id="marketplace-error-base" ref={bind("base")} tabIndex={-1} className={`${fieldError} focus:outline-none`}>
+          <p key={errors.n} id="marketplace-error-base" ref={bind("base")} tabIndex={-1} role="alert" className={`${fieldError} focus:outline-none`}>
             {err("base")}
           </p>
         )}

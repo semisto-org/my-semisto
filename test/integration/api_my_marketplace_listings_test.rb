@@ -248,6 +248,29 @@ class ApiMyMarketplaceListingsTest < ActionDispatch::IntegrationTest
     assert @mine.reload.published?
   end
 
+  # Comme la v1 (le modèle et `withdrawn_hint_author` : « Tu peux la corriger
+  # puis la remettre en ligne ») : l'auteur remet en ligne une annonce retirée
+  # par la modération, mais sans badge. Elle repasse dans la file « à relire »
+  # de son hub, et un modérateur peut la retirer de nouveau : la modération
+  # n'est pas contournée.
+  test "a listing withdrawn by moderation comes back online unvalidated, in the review queue again" do
+    @mine.validate_by!(@admin.member)
+    @mine.withdraw_by!(@admin.member, "Sans lien avec le jardin-forêt.")
+    assert_not MarketplaceListing.awaiting_review.exists?(@mine.id)
+
+    sign_in_as @me
+    write :patch, "listings/#{@mine.id}/republish"
+    assert_response :success
+    @mine.reload
+    assert @mine.published?
+    assert_nil @mine.validated_at, "no badge: the withdrawal cleared it"
+    assert MarketplaceListing.awaiting_review.where(hub: @wallonie).where.not(member: @admin.member).exists?(@mine.id),
+           "back in the moderators' queue"
+
+    @mine.withdraw_by!(@admin.member, "Toujours sans lien.")
+    assert @mine.reload.withdrawn?
+  end
+
   test "writes come from the screen only: a Bearer token reads but gets 403 screen_only" do
     token = ApiToken.create!(user: @me, hub: @wallonie, name: "essai", scopes: [ "projecto" ])
     bearer = { "Authorization" => "Bearer #{token.raw_token}" }
