@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { PageApercu } from "../../api/academyApercu";
 import { repondreSommaireVide } from "../../test/sommaireVide";
+import { attendreFocus } from "../../test/attentes";
 
 const ME = {
   me: {
@@ -156,7 +157,7 @@ describe("Academy, l'onglet Aperçu d'une session", () => {
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(screen.getByText("Activité mise à jour.")).toHaveAttribute("role", "status"));
     expect(ecritures).toEqual([{ methode: "PATCH", url: "/projects/11/training", corps: { coordinator_note: "Prévoir les bottes et les gants" } }]);
-    await waitFor(() => expect(screen.getByRole("button", { name: "Modifier la note" })).toHaveFocus());
+    await attendreFocus("button", { name: "Modifier la note" });
     expect(screen.getByTestId("note")).toHaveTextContent("Prévoir les bottes et les gants");
   });
 
@@ -170,7 +171,7 @@ describe("Academy, l'onglet Aperçu d'une session", () => {
     expect(ecritures).toHaveLength(0);
     fireEvent.click(within(screen.getByRole("form", { name: "Modifier : Statut" })).getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(ecritures).toEqual([{ methode: "PATCH", url: "/projects/11/training", corps: { academy_status: "confirmed" } }]));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Modifier : Statut" })).toHaveFocus());
+    await attendreFocus("button", { name: "Modifier : Statut" });
   });
 
   it("le nom et les dates passent par la porte du projet ; un nom vide est refusé sur place", async () => {

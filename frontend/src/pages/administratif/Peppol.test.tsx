@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import { requetePeppol, type FichePeppol, type LigneATraiter, type LigneTraitee, type ListePeppol } from "../../api/administratifPeppol";
 import { repondreSommaireVide } from "../../test/sommaireVide";
+import { attendreFocus } from "../../test/attentes";
 
 const me = (grants: string[]) => ({
   me: {
@@ -244,7 +245,7 @@ describe("Administratif, factures Peppol", () => {
     await waitFor(() => expect(tableau().getByRole("link", { name: "Ouvrir la facture « Eau Exemple, facture 9 »" })).toHaveFocus());
 
     fireEvent.click(tableau().getByRole("button", { name: "Remettre à traiter « Eau Exemple, facture 9 »" }));
-    await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toHaveFocus());
+    await attendreFocus("heading", { level: 1 });
   });
 
   it("récupérer les factures : le bouton relève la boîte et annonce le résultat ; un refus se lit", async () => {

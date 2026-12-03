@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../app/App";
 import type { Recherche, Resultat } from "../api/mySearch";
 import { repondreSommaireVide } from "../test/sommaireVide";
+import { attendreFocus } from "../test/attentes";
 
 const ME = {
   me: {
@@ -188,7 +189,7 @@ describe("Recherche", () => {
 
     fireEvent.click(within(alerte).getByRole("button", { name: "Réessayer" }));
     await screen.findByText("Tailler les pommiers");
-    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Recherche" })).toHaveFocus());
+    await attendreFocus("heading", { level: 1, name: "Recherche" });
   }, 15_000);
 
   it("le retour arrière ramène à la recherche précédente, champ compris", async () => {

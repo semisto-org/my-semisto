@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../app/App";
 import type { CongesScolaires } from "../api/congesScolaires";
 import { repondreSommaireVide } from "../test/sommaireVide";
+import { attendreFocus } from "../test/attentes";
 
 const me = (role: string) => ({
   me: {
@@ -151,13 +152,13 @@ describe("Congés scolaires du hub", () => {
     const question = await screen.findByText("Supprimer « Vacances d'hiver » ? 14 jours seront retirés du calendrier.");
     await waitFor(() => expect(question).toHaveFocus());
     fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Supprimer Vacances d'hiver" })).toHaveFocus());
+    await attendreFocus("button", { name: "Supprimer Vacances d'hiver" });
     expect(appels.some((a) => a.method === "DELETE")).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Supprimer Vacances d'hiver" }));
     const ligne = (await screen.findByText(/14 jours seront retirés/)).closest("li")!;
     fireEvent.click(within(ligne).getByRole("button", { name: "Supprimer" }));
     expect(await screen.findByText("Période supprimée : 14 jours retirés.")).toBe(annonce());
-    await waitFor(() => expect(screen.getByRole("heading", { name: "À venir" })).toHaveFocus());
+    await attendreFocus("heading", { name: "À venir" });
     expect(screen.queryByText("Vacances d'hiver")).toBeNull();
   });
 

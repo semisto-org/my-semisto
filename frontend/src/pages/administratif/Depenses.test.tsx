@@ -71,6 +71,7 @@ const LISTE: ListeDepenses = {
   peppol_a_traiter: 0,
   liens: { nouvelle: "/administratio/expenses/new", peppol: "/administratio/peppol_invoices" },
 };
+import { trouverDialogue } from "../../test/attentes";
 
 const FICHE: FicheDepense = {
   id: 1, numero: "D-2026-1", statut: { cle: "ready_for_payment", libelle: "À payer" }, fournisseur: { nom: "Pépinière Exemple", url: "/administratio/fournisseurs/3" },
@@ -340,7 +341,7 @@ describe("Administratif, Dépenses", () => {
     await screen.findByTestId("tableau");
     (document.activeElement as HTMLElement | null)?.blur();
     fireEvent.click(within(screen.getAllByTestId("rangee")[0]!).getByText("D-2026-1"));
-    expect(await screen.findByRole("dialog", { name: "Plants de haie" })).toBeInTheDocument();
+    expect(await trouverDialogue("Plants de haie")).toBeInTheDocument();
     expect(screen.getByText("Chargement…")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Fermer" }));
     await waitFor(() => expect(router.state.location.search).toBe(""));

@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderPage, skill, stub } from "../../test/hubSettings";
+import { attendreFocus } from "../../test/attentes";
 
 const announcement = () => screen.getByTestId("settings-announcement");
 const writes = <T extends { method: string }>(calls: T[]) => calls.filter((a) => a.method !== "GET");
@@ -31,7 +32,7 @@ describe("Réglages du hub : Nova", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Valider « Tarif des stages »" }));
     await waitFor(() => expect(announcement()).toHaveTextContent("Savoir « Tarif des stages » validé"));
     await waitFor(() => expect(screen.queryByTestId("nova-proposals")).toBeNull());
-    await waitFor(() => expect(screen.getByRole("heading", { name: /^Savoirs de ce hub/ })).toHaveFocus());
+    await attendreFocus("heading", { name: /^Savoirs de ce hub/ });
     expect(document.activeElement).not.toBe(document.body);
     expect(writes(calls)).toEqual([{ url: "/api/v1/hub_settings/nova_skills/1/approve", method: "PATCH", body: undefined }]);
   });
@@ -43,7 +44,7 @@ describe("Réglages du hub : Nova", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Valider « Accès au verger »" }));
     await waitFor(() => expect(announcement()).toHaveTextContent("Savoir « Accès au verger » validé"));
     await waitFor(() => expect(screen.queryByRole("button", { name: "Valider « Accès au verger »" })).toBeNull());
-    await waitFor(() => expect(screen.getByRole("heading", { name: /^Proposés par Nova/ })).toHaveFocus());
+    await attendreFocus("heading", { name: /^Proposés par Nova/ });
   });
 
   it("refuser une proposition se confirme dans la page ; Échap annule et rend le focus", async () => {
@@ -54,7 +55,7 @@ describe("Réglages du hub : Nova", () => {
     const question = await screen.findByText("Refuser « Tarif des stages » ? Il sera supprimé.");
     await waitFor(() => expect(question).toHaveFocus());
     fireEvent.keyDown(question, { key: "Escape" });
-    await waitFor(() => expect(screen.getByRole("button", { name: "Refuser « Tarif des stages »" })).toHaveFocus());
+    await attendreFocus("button", { name: "Refuser « Tarif des stages »" });
     expect(writes(calls)).toHaveLength(0);
 
     fireEvent.click(screen.getByRole("button", { name: "Refuser « Tarif des stages »" }));
@@ -142,7 +143,7 @@ describe("Réglages du hub : Nova", () => {
     fireEvent.click(await screen.findByTestId("repo-delete-yes"));
     await waitFor(() => expect(announcement()).toHaveTextContent("Dépôt retiré."));
     await waitFor(() => expect(screen.queryByTestId("nova-repos")).toBeNull());
-    await waitFor(() => expect(screen.getByRole("heading", { name: "Dépôts de savoirs" })).toHaveFocus());
+    await attendreFocus("heading", { name: "Dépôts de savoirs" });
   });
 
   it("modifier puis retirer un savoir : Annuler et Échap rendent le focus à « Retirer » ; retiré, le focus va à « Ajouter un savoir »", async () => {
@@ -173,6 +174,6 @@ describe("Réglages du hub : Nova", () => {
     await screen.findByRole("heading", { name: "Modifier « Horaires de la pépinière »" });
     fireEvent.click(screen.getByTestId("nova-save"));
     await waitFor(() => expect(announcement()).toHaveTextContent("« Horaires de la pépinière » enregistré."));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Modifier « Horaires de la pépinière »" })).toHaveFocus());
+    await attendreFocus("button", { name: "Modifier « Horaires de la pépinière »" });
   });
 });

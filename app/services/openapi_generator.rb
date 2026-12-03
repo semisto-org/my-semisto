@@ -122,7 +122,8 @@ class OpenapiGenerator
               "name" => "kind", "in" => "query", "schema" => { "type" => "string", "enum" => (Retrospective::KINDS + RetroNote::KINDS).uniq },
               "description" => "Retrospective: end_of_project (default) or follow_up. RetroNote (required): where the sticky note goes — " \
                                "high / low (step 1, timeline: strong or difficult moment) or keep / improve / start / stop (step 3, KISS). " \
-                               "A RetroNote's text is its title; its parent_id must be a Retrospective (422 invalid_parent)."
+                               "A RetroNote's text is its title, whitespace squished (blank: 422 title_required); its parent_id must be a Retrospective (422 invalid_parent). " \
+                               "Only its author may rewrite that text (PATCH title: 403 not_editable)."
             },
             {
               "name" => "held_on", "in" => "query", "schema" => { "type" => "string", "format" => "date" },

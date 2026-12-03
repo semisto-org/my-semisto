@@ -7,6 +7,7 @@ import { envoyerFichier } from "../../api/envoiDirect";
 import type { ComposeurDocument } from "../../api/projectDocument";
 import type { FichierDuProjet } from "../../api/projectUpload";
 import { repondreSommaireVide } from "../../test/sommaireVide";
+import { attendreFocus } from "../../test/attentes";
 
 // L'envoi direct (MD5, PUT XHR) a ses propres tests : ici, chaque fichier rend
 // un signed_id, sauf « coupure.pdf » dont l'envoi échoue.
@@ -214,7 +215,7 @@ describe("La page d'un fichier", () => {
     expect(patch.body).toMatchObject({ title: "Plan du notaire", caption: "2026" });
     expect(patch.body?.notes).toContain("Vient du géomètre.");
     await waitFor(() => expect(statut()).toHaveTextContent("Fichier mis à jour."));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Renommer ou annoter" })).toHaveFocus());
+    await attendreFocus("button", { name: "Renommer ou annoter" });
   });
 
   it("deux enregistrements de suite : le focus revient chaque fois à « Renommer ou annoter », et chaque ouverture va au nom", async () => {
@@ -308,7 +309,7 @@ describe("La page d'un fichier", () => {
     fireEvent.click(screen.getByRole("button", { name: "Mettre à la corbeille" }));
     const groupe = screen.getByRole("group", { name: "Mettre ce fichier à la corbeille ?" });
     fireEvent.click(within(groupe).getByRole("button", { name: "Annuler" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Mettre à la corbeille" })).toHaveFocus());
+    await attendreFocus("button", { name: "Mettre à la corbeille" });
   });
 
   it("archiver puis restaurer ; la corbeille ramène au dossier avec l'annonce", async () => {

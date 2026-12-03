@@ -47,6 +47,11 @@ export function Tiroir({
       // Le focus revient à l'ouvreur s'il est encore là, sinon au titre de l'écran.
       const choisir = cible.current;
       requestAnimationFrame(() => {
+        // Un tiroir rouvert entre-temps (la pièce s'est remontée, ou une autre
+        // pièce s'est ouverte) a déjà posé le focus chez lui : cette frame en
+        // retard ne le lui reprend pas.
+        const actif = document.activeElement;
+        if (actif instanceof HTMLElement && actif.isConnected && actif.closest("dialog[open]")) return;
         const ailleurs = choisir?.();
         if (ailleurs) ailleurs.focus();
         else if (avant instanceof HTMLElement && avant.isConnected && avant !== document.body) avant.focus();

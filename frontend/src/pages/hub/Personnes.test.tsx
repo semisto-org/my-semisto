@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { Personne, ReglagesPersonnes } from "../../api/hubReglages";
 import { repondreSommaireVide } from "../../test/sommaireVide";
+import { attendreFocus } from "../../test/attentes";
 
 const me = (role: string) => ({
   me: {
@@ -116,7 +117,7 @@ describe("Réglages du hub : Personnes et rôles", () => {
     // Changer de section : le focus va au titre de la nouvelle, pas sur BODY.
     expect(screen.getByRole("heading", { level: 1, name: "Personnes et rôles" })).not.toHaveFocus();
     fireEvent.click(within(nav).getByRole("link", { name: "Groupes" }));
-    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Groupes" })).toHaveFocus());
+    await attendreFocus("heading", { level: 1, name: "Groupes" });
   });
 
   it("la recherche filtre par nom ou adresse, sans accents", async () => {
@@ -194,7 +195,7 @@ describe("Réglages du hub : Personnes et rôles", () => {
     fireEvent.click(within(ligne("Tom Dupont")).getByRole("button", { name: "Retirer du hub" }));
     await waitFor(() => expect(screen.queryByText("Tom Dupont")).not.toBeInTheDocument());
     expect(appels.some((a) => a.method === "DELETE" && a.url.endsWith("/people/12"))).toBe(true);
-    await waitFor(() => expect(screen.getByRole("button", { name: "Actions pour Zoé Leroy" })).toHaveFocus());
+    await attendreFocus("button", { name: "Actions pour Zoé Leroy" });
     expect(annonce()).toHaveTextContent("Tom Dupont a été retiré·e du hub.");
   });
 
@@ -247,7 +248,7 @@ describe("Réglages du hub : Personnes et rôles", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ajouter aux projets" }));
     await waitFor(() => expect(annonce()).toHaveTextContent("Projets rejoints : 1."));
     expect(appels.find((a) => a.url.endsWith("/invitation_assignments"))?.body).toEqual({ user_ids: [40, 41], project_ids: [101] });
-    await waitFor(() => expect(screen.getByRole("heading", { name: "Ajouter des personnes au hub" })).toHaveFocus());
+    await attendreFocus("heading", { name: "Ajouter des personnes au hub" });
   });
 
   it("inviter sans adresse : l'erreur sur le champ, rien n'est envoyé", async () => {

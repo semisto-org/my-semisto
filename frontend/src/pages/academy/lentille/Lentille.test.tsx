@@ -6,6 +6,7 @@ import { makeQueryClient, routes } from "../../../app/App";
 import type { DocumentsAcademy, FicheLieu, LieuxAcademy, TachesAcademy } from "../../../api/academyLentille";
 import type { TacheProjet } from "../../../api/projectTodoset";
 import { repondreSommaireVide } from "../../../test/sommaireVide";
+import { attendreFocus } from "../../../test/attentes";
 
 // Trois onglets de la lentille Academy : Réglages › Lieux, Tâches, Documents.
 // Chaque vue s'ouvre par son URL (initialEntries).
@@ -245,7 +246,7 @@ describe("Academy › Réglages › Lieux › fiche d'un lieu", () => {
       has_accommodation: false, latitude: "50.4669", longitude: "", website_url: "", description: "Accès PMR",
       photo_gallery: "https://exemple.org/a.jpg\nhttps://exemple.org/b.jpg", compatible_training_type_ids: [4, 5],
     });
-    await waitFor(() => expect(screen.getByRole("link", { name: "Verger du Nord" })).toHaveFocus());
+    await attendreFocus("link", { name: "Verger du Nord" });
     expect(screen.getAllByRole("status").some((s) => s.textContent === "Lieu de formation mis à jour.")).toBe(true);
     expect(router.state.location.state).toBeNull();
   });
@@ -315,14 +316,14 @@ describe("Academy › Réglages › Lieux › fiche d'un lieu", () => {
     await waitFor(() => expect(titre).toHaveFocus());
     expect(screen.getByText("2 activités s'y tiennent et perdront leur lieu. Le lieu ne pourra pas être récupéré.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Supprimer" })).toHaveFocus());
+    await attendreFocus("button", { name: "Supprimer" });
     expect(appels.some((a) => a.method === "DELETE")).toBe(false);
 
     fireEvent.click(screen.getByRole("button", { name: "Supprimer" }));
     fireEvent.click(await screen.findByRole("button", { name: "Supprimer le lieu" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/academy/reglages/lieux"));
     expect(appels.find((a) => a.method === "DELETE")!.url).toBe("/api/v1/academio/locations/2");
-    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Academy" })).toHaveFocus());
+    await attendreFocus("heading", { level: 1, name: "Academy" });
     expect(screen.getAllByRole("status").some((s) => s.textContent === "Lieu de formation supprimé.")).toBe(true);
   });
 

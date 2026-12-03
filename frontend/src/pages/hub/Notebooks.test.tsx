@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { Notebook, NotebookRequestsSettings, NotebooksSettings, NotebookTeamSettings } from "../../api/hubReglages";
 import { repondreSommaireVide } from "../../test/sommaireVide";
+import { attendreFocus } from "../../test/attentes";
 
 // The carnets in hub settings (C8, part B): the carnets, the editorial team,
 // the topic requests. Fictional people, fictional hub.
@@ -147,7 +148,7 @@ describe("Hub settings: Carnets", () => {
     renderPage("/hub/reglages/notebooks");
     await screen.findByRole("heading", { level: 3, name: "Les mares" });
     fireEvent.click(screen.getByRole("button", { name: "Mettre en ligne Les mares" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Retirer Les mares" })).toHaveFocus());
+    await attendreFocus("button", { name: "Retirer Les mares" });
     expect(announcement()).toHaveTextContent("Carnet en ligne : les membres le trouvent dans My Semisto.");
   });
 
@@ -174,7 +175,7 @@ describe("Hub settings: Carnets", () => {
     await waitFor(() => expect(screen.getByText(/son PDF et ses statistiques de lecture/)).toHaveFocus());
     expect(calls.some((c) => c.method === "DELETE")).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Supprimer le carnet" }));
-    await waitFor(() => expect(screen.getByRole("heading", { level: 3, name: "La greffe" })).toHaveFocus());
+    await attendreFocus("heading", { level: 3, name: "La greffe" });
     expect(announcement()).toHaveTextContent("Carnet « Les mares » supprimé.");
   });
 
@@ -207,7 +208,7 @@ describe("Hub settings: Carnets", () => {
     expect(said()).toHaveTextContent("Inès Lambert ajouté·e, 2e auteur.");
 
     fireEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Modifier Les mares vivantes" })).toHaveFocus());
+    await attendreFocus("button", { name: "Modifier Les mares vivantes" });
     const body = calls.find((c) => c.method === "PATCH")?.body as { carnet: Record<string, unknown> };
     expect(body.carnet).toMatchObject({ title: "Les mares vivantes", author_ids: [3, 5] });
     expect(body.carnet.description).toContain("Greffer.");
@@ -250,7 +251,7 @@ describe("Hub settings: Carnets", () => {
 
     fireEvent.change(file, { target: { files: [new File(["%PDF"], "champignons.pdf", { type: "application/pdf" })] } });
     fireEvent.click(within(form).getByRole("button", { name: "Mettre en ligne" }));
-    await waitFor(() => expect(screen.getByRole("heading", { level: 3, name: "Les champignons" })).toHaveFocus());
+    await attendreFocus("heading", { level: 3, name: "Les champignons" });
     expect(calls.find((c) => c.method === "POST")?.body).toMatchObject({ carnet: { title: "Les champignons", author_ids: [], pdf: "signed-pdf", published: true } });
     expect(announcement()).toHaveTextContent("Carnet en ligne : les membres le trouvent dans My Semisto.");
   });
@@ -267,7 +268,7 @@ describe("Hub settings: Carnets", () => {
     fireEvent.click(toggle);
     expect(item("Les ronces")).toHaveTextContent("« Déjà couvert. »");
     fireEvent.click(screen.getByRole("button", { name: "Mettre en ligne Les ronces" }));
-    await waitFor(() => expect(screen.getByRole("heading", { level: 3, name: "Les ronces" })).toHaveFocus());
+    await attendreFocus("heading", { level: 3, name: "Les ronces" });
     expect(screen.getByRole("heading", { level: 3, name: "Les ronces" }).id).toBe("notebook-30-title");
   });
 });
@@ -323,7 +324,7 @@ describe("Hub settings: Sujets demandés", () => {
     fireEvent.change(chooser, { target: { value: "comest" } });
     fireEvent.click(within(form).getByRole("option", { name: "Les champignons des forêts comestibles" }));
     fireEvent.click(within(form).getByRole("button", { name: "Marquer réalisée" }));
-    await waitFor(() => expect(screen.getByRole("heading", { level: 3, name: "Les mares" })).toHaveFocus());
+    await attendreFocus("heading", { level: 3, name: "Les mares" });
     expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({ carnet_id: 12 });
     expect(announcement()).toHaveTextContent("Demande marquée réalisée.");
   });
@@ -344,14 +345,14 @@ describe("Hub settings: Sujets demandés", () => {
     fireEvent.click(screen.getByRole("button", { name: "Supprimer Les mares" }));
     await waitFor(() => expect(screen.getByText("Supprimer la demande « Les mares » et ses votes ?")).toHaveFocus());
     fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Supprimer Les mares" })).toHaveFocus());
+    await attendreFocus("button", { name: "Supprimer Les mares" });
     fireEvent.click(screen.getByRole("button", { name: "Supprimer Les mares" }));
     fireEvent.click(screen.getByRole("button", { name: "Supprimer la demande" }));
-    await waitFor(() => expect(screen.getByRole("heading", { level: 3, name: "Les champignons" })).toHaveFocus());
+    await attendreFocus("heading", { level: 3, name: "Les champignons" });
     expect(calls.some((c) => c.method === "DELETE" && c.url.endsWith("/41"))).toBe(true);
 
     fireEvent.click(screen.getByRole("button", { name: "Rouvrir La greffe" }));
-    await waitFor(() => expect(screen.getByRole("heading", { level: 3, name: "La greffe" })).toHaveFocus());
+    await attendreFocus("heading", { level: 3, name: "La greffe" });
     expect(announcement()).toHaveTextContent("Demande rouverte.");
   });
 });

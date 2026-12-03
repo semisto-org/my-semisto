@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { Fenetre, FilDeDiscussion, Fichier, Message } from "../../api/messagerie";
 import { sonderDuree } from "./Pieces";
+import { attendreFocus, trouverDialogue } from "../../test/attentes";
 
 // Fichiers et notes vocales de la Messagerie : joindre (bouton, glisser-déposer,
 // coller), la progression, annuler et retirer ; enregistrer une note ; la
@@ -229,7 +230,7 @@ describe("Messagerie : fichiers et notes vocales", () => {
     await waitFor(() => expect(arreter).toHaveFocus());
     fireEvent.click(arreter);
     expect(pistes.stop).toHaveBeenCalled();
-    await waitFor(() => expect(screen.getByRole("button", { name: "Retirer la note" })).toHaveFocus());
+    await attendreFocus("button", { name: "Retirer la note" });
     await waitFor(() => expect(FauxXHR.tous).toHaveLength(1));
     expect(appels.find((a) => a.url.endsWith("/direct_uploads"))?.body).toMatchObject({ filename: "voice-note.webm", content_type: "audio/webm;codecs=opus" });
     act(() => FauxXHR.tous[0]!.terminer());
@@ -252,11 +253,11 @@ describe("Messagerie : fichiers et notes vocales", () => {
     };
     cliquer(screen.getByRole("button", { name: "Enregistrer une note vocale" }));
     cliquer(await screen.findByRole("button", { name: "Annuler" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Enregistrer une note vocale" })).toHaveFocus());
+    await attendreFocus("button", { name: "Enregistrer une note vocale" });
     cliquer(screen.getByRole("button", { name: "Enregistrer une note vocale" }));
     cliquer(await screen.findByRole("button", { name: "Arrêter l'enregistrement" }));
     cliquer(await screen.findByRole("button", { name: "Retirer la note" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Enregistrer une note vocale" })).toHaveFocus());
+    await attendreFocus("button", { name: "Enregistrer une note vocale" });
     expect(await screen.findByText("Note vocale retirée du message.")).toBeInTheDocument();
     Object.defineProperty(navigator, "mediaDevices", { value: undefined, configurable: true });
   });
@@ -299,7 +300,7 @@ describe("Messagerie : fichiers et notes vocales", () => {
     const vignette = await screen.findByRole("button", { name: "Agrandir pommier.jpg" });
     vignette.focus();
     fireEvent.click(vignette);
-    const boite = await screen.findByRole("dialog", { name: "pommier.jpg" });
+    const boite = await trouverDialogue("pommier.jpg");
     expect(boite).toHaveAttribute("aria-modal", "true");
     expect(within(boite).getByRole("button", { name: "Fermer" })).toHaveFocus();
     // Les flèches ne passent que par les images (comme la galerie v1), et le
@@ -322,7 +323,7 @@ describe("Messagerie : fichiers et notes vocales", () => {
 
     // Un PDF s'ouvre seul : pas de flèches.
     fireEvent.click(screen.getByRole("button", { name: "Aperçu rapide de plan.pdf" }));
-    const pdf = await screen.findByRole("dialog", { name: "plan.pdf" });
+    const pdf = await trouverDialogue("plan.pdf");
     expect(within(pdf).queryByRole("button", { name: "Aperçu suivant" })).toBeNull();
     fireEvent.keyDown(pdf, { key: "Escape" });
   });
@@ -361,12 +362,12 @@ describe("Messagerie : fichiers et notes vocales", () => {
     expect(await screen.findByText("Fichiers prêts à partir.")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Retirer b.txt" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Retirer c.txt" })).toHaveFocus());
+    await attendreFocus("button", { name: "Retirer c.txt" });
     expect(await screen.findByText("b.txt retiré du message.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Retirer c.txt" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Retirer a.txt" })).toHaveFocus());
+    await attendreFocus("button", { name: "Retirer a.txt" });
     fireEvent.click(screen.getByRole("button", { name: "Retirer a.txt" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Joindre un fichier" })).toHaveFocus());
+    await attendreFocus("button", { name: "Joindre un fichier" });
 
     joindre([new File(["d"], "d.txt")]);
     await waitFor(() => expect(FauxXHR.tous).toHaveLength(4));

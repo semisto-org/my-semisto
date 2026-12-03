@@ -3,6 +3,16 @@
 # reprennent ceux de la trame.
 fr:
   activerecord:
+    # Le refus du 4e vote par l'API (PATCH /recordings/:id `voted`) : le même
+    # texte que l'écran v1, posé là où ActiveModel le cherche.
+    errors:
+      models:
+        retro_note:
+          attributes:
+            base:
+              no_votes_left:
+                one: "Tu as déjà posé ta gommette."
+                other: "Tu as déjà posé tes %{count} gommettes : retire-en une pour voter ailleurs."
     models:
       retrospective_board: Rétrospectives
       retrospective: Rétrospective

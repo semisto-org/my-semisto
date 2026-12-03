@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { RetrospectivePage, RetrospectivesPage } from "../../api/projectRetrospectives";
+import { attendreFocus } from "../../test/attentes";
 
 const ME = {
   me: {
@@ -199,8 +200,11 @@ describe("Rétrospectives", () => {
     const h2 = await screen.findByRole("heading", { level: 2, name: "1. Timeline" });
     await waitFor(() => expect(h2).toHaveFocus());
     expect(within(strip).getByRole("link", { name: "1. Timeline" })).toHaveAttribute("aria-current", "step");
-    expect(screen.getByRole("link", { name: "Ouvrir la rétro dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/61?step=timeline");
     expect(screen.getByText("Étape 2 sur 6")).toBeInTheDocument();
+
+    fireEvent.click(within(strip).getByRole("link", { name: "4. Décisions" }));
+    await waitFor(() => expect(screen.getByRole("heading", { level: 2, name: "4. Décisions" })).toHaveFocus());
+    expect(screen.getByRole("link", { name: "Ouvrir la rétro dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/61?step=decisions");
   });
 
   it("the preparation saves each field as it is written, through PATCH /recordings/:id", async () => {
@@ -250,7 +254,7 @@ describe("Rétrospectives", () => {
     await screen.findByRole("heading", { level: 2, name: "Préparation" });
     const agenda = screen.getAllByRole("link", { name: "3. KISS" }).find((l) => !l.closest("[data-testid='retro-steps']"))!;
     fireEvent.click(agenda);
-    await waitFor(() => expect(screen.getByRole("heading", { level: 2, name: "3. KISS" })).toHaveFocus());
+    await attendreFocus("heading", { level: 2, name: "3. KISS" });
   });
 
   it("a failed save says so without marking the field invalid", async () => {

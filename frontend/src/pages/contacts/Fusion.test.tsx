@@ -2,6 +2,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Comparaison } from "../../api/contactsFusion";
 import { fiche, renderPage, stub } from "../../test/contactsFusion";
+import { attendreFocus } from "../../test/attentes";
 
 const choix = (p: URLSearchParams): Comparaison => ({
   groupes_doublons: 2,
@@ -46,12 +47,12 @@ describe("Contacts, fusionner deux fiches", () => {
     await waitFor(() => expect(router.state.location.search).toBe("?contact_id=5"));
     expect(await screen.findByTestId("fusion-perdant")).toHaveTextContent("Alice EXEMPLE");
     // L'étape change : le focus va à son titre, jamais sur BODY.
-    await waitFor(() => expect(screen.getByRole("heading", { name: "Fiche fusionnée puis supprimée : Alice EXEMPLE" })).toHaveFocus());
+    await attendreFocus("heading", { name: "Fiche fusionnée puis supprimée : Alice EXEMPLE" });
 
     fireEvent.click(screen.getByRole("link", { name: "Choisir une autre fiche à fusionner" }));
     await waitFor(() => expect(router.state.location.search).toBe(""));
     await screen.findAllByTestId("fusion-candidat");
-    await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toHaveFocus());
+    await attendreFocus("heading", { level: 1 });
   });
 
   it("au premier chargement d'une comparaison, le focus ne bouge pas", async () => {

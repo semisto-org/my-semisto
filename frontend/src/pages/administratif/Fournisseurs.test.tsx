@@ -75,6 +75,7 @@ const FICHE: FicheFournisseur = {
   ],
   liens: { page: "/administratio/fournisseurs/3" },
 };
+import { trouverDialogue } from "../../test/attentes";
 
 type Appel = { url: string; method: string; body?: string };
 
@@ -207,7 +208,7 @@ describe("Administratif, Fournisseurs", () => {
     renderPage("/administratif/fournisseurs");
     await screen.findByTestId("tableau");
     fireEvent.click(within(screen.getAllByTestId("rangee")[0]!).getByText("Les deux"));
-    expect(await screen.findByRole("dialog", { name: "Pépinière Exemple" })).toBeInTheDocument();
+    expect(await trouverDialogue("Pépinière Exemple")).toBeInTheDocument();
     expect(screen.getByText("Chargement…")).toBeInTheDocument();
   });
 
