@@ -78,9 +78,11 @@ module Api
         def advances
           except = current_hub.sales_invoices.find_by(id: params[:invoice_id])&.revenue_id
           incl = ActiveModel::Type::Boolean.new.cast(params[:prices_include_vat])
-          list = SalesInvoice.advance_candidates(current_hub, params[:contact_id], except_revenue_id: except).map do |revenue|
+          candidats = SalesInvoice.advance_candidates(current_hub, params[:contact_id], except_revenue_id: except)
+          restes = SalesInvoice.advance_remaining(candidats)
+          list = candidats.map do |revenue|
             { id: revenue.id, name: revenue.name, date: revenue.date&.iso8601, total_incl_vat_cents: revenue.total_incl_vat_cents,
-              lines: SalesInvoice.advance_lines_for(revenue, prices_include_vat: incl) }
+              lines: SalesInvoice.advance_lines_for(revenue, prices_include_vat: incl, restes: restes) }
           end
           render json: { advances: list }
         end

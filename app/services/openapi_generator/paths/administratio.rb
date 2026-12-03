@@ -66,16 +66,18 @@ class OpenapiGenerator
               "summary" => "Create a draft invoice. `lines`: [{description, quantity, unit_price_cents or unit_price_euros, vat_rate, position}], " \
                            "ordered by `position`; `kind: \"section\"` makes a separator line (title only, no quantity, price or VAT, not sent on Peppol). " \
                            "`kind: \"advance\"` deducts an advance already invoiced or received: positive unit price, negative net amount at its VAT rate, " \
-                           "optional `advance_revenue_id` (a revenue of the same hub, see `advances`); on Peppol it travels as a negative quantity and " \
-                           "cites the advance invoice in `invoiceReferences`. Issuing is refused while a VAT base would be negative. " \
+                           "optional `advance_revenue_id` (a revenue of the same hub and client, see `advances`; otherwise 422 invalid); on Peppol it travels as a negative quantity and " \
+                           "cites the advance invoice in `invoiceReferences`. Issuing is refused while a VAT base would be negative, or when an advance " \
+                           "is already deducted by an issued invoice beyond what remains. " \
                            "`from_revenue_id` prefills client, title and one line per VAT rate from a revenue already in the books (its amounts never change)",
               "parameters" => [ param("from_revenue_id", "integer", "invoice a revenue already in the books") ]
             }
           },
           "/administratio/sales_invoices/advances" => {
             "get" => {
-              "summary" => "Advances that can be deducted for a client: its revenues of this hub (not draft, positive total, 50 newest), each with " \
-                           "ready-made `lines` (`kind: \"advance\"`, one per VAT rate, `advance_revenue_id`) to add to a draft's `lines`",
+              "summary" => "Advances that can be deducted for a client: its revenues of this hub (not draft, positive total, 50 newest) with something " \
+                           "LEFT to deduct (advance lines of issued invoices citing it are subtracted, those of issued credit notes on them added back), " \
+                           "each with ready-made `lines` for the remainder (`kind: \"advance\"`, one per VAT rate, `advance_revenue_id`) to add to a draft's `lines`",
               "parameters" => [ param("contact_id", "integer", "the client", required: true),
                                 param("invoice_id", "integer", "the draft being written: its own revenue is left out"),
                                 param("prices_include_vat", "boolean", "unit prices incl. VAT when the draft is entered incl. VAT") ]

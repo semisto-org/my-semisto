@@ -265,13 +265,13 @@ class SalesInvoiceTest < ActiveSupport::TestCase
     assert_includes draft(contact: company).issue_blockers, no_address
   end
 
-  # 2026-12-01 : déduire un acompte déjà facturé (exemple fictif : solde du pré-projet,
-  # acompte HT à 21 % facturé ailleurs).
+  # 2026-12-01 : déduire un acompte déjà facturé (exemple inventé : facture de
+  # solde, acompte HT à 21 % facturé ailleurs).
   def acompte_revenue(**attrs)
-    @hub.revenues.create!({ name: "Dupont (acompte pré-projet)", category: "Prestations de services", structure: @structure,
-                            contact: @client, date: Date.new(2026, 2, 25), status: "received", vat_rate: "21",
-                            amount_excl_vat_cents: 163_000, vat_cents: 34_230, total_incl_vat_cents: 197_230,
-                            external_ref: "2026/003", preserve_totals: true }.merge(attrs))
+    @hub.revenues.create!({ name: "Acompte conception (exemple)", category: "Prestations de services", structure: @structure,
+                            contact: @client, date: Date.new(2026, 3, 14), status: "received", vat_rate: "21",
+                            amount_excl_vat_cents: 175_000, vat_cents: 36_750, total_incl_vat_cents: 211_750,
+                            external_ref: "EX-0117", preserve_totals: true }.merge(attrs))
   end
 
   test "un acompte déduit se retranche à son taux : la TVA ne porte que sur le solde" do
@@ -280,15 +280,15 @@ class SalesInvoiceTest < ActiveSupport::TestCase
     invoice.save!
 
     line = invoice.lines.find(&:advance?)
-    assert_equal "Acompte déjà facturé : facture n° 2026/003 du 25/02/2026", line.description
-    assert_equal(-163_000, line.amount_excl_vat_cents)
-    assert_equal 148_350 - 163_000, invoice.reload.amount_excl_vat_cents
+    assert_equal "Acompte déjà facturé : facture n° EX-0117 du 14/03/2026", line.description
+    assert_equal(-175_000, line.amount_excl_vat_cents)
+    assert_equal 148_350 - 175_000, invoice.reload.amount_excl_vat_cents
     assert_includes invoice.issue_blockers, I18n.t("administratio.sales_invoices.blockers.advance_exceeds")
 
-    invoice.lines.reject(&:advance?).first.update!(unit_price_euros: "3 685,40")
+    invoice.lines.reject(&:advance?).first.update!(unit_price_euros: "3 000,00")
     invoice.reload.save!
-    assert_equal 205_540, invoice.amount_excl_vat_cents
-    assert_equal 43_163, invoice.vat_cents
+    assert_equal 125_000, invoice.amount_excl_vat_cents
+    assert_equal 26_250, invoice.vat_cents
     assert_empty invoice.issue_blockers
   end
 
@@ -317,7 +317,7 @@ class SalesInvoiceTest < ActiveSupport::TestCase
     invoice.lines.first.update!(unit_price_euros: "4 000,00")
     invoice.lines.build(SalesInvoice.advance_lines_for(acompte_revenue, prices_include_vat: true).first)
     invoice.save!
-    assert_equal 400_000 - 197_230, invoice.reload.total_incl_vat_cents
+    assert_equal 400_000 - 211_750, invoice.reload.total_incl_vat_cents
 
     copy = invoice.duplicata(@user)
     assert copy.lines.none?(&:advance?)
@@ -332,5 +332,68 @@ class SalesInvoiceTest < ActiveSupport::TestCase
     line.advance_revenue = foreign
     foreign.hub_id = other.id
     refute line.valid?
+  end
+
+  # Relecture compta #83 : un acompte ne se déduit qu'une fois (en tout ou en
+  # parties), une note de crédit le rend déductible, et il reste au client.
+  test "un acompte déjà déduit par une facture émise ne se déduit pas une seconde fois" do
+    acompte = acompte_revenue(amount_excl_vat_cents: 50_000, vat_cents: 10_500, total_incl_vat_cents: 60_500)
+    premiere = draft
+    SalesInvoice.advance_lines_for(acompte).each { premiere.lines.build(_1) }
+    premiere.save!
+    premiere.issue!(@user)
+    assert_not_includes SalesInvoice.advance_candidates(@hub, @client.id).map(&:id), acompte.id, "plus rien à déduire"
+    assert_empty SalesInvoice.advance_lines_for(acompte)
+
+    seconde = draft
+    seconde.lines.build(kind: "advance", description: "Acompte", quantity: 1, unit_price_cents: 50_000, vat_rate: "21", advance_revenue: acompte)
+    seconde.save!
+    assert_includes seconde.issue_blockers, I18n.t("administratio.sales_invoices.blockers.advance_already_deducted")
+    assert_raises(SalesInvoice::NotIssuable) { seconde.issue!(@user) }
+    assert_nil seconde.reload.number
+
+    # La note de crédit sur la première rend l'acompte déductible.
+    premiere.build_credit_note(@user).tap(&:save!).issue!(@user)
+    assert_includes SalesInvoice.advance_candidates(@hub, @client.id).map(&:id), acompte.id
+    assert_empty seconde.reload.issue_blockers
+  end
+
+  test "une déduction partielle laisse le reste à déduire, et deux lignes d'un même brouillon comptent ensemble" do
+    acompte = acompte_revenue(amount_excl_vat_cents: 50_000, vat_cents: 10_500, total_incl_vat_cents: 60_500)
+    premiere = draft
+    premiere.lines.build(kind: "advance", description: "Acompte (partie)", quantity: 1, unit_price_cents: 20_000, vat_rate: "21", advance_revenue: acompte)
+    premiere.save!
+    premiere.issue!(@user)
+    assert_equal [ 30_000 ], SalesInvoice.advance_lines_for(acompte).map { _1[:unit_price_cents] }
+
+    seconde = draft
+    2.times { seconde.lines.build(kind: "advance", description: "Acompte", quantity: 1, unit_price_cents: 20_000, vat_rate: "21", advance_revenue: acompte) }
+    seconde.save!
+    assert_includes seconde.issue_blockers, I18n.t("administratio.sales_invoices.blockers.advance_already_deducted")
+    seconde.lines.select(&:advance?).last.destroy!
+    assert_empty seconde.reload.issue_blockers
+  end
+
+  test "l'acompte d'un autre client, ou une recette inconnue, ne se cite pas" do
+    autre = @hub.contacts.create!(kind: "person", first_name: "Autre", last_name: "Client", email: "autre.client@exemple.org")
+    acompte = acompte_revenue(contact: autre)
+    line = draft.lines.build(kind: "advance", description: "Acompte", quantity: 1, unit_price_cents: 100, vat_rate: "21", advance_revenue: acompte)
+    assert_not line.valid?
+    assert line.errors.added?(:advance_revenue, :invalid)
+
+    inconnue = draft.lines.build(kind: "advance", description: "Acompte", quantity: 1, unit_price_cents: 100, vat_rate: "21",
+                                 advance_revenue_id: Revenue.maximum(:id).to_i + 1000)
+    assert_not inconnue.valid?
+    assert inconnue.errors.added?(:advance_revenue, :invalid)
+  end
+
+  test "une recette citée comme acompte ne se supprime pas" do
+    acompte = acompte_revenue
+    invoice = draft
+    invoice.lines.build(SalesInvoice.advance_lines_for(acompte).first)
+    invoice.save!
+    assert_not acompte.destroy
+    assert acompte.errors[:base].any?
+    assert Revenue.exists?(acompte.id)
   end
 end

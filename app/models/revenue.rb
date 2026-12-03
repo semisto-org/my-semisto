@@ -33,6 +33,10 @@ class Revenue < ApplicationRecord
   # 2026-10-27 — la facture émise qui la justifie : une recette facturée ne se
   # supprime pas (la facture, elle, ne s'efface jamais).
   has_many :sales_invoices, dependent: :restrict_with_error
+  # 2026-12-02 : une recette déduite comme ACOMPTE sur une facture de vente ne
+  # se supprime pas non plus (la ligne d'acompte la cite).
+  has_many :advance_lines, class_name: "SalesInvoiceLine", foreign_key: :advance_revenue_id,
+                           inverse_of: :advance_revenue, dependent: :restrict_with_error
   belongs_to :pole, optional: true
 # DÉPRÉCIÉ en écriture web : `project_id` est un miroir (= projet de la 1re
 # ventilation) gardé pour l'importeur et les lectures anciennes. Source de

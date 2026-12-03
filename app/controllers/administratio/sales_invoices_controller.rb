@@ -41,10 +41,12 @@ class Administratio::SalesInvoicesController < Administratio::BaseController
   def advances
     except = current_hub.sales_invoices.find_by(id: params[:invoice_id])&.revenue_id
     incl = ActiveModel::Type::Boolean.new.cast(params[:prices_include_vat])
-    list = SalesInvoice.advance_candidates(current_hub, params[:contact_id], except_revenue_id: except).map do |revenue|
+    candidats = SalesInvoice.advance_candidates(current_hub, params[:contact_id], except_revenue_id: except)
+    restes = SalesInvoice.advance_remaining(candidats)
+    list = candidats.map do |revenue|
       { id: revenue.id, name: revenue.name, date: (l(revenue.date) if revenue.date),
         total: helpers.eur_cents(revenue.total_incl_vat_cents),
-        lines: SalesInvoice.advance_lines_for(revenue, prices_include_vat: incl).map { _1.merge(unit_price: format("%.2f", _1[:unit_price_cents] / 100.0).tr(".", ",")) } }
+        lines: SalesInvoice.advance_lines_for(revenue, prices_include_vat: incl, restes: restes).map { _1.merge(unit_price: format("%.2f", _1[:unit_price_cents] / 100.0).tr(".", ",")) } }
     end
     render json: { advances: list }
   end

@@ -553,8 +553,8 @@ class AdministratioSalesInvoicesTest < ActionDispatch::IntegrationTest
   # 2026-12-01 : déduire un acompte : la liste des recettes du client, puis
   # l'enregistrement de la ligne d'acompte retranchée.
   test "les acomptes du client se listent, et une ligne d'acompte se retranche à l'enregistrement" do
-    acompte = @hub.revenues.create!(name: "Acompte pré-projet", category: "Prestations de services", structure: @structure,
-                                    contact: @client, date: Date.new(2026, 2, 25), status: "received", vat_rate: "21",
+    acompte = @hub.revenues.create!(name: "Acompte conception (exemple)", category: "Prestations de services", structure: @structure,
+                                    contact: @client, date: Date.new(2026, 3, 14), status: "received", vat_rate: "21",
                                     amount_excl_vat_cents: 10_000, vat_cents: 2_100, total_incl_vat_cents: 12_100, preserve_totals: true)
     get advances_administratio_sales_invoices_path(contact_id: @client.id), as: :json
     found = response.parsed_body["advances"]
@@ -577,5 +577,19 @@ class AdministratioSalesInvoicesTest < ActionDispatch::IntegrationTest
 
     get edit_administratio_sales_invoice_path(invoice)
     assert_select "[data-testid=sales-invoice-advance] [data-testid=advance-amount][value=?]", "100,00"
+  end
+
+  # Relecture sécurité #83 : supprimer une recette citée comme acompte
+  # répond par une alerte, pas par une erreur 500 (clé étrangère).
+  test "supprimer une recette déduite comme acompte : refusé avec une alerte" do
+    acompte = @hub.revenues.create!(name: "Acompte conception (exemple)", category: "Prestations de services", structure: @structure,
+                                    contact: @client, date: Date.new(2026, 3, 14), status: "received", vat_rate: "21",
+                                    amount_excl_vat_cents: 10_000, vat_cents: 2_100, total_incl_vat_cents: 12_100, preserve_totals: true)
+    invoice = create_draft
+    invoice.lines.create!(SalesInvoice.advance_lines_for(acompte).first)
+    delete administratio_revenue_path(acompte), params: { deletion_reason: "Erreur de saisie (exemple)" }
+    assert_redirected_to administratio_revenue_path(acompte)
+    assert flash[:alert].present?
+    assert Revenue.exists?(acompte.id)
   end
 end

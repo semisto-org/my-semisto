@@ -18,8 +18,8 @@ class ApiAdministratioAcomptesTest < ActionDispatch::IntegrationTest
   end
 
   def acompte(**attrs)
-    @hub.revenues.create!({ name: "Acompte pré-projet", category: "Prestations de services", structure: @structure,
-                            contact: @client, date: Date.new(2026, 2, 25), status: "received", vat_rate: "21",
+    @hub.revenues.create!({ name: "Acompte conception (exemple)", category: "Prestations de services", structure: @structure,
+                            contact: @client, date: Date.new(2026, 3, 14), status: "received", vat_rate: "21",
                             amount_excl_vat_cents: 50_000, vat_cents: 10_500, total_incl_vat_cents: 60_500,
                             preserve_totals: true }.merge(attrs))
   end
@@ -40,7 +40,7 @@ class ApiAdministratioAcomptesTest < ActionDispatch::IntegrationTest
     list = response.parsed_body["advances"]
     assert_equal [ revenue.id ], list.map { _1["id"] }
     assert_equal 60_500, list.first["total_incl_vat_cents"]
-    assert_equal "2026-02-25", list.first["date"]
+    assert_equal "2026-03-14", list.first["date"]
     line = list.first["lines"].sole
     assert_equal [ "advance", 50_000, "21", revenue.id ], line.values_at("kind", "unit_price_cents", "vat_rate", "advance_revenue_id")
 
@@ -65,7 +65,7 @@ class ApiAdministratioAcomptesTest < ActionDispatch::IntegrationTest
   test "une ligne d'acompte posée dans un brouillon se relit, se retranche, et bloque l'émission tant que la base est négative" do
     revenue = acompte
     post "/api/v1/administratio/sales_invoices", headers: @auth, as: :json, params: {
-      title: "Solde du pré-projet", structure_id: @structure.id, contact_id: @client.id,
+      title: "Solde de la conception", structure_id: @structure.id, contact_id: @client.id,
       lines: [ { description: "Conception", quantity: 1, unit_price_cents: 40_000, vat_rate: "21", position: 1 },
                { kind: "advance", description: "Acompte déjà facturé", quantity: 1, unit_price_cents: 50_000, vat_rate: "21",
                  advance_revenue_id: revenue.id, position: 2 } ]
@@ -93,5 +93,26 @@ class ApiAdministratioAcomptesTest < ActionDispatch::IntegrationTest
     }
     assert_response :unprocessable_content
     assert_equal "invalid", response.parsed_body.dig("error", "code")
+  end
+
+  test "une recette inconnue : 422 invalid, comme celle d'un autre hub (pas d'oracle d'existence)" do
+    post "/api/v1/administratio/sales_invoices", headers: @auth, as: :json, params: {
+      title: "Solde", structure_id: @structure.id, contact_id: @client.id,
+      lines: [ { kind: "advance", description: "Acompte", quantity: 1, unit_price_cents: 1_000, vat_rate: "21",
+                 advance_revenue_id: Revenue.maximum(:id).to_i + 1000 } ]
+    }
+    assert_response :unprocessable_content
+    assert_equal "invalid", response.parsed_body.dig("error", "code")
+  end
+
+  test "un acompte entièrement déduit par une facture émise ne se propose plus" do
+    revenue = acompte
+    facture = @hub.sales_invoices.create!(title: "Solde", structure: @structure, contact: @client,
+                                          lines_attributes: [ { description: "Conception", quantity: 1, unit_price_cents: 80_000, vat_rate: "21" },
+                                                              SalesInvoice.advance_lines_for(revenue).first ])
+    @structure.update!(iban: "BE68 5390 0754 7034", address: "Rue 1\n5000 Namur")
+    facture.issue!(@user)
+    get "/api/v1/administratio/sales_invoices/advances", params: { contact_id: @client.id }, headers: @auth
+    assert_not_includes response.parsed_body["advances"].map { _1["id"] }, revenue.id
   end
 end
