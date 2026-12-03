@@ -46,6 +46,15 @@ class Note < ApplicationRecord
   # h5/h6, exposants…) se lit dans l'app et se modifie dans l'ancienne version.
   EDITOR_TAGS = %w[p br div strong b em i s u del strike a blockquote pre code ul ol li h1 h2 h3 h4].to_set.freeze
   SAFE_HREF = /\A\s*(https?:|mailto:)/i
+  # L'ancien éditeur (Lexxy) enregistre ses classes de thème dans le HTML
+  # (`<strong class="lexxy-content__bold">`). Celles-ci ne font que répéter la
+  # balise : l'éditeur de l'app les retire sans rien perdre. Le surlignage
+  # (`lexxy-content__highlight`) et toute autre classe gardent la note en
+  # lecture seule.
+  LEXXY_VISUAL_CLASSES = %w[
+    lexxy-content__bold lexxy-content__italic lexxy-content__strikethrough
+    lexxy-content__underline lexxy-nested-listitem
+  ].to_set.freeze
 
   def editable_in_app?
     contenu = body&.body
@@ -77,8 +86,14 @@ class Note < ApplicationRecord
     return false unless EDITOR_TAGS.include?(element.name)
 
     names = element.attribute_nodes.map(&:name)
+    names -= [ "class" ] if lexxy_visual_class_only?(element)
     return names.empty? unless element.name == "a"
 
     names == [ "href" ] && element["href"].match?(SAFE_HREF)
+  end
+
+  def lexxy_visual_class_only?(element)
+    tokens = element["class"].to_s.split
+    tokens.any? && tokens.all? { |token| LEXXY_VISUAL_CLASSES.include?(token) }
   end
 end

@@ -53,7 +53,12 @@ class ApiMyNotesV1MarkupTest < ActionDispatch::IntegrationTest
     plain = [
       "<p>Du <strong>gras</strong>, de l'<em>italique</em>, <s>barré</s>, <u>souligné</u></p>",
       %(<h2>Titre</h2><blockquote>Citation</blockquote><pre><code>code</code></pre><ol><li>un</li></ol>),
-      %(<p><a href="https://exemple.org/haies">un lien</a> et <a href="mailto:lea@exemple.org">un mail</a></p>)
+      %(<p><a href="https://exemple.org/haies">un lien</a> et <a href="mailto:lea@exemple.org">un mail</a></p>),
+      # Les classes de thème que Lexxy enregistre ne font que répéter la balise.
+      %(<p><strong class="lexxy-content__bold">gras</strong> <em class="lexxy-content__italic">italique</em></p>),
+      %(<p><s class="lexxy-content__strikethrough">barré</s> <u class="lexxy-content__underline">souligné</u></p>),
+      %(<ul><li>un<ul><li class="lexxy-nested-listitem">sous</li></ul></li></ul>),
+      %(<p><strong class="lexxy-content__bold lexxy-content__italic">les deux</strong></p>)
     ]
     plain.each do |html|
       @pad.update!(body: html)
@@ -68,6 +73,10 @@ class ApiMyNotesV1MarkupTest < ActionDispatch::IntegrationTest
       "sub/sup" => "<p>CO<sub>2</sub> et m<sup>2</sup></p>",
       "style" => %(<p style="text-align: center">centré</p>),
       "class" => %(<p class="lead">intro</p>),
+      "lexxy highlight class" => %(<p><mark class="lexxy-content__highlight">surligné</mark></p>),
+      "highlight class on a kept tag" => %(<p><strong class="lexxy-content__highlight">surligné</strong></p>),
+      "visual class mixed with another" => %(<p><strong class="lexxy-content__bold lead">gras</strong></p>),
+      "visual class plus style" => %(<p><strong class="lexxy-content__bold" style="color: red">gras</strong></p>),
       "unsafe link" => %(<p><a href="javascript:alert(1)">piège</a></p>),
       "link attribute" => %(<p><a href="https://exemple.org" target="_blank">ailleurs</a></p>)
     }
