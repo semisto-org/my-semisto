@@ -233,7 +233,16 @@ describe("Administratif, Caisse", () => {
     fireEvent.click(within(saisie).getByRole("button", { name: "Ajouter le mouvement" }));
     expect(montant).toHaveAttribute("aria-invalid", "true");
     expect(document.activeElement).toBe(montant);
-    expect(within(saisie).getByText(/deux décimales au plus/)).toBeInTheDocument();
+    expect(montant).toHaveAccessibleDescription(/deux décimales au plus/);
+    // Le focus ne bouge pas (il était déjà là) : le refus se dit par la région vivante,
+    // et se redit au refus suivant, même message.
+    const vivante = within(saisie).getByTestId("annonce-refus");
+    expect(vivante).toHaveAttribute("aria-live", "assertive");
+    expect(vivante.textContent).toMatch(/deux décimales au plus/);
+    const premier = vivante.textContent;
+    fireEvent.click(within(saisie).getByRole("button", { name: "Ajouter le mouvement" }));
+    expect(vivante.textContent).toMatch(/deux décimales au plus/);
+    expect(vivante.textContent).not.toBe(premier);
     expect(ecritures(appels)).toHaveLength(0);
 
     fireEvent.change(montant, { target: { value: "1 234,56" } });
@@ -275,7 +284,9 @@ describe("Administratif, Caisse", () => {
     fireEvent.change(date, { target: { value: "2025-06-01" } });
     fireEvent.click(within(saisie).getByRole("button", { name: "Ajouter le mouvement" }));
     expect(date).toHaveAttribute("aria-invalid", "true");
-    expect(within(saisie).getByText(/L'exercice 2025 est clôturé/)).toBeInTheDocument();
+    await waitFor(() => expect(document.activeElement).toBe(date));
+    expect(date).toHaveAccessibleDescription(/L'exercice 2025 est clôturé/);
+    expect(within(saisie).getByTestId("annonce-refus").textContent).toMatch(/L'exercice 2025 est clôturé/);
     expect(ecritures(appels)).toHaveLength(0);
   });
 
@@ -287,8 +298,11 @@ describe("Administratif, Caisse", () => {
     const saisie = await screen.findByTestId("saisie");
     fireEvent.change(within(saisie).getByRole("textbox", { name: "Montant (€)" }), { target: { value: "5" } });
     fireEvent.click(within(saisie).getByRole("button", { name: "Ajouter le mouvement" }));
-    expect(await within(saisie).findByText(/Cet exercice est clôturé/)).toBeInTheDocument();
-    await waitFor(() => expect(within(saisie).getByLabelText("Date")).toHaveAttribute("aria-invalid", "true"));
+    const date = within(saisie).getByLabelText("Date");
+    await waitFor(() => expect(document.activeElement).toBe(date));
+    expect(date).toHaveAttribute("aria-invalid", "true");
+    expect(date).toHaveAccessibleDescription(/Cet exercice est clôturé/);
+    expect(within(saisie).getByTestId("annonce-refus").textContent).toMatch(/Cet exercice est clôturé/);
   });
 
   it("une cellule Sortie se corrige sur place ; une ligne d'un exercice clôturé ne propose que son libellé", async () => {

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { euros, messageRefus, refusDe, type Colonnes } from "../../api/administratif";
@@ -236,6 +236,27 @@ function useAlerte() {
   return [ref, () => setN((x) => x + 1)] as const;
 }
 
+// Un refus de formulaire. Le champ fautif reçoit le focus APRÈS le rendu qui
+// lui donne aria-invalid et aria-describedby (un effet, pas le même tic), pour
+// que le lecteur d'écran le lise avec son erreur ; et le message est dit par
+// une région toujours présente, même quand le focus ne bouge pas (Entrée
+// dans « Montant » avec « 12,345 »). Une espace insécable alterne pour qu'un
+// même message se redise au refus suivant.
+function useRefus() {
+  const [etat, setEtat] = useState<{ el: RefObject<HTMLElement | null> | null; message: string; n: number }>({ el: null, message: "", n: 0 });
+  useEffect(() => {
+    if (etat.el) etat.el.current?.focus();
+  }, [etat]);
+  const cibler = useCallback((el: RefObject<HTMLElement | null> | null, message: string) => setEtat((e) => ({ el, message, n: e.n + 1 })), []);
+  const effacer = useCallback(() => setEtat((e) => (e.message || e.el ? { el: null, message: "", n: e.n } : e)), []);
+  const annonce = (
+    <p aria-live="assertive" className="sr-only" data-testid="annonce-refus">
+      {etat.message ? `${etat.message}${etat.n % 2 ? "\u00a0" : ""}` : ""}
+    </p>
+  );
+  return { annonce, cibler, effacer };
+}
+
 // ── La carte de solde ───────────────────────────────────────────────────────
 
 function Solde({ caisse }: { caisse: DonneesCaisse }) {
@@ -284,6 +305,7 @@ function Saisie({ caisse, onEnregistre }: { caisse: DonneesCaisse; onEnregistre:
   const [erreurs, setErreurs] = useState<Erreurs>({});
   const [envoi, setEnvoi] = useState(false);
   const [alerte, signaler] = useAlerte();
+  const { annonce, cibler, effacer } = useRefus();
   const montant = useRef<HTMLInputElement>(null);
   const date = useRef<HTMLInputElement>(null);
 
@@ -299,25 +321,27 @@ function Saisie({ caisse, onEnregistre }: { caisse: DonneesCaisse; onEnregistre:
       if (c) e2.date = messageCloture(c);
     }
     setErreurs(e2);
-    if (e2.amount_euros) return montant.current?.focus();
-    if (e2.date) return date.current?.focus();
+    if (e2.amount_euros) return cibler(montant, e2.amount_euros);
+    if (e2.date) return cibler(date, e2.date);
+    effacer();
     setEnvoi(true);
     try {
       await creerMouvement(caisse.caisse.id, v);
       setV({ ...vide, direction: v.direction, date: v.date });
       await onEnregistre(`Mouvement enregistré : ${v.direction === "in" ? "entrée" : "sortie"} de ${euros(cents!)} le ${jour(v.date)}.`);
-      montant.current?.focus();
+      cibler(montant, "");
     } catch (err) {
       const r = refusDe(err);
       const message = refus(err, "Le mouvement n'a pas pu être enregistré. Réessaie.");
       if (r.champs?.amount_euros || r.champs?.amount_cents) {
         setErreurs({ amount_euros: message });
-        montant.current?.focus();
+        cibler(montant, message);
       } else if (r.code === "fiscal_year_closed" || r.champs?.date) {
         setErreurs({ date: message });
-        date.current?.focus();
+        cibler(date, message);
       } else {
         setErreurs({ general: message });
+        effacer();
         signaler();
       }
     } finally {
@@ -334,6 +358,7 @@ function Saisie({ caisse, onEnregistre }: { caisse: DonneesCaisse; onEnregistre:
 
   return (
     <form onSubmit={envoyer} aria-labelledby={`${id}-titre`} noValidate className={`${carte} flex flex-col gap-3 p-5`} data-testid="saisie">
+      {annonce}
       <h2 id={`${id}-titre`} className="m-0 text-base font-black text-loam-900">
         Enregistrer un mouvement
       </h2>
@@ -759,6 +784,7 @@ function FormModification({
   const [erreurs, setErreurs] = useState<Erreurs>({});
   const [envoi, setEnvoi] = useState(false);
   const [alerte, signaler] = useAlerte();
+  const { annonce, cibler, effacer } = useRefus();
   const montant = useRef<HTMLInputElement>(null);
   const date = useRef<HTMLInputElement>(null);
 
@@ -776,8 +802,9 @@ function FormModification({
       else if (c) e2.date = messageCloture(c);
     }
     setErreurs(e2);
-    if (e2.amount_euros) return montant.current?.focus();
-    if (e2.date) return date.current?.focus();
+    if (e2.amount_euros) return cibler(montant, e2.amount_euros);
+    if (e2.date) return cibler(date, e2.date);
+    effacer();
     const champs: SaisieMouvement = {};
     if (montantOuvert && v.direction !== initial.direction) champs.direction = v.direction;
     if (montantOuvert && v.amount_euros !== initial.amount_euros) {
@@ -796,12 +823,13 @@ function FormModification({
       const message = refus(err, "La modification n'a pas pu être enregistrée. Réessaie.");
       if (r.champs?.amount_euros || r.champs?.amount_cents) {
         setErreurs({ amount_euros: message });
-        montant.current?.focus();
+        cibler(montant, message);
       } else if (r.code === "fiscal_year_closed" || r.champs?.date) {
         setErreurs({ date: message });
-        date.current?.focus();
+        cibler(date, message);
       } else {
         setErreurs({ general: message });
+        effacer();
         signaler();
       }
       setEnvoi(false);
@@ -810,6 +838,7 @@ function FormModification({
 
   return (
     <Formulaire titre="Modifier le mouvement" onSubmit={envoyer}>
+      {annonce}
       <div className="grid gap-3 sm:grid-cols-3">
         <label className={etiquette}>
           Sens
@@ -892,6 +921,8 @@ function FormModification({
 // La suppression, comme la v1 : un mouvement saisi à la main se supprime avec
 // un motif, gardé au journal des pièces ; rapproché, né d'une pièce ou dans
 // un exercice clôturé, il ne se supprime pas (le bouton n'est pas offert).
+const MOTIF_MANQUANT = "Indique le motif de la suppression : le journal des pièces le garde avec le mouvement.";
+
 function FormSuppression({ m, onAnnuler, onSupprime }: { m: LigneMouvement; onAnnuler: () => void; onSupprime: () => void }) {
   const id = useId();
   const [motif, setMotif] = useState("");
@@ -899,6 +930,7 @@ function FormSuppression({ m, onAnnuler, onSupprime }: { m: LigneMouvement; onAn
   const [manque, setManque] = useState(false);
   const [envoi, setEnvoi] = useState(false);
   const [alerte, signaler] = useAlerte();
+  const { annonce, cibler, effacer } = useRefus();
   const champMotif = useRef<HTMLTextAreaElement>(null);
   return (
     <Formulaire
@@ -908,9 +940,10 @@ function FormSuppression({ m, onAnnuler, onSupprime }: { m: LigneMouvement; onAn
         if (envoi) return;
         if (!motif.trim()) {
           setManque(true);
-          champMotif.current?.focus();
+          cibler(champMotif, MOTIF_MANQUANT);
           return;
         }
+        effacer();
         setEnvoi(true);
         setErreur(null);
         supprimerMouvement(m.id, motif.trim()).then(onSupprime, (err) => {
@@ -920,6 +953,7 @@ function FormSuppression({ m, onAnnuler, onSupprime }: { m: LigneMouvement; onAn
         });
       }}
     >
+      {annonce}
       <p className="m-0 text-sm text-loam-700">Le mouvement quitte la caisse mais reste au journal des pièces, avec le motif donné ici.</p>
       <label className={etiquette}>
         Motif de la suppression
@@ -935,7 +969,7 @@ function FormSuppression({ m, onAnnuler, onSupprime }: { m: LigneMouvement; onAn
         />
         {manque && (
           <span id={`${id}-motif`} className="font-normal text-danger-700">
-            Indique le motif de la suppression : le journal des pièces le garde avec le mouvement.
+            {MOTIF_MANQUANT}
           </span>
         )}
       </label>
