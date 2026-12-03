@@ -2268,6 +2268,17 @@ class OpenapiGenerator
                      "Writes go through PATCH /projects/{id} (name, starts_on, ends_on) and PATCH /projects/{id}/training.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      # v2 : la page d'une réunion, en lecture.
+      "/my/meetings/{id}" => { "get" => {
+        "summary" => "A meeting page, read only, as the v1 /schedule_entries/{id} screen reads it ({id} = the ScheduleEntry recording). Same guard (openable, 404 when the tool is off in the hub); no side effect. " \
+                     "meeting {id, title, url_v1 (the v1 screen, where the gestures still live), project {id, name, url}, when_label, location, video_url (only while joinable), notes_html, " \
+                     "cancelled {reason, by} or null, meeting_mode, status (upcoming|running|ended, null outside meeting mode), type {id, name, url} or null, previous and next {id, title, date_label, url} " \
+                     "(the neighbouring editions of the same type this reader can see), organizers, participants, attendees (names), " \
+                     "agenda [{id, kind (point|pause), title, duration_minutes, owner, state (current|covered|pause|pending), description_html, note_html}], " \
+                     "meeting_notes [{id, author, html, updated_label}] (only those with content), actions [{id, body, assignees, state (outstanding|todo_open|todo_done|done_inline), carried, " \
+                     "todo {location, url (null when this reader cannot open its project)} or null}], minutes {html, by_nova, template, edited_by} or null}. Rich text is sanitized HTML (the ActionText render).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       # v2 : l'onglet « Bilan » d'une session.
       "/my/academy/sessions/{id}/feedbacks" => {
         "get" => {
