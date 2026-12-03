@@ -49,6 +49,10 @@ fr:
       made_primary: "%{email} est maintenant l'adresse principale."
       not_confirmed: "Cette adresse doit d'abord être confirmée."
       retry_later: "Trop d'essais. Réessaie dans quelques minutes."
+      # #98 (sécurité) — ajouter une adresse à quelqu'un qui a un compte, c'est
+      # pouvoir s'y connecter à sa place : seule la personne le fait.
+      compte_gere_par_la_personne: "Cette personne a un compte My Semisto : elle gère elle-même ses adresses, depuis « Mon compte »."
+      admins_seulement: "Seuls les admins du hub gèrent les adresses d'un membre."
     confirmation:
       title: "Confirmer l'adresse"
       subtitle: "Une adresse de plus pour My Semisto"

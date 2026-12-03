@@ -2730,6 +2730,16 @@ end
       # l'auteur, les admins et la coordination Academy clôturent, rouvrent, suppriment).
       # v2 : la TVA du trimestre d'Administratif (A13), lentille administratio.
       get "my/administratif/tva", to: "my_administratif_tva#show"
+      # v2 : les Volontaires d'Administratif (A19), lentille administratio.
+      get "my/administratif/volontaires", to: "my_administratif_volontaires#index"
+      get "my/administratif/volontaires/personne", to: "my_administratif_volontaires#personne"
+      post "my/administratif/volontaires/forfaits", to: "my_administratif_volontaires#creer_forfait"
+      delete "my/administratif/volontaires/forfaits/:id", to: "my_administratif_volontaires#retirer_forfait", constraints: { id: /\d+/ }
+      # v2 : l'Échéancier d'Administratif (A20), lentille administratio.
+      get "my/administratif/echeancier", to: "my_administratif_echeancier#index"
+      post "my/administratif/echeancier", to: "my_administratif_echeancier#create"
+      patch "my/administratif/echeancier/:id", to: "my_administratif_echeancier#update", constraints: { id: /\d+/ }
+      delete "my/administratif/echeancier/:id", to: "my_administratif_echeancier#destroy", constraints: { id: /\d+/ }
       patch "my/administratif/tva/pieces/:sorte/:id", to: "my_administratif_tva#piece", constraints: { sorte: /depense|recette/, id: /\d+/ }
       get "my/sondages", to: "my_sondages#index"
       get "my/sondages/new", to: "my_sondages#new"
@@ -2783,11 +2793,38 @@ end
       get "my/administratif/mouvements", to: "my_administratif_mouvements#index"
       get "my/administratif/rapprochement", to: "my_administratif_rapprochement#show"
       get "my/administratif/mouvements/:id", to: "my_administratif_mouvements#show"
+      # v2 (A15) : le Comptoir, ses produits et ses ventes.
+      get "my/administratif/produits", to: "my_administratif_produits#index"
+      post "my/administratif/produits", to: "my_administratif_produits#create"
+      patch "my/administratif/produits/:id", to: "my_administratif_produits#update"
+      delete "my/administratif/produits/:id", to: "my_administratif_produits#destroy"
+      patch "my/administratif/produits/:id/champ", to: "my_administratif_produits#champ"
+      get "my/administratif/ventes", to: "my_administratif_ventes#index"
+      get "my/administratif/ventes/formulaire", to: "my_administratif_ventes#formulaire"
+      post "my/administratif/ventes", to: "my_administratif_ventes#create"
+      get "my/administratif/ventes/:id", to: "my_administratif_ventes#show"
+      patch "my/administratif/ventes/:id", to: "my_administratif_ventes#update"
+      delete "my/administratif/ventes/:id", to: "my_administratif_ventes#destroy"
+      patch "my/administratif/ventes/:id/champ", to: "my_administratif_ventes#champ"
+      get "my/administratif/membres", to: "my_administratif_membres#index"
+      get "my/administratif/membres/:id", to: "my_administratif_membres#show", constraints: { id: /\d+/ }
+      patch "my/administratif/membres/:id/champ", to: "my_administratif_membres#champ", constraints: { id: /\d+/ }
+      post "my/administratif/membres/:id/adresses", to: "my_administratif_membres#ajouter_adresse", constraints: { id: /\d+/ }
+      delete "my/administratif/membres/:id/adresses/:email_id", to: "my_administratif_membres#retirer_adresse", constraints: { id: /\d+/, email_id: /\d+/ }
+      post "my/administratif/membres/:id/adresses/:email_id/renvoyer", to: "my_administratif_membres#renvoyer_adresse", constraints: { id: /\d+/, email_id: /\d+/ }
+      patch "my/administratif/membres/:id/adresses/:email_id/principale", to: "my_administratif_membres#adresse_principale", constraints: { id: /\d+/, email_id: /\d+/ }
       # Les listes cherchées (client, fournisseur, projet) des Dépenses et des Recettes.
       get "my/administratif/contacts", to: "my_administratif_choix#contacts"
       get "my/administratif/projets", to: "my_administratif_choix#projets"
       # v2 (A7) : la Caisse d'une structure, son solde et ses mouvements.
       get "my/administratif/caisse", to: "my_administratif#caisse"
+      # v2 (A21) : les exercices d'une structure, leur clôture, leurs comptes annuels.
+      get "my/administratif/exercices", to: "my_administratif_exercices#show"
+      get "my/administratif/exercices/:id", to: "my_administratif_exercices#fiche", constraints: { id: /\d+/ }
+      post "my/administratif/exercices/:id/cloturer", to: "my_administratif_exercices#cloturer", constraints: { id: /\d+/ }
+      post "my/administratif/exercices/:id/rouvrir", to: "my_administratif_exercices#rouvrir", constraints: { id: /\d+/ }
+      patch "my/administratif/exercices/:id/annexe", to: "my_administratif_exercices#annexe", constraints: { id: /\d+/ }
+      patch "my/administratif/exercices/:id/approbation", to: "my_administratif_exercices#approbation", constraints: { id: /\d+/ }
       patch "my/administratif/colonnes/:table", to: "my_administratif#colonnes"
       delete "my/administratif/colonnes/:table", to: "my_administratif#colonnes"
       # v2 : l'accueil « Activités » de l'Academy (lentille `academio`).
