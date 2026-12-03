@@ -59,6 +59,8 @@
 
 # App React v2 : dépendances et build (servi depuis public/app)
 /frontend/node_modules/
+# Sans barre finale aussi : un worktree y pose souvent un lien symbolique, que le motif en / ne couvre pas.
+/frontend/node_modules
 /public/app/
 /build/spa/
 /frontend/node_modules

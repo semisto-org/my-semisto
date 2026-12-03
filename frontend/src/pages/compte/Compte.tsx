@@ -472,7 +472,8 @@ function useErreurChamp() {
     erreur?.champ === champ ? { "aria-invalid": true as const, "aria-describedby": `${champ}-erreur` } : { "aria-invalid": undefined, "aria-describedby": undefined };
   const message = (champ: string) =>
     erreur?.champ === champ ? (
-      <p id={`${champ}-erreur`} className="m-0 text-sm font-bold text-danger-700" data-testid="compte-erreur-champ">
+      // role=alert et une clé par erreur : redite même quand le focus est déjà dans le champ (Entrée dans Du ou À).
+      <p key={erreur.n} id={`${champ}-erreur`} role="alert" className="m-0 text-sm font-bold text-danger-700" data-testid="compte-erreur-champ">
         {erreur.texte}
       </p>
     ) : null;

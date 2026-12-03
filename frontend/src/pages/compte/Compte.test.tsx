@@ -142,6 +142,11 @@ describe("Compte et réglages", () => {
     await waitFor(() => expect(du).toHaveFocus());
     expect(du).toHaveAttribute("aria-invalid", "true");
     expect(du).toHaveAccessibleDescription("Choisis aussi le premier jour d'absence.");
+    // Le message est une alerte, remontée à chaque erreur : dite même si le focus était déjà dans le champ.
+    const premiere = screen.getByRole("alert");
+    fireEvent.click(screen.getByTestId("compte-absence-enregistrer"));
+    await waitFor(() => expect(screen.getByRole("alert")).not.toBe(premiere));
+    expect(screen.getByRole("alert")).toHaveTextContent("Choisis aussi le premier jour d'absence.");
 
     fireEvent.change(du, { target: { value: "2027-02-08" } });
     expect(du).not.toHaveAttribute("aria-invalid");
