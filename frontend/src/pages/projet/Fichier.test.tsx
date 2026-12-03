@@ -161,7 +161,8 @@ describe("La page d'un fichier", () => {
   it("aperçu, téléchargement signé, métadonnées, notes, voisins et versions ; marqué lu dans le hub du projet", async () => {
     const appels = stub();
     renderPage("/projets/7/documents/fichier/202");
-    await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
+    const h1 = await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
+    await waitFor(() => expect(h1).toHaveFocus());
     expect(screen.getByRole("link", { name: /Plans/ })).toHaveAttribute("href", "/projets/7/documents/101");
     expect(screen.getByRole("link", { name: "Télécharger plan.pdf" })).toHaveAttribute("href", FICHIER.fichier.file!.download_url);
     expect(document.querySelector("embed")).toHaveAttribute("src", FICHIER.fichier.file!.preview_url);

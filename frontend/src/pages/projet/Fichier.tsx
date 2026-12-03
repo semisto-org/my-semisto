@@ -73,14 +73,6 @@ export function Fichier() {
   useEffect(() => () => window.clearTimeout(minuteur.current), []);
   useAnnonceDArrivee(Boolean(donnees), titre, annoncer);
 
-  // Passer d'un fichier voisin à l'autre pose le focus sur son nom.
-  const precedent = useRef<number | null>(null);
-  useEffect(() => {
-    if (!donnees) return;
-    if (precedent.current !== null && precedent.current !== donnees.fichier.id) titre.current?.focus();
-    precedent.current = donnees.fichier.id;
-  }, [donnees]);
-
   const marquerLu = useMarquerDocumentLu();
   const marque = useRef<number | null>(null);
   useEffect(() => {
@@ -90,6 +82,15 @@ export function Fichier() {
   }, [donnees, marquerLu]);
 
   const introuvable = !valide || (!donnees && requete.error instanceof ApiError && [403, 404].includes(requete.error.status));
+  // Arriver sur un fichier, par un lien, par l'adresse ou par la flèche d'un
+  // voisin, pose le focus sur son titre dès qu'il est là, une fois par fichier.
+  const pret = donnees?.fichier.id === fichierId || introuvable || requete.isError;
+  const focusPose = useRef<number | null>(null);
+  useEffect(() => {
+    if (!pret || focusPose.current === fichierId) return;
+    focusPose.current = fichierId;
+    titre.current?.focus();
+  }, [pret, fichierId]);
   const retour = donnees ? lienDuDossier(projetId, donnees.dossier.id) : `/projets/${projetId}/documents`;
 
   return (
