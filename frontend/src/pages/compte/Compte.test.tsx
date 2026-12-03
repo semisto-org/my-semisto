@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { attendreFocus } from "../../test/attentes";
 import { renderPage } from "../../test/hubSettings";
 import { ecritures, ratioDeLea, stub } from "../../test/compte";
 
@@ -8,6 +9,13 @@ describe("Compte et réglages", () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+  });
+
+  it("arrivée directe sur /account : le titre prend le focus, jamais BODY", async () => {
+    stub();
+    renderPage("/account");
+    await attendreFocus("heading", { level: 1, name: /Compte et réglages/ });
+    expect(document.activeElement).not.toBe(document.body);
   });
 
   it("Profil : prénom, nom, fuseau et anniversaire partent par PATCH /account et s'annoncent", async () => {

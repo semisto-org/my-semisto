@@ -123,6 +123,8 @@ class ApiMyTimesheetsReportTest < ActionDispatch::IntegrationTest
     post "/api/v1/timesheets", params: { project_id: @verger.id, worked_on: "2026-11-18", hours: "0", billable: false }, headers: origine
     assert_response :unprocessable_content
     assert_equal [ "hours" ], JSON.parse(response.body).dig("error", "fields")
+    # Le libellé français de la colonne, comme la v1, jamais « Hours … ».
+    assert_match(/\AHeures : /, JSON.parse(response.body).dig("error", "messages").first)
 
     post "/api/v1/timesheets", params: { project_id: @verger.id, worked_on: "2026-11-18", hours: "1.5", billable: false }, headers: origine
     assert_response :created
@@ -136,6 +138,7 @@ class ApiMyTimesheetsReportTest < ActionDispatch::IntegrationTest
     patch "/api/v1/timesheets/#{id}", params: { worked_on: "" }, headers: origine
     assert_response :unprocessable_content
     assert_equal [ "worked_on" ], JSON.parse(response.body).dig("error", "fields")
+    assert_match(/\ADate : /, JSON.parse(response.body).dig("error", "messages").first)
 
     delete "/api/v1/recordings/#{id}", headers: origine
     assert_response :no_content

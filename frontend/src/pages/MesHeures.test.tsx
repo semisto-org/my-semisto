@@ -183,6 +183,7 @@ describe("Mes heures", () => {
     renderPage("/my/timesheets");
     fireEvent.click(await screen.findByRole("button", { name: "Modifier la ligne du 10 novembre 2026, Verger" }));
     const form = screen.getByRole("form", { name: "Modifier la ligne du 10 novembre 2026" });
+    expect(within(form).getByLabelText("Notes ou phase")).toHaveValue("Taille");
     const km = within(form).getByLabelText("Kilomètres");
     expect(km).toHaveAttribute("readonly");
     expect(km).toHaveAccessibleDescription("Déjà remboursés dans une note de frais : ils ne peuvent plus être modifiés.");
@@ -243,7 +244,10 @@ describe("Mes heures", () => {
     const section = await screen.findByTestId("nouveau-timesheet-formulaire");
     await waitFor(() => expect(within(section).getByLabelText("Date")).toHaveFocus());
     expect(within(section).getByLabelText("Date")).toHaveValue("2026-11-18");
-    expect(screen.getByRole("link", { name: "Pointer dans Terranova" })).toHaveAttribute("href", formulaire.designer_url);
+    const terranova = screen.getByRole("link", { name: /^Pointer dans Terranova ?\(nouvel onglet\)$/ });
+    expect(terranova).toHaveAttribute("href", formulaire.designer_url);
+    expect(terranova).toHaveAttribute("target", "_blank");
+    expect(terranova).toHaveAttribute("rel", "noopener");
     expect(screen.getByTestId("nouveau-timesheet-aujourdhui")).toHaveTextContent("Verger2 hSemos");
     expect(within(section).getByRole("radio", { name: "Semos" })).toBeChecked();
     expect(within(section).queryByRole("checkbox")).toBeNull();
