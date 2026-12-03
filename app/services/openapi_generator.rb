@@ -912,17 +912,71 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "tableau", "in" => "query", "required" => false, "schema" => { "type" => "integer" },
                             "description" => "One of tableaux[].id (default: the first); any other id gives 404." } ]
+      },
+        "post" => {
+          "summary" => "Write on a project's message board, resolved like the board tab. commit_action publish (default) posts the " \
+                       "message through Message.post! (category, « who is notified », news of the month) and answers 201 {message: {id}}; " \
+                       "draft saves MY draft bound for the board (category and notify choice kept) and answers 201 {draft: {id, publish_at}}; " \
+                       "schedule does the same with publish_at (the hub's local time). 403 read_only_project when I cannot write, " \
+                       "403 category_reserved for « Nouvelles du mois » unless hub admin, 404 for an unknown board_id, 422 title_required " \
+                       "(publish), body_required (draft, schedule), publish_at_required (schedule).",
+          "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+          "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
+            "type" => "object",
+            "properties" => {
+              "board_id" => { "type" => "integer", "description" => "One of the visible boards (default: the first)." },
+              "title" => { "type" => "string" },
+              "body" => { "type" => "string", "description" => "HTML, sanitized when rendered." },
+              "category_id" => { "type" => "integer", "nullable" => true },
+              "notify" => { "type" => "string", "enum" => Draft::NOTIFY_MODES, "default" => "subscribers" },
+              "notify_user_ids" => { "type" => "array", "items" => { "type" => "integer" } },
+              "commit_action" => { "type" => "string", "enum" => %w[publish draft schedule], "default" => "publish" },
+              "publish_at" => { "type" => "string", "description" => "schedule only: date and time, in the hub's time zone." }
+            }
+          } } } }
+        } },
+      "/my/projects/{project_id}/messages/new" => { "get" => {
+        "summary" => "The « Nouveau message » composer of a project's message board, resolved like the board tab: project {id, name, " \
+                     "hub_id}, board {id, title}, categories [{id, label, news}] (as v1 offers them: « Nouvelles du mois » only to a hub admin), " \
+                     "subscribers [{id, name}] (who notify=subscribers will warn, without me), people [{id, name}] (who can be picked one by one). " \
+                     "403 read_only_project when I cannot write; 404 for an unknown board_id.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "board_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/projects/{project_id}/messages/{id}/pin" => {
+        "post" => { "summary" => "Pin a message on top of its board (v1 messages#pin); 204. At most ten per board: 422 pin_cap. " \
+                                 "403 read_only_project when I cannot write.",
+                    "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                                      { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] },
+        "delete" => { "summary" => "Unpin a message; 204.",
+                      "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                                        { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] }
+      },
       "/my/projects/{project_id}/messages/{id}" => { "get" => {
         "summary" => "One message of a project's message board (the v1 message page), resolved like the board tab (404 when the " \
                      "project cannot be opened, or when the message is trashed or outside its visible boards): projet {id, name, " \
                      "hub_id, archived, writable}, tableau {id, title, premier}, message {id, title, status, category, auteur, " \
                      "created_at, body_html (rendered by ActionText, sanitized), epingle, note_vocale}, commentaires [{id, auteur, " \
                      "created_at, body_html, nature}], commentaires_clos, boosts [{id, content, auteur}], abonnes [{id, name}], abonne " \
-                     "(the bearer). Gestures stay on POST /recordings/{id}/comments, /read and /subscription, with the project's hub in X-Hub-Id.",
+                     "(the bearer), edit (null unless I may edit it: author or hub admin, in a project I can write; else {body_editable (false when " \
+                     "the body carries attachments, which the app's editor cannot keep), body_source_html (sanitized, or null), categories " \
+                     "[{id, label, news}]}). Gestures stay on POST /recordings/{id}/comments, /read, /subscription, /archive, /restore and " \
+                     "DELETE /recordings/{id} (trash), with the project's hub in X-Hub-Id.",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
-      } },
+      },
+        "patch" => {
+          "summary" => "Edit a message (v1 messages#update, Message#revise!): only the keys sent change. Author or hub admin only " \
+                       "(403 not_editable); 403 read_only_project, 403 category_reserved, 422 title_required for an empty title. " \
+                       "Answers the message page, as GET.",
+          "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                            { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+          "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
+            "type" => "object",
+            "properties" => { "title" => { "type" => "string" }, "body" => { "type" => "string" },
+                              "category_id" => { "type" => "integer", "nullable" => true } }
+          } } } }
+        } },
       "/my/projects/{project_id}/home" => { "get" => {
         "summary" => "The home page of a project, resolved in the project's own hub (one of mine; 404 otherwise, and for " \
                      "anything not openable there: closed Academy session, trash, template, the Builder project). Requires projecto, " \

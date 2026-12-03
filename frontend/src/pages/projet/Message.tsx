@@ -1,10 +1,13 @@
-import { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import {
+  useArchiver,
   useCommenter,
+  useEpingler,
   useMarquerLu,
   useMessageDuProjet,
+  useMettreALaCorbeille,
   useSuivre,
   type CommentaireDuMessage,
   type MessageDuProjet,
@@ -12,12 +15,16 @@ import {
 import { FUSEAU } from "../../lib/dates";
 import { ouvrirRecording } from "../../lib/v1";
 import { Avatar } from "../../ui/Avatar";
+import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
+import { useAnnonceDArrivee } from "./annonceDArrivee";
 
 // La page d'un message, d'après la v1 (messages/show) : la catégorie, le titre,
 // l'auteur et la date, le corps riche (pièces jointes comprises), les boosts,
-// les abonnés et le fil de commentaires. Ici on lit, on commente et on suit ;
-// modifier, épingler, archiver, déplacer, booster et les notes vocales restent
-// dans l'ancienne version.
+// les abonnés et le fil de commentaires. Ici on lit, on commente, on suit, et,
+// dans un projet où l'on écrit, on modifie (auteur ou admin du hub), épingle,
+// archive ou met à la corbeille, comme le menu ••• de la v1. Déplacer, copier,
+// booster, clore les commentaires et les notes vocales restent dans l'ancienne
+// version.
 
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
@@ -69,12 +76,14 @@ export function Message() {
 
   // Vider avant de reposer : la même phrase deux fois de suite est relue.
   const minuteur = useRef<number | undefined>(undefined);
-  const annoncer: Annoncer = (t) => {
+  const annoncer: Annoncer = useCallback((t) => {
     setAnnonce("");
     window.clearTimeout(minuteur.current);
     minuteur.current = window.setTimeout(() => setAnnonce(t), 50);
-  };
+  }, []);
   useEffect(() => () => window.clearTimeout(minuteur.current), []);
+  // « Message publié. », « Message mis à jour. » : dit à l'arrivée, focus au titre.
+  useAnnonceDArrivee(Boolean(donnees), titre, annoncer);
 
   // Ouvrir le message le marque lu, une fois par message affiché.
   const marquerLu = useMarquerLu(projetId);
@@ -202,6 +211,8 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
         <Abonnes donnees={donnees} annoncer={annoncer} />
       </article>
 
+      {donnees.projet.writable && <Gestes donnees={donnees} titre={titre} annoncer={annoncer} />}
+
       <p className="m-0 flex justify-end">
         <a href={ouvrirRecording(message.id)} className={lienDiscret}>
           Ouvrir dans l'ancienne version
@@ -274,6 +285,136 @@ function Abonnes({ donnees, annoncer }: { donnees: MessageDuProjet; annoncer: An
       )}
       {erreur && donnees.projet.writable && (
         <p role="alert" className="m-0 text-sm font-bold text-red-700">
+          {erreur}
+        </p>
+      )}
+    </div>
+  );
+}
+
+const PIN_CAP = "Dix messages épinglés au maximum par tableau : désépingle d'abord.";
+
+// Les gestes du menu ••• de la v1, à plat : chacun dit son résultat au lecteur
+// d'écran. Un refus qui retire les gestes (projet passé en lecture seule entre
+// deux clics) rend le focus au titre du message.
+function Gestes({ donnees, titre, annoncer }: { donnees: MessageDuProjet; titre: React.RefObject<HTMLHeadingElement | null>; annoncer: Annoncer }) {
+  const { projet, message, tableau } = donnees;
+  const navigate = useNavigate();
+  const epingler = useEpingler(projet.id, message.id);
+  const archiver = useArchiver(projet.id, message.id);
+  const corbeille = useMettreALaCorbeille(projet.id, message.id);
+  const [confirmer, setConfirmer] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [nErreur, setNErreur] = useState(0);
+  const declencheur = useRef<HTMLButtonElement>(null);
+  const occupe = epingler.isPending || archiver.isPending || corbeille.isPending;
+  const archive = message.status === "archived";
+  const retour = tableau.premier ? `/projets/${projet.id}/messages` : `/projets/${projet.id}/messages?tableau=${tableau.id}`;
+
+  const echec = (e: unknown, defaut: string) => {
+    const texte =
+      e instanceof ApiError && e.code === "read_only_project"
+        ? "Tu lis ce projet sans pouvoir y écrire."
+        : e instanceof ApiError && e.code === "pin_cap"
+          ? PIN_CAP
+          : defaut;
+    if (e instanceof ApiError && e.code === "read_only_project") {
+      // La page rechargée n'a plus de gestes (ni d'alerte ici) : la phrase passe
+      // par la zone d'annonce, et le focus ne reste pas sur un bouton parti.
+      annoncer(texte);
+      window.setTimeout(() => titre.current?.focus());
+      return;
+    }
+    setErreur(texte);
+    setNErreur((n) => n + 1);
+  };
+  const reussi = (t: string) => {
+    setErreur(null);
+    annoncer(t);
+  };
+
+  return (
+    <div className="flex flex-col gap-2">
+      <ul aria-label="Gestes sur le message" className="m-0 flex list-none flex-wrap items-center gap-2 p-0">
+        {donnees.edit && (
+          <li>
+            <Link to={`/projets/${projet.id}/messages/${message.id}/modifier`} className={`${bouton} bg-white text-brand-800 no-underline ring-1 ring-inset ring-brand-300`}>
+              Modifier
+            </Link>
+          </li>
+        )}
+        <li>
+          <button
+            type="button"
+            aria-disabled={occupe || undefined}
+            onClick={() => {
+              if (occupe) return;
+              const voulu = !message.epingle;
+              epingler.mutate(voulu, {
+                onSuccess: () => reussi(voulu ? "Message épinglé en tête du tableau." : "Message désépinglé."),
+                onError: (e) => echec(e, "L'épinglage n'a pas pu être enregistré."),
+              });
+            }}
+            className={`${bouton} bg-white text-brand-800 ring-1 ring-inset ring-brand-300 aria-disabled:opacity-60`}
+          >
+            {message.epingle ? "Désépingler" : "Épingler"}
+          </button>
+        </li>
+        <li>
+          <button
+            type="button"
+            aria-disabled={occupe || undefined}
+            onClick={() => {
+              if (occupe) return;
+              archiver.mutate(
+                { hubId: projet.hub_id, archiver: !archive },
+                {
+                  onSuccess: () => reussi(archive ? "Message restauré." : "Message archivé."),
+                  onError: (e) => echec(e, archive ? "Le message n'a pas pu être restauré." : "Le message n'a pas pu être archivé."),
+                },
+              );
+            }}
+            className={`${bouton} bg-white text-brand-800 ring-1 ring-inset ring-brand-300 aria-disabled:opacity-60`}
+          >
+            {archive ? "Restaurer" : "Archiver"}
+          </button>
+        </li>
+        <li>
+          <button
+            ref={declencheur}
+            type="button"
+            aria-expanded={confirmer}
+            onClick={() => setConfirmer(true)}
+            className={`${bouton} bg-white text-red-800 ring-1 ring-inset ring-red-200`}
+          >
+            Mettre à la corbeille
+          </button>
+        </li>
+      </ul>
+      {confirmer && (
+        <ConfirmationEnLigne
+          texte="Mettre ce message à la corbeille ?"
+          libelle="Mettre à la corbeille"
+          danger
+          envoi={corbeille.isPending}
+          onConfirmer={() =>
+            corbeille.mutate(projet.hub_id, {
+              onSuccess: () => navigate(retour, { state: { annonce: "Message mis à la corbeille." } }),
+              onError: (e) => {
+                setConfirmer(false);
+                echec(e, "Le message n'a pas pu être mis à la corbeille.");
+                window.setTimeout(() => declencheur.current?.focus());
+              },
+            })
+          }
+          onAnnuler={() => {
+            setConfirmer(false);
+            window.setTimeout(() => declencheur.current?.focus());
+          }}
+        />
+      )}
+      {erreur && (
+        <p key={nErreur} role="alert" className="m-0 text-sm font-bold text-red-700">
           {erreur}
         </p>
       )}
