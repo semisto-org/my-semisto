@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { versSaisie } from "../../lib/montantSaisi";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { euros, messageRefus, refusDe, type Colonnes } from "../../api/administratif";
 import {
@@ -39,7 +40,6 @@ const parKm = (valeur: number, decimales: number) =>
   `${new Intl.NumberFormat("fr-BE", { minimumFractionDigits: decimales, maximumFractionDigits: decimales }).format(valeur)} € / km`;
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 // « 44,02 », tel qu'on le retape dans le champ montant.
-const saisi = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
 
 const TONS: Record<Controle["ton"], string> = {
   alerte: "bg-danger-50 text-danger-700",
@@ -730,7 +730,7 @@ function TiroirForfait({
               type="text"
               inputMode="decimal"
               value={v.amount_euros}
-              placeholder={formulaire.jour_cents === null ? undefined : saisi(formulaire.jour_cents)}
+              placeholder={formulaire.jour_cents === null ? undefined : versSaisie(formulaire.jour_cents)}
               onChange={(e) => setV({ ...v, amount_euros: e.target.value })}
               {...proprietes("montant", plafondJour === null ? undefined : `${id}-plafond`)}
             />

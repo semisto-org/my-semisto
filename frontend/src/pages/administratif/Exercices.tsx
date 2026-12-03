@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { versSaisie } from "../../lib/montantSaisi";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { euros, messageRefus, refusDe, type GroupeOptions } from "../../api/administratif";
 import {
@@ -743,7 +744,7 @@ function Approbation({ fiche, poser }: { fiche: FicheExercice; poser: (r: Result
 // ── L'annexe ─────────────────────────────────────────────────────────────────
 
 // Un montant en cents tel qu'on le retape (« 1234,50 »), vide pour zéro.
-const enEuros = (cents: number) => (cents ? (cents / 100).toFixed(2).replace(".", ",") : "");
+const enEuros = (cents: number) => (cents ? versSaisie(cents) : "");
 
 function Annexe({ fiche, titreId, aller, annoncer, onFermer }: { fiche: FicheExercice; titreId: string; aller: Aller; annoncer: (t: string) => void; onFermer: () => void }) {
   const titre = useTitreFiche();

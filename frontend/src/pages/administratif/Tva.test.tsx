@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
-import { centsDe, requeteTva, type PieceDepense, type PieceRecette, type Tva } from "../../api/administratifTva";
+import { requeteTva, type PieceDepense, type PieceRecette, type Tva } from "../../api/administratifTva";
 import { repondreSommaireVide } from "../../test/sommaireVide";
 
 const me = (grants: string[]) => ({
@@ -164,22 +164,6 @@ describe("Administratif, TVA du trimestre", () => {
     expect(requeteTva(new URLSearchParams("quarter=2026-T3&structure_id=1&exercice=2026&piece=depense-1&onglet=recettes"))).toBe(
       "/my/administratif/tva?structure_id=1&exercice=2026&trimestre=2026-T3&onglet=recettes",
     );
-  });
-
-  it("un montant tapé à la française devient des cents ; le reste n'en est pas un", () => {
-    expect(centsDe("29,50")).toBe(2950);
-    expect(centsDe("1 234,5")).toBe(123_450);
-    expect(centsDe("12.3")).toBe(1230);
-    expect(centsDe("abc")).toBeNull();
-    expect(centsDe("0")).toBeNull();
-    expect(centsDe("-3")).toBeNull();
-    expect(centsDe("1,234")).toBeNull();
-    // Comme MontantSaisi au serveur : le dernier séparateur porte les décimales, l'autre les milliers.
-    expect(centsDe("1.234,50")).toBe(123_450);
-    expect(centsDe("1,234.56")).toBe(123_456);
-    expect(centsDe("1.234.567")).toBe(123_456_700);
-    expect(centsDe("1.234")).toBeNull();
-    expect(centsDe("1,2,3")).toBeNull();
   });
 
   it("la page : trimestres, synthèse, complétude, pièces, grilles, ventilation et dépôt ; une seule structure déclarante", async () => {
