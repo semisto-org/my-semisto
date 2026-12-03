@@ -103,7 +103,11 @@ function Contenu({ page, chargement }: { page: FinancesPieces; chargement: boole
         {actif && (
           <button
             type="button"
-            onClick={() => changer({ category: null, pole: null })}
+            onClick={() => {
+              // Le bouton disparaît avec le filtre : le focus ira aux résultats.
+              changer({ category: null, pole: null });
+              attendu.current = "page";
+            }}
             className={`inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold text-loam-700 hover:text-loam-900 ${focus}`}
           >
             {filters.clear}
@@ -223,7 +227,7 @@ function Justificatif({ piece }: { piece: FinancesPieces["pieces"][number] }) {
         href={piece.document.url}
         target="_blank"
         rel="noopener"
-        className={`inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 hover:text-brand-900 ${focus}`}
+        className={`inline-flex min-h-11 min-w-11 items-center text-sm font-semibold text-brand-700 hover:text-brand-900 ${focus}`}
       >
         {piece.document.label}
         <span className="sr-only">
