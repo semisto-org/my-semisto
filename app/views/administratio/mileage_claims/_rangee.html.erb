@@ -7,7 +7,7 @@
 <% figee = (t("administratio.mileage_claims.tableau.figee") unless claim.editable_by?(Current.user)) %>
 <% km_figee = figee || (t("administratio.mileage_claims.amount_locked_hint") if claim.amount_locked?) %>
 <% edition = { piece: claim, url: champ_administratio_mileage_claim_path(claim), enregistre: local_assigns[:enregistre], erreur: local_assigns[:erreur], figee: nil } %>
-<% vide = tag.span("–", class: "text-loam-300") %>
+<% empty = empty_cell %>
 <% cells = {} %>
 <% reference = capture do %>
   <span class="flex min-w-0 items-center gap-1.5">
@@ -27,16 +27,16 @@
               valeur: valeur, testid: "mileage-claim-cell-#{field}", affichage: affichage)
      end
    end %>
-<% cells["period"] = editable.call("period", :texte, "#{td} whitespace-nowrap text-loam-700", claim.period, (claim.period.presence || vide), figee) %>
+<% cells["period"] = editable.call("period", :texte, "#{td} whitespace-nowrap text-loam-700", claim.period, (claim.period.presence || empty), figee) %>
 <% cells["journey"] = editable.call("journey", :texte, "#{td} max-w-72 text-loam-600", claim.journey.to_s,
-     (claim.journey.present? ? tag.span(claim.journey.squish, class: "block truncate", title: claim.journey) : vide),
+     (claim.journey.present? ? tag.span(claim.journey.squish, class: "block truncate", title: claim.journey) : empty),
      figee || (t("administratio.mileage_claims.tableau.trajet_fiche") if claim.journey.to_s.include?("\n"))) %>
 <% cells["kilometers"] = editable.call("kilometers", :montant, "#{td} whitespace-nowrap text-right tabular-nums text-loam-700",
      claim.kilometers_label.delete(" "), "#{claim.kilometers_label} km", km_figee) %>
 <% cells["rate"] = tag.td(eur_cents(claim.rate_cents), class: "#{td} whitespace-nowrap text-right tabular-nums text-loam-600", data: { col: "rate" }) %>
 <% cells["amount"] = tag.td(eur_cents(claim.amount_cents), class: "#{td} whitespace-nowrap text-right font-semibold tabular-nums text-loam-900", data: { col: "amount", testid: "mileage-claim-amount" }) %>
 <% cells["status"] = tag.td(render("administratio/mileage_claims/status_badge", claim: claim), class: "#{td} whitespace-nowrap", data: { col: "status" }) %>
-<% cells["expense"] = tag.td((claim.expense ? tag.span(claim.expense.name, class: "block truncate") : vide), class: "#{td} max-w-60 text-xs text-loam-600", data: { col: "expense" }) %>
+<% cells["expense"] = tag.td((claim.expense ? tag.span(claim.expense.name, class: "block truncate") : empty), class: "#{td} max-w-60 text-xs text-loam-600", data: { col: "expense" }) %>
 <% cells["created"] = tag.td(claim.created_at.to_date.strftime("%d/%m/%Y"), class: "#{td} whitespace-nowrap tabular-nums text-loam-600", data: { col: "created" }) %>
 <tr id="<%= dom_id(claim, :rangee) %>" <%= tag.attributes(aria: { current: (local_assigns[:courante] ? "true" : nil) }) %> class="group h-11 cursor-pointer border-b border-loam-100 transition last:border-0 hover:bg-loam-50 aria-[current=true]:bg-adm/10" data-testid="mileage-claim-row"
     data-controller="row-link" data-row-link-url-value="<%= administratio_mileage_claim_path(claim) %>" data-row-link-frame-value="document_modal" data-action="click->row-link#visit">

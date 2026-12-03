@@ -31,6 +31,7 @@ import {
 } from "./PiecesCommunes";
 import { Tableau, type DefinitionColonne } from "./Tableau";
 import { Tiroir } from "./Tiroir";
+import { Empty } from "../../ui/Empty";
 
 // v2 : les Ventes du comptoir (v1 `administratio/sales`) : les ventes de
 // l'exercice de la barre, les plus récentes d'abord, au tableau aux colonnes
@@ -331,7 +332,7 @@ function Fiche({
         <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
           <div>
             <dt className={dt}>Date</dt>
-            <dd className="m-0 tabular-nums">{jour(fiche.date) ?? "–"}</dd>
+            <dd className="m-0 tabular-nums">{jour(fiche.date) ?? <Empty />}</dd>
           </div>
           <div>
             <dt className={dt}>Moyen de paiement</dt>

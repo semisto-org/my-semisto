@@ -4,7 +4,7 @@
     rapport se corrigent en ligne. Locals : subsidy, courante, enregistre / erreur. %>
 <% td = "px-3 py-2 align-middle first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8" %>
 <% edition = { piece: subsidy, url: champ_administratio_subsidy_path(subsidy), enregistre: local_assigns[:enregistre], erreur: local_assigns[:erreur], figee: nil } %>
-<% vide = tag.span("–", class: "text-loam-300") %>
+<% empty = empty_cell %>
 <% cellule = lambda do |field, col, kind, td_class, valeur, affichage, **extra|
      render("administratio/cellule_editable", **edition, field: field, kind: kind, col: col, td_class: td_class,
             valeur: valeur, testid: "subsidy-cell-#{col}", affichage: affichage, **extra)
@@ -21,9 +21,9 @@
 <% end %>
 <% cells["title"] = cellule.call("title", "title", :texte, "#{td} max-w-72", subsidy.title, titre) %>
 <% cells["funder"] = tag.td(tag.span(subsidy.funder_label.presence || "–", class: "block truncate"), class: "#{td} max-w-52 text-loam-700", data: { col: "funder" }) %>
-<% cells["reference"] = cellule.call("reference", "reference", :texte, "#{td} whitespace-nowrap font-mono text-xs text-loam-500", subsidy.reference, (subsidy.reference.presence || vide)) %>
-<% cells["project"] = tag.td((subsidy.project ? tag.span(subsidy.project.name, class: "block truncate") : vide), class: "#{td} max-w-52 text-loam-600", data: { col: "project" }) %>
-<% cells["pole"] = tag.td((subsidy.pole&.label || vide), class: "#{td} whitespace-nowrap text-xs text-loam-600", data: { col: "pole" }) %>
+<% cells["reference"] = cellule.call("reference", "reference", :texte, "#{td} whitespace-nowrap font-mono text-xs text-loam-500", subsidy.reference, (subsidy.reference.presence || empty)) %>
+<% cells["project"] = tag.td((subsidy.project ? tag.span(subsidy.project.name, class: "block truncate") : empty), class: "#{td} max-w-52 text-loam-600", data: { col: "project" }) %>
+<% cells["pole"] = tag.td((subsidy.pole&.label || empty), class: "#{td} whitespace-nowrap text-xs text-loam-600", data: { col: "pole" }) %>
 <% cells["status"] = cellule.call("status", "status", :select, "#{td} whitespace-nowrap", subsidy.status,
      render("administratio/subsidies/status", subsidy: subsidy),
      options: Subsidy::STATUSES.map { |s| [ t("administratio.subsidies.statuses.#{s}"), s ] }) %>
@@ -34,7 +34,7 @@
 <% cells["justified"] = montant.call("justified", subsidy.justified_cents) %>
 <% cells["to_justify"] = montant.call("to_justify", subsidy.to_justify_cents) %>
 <% cells["decided_on"] = cellule.call("decided_on", "decided_on", :date, "#{td} whitespace-nowrap tabular-nums text-loam-600", subsidy.decided_on&.iso8601,
-     (subsidy.decided_on ? subsidy.decided_on.strftime("%d/%m/%Y") : vide)) %>
+     (subsidy.decided_on ? subsidy.decided_on.strftime("%d/%m/%Y") : empty)) %>
 <% cells["report"] = cellule.call("report_due_on", "report", :date, "#{td} whitespace-nowrap text-xs", subsidy.report_due_on&.iso8601,
      render("administratio/subsidies/report", subsidy: subsidy)) %>
 <tr id="<%= dom_id(subsidy, :rangee) %>" <%= tag.attributes(aria: { current: (local_assigns[:courante] ? "true" : nil) }) %> class="group h-11 cursor-pointer border-b border-loam-100 transition last:border-0 hover:bg-loam-50 aria-[current=true]:bg-adm/10" data-testid="subsidy-row"
