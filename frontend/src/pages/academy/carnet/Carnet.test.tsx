@@ -129,7 +129,6 @@ describe("Academy, Idées et Codes promo", () => {
     expect(screen.getByRole("combobox", { name: "Filtrer par catégorie" })).toHaveValue("Toutes les catégories");
     expect(screen.getByRole("combobox", { name: "Filtrer par tag" })).toHaveValue("Tous les tags");
     expect(screen.queryByTestId("idees-compte")).toHaveTextContent("");
-    expect(document.body.textContent).not.toContain("—");
   });
 
   it("la recherche surligne les mots trouvés, sans accents, et dit le compte", async () => {

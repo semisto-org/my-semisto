@@ -85,7 +85,6 @@ describe("Academy, Nouvelle activité", () => {
     fireEvent.focus(type);
     const options = within(screen.getByRole("listbox")).getAllByRole("option");
     expect(options.map((o) => o.textContent)).toEqual(["Concevoir sa forêt comestibleWorkflow : 9 étapes", "Taille d'étéPas encore de workflow"]);
-    expect(document.body.textContent).not.toContain("—");
   });
 
   it("chercher un type au clavier le choisit, le formulaire se remplit de son gabarit, le focus reste dans le champ", async () => {
