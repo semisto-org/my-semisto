@@ -1,4 +1,4 @@
-import { QueryClientProvider } from "@tanstack/react-query";
+import { focusManager, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -43,7 +43,7 @@ const ACCEPTED: OrderPage = {
 type Reply = { status: number; body: unknown };
 type Call = { url: string; method: string; body?: unknown; key: string | null };
 
-function stub({ page = BUYER, list = { incoming: [] as OrderRow[], outgoing: [ROW] }, gesture = [] as Reply[], pay = null as Reply | null } = {}) {
+function stub({ refetched = null as OrderPage | null, page = BUYER, list = { incoming: [] as OrderRow[], outgoing: [ROW] }, gesture = [] as Reply[], pay = null as Reply | null } = {}) {
   const calls: Call[] = [];
   let current: OrderPage = structuredClone(page);
   vi.stubGlobal(
@@ -67,7 +67,11 @@ function stub({ page = BUYER, list = { incoming: [] as OrderRow[], outgoing: [RO
         current = { ...current, status, status_label: status, gestures: NONE };
         return reply({ status: 200, body: { marketplace_order: { ...current, flash: `Fait : ${verb}.` } } });
       }
-      if (/\/my\/marketplace\/exchanges\/77(\?paid=1)?$/.test(url)) return reply({ status: 200, body: { marketplace_order: current } });
+      if (/\/my\/marketplace\/exchanges\/77(\?paid=1)?$/.test(url)) {
+        const served = current;
+        if (refetched) current = refetched;
+        return reply({ status: 200, body: { marketplace_order: served } });
+      }
       return reply({ status: 404, body: { error: { code: "not_found" } } });
     }),
   );
@@ -123,6 +127,19 @@ describe("Mes échanges", () => {
     renderAt("/marketplace/orders");
     fireEvent.click(await screen.findByRole("link", { name: /2 × Figuier greffé/ }));
     await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "2 × Figuier greffé" })).toHaveFocus());
+  });
+
+  it("a refetch with changed data (the window coming back) leaves the focus where the person is typing", async () => {
+    stub({ page: SELLER, refetched: { ...SELLER, next_step: "Léa attend toujours ta réponse." } });
+    renderAt("/marketplace/orders/77");
+    const note = await screen.findByRole("textbox", { name: "Un mot pour Léa (facultatif)" });
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toHaveFocus());
+    note.focus();
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+    await waitFor(() => expect(screen.getByTestId("marketplace-order-next")).toHaveTextContent("Léa attend toujours ta réponse."));
+    expect(note).toHaveFocus();
+    focusManager.setFocused(undefined);
   });
 
   it("the seller accepts with a word: the v1 sentence is said and the focus goes to the title", async () => {

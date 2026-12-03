@@ -31,11 +31,15 @@ export function MarketplaceOrder() {
   const [message, announce] = useAnnouncer();
   // The title takes the focus once the exchange is there, however one
   // arrives (from the list, from « Je prends »), and after each gesture (the
-  // button pressed is gone).
+  // button pressed is gone). Each request is consumed once served: a refetch
+  // (the payment poll, the window coming back) never moves the focus.
   const [focusN, setFocusN] = useState(1);
+  const served = useRef(0);
   const data = query.data;
   useEffect(() => {
-    if (focusN && data) title.current?.focus();
+    if (!data || focusN === served.current) return;
+    served.current = focusN;
+    title.current?.focus();
   }, [focusN, data]);
 
   const notFound = query.error instanceof ApiError && query.error.status === 404;
