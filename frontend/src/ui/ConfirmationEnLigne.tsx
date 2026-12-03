@@ -47,7 +47,7 @@ export function ConfirmationEnLigne({
       }}
       className="flex max-w-md flex-col gap-2 rounded-xl border border-loam-200 bg-loam-50/80 p-3 text-left"
     >
-      <p id={question} className="m-0 text-sm font-normal normal-case tracking-normal text-loam-800">
+      <p id={question} className="m-0 break-words text-sm font-normal normal-case tracking-normal text-loam-800 [overflow-wrap:anywhere]">
         {texte}
       </p>
       <div className="flex flex-wrap gap-2">

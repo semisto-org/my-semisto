@@ -50,11 +50,11 @@ export function useAnnouncement(): [Message, (text: string, refused?: boolean) =
 export function Announcement({ message, alertRef }: { message: Message; alertRef: RefObject<HTMLParagraphElement | null> }) {
   return (
     <>
-      <p role="status" className="m-0 font-bold text-lichen-700 empty:sr-only" data-testid="settings-announcement">
+      <p role="status" className="m-0 break-words font-bold text-lichen-700 empty:sr-only [overflow-wrap:anywhere]" data-testid="settings-announcement">
         {message && !message.refused ? `${message.text}${message.n % 2 ? "\u00a0" : ""}` : ""}
       </p>
       {message?.refused && (
-        <p key={message.n} ref={alertRef} tabIndex={-1} role="alert" className="m-0 font-bold text-danger-700 focus:outline-none" data-testid="settings-refusal">
+        <p key={message.n} ref={alertRef} tabIndex={-1} role="alert" className="m-0 break-words font-bold text-danger-700 focus:outline-none [overflow-wrap:anywhere]" data-testid="settings-refusal">
           {message.text}
         </p>
       )}

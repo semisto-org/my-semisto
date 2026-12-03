@@ -85,4 +85,14 @@ class ApiMyNotesTabsTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     assert_equal [ "Mes notes" ], titles
   end
+
+  test "the body comes back sanitized, in the list and in each tab" do
+    @first.update!(body: %(<p>BRF <img src="x" onerror="alert(1)"><a href="javascript:alert(2)">lien</a></p><script>alert(3)</script>))
+    get BASE
+    assert_response :success
+    [ json.dig("note", "body"), json["tabs"].first["body"] ].each do |html|
+      assert_includes html, "BRF"
+      assert_no_match(/onerror|javascript:|<script/, html)
+    end
+  end
 end

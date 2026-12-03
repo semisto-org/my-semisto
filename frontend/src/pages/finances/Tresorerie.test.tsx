@@ -165,10 +165,18 @@ describe("Finances, Trésorerie", () => {
     stub({ deleteStatus: 404 });
     renderPage("/finances/treasury");
     fireEvent.click(await screen.findByRole("button", { name: /^Retirer\s*Stand au salon$/ }));
+    // Ce qui a le focus au moment où l'alerte entre dans la page.
+    const auRendu: (Element | null)[] = [];
+    const veille = new MutationObserver(() => {
+      if (document.querySelector("[role=alert]") && auRendu.length === 0) auRendu.push(document.activeElement);
+    });
+    veille.observe(document.body, { childList: true, subtree: true });
     fireEvent.click(within(screen.getByRole("group", { name: "Retirer cette dépense prévue ?" })).getByRole("button", { name: "Retirer" }));
     const alerte = await screen.findByRole("alert");
+    veille.disconnect();
+    expect(auRendu).toEqual([alerte]);
     expect(alerte).toHaveTextContent("Seule la personne qui l'a signalée");
-    await waitFor(() => expect(alerte).toHaveFocus());
+    expect(alerte).toHaveFocus();
   });
 });
 
@@ -191,6 +199,16 @@ describe("Finances, Signaler une dépense prévue", () => {
     expect(screen.getByLabelText("Montant estimé")).toHaveAccessibleDescription(/Ce montant ne se lit pas.*TVA comprise/);
     expect(screen.getByLabelText("Quand ?")).toHaveAccessibleDescription("Choisis la date prévue.");
     expect(appels.some((a) => a.method === "POST")).toBe(false);
+    // Chaque message de champ est une alerte, redite à chaque refus.
+    const premier = screen.getAllByRole("alert").find((a) => a.textContent === "Dis ce que c'est.");
+    expect(premier).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Signaler la dépense" }));
+    await waitFor(() => expect(screen.getAllByRole("alert").find((a) => a.textContent === "Dis ce que c'est.")).not.toBe(premier));
+    // Écrire dans le champ retire son message, et seulement le sien.
+    fireEvent.change(quoi, { target: { value: "Stand" } });
+    expect(quoi).not.toHaveAttribute("aria-invalid");
+    expect(quoi).not.toHaveAccessibleDescription(/Dis ce que c'est/);
+    expect(screen.getByLabelText("Quand ?")).toHaveAccessibleDescription("Choisis la date prévue.");
   });
 
   it("sends the amount as the server reads it, then returns to the treasury of its structure and says so", async () => {

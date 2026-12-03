@@ -48,7 +48,22 @@ export type AccountChoices = {
   days: Choice<number>[];
 };
 
-type AccountPage = { account: Account; choices: AccountChoices };
+// #747 : la part facturée de mes heures, de janvier à aujourd'hui (lecture seule).
+// `share` est null sans aucune heure ; `value_cents` est null sans aucun taux.
+export type TimesheetRatio = {
+  from: string;
+  to: string;
+  share: number | null;
+  total_hours: number;
+  within_package_hours: number;
+  beyond_package_hours: number;
+  volunteer_hours: number;
+  billable_hours: number;
+  value_cents: number | null;
+  valued_hours: number | null;
+};
+
+type AccountPage = { account: Account; choices: AccountChoices; timesheet_ratio: TimesheetRatio | null };
 
 const KEY = ["account"] as const;
 
@@ -108,5 +123,72 @@ export function useSilence() {
     mutationFn: (on: boolean) => api<{ silenced: boolean }>("/notifications/silence", { method: on ? "POST" : "DELETE" }),
     onSuccess: (r) =>
       client.setQueryData<AccountPage>(KEY, (old) => (old ? { ...old, account: { ...old.account, notifications_silenced: r.silenced } } : old)),
+  });
+}
+
+// ── Les portes d'accès au compte (AccountSecurityController) ─────────────────
+// À l'écran seulement, jamais sous impersonation : le serveur refuse le reste.
+
+type Emails = { email: string; secondary_emails: Account["secondary_emails"] };
+
+// Les adresses : la réponse remplace celles que la page montre.
+function useEmailsWrite<V>(call: (v: V) => Promise<Emails>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: call,
+    onSuccess: (r) => {
+      client.setQueryData<AccountPage>(KEY, (old) => (old ? { ...old, account: { ...old.account, email: r.email, secondary_emails: r.secondary_emails } } : old));
+      void client.invalidateQueries({ queryKey: ["me"] });
+    },
+  });
+}
+
+// Changer l'adresse principale demande le mot de passe actuel (c'est là que part le lien de réinitialisation).
+export const useSaveEmail = () =>
+  useEmailsWrite((v: { email_address: string; current_password: string }) => api<Emails>("/account/email", { method: "PATCH", body: v }));
+export const useAddEmail = () => useEmailsWrite((email: string) => api<Emails>("/account/emails", { method: "POST", body: { email } }));
+export const useRemoveEmail = () => useEmailsWrite((id: number) => api<Emails>(`/account/emails/${id}`, { method: "DELETE" }));
+export const useResendEmail = () => useEmailsWrite((id: number) => api<Emails>(`/account/emails/${id}/resend`, { method: "POST" }));
+export const useMakePrimaryEmail = () => useEmailsWrite((id: number) => api<Emails>(`/account/emails/${id}/primary`, { method: "POST" }));
+
+export const useChangePassword = () =>
+  useMutation({
+    mutationFn: (v: { current_password: string; password: string; password_confirmation: string }) =>
+      api("/account/password", { method: "PATCH", body: v }),
+  });
+
+// L'avatar : le fichier part d'abord en envoi direct, puis son `signed_id`.
+export function useUploadAvatar() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (avatar: string) => api("/account/avatar", { method: "POST", body: { avatar } }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: KEY });
+      void client.invalidateQueries({ queryKey: ["me"] });
+    },
+  });
+}
+
+export type ApiTokenRow = { id: number; name: string; scopes: string[]; revoked: boolean; last_used: string };
+export type ApiTokens = { tokens: ApiTokenRow[]; grantable_scopes: string[]; out_of_reach: string[] };
+const TOKENS = ["account", "api_tokens"] as const;
+
+export const useApiTokens = () => useQuery({ queryKey: TOKENS, queryFn: ({ signal }) => api<ApiTokens>("/account/api_tokens", { signal }) });
+
+// La création rend le secret, une seule fois (`raw_token`) : il ne va pas dans le cache.
+export function useCreateApiToken() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { name: string; scopes: string[] }) =>
+      api<ApiTokens & { created: ApiTokenRow; raw_token: string }>("/account/api_tokens", { method: "POST", body: v }),
+    onSuccess: ({ tokens, grantable_scopes, out_of_reach }) => client.setQueryData<ApiTokens>(TOKENS, { tokens, grantable_scopes, out_of_reach }),
+  });
+}
+
+export function useRevokeApiToken() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api<ApiTokens>(`/account/api_tokens/${id}`, { method: "DELETE" }),
+    onSuccess: (r) => client.setQueryData<ApiTokens>(TOKENS, r),
   });
 }
