@@ -5,8 +5,12 @@ require "application_system_test_case"
 # dans l'écran moins ses marges, et la feuille « Plus » garde des cibles de 44 px.
 # Avec TOUTES les lentilles du hub (Finances, Administratif, Academy, Contacts…) :
 # c'est la barre la plus chargée, et la largeur a été vue à 597 px sur les
-# écrans de Finances.
+# écrans de Finances : une case vide de la projection de trésorerie (« – »,
+# avec son « aucun » pour les lecteurs d'écran) suffisait. Le décor financier
+# en donne plusieurs : la dépense prévue ne tombe que dans un mois.
 class BarreMobileTest < ApplicationSystemTestCase
+  include FinancioTestHelper
+
   MESURE = <<~JS
     (() => {
       const nav = document.querySelectorAll("nav[aria-label='Navigation principale']")[1];
@@ -28,6 +32,7 @@ class BarreMobileTest < ApplicationSystemTestCase
     InterfaceGrant::HUB_INTERFACES.each do |interface|
       InterfaceGrant.find_or_create_by!(user: @user, hub: @hub, interface: interface) { |g| g.granted_by = @user }
     end
+    build_financio_world!(@hub, users(:two))
   end
 
   test "à 320 et 390 px, la barre tient dans l'écran et « Plus » garde des cibles de 44 px" do
@@ -38,9 +43,10 @@ class BarreMobileTest < ApplicationSystemTestCase
 
     [ 320, 390 ].each do |largeur|
       en_mobile(largeur: largeur, hauteur: 700) do
-        %w[/app /app/finances /app/administratif /app/academy /app/contacts /app/projets /app/account].each do |chemin|
+        %w[/app /app/finances /app/finances/treasury /app/administratif /app/academy /app/contacts /app/projets /app/account].each do |chemin|
           visit chemin
           assert_selector "h1", wait: ATTENTE_SERVEUR
+          assert_selector "[data-testid=finances-projection] td > span[aria-hidden=true]", text: "–", minimum: 1, wait: ATTENTE_SERVEUR if chemin == "/app/finances/treasury"
           m = page.evaluate_script(MESURE)
           assert_equal [ largeur, largeur, largeur ], m.values_at("client", "scroll", "inner"), "#{chemin} à #{largeur} px : #{m.inspect}"
           assert_operator m["barre"], :<=, largeur - 12, "barre trop large à #{largeur} px sur #{chemin} : #{m.inspect}"
