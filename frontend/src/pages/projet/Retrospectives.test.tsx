@@ -139,7 +139,8 @@ describe("Rétrospectives", () => {
   it("the list: newest first, kind, date, facilitator and counts, and the create link", async () => {
     stub();
     renderPage("/projets/7/retrospectives");
-    await screen.findByRole("heading", { level: 1, name: "Rétrospectives" });
+    const listH1 = await screen.findByRole("heading", { level: 1, name: "Rétrospectives" });
+    await waitFor(() => expect(listH1).toHaveFocus());
     const items = within(screen.getByTestId("retro-list")).getAllByRole("listitem");
     expect(items[0]).toHaveTextContent("Rétro de fin de projetFin de projet10 décembre 2026 · Facilitation : Julie Exemple · 3 post-its · 1 tâche");
     expect(items[1]).toHaveTextContent("date à fixer · aucun post-it · aucune tâche");
@@ -186,7 +187,8 @@ describe("Rétrospectives", () => {
   it("a retro: its header, the steps strip, the pager, and the step heading takes the focus", async () => {
     stub();
     renderPage("/projets/7/retrospectives/61");
-    await screen.findByRole("heading", { level: 1, name: "Rétro de fin de projet" });
+    const retroH1 = await screen.findByRole("heading", { level: 1, name: "Rétro de fin de projet" });
+    await waitFor(() => expect(retroH1).toHaveFocus(), { timeout: 1000 });
     expect(screen.getByText(/Séance : 10 décembre 2026 · Facilitation : Julie Exemple/)).toBeInTheDocument();
     const strip = screen.getByRole("navigation", { name: "Étapes de la rétrospective" });
     expect(within(strip).getAllByRole("link").map((l) => l.textContent)).toEqual(["Préparation", "1. Timeline", "2. After Action Review", "3. KISS", "4. Décisions", "Suivi"]);
@@ -217,7 +219,7 @@ describe("Rétrospectives", () => {
     expect(patch.url).toMatch(/\/recordings\/61$/);
     expect(patch.hub).toBe("3");
     expect(patch.body).toEqual({ project_sheet: { hours: { actual: "44 h" } } });
-    await waitFor(() => expect(screen.getByTestId("retro-save-state")).toHaveTextContent("Enregistré"));
+    await waitFor(() => expect(within(screen.getByTestId("retro-save-state")).getByRole("status")).toHaveTextContent(/^Enregistré$/));
 
     const rating = screen.getByRole("textbox", { name: "Note globale" });
     expect(rating).toHaveValue("4/5");
@@ -238,6 +240,20 @@ describe("Rétrospectives", () => {
     expect(title).toHaveAttribute("aria-describedby", "retro-title-error");
     await act(() => new Promise((r) => setTimeout(r, 900)));
     expect(calls.some((c) => c.method === "PATCH")).toBe(false);
+
+    // The same refusal, repeated, is a new alert (keyed by its number).
+    const first = screen.getByRole("alert");
+    fireEvent.blur(title);
+    await waitFor(() => expect(screen.getByRole("alert")).not.toBe(first));
+  });
+
+  it("the agenda of the preparation moves to a step like the strip: the step heading takes the focus", async () => {
+    stub();
+    renderPage("/projets/7/retrospectives/61?step=prep");
+    await screen.findByRole("heading", { level: 2, name: "Préparation" });
+    const agenda = screen.getAllByRole("link", { name: "3. KISS" }).find((l) => !l.closest("[data-testid='retro-steps']"))!;
+    fireEvent.click(agenda);
+    await waitFor(() => expect(screen.getByRole("heading", { level: 2, name: "3. KISS" })).toHaveFocus());
   });
 
   it("a failed save says so without marking the field invalid", async () => {
