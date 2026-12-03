@@ -918,6 +918,10 @@ class OpenapiGenerator
       "/my/tasks/delegated" => { "get" => { "summary" => "Tasks I assigned to others, grouped by person, all hubs merged: open ones (groupes) and the 50 most recently completed (terminees)." } },
       "/agenda" => { "get" => { "summary" => "Personal agenda, all hubs merged: events between debut and fin (YYYY-MM-DD, at most 62 days), scope tout|moi, pole legend, school holidays and birthdays." } },
       "/my/projects" => { "get" => { "summary" => "Projects list, all hubs merged: vue miens (member, default) or tous (everything readable, read_only flagged), with pole, pin, last activity and news dot." } },
+      "/my/projects/new" => { "get" => { "summary" => "The « Nouveau projet » form of the current hub (v1 projects#new): hub {id, name}, plusieurs_hubs, types [{value, label}] " \
+                                                   "(Project::FORM_KINDS), type_par_defaut, types_avec_timesheets (kinds born with time tracking ticked), outils " \
+                                                   "[{kind, label}] (the picker, all ticked by default), outils_toujours (kinds always sent, never offered), modeles " \
+                                                   "[{id, name}] (the hub's active templates). Create with POST /projects or POST /projects/from_template." } },
       "/my/projects/{project_id}/todoset" => { "get" => { "summary" => "The « Tâches » tab of a project, the project taken among all my hubs (404 when I cannot open it): project header " \
                                                                        "(hub_id, read_only, archived, v1 tool roots), then its todoset (null without the tool): loose tasks, lists in v1 order with " \
                                                                        "their groups, open tasks and completed ones (folded). Gestures stay on PATCH /recordings/{id}, POST /todolists/{id}/todos " \
@@ -3715,8 +3719,8 @@ class OpenapiGenerator
             },
             {
               "name" => "time_tracking_enabled", "in" => "query", "schema" => { "type" => "boolean" },
-              "description" => "Hub admins only (#1138) — makes the project trackable in the timesheet tray. " \
-                               "A non-admin token that sends it gets 403 time_tracking_admin_only; the field is never dropped in silence."
+              "description" => "Makes the project trackable in the timesheet tray. Any member may tick it at creation, as on the " \
+                               "v1 form; switching it afterwards (PATCH) stays a hub admin's gesture."
             }
           ]
         }

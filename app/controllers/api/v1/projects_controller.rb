@@ -41,7 +41,9 @@ module Api
         # ISC-1131 — le projet du Terranova Builder non plus : il est le
         # singleton GLOBAL du produit, composé par `Project.builder`.
         return render_error("builder_reserved", :unprocessable_content) if params[:kind].to_s == "builder"
-        return refuse_time_tracking if time_tracking_refused?
+        # Pas de garde du suivi du temps ICI : à la création, tout membre coche
+        # les timesheets (Michael, 2026-10-28, `projects/new` en v1). Basculer
+        # ensuite reste un geste d'admin du hub (`update`).
 
         project = current_hub.projects.new(project_params.merge(creator: Current.user))
         project.save!

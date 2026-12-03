@@ -9,6 +9,13 @@ module Api
       def index
         render json: { my_projects: ProjetsPersonnels.new(Current.user, vue: params[:vue].to_s).as_json }
       end
+
+      # « Nouveau projet » (`projects#new` en v1) : types, outils du picker et
+      # modèles du hub courant (`NouveauProjet`). La création passe ensuite par
+      # `POST /projects` ou `POST /projects/from_template`, les portes de l'API.
+      def new
+        render json: { new_project: NouveauProjet.new(Current.user, Current.hub).as_json }
+      end
     end
   end
 end
