@@ -183,4 +183,28 @@ class ApiMyAdministratifEcheancierTest < ActionDispatch::IntegrationTest
     entree = lire["barre"]["groupes"].flat_map { |g| g["entrees"] }.find { |x| x["cle"] == "deadlines" }
     assert_match %r{\A/app/administratif/echeancier\?}, entree["url"]
   end
+
+  test "un exercice et un subside s'ouvrent dans leur fiche v2, le listing TVA reste en v1" do
+    fy = @hub.fiscal_years.create!(structure: @semisto, starts_on: Date.new(@annee, 1, 1), ends_on: Date.new(@annee, 12, 31))
+    funder = @hub.contacts.create!(kind: "organisation", organisation_name: "Région wallonne (essai)")
+    subsidy = @hub.subsidies.create!(structure: @semisto, funder: funder, title: "Biodiversité (essai)", status: "granted",
+                                     granted_cents: 1_000_00, report_due_on: Date.new(@annee, 6, 30))
+    connecter(@membre)
+    e = lire
+
+    exercice = Rack::Utils.parse_query(URI(ligne(e, "close_fiscal_year")["lien"]).query)
+    assert_match %r{\A/app/administratif/exercices\?}, ligne(e, "close_fiscal_year")["lien"]
+    assert_equal({ "fiche" => fy.id.to_s, "structure_id" => @semisto.id.to_s, "exercice" => @annee.to_s }, exercice)
+    %w[general_assembly accounts_filing].each do |cle|
+      assert_equal ligne(e, "close_fiscal_year")["lien"], ligne(e, cle)["lien"], "#{cle} ouvre la fiche v2 de l'exercice"
+    end
+
+    s = ligne(e, "subsidy_report", "subsidy-#{subsidy.id}")
+    assert_match %r{\A/app/administratif/subsides\?}, s["lien"]
+    assert_equal({ "piece" => subsidy.id.to_s, "structure_id" => @semisto.id.to_s, "exercice" => @annee.to_s },
+                 Rack::Utils.parse_query(URI(s["lien"]).query))
+
+    assert_match %r{\A/app/administratif/gouvernance\?}, ligne(e, "ubo_confirmation")["lien"], "la gouvernance a son écran v2"
+    assert_match %r{\A/administratio/}, ligne(e, "client_listing")["lien"], "le listing TVA n'a pas d'écran v2"
+  end
 end

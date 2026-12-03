@@ -121,12 +121,21 @@ class Administratio::EcheancierVue
     end
   end
 
-  # Le lien « Ouvrir » d'une échéance : l'écran v2 quand il existe (TVA), sinon
-  # l'écran v1, avec la structure et l'exercice.
+  # Le lien « Ouvrir » d'une échéance : l'écran v2 quand il existe, sinon
+  # l'écran v1, avec la structure et l'exercice. Un lien vers une fiche (un
+  # exercice, un subside) ouvre cette fiche dans la liste v2 qui la porte.
   def lien(link)
     return nil unless link
     route, arg = link
-    arg.is_a?(Hash) ? @accueil.lien(route, **arg) : CHEMINS.public_send(route, arg)
+    return @accueil.lien(route, **arg) if arg.is_a?(Hash)
+    case route
+    when :administratio_fiscal_year_path
+      @accueil.lien(:administratio_fiscal_years_path, structure_id: arg.structure_id, fiche: arg.id)
+    when :administratio_subsidy_path
+      @accueil.lien(:administratio_subsidies_path, structure_id: arg.structure_id, piece: arg.id)
+    else
+      CHEMINS.public_send(route, arg)
+    end
   end
 
   def t(cle, **args) = I18n.t("administratio.deadlines.#{cle}", **args)
