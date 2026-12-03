@@ -361,7 +361,7 @@ function Pieces({ tva, ctx }: { tva: DonneesTva; ctx: Contexte }) {
           lignes={p.lignes}
           cle={(l) => l.id}
           courante={ouverte && p.lignes.some((l) => clePiece(l) === ouverte) ? Number(ouverte.split("-")[1]) : null}
-          piedLibelle="Total des pièces affichées"
+          piedLibelle={`Total des pièces affichées (${p.lignes.length.toLocaleString("fr-BE")})`}
           onColonnes={poserColonnes}
           onOuvrir={(l) => naviguer(avec(params, { piece: clePiece(l) }))}
         />

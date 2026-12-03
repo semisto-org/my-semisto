@@ -61,6 +61,14 @@ class AdministratioTvaFilingTest < ActionDispatch::IntegrationTest
 
     post regularisation_administratio_tva_path(@params), params: { adjustment: { grid: "61", amount: "beaucoup", reason: "x" } }
     assert_equal "Montant invalide.", flash[:alert]
+
+    # MontantSaisi : « 1.234 » (trois décimales) ne se lit pas, au lieu de devenir 1,23 € ;
+    # le point des milliers avec une virgule décimale se lit.
+    post regularisation_administratio_tva_path(@params), params: { adjustment: { grid: "61", amount: "1.234", reason: "x" } }
+    assert_equal "Montant invalide.", flash[:alert]
+    assert_not VatAdjustment.exists?
+    post regularisation_administratio_tva_path(@params), params: { adjustment: { grid: "62", amount: "1.234,50", reason: "Trop déclaré" } }
+    assert_equal 123_450, @hub.vat_adjustments.sole.amount_cents
   end
 
   # Suivi compta de #80 : un trimestre couvert par un exercice clôturé ne se

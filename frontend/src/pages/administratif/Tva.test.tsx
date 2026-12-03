@@ -228,7 +228,7 @@ describe("Administratif, TVA du trimestre", () => {
     expect(within(google).getByRole("button", { name: /À vérifier, Autoliquidation/ })).toBeInTheDocument();
     expect(within(google).getByText("Complète")).toBeInTheDocument();
     const pied = screen.getByTestId("pied");
-    expect(within(pied).getByText("Total des pièces affichées")).toBeInTheDocument();
+    expect(within(pied).getByText("Total des pièces affichées (2)")).toBeInTheDocument();
     expect(within(pied).getByText("242,00 €")).toBeInTheDocument();
   });
 
