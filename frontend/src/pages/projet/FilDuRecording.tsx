@@ -135,6 +135,9 @@ type PropsCommentaires = { cible: Cible; annoncer: Annoncer; texte: string; setT
 export function Commentaires({ cible, annoncer, texte, setTexte }: PropsCommentaires) {
   const commenter = useCommenterRecording(cible.recordingId, cible.cles);
   const [erreur, setErreur] = useState<string | null>(null);
+  // Change à chaque refus : la même phrase deux fois de suite est redite.
+  const [nErreur, setNErreur] = useState(0);
+  const champ = useRef<HTMLTextAreaElement>(null);
   const [focusDernier, setFocusDernier] = useState(false);
   const liste = useRef<HTMLOListElement>(null);
   const titre = useRef<HTMLHeadingElement>(null);
@@ -152,7 +155,10 @@ export function Commentaires({ cible, annoncer, texte, setTexte }: PropsCommenta
     e.preventDefault();
     if (commenter.isPending) return;
     if (!texte.trim()) {
+      // Le focus sur le champ fait entendre aria-invalid et la phrase liée.
       setErreur("Écris ton commentaire avant de le publier.");
+      setNErreur((n) => n + 1);
+      champ.current?.focus();
       return;
     }
     setErreur(null);
@@ -167,6 +173,7 @@ export function Commentaires({ cible, annoncer, texte, setTexte }: PropsCommenta
         onError: (err) => {
           const phrase = refus(err, "Le commentaire n'a pas pu être publié. Ton texte est gardé.");
           setErreur(phrase);
+          setNErreur((n) => n + 1);
           if (!estUnRefus(err)) return; // l'alerte suffit, une seule annonce
           annoncer(phrase);
           // La page est déjà rechargée : si le formulaire a disparu, le focus
@@ -209,6 +216,7 @@ export function Commentaires({ cible, annoncer, texte, setTexte }: PropsCommenta
             Ajouter un commentaire
           </label>
           <textarea
+            ref={champ}
             id="nouveau-commentaire"
             value={texte}
             onChange={(e) => setTexte(e.target.value)}
@@ -223,7 +231,7 @@ export function Commentaires({ cible, annoncer, texte, setTexte }: PropsCommenta
             son e-mail, avant le @), ou cite-le depuis l'ancienne version.
           </p>
           {erreur && (
-            <p id="erreur-commentaire" role="alert" className="m-0 text-sm font-bold text-red-700">
+            <p key={nErreur} id="erreur-commentaire" role="alert" className="m-0 text-sm font-bold text-red-700">
               {erreur}
             </p>
           )}

@@ -65,6 +65,15 @@ export function Message() {
 
   // Des données déjà là restent affichées si un rechargement échoue.
   const introuvable = !valide || (!donnees && requete.error instanceof ApiError && [403, 404].includes(requete.error.status));
+  // Arriver sur la page, par un lien comme par l'adresse, pose le focus sur
+  // son titre dès qu'il est là (chargé, introuvable ou en échec), une fois.
+  const pret = Boolean(donnees) || introuvable || requete.isError;
+  const focusPose = useRef(false);
+  useEffect(() => {
+    if (!pret || focusPose.current) return;
+    focusPose.current = true;
+    titre.current?.focus();
+  }, [pret]);
   const retour = donnees && !donnees.tableau.premier ? `/projets/${projetId}/messages?tableau=${donnees.tableau.id}` : `/projets/${projetId}/messages`;
 
   return (

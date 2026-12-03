@@ -151,6 +151,29 @@ describe("La page d'un document", () => {
     expect(appels.find((a) => a.url.endsWith("/recordings/301/subscription"))).toMatchObject({ method: "POST", hub: "3" });
   });
 
+  it("ouvert par un lien, sans annonce : le titre du document prend le focus", async () => {
+    stub();
+    renderPage("/projets/7/documents/document/301");
+    const h1 = await screen.findByRole("heading", { level: 1, name: "Plan de plantation" });
+    await waitFor(() => expect(h1).toHaveFocus());
+  });
+
+  it("commentaire vide : rien ne part, l'alerte se redit à chaque tentative et le champ prend le focus", async () => {
+    const appels = stub();
+    renderPage("/projets/7/documents/document/301");
+    await screen.findByRole("heading", { level: 1, name: "Plan de plantation" });
+    const champ = screen.getByRole("textbox", { name: "Ajouter un commentaire" });
+    fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
+    const alerte = await screen.findByRole("alert");
+    expect(alerte).toHaveTextContent("Écris ton commentaire avant de le publier.");
+    await waitFor(() => expect(champ).toHaveFocus());
+    expect(champ).toHaveAttribute("aria-invalid", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
+    await waitFor(() => expect(screen.getByRole("alert")).not.toBe(alerte));
+    expect(screen.getByRole("alert")).toHaveTextContent("Écris ton commentaire avant de le publier.");
+    expect(appels.some((a) => a.url.endsWith("/comments"))).toBe(false);
+  });
+
   it("archiver puis restaurer, annoncés, dans le hub du projet", async () => {
     const appels = stub();
     renderPage("/projets/7/documents/document/301");
