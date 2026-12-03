@@ -68,12 +68,12 @@ class ApiMyContactsFicheTest < ActionDispatch::IntegrationTest
     assert_includes c["notes_html"], "<strong>matin</strong>"
     assert_not_includes response.body, "Tilleuls"
     assert_equal "/app/contacts/#{@lea.id}/modifier", f["liens"]["modifier"]
-    assert_equal "/contacto/contacts/#{@lea.id}", f["liens"]["acces_v1"]
+    assert f["onglet_acces"], "users(:one) est admin du hub : l'onglet Accès est le sien"
     assert_nil f["academy"]
 
     o = fiche(org)
     assert_equal [ "Léa EXEMPLE" ], o["contact"]["liees"]["contacts"].map { |l| l["nom"] }
-    assert_nil o["liens"]["acces_v1"]
+    assert_equal false, o["onglet_acces"], "jamais pour une organisation"
   end
 
   test "l'historique Academy n'apparaît qu'à qui a aussi la lentille Academy" do
@@ -132,6 +132,26 @@ class ApiMyContactsFicheTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "Liège", @lea.reload.region
     assert_equal [ "Coopérative Exemple", "Ferme Exemple" ], @lea.linked_organisations.map(&:display_name).sort
+  end
+
+  # Relecture de parité de #109 : l'écran n'envoie pas les champs de l'autre
+  # type de contact, et une modification garde ce qui est en base, comme en v1.
+  test "modifier : un champ de l'autre type, absent du corps, reste en base" do
+    @lea.update_columns(organisation_name: "Ancienne Raison Sociale")
+    patch "/api/v1/my/contacts/#{@lea.id}", params: { contact: { kind: "person", first_name: "Léa", last_name: "Exemple", region: "Liège" } },
+                                            as: :json, headers: MEME_ORIGINE
+    assert_response :success
+    assert_equal "Liège", @lea.reload.region
+    assert_equal "Ancienne Raison Sociale", @lea.organisation_name
+
+    org = @hub.contacts.create!(kind: "organisation", organisation_name: "Ferme Exemple")
+    org.update_columns(first_name: "Paul", region: "Namur", linkedin_url: "https://www.linkedin.com/company/exemple")
+    patch "/api/v1/my/contacts/#{org.id}", params: { contact: { kind: "organisation", organisation_name: "Ferme Exemple SRL" } },
+                                           as: :json, headers: MEME_ORIGINE
+    assert_response :success
+    org.reload
+    assert_equal "Ferme Exemple SRL", org.organisation_name
+    assert_equal [ "Paul", "Namur", "https://www.linkedin.com/company/exemple" ], [ org.first_name, org.region, org.linkedin_url ]
   end
 
   test "supprimer : la fiche disparaît, comme en v1" do

@@ -76,8 +76,16 @@ const ORDRE: (keyof Champs | "new_organisation_names")[] = [
 ];
 
 // Les champs qu'un seul type de contact affiche.
-const CHAMPS_ORGANISATION = ["organisation_name"];
-const CHAMPS_PERSONNE = ["first_name", "last_name", "linkedin_url", "region", "internship_invited", "send_internship_invitation", "new_organisation_names"];
+const CHAMPS_ORGANISATION: (keyof NouveauContact)[] = ["organisation_name"];
+const CHAMPS_PERSONNE: (keyof NouveauContact)[] = [
+  "first_name",
+  "last_name",
+  "linkedin_url",
+  "region",
+  "internship_invited",
+  "send_internship_invitation",
+  "new_organisation_names",
+];
 
 export function Nouveau() {
   const lentille = useLentille();
@@ -171,9 +179,10 @@ export function Formulaire({ d, lentille = "academy" }: { d: FormulaireContact; 
       else delete corps.notes;
     }
     if (edition && personne) Object.assign(corps, { organisation_ids: liees, new_organisation_names: nouvelles });
-    // Les champs d'une personne ne partent pas pour une organisation, et inversement.
-    if (personne) corps.organisation_name = "";
-    else Object.assign(corps, { first_name: "", last_name: "", linkedin_url: "", region: "", internship_invited: false, send_internship_invitation: false });
+    // Les champs d'une personne ne partent pas pour une organisation, et
+    // inversement : ils restent tels qu'en base, comme en v1 (l'écran ne les
+    // montre pas, il ne les efface pas non plus).
+    (personne ? CHAMPS_ORGANISATION : CHAMPS_PERSONNE).forEach((c) => delete corps[c]);
     (edition ? modifier : creer).mutate(corps, {
       onSuccess: (r) => navigate(r.contact.url.replace(/^\/app/, ""), { state: { message: r.message } }),
       onError: (err) => {
@@ -182,7 +191,7 @@ export function Formulaire({ d, lentille = "academy" }: { d: FormulaireContact; 
           const champs = details.champs ?? {};
           // Une erreur sur un champ absent de l'écran (celui de l'autre type de
           // contact, ou un champ sans case ici) se lit dans le résumé.
-          const affiche = (c: string) => (ORDRE as string[]).includes(c) && !(personne ? CHAMPS_ORGANISATION : CHAMPS_PERSONNE).includes(c);
+          const affiche = (c: string) => (ORDRE as string[]).includes(c) && !(personne ? CHAMPS_ORGANISATION : CHAMPS_PERSONNE).includes(c as keyof NouveauContact);
           const connus = Object.fromEntries(Object.entries(champs).filter(([c]) => affiche(c)));
           const autres = Object.entries(champs)
             .filter(([c]) => !affiche(c))
