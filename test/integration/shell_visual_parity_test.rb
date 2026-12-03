@@ -173,7 +173,9 @@ class ShellVisualParityTest < ActionDispatch::IntegrationTest
   test "Administratif porte sa propre barre, qui dit où l'on est" do
     ouvrir_toutes_les_lentilles
     COQUILLES_PROPRES.each do |key|
-      atteindre Interface.path(key)
+      # La racine d'Administratif mène à l'accueil React (v2) ; la barre se lit
+      # sur un écran v1 encore servi.
+      atteindre key == "administratio" ? "/administratio/overview" : Interface.path(key)
       assert response.successful?, key
       assert_select "[data-testid=administratio-barre] [aria-current=page]", minimum: 1
       assert_select "[data-testid=perma-toolbar]", 0

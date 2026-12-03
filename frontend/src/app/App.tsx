@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
 import { ApiError } from "../api/client";
 import { Accueil } from "../pages/Accueil";
+import { Accueil as AdministratifAccueil } from "../pages/administratif/Accueil";
 import { Activites as AcademyActivites } from "../pages/academy/Activites";
 import { DocumentsAcademy } from "../pages/academy/lentille/DocumentsAcademy";
 import { Lieux as AcademyReglagesLieux } from "../pages/academy/lentille/Lieux";
@@ -58,6 +59,7 @@ import { Recherche } from "../pages/Recherche";
 import { MesSemos } from "../pages/semos/MesSemos";
 import { Sondage } from "../pages/outils/Sondage";
 import { Sondages } from "../pages/outils/Sondages";
+import { ModifierSondage, NouveauSondage } from "../pages/outils/FormulaireSondage";
 import { Shell } from "./Shell";
 
 export const routes = [
@@ -81,7 +83,9 @@ export const routes = [
       { path: "recherche", element: <Recherche /> },
       { path: "marketplace", element: <Marketplace /> },
       { path: "outils/sondages", element: <Sondages /> },
+      { path: "outils/sondages/nouveau", element: <NouveauSondage /> },
       { path: "outils/sondages/:id", element: <Sondage /> },
+      { path: "outils/sondages/:id/modifier", element: <ModifierSondage /> },
       { path: "academy", element: <AcademyActivites /> },
       { path: "academy/nouvelle", element: <AcademyNouvelle /> },
       { path: "academy/types", element: <AcademyTypes /> },
@@ -122,6 +126,7 @@ export const routes = [
       { path: "academy/experience/messages", element: <AcademyExperienceMessages /> },
       { path: "academy/experience/messages/:id", element: <AcademyExperienceFil /> },
       { path: "academy/experience/:id", element: <AcademyExperienceDate /> },
+      { path: "administratif", element: <AdministratifAccueil /> },
       { path: "conges-scolaires", element: <CongesScolaires /> },
       { path: "messagerie/fils", element: <Messagerie vue="fils" /> },
       { path: "messagerie/gardes", element: <Messagerie vue="gardes" /> },

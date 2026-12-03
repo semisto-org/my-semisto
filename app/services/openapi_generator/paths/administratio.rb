@@ -14,6 +14,7 @@ class OpenapiGenerator
           .merge(administratio_counter)
           .merge(financio_and_adminland)
           .merge(administratio_deadlines)
+          .merge(administratio_caisse)
           .merge(administratio_suppliers)
       end
 
@@ -30,7 +31,7 @@ class OpenapiGenerator
         {
           "/administratio/expenses/{id}" => {
             "delete" => {
-              "summary" => "Delete an expense of the current hub (same gesture as the Administratio screen): 422 undeletable while reconciled with a movement; " \
+              "summary" => "Delete an expense of the current hub (same gesture as the Administratio screen): 422 fiscal_year_closed when dated in a closed fiscal year, 422 undeletable while reconciled with a movement; " \
                            "the whole piece, its receipts and the reason stay in the journal, its number is never reused",
               "parameters" => [ param("reason", "string", "Deletion reason — required once the piece is numbered (piece_reference); kept in the journal with the whole piece") ]
             }
@@ -43,7 +44,7 @@ class OpenapiGenerator
           },
           "/administratio/revenues/{id}" => {
             "delete" => {
-              "summary" => "Delete a revenue of the current hub (same gesture as the Administratio screen): 422 undeletable while reconciled with a movement; " \
+              "summary" => "Delete a revenue of the current hub (same gesture as the Administratio screen): 422 fiscal_year_closed when dated in a closed fiscal year, 422 undeletable while reconciled with a movement; " \
                            "the whole piece, its receipts and the reason stay in the journal, its number is never reused",
               "parameters" => [ param("reason", "string", "Deletion reason — required once the piece is numbered (piece_reference); kept in the journal with the whole piece") ]
             }
@@ -824,6 +825,30 @@ class OpenapiGenerator
       private_class_method :param, :structure_params, :assembly_params, :administratio_deadlines,
                            :administratio_pieces, :administratio_ledger, :administratio_mileage,
                            :administratio_members, :administratio_counter, :financio_and_adminland
+
+      # A7 — Administratif › Caisse (`Api::V1::Administratio::CaisseController`).
+      def self.administratio_caisse
+        {
+          "/administratio/cash" => {
+            "get" => {
+              "summary" => "The cash box of one structure (#405: one per structure, created on first use as on the screen), as the " \
+                           "Administratif « Caisse » screen. cash {id, name, structure_id, balance_cents (all movements, signed sum), " \
+                           "total_in_cents, total_out_cents (all periods), year, period {from, to}, period_totals {count, in_cents, out_cents, " \
+                           "net_cents}, cap, capped, movements [transaction + direction, frozen (cash_piece | bank | null: date, account and " \
+                           "amount stay as the piece or the bank statement), fiscal_locked (in a closed fiscal year), deletable]}. Cents only, " \
+                           "summed in the database. Movements of the fiscal year, not paginated (up to " \
+                           "#{::Api::V1::Administratio::CaisseController::CAP}, `capped` says when there are more); totals cover all of them. " \
+                           "Record a cash movement with POST /administratio/transactions and cash_account_id = cash.id; a movement dated in " \
+                           "a closed fiscal year is refused with 422 fiscal_year_closed.",
+              "parameters" => [
+                param("structure_id", "integer", "One structure of the hub (404 otherwise); the hub's default structure when absent"),
+                param("year", "integer", "Fiscal year: the structure's fiscal year starting that year, else the calendar year. " \
+                                         "Absent: every date (the v2 screen must send the fiscal year of its bar)")
+              ]
+            }
+          }
+        }
+      end
 
       # A8 — Administratif › Fournisseurs (`Api::V1::Administratio::SuppliersController`).
       def self.administratio_suppliers

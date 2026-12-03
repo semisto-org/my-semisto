@@ -221,6 +221,7 @@ export function ChampRechercheMultiple({
   onChange,
   aucun = "Aucun résultat.",
   testid,
+  placeholder = "Chercher dans l'annuaire Academy…",
 }: {
   libelle: string;
   aide?: ReactNode;
@@ -229,6 +230,7 @@ export function ChampRechercheMultiple({
   onChange: (ids: number[]) => void;
   aucun?: string;
   testid?: string;
+  placeholder?: string;
 }) {
   const id = useId();
   const { moteur, setRequete, ouvrir, fermer, clavier } = useMoteur(options);
@@ -293,7 +295,7 @@ export function ChampRechercheMultiple({
           aria-activedescendant={moteur.ouvert && actif ? `${id}-liste-${actif.id}` : undefined}
           aria-describedby={aide ? `${id}-aide` : undefined}
           value={moteur.requete}
-          placeholder="Chercher dans l'annuaire Academy…"
+          placeholder={placeholder}
           onChange={(e) => setRequete(e.target.value)}
           onFocus={ouvrir}
           onClick={ouvrir}

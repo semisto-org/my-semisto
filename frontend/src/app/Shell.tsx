@@ -16,12 +16,16 @@ const ENTRIES: Entry[] = [
   { label: "Agenda", icon: "agenda", to: "/agenda" },
   { label: "Mes tâches", icon: "taches", to: "/taches" },
   { label: "Projets", icon: "projets", to: "/projets" },
+  // Les Sondages des Outils d'équipe, ouverts à tout membre (v1 : « Outils d'équipe »).
+  { label: "Sondages", icon: "sondages", to: "/outils/sondages" },
   { label: "Pour toi", icon: "cloche", to: "/notifications" },
 ];
 
 // L'Academy n'apparaît qu'à qui a la lentille `academio` dans ce hub (la même
 // règle que l'écran v1 et que l'API, qui refuse sans elle).
 const ACADEMY: Entry = { label: "Academy", icon: "academy", to: "/academy" };
+// Administratif, de même, à qui a la lentille `administratio` dans ce hub.
+const ADMINISTRATIF: Entry = { label: "Administratif", icon: "administratif", to: "/administratif" };
 
 // Des cibles de 44 px (7 entrées tiennent à 320 px : 7 × 44 = 308).
 const itemClass =
@@ -32,7 +36,11 @@ export function Shell() {
   // L'entrée Messagerie ouvre son panneau sur place, sur tous les écrans v2.
   const barre = useBarreMessagerie();
   const actif = "bg-white/15 text-white";
-  const entrees = me.data?.grants.includes("academio") ? [...ENTRIES.slice(0, 6), ACADEMY, ...ENTRIES.slice(6)] : ENTRIES;
+  const lentilles = [
+    ...(me.data?.grants.includes("academio") ? [ACADEMY] : []),
+    ...(me.data?.grants.includes("administratio") ? [ADMINISTRATIF] : []),
+  ];
+  const entrees = [...ENTRIES.slice(0, 7), ...lentilles, ...ENTRIES.slice(7)];
 
   return (
     <div className="flex min-h-full">
@@ -77,7 +85,7 @@ export function Shell() {
         <Outlet />
       </main>
 
-      {/* Huit entrées (avec l'Academy) ne tiennent pas sous 364 px : la barre défile alors en elle-même. */}
+      {/* Huit entrées ou plus (avec les lentilles) ne tiennent pas sous 364 px : la barre défile alors en elle-même. */}
       <nav
         data-shell-fond=""
         aria-label="Navigation principale"
