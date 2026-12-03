@@ -23,3 +23,10 @@ fr:
         unit_price_cents: "Le prix TVAC"
         quantity: "La quantité"
         vat_rate: "La TVA"
+      # Les erreurs d'une ligne remontent sur la vente (« items.unit_price_euros »).
+      shop/sale/items:
+        product_name: "Le libellé de l'article"
+        unit_price_euros: "Le prix TVAC"
+        unit_price_cents: "Le prix TVAC"
+        quantity: "La quantité"
+        vat_rate: "La TVA"

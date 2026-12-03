@@ -185,9 +185,25 @@ class ApiMyAdministratifComptoirTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal 125_000, corps["vente"]["total_cents"]
     assert_equal 125_000, s.revenues.reload.first.total_incl_vat_cents
-    ecrire(:patch, "#{VENTES}/#{s.id}", items_attributes: [ { id: item.id, unit_price_euros: "abc" } ])
+    corps = ecrire(:patch, "#{VENTES}/#{s.id}", items_attributes: [ { id: item.id, unit_price_euros: "abc" } ])
     assert_response :unprocessable_content
+    # Le refus nomme le champ en français, pas « Items unit price euros ».
+    assert_match(/\ALe prix TVAC /, corps["error"]["messages"].first)
     assert_equal 125_000, s.reload.total_cents
+  end
+
+  test "les lignes en hash indexé (formulaire) se lisent comme une liste, jamais une 500" do
+    p = produit
+    ecrire(:post, VENTES, items_attributes: { "0" => { shop_product_id: p.id, quantity: "2" } }, sold_at: Date.current.iso8601, payment_method: "cash")
+    assert_response :created
+    assert_equal 8, p.reload.stock_quantity
+    ecrire(:post, VENTES, items_attributes: { "0" => { shop_product_id: p.id, quantity: "1,5" } }, sold_at: Date.current.iso8601, payment_method: "cash")
+    assert_response :unprocessable_content
+    s = @hub.shop_sales.last
+    item = s.items.first
+    corps = ecrire(:patch, "#{VENTES}/#{s.id}", items_attributes: { "0" => { id: item.id, unit_price_euros: "30,00", quantity: "2", vat_rate: "6", product_name: "Pommier" } })
+    assert_response :success
+    assert_equal 6000, corps["vente"]["total_cents"]
   end
 
   test "un exercice clôturé fige la vente : correction, cellule et suppression refusées" do

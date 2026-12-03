@@ -115,7 +115,8 @@ module Api
         lignes = creation ? %i[shop_product_id quantity] : %i[id shop_product_id product_name quantity unit_price_euros vat_rate _destroy]
         attrs = params.permit(:sold_at, :payment_method, :customer_label, :contact_id, :note, items_attributes: lignes).to_h
         current_hub.contacts.find(attrs["contact_id"]) if attrs["contact_id"].present?
-        Array(attrs["items_attributes"]).each do |l|
+        attrs["items_attributes"] = lignes_de(attrs["items_attributes"]) if attrs.key?("items_attributes")
+        attrs["items_attributes"].to_a.each do |l|
           current_hub.shop_products.find(l["shop_product_id"]) if l["shop_product_id"].present?
         end
         if params[:acheteur] == "comptoir"
@@ -129,9 +130,16 @@ module Api
       # Une quantité se tape en nombre entier : « 1,5 » ou « deux » sont refusés,
       # jamais lus 1 ni ignorés.
       def quantites_lisibles?
-        Array(params.permit(items_attributes: %i[quantity _destroy]).to_h["items_attributes"]).all? do |l|
+        lignes_de(params.permit(items_attributes: %i[quantity _destroy]).to_h["items_attributes"]).all? do |l|
           l["_destroy"].to_s == "true" || l["_destroy"].to_s == "1" || l["quantity"].blank? || l["quantity"].to_s.strip.match?(ENTIER)
         end
+      end
+
+      # Les lignes arrivent en liste ou, d'un formulaire, en hash indexé
+      # ({"0" => {...}}) : les deux se lisent pareil.
+      def lignes_de(lignes)
+        lignes = lignes.values if lignes.is_a?(Hash)
+        Array(lignes).select { |l| l.is_a?(Hash) }
       end
 
       def refus_quantites(sale)
