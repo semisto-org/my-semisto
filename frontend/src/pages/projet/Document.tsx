@@ -131,6 +131,7 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
   const auteur = doc.auteur?.name ?? "Quelqu'un";
   const cible: Cible = {
     ...donnees,
+    genre: "document",
     recordingId: doc.id,
     cles: [projectDocumentKey(donnees.projet.id, doc.id), ...LISTES_DOCUMENTS],
   };

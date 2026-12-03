@@ -139,6 +139,7 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
   const auteur = message.auteur?.name ?? "Quelqu'un";
   const cible: Cible = {
     ...donnees,
+    genre: "message",
     recordingId: message.id,
     cles: [["project-messages", donnees.projet.id], projectMessageKey(donnees.projet.id, message.id)],
   };

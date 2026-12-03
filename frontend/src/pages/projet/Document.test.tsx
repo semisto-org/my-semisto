@@ -77,6 +77,10 @@ function stub({ composeur = COMPOSEUR, document: doc = DOCUMENT, refus = {} }: O
       const r = refus[`${method} ${url.replace(/^.*\/api\/v1/, "")}`];
       if (r) return json({ error: { code: r.code } }, r.status);
       if (url.endsWith("/read")) return vide();
+      if (url.endsWith("/subscription")) {
+        etat.abonne = method === "POST";
+        return vide();
+      }
       if (url.includes("/documents/new"))
         return typeof composeur === "number" ? json({ error: { code: "read_only_project" } }, composeur) : json({ document_composer: composeur });
       if (method === "POST" && url.endsWith("/my/projects/7/documents")) {
@@ -135,6 +139,16 @@ describe("La page d'un document", () => {
     expect(within(historique).getByText("Premier jet du plan.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/301");
     await waitFor(() => expect(appels.find((a) => a.url.endsWith("/recordings/301/read"))).toMatchObject({ method: "POST", hub: "3" }));
+  });
+
+  it("suivre le document : bouton nommé pour un document, annoncé, dans le hub du projet", async () => {
+    const appels = stub();
+    renderPage("/projets/7/documents/document/301");
+    const suivre = await screen.findByRole("button", { name: "Suivre ce document" });
+    expect(suivre).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(suivre);
+    await waitFor(() => expect(statut()).toHaveTextContent("Tu suis ce document."));
+    expect(appels.find((a) => a.url.endsWith("/recordings/301/subscription"))).toMatchObject({ method: "POST", hub: "3" });
   });
 
   it("archiver puis restaurer, annoncés, dans le hub du projet", async () => {

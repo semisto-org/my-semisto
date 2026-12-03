@@ -98,7 +98,6 @@ class ApiMyProjectDocumentsTest < ActionDispatch::IntegrationTest
     d = document(autre, "Pas d'ici")
     get "#{base(p)}/#{d.id}"
     assert_response :not_found
-
   end
 
   test "le composeur : dossier choisi, abonnés sans moi, personnes à choisir" do
