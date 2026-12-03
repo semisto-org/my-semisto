@@ -75,6 +75,8 @@ export function MonActivite() {
         </p>
       ) : (
         <Fil
+          // Un autre filtre, un autre fil : un focus en attente de la tranche précédente ne le suit pas.
+          key={q}
           jours={jours}
           suite={requete.hasNextPage}
           enCours={requete.isFetchingNextPage}
@@ -116,11 +118,19 @@ function Fil({
   voirPlus: () => Promise<number | null>; // le nombre de journées une fois la tranche arrivée, null en cas d'échec
 }) {
   const liste = useRef<HTMLDivElement>(null);
+  const boutonSuite = useRef<HTMLButtonElement>(null);
+  // Chaque échec de « Voir plus » a sa clé : l'alerte est redite au deuxième.
+  const [echecs, setEchecs] = useState(0);
   // Après « Voir plus », le focus va à la première journée arrivée (ou reste
   // sur la dernière si la tranche n'a fait que la prolonger).
-  const [aFocaliser, setAFocaliser] = useState<{ rang: number; attendu: number } | null>(null);
+  const [aFocaliser, setAFocaliser] = useState<{ rang: number; attendu: number; depuis: Element | null } | null>(null);
   useEffect(() => {
     if (aFocaliser === null || jours.length !== aFocaliser.attendu) return;
+    // Seulement si personne n'a déplacé le focus entre-temps (le filtre, un lien) :
+    // il est encore là où il était au clic, sur le bouton, ou perdu avec lui.
+    const actif = document.activeElement;
+    const intact = !actif || actif === document.body || !actif.isConnected || actif === boutonSuite.current || actif === aFocaliser.depuis;
+    if (!intact) return setAFocaliser(null);
     const titres = liste.current?.querySelectorAll<HTMLElement>("h2[data-jour]");
     titres?.[Math.min(aFocaliser.rang, titres.length - 1)]?.focus();
     setAFocaliser(null);
@@ -133,20 +143,22 @@ function Fil({
           <Jour key={j.date} jour={j} />
         ))}
       </div>
-      {echec && (
-        <p role="alert" className="m-0 text-loam-700">
+      {echec && !enCours && (
+        <p key={echecs} role="alert" className="m-0 text-loam-700">
           Impossible de charger la suite de ton activité.
         </p>
       )}
       {suite && (
         <p className="m-0">
           <button
+            ref={boutonSuite}
             type="button"
             aria-disabled={enCours}
             onClick={() => {
               if (enCours) return;
               const avant = jours.length;
-              void voirPlus().then((attendu) => attendu !== null && setAFocaliser({ rang: avant, attendu }));
+              const depuis = document.activeElement;
+              void voirPlus().then((attendu) => (attendu === null ? setEchecs((n) => n + 1) : setAFocaliser({ rang: avant, attendu, depuis })));
             }}
             className={`${bouton} bg-white text-brand-700 ring-1 ring-inset ring-loam-900/15 aria-disabled:cursor-wait`}
             data-testid="mon-activite-voir-plus"

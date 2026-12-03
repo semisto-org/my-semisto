@@ -44,6 +44,7 @@ class MonActivite
   # le mandataire de helpers ne porte pas hors d'une vue.
   class Chemins
     include Rails.application.routes.url_helpers
+    include ActionView::RecordIdentifier # `dom_id`, pour les lignes de Campfire et de Ping
     include ActivityHelper
   end
 

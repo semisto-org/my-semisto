@@ -148,4 +148,36 @@ describe("Mon activité", () => {
     expect(screen.queryByTestId("mon-activite-vide")).toBeNull();
     await attendreFocus("heading", { level: 2, name: "lundi 30 novembre" });
   });
+
+  it("un deuxième échec de « Voir plus » est redit (une nouvelle alerte)", async () => {
+    const curseur = { cursor_at: "2026-12-02T08:00:00.000000Z", cursor_id: 77, after_day: "2026-12-02" };
+    stub((p) => (p.get("cursor_id") ? null : { jours: [jour("2026-12-02", [entree("e7", "a commenté « Plan »")])], suite: curseur }));
+    renderPage("/my/activity");
+    const bouton = await screen.findByRole("button", { name: "Voir plus" });
+    fireEvent.click(bouton);
+    const premiere = await screen.findByRole("alert");
+    expect(premiere).toHaveTextContent("Impossible de charger la suite de ton activité.");
+    fireEvent.click(bouton);
+    await waitFor(() => expect(screen.getByRole("alert")).not.toBe(premiere));
+    expect(screen.getByRole("alert")).toHaveTextContent("Impossible de charger la suite de ton activité.");
+  });
+
+  it("si le focus a bougé ailleurs pendant le chargement de la suite, il n'est pas repris", async () => {
+    const curseur = { cursor_at: "2026-12-02T08:00:00.000000Z", cursor_id: 77, after_day: "2026-12-02" };
+    let livrer: (() => void) | null = null;
+    const attente = new Promise<void>((r) => (livrer = r));
+    stub((p) => (p.get("cursor_id") ? { jours: [jour("2026-11-30", [entree("e8", "a créé « Plan »")])], suite: null } : { jours: [jour("2026-12-02", [entree("e7", "a commenté « Plan »")])], suite: curseur }));
+    const fetchReel = globalThis.fetch;
+    vi.stubGlobal("fetch", (url: string, init?: RequestInit) => (url.includes("cursor_id") ? attente.then(() => fetchReel(url, init)) : fetchReel(url, init)));
+    renderPage("/my/activity");
+    const bouton = await screen.findByRole("button", { name: "Voir plus" });
+    bouton.focus();
+    fireEvent.click(bouton);
+    const filtre = screen.getByLabelText("Filtrer mon activité");
+    filtre.focus();
+    livrer!();
+    expect(await screen.findByRole("heading", { level: 2, name: "lundi 30 novembre" })).toBeInTheDocument();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(filtre).toHaveFocus();
+  });
 });
