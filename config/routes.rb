@@ -2769,6 +2769,8 @@ end
       # Les listes cherchées (client, fournisseur, projet) des Dépenses et des Recettes.
       get "my/administratif/contacts", to: "my_administratif_choix#contacts"
       get "my/administratif/projets", to: "my_administratif_choix#projets"
+      # v2 (A7) : la Caisse d'une structure, son solde et ses mouvements.
+      get "my/administratif/caisse", to: "my_administratif#caisse"
       patch "my/administratif/colonnes/:table", to: "my_administratif#colonnes"
       delete "my/administratif/colonnes/:table", to: "my_administratif#colonnes"
       # v2 : l'accueil « Activités » de l'Academy (lentille `academio`).
