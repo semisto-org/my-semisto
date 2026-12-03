@@ -1238,7 +1238,7 @@ class OpenapiGenerator
       "/my/projects/{project_id}/folders/{id}/destinations" => { "get" => {
         "summary" => "Where a folder can be moved, as with the v1 selection bar: the folder above its own (when that is not the " \
                      "vault's root it already sits in), then its sibling folders. {folder {id, title, parent_id}, destinations [{id, " \
-                     "title}]}. 403 read_only_project; 422 root_folder.",
+                     "title, plus_haut (true for the folder above)}]}. 403 read_only_project; 422 root_folder.",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }, { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/projects/{project_id}/folders/{id}/move" => { "patch" => {

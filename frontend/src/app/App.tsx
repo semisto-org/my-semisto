@@ -119,8 +119,11 @@ import { Activite as ActiviteDuProjet } from "../pages/projet/Activite";
 import { Documents } from "../pages/projet/Documents";
 import { Document as DocumentDuProjet } from "../pages/projet/Document";
 import { ModifierDocument, NouveauDocument } from "../pages/projet/DocumentEcrire";
+import { ModifierDossier, NouveauDossier } from "../pages/projet/DossierEcrire";
 import { EnvoyerFichiers } from "../pages/projet/EnvoyerFichiers";
 import { Fichier as FichierDuProjet } from "../pages/projet/Fichier";
+import { LienCloud } from "../pages/projet/LienCloud";
+import { NouveauLienCloud } from "../pages/projet/LienCloudEcrire";
 import { Messages as MessagesDuProjet } from "../pages/projet/Messages";
 import { Message as MessageDuProjet } from "../pages/projet/Message";
 import { ModifierMessage, NouveauMessage } from "../pages/projet/MessageEcrire";
@@ -159,6 +162,10 @@ export const routes = [
       { path: "projets/:id/documents/document/:documentId/modifier", element: <ModifierDocument /> },
       { path: "projets/:id/documents/fichier/:uploadId", element: <FichierDuProjet /> },
       { path: "projets/:id/documents/fichiers/nouveau", element: <EnvoyerFichiers /> },
+      { path: "projets/:id/documents/lien/:linkId", element: <LienCloud /> },
+      { path: "projets/:id/documents/liens/nouveau", element: <NouveauLienCloud /> },
+      { path: "projets/:id/documents/dossiers/nouveau", element: <NouveauDossier /> },
+      { path: "projets/:id/documents/dossier/:folderId/modifier", element: <ModifierDossier /> },
       { path: "projets/:id/activite", element: <ActiviteDuProjet /> },
       { path: "notifications", element: <PourToi /> },
       { path: "semos", element: <MesSemos /> },
