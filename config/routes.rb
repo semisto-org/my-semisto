@@ -2956,6 +2956,8 @@ end
       get "my/academy/sessions/:id/prix", to: "my_academy_prix#show"
       get "my/academy/sessions/:id/apercu", to: "my_academy_sessions#apercu"
       get "my/academy/sessions/:id/finances", to: "my_academy_sessions#finances"
+      get "my/academy/sessions/:id/documents", to: "my_academy_session_documents#show"
+      post "my/academy/sessions/:id/documents", to: "my_academy_session_documents#create"
       get "my/academy/sessions/:id/answers", to: "my_academy_session_answers#show"
       get "my/academy/sessions/:id/feedbacks", to: "my_academy_session_feedbacks#show"
       post "my/academy/sessions/:id/feedbacks", to: "my_academy_session_feedbacks#create"
