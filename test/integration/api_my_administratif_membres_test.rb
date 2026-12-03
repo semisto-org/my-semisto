@@ -134,6 +134,10 @@ class ApiMyAdministratifMembresTest < ActionDispatch::IntegrationTest
     get "#{URL}/#{e.id}"
     assert_equal Date.current.iso8601, response.parsed_body.dig("membre", "a_regler", "rappel_le")
 
+    # Une date qui n'est pas AAAA-MM-JJ est refusée, pas devinée (« 3 » n'est pas le 3 du mois).
+    patch "#{GESTES}/#{e.id}/mark_fee_paid", params: { paid_on: "3" }, as: :json, headers: MEME_ORIGINE
+    assert_response :unprocessable_content
+    assert_equal "pending", e.membership_fees.sole.reload.status
     patch "#{GESTES}/#{e.id}/mark_fee_paid", params: { paid_on: "2026-10-15" }, as: :json, headers: MEME_ORIGINE
     assert_response :success
     get "#{URL}/#{e.id}"

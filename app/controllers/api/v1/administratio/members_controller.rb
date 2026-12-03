@@ -54,7 +54,8 @@ module Api
           return render_error("no_pending_fee", :unprocessable_content) if fee.nil?
 
           paid_on = params[:paid_on].presence || Date.current.to_s
-          fee.mark_paid!(on: Date.parse(paid_on).in_time_zone, source: "paid_manual")
+          # ISO 8601 strict : Date.parse lirait « 3 » comme le 3 du mois courant.
+          fee.mark_paid!(on: Date.iso8601(paid_on).in_time_zone, source: "paid_manual")
           render json: { fee: { id: fee.id, status: fee.status, source: fee.source, paid_at: fee.paid_at,
                                 amount_cents: fee.amount_cents, starts_on: fee.starts_on, ends_on: fee.ends_on } }
         rescue Date::Error
