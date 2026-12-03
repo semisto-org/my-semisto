@@ -152,6 +152,46 @@ class ApiMyAdministratifTvaTest < ActionDispatch::IntegrationTest
     assert_equal false, lire["depot"]["regularisations"]["modifiables"]
   end
 
+  test "l'écran v2 : la coquille d'Administratif, les colonnes du tableau des pièces (par personne), et la barre mène ici" do
+    connecter(@membre)
+    t = lire
+    assert_equal @structure.id, t.dig("contexte", "structure", "id")
+    assert_equal 2026, t.dig("contexte", "exercice")
+    tva = t["barre"]["groupes"].flat_map { |g| g["entrees"] }.find { |e| e["cle"] == "tva" }
+    assert_match %r{\A/app/administratif/tva\?}, tva["url"]
+    assert_equal [ "tva_depenses", Administratio::TableColumns::TABLES.dig("tva_depenses", :columns), %w[repere name] ],
+                 t["pieces"]["colonnes"].values_at("table", "ordre", "requises")
+    assert_equal "Fournisseur", t["pieces"]["colonnes"]["libelles"]["contrepartie"]
+    r = lire(onglet: "shop")["pieces"]["colonnes"]
+    assert_equal [ "tva_recettes", "Client" ], [ r["table"], r["libelles"]["contrepartie"] ]
+
+    patch "/api/v1/my/administratif/colonnes/tva_depenses", params: { order: %w[name repere], hidden: %w[numero repere] },
+                                                            as: :json, headers: { "Origin" => "http://www.example.com" }
+    assert_response :success
+    c = lire["pieces"]["colonnes"]
+    assert_equal "name", c["ordre"].first
+    assert_equal %w[numero], c["masquees"], "une colonne requise ne se masque pas"
+    assert_equal "/app/administratif/depenses?exercice=2026&quarter=2026-T3&structure_id=#{@structure.id}", lire["liens"]["depenses"]
+  end
+
+  test "Intervat : un crédit offre le fichier qui demande la restitution ; après le dépôt, le retéléchargement reprend la restitution demandée" do
+    depense(amount_excl_vat_euros: "100", vat_rate: "21") # TVA déductible : solde en faveur du hub
+    connecter(@admin)
+    base = "/administratio/vat/intervat?quarter=2026-T3&structure_id=#{@structure.id}"
+    avec = "/administratio/vat/intervat?quarter=2026-T3&restitution=1&structure_id=#{@structure.id}"
+    l = lire["liens"]
+    assert_equal [ base, avec ], l.values_at("intervat", "intervat_restitution")
+
+    VatDeclaration.file!(vat, filed_on: Date.new(2026, 10, 20), restitution: true, user: @admin)
+    assert_equal [ avec, nil ], lire["liens"].values_at("intervat", "intervat_restitution")
+
+    VatDeclaration.where(hub: @hub).destroy_all
+    recette(amount_excl_vat_euros: "1000", vat_rate: "21") # solde à payer : pas de restitution
+    assert_equal [ base, nil ], lire["liens"].values_at("intervat", "intervat_restitution")
+    VatDeclaration.file!(vat, filed_on: Date.new(2026, 10, 20), user: @admin)
+    assert_equal base, lire["liens"]["intervat"], "un dépôt sans restitution retélécharge sans elle"
+  end
+
   test "filtres : la structure d'un autre hub ne sélectionne rien, l'exercice borne les trimestres, un trimestre emmène son exercice" do
     depense(invoice_date: Date.new(2025, 2, 1))
     connecter(@admin)

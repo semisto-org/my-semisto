@@ -25,8 +25,11 @@ module Api
 
       before_action :set_filtres
 
+      # La page, et la coquille d'Administratif (barre, structures, exercices) de
+      # l'écran React.
       def show
-        render json: { tva: resource.serialize }
+        cadre = ::Administratio::AccueilVue.new(hub: current_hub, user: Current.user, structure: @structure, annee: @filtres[:exercice]).cadre
+        render json: { tva: resource.serialize.merge(cadre) }
       end
 
       # Un champ d'une pièce du trimestre : la liste blanche de la v1, écrite par
@@ -60,7 +63,15 @@ module Api
 
       def resource
         AdministratifTvaResource.new(vat: vat_return, filtres: @filtres, onglet: onglet, a_corriger: params[:a_corriger].to_s == "1",
-                                     admin: Current.user.memberships.find_by(hub_id: current_hub.id)&.admin? == true)
+                                     admin: Current.user.memberships.find_by(hub_id: current_hub.id)&.admin? == true,
+                                     colonnes: colonnes)
+      end
+
+      # Les colonnes du tableau des pièces, choisies par la personne (le menu
+      # « Colonnes » écrit par `PATCH /my/administratif/colonnes/:table`).
+      def colonnes
+        table = onglet == "depenses" ? "tva_depenses" : "tva_recettes"
+        ::Administratio::DepensesVue.colonnes_json(::Administratio::TableColumns.for(Current.user, table), table)
       end
 
       def vat_return = @vat ||= VatReturn.new(current_hub, @quarter, structure: @structure)

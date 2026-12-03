@@ -10,3 +10,32 @@ fr:
         champ_refuse: "Ce champ ne se corrige pas depuis la page TVA."
         sorte: "Une pièce de la page TVA est une dépense ou une recette."
       enregistre: "Enregistré."
+  administratio:
+    liste:
+      colonnes:
+        tables:
+          # v2 (A14) : le tableau des pièces du trimestre, page TVA.
+          tva_depenses: &tva_colonnes
+            repere: "État"
+            date: "Date"
+            name: "Libellé"
+            contrepartie: "Fournisseur"
+            vat_number: "N° TVA"
+            vat_rate: "Taux TVA"
+            billing_zone: "Zone"
+            supply_nature: "Nature"
+            eu_vat_rate: "Autoliquidation"
+            expense_type: "Type"
+            category: "Catégorie"
+            poles: "Pôles"
+            status: "Statut"
+            piece: "Pièce"
+            ht: "HT"
+            tva: "TVA"
+            ttc: "TTC"
+            numero: "N° pièce"
+          tva_recettes:
+            <<: *tva_colonnes
+            contrepartie: "Client"
+            legal_rubric: "Rubrique"
+            pole: "Pôle"
