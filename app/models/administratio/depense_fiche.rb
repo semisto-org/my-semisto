@@ -2,8 +2,10 @@
 # (v1 `administratio/expenses/_detail`) : le numéro, le statut, le fournisseur,
 # les montants, les lignes multi-taux, les dates, la catégorie, les pôles, la
 # structure, la ventilation, les justificatifs et les mouvements bancaires qui
-# la soldent. Lecture pure ; les gestes (modifier, dupliquer) restent en v1
-# jusqu'à l'édition v2.
+# la soldent, et le journal de la pièce (v1 `administratio/_piece_journal`).
+# `suppression` dit si la pièce se supprime et à quelle condition (motif exigé
+# pour une pièce numérotée, refus si elle est rapprochée ou dans un exercice
+# clôturé), comme la fiche v1.
 class Administratio::DepenseFiche
   CHEMINS = Rails.application.routes.url_helpers
   H = ApplicationController.helpers
@@ -47,6 +49,16 @@ class Administratio::DepenseFiche
           montant_cents: tx.amount_cents.to_i, url: CHEMINS.edit_administratio_transaction_path(tx) }
       end,
       soldee: mouvements.any? && rapproche == e.total_incl_vat_cents.to_i.abs,
+      comptes: mouvements.filter_map(&:cash_account).uniq.sort_by(&:id).map { |c| Administratio::DepensesVue.compte(c) },
+      verrouillee: e.fiscal_locked?,
+      suppression: {
+        possible: mouvements.empty? && !e.fiscal_locked?,
+        motif_requis: e.deletion_reason_required?,
+        refus: (if mouvements.any? then "rapprochee"
+                elsif e.fiscal_locked? then "exercice_cloture"
+                end)
+      },
+      journal: journal,
       liens: {
         page: CHEMINS.administratio_expense_path(e),
         modifier: CHEMINS.edit_administratio_expense_path(e),
@@ -54,4 +66,30 @@ class Administratio::DepenseFiche
       }
     }
   end
+
+  private
+
+  # Le journal de la pièce, ligne par ligne : l'action, quand, qui, par quel
+  # chemin, ce qui a changé, le motif et les justificatifs (même lecture que
+  # `FinanceJournalHelper`). Le tiret long de la v1 devient un tiret court.
+  def journal
+    @e.journal_events.to_a.map do |ev|
+      changements = ev.action == "created" ? [] : H.journal_changes(ev).reject { |libelle, _a, _b| libelle == H.journal_field_label("documents") }
+      {
+        id: ev.id,
+        action: ev.action,
+        libelle: H.journal_action_label(ev),
+        quand: ev.created_at.iso8601,
+        qui: H.journal_actor(ev),
+        source: H.journal_source_label(ev),
+        changements: changements.map { |libelle, avant, apres| { champ: court(libelle), avant: court(avant), apres: court(apres) } },
+        motif: ev.reason.presence,
+        documents: H.journal_documents(ev).map do |nom, blob|
+          { nom: court(nom), url: blob && CHEMINS.rails_blob_path(blob, disposition: "inline", only_path: true) }
+        end
+      }
+    end
+  end
+
+  def court(texte) = texte.to_s.tr("—", "–")
 end
