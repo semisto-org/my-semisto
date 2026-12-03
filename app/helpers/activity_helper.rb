@@ -306,7 +306,8 @@ module ActivityHelper
 
   def activity_excerpt_source(event)
     if (comment_id = event.details.is_a?(Hash) ? event.details["comment_id"] : nil)
-      commentaire = Recording.where(recordable_type: "Comment").find_by(id: comment_id)
+      # Un commentaire mis à la corbeille ne prête plus son texte au fil.
+      commentaire = Recording.where(recordable_type: "Comment").where.not(status: "trashed").find_by(id: comment_id)
       return rich_text_plain(commentaire&.recordable&.body)
     end
     return nil unless event.target.is_a?(Recording) && event.action.to_s == "created"
