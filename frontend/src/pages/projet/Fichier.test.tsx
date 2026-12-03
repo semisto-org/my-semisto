@@ -217,6 +217,23 @@ describe("La page d'un fichier", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Renommer ou annoter" })).toHaveFocus());
   });
 
+  it("deux enregistrements de suite : le focus revient chaque fois à « Renommer ou annoter », et chaque ouverture va au nom", async () => {
+    const appels = stub();
+    renderPage("/projets/7/documents/fichier/202");
+    await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
+    for (const [i, titre] of ["Plan du notaire", "Plan signé"].entries()) {
+      fireEvent.click(screen.getByRole("button", { name: "Renommer ou annoter" }));
+      const nom = screen.getByRole("textbox", { name: "Nom" });
+      await waitFor(() => expect(nom).toHaveFocus());
+      fireEvent.change(nom, { target: { value: titre } });
+      fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+      await screen.findByRole("heading", { level: 1, name: titre });
+      await waitFor(() => expect(document.activeElement).toHaveAccessibleName("Renommer ou annoter"));
+      expect(document.activeElement?.tagName).toBe("BUTTON");
+      expect(appels.filter((a) => a.method === "PATCH")).toHaveLength(i + 1);
+    }
+  });
+
   it("des notes à pièce jointe restent hors de l'éditeur : seuls le nom et la légende partent", async () => {
     const f = structuredClone(FICHIER);
     f.edit = { notes_editable: false, notes_source_html: null };
@@ -259,6 +276,39 @@ describe("La page d'un fichier", () => {
     fireEvent.click(within(region).getByRole("button", { name: "Remplacer" }));
     expect(await within(region).findByRole("alert")).toHaveTextContent("Ce fichier dépasse 100 Mo");
     expect(envoyerFichier).not.toHaveBeenCalled();
+  });
+
+  it("remplacer : une panne du serveur s'annonce sans marquer le champ invalide ; un fichier trop lourd le marque", async () => {
+    stub({ refus: { "POST /my/projects/7/uploads/202/replace": { status: 500, code: "internal_error" } } });
+    renderPage("/projets/7/documents/fichier/202");
+    await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
+    const region = screen.getByRole("region", { name: "Remplacer par une nouvelle version" });
+    const champ = within(region).getByLabelText("Nouvelle version");
+    choisir(champ, [pdf("plan-v2.pdf")]);
+    fireEvent.click(within(region).getByRole("button", { name: "Remplacer" }));
+    expect(champ).toHaveAttribute("aria-disabled", "true");
+    expect(champ).not.toBeDisabled();
+    expect(await within(region).findByRole("alert")).toHaveTextContent("La nouvelle version n'a pas pu être enregistrée.");
+    expect(champ).not.toHaveAttribute("aria-invalid");
+    await waitFor(() => expect(champ).toHaveFocus());
+    expect(champ).not.toHaveAttribute("aria-disabled");
+
+    const lourd = pdf("enorme.pdf");
+    Object.defineProperty(lourd, "size", { value: 101 * 1024 * 1024 });
+    choisir(champ, [lourd]);
+    fireEvent.click(within(region).getByRole("button", { name: "Remplacer" }));
+    expect(await within(region).findByRole("alert")).toHaveTextContent("Ce fichier dépasse 100 Mo");
+    expect(champ).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("corbeille annulée : le focus revient au bouton « Mettre à la corbeille »", async () => {
+    stub();
+    renderPage("/projets/7/documents/fichier/202");
+    await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
+    fireEvent.click(screen.getByRole("button", { name: "Mettre à la corbeille" }));
+    const groupe = screen.getByRole("group", { name: "Mettre ce fichier à la corbeille ?" });
+    fireEvent.click(within(groupe).getByRole("button", { name: "Annuler" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Mettre à la corbeille" })).toHaveFocus());
   });
 
   it("archiver puis restaurer ; la corbeille ramène au dossier avec l'annonce", async () => {

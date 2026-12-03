@@ -131,8 +131,17 @@ function Formulaire({ projetId, retour, composeur }: { projetId: number; retour:
           id={`${ids}-fichiers`}
           type="file"
           multiple
-          disabled={occupe}
+          // aria-disabled plutôt que disabled : le champ reste focalisable et
+          // lu pendant l'envoi ; la garde empêche d'ouvrir le sélecteur.
+          aria-disabled={occupe || undefined}
+          onClick={(e) => {
+            if (occupe) e.preventDefault();
+          }}
+          onDrop={(e) => {
+            if (occupe) e.preventDefault();
+          }}
           onChange={(e) => {
+            if (occupe) return;
             setFichiers(Array.from(e.target.files ?? []));
             setErreur(null);
           }}

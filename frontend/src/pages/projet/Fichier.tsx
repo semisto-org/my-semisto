@@ -19,6 +19,7 @@ import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { type EditeurHandle } from "../messagerie/EditeurRiche";
 import { texteDe } from "../messagerie/riche";
 import { useAnnonceDArrivee } from "./annonceDArrivee";
+import { useFocusApres } from "../hub/CadreReglages";
 import { aide, bouton, boutonSecondaire, champ, ChampTitre, Corps, etiquette, focus, lienDiscret, useAlerte } from "./ecriture";
 import { Abonnes, Boosts, Commentaires, corpsRiche, dateEtHeure, type Annoncer, type Cible } from "./FilDuRecording";
 
@@ -336,6 +337,10 @@ function Annoter({ donnees, edit, annoncer }: { donnees: FichierDuProjet; edit: 
   const editeur = useRef<EditeurHandle>(null);
   const champNom = useRef<HTMLInputElement>(null);
   const bascule = useRef<HTMLButtonElement>(null);
+  // Le focus part après le rendu qui monte sa cible (le champ à l'ouverture, le
+  // bouton « Renommer ou annoter » à la fermeture) : un minuteur partait avant
+  // que React ait remonté le bouton, et le focus tombait sur BODY.
+  const rendreFocus = useFocusApres();
   const occupe = modifier.isPending;
 
   const ouvrir = () => {
@@ -345,11 +350,11 @@ function Annoter({ donnees, edit, annoncer }: { donnees: FichierDuProjet; edit: 
     setErreur(undefined);
     setAlerte(null);
     setOuvert(true);
-    window.setTimeout(() => champNom.current?.focus());
+    rendreFocus(() => champNom.current);
   };
   const fermer = () => {
     setOuvert(false);
-    window.setTimeout(() => bascule.current?.focus());
+    rendreFocus(() => bascule.current);
   };
 
   const enregistrer = (e: React.FormEvent) => {
@@ -433,21 +438,27 @@ function Remplacer({ donnees, annoncer }: { donnees: FichierDuProjet; annoncer: 
   const [choisi, setChoisi] = useState<File | null>(null);
   const [progres, setProgres] = useState(0);
   const [erreur, setErreur] = useState<string | null>(null);
+  // Le champ n'est marqué invalide que quand le refus le vise (aucun fichier
+  // choisi, fichier trop lourd), pas pour une panne d'envoi ou du serveur.
+  const [invalide, setInvalide] = useState(false);
   const [nErreur, setNErreur] = useState(0);
+  const rendreFocus = useFocusApres();
   const occupe = remplacer.isPending;
 
-  const echouer = (t: string) => {
+  const echouer = (t: string, duChamp: boolean) => {
     setErreur(t);
+    setInvalide(duChamp);
     setNErreur((n) => n + 1);
-    champFichier.current?.focus();
+    rendreFocus(() => champFichier.current);
   };
 
   const envoyer = (e: React.FormEvent) => {
     e.preventDefault();
     if (occupe) return;
-    if (!choisi) return echouer("Choisis le fichier qui remplace celui-ci.");
-    if (choisi.size > TAILLE_MAX) return echouer(refusFichier(new ApiError(422, "too_large"), ""));
+    if (!choisi) return echouer("Choisis le fichier qui remplace celui-ci.", true);
+    if (choisi.size > TAILLE_MAX) return echouer(refusFichier(new ApiError(422, "too_large"), ""), true);
     setErreur(null);
+    setInvalide(false);
     setProgres(0);
     remplacer.mutate(
       { fichier: choisi, hubId: projet.hub_id, progres: setProgres },
@@ -457,7 +468,7 @@ function Remplacer({ donnees, annoncer }: { donnees: FichierDuProjet; annoncer: 
           if (champFichier.current) champFichier.current.value = "";
           annoncer("Nouvelle version enregistrée. L'ancienne est gardée dans les versions.");
         },
-        onError: (err) => echouer(refusFichier(err, "La nouvelle version n'a pas pu être enregistrée.")),
+        onError: (err) => echouer(refusFichier(err, "La nouvelle version n'a pas pu être enregistrée."), err instanceof ApiError && err.code === "too_large"),
       },
     );
   };
@@ -478,9 +489,20 @@ function Remplacer({ donnees, annoncer }: { donnees: FichierDuProjet; annoncer: 
           ref={champFichier}
           id={`${ids}-fichier`}
           type="file"
-          disabled={occupe}
-          onChange={(e) => setChoisi(e.target.files?.[0] ?? null)}
-          aria-invalid={erreur ? true : undefined}
+          // aria-disabled plutôt que disabled : le champ reste focalisable et
+          // lu pendant l'envoi ; la garde empêche d'ouvrir le sélecteur.
+          aria-disabled={occupe || undefined}
+          onClick={(e) => {
+            if (occupe) e.preventDefault();
+          }}
+          onDrop={(e) => {
+            if (occupe) e.preventDefault();
+          }}
+          onChange={(e) => {
+            if (occupe) return;
+            setChoisi(e.target.files?.[0] ?? null);
+          }}
+          aria-invalid={erreur && invalide ? true : undefined}
           aria-describedby={erreur ? `${ids}-erreur ${ids}-aide` : `${ids}-aide`}
           className={`min-h-11 max-w-full text-sm ${focus}`}
         />
@@ -542,13 +564,14 @@ function Gestes({ donnees, titre, annoncer }: { donnees: FichierDuProjet; titre:
   const [erreur, setErreur] = useState<string | null>(null);
   const [nErreur, setNErreur] = useState(0);
   const declencheur = useRef<HTMLButtonElement>(null);
+  const rendreFocus = useFocusApres();
   const occupe = archiver.isPending || corbeille.isPending;
   const archive = fichier.status === "archived";
 
   const echec = (e: unknown, defaut: string) => {
     if (e instanceof ApiError && e.code === "read_only_project") {
       annoncer("Tu lis ce projet sans pouvoir y écrire.");
-      window.setTimeout(() => titre.current?.focus());
+      rendreFocus(() => titre.current);
       return;
     }
     setErreur(defaut);
@@ -605,13 +628,13 @@ function Gestes({ donnees, titre, annoncer }: { donnees: FichierDuProjet; titre:
               onError: (e) => {
                 setConfirmer(false);
                 echec(e, "Le fichier n'a pas pu être mis à la corbeille.");
-                window.setTimeout(() => declencheur.current?.focus());
+                rendreFocus(() => declencheur.current);
               },
             })
           }
           onAnnuler={() => {
             setConfirmer(false);
-            window.setTimeout(() => declencheur.current?.focus());
+            rendreFocus(() => declencheur.current);
           }}
         />
       )}
