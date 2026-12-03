@@ -1027,6 +1027,33 @@ class OpenapiGenerator
                      "mouvements [{id, date, compte, libelle, montant_cents, url}], soldee, liens {page, modifier, dupliquer}}.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      # v2 : les Fournisseurs d'Administratif (lentille administratio).
+      "/my/administratif/fournisseurs" => { "get" => {
+        "summary" => "The Administratif suppliers directory in the current hub (one row per counterpart: a contact of the hub, or a name typed on expenses), " \
+                     "filtered like the v1 /administratio/fournisseurs screen (same parameter names: q, roles[], tri, sens). The period is the chosen exercice " \
+                     "(the structure's own fiscal year when it has one, else the calendar year; none for « tous »). Requires administratio (403 insufficient_scope otherwise). " \
+                     "administratif_fournisseurs {contexte, barre (as /my/administratif/accueil), filtres {q, roles, tri, sens, actifs, options {roles, tris}}, " \
+                     "colonnes {table: suppliers, ordre, masquees, requises, defaut, libelles}, lignes [{cle, contact_id, name, role {cle, libelle}, pieces, " \
+                     "depenses, depenses_nb, recettes, recettes_nb (excl. VAT, cents), a_payer (incl. VAT), derniere, membre {etat (en_ordre|echue), jusquau} or null, " \
+                     "semos (cents) or null, vat_number, email, city, page}] (at most plafond; a few queries for the whole list, none per row), total, plafond (5000), " \
+                     "tronque, totaux {depenses, recettes, a_payer} (whole filter), aucun}.",
+        "parameters" => %w[structure_id exercice q roles[] tri sens].map do |nom|
+          { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } }
+        end
+      } },
+      "/my/administratif/fournisseurs/{id}" => { "get" => {
+        "summary" => "One supplier (a contact of the current hub; 404 otherwise) for the directory drawer (v1 suppliers/tiroir), on the chosen exercice and structure. " \
+                     "Requires administratio. fournisseur {contact_id, nom, role, premiere_piece, derniere_piece, chiffres {depenses_ttc, depenses_nb, recettes_ttc, " \
+                     "recettes_nb (the period), a_payer, a_encaisser (all periods), sans_justificatif}, facturation {vat_number, email, adresse} or null, " \
+                     "pieces [{type (depense|recette), id, date, libelle, montant_cents, url}] (8 latest), liens {page}}.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] +
+                        %w[structure_id exercice].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
+      } },
+      "/my/administratif/fournisseurs/par-nom" => { "get" => {
+        "summary" => "A supplier known only by a name typed on expenses (v1 fournisseurs/par-nom): a name that designates a single contact of the hub returns " \
+                     "that contact's record. Same body as /my/administratif/fournisseurs/{id} (facturation null for a typed name). 422 name_required without nom.",
+        "parameters" => %w[nom structure_id exercice].map { |nom| { "name" => nom, "in" => "query", "required" => nom == "nom", "schema" => { "type" => "string" } } }
+      } },
       "/my/administratif/colonnes/{table}" => {
         "patch" => {
           "summary" => "Remember the person's columns for an Administratif table (Administratio::TableColumns): order[] (the full order) and hidden[]. " \

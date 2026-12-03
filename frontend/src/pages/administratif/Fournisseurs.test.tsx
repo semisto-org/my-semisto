@@ -1,0 +1,217 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeQueryClient, routes } from "../../app/App";
+import type { FicheFournisseur, LigneFournisseur, ListeFournisseurs } from "../../api/administratif";
+import { repondreSommaireVide } from "../../test/sommaireVide";
+
+const me = (grants: string[]) => ({
+  me: {
+    id: 1, name: "Léa Martin", first_name: "Léa", last_name: "Martin", email: "lea@exemple.org", kind: "member",
+    current_hub: { id: 1, name: "Semisto Wallonie" },
+    hubs: [{ id: 1, name: "Semisto Wallonie", role: "member", default: true }],
+    grants,
+  },
+});
+
+const LIBELLES: Record<string, string> = {
+  name: "Nom", role: "Rôle", pieces: "Pièces", depenses: "Dépenses HTVA", recettes: "Recettes HTVA", a_payer: "À payer", derniere: "Dernière pièce",
+  membre: "Membre cotisant", semos: "Semos", vat_number: "N° de TVA", email: "E-mail", city: "Ville",
+};
+
+const ROLE = { fournisseur: { cle: "fournisseur", libelle: "Fournisseur" }, client: { cle: "client", libelle: "Client" }, les_deux: { cle: "les_deux", libelle: "Les deux" } };
+
+const ligne = (cle: string, name: string, extra: Partial<LigneFournisseur> = {}): LigneFournisseur => ({
+  cle, contact_id: cle.startsWith("c") ? Number(cle.slice(1)) : null, name, role: ROLE.fournisseur, pieces: 2, depenses: 10_000, depenses_nb: 2,
+  recettes: 0, recettes_nb: 0, a_payer: 0, derniere: "2026-11-20", membre: null, semos: null, vat_number: null, email: null, city: null,
+  page: cle.startsWith("c") ? `/administratio/fournisseurs/${cle.slice(1)}` : `/administratio/fournisseurs/par-nom?nom=${encodeURIComponent(name)}`, ...extra,
+});
+
+const LISTE: ListeFournisseurs = {
+  contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: null, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: false },
+  barre: {
+    accueil: { cle: "overview", libelle: "Accueil", url: "/app/administratif" },
+    groupes: [{ cle: "tiers", libelle: "Tiers", entrees: [{ cle: "suppliers", libelle: "Fournisseurs", url: "/app/administratif/fournisseurs?exercice=2026" }] }],
+    reglages: [],
+  },
+  filtres: {
+    q: null, roles: [], tri: null, sens: null, actifs: false,
+    options: {
+      roles: [ROLE.fournisseur, ROLE.client, ROLE.les_deux],
+      tris: [{ cle: "depenses", libelle: "Dépenses HTVA" }, { cle: "recettes", libelle: "Recettes HTVA" }, { cle: "a_payer", libelle: "À payer" }, { cle: "derniere", libelle: "Dernière pièce" }],
+    },
+  },
+  colonnes: {
+    table: "suppliers",
+    ordre: ["name", "role", "pieces", "depenses", "recettes", "a_payer", "derniere", "membre", "semos", "vat_number", "email", "city"],
+    masquees: ["email", "city"],
+    requises: [],
+    defaut: true,
+    libelles: LIBELLES,
+  },
+  lignes: [
+    ligne("c3", "Pépinière Exemple", { role: ROLE.les_deux, recettes: 5_000, recettes_nb: 1, a_payer: 12_100, vat_number: "BE0123456749", membre: { etat: "en_ordre", jusquau: "2027-03-31" }, semos: -250 }),
+    ligne("n:Papeterie Exemple", "Papeterie Exemple", { pieces: 1, depenses: 1_000, depenses_nb: 1 }),
+  ],
+  total: 2,
+  plafond: 5000,
+  tronque: false,
+  totaux: { depenses: 11_000, recettes: 5_000, a_payer: 12_100 },
+  aucun: false,
+};
+
+const FICHE: FicheFournisseur = {
+  contact_id: 3, nom: "Pépinière Exemple", role: ROLE.les_deux, premiere_piece: "2026-02-03", derniere_piece: "2026-11-20",
+  chiffres: { depenses_ttc: 12_100, depenses_nb: 2, recettes_ttc: 5_000, recettes_nb: 1, a_payer: 12_100, a_encaisser: 0, sans_justificatif: 1 },
+  facturation: { vat_number: "BE0123456749", email: "compta@pepiniere.exemple.org", adresse: "Rue des Saules 4, 4000 Liège, BE" },
+  pieces: [
+    { type: "recette", id: 9, date: "2026-11-20", libelle: "Atelier", montant_cents: 5_000, url: "/administratio/revenues/9" },
+    { type: "depense", id: 7, date: "2026-11-19", libelle: "Plants de haie", montant_cents: 12_100, url: "/app/administratif/depenses?piece=7" },
+  ],
+  liens: { page: "/administratio/fournisseurs/3" },
+};
+
+type Appel = { url: string; method: string };
+
+function stub({ grants = ["administratio"], liste = LISTE, ficheEnAttente = false }: { grants?: string[]; liste?: ListeFournisseurs; ficheEnAttente?: boolean } = {}) {
+  const appels: Appel[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+      appels.push({ url, method: init?.method ?? "GET" });
+      const ok = (corps: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(corps), { status: s }));
+      if (url.endsWith("/me")) return ok(me(grants));
+      const sommaire = repondreSommaireVide(url);
+      if (sommaire) return sommaire;
+      if (url.includes("/my/administratif/colonnes/")) return ok({ colonnes: liste.colonnes });
+      if (url.includes("/my/administratif/fournisseurs/par-nom"))
+        return ok({ fournisseur: { ...FICHE, contact_id: null, nom: "Papeterie Exemple", role: ROLE.fournisseur, facturation: null, liens: { page: "/administratio/fournisseurs/par-nom?nom=Papeterie+Exemple" } } });
+      if (/\/my\/administratif\/fournisseurs\/\d+/.test(url)) return ficheEnAttente ? new Promise(() => {}) : ok({ fournisseur: FICHE });
+      if (url.includes("/my/administratif/fournisseurs")) return ok({ administratif_fournisseurs: liste });
+      return ok({});
+    }),
+  );
+  return appels;
+}
+
+function renderPage(entree: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [entree] });
+  render(
+    <QueryClientProvider client={makeQueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  return router;
+}
+
+const entetes = () => within(screen.getByTestId("tableau")).getAllByRole("columnheader").map((h) => h.textContent);
+
+describe("Administratif, Fournisseurs", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("le répertoire : colonnes choisies, une ligne par contrepartie, totaux en pied", async () => {
+    stub();
+    renderPage("/administratif/fournisseurs");
+    await screen.findByTestId("tableau");
+    expect(screen.getByRole("heading", { level: 1, name: "Fournisseurs" })).toBeInTheDocument();
+    expect(entetes()).toEqual(["Nom", "Rôle", "Pièces", "Dépenses HTVA", "Recettes HTVA", "À payer", "Dernière pièce", "Membre cotisant", "Semos", "N° de TVA"]);
+    const [pepiniere, papeterie] = screen.getAllByTestId("rangee");
+    expect(within(pepiniere!).getByRole("link", { name: "Pépinière Exemple" })).toHaveAttribute("href", "/administratif/fournisseurs?contact=3");
+    expect(within(pepiniere!).getByText("Les deux")).toBeInTheDocument();
+    expect(within(pepiniere!).getByText(/^Oui/)).toBeInTheDocument();
+    expect(within(pepiniere!).getByText("−2,5 Semos")).toBeInTheDocument();
+    expect(within(pepiniere!).getByText("BE0123456749")).toBeInTheDocument();
+    expect(within(papeterie!).getByRole("link", { name: "Papeterie Exemple" })).toHaveAttribute("href", "/administratif/fournisseurs?nom=Papeterie+Exemple");
+    const pied = screen.getByTestId("pied");
+    expect(pied).toHaveTextContent("Total · 2 fournisseurs");
+    expect(pied.textContent).toMatch(/121,00\s?€/);
+    expect(within(screen.getByRole("navigation", { name: "Sections d'Administratif" })).getByRole("link", { name: /^Fournisseurs/ })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("les filtres de la v1 : recherche, rôles et tri partent au bouton Filtrer, avec les mêmes paramètres", async () => {
+    const appels = stub();
+    const router = renderPage("/administratif/fournisseurs?exercice=2026");
+    await screen.findByTestId("tableau");
+    const avant = appels.length;
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "papet" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Client" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Les deux" }));
+    fireEvent.change(screen.getByLabelText("Trier par"), { target: { value: "a_payer" } });
+    fireEvent.change(screen.getByLabelText("Sens"), { target: { value: "asc" } });
+    expect(appels.length).toBe(avant);
+    fireEvent.click(screen.getByRole("button", { name: "Filtrer" }));
+    await waitFor(() => expect(router.state.location.search).toContain("q=papet"));
+    const p = new URLSearchParams(router.state.location.search);
+    expect([p.get("exercice"), p.getAll("roles[]"), p.get("tri"), p.get("sens")]).toEqual(["2026", ["client", "les_deux"], "a_payer", "asc"]);
+    await waitFor(() =>
+      expect(appels.some((a) => a.url.includes("/my/administratif/fournisseurs?") && a.url.includes("roles%5B%5D=client") && a.url.includes("roles%5B%5D=les_deux") && a.url.includes("tri=a_payer"))).toBe(true),
+    );
+  });
+
+  it("le tiroir d'un contact : chiffres, facturation, dernières pièces, page complète ; se ferme et rend le focus", async () => {
+    const appels = stub();
+    const router = renderPage("/administratif/fournisseurs?exercice=2026");
+    await screen.findByTestId("tableau");
+    const lien = screen.getByRole("link", { name: "Pépinière Exemple" });
+    lien.focus();
+    fireEvent.click(lien);
+    const fiche = await screen.findByTestId("fiche-fournisseur");
+    expect(screen.getByRole("dialog", { name: "Pépinière Exemple" })).toBeInTheDocument();
+    expect(appels.some((a) => a.url.includes("/my/administratif/fournisseurs/3?exercice=2026"))).toBe(true);
+    expect(within(fiche).getByText(/Dépenses TTC · 2 pièces/)).toBeInTheDocument();
+    expect(within(fiche).getByText("1 dépense sans justificatif.")).toBeInTheDocument();
+    expect(within(fiche).getByText("compta@pepiniere.exemple.org")).toBeInTheDocument();
+    expect(within(fiche).getByText("Rue des Saules 4, 4000 Liège, BE")).toBeInTheDocument();
+    // Une dépense s'ouvre dans l'écran v2, une recette en v1.
+    expect(within(fiche).getByRole("link", { name: /Plants de haie/ })).toHaveAttribute("href", "/administratif/depenses?piece=7");
+    expect(within(fiche).getByRole("link", { name: /Atelier/ })).toHaveAttribute("href", "/administratio/revenues/9");
+    expect(within(fiche).getByRole("link", { name: "Ouvrir en page" })).toHaveAttribute("href", "/administratio/fournisseurs/3");
+    expect(screen.getAllByTestId("rangee")[0]).toHaveAttribute("aria-current", "true");
+
+    fireEvent.click(within(fiche).getByRole("button", { name: "Fermer" }));
+    await waitFor(() => expect(router.state.location.search).toBe("?exercice=2026"));
+    await waitFor(() => expect(screen.queryByTestId("fiche-fournisseur")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("link", { name: "Pépinière Exemple" })));
+  });
+
+  it("le tiroir d'un nom tapé : la fiche par nom, sans facturation", async () => {
+    const appels = stub();
+    renderPage("/administratif/fournisseurs?nom=Papeterie+Exemple");
+    const fiche = await screen.findByTestId("fiche-fournisseur");
+    expect(appels.some((a) => a.url.includes("/my/administratif/fournisseurs/par-nom?nom=Papeterie+Exemple"))).toBe(true);
+    expect(within(fiche).getByText("Nom tapé sur des pièces")).toBeInTheDocument();
+    expect(within(fiche).queryByText("Facturation")).toBeNull();
+    expect(screen.getAllByTestId("rangee")[1]).toHaveAttribute("aria-current", "true");
+  });
+
+  it("le tiroir porte le nom de la rangée pendant le chargement", async () => {
+    stub({ ficheEnAttente: true });
+    renderPage("/administratif/fournisseurs");
+    await screen.findByTestId("tableau");
+    fireEvent.click(within(screen.getAllByTestId("rangee")[0]!).getByText("Les deux"));
+    expect(await screen.findByRole("dialog", { name: "Pépinière Exemple" })).toBeInTheDocument();
+    expect(screen.getByText("Chargement…")).toBeInTheDocument();
+  });
+
+  it("au-delà du plafond, la liste le dit ; une liste vide le dit aussi", async () => {
+    stub({ liste: { ...LISTE, tronque: true, total: 6200 } });
+    renderPage("/administratif/fournisseurs");
+    expect(await screen.findByTestId("plafond")).toHaveTextContent(/5\s000 premiers fournisseurs sont affichés, sur 6\s200/);
+    cleanup();
+    vi.unstubAllGlobals();
+    stub({ liste: { ...LISTE, lignes: [], total: 0, filtres: { ...LISTE.filtres, q: "zzz", actifs: true } } });
+    renderPage("/administratif/fournisseurs?q=zzz");
+    expect(await screen.findByTestId("liste-vide")).toHaveTextContent("Aucun fournisseur ne correspond à ces filtres.");
+  });
+
+  it("sans la lentille : l'accès réservé, sans requête", async () => {
+    const appels = stub({ grants: [] });
+    renderPage("/administratif/fournisseurs");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Accès réservé");
+    expect(appels.some((a) => a.url.includes("/my/administratif"))).toBe(false);
+  });
+});

@@ -32,6 +32,29 @@ module Api
         render json: { depense: ::Administratio::DepenseFiche.new(expense).as_json }
       end
 
+      # Les fournisseurs : le répertoire filtré (paramètres de l'écran v1), ses
+      # totaux, les colonnes de la personne, et la coquille. La période est
+      # l'exercice choisi (celui de la structure s'il a le sien).
+      def fournisseurs
+        accueil = ::Administratio::AccueilVue.new(hub: current_hub, user: Current.user, structure: structure_demandee, annee: exercice_demande)
+        liste = ::Administratio::FournisseursVue.new(hub: current_hub, user: Current.user, structure: accueil.structure,
+                                                    periode: accueil.exercice_periode, params: params)
+        render json: { administratif_fournisseurs: accueil.cadre.merge(liste.as_json) }
+      end
+
+      # La fiche d'un fournisseur pour le tiroir : un contact du hub (404 sinon)…
+      def fournisseur
+        fiche(contact: current_hub.contacts.find(params[:id]))
+      end
+
+      # …ou un nom tapé ; un nom qui désigne un seul contact rend sa fiche.
+      def fournisseur_par_nom
+        nom = params[:nom].to_s.squish
+        return render_error("name_required", :unprocessable_content) if nom.blank?
+        contact = AdministratioFournisseur.contact_au_nom(current_hub, nom)
+        contact ? fiche(contact: contact) : fiche(nom: nom)
+      end
+
       # Les colonnes d'un tableau, choisies par personne (comme
       # `Administratio::TableColumnsController`) : PATCH order[] et hidden[],
       # DELETE pour revenir aux colonnes par défaut.
@@ -69,6 +92,13 @@ module Api
         end
         return nil if memoire == ::Administratio::Exercice::TOUS
         annee_valide(memoire) || Date.current.year
+      end
+
+      def fiche(contact: nil, nom: nil)
+        accueil = ::Administratio::AccueilVue.new(hub: current_hub, user: Current.user, structure: structure_demandee, annee: exercice_demande)
+        f = AdministratioFournisseur.new(current_hub, contact: contact, nom: nom, structure: accueil.structure,
+                                         annee: accueil.annee, periode: accueil.exercice_periode)
+        render json: { fournisseur: ::Administratio::FournisseurFiche.new(f).as_json }
       end
 
       def retenir(choix)
