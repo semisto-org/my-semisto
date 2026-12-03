@@ -105,16 +105,12 @@ class HubDataView
       id: d.id,
       sent_at: d.created_at.iso8601,
       recipient: d.recipient,
-      kind: without_em_dash(d.kind_label),
+      kind: d.kind_label,
       sign_in: d.sign_in?,
       status: d.status,
       status_label: I18n.t("email_deliveries.statuses.#{d.status}"),
-      reason: d.reason.present? ? without_em_dash(I18n.t("email_deliveries.reasons.#{d.reason}", default: d.reason)) : nil,
+      reason: d.reason.present? ? I18n.t("email_deliveries.reasons.#{d.reason}", default: d.reason) : nil,
       error: d.status == "failed" ? d.error_message : nil
     }
   end
-
-  # Les libellés partagés avec la v1 portent des tirets cadratins ; la v2 n'en
-  # affiche pas.
-  def without_em_dash(text) = text.to_s.gsub(/\s*\u2014\s*/, " : ")
 end

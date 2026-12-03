@@ -165,7 +165,6 @@ describe("Réglages du hub : Données", () => {
     await waitFor(() => expect(calls.some((c) => c.method === "POST" && c.url.endsWith("/api/v1/my/hub/reglages/exports"))).toBe(true));
     await waitFor(() => expect(document.activeElement).toHaveTextContent("Derniers exports"));
     expect(screen.getByText(/Export lancé/)).toBeInTheDocument();
-    expect(document.body.textContent).not.toContain("\u2014");
   });
 
   it("exports : un export en vol bloque le bouton et le dit, sans requête", async () => {

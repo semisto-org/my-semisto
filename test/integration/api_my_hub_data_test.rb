@@ -207,7 +207,7 @@ class ApiMyHubDataTest < ActionDispatch::IntegrationTest
     assert_not_includes body_json.dig("hub_settings_trash", "items").map { |e| e["id"] }, message.id
   end
 
-  test "journal des e-mails : les adresses du hub seulement, filtres, sans tiret cadratin" do
+  test "journal des e-mails : les adresses du hub seulement, filtres, libellés du design" do
     EmailDelivery.create!(recipient: @membre.email_address.downcase, mailer: "MySemistoMailer", action: "login_link", status: "sent")
     EmailDelivery.create!(recipient: @membre.email_address.downcase, mailer: "AcademyMailer", action: "payment_link", status: "failed", error_message: "554 refus")
     EmailDelivery.create!(recipient: "inconnu@exemple.org", mailer: "MySemistoMailer", action: "login_link", status: "sent")
@@ -217,7 +217,6 @@ class ApiMyHubDataTest < ActionDispatch::IntegrationTest
     emails = body_json["hub_settings_emails"]
     assert_equal 2, emails["emails"].size
     assert_not_includes response.body, "inconnu@exemple.org"
-    assert_not_includes response.body, "\u2014"
     failed = emails["emails"].find { |l| l["status"] == "failed" }
     assert_equal "554 refus", failed["error"]
     assert_equal "Academy : lien de paiement", failed["kind"]
