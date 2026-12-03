@@ -145,8 +145,9 @@ class ApiMyAdministratifDepensesEditionTest < ActionDispatch::IntegrationTest
     assert_equal Date.current.iso8601, f.dig("valeurs", "invoice_date")
     assert_includes f.dig("options", "statuts").map { |o| o["cle"] }, "paid"
 
-    ailleurs = hubs(:catalunya).contacts.create!(kind: "organisation", organisation_name: "Ailleurs")
-    assert_not_includes f.dig("options", "contacts").map { |o| o["cle"] }, ailleurs.id.to_s
+    # Les contacts et les projets se cherchent (`/my/administratif/contacts`, `/projets`) : le formulaire ne les liste plus.
+    assert_nil f.dig("options", "contacts")
+    assert_nil f.dig("options", "projets")
 
     piece = depense("Godets", euros: 1234.5)
     get "#{URL}/formulaire", params: { id: piece.id }

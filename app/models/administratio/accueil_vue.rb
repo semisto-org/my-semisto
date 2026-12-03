@@ -301,7 +301,7 @@ class Administratio::AccueilVue
       recettes: {
         url: v1(:administratio_revenues_path),
         pieces: revenues.for_period(exercice_periode).recent.limit(5).map do |r|
-          piece(r, r.date, r.category, CHEMINS.edit_administratio_revenue_path(r))
+          piece(r, r.date, r.category, recette_v2(r.id))
         end
       },
       depenses: {
@@ -325,7 +325,8 @@ class Administratio::AccueilVue
   # retient en session : on y arrive sur le même exercice qu'ici).
   # Les écrans déjà refaits en React prennent la place de leur écran v1, avec
   # les mêmes paramètres.
-  V2 = { administratio_expenses_path: "/app/administratif/depenses", administratio_tva_path: "/app/administratif/tva" }.freeze
+  V2 = { administratio_expenses_path: "/app/administratif/depenses", administratio_revenues_path: "/app/administratif/recettes",
+         administratio_tva_path: "/app/administratif/tva" }.freeze
 
   def v1(chemin, **args)
     base = { exercice: annee || Administratio::Exercice::TOUS }
@@ -336,6 +337,8 @@ class Administratio::AccueilVue
 
   # Une dépense s'ouvre dans le tiroir de la liste v2.
   def depense_v2(id) = v1(:administratio_expenses_path, piece: id)
+  # Une recette aussi.
+  def recette_v2(id) = v1(:administratio_revenues_path, piece: id)
 
   def t(cle, **args) = I18n.t("administratio.#{cle}", **args)
 end

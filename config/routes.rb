@@ -2750,6 +2750,17 @@ end
       delete "my/administratif/depenses/:id", to: "my_administratif#supprimer_depense"
       patch "my/administratif/depenses/:id/champ", to: "my_administratif#champ_depense"
       delete "my/administratif/depenses/:id/justificatifs/:attachment_id", to: "my_administratif#retirer_justificatif"
+      get "my/administratif/recettes", to: "my_administratif_recettes#index"
+      get "my/administratif/recettes/formulaire", to: "my_administratif_recettes#formulaire"
+      post "my/administratif/recettes", to: "my_administratif_recettes#create"
+      get "my/administratif/recettes/:id", to: "my_administratif_recettes#show"
+      patch "my/administratif/recettes/:id", to: "my_administratif_recettes#update"
+      delete "my/administratif/recettes/:id", to: "my_administratif_recettes#destroy"
+      patch "my/administratif/recettes/:id/champ", to: "my_administratif_recettes#champ"
+      delete "my/administratif/recettes/:id/justificatifs/:attachment_id", to: "my_administratif_recettes#retirer_justificatif"
+      # Les listes cherchées (client, fournisseur, projet) des Dépenses et des Recettes.
+      get "my/administratif/contacts", to: "my_administratif_choix#contacts"
+      get "my/administratif/projets", to: "my_administratif_choix#projets"
       patch "my/administratif/colonnes/:table", to: "my_administratif#colonnes"
       delete "my/administratif/colonnes/:table", to: "my_administratif#colonnes"
       # v2 : l'accueil « Activités » de l'Academy (lentille `academio`).

@@ -7,6 +7,7 @@ class RevenueLine < ApplicationRecord
   require "bigdecimal/util"
 
   belongs_to :revenue, inverse_of: :lines
+  include MontantsSaisis
   scope_regime :hub, via: :revenue # ISC-204
 
   before_validation :compute_vat
@@ -27,12 +28,13 @@ class RevenueLine < ApplicationRecord
     (vat_included? ? amount_excl_vat_cents + vat_cents.to_i : amount_excl_vat_cents) / 100.0
   end
 
+  # Un montant illisible n'est jamais lu 0 : la ligne, et donc la recette,
+  # refuse de s'enregistrer (`MontantsSaisis`).
   def amount_euros=(value)
-    @entered_cents = value.blank? ? 0 : (BigDecimal(value.to_s.tr(",", ".").strip) * 100).round
-    self.amount_excl_vat_cents = @entered_cents
-  rescue ArgumentError
-    @entered_cents = nil
-    self.amount_excl_vat_cents = 0
+    cents = lire_montant(:amount_euros, value)
+    return if cents.nil?
+    @entered_cents = cents
+    self.amount_excl_vat_cents = cents
   end
 
   # API : le TTC de la ligne d'une pièce saisie TVA comprise.

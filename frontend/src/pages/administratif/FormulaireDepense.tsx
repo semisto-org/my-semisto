@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  chercherContacts,
+  chercherProjets,
   enregistrerDepense,
   messageRefus,
   refusDe,
@@ -14,6 +16,7 @@ import {
 } from "../../api/administratif";
 import { envoyerFichier } from "../../api/envoiDirect";
 import { focus } from "../academy/CadreAcademy";
+import { ChoixCherche } from "./ChoixCherche";
 
 // Le formulaire d'une dépense dans le tiroir (v1 `administratio/expenses/_form`) :
 // Nouvelle dépense, Modifier, Dupliquer (la copie part des champs qui se
@@ -21,9 +24,9 @@ import { focus } from "../academy/CadreAcademy";
 // (« 1 234,56 », « 12.345,67 ») ; les lignes multi-taux, la ventilation par
 // projet et les justificatifs suivent. Rien ne part avant « Enregistrer ».
 
-const champ = `min-h-11 w-full rounded-xl border bg-white px-3 text-[15px] text-loam-900 ${focus}`;
-const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-loam-600";
-const secondaire = `inline-flex min-h-11 items-center rounded-full border border-loam-200 bg-white px-4 text-sm font-bold text-loam-800 ${focus}`;
+export const champ = `min-h-11 w-full rounded-xl border bg-white px-3 text-[15px] text-loam-900 ${focus}`;
+export const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-loam-600";
+export const secondaire = `inline-flex min-h-11 items-center rounded-full border border-loam-200 bg-white px-4 text-sm font-bold text-loam-800 ${focus}`;
 
 export function FormulaireDepense({
   id,
@@ -218,14 +221,19 @@ function Champs({
         </label>
         <label className={etiquette}>
           Contact fournisseur
-          <select value={v.supplier_contact_id} onChange={(e) => poser("supplier_contact_id", e.target.value)} className={champ} {...aria("supplier_contact")}>
-            <option value="">Aucun contact</option>
-            {options.contacts.map((o) => (
-              <option key={o.cle} value={o.cle}>
-                {o.libelle}
-              </option>
-            ))}
-          </select>
+          <ChoixCherche
+            valeur={v.supplier_contact_id}
+            libelle={v.supplier_contact}
+            chercher={chercherContacts}
+            vide="Aucun contact"
+            etiquette="Contact fournisseur"
+            invalide={invalide("supplier_contact")}
+            decritPar={invalide("supplier_contact") ? `${uid}-refus` : undefined}
+            onChoisir={(cle, libelle) => {
+              poser("supplier_contact_id", cle);
+              poser("supplier_contact", libelle);
+            }}
+          />
         </label>
       </div>
 
@@ -335,13 +343,13 @@ function Champs({
         {v.allocations.map((a, i) =>
           a._destroy ? null : (
             <div key={a.id ?? `n${i}`} data-rangee="" className="grid gap-2 rounded-xl border border-loam-100 p-3 sm:grid-cols-[2fr_1fr_auto]">
-              <Choix libelle="Projet" valeur={a.project_id} options={options.projets} vide="Choisir un projet" onChange={(x) => changerVentilation(i, { project_id: x })} />
+              <ChoixProjet ventilation={a} ligne={ventilations.length > 1 ? ventilations.indexOf(a) + 1 : undefined} onChoisir={(project_id, projet) => changerVentilation(i, { project_id, projet })} />
               <label className={etiquette}>
                 Montant HT
                 <input type="text" inputMode="decimal" autoComplete="off" value={a.amount_euros} onChange={(e) => changerVentilation(i, { amount_euros: e.target.value })} className={`${champ} tabular-nums`} />
               </label>
               <button type="button" onClick={(e) => apresRetrait(e.currentTarget, () => retirerVentilation(i))} className={`${secondaire} self-end`}>
-                Retirer<span className="sr-only"> ce projet</span>
+                Retirer<span className="sr-only">{a.projet ? ` le projet « ${a.projet} »` : " ce projet"}</span>
               </button>
             </div>
           ),
@@ -408,7 +416,18 @@ function Champs({
   );
 }
 
-function Choix({
+// Le projet d'une ligne de ventilation : il se cherche, groupé par type (v1).
+// Plusieurs lignes, plusieurs champs « Projet » : le nom dit laquelle.
+export function ChoixProjet({ ventilation, onChoisir, ligne }: { ventilation: VentilationSaisie; onChoisir: (cle: string, libelle: string | null) => void; ligne?: number }) {
+  return (
+    <label className={etiquette}>
+      Projet
+      <ChoixCherche valeur={ventilation.project_id} libelle={ventilation.projet ?? null} chercher={(q, signal) => chercherProjets(q, signal)} vide="Choisir un projet" etiquette={ligne ? `Projet, ligne ${ligne}` : "Projet"} onChoisir={onChoisir} />
+    </label>
+  );
+}
+
+export function Choix({
   libelle,
   valeur,
   options,
@@ -439,7 +458,7 @@ function Choix({
 // « Retirer » disparaît avec sa rangée : le focus passe au premier champ de la
 // rangée suivante, sinon de la précédente, sinon à « Ajouter … » du groupe.
 // Cherché avant le retrait, posé une fois l'écran à jour.
-function apresRetrait(bouton: HTMLElement, retirer?: () => void) {
+export function apresRetrait(bouton: HTMLElement, retirer?: () => void) {
   const rangee = bouton.closest("[data-rangee]");
   const voisine = [rangee?.nextElementSibling, rangee?.previousElementSibling].find((x) => x?.matches("[data-rangee]"));
   const cible =
