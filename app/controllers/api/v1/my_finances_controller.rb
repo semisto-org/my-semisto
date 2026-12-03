@@ -45,6 +45,18 @@ module Api
         render json: { finances_semos: page.as_json }
       end
 
+      # GET /my/finances/decide?structure_id= (F6) : « Décider ensemble ».
+      def decide
+        page = ::Financio::DecidePage.new(hub: current_hub, structure_id: params[:structure_id])
+        render json: { finances_decide: page.as_json }
+      end
+
+      # GET /my/finances/unit_costs?structure_id= (F6) : « Coûts et budget ».
+      def unit_costs
+        page = ::Financio::UnitCostsPage.new(hub: current_hub, structure_id: params[:structure_id])
+        render json: { finances_unit_costs: page.as_json }
+      end
+
       # GET /my/finances/planned_expense_form?structure_id= (F2) : ce que le
       # formulaire « Signaler une dépense prévue » propose. L'envoi passe par
       # POST /financio/planned_expenses.
