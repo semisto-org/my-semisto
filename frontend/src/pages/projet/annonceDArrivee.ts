@@ -18,3 +18,16 @@ export function useAnnonceDArrivee(pret: boolean, h1: React.RefObject<HTMLElemen
     navigate(`${location.pathname}${location.search}`, { replace: true, state: null, preventScrollReset: true });
   }, [pret, annonce, h1, annoncer, navigate, location.pathname, location.search]);
 }
+
+// Une page qui arrive par un lien (la liste, puis une rétro) ne laisse pas le
+// focus sur BODY : le H1 le prend, une fois par contenu (`cle`), à l'arrivée des
+// données. Le focus déjà posé ailleurs par la personne n'est pas repris.
+export function useFocusALArrivee(cle: string | number | null, h1: React.RefObject<HTMLElement | null>) {
+  const vu = useRef<string | number | null>(null);
+  useEffect(() => {
+    if (cle === null || vu.current === cle) return;
+    vu.current = cle;
+    const actif = document.activeElement;
+    if (!actif || actif === document.body || !actif.isConnected) h1.current?.focus();
+  }, [cle, h1]);
+}

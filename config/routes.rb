@@ -2725,6 +2725,8 @@ end
       delete "my/projects/:project_id/messages/:id/pin", to: "my_project_messages#unpin"
       # v2: the page of one to-do, and where it can be moved or copied.
       get "my/projects/:project_id/todos/:id", to: "my_project_todos#show"
+      get "my/projects/:project_id/retrospectives", to: "my_project_retrospectives#index"
+      get "my/projects/:project_id/retrospectives/:id", to: "my_project_retrospectives#show"
       get "my/projects/:project_id/todos/:id/destinations", to: "my_project_todos#destinations"
       # v2: the documents of a project's « Docs & fichiers » vaults.
       get "my/projects/:project_id/documents/new", to: "my_project_documents#new"
