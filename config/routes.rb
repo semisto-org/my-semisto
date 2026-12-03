@@ -2750,6 +2750,8 @@ end
       # v2 : l'onglet « Activité » d'un projet, le fil v1 par tranches (curseur).
       get "my/projects/:project_id/activity", to: "my_project_activities#show"
       get "my/timesheets/report", to: "my_timesheets_reports#show"
+      get "my/timesheets/export", to: "my_timesheets_reports#export"
+      get "my/timesheets/form", to: "my_timesheets_reports#form"
       # v2 : « Pour toi », les notifications tous hubs.
       get "my/notifications", to: "my_notifications#index"
       # v2 : la recherche, tous hubs (même portée que l'écran v1, hub par hub).

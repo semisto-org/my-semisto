@@ -882,12 +882,28 @@ class OpenapiGenerator
                      "beyond_package_hours, volunteer_hours, billable_hours, value_cents and valued_hours (null without rates)}; " \
                      "by_project [{project_id, name, hours, within_package_hours, beyond_package_hours, volunteer_hours, reporting_url or null}]; " \
                      "entries [{id, worked_on, project {id, name}, description, hours, nature (billable|beyond_package|volunteer), " \
-                     "kilometers, kilometers_locked, edit_url}], newest first; csv_url (the v1 export over the same range).",
+                     "kilometers, kilometers_locked, trashable, edit_url}], newest first; csv_url (GET /my/timesheets/export over the same range). " \
+                     "Lines are corrected with PATCH /timesheets/{id} and trashed with DELETE /recordings/{id}.",
         "parameters" => [
           { "name" => "preset", "in" => "query", "schema" => { "type" => "string", "enum" => %w[month quarter year all] } },
           { "name" => "from", "in" => "query", "schema" => { "type" => "string", "format" => "date" } },
           { "name" => "to", "in" => "query", "schema" => { "type" => "string", "format" => "date" } }
         ]
+      } },
+      "/my/timesheets/export" => { "get" => {
+        "summary" => "« Mes heures » as CSV (text/csv), the v1 export (#1163): same range parameters as /my/timesheets/report, newest first; " \
+                     "columns Date, Projet, Heures, Facturable, Hors_forfait, Kilometres, Phase, Description. Requires projecto.",
+        "parameters" => [
+          { "name" => "preset", "in" => "query", "schema" => { "type" => "string", "enum" => %w[month quarter year all] } },
+          { "name" => "from", "in" => "query", "schema" => { "type" => "string", "format" => "date" } },
+          { "name" => "to", "in" => "query", "schema" => { "type" => "string", "format" => "date" } }
+        ]
+      } },
+      "/my/timesheets/form" => { "get" => {
+        "summary" => "What the « Nouveau timesheet » form needs (the v1 tray): today, note_max, designer_url (design projects log their " \
+                     "hours in Terranova), groups [{label, projects [{id, name}]}] (projects I can log time on in the current hub: accessible, " \
+                     "time tracking enabled, active; grouped by kind, alphabetical) and today_entries [{id, project, hours, nature}]. " \
+                     "Entries are created with POST /timesheets. Requires projecto."
       } },
       "/my/bookmarks" => { "get" => { "summary" => "The bearer's bookmarked recordings, in bookmark order" } },
       # v2 — l'accueil unique.

@@ -53,7 +53,81 @@ class ApiMyTimesheetsReportTest < ActionDispatch::IntegrationTest
     assert_equal [ "2026-11-10", "beyond_package", 12, false, "Taille" ], premiere.values_at("worked_on", "nature", "kilometers", "kilometers_locked", "description")
     assert_equal({ "id" => @verger.id, "name" => "Verger" }, premiere["project"])
     assert_equal "/timesheets/#{b.id}/edit", premiere["edit_url"]
-    assert_equal "/my/timesheets.csv?from=2026-01-01&preset=year&to=2026-11-18", r["csv_url"]
+    assert premiere["trashable"]
+    assert_equal "/api/v1/my/timesheets/export?from=2026-01-01&preset=year&to=2026-11-18", r["csv_url"]
+  end
+
+  test "une ligne reprise dans une note de frais : ni ses kilomètres ni la corbeille" do
+    ligne = heure(hours: 2, kilometers: 30)
+    ligne.recordable.update!(mileage_claim: MileageClaim.create!(
+      hub: @hub, user: @moi, structure: structures(:semisto_asbl),
+      period: Date.current.strftime("%Y-%m"), kilometers: 30, sequence_number: 1))
+    entree = lire["entries"].first
+    assert_equal [ true, false ], entree.values_at("kilometers_locked", "trashable")
+  end
+
+  test "l'export CSV : la plage demandée, mes lignes seulement, les colonnes de la v1" do
+    heure(hours: 1.5, worked_on: Date.new(2026, 11, 3), beyond_package: true, kilometers: 12)
+    heure(hours: 2, billable: false, worked_on: Date.new(2026, 10, 2))
+    heure(hours: 9, user: users(:two))
+    heure(hours: 9, project: projet("Ailleurs", hub: hubs(:catalunya)))
+
+    get "/api/v1/my/timesheets/export", params: { preset: "month" }
+    assert_response :success
+    assert_equal "text/csv", response.media_type
+    assert_includes response.headers["Content-Disposition"], "timesheets-2026-11-01-2026-11-18.csv"
+    lignes = CSV.parse(response.body)
+    assert_equal %w[Date Projet Heures Facturable Hors_forfait Kilometres Phase Description], lignes.first
+    assert_equal [ [ "2026-11-03", "Verger", "1.5", "oui", "oui", "12", nil, "Taille" ] ], lignes.drop(1)
+
+    get "/api/v1/my/timesheets/export", params: { preset: "year" }
+    assert_equal 2, CSV.parse(response.body).size - 1
+  end
+
+  test "le formulaire : les projets où je peux pointer, groupés par type ; mes lignes du jour" do
+    potager = projet("Potager")
+    projet("Sans suivi", suivi: false)
+    projet("Ailleurs", hub: hubs(:catalunya))
+    range = projet("Rangé")
+    range.update_column(:status, "archived")
+    du_jour = heure(hours: 2, project: potager, billable: false)
+    heure(hours: 3, worked_on: Date.yesterday)
+
+    get "/api/v1/my/timesheets/form"
+    assert_response :success
+    f = JSON.parse(response.body)["timesheet_form"]
+    noms = f["groups"].flat_map { |g| g["projects"].map { |p| p["name"] } }
+    assert_includes noms, "Potager"
+    assert_includes noms, "Verger"
+    assert_empty noms & [ "Sans suivi", "Ailleurs", "Rangé" ]
+    assert_equal "2026-11-18", f["today"]
+    assert_equal Timesheet::NOTE_MAX, f["note_max"]
+    assert_equal SemistoDesigner::TIME_ENTRIES_URL, f["designer_url"]
+    assert_equal [ { "id" => du_jour.id, "project" => "Potager", "hours" => 2.0, "nature" => "volunteer" } ], f["today_entries"]
+  end
+
+  test "saisir, corriger et jeter par l'API de l'écran : un refus nomme son champ" do
+    origine = { "Origin" => "http://www.example.com" }
+    post "/api/v1/timesheets", params: { project_id: @verger.id, worked_on: "2026-11-18", hours: "0", billable: false }, headers: origine
+    assert_response :unprocessable_content
+    assert_equal [ "hours" ], JSON.parse(response.body).dig("error", "fields")
+
+    post "/api/v1/timesheets", params: { project_id: @verger.id, worked_on: "2026-11-18", hours: "1.5", billable: false }, headers: origine
+    assert_response :created
+    id = JSON.parse(response.body).dig("recording", "id") || JSON.parse(response.body).dig("recordings", "id")
+    id ||= Recording.where(recordable_type: "Timesheet").order(:id).last.id
+
+    patch "/api/v1/timesheets/#{id}", params: { hours: "2.25" }, headers: origine
+    assert_response :success
+    assert_equal 2.25, lire["entries"].first["hours"]
+
+    patch "/api/v1/timesheets/#{id}", params: { worked_on: "" }, headers: origine
+    assert_response :unprocessable_content
+    assert_equal [ "worked_on" ], JSON.parse(response.body).dig("error", "fields")
+
+    delete "/api/v1/recordings/#{id}", headers: origine
+    assert_response :no_content
+    assert_empty lire["entries"]
   end
 
   test "un preset, des dates libres qui priment, « tout » depuis ma première heure, une date illisible ignorée" do

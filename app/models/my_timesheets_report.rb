@@ -50,10 +50,53 @@ class MyTimesheetsReport
       ratio: ratio,
       by_project: by_project,
       entries: entries,
-      # L'export CSV de la v1, sur la MÊME plage que l'écran (un export qui ignore le
-      # filtre affiché est un piège).
-      csv_url: "/my/timesheets.csv?#{{ from: range.from.iso8601, to: range.to.iso8601, preset: range.preset }.compact.to_query}"
+      # L'export CSV, sur la MÊME plage que l'écran (un export qui ignore le
+      # filtre affiché est un piège) : `GET /api/v1/my/timesheets/export`.
+      csv_url: "/api/v1/my/timesheets/export?#{{ from: range.from.iso8601, to: range.to.iso8601, preset: range.preset }.compact.to_query}"
     }
+  end
+
+  def csv_filename = "timesheets-#{range.from}-#{range.to}.csv"
+
+  # 1163 : l'export CSV des timesheets (parité Basecamp), écrit une fois pour
+  # l'écran v1 (`/my/timesheets.csv`) et l'API v2.
+  #
+  # ISC-1240 (#1242) : `hors_forfait` EN PLUS de `facturable`, jamais à sa
+  # place : une heure hors forfait est facturable, les deux colonnes valent
+  # « oui » ensemble. Un tableur qui somme la colonne `facturable` continue
+  # donc de donner le même total qu'avant cette colonne.
+  def to_csv
+    require "csv"
+    CSV.generate(headers: true) do |csv|
+      csv << %w[Date Projet Heures Facturable Hors_forfait Kilometres Phase Description]
+      query.entries.sort_by { |e| e[:sheet].worked_on }.reverse.each do |e|
+        ts = e[:sheet]
+        csv << [ ts.worked_on, e[:project]&.name, ts.hours, (ts.billable ? "oui" : "non"),
+                 (ts.beyond_package ? "oui" : "non"),
+                 ts.kilometers, ts.phase, ts.description ]
+      end
+    end
+  end
+
+  # Les projets sur lesquels cette personne PEUT pointer dans ce hub : accessibles
+  # (ISC-444), suivi du temps activé (#112), et actifs. Lus par le panneau v1
+  # (`TimesheetTray`) et par la saisie v2 (`GET /my/timesheets/form`).
+  def self.trackable_projects(user, hub)
+    Project.accessible_to(user, hub).active
+           .where(time_tracking_enabled: true)
+           .to_a
+           .sort_by { |p| p.name.to_s.downcase }
+  end
+
+  # Mes lignes du jour dans ce hub (une ligne d'heures n'a pas de hub : il se lit
+  # par le projet de son recording), pour voir ce qui est déjà saisi avant d'en
+  # ajouter une (2026-10-28, éviter les doublons).
+  def self.todays_timesheets(user, hub)
+    Timesheet.joins(:recording).merge(Recording.active.in_hub(hub))
+             .where(user: user, worked_on: Date.current)
+             .includes(recording: :bucket)
+             .order(:created_at, :id)
+             .to_a
   end
 
   private
@@ -105,6 +148,8 @@ class MyTimesheetsReport
         kilometers: sheet.kilometers.to_i,
         # Des kilomètres déjà remboursés dans une note de frais ne se modifient plus.
         kilometers_locked: sheet.mileage_claim_id.present?,
+        # La corbeille ne s'offre que si le serveur l'accepterait (`trashable_by?`).
+        trashable: sheet.trashable_by?(@user),
         edit_url: chemins.edit_timesheet_path(e[:recording])
       }
     end

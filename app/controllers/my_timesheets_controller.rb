@@ -27,7 +27,10 @@ class MyTimesheetsController < ApplicationController
       format.html
       # 1163 — export CSV des timesheets (parité Basecamp), borné à la plage
       # choisie : un export qui ignore le filtre à l'écran est un piège.
-      format.csv { send_data timesheets_csv, filename: "timesheets-#{@from}-#{@to}.csv", type: "text/csv" }
+      format.csv do
+        rapport = MyTimesheetsReport.new(Current.user, current_hub, @plage)
+        send_data rapport.to_csv, filename: rapport.csv_filename, type: "text/csv"
+      end
     end
   end
 
@@ -143,30 +146,13 @@ class MyTimesheetsController < ApplicationController
   # La plage : un preset, ou deux dates libres (qui priment). L'URL les porte
   # toutes les deux : l'écran est partageable et rechargeable.
   def resolve_range
-    plage = MyTimesheetsReport.range(Current.user, preset: params[:preset], from: params[:from], to: params[:to])
-    @from, @to, @preset = plage.from, plage.to, plage.preset
+    @plage = MyTimesheetsReport.range(Current.user, preset: params[:preset], from: params[:from], to: params[:to])
+    @from, @to, @preset = @plage.from, @plage.to, @plage.preset
   end
 
   def parse_date(value)
     Date.iso8601(value.to_s) if value.present?
   rescue Date::Error
     nil
-  end
-
-  def timesheets_csv
-    require "csv"
-    CSV.generate(headers: true) do |csv|
-      # ISC-1240 (#1242) — `hors_forfait` EN PLUS de `facturable`, jamais à sa
-      # place : une heure hors forfait est facturable, les deux colonnes valent
-      # « oui » ensemble. Un tableur qui somme la colonne `facturable` continue
-      # donc de donner le même total qu'avant cette colonne.
-      csv << %w[Date Projet Heures Facturable Hors_forfait Kilometres Phase Description]
-      @query.entries.sort_by { |e| e[:sheet].worked_on }.reverse.each do |e|
-        ts = e[:sheet]
-        csv << [ ts.worked_on, e[:project]&.name, ts.hours, (ts.billable ? "oui" : "non"),
-                 (ts.beyond_package ? "oui" : "non"),
-                 ts.kilometers, ts.phase, ts.description ]
-      end
-    end
   end
 end
