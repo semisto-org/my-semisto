@@ -58,6 +58,16 @@ module Api
         render_seance(list, recording.parent, recording, recording.recordable)
       end
 
+      # L'onglet « Bilan » (v1 `ParticipantLists::FinancesController#show`) : même
+      # garde que l'onglet « Inscrit·es », SANS grant (le coordinateur lit le
+      # bilan de SA formation par appartenance au projet). Lecture pure.
+      def finances
+        list = session_list!
+        page = ::Academio::PageSession.new(list)
+        report = ::Academio::ActivityFinancialReport.for(list.bucket)
+        render json: AcademySessionFinancesResource.call(page, report, user: Current.user, hub: current_hub)
+      end
+
       private
 
       Apercu = Data.define(:list, :activity, :header, :seances, :calendrier, :lecture)
