@@ -882,12 +882,28 @@ class OpenapiGenerator
                      "beyond_package_hours, volunteer_hours, billable_hours, value_cents and valued_hours (null without rates)}; " \
                      "by_project [{project_id, name, hours, within_package_hours, beyond_package_hours, volunteer_hours, reporting_url or null}]; " \
                      "entries [{id, worked_on, project {id, name}, description, hours, nature (billable|beyond_package|volunteer), " \
-                     "kilometers, kilometers_locked, edit_url}], newest first; csv_url (the v1 export over the same range).",
+                     "kilometers, kilometers_locked, trashable, edit_url}], newest first; csv_url (GET /my/timesheets/export over the same range). " \
+                     "Lines are corrected with PATCH /timesheets/{id} and trashed with DELETE /recordings/{id}.",
         "parameters" => [
           { "name" => "preset", "in" => "query", "schema" => { "type" => "string", "enum" => %w[month quarter year all] } },
           { "name" => "from", "in" => "query", "schema" => { "type" => "string", "format" => "date" } },
           { "name" => "to", "in" => "query", "schema" => { "type" => "string", "format" => "date" } }
         ]
+      } },
+      "/my/timesheets/export" => { "get" => {
+        "summary" => "« Mes heures » as CSV (text/csv), the v1 export (#1163): same range parameters as /my/timesheets/report, newest first; " \
+                     "columns Date, Projet, Heures, Facturable, Hors_forfait, Kilometres, Phase, Description. Requires projecto.",
+        "parameters" => [
+          { "name" => "preset", "in" => "query", "schema" => { "type" => "string", "enum" => %w[month quarter year all] } },
+          { "name" => "from", "in" => "query", "schema" => { "type" => "string", "format" => "date" } },
+          { "name" => "to", "in" => "query", "schema" => { "type" => "string", "format" => "date" } }
+        ]
+      } },
+      "/my/timesheets/form" => { "get" => {
+        "summary" => "What the « Nouveau timesheet » form needs (the v1 tray): today, note_max, designer_url (design projects log their " \
+                     "hours in Terranova), groups [{label, projects [{id, name}]}] (projects I can log time on in the current hub: accessible, " \
+                     "time tracking enabled, active; grouped by kind, alphabetical) and today_entries [{id, project, hours, nature}]. " \
+                     "Entries are created with POST /timesheets. Requires projecto."
       } },
       "/my/bookmarks" => { "get" => { "summary" => "The bearer's bookmarked recordings in the current hub, most recent first: " \
                                                       "[{id, type, type_label (the type's name in the bearer's language), title (may be null), project, project_id}]" } },
@@ -1327,6 +1343,17 @@ class OpenapiGenerator
           { "name" => "cursor_id", "in" => "query", "schema" => { "type" => "integer" } },
           { "name" => "after_day", "in" => "query", "schema" => { "type" => "string", "format" => "date" } }
         ]
+      } },
+      "/my/projects/{project_id}/reporting" => { "get" => {
+        "summary" => "The Reporting tab of a project, read only, with the figures of the v1 screen computed the same way. Resolved in " \
+                     "the project's own hub (one of mine) with v1's rule, readable_in_hub; 404 otherwise (trash, template, an Academy " \
+                     "session I am not in, a project not mine when my membership reads « Ses projets »). Requires projecto, checked " \
+                     "before the lookup. projet {id, name, hub_id, kind, pole, archived, design, academy}, onglets {messages, taches, " \
+                     "documents}, heures {total, dans_le_forfait, hors_forfait, benevoles} (active timesheets), finances " \
+                     "{revenues_cents, expenses_cents} (excl. VAT, null on a design project), academy {participants, encaisse_cents, " \
+                     "adhesions, categories [{label, prises, quota}]} or null, pointages [{id, personne, date, description, heures, " \
+                     "nature (facturable|hors_forfait|benevole)}] newest first, suivi_du_temps (time tracking enabled).",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/activity" => { "get" => {
         "summary" => "« Mon activité », as the v1 screen reads it (#742): MY events in the current hub, project access honoured " \
@@ -2191,6 +2218,58 @@ class OpenapiGenerator
           "parameters" => [ { "name" => "structure_id", "in" => "query", "schema" => { "type" => "string" } } ]
         }
       },
+      "/my/finances/ledger" => {
+        "get" => {
+          "summary" => "The Finances ledger screen (/financio/ledger, « Recettes et dépenses »): frame, title, subtitle, periods {label, items [{key ytd|last_year|rolling, " \
+                       "label, current}]}, and unless the structure is empty: totals [{key revenues|expenses|result, label, value, negative, sub, calcul}], " \
+                       "hundred [{key, title, empty, parts [{label, share, unclassified}]}] (shares add up to 100), lines [{key, title, previous, all_pieces, " \
+                       "all_pieces_url, coverage, items [{label, unclassified, url, delta, delta_tone good|bad|neutral, value, calcul, bar, previous_bar}]}] " \
+                       "(10 categories at most), team {title, hint, empty, columns, not_member, rows [{name, member, paid, paid_calcul, billable, semos}]}. " \
+                       "Requires financio; an unknown period reads as ytd.",
+          "parameters" => [ { "name" => "structure_id", "in" => "query", "schema" => { "type" => "string" } },
+                            { "name" => "period", "in" => "query", "schema" => { "type" => "string", "enum" => %w[ytd last_year rolling] } } ]
+        }
+      },
+      "/my/finances/pieces" => {
+        "get" => {
+          "summary" => "The Finances pieces screen (/financio/documents, « Les pièces »): every revenue or expense of the period with its document, read only, " \
+                       "30 per page. frame, title, subtitle, periods, kinds [{key expenses|revenues, label, current}], filters {category {label, all, current, " \
+                       "options [{value, label}]} (none = unclassified), pole {label, all, current, options} (none = without a pôle: for expenses, the " \
+                       "common costs), clear}, summary, columns, empty, pieces [{id, date, name, who, poles, category, amount, document {label, url} or null, " \
+                       "missing}], pagination {label, page, pages, text}. common=1 is read as pole=none for expenses. Requires financio.",
+          "parameters" => [ { "name" => "structure_id", "in" => "query", "schema" => { "type" => "string" } },
+                            { "name" => "period", "in" => "query", "schema" => { "type" => "string", "enum" => %w[ytd last_year rolling] } },
+                            { "name" => "kind", "in" => "query", "schema" => { "type" => "string", "enum" => %w[expenses revenues] } },
+                            { "name" => "category", "in" => "query", "schema" => { "type" => "string" } },
+                            { "name" => "pole", "in" => "query", "schema" => { "type" => "string" } },
+                            { "name" => "common", "in" => "query", "schema" => { "type" => "string" } },
+                            { "name" => "page", "in" => "query", "schema" => { "type" => "integer" } } ]
+        }
+      },
+      "/my/finances/poles" => {
+        "get" => {
+          "summary" => "The Finances pôles screen (/financio/poles, « Qui fait vivre quoi »): frame, title, subtitle, periods, pots {title, hint, empty, any, " \
+                       "items [{kind common|pole|project, label, value, negative, closings}]} (closed statements of the period, as GET /financio/pots; shown " \
+                       "even for an empty structure), and unless the structure is empty: waterfall {title, hint, height, zero, coverage [text], bars [{label, " \
+                       "kind pole|outside|common|result, value, negative, bottom, height, value_bottom, calcul}]} (pixel geometry out of height), cards [{id, " \
+                       "label, unlinked, unlinked_text, figures [{key revenues|direct|contribution, label, value, calcul}], hours {text, split, billable_bar, " \
+                       "semos_bar, per_hour_label, per_hour, per_hour_calcul} or null}], common {title, hint, total, items [{label, value, share, url}]}. " \
+                       "Requires financio.",
+          "parameters" => [ { "name" => "structure_id", "in" => "query", "schema" => { "type" => "string" } },
+                            { "name" => "period", "in" => "query", "schema" => { "type" => "string", "enum" => %w[ytd last_year rolling] } } ]
+        }
+      },
+      "/my/finances/semos" => {
+        "get" => {
+          "summary" => "The Finances Semos screen (/financio/semos, « Les Semos »), for the whole hub (Semos have no structure): frame, title, subtitle, open, " \
+                       "not_open (when the hub has not opened Semos), and once open: kpis [{key circulation|pot|ratio|floor, label, value, sub, good}], " \
+                       "chain {ok, text}, flags {labels, cleared, rejected, note_required, to_review [{id, user, line, reason}], reviewed [{id, user, line, " \
+                       "cleared, decision}]} (review with PATCH /financio/semos/flags/{id}/clear or /reject {note}), months {title, hint, columns, rows [{month, " \
+                       "created, created_parts, exchanged, melted, absorbed, ratio}], total}, poles {title, empty, items [{label, color, value}]}, history " \
+                       "(null without recognised history hours). Totals only, no personal balance. Requires financio.",
+          "parameters" => [ { "name" => "structure_id", "in" => "query", "schema" => { "type" => "string" } } ]
+        }
+      },
       "/my/finances/planned_expense_form" => {
         "get" => {
           "summary" => "What the « Signaler une dépense prévue » form offers: frame, labels, created (the confirmation text), default_structure_id, " \
@@ -2738,6 +2817,28 @@ class OpenapiGenerator
       } },
       # v2 : la page d'une réunion, en lecture.
       # v2 : la page d'une réunion.
+      "/my/events/new" => { "get" => {
+        "summary" => "What the v2 event composer reads to create an event, as the v1 /calendar/new screen does, in the current hub. composer {hub {id, name}, hubs [{id, name}] (the bearer's hubs, to pick another one with X-Hub-Id), " \
+                     "no_project (true when the bearer writes in no project with a calendar: v1 refuses the composer), targets [{value (\"hub\" for the hub agenda, else a project id), label, pole}], target (the preselected value: target_project_id when allowed, else \"hub\"), " \
+                     "starts and ends {date (YYYY-MM-DD), time (HH:MM)} (date at 9:00 when given, else the next hour; ends one hour later), people [{id, name}] (humans who are members of the target projects), " \
+                     "recurrences [{value, label}] (the v1 « Répéter » menu, in order), meeting_types [{id, name}] (the hub's), meeting_types_admin}. " \
+                     "The event is then created with POST /calendar/events.",
+        "parameters" => [
+          { "name" => "date", "in" => "query", "required" => false, "schema" => { "type" => "string", "format" => "date" } },
+          { "name" => "target_project_id", "in" => "query", "required" => false, "schema" => { "type" => "string" } }
+        ]
+      } },
+      "/my/events/{id}/edit" => { "get" => {
+        "summary" => "What the v2 event composer reads to edit an event, as the v1 /schedule_entries/{id}/edit screen does ({id} = the ScheduleEntry recording), looked up in all the bearer's hubs " \
+                     "(write guard visible_to; trashed, unknown or calendar tool off = 404). event {id, hub_id (pass it as X-Hub-Id to the writes), title, starts and ends {date, time} (ends null when open), all_day, " \
+                     "in_series (an occurrence or a series rule: the edit and delete scopes apply), recurrence_label (of the series, read only: the update does not change the recurrence), " \
+                     "series_starts and series_ends {date, time} (the series rule's own dates, null outside a series: the following and all scopes write " \
+                     "them, with the person's shift applied, never the occurrence's dates), " \
+                     "meeting_mode, meeting_type_id, organizer_ids, participant_ids, project_id, can_write, projects [{value, label, pole}] (where the event can move, current first), " \
+                     "people [{id, name}] (the project's people candidates), meeting_types [{id, name}], meeting_types_admin}. " \
+                     "The writes are PATCH and DELETE /recordings/{id}/schedule_entry.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/meetings/{id}" => { "get" => {
         "summary" => "A meeting page, as the v1 /schedule_entries/{id} screen reads it ({id} = the ScheduleEntry recording). Same guard (openable, 404 when the tool is off in the hub); no side effect. " \
                      "meeting {id, title, url_v1 (the v1 screen, where the gestures still live), project {id, name, url}, when_label, location, video_url (only while joinable), notes_html, " \

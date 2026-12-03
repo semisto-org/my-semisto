@@ -39,7 +39,10 @@ class ApiMyFinancesOverviewTest < ActionDispatch::IntegrationTest
     assert_equal %w[home treasury ledger poles mileage semos decide unit_costs method], frame["nav"].map { _1["key"] }
     assert_equal "/app/finances?structure_id=#{structure.id}", frame["nav"].first["url"]
     assert_equal "/app/finances/treasury?structure_id=#{structure.id}", frame["nav"].second["url"]
-    assert_equal "/financio/ledger?structure_id=#{structure.id}", frame["nav"].third["url"]
+    assert_equal "/app/finances/ledger?structure_id=#{structure.id}", frame["nav"].third["url"]
+    assert_equal "/app/finances/poles?structure_id=#{structure.id}", frame["nav"].fourth["url"]
+    assert_equal "/financio/mileage?structure_id=#{structure.id}", frame["nav"].fifth["url"]
+    assert_equal "/app/finances/semos?structure_id=#{structure.id}", frame["nav"][5]["url"]
     assert_equal [ true ], frame["nav"].map { _1["current"] }.uniq.select(&:itself)
 
     assert_equal I18n.t("financio.home.show.title"), page["title"]
@@ -56,7 +59,7 @@ class ApiMyFinancesOverviewTest < ActionDispatch::IntegrationTest
     available = page.dig("kpis", "available")
     assert_equal available["value"], available.dig("calcul", "result", "value")
     assert_includes available.dig("calcul", "lines").map { _1["label"] }, "Triodos"
-    assert_equal "/financio/treasury?structure_id=#{@world[:structure].id}", available.dig("calcul", "links", 0, "url")
+    assert_equal "/app/finances/treasury?structure_id=#{@world[:structure].id}", available.dig("calcul", "links", 0, "url"), "un écran déjà en v2 s'ouvre en v2"
     to_collect = page.dig("kpis", "outstanding", "to_collect")
     assert_equal to_collect["value"], to_collect.dig("calcul", "result", "value")
     assert_match(/Conférence Province/, to_collect.dig("calcul", "lines").map { _1["label"] }.join(" "))
@@ -86,7 +89,7 @@ class ApiMyFinancesOverviewTest < ActionDispatch::IntegrationTest
     get URL, params: { structure_id: "all" }, as: :json
     assert_equal "all", page.dig("frame", "structure_id")
     assert_equal I18n.t("financio.home.show.consolidated"), page.dig("verdict", "consolidated")
-    assert_equal "/financio/ledger?structure_id=all", page.dig("moves", "more_url")
+    assert_equal "/app/finances/ledger?structure_id=all", page.dig("moves", "more_url")
 
     get URL, params: { structure_id: structures(:catalunya_default).id }, as: :json
     assert_equal @world[:structure].id.to_s, page.dig("frame", "structure_id")

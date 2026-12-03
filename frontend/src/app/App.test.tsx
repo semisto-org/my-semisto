@@ -61,7 +61,7 @@ describe("App", () => {
     const barreMobile = () => screen.getAllByRole("navigation", { name: "Navigation principale" })[1]!;
     const avec = (grants: string[]) => ({ me: { ...ME.me, grants } });
 
-    it("quatre entrées et « Plus », sans défilement ; la feuille porte le reste et « Mon compte »", async () => {
+    it("quatre entrées et « Plus », sans défilement ; la feuille porte le reste, les signets, mon activité et « Mon compte »", async () => {
       vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify(avec(["academio", "contacto"])), { status: 200 }))));
       renderAt("/nulle-part");
       const barre = barreMobile();
@@ -84,8 +84,12 @@ describe("App", () => {
         "Academy",
         "Contacts",
         "Pour toi",
+        "Signets",
+        "Mon activité",
         "Mon compte",
       ]);
+      expect(within(feuille).getByRole("link", { name: "Signets" })).toHaveAttribute("href", "/bookmarks");
+      expect(within(feuille).getByRole("link", { name: "Mon activité" })).toHaveAttribute("href", "/my/activity");
       expect(within(feuille).getByRole("link", { name: "Mon compte" })).toHaveAttribute("href", "/account");
       await waitFor(() => expect(within(feuille).getByRole("link", { name: "Recherche" })).toHaveFocus());
 
@@ -121,6 +125,25 @@ describe("App", () => {
 
       fireEvent.click(plus);
       expect(within(within(barre).getByRole("dialog")).getByRole("link", { name: "Sondages" })).toHaveAttribute("aria-current", "page");
+    });
+
+    it("« Mon compte », les signets et mon activité s'ouvrent dans l'app, sans recharger ; une section du compte marque « Plus »", async () => {
+      vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify(ME), { status: 200 }))));
+      const router = renderAt("/nulle-part");
+      const barre = barreMobile();
+      const plus = within(barre).getByRole("button", { name: "Plus" });
+      for (const [nom, chemin] of [
+        ["Signets", "/bookmarks"],
+        ["Mon activité", "/my/activity"],
+        ["Mon compte", "/account"],
+      ] as const) {
+        fireEvent.click(plus);
+        fireEvent.click(within(within(barre).getByRole("dialog")).getByRole("link", { name: nom }));
+        await waitFor(() => expect(router.state.location.pathname).toBe(chemin));
+        await waitFor(() => expect(plus).toHaveAccessibleName(`Plus (page en cours : ${nom})`));
+      }
+      await act(() => router.navigate("/account/password"));
+      expect(plus).toHaveAccessibleName("Plus (page en cours : Mon compte)");
     });
 
     it("sortir de la feuille au clavier, ou toucher à côté, la referme", async () => {

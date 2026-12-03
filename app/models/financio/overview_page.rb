@@ -85,7 +85,7 @@ module Financio
       month = overview.moves_month
       { title: month ? t("#{H}.moves.title", month: financio_month(month, format: :long)) : t("#{H}.moves.title_empty"),
         items: overview.moves.map { |m| { amount: eur(m.amount_cents, signed: true), positive: m.amount_cents.positive?, label: m.label } },
-        empty: t("#{H}.moves.empty"), more: t("#{H}.moves.more"), more_url: financio_ledger_path(structure_id: structure_param) }
+        empty: t("#{H}.moves.empty"), more: t("#{H}.moves.more"), more_url: v2_url(financio_ledger_path(structure_id: structure_param)) }
     end
 
     # Hauteurs en pixels sur 160, comme la v1 (`financio_bar_height`).
