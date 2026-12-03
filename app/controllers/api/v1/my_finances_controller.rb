@@ -33,6 +33,12 @@ module Api
         render json: { finances_pieces: page.as_json }
       end
 
+      # GET /my/finances/poles?structure_id=&period= (F4)
+      def poles
+        page = ::Financio::PolesPage.new(hub: current_hub, structure_id: params[:structure_id], period: params[:period])
+        render json: { finances_poles: page.as_json }
+      end
+
       # GET /my/finances/planned_expense_form?structure_id= (F2) : ce que le
       # formulaire « Signaler une dépense prévue » propose. L'envoi passe par
       # POST /financio/planned_expenses.

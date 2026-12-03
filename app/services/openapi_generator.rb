@@ -2164,6 +2164,19 @@ class OpenapiGenerator
                             { "name" => "page", "in" => "query", "schema" => { "type" => "integer" } } ]
         }
       },
+      "/my/finances/poles" => {
+        "get" => {
+          "summary" => "The Finances pôles screen (/financio/poles, « Qui fait vivre quoi »): frame, title, subtitle, periods, pots {title, hint, empty, any, " \
+                       "items [{kind common|pole|project, label, value, negative, closings}]} (closed statements of the period, as GET /financio/pots; shown " \
+                       "even for an empty structure), and unless the structure is empty: waterfall {title, hint, height, zero, coverage [text], bars [{label, " \
+                       "kind pole|outside|common|result, value, negative, bottom, height, value_bottom, calcul}]} (pixel geometry out of height), cards [{id, " \
+                       "label, unlinked, unlinked_text, figures [{key revenues|direct|contribution, label, value, calcul}], hours {text, split, billable_bar, " \
+                       "semos_bar, per_hour_label, per_hour, per_hour_calcul} or null}], common {title, hint, total, items [{label, value, share, url}]}. " \
+                       "Requires financio.",
+          "parameters" => [ { "name" => "structure_id", "in" => "query", "schema" => { "type" => "string" } },
+                            { "name" => "period", "in" => "query", "schema" => { "type" => "string", "enum" => %w[ytd last_year rolling] } } ]
+        }
+      },
       "/my/finances/planned_expense_form" => {
         "get" => {
           "summary" => "What the « Signaler une dépense prévue » form offers: frame, labels, created (the confirmation text), default_structure_id, " \

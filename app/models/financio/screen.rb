@@ -21,7 +21,11 @@ module Financio
       [ :poles, :financio_poles_path ], [ :mileage, :financio_mileage_path ], [ :semos, :financio_semos_path ],
       [ :decide, :financio_decide_path ], [ :unit_costs, :financio_unit_costs_path ], [ :method, :financio_method_path ]
     ].freeze
-    V2 = { home: "/app/finances", treasury: "/app/finances/treasury", ledger: "/app/finances/ledger" }.freeze
+    V2 = { home: "/app/finances", treasury: "/app/finances/treasury", ledger: "/app/finances/ledger", poles: "/app/finances/poles" }.freeze
+    # Les liens que `Financio::Calculs` écrit vers la v1 (ils servent aussi
+    # l'écran v1) : en v2, ceux dont l'écran existe s'ouvrent en v2.
+    V1_TO_V2 = { "/financio/treasury" => "/app/finances/treasury", "/financio/ledger" => "/app/finances/ledger",
+                 "/financio/documents" => "/app/finances/pieces", "/financio/poles" => "/app/finances/poles", "/financio" => "/app/finances" }.freeze
 
     attr_reader :hub, :structures, :structure, :scope, :freshness
 
@@ -62,7 +66,7 @@ module Financio
         hover_count: Financio::Calcul::HOVER_LINES,
         hover_more_text: (t("financio.calcul.more", count: calcul.hover_more) if calcul.hover_more.positive?),
         result: calcul.result && line_json(calcul.result), note: calcul.note.presence,
-        links: calcul.links.map { { label: _1.label, url: _1.href } }, click_hint: t("financio.calcul.click") }
+        links: calcul.links.map { { label: _1.label, url: v2_url(_1.href) } }, click_hint: t("financio.calcul.click") }
     end
 
     # Le choix de la période (v1 `financio/_period_switcher`) : l'écran en fait
@@ -80,7 +84,15 @@ module Financio
     def l(object, **options) = I18n.l(object, **options)
 
     def line_json(line)
-      { op: line.op, label: line.label, value: line.value || (line.cents && eur(line.cents)), url: line.href, hint: line.hint.presence }
+      { op: line.op, label: line.label, value: line.value || (line.cents && eur(line.cents)), url: v2_url(line.href), hint: line.hint.presence }
+    end
+
+    def v2_url(url)
+      return url if url.blank?
+
+      path, query = url.split("?", 2)
+      target = V1_TO_V2[path]
+      target ? [ target, query ].compact.join("?") : url
     end
 
     def structures_json
