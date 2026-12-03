@@ -1,0 +1,288 @@
+require "test_helper"
+
+# v2 : le composer d'événement (`/app/events/new`, `/app/events/:id/edit`).
+# Ce banc gèle :
+# - ce qu'il LIT (`GET /api/v1/my/events/new` et `/my/events/:id/edit`) : les
+#   calendriers cibles de la v1, les personnes, la récurrence, les types de
+#   réunion, et la garde (un hub qui n'est pas le mien, un événement jeté : 404) ;
+# - que ses ÉCRITURES (les portes existantes, `POST /calendar/events`, `PATCH`
+#   et `DELETE /recordings/:id/schedule_entry`) honorent la portée sur une
+#   OCCURRENCE (« cet événement », « et les suivants », « toute la série »), et
+#   que la règle des occurrences détachées ou purgées (v1 #1892) tient : une
+#   date qu'on a sortie de la série n'est jamais reposée.
+class ApiMyEventsTest < ActionDispatch::IntegrationTest
+  ECRIRE = { "Origin" => "http://www.example.com" }.freeze
+  TITRE = "Point du verger"
+
+  setup do
+    travel_to Time.zone.local(2026, 10, 26, 12, 30)
+    @moi = users(:one)
+    @hub = hubs(:wallonie)
+    sign_in_as @moi
+    post switch_hub_path(@hub)
+    @projet = Project.create!(hub: @hub, name: "Verger partagé", kind: "circle", creator: @moi, access: "invite_only")
+    @collegue = users(:two)
+    [ @moi, @collegue ].each { |u| @projet.project_memberships.create!(user: u) }
+    @calendrier = @projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi).root_recording
+  end
+
+  teardown { travel_back }
+
+  def ecrire(methode, chemin, corps = {}, hub: @hub)
+    send(methode, "/api/v1#{chemin}", params: corps, as: :json, headers: ECRIRE.merge("X-Hub-Id" => hub.id.to_s))
+  end
+
+  def creer_serie
+    ecrire(:post, "/calendar/events", {
+      target_project_id: @projet.id.to_s, organizers_in_participants: "1",
+      schedule_entry: { title: TITRE, starts_at: "2026-11-04T09:00", ends_at: "2026-11-04T10:30", all_day: false,
+                        recurrence: "weekly", meeting_mode: true, organizer_ids: [ @moi.id ], participant_ids: [ @moi.id, @collegue.id ] }
+    })
+    assert_response :created
+    perform_enqueued_jobs
+    @serie = ScheduleEntry.find_by!(recurrence_role: "series")
+  end
+
+  def occurrence_du(jour) = @serie.series_instances.reload.find { |i| i.starts_at.to_date == jour }
+
+  def actives_du(jour)
+    ScheduleEntry.joins(:recording).merge(Recording.active)
+                 .where(recurrence_role: %w[instance standalone]).where(starts_at: jour.all_day)
+  end
+
+  # ── Lecture ────────────────────────────────────────────────────────────────
+
+  test "new : les calendriers cibles de la v1, l'agenda du hub en tête, et la date demandée à 9 h" do
+    get "/api/v1/my/events/new", params: { date: "2026-11-12", target_project_id: @projet.id }
+    assert_response :success
+    c = response.parsed_body["composer"]
+
+    assert_equal({ "value" => "hub", "label" => "Agenda du hub" }, c["targets"].first.slice("value", "label"))
+    assert_includes c["targets"].map { |t| t["value"] }, @projet.id.to_s
+    assert_equal @projet.id.to_s, c["target"]
+    assert_equal({ "date" => "2026-11-12", "time" => "09:00" }, c["starts"])
+    assert_equal({ "date" => "2026-11-12", "time" => "10:00" }, c["ends"])
+    assert_includes c["people"].map { |p| p["id"] }, @collegue.id
+    assert_equal ScheduleEntry::RECURRENCES, c["recurrences"].map { |r| r["value"] }
+    assert_equal "Ne pas répéter", c["recurrences"].first["label"]
+    assert_equal false, c["no_project"]
+    assert_equal @hub.id, c["hub"]["id"]
+  end
+
+  test "new : une cible hors de mes calendriers retombe sur l'agenda du hub" do
+    ailleurs = Project.create!(hub: @hub, name: "Fermé", kind: "circle", creator: @collegue, access: "invite_only")
+    ailleurs.project_memberships.create!(user: @collegue)
+    get "/api/v1/my/events/new", params: { target_project_id: ailleurs.id }
+    c = response.parsed_body["composer"]
+    assert_equal "hub", c["target"]
+    assert_not_includes c["targets"].map { |t| t["value"] }, ailleurs.id.to_s
+  end
+
+  test "edit : la fiche de l'occurrence, sa série en lecture, et le hub où écrire" do
+    creer_serie
+    occ = occurrence_du(Date.new(2026, 11, 18))
+    get "/api/v1/my/events/#{occ.recording.id}/edit"
+    assert_response :success
+    e = response.parsed_body["event"]
+
+    assert_equal TITRE, e["title"]
+    assert_equal({ "date" => "2026-11-18", "time" => "09:00" }, e["starts"])
+    assert_equal({ "date" => "2026-11-18", "time" => "10:30" }, e["ends"])
+    assert e["in_series"]
+    assert_equal "Toutes les semaines", e["recurrence_label"]
+    assert_equal @hub.id, e["hub_id"]
+    assert_equal @projet.id.to_s, e["projects"].first["value"]
+    assert e["can_write"]
+    assert e["meeting_mode"]
+  end
+
+  test "edit : un événement d'un autre de mes hubs se lit avec son hub" do
+    ailleurs = hubs(:catalunya)
+    assert @moi.memberships.exists?(hub: ailleurs)
+    projet = Project.create!(hub: ailleurs, name: "Hort", kind: "circle", creator: @moi, access: "invite_only")
+    projet.project_memberships.create!(user: @moi)
+    cal = projet.install_tool!(kind: "schedule", name: "Calendari", creator: @moi).root_recording
+    rec = Recording.compose!(bucket: projet, creator: @moi, parent: cal, title: "Plantació",
+                             recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 11, 3, 9)))
+
+    get "/api/v1/my/events/#{rec.id}/edit"
+    assert_response :success
+    assert_equal ailleurs.id, response.parsed_body.dig("event", "hub_id")
+    assert_not response.parsed_body.dig("event", "in_series")
+  end
+
+  test "edit : un événement d'un hub qui n'est pas le mien, ou jeté, répond 404" do
+    etranger = hubs(:catalunya)
+    memberships(:one_catalunya).delete
+    etranger.memberships.create!(user: @collegue, role: "admin")
+    rec = Current.set(user: @collegue, hub: etranger) do
+      projet = Project.create!(hub: etranger, name: "Secret", kind: "circle", creator: @collegue, access: "invite_only")
+      projet.project_memberships.create!(user: @collegue)
+      cal = projet.install_tool!(kind: "schedule", name: "Calendari", creator: @collegue).root_recording
+      Recording.compose!(bucket: projet, creator: @collegue, parent: cal, title: "Secret",
+                         recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 11, 3, 9)))
+    end
+    get "/api/v1/my/events/#{rec.id}/edit"
+    assert_response :not_found
+
+    jete = Recording.compose!(bucket: @projet, creator: @moi, parent: @calendrier, title: "Jeté",
+                              recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 11, 3, 9)))
+    jete.trash!
+    get "/api/v1/my/events/#{jete.id}/edit"
+    assert_response :not_found
+  end
+
+  # ── Écritures du composer : la portée sur une occurrence ───────────────────
+
+  test "créer une série : la récurrence, les organisateurs et les participants passent" do
+    creer_serie
+    assert_equal "weekly", @serie.recurrence
+    assert_equal [ @moi.id ], @serie.organizer_ids
+    assert_equal [ @collegue.id, @moi.id ].sort, @serie.participant_ids.sort
+    assert occurrence_du(Date.new(2026, 11, 25)), "les occurrences sont déroulées"
+  end
+
+  test "« cet événement » sur une occurrence : elle seule change, détachée, et sa date n'est pas reposée" do
+    creer_serie
+    jour = Date.new(2026, 11, 18)
+    occ = occurrence_du(jour)
+    ecrire(:patch, "/recordings/#{occ.recording.id}/schedule_entry",
+           charge_du_composer(occ, scope: "this", title: "Point déplacé", debut: "14:00", fin: "15:00"))
+    assert_response :success
+
+    occ.reload
+    assert occ.standalone?, "détachée de la série"
+    assert_equal "Point déplacé", occ.recording.reload.title
+    assert_includes @serie.reload.recurrence_exceptions, jour
+    assert_equal TITRE, occurrence_du(Date.new(2026, 11, 25)).recording.title, "les autres ne bougent pas"
+
+    ScheduleExpansionJob.perform_now
+    assert_equal 1, actives_du(jour).count, "une seule réunion le 18 novembre"
+  end
+
+  # Ce que le composer ENVOIE depuis une occurrence (Events.tsx, `champsPourLaSerie`) :
+  # pour « et les suivants » et « toute la série », les dates de la RÈGLE lues
+  # dans `GET edit` (series_starts, series_ends), décalées de ce que la personne
+  # a changé ; les participants de l'occurrence ; les organisateurs seulement
+  # s'il y en a. `jours` décale le jour, `debut` et `fin` posent l'heure.
+  def charge_du_composer(occ, scope:, title: TITRE, jours: 0, debut: nil, fin: nil)
+    get "/api/v1/my/events/#{occ.recording.id}/edit"
+    assert_response :success
+    e = response.parsed_body["event"]
+    base = scope == "this" ? e["starts"]["date"] : e["series_starts"]["date"]
+    base_fin = scope == "this" ? e["ends"]["date"] : e["series_ends"]["date"]
+    jour = (Date.iso8601(base) + jours).iso8601
+    jour_fin = (Date.iso8601(base_fin) + jours).iso8601
+    {
+      recurring_scope: scope,
+      schedule_entry: {
+        title: title,
+        starts_at: "#{jour}T#{debut || e["starts"]["time"]}",
+        ends_at: "#{jour_fin}T#{fin || e["ends"]["time"]}",
+        all_day: e["all_day"], meeting_mode: e["meeting_mode"],
+        participant_ids: e["participant_ids"],
+        **(e["organizer_ids"].any? ? { organizer_ids: e["organizer_ids"] } : {})
+      }
+    }
+  end
+
+  def titres_actifs_du(jour) = actives_du(jour).map { _1.recording.title }
+
+  test "edit : les dates de la RÈGLE à côté de celles de l'occurrence" do
+    creer_serie
+    get "/api/v1/my/events/#{occurrence_du(Date.new(2026, 11, 18)).recording.id}/edit"
+    e = response.parsed_body["event"]
+    assert_equal({ "date" => "2026-11-04", "time" => "09:00" }, e["series_starts"])
+    assert_equal({ "date" => "2026-11-04", "time" => "10:30" }, e["series_ends"])
+  end
+
+  test "« toute la série » depuis une occurrence, titre seul : la règle ne bouge pas, les dates d'avant restent, le titre suit" do
+    creer_serie
+    occ = occurrence_du(Date.new(2026, 11, 18))
+    ecrire(:patch, "/recordings/#{occ.recording.id}/schedule_entry", charge_du_composer(occ, scope: "all", title: "Point renommé"))
+    assert_response :success
+
+    @serie.reload
+    assert_equal Time.zone.local(2026, 11, 4, 9, 0), @serie.starts_at
+    assert_equal Time.zone.local(2026, 11, 4, 10, 30), @serie.ends_at
+    [ 4, 11, 18, 25 ].each do |j|
+      assert_equal [ "Point renommé" ], titres_actifs_du(Date.new(2026, 11, j)), "le #{j} novembre"
+    end
+    assert_equal 9, actives_du(Date.new(2026, 11, 4)).sole.starts_at.hour
+  end
+
+  test "« et les suivants » depuis une occurrence, nouvelle heure : les dates d'avant restent à 9 h, l'avenir passe à 10 h" do
+    creer_serie
+    occ = occurrence_du(Date.new(2026, 11, 18))
+    ecrire(:patch, "/recordings/#{occ.recording.id}/schedule_entry",
+           charge_du_composer(occ, scope: "following", title: "Point renommé", debut: "10:00", fin: "11:30"))
+    assert_response :success
+
+    assert_equal Date.new(2026, 11, 4), @serie.reload.starts_at.to_date, "la règle garde son premier jour"
+    assert_equal "Point renommé", @serie.recording.reload.title
+    [ 4, 11 ].each do |j|
+      jour = actives_du(Date.new(2026, 11, j)).sole
+      assert_equal 9, jour.starts_at.hour, "le #{j} novembre reste à 9 h"
+    end
+    [ 18, 25 ].each do |j|
+      jour = actives_du(Date.new(2026, 11, j)).sole
+      assert_equal [ 10, 0 ], [ jour.starts_at.hour, jour.starts_at.min ], "le #{j} novembre"
+      assert_equal 11, jour.ends_at.hour
+      assert_equal "Point renommé", jour.recording.title
+    end
+  end
+
+  test "« toute la série » depuis une occurrence, un jour plus tard : toute la série passe au jeudi, sans reste le mercredi" do
+    creer_serie
+    occ = occurrence_du(Date.new(2026, 11, 18))
+    ecrire(:patch, "/recordings/#{occ.recording.id}/schedule_entry", charge_du_composer(occ, scope: "all", jours: 1))
+    assert_response :success
+
+    assert_equal Time.zone.local(2026, 11, 5, 9, 0), @serie.reload.starts_at
+    [ 4, 11, 18, 25 ].each { |j| assert_equal 0, actives_du(Date.new(2026, 11, j)).count, "plus rien le mercredi #{j}" }
+    [ 5, 12, 19, 26 ].each { |j| assert_equal 1, actives_du(Date.new(2026, 11, j)).count, "le jeudi #{j}" }
+  end
+
+  test "« toute la série » depuis une occurrence : une date détachée garde sa place, les organisateurs restent" do
+    creer_serie
+    detachee = Date.new(2026, 12, 2)
+    occurrence_du(detachee).detach_from_series!
+    occ = occurrence_du(Date.new(2026, 11, 18))
+    ecrire(:patch, "/recordings/#{occ.recording.id}/schedule_entry", charge_du_composer(occ, scope: "all", debut: "08:00", fin: "09:00"))
+    assert_response :success
+
+    assert_equal 8, @serie.reload.starts_at.hour
+    assert_equal Date.new(2026, 11, 4), @serie.starts_at.to_date
+    assert_equal [ @moi.id ], @serie.organizer_ids, "sans la clé, les organisateurs de la série restent"
+    assert_equal 8, actives_du(Date.new(2026, 11, 25)).sole.starts_at.hour
+    assert_equal 8, actives_du(Date.new(2026, 11, 4)).sole.starts_at.hour
+    assert_equal 1, actives_du(detachee).count, "la date détachée n'est pas reposée"
+  end
+
+  test "supprimer « cet événement » d'une occurrence, puis la purger : la date reste vide" do
+    creer_serie
+    jour = Date.new(2026, 12, 9)
+    occ = occurrence_du(jour)
+    ecrire(:delete, "/recordings/#{occ.recording.id}/schedule_entry?recurring_scope=this")
+    assert_response :no_content
+    assert_equal 0, actives_du(jour).count
+
+    travel_to Time.zone.local(2026, 11, 26, 4, 0)
+    TrashPurgeJob.perform_now
+    travel_to Time.zone.local(2026, 11, 26, 5, 40)
+    ScheduleExpansionJob.perform_now
+    assert_equal 0, actives_du(jour).count, "la date purgée n'est pas reposée"
+  end
+
+  test "supprimer « celui-ci et les suivants » d'une occurrence : la série s'arrête la veille" do
+    creer_serie
+    occ = occurrence_du(Date.new(2026, 11, 18))
+    ecrire(:delete, "/recordings/#{occ.recording.id}/schedule_entry?recurring_scope=following")
+    assert_response :no_content
+
+    assert_equal Date.new(2026, 11, 17), @serie.reload.recurrence_until
+    assert_equal 0, actives_du(Date.new(2026, 11, 18)).count
+    assert_equal 0, actives_du(Date.new(2026, 11, 25)).count
+    assert_equal 1, actives_du(Date.new(2026, 11, 11)).count
+  end
+end

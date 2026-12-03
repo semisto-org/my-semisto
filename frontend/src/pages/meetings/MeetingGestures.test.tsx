@@ -127,6 +127,12 @@ afterEach(() => {
 });
 
 describe("Meeting gestures", () => {
+  it("whoever writes in the project finds « Modifier », which opens the v2 composer", async () => {
+    serve();
+    renderPage();
+    expect(await screen.findByRole("link", { name: "Modifier" })).toHaveAttribute("href", "/events/40/edit");
+  });
+
   it("an organizer starts then ends the meeting, the focus follows the control that replaces the one pressed", async () => {
     const calls = serve();
     renderPage();

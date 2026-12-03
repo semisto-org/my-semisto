@@ -29,24 +29,13 @@ module TimesheetTray
   #
   # Les groupes eux-mêmes sont alphabétiques par libellé, pour la même raison :
   # un ordre qu'on peut prédire sans connaître le code.
-  def trackable_projects
-    accessible_projects.active
-                       .where(time_tracking_enabled: true)
-                       .to_a
-                       .sort_by { |p| p.name.to_s.downcase }
-  end
+  def trackable_projects = MyTimesheetsReport.trackable_projects(Current.user, current_hub)
 
   # 2026-10-28 (Michael) — LES TIMESHEETS DU JOUR, listés dans la modale pour
   # qu'on voie ce qui est déjà enregistré avant d'en ajouter un (éviter les
   # doublons). Ceux de la personne, dans ce hub (une ligne d'heures n'a pas de
   # hub : il se lit par le projet de son recording), recordings actifs.
-  def todays_timesheets
-    Timesheet.joins(:recording).merge(Recording.active.in_hub(current_hub))
-             .where(user: Current.user, worked_on: Date.current)
-             .includes(recording: :bucket)
-             .order(:created_at, :id)
-             .to_a
-  end
+  def todays_timesheets = MyTimesheetsReport.todays_timesheets(Current.user, current_hub)
 
   # Le même ensemble, prêt pour des `<optgroup>` : { libellé du type => projets }.
   # La vue ne refait donc ni le tri ni le groupement — et le sélecteur enrichi

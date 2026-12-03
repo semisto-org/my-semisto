@@ -10,10 +10,12 @@ class Financio::UnitCostsController < Financio::BaseController
     @unit_costs = Financio::UnitCosts.new(@scope)
     csv = CSV.generate(col_sep: ";") do |rows|
       rows << t(".columns").values
+      # Pôle et catégorie sont saisis à la main : neutralisés, un tableur ne les
+      # prend jamais pour une formule.
       @unit_costs.budget_lines.each do |line|
-        rows << [ line.pole&.label || t("financio.common.without_pole"),
+        rows << [ CelluleCsv.sans_formule(line.pole&.label || t("financio.common.without_pole")),
                   t(".kinds.#{line.kind}"),
-                  line.category || t("financio.common.unclassified"),
+                  CelluleCsv.sans_formule(line.category || t("financio.common.unclassified")),
                   format("%.2f", line.cents / 100.0).tr(".", ","),
                   "" ]
       end

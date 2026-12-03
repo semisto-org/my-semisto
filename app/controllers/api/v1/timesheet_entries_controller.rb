@@ -25,7 +25,7 @@ module Api
         end
 
         sheet = Timesheet.new(user: Current.user, **attributs)
-        return render_invalid(ActiveRecord::RecordInvalid.new(sheet)) unless sheet.valid?
+        return refuser(sheet) unless sheet.valid?
 
         recording = Timesheet.compose_for!(project: project, creator: Current.user, sheet: sheet)
         render json: RecordingResource.new(recording.reload).serialize, status: :created
@@ -36,12 +36,20 @@ module Api
         sheet = recording.recordable
         # Comme `TimesheetsController#mine!` : la ligne d'un autre n'existe pas.
         raise ActiveRecord::RecordNotFound unless sheet.user_id == Current.user.id
-        return render_invalid(ActiveRecord::RecordInvalid.new(sheet)) unless sheet.corriger(corrections(sheet))
+        return refuser(sheet) unless sheet.corriger(corrections(sheet))
 
         render json: RecordingResource.new(recording.reload).serialize
       end
 
       private
+
+      # Le 422 `invalid` habituel, plus `fields` : les attributs fautifs, pour
+      # qu'un client pose l'erreur SUR le champ (l'écran v2 « Mes heures »)
+      # plutôt qu'en tête de formulaire.
+      def refuser(sheet)
+        render_error("invalid", :unprocessable_content, messages: sheet.errors.full_messages,
+                                                        fields: sheet.errors.attribute_names.map(&:to_s))
+      end
 
       # La même lecture des champs que l'écran : facturable sauf `billable=0`
       # (ou false), « hors forfait » seulement si facturable, kilomètres à 0
