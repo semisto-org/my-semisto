@@ -352,9 +352,39 @@ function Fiche({
   const [erreur, setErreur] = useState<string | null>(null);
   const [annonce, setAnnonce] = useState("");
   const dt = "text-xs text-loam-600";
+  const titre = useRef<HTMLHeadingElement>(null);
+  const alerte = useRef<HTMLParagraphElement>(null);
+  // Les boutons des gestes, pour y rendre le focus quand leur formulaire se ferme.
+  const boutons = useRef<Partial<Record<Exclude<Geste, null> | "approuver", HTMLButtonElement | null>>>({});
+  // Le geste dont le formulaire vient de se fermer : après le rendu, le focus
+  // va à son bouton s'il est encore là (Annuler, refus), sinon au titre (le
+  // geste a abouti et la note a changé). Jamais laissé sur la page.
+  const [retour, setRetour] = useState<Exclude<Geste, null> | "approuver" | null>(null);
+  useEffect(() => {
+    if (geste !== null || retour === null) return;
+    const b = boutons.current[retour];
+    (b?.isConnected ? b : titre.current)?.focus();
+    setRetour(null);
+  }, [geste, retour, note]);
+  // Chaque refus met le focus sur l'alerte, après le rendu qui la montre.
+  const [nbRefus, setNbRefus] = useState(0);
+  useEffect(() => {
+    if (nbRefus) alerte.current?.focus();
+  }, [nbRefus]);
+  const refermer = (g: Exclude<Geste, null>) => {
+    setGeste(null);
+    setRetour(g);
+  };
+  // Un refus efface l'annonce d'un geste précédent.
+  const echec = (message: string) => {
+    setAnnonce("");
+    setErreur(message);
+    setNbRefus((n) => n + 1);
+  };
+  const basculer = (g: Exclude<Geste, null>) => (geste === g ? refermer(g) : (setErreur(null), setGeste(g)));
 
   // Après un geste : la note et la liste se relisent, le formulaire se ferme.
-  const agir = async (action: () => Promise<unknown>, reussite: string, defaut: string) => {
+  const agir = async (cle: Exclude<Geste, null> | "approuver", action: () => Promise<unknown>, reussite: string, defaut: string) => {
     if (envoi) return false;
     setEnvoi(true);
     setErreur(null);
@@ -367,10 +397,11 @@ function Fiche({
         client.invalidateQueries({ queryKey: ["administratif", "depenses"] }),
       ]);
       setGeste(null);
+      setRetour(cle);
       setAnnonce(reussite);
       return true;
     } catch (e) {
-      setErreur(messageDe(e, defaut));
+      echec(messageDe(e, defaut));
       return false;
     } finally {
       setEnvoi(false);
@@ -387,7 +418,7 @@ function Fiche({
             <Fermer onFermer={onFermer} />
           </span>
         </div>
-        <h2 id={titreId} className="m-0 mt-1 text-lg font-black text-loam-900">
+        <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 mt-1 text-lg font-black text-loam-900 focus:outline-none">
           {note.reference}
         </h2>
         <p className="m-0 mt-2 text-2xl font-black tabular-nums text-loam-900">{euros(note.amount_cents)}</p>
@@ -398,33 +429,60 @@ function Fiche({
           {note.can.decide && (
             <>
               <button
+                ref={(b) => {
+                  boutons.current.approuver = b;
+                }}
                 type="button"
-                disabled={envoi}
-                onClick={() => void agir(() => valider(note.id), "Note approuvée.", "La note n'a pas pu être approuvée. Réessaie.")}
-                className={`${bouton} bg-[var(--color-pole-heroes)] text-white disabled:opacity-60`}
+                aria-disabled={envoi || undefined}
+                onClick={() => void agir("approuver", () => valider(note.id), "Note approuvée.", "La note n'a pas pu être approuvée. Réessaie.")}
+                className={`${bouton} bg-[var(--color-pole-heroes)] text-white aria-disabled:opacity-60`}
               >
                 Approuver
               </button>
-              <button type="button" aria-expanded={geste === "refuser"} onClick={() => setGeste(geste === "refuser" ? null : "refuser")} className={`${bouton} border border-loam-200 bg-white text-loam-800`}>
+              <button
+                ref={(b) => {
+                  boutons.current.refuser = b;
+                }}
+                type="button"
+                aria-expanded={geste === "refuser"}
+                onClick={() => basculer("refuser")}
+                className={`${bouton} border border-loam-200 bg-white text-loam-800`}>
                 Refuser
               </button>
             </>
           )}
           {note.can.pay && (
-            <button type="button" aria-expanded={geste === "payer"} onClick={() => setGeste(geste === "payer" ? null : "payer")} className={`${bouton} bg-[var(--color-pole-heroes)] text-white`}>
+            <button
+              ref={(b) => {
+                boutons.current.payer = b;
+              }}
+              type="button"
+              aria-expanded={geste === "payer"}
+              onClick={() => basculer("payer")}
+              className={`${bouton} bg-[var(--color-pole-heroes)] text-white`}>
               Marquer payée
             </button>
           )}
           {note.can.edit && (
-            <button type="button" aria-expanded={geste === "corriger"} onClick={() => setGeste(geste === "corriger" ? null : "corriger")} className={`${bouton} border border-loam-200 bg-white text-loam-800`}>
+            <button
+              ref={(b) => {
+                boutons.current.corriger = b;
+              }}
+              type="button"
+              aria-expanded={geste === "corriger"}
+              onClick={() => basculer("corriger")}
+              className={`${bouton} border border-loam-200 bg-white text-loam-800`}>
               Corriger
             </button>
           )}
           {note.can.delete && (
             <button
+              ref={(b) => {
+                boutons.current.supprimer = b;
+              }}
               type="button"
               aria-expanded={geste === "supprimer"}
-              onClick={() => setGeste(geste === "supprimer" ? null : "supprimer")}
+              onClick={() => basculer("supprimer")}
               className={`${bouton} border border-danger-200 bg-white text-danger-700`}
             >
               Supprimer
@@ -435,7 +493,7 @@ function Fiche({
           {annonce}
         </p>
         {erreur && (
-          <p role="alert" className="m-0 mt-2 text-sm font-bold text-danger-700">
+          <p id={`${titreId}-erreur`} ref={alerte} role="alert" tabIndex={-1} className="m-0 mt-2 text-sm font-bold text-danger-700 focus:outline-none">
             {erreur}
           </p>
         )}
@@ -443,21 +501,22 @@ function Fiche({
 
       <div className="flex flex-col gap-6 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5">
         {geste === "refuser" && (
-          <FormRefus envoi={envoi} onAnnuler={() => setGeste(null)} onEnvoyer={(motif) => agir(() => refuser(note.id, motif), "Note refusée.", "La note n'a pas pu être refusée. Réessaie.")} />
+          <FormRefus envoi={envoi} onAnnuler={() => refermer("refuser")} onEnvoyer={(motif) => agir("refuser", () => refuser(note.id, motif), "Note refusée.", "La note n'a pas pu être refusée. Réessaie.")} />
         )}
         {geste === "payer" && (
           <FormPaiement
             note={note}
             envoi={envoi}
-            onAnnuler={() => setGeste(null)}
-            onEnvoyer={(date) => agir(() => payer(note.id, date), "Note payée : la dépense de remboursement est enregistrée.", "Le paiement n'a pas pu être enregistré. Réessaie.")}
+            erreurId={erreur ? `${titreId}-erreur` : null}
+            onAnnuler={() => refermer("payer")}
+            onEnvoyer={(date) => agir("payer", () => payer(note.id, date), "Note payée : la dépense de remboursement est enregistrée.", "Le paiement n'a pas pu être enregistré. Réessaie.")}
           />
         )}
         {geste === "supprimer" && (
           <FormSuppression
             note={note}
             envoi={envoi}
-            onAnnuler={() => setGeste(null)}
+            onAnnuler={() => refermer("supprimer")}
             onEnvoyer={async (motif) => {
               if (envoi) return;
               setEnvoi(true);
@@ -466,7 +525,7 @@ function Fiche({
                 await supprimer(note.id, motif);
                 onSupprimee(note.id, note.reference);
               } catch (e) {
-                setErreur(messageDe(e, "La note n'a pas pu être supprimée. Réessaie."));
+                echec(messageDe(e, "La note n'a pas pu être supprimée. Réessaie."));
                 setEnvoi(false);
               }
             }}
@@ -476,8 +535,8 @@ function Fiche({
           <FormCorrection
             note={note}
             envoi={envoi}
-            onAnnuler={() => setGeste(null)}
-            onEnvoyer={(champs) => agir(() => corriger(note.id, champs), "Note corrigée.", "La correction n'a pas pu être enregistrée. Réessaie.")}
+            onAnnuler={() => refermer("corriger")}
+            onEnvoyer={(champs) => agir("corriger", () => corriger(note.id, champs), "Note corrigée.", "La correction n'a pas pu être enregistrée. Réessaie.")}
           />
         )}
 
@@ -515,7 +574,7 @@ function Fiche({
             <div className="sm:col-span-2">
               <dt className={dt}>Pièce comptable</dt>
               <dd className="m-0">
-                <Link to={`/administratif/depenses?piece=${note.expense.id}`} className={lien}>
+                <Link to={`/administratif/depenses?piece=${note.expense.id}`} className={`inline-flex min-h-11 items-center ${lien}`}>
                   {note.expense.name}
                 </Link>{" "}
                 · <span className="tabular-nums">{euros(note.expense.total_incl_vat_cents)}</span>
@@ -535,7 +594,7 @@ const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-loam-600";
 function Boutons({ envoi, libelle, onAnnuler }: { envoi: boolean; libelle: string; onAnnuler: () => void }) {
   return (
     <div className="flex flex-wrap gap-2">
-      <button type="submit" disabled={envoi} className={`${bouton} bg-encre text-white disabled:opacity-60`}>
+      <button type="submit" aria-disabled={envoi || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
         {envoi ? "Enregistrement…" : libelle}
       </button>
       <button type="button" onClick={onAnnuler} className={`${bouton} border border-loam-200 bg-white text-loam-800`}>
@@ -547,8 +606,9 @@ function Boutons({ envoi, libelle, onAnnuler }: { envoi: boolean; libelle: strin
 
 function Formulaire({ titre, onSubmit, children }: { titre: string; onSubmit: (e: FormEvent) => void; children: ReactNode }) {
   const ref = useRef<HTMLFormElement>(null);
-  // Le formulaire ouvert reçoit le focus sur son premier champ.
-  useEffect(() => ref.current?.querySelector<HTMLElement>("input, textarea")?.focus(), []);
+  // Le formulaire ouvert reçoit le focus sur son premier champ, sinon sur
+  // son bouton d'envoi (une simple confirmation).
+  useEffect(() => ref.current?.querySelector<HTMLElement>("input, textarea, button[type=submit]")?.focus(), []);
   return (
     <form ref={ref} onSubmit={onSubmit} aria-label={titre} className="flex flex-col gap-3 rounded-xl border border-loam-200 bg-loam-50/60 p-4" noValidate>
       <h3 className="m-0 text-sm font-black text-loam-900">{titre}</h3>
@@ -576,7 +636,20 @@ function FormRefus({ envoi, onAnnuler, onEnvoyer }: { envoi: boolean; onAnnuler:
   );
 }
 
-function FormPaiement({ note, envoi, onAnnuler, onEnvoyer }: { note: FicheNoteKm; envoi: boolean; onAnnuler: () => void; onEnvoyer: (date: string) => Promise<boolean> }) {
+function FormPaiement({
+  note,
+  envoi,
+  erreurId,
+  onAnnuler,
+  onEnvoyer,
+}: {
+  note: FicheNoteKm;
+  envoi: boolean;
+  // Le paiement refusé (exercice clôturé, date invalide) : la date est en cause.
+  erreurId: string | null;
+  onAnnuler: () => void;
+  onEnvoyer: (date: string) => Promise<boolean>;
+}) {
   const [date, setDate] = useState(aujourdhui);
   return (
     <Formulaire
@@ -591,7 +664,15 @@ function FormPaiement({ note, envoi, onAnnuler, onEnvoyer }: { note: FicheNoteKm
       </p>
       <label className={etiquette}>
         Date du paiement
-        <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} className={champ} />
+        <input
+          type="date"
+          required
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+          aria-invalid={erreurId ? true : undefined}
+          aria-describedby={erreurId ?? undefined}
+          className={champ}
+        />
       </label>
       <Boutons envoi={envoi} libelle="Confirmer le paiement" onAnnuler={onAnnuler} />
     </Formulaire>

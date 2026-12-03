@@ -291,7 +291,31 @@ describe("Administratif, Frais kilométriques", () => {
     const f = await screen.findByTestId("fiche-note-km");
     fireEvent.click(within(f).getByRole("button", { name: "Marquer payée" }));
     fireEvent.click(within(f).getByRole("button", { name: "Confirmer le paiement" }));
-    expect(await within(f).findByRole("alert")).toHaveTextContent("Cet exercice est clôturé");
+    const alerte = await within(f).findByRole("alert");
+    expect(alerte).toHaveTextContent("Cet exercice est clôturé");
+    await waitFor(() => expect(document.activeElement).toBe(alerte));
+    const date = within(f).getByLabelText("Date du paiement");
+    expect(date).toHaveAttribute("aria-invalid", "true");
+    expect(date).toHaveAttribute("aria-describedby", alerte.id);
+  });
+
+  it("le focus ne tombe jamais sur la page : Annuler le rend au bouton du geste, un geste abouti au titre ou au bouton", async () => {
+    stub();
+    renderPage("/administratif/frais-km?piece=1");
+    const f = await screen.findByTestId("fiche-note-km");
+    const refuser = within(f).getByRole("button", { name: "Refuser" });
+    fireEvent.click(refuser);
+    fireEvent.click(within(f).getByRole("button", { name: "Annuler" }));
+    await waitFor(() => expect(document.activeElement).toBe(refuser));
+    fireEvent.click(refuser);
+    fireEvent.click(within(within(f).getByRole("form", { name: "Refuser la note" })).getByRole("button", { name: "Refuser la note" }));
+    await within(f).findByText("Note refusée.");
+    await waitFor(() => expect(document.activeElement).toBe(refuser));
+    // Une confirmation sans champ : le focus va à son bouton.
+    fireEvent.click(within(f).getByRole("button", { name: "Supprimer" }));
+    await waitFor(() => expect(document.activeElement).toBe(within(f).getByRole("button", { name: "Retirer la note" })));
+    expect(within(f).getByRole("button", { name: "Approuver" })).not.toHaveAttribute("disabled");
+    expect(within(f).getByRole("heading", { level: 2, name: "KM-1" })).toHaveAttribute("tabindex", "-1");
   });
 
   it("sans la lentille : l'accès réservé, sans requête", async () => {
