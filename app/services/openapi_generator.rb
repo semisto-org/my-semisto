@@ -918,6 +918,10 @@ class OpenapiGenerator
       "/my/tasks/delegated" => { "get" => { "summary" => "Tasks I assigned to others, grouped by person, all hubs merged: open ones (groupes) and the 50 most recently completed (terminees)." } },
       "/agenda" => { "get" => { "summary" => "Personal agenda, all hubs merged: events between debut and fin (YYYY-MM-DD, at most 62 days), scope tout|moi, pole legend, school holidays and birthdays." } },
       "/my/projects" => { "get" => { "summary" => "Projects list, all hubs merged: vue miens (member, default) or tous (everything readable, read_only flagged), with pole, pin, last activity and news dot." } },
+      "/my/projects/new" => { "get" => { "summary" => "The « Nouveau projet » form of the current hub (v1 projects#new): hub {id, name}, plusieurs_hubs, types [{value, label}] " \
+                                                   "(Project::FORM_KINDS), type_par_defaut, types_avec_timesheets (kinds born with time tracking ticked), outils " \
+                                                   "[{kind, label}] (the picker, all ticked by default), outils_toujours (kinds always sent, never offered), modeles " \
+                                                   "[{id, name}] (the hub's active templates). Create with POST /projects or POST /projects/from_template." } },
       "/my/projects/{project_id}/todoset" => { "get" => { "summary" => "The « Tâches » tab of a project, the project taken among all my hubs (404 when I cannot open it): project header " \
                                                                        "(hub_id, read_only, archived, v1 tool roots), then its todoset (null without the tool): loose tasks, lists in v1 order with " \
                                                                        "their groups, open tasks and completed ones (folded). Gestures stay on PATCH /recordings/{id}, POST /todolists/{id}/todos " \
@@ -1343,6 +1347,17 @@ class OpenapiGenerator
           { "name" => "cursor_id", "in" => "query", "schema" => { "type" => "integer" } },
           { "name" => "after_day", "in" => "query", "schema" => { "type" => "string", "format" => "date" } }
         ]
+      } },
+      "/my/projects/{project_id}/reporting" => { "get" => {
+        "summary" => "The Reporting tab of a project, read only, with the figures of the v1 screen computed the same way. Resolved in " \
+                     "the project's own hub (one of mine) with v1's rule, readable_in_hub; 404 otherwise (trash, template, an Academy " \
+                     "session I am not in, a project not mine when my membership reads « Ses projets »). Requires projecto, checked " \
+                     "before the lookup. projet {id, name, hub_id, kind, pole, archived, design, academy}, onglets {messages, taches, " \
+                     "documents}, heures {total, dans_le_forfait, hors_forfait, benevoles} (active timesheets), finances " \
+                     "{revenues_cents, expenses_cents} (excl. VAT, null on a design project), academy {participants, encaisse_cents, " \
+                     "adhesions, categories [{label, prises, quota}]} or null, pointages [{id, personne, date, description, heures, " \
+                     "nature (facturable|hors_forfait|benevole)}] newest first, suivi_du_temps (time tracking enabled).",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/activity" => { "get" => {
         "summary" => "« Mon activité », as the v1 screen reads it (#742): MY events in the current hub, project access honoured " \
@@ -3759,7 +3774,8 @@ class OpenapiGenerator
           "parameters" => [
             { "name" => "name", "in" => "query", "required" => true, "schema" => { "type" => "string" } },
             { "name" => "description", "in" => "query", "schema" => { "type" => "string" } },
-            { "name" => "kind", "in" => "query", "schema" => { "type" => "string", "enum" => Project::KINDS, "default" => "circle" } },
+            { "name" => "kind", "in" => "query", "schema" => { "type" => "string", "enum" => Project::KINDS, "default" => "circle" },
+              "description" => "academy needs the academio right (403 academy_from_academy otherwise), as v1 offers it from Academy only." },
             {
               "name" => "tools", "in" => "query",
               "schema" => { "type" => "array", "items" => { "type" => "string", "enum" => Project::PICKABLE_TOOLS.keys } },
@@ -3780,8 +3796,8 @@ class OpenapiGenerator
             },
             {
               "name" => "time_tracking_enabled", "in" => "query", "schema" => { "type" => "boolean" },
-              "description" => "Hub admins only (#1138) — makes the project trackable in the timesheet tray. " \
-                               "A non-admin token that sends it gets 403 time_tracking_admin_only; the field is never dropped in silence."
+              "description" => "Makes the project trackable in the timesheet tray. Any member may tick it at creation, as on the " \
+                               "v1 form; switching it afterwards (PATCH) stays a hub admin's gesture."
             }
           ]
         }
