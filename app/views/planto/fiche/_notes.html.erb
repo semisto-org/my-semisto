@@ -8,7 +8,7 @@
           <%= note.content %>
         </blockquote>
         <% if note.contributor&.display_name.present? %>
-          <figcaption class="mt-2 text-[13px] text-loam-500">— <%= note.contributor.display_name %></figcaption>
+          <figcaption class="mt-2 text-[13px] text-loam-500"><%= note.contributor.display_name %></figcaption>
         <% end %>
       </figure>
     <% end %>

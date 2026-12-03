@@ -1,5 +1,5 @@
 <h1 style="<%= tn_mail(:titre) %>"><%= t("carnets.mailer.team.#{@event}.heading") %></h1>
-<p style="<%= tn_mail(:intro) %>"><%= t("carnets.mailer.team.#{@event}.intro", name: @author&.display_name || "—", title: @carnet.title) %></p>
+<p style="<%= tn_mail(:intro) %>"><%= t("carnets.mailer.team.#{@event}.intro", name: @author&.display_name || "–", title: @carnet.title) %></p>
 <div style="<%= tn_mail(:ligne) %>">
   <strong><%= @carnet.title %></strong>
   <% if @carnet.description.present? %><br><span style="<%= tn_mail(:meta) %>"><%= @carnet.description.to_plain_text.truncate(400) %></span><% end %>

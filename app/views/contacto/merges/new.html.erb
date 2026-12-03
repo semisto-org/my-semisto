@@ -87,7 +87,7 @@
       <label class="block">
         <span class="block text-xs font-semibold uppercase tracking-wide text-loam-400"><%= @suggestions.any? ? t("contacto_doublons.autre_fiche") : t("ui.merge_winner_prompt") %></span>
         <%= select_tag (@suggestions.any? ? :autre_winner_id : :winner_id),
-              options_for_select(@winners.map { |c| [ [ c.display_name, c.email.presence, c.phone.presence ].compact.join(" — "), c.id ] }),
+              options_for_select(@winners.map { |c| [ [ c.display_name, c.email.presence, c.phone.presence ].compact.join(" · "), c.id ] }),
               class: "select mt-1 w-full", include_blank: t("ui.merge_winner_prompt") %>
       </label>
 

@@ -86,7 +86,7 @@
                   </span>
                   <%= render "financio/design_lab/loss_badge", status: row.loss_alert %>
                 </td>
-                <td class="py-3 px-3 text-right font-semibold tabular-nums text-loam-900"><%= row.quote_cents ? eur(row.quote_cents) : "—" %></td>
+                <td class="py-3 px-3 text-right font-semibold tabular-nums text-loam-900"><%= row.quote_cents ? eur(row.quote_cents) : "–" %></td>
                 <td class="py-3 px-3">
                   <%= render "financio/design_lab/balance", row: row, scale: money_scale %>
                 </td>
@@ -101,7 +101,7 @@
                       <%= t("financio.design_lab.show.projects.hours_value", total: financio_hours(row.hours), billable: financio_hours(row.billable_hours + row.beyond_hours), semos: financio_hours(row.semos_hours)) %>
                     </span>
                   <% else %>
-                    <span class="text-xs text-loam-400">—</span>
+                    <span class="text-xs text-loam-400">–</span>
                   <% end %>
                 </td>
                 <td class="py-3 pl-3 text-right">
@@ -115,7 +115,7 @@
                               end %>
                     <span class="rounded-md px-2 py-1 text-sm font-bold tabular-nums <%= tone %>"><%= financio_calcul(calcul_dl_par_heure(row)) { t("financio.design_lab.show.projects.per_hour_value", amount: eur(value)) } %></span>
                   <% else %>
-                    <span class="text-xs text-loam-400">—</span>
+                    <span class="text-xs text-loam-400">–</span>
                   <% end %>
                 </td>
               </tr>
@@ -172,8 +172,8 @@
                         project.design_phase.presence && t("conceptio.design_phases.#{project.design_phase}", default: project.design_phase) ].compact.join(" · ") %>
                 </span>
               </td>
-              <td class="py-3 px-3 text-right tabular-nums text-loam-700"><%= row.invoiced_cents.positive? ? eur(row.invoiced_cents) : "—" %></td>
-              <td class="py-3 px-3 text-right tabular-nums text-loam-700"><%= row.expenses_cents.positive? ? eur(row.expenses_cents) : "—" %></td>
+              <td class="py-3 px-3 text-right tabular-nums text-loam-700"><%= row.invoiced_cents.positive? ? eur(row.invoiced_cents) : "–" %></td>
+              <td class="py-3 px-3 text-right tabular-nums text-loam-700"><%= row.expenses_cents.positive? ? eur(row.expenses_cents) : "–" %></td>
               <td class="py-3 pl-3">
                 <% if row.hours.positive? %>
                   <div class="flex h-2 overflow-hidden rounded-full bg-loam-100" style="width: <%= (row.hours / internal_max * 100).round(1) %>%">
@@ -185,7 +185,7 @@
                     <%= t("financio.design_lab.show.projects.hours_value", total: financio_hours(row.hours), billable: financio_hours(row.billable_hours + row.beyond_hours), semos: financio_hours(row.semos_hours)) %>
                   </span>
                 <% else %>
-                  <span class="text-xs text-loam-400">—</span>
+                  <span class="text-xs text-loam-400">–</span>
                 <% end %>
               </td>
             </tr>
@@ -235,10 +235,10 @@
                   <%= eur(row.quote_cents) %>
                   <span class="block text-xs font-semibold text-humus-700"><%= t("financio.design_lab.show.without_revenue.accepted_not_invoiced") %></span>
                 <% else %>
-                  —
+                  –
                 <% end %>
               </td>
-              <td class="py-2.5 px-3 text-right tabular-nums text-loam-700"><%= row.expenses_cents.positive? ? eur(row.expenses_cents) : "—" %></td>
+              <td class="py-2.5 px-3 text-right tabular-nums text-loam-700"><%= row.expenses_cents.positive? ? eur(row.expenses_cents) : "–" %></td>
               <td class="py-2.5 pl-3">
                 <% if row.hours.positive? %>
                   <div class="flex h-1.5 overflow-hidden rounded-full bg-loam-100" style="width: <%= (row.hours / others_max * 100).round(1) %>%">
@@ -250,7 +250,7 @@
                     <%= t("financio.design_lab.show.projects.hours_value", total: financio_hours(row.hours), billable: financio_hours(row.billable_hours + row.beyond_hours), semos: financio_hours(row.semos_hours)) %>
                   </span>
                 <% else %>
-                  <span class="text-xs text-loam-400">—</span>
+                  <span class="text-xs text-loam-400">–</span>
                 <% end %>
               </td>
             </tr>

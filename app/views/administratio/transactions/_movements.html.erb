@@ -23,7 +23,7 @@
             </td>
           <% end %>
           <td class="px-4 py-2.5">
-            <div class="font-medium text-loam-800"><%= tx.counterpart.presence || tx.memo.presence || "—" %></div>
+            <div class="font-medium text-loam-800"><%= tx.counterpart.presence || tx.memo.presence || "–" %></div>
             <% if tx.counterpart.present? && tx.memo.present? %><div class="text-xs text-loam-400"><%= tx.memo %></div><% end %>
             <%# Statut de rapprochement — relie le grand livre à l'écran de rapprochement. %>
             <% if tx.cash_generated? %>
@@ -36,7 +36,7 @@
                             else rapprochement_lien_piece(doc)
                             end %>
               <%= link_to doc_path, class: "mt-1 inline-flex items-center gap-1 rounded-full bg-feuille-50 px-1.5 py-0.5 text-xs font-medium text-feuille-700 transition hover:bg-feuille-100", data: { testid: "movement-reconciled" } do %>
-                <%= dash_icon("check-square", size: 10) %><%= t("administratio.transactions.rec_matched") %> · <%= truncate(doc.name.presence || "—", length: 22) %>
+                <%= dash_icon("check-square", size: 10) %><%= t("administratio.transactions.rec_matched") %> · <%= truncate(doc.name.presence || "–", length: 22) %>
               <% end %>
             <% elsif tx.status == "ignored" %>
               <span class="mt-1 inline-flex items-center gap-1 rounded-full bg-loam-100 px-1.5 py-0.5 text-xs font-medium text-loam-500"><%= t("administratio.transactions.rec_ignored") %></span>

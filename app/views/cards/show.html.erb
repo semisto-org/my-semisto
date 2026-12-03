@@ -58,7 +58,7 @@
         <% end %>
       </div>
     <% else %>
-      <p class="mt-1 text-sm text-loam-400">—</p>
+      <p class="mt-1 text-sm text-loam-400">–</p>
     <% end %>
     <% unless lecture %>
     <details class="mt-1" data-testid="card-assignees-edit">
@@ -80,7 +80,7 @@
 
   <div>
     <div class="text-xs font-semibold uppercase tracking-[0.12em] text-loam-500"><%= t("ui.echeance") %></div>
-    <p class="mt-1 text-sm text-loam-700"><%= card.due_on ? card.due_on.strftime("%d/%m/%Y") : "—" %></p>
+    <p class="mt-1 text-sm text-loam-700"><%= card.due_on ? card.due_on.strftime("%d/%m/%Y") : "–" %></p>
     <% unless lecture %>
     <details class="mt-1" data-testid="card-due-edit">
       <summary class="cursor-pointer list-none text-sm text-loam-500 hover:text-brand-700 hover:underline [&::-webkit-details-marker]:hidden"><%= t("ui.modifier") %></summary>

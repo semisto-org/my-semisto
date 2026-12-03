@@ -245,7 +245,7 @@ class FinancioScreensTest < ActionDispatch::IntegrationTest
     financio_timesheet!(bare, user: users(:one), hours: 2.5, on: Date.current - 1)
     get project_reporting_path(bare)
     assert_select "[data-testid=reporting-design-quote] [style*='width: 0']"
-    assert_select "[data-testid=reporting-design-invoiced]", text: /—/
+    assert_select "[data-testid=reporting-design-invoiced]", text: /–/
     assert_select "[data-testid=reporting-total-hours]", text: "2,5"
   end
 

@@ -3,7 +3,7 @@
     validé (JS), covoiturage en cartes avec localité de départ conditionnelle, remarques,
     engagements (adhésion ASBL, photos, newsletter), CGV/confidentialité en modales, et
     paiement en ligne Stripe Checkout (Bancontact, carte, virement). %>
-<% content_for :title, "Inscription — #{@activity.name}" %>
+<% content_for :title, "Inscription : #{@activity.name}" %>
 <% deposit_available = @list.categories.any? { |c| c.deposit_cents.to_i.positive? } || @list.packs.any? { |p| p.deposit_cents.to_i.positive? } %>
 <% stripe_ready = Stripe.configured? %>
 

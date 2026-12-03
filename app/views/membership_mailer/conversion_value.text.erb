@@ -1,4 +1,4 @@
-<% date = @offered_until ? l(@offered_until, format: "%-d %B %Y") : "—" -%>
+<% date = @offered_until ? l(@offered_until, format: "%-d %B %Y") : "–" -%>
 <%= t("mailers.membership.conversion_value.title") %>
 
 <%= t("mailers.membership.conversion_value.hello", name: @member.name.presence || @member.email) %>

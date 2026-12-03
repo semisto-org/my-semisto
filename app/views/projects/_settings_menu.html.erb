@@ -52,7 +52,7 @@
         <div class="space-y-2.5 border-b border-loam-100 px-3 py-3">
           <%= form_with model: @project, url: project_path(@project), method: :patch, class: "flex items-center justify-between gap-2" do |f| %>
             <span class="whitespace-nowrap text-sm text-loam-500"><%= t("ui.dossier") %></span>
-            <%= f.select :folder_id, current_hub.folders.ordered.map { |fo| [fo.name, fo.id] }, { include_blank: "—" }, onchange: "this.form.requestSubmit()", class: "select-sm" %>
+            <%= f.select :folder_id, current_hub.folders.ordered.map { |fo| [fo.name, fo.id] }, { include_blank: "–" }, onchange: "this.form.requestSubmit()", class: "select-sm" %>
           <% end %>
         </div>
 

@@ -44,11 +44,11 @@
          [ :received, report.received_cents, report.received_cents * 100.0 / base, "bg-feuille-600" ] ].each_with_index do |(key, cents, pct, bar), i| %>
       <div class="flex flex-col gap-2 p-5 <%= "border-t border-loam-100 md:border-l md:border-t-0" if i.positive? %>" data-testid="reporting-design-<%= key %>">
         <span class="text-xs font-semibold uppercase tracking-[0.12em] text-loam-400"><%= t("financio.reporting.money.#{key}") %></span>
-        <span class="text-3xl font-semibold tracking-tight tabular-nums text-loam-900"><%= cents.nil? || (cents.zero? && key != :quote && !report.revenues_linked?) ? "—" : eur(cents) %></span>
+        <span class="text-3xl font-semibold tracking-tight tabular-nums text-loam-900"><%= cents.nil? || (cents.zero? && key != :quote && !report.revenues_linked?) ? "–" : eur(cents) %></span>
         <div class="h-2 rounded-full bg-loam-100"><div class="h-2 rounded-full <%= bar %>" style="width: <%= pct.to_f.clamp(0, 100).round(1) %>%"></div></div>
         <span class="text-sm text-loam-500">
           <% case key
-             when :quote %><% if (budget = report.budget) %><% date = budget.accepted_on ? l(budget.accepted_on, format: :long) : "—" %><% if budget.manual? %><%= t("financio.reporting.money.manual_sub") %><% elsif budget.designer? %><%= t("financio.reporting.money.designer_sub", version: budget.version, date: date) %> · <%= link_to t("financio.reporting.money.designer_link"), budget.url, target: "_blank", rel: "noopener", class: "font-semibold text-feuille-700 underline-offset-2 hover:underline", data: { testid: "reporting-design-offer-link" } %><% else %><%= t("financio.reporting.money.quote_sub", version: budget.version, date: date) %><% end %><% else %><%= t("financio.reporting.money.no_quote") %><% end %>
+             when :quote %><% if (budget = report.budget) %><% date = budget.accepted_on ? l(budget.accepted_on, format: :long) : "–" %><% if budget.manual? %><%= t("financio.reporting.money.manual_sub") %><% elsif budget.designer? %><%= t("financio.reporting.money.designer_sub", version: budget.version, date: date) %> · <%= link_to t("financio.reporting.money.designer_link"), budget.url, target: "_blank", rel: "noopener", class: "font-semibold text-feuille-700 underline-offset-2 hover:underline", data: { testid: "reporting-design-offer-link" } %><% else %><%= t("financio.reporting.money.quote_sub", version: budget.version, date: date) %><% end %><% else %><%= t("financio.reporting.money.no_quote") %><% end %>
           <% when :invoiced %><%= report.revenues_linked? ? t("financio.reporting.money.invoiced_sub", count: report.revenues.count) : t("financio.reporting.money.unlinked") %>
           <% when :received %><%= report.revenues_linked? ? t("financio.reporting.money.received_sub", left: eur([ report.invoiced_cents - report.received_cents, 0 ].max)) : "" %>
           <% end %>
@@ -95,7 +95,7 @@
             <% expense = allocation.expense %>
             <li class="flex items-center gap-3 py-2 text-sm">
               <span class="min-w-0 flex-1">
-                <span class="block truncate text-loam-900"><%= expense.name.presence || expense.supplier.presence || "—" %></span>
+                <span class="block truncate text-loam-900"><%= expense.name.presence || expense.supplier.presence || "–" %></span>
                 <span class="block text-xs text-loam-500"><%= [ expense.supplier_contact&.display_name || expense.supplier.presence, expense.invoice_date && l(expense.invoice_date, format: :short), allocation.note.presence ].compact.join(" · ") %></span>
               </span>
               <span class="flex-none font-semibold tabular-nums text-loam-900"><%= eur(allocation.amount_cents) %></span>
@@ -245,7 +245,7 @@
       <div class="-mx-5 overflow-x-auto px-5">
         <div class="mt-4 flex h-40 items-end gap-3 border-b border-loam-200" style="min-width: <%= months.size * 44 %>px">
           <% months.each do |m| %>
-            <div class="flex h-full flex-1 flex-col items-center justify-end gap-1" title="<%= financio_month(m.label, format: :long) %> — <%= financio_hours(m.total) %>">
+            <div class="flex h-full flex-1 flex-col items-center justify-end gap-1" title="<%= financio_month(m.label, format: :long) %> : <%= financio_hours(m.total) %>">
               <span class="text-xs font-semibold tabular-nums text-loam-700"><%= m.total.round %></span>
               <div class="flex w-full max-w-12 flex-col overflow-hidden rounded-t">
                 <div class="bg-humus-400" style="height: <%= financio_bar_height(m.semos * 100, max * 100, 120) %>px"></div>
