@@ -92,3 +92,27 @@ fr:
         notes_ph: "Conditions, dépenses éligibles, contact chez le bailleur…"
         save: "Enregistrer"
         cancel: "Annuler"
+  activerecord:
+    models:
+      subsidy: "Subside"
+    attributes:
+      subsidy:
+        title: "L'intitulé"
+        status: "L'état"
+        granted_cents: "Le montant accordé"
+        granted_euros: "Le montant accordé"
+        funder: "Le pouvoir subsidiant"
+        project: "Le projet"
+        pole: "Le pôle"
+        structure: "La structure"
+        decided_on: "La date de la décision"
+        period_starts_on: "Le début de la période"
+        period_ends_on: "La fin de la période"
+        report_due_on: "La date de justification"
+        reported_on: "La date de remise"
+    errors:
+      models:
+        subsidy:
+          attributes:
+            period_ends_on:
+              fiscal_year_after_start: "doit tomber après le début de la période"

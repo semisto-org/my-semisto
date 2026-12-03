@@ -2751,6 +2751,15 @@ end
       post "my/sondages/:id/reopen", to: "my_sondages#reopen", constraints: { id: /\d+/ }
       delete "my/sondages/:id", to: "my_sondages#destroy", constraints: { id: /\d+/ }
       # v2 : l'accueil d'Administratif (lentille `administratio`).
+      get "my/administratif/subsides", to: "my_administratif_subsides#index"
+      post "my/administratif/subsides", to: "my_administratif_subsides#create"
+      get "my/administratif/subsides/:id", to: "my_administratif_subsides#show", constraints: { id: /\d+/ }
+      patch "my/administratif/subsides/:id", to: "my_administratif_subsides#update", constraints: { id: /\d+/ }
+      delete "my/administratif/subsides/:id", to: "my_administratif_subsides#destroy", constraints: { id: /\d+/ }
+      patch "my/administratif/subsides/:id/champ", to: "my_administratif_subsides#champ", constraints: { id: /\d+/ }
+      post "my/administratif/subsides/:id/pieces", to: "my_administratif_subsides#relier", constraints: { id: /\d+/ }
+      delete "my/administratif/subsides/:id/pieces/:sorte/:piece_id", to: "my_administratif_subsides#detacher",
+                                                                       constraints: { id: /\d+/, sorte: /tranches|depenses/, piece_id: /\d+/ }
       get "my/administratif/accueil", to: "my_administratif#accueil"
       get "my/administratif/depenses", to: "my_administratif#depenses"
       get "my/administratif/depenses/formulaire", to: "my_administratif#formulaire_depense"

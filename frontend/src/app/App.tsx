@@ -14,6 +14,7 @@ import { Recettes as AdministratifRecettes } from "../pages/administratif/Recett
 import { Exercices as AdministratifExercices } from "../pages/administratif/Exercices";
 import { Mouvements as AdministratifMouvements } from "../pages/administratif/Mouvements";
 import { Rapprochement as AdministratifRapprochement } from "../pages/administratif/Rapprochement";
+import { Subsides as AdministratifSubsides } from "../pages/administratif/Subsides";
 import { Tva as AdministratifTva } from "../pages/administratif/Tva";
 import { Volontaires as AdministratifVolontaires } from "../pages/administratif/Volontaires";
 import { Produits as AdministratifProduits } from "../pages/administratif/Produits";
@@ -156,6 +157,7 @@ export const routes = [
       { path: "administratif/caisse", element: <AdministratifCaisse /> },
       { path: "administratif/volontaires", element: <AdministratifVolontaires /> },
       { path: "administratif/peppol", element: <AdministratifPeppol /> },
+      { path: "administratif/subsides", element: <AdministratifSubsides /> },
       { path: "administratif/membres", element: <AdministratifMembres /> },
       { path: "conges-scolaires", element: <CongesScolaires /> },
       { path: "messagerie/fils", element: <Messagerie vue="fils" /> },

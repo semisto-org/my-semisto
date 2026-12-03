@@ -1429,6 +1429,60 @@ class OpenapiGenerator
           { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } }
         end
       } },
+      # v2 : les Subsides d'Administratif (A23, lentille administratio).
+      "/my/administratif/subsides" => {
+        "get" => {
+          "summary" => "The subsidies of ONE structure of the current hub, as the v1 /administratio/subsidies table: structure_id (the hub's default structure " \
+                       "when absent or not in this hub). Requires administratio (403 insufficient_scope otherwise). administratif_subsides {contexte, barre " \
+                       "(as /my/administratif/accueil), sous_titre, en_cours {granted_cents, received_cents, to_receive_cents} (granted subsidies only), " \
+                       "colonnes {table: subsidies, ordre, masquees, requises, defaut, libelles}, lignes [{id, title, funder, reference, project {id, name}, pole, " \
+                       "status {cle, libelle}, granted_cents, received_cents, to_receive_cents, justified_cents, to_justify_cents, decided_on, report_due_on, " \
+                       "report {etat: done|late|soon|later, libelle} or null}], totaux {nombre, granted_cents, received_cents, to_receive_cents, justified_cents, " \
+                       "to_justify_cents}, options {structures, statuts, poles}, vide, aide}.",
+          "parameters" => [ { "name" => "structure_id", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
+                            { "name" => "exercice", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
+        },
+        "post" => {
+          "summary" => "Create a subsidy as the v1 form: title, structure_id, funder_id or funder_name, reference, status (requested, granted, refused, closed), " \
+                       "granted_euros (read strictly: 12,345 or abc is refused under montant_illisible, never rounded), decided_on, period_starts_on, " \
+                       "period_ends_on, report_due_on, reported_on, project_id, pole_id, notes. Anything from another hub is a 404. Requires administratio. " \
+                       "201 {subside (as GET /my/administratif/subsides/{id}), message}; 422 invalid {messages, champs}."
+        }
+      },
+      "/my/administratif/subsides/{id}" => {
+        "get" => {
+          "summary" => "One subsidy for the drawer: the list row plus structure, funder_id, funder_name, project_id, pole_id, announced_cents, period_starts_on, " \
+                       "period_ends_on, reported_on, notes, tranches [{id, nom, reference, date, montant_cents, recue, rubrique_subsides, categorie}] (linked " \
+                       "revenues), depenses [{id, nom, reference, date, montant_cents (excl. VAT), categorie}] (linked expenses), candidats {tranches, depenses} " \
+                       "(pieces of the structure that can still be linked, as v1). Requires administratio; 404 outside the current hub.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "patch" => {
+          "summary" => "Update a subsidy with the fields of POST /my/administratif/subsides. 200 {subside, message}; 422 invalid {messages, champs}.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "delete" => {
+          "summary" => "Delete a subsidy as v1: its linked revenues and expenses stay, without subsidy. 200 {message}.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        }
+      },
+      "/my/administratif/subsides/{id}/champ" => { "patch" => {
+        "summary" => "Edit ONE table cell, as the v1 inline cell: field (title, reference, status, granted, decided_on, report_due_on) and value (granted " \
+                     "read strictly, dates in ISO 8601). 200 {ligne}; 422 invalid {messages, field, champs}.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/administratif/subsides/{id}/pieces" => { "post" => {
+        "summary" => "Link pieces to the subsidy as v1: sorte (tranches = revenues, depenses = expenses) and ids[]; only pieces of the subsidy's structure " \
+                     "without a subsidy are linked. 200 {subside, message, refus [{nom, messages}]} (pieces that refused the link).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/administratif/subsides/{id}/pieces/{sorte}/{piece_id}" => { "delete" => {
+        "summary" => "Unlink one piece (sorte: tranches or depenses) from the subsidy; the piece stays in the books. 200 {subside, message}; " \
+                     "404 when it is not linked to this subsidy. The link is analytic: it stays free in a closed fiscal year, as v1.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "sorte", "in" => "path", "required" => true, "schema" => { "type" => "string", "enum" => %w[tranches depenses] } },
+                          { "name" => "piece_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/administratif/colonnes/{table}" => {
         "patch" => {
           "summary" => "Remember the person's columns for an Administratif table (Administratio::TableColumns): order[] (the full order) and hidden[]. " \
