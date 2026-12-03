@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { messageRefus, refusDe, type Option } from "../../api/administratif";
 import { focus } from "../academy/CadreAcademy";
+import { ChoixCherche, type Chercheur } from "./ChoixCherche";
 
 // Une cellule du tableau qui se modifie sur place (v1 « façon Airtable »,
 // `administratio/_cellule_editable`) : la valeur est un bouton ; il ouvre,
@@ -21,6 +22,8 @@ export type Editeur =
   | { type: "date" }
   | { type: "montant" }
   | { type: "choix"; options: Option[]; vide?: string }
+  // Une liste de données dynamiques (contacts, projets) : elle se cherche.
+  | { type: "recherche"; chercher: Chercheur; vide?: string }
   | { type: "multiple"; options: Option[] };
 
 export type Valeur = string | string[];
@@ -37,6 +40,7 @@ export function CelluleEditable({
   onFermer,
   onEnregistrer,
   declencheur = "cellule",
+  libelleValeur = null,
 }: {
   colonne: string;
   affichage: ReactNode;
@@ -51,6 +55,8 @@ export function CelluleEditable({
   // « cellule » : toute la valeur est le bouton ; « crayon » : un petit bouton
   // à côté de la valeur (quand la valeur est déjà un lien).
   declencheur?: "cellule" | "crayon";
+  // Le libellé de la valeur, pour un éditeur « recherche ».
+  libelleValeur?: string | null;
 }) {
   const bouton = useRef<HTMLButtonElement>(null);
   // Le panneau fermé par un clic sur sa propre cellule ne se rouvre pas aussitôt.
@@ -59,6 +65,9 @@ export function CelluleEditable({
   // Le focus revient à la cellule s'il n'est allé nulle part (le panneau
   // fermé l'a laissé sur la page) et si la cellule est encore là : une rangée
   // qui quitte la liste a déjà donné le focus à sa voisine.
+  // Le retour se fait une fois le panneau retiré (effet après le rendu), pas
+  // à l'image suivante : la rangée remplacée par l'enregistrement aurait pu
+  // emporter le focus entre-temps.
   const rendre = useRef(false);
   const fermer = () => {
     rendre.current = true;
@@ -111,7 +120,7 @@ export function CelluleEditable({
         </button>
       )}
       {ouvert && (
-        <Panneau colonne={colonne} valeur={valeur} editeur={editeur} ancre={bouton} onAnnuler={fermer} onQuitter={quitter} onEnregistrer={onEnregistrer} onFait={fermer} />
+        <Panneau colonne={colonne} valeur={valeur} libelleValeur={libelleValeur} editeur={editeur} ancre={bouton} onAnnuler={fermer} onQuitter={quitter} onEnregistrer={onEnregistrer} onFait={fermer} />
       )}
     </>
   );
@@ -120,6 +129,7 @@ export function CelluleEditable({
 function Panneau({
   colonne,
   valeur,
+  libelleValeur,
   editeur,
   ancre,
   onAnnuler,
@@ -129,6 +139,7 @@ function Panneau({
 }: {
   colonne: string;
   valeur: Valeur;
+  libelleValeur: string | null;
   editeur: Editeur | null;
   ancre: React.RefObject<HTMLButtonElement | null>;
   onAnnuler: () => void;
@@ -138,6 +149,7 @@ function Panneau({
 }) {
   const id = useId();
   const [v, setV] = useState<Valeur>(valeur);
+  const [libelle, setLibelle] = useState<string | null>(libelleValeur);
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [place, setPlace] = useState<{ top: number; left: number; width: number } | null>(null);
@@ -238,7 +250,22 @@ function Panneau({
       ) : (
         <label className="flex flex-col gap-1 text-xs font-bold text-loam-600">
           {colonne}
-          {editeur.type === "choix" ? (
+          {editeur.type === "recherche" ? (
+            <ChoixCherche
+              valeur={v as string}
+              libelle={libelle}
+              chercher={editeur.chercher}
+              vide={editeur.vide}
+              etiquette={colonne}
+              ouvrirAuDepart
+              invalide={!!erreur}
+              decritPar={decrit}
+              onChoisir={(cle, l) => {
+                setV(cle);
+                setLibelle(l);
+              }}
+            />
+          ) : editeur.type === "choix" ? (
             <select
               value={v as string}
               onChange={(e) => setV(e.target.value)}

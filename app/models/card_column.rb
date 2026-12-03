@@ -74,7 +74,9 @@ class CardColumn < ApplicationRecord
   # tableau est ignoré. `update_column` saute les callbacks : la permission
   # d'écrire se demande ici (#1170, même refus que la garde du modèle).
   def self.reorder_in!(table, ids, actor:)
-    columns = table.children.where(recordable_type: "CardColumn").active.includes(:recordable).to_a
+    # Lues dans l'ordre affiché : une colonne non citée garde sa place parmi
+    # les autres (sans ORDER BY, PostgreSQL rend l'ordre de son tas).
+    columns = table.children.where(recordable_type: "CardColumn").active.order(:position, :created_at).includes(:recordable).to_a
     work = columns.select { |c| c.recordable.normal? }
 
     ordered_work = Array(ids).map(&:to_i).filter_map { |id| work.find { |c| c.id == id } }

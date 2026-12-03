@@ -1,6 +1,11 @@
 # 2026-10-27 — les factures de vente émises dans Administratif (Billit → Recommand.eu).
 fr:
   activerecord:
+    attributes:
+      revenue:
+        advance_lines: "lignes d'acompte de factures de vente qui la déduisent"
+      sales_invoice_line:
+        advance_revenue: "Acompte"
     errors:
       messages:
         issued_invoice_frozen: "Une facture émise ne se modifie plus : corrige-la par une note de crédit."
@@ -65,6 +70,23 @@ fr:
       empty_title: "Aucune facture"
       empty_text: "Une facture se prépare en brouillon, puis s'émet : elle reçoit alors son numéro, son PDF et sa recette."
       search_placeholder: "Rechercher un client, un objet, un numéro"
+      # 2026-12-01 : déduire un acompte déjà facturé ou encaissé.
+      advance:
+        add: "Déduire un acompte"
+        add_title: "Retrancher un acompte déjà facturé : la TVA de cette facture ne porte plus que sur le solde."
+        label: "Acompte déjà facturé : %{ref}"
+        label_ph: "Acompte déjà facturé : facture n° … du …"
+        ref_invoice: "facture n° %{number}"
+        of_date: "du %{date}"
+        pill: "Acompte"
+        pill_title: "Montant retranché de la facture, à son taux de TVA"
+        amount: "Montant de l'acompte retranché"
+        panel_heading: "Quel acompte déduire ?"
+        panel_hint: "Les recettes déjà enregistrées pour ce client (facture d'acompte, paiement). Le montant est retranché à son taux de TVA."
+        search_ph: "Rechercher une recette…"
+        no_contact: "Choisis d'abord le client de la facture."
+        none: "Aucune recette trouvée pour ce client."
+        manual: "Saisir l'acompte à la main"
       fields:
         title: "Objet"
         title_ph: "Conception de votre jardin-forêt : acompte de 50 %"
@@ -98,6 +120,7 @@ fr:
         section: "Titre de la section"
         section_ph: "Titre de la section (ex. Plantation de printemps)"
         remove_section: "Retirer le séparateur"
+        remove_advance: "Retirer l'acompte"
         drag_line: "Glisser pour déplacer"
         move_up: "Monter"
         move_down: "Descendre"
@@ -117,6 +140,8 @@ fr:
         not_draft: "La facture est déjà émise."
         no_lines: "Ajoute au moins une ligne."
         no_total: "Le total doit être positif."
+        advance_exceeds: "Un acompte déduit dépasse ce qui est facturé à son taux de TVA."
+        advance_already_deducted: "Un acompte cité est déjà déduit (en tout ou en partie) par une facture émise : il ne reste pas assez à déduire. Reprends la ligne depuis « Déduire un acompte »."
         no_client: "Choisis le client."
         no_address: "L'adresse du client est incomplète (rue, code postal, ville) : complète sa fiche. Elle n'est facultative que pour un particulier, sans n° de TVA."
         no_iban: "La structure émettrice n'a pas d'IBAN : complète-la dans Réglages."

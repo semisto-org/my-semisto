@@ -162,7 +162,9 @@ class ProjectMerge
 
   def merge_card_table!(root, landing)
     columns = landing.children.where(recordable_type: "CardColumn").includes(:recordable).to_a
-    root.children.where(recordable_type: "CardColumn").includes(:recordable).to_a.each do |column|
+    # Dans l'ordre du tableau fusionné : ses colonnes de travail arrivent à la
+    # suite dans le même ordre (sans ORDER BY, celui du tas de PostgreSQL).
+    root.children.where(recordable_type: "CardColumn").order(:position, :created_at).includes(:recordable).to_a.each do |column|
       twin = column.recordable.system? && columns.detect { |c| c.recordable.kind == column.recordable.kind }
       if twin
         column.children.to_a.each { |card| move_under!(card, twin) }
