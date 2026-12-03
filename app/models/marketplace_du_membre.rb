@@ -26,11 +26,14 @@ class MarketplaceDuMembre
     @member = member
     @kind = kind.to_s.presence_in(MarketplaceListing::KINDS)
     @semisto = filter.to_s == "semisto"
+    # « Mes annonces » : les siennes, dans tous leurs états (la v1 `filter=mine`).
+    @mine = filter.to_s == "mine"
     @kind = nil if @semisto # la v1 n'offre qu'un filtre à la fois
     @q = q.to_s.strip.first(QUERY_MAX)
   end
 
   def semisto? = @semisto
+  def mine? = @mine
 
   def hubs
     @hubs ||= MarketplaceListing.hubs_for(member).to_a
@@ -38,7 +41,7 @@ class MarketplaceDuMembre
 
   def as_json(*)
     {
-      filtres: { kind: kind, semisto: semisto?, q: q.presence },
+      filtres: { kind: kind, semisto: semisto?, mine: mine?, q: q.presence },
       hubs: hubs.map { |h| { id: h.id, name: h.name } },
       moderation: moderation,
       debouches: debouches,
@@ -57,8 +60,9 @@ class MarketplaceDuMembre
     @annonces ||= if semisto?
       []
     else
-      MarketplaceListing.where(hub_id: hub_ids).of_kind(kind).matching(q).published
-                        .includes(:member, photos_attachments: :blob).newest_first.limit(LIMITE + 1)
+      scope = MarketplaceListing.where(hub_id: hub_ids).of_kind(kind).matching(q)
+      scope = mine? ? scope.where(member: member) : scope.published
+      scope.includes(:member, photos_attachments: :blob).newest_first.limit(LIMITE + 1)
                         .map { |listing| annonce(listing) }
     end
   end
@@ -72,6 +76,7 @@ class MarketplaceDuMembre
       author: { id: listing.member_id, name: listing.member.display_name },
       mine: listing.authored_by?(member),
       validated: listing.validated?,
+      status: listing.status,
       price: [ helpers.marketplace_semos_label(listing), helpers.marketplace_donation_label(listing) ].compact
                                                                                                     .join(" #{I18n.t("marketplace.price.or")} "),
       location: helpers.marketplace_location_label(listing),
@@ -90,10 +95,10 @@ class MarketplaceDuMembre
   end
 
   # Comme la v1 : pas de débouchés sur un filtre de type (seul « Proposé par
-  # Semisto » les montre alors). « Mes annonces » et le don ne sont pas encore
-  # portés en v2.
+  # Semisto » les montre alors), ni sur « Mes annonces ». Le filtre du don
+  # n'est pas encore porté en v2.
   def debouches
-    return [] if kind
+    return [] if kind || mine?
     outlets = SemosOutlet.where(hub_id: hub_ids).on_sale.includes(:pole).ordered.to_a
     words = q.split.map { |w| I18n.transliterate(w).downcase }
     outlets = outlets.select { |o| words.all? { |w| I18n.transliterate("#{o.title} #{o.pole.label}").downcase.include?(w) } } if words.any?

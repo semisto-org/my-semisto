@@ -16,7 +16,7 @@ const ME = {
 
 const annonce = (id: number, title: string, extra: Partial<Annonce> = {}): Annonce => ({
   id, hub_id: 1, kind: "product", kind_label: "Produit", title,
-  author: { id: 9, name: "Tom Exemple" }, mine: false, validated: true,
+  author: { id: 9, name: "Tom Exemple" }, mine: false, validated: true, status: "published",
   price: "0,5 Semos le pot ou 20 € de don à Semisto", location: "Retrait à Yvoir", online: false, stock: "5 disponibles",
   photo_url: null, ...extra,
 });
@@ -66,13 +66,13 @@ describe("Marketplace", () => {
     window.history.replaceState(null, "", "/");
   });
 
-  it("la grille : cartes en liens étirés vers la v1, prix, photo, état de modération, hub quand j'en ai plusieurs", async () => {
+  it("la grille : cartes en liens étirés vers la page v2 de l'annonce, prix, photo, état de modération, hub quand j'en ai plusieurs", async () => {
     const appels = stub();
     renderPage("/marketplace");
     const annonces = await screen.findByRole("region", { name: "Annonces des membres" });
     expect(appels.some((u) => u.endsWith("/api/v1/my/marketplace"))).toBe(true);
     const confiture = within(annonces).getByRole("link", { name: "Confiture de cornouilles" });
-    expect(confiture).toHaveAttribute("href", "/my/marketplace/1");
+    expect(confiture).toHaveAttribute("href", "/marketplace/1");
     const carte = confiture.closest("li")!;
     expect(within(carte).getByText("Pas encore validée")).toBeInTheDocument();
     expect(within(carte).getByText("0,5 Semos le pot ou 20 € de don à Semisto")).toBeInTheDocument();
@@ -97,11 +97,11 @@ describe("Marketplace", () => {
     expect(screen.queryByText("Semisto Wallonie")).not.toBeInTheDocument();
   });
 
-  it("les liens vers la v1 ; « Modération » seulement pour qui modère", async () => {
+  it("publier en v2, les échanges et la modération dans la v1 ; « Modération » seulement pour qui modère", async () => {
     stub();
     renderPage("/marketplace");
     await screen.findByRole("region", { name: "Annonces des membres" });
-    expect(screen.getByRole("link", { name: /Proposer une annonce/ })).toHaveAttribute("href", "/my/marketplace/new");
+    expect(screen.getByRole("link", { name: /Proposer une annonce/ })).toHaveAttribute("href", "/marketplace/new");
     expect(screen.getByRole("link", { name: "Mes échanges" })).toHaveAttribute("href", "/my/marketplace/orders");
     expect(screen.queryByRole("link", { name: /Modération/ })).not.toBeInTheDocument();
     cleanup();
@@ -129,6 +129,41 @@ describe("Marketplace", () => {
     fireEvent.submit(screen.getByRole("search"));
     await waitFor(() => expect(appels.some((u) => u.endsWith("/my/marketplace?filter=semisto&q=figue"))).toBe(true));
     expect(window.location.search).toBe("?filter=semisto&q=figue");
+  });
+
+  it("« Mes annonces » : le filtre va dans l'URL et à l'API, chaque état a sa pastille", async () => {
+    const appels = stub((url) =>
+      url.includes("filter=mine")
+        ? {
+            ...structuredClone(TOUT),
+            filtres: { kind: null, semisto: false, mine: true, q: null },
+            debouches: [],
+            annonces: [
+              annonce(1, "Confiture de cornouilles", { mine: true, status: "archived" }),
+              annonce(3, "Cours de djembé", { mine: true, status: "withdrawn", validated: false }),
+            ],
+          }
+        : structuredClone(TOUT),
+    );
+    renderPage("/marketplace");
+    await screen.findByRole("region", { name: "Annonces des membres" });
+    fireEvent.click(screen.getByRole("button", { name: "Mes annonces" }));
+    await waitFor(() => expect(appels.some((u) => u.endsWith("/my/marketplace?filter=mine"))).toBe(true));
+    expect(window.location.search).toBe("?filter=mine");
+    expect(screen.getByRole("button", { name: "Mes annonces" })).toHaveAttribute("aria-pressed", "true");
+    const archivee = (await screen.findByRole("link", { name: "Confiture de cornouilles" })).closest("li")!;
+    expect(within(archivee).getByText("Retirée")).toBeInTheDocument();
+    const retiree = screen.getByRole("link", { name: "Cours de djembé" }).closest("li")!;
+    expect(within(retiree).getByText("Retirée par la modération")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Proposé par Semisto" })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getAllByRole("status").some((s) => s.textContent === "Mes annonces : 2 annonces.")).toBe(true));
+  });
+
+  it("« Mes annonces » sans annonce : le texte de la v1", async () => {
+    stub(() => ({ ...structuredClone(TOUT), filtres: { kind: null, semisto: false, mine: true, q: null }, annonces: [], debouches: [] }));
+    renderPage("/marketplace?filter=mine");
+    expect(await screen.findByText("Tu n'as encore publié aucune annonce.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Retirer les filtres" })).not.toBeInTheDocument();
   });
 
   it("sur « Proposé par Semisto », les débouchés seuls", async () => {
