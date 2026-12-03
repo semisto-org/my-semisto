@@ -1136,6 +1136,52 @@ class OpenapiGenerator
                      "suppression {possible, motif_requis, refus (exercice_cloture|piece_especes|rapprochee|null)}}. Requires administratio; 404 for another hub.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      # v2 : les Membres de l'ASBL ; les gestes de la fiche passent par /administratio/members/{id}/….
+      "/my/administratif/membres" => { "get" => {
+        "summary" => "The members of the hub's ASBL (v1 /administratio/members): every enrollment of the hub (of the structure when structure_id is given), sorted by " \
+                     "name, filtered by membership_type (adherent|effectif) and fee_status (current|offered|pending|overdue|none), same parameter names as v1. " \
+                     "Requires administratio (403 insufficient_scope otherwise). administratif_membres {contexte, barre, colonnes {table: members, …}, filtres, " \
+                     "compteurs {types, cotisations}, lignes [{id, member, autres_adresses, email, type {cle, libelle}, joined_on, effectif_since, " \
+                     "fee {cle, libelle, demande_le, payee_le, rappel_le}, fee_due (cents or null), account, address, address_multiligne, left_on, valeurs}], " \
+                     "total, totaux {fee_due}, aucun, options {types, cotisations, sorties}, liens {nouveau, promouvoir, bareme, envois}}.",
+        "parameters" => %w[structure_id exercice membership_type fee_status].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
+      } },
+      "/my/administratif/membres/{id}" => { "get" => {
+        "summary" => "The member drawer (v1 /administratio/members/:id): membre {id, nom, email, type, cotisation, joined_on, effectif_since, compte, compte_en_silence, structure, " \
+                     "registre {address, left_on, leave_reason, raison}, journal_types [{type, effective_on}] (the dated type journal, read only: a type change " \
+                     "is PATCH /administratio/members/{id}/change_type, which appends a line), cotisations [{id, du, au, montant_cents, statut, payee_le}], " \
+                     "a_regler {id, montant_cents, du, au, demande_le, rappel_le, rappel_possible} or null, adresses {principale, secondaires [{id, email, confirmee}]}}. " \
+                     "Requires administratio; 404 for an enrollment of another hub.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/administratif/membres/{id}/champ" => { "patch" => {
+        "summary" => "Inline edit of ONE cell of the members table (v1 PATCH /administratio/members/:id/champ, same whitelist): field joined_on (ISO date) or " \
+                     "address (a multi-line address is edited in the registry instead). Requires administratio. ligne (the row as in the list). " \
+                     "422 {error {code invalid, field, messages}}; 404 for another hub.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object",
+                           "properties" => { "field" => { "type" => "string" }, "value" => { "type" => "string" } }, "required" => [ "field" ] } } } }
+      } },
+      "/my/administratif/membres/{id}/adresses" => { "post" => {
+        "summary" => "Add a secondary e-mail address to the member (v1 edit_emails): it receives a confirmation link and only counts once confirmed. " \
+                     "Requires administratio. 201 membre (as GET); 422 {error {code invalid, messages, champs {email}}}.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object",
+                           "properties" => { "email" => { "type" => "string" } }, "required" => [ "email" ] } } } }
+      } },
+      "/my/administratif/membres/{id}/adresses/{email_id}" => { "delete" => {
+        "summary" => "Remove a secondary address of the member. Requires administratio. membre (as GET); 404 for an address of another member.",
+        "parameters" => %w[id email_id].map { |nom| { "name" => nom, "in" => "path", "required" => true, "schema" => { "type" => "integer" } } }
+      } },
+      "/my/administratif/membres/{id}/adresses/{email_id}/renvoyer" => { "post" => {
+        "summary" => "Send the confirmation link of an unconfirmed secondary address again. Requires administratio. membre (as GET).",
+        "parameters" => %w[id email_id].map { |nom| { "name" => nom, "in" => "path", "required" => true, "schema" => { "type" => "integer" } } }
+      } },
+      "/my/administratif/membres/{id}/adresses/{email_id}/principale" => { "patch" => {
+        "summary" => "Make a confirmed secondary address the member's primary one (the former primary becomes secondary). Requires administratio. " \
+                     "membre (as GET); 422 {error {code not_confirmed}} for an unconfirmed address.",
+        "parameters" => %w[id email_id].map { |nom| { "name" => nom, "in" => "path", "required" => true, "schema" => { "type" => "integer" } } }
+      } },
       # v2 (A15) : le Comptoir d'Administratif, ses produits et ses ventes.
       "/my/administratif/produits" => {
         "get" => {

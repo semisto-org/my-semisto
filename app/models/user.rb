@@ -167,6 +167,9 @@ class User < ApplicationRecord
   # humain relié à un Member reçoit une adhésion dans chaque hub où il a un accès
   # staff (parité Member.backfill_from_users!). Idempotent, jamais pour Nova.
   after_save :ensure_member_enrollments, if: -> { kind == "human" && saved_change_to_member_id? }
+  # #98 — une fiche qui reçoit son compte (création, inscription, invitation,
+  # rattachement) perd les adresses secondaires posées par d'autres avant lui.
+  after_save -> { member.oublier_adresses_posees_par_d_autres! }, if: -> { saved_change_to_member_id? && member }
 
   # ISC-202 — cet utilisateur détient-il un grant pour `interface` ? Les interfaces
   # hub-scopées vérifient le hub donné (défaut : Current.hub) ; les interfaces
