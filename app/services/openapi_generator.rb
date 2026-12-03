@@ -1302,6 +1302,17 @@ class OpenapiGenerator
           { "name" => "after_day", "in" => "query", "schema" => { "type" => "string", "format" => "date" } }
         ]
       } },
+      "/my/projects/{project_id}/reporting" => { "get" => {
+        "summary" => "The Reporting tab of a project, read only, with the figures of the v1 screen computed the same way. Resolved in " \
+                     "the project's own hub (one of mine) with v1's rule, readable_in_hub; 404 otherwise (trash, template, an Academy " \
+                     "session I am not in, a project not mine when my membership reads « Ses projets »). Requires projecto, checked " \
+                     "before the lookup. projet {id, name, hub_id, kind, pole, archived, design, academy}, onglets {messages, taches, " \
+                     "documents}, heures {total, dans_le_forfait, hors_forfait, benevoles} (active timesheets), finances " \
+                     "{revenues_cents, expenses_cents} (excl. VAT, null on a design project), academy {participants, encaisse_cents, " \
+                     "adhesions, categories [{label, prises, quota}]} or null, pointages [{id, personne, date, description, heures, " \
+                     "nature (facturable|hors_forfait|benevole)}] newest first, suivi_du_temps (time tracking enabled).",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/notifications" => { "get" => { "summary" => "« Pour toi », all hubs merged: a_toi (mentions, comments, messages, assignments, check-ins, unread) and du_nouveau (other unread of the last 7 days), one line per thread, messaging, boosts, reminders and event created/updated left out." } },
       "/my/search" => {
         "get" => {

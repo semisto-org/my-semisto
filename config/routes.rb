@@ -2749,6 +2749,8 @@ end
       get "my/projects/:project_id/home", to: "my_project_homes#show"
       # v2 : l'onglet « Activité » d'un projet, le fil v1 par tranches (curseur).
       get "my/projects/:project_id/activity", to: "my_project_activities#show"
+      # v2 : l'onglet « Reporting » d'un projet, en lecture (heures, compta, Academy, temps passé).
+      get "my/projects/:project_id/reporting", to: "my_project_reportings#show"
       # v2 : « Pour toi », les notifications tous hubs.
       get "my/notifications", to: "my_notifications#index"
       # v2 : la recherche, tous hubs (même portée que l'écran v1, hub par hub).
