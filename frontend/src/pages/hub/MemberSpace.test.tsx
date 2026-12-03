@@ -193,7 +193,7 @@ describe("Hub settings: Semos outlets", () => {
     const calls = stub("semos-outlets", "hub_reglages_semos_outlets", structuredClone(SEMOS), {
       replies: {
         "PATCH /api/v1/hub_settings/semos_outlets/10": [
-          { error: { code: "invalid", messages: ["Prix en Semos doit être supérieur à 0"], fields: ["price_cents"] } },
+          { error: { code: "invalid", messages: ["Prix en Semos doit être inférieur ou égal à 2147483647"], fields: ["price_cents"] } },
           422,
         ],
       },
@@ -207,21 +207,26 @@ describe("Hub settings: Semos outlets", () => {
     expect(price).toHaveValue("1,5");
     expect(price).toHaveAttribute("inputmode", "decimal");
 
-    fireEvent.change(price, { target: { value: "1,555" } });
-    fireEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
-    await waitFor(() => expect(price).toHaveFocus());
-    expect(price).toHaveAttribute("aria-invalid", "true");
-    expect(price).toHaveAccessibleDescription("Prix en Semos : un nombre, comme 1,5, avec deux décimales au plus.");
+    // What the server's reader (`MontantSaisi`) refuses is refused here first, on the field.
+    for (const typed of ["1,555", "1.234", "1e9", "Infinity", "0", "-2", "deux"]) {
+      fireEvent.change(price, { target: { value: typed } });
+      fireEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+      await waitFor(() => expect(price).toHaveAccessibleDescription("Prix en Semos : un nombre plus grand que 0, comme 1,5, avec deux décimales au plus."));
+      expect(price).toHaveFocus();
+      expect(price).toHaveAttribute("aria-invalid", "true");
+      price.blur();
+    }
     expect(calls.some((c) => c.method === "PATCH")).toBe(false);
 
-    fireEvent.change(price, { target: { value: "0" } });
+    // Above the column's bound: the model's refusal comes back on the field.
+    fireEvent.change(price, { target: { value: "21474837" } });
     price.blur();
     fireEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
-    await waitFor(() => expect(price).toHaveAccessibleDescription("Pas enregistré : Prix en Semos doit être supérieur à 0"));
+    await waitFor(() => expect(price).toHaveAccessibleDescription("Pas enregistré : Prix en Semos doit être inférieur ou égal à 2147483647"));
     await waitFor(() => expect(price).toHaveFocus());
     expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({
       semos_outlet: {
-        title: "Godet", description: "", price: "0", stock: "", member_yearly_cap: "30", pole_wide_cap: true,
+        title: "Godet", description: "", price: "21474837", stock: "", member_yearly_cap: "30", pole_wide_cap: true,
         available_from: "", available_until: "", training_type_id: "", promo_amount: "", active: true,
       },
     });
@@ -302,8 +307,15 @@ describe("Hub settings: Marketplace", () => {
     });
     renderPage("/hub/reglages/marketplace");
     await screen.findByRole("group", { name: "Modérateurs" });
-    expect(screen.getByText("Choisis (1) : Jeanne Dupont.")).toBeInTheDocument();
+    expect(screen.getByText("Retenus (1) : Jeanne Dupont.")).toBeInTheDocument();
+    const count = () => screen.getAllByRole("status").find((n) => n.className === "sr-only")!;
+    expect(count()).toBeEmptyDOMElement();
+    fireEvent.change(screen.getByLabelText("Chercher un membre"), { target: { value: "zz" } });
+    expect(count()).toHaveTextContent("Personne ne correspond.");
+    fireEvent.change(screen.getByLabelText("Chercher un membre"), { target: { value: "exemple" } });
+    expect(count()).toHaveTextContent("2 membres affichés.");
     fireEvent.change(screen.getByLabelText("Chercher un membre"), { target: { value: "eloi" } });
+    expect(count()).toHaveTextContent("1 membre affiché.");
     expect(screen.queryByRole("checkbox", { name: /Jeanne Dupont/ })).toBeNull();
     fireEvent.click(screen.getByRole("checkbox", { name: /Éloi Martin/ }));
     const cap = screen.getByLabelText("Récompenses par membre et par mois");

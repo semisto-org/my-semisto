@@ -184,7 +184,7 @@ class HubReglagesVue
     }
   end
 
-  # C8 — « Semos outlets » (v1 `HubSettings::SemosOutletsController#index`):
+  # C8: « Semos outlets » (v1 `HubSettings::SemosOutletsController#index`):
   # what each pole sells to its members in Semos, the vouchers to hand over, the
   # last closed ones. Every amount and label is written HERE, by the same
   # `Semos.amount` and the same translations as v1, so the screen never formats
@@ -205,7 +205,7 @@ class HubReglagesVue
     }
   end
 
-  # C8 — « Marketplace » (v1 `HubSettings::MarketplaceController#show`): the
+  # C8: « Marketplace » (v1 `HubSettings::MarketplaceController#show`): the
   # moderators among the hub's members and the monthly reward cap. Writes:
   # `PATCH /hub_settings/marketplace`.
   def marketplace

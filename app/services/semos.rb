@@ -13,14 +13,13 @@ module Semos
     end
   end
 
-  # Read an amount typed on a screen (« 1,5 », « 1.5 », « 1 000 ») into cents:
-  # the price of an outlet in Semos, its promo amount in euros. nil when the text
-  # is not a number. One reader for v1 and the API, so a typed amount never means
-  # two things.
-  def self.cents_from_text(text)
-    value = BigDecimal(text.to_s.gsub(/[[:space:]]/, "").tr(",", "."), exception: false)
-    value ? (value * 100).round.to_i : nil
-  end
+  # Read an amount typed on a screen (« 1,5 », « 1 000 », « 12,50 ») into
+  # cents: the price of an outlet in Semos, its promo amount in euros. It is
+  # the project's one reader of typed amounts, `MontantSaisi`: two decimals at
+  # most, never rounded (« 1,555 » and « 1.234 » are refused, not read as 1,56
+  # or 1,23), no exponent, no `Infinity`. nil when the text does not read; the
+  # caller refuses it.
+  def self.cents_from_text(text) = MontantSaisi.cents(text)
 
   def self.percent(basis_points)
     number = ActiveSupport::NumberHelper.number_to_rounded(

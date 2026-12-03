@@ -12,6 +12,7 @@ import {
   type SemosRedemption,
 } from "../../api/hubReglages";
 import { ApiError } from "../../api/client";
+import { lireMontantPositif } from "../../lib/montantSaisi";
 import { ListeCherchable } from "../../ui/ListeCherchable";
 import { bouton, CadreReglages, carte, champ, etiquette, lienDiscret, raison, useAdminDuHub, useFocusApres, useRefus } from "./CadreReglages";
 
@@ -21,16 +22,16 @@ import { bouton, CadreReglages, carte, champ, etiquette, lienDiscret, raison, us
 //
 // Amounts. Every amount and label on this screen comes formatted by the server
 // (`Semos.amount`, as v1). The form sends the amounts AS TYPED (« 1,5 ») and the
-// server reads them with the same rule as v1 (`Semos.cents_from_text`); the only
-// check made here is the shape of the number, so a typo is refused on its field
-// before the round trip, and more than two decimals is refused instead of being
-// rounded in silence. Every other rule (price above 0, an activity needs an
-// amount, the sale window in order) is the model's, and its message comes back
-// on the faulty field.
+// server reads them with the project's one reader of typed amounts
+// (`MontantSaisi`, through `Semos.cents_from_text`). The screen checks them
+// first with its twin, `lireMontantPositif`, so what the server would refuse
+// (« 1,555 », « 1e9 », a word, zero) is refused on its field before the round
+// trip. Every other rule (the upper bound, an activity needs an amount, the
+// sale window in order) is the model's, and its message comes back on the
+// faulty field.
 //
 // The description stays plain text, as in v1: the column stores it as typed.
 
-const DECIMAL = /^\d[\d\s  ]*([.,]\d{1,2})?$/;
 const WHOLE = /^\d+$/;
 
 const pluralVouchers = (n: number) => (n === 1 ? "1 bon" : `${n} bons`);
@@ -63,6 +64,9 @@ export function SemosOutlets() {
 }
 
 function PendingVouchers({ vouchers, announce }: { vouchers: SemosRedemption[]; announce: (t: string) => void }) {
+  // A voucher that leaves the list unmounts: the list, which stays, moves the
+  // focus after the render that removed it (post-commit effect).
+  const focusAfter = useFocusApres();
   return (
     <section aria-labelledby="vouchers-pending" className="flex flex-col gap-3">
       <h2 id="vouchers-pending" tabIndex={-1} className="m-0 text-lg font-bold text-loam-900 focus:outline-none">
@@ -77,7 +81,13 @@ function PendingVouchers({ vouchers, announce }: { vouchers: SemosRedemption[]; 
       ) : (
         <ul className="m-0 flex list-none flex-col gap-3 p-0">
           {vouchers.map((v, i) => (
-            <PendingVoucher key={v.id} voucher={v} next={vouchers[i + 1] ?? vouchers[i - 1]} announce={announce} />
+            <PendingVoucher
+              key={v.id}
+              voucher={v}
+              next={vouchers[i + 1] ?? vouchers[i - 1]}
+              announce={announce}
+              leave={(next) => focusAfter(() => (next && document.getElementById(`voucher-${next.id}-title`)) ?? document.getElementById("vouchers-pending"))}
+            />
           ))}
         </ul>
       )}
@@ -85,7 +95,17 @@ function PendingVouchers({ vouchers, announce }: { vouchers: SemosRedemption[]; 
   );
 }
 
-function PendingVoucher({ voucher, next, announce }: { voucher: SemosRedemption; next?: SemosRedemption; announce: (t: string) => void }) {
+function PendingVoucher({
+  voucher,
+  next,
+  announce,
+  leave,
+}: {
+  voucher: SemosRedemption;
+  next?: SemosRedemption;
+  announce: (t: string) => void;
+  leave: (next?: SemosRedemption) => void;
+}) {
   const honor = useHonorRedemption();
   const cancel = useCancelRedemption();
   const [confirming, setConfirming] = useState(false);
@@ -101,8 +121,7 @@ function PendingVoucher({ voucher, next, announce }: { voucher: SemosRedemption;
 
   // The voucher leaves the list once read again (mutateAsync waits for it):
   // the focus goes to the next voucher, or to the section title.
-  const afterLeaving = () =>
-    requestAnimationFrame(() => ((next && document.getElementById(`voucher-${next.id}-title`)) ?? document.getElementById("vouchers-pending"))?.focus());
+  const afterLeaving = () => leave(next);
 
   const markHonored = () => {
     if (busy) return;
@@ -201,6 +220,7 @@ function PendingVoucher({ voucher, next, announce }: { voucher: SemosRedemption;
 
 function Catalogue({ settings, announce }: { settings: SemosOutletsSettings; announce: (t: string) => void }) {
   const seed = useSeedSemosOutlets();
+  const focusAfter = useFocusApres();
   const refusal = useRefus("outlets-seed-error");
 
   const seedRatified = () => {
@@ -217,7 +237,7 @@ function Catalogue({ settings, announce }: { settings: SemosOutletsSettings; ann
               ? "1 débouché posé, retiré de la vente : relis-le avant de l'ouvrir."
               : `${n} débouchés posés, retirés de la vente : relis-les avant de les ouvrir.`,
         );
-        requestAnimationFrame(() => document.getElementById("outlets-catalogue")?.focus());
+        focusAfter("outlets-catalogue");
       },
       (x) => refusal.poser(`Rien n'a été posé : ${raison(x, "réessaie.")}`),
     );
@@ -362,8 +382,9 @@ function AddOutlet({ settings, announce }: { settings: SemosOutletsSettings; ann
         setOpen(false);
         setRound((n) => n + 1);
         announce(`Débouché « ${fields.title} » ajouté.`);
-        // The new outlet is in the list read again: its title takes the focus.
-        requestAnimationFrame(() => document.getElementById(`outlet-${r.semos_outlet.id}-title`)?.focus());
+        // The new outlet is in the list read again: its title takes the focus,
+        // after the render that shows it.
+        focusAfter(`outlet-${r.semos_outlet.id}-title`);
       },
       (x) => refusal.poser(`Pas ajouté : ${raison(x, "réessaie.")}`, faultyField(x, "outlet-new")),
     );
@@ -502,12 +523,13 @@ function OutletForm({
     const title = f.title.trim();
     if (!title) return refusal.poser("Débouché : à remplir.", id("title-field"));
     if (!f.price.trim()) return refusal.poser("Prix en Semos : à remplir.", id("price"));
-    if (!DECIMAL.test(f.price.trim())) return refusal.poser("Prix en Semos : un nombre, comme 1,5, avec deux décimales au plus.", id("price"));
+    if (lireMontantPositif(f.price) === null)
+      return refusal.poser("Prix en Semos : un nombre plus grand que 0, comme 1,5, avec deux décimales au plus.", id("price"));
     if (f.stock.trim() && !WHOLE.test(f.stock.trim())) return refusal.poser("Stock : un nombre entier, ou vide pour un stock libre.", id("stock"));
     if (f.member_yearly_cap.trim() && !WHOLE.test(f.member_yearly_cap.trim()))
       return refusal.poser("Plafond par membre et par an : un nombre entier, ou vide pour aucun plafond.", id("cap"));
-    if (f.promo_amount.trim() && !DECIMAL.test(f.promo_amount.trim()))
-      return refusal.poser("Réduction en euros : un nombre, comme 12,50, avec deux décimales au plus.", id("promo"));
+    if (f.promo_amount.trim() && lireMontantPositif(f.promo_amount) === null)
+      return refusal.poser("Réduction en euros : un nombre plus grand que 0, comme 12,50, avec deux décimales au plus.", id("promo"));
     refusal.poser(null);
     send({
       ...f,

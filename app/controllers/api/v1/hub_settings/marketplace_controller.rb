@@ -1,7 +1,7 @@
 module Api
   module V1
     module HubSettings
-      # C8 — the members' marketplace settings through the API, mirror of
+      # C8: the members' marketplace settings through the API, mirror of
       # `::HubSettings::MarketplaceController`: the moderators (members of the
       # hub, `moderator_ids` replaces the list) and the monthly cap of rewards
       # per member. Same model methods (`MarketplaceModerator.assign!`,
