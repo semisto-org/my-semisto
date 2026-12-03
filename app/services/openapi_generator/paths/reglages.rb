@@ -27,13 +27,18 @@ class OpenapiGenerator
                                       "invalid_locale outside the shipped locales. #{ADMIN}" }
           },
           "/hub_settings/finances" => {
-            "patch" => { "summary" => "Finances lens settings. Body: {safety_months, reference_hourly_rate_euros} — only " \
-                                      "the keys sent are touched; an empty value resets the default; out-of-bounds values " \
-                                      "are clamped. #{ADMIN}" }
+            "patch" => { "summary" => "Finances lens settings. Body: {safety_months (0.5 to 24, in steps of 0.5), " \
+                                      "reference_hourly_rate_euros (an amount in euros, 1 to 1000, read like any typed amount: " \
+                                      "\"85,50\", \"1 000\")}. Only the keys sent are touched; an empty value resets the default " \
+                                      "(the rate becomes unset). Anything unreadable, zero, negative or out of bounds is refused, " \
+                                      "nothing written: 422 invalid_safety_months or invalid_hourly_rate with messages. #{ADMIN}" }
           },
           "/hub_settings/fiscality" => {
             "patch" => { "summary" => "Hub fiscality: {vat_rates_text: \"0, 6, 12, 21\", mileage_rate_euros: \"0,42\"}. " \
-                                      "422 invalid on a malformed rate. #{ADMIN}" }
+                                      "422 invalid (with messages) on a malformed rate, on a comma between two digits " \
+                                      "(\"5,5\": decimals take a point), or when a removed rate is still carried by documents " \
+                                      "of the hub (expenses, revenues and their lines, sales invoice lines, shop products): the message names " \
+                                      "the rate and the count. #{ADMIN}" }
           },
           "/hub_settings/google_calendar" => {
             "patch" => { "summary" => "Turn the hub's Google Calendar event sync on or off. Body: {enabled: true|false}. " \

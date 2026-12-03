@@ -72,6 +72,9 @@ import { CongesScolaires } from "../pages/CongesScolaires";
 import { Personnes as HubReglagesPersonnes } from "../pages/hub/Personnes";
 import { Categories as HubReglagesCategories } from "../pages/hub/Categories";
 import { Groupes as HubReglagesGroupes } from "../pages/hub/Groupes";
+import { FinancesSettings, GoogleCalendarSettings, LanguageSettings, TaxSettings, WelcomeScreenSettings } from "../pages/hub/SimpleSettings";
+import { NovaSettings } from "../pages/hub/NovaSettings";
+import { ApiTokens } from "../pages/hub/ApiTokens";
 import { Emails as HubEmails, Exports as HubExports, Trash as HubTrash } from "../pages/hub/HubData";
 import { Modeles as HubReglagesModeles } from "../pages/hub/Modeles";
 import { ModelesListes as HubReglagesModelesListes } from "../pages/hub/ModelesListes";
@@ -204,6 +207,13 @@ export const routes = [
       { path: "hub/reglages", element: <Navigate to="/hub/reglages/personnes" replace /> },
       { path: "hub/reglages/personnes", element: <HubReglagesPersonnes /> },
       { path: "hub/reglages/groupes", element: <HubReglagesGroupes /> },
+      { path: "hub/settings/language", element: <LanguageSettings /> },
+      { path: "hub/settings/finances", element: <FinancesSettings /> },
+      { path: "hub/settings/taxes", element: <TaxSettings /> },
+      { path: "hub/settings/welcome-screen", element: <WelcomeScreenSettings /> },
+      { path: "hub/settings/google-calendar", element: <GoogleCalendarSettings /> },
+      { path: "hub/settings/nova", element: <NovaSettings /> },
+      { path: "hub/settings/api-tokens", element: <ApiTokens /> },
       { path: "hub/reglages/exports", element: <HubExports /> },
       { path: "hub/reglages/trash", element: <HubTrash /> },
       { path: "hub/reglages/emails", element: <HubEmails /> },
