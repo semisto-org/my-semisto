@@ -54,6 +54,26 @@ class OpenapiGenerator
                        "parameters" => [ query("limit", type: "integer", minimum: 1, maximum: 200, default: 50),
                                          query("offset", type: "integer", minimum: 0, default: 0) ] }
           },
+          "/my/semos/transfer" => {
+            "get" => { "summary" => "« Envoyer des Semos » as the My Semisto screen fills it: status (active|frozen) of the " \
+                                    "bearer's own wallet, balance_cents, spendable_cents (balance minus floor, never below 0), " \
+                                    "memo_max, and recipients [{id, name, city, initials, color, avatar_url}]: members listed in " \
+                                    "the directory whose wallet is active in the same hub as the bearer's, the bearer excluded, " \
+                                    "by name. Ignores the token's hub, like /my/semos/wallet. Scope projecto. 403 " \
+                                    "asbl_members_only, 404 no_wallet. #{CENTI}" }
+          },
+          "/my/semos/transfers" => {
+            "post" => { "summary" => "Send Semos to another member, immediately and for good (P33): recipient_id (one of the " \
+                                     "recipients above), amount (a positive decimal string to the hundredth, « 2 », « 1,5 » or " \
+                                     "« 0.25 »), memo (required, at most memo_max characters), confirm (true, the screen's " \
+                                     "checkbox), and an Idempotency-Key header (16 to 100 letters, digits, - or _), one per filled " \
+                                     "form: a replay with the same key answers 200 with the first result and writes nothing, " \
+                                     "422 idempotency_key_required without one. The recipient is told by email. 201 {entry_id, " \
+                                     "amount_cents, recipient_name, message}. Scope projecto. A gesture of the screen only: 403 screen_only for a Bearer token, 403 " \
+                                     "impersonation_refused while impersonating, 422 confirm_required, 422 transfer_refused " \
+                                     "{message} (no recipient, oneself, another hub, a bad amount, no memo, a memo too long, " \
+                                     "below the floor, a frozen wallet). 403 asbl_members_only, 404 no_wallet. #{CENTI}" }
+          },
           "/financio/semos" => {
             "get" => { "summary" => "Finances › Semos, the steering board (same figures as the screen): money in " \
                                     "circulation, common pot, active wallets, wallets at the floor, ledger chain check, and " \
