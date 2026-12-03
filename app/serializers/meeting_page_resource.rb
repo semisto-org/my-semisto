@@ -1,6 +1,7 @@
 # v2 : la page d'une réunion en lecture (`GET /api/v1/my/meetings/:id`). Même
 # lecture que l'écran v1 `schedule_entries#show` ; hors mode réunion, comme à
-# l'écran, ni ordre du jour, ni statut, ni compte rendu.
+# l'écran, ni ordre du jour, ni statut, ni compte rendu. Le texte riche sort par
+# `RichText#to_s` : le rendu ActionText, ASSAINI, pour tout client (jeton compris).
 class MeetingPageResource
   HELPERS = ApplicationController.helpers
 
@@ -17,7 +18,7 @@ class MeetingPageResource
         when_label: HELPERS.schedule_entry_when(entry).presence,
         location: lieu(entry),
         video_url: (entry.meeting_url if entry.joinable?),
-        notes_html: (entry.notes.body.to_html if entry.notes.present? && entry.notes.to_plain_text.strip.present?),
+        notes_html: (entry.notes.to_s if entry.notes.present? && entry.notes.to_plain_text.strip.present?),
         cancelled: entry.cancelled? ? { reason: entry.cancellation_reason.presence, by: entry.cancelled_by&.display_name } : nil,
         meeting_mode: reunion,
         status: (statut(entry) if reunion),
@@ -67,14 +68,14 @@ class MeetingPageResource
           duration_minutes: item.duration_minutes,
           owner: item.owner&.display_name,
           state: item.state.to_s,
-          description_html: (item.description_html if item.description?),
-          note_html: (item.note.body.body.to_html if item.note?)
+          description_html: (item.rich_text_description.to_s if item.description?),
+          note_html: (item.note.body.to_s if item.note?)
         }
       end
     end
 
     def note(n)
-      { id: n.id, author: n.user.display_name, html: n.body.body.to_html, updated_label: horodatage(n.updated_at) }
+      { id: n.id, author: n.user.display_name, html: n.body.to_s, updated_label: horodatage(n.updated_at) }
     end
 
     # Où vit la tâche née de l'action : nommée toujours, liée seulement si ce
@@ -94,7 +95,7 @@ class MeetingPageResource
 
     def compte_rendu(entry)
       {
-        html: entry.minutes.body.to_html,
+        html: entry.minutes.to_s,
         by_nova: entry.nova_minutes?,
         template: entry.nova_minutes_template.presence,
         edited_by: entry.minutes_edited_by&.display_name
