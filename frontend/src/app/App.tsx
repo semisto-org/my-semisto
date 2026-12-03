@@ -12,6 +12,8 @@ import { Recettes as AdministratifRecettes } from "../pages/administratif/Recett
 import { Mouvements as AdministratifMouvements } from "../pages/administratif/Mouvements";
 import { Rapprochement as AdministratifRapprochement } from "../pages/administratif/Rapprochement";
 import { Tva as AdministratifTva } from "../pages/administratif/Tva";
+import { Produits as AdministratifProduits } from "../pages/administratif/Produits";
+import { Ventes as AdministratifVentes } from "../pages/administratif/Ventes";
 import { Activites as AcademyActivites } from "../pages/academy/Activites";
 import { DocumentsAcademy } from "../pages/academy/lentille/DocumentsAcademy";
 import { Lieux as AcademyReglagesLieux } from "../pages/academy/lentille/Lieux";
@@ -143,6 +145,8 @@ export const routes = [
       { path: "administratif/mouvements", element: <AdministratifMouvements /> },
       { path: "administratif/rapprochement", element: <AdministratifRapprochement /> },
       { path: "administratif/tva", element: <AdministratifTva /> },
+      { path: "administratif/produits", element: <AdministratifProduits /> },
+      { path: "administratif/ventes", element: <AdministratifVentes /> },
       { path: "administratif/caisse", element: <AdministratifCaisse /> },
       { path: "administratif/peppol", element: <AdministratifPeppol /> },
       { path: "conges-scolaires", element: <CongesScolaires /> },
