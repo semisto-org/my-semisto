@@ -160,7 +160,7 @@ class ApiMyAdministratifVolontairesTest < ActionDispatch::IntegrationTest
     connecter(@membre)
     forfait(user_id: @membre.id, amount_euros: "10")
     assert_response :forbidden
-    assert_equal "admins_only", JSON.parse(response.body).dig("error", "code")
+    assert_equal "forbidden", JSON.parse(response.body).dig("error", "code")
     delete "/api/v1/my/administratif/volontaires/forfaits/#{a.id}", headers: ORIGINE
     assert_response :forbidden
 
@@ -183,5 +183,36 @@ class ApiMyAdministratifVolontairesTest < ActionDispatch::IntegrationTest
     connecter(@admin)
     entree = lire["barre"]["groupes"].flat_map { |g| g["entrees"] }.find { |x| x["cle"] == "volunteers" }
     assert_match %r{\A/app/administratif/volontaires\?}, entree["url"]
+  end
+
+  test "un exercice clôturé : ni forfait enregistré, ni forfait retiré, et le refus le dit" do
+    passe = @annee - 1
+    a = @hub.volunteer_allowances.create!(user: @membre, on: Date.new(passe, 3, 1), days: 1, amount_euros: "10", created_by: @admin)
+    @hub.fiscal_years.create!(structure: Structure.default_for(@hub), starts_on: Date.new(passe, 1, 1), ends_on: Date.new(passe, 12, 31))
+        .update_column(:status, "closed")
+    connecter(@admin)
+    assert_no_difference -> { VolunteerAllowance.count } do
+      r = forfait(volunteer_name: "Camille Exemple", amount_euros: "10", on: "#{passe}-06-01")
+      assert_response :unprocessable_content
+      assert_equal "fiscal_year_closed", r.dig("error", "code")
+      assert_match(/clôturé/, r.dig("error", "messages").join)
+    end
+    delete "/api/v1/my/administratif/volontaires/forfaits/#{a.id}", headers: ORIGINE
+    assert_response :unprocessable_content
+    assert_equal "fiscal_year_closed", response.parsed_body.dig("error", "code")
+    assert VolunteerAllowance.exists?(a.id)
+    assert Expense.exists?(a.expense_id)
+  end
+
+  test "une personne extérieure est la même par son e-mail, sans égard à la casse" do
+    connecter(@admin)
+    forfait(volunteer_name: "Annie Exemple", volunteer_email: "ANNIE@exemple.org", amount_euros: "1 700", days: 40)
+    assert_response :created
+    assert_equal "annie@exemple.org", VolunteerAllowance.last.volunteer_email
+    r = forfait(volunteer_name: "A. Exemple", volunteer_email: "annie@exemple.org", amount_euros: "100", days: 3, on: "#{@annee}-04-01")
+    assert_response :unprocessable_content
+    assert_match(/au-delà du plafond de 1 760,83 €/, r.dig("error", "champs", "amount_cents").first)
+    @hub.volunteer_allowances.create!(volunteer_name: "Annie Exemple", volunteer_email: "Annie@Exemple.org", on: Date.new(@annee, 5, 1), days: 1, amount_euros: "10")
+    assert_equal [ "ext-annie@exemple.org" ], lire["lignes"].map { |l| l["cle"] }.grep(/annie/)
   end
 end

@@ -20,7 +20,7 @@ module Api
     class MyAdministratifVolontairesController < Administratio::BaseController
       include ::Administratio::EcranV2
 
-      before_action :exiger_admin!, only: %i[creer_forfait retirer_forfait]
+      before_action :require_api_admin!, only: %i[creer_forfait retirer_forfait]
 
       def index
         structure = structure_demandee
@@ -39,15 +39,15 @@ module Api
         attrs["user_id"] = current_hub.users.find(attrs["user_id"]).id if attrs["user_id"].present?
         attrs["structure_id"] = current_hub.structures.find(attrs["structure_id"]).id if attrs["structure_id"].present?
         attrs["volunteer_name"] = attrs["volunteer_name"].to_s.strip.presence if attrs.key?("volunteer_name")
-        attrs["volunteer_email"] = attrs["volunteer_email"].to_s.strip.presence if attrs.key?("volunteer_email")
+        attrs["volunteer_email"] = attrs["volunteer_email"].to_s.strip.downcase.presence if attrs.key?("volunteer_email")
         attrs["purpose"] = attrs["purpose"].to_s.strip.presence if attrs.key?("purpose")
         forfait = current_hub.volunteer_allowances.new(attrs.merge("created_by" => Current.user))
         if forfait.save
           render json: { forfait: { id: forfait.id, cle: forfait.person_key, annee: forfait.on.year },
                          message: I18n.t("administratio.volunteers.allowance.created") }, status: :created
         else
-          render_error("invalid", :unprocessable_content, messages: forfait.errors.full_messages,
-                                                          champs: forfait.errors.to_hash(true).transform_keys(&:to_s))
+          render_error(code_de_refus(forfait, "invalid"), :unprocessable_content, messages: forfait.errors.full_messages,
+                                                                                  champs: forfait.errors.to_hash(true).transform_keys(&:to_s))
         end
       end
 
@@ -56,7 +56,7 @@ module Api
         if forfait.destroy
           render json: { message: I18n.t("administratio.volunteers.allowance.deleted") }
         else
-          render_error("allowance_paid", :unprocessable_content, messages: forfait.errors.full_messages)
+          render_error(code_de_refus(forfait, "allowance_paid"), :unprocessable_content, messages: forfait.errors.full_messages)
         end
       end
 
@@ -70,8 +70,9 @@ module Api
       # année civile), l'année en cours pour « tous », comme la v1.
       def annee_regardee = exercice_demande || Date.current.year
 
-      def exiger_admin!
-        render_error("admins_only", :forbidden) unless current_hub.memberships.exists?(user_id: Current.user.id, role: "admin")
+      # `fiscal_year_closed` quand l'exercice de la date est clôturé, sinon le code du geste.
+      def code_de_refus(forfait, defaut)
+        forfait.errors.details[:base].any? { |d| d[:error] == :fiscal_year_closed } ? "fiscal_year_closed" : defaut
       end
     end
   end

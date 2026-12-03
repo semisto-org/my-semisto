@@ -1637,16 +1637,18 @@ class OpenapiGenerator
         "parameters" => %w[cle structure_id exercice].map { |n| { "name" => n, "in" => "query", "required" => n == "cle", "schema" => { "type" => "string" } } }
       } },
       "/my/administratif/volontaires/forfaits" => { "post" => {
-        "summary" => "Record a flat volunteer allowance (hub admins only, 403 admins_only): user_id (a member of this hub) or volunteer_name (and volunteer_email), " \
+        "summary" => "Record a flat volunteer allowance (hub admins only, 403 forbidden): user_id (a member of this hub) or volunteer_name (and volunteer_email, " \
+                     "lowercased: an external person is the same person by e-mail alone when given), " \
                      "on, days, amount_euros (« 44,02 »; unreadable amounts are refused, never rounded), special_category, purpose, structure_id. The legal ceilings " \
                      "are enforced exactly as v1 (per day x days, per year for the same person, raised for special categories, none after 2 000 km of real travel); " \
-                     "its expense « prête au paiement » is created with it. 201 {forfait {id, cle, annee}, message}; 422 invalid {messages, champs}.",
+                     "its expense « prête au paiement » is created with it. 201 {forfait {id, cle, annee}, message}; 422 invalid {messages, champs}; " \
+                     "422 fiscal_year_closed when its date falls in a closed fiscal year.",
         "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object", "properties" =>
           %w[user_id volunteer_name volunteer_email on days amount_euros special_category purpose structure_id].to_h { |k| [ k, { "type" => "string" } ] } } } } }
       } },
       "/my/administratif/volontaires/forfaits/{id}" => { "delete" => {
-        "summary" => "Remove a flat allowance of this hub (hub admins only; 404 for another hub) and its unpaid expense, logged with a reason. " \
-                     "422 allowance_paid {messages} once its expense is paid or reconciled. 200 {message}.",
+        "summary" => "Remove a flat allowance of this hub (hub admins only, 403 forbidden; 404 for another hub) and its unpaid expense, logged with a reason. " \
+                     "422 allowance_paid {messages} once its expense is paid or reconciled; 422 fiscal_year_closed in a closed fiscal year. 200 {message}.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/sondages" => {

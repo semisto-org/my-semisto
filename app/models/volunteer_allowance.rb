@@ -29,6 +29,7 @@ class VolunteerAllowance < ApplicationRecord
   validates :amount_cents, numericality: { only_integer: true, greater_than: 0 }
   validate :volunteer_present
   validate :within_bareme, on: :create
+  validate :exercice_ouvert, on: :create
 
   after_create :create_payment_expense!
   before_destroy :ensure_unpaid
@@ -39,8 +40,9 @@ class VolunteerAllowance < ApplicationRecord
   def volunteer_label = user&.full_name || volunteer_name.to_s
   def volunteer_contact = user&.email_address || volunteer_email
 
-  # La même clé que les notes de frais km (`VolontariatAnnuel`).
-  def person_key = user_id ? "user-#{user_id}" : "ext-#{volunteer_email.presence || volunteer_name}"
+  # La même clé que les notes de frais km (`VolontariatAnnuel`). Une personne
+  # extérieure se reconnaît à son e-mail quand il est donné, sans égard à la casse.
+  def person_key = user_id ? "user-#{user_id}" : "ext-#{volunteer_email.to_s.downcase.presence || volunteer_name}"
 
   def amount_euros = amount_cents.to_i / 100.0
 
@@ -63,7 +65,11 @@ class VolunteerAllowance < ApplicationRecord
   # Les autres défraiements et notes km de la même personne, la même année.
   def same_person_allowances
     scope = hub.volunteer_allowances.in_year(on.year).where.not(id: id)
-    user_id ? scope.where(user_id: user_id) : scope.where(user_id: nil, volunteer_email: volunteer_email.presence, volunteer_name: volunteer_name)
+    return scope.where(user_id: user_id) if user_id
+    # Une personne extérieure : son e-mail seul quand il est donné (« ANNIE@ »
+    # et « annie@ » sont la même personne), sinon son nom.
+    return scope.where(user_id: nil).where("LOWER(volunteer_email) = ?", volunteer_email.downcase) if volunteer_email.present?
+    scope.where(user_id: nil, volunteer_name: volunteer_name).where(volunteer_email: [ nil, "" ])
   end
 
   def same_person_kilometers
@@ -93,6 +99,14 @@ class VolunteerAllowance < ApplicationRecord
     end
   end
 
+  # La dépense du défraiement s'écrit à sa date : dans un exercice clôturé,
+  # elle serait refusée (et le refus perdu dans `after_create`). On le dit avant.
+  def exercice_ouvert
+    return if on.nil?
+    annee = FiscalYear.closed_covering(structure_id || Structure.default_for(hub)&.id, on) or return
+    errors.add(:base, :fiscal_year_closed, label: annee.label, structure: annee.structure.name)
+  end
+
   def format_eur(cents)
     ActiveSupport::NumberHelper.number_to_currency(cents / 100.0, unit: "€", separator: ",", delimiter: " ", format: "%n %u")
   end
@@ -107,7 +121,13 @@ class VolunteerAllowance < ApplicationRecord
     update_column(:expense_id, depense.id)
   end
 
+  # Retirer un défraiement supprime sa dépense : pas dans un exercice clôturé
+  # (le refus de la dépense serait perdu dans `after_destroy`), ni une fois payé.
   def ensure_unpaid
+    if (annee = FiscalYear.closed_covering(structure_id, on))
+      errors.add(:base, :fiscal_year_closed, label: annee.label, structure: annee.structure.name)
+      throw :abort
+    end
     return unless paid_or_reconciled?
     errors.add(:base, :paid)
     throw :abort
