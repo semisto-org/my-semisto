@@ -23,7 +23,9 @@ module Api
     #   2. elle porte un jeton signé qui nomme CET export et CETTE personne, et
     #      qui expire au bout de 5 minutes (`MessageVerifier`, `expires_in`).
     # Une adresse recopiée ailleurs ne sert donc ni à quelqu'un d'autre, ni plus
-    # tard. L'export lui-même se ferme après `HubExport::RETENTION`. L'archive
+    # tard. Lancer un export, demander le lien et lire l'archive se font depuis
+    # l'ÉCRAN seulement (session) : un jeton Bearer, même d'admin, reçoit 403
+    # `screen_only`. La liste et le suivi restent lisibles par l'API. L'export lui-même se ferme après `HubExport::RETENTION`. L'archive
     # est lue par le serveur et envoyée par morceaux : aucune redirection vers
     # un stockage, aucune adresse de fichier qui circulerait seule.
     #
@@ -33,6 +35,9 @@ module Api
     class MyHubDataController < Api::V1::HubSettings::BaseController
       LINK_TTL = 5.minutes
 
+      # Starting an export and pulling the archive stay on the screen: an admin
+      # Bearer token must not be able to take the whole hub away.
+      before_action :require_screen!, only: %i[start_export download_link archive]
       before_action :set_export, only: %i[show_export download_link archive]
 
       def exports
@@ -93,6 +98,10 @@ module Api
       private
 
       def view = @view ||= HubDataView.new(hub: current_hub, reader: Current.user)
+
+      def require_screen!
+        render_error("screen_only", :forbidden) unless @current_api_token.is_a?(SessionApiToken)
+      end
 
       def set_export
         @export = current_hub.hub_exports.find(params[:id])

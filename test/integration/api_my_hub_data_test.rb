@@ -159,18 +159,31 @@ class ApiMyHubDataTest < ActionDispatch::IntegrationTest
     assert_equal "not_ready", body_json.dig("error", "code")
   end
 
-  test "par l'API : un jeton Bearer d'admin lance, suit et télécharge ; le lien exige encore le jeton" do
+  test "par l'API : un jeton Bearer d'admin lit la liste, mais ne lance, ni ne demande de lien, ni ne télécharge" do
     export = ready_export!
     bearer = { "Authorization" => "Bearer #{ApiToken.create!(user: @admin, hub: @hub, name: 'export').raw_token}" }
-    post "#{BASE}/exports/#{export.id}/download_link", headers: bearer
-    assert_response :created
-    url = body_json["url"]
-    reset!
-    get url
-    assert_response :unauthorized, "le lien seul, sans authentification, ne suffit pas"
-    get url, headers: bearer
+
+    get "#{BASE}/exports", headers: bearer
     assert_response :success
-    assert_equal "PK".b, response.body.b[0, 2]
+    get "#{BASE}/exports/#{export.id}", headers: bearer
+    assert_response :success
+
+    assert_no_difference -> { @hub.hub_exports.count } do
+      post "#{BASE}/exports", headers: bearer
+    end
+    assert_response :forbidden
+    assert_equal "screen_only", body_json.dig("error", "code")
+
+    post "#{BASE}/exports/#{export.id}/download_link", headers: bearer
+    assert_response :forbidden
+    assert_equal "screen_only", body_json.dig("error", "code")
+
+    # Même avec un jeton de lien valide pour cette personne et cet export.
+    token = Api::V1::MyHubDataController.verifier.generate({ "e" => export.id, "u" => @admin.id }, expires_in: 5.minutes, purpose: :archive)
+    get "#{BASE}/exports/#{export.id}/archive", params: { token: token }, headers: bearer
+    assert_response :forbidden
+    assert_equal "screen_only", body_json.dig("error", "code")
+    assert_not_equal "application/zip", response.media_type
   end
 
   test "rien de personnel dans les journaux : le jeton et la recherche sont filtrés" do

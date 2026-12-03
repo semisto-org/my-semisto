@@ -1311,7 +1311,7 @@ class OpenapiGenerator
         "post" => {
           "summary" => "Start an export of the whole hub (HubExportJob: navigable HTML and attached files in a ZIP; active and archived projects, the " \
                        "trash excluded). One at a time: 422 already_running {export}. 202 {export}. Follow it with GET /my/hub/reglages/exports/{id}. " \
-                       "Hub ADMINS only, scope projecto."
+                       "Hub ADMINS only, scope projecto. Screen session only: a Bearer token gets 403 screen_only."
         }
       },
       "/my/hub/reglages/exports/{id}" => { "get" => {
@@ -1321,13 +1321,14 @@ class OpenapiGenerator
       "/my/hub/reglages/exports/{id}/download_link" => { "post" => {
         "summary" => "A download link for a ready export: 201 {url, expires_in: 300}. The url carries a signed token naming this export and the " \
                      "caller, valid 5 minutes; it still needs the caller's authentication. 422 not_ready when the export is not ready or has expired. " \
-                     "Hub ADMINS only, scope projecto.",
+                     "Hub ADMINS only, scope projecto. Screen session only: a Bearer token gets 403 screen_only.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/hub/reglages/exports/{id}/archive" => { "get" => {
         "summary" => "The export's ZIP archive (application/zip, attachment, no-store), streamed by the server. Needs the token from " \
                      "POST /my/hub/reglages/exports/{id}/download_link, for the same person and export, within 5 minutes: 403 link_invalid " \
-                     "otherwise; 410 expired once the export is closed. Hub ADMINS only, scope projecto.",
+                     "otherwise; 410 expired once the export is closed. Hub ADMINS only, scope projecto. " \
+                     "Screen session only: a Bearer token gets 403 screen_only.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "token", "in" => "query", "required" => true, "schema" => { "type" => "string" } } ]
       } },
