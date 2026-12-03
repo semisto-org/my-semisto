@@ -2730,6 +2730,11 @@ end
       # l'auteur, les admins et la coordination Academy clôturent, rouvrent, suppriment).
       # v2 : la TVA du trimestre d'Administratif (A13), lentille administratio.
       get "my/administratif/tva", to: "my_administratif_tva#show"
+      # v2 : les Volontaires d'Administratif (A19), lentille administratio.
+      get "my/administratif/volontaires", to: "my_administratif_volontaires#index"
+      get "my/administratif/volontaires/personne", to: "my_administratif_volontaires#personne"
+      post "my/administratif/volontaires/forfaits", to: "my_administratif_volontaires#creer_forfait"
+      delete "my/administratif/volontaires/forfaits/:id", to: "my_administratif_volontaires#retirer_forfait", constraints: { id: /\d+/ }
       patch "my/administratif/tva/pieces/:sorte/:id", to: "my_administratif_tva#piece", constraints: { sorte: /depense|recette/, id: /\d+/ }
       get "my/sondages", to: "my_sondages#index"
       get "my/sondages/new", to: "my_sondages#new"

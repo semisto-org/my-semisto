@@ -22,6 +22,7 @@ class VolunteerAllowance < ApplicationRecord
   belongs_to :user, optional: true
   belongs_to :expense, optional: true
   belongs_to :created_by, class_name: "User", optional: true
+  include MontantsSaisis
 
   validates :on, presence: true
   validates :days, numericality: { only_integer: true, greater_than: 0 }
@@ -43,11 +44,13 @@ class VolunteerAllowance < ApplicationRecord
 
   def amount_euros = amount_cents.to_i / 100.0
 
-  # Saisie FR en euros (« 44,02 »).
+  # Saisie FR en euros, lue par `MontantSaisi` (« 44,02 », « 1 760,83 ») : une
+  # saisie qui ne se lit pas (« 44,025 », « abc ») est refusée sous
+  # `montant_illisible`, jamais arrondie ; vide, le montant manque.
   def amount_euros=(value)
-    self.amount_cents = (BigDecimal(value.to_s.gsub(/[\s €]/, "").tr(",", ".")) * 100).round
-  rescue ArgumentError, TypeError
-    self.amount_cents = nil
+    cents = lire_montant(:amount_euros, value)
+    return self.amount_cents = nil if value.blank?
+    self.amount_cents = cents if cents
   end
 
   def paid_or_reconciled?
