@@ -166,7 +166,7 @@ describe("Réglages du hub : Pôles", () => {
 
   it("retirer une règle refusée : l'alerte dit pourquoi et prend le focus", async () => {
     stub("poles", "hub_reglages_poles", structuredClone(POLES), {
-      reponses: { "DELETE /api/v1/hub_settings/poles/1/contribution_rules/9": [{ error: { code: "invalid" } }, 422] },
+      reponses: { "DELETE /api/v1/hub_settings/poles/1/contribution_rules/9": [{ error: { code: "rule_in_use" } }, 422] },
     });
     renderPage("/hub/reglages/poles");
     await screen.findByRole("heading", { level: 3, name: "Design" });
@@ -175,6 +175,21 @@ describe("Réglages du hub : Pôles", () => {
     const alerte = await within(carte("Design")).findByRole("alert");
     expect(alerte).toHaveTextContent("Cette règle a servi à clôturer un bilan");
     await waitFor(() => expect(alerte).toHaveFocus());
+  });
+});
+
+describe("Réglages du hub : Pôles, autres refus", () => {
+  it("un retrait refusé pour une autre raison dit celle du serveur", async () => {
+    stub("poles", "hub_reglages_poles", structuredClone(POLES), {
+      reponses: { "DELETE /api/v1/hub_settings/poles/1/contribution_rules/9": [{ error: { code: "invalid", messages: ["Le serveur a refusé."] } }, 422] },
+    });
+    renderPage("/hub/reglages/poles");
+    await screen.findByRole("heading", { level: 3, name: "Design" });
+    expect(carte("Design")).toHaveTextContent("Clé : design");
+    fireEvent.click(within(carte("Design")).getByRole("button", { name: /^Retirer la règle : 30 %/ }));
+    fireEvent.click(within(carte("Design")).getByRole("button", { name: "Retirer la règle" }));
+    const alerte = await within(carte("Design")).findByRole("alert");
+    expect(alerte).toHaveTextContent("Règle pas retirée : Le serveur a refusé.");
   });
 });
 
