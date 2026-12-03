@@ -134,7 +134,7 @@ class ConceptioCompositionTest < ActionDispatch::IntegrationTest
 
     get project_conception_editor_path(@design, tab: "patches")
     assert_select "[data-testid=alert-count-blocking]", text: /1/
-    assert_select "[data-testid=alert-row]", text: /Sol suspecté pollué — Bord de voirie/
+    assert_select "[data-testid=alert-row]", text: /Sol suspecté pollué : Bord de voirie/
     # L'alerte mène à l'endroit où on la lève.
     assert_select "[data-testid=alert-row] a[href=?]", project_analysis_path(@design, tab: "soil"), 1
   end
@@ -214,7 +214,7 @@ class ConceptioCompositionTest < ActionDispatch::IntegrationTest
       assert_select "a[href=?]", project_conception_editor_path(@design, selected: @patch.id, zoom: 1)
     end
     assert_select "[data-testid=patches-total]", text: /Total projet/
-    assert_select "[data-testid=alerts-empty]", text: "Conception cohérente — aucune alerte."
+    assert_select "[data-testid=alerts-empty]", text: "Conception cohérente : aucune alerte."
     # Les trois sorties de l'onglet mènent quelque part. « Chiffrer en devis »
     # était un bouton DÉSACTIVÉ promettant « la vague devis (D7) — prochaine
     # tranche », livrée depuis : il pointe sur le devis pré-rempli.
@@ -229,7 +229,7 @@ class ConceptioCompositionTest < ActionDispatch::IntegrationTest
     @scene.recordable.update!(width_m: nil, height_m: nil)
     get project_conception_editor_path(@design, tab: "patches")
     assert_select "[data-testid=alert-count-warning]", text: /1 Avertissement/
-    assert_select "[data-testid=alert-row]", text: /Surface non calée à l'échelle — quantités non fiables\./
+    assert_select "[data-testid=alert-row]", text: /Surface non calée à l'échelle : quantités non fiables\./
   end
 
   test "the selection panel serves composition cards and the strata cut" do

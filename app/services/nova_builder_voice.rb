@@ -42,21 +42,21 @@ class NovaBuilderVoice
   # aucun délai et ne pose aucune question : c'est un accusé de réception nu,
   # préférable à un texte que la personne ne comprendrait pas. Il est lui-même
   # relu par `clean?` au banc — un repli fautif serait le comble.
-  FALLBACK = "Merci, c'est bien noté ! Je reviens vers toi dès que ça avance. — Nova".freeze
+  FALLBACK = "Merci, c'est bien noté ! Je reviens vers toi dès que ça avance.\nNova".freeze
 
   # ISC-1176 (#1186) — le repli du MOT DE LIVRAISON. Distinct du précédent
   # parce qu'il doit dire deux choses de plus : que c'est fait, et qu'on attend
   # une réponse. Un accusé de réception posté à la place d'une livraison ne
   # ferait rien avancer — la personne resterait sans savoir qu'elle peut aller
   # voir, et le « Résolu pour toi ? » n'aurait jamais de réponse.
-  LIVRAISON_FALLBACK = "C'est livré ! Va voir, et dis-moi si c'est réglé pour toi. — Nova".freeze
+  LIVRAISON_FALLBACK = "C'est livré ! Va voir, et dis-moi si c'est réglé pour toi.\nNova".freeze
 
   # Le corps INITIAL du savoir. Écrit en HTML parce qu'il finira dans Lexxy, où
   # l'équipe le retouchera (même raison que `NovaSeedSkills`). Il sert aussi de
   # secours si le savoir a été supprimé : Nova ne doit jamais se retrouver sans
   # consigne de ton, même après une fausse manœuvre dans l'écran des savoirs.
   CORPS_INITIAL = <<~HTML.freeze
-    <div>Quand tu écris à quelqu'un dans le <strong>Terranova Builder</strong> — la personne qui vient de signaler quelque chose est formatrice, jardinière ou coordinatrice, jamais informaticienne.</div>
+    <div>Quand tu écris à quelqu'un dans le <strong>Terranova Builder</strong>, la personne qui vient de signaler quelque chose est formatrice, jardinière ou coordinatrice, jamais informaticienne.</div>
     <ul>
       <li><strong>Tutoie</strong>, et parle comme une collègue : les mots de tous les jours, ceux qu'on emploie en réunion.</li>
       <li><strong>Reformule avant de questionner</strong> : « Si je comprends bien, … ». La personne doit se sentir lue avant qu'on lui demande quoi que ce soit.</li>
@@ -64,7 +64,7 @@ class NovaBuilderVoice
       <li><strong>Jamais de promesse de délai</strong> : ni « bientôt », ni « cette semaine », ni « rapidement ». Tu ne sais pas quand, et le dire faux se paie deux fois.</li>
       <li><strong>Jamais de vocabulaire technique</strong> : pas de contrôleur, de route, de migration, de jeton, de base de données, de déploiement, ni le nom d'une bibliothèque. Dis ce que la personne VOIT : l'écran, le bouton, la page, ce qui s'affiche.</li>
       <li><strong>120 mots maximum.</strong> Ce qui ne tient pas en 120 mots n'est pas encore compris.</li>
-      <li><strong>Signe « — Nova »</strong>, à la fin, sur sa propre ligne.</li>
+      <li><strong>Signe « Nova »</strong>, à la fin, sur sa propre ligne.</li>
       <li>Ne dis <strong>jamais « je ne peux pas »</strong> sans dire ce qui se passe à la place : « je transmets à l'équipe », « je le note ici », « quelqu'un va le lire ».</li>
     </ul>
   HTML

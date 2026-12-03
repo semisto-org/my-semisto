@@ -82,6 +82,20 @@ module Api
         render json: { hub_reglages_marketplace: vue.cadre.merge(vue.marketplace) }
       end
 
+      # C8 (part B): the carnets. Writes through `/hub_settings/notebooks`,
+      # `/hub_settings/notebook_team` and `/hub_settings/notebook_requests`.
+      def notebooks
+        render json: { hub_reglages_notebooks: vue.cadre.merge(vue.notebooks) }
+      end
+
+      def notebook_team
+        render json: { hub_reglages_notebook_team: vue.cadre.merge(vue.notebook_team) }
+      end
+
+      def notebook_requests
+        render json: { hub_reglages_notebook_requests: vue.cadre.merge(vue.notebook_requests) }
+      end
+
       def accorder_lentille
         lentille = params.require(:lentille).to_s
         return render_error("unknown_lens", :unprocessable_content, allowed: InterfaceGrant::GERABLES_DEPUIS_LE_HUB) unless gerable?(lentille)

@@ -51,7 +51,7 @@ class ConceptioPresenceTest < ApplicationSystemTestCase
         c.querySelector('[data-concept-canvas-target=patchVertices]').value = JSON.stringify([[0.2,0.2],[0.6,0.2],[0.6,0.6]])
         c.querySelector('[data-concept-canvas-target=patchForm]').requestSubmit()
       JS
-      assert_selector "[data-testid=editor-toast]", text: "Patch tracé — compose-le"
+      assert_selector "[data-testid=editor-toast]", text: "Patch tracé : compose-le"
     end
     patch_rec = @concept.children.active.where(recordable_type: "Patch").first
     assert patch_rec, "le patch de la session 2 est en base"

@@ -299,7 +299,7 @@ class OpenapiGenerator
           "/participant_lists/{participant_list_id}/messages" => {
             "get" => { "summary" => "Emails written to the session's participants (sent from formations@semisto.org), newest first, plus `catch_ups`: live registrations that missed earlier emails (registered after a send).",
                        "parameters" => [ list ] },
-            "post" => { "summary" => "Write to the participants — Academio::TrainingMessages.compose!. One email, like from Gmail: `recipients_mode` bcc (To: formations@, everyone Bcc) or visible (To: everyone). Sent from formations@ via the Gmail API when its token is set (it lands in its Sent folder), otherwise by the app with formations@ in copy; reply-to formations@. No template: the body, then a footer with the My Semisto activity link and the login address. 422 invalid (no_recipient…).",
+            "post" => { "summary" => "Write to the participants — Academio::TrainingMessages.compose!. One email, like from Gmail: `recipients_mode` bcc (To: formations@, everyone Bcc) or visible (To: everyone). Sent from formations@ via the Gmail API when its token is set (it lands in its Sent folder), otherwise by the app with formations@ in copy; reply-to formations@. No template: the body, then a footer with the My Semisto activity link and the login address. 422 invalid (no_recipient…). Screen session only: a Bearer token gets 403 screen_only. 429 too_many past 20 emails an hour.",
                         "parameters" => [ list, param("subject", required: true), param("body", required: true, description: "HTML."),
                                           param("recipients_mode", enum: TrainingMessage::RECIPIENTS_MODES),
                                           param("participant_ids", type: "array", items: { "type" => "integer" },
@@ -307,14 +307,16 @@ class OpenapiGenerator
                                           param("cc_facilitators", type: "boolean", description: "Copy the session's facilitators (default true)."),
                                           param("files", type: "array", items: { "type" => "string" }, description: "signed_id from POST /direct_uploads."),
                                           param("document_ids", type: "array", items: { "type" => "integer" }, description: "Recording ids of this session's documents to attach."),
-                                          param("source_message_id", type: "integer", description: "The email this one was reused from (same activity).") ] }
+                                          param("source_message_id", type: "integer", description: "The email this one was reused from (same activity)."),
+                                          param("carried_file_ids", type: "array", items: { "type" => "integer" },
+                                                description: "Blob ids of the source email's attachments to send again (ignored without source_message_id).") ] }
           },
           "/participant_lists/{participant_list_id}/messages/{id}" => {
             "get" => { "summary" => "One written email: body, files, channel, and its recipients (delivered, catch-up, or left out at sending).",
                        "parameters" => [ list, id_param("id", "Message id.") ] }
           },
           "/participant_lists/{participant_list_id}/messages/{id}/retry" => {
-            "post" => { "summary" => "Send again an email whose delivery failed. 422 not_failed.",
+            "post" => { "summary" => "Send again an email whose delivery failed. 422 not_failed. Screen session only: a Bearer token gets 403 screen_only.",
                         "parameters" => [ list, id_param("id", "Message id.") ] }
           },
           "/participant_lists/{participant_list_id}/training_packs" => {
@@ -375,6 +377,16 @@ class OpenapiGenerator
             "post" => { "summary" => "One cell of the attendance matrix: new → present, otherwise present ⇄ absent — Attendance.toggle!. Both ids are recording ids of THIS activity. (POST /academio/attendances sets an explicit state, behind the academio grant.)",
                         "parameters" => [ list, param("schedule_entry_recording_id", type: "integer", required: true),
                                           param("participant_recording_id", type: "integer", required: true) ] }
+          },
+          "/participant_lists/{participant_list_id}/finance_closing" => {
+            "post" => { "summary" => "Close the training's finances: freezes the contribution (common pot and pole pot, or the Semisto Experience shares) as the v1 « Bilan » tab does, PoleContribution#close!. " \
+                                     "Hub admins, or academio / administratio grant holders (403 forbidden otherwise). `figures` is the object the person confirmed, as GET /my/academy/sessions/{id}/finances serves it " \
+                                     "under contribution.figures: 409 figures_changed (with the current figures) when the finances moved since, nothing frozen; 422 figures_required without it. " \
+                                     "409 already_closed (a replay or a concurrent closing never closes twice: unique per project); 422 not_applicable outside any contribution rule. " \
+                                     "Screen session only: a Bearer token gets 403 screen_only (the academio lens keeps its own closing API). 201 {closed: true}.",
+                        "parameters" => [ list, param("figures", type: "object", required: true, description: "Amounts in cents, as served in contribution.figures.") ] },
+            "delete" => { "summary" => "Reopen the training's finances (hub admins only, 403 forbidden otherwise): the amounts become an estimate again and leave the pots, PoleContribution#reopen!. 409 not_closed (also for a concurrent second reopening). Screen session only: 403 screen_only for a Bearer token. 200 {closed: false}.",
+                          "parameters" => [ list ] }
           }
         }
       end
@@ -397,11 +409,11 @@ class OpenapiGenerator
                                          ContactAttributesWritable::COORDINATE_FIELDS.map { |f| param(f.to_s) } }
           },
           "/participants/{id}/catch_up_messages" => {
-            "post" => { "summary" => "Catch-up: send this registration, to them alone, the written emails sent before they registered (footer names their login address) — Academio::TrainingMessages.catch_up!. `dismiss=true` stops proposing them instead.",
+            "post" => { "summary" => "Catch-up: send this registration, to them alone, the written emails sent before they registered (footer names their login address) — Academio::TrainingMessages.catch_up!. `dismiss=true` stops proposing them instead. 502 send_failed (generic message, the detail stays in the log) when the mail could not leave. Screen session only: a Bearer token gets 403 screen_only.",
                         "parameters" => [ participant, param("dismiss", type: "boolean") ] }
           },
           "/participants/{participant_id}/payment_plan" => {
-            "post" => { "summary" => "Set (or replace) the payment plan — PaymentPlan.define!. Send `installments` (array of {amount_cents or amount_euros, due_on, label}, in order), or the legacy deposit/balance pair. Each unpaid installment gets a pending payment (pay link, bank reconciliation); pending payments of the registration are replaced. Reminder emails go 7 days before and 3 days after each due date, cc formations@semisto.org. 422 invalid_payment_plan. Read it with GET /payments/plans.",
+            "post" => { "summary" => "Set (or replace) the payment plan: PaymentPlan.define!. Send `installments` (array of {amount_cents or amount_euros, due_on, label}, in order), or the legacy deposit/balance pair. Each unpaid installment gets a pending payment (pay link, bank reconciliation); pending payments of the registration are replaced. Reminder emails go 7 days before and 3 days after each due date, cc formations@semisto.org. amount_euros is read like every typed amount (MontantSaisi: « 120,50 », « 1 234,56 »; two decimals at most), amount_cents must be a whole positive number, due_on an ISO date; a row left entirely blank is skipped. 422 invalid_payment_plan, with `field` = `installments.<0-based row>.amount|due_on` when one row does not read (unreadable, zero or negative, over 2 147 483 647 cents, bad date): nothing is saved. Read it with GET /payments/plans.",
                         "parameters" => [ id_param("participant_id", RECORDING_ID),
                                           param("installments", type: "array", items: { "type" => "object" },
                                                 description: "[{ amount_cents | amount_euros, due_on (date), label }] in due order."),
@@ -437,6 +449,17 @@ class OpenapiGenerator
           "/participants/{id}/resend_confirmation" => {
             "post" => { "summary" => "Resend the registration confirmation as is, logged as a manual send — Participant#resend_confirmation!. 422 no_email.",
                         "parameters" => [ participant ] }
+          },
+          "/participants/{id}/refund_payment" => {
+            "post" => { "summary" => "Refund a PAID payment of this registration, in full, as the v1 registration form does: Payment#refund! (issued at Stripe when the payment went through Stripe, " \
+                                     "or manual=true to record a refund already made from the bank). amount_cents is the amount the person confirmed: 409 amount_changed (with the payment's amount_cents) " \
+                                     "when the payment no longer carries it; 422 amount_required without it. Replayed on an already refunded payment: 200 with already_refunded true, nothing done twice. " \
+                                     "422 not_refundable (not paid, not via Stripe without manual, Stripe refused: a generic message, Stripe's own stays in the log) with message. 404 for a payment of another registration. " \
+                                     "Screen session only: money leaves from the screen, a Bearer token gets 403 screen_only. " \
+                                     "200 with payment {id, amount_cents, kind, kind_label, status, status_label, paid_at, refunded_at, stripe, refund}, already_refunded, money {expected_cents, paid_cents}.",
+                        "parameters" => [ participant, param("payment_id", type: "integer", required: true),
+                                          param("amount_cents", type: "integer", required: true, description: "The payment's full amount, as confirmed on screen."),
+                                          param("manual", type: "boolean") ] }
           }
         }
       end

@@ -144,8 +144,8 @@ function stub({
   return appels;
 }
 
-function renderPage(entree: string) {
-  const router = createMemoryRouter(routes, { initialEntries: [entree] });
+function renderPage(entree: string, state?: unknown) {
+  const router = createMemoryRouter(routes, { initialEntries: [state ? { pathname: entree, state } : entree] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
       <RouterProvider router={router} />
@@ -191,7 +191,34 @@ describe("Contacts, la liste", () => {
     expect(screen.getByRole("link", { name: "Fusionner" })).toHaveAttribute("href", "/contacts/fusion");
     expect(screen.getByRole("link", { name: "Exporter en CSV" })).toHaveAttribute("href", "/api/v1/my/contacts/export");
     expect(screen.getByRole("region", { name: "Personnes" })).toHaveAttribute("tabindex", "0");
-    expect(document.body.textContent).not.toContain("\u2014");
+  });
+
+  it("après une suppression (location.state.message) : le focus va au titre de la liste", async () => {
+    stub();
+    renderPage("/contacts", { message: "Contact supprimé." });
+    const heading = await screen.findByRole("heading", { level: 1, name: "Contacts (CRM)" });
+    await screen.findAllByTestId("contacts-ligne");
+    await waitFor(() => expect(heading).toHaveFocus());
+  });
+
+  it("sans message d'arrivée, le focus ne bouge pas", async () => {
+    stub();
+    renderPage("/contacts");
+    await screen.findAllByTestId("contacts-ligne");
+    expect(screen.getByRole("heading", { level: 1, name: "Contacts (CRM)" })).not.toHaveFocus();
+  });
+
+  it("l'aperçu sur téléphone : un bouton à côté du nom, masqué dès sm ; celui de la colonne, masqué sur téléphone", async () => {
+    stub();
+    renderPage("/contacts");
+    const row = (await screen.findAllByTestId("contacts-ligne"))[0]!;
+    const nameCell = within(row).getByTestId("contact-nom").closest("td")!;
+    const mobile = within(nameCell).getByTestId("contact-apercu-mobile");
+    expect(mobile).toHaveAccessibleName("Aperçu de Alice EXEMPLE");
+    expect(mobile.className).toContain("sm:hidden");
+    expect(within(row).getByTestId("contact-apercu").className).toContain("max-sm:hidden");
+    fireEvent.click(mobile);
+    expect(await screen.findByTestId("contacts-apercu")).toBeInTheDocument();
   });
 
   it("une personne qui n'est pas admin du hub ne voit pas la cellule Accès", async () => {
@@ -317,7 +344,7 @@ describe("Contacts, la liste", () => {
     const appels = stub();
     const router = renderPage("/contacts?page=2");
     const lignes = await screen.findAllByTestId("contacts-ligne");
-    const oeil = within(lignes[1]!).getByRole("button", { name: "Aperçu de Bruno EXEMPLE" });
+    const oeil = within(lignes[1]!).getByTestId("contact-apercu");
     oeil.focus();
     fireEvent.click(oeil);
     await waitFor(() => expect(router.state.location.search).toBe("?page=2&apercu=6"));

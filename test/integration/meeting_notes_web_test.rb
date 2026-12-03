@@ -158,7 +158,7 @@ class MeetingNotesWebTest < ActionDispatch::IntegrationTest
     assert_match "turbo-stream", response.media_type
     assert_match ActionView::RecordIdentifier.dom_id(@entry, :meeting_note_mine), response.body
     assert_match "meeting-note-mine", response.body
-    assert_match "Importé depuis notes-reunion-word.docx — enregistré", response.body
+    assert_match "Importé depuis notes-reunion-word.docx, enregistré", response.body
     assert_match "1 image ignorée", response.body
   end
 

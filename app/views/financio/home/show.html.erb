@@ -34,7 +34,7 @@
   <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
     <%= render "financio/kpi", label: t(".kpi.available"), value: financio_calcul(calcul_disponible(@treasury), align: :left) { eur(@treasury.available_cents) }, sub: t(".kpi.available_sub"), testid: "kpi-available" %>
     <%= render "financio/kpi", label: t(".kpi.autonomy"),
-          value: @treasury.autonomy_months ? financio_calcul(calcul_autonomie(@treasury), align: :left) { t(".kpi.months", n: financio_decimal(@treasury.autonomy_months)) } : "—",
+          value: @treasury.autonomy_months ? financio_calcul(calcul_autonomie(@treasury), align: :left) { t(".kpi.months", n: financio_decimal(@treasury.autonomy_months)) } : "–",
           sub: @treasury.safety_threshold_cents && t(".kpi.autonomy_sub", safety: financio_decimal(@treasury.safety_months, digits: 0), threshold: eur(@treasury.safety_threshold_cents)),
           gauge: (@treasury.autonomy_months && { value: @treasury.autonomy_months, mark: @treasury.safety_months, max: [ @treasury.safety_months * 2, 6 ].max, color: FinancioHelper::VERDICT_DOTS[verdict] }),
           testid: "kpi-autonomy" %>
@@ -107,7 +107,7 @@
     </div>
     <dl class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <div><dt class="text-2xl font-semibold tabular-nums text-brand-900"><%= financio_percent(@overview.reconciled_ratio) %></dt><dd class="text-sm text-loam-600"><%= t(".trust.reconciled") %></dd></div>
-      <div><dt class="text-2xl font-semibold tabular-nums text-brand-900"><%= @freshness.known? ? l(@freshness.last_bank_movement_on, format: :short) : "—" %></dt><dd class="text-sm text-loam-600"><%= t(".trust.last_statement") %></dd></div>
+      <div><dt class="text-2xl font-semibold tabular-nums text-brand-900"><%= @freshness.known? ? l(@freshness.last_bank_movement_on, format: :short) : "–" %></dt><dd class="text-sm text-loam-600"><%= t(".trust.last_statement") %></dd></div>
       <div><dt class="text-2xl font-semibold tabular-nums text-brand-900"><%= @overview.expenses_without_document_count %></dt><dd class="text-sm text-loam-600"><%= t(".trust.missing_documents") %></dd></div>
       <div><dt class="text-2xl font-semibold tabular-nums text-brand-900"><%= financio_percent(@overview.expenses_without_pole_ratio) %></dt><dd class="text-sm text-loam-600"><%= t(".trust.without_pole") %></dd></div>
     </dl>

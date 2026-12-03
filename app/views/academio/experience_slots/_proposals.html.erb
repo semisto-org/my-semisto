@@ -72,7 +72,7 @@
               <% if proposal.planned_costs.any? %>
                 <div>
                   <p class="text-loam-400"><%= t("academio.experience.proposals.costs") %></p>
-                  <ul><% proposal.planned_costs.each do |c| %><li><%= c["label"].presence || "—" %> · <span class="tabular-nums"><%= eur_cents(c["amount_cents"]) %></span></li><% end %></ul>
+                  <ul><% proposal.planned_costs.each do |c| %><li><%= c["label"].presence || "–" %> · <span class="tabular-nums"><%= eur_cents(c["amount_cents"]) %></span></li><% end %></ul>
                 </div>
               <% end %>
               <p><span class="text-loam-400"><%= t("academio.experience.proposals.billing") %></span> <%= t("academio.experience.proposals.billing_modes.#{proposal.billing_mode}") %> · <%= proposal.billing_name %><% if proposal.billing_number.present? %> · <%= proposal.billing_number %><% end %></p>

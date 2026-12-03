@@ -37,7 +37,7 @@ class MembersRegisterPdf
 
     head = %w[number name address admitted_on left_on].map { |key| cell(composer, t("columns.#{key}"), :cell_head) }
     rows = @register.rows.map do |row|
-      left = row.left_on ? "#{I18n.l(row.left_on)} — #{t("reasons.#{row.leave_reason}")}" : ""
+      left = row.left_on ? "#{I18n.l(row.left_on)} (#{t("reasons.#{row.leave_reason}")})" : ""
       [ row.number.to_s, row.name, row.address.presence || t("missing_address"), (row.admitted_on ? I18n.l(row.admitted_on) : ""), left ]
         .map { |text| cell(composer, text) }
     end

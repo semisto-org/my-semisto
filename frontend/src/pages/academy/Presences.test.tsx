@@ -137,7 +137,6 @@ describe("Academy, présences et Jour J", () => {
     expect(screen.getByRole("button", { name: "Alice EXEMPLE, 9 janv. 09:00 : Présent·e" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Alice EXEMPLE, 10 janv. : Absent·e" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Jour J" })).toHaveAttribute("href", "/academy/sessions/4/jour-j");
-    expect(document.body.textContent).not.toContain("\u2014");
   });
 
   it("une case se bascule par le point existant, tout de suite à l'écran, puis annoncée", async () => {

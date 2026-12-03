@@ -58,9 +58,14 @@ import { Apercu as AcademyApercu } from "../pages/academy/Apercu";
 import { Seance as AcademySeance } from "../pages/academy/Seance";
 import { Workflow as AcademyWorkflow } from "../pages/academy/Workflow";
 import { Presences as AcademyPresences } from "../pages/academy/Presences";
+import { Emails as AcademyEmails } from "../pages/academy/Emails";
+import { EmailEcrire as AcademyEmailEcrire } from "../pages/academy/EmailEcrire";
+import { EmailMessage as AcademyEmailMessage } from "../pages/academy/EmailMessage";
+import { Finances as AcademyBilan } from "../pages/academy/Finances";
 import { Finances as AcademyFinances } from "../pages/academy/reporting/Finances";
 import { Remplissage as AcademyRemplissage } from "../pages/academy/reporting/Remplissage";
 import { Session as AcademySession } from "../pages/academy/Session";
+import { Registration as AcademyRegistration } from "../pages/academy/Registration";
 import { CodesPromo as AcademyCodesPromo } from "../pages/academy/carnet/CodesPromo";
 import { Idees as AcademyIdees } from "../pages/academy/carnet/Idees";
 import { Experience as AcademyExperience } from "../pages/academy/Experience";
@@ -72,11 +77,17 @@ import { CongesScolaires } from "../pages/CongesScolaires";
 import { Personnes as HubReglagesPersonnes } from "../pages/hub/Personnes";
 import { Categories as HubReglagesCategories } from "../pages/hub/Categories";
 import { Groupes as HubReglagesGroupes } from "../pages/hub/Groupes";
+import { FinancesSettings, GoogleCalendarSettings, LanguageSettings, TaxSettings, WelcomeScreenSettings } from "../pages/hub/SimpleSettings";
+import { NovaSettings } from "../pages/hub/NovaSettings";
+import { ApiTokens } from "../pages/hub/ApiTokens";
 import { Emails as HubEmails, Exports as HubExports, Trash as HubTrash } from "../pages/hub/HubData";
 import { Modeles as HubReglagesModeles } from "../pages/hub/Modeles";
 import { ModelesListes as HubReglagesModelesListes } from "../pages/hub/ModelesListes";
 import { SemosOutlets as HubSettingsSemosOutlets } from "../pages/hub/SemosOutlets";
 import { Marketplace as HubSettingsMarketplace } from "../pages/hub/Marketplace";
+import { Notebooks as HubSettingsNotebooks } from "../pages/hub/Notebooks";
+import { NotebookTeam as HubSettingsNotebookTeam } from "../pages/hub/NotebookTeam";
+import { NotebookRequests as HubSettingsNotebookRequests } from "../pages/hub/NotebookRequests";
 import { Outils as HubReglagesOutils } from "../pages/hub/Outils";
 import { Poles as HubReglagesPoles } from "../pages/hub/Poles";
 import { ProjetsHub as HubReglagesProjets } from "../pages/hub/ProjetsHub";
@@ -150,6 +161,10 @@ export const routes = [
       { path: "academy/contacts/:id", element: <AcademyFicheContact /> },
       { path: "academy/contacts/:id/edit", element: <AcademyModifierContact /> },
       { path: "academy/sessions/:id/presences", element: <AcademyPresences /> },
+      { path: "academy/sessions/:id/emails", element: <AcademyEmails /> },
+      { path: "academy/sessions/:id/messages/new", element: <AcademyEmailEcrire /> },
+      { path: "academy/sessions/:id/messages/:messageId", element: <AcademyEmailMessage /> },
+      { path: "academy/sessions/:id/finances", element: <AcademyBilan /> },
       { path: "academy/sessions/:id/jour-j", element: <AcademyJourJ /> },
       { path: "academy/sessions/:id/reglages", element: <AcademyReglages /> },
       { path: "academy/sessions/:id/prix", element: <AcademyPrix /> },
@@ -160,6 +175,7 @@ export const routes = [
       { path: "academy/reporting", element: <Navigate to="/academy/reporting/finances" replace /> },
       { path: "academy/reporting/finances", element: <AcademyFinances /> },
       { path: "academy/reporting/remplissage", element: <AcademyRemplissage /> },
+      { path: "academy/sessions/:id/registrations/:registrationId", element: <AcademyRegistration /> },
       { path: "academy/sessions/:id", element: <AcademySession /> },
       { path: "academy/taches", element: <TachesAcademy /> },
       { path: "academy/documents/:dossierId?", element: <DocumentsAcademy /> },
@@ -204,6 +220,13 @@ export const routes = [
       { path: "hub/reglages", element: <Navigate to="/hub/reglages/personnes" replace /> },
       { path: "hub/reglages/personnes", element: <HubReglagesPersonnes /> },
       { path: "hub/reglages/groupes", element: <HubReglagesGroupes /> },
+      { path: "hub/settings/language", element: <LanguageSettings /> },
+      { path: "hub/settings/finances", element: <FinancesSettings /> },
+      { path: "hub/settings/taxes", element: <TaxSettings /> },
+      { path: "hub/settings/welcome-screen", element: <WelcomeScreenSettings /> },
+      { path: "hub/settings/google-calendar", element: <GoogleCalendarSettings /> },
+      { path: "hub/settings/nova", element: <NovaSettings /> },
+      { path: "hub/settings/api-tokens", element: <ApiTokens /> },
       { path: "hub/reglages/exports", element: <HubExports /> },
       { path: "hub/reglages/trash", element: <HubTrash /> },
       { path: "hub/reglages/emails", element: <HubEmails /> },
@@ -216,6 +239,9 @@ export const routes = [
       { path: "hub/reglages/modeles-listes", element: <HubReglagesModelesListes /> },
       { path: "hub/reglages/semos-outlets", element: <HubSettingsSemosOutlets /> },
       { path: "hub/reglages/marketplace", element: <HubSettingsMarketplace /> },
+      { path: "hub/reglages/notebooks", element: <HubSettingsNotebooks /> },
+      { path: "hub/reglages/notebook-team", element: <HubSettingsNotebookTeam /> },
+      { path: "hub/reglages/notebook-requests", element: <HubSettingsNotebookRequests /> },
       { path: "messagerie/fils", element: <Messagerie vue="fils" /> },
       { path: "messagerie/gardes", element: <Messagerie vue="gardes" /> },
       { path: "messagerie/:lieu/:id/fil/:racine", element: <Messagerie /> },

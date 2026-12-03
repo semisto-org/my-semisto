@@ -63,7 +63,7 @@
                 <%= render "my_timesheets/cellule", **commun, field: "description", kind: :texte, valeur: ts.description,
                       maxlength: Timesheet::NOTE_MAX,
                       td_class: "#{td} min-w-44 max-w-72 text-loam-700", testid: "timesheet-cell-description",
-                      affichage: (ts.description.present? ? tag.span(ts.description, class: "block truncate", title: ts.description) : tag.span("—", class: "text-loam-300")) %>
+                      affichage: (ts.description.present? ? tag.span(ts.description, class: "block truncate", title: ts.description) : tag.span("–", class: "text-loam-300")) %>
                 <%= render "my_timesheets/cellule", **commun, field: "hours", kind: :nombre, valeur: hours_label(ts.hours).delete_suffix(" h"),
                       td_class: "#{td} text-right font-semibold tabular-nums text-loam-900", testid: "timesheet-cell-hours",
                       affichage: tag.span(hours_label(ts.hours), class: "ml-auto") %>
@@ -77,7 +77,7 @@
                 <%= render "my_timesheets/cellule", **commun, field: "kilometers", kind: :nombre, valeur: ts.kilometers.to_i,
                       td_class: "#{td} text-right tabular-nums text-loam-600", testid: "timesheet-cell-km",
                       verrou: (t("ui.mes_heures_km_verrou") if ts.mileage_claim_id?),
-                      affichage: (ts.kilometers.to_i.positive? ? tag.span(t("ui.n_kilometres", count: ts.kilometers), class: "ml-auto", data: { testid: "timesheet-km" }) : tag.span("—", class: "ml-auto text-loam-300")) %>
+                      affichage: (ts.kilometers.to_i.positive? ? tag.span(t("ui.n_kilometres", count: ts.kilometers), class: "ml-auto", data: { testid: "timesheet-km" }) : tag.span("–", class: "ml-auto text-loam-300")) %>
                 <td class="<%= td %> <%= collee %> whitespace-nowrap bg-white text-right text-xs transition group-hover:bg-loam-50">
                   <%# L'écran complet reste là (événement, retour) ; la corbeille ne
                       s'offre que si le serveur l'accepterait (`trashable_by?`). %>

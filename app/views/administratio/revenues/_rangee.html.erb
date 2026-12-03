@@ -13,17 +13,17 @@
 <% url = champ_administratio_revenue_path(rev) %>
 <% badge_cls, status_label = revenue_status_badge(rev.status) %>
 <% edition = { sans_fournisseur: sans_fournisseur, piece: rev, url: url, enregistre: enregistre, erreur: erreur } %>
-<% vide = tag.span("—", class: "text-loam-300") %>
+<% empty = empty_cell %>
 <% multi_taux = rev.vat_rate == Revenue::MULTI_RATE %>
 <% teinte = liste_pole_teinte(rev.pole) %>
 <% cells = {} %>
 <% pole_titre = liste_pole_titre(rev.pole) %>
 <% cells["date"] = render("administratio/cellule_editable", **edition, field: "date", kind: :date, col: "date",
       td_class: "#{td} whitespace-nowrap tabular-nums text-loam-600", valeur: rev.date&.iso8601, testid: "revenue-cell-date",
-      affichage: safe_join([ (rev.date ? rev.date.strftime("%d/%m/%Y") : "—"), (tag.span(pole_titre, class: "sr-only") if pole_titre) ])) %>
+      affichage: safe_join([ (rev.date ? rev.date.strftime("%d/%m/%Y") : "–"), (tag.span(pole_titre, class: "sr-only") if pole_titre) ])) %>
 <% cells["number"] = capture do %>
   <td class="<%= td %> whitespace-nowrap font-mono text-xs text-loam-500" data-col="number">
-    <% if rev.numbered? %><span data-testid="revenue-piece-number"><%= rev.piece_reference %></span><% else %><span class="text-loam-300">—</span><% end %>
+    <% if rev.numbered? %><span data-testid="revenue-piece-number"><%= rev.piece_reference %></span><% else %><span class="text-loam-300">–</span><% end %>
   </td>
 <% end %>
 <%# 2026-10-22 (Michael) — case pleine = ventilée sur au moins un projet. %>
@@ -31,19 +31,19 @@
 <% cells["pole"] = render("administratio/cellule_editable", **edition, field: "pole_id", kind: :select, col: "pole",
       td_class: "#{td} whitespace-nowrap", valeur: rev.pole_id, testid: "revenue-cell-pole",
       options: [ [ t("administratio.liste.sans_pole"), "" ] ] + poles.map { |p| [ p.label, p.id ] },
-      affichage: (rev.pole ? tag.span(class: "inline-flex items-center gap-1.5 text-xs text-loam-700") { tag.span(class: "inline-block h-2 w-2 rounded-full", style: "background:#{pole_color_of(rev.pole)}") + rev.pole.label } : vide)) %>
+      affichage: (rev.pole ? tag.span(class: "inline-flex items-center gap-1.5 text-xs text-loam-700") { tag.span(class: "inline-block h-2 w-2 rounded-full", style: "background:#{pole_color_of(rev.pole)}") + rev.pole.label } : empty)) %>
 <%# 2026-10-21 (Michael) — le HTVA juste après le pôle : c'est ce que l'on ventile. %>
 <% cells["amount_excl_vat"] = render("administratio/cellule_editable", **edition, field: "amount_excl_vat", kind: :montant, col: "amount_excl_vat",
       td_class: "#{td} whitespace-nowrap text-right tabular-nums text-loam-800", valeur: liste_montant_saisie(rev.amount_excl_vat_cents), testid: "revenue-ht-cell",
       figee: (t("administratio.liste.en_ligne.multi_taux") if multi_taux), affichage: eur_cents(rev.amount_excl_vat_cents)) %>
 <% cells["category"] = render("administratio/cellule_editable", **edition, field: "category", kind: :texte, col: "category", liste: "revenue-category-options",
       td_class: "#{td} min-w-24 max-w-40 text-xs text-loam-600", valeur: rev.category, testid: "revenue-cell-category",
-      affichage: (rev.category.present? ? tag.span(rev.category, class: "block truncate") : vide)) %>
+      affichage: (rev.category.present? ? tag.span(rev.category, class: "block truncate") : empty)) %>
 <%# #404 — le libellé ; 2026-11-01 : il s'édite au clic, la flèche ouvre la fiche
     (modale ; page pleine sans JS). Tronqué, il se lit en entier au survol. %>
 <% libelle = capture do %>
   <span class="flex min-w-0 items-center gap-1.5">
-    <span class="block truncate font-medium text-loam-900" data-controller="infobulle" data-action="mouseenter->infobulle#montrer mouseleave->infobulle#cacher focusin->infobulle#montrer focusout->infobulle#cacher" data-testid="revenue-name"><%= rev.name.presence || "—" %></span>
+    <span class="block truncate font-medium text-loam-900" data-controller="infobulle" data-action="mouseenter->infobulle#montrer mouseleave->infobulle#cacher focusin->infobulle#montrer focusout->infobulle#cacher" data-testid="revenue-name"><%= rev.name.presence || "–" %></span>
     <%= link_to administratio_revenue_path(rev), class: "link-plain flex-none text-loam-300 transition hover:text-adm-ink focus-visible:text-adm-ink",
           title: t("administratio.liste.en_ligne.ouvrir_piece"), aria: { label: t("administratio.liste.en_ligne.ouvrir_piece") },
           data: { turbo_frame: "document_modal", testid: "revenue-open" } do %><%= dash_icon("external-link", size: 12) %><% end %>
@@ -61,7 +61,7 @@
         <%= link_to administratio_fournisseur_path(rev.contact), class: "link-plain flex-none text-loam-300 opacity-0 transition hover:text-adm-ink group-hover:opacity-100 focus-visible:opacity-100",
               title: t("administratio.liste.en_ligne.ouvrir_contact"), aria: { label: t("administratio.liste.en_ligne.ouvrir_contact") },
               data: { turbo_frame: "_top", testid: "revenue-client-link" } do %><%= dash_icon("external-link", size: 12) %><% end %>
-      <% elsif !rev.cash? %><span class="text-loam-300">—</span><% end %>
+      <% elsif !rev.cash? %><span class="text-loam-300">–</span><% end %>
       <% if rev.cash? %><span class="inline-flex flex-none items-center gap-1 rounded-md bg-humus-50 px-1.5 text-xs font-medium leading-5 text-humus-700"><%= dash_icon("package", size: 11) %><%= t("administratio.revenues.paid_cash") %></span><% end %>
     </span>
   <% end %>
@@ -74,7 +74,7 @@
 <% cells["project"] = render("administratio/cellule_editable", **edition, field: "project_id", kind: :project, col: "project",
       td_class: "#{td} max-w-36 text-xs text-loam-600", valeur: (rev.allocations.size == 1 ? rev.allocations.first.project_id : nil), testid: "revenue-cell-project",
       figee: (t("administratio.liste.en_ligne.plusieurs_projets") if rev.allocations.size > 1),
-      affichage: (projets.any? ? tag.span(projets.join(", "), class: "block truncate", data: { testid: "revenue-project" }) : vide)) %>
+      affichage: (projets.any? ? tag.span(projets.join(", "), class: "block truncate", data: { testid: "revenue-project" }) : empty)) %>
 <%# #404 — taux TVA : mono-taux tel quel, multi-taux = taux distincts + pastille. %>
 <% taux = capture do %>
   <%= vat_rate_cell(rev) %>
@@ -91,7 +91,7 @@
       options: Revenue::STATUSES.map { |st| [ revenue_status_badge(st).last, st ] }, affichage: liste_badge(badge_cls, status_label)) %>
 <% cells["received_at"] = render("administratio/cellule_editable", **edition, field: "received_at", kind: :date, col: "received_at",
       td_class: "#{td} whitespace-nowrap tabular-nums text-xs text-loam-600", valeur: rev.received_at&.iso8601, testid: "revenue-cell-received-at",
-      affichage: (rev.received_at ? l(rev.received_at, format: "%d/%m/%Y") : vide)) %>
+      affichage: (rev.received_at ? l(rev.received_at, format: "%d/%m/%Y") : empty)) %>
 <% cells["payment_method"] = render("administratio/cellule_editable", **edition, field: "payment_method", kind: :select, col: "payment_method",
       td_class: "#{td} whitespace-nowrap text-xs text-loam-600", valeur: rev.payment_method, testid: "revenue-cell-payment-method",
       options: Revenue::PAYMENT_METHODS.map { |pm| [ t("administratio.revenues.payment_label.#{pm}"), pm ] },

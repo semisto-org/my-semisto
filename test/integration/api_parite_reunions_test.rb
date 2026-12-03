@@ -318,7 +318,7 @@ class ApiPariteReunionsTest < ActionDispatch::IntegrationTest
     assert_response :created
     page = @entry.reload.page
     assert page, "un Document enfant de l'événement"
-    assert_equal "Page — Semisto Day — automne", page.recording.title
+    assert_equal "Page : Semisto Day — automne", page.recording.title
     assert_equal @recording.id, page.recording.parent_id
 
     assert_no_difference -> { Document.count } do

@@ -409,7 +409,7 @@ class Project < ApplicationRecord
 
   def single_hq_per_hub
     return unless hub && Project.where(hub_id: hub_id, kind: "hq").where.not(id: id).exists?
-    errors.add(:kind, "hq est déjà pris — un seul QG par hub")
+    errors.add(:kind, "hq est déjà pris : un seul QG par hub")
   end
 
   # ISC-1131 — pas de scope par hub ici, et c'est le point : le produit est

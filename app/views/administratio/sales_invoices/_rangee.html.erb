@@ -6,11 +6,11 @@
 <% signe = invoice.credit_note? ? -1 : 1 %>
 <% figee = (t("administratio.sales_invoices.tableau.figee") unless invoice.draft?) %>
 <% edition = { piece: invoice, url: champ_administratio_sales_invoice_path(invoice), enregistre: local_assigns[:enregistre], erreur: local_assigns[:erreur], figee: figee } %>
-<% vide = tag.span("—", class: "text-loam-300") %>
+<% empty = empty_cell %>
 <% cells = {} %>
-<% cells["number"] = tag.td((invoice.reference || "—"), class: "#{td} whitespace-nowrap font-mono text-xs text-loam-600", data: { col: "number" }) %>
-<% cells["date"] = tag.td((invoice.issue_date ? invoice.issue_date.strftime("%d/%m/%Y") : "—"), class: "#{td} whitespace-nowrap tabular-nums text-loam-600", data: { col: "date" }) %>
-<% cells["client"] = tag.td(tag.span((invoice.buyer[:name].presence || "—"), class: "block truncate"), class: "#{td} max-w-52 text-loam-800", data: { col: "client" }) %>
+<% cells["number"] = tag.td((invoice.reference || "–"), class: "#{td} whitespace-nowrap font-mono text-xs text-loam-600", data: { col: "number" }) %>
+<% cells["date"] = tag.td((invoice.issue_date ? invoice.issue_date.strftime("%d/%m/%Y") : "–"), class: "#{td} whitespace-nowrap tabular-nums text-loam-600", data: { col: "date" }) %>
+<% cells["client"] = tag.td(tag.span((invoice.buyer[:name].presence || "–"), class: "block truncate"), class: "#{td} max-w-52 text-loam-800", data: { col: "client" }) %>
 <% objet = capture do %>
   <span class="flex min-w-0 items-center gap-1.5">
     <span class="block truncate font-medium text-loam-900" data-testid="sales-invoice-title-cell"><%= invoice.credit_note? ? "#{t("administratio.sales_invoices.kind.credit_note")} · #{invoice.title}" : invoice.title %></span>
@@ -26,8 +26,8 @@
      render("administratio/cellule_editable", **edition, figee: nil, field: "title", kind: :texte, col: "title",
             td_class: "#{td} max-w-72", valeur: invoice.title, testid: "sales-invoice-cell-title", affichage: objet)
    end %>
-<% cells["structure"] = tag.td((invoice.structure&.name || "—"), class: "#{td} whitespace-nowrap text-xs text-loam-600", data: { col: "structure" }) %>
-<% cells["pole"] = tag.td((invoice.pole&.label || vide), class: "#{td} whitespace-nowrap text-xs text-loam-600", data: { col: "pole" }) %>
+<% cells["structure"] = tag.td((invoice.structure&.name || "–"), class: "#{td} whitespace-nowrap text-xs text-loam-600", data: { col: "structure" }) %>
+<% cells["pole"] = tag.td((invoice.pole&.label || empty), class: "#{td} whitespace-nowrap text-xs text-loam-600", data: { col: "pole" }) %>
 <% cells["status"] = tag.td(render("status", invoice: invoice), class: "#{td} whitespace-nowrap", data: { col: "status" }) %>
 <% tones = { "delivered" => "bg-success-50 text-success-700", "failed" => "bg-danger-50 text-danger-700", "pending" => "bg-loam-100 text-loam-700" } %>
 <% cells["delivery"] = capture do %>
@@ -42,10 +42,10 @@
       </span>
     <% elsif invoice.issued? %>
       <span class="text-loam-400"><%= t("administratio.sales_invoices.tableau.livraison.aucune") %></span>
-    <% else %><%= vide %><% end %>
+    <% else %><%= empty %><% end %>
   </td>
 <% end %>
-<% echeance = invoice.due_date ? invoice.due_date.strftime("%d/%m/%Y") : vide %>
+<% echeance = invoice.due_date ? invoice.due_date.strftime("%d/%m/%Y") : empty %>
 <% cells["due_date"] = if figee
      tag.td(echeance, class: "#{td} whitespace-nowrap tabular-nums text-loam-600", title: figee, data: { col: "due_date" })
    else

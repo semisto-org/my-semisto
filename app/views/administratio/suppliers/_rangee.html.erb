@@ -7,9 +7,9 @@
 <% td = "px-3 py-2 align-middle first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8" %>
 <% c = l.contact %>
 <% chemin = c ? administratio_fournisseur_path(c, periode) : par_nom_administratio_fournisseurs_path(periode.merge(nom: l.nom)) %>
-<% vide = tag.span("—", class: "text-loam-300") %>
+<% empty = empty_cell %>
 <% montant = ->(cents, nb, col, testid) {
-     tag.td((nb.zero? ? "—" : eur_cents(cents)), data: { col: col, testid: testid },
+     tag.td((nb.zero? ? "–" : eur_cents(cents)), data: { col: col, testid: testid },
             class: "#{td} whitespace-nowrap text-right tabular-nums #{cents.zero? ? "text-loam-300" : "font-semibold text-loam-900"}")
    } %>
 <% cells = {} %>
@@ -30,8 +30,8 @@
 <% cells["pieces"] = tag.td(l.nb, class: "#{td} text-right tabular-nums text-loam-600", data: { col: "pieces" }) %>
 <% cells["depenses"] = montant.(l.depenses_ht, l.depenses_nb, "depenses", "fournisseur-depenses-ht") %>
 <% cells["recettes"] = montant.(l.recettes_ht, l.recettes_nb, "recettes", "fournisseur-recettes-ht") %>
-<% cells["a_payer"] = tag.td((l.a_payer.zero? ? "—" : eur_cents(l.a_payer)), class: "#{td} whitespace-nowrap text-right tabular-nums #{l.a_payer.zero? ? "text-loam-300" : "text-brand-700"}", data: { col: "a_payer" }) %>
-<% cells["derniere"] = tag.td((l.derniere ? l(l.derniere, format: "%d/%m/%Y") : "—"), class: "#{td} whitespace-nowrap text-right tabular-nums text-xs text-loam-600", data: { col: "derniere" }) %>
+<% cells["a_payer"] = tag.td((l.a_payer.zero? ? "–" : eur_cents(l.a_payer)), class: "#{td} whitespace-nowrap text-right tabular-nums #{l.a_payer.zero? ? "text-loam-300" : "text-brand-700"}", data: { col: "a_payer" }) %>
+<% cells["derniere"] = tag.td((l.derniere ? l(l.derniere, format: "%d/%m/%Y") : "–"), class: "#{td} whitespace-nowrap text-right tabular-nums text-xs text-loam-600", data: { col: "derniere" }) %>
 <%# 2026-11-01 — membre cotisant de l'ASBL, et portefeuille Semos (lecture seule). %>
 <% cells["membre"] = capture do %>
   <td class="<%= td %> whitespace-nowrap text-xs" data-col="membre" data-testid="fournisseur-membre">
@@ -41,11 +41,11 @@
     <% when "echue" %>
       <span class="inline-flex items-center rounded-full bg-loam-100 px-2 py-0.5 font-medium text-loam-600" title="<%= l.cotisation_jusquau ? t("administratio.fournisseurs.membre.echue_titre", date: l(l.cotisation_jusquau, format: "%d/%m/%Y")) : t("administratio.fournisseurs.membre.jamais_titre") %>"><%= t("administratio.fournisseurs.membre.echue") %></span>
     <% else %>
-      <span class="text-loam-300">—</span>
+      <span class="text-loam-300">–</span>
     <% end %>
   </td>
 <% end %>
-<% cells["semos"] = tag.td((l.semos_cents.nil? ? "—" : t("administratio.fournisseurs.semos", montant: Semos.amount(l.semos_cents))),
+<% cells["semos"] = tag.td((l.semos_cents.nil? ? "–" : t("administratio.fournisseurs.semos", montant: Semos.amount(l.semos_cents))),
       class: "#{td} whitespace-nowrap text-right tabular-nums text-xs #{l.semos_cents.nil? ? "text-loam-300" : (l.semos_cents.negative? ? "text-danger-700" : "text-loam-800")}",
       data: { col: "semos", testid: "fournisseur-semos" }) %>
 <%# La fiche de facturation : éditable en ligne pour un contact. %>
@@ -54,12 +54,12 @@
     <% cells[champ] = render("administratio/cellule_editable", piece: c, url: champ_administratio_fournisseur_path(c, periode), field: champ, kind: :texte, col: champ,
           enregistre: local_assigns[:enregistre], erreur: local_assigns[:erreur],
           td_class: "#{td} max-w-48 text-xs #{champ == "vat_number" ? "font-mono" : ""} text-loam-700", valeur: c.public_send(champ), testid: "fournisseur-cell-#{champ}",
-          affichage: (c.public_send(champ).present? ? tag.span(c.public_send(champ), class: "block truncate") : vide)) %>
+          affichage: (c.public_send(champ).present? ? tag.span(c.public_send(champ), class: "block truncate") : empty)) %>
   <% else %>
-    <% cells[champ] = tag.td(vide, class: "#{td} text-xs", title: t("administratio.fournisseurs.tiroir.sans_contact_cellule"), data: { col: champ }) %>
+    <% cells[champ] = tag.td(empty_cell(:no_record), class: "#{td} text-xs", title: t("administratio.fournisseurs.tiroir.sans_contact_cellule"), data: { col: champ }) %>
   <% end %>
 <% end %>
-<% cells["city"] = tag.td((c&.city.presence || vide), class: "#{td} whitespace-nowrap text-xs text-loam-600", data: { col: "city" }) %>
+<% cells["city"] = tag.td((c&.city.presence || empty), class: "#{td} whitespace-nowrap text-xs text-loam-600", data: { col: "city" }) %>
 <tr <%= tag.attributes(id: (dom_id(c, :rangee) if c), aria: { current: (local_assigns[:courante] ? "true" : nil) }) %> class="group h-11 cursor-pointer border-b border-loam-100 transition last:border-0 hover:bg-loam-50 aria-[current=true]:bg-adm/10" data-testid="fournisseur-row"
     data-controller="row-link" data-row-link-url-value="<%= chemin %>" data-row-link-frame-value="document_modal" data-action="click->row-link#visit">
   <%= table_open_cell(chemin, td) %>

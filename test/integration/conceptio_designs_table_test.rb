@@ -111,9 +111,9 @@ class ConceptioDesignsTableTest < ActionDispatch::IntegrationTest
     get conceptio_designs_path(phase: "pre_design")
 
     assert_select "[data-testid=design-row]", count: 1
-    assert_select "[data-testid=row-holders]", text: "—"
-    assert_select "[data-testid=row-pole]", text: "—"
-    assert_select "[data-testid=row-area]", text: "—"
+    assert_select "[data-testid=row-holders]", text: "–"
+    assert_select "[data-testid=row-pole]", text: "–"
+    assert_select "[data-testid=row-area]", text: "–"
     assert_select "[data-testid=row-species]", text: "0"
     assert_select "[data-testid=row-catalogued]", count: 0
     assert_select "[data-testid=row-planned]", count: 0

@@ -28,7 +28,7 @@ class DigestWaitingTest < ActionMailer::TestCase
     refute digest.empty?, "un ping en attente suffit à faire partir le mail"
 
     mail = DigestMailer.daily(@moi)
-    assert_equal "My Semisto — 1 discussion t'attend", mail.subject
+    assert_equal "My Semisto : 1 discussion t'attend", mail.subject
     corps = mail.html_part.body.to_s
     assert_includes corps, "Ce qui t&#39;attend"
     assert_includes corps, "Tu peux relire le devis de Barsy ?"
@@ -49,7 +49,7 @@ class DigestWaitingTest < ActionMailer::TestCase
     salon.recordable.lines.create!(creator: @autre, body: "On se voit jeudi pour la serre ?")
 
     mail = DigestMailer.daily(@moi)
-    assert_equal "My Semisto — 1 discussion t'attend · 1 nouveauté dans tes projets", mail.subject
+    assert_equal "My Semisto : 1 discussion t'attend · 1 nouveauté dans tes projets", mail.subject
     corps = mail.html_part.body.to_s
     assert_operator corps.index("On se voit jeudi pour la serre ?"), :<, corps.index(ERB::Util.html_escape("Programme d'automne")),
       "ce qui attend une réponse passe avant ce qui s'est passé"
@@ -64,7 +64,7 @@ class DigestWaitingTest < ActionMailer::TestCase
              .record_event!(actor: @autre, action: "created")
     hier!
 
-    assert_equal "My Semisto — 1 nouveauté dans tes projets", DigestMailer.daily(@moi).subject
+    assert_equal "My Semisto : 1 nouveauté dans tes projets", DigestMailer.daily(@moi).subject
   end
 
   test "le job envoie le quotidien quand seul un ping attend" do

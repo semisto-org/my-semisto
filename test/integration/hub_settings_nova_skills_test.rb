@@ -130,11 +130,11 @@ class HubSettingsNovaSkillsTest < ActionDispatch::IntegrationTest
     patch toggle_hub_settings_nova_skill_path(skill)
     assert_redirected_to hub_settings_nova_skills_path
     assert_not skill.reload.enabled
-    assert_equal "Savoir coupé — Nova ne l'emporte plus.", flash[:notice]
+    assert_equal "Savoir coupé : Nova ne l'emporte plus.", flash[:notice]
 
     patch toggle_hub_settings_nova_skill_path(skill)
     assert skill.reload.enabled
-    assert_equal "Savoir activé — Nova l'emporte à nouveau.", flash[:notice]
+    assert_equal "Savoir activé : Nova l'emporte à nouveau.", flash[:notice]
   end
 
   test "un savoir du hub s'édite, et l'index montre la correction" do
@@ -202,11 +202,12 @@ class HubSettingsNovaSkillsTest < ActionDispatch::IntegrationTest
     assert_equal "Savoir retiré.", flash[:notice]
   end
 
+  # v2 (C7) : la carte ouvre l'écran Nova de l'app React.
   test "la carte « Savoirs de Nova » ouvre l'écran depuis les paramètres du hub" do
     connecter @admin
     get hub_settings_root_path
     assert_response :success
-    assert_select "[data-testid=hub-settings-nova-skills-link][href=?]", hub_settings_nova_skills_path
+    assert_select "[data-testid=hub-settings-nova-skills-link][href=?]", "/app/hub/settings/nova"
   end
 
   # LA SONDE qui prouve que l'écran pilote Nova, et pas seulement une table :

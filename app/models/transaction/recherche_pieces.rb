@@ -65,7 +65,7 @@ class Transaction::RecherchePieces
     date = depense ? (piece.invoice_date || piece.created_at.to_date) : (piece.date || piece.created_at.to_date)
     tiers = depense ? (piece.supplier_contact&.display_name.presence || piece.supplier.presence) : piece.contact&.display_name.presence
     kind = depense ? :expense : :revenue
-    Resultat.new(kind:, record: piece, titre: piece.name.presence || "—", date:, ecart_jours: (@tx.date - date).to_i.abs,
+    Resultat.new(kind:, record: piece, titre: piece.name.presence || "–", date:, ecart_jours: (@tx.date - date).to_i.abs,
                  tiers:, statut: I18n.t("administratio.reconciliation.statut.#{kind}.#{piece.status}", default: piece.status),
                  montant_cents: piece.total_incl_vat_cents, ecart_cents: piece.total_incl_vat_cents - @tx.amount_cents.abs)
   end

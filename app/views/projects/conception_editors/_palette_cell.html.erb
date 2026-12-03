@@ -26,7 +26,7 @@
         128 px — le nom d'usage, celui que le designer cherche du regard, amputé
         sans un signe. Le `title` rattrape les noms plus longs encore. %>
     <%= text_field_tag "palette_item[common_name]", item.common_name, id: nil, class: "#{input_classes} min-w-44 font-bold text-loam-800",
-          placeholder: "—", title: item.common_name,
+          placeholder: "–", title: item.common_name,
           data: { action: "change->cell-autosave#save", testid: "cell-common-name-#{recording.id}" } %>
   <% end %>
 <% when "latin" %>
@@ -55,22 +55,22 @@
     <% item.function_badges.each do |abbr, fn_key| %>
       <span class="rounded bg-loam-100 px-1.5 py-0.5 text-xs font-bold text-loam-600" title="<%= t("conceptio.editor.palette.functions.#{fn_key}") %>"><%= abbr %></span>
     <% end %>
-    <% if item.function_badges.empty? %><span class="text-loam-300">—</span><% end %>
+    <% if item.function_badges.empty? %><span class="text-loam-300">–</span><% end %>
   </span>
 <% when "edible" %>
-  <span class="text-sm"><%= item.species&.edible? ? "✓" : "—" %></span>
+  <span class="text-sm"><%= item.species&.edible? ? "✓" : "–" %></span>
 <% when "native" %>
-  <span class="text-sm"><%= item.species&.is_native_belgium ? "✓" : "—" %></span>
+  <span class="text-sm"><%= item.species&.is_native_belgium ? "✓" : "–" %></span>
 <% when "hardiness" %>
-  <span class="text-sm text-loam-700"><%= hardiness_label(item.species&.hardiness) || "—" %></span>
+  <span class="text-sm text-loam-700"><%= hardiness_label(item.species&.hardiness) || "–" %></span>
 <% when "exposure" %>
-  <span class="text-xs text-loam-700"><%= Array(item.species&.exposures).filter_map { |v| plant_facet_label(:exposures, v) }.join(" · ").presence || "—" %></span>
+  <span class="text-xs text-loam-700"><%= Array(item.species&.exposures).filter_map { |v| plant_facet_label(:exposures, v) }.join(" · ").presence || "–" %></span>
 <% when "water" %>
   <%# Besoin en eau (1–5, Planto) — la demande de Julie (PRD §3.4). %>
-  <span class="text-sm tabular-nums text-loam-700"><%= item.species&.watering_need.present? ? "#{item.species.watering_need}/5" : "—" %></span>
+  <span class="text-sm tabular-nums text-loam-700"><%= item.species&.watering_need.present? ? "#{item.species.watering_need}/5" : "–" %></span>
 <% when "roots" %>
   <%# Système racinaire (traçant/pivot…) — l'autre demande de Julie. %>
-  <span class="text-xs text-loam-700"><%= item.species&.root_system.present? ? t("plant.vocabulary.root_system.#{item.species.root_system}", default: item.species.root_system) : "—" %></span>
+  <span class="text-xs text-loam-700"><%= item.species&.root_system.present? ? t("plant.vocabulary.root_system.#{item.species.root_system}", default: item.species.root_system) : "–" %></span>
 <% when "status" %>
   <div class="flex items-center gap-1">
     <%= form_with url: conception_palette_item_path(recording), method: :patch, data: { controller: "cell-autosave" } do %>
@@ -107,13 +107,13 @@
       <%= availability_status_label(entry.status) %><%= " · #{entry.quantity}" if entry.status == "in_stock" %>
     </span>
   <% else %>
-    <span class="text-loam-300">—</span>
+    <span class="text-loam-300">–</span>
   <% end %>
 <% when "unit_price" %>
   <%= form_with url: conception_palette_item_path(recording), method: :patch, class: "flex items-center gap-1", data: { controller: "cell-autosave" } do %>
     <%= ctx %>
     <%= number_field_tag "palette_item[unit_price_euros]", (item.unit_price_cents.zero? ? nil : item.unit_price_euros), id: nil,
-          step: 0.01, min: 0, placeholder: "—", class: "#{input_classes} w-20 min-w-0 text-right tabular-nums",
+          step: 0.01, min: 0, placeholder: "–", class: "#{input_classes} w-20 min-w-0 text-right tabular-nums",
           data: { action: "change->cell-autosave#save", testid: "cell-price-#{recording.id}" } %>
     <span class="text-xs text-loam-400">€</span>
   <% end %>
@@ -121,7 +121,7 @@
   <%= form_with url: conception_palette_item_path(recording), method: :patch, class: "flex items-center gap-1", data: { controller: "cell-autosave" } do %>
     <%= ctx %>
     <%= number_field_tag "palette_item[target_density]", item.target_density, id: nil,
-          step: 0.01, min: 0, placeholder: "—", class: "#{input_classes} w-20 min-w-0 text-right tabular-nums",
+          step: 0.01, min: 0, placeholder: "–", class: "#{input_classes} w-20 min-w-0 text-right tabular-nums",
           data: { action: "change->cell-autosave#save", testid: "cell-density-#{recording.id}",
                   cell_autosave_spacing_for_value: recording.id } %>
     <span class="text-xs text-loam-400">/m²</span>
@@ -139,11 +139,11 @@
           data: { action: "change->cell-autosave#save", testid: "cell-quantity-#{recording.id}" } %>
   <% end %>
 <% when "spacing" %>
-  <span class="text-sm tabular-nums text-loam-700" data-spacing-for="<%= recording.id %>"><%= item.spacing_cm ? "#{item.spacing_cm} cm" : "—" %></span>
+  <span class="text-sm tabular-nums text-loam-700" data-spacing-for="<%= recording.id %>"><%= item.spacing_cm ? "#{item.spacing_cm} cm" : "–" %></span>
 <% when "assigned_area" %>
   <% slot = @quantities.slot_for(item.id) %>
   <span class="flex items-center justify-end gap-1 text-sm tabular-nums text-loam-700" title="<%= t('conceptio.editor.palette.locked_auto') %>" data-testid="assigned-area-<%= recording.id %>">
-    <%= slot[:uncalibrated] ? "—" : number_with_precision(slot[:area], precision: 1, strip_insignificant_zeros: true) %>
+    <%= slot[:uncalibrated] ? "–" : number_with_precision(slot[:area], precision: 1, strip_insignificant_zeros: true) %>
     <svg class="h-3 w-3 text-loam-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
   </span>
 <% when "assigned_quantity" %>
@@ -170,7 +170,7 @@
       va pas à la ligne : dans un tableau elle veut dire « c'est écrit »). %>
   <%= form_with url: conception_palette_item_path(recording), method: :patch, data: { controller: "cell-autosave" } do %>
     <%= ctx %>
-    <%= text_area_tag "palette_item[#{key}]", item.public_send(key), id: nil, placeholder: "—", rows: 1,
+    <%= text_area_tag "palette_item[#{key}]", item.public_send(key), id: nil, placeholder: "–", rows: 1,
           class: "#{input_classes} min-w-36 resize-none overflow-hidden leading-snug",
           data: { controller: "autogrow", testid: "cell-#{key.dasherize}-#{recording.id}",
                   action: "input->autogrow#grow change->cell-autosave#save keydown.enter->autogrow#commit" } %>

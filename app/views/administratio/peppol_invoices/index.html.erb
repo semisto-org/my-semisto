@@ -124,7 +124,7 @@
         <div class="min-w-0">
           <dt class="text-xs font-semibold text-loam-500"><%= t("#{pi}.fournisseur") %></dt>
           <dd class="mt-0.5 text-loam-900">
-            <span class="font-semibold"><%= inv.counterparty.presence || "—" %></span>
+            <span class="font-semibold"><%= inv.counterparty.presence || "–" %></span>
             <% if inv.counterparty_vat.present? %><span class="block text-xs tabular-nums text-loam-600"><%= t("#{pi}.tva_numero", numero: inv.counterparty_vat) %></span><% end %>
             <% if inv.counterparty_email.present? %><span class="block truncate text-xs text-loam-600"><%= inv.counterparty_email %></span><% end %>
           </dd>

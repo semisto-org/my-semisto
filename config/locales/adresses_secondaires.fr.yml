@@ -15,11 +15,11 @@ fr:
         member:
           attributes:
             email:
-              secondary_taken: "est déjà une adresse secondaire — utilise « Rendre principale »"
+              secondary_taken: "est déjà une adresse secondaire : utilise « Rendre principale »"
         user:
           attributes:
             email_address:
-              secondary_taken: "est déjà une adresse secondaire — utilise « Rendre principale »"
+              secondary_taken: "est déjà une adresse secondaire : utilise « Rendre principale »"
 
   adresses_secondaires:
     ui:

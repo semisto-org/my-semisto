@@ -80,6 +80,8 @@ resources :participant_lists, only: [] do
   resources :messages, only: %i[index show create], controller: "participant_lists/messages" do
     post :retry, on: :member
   end
+  # v2 : clôturer le bilan de la formation (fige la contribution) ou le rouvrir.
+  resource :finance_closing, only: %i[create destroy], controller: "participant_lists/finance_closings"
   resource :attendance, only: [], controller: "participant_lists/attendances" do
     post :toggle
   end
@@ -115,6 +117,7 @@ resources :participants, only: %i[update] do
     post :send_payment_link
     post :remind_deposit
     post :resend_confirmation
+    post :refund_payment # v2 : rembourser un paiement encaissé, depuis la fiche (Payment#refund!)
     post :catch_up_messages # 2026-10-24 — rattrapage des emails écrits aux participant·es
   end
 end

@@ -25,7 +25,7 @@ fr:
     fwd_nature_commentaire: Nature du commentaire
     fwd_commentaire_interne: Commentaire interne
     fwd_repondre_a: "Répondre à %{to}"
-    marker_saisie_libre: — saisie libre —
+    marker_saisie_libre: "Saisie libre"
     echeancier: "Échéancier :"
     echeancier_reste: "· reste"
     mb_epingles: Épinglés
@@ -99,7 +99,7 @@ fr:
     # l'essayait comme une recherche, on n'y trouvait pas le mot écrit dans un
     # message, et on en concluait que la recherche était cassée.
     activity_filter_ph: "Filtrer l'affichage…"
-    activity_filter_hint: "Réduit ce que cet écran montre — titres, projets, personnes. Ne cherche pas dans le corps des messages : c'est le rôle de la recherche."
+    activity_filter_hint: "Réduit ce que cet écran montre : titres, projets, personnes. Ne cherche pas dans le corps des messages : c'est le rôle de la recherche."
     # L'étoile de la pastille de projet du résumé — celle de la personne qui
     # regarde, jamais une propriété du projet.
     wrapup_starred: Projet suivi
@@ -282,17 +282,17 @@ fr:
     tray_timesheet_today: Déjà enregistré aujourd'hui
     timesheet_edit_titre: Modifier des heures
     timesheet_edit_contexte: "Heures pointées sur %{project}."
-    timesheet_km_verrouilles: Ces kilomètres sont déjà remboursés — ils ne peuvent plus être modifiés.
+    timesheet_km_verrouilles: "Ces kilomètres sont déjà remboursés : ils ne peuvent plus être modifiés."
     timesheet_projet_fige: Pour changer de projet, supprime cette ligne et repointe-la depuis le panneau.
     timesheet_supprimer_confirm: Supprimer ces heures ?
-    timesheet_suppression_verrouillee: Ces heures sont reprises dans une note de frais — elles ne peuvent plus être supprimées.
+    timesheet_suppression_verrouillee: "Ces heures sont reprises dans une note de frais : elles ne peuvent plus être supprimées."
     timesheet_phase: Phase
     # Le pad « Mes notes » — le panneau de la barre EST l'éditeur (parité
     # Basecamp, 2026-08-17). Sa barre d'outils complète : les libellés sont les
     # nôtres, les commandes sont celles de Lexxy.
     pad_placeholder: Note quelque chose…
-    pad_hint: Ton bloc-notes privé dans %{hub} — tout s'enregistre pendant que tu écris.
-    pad_save_error: Impossible d'enregistrer pour l'instant — on réessaie à la prochaine frappe.
+    pad_hint: "Ton bloc-notes privé dans %{hub} : tout s'enregistre pendant que tu écris."
+    pad_save_error: "Impossible d'enregistrer pour l'instant : on réessaie à la prochaine frappe."
     pad_format_image: Insérer une image
     pad_format_attach: Joindre un fichier
     pad_format_bold: Gras
@@ -371,13 +371,13 @@ fr:
     external_link_remove_confirm: Retirer ce lien externe ?
     copy_link: Copier le lien
     copied: "Copié ✓"
-    archived_title: "Archivés —"
+    archived_title: "Archivés :"
     archived_menu: Archivés
     archived_columns_link: Colonnes archivées
     archived_in: "dans « %{title} »"
     archived_with_parent: revient avec elle
     archived_empty: Aucun élément archivé.
-    archived_empty_hint: "L’archivage retire un élément de la vue active sans le supprimer — il reste consultable ici et restaurable à tout moment."
+    archived_empty_hint: "L’archivage retire un élément de la vue active sans le supprimer : il reste consultable ici et restaurable à tout moment."
     corbeille_vide_hint: "Les éléments mis à la corbeille restent restaurables depuis cette page."
     tous_les_projets: Tous les projets
     projets_favoris: Projets favoris
@@ -444,7 +444,7 @@ fr:
     cal_nothing_planned: Rien de prévu.
     cal_hub_calendar: Agenda du hub
     cal_notes: Notes
-    cal_minutes: "Compte-rendu — en bref"
+    cal_minutes: "Compte-rendu, en bref"
     cal_filter_ph: "Filtrer…"
     event_added_by: "Ajouté par %{who}"
     effacer: Effacer
@@ -491,7 +491,7 @@ fr:
     event_page_new: Nouvelle page
     event_page_open: Ouvrir la page
     event_page_create: Créer la page
-    event_page_default_title: "Page — %{title}"
+    event_page_default_title: "Page : %{title}"
     event_actions: Actions de l'événement
     # ISC-1039→1041 (#1161) — ANNULER un événement sans le supprimer. Les
     # libellés sont ceux du design FR : « Annuler l'événement… » et non
@@ -514,7 +514,7 @@ fr:
     # n'a pas eu lieu » — d'où un libellé distinct de celui de l'annulation, et
     # un titre au survol qui lève l'ambiguïté d'un mot.
     event_archived_pill: "Archivé"
-    event_archived_pill_title: "Projet archivé — l'événement reste au calendrier"
+    event_archived_pill_title: "Projet archivé : l'événement reste au calendrier"
     event_cancelled_banner: "Cet événement est annulé"
     event_cancelled_by: "par %{who}, le %{date}"
     event_cancelled_prefix: "Annulé : %{title}"
@@ -549,14 +549,14 @@ fr:
     meeting_end: Terminer la réunion
     meeting_running_since: "En réunion depuis %{duration}"
     meeting_ended_badge: Terminée
-    meeting_ended_times: "Réunion terminée — de %{from} à %{to}"
+    meeting_ended_times: "Réunion terminée, de %{from} à %{to}"
     meeting_confirm_title: "Terminer la réunion ?"
     meeting_confirm_body: "La page repasse en mode normal : place au compte rendu et au tri des tâches. Les notes et les tâches restent telles quelles."
     meeting_prev_link: "← %{title} · %{date}"
     meeting_next_link: "%{title} · %{date} →"
     # T3 Réunions (ISC-819/823/829) — bandeau, Participants, séparateurs du fil.
     # FR d'après le mockup Pendant/Après, au tutoiement (voix de l'app).
-    meeting_point_position: "Point %{n} sur %{total} — %{title}"
+    meeting_point_position: "Point %{n} sur %{total} : %{title}"
     # T10 (ISC-830) — la même place, SANS le titre : sur le mur, le titre est
     # juste en dessous, en très grand. Le répéter serait du bruit.
     meeting_point_position_court: "Point %{n} sur %{total}"
@@ -595,7 +595,7 @@ fr:
     chat_reply: Répondre
     # #796 — de quoi parle une ligne citée qui n'a pas de texte.
     chat_excerpt_voice_note: une note vocale
-    chat_excerpt_attachment: "un fichier — %{nom}"
+    chat_excerpt_attachment: "un fichier : %{nom}"
     chat_excerpt_empty: un message sans texte
     # #790 — l'abonnement d'une liste, nommé par ce qu'il FAIT. Deux libellés :
     # l'état courant se lit dans l'item, on n'a pas à deviner s'il active ou coupe.
@@ -679,7 +679,7 @@ fr:
     report_activity_subtitle: Messages, commentaires et mises à jour d'une personne, tous projets confondus.
     report_activity_empty: Aucune activité sur la période.
     report_throughput_title: Ajoutées / terminées
-    report_throughput_subtitle: Le travail créé et terminé au fil du temps — c'est l'écart entre les deux qui informe.
+    report_throughput_subtitle: "Le travail créé et terminé au fil du temps : c'est l'écart entre les deux qui informe."
     report_throughput_added: Ajoutées
     report_throughput_completed: Terminées
     report_kind_all: Tout le travail
@@ -697,7 +697,7 @@ fr:
       zero: aucun jalon
       one: 1 jalon
       other: "%{count} jalons"
-    report_timesheets_subtitle: Les heures par personne, par projet et sur une période — facturables et bénévoles distinguées.
+    report_timesheets_subtitle: "Les heures par personne, par projet et sur une période : facturables et bénévoles distinguées."
     report_timesheets_empty: Aucune heure enregistrée sur cette période.
     report_hours_total: Heures
     report_hours_billable: Facturables
@@ -714,17 +714,17 @@ fr:
     report_all_people: Toutes les personnes
     report_all_projects: Tous les projets
     report_finance_open: Ouvrir le rapport financier
-    report_finance_subtitle: Recettes, dépenses et solde de l'exercice — global, par pôle et par projet. Montants hors TVA.
+    report_finance_subtitle: "Recettes, dépenses et solde de l'exercice : global, par pôle et par projet. Montants hors TVA."
     report_finance_revenues: Recettes
     report_finance_expenses: Dépenses
     report_finance_balance: Solde
     report_finance_by_pole: Par pôle
     report_finance_academy: Activités et formations
-    report_finance_academy_hint: Le bilan par activité et par type — remplissage, inscriptions encaissées, recettes rattachées — vit dans Academy, au plus près des données.
+    report_finance_academy_hint: Le bilan par activité et par type (remplissage, inscriptions encaissées, recettes rattachées) vit dans Academy, au plus près des données.
     report_finance_academy_open: Ouvrir le bilan Academy
     report_finance_by_project: Par projet
     report_finance_empty: Aucune écriture sur cet exercice.
-    report_finance_note_poles: "Une dépense rattachée à plusieurs pôles est répartie à parts égales entre eux — sans quoi la somme des pôles dépasserait le total."
+    report_finance_note_poles: "Une dépense rattachée à plusieurs pôles est répartie à parts égales entre eux, sans quoi la somme des pôles dépasserait le total."
     report_finance_note_unallocated: "%{amount} de dépenses ne sont rattachées à aucun pôle et n'apparaissent donc pas dans la répartition par pôle."
     ping_open_full: Ouvrir la conversation
     ping_quick_reply_placeholder: Répondre…
@@ -831,7 +831,7 @@ fr:
     # #815 — le glisser-déposer dans le coffre.
     vault_drop_here: Lâche tes fichiers ici
     vault_drop_hint: Ils rejoignent ce dossier, autant que tu veux d'un coup.
-    vault_drop_progress: "Téléversement %{index}/%{total} — %{name}"
+    vault_drop_progress: "Téléversement %{index}/%{total} : %{name}"
     fichier: Fichier
     # #816 — renommer un fichier et éditer ses notes, depuis sa page.
     upload_edit: Renommer ou annoter ce fichier
@@ -846,7 +846,7 @@ fr:
     cloud_link_edit: Modifier ce lien
     # #808 — les réglages d'une INSTANCE d'outil (renommer, retirer, éditer un lien).
     reglages_de_l_outil: Réglages de l'outil
-    tool_name_hint: Vide, l'outil reprend son nom par défaut dans ce hub — « %{defaut} ».
+    tool_name_hint: "Vide, l'outil reprend son nom par défaut dans ce hub : « %{defaut} »."
     tool_name_hint_link: Vide, la tuile affiche l'adresse elle-même.
     tool_url: Adresse du lien
     tool_description_hint: Une phrase pour dire ce qu'on trouve au bout du lien. Facultatif.
@@ -854,7 +854,7 @@ fr:
     tool_remove_intro: "Cet outil ne contient rien : il peut quitter ce projet sans rien emporter."
     tool_remove: Retirer du projet
     tool_remove_confirm: Retirer « %{tool} » de ce projet ? L'outil disparaît du dock ; on peut le réinstaller plus tard.
-    tool_remove_blocked: « %{tool} » contient du travail. Vide-le d'abord — ou laisse-le en place et retire-le du dock avec la bascule « affiché / retiré ».
+    tool_remove_blocked: « %{tool} » contient du travail. Vide-le d'abord, ou laisse-le en place et retire-le du dock avec la bascule « affiché / retiré ».
     # #809 — « Save as a project template » : une COPIE, pas une transformation.
     save_as_template: Enregistrer comme modèle
     save_as_template_confirm: Créer un modèle à partir de « %{name} » ? Le projet ne bouge pas ; la copie ira dans les modèles de l'Adminland.
@@ -865,11 +865,11 @@ fr:
     invite_quiet_period: "Période calme : les comptes sont créés mais aucun email ne part. Utilise « Envoyer un lien de connexion » dans le ··· d'une ligne pour prévenir quelqu'un tout de suite."
     invite_remove_row: Retirer cette ligne
     invite_note_label: Un mot d'accompagnement
-    invite_note_hint: Repris tel quel dans l'email d'invitation. Facultatif — mais c'est ce qui distingue un message de quelqu'un d'un email système.
+    invite_note_hint: Repris tel quel dans l'email d'invitation. Facultatif, mais c'est ce qui distingue un message de quelqu'un d'un email système.
     invite_assign_title: Dans quels projets ?
     invite_assign_intro:
-      one: "%{people} vient de rejoindre le hub. Coche les projets où elle doit entrer — on peut aussi le faire plus tard."
-      other: "%{people} viennent de rejoindre le hub. Coche les projets où elles doivent entrer — on peut aussi le faire plus tard."
+      one: "%{people} vient de rejoindre le hub. Coche les projets où elle doit entrer : on peut aussi le faire plus tard."
+      other: "%{people} viennent de rejoindre le hub. Coche les projets où elles doivent entrer : on peut aussi le faire plus tard."
     invite_people_count:
       one: 1 personne
       other: "%{count} personnes"
@@ -882,7 +882,7 @@ fr:
     # #813 — l'export complet des données du hub (réversibilité).
     exports_title: Exporter les données du hub
     exports_card_sub: Tout sortir de My Semisto, en HTML lisible sans rien installer.
-    exports_intro: Une archive ZIP contenant tout le contenu du hub — messages, documents, tâches, cartes, événements — en pages HTML qu'on ouvre dans un navigateur, avec les fichiers joints à côté.
+    exports_intro: Une archive ZIP contenant tout le contenu du hub (messages, documents, tâches, cartes, événements) en pages HTML qu'on ouvre dans un navigateur, avec les fichiers joints à côté.
     exports_scope: "Projets actifs et archivés ; la corbeille est exclue. L'archive reste téléchargeable %{jours} jours, puis son lien se ferme."
     exports_start: Lancer un export
     exports_download: Télécharger l'archive
@@ -910,8 +910,8 @@ fr:
     forms_date: Date
     forms_time: Heure
     poles: Pôles
-    nova_skills: Nova — skills
-    nova_usage_titre: Nova — consommation de tokens
+    nova_skills: "Nova : skills"
+    nova_usage_titre: "Nova : consommation de tokens"
     nova_usage_taux: "Coûts affichés en € au taux %{rate} €/$ (tarifs Claude maintenus à la main)."
     nova_usage_debut: Début
     nova_usage_fin: Fin
@@ -957,7 +957,7 @@ fr:
     nouveau_groupe: Nouveau groupe
     retirer_ce_repo: Retirer ce repo ?
     https_github_com_org_nova-skills: https://github.com/org/nova-skills
-    nova_skills_2: "Nova — skills"
+    nova_skills_2: "Nova : skills"
     repos_github_d_ou_nova_charge_ses_competences_ma: Repos GitHub d'où Nova charge
       ses compétences (markdown sous
     skills: skills/
@@ -993,7 +993,7 @@ fr:
       pierre: Pierre
     # #893 — projets de démonstration
     demo_badge: Démo
-    demo_badge_title: Projet de démonstration — contenu fictif, exclu des rapports.
+    demo_badge_title: "Projet de démonstration : contenu fictif, exclu des rapports."
     # Chatbots d'un chat (#49) — écran de gestion des webhooks entrants.
     chatbots: Chatbots
     chatbots_intro: "Un chatbot poste des messages dans ce chat via une URL de webhook. Colle cette URL dans le service émetteur (GitHub, Sentry, un script…)."
@@ -1060,7 +1060,7 @@ fr:
     corbeille_confirm_defaut: "Envoyer à la corbeille ? Récupérable depuis la corbeille du projet."
     # #656 — les confirmations de suppression ANNONCENT le prix ou la
     # destination (doctrine `_confirm_delete`), jamais « es-tu sûr ? ».
-    draft_delete_confirm: Ce brouillon sera supprimé définitivement — un brouillon n'a pas de corbeille.
+    draft_delete_confirm: "Ce brouillon sera supprimé définitivement : un brouillon n'a pas de corbeille."
     group_remove_member_confirm: "Retirer %{name} du groupe « %{group} » ? Cette personne perdra ce que le groupe lui donne."
     pp_remove_confirm: "Retirer %{name} de ce projet ? Cette personne n'y aura plus accès."
     hill_toast_stale: "Ça fait un moment que ce hill chart n'a pas été mis à jour."
@@ -1070,7 +1070,7 @@ fr:
     todoset_notify_on: Ne plus me notifier quand des tâches sont ajoutées
     deplacer_cet_outil: Déplacer cet outil
     deplacer_cet_outil_aide:
-      zero: Cet outil n'a aucune liste à emmener — seules les tâches libres partiront.
+      zero: "Cet outil n'a aucune liste à emmener : seules les tâches libres partiront."
       one: La liste de cet outil, ses tâches et les tâches libres partent dans le projet choisi.
       other: Les %{count} listes de cet outil, leurs tâches et les tâches libres partent dans le projet choisi.
     hill_settings: Paramètres du hill chart
@@ -1133,7 +1133,7 @@ fr:
     ranger_sous_une_tache_annonce: Elle deviendra une sous-tâche de la tâche choisie, dans la même liste.
     choisir_une_tache: Choisir une tâche…
     ranger_ici: Ranger ici
-    sortir_de_la_tache: Sortir de la tâche — en refaire une tâche de la liste
+    sortir_de_la_tache: "Sortir de la tâche : en refaire une tâche de la liste"
     subtask_trash_confirm: "Envoyer « %{title} » à la corbeille ?"
     voir_les_sous_taches: Voir les sous-tâches
     marquer_non_accomplie: Marquer comme non accomplie
@@ -1151,7 +1151,7 @@ fr:
     cards_count:
       one: "%{count} carte"
       other: "%{count} cartes"
-    column_empty: Rien ici — pour l'instant.
+    column_empty: Rien ici, pour l'instant.
     collapse: Réduire
     expand: Déployer
     mettre_la_carte_a_la_corbeille: Mettre cette carte à la corbeille ?
@@ -1270,8 +1270,8 @@ fr:
       one: 1 nouveau
       other: "%{count} nouveaux"
     chat_unread_icon:
-      one: Chat — 1 nouveau message
-      other: Chat — %{count} nouveaux messages
+      one: Chat (1 nouveau message)
+      other: Chat (%{count} nouveaux messages)
     # #1263 (ISC-1334) — la file « À lire » de l'accueil. « À lire », jamais
     # « Unreads » : c'est la même idée que l'écran de Slack, ce n'est pas son
     # nom. Le nombre de la section compte des LIGNES (conversations + salons),
@@ -1438,13 +1438,13 @@ fr:
     # #1025 — l'écran des noms d'outils est devenu l'écran des OUTILS : il
     # renomme ET il active/désactive, par hub.
     tools_title: Outils du hub
-    tools_subtitle: "Ce que vos projets ont sous la main. Renommez un outil — le nouveau nom vaudra pour les PROCHAINS projets — ou désactivez-le pour ce hub : il quitte alors tous les projets, y compris ceux qui l'ont déjà, et cesse d'être proposé à l'installation."
+    tools_subtitle: "Ce que vos projets ont sous la main. Renommez un outil (le nouveau nom vaudra pour les PROCHAINS projets) ou désactivez-le pour ce hub : il quitte alors tous les projets, y compris ceux qui l'ont déjà, et cesse d'être proposé à l'installation."
     tools_reversible: "Rien n'est supprimé. Un outil désactivé garde son contenu en base ; le réactiver le ramène à l'identique."
     tools_state_active: Actif
     tools_state_disabled: Désactivé
     tools_disable_action: Désactiver
     tools_enable_action: Réactiver
-    tools_disable_confirm: "Désactiver « %{tool} » dans tout le hub ? L'outil quitte les projets qui l'ont, sans rien perdre — vous pourrez le réactiver."
+    tools_disable_confirm: "Désactiver « %{tool} » dans tout le hub ? L'outil quitte les projets qui l'ont, sans rien perdre : vous pourrez le réactiver."
     tools_disabled_notice: "« %{tool} » est désactivé dans ce hub. Rien n'a été supprimé : le réactiver ramènera tout."
     tools_enabled_notice: "« %{tool} » est de nouveau actif dans ce hub."
     tools_usage:
@@ -1513,7 +1513,7 @@ fr:
     corbeiller_le_projet: Mettre le projet à la corbeille
     corbeiller_ce_projet: Tout ce que contient ce projet quitte l'application pour toute l'équipe. Un admin pourra le restaurer depuis l'Adminland pendant %{jours} jours ; après quoi il sera supprimé pour de bon.
     projets_corbeille: À la corbeille
-    projets_corbeille_intro: Ces projets ne sont plus visibles de personne. Ils sont supprimés pour de bon %{jours} jours après leur mise à la corbeille — sauf ceux qui portent de la comptabilité, gardés indéfiniment.
+    projets_corbeille_intro: Ces projets ne sont plus visibles de personne. Ils sont supprimés pour de bon %{jours} jours après leur mise à la corbeille, sauf ceux qui portent de la comptabilité, gardés indéfiniment.
     restaurer_depuis_adminland: Restaurer à l'Adminland
     hub_trash_projects: Projets
     hub_trash_items: Éléments
@@ -1562,8 +1562,8 @@ fr:
     heures_hors_forfait: Hors forfait
     recettes_compta: Recettes (compta)
     depenses_compta: Dépenses (compta)
-    reporting_convention_ht: "Montants HT — ventilations par projet (Administratif)."
-    academy_inscriptions: Academy — inscriptions
+    reporting_convention_ht: "Montants HT : ventilations par projet (Administratif)."
+    academy_inscriptions: "Academy : inscriptions"
     participant_s_recettes_encaissees: 'participant(s) · recettes encaissées :'
     adhesion_asbl: Adhésion ASBL
     adhesion_declinee_le: "A décliné l'adhésion le %{date}"
@@ -1574,7 +1574,7 @@ fr:
     heures_enregistrees_tous_projets: Heures enregistrées (tous projets)
     par_projet: Par projet
     aucun_projet: Aucun projet.
-    mission_control_sante_des_projets: Mission Control — santé des projets
+    mission_control_sante_des_projets: "Mission Control : santé des projets"
     # « Aucune nouvelle » plutôt qu'un tiret : le tiret ne dit ni que personne
     # n'a donné de nouvelles, ni qu'on peut en donner.
     mission_control_no_news: Aucune nouvelle
@@ -1641,10 +1641,10 @@ fr:
     draft_continue: Continuer l'édition
     draft_continue_writing: Continuer la rédaction…
     draft_destination: "Vers %{tool} · %{project}"
-    draft_no_destination: Ce brouillon n'a pas encore de destination — choisis son tableau depuis « Mes brouillons ».
+    draft_no_destination: "Ce brouillon n'a pas encore de destination : choisis son tableau depuis « Mes brouillons »."
     # #789 — partage d'un brouillon pour relecture.
     draft_share: Partager pour relecture
-    draft_shared_badge: Brouillon — pas encore publié
+    draft_shared_badge: Brouillon, pas encore publié
     draft_shared_byline: "Brouillon de %{author} · pour %{tool} · %{project}"
     draft_shared_note: Cette page est en lecture seule. Seules les personnes qui ont accès au projet peuvent l'ouvrir.
     dossier_vide: Dossier vide.
@@ -1754,9 +1754,9 @@ fr:
     # Libellés en français d'après le design (« Humus & Prune »), jamais l'anglais
     # Basecamp : Basecamp n'a pas cet écran, il n'y a rien à décalquer.
     projet_lecture_seule_titre: Vous consultez ce projet en lecture seule
-    projet_lecture_seule_corps: — vous n'êtes pas membre de « %{name} ».
+    projet_lecture_seule_corps: ": vous n'êtes pas membre de « %{name} »."
     projet_demander_l_acces: Demander l'accès
-    projet_demande_acces_sujet: "My Semisto — demande d'accès au projet « %{name} »"
+    projet_demande_acces_sujet: "My Semisto : demande d'accès au projet « %{name} »"
     projet_demande_acces_corps: |-
       Bonjour,
 
@@ -1768,7 +1768,7 @@ fr:
     # La barre permanente rend cette pastille LÀ OÙ vivaient les actions promues :
     # une porte de sortie à la place du geste masqué, plutôt qu'un vide.
     ecran_lecture_seule: Lecture seule
-    ecran_lecture_seule_aide: Vous n'êtes pas membre de ce projet — vous pouvez tout lire, rien y écrire.
+    ecran_lecture_seule_aide: "Vous n'êtes pas membre de ce projet : vous pouvez tout lire, rien y écrire."
     # L'état d'une tâche quand la case cesse d'être un bouton (lecture seule) :
     # l'information « fait / pas fait » reste, le geste part.
     todo_state_done: Tâche accomplie
@@ -1796,7 +1796,7 @@ fr:
     annuaire_badge_lecture_seule: Lecture seule
     annuaire_badge_archive: Archivé
     annuaire_vide_heading: Aucun projet dans ce hub
-    annuaire_vide_body: Dès qu'un projet sera créé, il apparaîtra ici — même ceux dont vous n'êtes pas membre.
+    annuaire_vide_body: Dès qu'un projet sera créé, il apparaîtra ici, même ceux dont vous n'êtes pas membre.
     reglages_projet: Réglages du projet
     image_du_projet: Image du projet
     image_projet_changer: Choisir une image pour ce projet
@@ -1878,7 +1878,7 @@ fr:
     jeter_une_tache: Une tâche à ne pas oublier…
     # #882 C — le bloc ne disait rien de lui-même : ni ce qu'est une tâche
     # libre, ni où elle atterrit, ni comment on la range ensuite.
-    taches_libres_aide: sans liste, en haut du dossier — à ranger quand tu sauras où
+    taches_libres_aide: sans liste, en haut du dossier, à ranger quand tu sauras où
     jeter_une_tache_aide: Entrée pour créer. Elle restera ici jusqu'à ce que tu la déplaces vers une liste, depuis son menu.
     # #598 — le formulaire de création d'une tâche, à la grille de la page tâche.
     decris_cette_tache: Décris cette tâche…
@@ -1925,14 +1925,14 @@ fr:
     hub_settings_titre: Paramètres du hub
     # Epic #355 (P2) — « utilisateurs », jamais « membres » : les membres de l'ASBL
     # vivent dans Administratio ; ici on gère les comptes qui accèdent à l'app.
-    hub_settings_desc: Tout ce qui ne concerne QUE ce hub — personnes et rôles,
-      pôles, groupes, projets, modèles, corbeille, exports.
+    hub_settings_desc: "Tout ce qui ne concerne QUE ce hub : personnes et rôles,
+      pôles, groupes, projets, modèles, corbeille, exports."
     hub_settings_retour: "← Paramètres du hub"
     # ISC-222 (volet TVA) — fiscalité configurable par hub.
     fiscality_titre: Fiscalité
-    fiscality_desc: "Les taux de TVA proposés dans les finances de ce hub — configurables par hub, aucun paramètre pays en dur."
+    fiscality_desc: "Les taux de TVA proposés dans les finances de ce hub : configurables par hub, aucun paramètre pays en dur."
     fiscality_taux_label: "Taux de TVA (%)"
-    fiscality_taux_hint: "Séparés par des virgules ; décimales avec un point — ex. « 0, 5.5, 10, 20 »."
+    fiscality_taux_hint: "Séparés par des virgules ; décimales avec un point, ex. « 0, 5.5, 10, 20 »."
     fiscality_enregistrer: Enregistrer
     fiscality_mileage_label: "Tarif kilométrique (€ / km)"
     fiscality_mileage_hint: "Utilisé pour les notes de frais kilométriques. Le tarif est copié dans chaque note à sa soumission : le modifier ne change pas les notes existantes."
@@ -1965,8 +1965,8 @@ fr:
     # Réassignation en bloc (Adminland) — leur « Reassign someone's to-dos ».
     reassign_title: Réassigner le travail de quelqu'un
     reassign_subtitle: "Transférer toutes les tâches et cartes d'une personne à quelqu'un d'autre, les libérer, ou ajouter une deuxième personne dessus. À utiliser quand quelqu'un quitte l'association, ou la rejoint."
-    reassign_step1: "Étape 1 — de qui, et où"
-    reassign_step2: "Étape 2 — ce qu'on en fait"
+    reassign_step1: "Étape 1 : de qui, et où"
+    reassign_step2: "Étape 2 : ce qu'on en fait"
     reassign_whose: Le travail de qui ?
     reassign_only_project: Seulement dans un projet
     reassign_all_projects: Tous ses projets
@@ -1992,14 +1992,14 @@ fr:
     # Fusion de deux comptes (Adminland) — leur « Merge people » (#549). Définitif.
     merge_people_title: Fusionner deux personnes
     merge_people_subtitle: "Réunir deux comptes en double en un seul : tout l'historique du second passe au premier, et le second disparaît. À utiliser quand la même personne existe deux fois."
-    merge_people_step1: "Étape 1 — qui survit, qui disparaît"
-    merge_people_step2: "Étape 2 — ce que la fusion déplace"
+    merge_people_step1: "Étape 1 : qui survit, qui disparaît"
+    merge_people_step2: "Étape 2 : ce que la fusion déplace"
     merge_people_survivor: Le compte qui survit
     merge_people_absorbed: Le compte qui disparaît
     merge_people_pick: Choisir une personne…
     merge_people_next: Voir ce que ça déplace
     merge_people_same: Choisis deux comptes différents.
-    merge_people_needs_superadmin: "%{people} appartient aussi à un autre hub — la fusion d'un compte touche tous ses hubs, seul un superadmin peut la faire."
+    merge_people_needs_superadmin: "%{people} appartient aussi à un autre hub : la fusion d'un compte touche tous ses hubs, seul un superadmin peut la faire."
     merge_people_counts_intro: "En validant, voici ce qui passera de %{absorbed} à %{survivor} :"
     merge_people_count_recordings: "%{nombre} enregistrement(s) créés (messages, documents, tâches…)"
     merge_people_count_events: "%{nombre} événement(s) d'activité"
@@ -2009,12 +2009,12 @@ fr:
     merge_people_count_assignments: "%{nombre} assignation(s) de tâches et de cartes"
     merge_people_count_hours: "%{nombre} heure(s) de timesheet"
     merge_people_count_enrollments: "%{nombre} adhésion(s)"
-    merge_people_double_paid: "⚠ Cotisation payée deux fois dans : %{hubs}. La fusion garde les deux paiements visibles sur l'adhésion restante — l'avoir éventuel reste un geste manuel."
+    merge_people_double_paid: "⚠ Cotisation payée deux fois dans : %{hubs}. La fusion garde les deux paiements visibles sur l'adhésion restante : l'avoir éventuel reste un geste manuel."
     merge_people_alias_note: "L'adresse %{email} restera un alias du compte survivant : les emails transférés continueront d'arriver, mais elle ne permettra plus de se connecter."
     merge_people_definitive: Cette fusion est définitive. Elle ne peut pas être annulée.
     merge_people_submit: Fusionner, définitivement
     merge_people_confirm: "Fusionner %{absorbed} dans %{survivor} ? Le compte de %{absorbed} disparaîtra. C'est définitif."
-    merge_people_done: "Comptes fusionnés — %{survivor} porte maintenant tout l'historique de %{absorbed}."
+    merge_people_done: "Comptes fusionnés : %{survivor} porte maintenant tout l'historique de %{absorbed}."
     merge_people_invalid: Cette fusion n'est pas possible telle quelle.
     repondre: Répondre
     nouvelle_question: "+ Nouvelle question"
@@ -2132,7 +2132,7 @@ fr:
     personnes_liees: Personnes liées
     modifier_le_contact: Modifier le contact
     supprimer_ce_contact_confirm: "Supprimer ce contact ?"
-    new_organisations_placeholder: "Nouvelle(s) organisation(s) — noms séparés par des virgules"
+    new_organisations_placeholder: "Nouvelle(s) organisation(s) (noms séparés par des virgules)"
     action_created: a créé la fiche
     action_commented: a commenté
     action_merged: a fusionné un doublon
@@ -2217,9 +2217,9 @@ fr:
     cal_year_prev: Année précédente
     cal_year_next: Année suivante
     ping_older_messages: ↑ Messages plus anciens
-    adminland_titre_reseau: Adminland — administration du réseau
+    adminland_titre_reseau: "Adminland : administration du réseau"
     adminland_desc_reseau: Ce qui traverse les hubs vit ici. Ce qui ne concerne
-      qu'un seul hub — sa corbeille, ses projets, ses modèles, ses groupes — a
+      qu'un seul hub (sa corbeille, ses projets, ses modèles, ses groupes) a
       rejoint les Paramètres du hub.
     groupes_desc: Un groupe rassemble des personnes de ce hub pour les mentionner
       toutes d'un coup avec @nom-du-groupe. Chaque membre reçoit la notification.
@@ -2242,7 +2242,7 @@ fr:
     tool_affiche: affiché
     tool_retire: retiré
     projets_archives: Projets archivés
-    projets_archives_intro: Un projet archivé sort du quotidien — il reste consultable ici, et réversible d'un clic.
+    projets_archives_intro: "Un projet archivé sort du quotidien : il reste consultable ici, et réversible d'un clic."
     desarchiver: Désarchiver
     aucun_projet_archive: Aucun projet archivé.
     voir_projets_archives:
@@ -2262,7 +2262,7 @@ fr:
     cal_hub_poles_label: Pôles
     # #1382 — la pastille (et l'en-tête de bulle) des projets sans pôle.
     cal_hub_transversal: Transversal
-    cal_hub_pole_count: "%{pole} — %{count} événement(s) ce mois-ci"
+    cal_hub_pole_count: "%{pole} : %{count} événement(s) ce mois-ci"
     cal_hub_see_agenda_of: Voir l'agenda de…
     cal_hub_search_person: "Chercher une personne…"
     cal_hub_search_person_empty: Personne ne correspond.
@@ -2287,7 +2287,7 @@ fr:
     cal_hub_organized_by_names: "organisé par %{names}"
     cal_hub_week_of: "Semaine du %{date}"
     cal_hub_nothing_run: "%{days} · rien de prévu"
-    cal_hub_today_nothing: "Aujourd'hui — rien de prévu."
+    cal_hub_today_nothing: "Aujourd'hui : rien de prévu."
     cal_hub_upcoming: À venir
     cal_hub_this_week: Cette semaine
     cal_hub_next_week: Semaine prochaine
@@ -2303,7 +2303,7 @@ fr:
       one: "%{count} personne active ces dernières 24 h"
       other: "%{count} personnes actives ces dernières 24 h"
     tes_taches_dans: Tes tâches ouvertes dans
-    corbeille_titre: Corbeille —
+    corbeille_titre: "Corbeille :"
     projets_actifs: Projets actifs
     archives_lbl: Archivés
     journee_entiere: Journée entière
@@ -2314,7 +2314,7 @@ fr:
     lbl_contacts: Contacts
     historique_lbl: Historique
     dans_lbl: dans
-    adminland_titre: Adminland —
+    adminland_titre: "Adminland"
     adminland_projets_titre: Projets du hub
     adminland_projets_intro: Qui a accès à quoi, et les réglages de chaque projet. Clique sur un réglage pour l'activer ou le couper ; pour changer l'équipe, ouvre le projet.
     adminland_projets_suivi_temps: Suivi du temps
@@ -2372,7 +2372,7 @@ fr:
     pp_switch_all: Passer en accès à tout le hub
     pp_switch_invite: Passer sur invitation
     # Le QG (#731) n'a pas de bascule : son accès le DÉFINIT.
-    pp_access_hq: L'Agenda et le fil du hub y vivent — son accès ne se change pas.
+    pp_access_hq: "L'Agenda et le fil du hub y vivent : son accès ne se change pas."
     # Le libellé COURT du header, cliquable vers « Qui participe ».
     pt_access_invite_only: Sur invitation
     pt_access_all: Tout le hub
@@ -2491,7 +2491,7 @@ fr:
       title: Réglages du Design Labs Dashboard
       subtitle: Ce que l'outil met sous la main de l'équipe design de ce hub.
       layers_title: Calques du Géoportail wallon
-      layers_order_note: L'ordre d'empilement est cartographique — fond, relief, thématiques, puis les courbes.
+      layers_order_note: "L'ordre d'empilement est cartographique : fond, relief, thématiques, puis les courbes."
       admins_only: Seuls les admins du hub modifient ces réglages. Tu peux les lire.
       opacity: Opacité de départ
       opacity_note: "0 % laisse le calque disponible mais éteint : il s'allume d'un clic depuis l'éditeur."
@@ -2532,12 +2532,12 @@ fr:
       planned_short:
         one: "%{count} prévu"
         other: "%{count} prévus"
-    designs_subtitle: Les jardins-forêts en cours — du pré-design à la mise en œuvre.
+    designs_subtitle: Les jardins-forêts en cours, du pré-design à la mise en œuvre.
     designs_empty: Aucun projet en cours dans cette phase pour l'instant.
     # Écran « Demandes » — le triage du pipeline (Réception / Offre), séparé du
     # suivi des projets. Les libellés disent le GESTE, pas la donnée.
     requests_title: Demandes
-    requests_subtitle: Les demandes entrantes et les offres en attente — à traiter avant qu'elles ne refroidissent.
+    requests_subtitle: Les demandes entrantes et les offres en attente, à traiter avant qu'elles ne refroidissent.
     tabs:
       label: Sections du Design Labs Dashboard
       requests: Demandes
@@ -2549,7 +2549,7 @@ fr:
     requests:
       reception_hint: premier contact à établir, visite à caler.
       offer_hint: offres en préparation ou envoyées, en attente d'un oui.
-      empty: Aucune demande en attente — la boîte est vide.
+      empty: "Aucune demande en attente : la boîte est vide."
       phase_empty: Rien dans cette phase pour l'instant.
       received_on: "Arrivée le %{date}"
       age_days: "%{count} j"
@@ -2558,7 +2558,7 @@ fr:
       quote_sent: "Devis envoyé le %{date}"
       quote_accepted: Devis accepté
       next_step: Prochaine étape
-      next_step_placeholder: "Noter la prochaine étape — qui fait quoi ?"
+      next_step_placeholder: "Noter la prochaine étape : qui fait quoi ?"
       next_step_save: OK
       advance_to_offer: Passer en offre
       advance_to_pre_design: Démarrer le pré-design
@@ -2599,7 +2599,7 @@ fr:
       put: Mettre en veille
       wake: Réveiller
       reason_label: Pourquoi (interne)
-      reason_placeholder: "Ce qui bloque — permis, silence du client, saison…"
+      reason_placeholder: "Ce qui bloque : permis, silence du client, saison…"
       since_label: Depuis le
       filter: En veille
       put_confirm: "Mettre ce chantier en veille ? Il garde sa phase et repartira exactement de là."
@@ -2615,17 +2615,17 @@ fr:
       drop_hint: Le projet est archivé et sort des en-cours. L'information est conservée, et rien n'est envoyé au porteur.
       outcome_label: Motif
       note_label: Note (interne, facultative)
-      note_placeholder: Ce qu'on en retient — utile si la demande revient.
+      note_placeholder: Ce qu'on en retient, utile si la demande revient.
       submit: Classer sans suite
       confirm: "Classer cette demande sans suite ? Elle sort des en-cours ; on peut la reprendre plus tard."
       done: "Demande classée sans suite. Elle se retrouve dans « Classées sans suite »."
       resume: Reprendre
       resume_confirm: "Reprendre cette demande ? Elle revient dans le triage, exactement dans sa phase."
-      resumed: Demande reprise — elle est de retour dans le triage.
+      resumed: "Demande reprise : elle est de retour dans le triage."
       not_a_request: Seule une demande (Réception ou Offre) se classe sans suite.
       closed_on: "Classée le %{date}"
       section_title: Classées sans suite
-      section_hint: Ce qui n'a pas abouti, conservé. Une demande se reprend d'un clic — un client se réveille parfois six mois plus tard.
+      section_hint: "Ce qui n'a pas abouti, conservé. Une demande se reprend d'un clic : un client se réveille parfois six mois plus tard."
       section_empty: Rien de classé sans suite pour l'instant.
       count: "%{count} classée(s) sans suite"
     project_types:
@@ -2641,14 +2641,14 @@ fr:
       change: Changer de phase
       to_label: Nouvelle phase
       note_label: Note (optionnelle)
-      note_placeholder: Pourquoi ce passage — visible dans l'historique.
+      note_placeholder: Pourquoi ce passage, visible dans l'historique.
       submit: Passer
       moved: "Le design passe en %{phase}."
       invalid: Ce passage de phase est impossible.
       history_title: Dernières transitions
       # La phase se LIT, elle ne s'écrit pas en dur : un design importé du legacy
       # porte sa phase sans qu'aucune transition l'ait tracée.
-      history_empty: "Aucune transition enregistrée — le design est en %{phase}."
+      history_empty: "Aucune transition enregistrée : le design est en %{phase}."
       transition_line: "%{from} → %{to}"
       initial: début
       all_phases: Toutes
@@ -2661,9 +2661,9 @@ fr:
     # Messages canoniques du moteur d'alertes (PRD §6.12) — la règle `Appro`
     # rejoindra ce bloc au branchement du stock (v1.x).
     alerts:
-      scale: Surface non calée à l'échelle — quantités non fiables.
+      scale: "Surface non calée à l'échelle : quantités non fiables."
       supply_out: "%{name} est en rupture à la pépinière."
-      supply_on_order: "%{name} est sur commande — délai à prévoir."
+      supply_on_order: "%{name} est sur commande : délai à prévoir."
       # V1.x T7 (ISC-528) — la règle Appro sur le stock réel.
       supply_short: "%{name} : %{wanted} composés pour %{available} en stock à la pépinière."
       supply_price_changed: "%{name} : le prix pépinière est passé de %{old} à %{new} depuis la saisie."
@@ -2672,7 +2672,7 @@ fr:
       status_proposed: "%{name} est seulement proposé dans un patch validé."
       # Le sol : la seule donnée qui peut arrêter un jardin-forêt nourricier.
       # Elle se dit LÀ OÙ L'ON PLANTE, pas seulement sur son onglet d'analyse.
-      soil_pollutant: "Sol suspecté pollué — %{location} (%{status}). À lever avant de planter du comestible."
+      soil_pollutant: "Sol suspecté pollué : %{location} (%{status}). À lever avant de planter du comestible."
       soil_unnamed: échantillon sans lieu
       soil_target: Analyse du sol
       # La plage de référence décrit une STRATE, pas une espèce : l'alerte parle
@@ -2710,7 +2710,7 @@ fr:
       scale: "Échelle 1:%{denominator}"
       area: "Emprise du plan : %{area} m²"
       printed_on: "Édité le %{date}"
-      uncalibrated: Scène non calée à l'échelle — un plan sans échelle ne s'imprime pas.
+      uncalibrated: "Scène non calée à l'échelle : un plan sans échelle ne s'imprime pas."
       # Sans elle, les points numérotés du plan ne mènent nulle part sur papier.
       plants_legend: Plantation
       plants_more:
@@ -2780,7 +2780,7 @@ fr:
       title: Photos de chantier
       subtitle: L'album du chantier vit dans Immich. My Semisto le lit et le pose sur le plan.
       album_badge: Immich
-      not_configured: Immich n'est pas raccordé à My Semisto — la clé d'accès n'est pas encore posée sur le serveur.
+      not_configured: "Immich n'est pas raccordé à My Semisto : la clé d'accès n'est pas encore posée sur le serveur."
       unreachable: "Immich ne répond pas : %{error}"
       choose_album: Rattacher un album à ce projet
       choose_placeholder: Choisir un album…
@@ -2791,16 +2791,16 @@ fr:
       synced: "synchronisé %{ago}"
       never_synced: jamais synchronisé
       counts: "%{located} géolocalisés · %{unlocated} sans GPS"
-      truncated: Album très volumineux — seules les premières pages sont lues.
+      truncated: "Album très volumineux : seules les premières pages sont lues."
       out_of_frame:
-        one: "%{count} média tombe hors de la scène — vérifie le calage ou décale le calque."
-        other: "%{count} médias tombent hors de la scène — vérifie le calage ou décale le calque."
+        one: "%{count} média tombe hors de la scène : vérifie le calage ou décale le calque."
+        other: "%{count} médias tombent hors de la scène : vérifie le calage ou décale le calque."
       empty_title: L'album de chantier est vide
       empty_body: Aucune photo n'a encore été ajoutée à l'album Immich de ce projet. Les médias géolocalisés (coordonnées GPS dans l'EXIF) apparaîtront ici, calés sur le plan.
       empty_hint: Géolocalise tes photos dans Immich pour qu'elles se placent automatiquement.
       open_in_immich: Ouvrir l'album dans Immich
-      uncalibrated: Scène non calée à l'échelle — impossible de savoir combien de mètres fait le plan, donc aucune épingle.
-      approximate: Épingles approximatives — le GPS d'un téléphone se trompe de 5 à 10 m sous les arbres. Le calque se décale à la main.
+      uncalibrated: "Scène non calée à l'échelle : impossible de savoir combien de mètres fait le plan, donc aucune épingle."
+      approximate: "Épingles approximatives : le GPS d'un téléphone se trompe de 5 à 10 m sous les arbres. Le calque se décale à la main."
       filters:
         all: Tous
         images: Photos
@@ -2854,18 +2854,18 @@ fr:
         analysed: Photo analysée par Nova
         ran_at: "Analysée le %{at}"
         nothing_found: Nova ne reconnaît aucune plante sur cette photo.
-        error_model: Nova n'a pas pu lire la photo — réessayer.
+        error_model: "Nova n'a pas pu lire la photo : réessayer."
         error_photo: Cette photo n'est plus dans l'album du chantier.
         confidence:
           high: sûre
           medium: probable
           low: incertaine
         place: Placer sur le plan
-        placed: "Placé · n° %{number} — voir sur le plan"
+        placed: "Placé · n° %{number}, voir sur le plan"
         placed_notice: "« %{name} » posé sur le plan, n° %{number}."
-        place_impossible: Cette proposition n'est plus plaçable — relance la détection.
+        place_impossible: "Cette proposition n'est plus plaçable : relance la détection."
         already_placed: Cette plante est déjà posée sur le plan.
-        no_position: photo sans position — place-la d'abord sur le plan
+        no_position: "photo sans position : place-la d'abord sur le plan"
         not_in_palette: pas dans la palette
         add_to_palette: Ajouter à la palette
         create_sheet: Créer la fiche
@@ -2889,7 +2889,7 @@ fr:
           one: Lancer la détection sur 1 photo ?
           other: "Lancer la détection sur %{count} photos ? Chaque photo est un appel facturé."
         batch_already: Une détection en lot est déjà en cours sur ce chantier.
-        batch_started: Détection en lot lancée — les résultats arrivent photo par photo.
+        batch_started: "Détection en lot lancée : les résultats arrivent photo par photo."
         batch_progress: "Détection en cours : %{done} / %{total} photos."
         cost_hint: "Environ %{amount} par photo."
       links:
@@ -2902,7 +2902,7 @@ fr:
         remove_confirm: "Détacher cette photo de « %{subject} » ?"
         group_plants: Plants du plan
         group_features: Éléments du plan
-        none_available: Aucun plant ni élément de calque sur ce plan — pose-en un dans l'éditeur, et la photo pourra le montrer.
+        none_available: "Aucun plant ni élément de calque sur ce plan : pose-en un dans l'éditeur, et la photo pourra le montrer."
         recording_title: "Photo de « %{subject} »"
         flash_linked: "Photo rattachée à « %{subject} »."
         flash_unlinked: "Photo détachée de « %{subject} »."
@@ -2920,7 +2920,7 @@ fr:
       # seule date n'a aucun libellé ici : il ne propose rien.
       compare:
         list_title: Avant / après
-        list_hint: Ces endroits ont été photographiés à plusieurs dates — glisse d'une visite à l'autre.
+        list_hint: "Ces endroits ont été photographiés à plusieurs dates : glisse d'une visite à l'autre."
         span: "du %{first} au %{last}"
         photos:
           one: "%{count} photo"
@@ -2929,7 +2929,7 @@ fr:
           one: "%{count} date"
           other: "%{count} dates"
         open: Comparer
-        plan_hint: Point de vue photographié à plusieurs dates — clique pour comparer.
+        plan_hint: "Point de vue photographié à plusieurs dates : clique pour comparer."
         title: Avant / après au même endroit
         before: Avant
         after: Après
@@ -2937,7 +2937,7 @@ fr:
         close: Fermer
         permalink: Lien de cette comparaison
         permalink_hint: "Colle-le dans un rapport : il rouvre exactement cette comparaison."
-        gone: Cette comparaison n'est plus disponible — ce point de vue ne porte plus qu'une seule date.
+        gone: "Cette comparaison n'est plus disponible : ce point de vue ne porte plus qu'une seule date."
     # V1.x T4 (D8) — les porteurs du projet : le lien vers « Mon jardin ».
     holders:
       title: Porteur du projet
@@ -2946,7 +2946,7 @@ fr:
       add_label: Ajouter un porteur
       # #1174 — le CRM compte des centaines de fiches : on cherche, on ne déroule
       # plus. Le mot dit ce sur quoi la recherche porte, pour qu'on sache quoi taper.
-      search_hint: "Cherche par prénom, nom, organisation ou e-mail — au moins 2 lettres."
+      search_hint: "Cherche par prénom, nom, organisation ou e-mail (au moins 2 lettres)."
       add: Ajouter
       has_portal: Voit son jardin
       # #1179 — `no_portal` (« pas de compte membre ») est RETIRÉE : le jeton qui
@@ -2981,7 +2981,7 @@ fr:
       # Le préfixe ne s'ajoute QUE si le nom du projet ne le dit pas déjà —
       # sinon le titre bégaie sur un document qui part chez le client.
       title_prefix: Jardin-forêt
-      default_title: "%{prefix} — %{project}"
+      default_title: "%{prefix} : %{project}"
       recording_title: "%{title} (v%{version})"
       revenue_category: Prestation de design
       # L'unité s'accorde à la quantité : « 200 plant » se lit sur un document
@@ -2998,7 +2998,7 @@ fr:
       price_coefficient_note: "Les plants sont chiffrés au prix du lot pépinière × %{coefficient}. Un prix saisi dans la palette gagne toujours."
       version_label: "Version %{version}"
       empty: Aucun devis pour ce design.
-      lines_empty: Aucune ligne — ajoute ce que tu proposes.
+      lines_empty: "Aucune ligne : ajoute ce que tu proposes."
       from_legacy: Montants repris de l'ancienne app (les lignes n'ont pas été reprises).
       statuses:
         draft: Brouillon
@@ -3029,10 +3029,10 @@ fr:
       # Renvoyer est un geste normal : un courriel rebondit, une adresse se
       # corrige, un porteur s'ajoute après coup.
       resend: Renvoyer au porteur
-      already_accepted_hint: Ce devis est déjà accepté — on ne redemande pas une signature déjà donnée. Crée une nouvelle version pour proposer autre chose.
+      already_accepted_hint: "Ce devis est déjà accepté : on ne redemande pas une signature déjà donnée. Crée une nouvelle version pour proposer autre chose."
       send_empty_confirm: Ce devis ne contient aucune ligne. Le porteur recevra une proposition à 0,00 € qu'il pourra accepter. Envoyer quand même ?
-      sent_to: "Envoyé à %{name} — %{email}"
-      send_failed: "Le courriel n'est pas parti — le devis reste en brouillon."
+      sent_to: "Envoyé à %{name} (%{email})"
+      send_failed: "Le courriel n'est pas parti : le devis reste en brouillon."
       no_holder_hint: Ce projet n'a pas de porteur. Ajoute-le sur la fiche du design pour lui envoyer le devis et lui permettre de l'accepter.
       accept: Marquer accepté
       acceptance:
@@ -3040,13 +3040,13 @@ fr:
         by_team: "Accepté par l'équipe le %{date}"
         unknown_name: le porteur
       issuer_title: Émetteur
-      issuer_missing: Aucune structure juridique n'est configurée pour ce hub — le devis sortirait sans émetteur.
+      issuer_missing: "Aucune structure juridique n'est configurée pour ce hub : le devis sortirait sans émetteur."
       terms_title: Conditions
       terms:
         validity: Validité
         validity_value: "jusqu'au %{date}"
         deposit: Acompte à la commande
-        deposit_value: "%{percent} % — %{amount}"
+        deposit_value: "%{percent} % (%{amount})"
         deposit_short: "Acompte %{percent} %"
         payment: Délai de paiement
         payment_value: "%{days} jours"
@@ -3068,16 +3068,16 @@ fr:
       # Le geste RETIRE une ligne du devis (elle n'existe qu'ici) — il ne la
       # dépose pas dans la corbeille du hub, où l'on irait la rechercher.
       remove_line: Retirer
-      locked_hint: Ce devis est figé — un devis sorti du brouillon ne se réécrit pas. Crée une nouvelle version pour le réviser.
+      locked_hint: "Ce devis est figé : un devis sorti du brouillon ne se réécrit pas. Crée une nouvelle version pour le réviser."
       confirm_line_delete: Retirer cette ligne ?
       line_invalid: Une ligne a besoin d'une désignation.
       add_line: Ajouter une ligne
       save: Enregistrer
       billed: Recette créée dans Administratif
       open_revenue: Voir la recette
-      proposed_intro: Les quantités viennent de la composition du plan — révise les lignes avant d'enregistrer.
+      proposed_intro: "Les quantités viennent de la composition du plan : révise les lignes avant d'enregistrer."
       proposed_empty: La palette ne porte aucun specimen à chiffrer pour l'instant.
-      proposed_unpriced: Aucun prix unitaire dans la palette — les lignes arrivent à 0 €, à toi de les chiffrer.
+      proposed_unpriced: "Aucun prix unitaire dans la palette : les lignes arrivent à 0 €, à toi de les chiffrer."
     # 7b.4-V1.x T1 (ISC-512→516) — « l'amont » : ce qu'on observe avant de dessiner.
     analysis:
       title: Analyse du site
@@ -3093,11 +3093,11 @@ fr:
       saving: Enregistrement…
       site_analysis:
         title: Analyse de site
-        intro: Douze sections pour dire le terrain. Rien n'est obligatoire — ce qui est vide se voit.
+        intro: "Douze sections pour dire le terrain. Rien n'est obligatoire : ce qui est vide se voit."
         water_access: Accès à l'eau sur le site
         # Sous une réponse venue du portail : le designer doit savoir qu'il lit son
         # client, et non son propre brouillon, avant d'écrire par-dessus.
-        holder_answered: "Réponse du porteur — %{name}, le %{date}"
+        holder_answered: "Réponse du porteur : %{name}, le %{date}"
         sections:
           climate: Climat
           microclimate: Microclimat
@@ -3251,7 +3251,7 @@ fr:
         delete: Corbeille
       soil:
         title: Échantillons de sol
-        intro: Ce que le sol dit — profondeur, laboratoire, polluants.
+        intro: "Ce que le sol dit : profondeur, laboratoire, polluants."
         location_label: Lieu du prélèvement
         location_placeholder: Haut de la prairie
         depth: Profondeur (cm)
@@ -3319,9 +3319,9 @@ fr:
         global_cover: "couvert global %{percent}%"
         cover_word: couvert
         relief_title: Relief et volumes
-        relief_readonly: vue seule — rien ne s'y modifie
+        relief_readonly: "vue seule : rien ne s'y modifie"
         relief_source: Relief LiDAR du Géoportail wallon, extrudé ; volumes de canopée à l'année du curseur.
-        relief_missing: Relief non chargé pour cette scène — ancre-la sur la carte (onglet Concept, calques de données) pour voir le terrain en volume.
+        relief_missing: "Relief non chargé pour cette scène : ancre-la sur la carte (onglet Concept, calques de données) pour voir le terrain en volume."
         observed:
           zero: "sur le terrain : aucune plante vivante, %{recorded} au registre pour %{planned} au plan"
           one: "sur le terrain : %{count} plante vivante, %{recorded} au registre pour %{planned} au plan"
@@ -3329,9 +3329,9 @@ fr:
         patch_cover: "couvert %{patch} : %{percent}%"
         production_counter: "%{reached}/%{total} espèces en production"
         legend: Légende
-        empty: Aucune composition à faire pousser — compose d'abord tes patches.
-        uncalibrated: "Scène non calée à l'échelle — les surfaces, donc le couvert, ne sont pas fiables."
-        no_markers: Aucun plant placé sur le plan — place-les pour voir les canopées grandir.
+        empty: "Aucune composition à faire pousser : compose d'abord tes patches."
+        uncalibrated: "Scène non calée à l'échelle : les surfaces, donc le couvert, ne sont pas fiables."
+        no_markers: "Aucun plant placé sur le plan : place-les pour voir les canopées grandir."
         milestones_title: Entrées en production
         milestone_chip: "année %{year}"
         strata_fill_title: "Remplissage des strates · année %{year}"
@@ -3342,25 +3342,25 @@ fr:
           almost_closed: presque fermé
           closed: couvert fermé
         advice:
-          light: Lumière abondante au sol — fenêtre idéale pour installer les strates basses.
+          light: "Lumière abondante au sol : fenêtre idéale pour installer les strates basses."
           closing: "Le couvert se referme : privilégie des espèces de mi-ombre sous les arbres."
-          shaded: Sol largement ombragé — réserve les strates basses aux espèces tolérant l'ombre (ail des ours, consoude).
+          shaded: "Sol largement ombragé : réserve les strates basses aux espèces tolérant l'ombre (ail des ours, consoude)."
         narration:
           young: Le jardin démarre…
           growing: Les étages se mettent en place…
-          mature: "Forêt-jardin mature — toutes les strates sont en place et le couvert est fermé."
+          mature: "Forêt-jardin mature : toutes les strates sont en place et le couvert est fermé."
       presence:
-        restored_live: "« %{name} » a été restaurée par %{by} — ton plan vient de se mettre à jour."
+        restored_live: "« %{name} » a été restaurée par %{by} : ton plan vient de se mettre à jour."
       versions:
         panel_title: Versions
-        scope_note: Chaque version fige le plan (canvas) et les données My Semisto — patches, compositions, quantités, palette — au même instant.
+        scope_note: Chaque version fige le plan (canvas) et les données My Semisto (patches, compositions, quantités, palette) au même instant.
         current: État courant
         editing: en cours d'édition
-        empty: Aucune version — « Sauvegarder une version » fige l'état du plan.
+        empty: "Aucune version : « Sauvegarder une version » fige l'état du plan."
         save: Sauvegarder une version
         composer_title: Sauvegarder une version
         default_name: "Version du %{date}"
-        note_placeholder: Note (optionnelle) — pourquoi cette version.
+        note_placeholder: "Note (optionnelle) : pourquoi cette version."
         created: Version sauvegardée.
         kinds:
           named: Nommée
@@ -3368,9 +3368,9 @@ fr:
         metrics: "%{patches} patches · %{area} m² · %{plants} plants"
         restore: Restaurer
         rename: Renommer
-        restore_confirm: Ton état actuel est d'abord sauvé comme version auto « Avant restauration » — rien n'est perdu. La version sélectionnée devient ensuite le plan courant pour tout le monde. Cette action change le plan pour tous les designers en session. Continuer ?
-        before_restore_name: "Avant restauration — %{date}"
-        restored: "« %{name} » est redevenue le plan courant — l'état précédent est dans la timeline."
+        restore_confirm: "Ton état actuel est d'abord sauvé comme version auto « Avant restauration » : rien n'est perdu. La version sélectionnée devient ensuite le plan courant pour tout le monde. Cette action change le plan pour tous les designers en session. Continuer ?"
+        before_restore_name: "Avant restauration, %{date}"
+        restored: "« %{name} » est redevenue le plan courant : l'état précédent est dans la timeline."
       # #1326 (ISC-1386/1394) — publier une version en carte publique.
       publication:
         panel_title: Carte publique
@@ -3404,15 +3404,15 @@ fr:
         reader: Lecteur
         editor_hint: Tu peux tracer, composer et modifier le projet. Les autres designers voient tes changements en direct.
         reader_hint: Tu consultes le plan en lecture seule. C'est la vue qui servira de base au viewer porteur de projet.
-        banner: Mode lecteur — consultation seule.
+        banner: "Mode lecteur : consultation seule."
         now_reader: Tu es en mode lecteur sur ce design.
         now_editor: Tu es de retour en mode éditeur.
-        read_only: Mode lecteur — consultation seule. Repasse en éditeur pour modifier.
-        tool_blocked: Mode lecteur — cet outil est en consultation seule.
+        read_only: "Mode lecteur : consultation seule. Repasse en éditeur pour modifier."
+        tool_blocked: "Mode lecteur : cet outil est en consultation seule."
         # #1059 — le coordinateur ne peut PAS « repasser en éditeur » : le lui dire
         # serait une fausse piste. Son message nomme la raison, pas une manœuvre.
-        coordination_read_only: Coordination — lecture seule. Tu suis ce chantier depuis le Design Labs Dashboard sans être membre du projet.
-        coordination_banner: Coordination — lecture seule. Tu n'es pas membre de ce projet.
+        coordination_read_only: "Coordination : lecture seule. Tu suis ce chantier depuis le Design Labs Dashboard sans être membre du projet."
+        coordination_banner: "Coordination : lecture seule. Tu n'es pas membre de ce projet."
       annotations:
         button:
           zero: Commentaires
@@ -3423,23 +3423,23 @@ fr:
         placeholder: Ton commentaire, ancré à ce point du plan…
         submit: Commenter
         created: Commentaire ancré au plan.
-        invalid: Commentaire impossible — un texte est requis.
+        invalid: "Commentaire impossible : un texte est requis."
         resolve: Résoudre
         reopen: Rouvrir
-        resolved: Fil résolu — masqué du plan, conservé aux archives.
-        reopened: Fil rouvert — de retour sur le plan.
+        resolved: "Fil résolu : masqué du plan, conservé aux archives."
+        reopened: "Fil rouvert : de retour sur le plan."
         resolved_badge: Résolu
         filters:
           open: Ouverts
           resolved: Résolus
           mine: Les miens
         empty:
-          open: Aucun commentaire ouvert — l'outil 💬 ancre un fil à un point du plan.
+          open: "Aucun commentaire ouvert : l'outil 💬 ancre un fil à un point du plan."
           resolved: Aucun fil résolu.
           mine: Aucun commentaire de toi ici.
       view_settings:
         title: Paramètres de la vue
-        subtitle: Le montage de la scène — fonds de plan, orientation, échelle. Une fois calé, on n'y revient plus.
+        subtitle: "Le montage de la scène : fonds de plan, orientation, échelle. Une fois calé, on n'y revient plus."
         scale_section: Échelle
       scale:
         distance_label: Distance réelle (m)
@@ -3451,7 +3451,7 @@ fr:
         title: Orientation
         subtitle: Tourne le fond de plan pour le remettre nord en haut, comme les calques WalOnMap.
         from_drone: "Nord depuis la photo · %{degrees}°"
-        oblique_warning: Photo prise en oblique — une rotation ne la calera jamais tout à fait. Cale à l'œil sur un repère du terrain.
+        oblique_warning: "Photo prise en oblique : une rotation ne la calera jamais tout à fait. Cale à l'œil sur un repère du terrain."
         keeps_scale: L'échelle est conservée ; seul le repère du calage se déplace sur l'image.
         submit: Enregistrer l'orientation
       placement:
@@ -3464,8 +3464,8 @@ fr:
       tools:
         select: Sélection (V)
         pan: Déplacer la vue
-        draw: Crayon — dessine à main levée (D)
-        comment: Commenter — clique un point du plan
+        draw: "Crayon : dessine à main levée (D)"
+        comment: "Commenter : clique un point du plan"
         patch: Tracer un patch (P)
         water: Tracer un élément d'eau
         access: Tracer un accès
@@ -3493,13 +3493,13 @@ fr:
         remove_confirm: "Supprimer le calque « %{name} » et tous ses traits ? Il part à la corbeille du projet."
         removed: "Calque « %{name} » envoyé à la corbeille."
         invalid: Ce calque n'a pas pu être enregistré.
-        empty: Aucun croquis — prends le Crayon et dessine, le premier calque se crée tout seul.
+        empty: "Aucun croquis : prends le Crayon et dessine, le premier calque se crée tout seul."
         size: "Trait de %{size}"
         undo: Annuler le dernier trait (⌘Z)
         modes:
           pen: Encre
           marker: Surligneur
-          eraser: Gomme — clique un trait du calque actif pour l'effacer
+          eraser: "Gomme : clique un trait du calque actif pour l'effacer"
       survey:
         title: Arpentage
         subtitle: "Marche le terrain avec le client : le chemin parcouru devient un calque du plan."
@@ -3512,16 +3512,16 @@ fr:
         active: Arpentage en cours
         paused: Arpentage en pause
         status: "%{points} points · %{duration}"
-        not_anchored: Ce plan n'est pas géo-ancré — pose son ancrage WalOnMap pour arpenter.
+        not_anchored: "Ce plan n'est pas géo-ancré : pose son ancrage WalOnMap pour arpenter."
         too_short: "Arpentage abandonné : il faut au moins %{count} points valides pour tracer un chemin."
-        denied: Géolocalisation refusée — autorise-la dans les réglages du navigateur pour arpenter.
+        denied: "Géolocalisation refusée : autorise-la dans les réglages du navigateur pour arpenter."
         unavailable: Ce navigateur ne donne pas la géolocalisation.
-        lost: Signal GPS perdu — la marche continue, le tracé reprendra au retour du signal.
-        no_wake_lock: Garde l'écran allumé — ce navigateur ne sait pas le faire à ta place.
+        lost: "Signal GPS perdu : la marche continue, le tracé reprendra au retour du signal."
+        no_wake_lock: "Garde l'écran allumé : ce navigateur ne sait pas le faire à ta place."
         saving: Enregistrement de l'arpentage…
-        failed: "L'enregistrement a échoué — tes points sont gardés, réessaie."
+        failed: "L'enregistrement a échoué : tes points sont gardés, réessaie."
         retry: Réessayer l'enregistrement
-        hardware_hint: Un iPad Wi-Fi n'a pas de puce GPS — arpente avec un iPhone, un iPad Cellular ou un GPS Bluetooth.
+        hardware_hint: "Un iPad Wi-Fi n'a pas de puce GPS : arpente avec un iPhone, un iPad Cellular ou un GPS Bluetooth."
       immersive:
         toggle: Plein écran (F)
       # #751 — le mode offline (iPad). Tous ces libellés partent au contrôleur
@@ -3534,20 +3534,20 @@ fr:
         # renversé toute la bande basse de l'éditeur (mesuré au banc système).
         button_off: Mode offline
         button_on: Mode offline actif
-        button_on_no_network: Hors ligne — tu dessines en local
+        button_on_no_network: "Hors ligne : tu dessines en local"
         gauge_title: Préparation du mode offline
         gauge: "%{done} sur %{total} éléments préparés"
         gauge_partial: "%{done} sur %{total} préparés · %{failed} indisponibles"
-        ready: "Plan prêt hors ligne — %{total} éléments en mémoire."
+        ready: "Plan prêt hors ligne : %{total} éléments en mémoire."
         ready_partial: "Plan prêt hors ligne, mais %{failed} éléments sur %{total} n'ont pas pu être chargés (calques WalOnMap indisponibles). Le plan et le crayon fonctionnent."
-        ready_unknown: Le pré-chargement n'a pas rendu son verdict — ce qui a été mis en cache y reste, mais vérifie le plan avant de partir.
-        deactivated: Mode offline désactivé — la copie locale du plan est effacée.
-        pending_blocks_exit: "%{count} calque(s) attendent d'être synchronisés — impossible de quitter le mode offline sans les perdre."
+        ready_unknown: "Le pré-chargement n'a pas rendu son verdict : ce qui a été mis en cache y reste, mais vérifie le plan avant de partir."
+        deactivated: "Mode offline désactivé : la copie locale du plan est effacée."
+        pending_blocks_exit: "%{count} calque(s) attendent d'être synchronisés : impossible de quitter le mode offline sans les perdre."
         syncing: Synchronisation des croquis…
         synced: "%{count} calque(s) synchronisé(s)."
-        sync_failed: "%{count} calque(s) n'ont pas pu être synchronisés — ils restent en mémoire, on réessaiera."
+        sync_failed: "%{count} calque(s) n'ont pas pu être synchronisés : ils restent en mémoire, on réessaiera."
         layer_name: Croquis de terrain
-        layer_created: Nouveau calque hors ligne — tes traits sont gardés sur l'appareil.
+        layer_created: "Nouveau calque hors ligne : tes traits sont gardés sur l'appareil."
         unsynced: hors ligne
         unsupported: Ce navigateur ne sait pas travailler hors ligne.
       # #1322 — le rail gauche (calques + palette) se replie pour rendre sa
@@ -3628,17 +3628,17 @@ fr:
           sector_plan: Plan de secteur
           topo: Courbes de niveau
         hints:
-          ortho_ir: La vigueur de la végétation se lit en infrarouge — haies, arbres souffrants, zones humides.
-          ferraris: L'état des lieux d'avant 1780 — haies, vergers et chemins disparus s'y voient encore.
-          soils: Types de sols de Wallonie (CNSW) — le point de départ du choix des espèces.
-          flood: Zones d'aléa d'inondation — à lire avant de creuser une mare ou de planter un fruitier.
-          flood_2021: L'emprise réelle des crues de juillet 2021 — l'événement se lit contre l'aléa, juste au-dessus.
+          ortho_ir: "La vigueur de la végétation se lit en infrarouge : haies, arbres souffrants, zones humides."
+          ferraris: "L'état des lieux d'avant 1780 : haies, vergers et chemins disparus s'y voient encore."
+          soils: "Types de sols de Wallonie (CNSW) : le point de départ du choix des espèces."
+          flood: "Zones d'aléa d'inondation : à lire avant de creuser une mare ou de planter un fruitier."
+          flood_2021: "L'emprise réelle des crues de juillet 2021 : l'événement se lit contre l'aléa, juste au-dessus."
           hydro: Cours d'eau classés et fossés.
           catchment: Une zone de captage contraint ce qu'on a le droit de planter et d'épandre.
           natura: Périmètres Natura 2000.
-          parcels: Parcelles déclarées au SIGeC — utile pour recouper les limites d'exploitation.
+          parcels: "Parcelles déclarées au SIGeC : utile pour recouper les limites d'exploitation."
           picc: Bâtiments, murs et voiries relevés au décimètre.
-          cadastre: Limites et numéros de parcelles (dernière situation) — les bornes légales du terrain.
+          cadastre: "Limites et numéros de parcelles (dernière situation) : les bornes légales du terrain."
           sector_plan: L'affectation légale du sol (zone agricole, forestière, d'habitat…).
           topo: Calculées par My Semisto depuis le relief LiDAR mis en cache.
         configure: Choisir les calques
@@ -3654,28 +3654,28 @@ fr:
         contour_title: "%{level} m · %{kind}"
         major: courbe maîtresse
         minor: courbe intermédiaire
-        anchor_hint: Colle le centre du terrain en Lambert 72 (WalOnMap → coordonnées) — la scène doit être calée à l'échelle d'abord.
-        anchor_from_photo: Coordonnées lues dans la photo — vérifie qu'elles visent bien le centre du terrain, puis prépare les calques.
+        anchor_hint: "Colle le centre du terrain en Lambert 72 (WalOnMap → coordonnées) : la scène doit être calée à l'échelle d'abord."
+        anchor_from_photo: "Coordonnées lues dans la photo : vérifie qu'elles visent bien le centre du terrain, puis prépare les calques."
         nudge_title: Ajuster la position
         nudge_x: Est / Ouest (m)
         nudge_y: Nord / Sud (m)
         nudge_apply: Décaler
-        nudge_hint: "Le GPS d'un drone se trompe de quelques mètres. Décale jusqu'à ce que les calques tombent sur le fond — les photos suivent."
+        nudge_hint: "Le GPS d'un drone se trompe de quelques mètres. Décale jusqu'à ce que les calques tombent sur le fond : les photos suivent."
         rescale_title: Ajuster l'échelle
         rescale_width: Largeur réelle de la scène (m)
         rescale_apply: Appliquer
         rescale_hint: "Compare le fond à l'ortho : s'il déborde, réduis ; s'il rentre trop, agrandis."
         prepare: Préparer les calques
-        prepared: Calques préparés — grille MNT en cache pour ce projet.
-        needs_calibration: Cale d'abord l'échelle de la scène — l'emprise réelle en dépend.
-        fetch_failed: WalOnMap n'a pas répondu — réessaie dans un instant.
-        source: "Source : SPW — MNT LiDAR 2021-2022"
+        prepared: "Calques préparés : grille MNT en cache pour ce projet."
+        needs_calibration: "Cale d'abord l'échelle de la scène : l'emprise réelle en dépend."
+        fetch_failed: "WalOnMap n'a pas répondu : réessaie dans un instant."
+        source: "Source : SPW, MNT LiDAR 2021-2022"
       availability:
         in_stock: En stock
         on_order: Sur commande
         out: Rupture
         freshness: "relevé %{time}"
-        note: "Dispo pépinière lue sur les lots Nurserio du hub — dernière mise à jour : %{time}."
+        note: "Dispo pépinière lue sur les lots Nurserio du hub. Dernière mise à jour : %{time}."
       palette:
         title: Palette végétale
         subtitle:
@@ -3713,8 +3713,8 @@ fr:
           create_variety_named: "Créer la variété « %{q} »"
           title_species: Créer une espèce
           title_variety: Créer une variété
-          intro_species: La fiche rejoint le catalogue botanique, partagé par toute l'équipe — et le specimen entre dans cette palette.
-          intro_variety: Le cultivar rejoint le catalogue sous son espèce — et le specimen entre dans cette palette.
+          intro_species: La fiche rejoint le catalogue botanique, partagé par toute l'équipe, et le specimen entre dans cette palette.
+          intro_variety: Le cultivar rejoint le catalogue sous son espèce, et le specimen entre dans cette palette.
           latin_name: Nom latin
           latin_name_hint: "Genre puis espèce, comme au catalogue : Diospyros kaki."
           cultivar: Nom du cultivar
@@ -3731,8 +3731,8 @@ fr:
           species_none: "Aucune espèce ne répond à « %{q} »."
           species_choose: Choisir
           species_change: Changer d'espèce
-          species_missing: L'espèce n'existe pas non plus — créer l'espèce d'abord
-          then_variety: "L'espèce d'abord — ensuite, la modale revient au cultivar « %{cultivar} »."
+          species_missing: "L'espèce n'existe pas non plus : créer l'espèce d'abord"
+          then_variety: "L'espèce d'abord. Ensuite, la modale revient au cultivar « %{cultivar} »."
           species_created_chain: "« %{name} » vient d'entrer au catalogue. Reste le cultivar."
           species_required: Choisis d'abord l'espèce à laquelle rattacher ce cultivar.
           submit: Créer et ajouter à la palette
@@ -3744,14 +3744,14 @@ fr:
           duplicate_submit: Ajouter à la palette
           complete: Compléter la fiche
           complete_hint: "« %{name} » vient d'entrer dans la palette."
-        empty: Aucun specimen — ajoute une espèce ou variété, ou compose-les au Concept.
+        empty: "Aucun specimen : ajoute une espèce ou variété, ou compose-les au Concept."
         catalogued: Rattachée au catalogue botanique
         # ISC-570 — retirer corrige une saisie ; « écarté » dit qu'on a renoncé
         # à une plante qu'on avait envisagée. Deux gestes, deux sens.
         remove: Retirer de la palette
         remove_confirm: "Retirer « %{name} » de la palette ? Il part à la corbeille du projet."
         removed: "« %{name} » est retiré de la palette."
-        in_use: "Ce specimen est engagé dans le projet (%{usages}) — défais-le d'abord, ou écarte-le."
+        in_use: "Ce specimen est engagé dans le projet (%{usages}) : défais-le d'abord, ou écarte-le."
         usage_composed:
           one: composé dans 1 patch
           other: "composé dans %{count} patches"
@@ -3761,7 +3761,7 @@ fr:
         usage_recorded:
           one: 1 ligne au registre de suivi
           other: "%{count} lignes au registre de suivi"
-        locked_auto: Calculé automatiquement depuis le Concept — verrouillé.
+        locked_auto: Calculé automatiquement depuis le Concept, verrouillé.
         hardiness_zone: Zone %{zone}
         # F1 — le détail « dont n isolé » sous la quantité prévue.
         isolated_share:
@@ -3772,8 +3772,8 @@ fr:
           trigger: Préciser la variété
           title: Préciser la variété
           search: Chercher une variété, une espèce…
-          search_hint: Le catalogue ne connaît aucun cultivar pour cette espèce — cherche plus large, ou écris-le à la main.
-          no_species: Ce specimen n'est rattaché à aucune espèce du catalogue — cherche-la ici pour l'y rattacher.
+          search_hint: "Le catalogue ne connaît aucun cultivar pour cette espèce : cherche plus large, ou écris-le à la main."
+          no_species: "Ce specimen n'est rattaché à aucune espèce du catalogue : cherche-la ici pour l'y rattacher."
           varieties_title: Cultivars du catalogue
           species_title: Espèces
           choose: Choisir
@@ -3782,7 +3782,7 @@ fr:
           none: Aucun résultat au catalogue.
           free_title: Cultivar absent du catalogue
           free_placeholder: "Fallgold, Glen Dee…"
-          free_hint: "Il s'écrira « %{example} » — le specimen garde son espèce."
+          free_hint: "Il s'écrira « %{example} » : le specimen garde son espèce."
           free_submit: Enregistrer
           reset: Revenir à l'espèce seule
           close: Fermer
@@ -3857,7 +3857,7 @@ fr:
         number_duplicate:
           one: "Un autre plant porte déjà le n° %{number}."
           other: "%{count} autres plants portent déjà le n° %{number}."
-        invalid_number: "Numéro refusé — un entier positif, ou rien."
+        invalid_number: "Numéro refusé : un entier positif, ou rien."
         # #1324 — le houppier attendu du plant, saisi en mètres. L'unité est dans
         # le libellé : elle ne se devine pas d'un champ nu.
         diameter_label: Diamètre du houppier attendu (m)
@@ -3866,7 +3866,7 @@ fr:
         diameter_placeholder_strata: "ex. %{metres} m (défaut de la strate %{strata})"
         diameter_use_proposal: Reprendre la proposition
         diameter_uncalibrated: Cale l'échelle du plan pour voir les houppiers.
-        invalid_diameter: "Houppier refusé — entre 0 et 50 m, ou rien."
+        invalid_diameter: "Houppier refusé : entre 0 et 50 m, ou rien."
         specimen_title: Specimen
         open_palette: Ouvrir dans la palette
         remove: Retirer ce plant du plan
@@ -3888,7 +3888,7 @@ fr:
         empty: Glisse un specimen de la palette ici pour composer ce patch.
         # La palette elle-même est vide : la consigne « glisse un specimen » n'a
         # rien à quoi s'appliquer.
-        no_palette: "La palette du projet est encore vide — il n'y a rien à glisser."
+        no_palette: "La palette du projet est encore vide : il n'y a rien à glisser."
         dropzone: Dépose un specimen ici
         remove: Retirer du patch
         remove_confirm: "Retirer %{name} de ce patch ? La ligne part à la corbeille du projet."
@@ -3905,16 +3905,16 @@ fr:
         filled: "%{count} / 7 strates remplies"
         missing: "manque : %{list}"
         soil_line: ligne de sol
-        note: Vue dérivée de la composition — hauteurs de bandes fixes, non proportionnelles. La coupe à l'échelle et l'analyse d'ombrage arrivent en V2.
+        note: "Vue dérivée de la composition : hauteurs de bandes fixes, non proportionnelles. La coupe à l'échelle et l'analyse d'ombrage arrivent en V2."
       dashboard:
         title: Patches
-        subtitle: Vue d'ensemble des zones de plantation — la composition se modifie dans l'onglet Concept.
+        subtitle: "Vue d'ensemble des zones de plantation : la composition se modifie dans l'onglet Concept."
         kpi_patches: Patches
         kpi_area: Surface plantée
         kpi_specimens: Specimens placés
         kpi_plants: Plants au total
         alerts_title: Alertes de cohérence
-        alerts_empty: Conception cohérente — aucune alerte.
+        alerts_empty: "Conception cohérente : aucune alerte."
         export_quote: Chiffrer en devis
         export_planting: "Liste de plantation :"
         col_patch: Patch
@@ -3925,7 +3925,7 @@ fr:
         col_quantity: Quantité
         col_state: État
         table_total: Total projet
-        table_empty: Aucun patch — trace la première zone dans l'onglet Concept.
+        table_empty: "Aucun patch : trace la première zone dans l'onglet Concept."
         # F1 — les plants posés hors de tout patch (le noyer au milieu du pré).
         isolated_row: Sujets isolés
       alert_levels:
@@ -3966,12 +3966,12 @@ fr:
         one: 1 plant
         other: "%{count} plants"
       no_background_title: Pas encore de fond de plan
-      no_background_body: "Téléverse une photo drone ou une ortho — ou ancre la scène en Lambert 72 pour poser l'ortho WalOnMap."
+      no_background_body: "Téléverse une photo drone ou une ortho, ou ancre la scène en Lambert 72 pour poser l'ortho WalOnMap."
       background_over_layer_body: "La scène porte déjà l'ortho WalOnMap. Téléverse ta propre image si tu veux la remplacer (une photo drone, un relevé)."
-      background_replace_body: "Téléverse une autre image — vue drone d'une autre saison, relevé, plan scanné. Elle s'ajoute à la liste, elle ne remplace rien."
+      background_replace_body: "Téléverse une autre image : vue drone d'une autre saison, relevé, plan scanné. Elle s'ajoute à la liste, elle ne remplace rien."
       background_replace_keeps_scale: "L'échelle (%{px} px = 1 m) et l'orientation restent celles de la scène : changer d'image ne les recalcule pas. Si le nouveau cliché ne cadre pas pareil, recale l'échelle."
       upload_background: Charger le fond
-      tiles_pending: "Le zoom fin se prépare — ce fond est assez grand pour être découpé en tuiles. Recharge la page dans quelques minutes."
+      tiles_pending: "Le zoom fin se prépare : ce fond est assez grand pour être découpé en tuiles. Recharge la page dans quelques minutes."
       tiles_stalled: "Le découpage en tuiles n'a pas démarré. Sans lui, le zoom s'arrête à la version allégée du fond."
       tiles_generate: Lancer le découpage
       backgrounds:
@@ -4011,13 +4011,13 @@ fr:
           south: "↓ sud"
           reset: Réinitialiser
           from_drone: Utiliser la pose du drone
-          from_drone_body: "Ce cliché sait où il a été pris. La pose calculée d'après son GPS tombe à 2 à 5 m près — pose-la, puis ajuste à l'œil."
+          from_drone_body: "Ce cliché sait où il a été pris. La pose calculée d'après son GPS tombe à 2 à 5 m près : pose-la, puis ajuste à l'œil."
       toasts:
         dismiss: Fermer le message
-        patch_created: Patch tracé — compose-le
+        patch_created: "Patch tracé : compose-le"
         patch_trashed: "« %{name} » est à la corbeille du projet."
-        invalid_shape: Tracé invalide — au moins 3 sommets, dans la scène
-        isolated_placed: "%{name} posé en sujet isolé — glisse-le à sa place."
+        invalid_shape: "Tracé invalide : au moins 3 sommets, dans la scène"
+        isolated_placed: "%{name} posé en sujet isolé : glisse-le à sa place."
         feature_created:
           water: Élément d'eau tracé
           access: Accès tracé

@@ -1344,6 +1344,23 @@ class OpenapiGenerator
                      "[{id, name, email}] (Members enrolled in the hub), moderator_ids, monthly_reward_cap, pending_rewards, pending_rewards_label " \
                      "(null when none)}. Write with PATCH /hub_settings/marketplace. Hub ADMINS only (403 forbidden)."
       } },
+      "/my/hub/reglages/notebooks" => { "get" => {
+        "summary" => "Hub settings, Carnets (v1 /hub_settings/carnets): hub_reglages_notebooks {hub, navigation, candidates [{id, name, email}] " \
+                     "(possible authors, Members enrolled in the hub), open_requests, proposals (members' proposals in the editorial circuit, with " \
+                     "stage_label and workshop_url), carnets (drafts then online, with stats_label) and declined (with decline_note); each " \
+                     "{id, title, description (HTML), description_text, published, state_label, author_ids (ordered), authors_label, proposed_label, " \
+                     "pdf {filename, byte_size, size_label, download_url…} or null}}. Write with /hub_settings/notebooks. Hub ADMINS only (403 forbidden)."
+      } },
+      "/my/hub/reglages/notebook-team" => { "get" => {
+        "summary" => "Hub settings, Carnets editorial team (v1 /hub_settings/carnet_team): hub_reglages_notebook_team {hub, navigation, " \
+                     "candidates [{id, name, email}], reviewer_ids, designer_ids}. Write with PATCH /hub_settings/notebook_team. Hub ADMINS only (403 forbidden)."
+      } },
+      "/my/hub/reglages/notebook-requests" => { "get" => {
+        "summary" => "Hub settings, Carnet topic requests (v1 /hub_settings/carnet_requests): hub_reglages_notebook_requests {hub, navigation, " \
+                     "open [{id, title, votes, votes_label, asked_label, description_text}] (most voted first), resolved [{id, title, state_label}], " \
+                     "published_carnets [{id, title}]}. Write with /hub_settings/notebook_requests/{id}/fulfill|close|reopen and DELETE. " \
+                     "Hub ADMINS only (403 forbidden)."
+      } },
       "/my/hub/reglages/personnes/{id}/lentilles" => { "post" => {
         "summary" => "Grant a lens to a person ({id} = membership_id of the current hub, 404 otherwise), as v1 hub_settings/people#grant: {lentille} " \
                      "among financio, administratio, contacto, conceptio, academio (422 unknown_lens); 422 already_granted. Records an " \
@@ -1384,6 +1401,33 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "user_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "role", "in" => "query", "required" => true, "schema" => { "type" => "string", "enum" => %w[admin member] } } ]
+      # v2 (C7) : les réglages simples et les intégrations du hub (admins du hub).
+      "/my/hub/settings/simple" => { "get" => {
+        "summary" => "The simple hub settings for the v2 screens Langue, Finances, Fiscalité, Écran d'accueil and Google Agenda (as v1 /hub_settings/*): " \
+                     "hub_simple_settings {hub, navigation (as /my/hub/reglages/personnes), language {current, choices [{key, label}]}, " \
+                     "finances {safety_months, hourly_rate (\"85,00\" or null)}, taxes {vat_rates (\"0, 6, 12, 21\"), mileage_rate (\"0,42\"), mileage_ceiling (the legal " \
+                     "ceiling in force, or null), above_ceiling}, google_calendar {enabled, configured, missing [missing settings], account}, welcome_screen {enabled, address " \
+                     "(the public address, when on), waiting [{id, name}] (members who never joined)}}. Write with PATCH /hub_settings/locale, finances, " \
+                     "fiscality, google_calendar and welcome_screen. Hub ADMINS only (403 forbidden)."
+      } },
+      "/my/hub/settings/nova" => { "get" => {
+        "summary" => "Nova for the v2 screen (as v1 /hub_settings/nova_skills and nova_skill_repos): hub_nova_settings {hub, navigation, proposals " \
+                     "(knowledge Nova proposed, waiting for approval), skills (approved knowledge), templates (meeting minutes templates), each " \
+                     "{id, title, usage, kind, meeting_type {id, name} or null, enabled, pending, proposed_by, proposed_on, updated_on, body_html, v1_edit_url " \
+                     "(the v1 edit address when the body holds attachments, else null)}, network_skills [{id, title, usage}] (network knowledge, read only), " \
+                     "repos and network_repos [{id, url, enabled, has_token (whether an access token is stored; never the token)}], meeting_types [{id, name}], " \
+                     "max_body}. Write with /hub_settings/nova_skills (create, update, toggle, approve, destroy) and /hub_settings/nova_skill_repos. " \
+                     "Hub ADMINS only."
+      } },
+      "/my/hub/settings/api_tokens" => { "get" => {
+        "summary" => "The API tokens of the hub, admin view (v1 /hub_settings/api_tokens): hub_api_tokens {hub, navigation, tokens [{id, name, owner, " \
+                     "scopes, created_on, last_used (label), revoked, expired}], issue_url (where each person issues their own token)}. Never the " \
+                     "token secret. Hub ADMINS only."
+      } },
+      "/my/hub/settings/api_tokens/{id}" => { "delete" => {
+        "summary" => "Revoke an API token of the hub (ApiToken#revoke!, as v1 /hub_settings/api_tokens/{id}/revoke). A token of another hub is a 404; " \
+                     "revoking a revoked token changes nothing. Returns {token} as in /my/hub/settings/api_tokens. Hub ADMINS only.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/hub/reglages/exports" => {
         "get" => {
@@ -2199,6 +2243,36 @@ class OpenapiGenerator
                      "Writes go through PATCH /projects/{id} (name, starts_on, ends_on) and PATCH /projects/{id}/training.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      # v2 : l'onglet « Bilan » d'une session.
+      "/my/academy/sessions/{id}/finances" => { "get" => {
+        "summary" => "The « Bilan » tab of an Academy session, as the v1 /participant_lists/{id}/finances screen reads it ({id} = the ParticipantList recording), from Academio::ActivityFinancialReport. " \
+                     "Same guard as the « Inscrit·es » tab (project membership, no academio grant). Read only. id, entete {session, onglets, reglages}, anything (false: nothing moved and nothing due), " \
+                     "summary {collected_cents, pending_cents, other_revenue_cents, expenses_cents, net_cents, expected_cents, outstanding_cents, discounts_cents}, " \
+                     "contribution (null outside any rule) {kind (pole|experience), status (open|closed), closed_on, closed_by, net_cents, drift_cents, can_close, can_reopen (the model's right AND write access to the project), " \
+                     "figures (what closing freezes, to send back to POST /participant_lists/{id}/finance_closing; null when closed or not applicable), " \
+                     "pole {label, rate_percent, pole_rate_percent, common_pot_cents, pole_pot_cents} or experience {rule {effective_from, trainer_percent, pole_percent, project_percent} or null, " \
+                     "pot_name, revenue_cents, reimbursed_cents, net_cents, trainer_cents, pole_cents, project_cents, invoice_cents, cancelled, uncovered_cents}}, " \
+                     "registrations [{id, name, url (the v2 registration page), status, status_label, category, packs, expected_cents, paid_cents, last_paid_on, outstanding_cents}] (unpaid first), " \
+                     "revenues [{id, name, date, amount_cents (incl. VAT, this training's share)}], expenses [{id, name, date, category, amount_cents (excl. VAT, this training's share), " \
+                     "total_excl_vat_cents (the whole document when shared, else null)}], record_expense_url (null without the administratio grant).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      # v2 : la fiche d'une inscription (v1 participants#edit).
+      "/my/academy/sessions/{id}/registrations/{registration_id}" => { "get" => {
+        "summary" => "One registration of an Academy session, as the v1 registration form (participants#edit) reads it ({id} = the ParticipantList recording, " \
+                     "{registration_id} = a Participant recording of THIS list the person can open; 404 otherwise). Same guard as the « Inscrit·es » tab. " \
+                     "registration {id, session {id, name, url}, writable (false: the person only reads the session, no gesture), " \
+                     "contact {id, name, first_name, last_name, email, phone, region, organisations, contacts_url (null without the contacto grant), can_merge}, " \
+                     "fields {status, participant_category_id (recording id), carpooling, departure_postal_code, departure_city, departure_country, photo_consent, internal_note_html}, " \
+                     "options {statuses, carpoolings [{value, label}], categories [{id (recording id), label}]}, money {expected_cents, paid_cents}, " \
+                     "payments [{id, amount_cents, kind, kind_label, status, status_label, paid_at, refunded_at, stripe, refund (stripe|manual|null)}], " \
+                     "pending_payment {id, amount_cents, url (public pay link)} or null, emails {journal_url, can_resend, sent [{id, kind, label, seance, manual, sent_at}]}, " \
+                     "answers {source, source_label, membership_opt_in, newsletter_opt_in, terms_accepted_at, question, answer, fields [{label, value}], form_empty}}. " \
+                     "Writes go through PATCH /participants/{id}, PATCH /participants/{id}/contact, POST /participants/{id}/create_payment, send_payment_link, " \
+                     "resend_confirmation and refund_payment.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "registration_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       # v2 : ajouter ou modifier une séance d'une session (le composer v1 sur un projet Academy).
       "/my/academy/sessions/{id}/seances/new" => { "get" => {
         "summary" => "A new seance of an Academy session ({id} = the ParticipantList recording), as the v1 composer opens it on the project calendar. " \
@@ -2265,10 +2339,40 @@ class OpenapiGenerator
                      "roles [{cle, libelle, titulaire, choisi_id, defaut}], personnes [{id, nom}] (hub people, empty when lecture), " \
                      "phases [{cle, libelle, echeances [{id, genre, genre_libelle, titre, quand, echeance, en_retard, statut, statut_libelle, detail, decale, remarque, " \
                      "apercu {sujet, corps_html (sanitized, example first name)} or null (emails in review), tache_id (the active task's recording) or null, " \
-                     "message_url (v1, sent email) or null, gestes {envoyer (send|retry|null), decaler, passer, retablir}}]}]. " \
+                     "message_url (/app page of the sent email) or null, gestes {envoyer (send|retry|null), decaler, passer, retablir}}]}]. " \
                      "Gestures go through POST /participant_lists/{id}/workflow/start, /publish, PATCH /roles, POST /workflow/runs/{run_id}/deliver, /skip, /restore " \
                      "and PATCH /workflow/runs/{run_id}/shift.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/academy/sessions/{id}/emails" => { "get" => {
+        "summary" => "The « E-mails » tab of an Academy session, as the v1 /participant_lists/{id}/emails screen reads it ({id} = the ParticipantList recording; " \
+                     "same guard as /my/academy/sessions/{id}: projecto and a list the bearer can open, no academio lens; 404 otherwise). Read only. " \
+                     "id, entete {session, onglets, reglages}, can_write, write_url (/app compose screen) or null, " \
+                     "messages [{id, subject, status (sending|sent|failed), status_label, meta, url}] (written emails, newest first), " \
+                     "catch_ups [{registration_id, name, count, missed, send_label}] (people who registered after a written email; send or dismiss with POST /participants/{id}/catch_up_messages), " \
+                     "journal {kinds [{value, label}], participants [{id, name}], rows [{id, sent_at, sent_at_label, registration_id, name, url, kind, kind_label, seance, manual}]} (newest first, unfiltered), " \
+                     "matrix {kinds [{value, label, short}], rows [{registration_id, name, url, cells [{sent_at, label} or null]}]} (last send per person and kind, on the whole journal), " \
+                     "upcoming {type {name, url (only with the academio grant) or null} or null, settings [{kind, label, enabled, off}], hint, " \
+                     "sessions [{id, label, cells [{kind (reminder|balance|feedback), date or null, label}]}]} (dates from AcademyLifecycleEmailsJob).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/academy/sessions/{id}/messages/new" => { "get" => {
+        "summary" => "The « Écrire aux participant·es » form of an Academy session (v1 /participant_lists/{id}/messages/new). Same guard as the « E-mails » tab, " \
+                     "plus writing: a bearer who only reads the project gets 403 read_only_project. `from` (query): a sent email of the same activity to start from. " \
+                     "id, entete, emails_url, channel (how it will leave), candidates [{registration_id, name, email or null, checked}] (live registrations; no email: not checkable), " \
+                     "recipients_hint, modes [{value (bcc|visible), label, hint}], facilitators [{name, email}] (copied when cc_facilitators), subject_placeholder, body_placeholder, " \
+                     "footer_hint, max_bytes, files_hint, documents [{id (recording), name, size, size_label}], reusable [{id, label}] (at most 30), " \
+                     "source {id, subject, body_html, recipients_mode, reused_from, files [{id (blob), name, size, size_label}]} or null. " \
+                     "Send with POST /participant_lists/{id}/messages (screen session only).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "from", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/academy/sessions/{id}/messages/{message_id}" => { "get" => {
+        "summary" => "One email written to the participants of an Academy session, as it left (v1 /participant_lists/{id}/messages/{id}). Same guard as the « E-mails » tab; " \
+                     "a message of another session is a 404. id, entete, emails_url, can_retry (failed and the bearer can write: POST /participant_lists/{id}/messages/{id}/retry), " \
+                     "subject, status, status_label, by, error, from, mode, cc [], files [{name, url}], body_html, delivered [{name, email, catch_up (label) or null}], excluded [names].",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "message_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       # v2 : l'onglet Reporting de l'Academy (lentille academio), en lecture.
       "/my/academy/reporting/finances" => { "get" => {
@@ -2302,13 +2406,13 @@ class OpenapiGenerator
                      "(the session tabs; inscrits and attendance are v2 urls), reglages (v2 url or null), places {prises (deposit received), capacite (null = unlimited), " \
                      "libres, en_attente_acompte}, prix {base_cents, acompte_cents, tva, autres_tarifs, packs, modifier}, resume {inscriptions, confirmees, " \
                      "a_confirmer, liste_attente, encaisse_cents, attendu_cents, reste_cents, reste_partiel, reste_sans_paiement}, " \
-                     "inscriptions, a_traiter (nothing received for jours_a_traiter days), liste_attente, annulees: [{id, participant_id, nom, fiche (v1 url), encaisser_v1 (the v1 list with this row's « Encaisser » panel open, where the payment schedule is edited), statut, " \
+                     "inscriptions, a_traiter (nothing received for jours_a_traiter days), liste_attente, annulees: [{id, participant_id, nom, fiche (v1 url), statut, " \
                      "statut_libelle, email, telephone, covoiturage {cle, libelle, depart} or null, photos, tarif (only when the list mixes several), " \
                      "promo {code, remise_cents, avant_cents} or null, question, reponse, paiement {etat (settled|partial|unpaid|covered|free|refund_due|" \
                      "activity_cancelled), libelle, attente_jours, place_liberee, echeance_en_retard, paye_cents, du_cents}, echeancier {echeances " \
-                     "[{id, libelle, montant_cents, echeance, payee, etat, etat_libelle}], reste_cents} or null}], inscription_publique {mode, mode_libelle, lien, apercu}, " \
+                     "[{id, libelle, montant_cents, echeance, payee, etat, etat_libelle, unmarkable}], reste_cents, total_cents} or null}], inscription_publique {mode, mode_libelle, lien, apercu}, " \
                      "emails_auto {prevus [{genre, libelle, date}], url}, formulaire {tarifs [{id (recording), libelle}], statuts [{cle, libelle}], " \
-                     "genres_paiement [{cle, libelle}]} or null when lecture. The gestures go through the existing endpoints: " \
+                     "genres_paiement [{cle, libelle}], plan_reminder_days {before, after}, plan_cc_email} or null when lecture. The gestures go through the existing endpoints: " \
                      "POST /participant_lists/{id}/participants, PATCH /participants/{id}, POST /payments then POST /payments/{id}/mark_paid, " \
                      "POST /participants/{id}/payment_plan/installments/{id}/mark_paid.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
@@ -2926,7 +3030,7 @@ class OpenapiGenerator
       },
       "/payments/{id}" => { "get" => { "summary" => "Show a payment" } },
       "/payments/{id}/mark_paid" => { "post" => { "summary" => "Mark paid via Payment#mark_paid! — the same gesture as the Stripe webhook" } },
-      "/payments/{id}/refund" => { "post" => { "summary" => "Refund in full via Payment#refund! — issued at Stripe when the payment went through it; `manual=true` records a refund made from the bank. 422 not_refundable otherwise" } },
+      "/payments/{id}/refund" => { "post" => { "summary" => "Refund in full via Payment#refund! — issued at Stripe when the payment went through it; `manual=true` records a refund made from the bank. 422 not_refundable otherwise (a Stripe refusal reads as a generic message, Stripe's own stays in the log). Screen session only: a Bearer token gets 403 screen_only." } },
       "/payments/outstanding" => { "get" => { "summary" => "Who has not settled: expected vs paid per participant (filter: participant_list_id)" } },
       "/payments/plans" => { "get" => { "summary" => "Payment plans with their installments and outstanding (filter: participant_id)" } },
       # ISC-408 — les pings : MES conversations 1:1/groupe, scopées hub ; archive irréversible.

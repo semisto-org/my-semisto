@@ -188,7 +188,7 @@ class ScheduleEntryGroupTimesheetsTest < ActionDispatch::IntegrationTest
       assert_select "[data-testid=group-timesheets-km-label-#{personne.id}]", text: "Trajet · km"
     end
     assert_select "[data-testid=group-timesheets-km-help]", text: /Kilomètres aller-retour, pas des heures/
-    assert_select "label[for=group-timesheets-hours]", text: "Durée (h) — pour tout le monde"
+    assert_select "label[for=group-timesheets-hours]", text: "Durée (h), pour tout le monde"
   end
 
   # ── L'ÉCRITURE ──────────────────────────────────────────────────────────────
@@ -217,7 +217,7 @@ class ScheduleEntryGroupTimesheetsTest < ActionDispatch::IntegrationTest
     assert_equal 42, lignes[@tiers.id].kilometers
     assert lignes[@invite.id].billable?
     assert_not lignes[@tiers.id].billable?
-    assert_equal "#{@tiers.display_name} — 2.5 h", lignes[@tiers.id].recording.title
+    assert_equal "#{@tiers.display_name} · 2.5 h", lignes[@tiers.id].recording.title
   end
 
   test "les décochés ne sont pas pointés" do
@@ -420,7 +420,7 @@ class ScheduleEntryGroupTimesheetsTest < ActionDispatch::IntegrationTest
     assert_not lignes[@invite.id].beyond_package?, "le hors forfait se retire aussi"
     assert lignes[@tiers.id].billable?, "Semos → Facturable, corrigé"
     assert lignes[@tiers.id].beyond_package?
-    assert_equal "#{@tiers.display_name} — 3.0 h", lignes[@tiers.id].recording.title, "le titre suit les heures"
+    assert_equal "#{@tiers.display_name} · 3.0 h", lignes[@tiers.id].recording.title, "le titre suit les heures"
     lignes.each_value { |l| assert_equal @entry.id, l.schedule_entry_id, "rattachée à la réunion" }
 
     assert_match "3 lignes mises à jour.", response.body

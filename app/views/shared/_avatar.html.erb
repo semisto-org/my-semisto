@@ -17,7 +17,7 @@
 <%# `away_badge: false` — la fiche d'une personne dit l'absence en toutes lettres
     sur l'avatar ; la pastille y ferait doublon. %>
 <% pastille = away && local_assigns.fetch(:away_badge, true) %>
-<% titre = away ? "#{user.display_name} — #{t("account.away.badge", on: l(user.away_return_on, format: :short))}" : user.display_name %>
+<% titre = away ? "#{user.display_name} : #{t("account.away.badge", on: l(user.away_return_on, format: :short))}" : user.display_name %>
 <%# #1379 (ISC-1463) — `title:` optionnel : l'appelant peut dire plus que le
     nom (« Nom · organise » sur la grappe du calendrier du hub). Absent, rien
     ne change. %>

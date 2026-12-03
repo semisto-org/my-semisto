@@ -17,7 +17,7 @@
               <% if m.to_trainer? %>
                 <%= name %>
               <% elsif m.by_coordination? %>
-                <%= t("academio.experience.conversations.by_coordination", name: m.author&.display_name || "—") %>
+                <%= t("academio.experience.conversations.by_coordination", name: m.author&.display_name || "–") %>
               <% else %>
                 <%= @relay.trainer&.name %>
               <% end %>

@@ -30,12 +30,12 @@ module FinanceJournalHelper
   end
 
   def journal_value(field, value)
-    return "—" if value.nil? || value == ""
+    return "–" if value.nil? || value == ""
     return t(value ? "finance_audit.bool_yes" : "finance_audit.bool_no") if value == true || value == false
     case field
     when "piece_number" then value.to_s
     when "documents" then value.is_a?(Hash) ? value["filename"].to_s : value.to_s
-    when "lines" then Array(value).map { |l| "#{l["label"].presence || "—"} #{eur_cents(l["amount_excl_vat_cents"].to_i)} (#{vat_rate_label(l["vat_rate"])})" }.join(" · ").presence || "—"
+    when "lines" then Array(value).map { |l| "#{l["label"].presence || "–"} #{eur_cents(l["amount_excl_vat_cents"].to_i)} (#{vat_rate_label(l["vat_rate"])})" }.join(" · ").presence || "–"
     when "reconciled_document_id" then "##{value}"
     when /_cents\z/ then eur_cents(value.to_i)
     when "status" then t("finance_audit.statuses.#{value}", default: value.to_s)
@@ -54,7 +54,7 @@ module FinanceJournalHelper
     docs = event.action == "deleted" ? Array(event.snapshot&.dig("documents")) : Array(event.changeset&.dig("documents")).compact
     docs.filter_map do |doc|
       blob = doc["blob_id"] && ActiveStorage::Blob.find_by(id: doc["blob_id"])
-      [ doc["filename"].presence || "—", blob ]
+      [ doc["filename"].presence || "–", blob ]
     end
   end
 end

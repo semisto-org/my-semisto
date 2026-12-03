@@ -7,6 +7,6 @@
 <%= t("nurserio.mailer.common.pickup_site") %> : <%= @site&.display_name %>
 <%= t("nurserio.mailer.common.contact") %> : <%= @order.customer_email.presence %> <%= @order.customer_phone.presence %>
 
-<% @order.order_lines.each do |line| %>- <%= line.quantity %> × <%= [ line.species_name, line.variety_name.presence, line.container_name.presence ].compact.join(" — ") %>
+<% @order.order_lines.each do |line| %>- <%= line.quantity %> × <%= [ line.species_name, line.variety_name.presence, line.container_name.presence ].compact.join(" · ") %>
 <% end %>
 <%= t("nurserio.mailer.common.on_site_payment") %>

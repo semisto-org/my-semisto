@@ -24,11 +24,11 @@
                 <%= link_to training.project.name, project_reporting_path(training.project), class: "block font-semibold text-loam-900 hover:text-brand-700" %>
                 <span class="text-xs text-loam-500"><%= t(".trainings.totals", revenues: eur(training.revenues_cents), expenses: eur(training.expenses_cents)) %></span>
               </td>
-              <td class="py-2.5 px-3 text-right tabular-nums text-loam-700"><%= training.participants.positive? ? training.participants : "—" %></td>
-              <td class="py-2.5 px-3 text-right tabular-nums text-feuille-700"><%= training.participants.positive? ? financio_calcul(calcul_formation(training, :revenues)) { eur(training.per_participant(training.revenues_cents)) } : "—" %></td>
-              <td class="py-2.5 px-3 text-right tabular-nums text-danger-700"><%= training.participants.positive? ? financio_calcul(calcul_formation(training, :expenses)) { eur(training.per_participant(training.expenses_cents)) } : "—" %></td>
+              <td class="py-2.5 px-3 text-right tabular-nums text-loam-700"><%= training.participants.positive? ? training.participants : "–" %></td>
+              <td class="py-2.5 px-3 text-right tabular-nums text-feuille-700"><%= training.participants.positive? ? financio_calcul(calcul_formation(training, :revenues)) { eur(training.per_participant(training.revenues_cents)) } : "–" %></td>
+              <td class="py-2.5 px-3 text-right tabular-nums text-danger-700"><%= training.participants.positive? ? financio_calcul(calcul_formation(training, :expenses)) { eur(training.per_participant(training.expenses_cents)) } : "–" %></td>
               <% margin = training.per_participant(training.margin_cents) %>
-              <td class="py-2.5 pl-3 text-right font-bold tabular-nums <%= margin.to_i.negative? ? "text-danger-700" : "text-loam-900" %>"><%= margin ? financio_calcul(calcul_formation(training, :margin)) { eur(margin, signed: true) } : "—" %></td>
+              <td class="py-2.5 pl-3 text-right font-bold tabular-nums <%= margin.to_i.negative? ? "text-danger-700" : "text-loam-900" %>"><%= margin ? financio_calcul(calcul_formation(training, :margin)) { eur(margin, signed: true) } : "–" %></td>
             </tr>
           <% end %>
         </tbody>

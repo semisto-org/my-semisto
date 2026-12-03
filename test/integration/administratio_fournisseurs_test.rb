@@ -138,8 +138,8 @@ class AdministratioFournisseursTest < ActionDispatch::IntegrationTest
     assert_includes ligne_ana.at_css("[data-testid=fournisseur-membre]").text, "Oui"
     assert_includes ligne_ana.at_css("[data-testid=fournisseur-semos]").text, "7,5 Semos"
     ligne_notion = css_select("[data-testid=fournisseur-row]").find { _1.text.include?("Notion Labs") }
-    assert_equal "—", ligne_notion.at_css("[data-testid=fournisseur-membre]").text.strip
-    assert_equal "—", ligne_notion.at_css("[data-testid=fournisseur-semos]").text.strip
+    assert_equal "–", ligne_notion.at_css("[data-testid=fournisseur-membre]").text.strip
+    assert_equal "–", ligne_notion.at_css("[data-testid=fournisseur-semos]").text.strip
 
     adhesion.membership_fees.update_all(ends_on: Date.current - 1)
     get administratio_fournisseurs_path(annee: "")

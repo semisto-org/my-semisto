@@ -44,9 +44,9 @@
         <% poles = @kind == "revenues" ? [ piece.pole ].compact : piece.poles.to_a %>
         <% who = @kind == "revenues" ? piece.contact&.display_name : (piece.supplier_contact&.display_name || piece.supplier) %>
         <tr data-testid="financio-piece">
-          <td class="py-2.5 pr-3 whitespace-nowrap text-loam-500"><%= date ? l(date, format: :short) : "—" %></td>
-          <td class="py-2.5 px-3 text-loam-900"><%= piece.name.presence || "—" %></td>
-          <td class="py-2.5 px-3 text-loam-700"><%= who.presence || "—" %></td>
+          <td class="py-2.5 pr-3 whitespace-nowrap text-loam-500"><%= date ? l(date, format: :short) : "–" %></td>
+          <td class="py-2.5 px-3 text-loam-900"><%= piece.name.presence || "–" %></td>
+          <td class="py-2.5 px-3 text-loam-700"><%= who.presence || "–" %></td>
           <td class="py-2.5 px-3 text-loam-700"><%= poles.any? ? poles.map(&:label).join(", ") : t("financio.common.without_pole") %></td>
           <td class="py-2.5 px-3 text-loam-600"><%= piece.category.presence || t("financio.common.unclassified") %></td>
           <td class="py-2.5 px-3 text-right font-semibold tabular-nums text-loam-900"><%= eur(piece.amount_excl_vat_cents) %></td>

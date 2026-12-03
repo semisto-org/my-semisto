@@ -47,7 +47,7 @@
         <% @assemblies.each do |assembly| %>
           <tr class="group border-b border-loam-100 transition last:border-0 hover:bg-loam-50/60" data-testid="assembly-row">
             <td class="whitespace-nowrap px-4 py-2.5 font-medium text-loam-800"><%= l(assembly.held_on, format: "%-d %b %Y") %></td>
-            <td class="px-4 py-2.5 text-loam-600"><%= assembly.display_title || "—" %></td>
+            <td class="px-4 py-2.5 text-loam-600"><%= assembly.display_title || "–" %></td>
             <td class="px-4 py-2.5"><%= render "administratio/structure_badge", record: assembly, dash: true %></td>
             <td class="px-4 py-2.5"><%= render "documents", assembly: assembly %></td>
             <td class="px-4 py-2.5">

@@ -17,7 +17,7 @@ export default class extends Controller {
       const lineCents = qty * price
       totalCents += lineCents
       const line = this.lineTargets[i]
-      if (line) line.textContent = qty > 0 ? this.format(lineCents) : "—"
+      if (line) line.textContent = qty > 0 ? this.format(lineCents) : "–"
     })
     if (this.hasTotalTarget) this.totalTarget.textContent = this.format(totalCents)
   }

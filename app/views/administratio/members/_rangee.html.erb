@@ -6,8 +6,8 @@
 <% td = "px-3 py-2 align-middle first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8" %>
 <% member = enrollment.member %>
 <% edition = { piece: enrollment, url: champ_administratio_member_path(enrollment), enregistre: local_assigns[:enregistre], erreur: local_assigns[:erreur], figee: nil } %>
-<% vide = tag.span("—", class: "text-loam-300") %>
-<% date = ->(d) { d ? l(d, format: "%-d %b %Y") : vide } %>
+<% empty = empty_cell %>
+<% date = ->(d) { d ? l(d, format: "%-d %b %Y") : empty } %>
 <% type_cls, type_label = membership_type_badge(enrollment.membership_type) %>
 <% fee_cls, fee_label = fee_status_badge(enrollment) %>
 <% pending_fee = enrollment.membership_fees.find { |f| f.status == "pending" } %>
@@ -44,7 +44,7 @@
   <% end %>
 <% end %>
 <% cells["fee"] = tag.td(cotisation, class: "#{td} whitespace-nowrap", data: { col: "fee" }) %>
-<% cells["fee_due"] = tag.td((pending_fee ? eur_cents(pending_fee.amount_cents) : vide), class: "#{td} whitespace-nowrap text-right tabular-nums text-loam-700", data: { col: "fee_due" }) %>
+<% cells["fee_due"] = tag.td((pending_fee ? eur_cents(pending_fee.amount_cents) : empty), class: "#{td} whitespace-nowrap text-right tabular-nums text-loam-700", data: { col: "fee_due" }) %>
 <% compte = if account
      tag.span(safe_join([ dash_icon("user", size: 13), t("administratio.members.account_yes") ]), class: "inline-flex items-center gap-1 text-xs font-medium text-success-700", data: { testid: "member-has-account" })
    else
@@ -52,7 +52,7 @@
    end %>
 <% cells["account"] = tag.td(compte, class: "#{td} whitespace-nowrap", data: { col: "account" }) %>
 <% adresse = member.address.to_s %>
-<% affichage_adresse = adresse.present? ? tag.span(adresse.squish, class: "block truncate", title: adresse) : vide %>
+<% affichage_adresse = adresse.present? ? tag.span(adresse.squish, class: "block truncate", title: adresse) : empty %>
 <% cells["address"] = if adresse.include?("\n")
      tag.td(affichage_adresse, class: "#{td} max-w-64 text-loam-600", title: t("administratio.members.tableau.adresse_fiche"), data: { col: "address", testid: "member-cell-address" })
    else

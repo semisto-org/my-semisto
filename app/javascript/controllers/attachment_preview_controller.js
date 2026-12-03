@@ -96,7 +96,7 @@ export default class extends Controller {
     bouton.type = "button"
     bouton.textContent = "✕"
     bouton.className = "absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-loam-700 text-xs text-white shadow transition hover:bg-loam-900"
-    bouton.setAttribute("aria-label", `${this.removeLabelValue} — ${name}`)
+    bouton.setAttribute("aria-label", `${this.removeLabelValue} : ${name}`)
     bouton.dataset.index = index
     bouton.setAttribute("data-action", "attachment-preview#remove")
     bouton.setAttribute("data-testid", "attachment-preview-remove")

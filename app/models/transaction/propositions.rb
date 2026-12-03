@@ -137,7 +137,7 @@ class Transaction::Propositions
 
   def depense(e, tx, texte)
     noter(:expense, e, tx, texte,
-          titre: e.name.presence || "—", montant: e.total_incl_vat_cents,
+          titre: e.name.presence || "–", montant: e.total_incl_vat_cents,
           date: e.invoice_date || e.created_at.to_date,
           tiers: e.supplier_contact&.display_name.presence || e.supplier.presence,
           reference: e.external_ref.presence,
@@ -149,7 +149,7 @@ class Transaction::Propositions
 
   def recette(r, tx, texte)
     noter(:revenue, r, tx, texte,
-          titre: r.name.presence || "—", montant: r.total_incl_vat_cents,
+          titre: r.name.presence || "–", montant: r.total_incl_vat_cents,
           date: r.date || r.created_at.to_date,
           tiers: r.contact&.display_name.presence || r.shop_sale&.customer_label.presence,
           reference: r.external_ref.presence,

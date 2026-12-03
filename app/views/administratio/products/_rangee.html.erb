@@ -4,7 +4,7 @@
     Locals : product, courante, enregistre / erreur (retour de `champ`). %>
 <% td = "px-3 py-2 align-middle first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8" %>
 <% edition = { piece: product, url: champ_administratio_product_path(product), enregistre: local_assigns[:enregistre], erreur: local_assigns[:erreur], figee: nil } %>
-<% vide = tag.span("—", class: "text-loam-300") %>
+<% empty = empty_cell %>
 <% cellule = lambda do |field, col, kind, td_class, valeur, affichage, **extra|
      render("administratio/cellule_editable", **edition, field: field, kind: kind, col: col, td_class: td_class,
             valeur: valeur, testid: "product-cell-#{col}", affichage: affichage, **extra)
@@ -19,7 +19,7 @@
   </span>
 <% end %>
 <% cells["name"] = cellule.call("name", "name", :texte, "#{td} max-w-72", product.name, nom) %>
-<% cells["sku"] = cellule.call("sku", "sku", :texte, "#{td} whitespace-nowrap font-mono text-xs text-loam-500", product.sku.to_s, (product.sku.presence || vide)) %>
+<% cells["sku"] = cellule.call("sku", "sku", :texte, "#{td} whitespace-nowrap font-mono text-xs text-loam-500", product.sku.to_s, (product.sku.presence || empty)) %>
 <% cells["vat_rate"] = cellule.call("vat_rate", "vat_rate", :select, "#{td} whitespace-nowrap text-loam-600", product.vat_rate,
      vat_rate_label(product.vat_rate), options: vat_rate_options_for(product)) %>
 <% cells["price"] = cellule.call("price_euros", "price", :montant, "#{td} whitespace-nowrap text-right font-semibold tabular-nums text-feuille-600",
@@ -37,7 +37,7 @@
    end %>
 <% cells["active"] = cellule.call("active", "active", :select, "#{td} whitespace-nowrap", product.active?.to_s, statut,
      options: [ [ t("administratio.products.active"), "true" ], [ t("administratio.products.inactive"), "false" ] ]) %>
-<% cells["description"] = tag.td((product.description.present? ? tag.span(product.description.squish, class: "block truncate", title: product.description) : vide),
+<% cells["description"] = tag.td((product.description.present? ? tag.span(product.description.squish, class: "block truncate", title: product.description) : empty),
      class: "#{td} max-w-72 text-loam-600", data: { col: "description" }) %>
 <tr id="<%= dom_id(product, :rangee) %>" <%= tag.attributes(aria: { current: (local_assigns[:courante] ? "true" : nil) }) %> class="group h-11 cursor-pointer border-b border-loam-100 transition last:border-0 hover:bg-loam-50 aria-[current=true]:bg-adm/10" data-testid="product-row"
     data-controller="row-link" data-row-link-url-value="<%= edit_administratio_product_path(product) %>" data-row-link-frame-value="document_modal" data-action="click->row-link#visit">

@@ -125,7 +125,7 @@ module GoogleMeet
     def traduire(erreur)
       explication = case erreur.code
       when "invalid_grant"
-        "le jeton de rafraîchissement Google n'est plus valable — révoqué, expiré, " \
+        "le jeton de rafraîchissement Google n'est plus valable : révoqué, expiré, " \
         "ou consentement retiré. Il faut en refaire un (Plans/GoogleMeet.md, § « Refaire le jeton »)"
       when "invalid_client", "unauthorized_client"
         "l'identifiant client OAuth ou son secret ne sont pas les bons " \

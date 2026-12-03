@@ -22,7 +22,7 @@ class SemosCharterTest < ActiveSupport::TestCase
     assert_equal 12, charter.articles.size
     assert_equal (1..12).to_a, charter.articles.map(&:number)
     text = charter.to_text
-    assert_match(/\ALa charte des Semos — version #{SemosCharter::VERSION}\n/, text)
+    assert_match(/\ALa charte des Semos, version #{SemosCharter::VERSION}\n/, text)
     refute_match(/%\{/, text, "aucune valeur oubliée")
     assert_includes text, "Chaque membre reçoit 5 Semos"
     assert_includes text, "perd 3 %"

@@ -62,7 +62,7 @@
               <td class="py-1.5 <%= "pr-3" if col == "planned" %>">
                 <%= text_area_tag "retrospective[project_sheet][#{row}][#{col}]", retro.sheet(row, col), rows: 1, disabled: ro,
                       class: "input-sm w-full resize-none", data: { controller: "autogrow", action: "input->autogrow#grow" },
-                      "aria-label": "#{t("retrospectives.show.prep.sheet_rows.#{row}")} — #{t("retrospectives.show.prep.sheet_columns.#{col}")}" %>
+                      "aria-label": "#{t("retrospectives.show.prep.sheet_rows.#{row}")}, #{t("retrospectives.show.prep.sheet_columns.#{col}")}" %>
               </td>
             <% end %>
           </tr>

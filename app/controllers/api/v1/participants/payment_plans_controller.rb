@@ -11,7 +11,9 @@ module Api
         def create
           plan = PaymentPlan.define!(@participant, rows_from_params)
           render json: { payment_plan: plan.api_payload }, status: :created
-        rescue PaymentPlan::Invalid => e
+        rescue PaymentPlan::RowInvalid => e
+          render_error("invalid_payment_plan", :unprocessable_content, message: e.message, field: "installments.#{e.row}.#{e.field}")
+        rescue PaymentPlan::Invalid, ActiveRecord::RecordInvalid => e
           render_error("invalid_payment_plan", :unprocessable_content, message: e.message)
         end
 
@@ -39,20 +41,19 @@ module Api
         end
 
         # `installments: [{ amount_cents | amount_euros, due_on, label }]`, sinon
-        # l'ancienne forme `deposit_euros` / `balance_euros`.
+        # l'ancienne forme `deposit_euros` / `balance_euros`. Read by
+        # `PaymentPlan.read_rows`, shared with the v1 screen.
         def rows_from_params
           raw = params[:installments]
           if raw.present?
             list = raw.respond_to?(:values) && !raw.is_a?(Array) ? raw.values : Array(raw)
-            return list.map do |row|
-              row = row.respond_to?(:permit) ? row.permit(:amount_cents, :amount_euros, :due_on, :label) : row
-              cents = row[:amount_cents].presence&.to_i || PaymentPlan.euros_to_cents(row[:amount_euros])
-              { label: row[:label], amount_cents: cents, due_on: row[:due_on] }
-            end
+            return PaymentPlan.read_rows(list.map { |row| row.respond_to?(:permit) ? row.permit(:amount_cents, :amount_euros, :due_on, :label).to_h : row })
           end
 
-          [ { label: I18n.t("echeancier.labels.deposit"), amount_cents: PaymentPlan.euros_to_cents(params[:deposit_euros]), due_on: params[:deposit_due_on] },
-            { label: I18n.t("echeancier.labels.balance"), amount_cents: PaymentPlan.euros_to_cents(params[:balance_euros]), due_on: params[:balance_due_on] } ]
+          PaymentPlan.read_rows([
+            { label: I18n.t("echeancier.labels.deposit"), amount_euros: params[:deposit_euros], due_on: params[:deposit_due_on] },
+            { label: I18n.t("echeancier.labels.balance"), amount_euros: params[:balance_euros], due_on: params[:balance_due_on] }
+          ].reject { |r| r[:amount_euros].blank? && r[:due_on].blank? })
         end
       end
     end

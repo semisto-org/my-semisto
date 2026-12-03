@@ -91,7 +91,7 @@ module GoogleCalendar
     def traduire(erreur)
       explication = case erreur.code
       when "invalid_grant"
-        "le jeton de rafraîchissement Google n'est plus valable — révoqué, expiré, " \
+        "le jeton de rafraîchissement Google n'est plus valable : révoqué, expiré, " \
         "ou consentement retiré. Il faut en refaire un (Plans/GoogleMeet.md, § « Refaire le jeton »)"
       when "invalid_client", "unauthorized_client"
         "l'identifiant client OAuth ou son secret ne sont pas les bons " \
@@ -99,13 +99,13 @@ module GoogleCalendar
       when "ACCESS_TOKEN_SCOPE_INSUFFICIENT", "insufficient_scope", "PERMISSION_DENIED", "forbidden"
         "le jeton n'a pas le droit d'écrire dans Google Agenda. Refaire le jeton en demandant " \
         "le scope #{Config.scope} EN PLUS de celui de Meet (Google remplace l'autorisation, il ne la " \
-        "complète pas — Plans/GoogleCalendar.md), et vérifier que l'API Calendar est activée dans le " \
+        "complète pas, voir Plans/GoogleCalendar.md), et vérifier que l'API Calendar est activée dans le " \
         "projet Google Cloud"
       when "notFound", "NOT_FOUND"
-        "l'événement n'existe plus dans l'agenda Google — il a dû être supprimé là-bas. " \
+        "l'événement n'existe plus dans l'agenda Google : il a dû être supprimé là-bas. " \
         "Le renvoi en recréera un"
       when "rateLimitExceeded", "userRateLimitExceeded", "quotaExceeded", "RESOURCE_EXHAUSTED"
-        "le quota Google est atteint pour l'instant — la synchronisation se rejouera d'elle-même"
+        "le quota Google est atteint pour l'instant, la synchronisation se rejouera d'elle-même"
       end
       return erreur if explication.nil?
 

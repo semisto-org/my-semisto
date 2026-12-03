@@ -1,8 +1,7 @@
 # v2 : la page d'une session, onglet « Inscrit·es » (`GET /api/v1/my/academy/sessions/:id`),
 # sérialisée depuis `Academio::PageSession`. Les libellés viennent de la v1
 # (i18n) et sortent traduits ; les liens mènent aux écrans v1 tant que leur
-# version React n'existe pas (les autres onglets, la fiche d'une inscription,
-# les réglages).
+# version React n'existe pas (les autres onglets, les réglages).
 #
 # `lecture` dit que la personne ne fait que LIRE la session (projet ouvert au
 # hub, pas membre) : l'écran n'offre alors aucun geste, comme la v1.
@@ -71,7 +70,11 @@ class AcademySessionResource
     {
       tarifs: p.categories.map { |c| { id: c.id, libelle: c.recordable.label } },
       statuts: Participant::STATUSES.map { |st| { cle: st, libelle: I18n.t("academio.participant_status.#{st}") } },
-      genres_paiement: Payment::KINDS.map { |k| { cle: k, libelle: I18n.t("academio.payments.kind.#{k}") } }
+      genres_paiement: Payment::KINDS.map { |k| { cle: k, libelle: I18n.t("academio.payments.kind.#{k}") } },
+      # The automatic reminders of a payment plan, as the v1 hint says them.
+      plan_reminder_days: { before: PaymentInstallment::UPCOMING_LEAD_DAYS, after: PaymentInstallment::OVERDUE_LAG_DAYS },
+      # La boîte Academy en copie de l'échéancier et de ses rappels (`AcademyMailer::ACADEMY_INBOX`).
+      plan_cc_email: AcademyMailer::ACADEMY_INBOX
     }
   end
 
@@ -91,7 +94,7 @@ class AcademySessionResource
       prevus: p.header.upcoming_emails.map do |e|
         { genre: e.kind.to_s, libelle: I18n.t("academio.session.auto_emails.kinds.#{e.kind}"), date: e.date.iso8601 }
       end,
-      url: CHEMINS.participant_list_emails_path(p.list)
+      url: "/app/academy/sessions/#{p.list.id}/emails"
     }
   end
 
@@ -115,7 +118,7 @@ class AcademySessionResource
   end
 
   # Les onglets de l'en-tête v1 (`_session_header`), dans son ordre.
-  # « Aperçu », « Inscrit·es », « Workflow » et « Présences » sont en React ; les autres ouvrent l'écran v1.
+  # « Aperçu », « Inscrit·es », « Workflow », « Présences » et « E-mails » sont en React ; les autres ouvrent l'écran v1.
   def self.onglets(page, _lecture)
     l = page.list
     h = page.header
@@ -127,11 +130,11 @@ class AcademySessionResource
       onglet(:attendance, I18n.t("training.attendance.link"), "/app/academy/sessions/#{l.id}/presences"),
       onglet(:feedbacks, I18n.t("training.feedbacks.link"), CHEMINS.participant_list_session_feedbacks_path(l)),
       onglet(:documents, I18n.t("training.documents.link"), CHEMINS.participant_list_documents_path(l), compte: h.documents_count),
-      onglet(:emails, I18n.t("training.emails.link"), CHEMINS.participant_list_emails_path(l), compte: h.emails_count)
+      onglet(:emails, I18n.t("training.emails.link"), "/app/academy/sessions/#{l.id}/emails", compte: h.emails_count)
     ]
     answers = h.answers_count
     o << onglet(:answers, I18n.t("training.answers.link"), CHEMINS.participant_list_answers_path(l), compte: answers) if answers
-    o << onglet(:finances, I18n.t("training.finances.link"), CHEMINS.participant_list_finances_path(l), solde_cents: h.finances.net_cents)
+    o << onglet(:finances, I18n.t("training.finances.link"), "/app/academy/sessions/#{l.id}/finances", solde_cents: h.finances.net_cents)
     o
   end
 
@@ -154,9 +157,7 @@ class AcademySessionResource
       id: rec.id,
       participant_id: pa.id,
       nom: contact.display_name,
-      fiche: CHEMINS.edit_participant_path(rec),
-      # La ligne v1 avec « Encaisser » déplié : l'échéancier s'y pose et s'y modifie.
-      encaisser_v1: CHEMINS.participant_list_path(rec.parent_id, collect: rec.id, anchor: "participant-#{rec.id}"),
+      fiche: "/app/academy/sessions/#{rec.parent_id}/registrations/#{rec.id}",
       statut: pa.status,
       statut_libelle: I18n.t("academio.participant_status.#{pa.status}", default: pa.status.to_s),
       email: contact.email.presence,
@@ -214,10 +215,14 @@ class AcademySessionResource
           echeance: inst.due_on&.iso8601,
           payee: inst.paid?,
           etat: etat.to_s,
-          etat_libelle: etat == :partial ? I18n.t("echeancier.state.partial", amount: ActiveSupport::NumberHelper.number_to_currency(inst.remaining_cents / 100.0, unit: "€", separator: ",", delimiter: " ", format: "%n %u")) : I18n.t("echeancier.state.#{etat}")
+          etat_libelle: etat == :partial ? I18n.t("echeancier.state.partial", amount: ActiveSupport::NumberHelper.number_to_currency(inst.remaining_cents / 100.0, unit: "€", separator: ",", delimiter: " ", format: "%n %u")) : I18n.t("echeancier.state.#{etat}"),
+          # A paid installment that was ticked by hand (not paid through Stripe)
+          # can be unticked (`PaymentInstallment#unmarkable?`).
+          unmarkable: inst.unmarkable?
         }
       end,
-      reste_cents: [ plan.outstanding_cents, 0 ].max
+      reste_cents: [ plan.outstanding_cents, 0 ].max,
+      total_cents: plan.total_cents
     }
   end
 end

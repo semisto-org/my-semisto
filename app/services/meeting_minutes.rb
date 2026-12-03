@@ -41,7 +41,7 @@ module MeetingMinutes
     Une puce par décision effectivement prise. Aucune décision inventée ; si rien n'a été décidé, écris « Aucune décision formelle. »
 
     ## Par sujet
-    Un paragraphe par point de l'ordre du jour réellement abordé, titré « Titre du point — Porteur ».
+    Un paragraphe par point de l'ordre du jour réellement abordé, titré « Titre du point (Porteur) ».
   PLAN
 
   CONSIGNES = <<~SYS.freeze

@@ -116,7 +116,7 @@
                   class: "-mx-2 flex items-center gap-3 rounded-xl px-2 py-3 transition hover:bg-[#2D6A4F]/[0.04] first:mt-0",
                   data: { testid: "assembly-link" } do %>
               <span class="min-w-0 flex-1">
-                <span class="block text-sm font-medium text-[#1B4332]"><%= l(assembly.held_on, format: "%-d %B %Y") %><% if assembly.display_title %> <span class="font-normal text-loam-500">— <%= assembly.display_title %></span><% end %></span>
+                <span class="block text-sm font-medium text-[#1B4332]"><%= l(assembly.held_on, format: "%-d %B %Y") %><% if assembly.display_title %> <span class="font-normal text-loam-500">· <%= assembly.display_title %></span><% end %></span>
                 <% if assembly.documents.attached? %>
                   <span class="mt-0.5 block text-xs text-loam-400"><%= t("my_semisto.membership.assemblies.documents_count", count: assembly.documents.size) %></span>
                 <% end %>

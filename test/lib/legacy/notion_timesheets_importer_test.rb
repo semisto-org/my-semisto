@@ -39,7 +39,7 @@ class LegacyNotionTimesheetsImporterTest < ActiveSupport::TestCase
     assert_not sheet.billable
     assert_equal "Design", sheet.phase
     assert_equal "Visite de terrain", sheet.description
-    assert_equal "#{users(:two).display_name} — 2.5 h", sheet.recording.title
+    assert_equal "#{users(:two).display_name} · 2.5 h", sheet.recording.title
     assert_equal Time.zone.parse("2026-03-02T10:00:00Z"), sheet.created_at
     assert @project.reload.time_tracking_enabled?
     assert_equal sheet, LegacyRef.where(legacy_table: "notion_timesheets").sole.new_record
@@ -141,7 +141,7 @@ class LegacyNotionTimesheetsImporterTest < ActiveSupport::TestCase
     assert_not existing.billable
     assert_equal users(:two), existing.user
     assert_equal @project, existing.recording.bucket
-    assert_equal "#{users(:two).display_name} — 2.0 h", existing.recording.title
+    assert_equal "#{users(:two).display_name} · 2.0 h", existing.recording.title
     assert_equal [ %i[billable user kilometers project] ], imp.corrections.map { |c| c[:changes] }
     assert_equal existing, LegacyRef.for("notion_timesheets", imp.corrections.sole[:notion_id]).new_record
 

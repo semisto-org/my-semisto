@@ -131,6 +131,13 @@ module Api
         render_error("insufficient_scope", :forbidden)
       end
 
+      # Un geste réservé à l'écran (l'argent qui part, une archive, un accès) :
+      # refusé à un jeton Bearer, 403 `screen_only`. Seule la session de l'écran passe.
+      def require_screen!
+        return if performed?
+        render_error("screen_only", :forbidden) unless @current_api_token.is_a?(SessionApiToken)
+      end
+
       # ISC-202 — opérations réservées aux admins du hub courant.
       def require_api_admin!
         return if performed?

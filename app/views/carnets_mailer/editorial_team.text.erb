@@ -1,6 +1,6 @@
 <%= t("carnets.mailer.team.#{@event}.heading") %>
 
-<%= t("carnets.mailer.team.#{@event}.intro", name: @author&.display_name || "—", title: @carnet.title) %>
+<%= t("carnets.mailer.team.#{@event}.intro", name: @author&.display_name || "–", title: @carnet.title) %>
 
 <%= @carnet.title %>
 <% if @carnet.description.present? %><%= @carnet.description.to_plain_text.truncate(400) %>

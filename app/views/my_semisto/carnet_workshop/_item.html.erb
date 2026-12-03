@@ -9,7 +9,7 @@
     </span>
   </div>
   <p class="mt-1 text-xs text-loam-500" data-testid="workshop-author">
-    <%= t("carnets.workshop.proposed_by", name: author&.display_name || "—", date: l(carnet.created_at.to_date, format: :long)) %>
+    <%= t("carnets.workshop.proposed_by", name: author&.display_name || "–", date: l(carnet.created_at.to_date, format: :long)) %>
     <% if author %>
       · <%= mail_to author.email, author.email, class: "text-brand-700 hover:underline" %>
       <% if author.phone.present? %> · <%= link_to author.phone, "tel:#{author.phone.gsub(/[^\d+]/, "")}", class: "text-brand-700 hover:underline" %><% end %>
