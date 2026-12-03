@@ -2124,6 +2124,26 @@ class OpenapiGenerator
           "parameters" => [ { "name" => "structure_id", "in" => "query", "schema" => { "type" => "string" } } ]
         }
       },
+      "/my/finances/treasury" => {
+        "get" => {
+          "summary" => "The Finances treasury screen (/financio/treasury, « Trésorerie »): frame (as /my/finances/overview), title, subtitle, and unless " \
+                       "the structure is empty: accounts {title, total_label, total, calcul, items [{id, name, structure (when all structures), balance, negative, " \
+                       "bar, last_movement}]}, projection {title, hint, line, months, rows [{key start|receivables|habitual|payables|planned|running|end, label, " \
+                       "hint, strong, cells [{value, tone strong|zero|plus|minus, calcul}]}], threshold {label, cells [{below, text}]} (null without a threshold), " \
+                       "method}, receivables and payables {title, total, calcul, empty, items [{id, name, who, due, late, amount}] (12 at most), more}, " \
+                       "planned {title, add, empty, withdraw, withdraw_confirm, items [{id, due, name, by, amount, mine}]}. mine = the user reported it and it " \
+                       "is still planned: DELETE /financio/planned_expenses/{id} withdraws it. Requires financio.",
+          "parameters" => [ { "name" => "structure_id", "in" => "query", "schema" => { "type" => "string" } } ]
+        }
+      },
+      "/my/finances/planned_expense_form" => {
+        "get" => {
+          "summary" => "What the « Signaler une dépense prévue » form offers: frame, labels, created (the confirmation text), default_structure_id, " \
+                       "min_date, poles [{id, label}] (enabled), structures [{id, name}], categories (enabled expense labels). The form posts to " \
+                       "POST /financio/planned_expenses. Requires financio.",
+          "parameters" => [ { "name" => "structure_id", "in" => "query", "schema" => { "type" => "string" } } ]
+        }
+      },
       # v2 (A22) : le budget annuel d'une structure (lentille administratio).
       "/my/administratif/budget" => {
         "get" => {

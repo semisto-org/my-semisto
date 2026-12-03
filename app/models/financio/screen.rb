@@ -21,7 +21,7 @@ module Financio
       [ :poles, :financio_poles_path ], [ :mileage, :financio_mileage_path ], [ :semos, :financio_semos_path ],
       [ :decide, :financio_decide_path ], [ :unit_costs, :financio_unit_costs_path ], [ :method, :financio_method_path ]
     ].freeze
-    V2 = { home: "/app/finances" }.freeze
+    V2 = { home: "/app/finances", treasury: "/app/finances/treasury" }.freeze
 
     attr_reader :hub, :structures, :structure, :scope, :freshness
 
