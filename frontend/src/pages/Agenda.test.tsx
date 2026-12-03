@@ -79,6 +79,12 @@ describe("Agenda", () => {
     expect(within(screen.getByRole("region", { name: "Mardi 1 décembre" })).getByText("Aujourd'hui")).toBeInTheDocument();
   });
 
+  it("« Nouvel événement » ouvre le composer de la v2", async () => {
+    stub();
+    renderPage("/agenda?date=2026-12-02");
+    expect(await screen.findByRole("link", { name: "Nouvel événement" })).toHaveAttribute("href", "/events/new");
+  });
+
   it("une séance de vitrine mène à la page de l'activité, pas à la session", async () => {
     stub();
     renderPage("/agenda?date=2026-12-02");

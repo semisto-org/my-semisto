@@ -119,7 +119,7 @@ function Projection({ projection }: { projection: NonNullable<FinancesTreasury["
                   {row.hint && <span className="block text-xs text-loam-600">{row.hint}</span>}
                 </th>
                 {row.cells.map((cell, i) => (
-                  <td key={i} className={`py-1 pl-3 text-right tabular-nums ${TONS[cell.tone]}`}>
+                  <td key={i} className={`relative py-1 pl-3 text-right tabular-nums ${TONS[cell.tone]}`}>
                     {cell.tone === "zero" && !cell.calcul ? (
                       <>
                         <span aria-hidden="true">{cell.value}</span>

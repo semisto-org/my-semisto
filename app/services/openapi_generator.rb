@@ -882,12 +882,28 @@ class OpenapiGenerator
                      "beyond_package_hours, volunteer_hours, billable_hours, value_cents and valued_hours (null without rates)}; " \
                      "by_project [{project_id, name, hours, within_package_hours, beyond_package_hours, volunteer_hours, reporting_url or null}]; " \
                      "entries [{id, worked_on, project {id, name}, description, hours, nature (billable|beyond_package|volunteer), " \
-                     "kilometers, kilometers_locked, edit_url}], newest first; csv_url (the v1 export over the same range).",
+                     "kilometers, kilometers_locked, trashable, edit_url}], newest first; csv_url (GET /my/timesheets/export over the same range). " \
+                     "Lines are corrected with PATCH /timesheets/{id} and trashed with DELETE /recordings/{id}.",
         "parameters" => [
           { "name" => "preset", "in" => "query", "schema" => { "type" => "string", "enum" => %w[month quarter year all] } },
           { "name" => "from", "in" => "query", "schema" => { "type" => "string", "format" => "date" } },
           { "name" => "to", "in" => "query", "schema" => { "type" => "string", "format" => "date" } }
         ]
+      } },
+      "/my/timesheets/export" => { "get" => {
+        "summary" => "« Mes heures » as CSV (text/csv), the v1 export (#1163): same range parameters as /my/timesheets/report, newest first; " \
+                     "columns Date, Projet, Heures, Facturable, Hors_forfait, Kilometres, Phase, Description. Requires projecto.",
+        "parameters" => [
+          { "name" => "preset", "in" => "query", "schema" => { "type" => "string", "enum" => %w[month quarter year all] } },
+          { "name" => "from", "in" => "query", "schema" => { "type" => "string", "format" => "date" } },
+          { "name" => "to", "in" => "query", "schema" => { "type" => "string", "format" => "date" } }
+        ]
+      } },
+      "/my/timesheets/form" => { "get" => {
+        "summary" => "What the « Nouveau timesheet » form needs (the v1 tray): today, note_max, designer_url (design projects log their " \
+                     "hours in Terranova), groups [{label, projects [{id, name}]}] (projects I can log time on in the current hub: accessible, " \
+                     "time tracking enabled, active; grouped by kind, alphabetical) and today_entries [{id, project, hours, nature}]. " \
+                     "Entries are created with POST /timesheets. Requires projecto."
       } },
       "/my/bookmarks" => { "get" => { "summary" => "The bearer's bookmarked recordings in the current hub, most recent first: " \
                                                       "[{id, type, type_label (the type's name in the bearer's language), title (may be null), project, project_id}]" } },
@@ -2776,6 +2792,28 @@ class OpenapiGenerator
       } },
       # v2 : la page d'une réunion, en lecture.
       # v2 : la page d'une réunion.
+      "/my/events/new" => { "get" => {
+        "summary" => "What the v2 event composer reads to create an event, as the v1 /calendar/new screen does, in the current hub. composer {hub {id, name}, hubs [{id, name}] (the bearer's hubs, to pick another one with X-Hub-Id), " \
+                     "no_project (true when the bearer writes in no project with a calendar: v1 refuses the composer), targets [{value (\"hub\" for the hub agenda, else a project id), label, pole}], target (the preselected value: target_project_id when allowed, else \"hub\"), " \
+                     "starts and ends {date (YYYY-MM-DD), time (HH:MM)} (date at 9:00 when given, else the next hour; ends one hour later), people [{id, name}] (humans who are members of the target projects), " \
+                     "recurrences [{value, label}] (the v1 « Répéter » menu, in order), meeting_types [{id, name}] (the hub's), meeting_types_admin}. " \
+                     "The event is then created with POST /calendar/events.",
+        "parameters" => [
+          { "name" => "date", "in" => "query", "required" => false, "schema" => { "type" => "string", "format" => "date" } },
+          { "name" => "target_project_id", "in" => "query", "required" => false, "schema" => { "type" => "string" } }
+        ]
+      } },
+      "/my/events/{id}/edit" => { "get" => {
+        "summary" => "What the v2 event composer reads to edit an event, as the v1 /schedule_entries/{id}/edit screen does ({id} = the ScheduleEntry recording), looked up in all the bearer's hubs " \
+                     "(write guard visible_to; trashed, unknown or calendar tool off = 404). event {id, hub_id (pass it as X-Hub-Id to the writes), title, starts and ends {date, time} (ends null when open), all_day, " \
+                     "in_series (an occurrence or a series rule: the edit and delete scopes apply), recurrence_label (of the series, read only: the update does not change the recurrence), " \
+                     "series_starts and series_ends {date, time} (the series rule's own dates, null outside a series: the following and all scopes write " \
+                     "them, with the person's shift applied, never the occurrence's dates), " \
+                     "meeting_mode, meeting_type_id, organizer_ids, participant_ids, project_id, can_write, projects [{value, label, pole}] (where the event can move, current first), " \
+                     "people [{id, name}] (the project's people candidates), meeting_types [{id, name}], meeting_types_admin}. " \
+                     "The writes are PATCH and DELETE /recordings/{id}/schedule_entry.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/meetings/{id}" => { "get" => {
         "summary" => "A meeting page, as the v1 /schedule_entries/{id} screen reads it ({id} = the ScheduleEntry recording). Same guard (openable, 404 when the tool is off in the hub); no side effect. " \
                      "meeting {id, title, url_v1 (the v1 screen, where the gestures still live), project {id, name, url}, when_label, location, video_url (only while joinable), notes_html, " \
