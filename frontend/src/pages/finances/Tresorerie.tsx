@@ -95,7 +95,7 @@ function Projection({ projection }: { projection: NonNullable<FinancesTreasury["
         role="region"
         aria-label={`Tableau : ${projection.title}`}
         tabIndex={0}
-        className={`mt-4 overflow-x-auto ${focus}`}
+        className={`relative mt-4 overflow-x-auto ${focus}`}
         data-testid="finances-projection-scroll"
       >
         <table className="w-full min-w-[560px] border-collapse text-sm">

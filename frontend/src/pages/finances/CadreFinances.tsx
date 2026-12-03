@@ -108,7 +108,7 @@ export function CadreFinances<T extends { frame: FinancesFrame; title: string; s
 
 function Navigation({ frame }: { frame: FinancesFrame }) {
   return (
-    <nav aria-label="Sections de la lentille Finances" className="-mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0" data-testid="finances-nav">
+    <nav aria-label="Sections de la lentille Finances" className="relative -mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0" data-testid="finances-nav">
       <ul className="m-0 flex list-none gap-1.5 p-0 sm:flex-wrap">
         {frame.nav.map((entry) => (
           <li key={entry.key} className="flex-none">
