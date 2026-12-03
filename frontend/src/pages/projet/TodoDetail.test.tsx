@@ -135,7 +135,10 @@ describe("Page d'une tâche", () => {
     await screen.findByRole("heading", { level: 1, name: "Commander les plants" });
     expect(appels.some((a) => a.url.endsWith("/api/v1/my/projects/7/todos/101"))).toBe(true);
     expect(screen.getByRole("link", { name: /Tâches/ })).toHaveAttribute("href", "/projets/7/taches");
-    expect(screen.getByText(/Forêt comestible d'Erpent · Plantation/)).toBeInTheDocument();
+    const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
+    expect(ariane).toHaveTextContent(/Forêt comestible d'Erpent · Plantation/);
+    // La liste mène à sa page v2.
+    expect(within(ariane).getByRole("link", { name: "Plantation" })).toHaveAttribute("href", "/projets/7/listes/71");
     expect(screen.getByRole("button", { name: "Marquer comme accomplie" })).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByText("la pépinière").tagName).toBe("STRONG");
     expect(within(screen.getByRole("list", { name: "Boosts" })).getByText("🌱")).toBeInTheDocument();

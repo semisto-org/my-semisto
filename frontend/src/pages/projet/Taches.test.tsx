@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { TacheProjet, TachesDuProjet } from "../../api/projectTodoset";
+import { attendreFocus } from "../../test/attentes";
 
 const ME = {
   me: {
@@ -93,6 +94,11 @@ function stub(options: { donnees?: TachesDuProjet; statut?: number; echecEcritur
         bloc?.taches.push(tache(900 + appels.length, body.title));
         return repondre({}, 201);
       }
+      if (url.match(/\/todosets\/\d+\/todolists$/) && method === "POST") {
+        const id = 400 + appels.length;
+        etat.todoset!.listes.push({ id, title: body.title, description: null, terminee: false, taches: [], groupes: [], terminees: [] });
+        return repondre({ recording: { id, recordable_type: "Todolist", title: body.title } }, 201);
+      }
       if (url.match(/\/todosets\/\d+\/todos$/)) {
         etat.todoset!.libres.taches.push(tache(950 + appels.length, body.title));
         return repondre({}, 201);
@@ -154,7 +160,8 @@ describe("Tâches d'un projet", () => {
     expect(within(printemps).getByText("1 sous-tâche accomplie sur 3")).toBeInTheDocument();
     expect(within(printemps).getByText("Afficher l'accomplie").closest("details")).not.toHaveAttribute("open");
     expect(screen.queryByRole("heading", { level: 2, name: "Hiver" })).not.toBeInTheDocument();
-    expect(within(printemps).getByRole("link", { name: "Printemps" })).toHaveAttribute("href", "/ouvrir/recording/200");
+    // Une liste a sa page v2.
+    expect(within(printemps).getByRole("link", { name: "Printemps" })).toHaveAttribute("href", "/projets/7/listes/200");
     expect(within(region("Tâches libres")).getByRole("checkbox", { name: "Arroser les semis" })).toBeInTheDocument();
   });
 
@@ -243,6 +250,40 @@ describe("Tâches d'un projet", () => {
     await waitFor(() => expect(document.activeElement).toBe(within(region("Printemps")).getByRole("button", { name: "Ajouter une tâche dans la liste « Printemps »" })));
   });
 
+  it("nouvelle liste : un nom, une description ; créée, son titre prend le focus", async () => {
+    const { appels } = stub();
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Nouvelle liste" }));
+    const formulaire = screen.getByRole("form", { name: "Nouvelle liste" });
+    const nom = within(formulaire).getByRole("textbox", { name: "Nom de la liste" });
+    expect(document.activeElement).toBe(nom);
+    // Sans nom : refusé avant l'envoi, le champ le dit.
+    fireEvent.click(within(formulaire).getByRole("button", { name: "Créer la liste" }));
+    expect(nom).toHaveAccessibleDescription("Donne un nom à la liste.");
+    expect(appels.some((a) => a.url.endsWith("/todolists"))).toBe(false);
+
+    fireEvent.change(nom, { target: { value: "  Été  " } });
+    fireEvent.click(within(formulaire).getByRole("button", { name: "Créer la liste" }));
+    await waitFor(() => expect(appels.some((a) => a.url.endsWith("/todosets/100/todolists") && a.method === "POST" && a.hub === "2")).toBe(true));
+    expect(appels.find((a) => a.url.endsWith("/todosets/100/todolists"))?.body).toMatchObject({ title: "Été" });
+    await attendreFocus("heading", { name: "Été" });
+    expect(screen.queryByRole("form", { name: "Nouvelle liste" })).not.toBeInTheDocument();
+    expect(await screen.findByText("Liste « Été » créée.")).toBeInTheDocument();
+  });
+
+  it("nouvelle liste : Échap referme et rend le focus au bouton ; un refus le dit sur le champ", async () => {
+    stub({ echecEcriture: true });
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Nouvelle liste" }));
+    const nom = screen.getByRole("textbox", { name: "Nom de la liste" });
+    fireEvent.change(nom, { target: { value: "Été" } });
+    fireEvent.click(screen.getByRole("button", { name: "Créer la liste" }));
+    await waitFor(() => expect(nom).toHaveAccessibleDescription("Tu lis ce projet sans pouvoir y écrire."));
+    expect(document.activeElement).toBe(nom);
+    fireEvent.keyDown(nom, { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Nouvelle liste" })));
+  });
+
   it("jeter une tâche libre passe par le todoset", async () => {
     const { appels } = stub();
     renderPage();
@@ -327,6 +368,7 @@ describe("Tâches d'un projet", () => {
     expect(await screen.findByText("Lecture seule")).toBeInTheDocument();
     expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
     expect(screen.queryByRole("button", { name: /Ajouter une tâche/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Nouvelle liste" })).not.toBeInTheDocument();
     expect(within(region("Printemps")).getAllByRole("img", { name: "Tâche à faire" }).length).toBeGreaterThan(0);
   });
 

@@ -135,7 +135,14 @@ export function TodoDetail() {
         {data && (
           <span className="min-w-0 text-loam-600 [overflow-wrap:anywhere]">
             {data.project.name}
-            {data.list && ` · ${data.list.title}`}
+            {data.list && (
+              <>
+                {" · "}
+                <Link to={`/projets/${data.project.id}/listes/${data.list.id}`} className={`inline-flex min-h-11 items-center text-loam-700 underline hover:text-brand-700 ${focus}`}>
+                  {data.list.title}
+                </Link>
+              </>
+            )}
             {data.group && ` › ${data.group.title}`}
           </span>
         )}

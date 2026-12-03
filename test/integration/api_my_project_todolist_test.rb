@@ -88,7 +88,8 @@ class ApiMyProjectTodolistTest < ActionDispatch::IntegrationTest
   test "créer une liste, la renommer, la décrire, l'archiver : les portes existantes" do
     ecrire :post, "/api/v1/todosets/#{@todoset.id}/todolists", { title: "Été", description: "<div>Les fruits rouges.</div>" }
     assert_response :created
-    id = JSON.parse(response.body)["id"] || JSON.parse(response.body).dig("recording", "id")
+    # La forme que lit l'écran « Nouvelle liste » pour poser le focus.
+    id = JSON.parse(response.body).dig("recording", "id")
     assert id, response.body
     assert_equal "Été", lire(id)["liste"]["title"]
 
