@@ -1,0 +1,140 @@
+require "test_helper"
+
+# v2 : la page d'une réunion en lecture (`GET /api/v1/my/meetings/:id`), jumelle
+# de l'écran v1 `schedule_entries#show`. Garde : l'événement ouvrable, outil
+# éteint = 404 ; aucun effet de bord.
+class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
+  setup do
+    @orga = users(:one)
+    @membre = users(:two)
+    @hub = hubs(:wallonie)
+    sign_in_as @membre
+    post switch_hub_path(@hub)
+    @project = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @orga, access: "invite_only")
+    [ @orga, @membre ].each { |u| @project.project_memberships.create!(user: u) }
+    @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @orga).root_recording
+    @type = @hub.meeting_types.create!(name: "Réunion d'équipe")
+    @avant = reunion("Réunion d'équipe : octobre", 30.days.ago)
+    @rec = reunion("Réunion d'équipe : novembre", 2.days.ago, location: "Salle du verger · https://meet.exemple.org/abc")
+    @entry = @rec.recordable
+    @entry.designate_organizers!([ @orga.id ])
+    @entry.designate_participants!([ @orga.id, @membre.id ])
+  end
+
+  def reunion(titre, quand, **attrs)
+    Recording.compose!(bucket: @project, creator: @orga, parent: @schedule, title: titre,
+                       recordable: ScheduleEntry.new(starts_at: quand.change(hour: 9), ends_at: quand.change(hour: 11), meeting_type: @type, **attrs))
+  end
+
+  def lire(id = @rec.id)
+    get "/api/v1/my/meetings/#{id}"
+    assert_response :success
+    JSON.parse(response.body)["meeting"]
+  end
+
+  test "reads the header, the neighbours, the agenda with its notes, the notes, the actions and the minutes" do
+    Current.set(user: @orga) do
+      point = @entry.agenda_items.create!(title: "Budget 2027", duration_minutes: 20, owner: @orga, position: 0)
+      point.update!(description: "<div>Les <strong>chiffres</strong><script>alert(1)</script><img src=x onerror=alert(2)></div>")
+      @entry.agenda_items.create!(kind: "pause", duration_minutes: 10, position: 1)
+      AgendaNote.write!(agenda_item: point, user: @orga, html: "<div>On garde l'enveloppe.</div>")
+      point.cover!(@orga)
+      @entry.meeting_notes.create!(user: @orga, body: "<div>Mes notes</div>")
+      @entry.meeting_actions.create!(body: "Demander un second devis", created_by: @orga, owner: @orga)
+      @entry.update!(minutes: "<div>Décisions : on garde l'enveloppe.</div>", meeting_started_at: 2.days.ago.change(hour: 9), meeting_ended_at: 2.days.ago.change(hour: 11))
+    end
+
+    Current.set(user: @membre) { @entry.meeting_notes.create!(user: @membre, body: "") }
+
+    m = lire
+    assert_equal "Réunion d'équipe : novembre", m["title"]
+    assert_equal "/schedule_entries/#{@rec.id}", m["url_v1"]
+    assert_equal({ "id" => @project.id, "name" => "Coordination", "url" => "/app/projets/#{@project.id}" }, m["project"])
+    assert_equal "Salle du verger", m["location"]
+    assert_nil m["video_url"], "an ended meeting is no longer joinable"
+    assert_equal "ended", m["status"]
+    assert_equal "/app/meetings/types/#{@type.id}", m.dig("type", "url")
+    assert_equal "/app/meetings/#{@avant.id}", m.dig("previous", "url")
+    assert_nil m["next"]
+    assert_equal [ @orga.display_name ], m["organizers"]
+    assert_equal 2, m["participants"].size
+
+    budget, pause = m["agenda"]
+    assert_equal [ "Budget 2027", "point", 20, "covered", @orga.display_name ], budget.values_at("title", "kind", "duration_minutes", "state", "owner")
+    assert_includes budget["description_html"], "<strong>chiffres</strong>"
+    assert_no_match(/<script|onerror/, budget["description_html"], "rich text is served sanitized")
+    assert_includes budget["note_html"], "On garde l'enveloppe."
+    assert_equal [ "pause", "pause", nil ], pause.values_at("kind", "state", "note_html")
+
+    assert_equal [ @orga.display_name ], m["meeting_notes"].map { |n| n["author"] }, "an empty note is not shown"
+    action = m["actions"].sole
+    assert_equal [ "Demander un second devis", "outstanding", [ @orga.display_name ] ], action.values_at("body", "state", "assignees")
+    assert_includes m.dig("minutes", "html"), "Décisions"
+  end
+
+  test "the organizer gestures are offered to an organizer who writes in the project, never to a participant" do
+    m = lire
+    assert_not m["can_organize"], "a participant does not hold the agenda"
+    assert_empty m["owner_options"]
+
+    sign_in_as @orga
+    post switch_hub_path(@hub)
+    m = lire
+    assert m["can_organize"]
+    assert_includes m["owner_options"].map { |o| o["id"] }, @membre.id
+
+    Current.set(user: @orga) { @entry.update!(cancelled_at: Time.current) }
+    m = lire
+    assert_not m["can_organize"], "a cancelled meeting offers no organizer gesture"
+    assert_empty m["owner_options"]
+  end
+
+  test "a running meeting with a video link; outside meeting mode, no agenda, status nor minutes" do
+    Current.set(user: @orga) { @entry.update!(starts_at: 10.minutes.ago, ends_at: 1.hour.from_now, meeting_started_at: 5.minutes.ago, minutes: "<div>Brouillon</div>") }
+    m = lire
+    assert_equal "running", m["status"]
+    assert_equal "https://meet.exemple.org/abc", m["video_url"]
+    # v1 shows the minutes once the meeting has ended, not while it runs.
+    assert_nil m["minutes"]
+
+    Current.set(user: @orga) { @entry.update_columns(meeting_mode: false, meeting_started_at: nil) }
+    m = lire
+    assert_not m["meeting_mode"]
+    assert_nil m["status"]
+    assert_empty m["agenda"]
+    assert_nil m["minutes"]
+    assert_nil m["previous"]
+  end
+
+  test "a todo born from an action says where it lives and links to its project" do
+    Current.set(user: @orga, hub: @hub) do
+      bureau = Project.create!(hub: @hub, name: "Bureau", kind: "circle", creator: @orga, access: "all_access")
+      bureau.project_memberships.create!(user: @orga)
+      todoset = bureau.install_tool!(kind: "todoset", name: "To-dos", creator: @orga).root_recording
+      liste = Recording.compose!(bucket: bureau, creator: @orga, parent: todoset, recordable: Todolist.new, title: "Suivis")
+      a = @entry.meeting_actions.create!(body: "Relancer la commune", created_by: @orga)
+      a.promote!(by: @orga, todolist_recording_id: liste.id)
+      @bureau = bureau
+    end
+    action = lire["actions"].sole
+    assert_equal "todo_open", action["state"]
+    assert_equal({ "location" => "Bureau · Suivis", "url" => "/app/projets/#{@bureau.id}/taches" }, action["todo"])
+  end
+
+  test "outside the hub, a calendar off in the hub, or not an event: 404" do
+    far = Current.set(user: users(:one), hub: hubs(:catalunya)) do
+      p = Project.create!(hub: hubs(:catalunya), name: "Ailleurs", kind: "circle", creator: users(:one))
+      cal = p.install_tool!(kind: "schedule", name: "Calendrier", creator: users(:one)).root_recording
+      Recording.compose!(bucket: p, creator: users(:one), parent: cal, title: "Loin",
+                         recordable: ScheduleEntry.new(starts_at: 1.day.from_now, ends_at: 1.day.from_now + 1.hour))
+    end
+    get "/api/v1/my/meetings/#{far.id}"
+    assert_response :not_found
+    get "/api/v1/my/meetings/#{@schedule.id}"
+    assert_response :not_found
+
+    @hub.update!(disabled_tools: [ "schedule" ])
+    get "/api/v1/my/meetings/#{@rec.id}"
+    assert_response :not_found
+  end
+end

@@ -2287,7 +2287,33 @@ class OpenapiGenerator
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
         }
       },
+      # v2 : la page d'une réunion.
+      "/my/meetings/{id}" => { "get" => {
+        "summary" => "A meeting page, as the v1 /schedule_entries/{id} screen reads it ({id} = the ScheduleEntry recording). Same guard (openable, 404 when the tool is off in the hub); no side effect. " \
+                     "meeting {id, title, url_v1 (the v1 screen, where the gestures still live), project {id, name, url}, when_label, location, video_url (only while joinable), notes_html, " \
+                     "cancelled {reason, by} or null, meeting_mode, can_organize (organizer AND writes in the project: start, end, hold the agenda), owner_options [{id, name}] (empty unless can_organize), status (upcoming|running|ended, null outside meeting mode), type {id, name, url} or null, previous and next {id, title, date_label, url} " \
+                     "(the neighbouring editions of the same type this reader can see), organizers, participants, attendees (names), " \
+                     "agenda [{id, kind (point|pause), title, duration_minutes, owner, owner_id, state (current|covered|pause|pending), description_html, note_html}], " \
+                     "meeting_notes [{id, author, html, updated_label}] (only those with content), actions [{id, body, assignees, state (outstanding|todo_open|todo_done|done_inline), carried, " \
+                     "todo {location, url (null when this reader cannot open its project)} or null}], minutes {html, by_nova, template, edited_by}, null until the meeting has ended}. Rich text is sanitized HTML (the ActionText render).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       # v2 : l'onglet « Bilan » d'une session.
+      "/my/academy/sessions/{id}/feedbacks" => {
+        "get" => {
+          "summary" => "The « Retours de séance » page of an Academy session, as the v1 /participant_lists/{id}/session_feedbacks screen reads it ({id} = the ParticipantList recording; " \
+                       "projecto and a list the bearer can open, no academio lens; 404 otherwise). id, entete {session, onglets, reglages}, can_write (the bearer writes in the project " \
+                       "and the session has a dated seance), notes [{value 1-5, label}], seances [{id (ScheduleEntry recording), label, count_label, " \
+                       "retours [{id, rating, rating_label, recommend (true|false|null), recommend_label or null, comment or null, date_label}] (newest first)}] (dated seances, in time order).",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "post" => {
+          "summary" => "« Noter une séance »: composes a SessionFeedback under a dated seance of this session, as the v1 screen does. seance_id (a ScheduleEntry recording of this " \
+                       "session; another one is a 404), rating (whole number 1 to 5; 422 invalid with field rating otherwise), comment, would_recommend (true, false, or empty for not said). " \
+                       "201 {retour {id}}. 403 read_only_project for a reader.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        }
+      },
       "/my/academy/sessions/{id}/tasks" => {
         "get" => {
           "summary" => "The « Tâches » tab of an Academy session, as the v1 /participant_lists/{id}/tasks screen reads it ({id} = the ParticipantList recording; " \
