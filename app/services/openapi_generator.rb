@@ -140,7 +140,7 @@ class OpenapiGenerator
               "description" => "Todo only. A Todo posted with parent_id = a Retrospective is a DECIDED ACTION (step 4): it is filed in " \
                                "the retrospective's own to-do list « Actions — <title> » (created on first use, a To-dos tool is " \
                                "installed if the project has none), with title, assignee_ids and due_on. " \
-                               "At most #{Retrospective::MAX_ACTIONS} per retrospective (422 retro_actions_full)."
+                               "At most #{Retrospective::MAX_ACTIONS} per retrospective (422 retro_actions_full); its assignees must be able to see the project (422 not_project_members)."
             },
             # #1139 — la note courte de la ligne d'heures. Elle s'écrivait déjà,
             # sans être documentée nulle part ; elle se relit maintenant dans
