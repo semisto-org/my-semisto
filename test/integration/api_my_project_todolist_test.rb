@@ -1,0 +1,184 @@
+require "test_helper"
+
+# v2, la page d'une liste de tâches (GET /api/v1/my/projects/:id/todolists/:id)
+# et les gestes qu'elle emprunte aux portes existantes (créer : POST
+# /todosets/:id/todolists ; renommer et décrire : PATCH /todolists/:id ;
+# archiver : POST /recordings/:id/archive). Ce que ce banc gèle :
+# - la matière de la page v1 (`todolists#show`) : titre, description rendue,
+#   fraction, tâches hors groupe, groupes, accomplies, fil ;
+# - quelles listes ont une page : une liste ordinaire de l'outil Tâches du
+#   projet, active ou archivée ; jamais la liste système des tâches libres,
+#   jamais une liste d'un autre projet, jamais une liste à la corbeille ;
+# - qui lit et qui écrit : comme l'onglet Tâches.
+class ApiMyProjectTodolistTest < ActionDispatch::IntegrationTest
+  ORIGINE = "http://www.example.com".freeze
+
+  setup do
+    @moi = users(:one)
+    @autre = users(:two)
+    @hub = hubs(:wallonie)
+    memberships(:one_wallonie).update_column(:role, "member")
+    @projet, @todoset = projet("Verger", membre: true)
+    sign_in_as @moi
+  end
+
+  def en_coulisse(&) = Current.set(session: nil, user: @autre, &)
+
+  def projet(nom, membre: false, hub: @hub, **attrs)
+    en_coulisse do
+      p = Project.create!(hub: hub, name: nom, kind: "circle", creator: @autre, **attrs)
+      p.project_memberships.create!(user: @moi) if membre
+      p.project_memberships.create!(user: @autre)
+      [ p, p.install_tool!(kind: "todoset", name: "Tâches", creator: @autre).root_recording ]
+    end
+  end
+
+  def liste(titre, parent: @todoset, projet: @projet, description: nil)
+    en_coulisse { Todolist.add_to!(parent, creator: @autre, title: titre, description: description) }
+  end
+
+  def groupe(titre, liste)
+    en_coulisse { Recording.compose!(bucket: @projet, creator: @autre, parent: liste, recordable: TodoGroup.new, title: titre) }
+  end
+
+  def tache(conteneur, titre, completed: false, projet: @projet)
+    en_coulisse do
+      rec = Recording.compose!(bucket: projet, creator: @autre, parent: conteneur, recordable: Todo.new, title: titre)
+      rec.recordable.complete!(by: @autre) if completed
+      rec
+    end
+  end
+
+  def lire(liste_id, projet_id = @projet.id)
+    get "/api/v1/my/projects/#{projet_id}/todolists/#{liste_id}"
+    assert_response :success
+    JSON.parse(response.body)["project_todolist"]
+  end
+
+  def ecrire(verbe, chemin, corps, hub: @hub)
+    send(verbe, chemin, params: corps.to_json,
+                        headers: { "Content-Type" => "application/json", "Origin" => ORIGINE, "X-Hub-Id" => hub.id.to_s })
+  end
+
+  def titres(taches) = taches.map { _1["title"] }
+
+  test "membre : la liste, sa description rendue, sa fraction, ses groupes et ses accomplies" do
+    printemps = liste("Printemps", description: "<div>Avant <strong>avril</strong>.</div>")
+    tache(printemps, "Tailler les pommiers")
+    tache(printemps, "Pailler", completed: true)
+    semis = groupe("Semis", printemps)
+    tache(semis, "Semer les fèves")
+    tache(semis, "Arroser", completed: true)
+
+    corps = lire(printemps.id)
+    assert_equal({ "id" => @projet.id, "name" => "Verger", "hub_id" => @hub.id, "archived" => false, "read_only" => false, "writable" => true }, corps["projet"])
+    assert_equal @todoset.id, corps["todoset"]["id"]
+    l = corps["liste"]
+    assert_equal [ printemps.id, "Printemps", "active" ], l.values_at("id", "title", "status")
+    assert_includes l["description_html"], "<strong>avril</strong>"
+    assert_equal [ "Tailler les pommiers" ], titres(l["taches"])
+    assert_equal [ [ "Semis", [ "Semer les fèves" ] ] ], l["groupes"].map { [ _1["title"], titres(_1["taches"]) ] }
+    assert_equal [ "Pailler", "Arroser" ], titres(l["terminees"])
+    assert_equal({ "done" => 2, "total" => 4 }, corps["fraction"])
+    assert_equal [], corps["commentaires"]
+    assert corps["edit"]["description_editable"]
+    assert_includes corps["edit"]["description_source_html"], "avril"
+  end
+
+  test "créer une liste, la renommer, la décrire, l'archiver : les portes existantes" do
+    ecrire :post, "/api/v1/todosets/#{@todoset.id}/todolists", { title: "Été", description: "<div>Les fruits rouges.</div>" }
+    assert_response :created
+    id = JSON.parse(response.body)["id"] || JSON.parse(response.body).dig("recording", "id")
+    assert id, response.body
+    assert_equal "Été", lire(id)["liste"]["title"]
+
+    ecrire :patch, "/api/v1/todolists/#{id}", { title: "Été 2027", description: "<div>Cassis et groseilles.</div>" }
+    assert_response :success
+    corps = lire(id)
+    assert_equal "Été 2027", corps["liste"]["title"]
+    assert_includes corps["liste"]["description_html"], "Cassis"
+
+    ecrire :post, "/api/v1/recordings/#{id}/archive", {}
+    assert_response :success
+    assert_equal "archived", lire(id)["liste"]["status"]
+  end
+
+  test "la liste système des tâches libres, une liste à la corbeille, une liste d'un autre projet : introuvables" do
+    ecrire :post, "/api/v1/todosets/#{@todoset.id}/todos", { title: "Jetée" }
+    assert_response :created
+    libre = @todoset.loose_todolist
+    assert libre
+    get "/api/v1/my/projects/#{@projet.id}/todolists/#{libre.id}"
+    assert_response :not_found
+
+    jetee = liste("Jetée")
+    en_coulisse { jetee.trash! }
+    get "/api/v1/my/projects/#{@projet.id}/todolists/#{jetee.id}"
+    assert_response :not_found
+
+    voisin, todoset_voisin = projet("Potager", membre: true)
+    ailleurs = liste("Ailleurs", parent: todoset_voisin, projet: voisin)
+    get "/api/v1/my/projects/#{@projet.id}/todolists/#{ailleurs.id}"
+    assert_response :not_found
+    assert_equal "Ailleurs", lire(ailleurs.id, voisin.id)["liste"]["title"]
+  end
+
+  test "projet sur invitation dont je ne suis pas membre : lecture seule, sans édition, écriture refusée" do
+    ferme, todoset = projet("Pépinière", access: "invite_only")
+    l = liste("Boutures", parent: todoset, projet: ferme)
+
+    corps = lire(l.id, ferme.id)
+    assert corps["projet"]["read_only"]
+    assert_not corps["projet"]["writable"]
+    assert_nil corps["edit"]
+
+    ecrire :patch, "/api/v1/todolists/#{l.id}", { title: "Intrus" }
+    assert_response :forbidden
+    assert_equal "read_only_project", JSON.parse(response.body).dig("error", "code")
+    ecrire :post, "/api/v1/todosets/#{todoset.id}/todolists", { title: "Intrus" }
+    assert_response :forbidden
+    assert_equal "Boutures", l.reload.title
+  end
+
+  test "session Academy sur invitation dont je ne suis pas membre : introuvable" do
+    session, todoset = projet("Session fermée", kind: "academy", access: "invite_only")
+    l = liste("Accueil", parent: todoset, projet: session)
+    get "/api/v1/my/projects/#{session.id}/todolists/#{l.id}"
+    assert_response :not_found
+  end
+
+  test "un projet d'un hub dont je ne suis pas membre : introuvable" do
+    ailleurs = hubs(:catalunya)
+    memberships(:one_catalunya).delete
+    ailleurs.memberships.create!(user: @autre, role: "admin")
+    projet_ailleurs, todoset = projet("Ailleurs", hub: ailleurs, membre: true, access: "all_access")
+    l = liste("Là-bas", parent: todoset, projet: projet_ailleurs)
+    get "/api/v1/my/projects/#{projet_ailleurs.id}/todolists/#{l.id}"
+    assert_response :not_found
+  end
+
+  test "un outil Tâches éteint dans le hub : introuvable" do
+    l = liste("Printemps")
+    @hub.disable_tool!("todoset")
+    get "/api/v1/my/projects/#{@projet.id}/todolists/#{l.id}"
+    assert_response :not_found
+  end
+
+  test "ouvrir la liste laisse une visite, comme todolists#show" do
+    l = liste("Printemps")
+    assert_difference -> { RecordingVisit.where(user: @moi, recording: l).count }, 1 do
+      lire(l.id)
+    end
+  end
+
+  test "un jeton sans le scope projecto est refusé ; sans session : 401" do
+    l = liste("Printemps")
+    delete session_path
+    get "/api/v1/my/projects/#{@projet.id}/todolists/#{l.id}"
+    assert_response :unauthorized
+    jeton = ApiToken.create!(user: @moi, hub: @hub, name: "Planto seul", scopes: %w[planto])
+    get "/api/v1/my/projects/#{@projet.id}/todolists/#{l.id}", headers: { "Authorization" => "Bearer #{jeton.raw_token}" }
+    assert_response :forbidden
+    assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
+  end
+end
