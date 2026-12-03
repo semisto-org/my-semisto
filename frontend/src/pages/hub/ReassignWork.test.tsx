@@ -2,6 +2,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Reassignment } from "../../api/hubSettings";
 import { renderPage, stub } from "../../test/hubSettings";
+import { question } from "./ReassignWork";
 
 // Fictitious people.
 const BASE = "/api/v1/my/hub/settings/reassign";
@@ -29,12 +30,18 @@ const counted = (total: number, where = "tous ses projets", project_id: number |
   page({
     person_id: 7,
     project_id,
-    counts: { todos: total, cards: 0, total, text: `${total} tâche(s) et 0 carte(s) sont assignées à Tom Dupont dans ${where}.` },
+    counts: { todos: total, cards: 0, total, text: `${total} tâches et 0 carte sont assignées à Tom Dupont dans ${where}.` },
   });
+
+// A searchable list: open it, then pick the option.
+function choose(name: string, option: string, scope: HTMLElement = document.body) {
+  fireEvent.click(within(scope).getByRole("combobox", { name }));
+  fireEvent.click(within(scope).getByRole("option", { name: option }));
+}
 
 const writes = <T extends { method: string }>(calls: T[]) => calls.filter((a) => a.method !== "GET");
 
-function stubReassign(post: [unknown, number] = [{ hub_reassignment: { ...counted(0), touched: 2, message: "2 élément(s) mis à jour pour Tom Dupont." } }, 200]) {
+function stubReassign(post: [unknown, number] = [{ hub_reassignment: { ...counted(0), touched: 2, message: "2 éléments mis à jour pour Tom Dupont." } }, 200]) {
   return stub({
     responses: {
       [`GET ${BASE}`]: [{ hub_reassignment: page() }, 200],
@@ -55,20 +62,24 @@ describe("Réglages du hub : réassigner le travail de quelqu'un", () => {
   it("de qui, et où: the count is said before acting, bounded to a project when asked", async () => {
     stubReassign();
     renderPage("/hub/settings/reassign");
-    const person = await screen.findByRole("combobox", { name: "Le travail de qui ?" });
+    await screen.findByRole("combobox", { name: "Le travail de qui ?" });
     expect(screen.queryByTestId("reassign-step2")).toBeNull();
-    fireEvent.change(person, { target: { value: "7" } });
-    await waitFor(() => expect(screen.getByTestId("reassign-counts")).toHaveTextContent("2 tâche(s) et 0 carte(s) sont assignées à Tom Dupont dans tous ses projets."));
+    // The list is searched by typing.
+    const person = screen.getByRole("combobox", { name: "Le travail de qui ?" });
+    fireEvent.change(person, { target: { value: "tom" } });
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Tom Dupont"]);
+    fireEvent.click(screen.getByRole("option", { name: "Tom Dupont" }));
+    await waitFor(() => expect(screen.getByTestId("reassign-counts")).toHaveTextContent("2 tâches et 0 carte sont assignées à Tom Dupont dans tous ses projets."));
     expect(screen.getByTestId("reassign-counts")).toHaveAttribute("role", "status");
-    fireEvent.change(screen.getByRole("combobox", { name: "Seulement dans un projet" }), { target: { value: "3" } });
+    choose("Seulement dans un projet", "Verger (Pépinière)");
     await waitFor(() => expect(screen.getByTestId("reassign-counts")).toHaveTextContent("dans Verger."));
-    expect(screen.getByRole("option", { name: "Verger (Pépinière)" })).toBeInTheDocument();
   });
 
   it("nothing assigned: said, and no gesture offered", async () => {
     stubReassign();
     renderPage("/hub/settings/reassign");
-    fireEvent.change(await screen.findByRole("combobox", { name: "Le travail de qui ?" }), { target: { value: "8" } });
+    await screen.findByRole("combobox", { name: "Le travail de qui ?" });
+    choose("Le travail de qui ?", "Zoé Leroy");
     expect(await screen.findByTestId("reassign-nothing")).toHaveTextContent("Rien à réassigner ici.");
     expect(screen.queryByRole("button", { name: "Appliquer" })).toBeNull();
   });
@@ -76,7 +87,8 @@ describe("Réglages du hub : réassigner le travail de quelqu'un", () => {
   it("transfer without a target is refused on the field; then it asks first, and one call is announced", async () => {
     const { calls } = stubReassign();
     renderPage("/hub/settings/reassign");
-    fireEvent.change(await screen.findByRole("combobox", { name: "Le travail de qui ?" }), { target: { value: "7" } });
+    await screen.findByRole("combobox", { name: "Le travail de qui ?" });
+    choose("Le travail de qui ?", "Tom Dupont");
     const step2 = await screen.findByTestId("reassign-step2");
     const transfer = within(step2).getByRole("radio", { name: "Transférer à quelqu'un d'autre" });
     expect(transfer).toBeChecked();
@@ -86,19 +98,22 @@ describe("Réglages du hub : réassigner le travail de quelqu'un", () => {
     await waitFor(() => expect(target).toHaveFocus());
     expect(target).toHaveAttribute("aria-invalid", "true");
     expect(target).toHaveAccessibleDescription("Choisis la personne qui reprend le travail.");
-    expect(within(target).queryByRole("option", { name: "Tom Dupont" })).toBeNull();
-
-    fireEvent.change(target, { target: { value: "8" } });
+    fireEvent.click(target);
+    expect(within(step2).queryByRole("option", { name: "Tom Dupont" })).toBeNull();
+    fireEvent.click(within(step2).getByRole("option", { name: "Zoé Leroy" }));
     fireEvent.click(within(step2).getByRole("button", { name: "Appliquer" }));
     const confirm = await screen.findByTestId("reassign-confirm");
-    expect(confirm).toHaveTextContent("Cette action touche 2 élément(s) et ne s'annule pas. Continuer ?");
+    // The confirmation is named by its question: the gesture, the people, how much.
+    expect(screen.getByRole("group", { name: "Transférer les 2 éléments de Tom Dupont à Zoé Leroy ? Ça ne s'annule pas." })).toBe(confirm);
     fireEvent.click(within(confirm).getByRole("button", { name: "Annuler" }));
     await waitFor(() => expect(within(step2).getByRole("button", { name: "Appliquer" })).toHaveFocus());
     expect(writes(calls)).toHaveLength(0);
 
     fireEvent.click(within(step2).getByRole("button", { name: "Appliquer" }));
     fireEvent.click(within(await screen.findByTestId("reassign-confirm")).getByRole("button", { name: "Appliquer" }));
-    await waitFor(() => expect(screen.getByTestId("settings-announcement")).toHaveTextContent("2 élément(s) mis à jour pour Tom Dupont."));
+    await waitFor(() => expect(screen.getByTestId("settings-announcement")).toHaveTextContent("2 éléments mis à jour pour Tom Dupont."));
+    // One status at a time: the count goes quiet once the gesture is said.
+    expect(screen.getByTestId("reassign-counts")).toBeEmptyDOMElement();
     expect(writes(calls)).toEqual([{ url: BASE, method: "POST", body: { person_id: 7, project_id: null, mass_action: "reassign", target_id: 8 } }]);
     await waitFor(() => expect(screen.getByRole("heading", { level: 2, name: "Étape 2 : ce qu'on en fait" })).toHaveFocus());
   });
@@ -106,16 +121,23 @@ describe("Réglages du hub : réassigner le travail de quelqu'un", () => {
   it("free needs no one; a refusal from the server is said in an alert that takes the focus", async () => {
     const { calls } = stubReassign([{ error: { code: "invalid_reassignment", message: "Il manque une information pour appliquer ce changement." } }, 422]);
     renderPage("/hub/settings/reassign");
-    fireEvent.change(await screen.findByRole("combobox", { name: "Le travail de qui ?" }), { target: { value: "7" } });
+    await screen.findByRole("combobox", { name: "Le travail de qui ?" });
+    choose("Le travail de qui ?", "Tom Dupont");
     const step2 = await screen.findByTestId("reassign-step2");
     fireEvent.click(within(step2).getByRole("radio", { name: "Libérer les tâches" }));
     expect(within(step2).queryByRole("combobox", { name: "Vers qui ?" })).toBeNull();
     fireEvent.click(within(step2).getByRole("button", { name: "Appliquer" }));
-    fireEvent.click(within(await screen.findByTestId("reassign-confirm")).getByRole("button", { name: "Appliquer" }));
+    expect(await screen.findByRole("group", { name: "Libérer les 2 éléments de Tom Dupont ? Ça ne s'annule pas." })).toBeInTheDocument();
+    fireEvent.click(within(screen.getByTestId("reassign-confirm")).getByRole("button", { name: "Appliquer" }));
     const alert = await screen.findByTestId("settings-refusal");
     expect(alert).toHaveTextContent("Il manque une information pour appliquer ce changement.");
     await waitFor(() => expect(alert).toHaveFocus());
     expect(writes(calls)[0]!.body).toEqual({ person_id: 7, project_id: null, mass_action: "unassign", target_id: null });
+  });
+
+  it("the question names each gesture, in one place or everywhere", () => {
+    expect(question("add", 1, "Tom Dupont", "Alice Exemple", "Verger")).toBe("Ajouter Alice Exemple à côté de Tom Dupont sur l'élément dans Verger ? Ça ne s'annule pas.");
+    expect(question("reassign", 3, "Alice Exemple", "Tom Dupont")).toBe("Transférer les 3 éléments d'Alice Exemple à Tom Dupont ? Ça ne s'annule pas.");
   });
 
   it("a member who is not admin: the reserved access, no request", async () => {

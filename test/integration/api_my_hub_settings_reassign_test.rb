@@ -6,8 +6,11 @@ require "test_helper"
 # - admins du hub seulement ; tout se lit dans le hub courant ;
 # - le décompte AVANT d'agir, borné à un projet si on le demande ;
 # - les trois gestes de `MassReassignment`, et ses refus en 422 nommé ;
-# - un geste de l'écran : refusé à un jeton Bearer (même d'un admin) et depuis
-#   une autre origine. La révocation d'un jeton API aussi.
+# - un projet demandé mais introuvable (autre hub, archivé, modèle) est un 422,
+#   jamais « tous les projets » ;
+# - comme l'API Bearer v1, un jeton d'admin peut réassigner ; la révocation
+#   d'un jeton API, elle, reste un geste de l'écran. Une autre origine est
+#   refusée.
 # Personnes fictives.
 class ApiMyHubSettingsReassignTest < ActionDispatch::IntegrationTest
   URL = "/api/v1/my/hub/settings/reassign".freeze
@@ -34,7 +37,7 @@ class ApiMyHubSettingsReassignTest < ActionDispatch::IntegrationTest
   test "the screen: people, projects, the three gestures; a person chosen, what it would touch, counted first" do
     get URL
     assert_response :success
-    assert_includes page["people"].map { _1["name"] }, "Léa Exemple"
+    assert_includes page["people"].map { _1["name"] }, "Léa"
     assert_includes page["projects"].map { _1["name"] }, "Verger"
     assert_equal %w[reassign unassign add], page["actions"].map { _1["key"] }
     assert_equal "Transférer à quelqu'un d'autre", page["actions"].first["label"]
@@ -44,7 +47,7 @@ class ApiMyHubSettingsReassignTest < ActionDispatch::IntegrationTest
 
     get URL, params: { person_id: @leaving.id }
     assert_equal [ 2, 1, 3 ], page["counts"].values_at("todos", "cards", "total")
-    assert_equal "2 tâche(s) et 1 carte(s) sont assignées à Léa Exemple dans tous ses projets.", page["counts"]["text"]
+    assert_equal "2 tâches et 1 carte sont assignées à Léa dans tous ses projets.", page["counts"]["text"]
 
     get URL, params: { person_id: @leaving.id, project_id: @other_project.id }
     assert_equal [ 1, 0, 1 ], page["counts"].values_at("todos", "cards", "total")
@@ -55,7 +58,7 @@ class ApiMyHubSettingsReassignTest < ActionDispatch::IntegrationTest
     post URL, params: { person_id: @leaving.id, project_id: @project.id, mass_action: "reassign", target_id: @admin.id }, headers: ORIGIN, as: :json
     assert_response :success
     assert_equal 2, page["touched"]
-    assert_equal "2 élément(s) mis à jour pour Léa Exemple.", page["message"]
+    assert_equal "2 éléments mis à jour pour Léa.", page["message"]
     assert_equal 0, page["counts"]["total"], "the count after the gesture"
     assert_equal [ @admin ], @todo.recordable.reload.assignees
     assert_equal [ @admin ], @card.recordable.reload.assignees
@@ -85,6 +88,21 @@ class ApiMyHubSettingsReassignTest < ActionDispatch::IntegrationTest
     assert_equal [ @leaving ], @todo.recordable.reload.assignees
   end
 
+  test "a project asked for but not found is refused, never widened to all projects" do
+    archived = Project.create!(hub: @hub, name: "Ancien verger", kind: "circle", creator: @admin)
+    archived.update_columns(status: "archived")
+    template = Project.create!(hub: @hub, name: "Modèle", kind: "circle", creator: @admin, is_template: true)
+    elsewhere = Project.create!(hub: hubs(:catalunya), name: "Hort", kind: "circle", creator: @admin)
+    [ elsewhere.id, archived.id, template.id, 0, "abc" ].each do |project_id|
+      post URL, params: { person_id: @leaving.id, project_id: project_id, mass_action: "unassign" }, headers: ORIGIN, as: :json
+      assert_response :unprocessable_content, project_id.inspect
+      assert_equal "invalid_reassignment", body.dig("error", "code")
+    end
+    assert_equal [ @leaving ], @todo.recordable.reload.assignees
+    assert_equal [ @leaving ], @todo_elsewhere.recordable.reload.assignees
+    assert_equal [ @leaving ], @card.recordable.reload.assignees
+  end
+
   test "a project or a person of another hub is not found: nothing is counted or moved there" do
     elsewhere = Project.create!(hub: hubs(:catalunya), name: "Hort", kind: "circle", creator: @admin)
     get URL, params: { person_id: @leaving.id, project_id: elsewhere.id }
@@ -104,20 +122,20 @@ class ApiMyHubSettingsReassignTest < ActionDispatch::IntegrationTest
     assert_equal [ @leaving ], @todo.recordable.reload.assignees
   end
 
-  test "writes are gestures of the screen: a Bearer token reads but neither reassigns nor revokes; another origin is refused" do
+  test "an admin's Bearer token reassigns as with the v1 API, but does not revoke; another origin is refused" do
     token = ApiToken.create!(user: @admin, hub: @hub, name: "essai", scopes: [ "projecto" ])
     bearer = { "Authorization" => "Bearer #{token.raw_token}" }
-    get URL, headers: bearer
+    post URL, params: { person_id: @leaving.id, project_id: @other_project.id, mass_action: "unassign" }, headers: bearer, as: :json
     assert_response :success
-    post URL, params: { person_id: @leaving.id, mass_action: "unassign" }, headers: bearer, as: :json
-    assert_response :forbidden
-    assert_equal "screen_only", body.dig("error", "code")
+    assert_empty @todo_elsewhere.recordable.reload.assignees
     other = ApiToken.create!(user: @admin, hub: @hub, name: "autre")
     delete "/api/v1/my/hub/settings/api_tokens/#{other.id}", headers: bearer
     assert_response :forbidden
     assert_equal "screen_only", body.dig("error", "code")
     assert_nil other.reload.revoked_at
 
+    sign_in_as @admin
+    post switch_hub_path(@hub)
     post URL, params: { person_id: @leaving.id, mass_action: "unassign" }, headers: { "Origin" => "https://ailleurs.exemple.org" }, as: :json
     assert_response :forbidden
     assert_equal [ @leaving ], @todo.recordable.reload.assignees

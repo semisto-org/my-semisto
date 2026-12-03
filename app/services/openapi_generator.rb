@@ -1605,8 +1605,8 @@ class OpenapiGenerator
         "post" => {
           "summary" => "Apply the reassignment (MassReassignment, as v1 POST /hub_settings/reassignments): {person_id, project_id (optional), " \
                        "mass_action (reassign, unassign, add), target_id (reassign, add)}. Returns hub_reassignment as the GET (counts after) " \
-                       "with touched and message. 422 invalid_reassignment {message}. A gesture of the screen: a Bearer token gets 403 " \
-                       "screen_only. Hub ADMINS only."
+                       "with touched and message. 422 invalid_reassignment {message}, also when project_id is given but not found in the hub " \
+                       "(another hub, archived, a template): never all projects. Hub ADMINS only."
         }
       },
       "/my/hub/reglages/exports" => {

@@ -5,7 +5,8 @@
 # application), sans une règle recopiée ici.
 #
 # Tout se lit dans le hub donné ; le contrôleur ne l'appelle qu'après la garde
-# admin. Code et clés en anglais, libellés en français (ceux de la v1).
+# admin. Code et clés en anglais, libellés en français (ceux de la v1) ; une
+# personne se dit par son prénom (`display_name`), comme la v1.
 class HubReassignmentPage
   attr_reader :hub, :actor
 
@@ -30,7 +31,7 @@ class HubReassignmentPage
   def as_json(person:, project:)
     counts = person && build(person: person, project: project, action: "unassign").counts
     {
-      people: people.map { |u| { id: u.id, name: u.full_name } },
+      people: people.map { |u| { id: u.id, name: u.display_name } },
       projects: projects.map { |p| { id: p.id, name: p.name, pole: p.pole&.name } },
       actions: MassReassignment::ACTIONS.map do |key|
         { key: key, label: I18n.t("ui.reassign_action_#{key}"), hint: I18n.t("ui.reassign_action_#{key}_hint") }
@@ -39,7 +40,8 @@ class HubReassignmentPage
       project_id: project&.id,
       counts: (counts && {
         todos: counts["Todo"], cards: counts["Card"], total: counts.values.sum,
-        text: I18n.t("ui.reassign_counts", todos: counts["Todo"], cards: counts["Card"], person: person.full_name,
+        text: I18n.t("ui.reassign_counts", todos: I18n.t("ui.reassign_counts_todos", count: counts["Todo"]),
+                                           cards: I18n.t("ui.reassign_counts_cards", count: counts["Card"]), person: person.display_name,
                                            perimetre: project ? project.name : I18n.t("ui.reassign_all_projects_inline"))
       })
     }

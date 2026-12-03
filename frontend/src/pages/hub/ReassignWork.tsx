@@ -2,7 +2,8 @@ import { useId, useRef, useState, type FormEvent } from "react";
 import { ApiError } from "../../api/client";
 import { useApplyReassignment, useReassignment, type ReassignAction, type Reassignment } from "../../api/hubSettings";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
-import { bouton, CadreReglages, carte, champ, etiquette, useAdminDuHub, useFocusApres, useRefus } from "./CadreReglages";
+import { ListeCherchable } from "../../ui/ListeCherchable";
+import { bouton, CadreReglages, carte, etiquette, useAdminDuHub, useFocusApres, useRefus } from "./CadreReglages";
 import { Announcement, useAnnouncement } from "./SimpleSettings";
 
 // « Réassigner le travail de quelqu'un », après l'écran v1
@@ -52,42 +53,22 @@ function Step1({
         Étape 1 : de qui, et où
       </h2>
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-1">
-          <label htmlFor="reassign-person" className={etiquette}>
-            Le travail de qui ?
-          </label>
-          <select
-            id="reassign-person"
-            value={personId ?? ""}
-            onChange={(e) => setPersonId(e.target.value ? Number(e.target.value) : null)}
-            className={champ}
-          >
-            <option value="">Choisir une personne…</option>
-            {d.people.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="flex min-w-0 flex-col gap-1">
-          <label htmlFor="reassign-project" className={etiquette}>
-            Seulement dans un projet
-          </label>
-          <select
-            id="reassign-project"
-            value={projectId ?? ""}
-            onChange={(e) => setProjectId(e.target.value ? Number(e.target.value) : null)}
-            className={champ}
-          >
-            <option value="">Tous ses projets</option>
-            {d.projects.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.pole ? `${p.name} (${p.pole})` : p.name}
-              </option>
-            ))}
-          </select>
-        </div>
+        <ListeCherchable
+          etiquette="Le travail de qui ?"
+          etiquetteVisible={etiquette}
+          inputId="reassign-person"
+          options={[{ valeur: "", libelle: "Choisir une personne…" }, ...d.people.map((p) => ({ valeur: String(p.id), libelle: p.name }))]}
+          valeur={personId ? String(personId) : ""}
+          onChoisir={(v) => setPersonId(v ? Number(v) : null)}
+        />
+        <ListeCherchable
+          etiquette="Seulement dans un projet"
+          etiquetteVisible={etiquette}
+          inputId="reassign-project"
+          options={[{ valeur: "", libelle: "Tous ses projets" }, ...d.projects.map((p) => ({ valeur: String(p.id), libelle: p.pole ? `${p.name} (${p.pole})` : p.name }))]}
+          valeur={projectId ? String(projectId) : ""}
+          onChoisir={(v) => setProjectId(v ? Number(v) : null)}
+        />
       </div>
     </section>
   );
@@ -98,6 +79,8 @@ function Step2({ d, personId, projectId, loading }: { d: Reassignment; personId:
   const [action, setAction] = useState<ReassignAction>("reassign");
   const [targetId, setTargetId] = useState<number | null>(null);
   const [confirming, setConfirming] = useState(false);
+  // Once the gesture is said, the count stays quiet: one status at a time.
+  const [done, setDone] = useState(false);
   const [message, announce, alertRef] = useAnnouncement();
   const refusal = useRefus("reassign-target-error");
   const focusAfter = useFocusApres();
@@ -108,7 +91,8 @@ function Step2({ d, personId, projectId, loading }: { d: Reassignment; personId:
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (apply.isPending) return;
+    // While the count reloads, nothing is confirmed against a stale number.
+    if (apply.isPending || loading) return;
     if (needsTarget && !targetId) return refusal.poser("Choisis la personne qui reprend le travail.", "reassign-target");
     refusal.poser(null);
     setConfirming(true);
@@ -121,13 +105,13 @@ function Step2({ d, personId, projectId, loading }: { d: Reassignment; personId:
       {
         onSuccess: (r) => {
           setConfirming(false);
+          setDone(true);
           announce(r.hub_reassignment.message);
           focusAfter("reassign-step2");
         },
         onError: (x) => {
           setConfirming(false);
           const detail = x instanceof ApiError ? (x.details.error as { message?: string } | undefined)?.message : undefined;
-          if (x instanceof ApiError && x.code === "screen_only") return announce("Ce changement se fait depuis l'écran de My Semisto.", true);
           announce(detail ?? "Le changement n'a pas pu être appliqué. Réessaie.", true);
         },
       },
@@ -141,7 +125,7 @@ function Step2({ d, personId, projectId, loading }: { d: Reassignment; personId:
       </h2>
       {/* The count, said before acting. */}
       <p role="status" className="m-0 text-loam-700" data-testid="reassign-counts">
-        {loading ? "" : counts?.text}
+        {loading || done ? "" : counts?.text}
       </p>
       <Announcement message={message} alertRef={alertRef} />
       {counts && counts.total === 0 ? (
@@ -177,25 +161,16 @@ function Step2({ d, personId, projectId, loading }: { d: Reassignment; personId:
           </fieldset>
           {needsTarget && (
             <div className="flex max-w-md flex-col gap-1">
-              <label htmlFor="reassign-target" className={etiquette}>
-                Vers qui ?
-              </label>
-              <select
-                id="reassign-target"
-                value={targetId ?? ""}
-                onChange={(e) => setTargetId(e.target.value ? Number(e.target.value) : null)}
-                className={champ}
-                {...refusal.marque("reassign-target")}
-              >
-                <option value="">Choisir une personne…</option>
-                {d.people
-                  .filter((p) => p.id !== personId)
-                  .map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-              </select>
+              <ListeCherchable
+                etiquette="Vers qui ?"
+                etiquetteVisible={etiquette}
+                inputId="reassign-target"
+                options={[{ valeur: "", libelle: "Choisir une personne…" }, ...d.people.filter((p) => p.id !== personId).map((p) => ({ valeur: String(p.id), libelle: p.name }))]}
+                valeur={targetId ? String(targetId) : ""}
+                onChoisir={(v) => setTargetId(v ? Number(v) : null)}
+                invalid={refusal.fautif("reassign-target")}
+                describedBy={refusal.fautif("reassign-target") ? "reassign-target-error" : undefined}
+              />
               {refusal.message}
             </div>
           )}
@@ -212,7 +187,8 @@ function Step2({ d, personId, projectId, loading }: { d: Reassignment; personId:
           </p>
           {confirming && counts && (
             <ConfirmationEnLigne
-              texte={`Cette action touche ${counts.total} élément(s) et ne s'annule pas. Continuer ?`}
+              texte={question(action, counts.total, nameOf(d, personId), nameOf(d, targetId), d.projects.find((p) => p.id === projectId)?.name)}
+              nommeeParLaQuestion
               libelle="Appliquer"
               envoi={apply.isPending}
               onConfirmer={run}
@@ -227,4 +203,22 @@ function Step2({ d, personId, projectId, loading }: { d: Reassignment; personId:
       )}
     </section>
   );
+}
+
+const nameOf = (d: Reassignment, id: number | null) => d.people.find((p) => p.id === id)?.name ?? "";
+
+// « de Léa », « d'Alice ».
+const de = (name: string) => (/^[aeiouyàâäéèêëîïôöûü]/i.test(name) ? `d'${name}` : `de ${name}`);
+
+// The confirmation names the gesture, the people and how much it touches.
+export function question(action: ReassignAction, total: number, person: string, target: string, project?: string) {
+  const what = total === 1 ? "l'élément" : `les ${total} éléments`;
+  const where = project ? ` dans ${project}` : "";
+  const ask =
+    action === "unassign"
+      ? `Libérer ${what} ${de(person)}${where} ?`
+      : action === "add"
+        ? `Ajouter ${target} à côté ${de(person)} sur ${what}${where} ?`
+        : `Transférer ${what} ${de(person)} à ${target}${where} ?`;
+  return `${ask} Ça ne s'annule pas.`;
 }

@@ -14,11 +14,14 @@ module Api
     #
     # « Réassigner le travail de quelqu'un » (`reassign`) : l'écran lit les
     # personnes, les projets et le décompte, puis applique `MassReassignment`.
+    # Comme `POST /hub_settings/reassignments`, il reste ouvert à un jeton
+    # Bearer d'admin (l'MCP s'en sert). Un projet demandé mais introuvable
+    # (autre hub, archivé, modèle) est un refus : jamais « tous les projets ».
     #
-    # Révoquer un jeton et réassigner sont des gestes de l'écran
-    # (`require_screen!`) : un jeton Bearer, même d'un admin, ne s'en sert pas.
+    # Révoquer un jeton est un geste de l'écran (`require_screen!`) : un jeton
+    # Bearer, même d'un admin, ne s'en sert pas.
     class MyHubSettingsController < Api::V1::HubSettings::BaseController
-      before_action :require_screen!, only: %i[revoke_api_token apply_reassignment]
+      before_action :require_screen!, only: :revoke_api_token
 
       def simple
         render json: { hub_simple_settings: frame.merge(view.simple) }
@@ -46,12 +49,14 @@ module Api
         page = reassignment_page
         target = page.find_person(params[:target_id])
         gesture = page.build(person: person, project: project, action: params[:mass_action], target: target)
-        return render_error("invalid_reassignment", :unprocessable_content, message: I18n.t("ui.reassign_invalid")) unless person && gesture.valid?
+        unless person && (project || params[:project_id].blank?) && gesture.valid?
+          return render_error("invalid_reassignment", :unprocessable_content, message: I18n.t("ui.reassign_invalid"))
+        end
 
         touched = gesture.apply!
         total = touched.values.sum
         render json: { hub_reassignment: page.as_json(person: person, project: project)
-                                             .merge(touched: total, message: I18n.t("ui.reassign_done", count: total, person: person.full_name)) }
+                                             .merge(touched: total, message: I18n.t("ui.reassign_done", count: total, person: person.display_name)) }
       end
 
       private
