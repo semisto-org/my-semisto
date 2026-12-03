@@ -983,6 +983,28 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "debut", "in" => "query", "required" => false, "description" => "First month of the ten-month frise, YYYY-MM; the current month when absent or unreadable.",
                             "schema" => { "type" => "string", "pattern" => "^\\d{4}-\\d{2}$" } } ]
       } },
+      # v2 : l'accueil d'Administratif (lentille administratio).
+      "/my/administratif/accueil" => { "get" => {
+        "summary" => "The Administratif home in the current hub, with the numbers of the v1 /administratio/overview screen. Requires administratio " \
+                     "(the bearer's lens grant in this hub; 403 insufficient_scope otherwise). administratif_accueil {contexte {structures [{id, nom}], " \
+                     "structure (the chosen one or null), exercice (year, or null for all), exercices [{annee, cloture}], admin}, " \
+                     "barre {accueil, groupes [{cle, libelle, entrees [{cle, libelle, url, badge}]}], reglages} (the section bar; urls keep exercice and structure), " \
+                     "periode {libelle, annee, trimestre {cle, libelle} or null, actif (exercice|trimestre)}, " \
+                     "indicateurs {annee_comparee, recettes and depenses {cents, ecart (% vs the same span last year, or null), serie}, " \
+                     "resultat {cents, pot_commun_cents, serie}, caisse {cents, au, serie, url}}, vide, " \
+                     "en_suspens {a_payer, a_encaisser: {titre, total_cents, nombre, en_traitement, en_retard, en_retard_cents, url, autres, pieces [...]}} or null, " \
+                     "a_traiter {total, lignes [{cle, libelle, indice, ton, nombre, montant_cents, url}]} or null, echeances [{cle, date, titre, detail, jours, url}], " \
+                     "recentes {recettes, depenses: {url, pieces [{id, libelle, date, detail, montant_cents, url}]}} or null. " \
+                     "A session request remembers the exercice for the v1 screens, as they do.",
+        "parameters" => [
+          { "name" => "structure_id", "in" => "query", "required" => false, "description" => "A structure of this hub; any other id selects none.",
+            "schema" => { "type" => "integer" } },
+          { "name" => "exercice", "in" => "query", "required" => false, "description" => "A year, or « tous »; the remembered one, else the current year, when absent.",
+            "schema" => { "type" => "string" } },
+          { "name" => "periode", "in" => "query", "required" => false, "description" => "A quarter key (YYYY-TN) inside the exercice, to read that quarter only.",
+            "schema" => { "type" => "string" } }
+        ]
+      } },
       # v2 : « Ajouter une activité » de l'Academy (lentille academio).
       "/my/academy/nouvelle" => {
         "get" => {
@@ -1375,19 +1397,46 @@ class OpenapiGenerator
           { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }
         ]
       } },
-      "/my/sondages" => { "get" => {
-        "summary" => "The polls of the current hub, as the v1 /team-tools/polls screen lists them. Any member of the hub (scope projecto). " \
-                     "compte (sentence), actions {nouveau, outils (v1 urls)}, sondages [{id, titre, sorte (dates|questions), sorte_libelle, ouvert, etat_libelle, " \
-                     "lignes_libelle, jusqu_au (sentence while open with a deadline, or null), reponses, reponses_libelle, url (v2)}], latest created first."
+      "/my/sondages" => {
+        "get" => {
+          "summary" => "The polls of the current hub, as the v1 /team-tools/polls screen listed them. Any member of the hub (scope projecto). " \
+                       "compte (sentence), sous_titre, actions {nouveau (v2), outils (v1 url)}, sondages [{id, titre, sorte (dates|questions), sorte_libelle, ouvert, etat_libelle, " \
+                       "lignes_libelle, jusqu_au (sentence while open with a deadline, or null), reponses, reponses_libelle, url (v2)}], latest created first."
+        },
+        "post" => {
+          "summary" => "Create a poll, as the v1 form did. Any member of the hub; the bearer is its author. " + "Body: kind (dates|questions, create only), title, description, closes_on (date or empty), items [{id (to keep a row and its answers), " \
+                       "date, start_time, end_time (dates) or label (questions)}] in order (a row left out is removed with its answers; items absent keeps them), " \
+                       "member_ids (members of the hub to invite; others are ignored; absent keeps them). " + \
+                       "201 with sondage (as GET /my/sondages/{id}) and message; 422 invalid with messages; 422 items_invalid when items is not a list of objects."
+        }
+      },
+      "/my/sondages/new" => { "get" => {
+        "summary" => "The new poll form. Any member of the hub. kind (dates|questions) in query; without a valid one, sorte is null and sortes " \
+                     "[{cle, libelle, aide}] offer the choice. formulaire {id (null), sorte, sorte_libelle, titre, description, date_limite, lignes [{id, date, debut, fin, libelle}] " \
+                     "(two empty dates or one empty question), invites (member ids), candidats [{id, libelle}] (members of the hub), avertissement (null), sortes, " \
+                     "textes {titre_exemple, lignes, lignes_aide, ajouter} or null, liens {retour, outils}}.",
+        "parameters" => [ { "name" => "kind", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
+      } },
+      "/my/sondages/{id}/edit" => { "get" => {
+        "summary" => "The edit form of a poll, filled (same shape as GET /my/sondages/new). Author, hub admin or academio only (403 poll_managers_only); " \
+                     "404 for another hub. avertissement is set once answers exist (removing a row erases its answers).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/sondages/{id}" => {
         "get" => {
           "summary" => "One poll of the current hub, as the v1 /team-tools/polls/{id} screen shows it. Any member of the hub; 404 for a poll of another hub. " \
                        "sondage {id, titre, sorte, sorte_libelle, ouvert, etat_libelle, description, reponses, reponses_libelle, echeance (sentence or null), " \
                        "lien_public (the open answer link), gerable (the bearer may close, reopen, edit and delete: author, hub admin or academio), " \
-                       "liens {modifier, outils (v1 urls)}, suppression {titre, impact}, dates {colonnes [{id, jour, date, heures, en_tete, oui, peut_etre}], " \
+                       "liens {modifier (v2), outils (v1 url)}, suppression {titre, impact}, dates {colonnes [{id, jour, date, heures, en_tete, oui, peut_etre}], " \
                        "lignes [{id, nom, choix (yes|maybe|no per column)}]} or null, questions [{id, libelle, reponses [{id, nom, texte}]}] or null, " \
                        "invites [{id, nom, a_repondu}]}.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "patch" => {
+          "summary" => "Update a poll, as the v1 edit form. Author, hub admin or academio only (403 poll_managers_only); kind does not change. " + "Body: kind (dates|questions, create only), title, description, closes_on (date or empty), items [{id (to keep a row and its answers), " \
+                       "date, start_time, end_time (dates) or label (questions)}] in order (a row left out is removed with its answers; items absent keeps them), " \
+                       "member_ids (members of the hub to invite; others are ignored; absent keeps them). " + \
+                       "200 with sondage and message; 422 invalid with messages; 422 items_invalid when items is not a list of objects.",
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
         },
         "delete" => {

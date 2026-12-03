@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useSondages, type SondageResume } from "../../api/sondages";
+import { Icon } from "../../ui/Icon";
 import { bouton, carte, focus } from "../academy/CadreAcademy";
 
 // Outils d'équipe › Sondages, d'après l'écran v1 `/team-tools/polls` : la
 // liste des sondages du hub, les plus récents d'abord, avec leur sorte, leur
 // état, leurs lignes, leur échéance et le nombre de réponses. Tout membre du
-// hub la lit. « Nouveau sondage » ouvre le formulaire v1.
+// hub la lit. Comme en v1, chaque ligne porte l'icône de sa sorte, et un
+// sondage clôturé s'efface un peu (fond et titre adoucis plutôt qu'une
+// opacité, pour garder le contraste des textes).
 
 export const lienAriane = `inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`;
 
@@ -26,6 +29,10 @@ export function Ariane({ outils, children }: { outils: string; children: ReactNo
     </nav>
   );
 }
+
+// Les adresses de l'API sont celles du navigateur (`/app/…`) ; le routeur,
+// monté sous `/app`, les veut sans ce préfixe.
+export const versApp = (url: string) => url.replace(/^\/app(?=\/|$)/, "") || "/";
 
 export function Etat({ ouvert, libelle }: { ouvert: boolean; libelle: string }) {
   return (
@@ -69,13 +76,20 @@ export function Sondages() {
       </Ariane>
 
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-800 focus:outline-none">
-          Sondages
-        </h1>
+        <div className="flex min-w-0 flex-col gap-1">
+          <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-800 focus:outline-none">
+            Sondages
+          </h1>
+          {d?.sous_titre && (
+            <p className="m-0 text-loam-700" data-testid="sondages-sous-titre">
+              {d.sous_titre}
+            </p>
+          )}
+        </div>
         {d && (
-          <a href={d.actions.nouveau} className={`${bouton} bg-encre text-white`} data-testid="nouveau-sondage">
+          <Link to={versApp(d.actions.nouveau)} className={`${bouton} bg-encre text-white`} data-testid="nouveau-sondage">
             Nouveau sondage
-          </a>
+          </Link>
         )}
       </header>
 
@@ -115,9 +129,9 @@ export function Sondages() {
         <div className={`${carte} p-6`} data-testid="sondages-vide">
           <h2 className="m-0 text-lg font-black text-loam-900">Aucun sondage pour l'instant</h2>
           <p className="mb-4 mt-2 text-loam-700">Un sondage aide à trouver la date qui convient au plus grand nombre, ou à recueillir l'avis de chacun·e.</p>
-          <a href={d.actions.nouveau} className={`${bouton} bg-encre text-white`}>
+          <Link to={versApp(d.actions.nouveau)} className={`${bouton} bg-encre text-white`}>
             Nouveau sondage
-          </a>
+          </Link>
         </div>
       ) : null}
     </div>
@@ -127,12 +141,26 @@ export function Sondages() {
 function Ligne({ s }: { s: SondageResume }) {
   const details = [s.sorte_libelle, s.lignes_libelle, s.jusqu_au].filter(Boolean).join(" · ");
   return (
-    <li className="relative flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-loam-900/5 px-4 py-3 last:border-0 hover:bg-loam-900/[.02]" data-testid="sondage">
+    <li
+      className={`relative flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-loam-900/5 px-4 py-3 last:border-0 ${
+        s.ouvert ? "hover:bg-loam-900/[.02]" : "bg-loam-50 hover:bg-loam-100"
+      }`}
+      data-testid="sondage"
+      data-ferme={s.ouvert ? undefined : ""}
+    >
+      <span
+        aria-hidden="true"
+        className={`flex size-9 flex-none items-center justify-center rounded-xl ${s.ouvert ? "bg-brand-50 text-brand-700" : "bg-loam-900/5 text-loam-600"}`}
+        data-testid="sondage-icone"
+        data-sorte={s.sorte}
+      >
+        <Icon name={s.sorte === "dates" ? "agenda" : "messagerie"} size={18} />
+      </span>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <Link
             to={`/outils/sondages/${s.id}`}
-            className={`min-w-0 [overflow-wrap:anywhere] font-bold text-loam-900 no-underline after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-brand-600`}
+            className={`min-w-0 [overflow-wrap:anywhere] font-bold no-underline ${s.ouvert ? "text-loam-900" : "text-loam-700"} after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-brand-600`}
             data-testid="sondage-titre"
           >
             {s.titre}

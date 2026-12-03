@@ -93,7 +93,7 @@ module Api
           @transaction.destroy!
           head :no_content
         rescue ActiveRecord::RecordNotDestroyed => e
-          render_error("undeletable", :unprocessable_content, messages: e.record.errors.full_messages)
+          render_undeletable(e.record)
         end
 
         # POST /administratio/transactions/:id/reconcile_km — payer une note de frais
@@ -147,11 +147,13 @@ module Api
           }
         end
 
-        # Toujours résoudre le compte via current_hub → aucune fuite inter-hubs (un
-        # id étranger retombe sur la caisse, comme à l'écran).
+        # Toujours résoudre le compte via current_hub → aucune fuite inter-hubs.
+        # Un `cash_account_id` donné mais introuvable dans le hub (un autre hub,
+        # ou rien) est un 404 : jamais d'écriture en silence sur un autre compte
+        # que celui demandé. Sans `cash_account_id` : la caisse du hub.
         def pick_account
           id = params[:cash_account_id]
-          (id.present? && current_hub.cash_accounts.find_by(id: id)) || CashAccount.caisse_for(current_hub)
+          id.present? ? current_hub.cash_accounts.find(id) : CashAccount.caisse_for(current_hub)
         end
 
         def transaction_params

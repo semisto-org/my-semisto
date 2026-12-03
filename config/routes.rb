@@ -647,12 +647,12 @@ Rails.application.routes.draw do
   # première sous-page. Les anciens liens `/polls…` y mènent toujours.
   scope path: "team-tools" do
     get "", to: "team_tools#index", as: :team_tools
-    resources :polls do
-      member do
-        post :close
-        post :reopen
-      end
-    end
+    # 2026-12 — les Sondages sont en React (v2, `/app/outils/sondages`, API
+    # `/api/v1/my/sondages`) : l'écran v1 est retiré, ses adresses y mènent.
+    get "polls", to: redirect("/app/outils/sondages"), as: :polls
+    get "polls/new", to: redirect { |_p, req| Poll::KINDS.include?(req.params[:kind]) ? "/app/outils/sondages/nouveau?sorte=#{req.params[:kind]}" : "/app/outils/sondages/nouveau" }, as: nil
+    get "polls/:id/edit", to: redirect("/app/outils/sondages/%{id}/modifier"), as: nil, constraints: { id: /\d+/ }
+    get "polls/:id", to: redirect("/app/outils/sondages/%{id}"), as: nil, constraints: { id: /\d+/ }
   end
   get "polls(/*rest)", to: redirect { |p, _| [ "/team-tools/polls", p[:rest] ].compact.join("/") }, format: false
   get "playbook/trash", to: "playbook#corbeille", as: :playbook_corbeille
@@ -2731,10 +2731,16 @@ end
       get "my/administratif/tva", to: "my_administratif_tva#show"
       patch "my/administratif/tva/pieces/:sorte/:id", to: "my_administratif_tva#piece", constraints: { sorte: /depense|recette/, id: /\d+/ }
       get "my/sondages", to: "my_sondages#index"
+      get "my/sondages/new", to: "my_sondages#new"
+      post "my/sondages", to: "my_sondages#create"
       get "my/sondages/:id", to: "my_sondages#show", constraints: { id: /\d+/ }
+      get "my/sondages/:id/edit", to: "my_sondages#edit", constraints: { id: /\d+/ }
+      patch "my/sondages/:id", to: "my_sondages#update", constraints: { id: /\d+/ }
       post "my/sondages/:id/close", to: "my_sondages#close", constraints: { id: /\d+/ }
       post "my/sondages/:id/reopen", to: "my_sondages#reopen", constraints: { id: /\d+/ }
       delete "my/sondages/:id", to: "my_sondages#destroy", constraints: { id: /\d+/ }
+      # v2 : l'accueil d'Administratif (lentille `administratio`).
+      get "my/administratif/accueil", to: "my_administratif#accueil"
       # v2 : l'accueil « Activités » de l'Academy (lentille `academio`).
       get "my/academy/activities", to: "my_academy#activities"
       # v2 : « Idées » et « Réglages › Codes promo » de l'Academy (lentille `academio`).

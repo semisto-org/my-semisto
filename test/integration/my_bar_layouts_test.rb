@@ -51,8 +51,12 @@ class MyBarLayoutsTest < ActionDispatch::IntegrationTest
 
   # L'écran RACINE d'une lentille, redirections suivies (plusieurs lentilles
   # atterrissent sur leur premier écran : /conceptio → /conceptio/designs).
+  # Une lentille dont la racine mène à l'app React (v2) se mesure sur un écran
+  # v1 encore servi : la barre est celle des écrans Rails.
+  ECRANS_V1 = { "administratio" => "/administratio/overview" }.freeze
+
   def ouvrir_lentille(key)
-    get Interface.path(key)
+    get ECRANS_V1.fetch(key) { Interface.path(key) }
     follow_redirect! while response.redirect?
     assert_response :success, "#{key} : écran racine inatteignable"
     return if key == "projecto"
