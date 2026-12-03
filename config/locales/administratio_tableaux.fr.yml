@@ -104,6 +104,15 @@ fr:
             source: "Origine"
             credit: "Entrée"
             debit: "Sortie"
+          caisse:
+            date: "Date"
+            counterpart: "Tiers"
+            memo: "Libellé"
+            category: "Catégorie"
+            reconciliation: "Rapprochement"
+            source: "Origine"
+            credit: "Entrée"
+            debit: "Sortie"
           sales_invoices:
             number: "N°"
             date: "Date"

@@ -27,6 +27,15 @@ module Api
         render json: { administratif_depenses: cadre(structure, annee).merge(liste.as_json) }
       end
 
+      # Les frais kilométriques : les notes que la personne voit sur l'exercice,
+      # les onglets de statut, les colonnes de la personne, et la coquille. La
+      # fiche et les gestes passent par /administratio/mileage_claims (#72).
+      def frais_km
+        accueil = ::Administratio::AccueilVue.new(hub: current_hub, user: Current.user, structure: structure_demandee, annee: exercice_demande)
+        liste = ::Administratio::FraisKmVue.new(hub: current_hub, user: Current.user, periode: accueil.exercice_periode, params: params)
+        render json: { administratif_frais_km: accueil.cadre.merge(liste.as_json) }
+      end
+
       # La fiche d'une dépense de ce hub (404 sinon), pour le tiroir.
       def depense
         expense = current_hub.expenses.includes(:poles, :lines, :supplier_contact, :structure).find(params[:id])
@@ -137,6 +146,18 @@ module Api
         render json: { ligne: ::Administratio::DepensesVue.ligne_seule(expense.reload) }
       rescue ActiveRecord::RecordInvalid => e
         refus_piece(e.record, field: field)
+      end
+
+      # La Caisse (v1 `Administratio::CaisseController#show`) : UNE structure à la
+      # fois (celle demandée, sinon la structure par défaut du hub ; jamais
+      # « toutes »), sa caisse créée à la demande comme en v1, le solde sur
+      # toutes les dates, les mouvements de l'exercice. La saisie, la cellule et
+      # la suppression passent par `/administratio/transactions`.
+      def caisse
+        structure = structure_demandee || ::Structure.default_for(current_hub)
+        accueil = ::Administratio::AccueilVue.new(hub: current_hub, user: Current.user, structure: structure, annee: exercice_demande)
+        vue = ::Administratio::CaisseVue.new(hub: current_hub, user: Current.user, structure: structure, periode: accueil.exercice_periode)
+        render json: { administratif_caisse: accueil.cadre.merge(vue.as_json) }
       end
 
       # Les colonnes d'un tableau, choisies par personne (comme

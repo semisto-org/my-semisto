@@ -1119,6 +1119,12 @@ class OpenapiGenerator
         "parameters" => %w[nom structure_id exercice].map { |nom| { "name" => nom, "in" => "query", "required" => nom == "nom", "schema" => { "type" => "string" } } }
         } },
       # v2 : l'écran Mouvements d'Administratif ; les mouvements passent par /administratio/transactions.
+      "/my/administratif/rapprochement" => { "get" => {
+        "summary" => "The shell of the Administratif reconciliation screen (v2 /app/administratif/rapprochement): administratif_rapprochement {contexte, barre} " \
+                     "(as /my/administratif/accueil). The queue, proposals, views and search are /administratio/reconciliation; the gestures are under " \
+                     "/administratio/transactions/{id}. Requires administratio (403 insufficient_scope otherwise).",
+        "parameters" => %w[structure_id exercice].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
+      } },
       "/my/administratif/mouvements" => { "get" => {
         "summary" => "The shell of the Administratif movements screen (the ledger): administratif_mouvements {contexte, barre, colonnes {table: transactions, ordre, " \
                      "masquees, requises, defaut, libelles}}. The rows, tabs, totals, cell, entry, ignore and restore are /administratio/transactions. " \
@@ -1128,6 +1134,126 @@ class OpenapiGenerator
       "/my/administratif/mouvements/{id}" => { "get" => {
         "summary" => "What the movements drawer shows besides the row (/administratio/transactions/{id}): mouvement {id, exercice_cloture (label or null), journal, " \
                      "suppression {possible, motif_requis, refus (exercice_cloture|piece_especes|rapprochee|null)}}. Requires administratio; 404 for another hub.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      # v2 (A15) : le Comptoir d'Administratif, ses produits et ses ventes.
+      "/my/administratif/produits" => {
+        "get" => {
+          "summary" => "The counter products of the current hub (v1 /administratio/products): administratif_produits {contexte, barre, colonnes {table: products, …}, " \
+                       "lignes [{id, name, sku, vat_rate (label), price (cents, VAT included), stock, en_stock, value (stock value at price, cents), stock_kind (label), " \
+                       "active, description, valeurs {name, sku, price_euros, vat_rate, stock_quantity, stock_kind, active, description}}], total, totaux {stock, value}, " \
+                       "options {taux, types_stock, etats, taux_defaut}}. Requires administratio (403 insufficient_scope otherwise).",
+          "parameters" => %w[structure_id exercice].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
+        },
+        "post" => {
+          "summary" => "Create a counter product: name, sku, description, price_euros (VAT included; « 1 234,56 » reads, an unreadable price is a 422, never 0), " \
+                       "vat_rate (a rate configured on the hub), stock_quantity (a whole number), stock_kind (owned|consignment), active. Requires administratio. " \
+                       "201 produit (the row); 422 {error {code invalid, messages, champs}}."
+        }
+      },
+      "/my/administratif/produits/{id}" => {
+        "patch" => {
+          "summary" => "Update a counter product (same fields as the creation). Requires administratio. produit (the row); 422 invalid; 404 for another hub.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "delete" => {
+          "summary" => "Delete a counter product; its sale lines keep the name, price and rate frozen at the sale. 422 blocked if the database refuses. Requires administratio. 204; 404 for another hub.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        }
+      },
+      "/my/administratif/produits/{id}/champ" => { "patch" => {
+        "summary" => "Inline edit of ONE cell of the products table (v1 PATCH /administratio/products/:id/champ, same whitelist): field in name, sku, price_euros, vat_rate, " \
+                     "stock_quantity, stock_kind, active; value as typed. Requires administratio. ligne (the row). 422 {error {code invalid, field, messages}}; 404 for another hub.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object",
+                           "properties" => { "field" => { "type" => "string" }, "value" => {} }, "required" => [ "field" ] } } } }
+      } },
+      "/my/administratif/ventes" => {
+        "get" => {
+          "summary" => "The counter sales of the fiscal year (v1 /administratio/sales, by sale date): administratif_ventes {contexte, barre, colonnes {table: sales, …}, " \
+                       "lignes [{id, date, articles (summary), buyer {contact, nom, url}, payment_method (label), note, total (cents), figee (the closed fiscal year message or null), " \
+                       "note_multiligne, valeurs {sold_at, payment_method, note}}], total, plafond, tronque, totaux {total}, aucune, options {paiements}}. " \
+                       "Requires administratio (403 insufficient_scope otherwise).",
+          "parameters" => %w[structure_id exercice].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
+        },
+        "post" => {
+          "summary" => "Record a counter sale as on the v1 screen: items_attributes [{shop_product_id, quantity (a whole number)}] (name, price and rate are taken from the " \
+                       "product), sold_at, payment_method (cash|bank_transfer|bank_card|other), acheteur (comptoir|contact), contact_id or customer_label, note. " \
+                       "The model generates one revenue per VAT rate, lowers the stock and, in cash, credits the till. Requires administratio. 201 vente (the fiche); " \
+                       "422 {error {code invalid|fiscal_year_closed, messages}}; 404 for a product or contact of another hub."
+        }
+      },
+      "/my/administratif/ventes/formulaire" => { "get" => {
+        "summary" => "What the sale entry and correction offer: formulaire {produits [{id, nom, prix_cents, prix, taux, taux_libelle, stock}] (active products), taux, " \
+                     "taux_defaut, paiements, date (today)}. Contacts are searched at /my/administratif/contacts. Requires administratio."
+      } },
+      "/my/administratif/ventes/{id}" => {
+        "get" => {
+          "summary" => "The fiche of a counter sale: vente {id, date, articles, paiement {cle, libelle}, acheteur, note, total_cents, lignes [{id, produit, prix_cents, quantite, " \
+                       "taux, total_cents}], ventilation [{taux, ht_cents, tva_cents, ttc_cents}] (by VAT rate, HT deduced from TTC), recettes [{id, numero, taux, total_cents, " \
+                       "rapprochee}], exercice_cloture (message or null), rapprochee, suppression {possible, motif_requis, refus (exercice_cloture|rapprochee|null)}, formulaire {sold_at, payment_method, contact_id, contact, customer_label, note, lignes}}. " \
+                       "Requires administratio; 404 for another hub.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "patch" => {
+          "summary" => "Correct a counter sale (v1 correction): items_attributes [{id, shop_product_id, product_name, quantity, unit_price_euros (« 1 234,56 »; unreadable: 422), " \
+                       "vat_rate, _destroy}], sold_at, payment_method, acheteur, contact_id or customer_label, note. Revenues, stock and till follow. 422 fiscal_year_closed in a " \
+                       "closed fiscal year; 422 invalid when a reconciled revenue would change amount, rate or payment. Requires administratio. vente (the fiche).",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "delete" => {
+          "summary" => "Delete a counter sale: its revenues go with a reason in the ledger journal, the stock comes back. 422 fiscal_year_closed in a closed fiscal year, " \
+                       "422 undeletable when a revenue is reconciled. Requires administratio. 204; 404 for another hub.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        }
+      },
+      "/my/administratif/ventes/{id}/champ" => { "patch" => {
+        "summary" => "Inline edit of ONE cell of the sales table (v1 champ, same whitelist): field in sold_at (YYYY-MM-DD), payment_method, note (a multi-line note is " \
+                     "corrected in the fiche). Requires administratio. ligne (the row). 422 {error {code invalid|fiscal_year_closed, field, messages}}; 404 for another hub.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object",
+                           "properties" => { "field" => { "type" => "string" }, "value" => {} }, "required" => [ "field" ] } } } }
+      } },
+      # v2 (A11) : les factures d'achat Peppol à traiter (lentille administratio).
+      "/my/administratif/peppol" => { "get" => {
+        "summary" => "The purchase invoices received by Peppol in the current hub, as the v1 /administratio/peppol-invoices screen lists them (sales invoices never). " \
+                     "Requires administratio (403 insufficient_scope otherwise). administratif_peppol {contexte, barre (as /my/administratif/accueil), vue (a_traiter|traitees), " \
+                     "compteurs {a_traiter, traitees}, colonnes {table (peppol_a_traiter|peppol_traitees), ordre, masquees, requises, defaut, libelles}, " \
+                     "lignes (a_traiter: [{id, date, fournisseur, tva, numero, objet, ttc_cents, note_de_credit, paiement {payee, libelle}, pdf}]; " \
+                     "traitees: [{id, date, nom, fournisseur, numero, statut {cle, libelle}, par, traitee_le, ttc_cents, note_de_credit, depense {id, nom, url} or null, remettre}]), " \
+                     "total, plafond, tronque, totaux {ttc_cents}, liens}.",
+        "parameters" => [ { "name" => "vue", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => %w[a_traiter traitees] } } ]
+      } },
+      "/my/administratif/peppol/{id}" => { "get" => {
+        "summary" => "One purchase invoice of the current hub for the drawer; 404 for another hub or a sales invoice. facture {id, nom, statut, date, numero, objet, communication, " \
+                     "fournisseur {nom, tva, email, pays}, ht_cents, tva_cents, ttc_cents, groupes_tva [{taux, ht_cents, tva_cents}], note_de_credit, recue, paiement, pdf {nom, url} or null, " \
+                     "traitement {par, le, depense} or null, gestes {creer, rattacher, ecarter, remettre}; while pending: verrou_creation (the closed fiscal year message, or null), " \
+                     "propositions [{id, nom, date, ecart, fournisseur, reference, statut, ttc_cents, ecart_cents, justifiee, url, verrou, niveau {cle, libelle}, raisons, alertes, meilleure}] " \
+                     "(BillitInvoice::Propositions, best first), recherche {q, resultats} (expenses without an invoice, by name, supplier, reference)}.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] + [ { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
+      } },
+      "/my/administratif/peppol/relever" => { "post" => {
+        "summary" => "Fetch the Recommand inbox now (the job does it hourly). Requires administratio. releve {recuperees, erreurs, message, a_traiter}; " \
+                     "422 recommand_not_configured; 502 recommand_unreachable (nothing is changed)."
+      } },
+      "/my/administratif/peppol/{id}/creer" => { "post" => {
+        "summary" => "Create the expense from a pending purchase invoice, at its amounts and rates, with its PDF (v1 convert). 201 {facture, depense {id, nom, url}, message}; " \
+                     "422 already_processed, fiscal_year_closed (the invoice date falls in a closed fiscal year) or invalid.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/administratif/peppol/{id}/rattacher" => { "post" => {
+        "summary" => "Attach a pending purchase invoice to an expense of the hub (v1 attach): the expense gets the PDF, and the VAT and supplier of the invoice. " \
+                     "{facture, depense, message}; 404 for an expense of another hub; 422 already_processed, expense_taken, fiscal_year_closed or invalid.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object", "required" => %w[expense_id],
+                           "properties" => { "expense_id" => { "type" => "integer" } } } } } }
+      } },
+      "/my/administratif/peppol/{id}/ecarter" => { "post" => {
+        "summary" => "Set a pending purchase invoice aside: already in the books otherwise; nothing is created. {facture, message}; 422 already_processed.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/administratif/peppol/{id}/remettre" => { "post" => {
+        "summary" => "Put an invoice set aside back in the queue. {facture, message}; 422 already_processed when it was not set aside.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       # v2 (A21) : les exercices d'une structure (lentille administratio ; gestes réservés aux admins du hub).
@@ -1228,6 +1354,35 @@ class OpenapiGenerator
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                             { "name" => "reason", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
         } },
+      # v2 (A7) : la Caisse d'Administratif (lentille administratio).
+      "/my/administratif/caisse" => { "get" => {
+        "summary" => "The cash box (caisse) of ONE structure of the current hub, like the v1 /administratio/cash screen: structure_id (the hub's default " \
+                     "structure when absent or not in this hub), exercice (a year, or tous). The caisse is created on demand as in v1. Requires administratio " \
+                     "(403 insufficient_scope otherwise). administratif_caisse {contexte, barre (as /my/administratif/accueil), caisse {id, nom, structure_id}, " \
+                     "solde {cents, entrees, sorties, negatif} (all dates, signed sum in cents), periode {du, au} or null, " \
+                     "totaux {nombre, entrees, sorties, net} (the exercice), colonnes {table: caisse, ordre, masquees, requises, defaut, libelles}, " \
+                     "lignes [movement rows as /administratio/transactions: amount_cents signed, direction, source_kind, reconciled_document {type, id, name, url}, " \
+                     "frozen, fiscal_locked, edit_fields, deletable] (newest first, at most plafond), plafond, tronque, " \
+                     "clotures [{du, au, libelle}] (closed fiscal years of the structure: no movement is written there), categories, grand_livre_url}. " \
+                     "Writes go through /administratio/transactions (cash_account_id = caisse.id): amounts read strictly (1 234,56; 12,345 is refused).",
+        "parameters" => %w[structure_id exercice].map do |nom|
+          { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } }
+        end
+      } },
+      # v2 : les Frais kilométriques d'Administratif (A12, lentille administratio).
+      "/my/administratif/frais-km" => { "get" => {
+        "summary" => "The Administratif mileage claims of the current hub as the v1 /administratio/mileage_claims table shows them: an admin of the hub sees every " \
+                     "claim, a member only theirs. The period is the chosen exercice (the structure's own fiscal year when it has one, else the calendar year; " \
+                     "none for « tous »), a claim being placed at its creation date; the structure does not filter claims, as in v1. Requires administratio " \
+                     "(403 insufficient_scope otherwise). administratif_frais_km {contexte, barre (as /my/administratif/accueil), filtres {status}, " \
+                     "onglets [{cle, libelle, nombre}] (counted on the exercice), colonnes {table: mileage_claims, ordre, masquees, requises, defaut, libelles}, " \
+                     "lignes [{id, reference, requester, period, journey, kilometers, rate_cents, amount_cents, status {cle, libelle}, expense {id, name} or null, " \
+                     "created, amount_locked, edit_fields}] (at most plafond), total, plafond (5000), tronque, totaux {amount, kilometers} (whole filter), admin, " \
+                     "aucune, avis}. The drawer and the actions (approve, reject, mark_paid, field, update) are /administratio/mileage_claims/{id}.",
+        "parameters" => %w[structure_id exercice status].map do |nom|
+          { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } }
+        end
+      } },
       "/my/administratif/colonnes/{table}" => {
         "patch" => {
           "summary" => "Remember the person's columns for an Administratif table (Administratio::TableColumns): order[] (the full order) and hidden[]. " \

@@ -2746,6 +2746,7 @@ end
       get "my/administratif/depenses/formulaire", to: "my_administratif#formulaire_depense"
       post "my/administratif/depenses", to: "my_administratif#creer_depense"
       get "my/administratif/depenses/:id", to: "my_administratif#depense"
+      get "my/administratif/frais-km", to: "my_administratif#frais_km"
       get "my/administratif/fournisseurs", to: "my_administratif#fournisseurs"
       get "my/administratif/fournisseurs/par-nom", to: "my_administratif#fournisseur_par_nom"
       get "my/administratif/fournisseurs/:id", to: "my_administratif#fournisseur", constraints: { id: /\d+/ }
@@ -2754,6 +2755,14 @@ end
       delete "my/administratif/depenses/:id", to: "my_administratif#supprimer_depense"
       patch "my/administratif/depenses/:id/champ", to: "my_administratif#champ_depense"
       delete "my/administratif/depenses/:id/justificatifs/:attachment_id", to: "my_administratif#retirer_justificatif"
+      # v2 (A11) : les factures d'achat Peppol à traiter.
+      get "my/administratif/peppol", to: "my_administratif_peppol#show"
+      post "my/administratif/peppol/relever", to: "my_administratif_peppol#relever"
+      get "my/administratif/peppol/:id", to: "my_administratif_peppol#fiche", constraints: { id: /\d+/ }
+      post "my/administratif/peppol/:id/creer", to: "my_administratif_peppol#creer", constraints: { id: /\d+/ }
+      post "my/administratif/peppol/:id/rattacher", to: "my_administratif_peppol#rattacher", constraints: { id: /\d+/ }
+      post "my/administratif/peppol/:id/ecarter", to: "my_administratif_peppol#ecarter", constraints: { id: /\d+/ }
+      post "my/administratif/peppol/:id/remettre", to: "my_administratif_peppol#remettre", constraints: { id: /\d+/ }
       get "my/administratif/recettes", to: "my_administratif_recettes#index"
       get "my/administratif/recettes/formulaire", to: "my_administratif_recettes#formulaire"
       post "my/administratif/recettes", to: "my_administratif_recettes#create"
@@ -2763,10 +2772,26 @@ end
       patch "my/administratif/recettes/:id/champ", to: "my_administratif_recettes#champ"
       delete "my/administratif/recettes/:id/justificatifs/:attachment_id", to: "my_administratif_recettes#retirer_justificatif"
       get "my/administratif/mouvements", to: "my_administratif_mouvements#index"
+      get "my/administratif/rapprochement", to: "my_administratif_rapprochement#show"
       get "my/administratif/mouvements/:id", to: "my_administratif_mouvements#show"
+      # v2 (A15) : le Comptoir, ses produits et ses ventes.
+      get "my/administratif/produits", to: "my_administratif_produits#index"
+      post "my/administratif/produits", to: "my_administratif_produits#create"
+      patch "my/administratif/produits/:id", to: "my_administratif_produits#update"
+      delete "my/administratif/produits/:id", to: "my_administratif_produits#destroy"
+      patch "my/administratif/produits/:id/champ", to: "my_administratif_produits#champ"
+      get "my/administratif/ventes", to: "my_administratif_ventes#index"
+      get "my/administratif/ventes/formulaire", to: "my_administratif_ventes#formulaire"
+      post "my/administratif/ventes", to: "my_administratif_ventes#create"
+      get "my/administratif/ventes/:id", to: "my_administratif_ventes#show"
+      patch "my/administratif/ventes/:id", to: "my_administratif_ventes#update"
+      delete "my/administratif/ventes/:id", to: "my_administratif_ventes#destroy"
+      patch "my/administratif/ventes/:id/champ", to: "my_administratif_ventes#champ"
       # Les listes cherchées (client, fournisseur, projet) des Dépenses et des Recettes.
       get "my/administratif/contacts", to: "my_administratif_choix#contacts"
       get "my/administratif/projets", to: "my_administratif_choix#projets"
+      # v2 (A7) : la Caisse d'une structure, son solde et ses mouvements.
+      get "my/administratif/caisse", to: "my_administratif#caisse"
       # v2 (A21) : les exercices d'une structure, leur clôture, leurs comptes annuels.
       get "my/administratif/exercices", to: "my_administratif_exercices#show"
       get "my/administratif/exercices/:id", to: "my_administratif_exercices#fiche", constraints: { id: /\d+/ }
