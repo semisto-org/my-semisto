@@ -326,7 +326,7 @@ class Administratio::AccueilVue
   # Les écrans déjà refaits en React prennent la place de leur écran v1, avec
   # les mêmes paramètres.
   V2 = { administratio_expenses_path: "/app/administratif/depenses", administratio_revenues_path: "/app/administratif/recettes",
-         administratio_tva_path: "/app/administratif/tva" }.freeze
+         administratio_tva_path: "/app/administratif/tva", administratio_transactions_path: "/app/administratif/mouvements" }.freeze
 
   def v1(chemin, **args)
     base = { exercice: annee || Administratio::Exercice::TOUS }

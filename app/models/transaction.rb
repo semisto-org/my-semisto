@@ -32,6 +32,9 @@ class Transaction < ApplicationRecord
   # que l'édition ré-affiche le bon sens sans le stocker en base).
   attr_writer :direction
   before_validation :apply_direction
+  # « 1 234,56 », « 12.345,67 » se lisent ; « 1.234 » ou « abc » ne se lisent
+  # pas et refusent le mouvement (`montant_illisible`), jamais un montant arrondi.
+  include MontantsSaisis
 
   def direction
     return @direction if @direction.present?
@@ -192,9 +195,9 @@ class Transaction < ApplicationRecord
   def amount_euros = amount_cents ? (amount_cents.abs / 100.0) : nil
 
   def amount_euros=(value)
-    self.amount_cents = value.blank? ? nil : (BigDecimal(value.to_s.tr(",", ".").strip) * 100).round.abs
-  rescue ArgumentError
-    self.amount_cents = nil
+    cents = lire_montant(:amount_euros, value)
+    return self.amount_cents = nil if value.blank?
+    self.amount_cents = cents.abs if cents
   end
 
   private
