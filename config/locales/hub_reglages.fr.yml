@@ -6,6 +6,7 @@ fr:
       hub: "Le hub"
       personnes: "Personnes"
       semos: "Semos et Marketplace"
+      notebooks: "Carnets"
       connexions: "Connexions"
       data: "Données"
     entrees:
@@ -28,6 +29,9 @@ fr:
       reaffecter: "Réaffecter"
       debouches: "Débouchés Semos"
       marketplace: "Marketplace"
+      notebooks: "Carnets"
+      notebook_team: "Équipe éditoriale"
+      notebook_requests: "Sujets demandés"
       google: "Google Agenda"
       nova: "Nova"
       jetons: "Jetons API"

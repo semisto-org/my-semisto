@@ -80,6 +80,9 @@ import { Modeles as HubReglagesModeles } from "../pages/hub/Modeles";
 import { ModelesListes as HubReglagesModelesListes } from "../pages/hub/ModelesListes";
 import { SemosOutlets as HubSettingsSemosOutlets } from "../pages/hub/SemosOutlets";
 import { Marketplace as HubSettingsMarketplace } from "../pages/hub/Marketplace";
+import { Notebooks as HubSettingsNotebooks } from "../pages/hub/Notebooks";
+import { NotebookTeam as HubSettingsNotebookTeam } from "../pages/hub/NotebookTeam";
+import { NotebookRequests as HubSettingsNotebookRequests } from "../pages/hub/NotebookRequests";
 import { Outils as HubReglagesOutils } from "../pages/hub/Outils";
 import { Poles as HubReglagesPoles } from "../pages/hub/Poles";
 import { ProjetsHub as HubReglagesProjets } from "../pages/hub/ProjetsHub";
@@ -226,6 +229,9 @@ export const routes = [
       { path: "hub/reglages/modeles-listes", element: <HubReglagesModelesListes /> },
       { path: "hub/reglages/semos-outlets", element: <HubSettingsSemosOutlets /> },
       { path: "hub/reglages/marketplace", element: <HubSettingsMarketplace /> },
+      { path: "hub/reglages/notebooks", element: <HubSettingsNotebooks /> },
+      { path: "hub/reglages/notebook-team", element: <HubSettingsNotebookTeam /> },
+      { path: "hub/reglages/notebook-requests", element: <HubSettingsNotebookRequests /> },
       { path: "messagerie/fils", element: <Messagerie vue="fils" /> },
       { path: "messagerie/gardes", element: <Messagerie vue="gardes" /> },
       { path: "messagerie/:lieu/:id/fil/:racine", element: <Messagerie /> },

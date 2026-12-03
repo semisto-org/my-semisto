@@ -2844,6 +2844,9 @@ end
       get "my/hub/reglages/modeles-listes", to: "my_hub_reglages#modeles_listes"
       get "my/hub/reglages/semos-outlets", to: "my_hub_reglages#semos_outlets"
       get "my/hub/reglages/marketplace", to: "my_hub_reglages#marketplace"
+      get "my/hub/reglages/notebooks", to: "my_hub_reglages#notebooks"
+      get "my/hub/reglages/notebook-team", to: "my_hub_reglages#notebook_team"
+      get "my/hub/reglages/notebook-requests", to: "my_hub_reglages#notebook_requests"
       post "my/hub/reglages/personnes/:id/lentilles", to: "my_hub_reglages#accorder_lentille", constraints: { id: /\d+/ }
       delete "my/hub/reglages/personnes/:id/lentilles/:lentille", to: "my_hub_reglages#retirer_lentille", constraints: { id: /\d+/ }
       put "my/hub/reglages/personnes/:id/avatar", to: "my_hub_reglages#avatar", constraints: { id: /\d+/ }
