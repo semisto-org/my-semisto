@@ -17,8 +17,8 @@ module Api
         # mouvement venu de la banque ou né d'une pièce payée en espèces garde
         # (`CHAMPS_FIGES`) : sa date, son compte et son montant sont ceux de
         # l'extrait ou de la pièce.
-        FIELDS = %w[date cash_account_id counterpart memo category credit debit].freeze
-        FROZEN_FIELDS = ::Administratio::TransactionsController::CHAMPS_FIGES
+        FIELDS = ::Administratio::MouvementLigne::CHAMPS
+        FROZEN_FIELDS = ::Administratio::MouvementLigne::CHAMPS_FIGES
         # `all=true` : tout le filtre, sans pagination ; au-delà, `capped` le dit.
         CAP = 5_000
         class_attribute :plafond, default: CAP # abaissé par un test, jamais ailleurs
@@ -161,12 +161,15 @@ module Api
           brut = params[:value]
           case champ
           when "credit", "debit"
-            texte = brut.to_s.gsub(/[[:space:]€]/, "").delete_prefix("-").delete_prefix("−")
-            unless texte.match?(/\A\d+([.,]\d{1,2})?\z/)
+            # Lu par `MontantSaisi`, comme toute saisie de montant : « 1 234,56 »
+            # se lit, « 12,345 » ne se lit pas (jamais arrondi en silence).
+            texte = brut.to_s.strip.delete_prefix("-").delete_prefix("−")
+            cents = MontantSaisi.cents(texte)
+            unless cents&.positive?
               return render_error("invalid", :unprocessable_content, field: champ, value: brut.to_s,
                                                                       messages: [ I18n.t("administratio.liste.en_ligne.montant_invalide") ])
             end
-            @transaction.update!(direction: (champ == "credit" ? "in" : "out"), amount_euros: texte)
+            @transaction.update!(direction: (champ == "credit" ? "in" : "out"), amount_cents: cents)
           when "cash_account_id" then @transaction.update!(cash_account: current_hub.cash_accounts.find(brut))
           when "memo" then @transaction.update!(memo: brut.to_s.strip.presence)
           when "counterpart", "category" then @transaction.update!(champ => brut.to_s.strip) # NOT NULL, vide = ""
@@ -242,16 +245,7 @@ module Api
           end
         end
 
-        # « cash_piece » : né d'une pièce payée en espèces ; « bank » : venu d'un
-        # extrait (règle v1 `mouvement_fige`).
-        # « reconciled » : rapproché d'une pièce, son montant et sa date sont ceux
-        # que la pièce a soldés ; on défait le rapprochement avant de les changer.
-        def gel(tx)
-          if tx.cash_generated? then "cash_piece"
-          elsif tx.bank_ref.present? then "bank"
-          elsif tx.reconciled? then "reconciled"
-          end
-        end
+        def gel(tx) = ::Administratio::MouvementLigne.gel(tx)
 
         def champs_figes_touches(tx)
           { "date" => tx.date_changed?, "amount" => tx.amount_cents_changed?, "cash_account_id" => tx.cash_account_id_changed? }
@@ -259,41 +253,11 @@ module Api
         end
 
         # Les exercices clôturés du hub, par structure, lus une fois par requête.
-        def exercices_clotures
-          current_hub.fiscal_years.closed.pluck(:structure_id, :starts_on, :ends_on)
-                     .group_by(&:first).transform_values { |l| l.map { |_, du, au| du..au } }
-        end
+        def exercices_clotures = ::Administratio::MouvementLigne.clotures(current_hub)
 
-        # Une ligne du tableau v1 (`transactions/_rangee.html.erb`), sans appel
-        # par ligne : compte, source, sens, pièce rapprochée, et ce que le
-        # porteur du jeton peut y modifier.
-        def ligne_json(tx, clotures)
-          fige = gel(tx)
-          verrouille = clotures.fetch(tx.cash_account&.structure_id, []).any? { |r| r.cover?(tx.date) }
-          doc = tx.reconciled_document
-          cellules = FIELDS.reject { |c| fige && FROZEN_FIELDS.include?(c) }
-          # Dans un exercice clôturé, seuls les champs libres bougent encore.
-          cellules &= Transaction::FISCAL_FREE_ATTRIBUTES if verrouille
-          TransactionResource.new(tx).to_h.merge(
-            direction: tx.direction,
-            source_kind: tx.cash_generated? ? "cash" : (tx.bank_ref.present? ? "bank" : "manual"),
-            cash_account: tx.cash_account && { id: tx.cash_account.id, name: tx.cash_account.name, kind: tx.cash_account.kind },
-            reconciled_document: doc && { type: tx.reconciled_document_type, id: doc.id, name: doc.try(:name), url: lien_piece(doc) },
-            frozen: fige, fiscal_locked: verrouille,
-            edit_fields: cellules,
-            deletable: !tx.reconciled? && !tx.cash_generated? && !verrouille
-          )
-        end
-
-        # Le lien de la pièce rapprochée, même cible que la v1 (et que la Caisse).
-        def lien_piece(doc)
-          routes = Rails.application.routes.url_helpers
-          case doc
-          when ::Expense then routes.edit_administratio_expense_path(doc)
-          when ::Revenue then routes.edit_administratio_revenue_path(doc)
-          when ::VatDeclaration then routes.administratio_tva_path(quarter: doc.period.key, structure_id: doc.structure_id)
-          end
-        end
+        # Une ligne du tableau v1 (`transactions/_rangee.html.erb`), partagée
+        # avec la Caisse (`Administratio::MouvementLigne`).
+        def ligne_json(tx, clotures) = ::Administratio::MouvementLigne.as_json(tx, clotures)
 
         def proposition_json(p, evidente)
           parametres = case p.kind

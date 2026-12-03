@@ -181,6 +181,9 @@ fr:
         other: "%{count} erreurs empêchent l'enregistrement."
   activerecord:
     attributes:
+      transaction:
+        amount_euros: "Montant"
+        amount_cents: "Montant"
       # Gouvernance (priorité 4) — mandats au CA et registre des membres.
       board_mandate:
         full_name: "Le nom"

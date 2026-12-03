@@ -44,6 +44,14 @@ class Administratio::TableColumns
       hidden: %w[source],
       required: %w[counterpart]
     },
+    # v2 (A7) : les mouvements de la Caisse, au même tableau que le grand
+    # livre, sans la colonne du compte (c'est toujours la caisse). L'entrée et
+    # la sortie avant le rapprochement : les montants restent à l'écran.
+    "caisse" => {
+      columns: %w[date counterpart memo category credit debit reconciliation source],
+      hidden: %w[source],
+      required: %w[counterpart]
+    },
     # 2026-11-01 — le répertoire des fournisseurs ; la fiche de facturation
     # (n° de TVA, e-mail, ville) en colonnes, pour la qualité des données.
     "suppliers" => {

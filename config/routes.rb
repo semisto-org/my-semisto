@@ -2750,6 +2750,8 @@ end
       delete "my/administratif/depenses/:id", to: "my_administratif#supprimer_depense"
       patch "my/administratif/depenses/:id/champ", to: "my_administratif#champ_depense"
       delete "my/administratif/depenses/:id/justificatifs/:attachment_id", to: "my_administratif#retirer_justificatif"
+      # v2 (A7) : la Caisse d'une structure, son solde et ses mouvements.
+      get "my/administratif/caisse", to: "my_administratif#caisse"
       patch "my/administratif/colonnes/:table", to: "my_administratif#colonnes"
       delete "my/administratif/colonnes/:table", to: "my_administratif#colonnes"
       # v2 : l'accueil « Activités » de l'Academy (lentille `academio`).

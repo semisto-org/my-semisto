@@ -25,6 +25,7 @@ class Transaction < ApplicationRecord
   # Audit comptable (priorité 2) — un mouvement d'un exercice clôturé est figé ;
   # seuls son rapprochement et sa note restent libres.
   include FiscalYearGuarded
+  include MontantsSaisis
   FISCAL_FREE_ATTRIBUTES = %w[status reconciled_document_type reconciled_document_id memo bank_ref coda_import_id].freeze
 
   # `direction` (in/out) : la saisie UI porte un montant POSITIF + un sens ; le signe
@@ -191,10 +192,13 @@ class Transaction < ApplicationRecord
   # signe est appliqué par `apply_direction` avant validation.
   def amount_euros = amount_cents ? (amount_cents.abs / 100.0) : nil
 
+  # Lu par `MontantSaisi` (« 1 234,56 », « 12.345,67 ») : une saisie qui ne se
+  # lit pas (« 12,345 », « abc ») garde le montant d'avant et se refuse sous
+  # `montant_illisible`, jamais arrondie ni mise à zéro en silence.
   def amount_euros=(value)
-    self.amount_cents = value.blank? ? nil : (BigDecimal(value.to_s.tr(",", ".").strip) * 100).round.abs
-  rescue ArgumentError
-    self.amount_cents = nil
+    cents = lire_montant(:amount_euros, value)
+    return self.amount_cents = nil if value.blank?
+    self.amount_cents = cents.abs if cents
   end
 
   private
