@@ -2,10 +2,10 @@ import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent,
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
+import { lireMontantPositif } from "../../lib/montantSaisi";
 import { euros, type Colonnes } from "../../api/administratif";
 import {
   ajouterRegularisation,
-  centsDe,
   corrigerPiece,
   requeteTva,
   retirerRegularisation,
@@ -1015,7 +1015,7 @@ function Regularisations({ tva }: { tva: DonneesTva }) {
   const ajouter = async (e: FormEvent) => {
     e.preventDefault();
     if (envoi) return;
-    const cents = centsDe(montant);
+    const cents = lireMontantPositif(montant);
     const e2: typeof erreurs = {};
     if (cents === null) e2.montant = "Indique un montant positif, par exemple 29,50.";
     if (!motif.trim()) e2.motif = "Indique le motif de la régularisation.";

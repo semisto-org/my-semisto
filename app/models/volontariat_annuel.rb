@@ -55,7 +55,7 @@ class VolontariatAnnuel
   def payments
     @payments ||= claims.map do |claim|
       date = claim.paid_on || claim.created_at.to_date
-      Payment.new(person_key: claim.user_id ? "user-#{claim.user_id}" : "ext-#{claim.external_requester_email.presence || claim.external_requester_name}",
+      Payment.new(person_key: claim.user_id ? "user-#{claim.user_id}" : "ext-#{claim.external_requester_email.to_s.downcase.presence || claim.external_requester_name}",
                   name: claim.requester_name, email: claim.user&.email_address || claim.external_requester_email,
                   date: date, regime: "km", reference: claim.reference, kilometers: claim.kilometers,
                   rate_cents: claim.rate_cents, amount_cents: claim.amount_cents.to_i,
