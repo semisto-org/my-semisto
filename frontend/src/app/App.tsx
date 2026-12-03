@@ -107,6 +107,7 @@ import { ExperienceMessages as AcademyExperienceMessages } from "../pages/academ
 import { ExperienceFil as AcademyExperienceFil } from "../pages/academy/ExperienceFil";
 import { Agenda } from "../pages/Agenda";
 import { Meeting } from "../pages/meetings/Meeting";
+import { EventEdit, EventNew } from "../pages/events/Events";
 import { Meetings } from "../pages/meetings/Meetings";
 import { MeetingType } from "../pages/meetings/MeetingType";
 import { Erreur } from "../pages/Erreur";
@@ -169,6 +170,8 @@ export const routes = [
       { path: "meetings", element: <Meetings /> },
       { path: "meetings/types/:id", element: <MeetingType /> },
       { path: "meetings/:id", element: <Meeting /> },
+      { path: "events/new", element: <EventNew /> },
+      { path: "events/:eventId/edit", element: <EventEdit /> },
       { path: "projets", element: <Projets /> },
       { path: "projets/:id", element: <AccueilDuProjet /> },
       { path: "projets/:id/taches", element: <TachesDuProjet /> },

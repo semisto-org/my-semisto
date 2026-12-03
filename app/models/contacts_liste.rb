@@ -213,12 +213,6 @@ class ContactsListe
     (parts.first(2).map { |p| p[0] }.join.presence || "?").upcase
   end
 
-  # Un numéro de téléphone (« +32 470 ... », chiffres et ponctuation seulement)
-  # ne peut appeler aucune fonction : il reste tel quel.
-  def sans_formule(valeur)
-    texte = valeur.to_s
-    return texte if texte.match?(%r{\A\+[\d\s().\/-]+\z})
-
-    texte.match?(/\A[=+\-@\t\r]/) ? "'#{texte}" : texte
-  end
+  # L'injection de formule, écrite une fois (`CelluleCsv`).
+  def sans_formule(valeur) = CelluleCsv.sans_formule(valeur)
 end

@@ -105,6 +105,10 @@ module ScheduleEntryComposition
     case scope
     when "all", "following"
       apply_attributes(target_series.recordable, p, retitle: target_series)
+      # La règle a pu charger SON recording avant que `target_series` (un autre
+      # objet, même ligne) prenne le nouveau titre : l'expandeur le lit pour
+      # titrer les occurrences qu'il repose, qui gardaient l'ancien (2026-12-03).
+      target_series.recordable.association(:recording).reset
       requeue_instances(target_series.recordable, from: scope == "following" ? entry.starts_at : nil)
     else # "this" (or standalone)
       detach_instance(entry) if entry.instance?
