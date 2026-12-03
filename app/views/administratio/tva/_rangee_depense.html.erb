@@ -7,7 +7,7 @@
 <% enregistre = local_assigns[:enregistre]; erreur = local_assigns[:erreur] %>
 <% url = administratio_tva_piece_champ_path(contexte.merge(kind: "expense", id: ex.id)) %>
 <% issues = vat.piece_issues(ex) %>
-<% vide = tag.span("–", class: "text-loam-300") %>
+<% empty = empty_cell %>
 <% cellule = ->(field, kind, classes, **opts) {
      render "administratio/cellule_editable", piece: ex, field: field, kind: kind, url: url,
             td_class: "#{td} #{classes}#{tva_cellule_alerte(issues, field)}", testid: "tva-depense-#{field.dasherize}",
@@ -20,7 +20,7 @@
     data-action="click->row-link#visit">
   <td class="<%= td %> w-8 text-center" <%= tag.attributes(style: liste_pole_style(ex.poles)) %>><%= tva_repere(issues) %></td>
   <%= cellule.("invoice_date", :date, "whitespace-nowrap tabular-nums text-loam-600", valeur: ex.invoice_date&.iso8601,
-        affichage: (ex.invoice_date ? l(ex.invoice_date, format: "%d/%m/%Y") : tva_vide(issues, "invoice_date", vide))) %>
+        affichage: (ex.invoice_date ? l(ex.invoice_date, format: "%d/%m/%Y") : tva_vide(issues, "invoice_date", empty))) %>
   <td class="<%= td %> max-w-44">
     <span class="block truncate">
       <%= link_to ex.name.presence || "–", administratio_expense_path(ex), title: ex.name,
@@ -29,10 +29,10 @@
   </td>
   <% nom = ex.supplier.presence || ex.supplier_contact&.display_name %>
   <%= cellule.("contrepartie", :texte, "min-w-24 max-w-36 text-loam-700", valeur: nom, liste: "tva-contacts",
-        affichage: (nom ? tag.span(nom, class: "block truncate", title: nom) : vide)) %>
+        affichage: (nom ? tag.span(nom, class: "block truncate", title: nom) : empty)) %>
   <% numero = ex.supplier_contact&.vat_number %>
   <%= cellule.("vat_number", :texte, "whitespace-nowrap font-mono text-xs text-loam-600", valeur: numero,
-        affichage: (numero.presence || tva_vide(issues, "vat_number", vide))) %>
+        affichage: (numero.presence || tva_vide(issues, "vat_number", empty))) %>
   <% if ex.multi_rate? %>
     <%# Multi-taux : les lignes se corrigent dans la fiche. %>
     <td class="<%= td %> whitespace-nowrap text-xs tabular-nums text-loam-600" data-testid="tva-depense-vat-rate">
@@ -57,17 +57,17 @@
   <% else %>
     <%# Belgique : pas de nature ; l'autoliquidation reste ouverte pour le
         cocontractant (travaux immobiliers facturés sans TVA), vide par défaut. %>
-    <td class="<%= td %> text-xs" title="<%= t("administratio.tva.pieces.belgique_titre") %>"><%= vide %></td>
+    <td class="<%= td %> text-xs" title="<%= t("administratio.tva.pieces.belgique_titre") %>"><%= empty %></td>
     <%= cellule.("eu_vat_rate", :select, "whitespace-nowrap text-xs tabular-nums text-loam-600", valeur: ex.eu_vat_rate,
           options: [ [ t("administratio.expenses.none"), "" ] ] + ex.hub.vat_rates.map { |r| [ "#{r} %", r ] },
-          affichage: (ex.eu_vat_rate.present? ? "#{ex.eu_vat_rate} %" : vide)) %>
+          affichage: (ex.eu_vat_rate.present? ? "#{ex.eu_vat_rate} %" : empty)) %>
   <% end %>
   <%= cellule.("expense_type", :select, "whitespace-nowrap text-xs text-loam-600", valeur: ex.expense_type,
         options: Expense::EXPENSE_TYPES.map { |k| [ t("administratio.expenses.type_label.#{k}"), k ] },
         affichage: t("administratio.expenses.type_label.#{ex.expense_type}")) %>
   <%= cellule.("category", :texte, "min-w-20 max-w-32 text-xs text-loam-600", valeur: ex.category, liste: "expense-category-options",
-        affichage: (ex.category.present? ? tag.span(ex.category, class: "block truncate", title: ex.category) : vide)) %>
-  <% pastilles = ex.poles.any? ? tag.span(class: "flex flex-wrap gap-1") { safe_join(ex.poles.map { |p| tag.span(p.label, class: "rounded-md bg-lichen-100 px-1.5 text-xs font-medium leading-5 text-lichen-700") }) } : vide %>
+        affichage: (ex.category.present? ? tag.span(ex.category, class: "block truncate", title: ex.category) : empty)) %>
+  <% pastilles = ex.poles.any? ? tag.span(class: "flex flex-wrap gap-1") { safe_join(ex.poles.map { |p| tag.span(p.label, class: "rounded-md bg-lichen-100 px-1.5 text-xs font-medium leading-5 text-lichen-700") }) } : empty %>
   <%= cellule.("pole_ids", :multi, "relative", valeur: ex.poles.map(&:id),
         options: poles.map { |p| [ p.label, p.id, pole_color_of(p) ] }, affichage: pastilles) %>
   <%= cellule.("status", :select, "whitespace-nowrap", valeur: ex.status,
@@ -90,5 +90,5 @@
     <% end %>
   </td>
   <td class="<%= td %> whitespace-nowrap text-right font-semibold tabular-nums text-loam-900"><%= eur_cents(ex.total_incl_vat_cents) %></td>
-  <td class="<%= td %> whitespace-nowrap font-mono text-xs text-loam-500"><%= ex.numbered? ? ex.piece_reference : vide %></td>
+  <td class="<%= td %> whitespace-nowrap font-mono text-xs text-loam-500"><%= ex.numbered? ? ex.piece_reference : empty %></td>
 </tr>

@@ -33,6 +33,7 @@ import {
   useErreur,
 } from "./ReglagesCommuns";
 import { useRetourFocus } from "./Structures";
+import { Empty } from "../../ui/Empty";
 
 // Administratif › Import CODA (v1 `administratio/coda_imports`) : déposer
 // l'extrait que la banque exporte, voir ce qu'il ferait (rien n'est écrit),
@@ -266,10 +267,10 @@ function Depot({ vue, annoncer }: { vue: VueCoda; annoncer: (t: string) => void 
   );
 }
 
-const soldeOuTiret = (cents: number | null) => (cents === null ? "–" : euros(cents));
+const soldeOuTiret = (cents: number | null) => (cents === null ? <Empty /> : euros(cents));
 
 function PastilleControle({ c }: { c: Controle | null }) {
-  if (!c || c.etat === "inconnu") return <span className="text-loam-600">–</span>;
+  if (!c || c.etat === "inconnu") return <Empty className="text-loam-600" />;
   return c.etat === "ok" ? (
     <span className="rounded-full bg-feuille-50 px-2 py-0.5 text-xs font-bold text-feuille-700">Tombe juste</span>
   ) : (
@@ -328,7 +329,7 @@ function Historique({ vue, params }: { vue: VueCoda; params: URLSearchParams }) 
                   <td className="whitespace-nowrap px-4 py-1 text-loam-700">{periode(i.periode.du, i.periode.au)}</td>
                   <td className="px-4 py-1 text-loam-700">{i.resultat}</td>
                   <td className="whitespace-nowrap px-4 py-1">{!i.defait && <PastilleControle c={i.controle} />}</td>
-                  <td className="px-4 py-1 text-loam-700">{i.par ?? "–"}</td>
+                  <td className="px-4 py-1 text-loam-700">{i.par ?? <Empty />}</td>
                 </tr>
               ))}
             </tbody>

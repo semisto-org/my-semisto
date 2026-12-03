@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, ty
 import { messageRefus, refusDe, type Option } from "../../api/administratif";
 import { focus } from "../academy/CadreAcademy";
 import { ChoixCherche, type Chercheur } from "./ChoixCherche";
+import { Empty } from "../../ui/Empty";
 
 // Une cellule du tableau qui se modifie sur place (v1 « façon Airtable »,
 // `administratio/_cellule_editable`) : la valeur est un bouton ; il ouvre,
@@ -115,7 +116,7 @@ export function CelluleEditable({
           onClick={ouvrir}
           className={`-mx-2 flex min-h-11 w-[calc(100%+1rem)] min-w-11 items-center rounded-lg px-2 text-left hover:bg-loam-900/5 ${focus}`}
         >
-          <span className="min-w-0 truncate">{vide ? <span className="text-loam-400">–</span> : affichage}</span>
+          <span className="min-w-0 truncate">{vide ? <Empty /> : affichage}</span>
           <span className="sr-only">, modifier {colonne.toLowerCase()}</span>
         </button>
       )}

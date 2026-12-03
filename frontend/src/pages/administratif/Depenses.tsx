@@ -42,6 +42,7 @@ import {
 } from "./PiecesCommunes";
 import { Tableau, type DefinitionColonne } from "./Tableau";
 import { Tiroir } from "./Tiroir";
+import { Empty } from "../../ui/Empty";
 
 // v2 : les Dépenses d'Administratif (v1 `administratio/expenses`). Les onglets
 // de statut comptés dans les autres filtres, les filtres de la v1 (mêmes
@@ -379,19 +380,19 @@ function Fiche({
         <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
           <div>
             <dt className={dt}>Date de facture</dt>
-            <dd className="m-0 tabular-nums">{jour(fiche.date_facture) ?? "–"}</dd>
+            <dd className="m-0 tabular-nums">{jour(fiche.date_facture) ?? <Empty />}</dd>
           </div>
           <div>
             <dt className={dt}>Date de paiement</dt>
-            <dd className="m-0 tabular-nums">{jour(fiche.date_paiement) ?? "–"}</dd>
+            <dd className="m-0 tabular-nums">{jour(fiche.date_paiement) ?? <Empty />}</dd>
           </div>
           <div>
             <dt className={dt}>Catégorie</dt>
-            <dd className="m-0">{fiche.categorie ?? "–"}</dd>
+            <dd className="m-0">{fiche.categorie ?? <Empty />}</dd>
           </div>
           <div>
             <dt className={dt}>Pôles</dt>
-            <dd className="m-0">{fiche.poles.length ? fiche.poles.map((p) => p.nom).join(", ") : "–"}</dd>
+            <dd className="m-0">{fiche.poles.length ? fiche.poles.map((p) => p.nom).join(", ") : <Empty />}</dd>
           </div>
           {fiche.structure && (
             <div>

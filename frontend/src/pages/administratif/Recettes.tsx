@@ -42,6 +42,7 @@ import {
 } from "./PiecesCommunes";
 import { Tableau, type DefinitionColonne } from "./Tableau";
 import { Tiroir } from "./Tiroir";
+import { Empty } from "../../ui/Empty";
 
 // v2 : les Recettes d'Administratif (v1 `administratio/revenues`), sur le
 // patron des Dépenses : onglets À encaisser, Brouillons, Encaissées ; les
@@ -385,11 +386,11 @@ function Fiche({
         <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
           <div>
             <dt className={dt}>Date</dt>
-            <dd className="m-0 tabular-nums">{jour(fiche.date) ?? "–"}</dd>
+            <dd className="m-0 tabular-nums">{jour(fiche.date) ?? <Empty />}</dd>
           </div>
           <div>
             <dt className={dt}>Date d'encaissement</dt>
-            <dd className="m-0 tabular-nums">{jour(fiche.date_encaissement) ?? "–"}</dd>
+            <dd className="m-0 tabular-nums">{jour(fiche.date_encaissement) ?? <Empty />}</dd>
           </div>
           <div>
             <dt className={dt}>Mode d'encaissement</dt>
@@ -397,7 +398,7 @@ function Fiche({
           </div>
           <div>
             <dt className={dt}>Catégorie</dt>
-            <dd className="m-0">{fiche.categorie ?? "–"}</dd>
+            <dd className="m-0">{fiche.categorie ?? <Empty />}</dd>
           </div>
           {fiche.rubrique && (
             <div>
@@ -407,7 +408,7 @@ function Fiche({
           )}
           <div>
             <dt className={dt}>Pôle</dt>
-            <dd className="m-0">{fiche.pole?.nom ?? "–"}</dd>
+            <dd className="m-0">{fiche.pole?.nom ?? <Empty />}</dd>
           </div>
           {fiche.structure && (
             <div>
@@ -417,7 +418,7 @@ function Fiche({
           )}
           <div>
             <dt className={dt}>Contribution au fonctionnement</dt>
-            <dd className="m-0 tabular-nums">{fiche.contribution_cents ? euros(fiche.contribution_cents) : "–"}</dd>
+            <dd className="m-0 tabular-nums">{fiche.contribution_cents ? euros(fiche.contribution_cents) : <Empty />}</dd>
           </div>
           {fiche.ventilation.length > 0 && (
             <div className="col-span-2">

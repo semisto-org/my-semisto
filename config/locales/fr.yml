@@ -3749,6 +3749,8 @@ fr:
     none: Aucun hub
   shared:
     welcome: Bienvenue
+    # Une cellule vide : lue « non renseigné » par un lecteur d'écran (empty_cell, <Empty />).
+    empty_cell: "non renseigné"
     # #1174 — le typeahead de contact partagé (shared/_contact_picker).
     contact_picker:
       empty: "Aucun contact ne correspond."
