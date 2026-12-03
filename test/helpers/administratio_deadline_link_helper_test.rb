@@ -18,4 +18,14 @@ class AdministratioDeadlineLinkHelperTest < ActionView::TestCase
     assert_equal "/app/administratif/budget?annee=2027&structure_id=4",
                  deadline_link_path([ :administratio_budget_path, { structure_id: 4, year: 2027 } ])
   end
+
+  test "un subside ouvre sa fiche dans l'écran v2 des Subsides" do
+    hub = hubs(:wallonie)
+    structure = structures(:semisto_asbl)
+    funder = hub.contacts.create!(kind: "organisation", organisation_name: "Région wallonne (essai)")
+    subsidy = hub.subsidies.create!(structure: structure, funder: funder, title: "Biodiversité (essai)", status: "granted",
+                                    granted_cents: 1_000_00, report_due_on: Date.new(2027, 3, 31))
+    assert_equal "/app/administratif/subsides?piece=#{subsidy.id}&structure_id=#{structure.id}",
+                 deadline_link_path([ :administratio_subsidy_path, subsidy ])
+  end
 end
