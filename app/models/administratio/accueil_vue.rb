@@ -332,6 +332,7 @@ class Administratio::AccueilVue
          administratio_transactions_path: "/app/administratif/mouvements",
          administratio_reconciliation_path: "/app/administratif/rapprochement",
          administratio_peppol_invoices_path: "/app/administratif/peppol",
+         administratio_products_path: "/app/administratif/produits", administratio_sales_path: "/app/administratif/ventes",
          administratio_structures_path: "/app/administratif/structures",
          administratio_finance_categories_path: "/app/administratif/categories",
          administratio_coda_imports_path: "/app/administratif/coda",
