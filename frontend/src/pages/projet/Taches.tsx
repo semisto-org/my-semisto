@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
 import { Link, useLocation, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import {
@@ -9,17 +9,22 @@ import {
   type ListeTaches,
   type TacheProjet,
   type TachesDuProjet,
+  type TodosetProjet,
 } from "../../api/projectTodoset";
+import { useCreateTodolist } from "../../api/projectTodolist";
 import { ecartEnJours, echeance } from "../../lib/dates";
 import { ouvrirRecording } from "../../lib/v1";
 import { Avatar } from "../../ui/Avatar";
+import { type EditeurHandle } from "../messagerie/EditeurRiche";
+import { Corps } from "./ecriture";
 
 // L'onglet « Tâches » d'un projet v2 : son todoset, comme l'écran v1
 // (todosets/show) : les tâches libres en tête, puis les listes dans l'ordre v1,
 // leurs groupes, les accomplies repliées au pied de chaque liste, les listes
 // entièrement terminées repliées sous les autres.
 // Gestes portés : cocher, décocher, ajouter une tâche (titre seul) en fin de
-// liste, de groupe ou en tâche libre. Le reste s'ouvre dans la v1.
+// liste, de groupe ou en tâche libre, créer une liste ; chaque liste a sa page
+// (TodolistPage). Le reste (déplacer, copier, groupes, ordre, Hill Chart, modèles) s'ouvre en v1.
 
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
@@ -133,20 +138,24 @@ export function Taches() {
 // `niveau` : le niveau de titre des listes, 2 sous le titre de la page (onglet
 // Tâches d'un projet), 3 quand l'outil est monté sous un titre de niveau 2
 // (Academy › Tâches, un bloc par projet).
-// `pageTache` : une tâche s'ouvre sur sa page React (onglet Tâches du projet) ;
-// sans lui, sur la page v1.
+// `pageTache` : une tâche (et une liste) s'ouvre sur sa page React (onglet
+// Tâches du projet) ; sans lui, sur la page v1.
+// `pageListe` : la page d'une liste, dont le titre est le H1 de la page ; seule
+// sa liste est montrée, accomplies visibles comme en v1 (todolists/show).
 export function OutilTaches({
   donnees,
   projetId,
   titre,
   niveau = 2,
   pageTache = false,
+  pageListe = false,
 }: {
   donnees: TachesDuProjet;
   projetId: string;
   titre: RefObject<HTMLElement | null>;
   niveau?: 2 | 3;
   pageTache?: boolean;
+  pageListe?: boolean;
 }) {
   const cocher = useCocherTache(projetId);
   const [annonce, setAnnonce] = useState("");
@@ -231,7 +240,7 @@ export function OutilTaches({
       <p role="status" className="sr-only">
         {annonce}
       </p>
-      <Tableau donnees={donnees} />
+      {pageListe ? <ListeSeule liste={donnees.todoset!.listes[0]!} /> : <Tableau donnees={donnees} />}
     </EcranCtx.Provider>
   );
 }
@@ -294,12 +303,13 @@ function Tableau({ donnees }: { donnees: TachesDuProjet }) {
   return (
     <>
       <p className="m-0 text-sm text-loam-600">
-        Renommer, déplacer, créer une liste ou gérer les sous-tâches :{" "}
+        Déplacer ou copier une liste, ajouter un groupe, changer l'ordre, suivre sur le Hill Chart, utiliser un modèle :{" "}
         <a href={ouvrirRecording(todoset.id)} className={`font-bold text-brand-700 underline ${focusable}`}>
           ouvrir dans l'ancienne version
         </a>
         .
       </p>
+      {!ecran.lectureSeule && <NouvelleListe donnees={todoset} />}
 
       {avecLibres && (
         <section aria-label="Tâches libres" className="flex flex-col">
@@ -311,7 +321,7 @@ function Tableau({ donnees }: { donnees: TachesDuProjet }) {
 
       {rien && (
         <p className="m-0 text-loam-700">
-          {ecran.lectureSeule ? "Aucune tâche dans ce projet." : "Aucune liste pour l'instant. Tu peux jeter une tâche ci-dessus, ou créer une liste dans l'ancienne version."}
+          {ecran.lectureSeule ? "Aucune tâche dans ce projet." : "Aucune liste pour l'instant. Tu peux créer une liste, ou jeter une tâche ci-dessus."}
         </p>
       )}
 
@@ -352,9 +362,15 @@ function Liste({ liste }: { liste: ListeTaches }) {
   return (
     <section aria-labelledby={titreId} className="flex flex-col rounded-2xl border border-loam-900/10 bg-white px-4 py-3 shadow-sm sm:px-6">
       <TitreListe id={titreId} tabIndex={-1} className={`m-0 text-xl font-black text-brand-800 [overflow-wrap:anywhere] ${titreFocus}`}>
-        <a href={ouvrirRecording(liste.id)} className={`inline-flex min-h-11 items-center text-brand-800 no-underline hover:underline ${focusable}`}>
-          {liste.title}
-        </a>
+        {ecran.enReact ? (
+          <Link to={`/projets/${ecran.projetId}/todolists/${liste.id}`} className={`inline-flex min-h-11 items-center text-brand-800 no-underline hover:underline ${focusable}`}>
+            {liste.title}
+          </Link>
+        ) : (
+          <a href={ouvrirRecording(liste.id)} className={`inline-flex min-h-11 items-center text-brand-800 no-underline hover:underline ${focusable}`}>
+            {liste.title}
+          </a>
+        )}
       </TitreListe>
       {liste.description && <p className="m-0 mt-1 text-sm text-loam-600 [overflow-wrap:anywhere]">{liste.description}</p>}
       <Lignes taches={liste.taches} replis={[`ajout-${liste.id}`, `pli-${liste.id}`, titreId]} />
@@ -372,6 +388,178 @@ function Liste({ liste }: { liste: ListeTaches }) {
       <Accomplies bloc={String(liste.id)} taches={liste.terminees} replis={[`ajout-${liste.id}`, titreId]} />
       {!avecGroupes && ajout}
     </section>
+  );
+}
+
+// La liste seule, sous le H1 de sa page : ses tâches, ses groupes (titres de
+// niveau 2), l'ajout, puis les accomplies VISIBLES, sans pli (v1 todolists/show).
+function ListeSeule({ liste }: { liste: ListeTaches }) {
+  const ecran = useEcran();
+  const avecGroupes = liste.groupes.length > 0;
+  const ajout = !ecran.lectureSeule && <Ajout conteneur={{ kind: "liste", id: liste.id }} nom={`la liste « ${liste.title} »`} />;
+  return (
+    <div className="flex flex-col">
+      <Lignes taches={liste.taches} replis={[`ajout-${liste.id}`]} />
+      {avecGroupes && ajout}
+      {liste.groupes.map((g) => (
+        <section key={g.id} aria-labelledby={`groupe-${g.id}`} className="mt-3 flex flex-col">
+          <h2 id={`groupe-${g.id}`} tabIndex={-1} className={`m-0 text-base font-bold text-loam-800 [overflow-wrap:anywhere] ${titreFocus}`}>
+            {g.title}
+          </h2>
+          <Lignes taches={g.taches} replis={[`ajout-${g.id}`, `ajout-${liste.id}`, `groupe-${g.id}`]} />
+          {!ecran.lectureSeule && <Ajout conteneur={{ kind: "liste", id: g.id }} nom={`le groupe « ${g.title} »`} />}
+        </section>
+      ))}
+      {!avecGroupes && ajout}
+      {liste.terminees.length > 0 && (
+        <section aria-labelledby={`accomplies-${liste.id}`} className="mt-4 flex flex-col">
+          <h2 id={`accomplies-${liste.id}`} tabIndex={-1} className={`m-0 text-sm font-bold uppercase tracking-wide text-feuille-700 ${titreFocus}`}>
+            Accomplies
+          </h2>
+          <Lignes taches={liste.terminees} replis={[`accomplies-${liste.id}`, `ajout-${liste.id}`]} />
+        </section>
+      )}
+    </div>
+  );
+}
+
+// « Nouvelle liste » (v1 todosets/_new_list_form) : un nom, une description
+// facultative. Créée, la liste prend sa place dans l'onglet, et le focus son titre.
+function NouvelleListe({ donnees }: { donnees: TodosetProjet }) {
+  const ecran = useEcran();
+  const creer = useCreateTodolist(ecran.projetId);
+  const ids = useId();
+  const [ouvert, setOuvert] = useState(false);
+  const [nom, setNom] = useState("");
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [nErreur, setNErreur] = useState(0);
+  const [cible, setCible] = useState<string | null>(null);
+  const declencheur = useRef<HTMLButtonElement>(null);
+  const champ = useRef<HTMLInputElement>(null);
+  const editeur = useRef<EditeurHandle>(null);
+  const refermer = useRef(false);
+
+  useEffect(() => {
+    if (ouvert) champ.current?.focus();
+    else if (refermer.current) {
+      refermer.current = false;
+      declencheur.current?.focus();
+    }
+  }, [ouvert]);
+
+  // La liste créée apparaît au rechargement de l'onglet : son titre prend le
+  // focus dès qu'il est rendu.
+  useEffect(() => {
+    if (cible === null) return;
+    const el = document.getElementById(cible);
+    if (!el) return;
+    el.focus();
+    setCible(null);
+  }, [cible, donnees]);
+
+  const fermer = () => {
+    refermer.current = true;
+    setOuvert(false);
+    setNom("");
+    setErreur(null);
+  };
+
+  const echouer = (texte: string) => {
+    setErreur(texte);
+    setNErreur((n) => n + 1);
+    champ.current?.focus();
+  };
+
+  const envoyer = (e: FormEvent) => {
+    e.preventDefault();
+    if (creer.isPending) return;
+    const titre = nom.trim();
+    if (!titre) return echouer("Donne un nom à la liste.");
+    setErreur(null);
+    creer.mutate(
+      { todosetId: donnees.id, hubId: ecran.hubId, title: titre, description: editeur.current?.html() ?? "" },
+      {
+        onSuccess: (r) => {
+          setOuvert(false);
+          setNom("");
+          ecran.annoncer(`Liste « ${titre} » créée.`);
+          setCible(`liste-${r.recording.id}`);
+        },
+        onError: (err) =>
+          echouer(
+            err instanceof ApiError && err.code === "read_only_project"
+              ? "Tu lis ce projet sans pouvoir y écrire."
+              : "La liste n'a pas pu être créée. Réessaie.",
+          ),
+      },
+    );
+  };
+
+  if (!ouvert) {
+    return (
+      <div>
+        <button
+          ref={declencheur}
+          type="button"
+          onClick={() => setOuvert(true)}
+          className={`${bouton} bg-brand-600 px-4 text-white focus-visible:outline-offset-2`}
+        >
+          Nouvelle liste
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <form
+      noValidate
+      onSubmit={envoyer}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          fermer();
+        }
+      }}
+      aria-label="Nouvelle liste"
+      className="flex flex-col gap-4 rounded-2xl border border-loam-900/10 bg-white px-4 py-4 shadow-sm sm:px-6"
+    >
+      <div className="flex flex-col gap-1">
+        <label htmlFor={`${ids}-nom`} className="text-sm font-bold text-loam-800">
+          Nom de la liste
+        </label>
+        <input
+          ref={champ}
+          id={`${ids}-nom`}
+          type="text"
+          value={nom}
+          autoComplete="off"
+          maxLength={500}
+          readOnly={creer.isPending}
+          aria-invalid={erreur ? true : undefined}
+          aria-describedby={erreur ? `${ids}-erreur` : undefined}
+          onChange={(e) => setNom(e.target.value)}
+          className={`min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-base font-bold text-loam-900 sm:text-[15px] ${focusable}`}
+        />
+        {erreur && (
+          <p key={nErreur} id={`${ids}-erreur`} role="alert" className="m-0 text-sm font-bold text-danger-700">
+            {erreur}
+          </p>
+        )}
+      </div>
+      <Corps ids={ids} editeur={editeur} initial="" libelle="Description (facultative)" />
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="submit"
+          aria-disabled={creer.isPending || undefined}
+          className={`${bouton} bg-brand-600 px-4 text-white focus-visible:outline-offset-2 aria-disabled:cursor-wait aria-disabled:opacity-70`}
+        >
+          {creer.isPending ? "Création…" : "Créer la liste"}
+        </button>
+        <button type="button" onClick={fermer} className={`${bouton} border border-loam-900/15 bg-white text-loam-700`}>
+          Annuler
+        </button>
+      </div>
+    </form>
   );
 }
 

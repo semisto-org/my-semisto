@@ -874,6 +874,21 @@ class OpenapiGenerator
       "/my/timesheets" => { "get" => { "summary" => "The bearer's timesheets (time-tracking-enabled projects only) + total hours. " \
                                                     "Each line carries billable and beyond_package (#1242 — billable hours logged beyond " \
                                                     "the client's agreed package; still counted in billable and in total_hours)." } },
+      "/my/timesheets/report" => { "get" => {
+        "summary" => "« Mes heures » (#747), as the v1 screen reads it: my timesheets in the current hub over a range, from the same " \
+                     "query as the v1 screen, Reporting and the profile (Reports::TimesheetQuery, time-tracking-enabled projects only). " \
+                     "Range: preset (month|quarter|year|all, default year) or from/to (ISO dates, they win). Requires projecto. Read only. " \
+                     "from, to, preset; ratio {share (whole percent, null without hours), total_hours, within_package_hours, " \
+                     "beyond_package_hours, volunteer_hours, billable_hours, value_cents and valued_hours (null without rates)}; " \
+                     "by_project [{project_id, name, hours, within_package_hours, beyond_package_hours, volunteer_hours, reporting_url or null}]; " \
+                     "entries [{id, worked_on, project {id, name}, description, hours, nature (billable|beyond_package|volunteer), " \
+                     "kilometers, kilometers_locked, edit_url}], newest first; csv_url (the v1 export over the same range).",
+        "parameters" => [
+          { "name" => "preset", "in" => "query", "schema" => { "type" => "string", "enum" => %w[month quarter year all] } },
+          { "name" => "from", "in" => "query", "schema" => { "type" => "string", "format" => "date" } },
+          { "name" => "to", "in" => "query", "schema" => { "type" => "string", "format" => "date" } }
+        ]
+      } },
       "/my/bookmarks" => { "get" => { "summary" => "The bearer's bookmarked recordings in the current hub, most recent first: " \
                                                       "[{id, type, type_label (the type's name in the bearer's language), title (may be null), project, project_id}]" } },
       # v2 — l'accueil unique.
@@ -1053,6 +1068,17 @@ class OpenapiGenerator
                               "category_id" => { "type" => "integer", "nullable" => true } }
           } } } }
         } },
+      "/my/projects/{project_id}/todolists/{id}" => { "get" => {
+        "summary" => "One to-do list of a project (the v1 list page), resolved like the Tasks tab (404 when the project cannot be opened, " \
+                     "when the list is trashed, is the loose-to-dos system list, or lives outside the project's To-dos tool). Requires " \
+                     "projecto, checked in the project's hub. date, projet {id, name, hub_id, archived, read_only, writable}, todoset {id, title}, " \
+                     "liste (the list shape of GET /my/projects/{project_id}/todoset, plus status, auteur, created_at and description_html " \
+                     "rendered by ActionText, sanitized), fraction {done, total}, commentaires, commentaires_clos, boosts, abonnes, abonne, " \
+                     "edit {description_editable, description_source_html} or null when read-only. Gestures stay on PATCH /todolists/{id}, " \
+                     "POST /todolists/{id}/todos, PATCH /recordings/{id} and the recordings spine, with the project's hub in X-Hub-Id.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/projects/{project_id}/todos/{id}" => { "get" => {
         "summary" => "One to-do of a project (the v1 to-do page), resolved like the Tasks tab (404 when the project cannot be " \
                      "opened, or when the to-do is trashed, under a trashed list or parent, or outside the project's visible To-dos " \

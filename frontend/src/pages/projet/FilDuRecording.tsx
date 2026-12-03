@@ -13,9 +13,12 @@ export type Cible = FilDuRecording & {
   projet: { hub_id: number; writable: boolean };
   recordingId: number;
   cles: readonly QueryKey[];
-  // « Suivre ce message », « Suivre ce document », « Suivre ce fichier ».
-  genre: "message" | "document" | "fichier" | "lien";
+  // « Suivre ce message », « Suivre ce document », « Suivre ce fichier », « Suivre cette liste ».
+  genre: "message" | "document" | "fichier" | "lien" | "liste";
 };
+
+// « ce message », « cette liste ».
+const ceGenre = (genre: Cible["genre"]) => `${genre === "liste" ? "cette" : "ce"} ${genre}`;
 
 const bouton = "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
 
@@ -73,7 +76,7 @@ export function Abonnes({ cible, annoncer }: { cible: Cible; annoncer: Annoncer 
     suivre.mutate(
       { hubId: cible.projet.hub_id, suivre: voulu },
       {
-        onSuccess: () => annoncer(voulu ? `Tu suis ce ${cible.genre}.` : `Tu ne suis plus ce ${cible.genre}.`),
+        onSuccess: () => annoncer(voulu ? `Tu suis ${ceGenre(cible.genre)}.` : `Tu ne suis plus ${ceGenre(cible.genre)}.`),
         onError: (e) => {
           const texte = refus(e, "Le changement n'a pas pu être enregistré.");
           setErreur(texte);
@@ -100,7 +103,7 @@ export function Abonnes({ cible, annoncer }: { cible: Cible; annoncer: Annoncer 
             className={`${bouton} gap-2 ${cible.abonne ? "bg-brand-600 text-white" : "bg-white text-brand-800 ring-1 ring-inset ring-brand-300"} aria-disabled:opacity-60`}
           >
             {cible.abonne && <span aria-hidden="true">✓</span>}
-            Suivre ce {cible.genre}
+            Suivre {ceGenre(cible.genre)}
           </button>
         )}
         <p ref={phrase} tabIndex={-1} className="m-0 text-sm text-loam-700 focus:outline-none">
