@@ -241,8 +241,12 @@ describe("Academy, Activités", () => {
     stub();
     renderPage("/nulle-part");
     const entrees = await screen.findAllByRole("link", { name: "Academy" });
-    expect(entrees.length).toBe(2);
+    expect(entrees.length).toBe(1);
     expect(entrees[0]).toHaveAttribute("href", "/academy");
+    // Sur mobile, l'entrée vit dans la feuille « Plus ».
+    const mobile = screen.getAllByRole("navigation", { name: "Navigation principale" })[1]!;
+    fireEvent.click(within(mobile).getByRole("button", { name: "Plus" }));
+    expect(within(within(mobile).getByRole("dialog")).getByRole("link", { name: "Academy" })).toHaveAttribute("href", "/academy");
   });
 
   it("le serveur refuse (403) : l'accès est dit réservé", async () => {

@@ -6,8 +6,9 @@
 #
 # No gesture lives here. Creating a retro, writing a field of the template
 # (project sheet, AAR, checklist…), sticking a note, voting and deciding an
-# action all go through the existing API doors (`POST /recordings`,
-# `PATCH /recordings/{id}`), where `Retrospective.start!`, `#apply_fields!`,
+# action, commenting and boosting all go through the existing API doors
+# (`POST /recordings`, `PATCH /recordings/{id}`, `/recordings/{id}/comments`,
+# `/recordings/{id}/boost`, `/recordings/{id}/subscription`), where `Retrospective.start!`, `#apply_fields!`,
 # `RetroNote#vote!` and `#add_action!` hold the rules and the model guards
 # refuse a reader.
 class ProjectRetrospectivesPage
@@ -82,7 +83,10 @@ class ProjectRetrospectivesPage
         votes_per_person: Retrospective::VOTES_PER_PERSON,
         max_actions: Retrospective::MAX_ACTIONS,
         actions: retro.actions.map { |a| action_json(a) },
-        actions_list: retro.actions_list&.status == "active" ? { id: retro.actions_list.id, title: retro.actions_list.title } : nil
+        actions_list: retro.actions_list&.status == "active" ? { id: retro.actions_list.id, title: retro.actions_list.title } : nil,
+        # Under the session, as under every recording in v1 (`shared/boost_bar`,
+        # `shared/subscribers`, `shared/comment_thread`): written once for the spine.
+        **RecordingThreadFields.call(recording, viewer: user, writable: writable?)
       ),
       members: writable? ? members : []
     )

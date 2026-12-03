@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
+import type { ThreadData } from "./meetings";
 
 // GET /api/v1/my/projects/:id/retrospectives and .../retrospectives/:retroId:
 // the « Rétrospective » tool of a project, resolved in the project's hub
@@ -60,7 +61,7 @@ export type Retrospective = RetroSummary & {
   max_actions: number;
   actions: RetroAction[];
   actions_list: { id: number; title: string } | null;
-};
+} & Omit<ThreadData, "id" | "thread_separators">;
 
 export type RetrospectivePage = Header & { retrospective: Retrospective };
 
@@ -170,4 +171,42 @@ export function useVote(projectId: number, retroId: number, hubId: number) {
   return useNoteGesture(projectId, retroId, (v: { id: number; voted: boolean }) =>
     api(`/recordings/${v.id}`, { method: "PATCH", hubId, body: { voted: v.voted } }),
   );
+}
+
+// Step 4, an action decided: a to-do of the project, posed under the retro
+// (`POST /recordings`, type Todo, parent the retro), filed by the model in the
+// retro's actions list, three at most (422 retro_actions_full). Done or undone
+// by the to-do's own door (`PATCH /recordings/:id` with `completed`).
+export type NewAction = { title: string; assignee_id: number | null; due_on: string };
+
+export function useAddAction(projectId: number, retroId: number, hubId: number) {
+  return useNoteGesture(projectId, retroId, (a: NewAction) =>
+    api("/recordings", {
+      method: "POST",
+      hubId,
+      body: { type: "Todo", project_id: projectId, parent_id: retroId, title: a.title, due_on: a.due_on, assignee_ids: a.assignee_id ? [a.assignee_id] : [] },
+    }),
+  );
+}
+
+export function useCompleteAction(projectId: number, retroId: number, hubId: number) {
+  return useNoteGesture(projectId, retroId, (a: { id: number; completed: boolean }) =>
+    api(`/recordings/${a.id}`, { method: "PATCH", hubId, body: { completed: a.completed } }),
+  );
+}
+
+// « Préparer la rétro de suivi » (v1 `retrospectives#follow_up`): a new retro of
+// the follow-up kind, same template, dated on the follow-up visit, with the same
+// facilitator, under the same board.
+export function useStartFollowUp(projectId: number, hubId: number, boardId: number) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (r: { held_on: string | null; facilitator_id: number | null }) =>
+      api<{ recording: { id: number } }>("/recordings", {
+        method: "POST",
+        hubId,
+        body: { type: "Retrospective", kind: "follow_up", project_id: projectId, parent_id: boardId, held_on: r.held_on ?? "", facilitator_id: r.facilitator_id ?? "" },
+      }),
+    onSettled: () => client.invalidateQueries({ queryKey: retrospectivesKey(projectId) }),
+  });
 }
