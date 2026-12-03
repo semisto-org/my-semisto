@@ -13,6 +13,15 @@ module Semos
     end
   end
 
+  # Read an amount typed on a screen (« 1,5 », « 1.5 », « 1 000 ») into cents:
+  # the price of an outlet in Semos, its promo amount in euros. nil when the text
+  # is not a number. One reader for v1 and the API, so a typed amount never means
+  # two things.
+  def self.cents_from_text(text)
+    value = BigDecimal(text.to_s.gsub(/[[:space:]]/, "").tr(",", "."), exception: false)
+    value ? (value * 100).round.to_i : nil
+  end
+
   def self.percent(basis_points)
     number = ActiveSupport::NumberHelper.number_to_rounded(
       basis_points / 100.0, precision: 2, strip_insignificant_zeros: true, separator: ","

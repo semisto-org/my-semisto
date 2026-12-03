@@ -260,3 +260,98 @@ export const useModifierModeleListe = () =>
     api(`/hub_settings/todolist_templates/${id}`, { method: "PATCH", body: { todolist_template, items } }),
   );
 export const useSupprimerModeleListe = () => useEcriture<number, unknown>((id) => api(`/hub_settings/todolist_templates/${id}`, { method: "DELETE" }));
+
+// C8 — the members' space. Every Semos amount and label comes formatted by the
+// server (`Semos.amount`, the v1 translations): the screen never formats one.
+export type SemosOutlet = {
+  id: number;
+  pole_id: number;
+  title: string;
+  description: string;
+  price_cents: number;
+  price_label: string;
+  price_text: string;
+  promo_amount_cents: number | null;
+  promo_amount_text: string | null;
+  member_yearly_cap: number | null;
+  pole_wide_cap: boolean;
+  stock: number | null;
+  cap_label: string;
+  stock_label: string;
+  available_from: string | null;
+  available_until: string | null;
+  active: boolean;
+  sale: "on_sale" | "out_of_window" | "off_sale";
+  sale_label: string;
+  training_type_id: number | null;
+  training_type: string | null;
+};
+export type SemosRedemption = {
+  id: number;
+  code: string;
+  status: "pending" | "honored" | "cancelled";
+  quantity: number;
+  title: string;
+  pole: string;
+  member: string;
+  created_on: string;
+  amount_cents: number;
+  amount_label: string;
+  cancel_confirm: string | null;
+  closed_label: string | null;
+};
+export type SemosOutletsSettings = CadreReglages & {
+  open: boolean;
+  poles: { id: number; label: string }[];
+  training_types: { id: number; name: string }[];
+  catalogue: { pole: { id: number; label: string }; outlets: SemosOutlet[] }[];
+  pending: SemosRedemption[];
+  closed: SemosRedemption[];
+};
+// What the outlet form sends: amounts as TYPED TEXT (price in Semos, promo in
+// euros), read by the server with the same rule as v1 (`Semos.cents_from_text`).
+export type SemosOutletFields = {
+  title: string;
+  description: string;
+  price: string;
+  stock: string;
+  member_yearly_cap: string;
+  pole_wide_cap: boolean;
+  available_from: string;
+  available_until: string;
+  training_type_id: string;
+  promo_amount: string;
+  active: boolean;
+};
+
+export const useSemosOutletsSettings = (enabled = true) =>
+  useQuery(lecture<SemosOutletsSettings>("semos-outlets", "hub_reglages_semos_outlets", enabled));
+export const useCreateSemosOutlet = () =>
+  useEcriture<SemosOutletFields & { pole_id: number }, { semos_outlet: { id: number } }>((semos_outlet) =>
+    api("/hub_settings/semos_outlets", { method: "POST", body: { semos_outlet } }),
+  );
+export const useUpdateSemosOutlet = () =>
+  useEcriture<SemosOutletFields & { id: number }, unknown>(({ id, ...semos_outlet }) =>
+    api(`/hub_settings/semos_outlets/${id}`, { method: "PATCH", body: { semos_outlet } }),
+  );
+export const useSeedSemosOutlets = () =>
+  useEcriture<void, { semos_outlets: unknown[] }>(() => api("/hub_settings/semos_outlets/seed_ratified", { method: "POST" }));
+export const useHonorRedemption = () =>
+  useEcriture<number, unknown>((id) => api(`/hub_settings/semos_redemptions/${id}/honor`, { method: "PATCH" }));
+export const useCancelRedemption = () =>
+  useEcriture<number, unknown>((id) => api(`/hub_settings/semos_redemptions/${id}/cancel`, { method: "PATCH" }));
+
+export type MemberCandidate = { id: number; name: string; email: string };
+export type MarketplaceSettings = CadreReglages & {
+  candidates: MemberCandidate[];
+  moderator_ids: number[];
+  monthly_reward_cap: number;
+  pending_rewards: number;
+  pending_rewards_label: string | null;
+};
+export const useMarketplaceSettings = (enabled = true) =>
+  useQuery(lecture<MarketplaceSettings>("marketplace", "hub_reglages_marketplace", enabled));
+export const useUpdateMarketplace = () =>
+  useEcriture<{ moderator_ids: number[]; monthly_reward_cap: string }, unknown>((body) =>
+    api("/hub_settings/marketplace", { method: "PATCH", body }),
+  );

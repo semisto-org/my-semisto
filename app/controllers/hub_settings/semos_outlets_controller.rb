@@ -77,9 +77,6 @@ module HubSettings
       attrs
     end
 
-    def semos_cents(text)
-      value = BigDecimal(text.to_s.tr(",", ".").strip, exception: false)
-      value ? (value * 100).round.to_i : nil
-    end
+    def semos_cents(text) = Semos.cents_from_text(text)
   end
 end
