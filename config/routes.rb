@@ -2945,6 +2945,7 @@ end
       get "my/finances/treasury", to: "my_finances#treasury"
       get "my/finances/ledger", to: "my_finances#ledger"
       get "my/finances/pieces", to: "my_finances#pieces"
+      get "my/finances/poles", to: "my_finances#poles"
       get "my/finances/planned_expense_form", to: "my_finances#planned_expense_form"
       get "my/administratif/budget", to: "my_administratif_budget#show"
       post "my/administratif/budget", to: "my_administratif_budget#creer"

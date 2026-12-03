@@ -316,3 +316,63 @@ export function useFinancesPieces(search: URLSearchParams, enabled: boolean) {
     placeholderData: keepPreviousData,
   });
 }
+
+// ── Qui fait vivre quoi (F4) ────────────────────────────────────────────────
+
+export type FinancesPoles = {
+  frame: FinancesFrame;
+  title: string;
+  subtitle: string;
+  periods: Periods;
+  pots: {
+    title: string;
+    hint: string;
+    empty: string;
+    any: boolean;
+    items: { kind: "common" | "pole" | "project"; label: string; value: string; negative: boolean; closings: string }[];
+  };
+  waterfall?: {
+    title: string;
+    hint: string;
+    height: number;
+    zero: number;
+    coverage: string[];
+    bars: {
+      label: string;
+      kind: "pole" | "outside" | "common" | "result";
+      value: string;
+      negative: boolean;
+      bottom: number;
+      height: number;
+      value_bottom: number;
+      calcul: Calcul | null;
+    }[];
+  };
+  cards?: {
+    id: number;
+    label: string;
+    unlinked: boolean;
+    unlinked_text: string | null;
+    figures: { key: "revenues" | "direct" | "contribution"; label: string; value: string; calcul: Calcul | null }[];
+    hours: {
+      text: string;
+      split: string;
+      billable_bar: number;
+      semos_bar: number;
+      per_hour_label: string;
+      per_hour: string;
+      per_hour_calcul: Calcul | null;
+    } | null;
+  }[];
+  common?: { title: string; hint: string; total: string; items: { label: string; value: string; share: string; url: string }[] };
+};
+
+export function useFinancesPoles(search: URLSearchParams, enabled: boolean) {
+  const q = choisis(search, LEDGER_PARAMS);
+  return useQuery<FinancesPoles>({
+    queryKey: ["finances", "poles", q],
+    queryFn: ({ signal }) => api<{ finances_poles: FinancesPoles }>(`/my/finances/poles${q ? `?${q}` : ""}`, { signal }).then((r) => r.finances_poles),
+    enabled,
+    placeholderData: keepPreviousData,
+  });
+}
