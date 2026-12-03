@@ -11,3 +11,5 @@ fr:
     notes_rename_label: Nom de l'onglet
     notes_delete: Supprimer l'onglet
     notes_delete_confirm: "Supprimer l'onglet « %{title} » et tout son contenu ? Cette action est définitive."
+    notes_title_blank: Donne un nom à l'onglet.
+    notes_last: "Le carnet garde au moins un onglet : celui-ci ne se supprime pas."

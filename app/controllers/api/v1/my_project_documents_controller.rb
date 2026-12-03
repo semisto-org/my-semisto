@@ -11,6 +11,8 @@ module Api
     # project answers 403 read_only_project. Archive, trash and comments stay on
     # the recordings API.
     class MyProjectDocumentsController < BaseController
+      include ProjectHubResolution
+
       before_action -> { require_scope!(:projecto) }
 
       # « Nouveau document » (`documents#new` in v1).
@@ -91,19 +93,6 @@ module Api
         RecordingVisit.touch_visit(user: Current.user, recording: recording)
       rescue StandardError
         nil
-      end
-
-      def in_project_hub
-        project = Project.find(params[:project_id])
-        hub = Current.user.memberships.find_by(hub_id: project.hub_id)&.hub
-        raise ActiveRecord::RecordNotFound unless hub
-
-        Current.set(hub: hub) do
-          # The scope is judged in the PROJECT's hub, not only the token's.
-          next render_error("insufficient_scope", :forbidden, required: "projecto") unless @current_api_token.scope?(:projecto, hub)
-
-          yield Project.openable_by(Current.user, hub).where(is_template: false).find(project.id), hub
-        end
       end
     end
   end

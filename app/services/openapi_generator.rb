@@ -1066,6 +1066,31 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/projects/{project_id}/retrospectives" => { "get" => {
+        "summary" => "The « Rétrospective » tool of a project (v1 retrospective_boards#show and the « Nouvelle rétrospective » form), " \
+                     "resolved like the Tasks tab (404 when the project cannot be opened or has no visible retrospective board). " \
+                     "Requires projecto, checked in the project's hub. board_id picks one of the visible boards (the first one " \
+                     "otherwise; an unknown id is 404). project {id, name, hub_id, writable}, board {id, title}, boards [{id, title}], " \
+                     "retrospectives newest first [{id, title, kind, kind_label, held_on, held_on_label, facilitator {id, name} or null, " \
+                     "notes_count, actions_count, creator, created_at}], kinds [{value, label, default_title}], default_held_on, " \
+                     "members (who can facilitate; empty when read only). Create with POST /recordings (type Retrospective, " \
+                     "parent_id = board id).",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "board_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/projects/{project_id}/retrospectives/{id}" => { "get" => {
+        "summary" => "One retrospective of the board (v1 retrospectives#show), resolved like GET /my/projects/{project_id}/retrospectives " \
+                     "(404 when the retro is trashed or lives on another board); reading it counts as a visit. retrospective " \
+                     "{id, title, kind, kind_label, held_on, held_on_label, facilitator, steps (observations only for a follow-up), " \
+                     "project_sheet {row: {planned, actual}}, client_rating, client_liked, client_wished, key_moments, tensions, " \
+                     "aar {axis: {planned, happened, why, lesson}}, checklist {item: bool}, follow_up_on, follow_up_observations, " \
+                     "notes [{id, kind, text, author, mine, votes_count, voted}], votes_left, votes_per_person, max_actions, " \
+                     "actions [{id, title, completed, assignees, due_on, due_on_label}], actions_list {id, title} or null}, members. " \
+                     "Fields, notes, votes and actions are written through POST /recordings and PATCH /recordings/{id}.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "board_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/projects/{project_id}/todos/{id}/destinations" => { "get" => {
         "summary" => "Where the to-do can be moved or copied, resolved like GET /my/projects/{project_id}/todos/{id}: every project " \
                      "of its hub the bearer can write to that has a To-dos tool, with its active lists and their groups (the system " \
@@ -1126,6 +1151,55 @@ class OpenapiGenerator
           } } } }
         }
       },
+      "/my/projects/{project_id}/uploads" => { "post" => {
+        "summary" => "Add files to a folder of a project's « Docs & fichiers » vault (v1 uploads#create), resolved like the other " \
+                     "project tabs. Reserve and PUT each file with POST /direct_uploads in the project's hub first, then pass the " \
+                     "signed_ids here (at most 50). vault_id is one of the project's folders under a visible vault (default: the " \
+                     "first vault's root; any other id gives 404). Each file lands on its own: 201 {uploads [{id, title}], failures " \
+                     "[{signed_id, code}]} when at least one landed; 422 no_file_added, with the same uploads and failures, when none did. 403 read_only_project; 422 " \
+                     "files_required, too_many_files.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
+          "type" => "object",
+          "properties" => {
+            "vault_id" => { "type" => "integer" },
+            "signed_ids" => { "type" => "array", "items" => { "type" => "string" } },
+            "caption" => { "type" => "string" }
+          }
+        } } } }
+      } },
+      "/my/projects/{project_id}/uploads/{id}" => {
+        "get" => {
+          "summary" => "One file of a project's vault (the v1 file page), resolved like the other project tabs (404 when the " \
+                       "project cannot be opened, or when the file is trashed or outside the project's visible vaults): projet {id, " \
+                       "name, hub_id, archived, writable}, dossier {id, title}, fichier {id, title, status, auteur, created_at, caption, " \
+                       "notes_html (sanitized), file {filename, content_type, byte_size, checksum, download_url, preview_url, " \
+                       "expires_at} (signed links that open without a session and expire), transcribable}, versions [{id, filename, " \
+                       "auteur, created_at, file}] (newest first), voisins {precedent, suivant} ({id, title} or null, the files next to " \
+                       "it in its folder), commentaires, commentaires_clos, boosts, abonnes, abonne, edit (null unless I can write; else " \
+                       "{notes_editable, notes_source_html}). Gestures stay on /recordings/{id}/…, with the project's hub in X-Hub-Id.",
+          "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }, { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "patch" => {
+          "summary" => "Rename and annotate a file (v1 uploads#update): title, caption, notes (HTML). 403 read_only_project, 422 " \
+                       "title_required, 422 notes_not_editable when notes are sent while they carry attachments. Answers the file " \
+                       "page, as GET.",
+          "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }, { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+          "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
+            "type" => "object",
+            "properties" => { "title" => { "type" => "string" }, "caption" => { "type" => "string" }, "notes" => { "type" => "string" } }
+          } } } }
+        }
+      },
+      "/my/projects/{project_id}/uploads/{id}/replace" => { "post" => {
+        "summary" => "Replace a file with a new version (v1 uploads#replace, Upload#replace_with!): the current file is kept in " \
+                     "versions. signed_id comes from POST /direct_uploads in the project's hub. 403 read_only_project; 422 " \
+                     "invalid_signed_id, upload_incomplete, too_large. Answers the file page, as GET.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }, { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
+          "type" => "object", "required" => [ "signed_id" ], "properties" => { "signed_id" => { "type" => "string" } }
+        } } } }
+      } },
       "/my/projects/{project_id}/home" => { "get" => {
         "summary" => "The home page of a project, resolved in the project's own hub (one of mine; 404 otherwise, and for " \
                      "anything not openable there: closed Academy session, trash, template, the Builder project). Requires projecto, " \
@@ -1605,6 +1679,13 @@ class OpenapiGenerator
                           { "name" => "user_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "role", "in" => "query", "required" => true, "schema" => { "type" => "string", "enum" => %w[admin member] } } ]
       } },
+      # v2 : « Général », l'accueil des réglages du hub (admins du hub).
+      "/my/hub/settings/overview" => { "get" => {
+        "summary" => "The home of the v2 hub settings (as v1 /hub_settings): hub_settings_overview {hub, navigation (as /my/hub/reglages/personnes), " \
+                     "states {<navigation entry key> => {text, attention}}}: the state each tile shows (people count, language, welcome screen and " \
+                     "Google Agenda on or off, Semos vouchers to hand over, listings to review, notebook proposals or drafts); attention is true when it " \
+                     "waits for a gesture. Hub ADMINS only (403 forbidden)."
+      } },
       # v2 (C7) : les réglages simples et les intégrations du hub (admins du hub).
       "/my/hub/settings/simple" => { "get" => {
         "summary" => "The simple hub settings for the v2 screens Langue, Finances, Fiscalité, Écran d'accueil and Google Agenda (as v1 /hub_settings/*): " \
@@ -1630,9 +1711,26 @@ class OpenapiGenerator
       } },
       "/my/hub/settings/api_tokens/{id}" => { "delete" => {
         "summary" => "Revoke an API token of the hub (ApiToken#revoke!, as v1 /hub_settings/api_tokens/{id}/revoke). A token of another hub is a 404; " \
-                     "revoking a revoked token changes nothing. Returns {token} as in /my/hub/settings/api_tokens. Hub ADMINS only.",
+                     "revoking a revoked token changes nothing. Returns {token} as in /my/hub/settings/api_tokens. A gesture of the screen: " \
+                     "a Bearer token gets 403 screen_only. Hub ADMINS only.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/hub/settings/reassign" => {
+        "get" => {
+          "summary" => "Réassigner le travail de quelqu'un, the v2 screen (as v1 /hub_settings/reassignments/new): hub_reassignment {hub, navigation, " \
+                       "people [{id, name}], projects [{id, name, pole}] (active, not templates), actions [{key (reassign, unassign, add), label, hint}], " \
+                       "person_id, project_id, counts (with a person) {todos, cards, total, text} or null}. What the gesture would touch is counted " \
+                       "before acting. Hub ADMINS only.",
+          "parameters" => [ { "name" => "person_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } },
+                            { "name" => "project_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
+        },
+        "post" => {
+          "summary" => "Apply the reassignment (MassReassignment, as v1 POST /hub_settings/reassignments): {person_id, project_id (optional), " \
+                       "mass_action (reassign, unassign, add), target_id (reassign, add)}. Returns hub_reassignment as the GET (counts after) " \
+                       "with touched and message. 422 invalid_reassignment {message}, also when project_id is given but not found in the hub " \
+                       "(another hub, archived, a template): never all projects. Hub ADMINS only."
+        }
+      },
       "/my/hub/reglages/exports" => {
         "get" => {
           "summary" => "Réglages du hub › Données › Exports (v1 /hub_settings/exports): hub_settings_exports {hub, navigation, exports (the 20 latest) " \

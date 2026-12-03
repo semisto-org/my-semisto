@@ -119,11 +119,15 @@ class OuvrirController < ApplicationController
   }.freeze
 
   # Une tâche ouvre sa liste, la ligne en édition, comme « Mes tâches » v1 ;
-  # le reste, sa page ou à défaut son projet, comme la page « Tout ».
+  # une rétrospective, l'étape demandée par l'écran v2 (`?step=`, seulement
+  # une étape qu'elle a : `RetrospectivesController#show` lit le même
+  # paramètre) ; le reste, sa page ou à défaut son projet, comme la page « Tout ».
   def destination(recording)
     geste = GESTES_DU_COFFRE[params[:geste].to_s]
     if geste && recording.recordable_type == "Vault" && recording.bucket&.writable_by?(Current.user)
       geste.call(helpers, recording)
+    elsif recording.recordable_type == "Retrospective" && (step = params[:step].to_s.presence_in(recording.recordable.steps))
+      helpers.retrospective_path(recording, step: step)
     elsif recording.recordable_type.in?(%w[Todo Card])
       helpers.my_task_open_path(recording)
     else
