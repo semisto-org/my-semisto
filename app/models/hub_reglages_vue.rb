@@ -40,7 +40,7 @@ class HubReglagesVue
           entree("personnes", "/app/hub/reglages/personnes"),
           entree("groupes", "/app/hub/reglages/groupes"),
           entree("welcome_screen", "/app/hub/settings/welcome-screen"),
-          entree("reaffecter", CHEMINS.hub_settings_new_reassignment_path)
+          entree("reaffecter", "/app/hub/settings/reassign")
         ]),
         groupe("semos", [
           entree("debouches", "/app/hub/reglages/semos-outlets"),

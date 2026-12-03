@@ -1637,9 +1637,26 @@ class OpenapiGenerator
       } },
       "/my/hub/settings/api_tokens/{id}" => { "delete" => {
         "summary" => "Revoke an API token of the hub (ApiToken#revoke!, as v1 /hub_settings/api_tokens/{id}/revoke). A token of another hub is a 404; " \
-                     "revoking a revoked token changes nothing. Returns {token} as in /my/hub/settings/api_tokens. Hub ADMINS only.",
+                     "revoking a revoked token changes nothing. Returns {token} as in /my/hub/settings/api_tokens. A gesture of the screen: " \
+                     "a Bearer token gets 403 screen_only. Hub ADMINS only.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/hub/settings/reassign" => {
+        "get" => {
+          "summary" => "Réassigner le travail de quelqu'un, the v2 screen (as v1 /hub_settings/reassignments/new): hub_reassignment {hub, navigation, " \
+                       "people [{id, name}], projects [{id, name, pole}] (active, not templates), actions [{key (reassign, unassign, add), label, hint}], " \
+                       "person_id, project_id, counts (with a person) {todos, cards, total, text} or null}. What the gesture would touch is counted " \
+                       "before acting. Hub ADMINS only.",
+          "parameters" => [ { "name" => "person_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } },
+                            { "name" => "project_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
+        },
+        "post" => {
+          "summary" => "Apply the reassignment (MassReassignment, as v1 POST /hub_settings/reassignments): {person_id, project_id (optional), " \
+                       "mass_action (reassign, unassign, add), target_id (reassign, add)}. Returns hub_reassignment as the GET (counts after) " \
+                       "with touched and message. 422 invalid_reassignment {message}, also when project_id is given but not found in the hub " \
+                       "(another hub, archived, a template): never all projects. Hub ADMINS only."
+        }
+      },
       "/my/hub/reglages/exports" => {
         "get" => {
           "summary" => "Réglages du hub › Données › Exports (v1 /hub_settings/exports): hub_settings_exports {hub, navigation, exports (the 20 latest) " \
