@@ -102,6 +102,13 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_equal "publish_at_required", erreur
 
+    assert_no_difference -> { @moi.drafts.count } do
+      post base(p), params: { commit_action: "schedule", title: "Trop tard", body: "<p>Hier</p>", publish_at: 1.hour.ago.in_time_zone(@hub.timezone).strftime("%Y-%m-%dT%H:%M") },
+                    headers: ORIGINE, as: :json
+    end
+    assert_response :unprocessable_content
+    assert_equal "publish_at_past", erreur
+
     post base(p), params: { commit_action: "schedule", title: "Plus tard", body: "<p>Demain</p>", publish_at: "2030-01-15T09:30" },
                   headers: ORIGINE, as: :json
     assert_response :created
@@ -154,6 +161,13 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
 
     patch "#{base(p)}/#{m.id}", params: { title: "Le plan du verger" }, headers: ORIGINE, as: :json
     assert_response :success
+    assert_equal "Le plan du verger", m.reload.title
+    assert_equal 1, m.recordable.reload.body.body.attachments.size
+
+    # Un PATCH direct du corps perdrait la pièce jointe : refusé, rien ne bouge.
+    patch "#{base(p)}/#{m.id}", params: { title: "Écrasé", body: "<p>Sans le plan</p>" }, headers: ORIGINE, as: :json
+    assert_response :unprocessable_content
+    assert_equal "body_not_editable", erreur
     assert_equal "Le plan du verger", m.reload.title
     assert_equal 1, m.recordable.reload.body.body.attachments.size
   end

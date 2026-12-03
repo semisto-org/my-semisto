@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import {
@@ -65,6 +65,10 @@ const refusServeur = (e: unknown, defaut: string) => {
       return "Écris ton message avant de l'enregistrer.";
     case "publish_at_required":
       return "Choisis une date et une heure pour programmer la publication.";
+    case "publish_at_past":
+      return "Cette date est déjà passée : choisis une date et une heure à venir.";
+    case "body_not_editable":
+      return "Le texte de ce message porte des pièces jointes : modifie-le dans l'ancienne version.";
     default:
       return defaut;
   }
@@ -161,6 +165,7 @@ function TitreEtCategorie({
   setCategorie,
   categories,
   erreur,
+  cle,
   occupe,
   champTitre,
 }: {
@@ -171,6 +176,8 @@ function TitreEtCategorie({
   setCategorie: (c: string) => void;
   categories: CategorieProposee[];
   erreur?: string;
+  // Change à chaque tentative refusée : l'alerte du champ est redite.
+  cle: number;
   occupe: boolean;
   champTitre: React.RefObject<HTMLInputElement | null>;
 }) {
@@ -193,7 +200,7 @@ function TitreEtCategorie({
           className={champ}
         />
         {erreur && (
-          <p id={`${ids}-titre-erreur`} className="m-0 text-sm font-bold text-red-700">
+          <p key={cle} id={`${ids}-titre-erreur`} role="alert" className="m-0 text-sm font-bold text-red-700">
             {erreur}
           </p>
         )}
@@ -238,12 +245,14 @@ function Corps({
   editeur,
   initial,
   erreur,
+  cle = 0,
   onChange,
 }: {
   ids: string;
   editeur: React.RefObject<EditeurHandle | null>;
   initial: string;
   erreur?: string;
+  cle?: number;
   onChange?: (html: string) => void;
 }) {
   return (
@@ -262,7 +271,7 @@ function Corps({
         onChange={onChange}
       />
       {erreur && (
-        <p id={`${ids}-corps-erreur`} className="m-0 text-sm font-bold text-red-700">
+        <p key={cle} id={`${ids}-corps-erreur`} role="alert" className="m-0 text-sm font-bold text-red-700">
           {erreur}
         </p>
       )}
@@ -278,6 +287,8 @@ export function NouveauMessage() {
   const tableauDemande = params.get("tableau");
   const requete = useComposeurMessage(projetId, tableauDemande);
   const h1 = useRef<HTMLHeadingElement>(null);
+  // Arriver sur l'écran pose le focus sur son titre (navigation dans l'app).
+  useEffect(() => h1.current?.focus(), []);
   const c = requete.data;
   const retour = tableauDemande ? `/projets/${projetId}/messages?tableau=${encodeURIComponent(tableauDemande)}` : `/projets/${projetId}/messages`;
 
@@ -331,6 +342,7 @@ function FormulaireNouveau({
   const [choisis, setChoisis] = useState<number[]>([]);
   const [date, setDate] = useState("");
   const [erreurs, setErreurs] = useState<Erreurs>({});
+  const [nErreurs, setNErreurs] = useState(0);
   const [alerte, setAlerte, nAlerte] = useAlerte();
   const [enCours, setEnCours] = useState<Envoi["action"] | null>(null);
   const occupe = ecrire.isPending;
@@ -344,6 +356,7 @@ function FormulaireNouveau({
     if (action !== "publish" && vide) e.corps = "Écris ton message avant de l'enregistrer.";
     if (action === "schedule" && !date) e.date = "Choisis une date et une heure pour programmer la publication.";
     setErreurs(e);
+    setNErreurs((n) => n + 1);
     setAlerte(null);
     if (e.titre) return champTitre.current?.focus();
     if (e.corps) return editeur.current?.focus();
@@ -375,6 +388,13 @@ function FormulaireNouveau({
           setEnCours(null);
           const defaut =
             action === "publish" ? "Le message n'a pas pu être publié. Ton texte est gardé." : "Le brouillon n'a pas pu être enregistré. Ton texte est gardé.";
+          // Une date passée est l'erreur d'un champ : elle se dit sur lui.
+          if (err instanceof ApiError && err.code === "publish_at_past") {
+            setErreurs({ date: refusServeur(err, defaut) });
+            setNErreurs((n) => n + 1);
+            champDate.current?.focus();
+            return;
+          }
           setAlerte(refusServeur(err, defaut));
         },
       },
@@ -398,14 +418,15 @@ function FormulaireNouveau({
         setCategorie={setCategorie}
         categories={composeur.categories}
         erreur={erreurs.titre}
+        cle={nErreurs}
         occupe={occupe}
         champTitre={champTitre}
       />
-      <Corps ids={ids} editeur={editeur} initial="" erreur={erreurs.corps} onChange={setCorps} />
+      <Corps ids={ids} editeur={editeur} initial="" erreur={erreurs.corps} cle={nErreurs} onChange={setCorps} />
 
       <fieldset className="m-0 flex min-w-0 flex-col gap-2 rounded-xl border border-loam-200/70 bg-loam-50/40 p-3">
         <legend className="px-1 text-sm font-bold text-loam-800">En publiant, prévenir…</legend>
-        <label className="flex items-start gap-2 text-[15px] text-loam-800">
+        <label className="flex min-h-11 items-start gap-2 py-2 text-[15px] text-loam-800">
           <input
             type="radio"
             name={`${ids}-notify`}
@@ -420,11 +441,11 @@ function FormulaireNouveau({
             )}
           </span>
         </label>
-        <label className="flex items-center gap-2 text-[15px] text-loam-800">
+        <label className="flex min-h-11 items-center gap-2 text-[15px] text-loam-800">
           <input type="radio" name={`${ids}-notify`} checked={mode === "selected"} onChange={() => setMode("selected")} className="h-5 w-5 flex-none" />
           Des personnes précises
         </label>
-        <label className="flex items-center gap-2 text-[15px] text-loam-800">
+        <label className="flex min-h-11 items-center gap-2 text-[15px] text-loam-800">
           <input type="radio" name={`${ids}-notify`} checked={mode === "none"} onChange={() => setMode("none")} className="h-5 w-5 flex-none" />
           Ne prévenir personne
         </label>
@@ -488,7 +509,7 @@ function FormulaireNouveau({
           Heure de Bruxelles. Le message reste un brouillon, modifiable, jusqu'à sa publication.
         </p>
         {erreurs.date && (
-          <p id={`${ids}-date-erreur`} className="m-0 text-sm font-bold text-red-700">
+          <p key={nErreurs} id={`${ids}-date-erreur`} role="alert" className="m-0 text-sm font-bold text-red-700">
             {erreurs.date}
           </p>
         )}
@@ -509,6 +530,7 @@ export function ModifierMessage() {
   const valide = [projetId, msgId].every((n) => Number.isInteger(n) && n > 0);
   const requete = useMessageDuProjet(projetId, msgId);
   const h1 = useRef<HTMLHeadingElement>(null);
+  useEffect(() => h1.current?.focus(), []);
   const d = requete.data;
   const pageDuMessage = `/projets/${projetId}/messages/${msgId}`;
 
@@ -565,6 +587,7 @@ function FormulaireModifier({
   const [categorie, setCategorie] = useState(donnees.message.category ? String(donnees.message.category.id) : "");
   const [initial] = useState(edit.body_source_html ?? "");
   const [erreurs, setErreurs] = useState<Erreurs>({});
+  const [nErreurs, setNErreurs] = useState(0);
   const [alerte, setAlerte, nAlerte] = useAlerte();
   const occupe = modifier.isPending;
   const pageDuMessage = `/projets/${projetId}/messages/${messageId}`;
@@ -574,6 +597,7 @@ function FormulaireModifier({
     if (occupe) return;
     if (!titre.trim()) {
       setErreurs({ titre: "Donne un titre à ton message." });
+      setNErreurs((n) => n + 1);
       setAlerte(null);
       champTitre.current?.focus();
       return;
@@ -600,6 +624,7 @@ function FormulaireModifier({
         setCategorie={setCategorie}
         categories={edit.categories}
         erreur={erreurs.titre}
+        cle={nErreurs}
         occupe={occupe}
         champTitre={champTitre}
       />

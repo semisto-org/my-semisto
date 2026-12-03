@@ -395,6 +395,7 @@ function Gestes({ donnees, titre, annoncer }: { donnees: MessageDuProjet; titre:
         <ConfirmationEnLigne
           texte="Mettre ce message à la corbeille ?"
           libelle="Mettre à la corbeille"
+          nommeeParLaQuestion
           danger
           envoi={corbeille.isPending}
           onConfirmer={() =>

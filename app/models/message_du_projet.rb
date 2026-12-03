@@ -62,14 +62,23 @@ class MessageDuProjet
     m = message.recordable
     return nil unless writable && m.editable_by?(user)
 
-    contenu = m.body&.body
-    body_editable = contenu.nil? || contenu.attachments.none?
     {
-      body_editable: body_editable,
-      body_source_html: (ActionController::Base.helpers.sanitize(contenu&.to_html.to_s) if body_editable),
+      body_editable: body_editable?,
+      body_source_html: (ActionController::Base.helpers.sanitize(m.body&.body&.to_html.to_s) if body_editable?),
       categories: MessageComposer.categories_for(projet, user, keep: m.message_category).map { |c| categorie(c) }
     }
   end
+
+  public
+
+  # Le corps se réécrit sans rien perdre : il ne porte aucune pièce jointe. La
+  # même règle garde le PATCH (`my_project_messages#update`), pas seulement l'écran.
+  def body_editable?
+    contenu = message.recordable.body&.body
+    contenu.nil? || contenu.attachments.none?
+  end
+
+  private
 
   def categorie(c) = { id: c.id, label: c.label, news: MySemisto::NouvellesDuMois.categorie?(c) }
 

@@ -919,7 +919,7 @@ class OpenapiGenerator
                        "draft saves MY draft bound for the board (category and notify choice kept) and answers 201 {draft: {id, publish_at}}; " \
                        "schedule does the same with publish_at (the hub's local time). 403 read_only_project when I cannot write, " \
                        "403 category_reserved for « Nouvelles du mois » unless hub admin, 404 for an unknown board_id, 422 title_required " \
-                       "(publish), body_required (draft, schedule), publish_at_required (schedule).",
+                       "(publish), body_required (draft, schedule), publish_at_required and publish_at_past (schedule).",
           "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
           "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
             "type" => "object",
@@ -967,7 +967,8 @@ class OpenapiGenerator
       },
         "patch" => {
           "summary" => "Edit a message (v1 messages#update, Message#revise!): only the keys sent change. Author or hub admin only " \
-                       "(403 not_editable); 403 read_only_project, 403 category_reserved, 422 title_required for an empty title. " \
+                       "(403 not_editable); 403 read_only_project, 403 category_reserved, 422 title_required for an empty title, " \
+                       "422 body_not_editable when body is sent for a message whose body carries attachments (edit.body_editable false). " \
                        "Answers the message page, as GET.",
           "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                             { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],

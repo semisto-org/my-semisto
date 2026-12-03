@@ -184,7 +184,37 @@ describe("Nouveau message", () => {
     await waitFor(() => expect(titre).toHaveFocus());
     expect(titre).toHaveAttribute("aria-invalid", "true");
     expect(titre).toHaveAccessibleDescription("Donne un titre à ton message.");
+    // L'erreur du champ est une alerte, redite à chaque tentative (clic ou Entrée).
+    const alerte = screen.getByRole("alert");
+    expect(alerte).toHaveTextContent("Donne un titre à ton message.");
+    fireEvent.submit(titre.closest("form")!);
+    await waitFor(() => expect(screen.getByRole("alert")).not.toBe(alerte));
+    expect(screen.getByRole("alert")).toHaveTextContent("Donne un titre à ton message.");
+    expect(titre).toHaveAccessibleDescription("Donne un titre à ton message.");
     expect(appels.some((a) => a.method === "POST")).toBe(false);
+  });
+
+  it("le titre de l'écran prend le focus à l'arrivée ; les choix de notification font 44 px", async () => {
+    stub();
+    renderPage("/projets/7/messages/nouveau");
+    await screen.findByRole("textbox", { name: "Titre" });
+    expect(screen.getByRole("heading", { level: 1, name: "Nouveau message" })).toHaveFocus();
+    for (const nom of [/Les 2 personnes abonnées/, "Des personnes précises", "Ne prévenir personne"]) {
+      expect(screen.getByRole("radio", { name: nom }).closest("label")).toHaveClass("min-h-11");
+    }
+  });
+
+  it("une date passée, refusée par le serveur, se dit sur le champ", async () => {
+    stub({ refus: { "POST /my/projects/7/messages": { status: 422, code: "publish_at_past" } } });
+    renderPage("/projets/7/messages/nouveau");
+    await screen.findByRole("textbox", { name: "Titre" });
+    ecrire("<p>Hier</p>");
+    const date = screen.getByLabelText("Date et heure de publication");
+    fireEvent.change(date, { target: { value: "2020-01-01T09:00" } });
+    fireEvent.click(screen.getByRole("button", { name: "Programmer la publication" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Cette date est déjà passée");
+    await waitFor(() => expect(date).toHaveFocus());
+    expect(date).toHaveAttribute("aria-invalid", "true");
   });
 
   it("enregistrer le brouillon : un corps est exigé, puis retour au tableau avec l'annonce", async () => {
@@ -213,6 +243,7 @@ describe("Nouveau message", () => {
     await waitFor(() => expect(date).toHaveFocus());
     expect(date).toHaveAttribute("aria-invalid", "true");
     expect(date).toHaveAccessibleDescription(/Choisis une date et une heure/);
+    expect(screen.getByRole("alert")).toHaveTextContent("Choisis une date et une heure pour programmer la publication.");
 
     fireEvent.change(date, { target: { value: "2026-12-04T09:00" } });
     fireEvent.click(screen.getByRole("button", { name: "Programmer la publication" }));
@@ -286,6 +317,22 @@ describe("Modifier un message", () => {
     expect(appels.find((a) => a.method === "PATCH")?.body).not.toHaveProperty("body");
   });
 
+  it("titre vidé : alerte redite à chaque tentative ; le titre de l'écran a le focus à l'arrivée", async () => {
+    const appels = stub();
+    renderPage("/projets/7/messages/101/modifier");
+    const titre = await screen.findByRole("textbox", { name: "Titre" });
+    expect(screen.getByRole("heading", { level: 1, name: "Modifier le message" })).toHaveFocus();
+    fireEvent.change(titre, { target: { value: " " } });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    const alerte = await screen.findByRole("alert");
+    expect(alerte).toHaveTextContent("Donne un titre à ton message.");
+    await waitFor(() => expect(titre).toHaveFocus());
+    expect(titre).toHaveAccessibleDescription("Donne un titre à ton message.");
+    fireEvent.submit(titre.closest("form")!);
+    await waitFor(() => expect(screen.getByRole("alert")).not.toBe(alerte));
+    expect(appels.some((a) => a.method === "PATCH")).toBe(false);
+  });
+
   it("sans droit de modifier : le dit, sans formulaire", async () => {
     stub({ message: { ...structuredClone(MESSAGE), edit: null } });
     renderPage("/projets/7/messages/101/modifier");
@@ -339,14 +386,14 @@ describe("Gestes sur un message", () => {
     await screen.findByRole("heading", { level: 1, name: "Plantation samedi" });
     const declencheur = screen.getByRole("button", { name: "Mettre à la corbeille" });
     fireEvent.click(declencheur);
-    const groupe = screen.getByRole("group", { name: "Mettre à la corbeille" });
+    const groupe = screen.getByRole("group", { name: "Mettre ce message à la corbeille ?" });
     expect(groupe).toHaveTextContent("Mettre ce message à la corbeille ?");
     fireEvent.click(within(groupe).getByRole("button", { name: "Annuler" }));
     await waitFor(() => expect(declencheur).toHaveFocus());
     expect(appels.some((a) => a.method === "DELETE")).toBe(false);
 
     fireEvent.click(declencheur);
-    fireEvent.click(within(screen.getByRole("group", { name: "Mettre à la corbeille" })).getByRole("button", { name: "Mettre à la corbeille" }));
+    fireEvent.click(within(screen.getByRole("group", { name: "Mettre ce message à la corbeille ?" })).getByRole("button", { name: "Mettre à la corbeille" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/messages"));
     expect(appels.find((a) => a.method === "DELETE")).toMatchObject({ hub: "3" });
     await waitFor(() => expect(statut()).toHaveTextContent("Message mis à la corbeille."));

@@ -53,6 +53,7 @@ module Api
           when "schedule"
             publish_at = Draft.publish_time_in(hub, params[:publish_at])
             next render_error("publish_at_required", :unprocessable_content) if publish_at.nil?
+            next render_error("publish_at_past", :unprocessable_content) if publish_at <= Time.current
 
             save_draft(composer, hub, publish_at: publish_at)
           else
@@ -70,9 +71,13 @@ module Api
       # Seules les clés présentes bougent.
       def update
         dans_le_hub_du_projet do |projet, hub|
-          message = MessageDuProjet.new(Current.user, projet, hub, params[:id]).message
+          vue = MessageDuProjet.new(Current.user, projet, hub, params[:id])
+          message = vue.message
           next render_error("not_editable", :forbidden) unless message.recordable.editable_by?(Current.user)
           next render_error("title_required", :unprocessable_content) if params.key?(:title) && params[:title].blank?
+          # Réécrire un corps qui porte des pièces jointes les perdrait : refusé,
+          # comme l'écran qui ne le met pas dans l'éditeur.
+          next render_error("body_not_editable", :unprocessable_content) if params.key?(:body) && !vue.body_editable?
 
           attrs = params.permit(:title, :body, :category_id).to_h
           attrs[:message_category_id] = attrs.delete(:category_id) if attrs.key?(:category_id)
