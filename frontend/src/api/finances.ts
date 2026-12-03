@@ -426,3 +426,102 @@ export function useReviewSemosFlag() {
     onSettled: () => client.invalidateQueries({ queryKey: ["finances", "semos"] }),
   });
 }
+
+// ── « Décider ensemble » (F6) ───────────────────────────────────────────────
+
+export type FinancesDecide = {
+  frame: FinancesFrame;
+  title: string;
+  subtitle: string;
+  signals: {
+    title: string;
+    none: string;
+    items: {
+      key: "below_threshold" | "late_receivables" | "pending_quotes" | "missing_documents";
+      level: "watch" | "act" | "follow";
+      level_label: string;
+      title: string;
+      body: string | null;
+      items: { label: string; days: string; amount: string }[];
+      moves: { label: string; url: string | null }[];
+    }[];
+  };
+  // Le point de départ du brouillon « Et si… ? » : rien n'est enregistré.
+  simulator: {
+    title: string;
+    hint: string;
+    spend: string;
+    spend_hint: string;
+    extra: string;
+    extra_hint: string;
+    margin: string;
+    ok: string;
+    below: string;
+    threshold_label: string;
+    method: string;
+    threshold_cents: number;
+    spend_max_cents: number;
+    extra_max_cents: number;
+    step_cents: number;
+    months: { label: string; end_cents: number }[];
+  } | null;
+  actions: { title: string; body: string; planned: string; planned_url: string; ask: string; ask_url: string | null };
+};
+
+export function useFinancesDecide(structureId: string | null, enabled: boolean) {
+  return useQuery<FinancesDecide>({
+    queryKey: ["finances", "decide", structureId],
+    queryFn: ({ signal }) => api<{ finances_decide: FinancesDecide }>(`/my/finances/decide${avecStructure(structureId)}`, { signal }).then((r) => r.finances_decide),
+    enabled,
+    placeholderData: keepPreviousData,
+  });
+}
+
+// ── « Coûts et budget » (F6) ────────────────────────────────────────────────
+
+type Chiffre = { value: string; calcul: Calcul | null };
+
+export type FinancesUnitCosts = {
+  frame: FinancesFrame;
+  title: string;
+  subtitle: string;
+  no_data: string;
+  trainings: {
+    title: string;
+    hint: string;
+    columns: Record<"training" | "participants" | "revenue_pp" | "cost_pp" | "margin_pp", string>;
+    rows: { id: number; name: string; url: string; totals: string; participants: string; revenue_pp: Chiffre; cost_pp: Chiffre; margin_pp: Chiffre & { negative: boolean } }[];
+  };
+  designs: {
+    title: string;
+    hint: string;
+    none: string;
+    missing: string | null;
+    columns: Record<"project" | "area" | "expenses" | "hours" | "per_m2", string>;
+    rows: { id: number; name: string; url: string; area: string; expenses: string; hours: string; per_m2: Chiffre }[];
+  };
+  budget: {
+    title: string;
+    export: string;
+    export_url: string;
+    hint: string;
+    poles: {
+      label: string;
+      revenues: string;
+      expenses: string;
+      result: string;
+      negative: boolean;
+      lines: { kind: "revenue" | "expense"; kind_label: string; category: string; amount: string }[];
+    }[];
+  };
+};
+
+export function useFinancesUnitCosts(structureId: string | null, enabled: boolean) {
+  return useQuery<FinancesUnitCosts>({
+    queryKey: ["finances", "unit_costs", structureId],
+    queryFn: ({ signal }) =>
+      api<{ finances_unit_costs: FinancesUnitCosts }>(`/my/finances/unit_costs${avecStructure(structureId)}`, { signal }).then((r) => r.finances_unit_costs),
+    enabled,
+    placeholderData: keepPreviousData,
+  });
+}

@@ -2229,6 +2229,26 @@ class OpenapiGenerator
           "parameters" => [ { "name" => "structure_id", "in" => "query", "schema" => { "type" => "string" } } ]
         }
       },
+      "/my/finances/decide" => {
+        "get" => {
+          "summary" => "The Finances decide screen (/financio/decide, « Décider ensemble »): frame, title, subtitle, signals {title, none, items [{key " \
+                       "below_threshold|late_receivables|pending_quotes|missing_documents, level watch|act|follow, level_label, title, body, items [{label, days, " \
+                       "amount}], moves [{label, url}]}]}, simulator (null without a safety threshold or for an empty structure) {labels, threshold_cents, " \
+                       "spend_max_cents, extra_max_cents, step_cents, months [{label, end_cents}]}: the starting point of a draft computed in the browser, " \
+                       "nothing is saved; actions {title, body, planned, planned_url, ask, ask_url}. Requires financio.",
+          "parameters" => [ { "name" => "structure_id", "in" => "query", "schema" => { "type" => "string" } } ]
+        }
+      },
+      "/my/finances/unit_costs" => {
+        "get" => {
+          "summary" => "The Finances costs and budget screen (/financio/costs-and-budget, « Coûts et budget »): frame, title, subtitle, no_data, trainings " \
+                       "{title, hint, columns, rows [{id, name, url, totals, participants, revenue_pp, cost_pp {value, calcul}, margin_pp {value, negative, " \
+                       "calcul}]}}, designs {title, hint, none, missing, columns, rows [{id, name, url, area, expenses, hours, per_m2 {value, calcul}]}}, budget " \
+                       "{title, export, export_url (the CSV stays GET /financio/budget), hint, poles [{label, revenues, expenses, result, negative, lines " \
+                       "[{kind revenue|expense, kind_label, category, amount}]}]}. Requires financio.",
+          "parameters" => [ { "name" => "structure_id", "in" => "query", "schema" => { "type" => "string" } } ]
+        }
+      },
       "/my/finances/planned_expense_form" => {
         "get" => {
           "summary" => "What the « Signaler une dépense prévue » form offers: frame, labels, created (the confirmation text), default_structure_id, " \
