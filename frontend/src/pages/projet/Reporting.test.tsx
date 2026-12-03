@@ -180,12 +180,15 @@ describe("Reporting d'un projet", () => {
     renderPage();
     expect(await screen.findByText(/introuvable, ou tu n'as pas accès à son reporting/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Réessayer" })).toBeNull();
+    await attendreFocus("heading", { name: "Reporting" });
   });
 
   it("erreur serveur : Réessayer recharge et rend le focus au titre", async () => {
     stub(RAPPORT, 3);
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Réessayer" }, { timeout: 5000 }));
+    const reessayer = await screen.findByRole("button", { name: "Réessayer" }, { timeout: 5000 });
+    await attendreFocus("heading", { name: "Reporting" });
+    fireEvent.click(reessayer);
     const titre = await screen.findByRole("heading", { level: 1, name: "Forêt comestible d'Erpent" });
     await waitFor(() => expect(document.activeElement).toBe(titre));
   });

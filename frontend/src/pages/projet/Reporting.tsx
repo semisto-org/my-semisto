@@ -41,8 +41,10 @@ export function Reporting() {
   const requete = useReportingDuProjet(projetId);
   const titre = useRef<HTMLHeadingElement>(null);
   const donnees = requete.data;
-  useFocusALArrivee(donnees ? donnees.projet.id : null, titre);
   const introuvable = !valide || (!donnees && requete.error instanceof ApiError && [403, 404].includes(requete.error.status));
+  // Le titre prend le focus à l'arrivée du reporting, et aussi quand il ne
+  // vient pas (introuvable, ou erreur à réessayer) : jamais BODY.
+  useFocusALArrivee(donnees ? donnees.projet.id : introuvable ? "introuvable" : requete.isError ? "erreur" : null, titre);
 
   return (
     <div className="flex max-w-[1120px] flex-col gap-6 pb-10">

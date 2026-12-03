@@ -1,0 +1,60 @@
+# Golden output of « D'où vient ce chiffre ? », captured from the v1 rendering
+# BEFORE the Financio::Calculs refactor (main ad75e60ad), on build_financio_world!
+# at 2026-11-18 10:00. One line per detail panel: its title => its result line.
+home:
+- Disponible sur les comptes => = Disponible 25 200 €
+- Combien de mois on tient => = Autonomie 10,1 mois
+- Résultat 2026, à ce jour => = Résultat +11 250 €
+- Ce qu'on nous doit => = Total 1 000 €
+- Ce qu'on doit => = Total 600 €
+treasury:
+- Disponible sur les comptes => = Disponible 25 200 €
+- Début de décembre 2026 => = Solde, aujourd'hui 25 200 €
+- Début de janvier 2027 => = Solde, décembre 2026 23 900 €
+- Début de février 2027 => = Solde, janvier 2027 23 400 €
+- À encaisser en décembre 2026 => = Total 1 000 €
+- 'Recettes habituelles en décembre 2026 => = Moyenne : 24 000 € ÷ 12 mois 2 000 €'
+- 'Recettes habituelles en janvier 2027 => = Moyenne : 24 000 € ÷ 12 mois 2 000 €'
+- 'Recettes habituelles en février 2027 => = Moyenne : 24 000 € ÷ 12 mois 2 000 €'
+- À payer en décembre 2026 => = Total 600 €
+- Dépenses prévues en décembre 2026 => = Total 1 200 €
+- 'Charges courantes en décembre 2026 => = Moyenne : 15 000 € ÷ 6 mois 2 500 €'
+- 'Charges courantes en janvier 2027 => = Moyenne : 15 000 € ÷ 6 mois 2 500 €'
+- 'Charges courantes en février 2027 => = Moyenne : 15 000 € ÷ 6 mois 2 500 €'
+- Fin de décembre 2026 => = Solde en fin de mois 23 900 €
+- Fin de janvier 2027 => = Solde en fin de mois 23 400 €
+- Fin de février 2027 => = Solde en fin de mois 22 900 €
+- Ce qu'on nous doit => = Total 1 000 €
+- Ce qu'on doit => = Total 600 €
+ledger_year:
+- Recettes du 1 janvier 2026 au 18 novembre 2026 => = Total 15 200 €
+- Dépenses du 1 janvier 2026 au 18 novembre 2026 => = Total 3 950 €
+- Résultat de la période => = Résultat +11 250 €
+- Catégorie « Design » => = Total 9 200 €
+- Catégorie « Formations » => = Total 5 000 €
+- Catégorie « Non classé » => = Total 1 000 €
+- Catégorie « Plants » => = Total 1 850 €
+- Catégorie « Hébergement » => = Total 1 500 €
+- Catégorie « Assurances » => = Total 600 €
+poles:
+- Contribution du pôle Design Lab => = Contribution +7 350 €
+- Contribution du pôle Academy => = Contribution +3 500 €
+- Recettes sans pôle => = Total 1 000 €
+- Dépenses communes => = Total 600 €
+- Résultat de la période => = Résultat +11 250 €
+- Recettes du pôle Design Lab => = Total 9 200 €
+- Dépenses directes du pôle Design Lab => = Total 1 850 €
+- Contribution du pôle Design Lab => = Contribution +7 350 €
+- Contribution par heure, pôle Design Lab => = Contribution par heure passée 565 €/h
+- Recettes du pôle Academy => = Total 5 000 €
+- Dépenses directes du pôle Academy => = Total 1 500 €
+- Contribution du pôle Academy => = Contribution +3 500 €
+mileage:
+- Coût des déplacements => = Total 50 €
+unit_costs:
+- Coût au m², Chapelle => = Par m² 3,70 €/m²
+reporting:
+- Encaissé sur les projets => = Total 9 200 €
+- Heures sur les projets => = Total 13 h
+- Solde de Chapelle => = Solde +7 350 €
+- Par heure travaillée, Chapelle => = Par heure 1 273 €/h

@@ -874,6 +874,21 @@ class OpenapiGenerator
       "/my/timesheets" => { "get" => { "summary" => "The bearer's timesheets (time-tracking-enabled projects only) + total hours. " \
                                                     "Each line carries billable and beyond_package (#1242 — billable hours logged beyond " \
                                                     "the client's agreed package; still counted in billable and in total_hours)." } },
+      "/my/timesheets/report" => { "get" => {
+        "summary" => "« Mes heures » (#747), as the v1 screen reads it: my timesheets in the current hub over a range, from the same " \
+                     "query as the v1 screen, Reporting and the profile (Reports::TimesheetQuery, time-tracking-enabled projects only). " \
+                     "Range: preset (month|quarter|year|all, default year) or from/to (ISO dates, they win). Requires projecto. Read only. " \
+                     "from, to, preset; ratio {share (whole percent, null without hours), total_hours, within_package_hours, " \
+                     "beyond_package_hours, volunteer_hours, billable_hours, value_cents and valued_hours (null without rates)}; " \
+                     "by_project [{project_id, name, hours, within_package_hours, beyond_package_hours, volunteer_hours, reporting_url or null}]; " \
+                     "entries [{id, worked_on, project {id, name}, description, hours, nature (billable|beyond_package|volunteer), " \
+                     "kilometers, kilometers_locked, edit_url}], newest first; csv_url (the v1 export over the same range).",
+        "parameters" => [
+          { "name" => "preset", "in" => "query", "schema" => { "type" => "string", "enum" => %w[month quarter year all] } },
+          { "name" => "from", "in" => "query", "schema" => { "type" => "string", "format" => "date" } },
+          { "name" => "to", "in" => "query", "schema" => { "type" => "string", "format" => "date" } }
+        ]
+      } },
       "/my/bookmarks" => { "get" => { "summary" => "The bearer's bookmarked recordings in the current hub, most recent first: " \
                                                       "[{id, type, type_label (the type's name in the bearer's language), title (may be null), project, project_id}]" } },
       # v2 — l'accueil unique.
@@ -1053,6 +1068,17 @@ class OpenapiGenerator
                               "category_id" => { "type" => "integer", "nullable" => true } }
           } } } }
         } },
+      "/my/projects/{project_id}/todolists/{id}" => { "get" => {
+        "summary" => "One to-do list of a project (the v1 list page), resolved like the Tasks tab (404 when the project cannot be opened, " \
+                     "when the list is trashed, is the loose-to-dos system list, or lives outside the project's To-dos tool). Requires " \
+                     "projecto, checked in the project's hub. date, projet {id, name, hub_id, archived, read_only, writable}, todoset {id, title}, " \
+                     "liste (the list shape of GET /my/projects/{project_id}/todoset, plus status, auteur, created_at and description_html " \
+                     "rendered by ActionText, sanitized), fraction {done, total}, commentaires, commentaires_clos, boosts, abonnes, abonne, " \
+                     "edit {description_editable, description_source_html} or null when read-only. Gestures stay on PATCH /todolists/{id}, " \
+                     "POST /todolists/{id}/todos, PATCH /recordings/{id} and the recordings spine, with the project's hub in X-Hub-Id.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/projects/{project_id}/todos/{id}" => { "get" => {
         "summary" => "One to-do of a project (the v1 to-do page), resolved like the Tasks tab (404 when the project cannot be " \
                      "opened, or when the to-do is trashed, under a trashed list or parent, or outside the project's visible To-dos " \
@@ -1312,6 +1338,20 @@ class OpenapiGenerator
                      "adhesions, categories [{label, prises, quota}]} or null, pointages [{id, personne, date, description, heures, " \
                      "nature (facturable|hors_forfait|benevole)}] newest first, suivi_du_temps (time tracking enabled).",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/activity" => { "get" => {
+        "summary" => "« Mon activité », as the v1 screen reads it (#742): MY events in the current hub, project access honoured " \
+                     "(Event.visible_to), slices of #{MonActivite::PAGE_LIMIT}, consecutive creations folded into a batch. " \
+                     "q filters on the item's title or the project's name. Requires projecto. Read only. " \
+                     "jours [{date, aujourdhui, suite (continuation of the previous slice's last day), silence, " \
+                     "entrees [{id, at, heure, phrase, contexte, extrait, lien {app|v1} or null, elements [{id, titre, coche, lien}]}]}] " \
+                     "(trashed items left out), suite {cursor_at, cursor_id, after_day} or null: pass them back, with the same q, for the next slice.",
+        "parameters" => [
+          { "name" => "q", "in" => "query", "schema" => { "type" => "string" } },
+          { "name" => "cursor_at", "in" => "query", "schema" => { "type" => "string", "format" => "date-time" } },
+          { "name" => "cursor_id", "in" => "query", "schema" => { "type" => "integer" } },
+          { "name" => "after_day", "in" => "query", "schema" => { "type" => "string", "format" => "date" } }
+        ]
       } },
       "/my/notifications" => { "get" => { "summary" => "« Pour toi », all hubs merged: a_toi (mentions, comments, messages, assignments, check-ins, unread) and du_nouveau (other unread of the last 7 days), one line per thread, messaging, boosts, reminders and event created/updated left out." } },
       "/my/search" => {
@@ -2123,6 +2163,39 @@ class OpenapiGenerator
                      "filing before the assembly).",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      # v2 (F1b) : la lentille Finances en React, en lecture (scope financio).
+      "/my/finances/overview" => {
+        "get" => {
+          "summary" => "The Finances overview screen (/financio, « En bref »): frame {structure_id (id or all), structure_name, structures [{id, name, empty}] " \
+                       "(only when the hub has several), empty, freshness {state empty|stale|fresh|unknown, title, text}, nav [{key, label, url, current}], ask_url}, " \
+                       "title, subtitle, and unless the structure is empty: verdict {key, title, chip, text, consolidated}, kpis {available, autonomy (gauge), result, " \
+                       "outstanding {to_collect, to_pay, late, late_text}}, chart (SVG geometry and legend), moves, bars, trust. Every computed amount carries " \
+                       "calcul {title, open_label, lines [{op, label, value, url, hint}], more, more_text, hover_count, hover_more_text, result, note, links [{label, url}], " \
+                       "click_hint} (« D'où vient ce chiffre ? »). Amounts come formatted. Requires financio; structure_id all = every structure, " \
+                       "an unknown or foreign id = the hub's default structure.",
+          "parameters" => [ { "name" => "structure_id", "in" => "query", "schema" => { "type" => "string" } } ]
+        }
+      },
+      "/my/finances/treasury" => {
+        "get" => {
+          "summary" => "The Finances treasury screen (/financio/treasury, « Trésorerie »): frame (as /my/finances/overview), title, subtitle, and unless " \
+                       "the structure is empty: accounts {title, total_label, total, calcul, items [{id, name, structure (when all structures), balance, negative, " \
+                       "bar, last_movement}]}, projection {title, hint, line, months, rows [{key start|receivables|habitual|payables|planned|running|end, label, " \
+                       "hint, strong, cells [{value, tone strong|zero|plus|minus, calcul}]}], threshold {label, cells [{below, text}]} (null without a threshold), " \
+                       "method}, receivables and payables {title, total, calcul, empty, items [{id, name, who, due, late, amount}] (12 at most), more}, " \
+                       "planned {title, add, empty, withdraw, withdraw_confirm, withdrawn, not_yours, items [{id, due, name, by, amount, mine}]}. mine = the user reported it and it " \
+                       "is still planned: DELETE /financio/planned_expenses/{id} withdraws it. Requires financio.",
+          "parameters" => [ { "name" => "structure_id", "in" => "query", "schema" => { "type" => "string" } } ]
+        }
+      },
+      "/my/finances/planned_expense_form" => {
+        "get" => {
+          "summary" => "What the « Signaler une dépense prévue » form offers: frame, labels, created (the confirmation text), default_structure_id, " \
+                       "min_date, poles [{id, label}] (enabled), structures [{id, name}], categories (enabled expense labels). The form posts to " \
+                       "POST /financio/planned_expenses. Requires financio.",
+          "parameters" => [ { "name" => "structure_id", "in" => "query", "schema" => { "type" => "string" } } ]
+        }
+      },
       # v2 (A22) : le budget annuel d'une structure (lentille administratio).
       "/my/administratif/budget" => {
         "get" => {
