@@ -1,0 +1,413 @@
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
+import { ApiError } from "../../api/client";
+import { urlExport, useContacts, usePromouvoirContact, type LigneContact, type ListeContacts } from "../../api/contacts";
+import { useMe } from "../../api/me";
+import { ecartEnJours, ilYa, jourDe } from "../../lib/dates";
+import { ListeCherchable } from "../../ui/ListeCherchable";
+import { bouton, carte, CelluleContact, focus, Lien, ligneTableau, Pagination, pluriel, Tableau, Vide } from "../academy/annuaire/Cadre";
+import { BarreFiltres, Recherche, useFiltres } from "../academy/annuaire/Filtres";
+
+// v2 (C1) : la liste de la lentille Contacts, d'après l'écran v1
+// `/contacto/contacts` (`contacts/_list`) : Personnes ou Organisations, la
+// recherche dans tous les champs, les filtres Étiquette et Accès (personnes),
+// deux tris (Nom, Mise à jour), 60 par page, et l'export CSV du même filtre.
+// La fiche, la création, les doublons et la fusion restent en v1 pour l'instant.
+
+const NBSP = "\u00a0";
+
+// « il y a 3 jours », puis la date au-delà d'un mois.
+function depuis(iso: string) {
+  if (-ecartEnJours(jourDe(iso), jourDe(new Date())) <= 31) return ilYa(iso);
+  return `le ${new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso))}`;
+}
+
+export function Contacts() {
+  const me = useMe();
+  const lentille = me.data ? me.data.grants.includes("contacto") : null;
+  const { params, poser } = useFiltres();
+  const requete = useContacts(params, lentille === true);
+  const titre = useRef<HTMLHeadingElement>(null);
+  const refuse = lentille === false || (requete.error instanceof ApiError && requete.error.status === 403);
+  const d = requete.data;
+
+  return (
+    <div className="flex min-w-0 max-w-[1280px] flex-col gap-6">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <p className="m-0 text-xs font-bold uppercase tracking-wider text-brand-700">Contacts</p>
+          <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-loam-900 focus:outline-none">
+            Contacts (CRM)
+          </h1>
+        </div>
+        {d && !refuse && (
+          <div className="flex flex-wrap items-center gap-2">
+            <a href={urlExport(params)} download className={`${bouton} border border-loam-900/20 text-loam-900`} data-testid="contacts-export">
+              Exporter en CSV
+            </a>
+            <Lien url={d.liens.doublons} className={`${bouton} border border-loam-900/20 text-loam-900`}>
+              Doublons
+            </Lien>
+            <Lien url={d.liens.fusion} className={`${bouton} border border-loam-900/20 text-loam-900`}>
+              Fusionner
+            </Lien>
+            <Lien url={d.liens.nouveau} className={`${bouton} bg-encre text-white`} data-testid="contacts-nouveau">
+              Nouveau contact
+            </Lien>
+          </div>
+        )}
+      </header>
+
+      {refuse ? (
+        <div role="alert" className={`${carte} p-6`}>
+          <h2 className="m-0 text-xl font-black text-brand-800">Accès réservé</h2>
+          <p className="mb-0 mt-2 text-loam-700">Les Contacts sont réservés aux personnes qui en ont l'accès dans ce hub. Demande-le à un·e admin du hub.</p>
+        </div>
+      ) : requete.isPending ? (
+        <p role="status" className="m-0 text-loam-600">
+          Chargement des contacts…
+        </p>
+      ) : requete.isError && !d ? (
+        <div role="alert" className="flex flex-wrap items-center gap-3">
+          <p className="m-0">Impossible de charger les contacts.</p>
+          <button
+            type="button"
+            onClick={() => {
+              void requete.refetch().then(() => titre.current?.focus());
+            }}
+            className={`${bouton} bg-brand-600 text-white`}
+          >
+            Réessayer
+          </button>
+        </div>
+      ) : d ? (
+        <Contenu d={d} params={params} poser={poser} chargement={requete.isPlaceholderData} />
+      ) : null}
+    </div>
+  );
+}
+
+// Les liens qui changent la famille ou le tri gardent la recherche et
+// l'étiquette ; la page repart de 1, le filtre Accès (propre aux personnes)
+// tombe en changeant de famille, comme en v1.
+function avec(params: URLSearchParams, changements: Record<string, string | null>) {
+  const p = new URLSearchParams(params);
+  p.delete("page");
+  Object.entries(changements).forEach(([cle, valeur]) => (valeur ? p.set(cle, valeur) : p.delete(cle)));
+  const s = p.toString();
+  return s ? `?${s}` : "?";
+}
+
+function Contenu({
+  d,
+  params,
+  poser,
+  chargement,
+}: {
+  d: ListeContacts;
+  params: URLSearchParams;
+  poser: (cle: string, valeur: string) => void;
+  chargement: boolean;
+}) {
+  const f = d.filtres;
+  const personnes = d.type === "person";
+  const filtre = Boolean(f.q || f.tag_id || f.acces);
+  const promouvoir = usePromouvoirContact();
+  const [annonce, setAnnonce] = useState("");
+  const [erreur, setErreur] = useState<{ texte: string; n: number } | null>(null);
+  const [promu, setPromu] = useState<{ id: number; avant: ListeContacts } | null>(null);
+  const statut = useRef<HTMLParagraphElement>(null);
+  const alerte = useRef<HTMLParagraphElement>(null);
+
+  const annoncer = (texte: string) => setAnnonce((a) => (a === texte ? `${texte}${NBSP}` : texte));
+
+  // Après la promotion, une fois la liste relue, le focus va au nom de la
+  // personne (la cellule Accès a changé) : jamais perdu sur la page.
+  useEffect(() => {
+    if (promu === null || chargement || d === promu.avant) return;
+    const lien = document.querySelector<HTMLElement>(`[data-contact-id="${promu.id}"] [data-testid=contact-nom]`);
+    (lien ?? statut.current)?.focus();
+    setPromu(null);
+  }, [promu, chargement, d]);
+
+  useEffect(() => {
+    if (erreur) alerte.current?.focus();
+  }, [erreur]);
+
+  const lancerPromotion = (c: LigneContact) => {
+    if (promouvoir.isPending) return;
+    if (
+      !window.confirm(`Promouvoir ${c.nom} en membre adhérent ? L'adhésion est offerte et la personne reçoit l'e-mail de bienvenue avec l'accès à My Semisto.`)
+    )
+      return;
+    setErreur(null);
+    promouvoir.mutate(c.id, {
+      onSuccess: (r) => {
+        annoncer(r.already_member ? `${c.nom} était déjà membre de l'ASBL.` : `${c.nom} est maintenant membre de l'ASBL.`);
+        setPromu({ id: c.id, avant: d });
+      },
+      onError: (e) => {
+        const code = e instanceof ApiError ? e.code : "";
+        const texte =
+          code === "email_required"
+            ? `${c.nom} n'a pas d'e-mail : ajoute-le sur sa fiche pour ouvrir l'accès à My Semisto.`
+            : e instanceof ApiError && e.status === 403
+              ? "Seul·e un·e admin du hub peut promouvoir un contact."
+              : "La promotion n'a pas abouti. Réessaie.";
+        setErreur((avant) => ({ texte, n: (avant?.n ?? 0) + 1 }));
+      },
+    });
+  };
+
+  const tri = (cle: "nom" | "maj") => {
+    const actif = f.tri === cle;
+    const prochain = actif && f.sens === "asc" ? "desc" : "asc";
+    return {
+      actif,
+      aria: (actif ? (f.sens === "asc" ? "ascending" : "descending") : "none") as "ascending" | "descending" | "none",
+      url: avec(params, { tri: cle, sens: prochain }),
+      fleche: actif ? (f.sens === "desc" ? "▾" : "▴") : "",
+    };
+  };
+  const enTete = (cle: "nom" | "maj", libelle: string) => {
+    const t = tri(cle);
+    return (
+      <Link
+        to={t.url}
+        className={`inline-flex min-h-11 items-center gap-1 uppercase no-underline hover:text-brand-700 ${t.actif ? "text-brand-700" : ""} ${focus}`}
+        data-testid={`contacts-tri-${cle}`}
+      >
+        {libelle}
+        <span aria-hidden="true">{t.fleche}</span>
+      </Link>
+    );
+  };
+
+  const autre = personnes ? "organisation" : "person";
+  const entetes = [
+    { libelle: enTete("nom", "Contact"), tri: tri("nom").aria },
+    ...(personnes ? [{ libelle: "Organisations" }] : []),
+    { libelle: "Étiquettes" },
+    ...(personnes ? [{ libelle: "Accès My Semisto" }, { libelle: "Dernière connexion" }] : []),
+    { libelle: enTete("maj", "Mise à jour"), tri: tri("maj").aria, droite: true },
+  ];
+
+  return (
+    <>
+      <nav aria-label="Type de contact" className="-mt-2">
+        <ul className="m-0 inline-flex list-none gap-1 rounded-full bg-loam-900/5 p-1">
+          {(
+            [
+              ["person", "Personnes"],
+              ["organisation", "Organisations"],
+            ] as const
+          ).map(([type, libelle]) => (
+            <li key={type}>
+              <Link
+                to={avec(params, { type: type === "person" ? null : type, acces: null })}
+                aria-current={d.type === type ? "page" : undefined}
+                className={`inline-flex min-h-11 items-center rounded-full px-4 text-[15px] no-underline ${focus} ${
+                  d.type === type ? "bg-encre font-bold text-white" : "text-loam-700 hover:bg-loam-900/5"
+                }`}
+                data-testid={`contacts-type-${type}`}
+              >
+                {libelle}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <BarreFiltres actifs={filtre} garder={["type"]}>
+        <Recherche onChercher={(q) => poser("q", q)} testId="contacts-q" />
+        <ListeCherchable
+          etiquette="Filtrer par étiquette"
+          testId="contacts-etiquette"
+          className="w-full sm:w-64"
+          valeur={f.tag_id ? String(f.tag_id) : ""}
+          options={[{ valeur: "", libelle: "Toutes les étiquettes" }, ...d.etiquettes.map((t) => ({ valeur: String(t.id), libelle: t.nom }))]}
+          onChoisir={(v) => poser("tag_id", v)}
+        />
+        {personnes && (
+          <ListeCherchable
+            etiquette="Filtrer par accès à My Semisto"
+            testId="contacts-acces"
+            className="w-full sm:w-56"
+            valeur={f.acces ?? ""}
+            options={[
+              { valeur: "", libelle: "Accès : tous" },
+              { valeur: "on", libelle: "Accès activé" },
+              { valeur: "off", libelle: "Accès désactivé" },
+            ]}
+            onChoisir={(v) => poser("acces", v)}
+          />
+        )}
+      </BarreFiltres>
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <p role="status" className="m-0 text-sm text-loam-600" aria-busy={chargement} data-testid="contacts-compte">
+          {pluriel(d.total, "contact", "contacts", "Aucun contact")}
+        </p>
+        {d.autre_famille ? (
+          <Link
+            to={avec(params, { type: autre === "person" ? null : autre, acces: null })}
+            className={`inline-flex min-h-11 items-center text-sm text-brand-700 underline underline-offset-2 ${focus}`}
+            data-testid="contacts-autre-famille"
+          >
+            {autre === "organisation"
+              ? d.autre_famille === 1
+                ? `1 organisation correspond aussi à « ${f.q} »`
+                : `${d.autre_famille} organisations correspondent aussi à « ${f.q} »`
+              : d.autre_famille === 1
+                ? `1 personne correspond aussi à « ${f.q} »`
+                : `${d.autre_famille} personnes correspondent aussi à « ${f.q} »`}
+          </Link>
+        ) : null}
+      </div>
+      <p
+        ref={statut}
+        tabIndex={-1}
+        role="status"
+        className={`m-0 text-sm font-semibold text-lichen-700 focus:outline-none ${annonce ? "" : "sr-only"}`}
+        data-testid="contacts-annonce"
+      >
+        {annonce}
+      </p>
+      {erreur && (
+        <p
+          key={erreur.n}
+          ref={alerte}
+          tabIndex={-1}
+          role="alert"
+          className="m-0 text-sm font-semibold text-brand-800 focus:outline-none"
+          data-testid="contacts-erreur"
+        >
+          {erreur.texte}
+        </p>
+      )}
+
+      {d.lignes.length > 0 ? (
+        <>
+          <Tableau nom={personnes ? "Personnes" : "Organisations"} testId="contacts-tableau" entetes={entetes}>
+            {d.lignes.map((c) => (
+              <tr key={c.id} className={ligneTableau} data-testid="contacts-ligne" data-contact-id={c.id}>
+                <CelluleContact contact={c} />
+                {personnes && (
+                  <td className="px-3 py-2 align-top text-sm text-loam-700" data-testid="contact-organisations">
+                    {c.organisations.length > 0 ? c.organisations.join(", ") : <Aucun />}
+                  </td>
+                )}
+                <td className="px-3 py-2 align-top" data-testid="contact-etiquettes">
+                  <Etiquettes noms={c.etiquettes} />
+                </td>
+                {personnes && (
+                  <>
+                    <td className="px-3 py-2 align-top" data-testid="contact-acces">
+                      <Acces c={c} enCours={promouvoir.isPending ? promouvoir.variables : null} onPromouvoir={() => lancerPromotion(c)} />
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2 align-top text-xs" data-testid="contact-connexion">
+                      {c.derniere_visite ? (
+                        <time dateTime={c.derniere_visite} className="text-loam-700">
+                          {depuis(c.derniere_visite)}
+                        </time>
+                      ) : c.jamais_venu ? (
+                        <span className="text-loam-600">Jamais</span>
+                      ) : (
+                        <Aucun dit="pas d'accès" />
+                      )}
+                    </td>
+                  </>
+                )}
+                <td className="whitespace-nowrap px-3 py-2 text-right align-top text-xs text-loam-600" data-testid="contact-maj">
+                  <time dateTime={c.mis_a_jour}>{depuis(c.mis_a_jour)}</time>
+                </td>
+              </tr>
+            ))}
+          </Tableau>
+          <Pagination page={d.page} pages={d.pages} />
+        </>
+      ) : filtre ? (
+        <Vide
+          titre="Aucun contact trouvé"
+          texte={f.q ? `Aucun contact ne correspond à « ${f.q} ». Essaie un autre terme.` : "Aucun contact ne correspond à ces filtres."}
+        />
+      ) : (
+        <Vide titre="Aucun contact" texte="Ajoute tes premiers contacts pour construire le carnet du hub." />
+      )}
+    </>
+  );
+}
+
+// Une cellule vide : un tiret pour l'œil, une phrase pour le lecteur d'écran.
+function Aucun({ dit = "aucune" }: { dit?: string }) {
+  return (
+    <>
+      <span aria-hidden="true" className="text-loam-500">
+        -
+      </span>
+      <span className="sr-only">{dit}</span>
+    </>
+  );
+}
+
+// Deux étiquettes, puis « +n » (leur vraie maison est le filtre) ; le lecteur
+// d'écran les entend toutes.
+function Etiquettes({ noms }: { noms: string[] }) {
+  if (noms.length === 0) return <Aucun />;
+  const reste = noms.slice(2);
+  return (
+    <span className="flex flex-wrap items-center gap-1">
+      {noms.slice(0, 2).map((e) => (
+        <span key={e} className="rounded-full bg-loam-900/5 px-2 py-0.5 text-xs text-loam-700">
+          {e}
+        </span>
+      ))}
+      {reste.length > 0 && (
+        <>
+          <span aria-hidden="true" className="text-xs text-loam-600">
+            +{reste.length}
+          </span>
+          <span className="sr-only">, {reste.join(", ")}</span>
+        </>
+      )}
+    </span>
+  );
+}
+
+// La cellule « Accès My Semisto » (v1 `contacts/_portal_toggle`) : l'état
+// d'adhésion, ou la promotion, pour les admins du hub seulement.
+function Acces({ c, enCours, onPromouvoir }: { c: LigneContact; enCours: number | null | undefined; onPromouvoir: () => void }) {
+  if (c.acces === "membre") {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-lichen-200 bg-lichen-100 px-2.5 py-0.5 text-xs font-semibold text-lichen-700">
+        <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-lichen-700" />
+        Membre ASBL
+      </span>
+    );
+  }
+  if (c.acces === "sans_email") {
+    return (
+      <span className="inline-flex flex-col">
+        <span className="text-xs text-loam-600">Pas d'e-mail</span>
+        <span className="text-xs text-loam-500">Ajoute un e-mail au contact pour ouvrir l'accès.</span>
+      </span>
+    );
+  }
+  if (c.acces === "promouvoir") {
+    const pendant = enCours === c.id;
+    return (
+      <button
+        type="button"
+        aria-disabled={enCours != null}
+        onClick={onPromouvoir}
+        className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-loam-900/20 px-3 text-xs font-semibold text-loam-700 hover:border-brand-600 hover:text-brand-700 aria-disabled:opacity-60 ${focus}`}
+        data-testid="contact-promouvoir"
+      >
+        <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-loam-500" />
+        {pendant ? "Promotion…" : "Promouvoir en membre"}
+        <span className="sr-only"> : {c.nom}</span>
+      </button>
+    );
+  }
+  return <Aucun dit="réservé aux admins du hub" />;
+}

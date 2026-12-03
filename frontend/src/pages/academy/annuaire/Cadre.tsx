@@ -219,7 +219,18 @@ export const decompte = (aVenir: number, passees: number) =>
 
 // Le tableau d'une liste : il défile DANS son cadre quand l'écran est étroit
 // (jamais la page), et ce cadre se fait défiler au clavier.
-export function Tableau({ nom, testId, entetes, children }: { nom: string; testId: string; entetes: { libelle: ReactNode; droite?: boolean }[]; children: ReactNode }) {
+// `tri` pose `aria-sort` sur un en-tête qui trie la liste.
+export function Tableau({
+  nom,
+  testId,
+  entetes,
+  children,
+}: {
+  nom: string;
+  testId: string;
+  entetes: { libelle: ReactNode; droite?: boolean; tri?: "ascending" | "descending" | "none" }[];
+  children: ReactNode;
+}) {
   return (
     <div role="region" aria-label={nom} tabIndex={0} data-pagination-cible className={`${carte} relative min-w-0 overflow-x-auto ${focus}`}>
       <table className="w-full min-w-[40rem] border-collapse text-sm" data-testid={testId}>
@@ -227,7 +238,7 @@ export function Tableau({ nom, testId, entetes, children }: { nom: string; testI
         <thead>
           <tr className="border-b border-loam-900/10 text-left text-xs font-semibold uppercase tracking-wide text-loam-600">
             {entetes.map((e, i) => (
-              <th key={i} scope="col" className={`px-3 py-2 ${e.droite ? "text-right" : ""}`}>
+              <th key={i} scope="col" aria-sort={e.tri} className={`px-3 py-2 ${e.droite ? "text-right" : ""}`}>
                 {e.libelle}
               </th>
             ))}

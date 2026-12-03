@@ -39,7 +39,7 @@ class ClicAvaleFrameAdvanceTest < ApplicationSystemTestCase
                           email: "karim1367@example.com")
 
     sign_in_as @admin
-    visit contacto_root_path
+    visit contacto_contacts_path
     assert_selector "[data-testid=contact-row]", count: 3
 
     armer_la_collision_de_visite_de_frame!
@@ -117,7 +117,7 @@ class ClicAvaleFrameAdvanceTest < ApplicationSystemTestCase
                           email: "lea.martin1367b@example.com")
 
     sign_in_as @admin
-    visit contacto_root_path
+    visit contacto_contacts_path
     assert_selector "[data-testid=contact-row]", count: 2
 
     page.execute_script(<<~JS)

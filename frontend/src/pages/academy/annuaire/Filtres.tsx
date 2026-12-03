@@ -52,9 +52,10 @@ export function Recherche({ onChercher, testId }: { onChercher: (q: string) => v
 }
 
 // « Réinitialiser » vide les filtres puis rend le focus à la recherche (le
-// bouton, lui, disparaît avec les filtres).
-export function BarreFiltres({ children, actifs }: { children: ReactNode; actifs: boolean }) {
-  const [, setParams] = useSearchParams();
+// bouton, lui, disparaît avec les filtres). `garder` nomme les paramètres qui
+// ne sont pas des filtres (la famille regardée des Contacts).
+export function BarreFiltres({ children, actifs, garder = [] }: { children: ReactNode; actifs: boolean; garder?: string[] }) {
+  const [params, setParams] = useSearchParams();
   const barre = useRef<HTMLDivElement>(null);
   return (
     <div ref={barre} role="search" aria-label="Filtres" className="flex flex-wrap items-center gap-2">
@@ -63,7 +64,12 @@ export function BarreFiltres({ children, actifs }: { children: ReactNode; actifs
         <button
           type="button"
           onClick={() => {
-            setParams(new URLSearchParams());
+            const p = new URLSearchParams();
+            garder.forEach((cle) => {
+              const v = params.get(cle);
+              if (v) p.set(cle, v);
+            });
+            setParams(p);
             barre.current?.querySelector<HTMLInputElement>("input[type=search]")?.focus();
           }}
           className={`inline-flex min-h-11 items-center px-2 text-sm text-loam-700 underline underline-offset-2 hover:text-brand-700 ${focus}`}

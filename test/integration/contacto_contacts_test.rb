@@ -23,10 +23,10 @@ class ContactoContactsTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path
   end
 
-  test "the contacto home lands directly on the contacts list (no skeleton)" do
+  test "the contacto home lands on the v2 contacts list (no skeleton)" do
     grant_contacto!
     get contacto_root_path
-    assert_redirected_to contacto_contacts_path
+    assert_redirected_to "/app/contacts"
   end
 
   # --- Parité liste + fiche + spine -----------------------------------------
