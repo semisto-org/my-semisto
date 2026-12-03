@@ -2877,6 +2877,12 @@ end
       patch "my/contacts/:id", to: "my_contacts#update", constraints: { id: /\d+/ }
       delete "my/contacts/:id", to: "my_contacts#destroy", constraints: { id: /\d+/ }
       post "my/contacts/:id/comments", to: "my_contacts#comment", constraints: { id: /\d+/ }
+      # v2 (C4) : l'onglet Accès de la fiche (admins du hub, personnes seulement).
+      get "my/contacts/:id/acces", to: "my_contact_acces#show", constraints: { id: /\d+/ }
+      post "my/contacts/:id/acces/hub", to: "my_contact_acces#activer", constraints: { id: /\d+/ }
+      post "my/contacts/:id/acces/projets", to: "my_contact_acces#ajouter_projet", constraints: { id: /\d+/ }
+      delete "my/contacts/:id/acces/projets/:project_id", to: "my_contact_acces#retirer_projet", constraints: { id: /\d+/, project_id: /\d+/ }
+      post "my/contacts/:id/acces/prise-identite", to: "my_contact_acces#prise_identite", constraints: { id: /\d+/ }
       # v2 : l'accueil « Activités » de l'Academy (lentille `academio`).
       get "my/academy/activities", to: "my_academy#activities"
       # v2 : « Idées » et « Réglages › Codes promo » de l'Academy (lentille `academio`).

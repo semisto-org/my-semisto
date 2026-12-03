@@ -16,7 +16,8 @@ class ContactFicheResource
 
   class << self
     # academy : nil (pas de lentille Academy), sinon { participations:, facilitations: }.
-    def fiche(contact, academy:)
+    # admin : le lecteur est admin du hub (l'onglet Accès, C4, n'est que pour lui).
+    def fiche(contact, academy:, admin: false)
       personne = contact.person?
       liees = personne ? contact.linked_organisations.order(:organisation_name).to_a : contact.linked_people.order(:last_name, :first_name).to_a
       recording = contact.recording
@@ -46,10 +47,10 @@ class ContactFicheResource
           },
           liens: {
             modifier: "/app/contacts/#{contact.id}/modifier",
-            fusion: CHEMINS.new_contacto_merge_path(contact_id: contact.id),
-            # L'onglet Accès (C4) n'est pas encore refait : il ouvre la fiche v1.
-            acces_v1: personne ? CHEMINS.contacto_contact_path(contact) : nil
+            fusion: CHEMINS.new_contacto_merge_path(contact_id: contact.id)
           },
+          # L'onglet Accès (C4) : admins du hub, personnes seulement, comme en v1.
+          onglet_acces: personne && admin,
           academy: academy && historique(academy),
           commentable: recording.present?,
           commentaires: recording ? recording.comments.includes(:creator, :recordable).map { |c| a.commentaire(c) } : [],
