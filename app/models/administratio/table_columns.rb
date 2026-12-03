@@ -22,6 +22,21 @@ class Administratio::TableColumns
                   payment_date payment_type piece total_incl_vat],
       hidden: %w[allocation amount_excl_vat payment_type]
     },
+    # v2 (A14) : les pièces du trimestre de la page TVA, au même tableau. Chaque
+    # champ qui pèse sur la déclaration, puis la compta, comme les rangées v1
+    # (`administratio/tva/_rangee_depense`, `_rangee_recette`) ; le repère de ce
+    # qui manque et le libellé (qui ouvre la pièce) restent affichés.
+    "tva_depenses" => {
+      columns: %w[repere date name contrepartie vat_number vat_rate billing_zone supply_nature eu_vat_rate expense_type
+                  category poles status piece ht tva ttc numero],
+      hidden: [],
+      required: %w[repere name]
+    },
+    "tva_recettes" => {
+      columns: %w[repere date name contrepartie vat_number vat_rate legal_rubric category pole status piece ht tva ttc numero],
+      hidden: [],
+      required: %w[repere name]
+    },
     # 2026-11-01 (Michael) : le grand livre (Mouvements) passe au même tableau.
     # Entrée et sortie en deux colonnes, comme un extrait : chacune a son total.
     "transactions" => {
