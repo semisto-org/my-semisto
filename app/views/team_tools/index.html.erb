@@ -5,7 +5,7 @@
 <%= render "shared/page_header", title: t("team_tools.title"), subtitle: t("team_tools.subtitle") %>
 
 <div class="mt-8 grid gap-4 sm:grid-cols-2" data-testid="team-tools">
-  <%= link_to polls_path, class: "group flex items-start gap-4 rounded-2xl border border-loam-200/70 bg-white p-5 transition hover:border-loam-300 hover:shadow-sm",
+  <%= link_to "/app/outils/sondages", class: "group flex items-start gap-4 rounded-2xl border border-loam-200/70 bg-white p-5 transition hover:border-loam-300 hover:shadow-sm",
         data: { testid: "team-tool-polls" } do %>
     <span class="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-loam-50 text-loam-600 transition group-hover:text-loam-900">
       <%= cadre_icone(:sondages, size: 20) %>

@@ -9,6 +9,9 @@ const PATHS = {
   academy: "M3 9.5 12 5l9 4.5-9 4.5zM7 11.5V16c0 1.4 2.2 3 5 3s5-1.6 5-3v-4.5M21 9.5V15",
   administratif: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3",
   recherche: "M11 5a6 6 0 1 1 0 12 6 6 0 0 1 0-12zM20 20l-4.5-4.5",
+  // Les Sondages : des barres de résultats. La case cochée de la v1
+  // (`cadre_icone(:sondages)`) se confondait, dans la barre, avec « Mes tâches ».
+  sondages: "M4 20h16M7 20v-6M12 20V6M17 20v-9",
 } as const;
 
 export type IconName = keyof typeof PATHS;

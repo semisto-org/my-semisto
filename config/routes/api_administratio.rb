@@ -14,6 +14,9 @@ namespace :administratio do
   resources :revenues, only: %i[destroy] do
     delete "documents/:attachment_id", action: :remove_document, on: :member, as: :document
   end
+  # Administratif › Caisse (A7) : la caisse d'une structure, son solde et les
+  # mouvements de l'exercice. La saisie passe par `transactions`.
+  resource :caisse, only: %i[show], controller: "caisse", path: "cash"
   # Administratif › Fournisseurs (A8) : le répertoire sans pagination, la fiche
   # du panneau (un contact, ou un nom tapé) et l'édition en ligne d'un champ.
   resources :suppliers, only: %i[index show] do
@@ -88,6 +91,8 @@ namespace :administratio do
       post :approve
       post :reject
       post :mark_paid
+      # A12 — UNE cellule du tableau v1 (période, trajet, kilomètres).
+      patch :field
     end
   end
   # Epic #355 — membres de l'ASBL (`:id` = adhésion) et envois en masse.

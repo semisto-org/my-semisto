@@ -22,10 +22,12 @@ export const versChamp = (cents: number) => (cents ? String(cents / 100).replace
 // Un montant ou un taux saisi en français (« 260,5 », « 1 250 ») : rendu avec un
 // point pour l'API, "" s'il est vide, null s'il n'est pas un nombre. Les champs ne
 // sont pas des `type="number"` : un navigateur en fr-BE y lisait « 260,5 » 2605.
-export function lireNombre(texte: string): string | null {
+// `decimales` : 2 pour un prix ; 4 pour un coût unitaire (un taux kilométrique
+// de 0,4269 €), que le calcul arrondit au cent comme la v1.
+export function lireNombre(texte: string, decimales = 2): string | null {
   const t = texte.replace(/[\s\u00a0\u202f]/g, "").replace(",", ".");
   if (t === "") return "";
-  return /^\d+(\.\d{1,2})?$/.test(t) ? t : null;
+  return new RegExp(`^\\d+(\\.\\d{1,${decimales}})?$`).test(t) ? t : null;
 }
 
 export const ERREUR_MONTANT = "Indique un montant en euros, par exemple 260,50.";
