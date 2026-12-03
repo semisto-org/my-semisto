@@ -84,6 +84,7 @@ import { Groupes as HubReglagesGroupes } from "../pages/hub/Groupes";
 import { FinancesSettings, GoogleCalendarSettings, LanguageSettings, TaxSettings, WelcomeScreenSettings } from "../pages/hub/SimpleSettings";
 import { NovaSettings } from "../pages/hub/NovaSettings";
 import { ApiTokens } from "../pages/hub/ApiTokens";
+import { SettingsHome } from "../pages/hub/SettingsHome";
 import { ReassignWork } from "../pages/hub/ReassignWork";
 import { Emails as HubEmails, Exports as HubExports, Trash as HubTrash } from "../pages/hub/HubData";
 import { Modeles as HubReglagesModeles } from "../pages/hub/Modeles";
@@ -265,6 +266,7 @@ export const routes = [
       { path: "hub/reglages", element: <Navigate to="/hub/reglages/personnes" replace /> },
       { path: "hub/reglages/personnes", element: <HubReglagesPersonnes /> },
       { path: "hub/reglages/groupes", element: <HubReglagesGroupes /> },
+      { path: "hub/settings", element: <SettingsHome /> },
       { path: "hub/settings/language", element: <LanguageSettings /> },
       { path: "hub/settings/finances", element: <FinancesSettings /> },
       { path: "hub/settings/taxes", element: <TaxSettings /> },
