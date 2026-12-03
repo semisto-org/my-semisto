@@ -44,6 +44,10 @@ class Administratio::AccueilVue
   # La coquille seule (barre, structures, exercices), pour les autres écrans.
   def cadre = { contexte: contexte, barre: barre }
 
+  # Un écran de la lentille (v2 s'il est refait, v1 sinon), avec la structure
+  # regardée et l'exercice : pour les liens que composent les autres vues.
+  def lien(chemin, **args) = v1(chemin, **args)
+
   # La plage de l'exercice choisi (nil : tous), la même règle que
   # `Administratio::Exercice#exercice_periode` : l'exercice propre de la
   # structure regardée quand il commence cette année-là, sinon l'année civile.
@@ -331,7 +335,12 @@ class Administratio::AccueilVue
          administratio_transactions_path: "/app/administratif/mouvements",
          administratio_reconciliation_path: "/app/administratif/rapprochement",
          administratio_peppol_invoices_path: "/app/administratif/peppol",
-         administratio_products_path: "/app/administratif/produits", administratio_sales_path: "/app/administratif/ventes" }.freeze
+         administratio_products_path: "/app/administratif/produits", administratio_sales_path: "/app/administratif/ventes",
+         administratio_fiscal_years_path: "/app/administratif/exercices",
+         administratio_members_path: "/app/administratif/membres",
+         administratio_deadlines_path: "/app/administratif/echeancier",
+         administratio_volunteers_path: "/app/administratif/volontaires",
+         administratio_subsidies_path: "/app/administratif/subsides" }.freeze
 
   def v1(chemin, **args)
     base = { exercice: annee || Administratio::Exercice::TOUS }

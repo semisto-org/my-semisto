@@ -16,7 +16,7 @@ import {
   type ListeFraisKm,
 } from "../../api/administratifFraisKm";
 import { ApiError } from "../../api/client";
-import { lireMontant } from "../../lib/montantSaisi";
+import { lireMontant, versSaisie } from "../../lib/montantSaisi";
 import { bouton, carte, focus } from "../academy/CadreAcademy";
 import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministratif";
 import { CelluleEditable, type Editeur, type Valeur } from "./CelluleEditable";
@@ -761,7 +761,7 @@ function FormCorrection({
     period: note.period,
     journey: note.journey ?? "",
     kilometers: String(note.kilometers).replace(".", ","),
-    rate: (note.rate_cents / 100).toFixed(2).replace(".", ","),
+    rate: versSaisie(note.rate_cents),
   };
   const [v, setV] = useState(initial);
   const [erreurs, setErreurs] = useState<{ period?: string; kilometers?: string; rate?: string }>({});

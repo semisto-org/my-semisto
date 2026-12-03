@@ -5,13 +5,18 @@ import { Accueil } from "../pages/Accueil";
 import { Accueil as AdministratifAccueil } from "../pages/administratif/Accueil";
 import { Caisse as AdministratifCaisse } from "../pages/administratif/Caisse";
 import { Depenses as AdministratifDepenses } from "../pages/administratif/Depenses";
+import { Echeancier as AdministratifEcheancier } from "../pages/administratif/Echeancier";
 import { FraisKm as AdministratifFraisKm } from "../pages/administratif/FraisKm";
+import { Membres as AdministratifMembres } from "../pages/administratif/Membres";
 import { Fournisseurs as AdministratifFournisseurs } from "../pages/administratif/Fournisseurs";
 import { Peppol as AdministratifPeppol } from "../pages/administratif/Peppol";
 import { Recettes as AdministratifRecettes } from "../pages/administratif/Recettes";
+import { Exercices as AdministratifExercices } from "../pages/administratif/Exercices";
 import { Mouvements as AdministratifMouvements } from "../pages/administratif/Mouvements";
 import { Rapprochement as AdministratifRapprochement } from "../pages/administratif/Rapprochement";
+import { Subsides as AdministratifSubsides } from "../pages/administratif/Subsides";
 import { Tva as AdministratifTva } from "../pages/administratif/Tva";
+import { Volontaires as AdministratifVolontaires } from "../pages/administratif/Volontaires";
 import { Produits as AdministratifProduits } from "../pages/administratif/Produits";
 import { Ventes as AdministratifVentes } from "../pages/administratif/Ventes";
 import { Activites as AcademyActivites } from "../pages/academy/Activites";
@@ -142,13 +147,18 @@ export const routes = [
       { path: "administratif/frais-km", element: <AdministratifFraisKm /> },
       { path: "administratif/fournisseurs", element: <AdministratifFournisseurs /> },
       { path: "administratif/recettes", element: <AdministratifRecettes /> },
+      { path: "administratif/exercices", element: <AdministratifExercices /> },
       { path: "administratif/mouvements", element: <AdministratifMouvements /> },
       { path: "administratif/rapprochement", element: <AdministratifRapprochement /> },
       { path: "administratif/tva", element: <AdministratifTva /> },
+      { path: "administratif/echeancier", element: <AdministratifEcheancier /> },
       { path: "administratif/produits", element: <AdministratifProduits /> },
       { path: "administratif/ventes", element: <AdministratifVentes /> },
       { path: "administratif/caisse", element: <AdministratifCaisse /> },
+      { path: "administratif/volontaires", element: <AdministratifVolontaires /> },
       { path: "administratif/peppol", element: <AdministratifPeppol /> },
+      { path: "administratif/subsides", element: <AdministratifSubsides /> },
+      { path: "administratif/membres", element: <AdministratifMembres /> },
       { path: "conges-scolaires", element: <CongesScolaires /> },
       { path: "messagerie/fils", element: <Messagerie vue="fils" /> },
       { path: "messagerie/gardes", element: <Messagerie vue="gardes" /> },
