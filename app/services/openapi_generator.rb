@@ -2318,7 +2318,7 @@ class OpenapiGenerator
                      "activity_cancelled), libelle, attente_jours, place_liberee, echeance_en_retard, paye_cents, du_cents}, echeancier {echeances " \
                      "[{id, libelle, montant_cents, echeance, payee, etat, etat_libelle, unmarkable}], reste_cents, total_cents} or null}], inscription_publique {mode, mode_libelle, lien, apercu}, " \
                      "emails_auto {prevus [{genre, libelle, date}], url}, formulaire {tarifs [{id (recording), libelle}], statuts [{cle, libelle}], " \
-                     "genres_paiement [{cle, libelle}], plan_reminder_days {before, after}} or null when lecture. The gestures go through the existing endpoints: " \
+                     "genres_paiement [{cle, libelle}], plan_reminder_days {before, after}, plan_cc_email} or null when lecture. The gestures go through the existing endpoints: " \
                      "POST /participant_lists/{id}/participants, PATCH /participants/{id}, POST /payments then POST /payments/{id}/mark_paid, " \
                      "POST /participants/{id}/payment_plan/installments/{id}/mark_paid.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]

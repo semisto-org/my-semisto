@@ -73,7 +73,9 @@ class AcademySessionResource
       statuts: Participant::STATUSES.map { |st| { cle: st, libelle: I18n.t("academio.participant_status.#{st}") } },
       genres_paiement: Payment::KINDS.map { |k| { cle: k, libelle: I18n.t("academio.payments.kind.#{k}") } },
       # The automatic reminders of a payment plan, as the v1 hint says them.
-      plan_reminder_days: { before: PaymentInstallment::UPCOMING_LEAD_DAYS, after: PaymentInstallment::OVERDUE_LAG_DAYS }
+      plan_reminder_days: { before: PaymentInstallment::UPCOMING_LEAD_DAYS, after: PaymentInstallment::OVERDUE_LAG_DAYS },
+      # La boîte Academy en copie de l'échéancier et de ses rappels (`AcademyMailer::ACADEMY_INBOX`).
+      plan_cc_email: AcademyMailer::ACADEMY_INBOX
     }
   end
 

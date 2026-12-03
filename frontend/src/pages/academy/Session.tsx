@@ -843,7 +843,7 @@ function Encaisser({ id, l, gestes }: { id: string; l: Inscription; gestes: Gest
   };
 
   return (
-    <div id={id} className="mb-2 grid gap-4 rounded-2xl border border-loam-200/70 bg-loam-50 p-4 sm:grid-cols-2" data-testid="encaisser">
+    <div id={id} className="mb-2 grid grid-cols-[minmax(0,1fr)] gap-4 rounded-2xl border border-loam-200/70 bg-loam-50 p-4 sm:grid-cols-2" data-testid="encaisser">
       <form onSubmit={envoyer} className="flex flex-col gap-3" aria-label={`Encoder un paiement pour ${l.nom}`}>
         <p data-titre-encaisser tabIndex={-1} className="m-0 text-sm font-bold text-loam-700 outline-none">
           Encoder un paiement reçu
@@ -923,6 +923,7 @@ function Encaisser({ id, l, gestes }: { id: string; l: Inscription; gestes: Gest
         registration={l}
         listId={gestes.listeId}
         reminderDays={gestes.formulaire.plan_reminder_days}
+        ccEmail={gestes.formulaire.plan_cc_email}
         announce={gestes.annoncer}
         focusAfterReread={(quoi, depuis) => gestes.viser({ inscription: l.id, quoi }, gestes.page, depuis)}
       />

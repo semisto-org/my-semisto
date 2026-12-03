@@ -55,19 +55,21 @@ export function planErrorText(e: unknown): string {
 }
 
 type Row = { key: number; amount: string; dueOn: string; label: string };
-type Fault = { row: number; field: "amount" | "due_on"; text: string };
+type Fault = { row: number; field: "amount" | "due_on"; text: string; n: number };
 
 export type PaymentPlanProps = {
   registration: Inscription;
   listId: number;
   reminderDays: { before: number; after: number };
+  // The Academy inbox that gets a copy of the plan and its reminders (AcademyMailer::ACADEMY_INBOX).
+  ccEmail: string;
   announce: (message: string) => void;
   // Puts the focus on the row's plan (its heading, or the next box to tick)
   // once the page is read again, unless the person went elsewhere meanwhile.
   focusAfterReread: (what: "plan" | "echeance", from: Element | null) => void;
 };
 
-export function PaymentPlan({ registration: r, listId, reminderDays, announce, focusAfterReread }: PaymentPlanProps) {
+export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, announce, focusAfterReread }: PaymentPlanProps) {
   const plan = r.echeancier;
   const markPaid = useEcheancePayee(listId);
   const unmark = useUnmarkInstallment(listId);
@@ -114,7 +116,7 @@ export function PaymentPlan({ registration: r, listId, reminderDays, announce, f
         </h4>
         <p className="m-0 text-xs text-loam-600">
           {plan
-            ? `Rappel automatique ${reminderDays.before} jours avant chaque échéance, puis ${reminderDays.after} jours après si rien n'est arrivé, avec copie à formations@semisto.org. Un virement rapproché en banque coche l'échéance tout seul.`
+            ? `Rappel automatique ${reminderDays.before} jours avant chaque échéance, puis ${reminderDays.after} jours après si rien n'est arrivé, avec copie à ${ccEmail}. Un virement rapproché en banque coche l'échéance tout seul.`
             : "La personne paie en plusieurs fois ? Pose chaque échéance (montant et date) : My Semisto prépare un lien de paiement par échéance et envoie les rappels."}
         </p>
       </div>
@@ -133,7 +135,7 @@ export function PaymentPlan({ registration: r, listId, reminderDays, announce, f
                     type="button"
                     data-marquer-payee
                     aria-disabled={busy || undefined}
-                    aria-label={`Marquer payée l'échéance de ${euros(e.montant_cents)}`}
+                    aria-label={`Marquer payée l'échéance de ${euros(e.montant_cents)}, ${e.libelle ?? `échéance ${i + 1}`}, ${e.echeance ? longDay(e.echeance) : "sans date"}`}
                     onClick={() =>
                       act(
                         () => markPaid.mutateAsync({ inscriptionId: r.id, echeanceId: e.id }),
@@ -149,7 +151,7 @@ export function PaymentPlan({ registration: r, listId, reminderDays, announce, f
                   <button
                     type="button"
                     aria-disabled={busy || undefined}
-                    aria-label={`Annuler le paiement coché de ${euros(e.montant_cents)}`}
+                    aria-label={`Annuler le paiement coché de ${euros(e.montant_cents)}, ${e.libelle ?? `échéance ${i + 1}`}, ${e.echeance ? longDay(e.echeance) : "sans date"}`}
                     onClick={() =>
                       act(
                         () => unmark.mutateAsync({ registrationId: r.id, installmentId: e.id }),
@@ -176,7 +178,7 @@ export function PaymentPlan({ registration: r, listId, reminderDays, announce, f
           )}
 
           {confirming ? (
-            <div className="flex flex-wrap items-center gap-3 rounded-xl bg-white p-3">
+            <div key="confirm" className="flex flex-wrap items-center gap-3 rounded-xl bg-white p-3">
               <p ref={confirmQuestion} tabIndex={-1} className="m-0 basis-full text-sm font-bold text-encre outline-none">
                 Retirer l'échéancier de {r.nom} ? Les liens de paiement des échéances non réglées ne fonctionneront plus ; ce qui est déjà payé reste payé.
               </p>
@@ -196,6 +198,7 @@ export function PaymentPlan({ registration: r, listId, reminderDays, announce, f
                     (e) => {
                       setConfirming(false);
                       setError(planErrorText(e));
+                      focusAfter(`${prefix}-remove`);
                     },
                   );
                 }}
@@ -215,7 +218,7 @@ export function PaymentPlan({ registration: r, listId, reminderDays, announce, f
               </button>
             </div>
           ) : (
-            <div className="flex flex-wrap items-center gap-2">
+            <div key="actions" className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 aria-disabled={busy || undefined}
@@ -223,7 +226,7 @@ export function PaymentPlan({ registration: r, listId, reminderDays, announce, f
                   if (busy) return;
                   setError(null);
                   deliver.mutateAsync({ registrationId: r.id }).then(
-                    (res) => announce(`Échéancier envoyé à ${res.sent_to}, copie à formations@semisto.org.`),
+                    (res) => announce(`Échéancier envoyé à ${res.sent_to}, copie à ${ccEmail}.`),
                     (e) => setError(planErrorText(e)),
                   );
                 }}
@@ -368,8 +371,9 @@ function PlanForm({
     );
   };
 
-  function refuse(f: Fault) {
-    setFault(f);
+  // Each refusal carries its number: the same refusal repeated is announced again.
+  function refuse(f: Omit<Fault, "n">) {
+    setFault((before) => ({ ...f, n: (before?.n ?? 0) + 1 }));
     focusAfter(fieldId(f.row, f.field));
   }
 
@@ -387,7 +391,7 @@ function PlanForm({
                 Montant (€)
                 <input id={fieldId(i, "amount")} inputMode="decimal" autoComplete="off" value={row.amount} onChange={(e) => update(i, { amount: e.target.value })} className={input} {...marks(i, "amount")} />
               </label>
-              <label className={`${fieldLabel} w-44`}>
+              <label className={`${fieldLabel} w-full sm:w-44`}>
                 Date de l'échéance
                 <input id={fieldId(i, "due_on")} type="date" value={row.dueOn} onChange={(e) => update(i, { dueOn: e.target.value })} className={input} {...marks(i, "due_on")} />
               </label>
@@ -411,7 +415,7 @@ function PlanForm({
               )}
             </fieldset>
             {fault?.row === i && (
-              <p id={errorId} role="alert" className="m-0 mt-1 text-sm font-semibold text-danger-700">
+              <p key={fault.n} id={errorId} role="alert" className="m-0 mt-1 text-sm font-semibold text-danger-700">
                 {fault.text}
               </p>
             )}
@@ -427,7 +431,7 @@ function PlanForm({
           }}
           className={secondary}
         >
-          + Ajouter une échéance
+          <span aria-hidden="true">+</span>&nbsp;Ajouter une échéance
         </button>
         <p className="m-0 text-sm tabular-nums text-loam-600" data-testid="plan-live-total">
           Total {euros(total)}

@@ -90,6 +90,7 @@ export type PageSession = {
     statuts: { cle: Inscription["statut"]; libelle: string }[];
     genres_paiement: { cle: string; libelle: string }[];
     plan_reminder_days: { before: number; after: number };
+    plan_cc_email: string;
   } | null;
 };
 
