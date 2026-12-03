@@ -96,6 +96,9 @@ import { TypesReunion as HubReglagesTypesReunion } from "../pages/hub/TypesReuni
 import { ExperienceMessages as AcademyExperienceMessages } from "../pages/academy/ExperienceMessages";
 import { ExperienceFil as AcademyExperienceFil } from "../pages/academy/ExperienceFil";
 import { Agenda } from "../pages/Agenda";
+import { Meeting } from "../pages/meetings/Meeting";
+import { Meetings } from "../pages/meetings/Meetings";
+import { MeetingType } from "../pages/meetings/MeetingType";
 import { Erreur } from "../pages/Erreur";
 import { Introuvable } from "../pages/Introuvable";
 import { Marketplace } from "../pages/Marketplace";
@@ -125,6 +128,9 @@ export const routes = [
       { index: true, element: <Accueil /> },
       { path: "taches", element: <MesTaches /> },
       { path: "agenda", element: <Agenda /> },
+      { path: "meetings", element: <Meetings /> },
+      { path: "meetings/types/:id", element: <MeetingType /> },
+      { path: "meetings/:id", element: <Meeting /> },
       { path: "projets", element: <Projets /> },
       { path: "projets/:id", element: <AccueilDuProjet /> },
       { path: "projets/:id/taches", element: <TachesDuProjet /> },

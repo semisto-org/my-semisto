@@ -2949,6 +2949,7 @@ end
       get "my/academy/sessions/:id/prix", to: "my_academy_prix#show"
       get "my/academy/sessions/:id/apercu", to: "my_academy_sessions#apercu"
       get "my/academy/sessions/:id/finances", to: "my_academy_sessions#finances"
+      get "my/meetings/:id", to: "my_meetings#show", constraints: { id: /\d+/ }
       get "my/academy/sessions/:id/tasks", to: "my_academy_session_tasks#show"
       post "my/academy/sessions/:id/tasks", to: "my_academy_session_tasks#create"
       post "my/academy/sessions/:id/tasks/seed", to: "my_academy_session_tasks#seed"
