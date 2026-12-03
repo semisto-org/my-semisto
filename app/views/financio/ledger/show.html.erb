@@ -25,7 +25,7 @@
           <div class="mt-3 flex h-11 gap-0.5 overflow-hidden rounded-lg" role="img" aria-label="<%= parts.map { |line, share| "#{financio_category_label(line.category)} #{share} €" }.join(", ") %>">
             <% parts.each_with_index do |(line, share), i| %>
               <div class="flex min-w-0 items-center overflow-hidden px-2.5 text-sm font-bold whitespace-nowrap <%= line.unclassified? ? "bg-humus-200 text-humus-700" : "#{shades[i % 3]} #{i % 3 == 0 ? "text-white" : "text-loam-900"}" %>"
-                   style="flex: <%= share %> 1 0%" title="<%= financio_category_label(line.category) %> — <%= share %> €"><%= share %> €</div>
+                   style="flex: <%= share %> 1 0%" title="<%= financio_category_label(line.category) %> : <%= share %> €"><%= share %> €</div>
             <% end %>
           </div>
           <ul class="mt-2.5 flex flex-wrap gap-x-5 gap-y-1.5">
@@ -97,9 +97,9 @@
             <% team.each do |person| %>
               <tr data-testid="financio-team-row">
                 <td class="py-2.5 pr-3 font-medium text-loam-900"><%= person.name %><% unless person.user %><span class="ml-2 text-xs font-normal text-loam-400"><%= t(".team.not_member") %></span><% end %></td>
-                <td class="py-2.5 px-3 text-right tabular-nums <%= person.paid_cents.positive? ? "font-semibold text-loam-900" : "text-loam-400" %>"><%= person.paid_cents.positive? ? financio_calcul(calcul_personne(person)) { eur(person.paid_cents) } : "—" %></td>
-                <td class="py-2.5 px-3 text-right tabular-nums text-loam-700"><%= person.billable_hours ? financio_hours(person.billable_hours) : "—" %></td>
-                <td class="py-2.5 pl-3 text-right tabular-nums text-humus-700"><%= person.semos_hours ? financio_hours(person.semos_hours) : "—" %></td>
+                <td class="py-2.5 px-3 text-right tabular-nums <%= person.paid_cents.positive? ? "font-semibold text-loam-900" : "text-loam-400" %>"><%= person.paid_cents.positive? ? financio_calcul(calcul_personne(person)) { eur(person.paid_cents) } : "–" %></td>
+                <td class="py-2.5 px-3 text-right tabular-nums text-loam-700"><%= person.billable_hours ? financio_hours(person.billable_hours) : "–" %></td>
+                <td class="py-2.5 pl-3 text-right tabular-nums text-humus-700"><%= person.semos_hours ? financio_hours(person.semos_hours) : "–" %></td>
               </tr>
             <% end %>
           </tbody>

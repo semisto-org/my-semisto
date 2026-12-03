@@ -18,7 +18,7 @@
       <%# Douze colonnes dans une colonne latérale : « Jan Fév Mars » s'y chevauche.
           L'initiale suffit à situer, le mois complet vit dans l'infobulle et les
           creux sont nommés en toutes lettres juste dessous. %>
-      <div class="text-center" title="<%= Plant::Vocabulary.month_label(month) %> — <%= list.any? ? list.map(&:latin_name).join(", ") : t("my_semisto.database.palette_gap_month") %>">
+      <div class="text-center" title="<%= Plant::Vocabulary.month_label(month) %> : <%= list.any? ? list.map(&:latin_name).join(", ") : t("my_semisto.database.palette_gap_month") %>">
         <p class="text-xs uppercase text-loam-400"><%= Plant::Vocabulary.month_short(month).first %></p>
         <div class="mt-1 h-8 rounded <%= list.any? ? "bg-[#6d7a00]" : "bg-loam-100" %>"
              style="<%= "opacity: #{[ 0.35 + list.size * 0.18, 1.0 ].min}" if list.any? %>"></div>
@@ -60,7 +60,7 @@
         <% if list.any? %>
           <span class="flex-none text-xs text-[#4b5400]" title="<%= list.map(&:latin_name).join(", ") %>"><%= list.size %></span>
         <% else %>
-          <span class="flex-none text-xs text-loam-300">—</span>
+          <span class="flex-none text-xs text-loam-300">–</span>
         <% end %>
       </li>
     <% end %>

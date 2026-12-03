@@ -7,7 +7,7 @@
 <% fee_cls, fee_label = fee_status_badge(@enrollment) %>
 <% pending_fee = @enrollment.next_pending_fee %>
 <% account = User.exists?(member_id: @enrollment.member_id) %>
-<% date = ->(d) { d ? l(d, format: "%-d %B %Y") : "—" } %>
+<% date = ->(d) { d ? l(d, format: "%-d %B %Y") : "–" } %>
 <% bouton = "link-plain inline-flex h-9 items-center rounded-full border border-loam-200 bg-white px-4 text-sm font-semibold text-loam-700 transition hover:border-adm/40" %>
 <%= render layout: "administratio/tiroir_piece",
       locals: { labelledby: "member-drawer-title", testid: "member-drawer", piece_id: @enrollment.id, url: administratio_member_path(@enrollment) } do %>
@@ -60,7 +60,7 @@
     <dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2" data-testid="member-facts">
       <% { since: date.call(@enrollment.joined_on), effectif_since: date.call(@enrollment.effectif_since),
            account: t("administratio.members.account_#{account ? "yes" : "no"}"),
-           structure: @enrollment.structure&.name || "—" }.each do |key, value| %>
+           structure: @enrollment.structure&.name || "–" }.each do |key, value| %>
         <div>
           <dt class="text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("administratio.members.tableau.fiche.#{key}") %></dt>
           <dd class="mt-0.5 text-loam-800"><%= value %></dd>
@@ -68,7 +68,7 @@
       <% end %>
       <div class="sm:col-span-2">
         <dt class="text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("administratio.members.registry.address") %></dt>
-        <dd class="mt-0.5 whitespace-pre-line text-loam-800"><%= member.address.presence || "—" %></dd>
+        <dd class="mt-0.5 whitespace-pre-line text-loam-800"><%= member.address.presence || "–" %></dd>
       </div>
       <% if @enrollment.left_on %>
         <div class="sm:col-span-2">

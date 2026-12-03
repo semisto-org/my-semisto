@@ -1,4 +1,4 @@
-<% content_for :title, "#{t('my_semisto.membership.assemblies.title')} — #{l(@assembly.held_on, format: '%-d %B %Y')}" %>
+<% content_for :title, "#{t('my_semisto.membership.assemblies.title')} : #{l(@assembly.held_on, format: '%-d %B %Y')}" %>
 
 <div class="mx-auto max-w-xl">
   <%= link_to my_semisto_membership_path, class: "inline-flex items-center gap-1.5 text-sm font-medium text-loam-500 transition hover:text-[#2D6A4F]", data: { testid: "assembly-back" } do %>

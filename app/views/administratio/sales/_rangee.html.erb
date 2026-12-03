@@ -6,7 +6,7 @@
 <% locked = sale.closed_fiscal_year %>
 <% figee = (t("activerecord.errors.messages.fiscal_year_closed", label: locked.label, structure: locked.structure.name) if locked) %>
 <% edition = { piece: sale, url: champ_administratio_sale_path(sale), enregistre: local_assigns[:enregistre], erreur: local_assigns[:erreur], figee: nil } %>
-<% vide = tag.span("—", class: "text-loam-300") %>
+<% vide = tag.span("–", class: "text-loam-300") %>
 <% editable = lambda do |field, col, kind, td_class, valeur, affichage, message, **extra|
      if message
        tag.td(affichage, class: td_class, title: message, data: { col: col, testid: "sale-cell-#{field}" })

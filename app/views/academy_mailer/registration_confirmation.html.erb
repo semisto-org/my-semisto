@@ -13,17 +13,17 @@
     <% if @covered_by.present? %>
       <div style="font-size: 14px; color: #423a30; margin-top: 4px;"><%= t("mailers.academy.confirmation.covered", name: @covered_by) %></div>
     <% elsif @category %>
-      <div style="font-size: 14px; color: #423a30; margin-top: 4px;"><%= @category.label %> — <%= eur_cents(@category.price_cents) %></div>
+      <div style="font-size: 14px; color: #423a30; margin-top: 4px;"><%= @category.label %> : <%= eur_cents(@category.price_cents) %></div>
     <% end %>
     <% @packs.each do |rp| %>
-      <div style="font-size: 14px; color: #423a30; margin-top: 2px;"><%= rp.training_pack.name %> — <%= eur_cents(rp.subtotal_cents) %></div>
+      <div style="font-size: 14px; color: #423a30; margin-top: 2px;"><%= rp.training_pack.name %> : <%= eur_cents(rp.subtotal_cents) %></div>
     <% end %>
 
     <% if @sessions.any? %>
       <div style="font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: #6e6355; margin: 14px 0 6px;"><%= t("mailers.academy.confirmation.sessions") %></div>
       <% @sessions.each do |s| %>
         <div style="font-size: 14px; color: #444;">
-          • <%= l(s.starts_at, format: "%A %-d %B, %H:%M").capitalize if s.starts_at %><% if s.location.present? %> — <%= s.location %><% end %>
+          • <%= l(s.starts_at, format: "%A %-d %B, %H:%M").capitalize if s.starts_at %><% if s.location.present? %>, <%= s.location %><% end %>
         </div>
       <% end %>
     <% end %>

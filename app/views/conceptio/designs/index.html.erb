@@ -147,8 +147,8 @@
                       data: { testid: "put-on-hold" } %>
               <% end %>
             </td>
-            <td class="px-4 py-2.5 text-loam-500" data-testid="row-holders"><%= holders.any? ? holders.join(", ") : "—" %></td>
-            <td class="px-4 py-2.5 whitespace-nowrap text-loam-500" data-testid="row-pole"><%= design.pole&.label || "—" %></td>
+            <td class="px-4 py-2.5 text-loam-500" data-testid="row-holders"><%= holders.any? ? holders.join(", ") : "–" %></td>
+            <td class="px-4 py-2.5 whitespace-nowrap text-loam-500" data-testid="row-pole"><%= design.pole&.label || "–" %></td>
             <td class="px-4 py-2.5 text-right text-loam-700 tabular-nums">
               <span data-testid="row-species"><%= species %></span>
               <%# ISC-221 — seule une palette rattachée au catalogue se chiffre :
@@ -169,7 +169,7 @@
               <% end %>
             </td>
             <td class="px-4 py-2.5 text-right whitespace-nowrap text-loam-700 tabular-nums" data-testid="row-hours"><%= number_with_precision(@hours_by_design[design.id] || 0, precision: 2, strip_insignificant_zeros: true) %> h</td>
-            <td class="px-4 py-2.5 text-right whitespace-nowrap text-loam-700 tabular-nums" data-testid="row-area"><%= design_area_badge(design.design_area_m2) || "—" %></td>
+            <td class="px-4 py-2.5 text-right whitespace-nowrap text-loam-700 tabular-nums" data-testid="row-area"><%= design_area_badge(design.design_area_m2) || "–" %></td>
             <%# La colonne que l'équipe tenait dans Notion : qui fait quoi,
                 maintenant. Elle garde une largeur plancher — sans elle le champ
                 se réduit à une fente dès qu'un nom de chantier est long. %>

@@ -4,7 +4,7 @@
     rapport se corrigent en ligne. Locals : subsidy, courante, enregistre / erreur. %>
 <% td = "px-3 py-2 align-middle first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8" %>
 <% edition = { piece: subsidy, url: champ_administratio_subsidy_path(subsidy), enregistre: local_assigns[:enregistre], erreur: local_assigns[:erreur], figee: nil } %>
-<% vide = tag.span("—", class: "text-loam-300") %>
+<% vide = tag.span("–", class: "text-loam-300") %>
 <% cellule = lambda do |field, col, kind, td_class, valeur, affichage, **extra|
      render("administratio/cellule_editable", **edition, field: field, kind: kind, col: col, td_class: td_class,
             valeur: valeur, testid: "subsidy-cell-#{col}", affichage: affichage, **extra)
@@ -20,7 +20,7 @@
   </span>
 <% end %>
 <% cells["title"] = cellule.call("title", "title", :texte, "#{td} max-w-72", subsidy.title, titre) %>
-<% cells["funder"] = tag.td(tag.span(subsidy.funder_label.presence || "—", class: "block truncate"), class: "#{td} max-w-52 text-loam-700", data: { col: "funder" }) %>
+<% cells["funder"] = tag.td(tag.span(subsidy.funder_label.presence || "–", class: "block truncate"), class: "#{td} max-w-52 text-loam-700", data: { col: "funder" }) %>
 <% cells["reference"] = cellule.call("reference", "reference", :texte, "#{td} whitespace-nowrap font-mono text-xs text-loam-500", subsidy.reference, (subsidy.reference.presence || vide)) %>
 <% cells["project"] = tag.td((subsidy.project ? tag.span(subsidy.project.name, class: "block truncate") : vide), class: "#{td} max-w-52 text-loam-600", data: { col: "project" }) %>
 <% cells["pole"] = tag.td((subsidy.pole&.label || vide), class: "#{td} whitespace-nowrap text-xs text-loam-600", data: { col: "pole" }) %>

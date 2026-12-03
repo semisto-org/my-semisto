@@ -24,7 +24,7 @@
       </span>
     </div>
     <h2 id="movement-detail-title" tabindex="-1" class="mt-2 text-lg font-bold text-loam-900 focus:outline-none" data-piece-drawer-target="title" data-testid="movement-detail-name">
-      <%= tx.counterpart.presence || tx.memo.presence || "—" %>
+      <%= tx.counterpart.presence || tx.memo.presence || "–" %>
     </h2>
     <p class="mt-2 text-2xl font-bold" data-testid="movement-detail-amount"><%= tx_amount(tx) %></p>
     <p class="mt-0.5 text-xs text-loam-500"><%= l(tx.date, format: "%-d %B %Y") %></p>
@@ -46,7 +46,7 @@
     <% if tx.reconciled? && (doc = tx.reconciled_document) %>
       <p class="mb-4 text-sm text-loam-600">
         <%= t("administratio.transactions.tableau.rapproche_avec") %>
-        <%= link_to (doc.name.presence || "—"), rapprochement_lien_piece(doc), class: "font-medium text-adm-ink hover:underline", data: { turbo_frame: "_top" } %>
+        <%= link_to (doc.name.presence || "–"), rapprochement_lien_piece(doc), class: "font-medium text-adm-ink hover:underline", data: { turbo_frame: "_top" } %>
       </p>
     <% elsif tx.status == "ignored" %>
       <p class="mb-4 text-sm text-loam-500"><%= t("administratio.transactions.rec_ignored") %></p>

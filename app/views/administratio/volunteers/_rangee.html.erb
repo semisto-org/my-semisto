@@ -4,7 +4,7 @@
     la liste est CALCULÉE (notes de frais km et forfaits). Locals : row. %>
 <% td = "px-3 py-2 align-middle first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8" %>
 <% url = administratio_volunteer_person_path(key: row.key, structure_id: @filter_structure&.id) %>
-<% vide = tag.span("—", class: "text-loam-300") %>
+<% vide = tag.span("–", class: "text-loam-300") %>
 <% cells = {} %>
 <% nom = capture do %>
   <span class="flex min-w-0 items-center gap-1.5">

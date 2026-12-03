@@ -5,7 +5,7 @@
 <%= t("mailers.membership.welcome.body_text") %>
 
 --- <%= t("mailers.membership.welcome.offer_label") %> ---
-<%= t("mailers.membership.welcome.offer_text", date: (@offered_until ? l(@offered_until, format: "%-d %B %Y") : "—")) %>
+<%= t("mailers.membership.welcome.offer_text", date: (@offered_until ? l(@offered_until, format: "%-d %B %Y") : "–")) %>
 
 <%= t("mailers.membership.welcome.my_semisto_blurb") %>
 <%= t("mailers.membership.welcome.button") %> : <%= @my_semisto_url %>

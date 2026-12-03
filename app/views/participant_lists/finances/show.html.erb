@@ -136,7 +136,7 @@
               <td class="px-4 py-2.5 text-right tabular-nums whitespace-nowrap <%= finance_amount_class(row[:expected_cents], "text-loam-700") %>"><%= eur_cents(row[:expected_cents]) %></td>
               <td class="px-4 py-2.5 text-right tabular-nums whitespace-nowrap <%= finance_amount_class(row[:paid_cents], "text-feuille-600") %>"><%= eur_cents(row[:paid_cents]) %></td>
               <td class="px-4 py-2.5 tabular-nums whitespace-nowrap text-loam-400">
-                <%= row[:last_paid_at] ? row[:last_paid_at].in_time_zone.strftime("%d/%m/%Y") : "—" %>
+                <%= row[:last_paid_at] ? row[:last_paid_at].in_time_zone.strftime("%d/%m/%Y") : "–" %>
               </td>
               <td class="px-4 py-2.5 text-right font-semibold tabular-nums whitespace-nowrap <%= row[:outstanding_cents].positive? ? "text-danger-600" : "text-loam-300" %>" data-testid="registration-remaining"><%= eur_cents(row[:outstanding_cents]) %></td>
             </tr>
@@ -172,7 +172,7 @@
               <td class="px-4 py-2.5 font-medium text-loam-800"><%= rev.name %></td>
               <td class="px-4 py-2.5 tabular-nums whitespace-nowrap text-loam-400">
                 <% date = rev.received_at || rev.date %>
-                <%= date ? date.strftime("%d/%m/%Y") : "—" %>
+                <%= date ? date.strftime("%d/%m/%Y") : "–" %>
               </td>
               <td class="px-4 py-2.5 text-right tabular-nums whitespace-nowrap text-feuille-600"><%= eur_cents(allocation.amount_incl_vat_cents) %></td>
             </tr>
@@ -211,8 +211,8 @@
             <% ex = alloc.expense %>
             <tr class="border-b border-loam-100 last:border-0" data-testid="finance-expense-row">
               <td class="px-4 py-2.5 font-medium text-loam-800"><%= ex.name %></td>
-              <td class="px-4 py-2.5 tabular-nums whitespace-nowrap text-loam-400"><%= ex.invoice_date ? ex.invoice_date.strftime("%d/%m/%Y") : "—" %></td>
-              <td class="px-4 py-2.5 text-loam-500"><%= ex.category.presence || "—" %></td>
+              <td class="px-4 py-2.5 tabular-nums whitespace-nowrap text-loam-400"><%= ex.invoice_date ? ex.invoice_date.strftime("%d/%m/%Y") : "–" %></td>
+              <td class="px-4 py-2.5 text-loam-500"><%= ex.category.presence || "–" %></td>
               <td class="px-4 py-2.5 text-right whitespace-nowrap">
                 <span class="font-semibold tabular-nums text-danger-600"><%= eur_cents(alloc.amount_cents) %></span>
                 <% if ex.allocations.size > 1 %>

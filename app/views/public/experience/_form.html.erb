@@ -88,7 +88,7 @@
     <p class="text-sm text-loam-500"><%= t("public.experience.form.contact_hint") %></p>
     <label class="flex items-start gap-3">
       <%= f.check_box :show_email, class: "mt-1" %>
-      <span class="text-sm text-loam-700"><%= t("public.experience.form.show_email", email: @trainer.email.presence || "—") %></span>
+      <span class="text-sm text-loam-700"><%= t("public.experience.form.show_email", email: @trainer.email.presence || "–") %></span>
     </label>
     <label class="block">
       <span class="form-label"><%= t("public.experience.form.public_phone") %></span>

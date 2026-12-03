@@ -37,7 +37,7 @@
       <div class="flex items-baseline gap-2">
         <h2 class="text-lg font-semibold text-loam-800"><%= Project.design_phase_label(phase) %></h2>
         <span class="text-sm font-bold text-loam-400"><%= rows.size %></span>
-        <p class="hidden text-sm text-loam-400 sm:block">— <%= hint %></p>
+        <p class="hidden text-sm text-loam-400 sm:block"><%= hint %></p>
       </div>
       <% if rows.any? %>
         <ul class="mt-3 divide-y divide-loam-100 rounded-xl border border-loam-200 bg-white">
@@ -135,7 +135,7 @@
     <summary class="flex cursor-pointer list-none items-center gap-2 p-4 [&::-webkit-details-marker]:hidden">
       <span class="text-sm font-semibold text-loam-700"><%= t("conceptio.outcome.section_title") %></span>
       <span class="rounded-full bg-loam-100 px-2 py-0.5 text-xs font-bold text-loam-500" data-testid="dropped-count"><%= @dropped.size %></span>
-      <span class="hidden text-xs text-loam-400 sm:block">— <%= t("conceptio.outcome.section_hint") %></span>
+      <span class="hidden text-xs text-loam-400 sm:block"><%= t("conceptio.outcome.section_hint") %></span>
     </summary>
     <ul class="divide-y divide-loam-100 border-t border-loam-100">
       <% @dropped.each do |design| %>

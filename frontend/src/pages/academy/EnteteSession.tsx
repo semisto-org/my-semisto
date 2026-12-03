@@ -117,7 +117,7 @@ export function EnteteSession({
                 aria-current={courant ? "page" : undefined}
                 // Le chiffre de l'onglet se lit séparé du libellé : « Tâches (3) », « Bilan, solde 1 250 € ».
                 aria-label={o.solde_cents !== null ? `${o.libelle}, solde ${euros(o.solde_cents)}` : o.compte !== null ? `${o.libelle} (${o.compte})` : undefined}
-                className={`-mb-px inline-flex min-h-11 flex-none items-center gap-1.5 border-b-2 text-[15px] no-underline ${focus} ${
+                className={`-mb-px inline-flex min-h-11 min-w-11 flex-none items-center justify-center gap-1.5 border-b-2 text-[15px] no-underline ${focus} ${
                   courant ? "border-brand-600 font-bold text-encre" : "border-transparent text-loam-600 hover:text-brand-700"
                 }`}
               >

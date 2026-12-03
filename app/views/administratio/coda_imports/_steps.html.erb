@@ -16,7 +16,7 @@
         <tr data-testid="coda-step" data-action="<%= action %>" class="<%= "text-loam-400" if step.action == :skip %>">
           <td class="whitespace-nowrap px-4 py-2"><%= l(m.entry_date, format: "%d/%m/%Y") %></td>
           <td class="px-4 py-2">
-            <div class="font-medium"><%= m.counterparty_name.presence || "—" %></div>
+            <div class="font-medium"><%= m.counterparty_name.presence || "–" %></div>
             <% if m.memo.present? %><div class="text-xs text-loam-400"><%= truncate(m.memo, length: 90) %></div><% end %>
           </td>
           <td class="whitespace-nowrap px-4 py-2 text-right"><%= montant_signe(m.amount_cents) %></td>

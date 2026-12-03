@@ -12,7 +12,7 @@
     <%= render "financio/kpi", label: t(".kpi.pot"), value: semos.(@board.pot_cents),
           sub: (t(".kpi.pot_sub", rate: Semos.percent(@board.policy.invoice_fee_rate_bp)) if @board.policy), testid: "financio-semos-pot" %>
     <%= render "financio/kpi", label: t(".kpi.ratio"),
-          value: totals[:ratio] ? financio_decimal(totals[:ratio], digits: 2) : "—",
+          value: totals[:ratio] ? financio_decimal(totals[:ratio], digits: 2) : "–",
           tone: (totals[:ratio] && totals[:ratio] >= Financio::SemosBoard::TARGET_RATIO ? "text-feuille-700" : "text-loam-900"),
           sub: (totals[:absorbed].positive? ? t(".kpi.ratio_sub", target: financio_decimal(Financio::SemosBoard::TARGET_RATIO)) : t(".kpi.ratio_none")),
           testid: "financio-semos-ratio" %>
@@ -68,7 +68,7 @@
           <li class="flex flex-col gap-0.5 py-2 text-sm sm:flex-row sm:items-baseline sm:justify-between sm:gap-4" data-testid="financio-semos-flag-reviewed">
             <span class="min-w-0 text-loam-800"><%= flag.user&.full_name || t(".flags.someone") %> · <span class="tabular-nums text-loam-600"><%= flag.line_label %></span></span>
             <span class="flex-none text-xs <%= flag.status == "cleared" ? "text-feuille-700" : "text-loam-500" %>">
-              <%= t(".flags.decision.#{flag.status}", by: flag.reviewed_by&.display_name || "—", date: Semos.date(flag.reviewed_at.to_date)) %>
+              <%= t(".flags.decision.#{flag.status}", by: flag.reviewed_by&.display_name || "–", date: Semos.date(flag.reviewed_at.to_date)) %>
             </span>
           </li>
         <% end %>
@@ -105,7 +105,7 @@
               <td class="py-3 pr-4 text-right align-top tabular-nums text-loam-700" data-testid="financio-semos-exchanged"><%= Semos.amount(m.exchanged_cents) %></td>
               <td class="py-3 pr-4 text-right align-top tabular-nums text-loam-700"><%= Semos.amount(m.melted_cents) %></td>
               <td class="py-3 pr-4 text-right align-top tabular-nums text-loam-700"><%= Semos.amount(m.absorbed_cents) %></td>
-              <td class="py-3 text-right align-top tabular-nums text-loam-700"><%= m.ratio ? financio_decimal(m.ratio, digits: 2) : "—" %></td>
+              <td class="py-3 text-right align-top tabular-nums text-loam-700"><%= m.ratio ? financio_decimal(m.ratio, digits: 2) : "–" %></td>
             </tr>
           <% end %>
         </tbody>
@@ -116,7 +116,7 @@
             <td class="py-3 pr-4 text-right tabular-nums"><%= Semos.amount(totals[:exchanged]) %></td>
             <td class="py-3 pr-4 text-right tabular-nums"><%= Semos.amount(totals[:melted]) %></td>
             <td class="py-3 pr-4 text-right tabular-nums"><%= Semos.amount(totals[:absorbed]) %></td>
-            <td class="py-3 text-right tabular-nums"><%= totals[:ratio] ? financio_decimal(totals[:ratio], digits: 2) : "—" %></td>
+            <td class="py-3 text-right tabular-nums"><%= totals[:ratio] ? financio_decimal(totals[:ratio], digits: 2) : "–" %></td>
           </tr>
         </tfoot>
       </table>

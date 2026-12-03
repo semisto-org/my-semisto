@@ -20,7 +20,7 @@
   <div class="mt-6 flex items-start gap-3 rounded-2xl bg-lichen-100/60 p-4 text-sm text-lichen-700" data-testid="fiscal-year-closed">
     <span class="mt-0.5"><%= dash_icon("lock", size: 18) %></span>
     <div>
-      <p class="font-semibold"><%= t("administratio.fiscal_years.closed_banner", date: l(@fiscal_year.closed_at, format: "%d/%m/%Y à %H:%M"), name: @fiscal_year.closing["closed_by"].presence || @fiscal_year.closed_by&.full_name || "—") %></p>
+      <p class="font-semibold"><%= t("administratio.fiscal_years.closed_banner", date: l(@fiscal_year.closed_at, format: "%d/%m/%Y à %H:%M"), name: @fiscal_year.closing["closed_by"].presence || @fiscal_year.closed_by&.full_name || "–") %></p>
       <p class="mt-0.5 text-lichen-700"><%= t("administratio.fiscal_years.closed_effect") %></p>
       <% if (seal = @fiscal_year.closing["journal_seal"]) %>
         <p class="mt-1 text-xs text-lichen-600"><%= t("administratio.fiscal_years.seal", sequence: seal["sequence"], hash: seal["entry_hash"].to_s.first(12)) %></p>

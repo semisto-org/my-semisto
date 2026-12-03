@@ -82,8 +82,8 @@
             <li>
               <%= link_to (depense ? administratio_expense_path(p) : administratio_revenue_path(p)), data: { turbo_frame: "_top" },
                     class: "link-plain flex items-center gap-3 py-2 text-sm transition hover:bg-loam-50" do %>
-                <span class="w-20 flex-none tabular-nums text-xs text-loam-500"><%= (depense ? p.invoice_date : p.date)&.strftime("%d/%m/%Y") || "—" %></span>
-                <span class="min-w-0 flex-1 truncate text-loam-800"><%= p.name.presence || "—" %></span>
+                <span class="w-20 flex-none tabular-nums text-xs text-loam-500"><%= (depense ? p.invoice_date : p.date)&.strftime("%d/%m/%Y") || "–" %></span>
+                <span class="min-w-0 flex-1 truncate text-loam-800"><%= p.name.presence || "–" %></span>
                 <span class="flex-none tabular-nums <%= depense ? "text-loam-900" : "text-feuille-700" %>"><%= depense ? "−" : "+" %><%= eur_cents(p.total_incl_vat_cents) %></span>
               <% end %>
             </li>

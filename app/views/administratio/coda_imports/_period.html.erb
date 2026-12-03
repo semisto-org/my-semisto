@@ -1,2 +1,2 @@
 <%# Une période d'extrait : locals from, to (dates, l'une ou l'autre absente). %>
-<% if from && to %><%= t("administratio.coda_imports.period", from: l(from, format: "%d/%m/%Y"), to: l(to, format: "%d/%m/%Y")) %><% else %><%= [ from, to ].compact.map { |d| l(d, format: "%d/%m/%Y") }.first || "—" %><% end %>
+<% if from && to %><%= t("administratio.coda_imports.period", from: l(from, format: "%d/%m/%Y"), to: l(to, format: "%d/%m/%Y")) %><% else %><%= [ from, to ].compact.map { |d| l(d, format: "%d/%m/%Y") }.first || "–" %><% end %>

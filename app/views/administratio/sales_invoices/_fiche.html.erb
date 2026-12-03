@@ -32,8 +32,8 @@
       <% if @invoice.issued? %><p class="mt-1 text-xs text-loam-400"><%= t("administratio.sales_invoices.buyer.frozen") %></p><% end %>
     </div>
     <div class="grid grid-cols-2 gap-3">
-      <div><dt class="text-xs text-loam-500"><%= t("administratio.sales_invoices.fields.issue_date") %></dt><dd><%= @invoice.issue_date ? l(@invoice.issue_date) : "—" %></dd></div>
-      <div><dt class="text-xs text-loam-500"><%= t("administratio.sales_invoices.fields.due_date") %></dt><dd><%= @invoice.due_date ? l(@invoice.due_date) : "—" %></dd></div>
+      <div><dt class="text-xs text-loam-500"><%= t("administratio.sales_invoices.fields.issue_date") %></dt><dd><%= @invoice.issue_date ? l(@invoice.issue_date) : "–" %></dd></div>
+      <div><dt class="text-xs text-loam-500"><%= t("administratio.sales_invoices.fields.due_date") %></dt><dd><%= @invoice.due_date ? l(@invoice.due_date) : "–" %></dd></div>
     </div>
     <div class="border-t border-loam-100 pt-3">
       <div class="flex justify-between"><dt class="text-loam-500"><%= t("administratio.sales_invoices.totals.excl_vat") %></dt><dd class="tabular-nums"><%= eur_cents(@invoice.amount_excl_vat_cents) %></dd></div>

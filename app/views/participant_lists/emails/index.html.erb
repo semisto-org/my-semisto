@@ -116,7 +116,7 @@
                       data: { testid: "email-participant" } %>
               </td>
               <td class="px-4 py-2.5 text-loam-700"><%= t("training.emails.kinds.#{delivery.kind}") %></td>
-              <td class="px-4 py-2.5 text-loam-500"><%= training_email_session_label(delivery.schedule_entry) || "—" %></td>
+              <td class="px-4 py-2.5 text-loam-500"><%= training_email_session_label(delivery.schedule_entry) || "–" %></td>
               <td class="px-4 py-2.5 whitespace-nowrap">
                 <%# L'ORIGINE N'EST PAS UN DÉTAIL : un envoi automatique ne se
                     reproduira jamais, un envoi manuel peut se refaire. C'est ce
@@ -212,7 +212,7 @@
       <% actif = @email_settings[kind] %>
       <li class="rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset <%= actif ? "bg-success-50 text-success-700 ring-success-200" : "bg-loam-50 text-loam-400 ring-loam-200" %>"
           data-testid="email-setting" data-setting-kind="<%= kind %>" data-setting-enabled="<%= actif %>">
-        <%= t("training.emails.kinds.#{kind}") %><% unless actif %> — <%= kind == "reminder" && @reminder_replaced ? t("training.emails.replaced_by_workflow") : t("training.emails.disabled") %><% end %>
+        <%= t("training.emails.kinds.#{kind}") %><% unless actif %> : <%= kind == "reminder" && @reminder_replaced ? t("training.emails.replaced_by_workflow") : t("training.emails.disabled") %><% end %>
       </li>
     <% end %>
   </ul>
