@@ -628,7 +628,7 @@ function Silence({ a }: { a: Account }) {
   return (
     <section
       aria-label="Silence total"
-      className={`flex min-w-0 flex-col gap-3 rounded-[22px] p-5 ring-1 ring-inset sm:p-6 ${coupe ? "bg-humus-50 ring-humus-200" : "bg-lichen-50 ring-lichen-200"}`}
+      className={`flex min-w-0 flex-col gap-3 rounded-[22px] p-5 ring-1 ring-inset sm:p-6 ${coupe ? "bg-humus-50 ring-humus-200" : "bg-success-50 ring-success-100"}`}
       data-testid="compte-silence"
     >
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
