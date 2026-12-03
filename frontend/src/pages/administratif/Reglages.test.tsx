@@ -285,12 +285,12 @@ describe("Administratif, Réglages", () => {
     fireEvent.click(modifier);
     expect(modifier).toHaveAttribute("aria-expanded", "true");
     await waitFor(() => expect(document.activeElement).toHaveValue("Semisto ASBL"));
-    fireEvent.change(screen.getByLabelText("IBAN"), { target: { value: "BE11 2222 3333 4444" } });
+    fireEvent.change(screen.getByLabelText("IBAN"), { target: { value: "BE00 0000 0000 0000" } });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Structure mise à jour."));
     const patch = ecritures(appels)[0]!;
     expect(patch.url).toMatch(/\/my\/administratif\/structures\/1$/);
-    expect(corps(patch)).toMatchObject({ iban: "BE11 2222 3333 4444", name: "Semisto ASBL", default: true });
+    expect(corps(patch)).toMatchObject({ iban: "BE00 0000 0000 0000", name: "Semisto ASBL", default: true });
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Modifier « Semisto ASBL »" })));
   });
 
