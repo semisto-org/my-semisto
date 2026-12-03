@@ -5,6 +5,7 @@ import { Accueil } from "../pages/Accueil";
 import { Accueil as AdministratifAccueil } from "../pages/administratif/Accueil";
 import { Caisse as AdministratifCaisse } from "../pages/administratif/Caisse";
 import { Depenses as AdministratifDepenses } from "../pages/administratif/Depenses";
+import { Echeancier as AdministratifEcheancier } from "../pages/administratif/Echeancier";
 import { FraisKm as AdministratifFraisKm } from "../pages/administratif/FraisKm";
 import { Membres as AdministratifMembres } from "../pages/administratif/Membres";
 import { Fournisseurs as AdministratifFournisseurs } from "../pages/administratif/Fournisseurs";
@@ -148,6 +149,7 @@ export const routes = [
       { path: "administratif/mouvements", element: <AdministratifMouvements /> },
       { path: "administratif/rapprochement", element: <AdministratifRapprochement /> },
       { path: "administratif/tva", element: <AdministratifTva /> },
+      { path: "administratif/echeancier", element: <AdministratifEcheancier /> },
       { path: "administratif/produits", element: <AdministratifProduits /> },
       { path: "administratif/ventes", element: <AdministratifVentes /> },
       { path: "administratif/caisse", element: <AdministratifCaisse /> },
