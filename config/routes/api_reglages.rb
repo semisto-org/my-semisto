@@ -138,6 +138,21 @@ scope "account", controller: "account", as: :account do
   delete "avatar",             action: :remove_avatar
 end
 
+# « Mon compte » v2 : les portes d'accès au compte, à l'écran seulement et
+# jamais sous impersonation (voir `AccountSecurityController`).
+scope "account", controller: "account_security", as: :account_security do
+  patch  "password",            action: :password
+  patch  "email",               action: :email
+  post   "avatar",              action: :avatar
+  post   "emails",              action: :add_email
+  delete "emails/:id",          action: :remove_email,  as: :secondary_email
+  post   "emails/:id/resend",   action: :resend_email,  as: :resend_secondary_email
+  post   "emails/:id/primary",  action: :primary_email, as: :primary_secondary_email
+  get    "api_tokens",          action: :api_tokens
+  post   "api_tokens",          action: :create_api_token
+  delete "api_tokens/:id",      action: :revoke_api_token, as: :api_token
+end
+
 # ── Planto — la relecture de Nova (grant `planto` pour écrire) ───────────────
 namespace :plant do
   get  "suggestions",                  to: "suggestions#index"
