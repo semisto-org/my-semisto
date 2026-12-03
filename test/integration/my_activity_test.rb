@@ -131,7 +131,14 @@ class MyActivityTest < ActionDispatch::IntegrationTest
   end
 
   # ── La fournée ─────────────────────────────────────────────────────────
+  # Les fournées et le résumé se rangent par JOUR, à l'heure de Bruxelles : des
+  # événements posés « il y a 10, 9, 8 minutes » juste après minuit tombent sur
+  # deux jours (vu en CI à 23:08 UTC). On se place donc en plein jour, demain
+  # (plus tard que tout ce que le setup a créé).
+  def en_plein_jour = travel_to(Time.zone.tomorrow.in_time_zone.change(hour: 12))
+
   test "des créations consécutives se replient en une fournée qui liste ses éléments" do
+    en_plein_jour
     trois = 3.times.map do |i|
       r = Recording.compose!(bucket: @project, creator: @user, parent: @list,
                              recordable: Todo.new, title: "Tâche #{i}")
@@ -154,6 +161,7 @@ class MyActivityTest < ActionDispatch::IntegrationTest
   # pas : il ne rend plus de frise du tout, seulement le résumé — et un résumé
   # groupe par projet, pas par geste.
   test "l'écran Activité du HUB ne replie pas les fournées — il rend le résumé" do
+    en_plein_jour
     trois = 3.times.map do |i|
       Recording.compose!(bucket: @project, creator: @user, parent: @list, recordable: Todo.new, title: "T#{i}")
     end
