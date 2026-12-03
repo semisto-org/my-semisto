@@ -96,6 +96,9 @@ import { TypesReunion as HubReglagesTypesReunion } from "../pages/hub/TypesReuni
 import { ExperienceMessages as AcademyExperienceMessages } from "../pages/academy/ExperienceMessages";
 import { ExperienceFil as AcademyExperienceFil } from "../pages/academy/ExperienceFil";
 import { Agenda } from "../pages/Agenda";
+import { Meeting } from "../pages/meetings/Meeting";
+import { Meetings } from "../pages/meetings/Meetings";
+import { MeetingType } from "../pages/meetings/MeetingType";
 import { Erreur } from "../pages/Erreur";
 import { Introuvable } from "../pages/Introuvable";
 import { Marketplace } from "../pages/Marketplace";
@@ -110,6 +113,7 @@ import { Documents } from "../pages/projet/Documents";
 import { Messages as MessagesDuProjet } from "../pages/projet/Messages";
 import { Message as MessageDuProjet } from "../pages/projet/Message";
 import { ModifierMessage, NouveauMessage } from "../pages/projet/MessageEcrire";
+import { TodoDetail } from "../pages/projet/TodoDetail";
 import { Recherche } from "../pages/Recherche";
 import { MesSemos } from "../pages/semos/MesSemos";
 import { Sondage } from "../pages/outils/Sondage";
@@ -126,6 +130,9 @@ export const routes = [
       { index: true, element: <Accueil /> },
       { path: "taches", element: <MesTaches /> },
       { path: "agenda", element: <Agenda /> },
+      { path: "meetings", element: <Meetings /> },
+      { path: "meetings/types/:id", element: <MeetingType /> },
+      { path: "meetings/:id", element: <Meeting /> },
       { path: "projets", element: <Projets /> },
       { path: "projets/:id", element: <AccueilDuProjet /> },
       { path: "projets/:id/taches", element: <TachesDuProjet /> },
@@ -133,6 +140,7 @@ export const routes = [
       { path: "projets/:id/messages/nouveau", element: <NouveauMessage /> },
       { path: "projets/:id/messages/:messageId", element: <MessageDuProjet /> },
       { path: "projets/:id/messages/:messageId/modifier", element: <ModifierMessage /> },
+      { path: "projets/:id/todos/:todoId", element: <TodoDetail /> },
       { path: "projets/:id/documents/:dossierId?", element: <Documents /> },
       { path: "projets/:id/activite", element: <ActiviteDuProjet /> },
       { path: "notifications", element: <PourToi /> },

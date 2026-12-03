@@ -1,8 +1,13 @@
 class ProjectMembershipsController < ApplicationController
   before_action :require_hub
 
+  # C0 / #122 B2: adding someone is a WRITE on the project, resolved like the
+  # API door (`Api::V1::PeopleController#create`): a project the person cannot
+  # write to (`Project.accessible_to`, which is what « Ses projets » narrows)
+  # is not found, so nobody joins an invite_only project by posting themself in.
+  # The new row's role comes from the model (`ProjectMembership`).
   def create
-    project = current_hub.projects.find(params[:project_id])
+    project = Project.accessible_to(Current.user, current_hub).find(params[:project_id])
     user = current_hub.users.find(params[:user_id])
     project.project_memberships.find_or_create_by!(user: user)
     redirect_to project, notice: t("flash.project_memberships.added", name: user.display_name)
@@ -26,6 +31,11 @@ class ProjectMembershipsController < ApplicationController
     target = User.find_by(id: target_id)
     if target && project.last_human_member?(target)
       redirect_to project, alert: t("flash.project_memberships.last_member")
+      return
+    end
+    # C0: it keeps a human « Admin du projet ».
+    if target && project.last_human_admin?(target)
+      redirect_to project, alert: t("flash.project_memberships.last_admin")
       return
     end
     # #1021 (ISC-862) — LE RETRAIT INDIVIDUEL DIT LA VÉRITÉ. Tant qu'un groupe

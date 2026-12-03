@@ -16,6 +16,8 @@ export type Tache = {
   list: string | null;
   prioritaire: boolean;
   completable: boolean;
+  // Under a project's To-dos tool: opens on the React page.
+  in_todoset?: boolean;
   completed_at?: string | null;
 };
 
