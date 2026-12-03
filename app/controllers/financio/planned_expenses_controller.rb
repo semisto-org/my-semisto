@@ -12,11 +12,10 @@
 #
 # L'auteur peut la RETIRER tant qu'elle est encore « prévue » ; passée en
 # traitement, elle appartient aux comptes.
+#
+# Le formulaire est en v2 (/app/finances/planned-expenses/new, qui passe par
+# l'API) ; ces deux gestes restent pour un formulaire HTML.
 class Financio::PlannedExpensesController < Financio::BaseController
-  def new
-    @expense = current_hub.expenses.new(status: "planned", structure: @structure || Structure.default_for(current_hub))
-  end
-
   def create
     # La construction vit au modèle (`Expense.build_planned`, partagée avec l'API).
     @expense = Expense.build_planned(
@@ -26,7 +25,8 @@ class Financio::PlannedExpensesController < Financio::BaseController
     if @expense.save
       redirect_to financio_treasury_path(structure_id: @expense.structure_id), notice: t(".created")
     else
-      render :new, status: :unprocessable_entity
+      redirect_to "/app/finances/planned-expenses/new?#{{ structure_id: structure_param }.to_query}",
+                  alert: @expense.errors.full_messages.to_sentence
     end
   end
 

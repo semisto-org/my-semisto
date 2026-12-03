@@ -54,8 +54,8 @@ class SemosHistorySystemTest < ApplicationSystemTestCase
     financio_grant!(@admin, @hub)
     sign_in_as @admin
     visit financio_semos_path
-    assert_selector "[data-testid=financio-semos-history]", text: "300 h"
-    assert_selector "[data-testid=financio-semos-history-granted]", text: "5 Semos"
+    assert_selector "[data-testid=finances-semos-history]", text: "300 h", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=finances-semos-history]", text: "5 Semos"
     freeze_animations
     screenshot_fullpage "financio-semos-historique"
   end

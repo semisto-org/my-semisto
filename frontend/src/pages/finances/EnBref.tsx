@@ -220,8 +220,14 @@ function Barres({ bars }: { bars: NonNullable<FinancesOverview["bars"]> }) {
       </ul>
       <div aria-hidden="true" className="mt-1.5 flex gap-1 sm:gap-2">
         {bars.items.map((bar, i) => (
-          // Sur un téléphone, un mois sur deux : douze libellés ne tiennent pas côte à côte.
-          <span key={i} className="min-w-0 flex-1 text-center text-xs text-loam-600 max-sm:[&:nth-child(even)]:invisible">
+          // Sur un téléphone, un mois sur deux, compté depuis le dernier (le plus
+          // récent se lit toujours) : chaque libellé prend la place de deux
+          // colonnes et s'aligne au bord droit de la sienne, un mot de quatre
+          // lettres ne déborde plus. Un premier mois resté seul se tait.
+          <span
+            key={i}
+            className="min-w-0 flex-1 text-center text-xs text-loam-600 max-sm:flex-[2] max-sm:text-right max-sm:[&:nth-last-child(even)]:hidden max-sm:[&:first-child:nth-last-child(odd)]:invisible max-sm:[&:first-child:nth-last-child(odd)]:flex-1"
+          >
             {bar.month}
           </span>
         ))}
