@@ -14,6 +14,11 @@ module MontantsSaisis
     validate :montants_lisibles
   end
 
+  # Un montant illisible ne change aucune colonne : sans ceci, l'autosave d'un
+  # parent (`lines_attributes` sur une pièce existante) sauterait la ligne sans
+  # la valider, et la pièce s'enregistrerait avec l'ancien montant.
+  def changed_for_autosave? = super || @montants_illisibles.present?
+
   private
 
   # Les cents lus (0 pour une saisie vide), ou nil quand la valeur ne se lit pas.

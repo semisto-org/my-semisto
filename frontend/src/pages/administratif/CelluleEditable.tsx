@@ -56,9 +56,15 @@ export function CelluleEditable({
   // Le panneau fermé par un clic sur sa propre cellule ne se rouvre pas aussitôt.
   const fermeParFlou = useRef(0);
   const vide = affichage === null || affichage === "" || affichage === undefined;
+  // Le focus revient à la cellule s'il n'est allé nulle part (le panneau
+  // fermé l'a laissé sur la page) et si la cellule est encore là : une rangée
+  // qui quitte la liste a déjà donné le focus à sa voisine.
   const fermer = () => {
     onFermer();
-    requestAnimationFrame(() => bouton.current?.focus());
+    requestAnimationFrame(() => {
+      const actif = document.activeElement;
+      if (bouton.current?.isConnected && (!actif || actif === document.body)) bouton.current.focus();
+    });
   };
   // Le focus est parti ailleurs : on ferme sans le reprendre, sauf s'il est
   // tombé dans le vide (clic sur du texte), où il revient à la cellule.

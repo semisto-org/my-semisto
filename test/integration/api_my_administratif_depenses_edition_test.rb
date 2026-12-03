@@ -195,6 +195,18 @@ class ApiMyAdministratifDepensesEditionTest < ActionDispatch::IntegrationTest
     assert_equal contact.id, piece.reload.supplier_contact_id
   end
 
+  test "une ligne multi-taux existante saisie illisible : 422 montant_illisible, jamais l'ancien montant en silence" do
+    piece = @hub.expenses.create!(name: "Facture mixte", status: "paid", structure: @asbl,
+                                  lines_attributes: [ { label: "Biens", amount_euros: "100", vat_rate: "6" } ])
+    ligne = piece.lines.first
+    patch "#{URL}/#{piece.id}", params: { lines_attributes: [ { id: ligne.id, label: "Biens", amount_euros: "1.234", vat_rate: "6" } ] },
+                                as: :json, headers: MEME_ORIGINE
+    assert_response :unprocessable_content
+    assert_equal "invalid", response.parsed_body.dig("error", "code")
+    assert_match "1 234,56", response.parsed_body.dig("error", "messages").join(" ")
+    assert_equal 10_000, ligne.reload.amount_excl_vat_cents
+  end
+
   test "retirer un justificatif : il quitte la pièce et entre au journal" do
     piece = depense
     piece.documents.attach(fixture_file_upload("facture.png", "image/png"))

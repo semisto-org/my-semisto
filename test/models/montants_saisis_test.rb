@@ -25,6 +25,15 @@ class MontantsSaisisTest < ActiveSupport::TestCase
     assert_raises(ActiveRecord::RecordInvalid) { piece.save! }
   end
 
+  test "une ligne existante saisie illisible refuse la pièce entière (l'autosave la valide)" do
+    piece = @hub.expenses.create!(name: "Facture mixte", status: "paid",
+                                  lines_attributes: [ { label: "Biens", amount_euros: "100", vat_rate: "6" } ])
+    ligne = piece.lines.first
+    assert_not piece.update(lines_attributes: [ { id: ligne.id, amount_euros: "1.234" } ])
+    assert piece.lines.first.errors.added?(:amount_euros, :montant_illisible)
+    assert_equal 10_000, ligne.reload.amount_excl_vat_cents
+  end
+
   test "ExpenseAllocation#amount_euros= lit les milliers et refuse l'illisible" do
     piece = @hub.expenses.create!(name: "Semences", amount_excl_vat_euros: "20 000", vat_rate: "6", status: "paid")
     { "1 234,56" => 123_456, "12.345,67" => 1_234_567 }.each do |saisie, cents|

@@ -70,6 +70,15 @@ export function Depenses() {
   const modifier = params.get("mode") === "modifier";
   const dupliquer = Number(params.get("dupliquer")) || null;
   const [annonce, setAnnonce] = useState("");
+  // Une pièce sortie du filtre par une cellule : le focus va à sa voisine une
+  // fois la liste redessinée sans elle (pas avant : sa rangée, encore là,
+  // emporterait le focus en disparaissant).
+  const [sortie, setSortie] = useState<{ id: number; cible: number | null } | null>(null);
+  useEffect(() => {
+    if (!sortie || document.querySelector(`tr[data-cle="${sortie.id}"]`)) return;
+    lienDeRangee(sortie.cible)?.focus();
+    setSortie(null);
+  }, [sortie, requete.data]);
   const [edition, setEdition] = useState<{ id: number; champ: string } | null>(null);
   // Les listes des cellules éditables (statuts, taux, fournisseurs…) : chargées
   // à la première ouverture d'une cellule, puis gardées.
@@ -106,8 +115,7 @@ export function Depenses() {
             .some(([, x]) => x?.lignes.some((r) => r.id === ligne.id));
           if (reste) return setAnnonce(texte);
           setAnnonce(`${texte} Elle ne correspond plus au filtre et quitte la liste.`);
-          const cible = voisine(avant, ligne.id);
-          requestAnimationFrame(() => lienDeRangee(cible)?.focus());
+          setSortie({ id: ligne.id, cible: voisine(avant, ligne.id) });
         });
       });
     },
