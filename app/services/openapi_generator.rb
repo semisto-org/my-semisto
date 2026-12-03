@@ -2227,6 +2227,28 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       # v2 : l'onglet « Bilan » d'une session.
+      "/my/academy/sessions/{id}/tasks" => {
+        "get" => {
+          "summary" => "The « Tâches » tab of an Academy session, as the v1 /participant_lists/{id}/tasks screen reads it ({id} = the ParticipantList recording; " \
+                       "projecto and a list the bearer can open, no academio lens; 404 otherwise). id, entete {session, onglets, reglages}, " \
+                       "can_write (the bearer writes in the project and the hub offers the To-dos tool), can_enable (same, and the session has no To-dos tool yet), " \
+                       "personnes [{id, nom}] (the session's human members, who a task can be for; empty when read only), outil_url (/app project To-dos tab) or null, " \
+                       "then the project To-dos tab matter (date, projet, todoset or null), as GET /my/projects/{id}/todoset. " \
+                       "Check and add in a list through PATCH /recordings/{id} and POST /todolists/{id}/todos.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "post" => {
+          "summary" => "« Ajouter une tâche » from the session's « Tâches » tab: TodoComposer.add! in the session's loose to-dos. " \
+                       "Needs the To-dos tool (none: 422 tool_missing, see seed). title (required: 422 title_required), due_on (YYYY-MM-DD; unreadable: 422 invalid_due_on), assignee_ids (only the session's human members are kept). 201 {tache {id, title}, absent_assignees?, avertissement?}. " \
+                       "403 read_only_project for a reader; 422 tool_unavailable when the hub does not offer To-dos.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        }
+      },
+      "/my/academy/sessions/{id}/tasks/seed" => { "post" => {
+        "summary" => "« Activer les tâches »: installs the To-dos tool on an Academy session that has none (Academio::SessionTasks.todoset!, idempotent). " \
+                     "201 {todoset_id}. 403 read_only_project for a reader; 422 tool_unavailable when the hub does not offer To-dos.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/academy/sessions/{id}/finances" => { "get" => {
         "summary" => "The « Bilan » tab of an Academy session, as the v1 /participant_lists/{id}/finances screen reads it ({id} = the ParticipantList recording), from Academio::ActivityFinancialReport. " \
                      "Same guard as the « Inscrit·es » tab (project membership, no academio grant). Read only. id, entete {session, onglets, reglages}, anything (false: nothing moved and nothing due), " \
