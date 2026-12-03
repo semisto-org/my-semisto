@@ -4,7 +4,12 @@
     this project · Set up webhooks · Delete this project. Ici : dossier, pôle,
     modèle, accès, corbeille, archivés, archiver.
 
-    locals : project · current_membership (via helper) %>
+    locals : project · current_membership (via helper)
+
+    C0 : the settings belong to the project's admins (`Project#manageable_by?`).
+    A « Membre » keeps the menu (copy link, leave, trash, archived) without the
+    entries that change the project. %>
+<% gerer = @project.manageable_by?(Current.user) %>
     <div class="shrink-0" data-testid="project-settings-menu">
       <%# 2026-10-07 — DEUX COLONNES dès `sm`. Empilé sur une seule colonne de
           288 px, le panneau dépassait 1 100 px de haut sur un projet garni
@@ -22,10 +27,13 @@
             du panneau. La nôtre mène à un écran plutôt qu'à un champ inline :
             la description est un ActionText, et un éditeur riche dans un menu
             de 288 px qui se referme au clic extérieur n'est pas utilisable. %>
+        <% if gerer || @project.design? %>
         <div class="py-1">
+          <% if gerer %>
           <%= link_to edit_project_path(@project), class: overflow_menu_item_class, role: "menuitem",
                 data: { testid: "project-rename" } do %>
             <%= nav_icon("pencil", size: 15) %><%= t("ui.reglages_du_projet") %>
+          <% end %>
           <% end %>
           <%# 2026-10-07 (Michael) — la Conception n'est plus une tuile du projet
               design : on dessine dans le Semisto Designer. Pendant la
@@ -47,16 +55,21 @@
             <% end %>
           <% end %>
         </div>
+        <% end %>
         <%# Le dossier — select auto-soumis à la sélection. Le pôle et l'image
             sont partis dans « Réglages du projet » (Michael, 2026-10-28). %>
+        <% if gerer %>
         <div class="space-y-2.5 border-b border-loam-100 px-3 py-3">
           <%= form_with model: @project, url: project_path(@project), method: :patch, class: "flex items-center justify-between gap-2" do |f| %>
             <span class="whitespace-nowrap text-sm text-loam-500"><%= t("ui.dossier") %></span>
             <%= f.select :folder_id, current_hub.folders.ordered.map { |fo| [fo.name, fo.id] }, { include_blank: "–" }, onchange: "this.form.requestSubmit()", class: "select-sm" %>
           <% end %>
         </div>
+        <% end %>
 
-        <%# Bascules d'état du projet. %>
+        <%# Bascules d'état du projet. C0 : un « Membre » n'en a aucune, le bloc
+            n'est pas rendu (pas de div vide). %>
+        <% if gerer || current_membership&.admin? %>
         <div class="py-1">
           <%# #809 — « Enregistrer comme modèle » COPIE le projet. La bascule
               `is_template` qui vivait ici transformait le projet lui-même : il
@@ -66,7 +79,7 @@
               geste n'a pas de sens : il n'est pas rendu. %>
           <%# #904 — ni sur le QG : `create_from_template` recopie `kind:`, et un
               second `hq` dans le hub est refusé — le clic rendait une 500. %>
-          <% unless @project.is_template? || @project.hq? %>
+          <% if gerer && !(@project.is_template? || @project.hq?) %>
             <%= button_to save_as_template_project_path(@project), method: :post,
                   class: overflow_menu_item_class, role: "menuitem",
                   form: { class: "block", data: { turbo_confirm: t("ui.save_as_template_confirm", name: @project.name) } },
@@ -74,9 +87,11 @@
               <%= nav_icon("template", size: 15) %><%= t("ui.save_as_template") %>
             <% end %>
           <% end %>
+          <% if gerer %>
           <%= button_to project_path(@project), method: :patch, params: { project: { access: @project.access == "all_access" ? "invite_only" : "all_access" } },
                 class: overflow_menu_item_class, role: "menuitem", form: { class: "block" } do %>
             <%= nav_icon(@project.access == "all_access" ? "globe" : "lock", size: 15) %><%= @project.access == "all_access" ? t("ui.tg_all_access") : t("ui.tg_invite_only") %>
+          <% end %>
           <% end %>
           <% if current_membership&.admin? %>
             <%# #112 — activer/désactiver le suivi du temps (réservé aux admins du hub). %>
@@ -105,6 +120,7 @@
             <% end %>
           <% end %>
         </div>
+        <% end %>
 
         <%# #814 — « Copy Link » et « Leave this project » du ··· de Basecamp.
             Le partiel `copy_link_item` existait et servait dans onze vues, mais
@@ -141,7 +157,7 @@
               le menu offrait « Archiver » même aux archivés).
               #904 — et le QG ne s'archive pas du tout : il porte l'Agenda et le fil du
               hub, et l'index unique interdit d'en faire naître un second. %>
-          <% unless @project.hq? %>
+          <% if gerer && !@project.hq? %>
             <% if @project.status == "archived" %>
               <%= button_to t("ui.desarchiver"), project_path(@project), method: :patch, params: { project: { status: "active" } },
                     class: overflow_menu_item_class, role: "menuitem", form: { class: "block" }, data: { testid: "project-unarchive" } %>

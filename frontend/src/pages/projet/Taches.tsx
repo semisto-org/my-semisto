@@ -1,5 +1,5 @@
-import { createContext, useContext, useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
-import { Link, useParams } from "react-router";
+import { createContext, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
+import { Link, useLocation, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import {
   useAjouterTache,
@@ -41,6 +41,9 @@ type Ecran = {
   basculer: (t: TacheProjet, voisines: TacheProjet[], replis: string[]) => void;
   // Le niveau du titre d'une liste ; ses groupes sont un cran plus bas.
   niveau: 2 | 3;
+  // Le chemin d'une tâche : la page React sous l'onglet du projet, la v1 ailleurs.
+  versTache: (id: number) => string;
+  enReact: boolean;
 };
 const EcranCtx = createContext<Ecran | null>(null);
 const useEcran = () => useContext(EcranCtx)!;
@@ -72,6 +75,16 @@ export function Taches() {
   const titre = useRef<HTMLHeadingElement>(null);
   const donnees = requete.data;
   const introuvable = requete.error instanceof ApiError && requete.error.status === 404;
+  // Ce qu'a dit la page d'une tâche en y renvoyant (la tâche mise à la corbeille).
+  const lieu = useLocation();
+  const [retour, setRetour] = useState("");
+  useEffect(() => {
+    const dit = (lieu.state as { annonce?: string } | null)?.annonce;
+    if (!dit) return;
+    const t = window.setTimeout(() => setRetour(dit), 50);
+    titre.current?.focus();
+    return () => window.clearTimeout(t);
+  }, [lieu.key, lieu.state]);
 
   return (
     <div className="flex max-w-[960px] flex-col gap-5 pb-10">
@@ -105,8 +118,11 @@ export function Taches() {
       ) : donnees.todoset === null ? (
         <p className="m-0 text-loam-700">Ce projet n'a pas d'outil Tâches.</p>
       ) : (
-        <OutilTaches donnees={donnees} projetId={id} titre={titre} />
+        <OutilTaches donnees={donnees} projetId={id} titre={titre} pageTache />
       )}
+      <div role="status" className="sr-only">
+        {retour}
+      </div>
     </div>
   );
 }
@@ -117,16 +133,20 @@ export function Taches() {
 // `niveau` : le niveau de titre des listes, 2 sous le titre de la page (onglet
 // Tâches d'un projet), 3 quand l'outil est monté sous un titre de niveau 2
 // (Academy › Tâches, un bloc par projet).
+// `pageTache` : une tâche s'ouvre sur sa page React (onglet Tâches du projet) ;
+// sans lui, sur la page v1.
 export function OutilTaches({
   donnees,
   projetId,
   titre,
   niveau = 2,
+  pageTache = false,
 }: {
   donnees: TachesDuProjet;
   projetId: string;
   titre: RefObject<HTMLElement | null>;
   niveau?: 2 | 3;
+  pageTache?: boolean;
 }) {
   const cocher = useCocherTache(projetId);
   const [annonce, setAnnonce] = useState("");
@@ -204,6 +224,8 @@ export function OutilTaches({
         echec,
         basculer,
         niveau,
+        versTache: (tache: number) => (pageTache ? `/projets/${projetId}/todos/${tache}` : ouvrirRecording(tache)),
+        enReact: pageTache,
       }}
     >
       <p role="status" className="sr-only">
@@ -428,12 +450,12 @@ function Ligne({ t, voisines, replis }: { t: TacheProjet; voisines: TacheProjet[
         </span>
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-x-2 pb-1 sm:flex-row sm:flex-wrap sm:items-center sm:pb-0">
-        <a
-          href={ouvrirRecording(t.id)}
+        <LienTache
+          id={t.id}
           className={`inline-flex min-h-11 min-w-0 items-center py-1 leading-snug [overflow-wrap:anywhere] hover:underline ${t.completed ? "text-loam-500" : "text-loam-900"} no-underline ${focusable}`}
         >
           {t.title}
-        </a>
+        </LienTache>
         <Badges t={t} enRetard={enRetard} />
         {ecran.echec === t.id && (
           <p id={`erreur-${t.id}`} className="m-0 basis-full text-sm text-danger-700">
@@ -442,6 +464,19 @@ function Ligne({ t, voisines, replis }: { t: TacheProjet; voisines: TacheProjet[
         )}
       </div>
     </li>
+  );
+}
+
+function LienTache({ id, className, title, children }: { id: number; className: string; title?: string; children: ReactNode }) {
+  const ecran = useEcran();
+  return ecran.enReact ? (
+    <Link to={ecran.versTache(id)} title={title} className={className}>
+      {children}
+    </Link>
+  ) : (
+    <a href={ecran.versTache(id)} title={title} className={className}>
+      {children}
+    </a>
   );
 }
 
@@ -455,14 +490,14 @@ function Badges({ t, enRetard }: { t: TacheProjet; enRetard: boolean }) {
     <span className="flex flex-wrap items-center gap-1.5 text-xs">
       {occurrence && (
         // Une occurrence mène à sa série, comme le ↻ de la v1.
-        <a
-          href={ouvrirRecording(occurrence.series_id!)}
+        <LienTache
+          id={occurrence.series_id!}
           title="Voir la série"
           className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded text-sm text-loam-500 no-underline hover:text-brand-700 ${focusable}`}
         >
           <span aria-hidden="true">↻</span>
           <span className="sr-only">Voir la série{occurrence.label ? ` (${occurrence.label})` : ""}</span>
-        </a>
+        </LienTache>
       )}
       {t.commentaires > 0 && (
         <span className="rounded-full bg-brand-600 px-1.5 font-bold leading-5 text-white">

@@ -29,8 +29,7 @@ class AcademySessionEmailsResource
           id: list.id,
           entete: entete(page),
           can_write: !lecture,
-          # « Écrire aux participant·es » ouvre encore l'écran v1 (sa version React suit).
-          write_url: lecture ? nil : CHEMINS.new_participant_list_message_path(list),
+          write_url: lecture ? nil : "/app/academy/sessions/#{list.id}/messages/new",
           messages: activity.training_messages.recent_first.includes(:author, :recipients).map { |m| message_row(list, m) },
           catch_ups: catch_ups(activity, by_participant),
           journal: journal(list, deliveries, by_participant, recs),
@@ -67,7 +66,60 @@ class AcademySessionEmailsResource
       }
     end
 
+    # Le formulaire « Écrire aux participant·es » (v1 `participant_lists/messages#new`) :
+    # à qui (les inscriptions vivantes, cochées d'office ; sans adresse, visibles
+    # mais pas cochables), comment (Cci ou visibles, animateur·rices en Cc), avec
+    # quels fichiers (documents de la session, et ceux de l'email d'où l'on repart).
+    # `source` : un email d'une autre session de la même activité, déjà filtré par
+    # `TrainingMessage.reusable_for` ; son corps et ses pièces jointes préremplissent.
+    def form(page, source:, reusable:)
+      activity = page.activity
+      list = page.list
+      candidates = ::Academio::TrainingMessages.recipients_for(activity)
+      facilitators = activity.facilitators.select { |c| c.email.present? }
+      {
+        academy_session_message_form: {
+          id: list.id,
+          entete: entete(page),
+          emails_url: "/app/academy/sessions/#{list.id}/emails",
+          channel: I18n.t(GmailAcademy::Config.available? ? "training_messages.new.channel_gmail" : "training_messages.new.channel_app"),
+          candidates: candidates.map do |c|
+            { registration_id: c.recording.id, name: c.name, email: c.email, checked: c.emailable? }
+          end,
+          recipients_hint: I18n.t("training_messages.new.recipients_hint"),
+          modes: TrainingMessage::RECIPIENTS_MODES.map do |mode|
+            { value: mode, label: I18n.t("training_messages.modes.#{mode}"), hint: I18n.t("training_messages.modes.#{mode}_hint") }
+          end,
+          facilitators: facilitators.map { |c| { name: c.display_name, email: c.email } },
+          subject_placeholder: I18n.t("training_messages.new.subject_placeholder", activity: activity.name),
+          body_placeholder: I18n.t("training_messages.new.body_placeholder"),
+          footer_hint: I18n.t("training_messages.new.footer_hint", url: MySemisto::Routing.activity_url(activity.id)),
+          max_bytes: TrainingMessage::MAX_ATTACHMENTS_BYTES,
+          files_hint: I18n.t("training_messages.new.files_hint", max: TrainingMessage::MAX_ATTACHMENTS_BYTES / 1.megabyte),
+          documents: TrainingDocuments.for(activity).select { |d| d.file.attached? && d.recording }.map do |d|
+            { id: d.recording.id, name: d.name, size: d.file.byte_size, size_label: taille(d.file.byte_size) }
+          end,
+          reusable: reusable.map { |m| { id: m.id, label: reuse_label(m) } },
+          source: source && {
+            id: source.id,
+            subject: source.subject,
+            body_html: source.body.body&.to_html.to_s,
+            recipients_mode: source.recipients_mode,
+            reused_from: I18n.t("training_messages.new.reused_from", subject: source.subject, session: source.project.name,
+                                                                     date: reuse_date(source)),
+            files: source.files.blobs.map { |b| { id: b.id, name: b.filename.to_s, size: b.byte_size, size_label: taille(b.byte_size) } }
+          }
+        }
+      }
+    end
+
     private
+
+    def reuse_date(m) = I18n.l((m.sent_at || m.created_at).to_date, format: :long_day)
+
+    def reuse_label(m) = I18n.t("training_messages.new.reuse_option", subject: m.subject, session: m.project.name, date: reuse_date(m))
+
+    def taille(octets) = ActiveSupport::NumberHelper.number_to_human_size(octets, locale: :fr)
 
     def entete(page)
       { session: AcademySessionResource.session(page), onglets: AcademySessionResource.onglets(page, false),

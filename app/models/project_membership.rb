@@ -4,6 +4,44 @@ class ProjectMembership < ApplicationRecord
 
   validates :user_id, uniqueness: { scope: :project_id }
 
+  # C0 (v2 access model): « Admin du projet » or « Membre ». Both write the
+  # project's content; only an admin (or a hub admin) changes its settings
+  # (`Project#manageable_by?`). Existing rows were backfilled "admin" (what
+  # every project member could do before roles existed); the column default is
+  # "member" since.
+  ROLES = %w[admin member].freeze
+  validates :role, inclusion: { in: ROLES }
+
+  def admin? = role == "admin"
+
+  # A NEW membership is "member" unless whoever creates it may hand out the
+  # settings: a hub admin or an admin of this project. At the project's birth
+  # the creator's own row is admin, so a new project has its admin; after that
+  # being the creator gives nothing (a creator demoted to « Membre » stays one,
+  # leaving and joining again included). Read
+  # from `Current.user` at the model, so every door gets the same rule: the
+  # screen, the API, invitations, groups, starring, imports. Without it a
+  # « Membre » who leaves and joins again would come back admin. A role passed
+  # explicitly (`role:`, the project merge) is kept as given.
+  before_validation :assign_role_from_actor, on: :create
+
+  def role=(value)
+    @role_given = true
+    super
+  end
+
+  # Last-admin guard, as for the hub (`Membership#pas_le_dernier_admin`): a
+  # project that has admins keeps at least one human admin. Nova does not count.
+  validate :keeps_a_project_admin, on: :update, if: -> { will_save_change_to_role?(from: "admin") }
+
+  # The actor's power over THIS project, read before the row exists.
+  def self.grants_admin?(project, actor)
+    return false if actor.nil? || project.nil?
+    return true if Membership.exists?(user_id: actor.id, hub_id: project.hub_id, role: "admin")
+
+    project.project_memberships.where(user_id: actor.id, role: "admin").exists?
+  end
+
   # #803 — l'étoile, nommée une fois. Elle était lue par `where(starred: true)`
   # recopié dans quatre appelants ; le résumé quotidien en ajoutait un cinquième,
   # hors des contrôleurs cette fois.
@@ -47,7 +85,10 @@ class ProjectMembership < ApplicationRecord
     return false if user.ai? # Nova est membre de tout projet, hors mécanique de groupe
     return false if exists?(project_id: project.id, user_id: user.id)
 
-    create!(project: project, user: user, direct: false)
+    # C0: a row a group brings is « Membre », whoever or whatever links (a hub
+    # admin on the screen, a job with no actor): the link does not store who
+    # made it, so the role cannot depend on it. Admin is given by hand.
+    create!(project: project, user: user, direct: false, role: "member")
     prevenir(user, project)
     true
   end
@@ -131,4 +172,26 @@ class ProjectMembership < ApplicationRecord
   # continuerait de recevoir les notifications d'un salon qu'elle ne peut plus
   # ouvrir — une notification qui mène à un 404.
   def desabonner_des_salons = Subscription.where(subscribable: salons, user_id: user_id).destroy_all
+
+  def keeps_a_project_admin
+    others = ProjectMembership.where(project_id: project_id, role: "admin").where.not(id: id)
+                              .joins(:user).merge(User.where.not(kind: "ai"))
+    errors.add(:role, :last_project_admin, message: I18n.t("project_memberships.last_admin")) unless others.exists?
+  end
+
+  private
+
+  def assign_role_from_actor
+    return if @role_given
+
+    write_attribute(:role, founding_creator? || self.class.grants_admin?(project, Current.user) ? "admin" : "member")
+  end
+
+  # The project's birth: the creator's own row while no person (Nova aside) is
+  # in the project yet.
+  def founding_creator?
+    return false if user_id.blank? || project.nil? || user_id != project.creator_id
+
+    !project.project_memberships.joins(:user).merge(User.where.not(kind: "ai")).exists?
+  end
 end

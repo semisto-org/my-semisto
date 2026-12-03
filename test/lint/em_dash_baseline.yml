@@ -1,4 +1,4 @@
-# 4419 em dashes left, file by file (no_em_dash_lint_test.rb).
+# 4422 em dashes left, file by file (no_em_dash_lint_test.rb).
 app/views/academio/_header.html.erb: 1
 app/views/academio/_nav.html.erb: 12
 app/views/academio/activities/_frise.html.erb: 1
@@ -927,6 +927,7 @@ app/views/welcome/_meeting.html.erb: 3
 app/views/welcome/_nova.html.erb: 1
 app/views/welcome/_tools.html.erb: 1
 app/controllers/concept_geo_layers_controller.rb: 1
+app/helpers/plant_sheet_helper.rb: 1
 app/javascript/controllers/chat_editor_controller.js: 1
 app/javascript/controllers/notes_checklist_controller.js: 1
 app/javascript/controllers/notes_pad_controller.js: 1
@@ -966,6 +967,8 @@ app/lib/legacy/structurel/base_importer.rb: 1
 app/lib/legacy/structurel/timesheet_importer.rb: 2
 app/lib/legacy/timesheet_reattribution.rb: 1
 app/lib/legacy/upload_files_importer.rb: 3
+app/models/administratio/journal_de_piece.rb: 1
+app/models/administratio/reglages_vue.rb: 1
 app/models/adresses_doublons.rb: 1
 app/models/billit_invoice.rb: 1
 app/models/contact_names_uniformisation.rb: 1
@@ -973,6 +976,7 @@ app/models/meeting_note.rb: 1
 app/models/member.rb: 1
 app/models/member_enrollment.rb: 1
 app/models/payment.rb: 3
+app/models/schedule_entry.rb: 1
 app/models/wal_on_map_client.rb: 1
 app/services/builder_issue_drafter.rb: 6
 app/services/builder_repo_tools.rb: 3
@@ -986,7 +990,7 @@ app/services/nova_files.rb: 3
 app/services/nova_seed_skills.rb: 7
 app/services/nova_tools.rb: 11
 app/services/nova_triage_prompt.rb: 2
-app/services/openapi_generator.rb: 143
+app/services/openapi_generator.rb: 142
 app/services/openapi_generator/paths/academy.rb: 24
 app/services/openapi_generator/paths/administratio.rb: 18
 app/services/openapi_generator/paths/contenu.rb: 4

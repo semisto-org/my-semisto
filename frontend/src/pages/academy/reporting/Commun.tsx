@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import type { Onglet } from "../../../api/academy";
 import { ApiError } from "../../../api/client";
 import { useMe } from "../../../api/me";
+import { Empty } from "../../../ui/Empty";
 
 // Le chrome commun des deux sous-onglets du Reporting de l'Academy (Finances,
 // Remplissage), d'après l'en-tête v1 `academio/_header` : le fil d'Ariane
@@ -48,10 +49,7 @@ export const taux = (valeur: number) => `${Math.round(valeur * 100)}\u202f%`;
 // tiret à l'œil, « non calculable » à l'oreille.
 export function SansTaux() {
   return (
-    <span className="text-loam-400">
-      <span aria-hidden="true">–</span>
-      <span className="sr-only">non calculable</span>
-    </span>
+    <Empty label="non calculable" />
   );
 }
 

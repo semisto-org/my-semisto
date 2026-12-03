@@ -119,9 +119,20 @@ test:
       "terranova_2026_test_#{nom}_#{Zlib.crc32(racine).to_s(16)}"
     end
   %>
+  # ── LA BASE DE TEST NE REÇOIT JAMAIS LES SEEDS ──────────────────────────────
+  #
+  # `db:prepare` charge le schéma PUIS `db/seeds.rb` quand il vient de créer une
+  # base, et il prépare aussi celle-ci (`RAILS_ENV=test`, ou depuis le
+  # développement, qui prépare les deux). Les seeds y laissaient des lignes hors
+  # fixtures, dont deux `campfire_lines` tenues par l'utilisateur seedé n° 1 ;
+  # le chargement des fixtures remplace `users` et la vérification des clés
+  # étrangères tombe sur `campfire_lines.creator_id` : premier run d'un worktree
+  # neuf en `PG::ForeignKeyViolation`. `seeds: false` dit à Rails de ne pas les
+  # jouer ici ; le test des seeds (`test/tasks/seeds_test.rb`) les charge lui-même.
   primary:
     <<: *default
     database: <%= base_de_test %>
+    seeds: false
   queue:
     <<: *default
     database: <%= base_de_test %>_queue

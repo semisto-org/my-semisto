@@ -60,8 +60,10 @@ import { Workflow as AcademyWorkflow } from "../pages/academy/Workflow";
 import { Presences as AcademyPresences } from "../pages/academy/Presences";
 import { SessionRetours } from "../pages/academy/SessionRetours";
 import { Emails as AcademyEmails } from "../pages/academy/Emails";
+import { EmailEcrire as AcademyEmailEcrire } from "../pages/academy/EmailEcrire";
 import { EmailMessage as AcademyEmailMessage } from "../pages/academy/EmailMessage";
 import { Finances as AcademyBilan } from "../pages/academy/Finances";
+import { SessionTaches as AcademySessionTaches } from "../pages/academy/SessionTaches";
 import { Finances as AcademyFinances } from "../pages/academy/reporting/Finances";
 import { Remplissage as AcademyRemplissage } from "../pages/academy/reporting/Remplissage";
 import { Session as AcademySession } from "../pages/academy/Session";
@@ -108,6 +110,7 @@ import { Activite as ActiviteDuProjet } from "../pages/projet/Activite";
 import { Documents } from "../pages/projet/Documents";
 import { Messages as MessagesDuProjet } from "../pages/projet/Messages";
 import { Message as MessageDuProjet } from "../pages/projet/Message";
+import { TodoDetail } from "../pages/projet/TodoDetail";
 import { Recherche } from "../pages/Recherche";
 import { MesSemos } from "../pages/semos/MesSemos";
 import { Sondage } from "../pages/outils/Sondage";
@@ -129,6 +132,7 @@ export const routes = [
       { path: "projets/:id/taches", element: <TachesDuProjet /> },
       { path: "projets/:id/messages", element: <MessagesDuProjet /> },
       { path: "projets/:id/messages/:messageId", element: <MessageDuProjet /> },
+      { path: "projets/:id/todos/:todoId", element: <TodoDetail /> },
       { path: "projets/:id/documents/:dossierId?", element: <Documents /> },
       { path: "projets/:id/activite", element: <ActiviteDuProjet /> },
       { path: "notifications", element: <PourToi /> },
@@ -163,8 +167,10 @@ export const routes = [
       { path: "academy/sessions/:id/presences", element: <AcademyPresences /> },
       { path: "academy/sessions/:id/retours", element: <SessionRetours /> },
       { path: "academy/sessions/:id/emails", element: <AcademyEmails /> },
+      { path: "academy/sessions/:id/messages/new", element: <AcademyEmailEcrire /> },
       { path: "academy/sessions/:id/messages/:messageId", element: <AcademyEmailMessage /> },
       { path: "academy/sessions/:id/finances", element: <AcademyBilan /> },
+      { path: "academy/sessions/:id/taches", element: <AcademySessionTaches /> },
       { path: "academy/sessions/:id/jour-j", element: <AcademyJourJ /> },
       { path: "academy/sessions/:id/reglages", element: <AcademyReglages /> },
       { path: "academy/sessions/:id/prix", element: <AcademyPrix /> },

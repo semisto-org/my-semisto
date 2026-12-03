@@ -77,7 +77,15 @@ class ProjectMenuLeaveTest < ActionDispatch::IntegrationTest
   end
 
   # LE changement de garde : le créateur peut partir dès que quelqu'un reste.
+  # C0 (#122) : ce quelqu'un doit être « Admin du projet » ; sinon le départ est
+  # refusé, pour que le projet garde un admin humain.
   test "le CRÉATEUR peut quitter son projet s'il reste quelqu'un d'autre" do
+    assert_no_difference -> { @project.project_memberships.count } do
+      delete project_project_membership_path(@project, @createur)
+    end
+    assert_equal I18n.t("flash.project_memberships.last_admin"), flash[:alert]
+
+    @project.project_memberships.find_by(user: @autre).update!(role: "admin")
     delete project_project_membership_path(@project, @createur)
     assert_not_includes @project.reload.members, @createur
     assert_equal @createur, @project.creator, "il reste le créateur au sens de la trace, pas de l'accès"

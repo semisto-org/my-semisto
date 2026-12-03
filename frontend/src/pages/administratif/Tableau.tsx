@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { enregistrerColonnes, type Colonnes } from "../../api/administratif";
 import { focus } from "../academy/CadreAcademy";
+import { Empty } from "../../ui/Empty";
 
 // Le tableau d'Administratif (v1 « façon Airtable », 2026-11-01) : les
 // colonnes que la personne choisit et ordonne (retenues pour elle, comme en
@@ -113,7 +114,7 @@ export function Tableau<T>({
                         data-col={c}
                         className={`max-w-64 truncate whitespace-nowrap border-b border-loam-100 px-3 align-middle ${def.droite ? "text-right tabular-nums" : ""}`}
                       >
-                        {contenu === null || contenu === "" ? <span className="text-loam-400">–</span> : contenu}
+                        {contenu === null || contenu === "" ? <Empty /> : contenu}
                       </td>
                     );
                   })}

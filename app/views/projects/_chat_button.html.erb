@@ -17,6 +17,9 @@
 
     locals : project · salons (Tool campfire, racine vivante) · unread ({tool_id => n}) %>
 <% lecture = @read_only %>
+<%# C0 : switching the chat on or off and a room's settings are the project's
+    settings (`Project#manageable_by?`); opening a new room stays a member's gesture. %>
+<% gerer = !lecture && project.manageable_by?(Current.user) %>
 <% actifs = salons.select(&:enabled) %>
 <% total = actifs.sum { |t| unread[t.id].to_i } %>
 <% pastille = capture do %>
@@ -30,7 +33,7 @@
 <% if actifs.empty? %>
   <%# DÉSACTIVÉ. La pastille reste là : on voit l'état d'un coup d'œil, et un
       clic l'active. En lecture seule, le constat seul. %>
-  <% if lecture %>
+  <% unless gerer %>
     <span class="<%= pill %> rounded-full border border-dashed border-loam-300 px-2.5 py-0.5 font-medium text-loam-400"
           data-testid="project-chat" data-state="off">
       <%= nav_icon("comment", size: 14) %><span><%= t("ui.chat_desactive") %></span>
@@ -95,7 +98,7 @@
                   <span class="flex-none rounded-full bg-humus-400 px-1.5 text-xs font-bold leading-5 text-loam-900"><%= n %></span>
                 <% end %>
               <% end %>
-              <% unless lecture %>
+              <% if gerer %>
                 <%# Renommer, régler l'abonnement d'office, retirer : l'écran de
                     réglages de l'instance (#808/#825), inchangé. %>
                 <%= link_to edit_project_tool_path(project, t), role: "menuitem",
@@ -123,6 +126,7 @@
             </button>
           <% end %>
 
+          <% if gerer %>
           <div class="flex items-center justify-between gap-2 border-t border-loam-100 px-3 py-2.5">
             <span class="text-sm text-loam-700"><%= t("ui.chat_du_projet") %></span>
             <%= button_to project_chat_path(project), method: :patch, params: { enabled: false },
@@ -133,6 +137,7 @@
               <span class="h-1.5 w-1.5 rounded-full bg-white"></span><%= t("ui.chat_active") %>
             <% end %>
           </div>
+          <% end %>
         <% end %>
       </div>
     <% end %>

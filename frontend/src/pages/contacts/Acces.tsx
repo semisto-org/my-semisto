@@ -11,10 +11,19 @@ import {
   useRetirerDuProjet,
   type ContactAcces,
 } from "../../api/contacts";
-import { useChangerRole, useLienConnexion, useRetirerPersonne } from "../../api/hubReglages";
+import {
+  useChangerRole,
+  useLienConnexion,
+  useRetirerPersonne,
+  useSetProjectRole,
+  useSetProjectsAccess,
+  type ProjectRole,
+  type ProjectsAccess,
+} from "../../api/hubReglages";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { ListeCherchable } from "../../ui/ListeCherchable";
 import { bouton, carte, focus, Lien, pluriel } from "../academy/annuaire/Cadre";
+import { champ } from "../hub/CadreReglages";
 import { AccesLentilles } from "../hub/Personnes";
 
 // v2 (C4) : l'onglet Accès de la fiche d'une personne, d'après la maquette
@@ -38,7 +47,11 @@ const MESSAGES: Record<string, string> = {
   last_admin: "Le hub garde au moins un·e admin : nomme quelqu'un d'autre avant.",
   impersonation_unavailable: "Il faut une adresse e-mail et une fiche membre reliée pour ouvrir My Semisto en son nom.",
   screen_only: "Ce geste ne se fait que depuis l'écran.",
+  last_project_admin: "C'est le dernier admin de ce projet : nomme d'abord quelqu'un d'autre admin du projet.",
 };
+// C0: the two access levels, as the screen names them.
+const PROJECTS_ACCESS_LABELS: Record<ProjectsAccess, string> = { own: "Ses projets", all: "Tous les projets" };
+const PROJECT_ROLE_LABELS: Record<ProjectRole, string> = { admin: "Admin du projet", member: "Membre" };
 const message = (x: unknown, defaut: string) => (x instanceof ApiError && MESSAGES[x.code]) || defaut;
 
 // Une alerte qui prend le focus ; la même deux fois de suite se relit.
@@ -231,6 +244,7 @@ function Hub({ a, annoncer }: Props) {
   const h = a.hub;
   const activer = useActiverDansLeHub(a.contact.id);
   const changerRole = useChangerRole();
+  const setProjectsAccess = useSetProjectsAccess();
   const retirer = useRetirerPersonne();
   const lien = useLienConnexion();
   const [confirmer, setConfirmer] = useState<null | "activer" | "retirer" | "role">(null);
@@ -238,7 +252,7 @@ function Hub({ a, annoncer }: Props) {
   const declencheur = useRef<HTMLButtonElement>(null);
   const caseRole = useRef<HTMLInputElement>(null);
   const [alerte, setErreur] = useAlerte();
-  const occupe = activer.isPending || changerRole.isPending || retirer.isPending || lien.isPending;
+  const occupe = activer.isPending || changerRole.isPending || setProjectsAccess.isPending || retirer.isPending || lien.isPending;
 
   const fermer = (rendre: RefObject<HTMLElement | null> = declencheur) => {
     setConfirmer(null);
@@ -274,6 +288,19 @@ function Hub({ a, annoncer }: Props) {
           caseRole.current?.focus();
         },
         onError: (x) => setErreur(`Rôle inchangé. ${message(x, "Le rôle n'a pas pu être changé. Réessaie.")}`),
+      },
+    );
+  };
+
+  const changeProjectsAccess = (level: ProjectsAccess) => {
+    if (occupe || !h.membership_id) return;
+    setErreur(null);
+    annoncer("");
+    setProjectsAccess.mutate(
+      { id: h.membership_id, projectsAccess: level },
+      {
+        onSuccess: () => annoncer(`Projets de ${a.contact.nom} : ${PROJECTS_ACCESS_LABELS[level]}.`),
+        onError: (x) => setErreur(`Niveau inchangé. ${message(x, "Le niveau Projets n'a pas pu être changé. Réessaie.")}`),
       },
     );
   };
@@ -361,6 +388,30 @@ function Hub({ a, annoncer }: Props) {
               />
               Admin du hub
             </label>
+            {h.projects_access && (
+              <fieldset className="m-0 flex flex-col gap-1 border-0 p-0 pt-2" aria-describedby="acces-projects-access-aide" data-testid="acces-projects-access">
+                <legend className="p-0 text-[15px] font-bold text-loam-900">Niveau Projets</legend>
+                <div className="flex flex-wrap gap-x-4">
+                  {(["own", "all"] as const).map((level) => (
+                    <label key={level} className="inline-flex min-h-11 items-center gap-2 text-[15px] text-loam-800">
+                      <input
+                        type="radio"
+                        name="acces-projects-access"
+                        value={level}
+                        checked={h.projects_access === level}
+                        aria-disabled={setProjectsAccess.isPending || undefined}
+                        onChange={() => changeProjectsAccess(level)}
+                        className="h-4 w-4 accent-brand-600"
+                      />
+                      {PROJECTS_ACCESS_LABELS[level]}
+                    </label>
+                  ))}
+                </div>
+                <p id="acces-projects-access-aide" className="m-0 text-sm text-loam-600">
+                  « Tous les projets » ouvre aussi, en lecture seule, les autres projets du hub.
+                </p>
+              </fieldset>
+            )}
             {h.seul_admin ? (
               <p id="acces-seul-admin" className="m-0 text-sm text-loam-600">
                 Seul·e admin du hub : ce rôle reste tant qu'il n'y a pas d'autre admin.
@@ -421,10 +472,11 @@ function Hub({ a, annoncer }: Props) {
 function Projets({ a, annoncer }: Props) {
   const ajouter = useAjouterAuProjet(a.contact.id);
   const retirer = useRetirerDuProjet(a.contact.id);
+  const setProjectRole = useSetProjectRole();
   const [choix, setChoix] = useState("");
   const titre = useRef<HTMLHeadingElement>(null);
   const [alerte, setErreur] = useAlerte();
-  const occupe = ajouter.isPending || retirer.isPending;
+  const occupe = ajouter.isPending || retirer.isPending || setProjectRole.isPending;
 
   const lancerAjout = () => {
     if (occupe) return;
@@ -441,6 +493,19 @@ function Projets({ a, annoncer }: Props) {
       },
       onError: (x) => setErreur(message(x, "L'ajout n'a pas abouti. Réessaie.")),
     });
+  };
+
+  const changeRole = (p: ContactAcces["projets"][number], role: ProjectRole) => {
+    if (occupe || !a.hub.user_id) return;
+    setErreur(null);
+    annoncer("");
+    setProjectRole.mutate(
+      { projectId: p.id, userId: a.hub.user_id, role },
+      {
+        onSuccess: () => annoncer(`${a.contact.nom} : ${PROJECT_ROLE_LABELS[role]} de « ${p.nom} ».`),
+        onError: (x) => setErreur(`Rôle inchangé. ${message(x, "Le rôle n'a pas pu être changé. Réessaie.")}`),
+      },
+    );
   };
 
   const lancerRetrait = (p: ContactAcces["projets"][number]) => {
@@ -487,18 +552,36 @@ function Projets({ a, annoncer }: Props) {
                         </span>
                       )}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        raison ? setErreur(`${raison} ${raison.startsWith("Dernière") ? MESSAGES.last_member : MESSAGES.carried_by_groups}`) : lancerRetrait(p)
-                      }
-                      aria-disabled={occupe || raison !== null || undefined}
-                      aria-describedby={raison ? `raison-${p.id}` : undefined}
-                      aria-label={`Retirer du projet ${p.nom}`}
-                      className={secondaire}
-                    >
-                      Retirer
-                    </button>
+                    <span className="flex flex-wrap items-center gap-2">
+                      <label htmlFor={`acces-role-${p.id}`} className="sr-only">
+                        Rôle dans {p.nom}
+                      </label>
+                      <select
+                        id={`acces-role-${p.id}`}
+                        value={p.role}
+                        aria-disabled={setProjectRole.isPending || undefined}
+                        onChange={(e) => changeRole(p, e.target.value as ProjectRole)}
+                        className={`${champ} w-auto`}
+                        data-testid="acces-projet-role"
+                      >
+                        <option value="member">{PROJECT_ROLE_LABELS.member}</option>
+                        <option value="admin">{PROJECT_ROLE_LABELS.admin}</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          raison
+                            ? setErreur(`${raison} ${raison.startsWith("Dernière") ? MESSAGES.last_member : MESSAGES.carried_by_groups}`)
+                            : lancerRetrait(p)
+                        }
+                        aria-disabled={occupe || raison !== null || undefined}
+                        aria-describedby={raison ? `raison-${p.id}` : undefined}
+                        aria-label={`Retirer du projet ${p.nom}`}
+                        className={secondaire}
+                      >
+                        Retirer
+                      </button>
+                    </span>
                   </li>
                 );
               })}

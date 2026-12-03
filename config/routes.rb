@@ -2715,6 +2715,9 @@ end
       # v2 : l'onglet « Messages » d'un projet, résolu dans le hub du projet.
       get "my/projects/:project_id/messages", to: "my_project_messages#index"
       get "my/projects/:project_id/messages/:id", to: "my_project_messages#show"
+      # v2: the page of one to-do, and where it can be moved or copied.
+      get "my/projects/:project_id/todos/:id", to: "my_project_todos#show"
+      get "my/projects/:project_id/todos/:id/destinations", to: "my_project_todos#destinations"
       # v2 : la page d'accueil d'un projet (en-tête, outils et aperçus, personnes).
       get "my/projects/:project_id/home", to: "my_project_homes#show"
       # v2 : l'onglet « Activité » d'un projet, le fil v1 par tranches (curseur).
@@ -2851,6 +2854,10 @@ end
       delete "my/hub/reglages/personnes/:id/lentilles/:lentille", to: "my_hub_reglages#retirer_lentille", constraints: { id: /\d+/ }
       put "my/hub/reglages/personnes/:id/avatar", to: "my_hub_reglages#avatar", constraints: { id: /\d+/ }
       post "my/hub/reglages/personnes/:id/lien-connexion", to: "my_hub_reglages#lien_connexion", constraints: { id: /\d+/ }
+      # C0 : le modèle d'accès v2 (niveau Projets d'une personne, rôle dans un projet).
+      patch "my/hub/reglages/personnes/:id/projects_access", to: "my_hub_reglages#update_projects_access", constraints: { id: /\d+/ }
+      patch "my/hub/reglages/projets/:project_id/members/:user_id/role", to: "my_hub_reglages#update_project_role",
+                                                                         constraints: { project_id: /\d+/, user_id: /\d+/ }
       # v2 (C7) : les réglages simples et les intégrations du hub (admins du hub).
       get "my/hub/settings/simple", to: "my_hub_settings#simple"
       get "my/hub/settings/nova", to: "my_hub_settings#nova"
@@ -2951,6 +2958,9 @@ end
       get "my/academy/sessions/:id/finances", to: "my_academy_sessions#finances"
       get "my/academy/sessions/:id/feedbacks", to: "my_academy_session_feedbacks#show"
       post "my/academy/sessions/:id/feedbacks", to: "my_academy_session_feedbacks#create"
+      get "my/academy/sessions/:id/tasks", to: "my_academy_session_tasks#show"
+      post "my/academy/sessions/:id/tasks", to: "my_academy_session_tasks#create"
+      post "my/academy/sessions/:id/tasks/seed", to: "my_academy_session_tasks#seed"
       get "my/academy/sessions/:id/registrations/:registration_id", to: "my_academy_sessions#registration", constraints: { registration_id: /\d+/ }
       get "my/academy/sessions/:id/seances/new", to: "my_academy_sessions#seance_nouvelle"
       get "my/academy/sessions/:id/seances/:seance_id", to: "my_academy_sessions#seance", constraints: { seance_id: /\d+/ }
@@ -2958,6 +2968,7 @@ end
       get "my/academy/sessions/:id/workflow", to: "my_academy_workflows#show"
       # v2 : l'onglet « E-mails » d'une session, et un e-mail écrit aux participant·es.
       get "my/academy/sessions/:id/emails", to: "my_academy_emails#show"
+      get "my/academy/sessions/:id/messages/new", to: "my_academy_emails#compose"
       get "my/academy/sessions/:id/messages/:message_id", to: "my_academy_emails#message", constraints: { message_id: /\d+/ }
       # v2 : l'onglet Reporting de l'Academy (Finances, Remplissage), en lecture.
       get "my/academy/reporting/finances", to: "my_academy_reporting#finances"

@@ -125,7 +125,7 @@ class AcademySessionResource
     o = [
       onglet(:overview, I18n.t("academio.session.tabs.overview"), "/app/academy/sessions/#{l.id}/apercu"),
       onglet(:inscrits, I18n.t("academio.session.tabs.inscrits"), "/app/academy/sessions/#{l.id}"),
-      onglet(:tasks, I18n.t("academio.session.tabs.tasks"), CHEMINS.participant_list_tasks_path(l), compte: h.open_tasks_count),
+      onglet(:tasks, I18n.t("academio.session.tabs.tasks"), "/app/academy/sessions/#{l.id}/taches", compte: h.open_tasks_count),
       onglet(:workflow, I18n.t("academio.workflow.session.tab"), "/app/academy/sessions/#{l.id}/workflow"),
       onglet(:attendance, I18n.t("training.attendance.link"), "/app/academy/sessions/#{l.id}/presences"),
       onglet(:feedbacks, I18n.t("training.feedbacks.link"), "/app/academy/sessions/#{l.id}/retours"),

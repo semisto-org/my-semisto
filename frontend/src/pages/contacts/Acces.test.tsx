@@ -58,11 +58,22 @@ const ACTIVE: ContactAcces = {
   contact: { id: 5, nom: "Alice EXEMPLE", prenom: "Alice" },
   my_semisto: { etat: "membre" },
   compte: true,
-  hub: { id: 1, nom: "Semisto Wallonie", actif: true, membership_id: 40, role: "member", seul_admin: false, moi: false, lentilles: ["academio"] },
+  hub: {
+    id: 1,
+    nom: "Semisto Wallonie",
+    actif: true,
+    membership_id: 40,
+    user_id: 9,
+    role: "member",
+    projects_access: "all",
+    seul_admin: false,
+    moi: false,
+    lentilles: ["academio"],
+  },
   lentilles: LENTILLES,
   projets: [
-    { id: 70, nom: "Verger Exemple", url: "/app/projets/70", archive: false, dernier_humain: false, groupes: [] },
-    { id: 71, nom: "Mare Exemple", url: "/app/projets/71", archive: false, dernier_humain: true, groupes: [] },
+    { id: 70, nom: "Verger Exemple", url: "/app/projets/70", archive: false, role: "admin", dernier_humain: false, groupes: [] },
+    { id: 71, nom: "Mare Exemple", url: "/app/projets/71", archive: false, role: "member", dernier_humain: true, groupes: [] },
   ],
   projets_ajoutables: [{ id: 72, nom: "Haie Exemple" }],
   activer: { possible: true, nouveau_compte: false },
@@ -169,6 +180,50 @@ describe("Contacts, l'onglet Accès", () => {
     fireEvent.click(screen.getByTestId("lien-connexion"));
     await waitFor(() => expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/my/hub/reglages/personnes/40/lien-connexion"))).toBe(true));
     expect(await screen.findByText("Lien de connexion envoyé à Alice EXEMPLE.")).toBeInTheDocument();
+  });
+
+  it("niveau Projets et rôle dans un projet : les deux listes partent vers les routes des Réglages", async () => {
+    const appels = stub();
+    renderPage();
+    const hub = await screen.findByTestId("acces-hub");
+    const level = within(hub).getByRole("group", { name: "Niveau Projets" });
+    expect(within(level).getByRole("radio", { name: "Tous les projets" })).toBeChecked();
+    expect(
+      within(level)
+        .getAllByRole("radio")
+        .map((r) => r.closest("label")?.textContent),
+    ).toEqual(["Ses projets", "Tous les projets"]);
+    fireEvent.click(within(level).getByRole("radio", { name: "Ses projets" }));
+    await waitFor(() =>
+      expect(
+        appels.some(
+          (a) =>
+            a.method === "PATCH" &&
+            a.url.endsWith("/my/hub/reglages/personnes/40/projects_access") &&
+            (a.body as { projects_access: string }).projects_access === "own",
+        ),
+      ).toBe(true),
+    );
+    expect(await screen.findByText("Projets de Alice EXEMPLE : Ses projets.")).toBeInTheDocument();
+
+    const projets = screen.getByTestId("acces-projets");
+    const verger = within(projets).getByRole("combobox", { name: "Rôle dans Verger Exemple" });
+    expect(verger).toHaveValue("admin");
+    expect(within(projets).getByRole("combobox", { name: "Rôle dans Mare Exemple" })).toHaveValue("member");
+    expect(
+      within(verger)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["Membre", "Admin du projet"]);
+    fireEvent.change(verger, { target: { value: "member" } });
+    await waitFor(() =>
+      expect(
+        appels.some(
+          (a) => a.method === "PATCH" && a.url.endsWith("/my/hub/reglages/projets/70/members/9/role") && (a.body as { role: string }).role === "member",
+        ),
+      ).toBe(true),
+    );
+    expect(await screen.findByText("Alice EXEMPLE : Membre de « Verger Exemple ».")).toBeInTheDocument();
   });
 
   it("seul·e admin : la case du rôle est bloquée et dit pourquoi, aucune requête", async () => {

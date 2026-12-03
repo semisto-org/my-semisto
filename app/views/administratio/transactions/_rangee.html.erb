@@ -10,7 +10,7 @@
 <% td = "px-3 py-2 align-middle first:pl-4 last:pr-4 sm:first:pl-8 sm:last:pr-8" %>
 <% edition = { piece: tx, url: champ_administratio_transaction_path(tx), enregistre: local_assigns[:enregistre], erreur: local_assigns[:erreur] } %>
 <% fige = mouvement_fige(tx) %>
-<% vide = tag.span("–", class: "text-loam-300") %>
+<% empty = empty_cell %>
 <%# Figé par sa source (banque, caisse) : une cellule simple, sans cadenas sur
     chaque rangée d'extrait ; le survol dit pourquoi. Le verrou d'exercice
     clôturé, lui, garde son cadenas (`cellule_editable`). %>
@@ -42,10 +42,10 @@
       td_class: "#{td} max-w-64", valeur: tx.counterpart, testid: "movement-cell-counterpart", affichage: contrepartie) %>
 <% cells["memo"] = render("administratio/cellule_editable", **edition, field: "memo", kind: :texte, col: "memo",
       td_class: "#{td} max-w-72 text-xs text-loam-600", valeur: tx.memo, testid: "movement-cell-memo",
-      affichage: (tx.memo.present? ? tag.span(tx.memo, class: "block truncate", data: { controller: "infobulle", action: "mouseenter->infobulle#montrer mouseleave->infobulle#cacher" }) : vide)) %>
+      affichage: (tx.memo.present? ? tag.span(tx.memo, class: "block truncate", data: { controller: "infobulle", action: "mouseenter->infobulle#montrer mouseleave->infobulle#cacher" }) : empty)) %>
 <% cells["category"] = render("administratio/cellule_editable", **edition, field: "category", kind: :texte, col: "category", liste: "tx-category-options",
       td_class: "#{td} min-w-28 max-w-40", valeur: tx.category, testid: "movement-cell-category",
-      affichage: (tx.category.present? ? tag.span(tx.category, class: "block truncate rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700") : vide)) %>
+      affichage: (tx.category.present? ? tag.span(tx.category, class: "block truncate rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700") : empty)) %>
 <%# Le rapprochement : la pièce liée (lien), écarté, ou né d'une pièce en
     espèces. Les mouvements non rapprochés ne sont PAS signalés ici : le
     rapprochement a son écran et son onglet. %>

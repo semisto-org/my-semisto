@@ -635,12 +635,24 @@ class Project < ApplicationRecord
   # calendrier global (titre, dates, lieu, lien vers la page de l'activité sur
   # le site), sans porte vers le projet. Elle passe par `academy_vitrine_in_hub`,
   # jamais par ce scope.
+  #
+  # ── C0 (v2 access model, decisions of 2026-11-30) ───────────────────────────
+  #
+  # The open reading above is now a per-hub level of the MEMBERSHIP:
+  # « Tous les projets » (`projects_access: "all"`, today's behaviour and the
+  # default) keeps it; « Ses projets » (`"own"`) drops it, so that person reads
+  # only what `accessible_to` gives them (their projects, the all_access ones,
+  # everything if hub admin). Only "own" narrows: a reader with no membership in
+  # the hub keeps today's rule, so this change can take nothing from anyone who
+  # was not explicitly set to « Ses projets ».
   scope :readable_in_hub, ->(user, hub) {
     next none unless hub
 
     vivants = in_hub(hub).where.not(status: "trashed").where(is_template: false)
-    vivants.where.not(kind: "academy")
-           .or(vivants.where(id: accessible_to(user, hub).select(:id)))
+    mine = vivants.where(id: accessible_to(user, hub).select(:id))
+    next mine if user && Membership.exists?(user_id: user.id, hub_id: hub.id, projects_access: "own")
+
+    vivants.where.not(kind: "academy").or(mine)
   }
 
   # LA VITRINE ACADEMY du calendrier global : les sessions vivantes du hub, que
@@ -675,6 +687,28 @@ class Project < ApplicationRecord
 
   # ISC-1071 — la réciproque, pour l'écran : ce projet, je ne fais que le lire.
   def read_only_for?(user) = !writable_by?(user)
+
+  # C0 (v2 access model): WHO CHANGES THE PROJECT'S SETTINGS (name, access,
+  # pole, dates, folder, archive, tools, chat, template copy). A hub admin, or
+  # an « Admin du projet ». Nobody else: not a « Membre », and not a hub member
+  # who writes an all_access project without belonging to it (leaving the
+  # project never lifts the restriction).
+  def manageable_by?(user)
+    return false if user.nil?
+    return true if Membership.exists?(user_id: user.id, hub_id: hub_id, role: "admin")
+
+    project_memberships.exists?(user_id: user.id, role: "admin")
+  end
+
+  # The refusal, for the settings doors.
+  def settings_restricted_for?(user) = !manageable_by?(user)
+
+  # Last-admin guard for a REMOVAL: true when `user` is the only human
+  # « Admin du projet » left. Nova does not count.
+  def last_human_admin?(user)
+    admins = project_memberships.where(role: "admin").joins(:user).merge(User.where.not(kind: "ai"))
+    admins.exists?(user_id: user.id) && !admins.where.not(user_id: user.id).exists?
+  end
 
   # #814 — « il reste quelqu'un d'autre ? ». La garde qui remplace « pas le
   # créateur » : ce qu'on protège n'est pas une personne en particulier, c'est le

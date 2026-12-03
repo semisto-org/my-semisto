@@ -75,7 +75,7 @@ const TACHES: TachesAcademy = {
     },
     {
       id: 7, nom: "Taille des fruitiers", couleur: "#EF4444", du: "2027-01-15", au: "2027-01-16",
-      ouvrir: { libelle: "Ouvrir la session", url: "/participant_lists/3/tasks" }, nouvelle_liste: null,
+      ouvrir: { libelle: "Ouvrir la session", url: "/app/academy/sessions/3/taches" }, nouvelle_liste: null,
       date: "2027-01-10",
       projet: { id: 7, name: "Taille des fruitiers", hub_id: 1, archived: false, read_only: true, outils: {} },
       todoset: {
@@ -357,7 +357,7 @@ describe("Academy › Tâches", () => {
     expect(within(taille).queryByRole("checkbox")).toBeNull();
     expect(within(taille).getByRole("img", { name: "Tâche à faire" })).toBeInTheDocument();
     expect(within(taille).queryByRole("link", { name: /Nouvelle liste/ })).toBeNull();
-    expect(within(taille).getByRole("link", { name: "Ouvrir la session Taille des fruitiers" })).toHaveAttribute("href", "/participant_lists/3/tasks");
+    expect(within(taille).getByRole("link", { name: "Ouvrir la session Taille des fruitiers" })).toHaveAttribute("href", "/academy/sessions/3/taches");
     expect(screen.getByRole("link", { name: "Toutes" })).toHaveAttribute("aria-current", "page");
   });
 

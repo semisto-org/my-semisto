@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useRemplissageAcademy, type GroupeRemplissage, type LigneRemplissage, type RemplissageAcademy } from "../../../api/academyReporting";
 import { ChromeReporting, Lien, Pastille, SansTaux, Tuile, carte, focus, pluriel, taux } from "./Commun";
+import { Empty } from "../../../ui/Empty";
 
 // Reporting › Remplissage, d'après l'écran v1 `/academio/reporting` : « est-ce que
 // ça se remplit ? ». En tête, les totaux du hub ; puis les activités groupées par
@@ -172,10 +173,7 @@ function Ligne({ l }: { l: LigneRemplissage }) {
               l.lieu
             )
           ) : (
-            <span className="text-loam-400">
-              <span aria-hidden="true">–</span>
-              <span className="sr-only">non renseigné</span>
-            </span>
+            <Empty />
           )}
         </Cellule>
         <Cellule libelle="Inscrits" droite>
