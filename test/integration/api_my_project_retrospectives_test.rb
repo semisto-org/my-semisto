@@ -126,6 +126,75 @@ class ApiMyProjectRetrospectivesTest < ActionDispatch::IntegrationTest
     assert_equal @other.id, r.dig("facilitator", "id")
   end
 
+  test "sticky notes and votes through the existing doors: stuck, voted three times at most, taken off" do
+    rec = retro
+    ids = %w[keep improve start stop].map do |kind|
+      write :post, "/api/v1/recordings", { type: "RetroNote", project_id: @project.id, parent_id: rec.id, kind: kind, title: "Piste #{kind}" }
+      assert_response :created
+      JSON.parse(response.body).dig("recording", "id")
+    end
+    r = read_retro(rec)["retrospective"]
+    assert_equal %w[keep improve start stop], r["notes"].map { _1["kind"] }
+    assert r["notes"].all? { _1["mine"] }
+
+    ids.first(3).each do |id|
+      write :patch, "/api/v1/recordings/#{id}", { voted: true }
+      assert_response :success
+    end
+    write :patch, "/api/v1/recordings/#{ids.last}", { voted: true }
+    assert_response :unprocessable_content, "three tokens per person"
+    assert_includes response.body, "Tu as déjà posé tes 3 gommettes", "the refusal says it in French, not « Translation missing »"
+    r = read_retro(rec)["retrospective"]
+    assert_equal 0, r["votes_left"]
+    assert_equal [ 1, 1, 1, 0 ], r["notes"].map { _1["votes_count"] }
+
+    write :patch, "/api/v1/recordings/#{ids.first}", { voted: false }
+    assert_response :success
+    write :delete, "/api/v1/recordings/#{ids.second}"
+    assert_response :success
+    r = read_retro(rec)["retrospective"]
+    assert_equal 2, r["votes_left"], "a trashed note no longer holds a token"
+    assert_equal %w[keep start stop], r["notes"].map { _1["kind"] }
+    assert_equal 3, read["retrospectives"].first["notes_count"]
+  end
+
+  test "a note's text is squished, never blank, and only its author rewrites it" do
+    rec = retro
+    write :post, "/api/v1/recordings", { type: "RetroNote", project_id: @project.id, parent_id: rec.id, kind: "high", title: "  La   visite\n à deux " }
+    assert_response :created
+    mine = JSON.parse(response.body).dig("recording", "id")
+    assert_equal "La visite à deux", Recording.find(mine).title
+
+    write :post, "/api/v1/recordings", { type: "RetroNote", project_id: @project.id, parent_id: rec.id, kind: "high", title: "   " }
+    assert_response :unprocessable_content
+    assert_equal "title_required", JSON.parse(response.body).dig("error", "code")
+
+    write :patch, "/api/v1/recordings/#{mine}", { title: " Le  chantier " }
+    assert_response :success
+    assert_equal "Le chantier", Recording.find(mine).title
+
+    theirs = backstage { rec.recordable.add_note!(kind: "keep", text: "La palette", creator: @other) }
+    write :patch, "/api/v1/recordings/#{theirs.id}", { title: "Autre chose" }
+    assert_response :forbidden
+    assert_equal "not_editable", JSON.parse(response.body).dig("error", "code")
+    assert_equal "La palette", theirs.reload.title
+    write :patch, "/api/v1/recordings/#{theirs.id}", { voted: true }
+    assert_response :success, "voting stays open to everyone"
+  end
+
+  test "a reader cannot stick, vote or take off a note" do
+    closed, board = project("Pépinière", access: "invite_only")
+    rec = retro(board: board)
+    keep = backstage { rec.recordable.add_note!(kind: "keep", text: "La visite", creator: @other) }
+    write :post, "/api/v1/recordings", { type: "RetroNote", project_id: closed.id, parent_id: rec.id, kind: "keep", title: "Intrus" }
+    assert_response :forbidden
+    write :patch, "/api/v1/recordings/#{keep.id}", { voted: true }
+    assert_response :forbidden
+    write :delete, "/api/v1/recordings/#{keep.id}"
+    assert_response :forbidden
+    assert_equal [ [ "La visite", 0 ] ], read_retro(rec, project_id: closed.id)["retrospective"]["notes"].map { _1.values_at("text", "votes_count") }
+  end
+
   test "an invite-only project I am not a member of: read only, no people, every write refused" do
     closed, board = project("Pépinière", access: "invite_only")
     rec = retro(board: board)
