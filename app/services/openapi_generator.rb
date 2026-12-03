@@ -968,9 +968,9 @@ class OpenapiGenerator
       "/my/contacts" => { "get" => {
         "summary" => "The Contacts list in the current hub, with the rules of the v1 /contacto/contacts screen. Requires contacto " \
                      "(the bearer's lens grant in this hub; 403 insufficient_scope otherwise). contacts_liste {type (person|organisation), " \
-                     "filtres {q, tag_id, acces, tri, sens}, etiquettes [{id, nom}] (the hub tags), total, page, pages, par_page (60), " \
-                     "autre_famille (matches of the search in the other family, null without q), admin, liens {nouveau, doublons, fusion} (v1 urls), " \
-                     "lignes [{id, nom, initiales, organisation, ligne (e-mail, else phone), url (the v1 record), organisations [names], etiquettes [names], " \
+                     "filtres {q, tag_id, acces, tri, sens}, etiquettes [{id, nom}] (the hub tags), total, page, pages, par_page (60), export_max (the CSV export cap), " \
+                     "autre_famille (matches of the search in the other family, null without q), admin, liens {nouveau (v2 form), doublons (v2), fusion (v2)}, " \
+                     "lignes [{id, nom, initiales, organisation, ligne (e-mail, else phone), url (the v2 card /app/contacts/{id}), organisations [names], etiquettes [names], " \
                      "acces (hub admins and persons only: membre|promouvoir|sans_email, else null), derniere_visite, jamais_venu, mis_a_jour}]}.",
         "parameters" => [
           { "name" => "type", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => %w[person organisation] } },
@@ -981,11 +981,19 @@ class OpenapiGenerator
           { "name" => "sens", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => %w[asc desc] } },
           { "name" => "page", "in" => "query", "required" => false, "schema" => { "type" => "integer" } }
         ]
-      } },
+        },
+        "post" => {
+        "summary" => "Create a contact, as the v1 Contacto form: contact {kind, organisation_name, first_name, last_name, email, phone, vat_number, street, postal_code, " \
+                     "city, country, linkedin_url, region, internship_invited, send_internship_invitation, notes (HTML), tag_list (comma separated)}. Requires contacto. " \
+                     "201 with contact {id, nom, url} and message; 422 invalid with messages and champs.",
+        "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "properties" => { "contact" => { "type" => "object" } }, "required" => [ "contact" ] } } } }
+        }
+      },
       "/my/contacts/export" => { "get" => {
         "summary" => "The same filtered list as GET /my/contacts, every page, as a CSV file (UTF-8 BOM, « ; » separator): Nom, E-mail, Téléphone, " \
                      "Organisations (persons), Étiquettes, Accès My Semisto and Dernière connexion (persons; the access cell is empty for non admins), Mise à jour. " \
-                     "Requires contacto, as the list.",
+                     "Requires contacto, as the list. Refused (422 export_trop_grand) beyond export_max rows (10 000, given by the list): " \
+                     "narrow the filter. 10 exports per minute per person (429 rate_limited).",
         "parameters" => [
           { "name" => "type", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => %w[person organisation] } },
           { "name" => "q", "in" => "query", "required" => false, "description" => "Search in every field (the Academy search).", "schema" => { "type" => "string" } },
@@ -996,6 +1004,87 @@ class OpenapiGenerator
         ],
         "responses" => { "200" => { "description" => "The CSV file.", "content" => { "text/csv" => { "schema" => { "type" => "string" } } } } }
       } },
+      # v2 (C2) : la fiche d'un contact dans la lentille Contacts, son formulaire, ses gestes.
+      "/my/contacts/{id}" => {
+        "get" => {
+          "summary" => "One contact's card in the Contacts lens, as the v1 /contacto/contacts/{id} screen reads it. Requires contacto " \
+                       "(403 insufficient_scope otherwise); 404 for a contact of another hub. contacts_fiche {contact {id, nom, initiales, organisation, email, " \
+                       "telephone, tva, linkedin (people only, http(s) only), region (people only), derniere_visite {le, libelle} or null, stage, adhesion_declinee, " \
+                       "etiquettes, liees {titre, contacts [{id, nom, url}]}, notes_html (sanitized) or null}, liens {modifier (v2), fusion (v2, this record preselected), acces_v1 (people only, v1 card)}, " \
+                       "academy {suivies, animees} (as GET /my/academy/contacts/{id} historique) only when the bearer also has academio and there is some, else null; " \
+                       "commentable, commentaires [{id, auteur {id, nom}, cree_le, body_html}], activite [{id, acteur, action, le}] (20 latest)}.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "patch" => {
+          "summary" => "Update a contact, as the v1 Contacto edit form: contact {the POST /my/contacts fields, plus organisation_ids (people only; empty list unlinks all) " \
+                       "and new_organisation_names (comma separated, created in the hub)}. Requires contacto; 404 for another hub. All or nothing. " \
+                       "200 with contact {id, nom, url} and message; 422 invalid with messages and champs {field: [messages]}.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "delete" => {
+          "summary" => "Delete a contact, as the v1 « Supprimer » (Contact#destroy, not the trash). Requires contacto; 404 for another hub. 200 with message.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        }
+      },
+      "/my/contacts/{id}/modifier" => { "get" => {
+        "summary" => "The edit form of a contact (v1 /contacto/contacts/{id}/edit). Requires contacto; 404 for another hub. contacts_formulaire {titre, retour {libelle, url}, " \
+                     "contact_id, valeurs {kind, organisation_name, first_name, last_name, email, phone, tag_list, vat_number, street, postal_code, city, country, " \
+                     "linkedin_url, region, internship_invited, send_internship_invitation (false)}, notes_html, organisations [{id, nom}] and organisations_liees (people only), " \
+                     "etiquettes_du_hub, edition_v1}.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/contacts/nouveau" => { "get" => {
+        "summary" => "What the « Nouveau contact » form opens with (v1 /contacto/contacts/new). Requires contacto. contacts_formulaire {titre, retour, " \
+                     "valeurs {kind, organisation_name, first_name, last_name, email, phone, tag_list}, etiquettes_du_hub, notes_html}.",
+        "parameters" => [ { "name" => "kind", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => %w[person organisation] } } ]
+      } },
+      "/my/contacts/{id}/comments" => { "post" => {
+        "summary" => "Comment on a contact's card, as the v1 « Commenter » (Recording#comment!, @mentions notified). Requires contacto; 404 for another hub. " \
+                     "body (HTML) required, 422 invalid when empty. 201 with commentaire {id, auteur, cree_le, body_html} and message.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "properties" => { "body" => { "type" => "string" } }, "required" => [ "body" ] } } } }
+      } },
+      "/my/contacts/tva" => { "get" => {
+        "summary" => "What a VAT number says about a company, to fill the contact form while typing (v1 /vat_lookup). Requires contacto. vat_lookup as " \
+                     "GET /my/academy/contacts/tva. 422 invalid_vat_number; 429 rate_limited beyond 30 lookups a minute per person.",
+        "parameters" => [ { "name" => "numero", "in" => "query", "required" => true, "schema" => { "type" => "string" } } ]
+      } },
+      # v2 (C3) : les doublons et la fusion de contacts (lentille contacto).
+      "/my/contacts/doublons" => { "get" => {
+        "summary" => "The probable duplicate groups of the current hub (ContactDoublons: same e-mail, same name ignoring case, accents and order, " \
+                     "same phone digits, same VAT number, same company name without its legal form; same kind only; demo records excluded). " \
+                     "Requires contacto (403 insufficient_scope otherwise). contacts_doublons {total, groupes [{cle, type (person|organisation), " \
+                     "raisons [{cle, libelle}], proposee_id (the record the v1 screen proposes to keep), fiches [{id, nom, initiales, organisation, email, telephone, tva, cree_le, url (the v1 record), porte [what the record carries, as labels], poids}]}]}."
+      } },
+      "/my/contacts/fusion" => {
+        "get" => {
+          "summary" => "Choose and compare records to merge, as the v1 /contacto/merges/new screen. Without contact_id: the hub records " \
+                       "(search q, first 60 by name, demo excluded). With contact_id (a record of this hub, 404 otherwise): perdant (the record " \
+                       "that will be absorbed, with transfert {inscriptions, etiquettes, liens}), suggestions (the other records of its duplicate group) " \
+                       "and candidats (other records of the same kind, search q, first 60). contacts_fusion {groupes_doublons, q, perdant, suggestions, " \
+                       "candidats, total}; every record is {id, nom, initiales, organisation, email, telephone, tva, cree_le, url (the v1 record), porte [what the record carries, as labels], poids}. Requires contacto.",
+          "parameters" => [
+            { "name" => "contact_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } },
+            { "name" => "q", "in" => "query", "required" => false, "description" => "Search in every field (the Academy search).", "schema" => { "type" => "string" } }
+          ]
+        },
+        "post" => {
+          "summary" => "Merge: the kept record absorbs each listed record (Contact#merge_into!: registrations, accounting pieces, sales, designs, " \
+                       "feedbacks, tags, links, meeting voices, funded subsidies, Academy roles (project access and facilitators, session facilitators, " \
+                       "training type trainers), and the comments, subscribers, boosts, bookmarks and incoming references of its record move to the " \
+                       "kept record; its blank fields are filled, a different e-mail, phone or member goes to its notes; the absorbed records are deleted). All or nothing, IRREVERSIBLE: " \
+                       "confirm before calling. Every record must belong to the current hub (404 otherwise). 422 nothing_to_merge (no other record), " \
+                       "422 merge_refused (different kinds). Answers {message, absorbees [names], gardee {id, nom, initiales, organisation, email, telephone, tva, cree_le, url (the v1 record), porte [what the record carries, as labels], poids}}. Requires contacto; " \
+                       "a session cookie must come from the same origin.",
+          "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
+            "type" => "object", "required" => %w[garder_id absorber_ids],
+            "properties" => {
+              "garder_id" => { "type" => "integer", "description" => "The record that stays." },
+              "absorber_ids" => { "type" => "array", "items" => { "type" => "integer" }, "description" => "The records merged into it, then deleted." }
+            }
+          } } } }
+        }
+      },
       # v2 : l'accueil « Activités » de l'Academy (lentille academio).
       "/my/academy/activities" => { "get" => {
         "summary" => "The Academy « Activités » home in the current hub, as the v1 /academio/activities screen reads it. Requires academio " \
@@ -1165,6 +1254,28 @@ class OpenapiGenerator
         "summary" => "Hub settings, Groups (v2 /app/hub/reglages/groupes, v1 /hub_settings/groups): hub_reglages_groupes {hub, navigation, groupes [{id, nom, " \
                      "handle, membres [{user_id, nom, email}], projets [{id, nom}]}], personnes [{user_id, nom, email}] (the hub's members)}. Write with " \
                      "/hub_settings/groups. Hub ADMINS only (403 forbidden), scope projecto."
+      } },
+      # C6 : l'organisation du hub, en lecture ; les gestes passent par
+      # /hub_settings/poles, /hub_settings/tools, /hub_settings/message_categories et /meeting_types.
+      "/my/hub/reglages/poles" => { "get" => {
+        "summary" => "Hub settings, Poles (v1 /hub_settings/poles): hub_reglages_poles {hub, navigation, poles [{id, cle (canonical key or null), libelle, actif, " \
+                     "regles [{id, taux, taux_pole, a_partir_du, retirable (false once a closed balance used it)}] (newest first)}]}. The default poles are created " \
+                     "on first read, as in v1. Write with /hub_settings/poles and /hub_settings/poles/{pole_id}/contribution_rules. Hub ADMINS only (403 forbidden)."
+      } },
+      "/my/hub/reglages/outils" => { "get" => {
+        "summary" => "Hub settings, Tools (v1 /hub_settings/tools): hub_reglages_outils {hub, navigation, outils [{cle, nom, nom_defaut, nom_personnalise or null, " \
+                     "basculable, actif, projets (live projects using it, null when not togglable), consequence or null}]}. Write with /hub_settings/tools/{kind} " \
+                     "and /hub_settings/tools/{kind}/toggle. Hub ADMINS only (403 forbidden)."
+      } },
+      "/my/hub/reglages/categories-messages" => { "get" => {
+        "summary" => "Hub settings, Message categories for FUTURE projects (v1 /hub_settings/message_categories): hub_reglages_categories {hub, navigation, " \
+                     "categories [{emoji, name}], personnalisees, origine [{emoji, name}] (the five defaults)}. Write with PUT/DELETE /hub_settings/message_categories. " \
+                     "Hub ADMINS only (403 forbidden)."
+      } },
+      "/my/hub/reglages/types-reunion" => { "get" => {
+        "summary" => "Hub settings, Meeting types (v1 /hub_settings/meeting_types): hub_reglages_types_reunion {hub, navigation, types [{id, nom, description, " \
+                     "appel_sujets, rappel_organisateurs, reunions (meetings carrying the type), page, liens [{id, libelle, url, interne}] (in order)}]}. Write with " \
+                     "/meeting_types and /meeting_types/{id}/links (move: direction up|down). Hub ADMINS only (403 forbidden)."
       } },
       "/my/hub/reglages/personnes/{id}/lentilles" => { "post" => {
         "summary" => "Grant a lens to a person ({id} = membership_id of the current hub, 404 otherwise), as v1 hub_settings/people#grant: {lentille} " \

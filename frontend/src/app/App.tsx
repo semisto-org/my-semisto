@@ -3,6 +3,10 @@ import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
 import { ApiError } from "../api/client";
 import { Accueil } from "../pages/Accueil";
 import { Contacts } from "../pages/contacts/Contacts";
+import { Fiche as FicheContact } from "../pages/contacts/Fiche";
+import { ModifierContact, NouveauContact } from "../pages/contacts/Formulaire";
+import { Doublons as ContactsDoublons } from "../pages/contacts/Doublons";
+import { Fusion as ContactsFusion } from "../pages/contacts/Fusion";
 import { Accueil as AdministratifAccueil } from "../pages/administratif/Accueil";
 import { Caisse as AdministratifCaisse } from "../pages/administratif/Caisse";
 import { Categories as AdministratifCategories } from "../pages/administratif/Categories";
@@ -66,8 +70,12 @@ import { ExperienceFormateurs as AcademyExperienceFormateurs } from "../pages/ac
 import { ExperienceRepartition as AcademyExperienceRepartition } from "../pages/academy/ExperienceRepartition";
 import { CongesScolaires } from "../pages/CongesScolaires";
 import { Personnes as HubReglagesPersonnes } from "../pages/hub/Personnes";
+import { Categories as HubReglagesCategories } from "../pages/hub/Categories";
 import { Groupes as HubReglagesGroupes } from "../pages/hub/Groupes";
 import { Emails as HubEmails, Exports as HubExports, Trash as HubTrash } from "../pages/hub/HubData";
+import { Outils as HubReglagesOutils } from "../pages/hub/Outils";
+import { Poles as HubReglagesPoles } from "../pages/hub/Poles";
+import { TypesReunion as HubReglagesTypesReunion } from "../pages/hub/TypesReunion";
 import { ExperienceMessages as AcademyExperienceMessages } from "../pages/academy/ExperienceMessages";
 import { ExperienceFil as AcademyExperienceFil } from "../pages/academy/ExperienceFil";
 import { Agenda } from "../pages/Agenda";
@@ -116,6 +124,11 @@ export const routes = [
       { path: "outils/sondages/:id", element: <Sondage /> },
       { path: "outils/sondages/:id/modifier", element: <ModifierSondage /> },
       { path: "contacts", element: <Contacts /> },
+      { path: "contacts/nouveau", element: <NouveauContact /> },
+      { path: "contacts/:id", element: <FicheContact /> },
+      { path: "contacts/:id/modifier", element: <ModifierContact /> },
+      { path: "contacts/doublons", element: <ContactsDoublons /> },
+      { path: "contacts/fusion", element: <ContactsFusion /> },
       { path: "academy", element: <AcademyActivites /> },
       { path: "academy/nouvelle", element: <AcademyNouvelle /> },
       { path: "academy/types", element: <AcademyTypes /> },
@@ -189,6 +202,10 @@ export const routes = [
       { path: "hub/reglages/exports", element: <HubExports /> },
       { path: "hub/reglages/trash", element: <HubTrash /> },
       { path: "hub/reglages/emails", element: <HubEmails /> },
+      { path: "hub/reglages/poles", element: <HubReglagesPoles /> },
+      { path: "hub/reglages/outils", element: <HubReglagesOutils /> },
+      { path: "hub/reglages/categories-messages", element: <HubReglagesCategories /> },
+      { path: "hub/reglages/types-reunion", element: <HubReglagesTypesReunion /> },
       { path: "messagerie/fils", element: <Messagerie vue="fils" /> },
       { path: "messagerie/gardes", element: <Messagerie vue="gardes" /> },
       { path: "messagerie/:lieu/:id/fil/:racine", element: <Messagerie /> },

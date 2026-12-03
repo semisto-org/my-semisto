@@ -36,6 +36,25 @@ module Api
         render json: { hub_reglages_groupes: vue.cadre.merge(vue.groupes) }
       end
 
+      # C6 : l'organisation du hub. Les écritures restent celles de l'API
+      # existante (`/hub_settings/poles`, `/hub_settings/tools`,
+      # `/hub_settings/message_categories`, `/meeting_types`).
+      def poles
+        render json: { hub_reglages_poles: vue.cadre.merge(vue.poles) }
+      end
+
+      def outils
+        render json: { hub_reglages_outils: vue.cadre.merge(vue.outils) }
+      end
+
+      def categories_messages
+        render json: { hub_reglages_categories: vue.cadre.merge(vue.categories_messages) }
+      end
+
+      def types_reunion
+        render json: { hub_reglages_types_reunion: vue.cadre.merge(vue.types_reunion(request.host)) }
+      end
+
       def accorder_lentille
         lentille = params.require(:lentille).to_s
         return render_error("unknown_lens", :unprocessable_content, allowed: InterfaceGrant::GERABLES_DEPUIS_LE_HUB) unless gerable?(lentille)

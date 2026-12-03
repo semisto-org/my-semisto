@@ -29,6 +29,10 @@ fr:
       projets: { one: "%{count} design", other: "%{count} designs" }
       etiquettes: { one: "%{count} étiquette", other: "%{count} étiquettes" }
       liens: { one: "%{count} lien", other: "%{count} liens" }
+      factures: { one: "%{count} facture", other: "%{count} factures" }
+      subsides: { one: "%{count} subside financé", other: "%{count} subsides financés" }
+      roles: { one: "%{count} rôle Academy", other: "%{count} rôles Academy" }
+      commentaires: { one: "%{count} commentaire", other: "%{count} commentaires" }
     rien: rien de rattaché
     bouton: Fusionner le groupe
     confirmer: "Les fiches cochées seront fusionnées dans la fiche gardée puis supprimées. C'est définitif. Continuer ?"

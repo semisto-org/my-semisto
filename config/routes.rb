@@ -2835,6 +2835,10 @@ end
       # v2 (C5) : les Réglages du hub, Personnes et Groupes (admins du hub).
       get "my/hub/reglages/personnes", to: "my_hub_reglages#personnes"
       get "my/hub/reglages/groupes", to: "my_hub_reglages#groupes"
+      get "my/hub/reglages/poles", to: "my_hub_reglages#poles"
+      get "my/hub/reglages/outils", to: "my_hub_reglages#outils"
+      get "my/hub/reglages/categories-messages", to: "my_hub_reglages#categories_messages"
+      get "my/hub/reglages/types-reunion", to: "my_hub_reglages#types_reunion"
       post "my/hub/reglages/personnes/:id/lentilles", to: "my_hub_reglages#accorder_lentille", constraints: { id: /\d+/ }
       delete "my/hub/reglages/personnes/:id/lentilles/:lentille", to: "my_hub_reglages#retirer_lentille", constraints: { id: /\d+/ }
       put "my/hub/reglages/personnes/:id/avatar", to: "my_hub_reglages#avatar", constraints: { id: /\d+/ }
@@ -2876,6 +2880,19 @@ end
       # v2 : la liste de la lentille Contacts (lentille `contacto`) et son export CSV.
       get "my/contacts", to: "my_contacts#index"
       get "my/contacts/export", to: "my_contacts#export"
+      # C2 : la fiche, le formulaire, créer, modifier, supprimer, commenter.
+      get "my/contacts/nouveau", to: "my_contacts#new"
+      get "my/contacts/tva", to: "my_contacts#tva"
+      post "my/contacts", to: "my_contacts#create"
+      get "my/contacts/:id", to: "my_contacts#show", constraints: { id: /\d+/ }
+      get "my/contacts/:id/modifier", to: "my_contacts#edit", constraints: { id: /\d+/ }
+      patch "my/contacts/:id", to: "my_contacts#update", constraints: { id: /\d+/ }
+      delete "my/contacts/:id", to: "my_contacts#destroy", constraints: { id: /\d+/ }
+      post "my/contacts/:id/comments", to: "my_contacts#comment", constraints: { id: /\d+/ }
+      # v2 (C3) : les doublons et la fusion de contacts.
+      get "my/contacts/doublons", to: "my_contacts#doublons"
+      get "my/contacts/fusion", to: "my_contacts#comparaison"
+      post "my/contacts/fusion", to: "my_contacts#fusionner"
       # v2 : l'accueil « Activités » de l'Academy (lentille `academio`).
       get "my/academy/activities", to: "my_academy#activities"
       # v2 : « Idées » et « Réglages › Codes promo » de l'Academy (lentille `academio`).

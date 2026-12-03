@@ -65,7 +65,7 @@ class ApiMyContactsTest < ActionDispatch::IntegrationTest
     assert_equal "organisation", orgs["type"]
     assert_includes noms(orgs), "Pépinière Exemple"
     assert_not_includes noms(orgs), "Alice EXEMPLE"
-    assert_equal "/contacto/contacts/new?kind=organisation", orgs["liens"]["nouveau"]
+    assert_equal "/app/contacts/nouveau?kind=organisation", orgs["liens"]["nouveau"]
   end
 
   test "la recherche compte aussi ce qu'elle trouve dans l'autre famille" do
@@ -196,5 +196,34 @@ class ApiMyContactsTest < ActionDispatch::IntegrationTest
     assert(rangees.drop(1).any? { |r| r.first.start_with?("'=HYPERLINK") })
     assert_not(rangees.drop(1).any? { |r| r.first.start_with?("=") })
     assert(rangees.drop(1).any? { |r| r[2] == "'+SUM(1)" })
+  end
+
+  test "l'export est plafonné : au-delà, un refus nommé que l'écran annonce d'avance" do
+    personne!("Léa", "Exemple")
+    personne!("Zoé", "Exemple")
+    assert_equal ContactsListe::EXPORT_MAX, lire["export_max"]
+    ContactsListe.export_max = 1
+    assert_equal 1, lire["export_max"]
+    get "/api/v1/my/contacts/export"
+    assert_response :unprocessable_content
+    assert_equal "export_trop_grand", response.parsed_body.dig("error", "code")
+    assert_match "limité à 1 contacts", response.parsed_body.dig("error", "messages").first
+    get "/api/v1/my/contacts/export", params: { q: "Zoé" }
+    assert_response :success
+  ensure
+    ContactsListe.export_max = nil
+  end
+
+  test "au-delà de 10 exports par minute : 429 nommé" do
+    ContactsListe::Cadence.backend = ActiveSupport::Cache::MemoryStore.new
+    10.times do
+      get "/api/v1/my/contacts/export"
+      assert_response :success
+    end
+    get "/api/v1/my/contacts/export"
+    assert_response :too_many_requests
+    assert_equal "rate_limited", response.parsed_body.dig("error", "code")
+  ensure
+    ContactsListe::Cadence.backend = nil
   end
 end

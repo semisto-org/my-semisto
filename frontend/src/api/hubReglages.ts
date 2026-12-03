@@ -114,3 +114,93 @@ export const useAjouterMembres = () =>
 
 export const useRetirerMembre = () =>
   useEcriture<{ id: number; userId: number }, unknown>(({ id, userId }) => api(`/hub_settings/groups/${id}/members/${userId}`, { method: "DELETE" }));
+
+// ── C6 : l'organisation du hub ─────────────────────────────────────────────
+// Lectures sous /my/hub/reglages ; écritures par l'API existante.
+
+export type Regle = { id: number; taux: number; taux_pole: number; a_partir_du: string; retirable: boolean };
+export type Pole = { id: number; cle: string | null; libelle: string; actif: boolean; regles: Regle[] };
+export type ReglagesPoles = CadreReglages & { poles: Pole[] };
+
+export type Outil = {
+  cle: string;
+  nom: string;
+  nom_defaut: string;
+  nom_personnalise: string | null;
+  basculable: boolean;
+  actif: boolean;
+  projets: number | null;
+  consequence: string | null;
+};
+export type ReglagesOutils = CadreReglages & { outils: Outil[] };
+
+export type Categorie = { emoji: string | null; name: string };
+export type ReglagesCategories = CadreReglages & { categories: Categorie[]; personnalisees: boolean; origine: Categorie[] };
+
+export type LienUtile = { id: number; libelle: string; url: string; interne: boolean };
+export type TypeReunion = {
+  id: number;
+  nom: string;
+  description: string;
+  appel_sujets: boolean;
+  rappel_organisateurs: boolean;
+  reunions: number;
+  page: string;
+  liens: LienUtile[];
+};
+export type ReglagesTypesReunion = CadreReglages & { types: TypeReunion[] };
+
+function lecture<T>(ecran: string, cle: string, enabled: boolean) {
+  return {
+    queryKey: [...CLE, ecran],
+    queryFn: ({ signal }: { signal: AbortSignal }) => api<Record<string, T>>(`/my/hub/reglages/${ecran}`, { signal }).then((r) => r[cle] as T),
+    enabled,
+  };
+}
+
+export const useReglagesPoles = (enabled = true) => useQuery(lecture<ReglagesPoles>("poles", "hub_reglages_poles", enabled));
+export const useReglagesOutils = (enabled = true) => useQuery(lecture<ReglagesOutils>("outils", "hub_reglages_outils", enabled));
+export const useReglagesCategories = (enabled = true) => useQuery(lecture<ReglagesCategories>("categories-messages", "hub_reglages_categories", enabled));
+export const useReglagesTypesReunion = (enabled = true) => useQuery(lecture<ReglagesTypesReunion>("types-reunion", "hub_reglages_types_reunion", enabled));
+
+export const useCreerPole = () => useEcriture<string, unknown>((label) => api("/hub_settings/poles", { method: "POST", body: { label } }));
+export const useModifierPole = () =>
+  useEcriture<{ id: number; label?: string; enabled?: boolean }, unknown>(({ id, ...v }) => api(`/hub_settings/poles/${id}`, { method: "PATCH", body: v }));
+export const usePoserRegle = () =>
+  useEcriture<{ poleId: number; rate_percent: number; effective_from: string }, unknown>(({ poleId, ...v }) =>
+    api(`/hub_settings/poles/${poleId}/contribution_rules`, { method: "POST", body: v }),
+  );
+export const useRetirerRegle = () =>
+  useEcriture<{ poleId: number; id: number }, unknown>(({ poleId, id }) => api(`/hub_settings/poles/${poleId}/contribution_rules/${id}`, { method: "DELETE" }));
+
+export const useNommerOutil = () =>
+  useEcriture<{ cle: string; name: string }, unknown>(({ cle, name }) => api(`/hub_settings/tools/${encodeURIComponent(cle)}`, { method: "PATCH", body: { name } }));
+export const useBasculerOutil = () =>
+  useEcriture<{ cle: string; enabled: boolean }, unknown>(({ cle, enabled }) =>
+    api(`/hub_settings/tools/${encodeURIComponent(cle)}/toggle`, { method: "PATCH", body: { enabled } }),
+  );
+
+export const useEnregistrerCategories = () =>
+  useEcriture<Categorie[], unknown>((categories) => api("/hub_settings/message_categories", { method: "PUT", body: { categories } }));
+export const useCategoriesOrigine = () => useEcriture<void, unknown>(() => api("/hub_settings/message_categories", { method: "DELETE" }));
+
+export type ChampsType = { name: string; description: string; topics_call_enabled: boolean; organizer_reminder_enabled: boolean };
+export const useCreerType = () =>
+  useEcriture<ChampsType, { meeting_type: { id: number } }>((meeting_type) => api("/meeting_types", { method: "POST", body: { meeting_type } }));
+export const useModifierType = () =>
+  useEcriture<{ id: number } & ChampsType, unknown>(({ id, ...meeting_type }) => api(`/meeting_types/${id}`, { method: "PATCH", body: { meeting_type } }));
+export const useSupprimerType = () => useEcriture<number, unknown>((id) => api(`/meeting_types/${id}`, { method: "DELETE" }));
+export const useAjouterLien = () =>
+  useEcriture<{ typeId: number; label: string; url: string }, unknown>(({ typeId, label, url }) =>
+    api(`/meeting_types/${typeId}/links`, { method: "POST", body: { link: { label, url } } }),
+  );
+export const useModifierLien = () =>
+  useEcriture<{ typeId: number; id: number; label: string; url: string }, unknown>(({ typeId, id, label, url }) =>
+    api(`/meeting_types/${typeId}/links/${id}`, { method: "PATCH", body: { link: { label, url } } }),
+  );
+export const useSupprimerLien = () =>
+  useEcriture<{ typeId: number; id: number }, unknown>(({ typeId, id }) => api(`/meeting_types/${typeId}/links/${id}`, { method: "DELETE" }));
+export const useDeplacerLien = () =>
+  useEcriture<{ typeId: number; id: number; direction: "up" | "down" }, unknown>(({ typeId, id, direction }) =>
+    api(`/meeting_types/${typeId}/links/${id}/move`, { method: "PATCH", body: { direction } }),
+  );
