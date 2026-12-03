@@ -235,6 +235,24 @@ describe("Rétrospective, décisions, suivi et fil", () => {
     expect(screen.getByRole("textbox", { name: "Tâche" })).not.toHaveAttribute("aria-invalid");
   });
 
+  it("a person refused by the server is said on the « Responsable » field, which takes the focus", async () => {
+    serve(PAGE, { "POST /recordings": [422, "not_project_members"] });
+    renderPage("/projets/7/retrospectives/61?step=decisions");
+    await screen.findByRole("heading", { level: 2, name: "4. Décisions" });
+    fireEvent.change(screen.getByRole("textbox", { name: "Tâche" }), { target: { value: "Valider la palette" } });
+    fireEvent.change(screen.getByLabelText("Échéance"), { target: { value: "2027-02-01" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter la tâche" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Cette personne ne voit pas ce projet : choisis un autre responsable.");
+    const field = document.getElementById("retro-action-assignee")!;
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    expect(field.getAttribute("aria-describedby")).toContain("retro-action-assignee-error");
+    await waitFor(() => expect(field).toHaveFocus());
+    expect(screen.queryByTestId("meeting-alert")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter la tâche" }));
+    await waitFor(() => expect(screen.getByRole("alert")).not.toBe(alert));
+  });
+
   it("the follow step saves the checklist and the visit date, then prepares the follow-up retro", async () => {
     const calls = serve();
     renderPage("/projets/7/retrospectives/61?step=follow");

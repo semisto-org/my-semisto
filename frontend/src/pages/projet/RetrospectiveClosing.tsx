@@ -171,6 +171,8 @@ function ActionForm({ data, feedback, refocus }: { data: RetrospectivePage; feed
   const [due, setDue] = useState("");
   // Each refusal has its number: the same refusal, repeated, is said again.
   const [missing, setMissing] = useState<Missing | null>(null);
+  // The server refused the person (they cannot see the project): numbered too.
+  const [foreign, setForeign] = useState(0);
   // The KISS tracks with votes, the most voted first (v1 shows five).
   const tracks = r.notes
     .filter((n) => ["keep", "improve", "start", "stop"].includes(n.kind) && n.votes_count > 0)
@@ -198,7 +200,15 @@ function ActionForm({ data, feedback, refocus }: { data: RetrospectivePage; feed
           // The third one closes the form: the focus goes to the list.
           refocus(r.actions.length + 1 >= r.max_actions ? "retro-actions" : "retro-action-title");
         },
-        onError: (x) => feedback.refuse(actionRefusal(x, r.max_actions, "La tâche n'a pas pu être ajoutée. Ce que tu as écrit est gardé : réessaie dans un instant.")),
+        onError: (x) => {
+          // The person chosen is the field at fault: said on it, and the focus goes there.
+          if (x instanceof ApiError && x.code === "not_project_members") {
+            setForeign((n) => n + 1);
+            refocus("retro-action-assignee");
+            return;
+          }
+          feedback.refuse(actionRefusal(x, r.max_actions, "La tâche n'a pas pu être ajoutée. Ce que tu as écrit est gardé : réessaie dans un instant."));
+        },
       },
     );
   };
@@ -261,14 +271,21 @@ function ActionForm({ data, feedback, refocus }: { data: RetrospectivePage; feed
           <span className={etiquette} aria-hidden="true">
             Responsable
           </span>
-          <ListeCherchable
-            etiquette="Responsable"
-            inputId="retro-action-assignee"
-            options={[{ valeur: "", libelle: "Personne" }, ...data.members.map((m) => ({ valeur: String(m.id), libelle: m.name }))]}
-            valeur={assignee}
-            onChoisir={setAssignee}
-            testId="retro-action-assignee"
-          />
+          <div data-focus="retro-action-assignee" className="min-w-0">
+            <ListeCherchable
+              etiquette="Responsable"
+              inputId="retro-action-assignee"
+              options={[{ valeur: "", libelle: "Personne" }, ...data.members.map((m) => ({ valeur: String(m.id), libelle: m.name }))]}
+              valeur={assignee}
+              onChoisir={(v) => {
+                setAssignee(v);
+                setForeign(0);
+              }}
+              invalid={foreign > 0 || undefined}
+              describedBy={foreign > 0 ? "retro-action-assignee-error" : undefined}
+              testId="retro-action-assignee"
+            />
+          </div>
         </div>
         <div className="flex min-w-0 flex-col gap-1">
           <label htmlFor="retro-action-due" className={etiquette}>
@@ -289,6 +306,11 @@ function ActionForm({ data, feedback, refocus }: { data: RetrospectivePage; feed
           />
         </div>
       </div>
+      {foreign > 0 && (
+        <p key={`foreign-${foreign}`} id="retro-action-assignee-error" role="alert" className="m-0 text-sm font-bold text-danger-700">
+          Cette personne ne voit pas ce projet : choisis un autre responsable.
+        </p>
+      )}
       {missing && (missing.title || missing.due) && (
         <p key={missing.n} id="retro-action-error" role="alert" className="m-0 text-sm font-bold text-danger-700">
           {message}
