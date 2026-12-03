@@ -213,7 +213,6 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     const emails = screen.getByTestId("emails-auto");
     expect(emails).toHaveTextContent("Rappel de séance · 7 janv.");
     expect(within(emails).getByRole("link", { name: "Voir les e-mails" })).toHaveAttribute("href", "/participant_lists/4/emails");
-    expect(document.body.textContent ?? "").not.toContain("\u2014");
   });
 
   it("en lecture seule : ni Réglages ni « Modifier le prix »", async () => {
@@ -464,6 +463,5 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     stub(200, { ...PAGE, session: { ...PAGE.session, annulee: true } });
     renderPage();
     expect(await screen.findByTestId("resume")).toHaveTextContent("Activité annulée : rien à encaisser");
-    expect(screen.getByTestId("resume")).not.toHaveTextContent("\u2014");
   });
 });

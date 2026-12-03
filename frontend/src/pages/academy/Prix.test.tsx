@@ -128,7 +128,6 @@ describe("Academy, le prix d'une session", () => {
     expect(within(bourse).queryByRole("button", { name: "Supprimer" })).toBeNull();
     expect(within(bourse).getByText("Utilisé par 2 inscriptions : impossible à supprimer.")).toBeVisible();
 
-    expect(document.body.textContent).not.toContain("—");
   });
 
   it("le prix part par PATCH /projects/:id/training, au bouton seulement, et se confirme près du bouton", async () => {

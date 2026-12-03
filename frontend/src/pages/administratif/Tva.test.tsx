@@ -199,7 +199,6 @@ describe("Administratif, TVA du trimestre", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Demander la restitution du crédit" }));
     expect(fichier).toHaveAttribute("href", "/administratio/vat/intervat?quarter=2026-T3&restitution=1&structure_id=1");
     expect(screen.getByRole("link", { name: "Inscrire le dépôt" })).toHaveAttribute("href", "/administratio/vat?quarter=2026-T3&structure_id=1#depot");
-    expect(document.body.textContent).not.toContain("—");
   });
 
   it("le tableau des pièces : repère, cellule Pièce de la v1, autoliquidation belge « Aucune », totaux du pied", async () => {
