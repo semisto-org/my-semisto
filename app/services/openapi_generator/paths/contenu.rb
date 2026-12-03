@@ -363,8 +363,8 @@ class OpenapiGenerator
           },
           "/my/notes" => {
             "get" => op("Read my personal notes for this hub (first tab as `note`, every tab in `tabs`)"),
-            "put" => op("Replace the body of one of my notes (first tab when `id` is omitted). A note whose body holds v1 " \
-                        "checklists or attachments (`editable_here: false`) is refused to the screen session (422 not_editable_here)",
+            "put" => op("Replace the body of one of my notes (first tab when `id` is omitted). A note whose body holds markup " \
+                        "the app editor would strip (`editable_here: false`) is refused to the screen session (422 not_editable_here)",
                         query("body", "string", nil, required: true),
                         query("id", "integer", nil))
           },

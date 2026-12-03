@@ -37,18 +37,22 @@ class Note < ApplicationRecord
     create!(user:, hub:, title:, position: last ? last + 1 : 0)
   end
 
-  # Ce que l'éditeur de l'app (v2) ne sait pas garder : les cases à cocher du
-  # pad v1 (Lexxy, `li role="checkbox" aria-checked`, task-lists) et les pièces
-  # jointes (fichiers, images, figures). Les reprendre dans l'éditeur les
-  # effacerait au premier enregistrement : une telle note se lit dans l'app et
-  # se modifie dans l'ancienne version.
-  V1_ONLY_MARKUP = /<(?:action-text-attachment|figure|img)\b|\baria-checked\s*=|\brole\s*=\s*["']?checkbox|\bdata-checked\b|task-list|type\s*=\s*["']?checkbox/i
+  # L'éditeur de l'app (v2) assainit ce qu'il reçoit (`assainir`, liste blanche
+  # de frontend/src/pages/messagerie/riche.ts) : tout ce qui sort de cette liste
+  # serait perdu au premier enregistrement. Ce test en est le miroir exact. La
+  # note n'est modifiable dans l'app que si CHAQUE élément est dans la liste et
+  # ne porte aucun attribut (sauf un `href` sûr sur un lien). Le reste (cases à
+  # cocher, pièces jointes, tableaux, surlignage, langage d'un bloc de code,
+  # h5/h6, exposants…) se lit dans l'app et se modifie dans l'ancienne version.
+  EDITOR_TAGS = %w[p br div strong b em i s u del strike a blockquote pre code ul ol li h1 h2 h3 h4].to_set.freeze
+  SAFE_HREF = /\A\s*(https?:|mailto:)/i
 
   def editable_in_app?
     contenu = body&.body
     return true if contenu.nil?
+    return false if contenu.attachments.any?
 
-    contenu.attachments.none? && !contenu.to_html.to_s.match?(V1_ONLY_MARKUP)
+    Nokogiri::HTML5.fragment(contenu.to_html.to_s).css("*").all? { |element| editor_keeps?(element) }
   end
 
   def display_title
@@ -65,5 +69,16 @@ class Note < ApplicationRecord
         note.update_column(:position, position) unless note.position == position
       end
     end
+  end
+
+  private
+
+  def editor_keeps?(element)
+    return false unless EDITOR_TAGS.include?(element.name)
+
+    names = element.attribute_nodes.map(&:name)
+    return names.empty? unless element.name == "a"
+
+    names == [ "href" ] && element["href"].match?(SAFE_HREF)
   end
 end

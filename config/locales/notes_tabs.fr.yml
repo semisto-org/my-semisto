@@ -4,7 +4,7 @@ fr:
     notes_first_tab: Mes notes
     notes_new_tab: Nouvelle note
     notes_untitled: Sans titre
-    notes_not_editable_here: "Cette note contient des cases à cocher ou des pièces jointes : modifie-la dans l'ancienne version."
+    notes_not_editable_here: "Cette note contient une mise en forme que l'éditeur de l'app ne sait pas encore garder : modifie-la dans l'ancienne version."
     notes_tabs_label: Mes notes, par onglet
     notes_new_tab_button: Nouvel onglet
     notes_rename: Renommer l'onglet

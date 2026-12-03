@@ -144,7 +144,7 @@ describe("Mes notes", () => {
     expect(within(panel).queryByRole("textbox")).toBeNull();
     const link = within(panel).getByRole("link", { name: "Modifier dans l'ancienne version" });
     expect(link).toHaveAttribute("href", "/my/notes?tab=1");
-    expect(link).toHaveAccessibleDescription(/cases à cocher ou des pièces jointes/);
+    expect(link).toHaveAccessibleDescription(/mise en forme que l'éditeur de l'app ne sait pas encore garder/);
 
     // Typing anywhere, then leaving the tab and coming back: nothing is written.
     fireEvent.input(body);

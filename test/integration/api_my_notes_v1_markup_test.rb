@@ -49,6 +49,43 @@ class ApiMyNotesV1MarkupTest < ActionDispatch::IntegrationTest
     assert @pad.reload.editable_in_app?
   end
 
+  test "editable only inside the editor's allow-list (riche.ts): everything else is read-only" do
+    plain = [
+      "<p>Du <strong>gras</strong>, de l'<em>italique</em>, <s>barré</s>, <u>souligné</u></p>",
+      %(<h2>Titre</h2><blockquote>Citation</blockquote><pre><code>code</code></pre><ol><li>un</li></ol>),
+      %(<p><a href="https://exemple.org/haies">un lien</a> et <a href="mailto:lea@exemple.org">un mail</a></p>)
+    ]
+    plain.each do |html|
+      @pad.update!(body: html)
+      assert @pad.reload.editable_in_app?, "should stay editable: #{html}"
+    end
+
+    v1_only = {
+      "table" => "<table><tbody><tr><td>Pommier</td><td>3</td></tr></tbody></table>",
+      "highlight" => %(<p>Un <mark style="background-color: yellow">surlignage</mark></p>),
+      "code language" => %(<pre data-language="ruby">puts 1</pre>),
+      "h5" => "<h5>Petit titre</h5>",
+      "sub/sup" => "<p>CO<sub>2</sub> et m<sup>2</sup></p>",
+      "style" => %(<p style="text-align: center">centré</p>),
+      "class" => %(<p class="lead">intro</p>),
+      "unsafe link" => %(<p><a href="javascript:alert(1)">piège</a></p>),
+      "link attribute" => %(<p><a href="https://exemple.org" target="_blank">ailleurs</a></p>)
+    }
+    v1_only.each do |what, html|
+      @pad.update!(body: html)
+      refute @pad.reload.editable_in_app?, "#{what} should be read-only: #{html}"
+    end
+  end
+
+  test "a table, a highlight or a code language is refused to the screen and survives" do
+    @pad.update!(body: %(<table><tbody><tr><td>Pommier</td></tr></tbody></table><p><mark style="background-color: yellow">vu</mark></p><pre data-language="ruby">x</pre>))
+    before = @pad.reload.body.body.to_html
+    put BASE, params: { id: @pad.id, body: "<p>Pommier vu x</p>" }, headers: ORIGIN, as: :json
+    assert_response :unprocessable_content
+    assert_equal "not_editable_here", json.dig("error", "code")
+    assert_equal before, @pad.reload.body.body.to_html
+  end
+
   test "the screen session cannot overwrite it, by either door, and the note survives" do
     put BASE, params: { id: @pad.id, body: "<p>Avant l'hiver tapé</p>" }, headers: ORIGIN, as: :json
     assert_response :unprocessable_content
