@@ -264,7 +264,7 @@ class ImmichClient
     uri = request.uri
     response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https",
                                open_timeout: 5, read_timeout: 20) { |http| http.request(request) }
-    raise Error, "Immich #{response.code} — #{response.body.to_s[0, 300]}" unless response.is_a?(Net::HTTPSuccess)
+    raise Error, "Immich #{response.code} : #{response.body.to_s[0, 300]}" unless response.is_a?(Net::HTTPSuccess)
 
     JSON.parse(response.body)
   rescue JSON::ParserError => e

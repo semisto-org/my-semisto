@@ -21,7 +21,7 @@ namespace :academio do
     ids    = ENV["IDS"].to_s.split(",").map(&:strip).reject(&:empty?).map(&:to_i)
 
     auto   = Revenue.where(registration_income: false, category: "Formations")
-                    .where("name LIKE ?", "Inscription — %")
+                    .where("name LIKE ? OR name LIKE ?", "Inscription \u2014 %", "Inscription : %")
     manual = Revenue.where(id: ids)
     abort("IDS inconnus : #{(ids - manual.pluck(:id)).join(', ')}") if manual.size != ids.uniq.size
 

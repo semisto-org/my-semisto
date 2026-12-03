@@ -65,7 +65,7 @@ class Timesheet < ApplicationRecord
   # côté, « 2.0 h » de l'autre pour la même saisie. Un seul calcul, un seul
   # registre : le pointage collectif d'une réunion écrit exactement comme le
   # tiroir écrit.
-  def recording_title = "#{user.display_name} — #{hours} h"
+  def recording_title = "#{user.display_name} · #{hours} h"
 
   # #1140 — LE chemin d'écriture d'une ligne d'heures, pour TOUS les appelants.
   # Il vivait dans `TimesheetsController#create` : le tiroir de la My Bar

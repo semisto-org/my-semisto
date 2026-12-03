@@ -97,7 +97,7 @@ class PaletteItem < ApplicationRecord
     latin = name.presence
     parts = [ display_name ]
     parts << "(#{latin})" if latin && latin != display_name
-    [ parts.join(" "), conditioning.presence ].compact.join(" — ")
+    [ parts.join(" "), conditioning.presence ].compact.join(", ")
   end
 
   # V1.x T7 (ISC-528) — ce qu'on cherche à la pépinière quand on veut REMPLACER

@@ -477,7 +477,7 @@ module MySemistoHelper
 
     place = postal.present? ? "#{city} (#{postal})" : city
     if country.present? && country != "BE"
-      place += " — #{t("my_semisto.academy.carpooling.countries.#{country}", default: country)}"
+      place += ", #{t("my_semisto.academy.carpooling.countries.#{country}", default: country)}"
     end
     place
   end

@@ -74,7 +74,7 @@ def record_topup!(topup_id:, amount_cents:, date:, description: nil)
 
   account_for(hub).transactions.create!(
     date: date, amount_cents: amount_cents.to_i.abs, counterpart: "Triodos",
-    memo: "Recharge du solde Stripe#{" — #{description}" if description.present?} #{tag}",
+    memo: "Recharge du solde Stripe#{" : #{description}" if description.present?} #{tag}",
     status: "ignored", source: "manual"
   )
 end
@@ -87,7 +87,7 @@ end
 
     account_for(hub).transactions.create!(
       date: date, amount_cents: -amount_cents.abs, counterpart: "Stripe",
-      memo: "Remboursement — #{description.presence || charge_id} #{tag}",
+      memo: "Remboursement : #{description.presence || charge_id} #{tag}",
       status: "unmatched", source: "manual"
     )
   end

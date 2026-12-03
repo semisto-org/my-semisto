@@ -289,7 +289,7 @@ class GithubClient
     rescue JSON::ParserError
       nil
     end
-    message = "GitHub #{statut} sur #{method.to_s.upcase} #{path}#{detail ? " — #{detail}" : ""}"
+    message = "GitHub #{statut} sur #{method.to_s.upcase} #{path}#{detail ? " : #{detail}" : ""}"
     classe = RETRYABLE_STATUSES.include?(statut) ? TransientError : Error
     classe.new(caviarder(message), status: statut)
   end

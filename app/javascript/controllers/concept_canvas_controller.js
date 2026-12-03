@@ -206,7 +206,7 @@ export default class extends Controller {
   paintPresence() {
     if (!this.hasPresenceBarTarget) return
     this.presenceBarTarget.innerHTML = [...this.peers.entries()].map(([id, peer]) =>
-      `<span class="flex h-6 w-6 items-center justify-center rounded-full text-glyph font-bold text-white ring-2 ring-white" style="background-color:${this.colorFor(id)}" title="${peer.name} — en ligne" data-presence-user="${id}">${(peer.name[0] || "?").toUpperCase()}</span>`
+      `<span class="flex h-6 w-6 items-center justify-center rounded-full text-glyph font-bold text-white ring-2 ring-white" style="background-color:${this.colorFor(id)}" title="${peer.name}, en ligne" data-presence-user="${id}">${(peer.name[0] || "?").toUpperCase()}</span>`
     ).join("")
   }
 

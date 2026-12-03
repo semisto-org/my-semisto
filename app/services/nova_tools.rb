@@ -574,7 +574,7 @@ class NovaTools
     raison = input[:reason].to_s.strip.presence
     retenus.each do |recording|
       builder_request.note_interne!(
-        "Nova : doublon possible de ##{recording.id} « #{recording.title} »#{" — #{raison}" if raison}")
+        "Nova : doublon possible de ##{recording.id} « #{recording.title} »#{" (#{raison})" if raison}")
     end
     "Noté : #{retenus.size} doublon(s) possible(s) signalé(s), étiquette « #{TAG_DOUBLON} » posée. Rien n'a été fusionné."
   end

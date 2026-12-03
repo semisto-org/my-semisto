@@ -111,7 +111,7 @@ class ConceptioQuotesTest < ActionDispatch::IntegrationTest
 
     get new_project_quote_path(@design, from: "palette")
     assert_select "[data-testid=proposed-lines] input[value=?]",
-                  "Châtaignier (Castanea sativa) — Racines nues 150/175"
+                  "Châtaignier (Castanea sativa), Racines nues 150/175"
     # Sans conditionnement connu, on n'invente pas de calibre : on le tait.
     assert_select "[data-testid=proposed-lines] input[value=?]", "Ail des ours (Allium ursinum)"
     assert_select "[data-testid=proposed-lines] input[value=?]", "plant", 1
