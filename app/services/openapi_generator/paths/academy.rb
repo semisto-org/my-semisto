@@ -437,6 +437,17 @@ class OpenapiGenerator
           "/participants/{id}/resend_confirmation" => {
             "post" => { "summary" => "Resend the registration confirmation as is, logged as a manual send — Participant#resend_confirmation!. 422 no_email.",
                         "parameters" => [ participant ] }
+          },
+          "/participants/{id}/refund_payment" => {
+            "post" => { "summary" => "Refund a PAID payment of this registration, in full, as the v1 registration form does: Payment#refund! (issued at Stripe when the payment went through Stripe, " \
+                                     "or manual=true to record a refund already made from the bank). amount_cents is the amount the person confirmed: 409 amount_changed (with the payment's amount_cents) " \
+                                     "when the payment no longer carries it; 422 amount_required without it. Replayed on an already refunded payment: 200 with already_refunded true, nothing done twice. " \
+                                     "422 not_refundable (not paid, not via Stripe without manual, Stripe refused: a generic message, Stripe's own stays in the log) with message. 404 for a payment of another registration. " \
+                                     "Screen session only: money leaves from the screen, a Bearer token gets 403 screen_only. " \
+                                     "200 with payment {id, amount_cents, kind, kind_label, status, status_label, paid_at, refunded_at, stripe, refund}, already_refunded, money {expected_cents, paid_cents}.",
+                        "parameters" => [ participant, param("payment_id", type: "integer", required: true),
+                                          param("amount_cents", type: "integer", required: true, description: "The payment's full amount, as confirmed on screen."),
+                                          param("manual", type: "boolean") ] }
           }
         }
       end

@@ -83,13 +83,14 @@ class PaymentRefundTest < ActiveSupport::TestCase
     assert_raises(Payment::NotRefundable) { stub_singleton(Stripe::Refund, :create, @never) { refunded.refund!(manual: true) } }
   end
 
-  test "un refus de Stripe laisse le paiement encaissé et dit pourquoi" do
+  test "un refus de Stripe laisse le paiement encaissé, dit un refus en français, garde les mots de Stripe au journal" do
     payment = stripe_payment(intent: "pi_refund_3")
     boom = ->(*_a) { raise Stripe::InvalidRequestError.new("Charge ch_3 has already been refunded.", "charge") }
     error = assert_raises(Payment::NotRefundable) do
       stub_singleton(Stripe::Refund, :create, boom) { payment.refund! }
     end
-    assert_includes error.message, "already been refunded"
+    assert_equal I18n.t("academio.payments.errors.stripe"), error.message
+    assert_no_match(/ch_3/, error.message)
     assert payment.reload.paid?
     assert_nil payment.stripe_refund_id
   end

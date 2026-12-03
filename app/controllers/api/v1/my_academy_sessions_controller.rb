@@ -58,6 +58,17 @@ module Api
         render_seance(list, recording.parent, recording, recording.recordable)
       end
 
+      # La fiche d'UNE inscription de la session (v1 `participants#edit`) : une
+      # inscription de CETTE liste que la personne peut ouvrir, 404 sinon (un id
+      # d'une autre session ou d'un autre hub). Simplement lisible : `writable`
+      # faux, l'écran n'offre aucun geste, comme pour l'onglet « Inscrit·es ».
+      def registration
+        list = session_list!
+        recording = openable_recordings.where(recordable_type: "Participant", parent_id: list.id).find(params[:registration_id])
+        render json: AcademyRegistrationResource.call(recording, writable: list.bucket.writable_by?(Current.user),
+                                                                 user: Current.user, base_url: request.base_url)
+      end
+
       private
 
       Apercu = Data.define(:list, :activity, :header, :seances, :calendrier, :lecture)

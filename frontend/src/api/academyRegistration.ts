@@ -1,0 +1,156 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "./client";
+
+// La fiche d'une inscription d'une session Academy (v1 `participants#edit`),
+// `GET /my/academy/sessions/:id/registrations/:registrationId`, et ses gestes,
+// les mêmes points que la v1 et l'API : PATCH /participants/:id, son contact,
+// create_payment, send_payment_link, resend_confirmation, refund_payment.
+
+export type RegistrationPayment = {
+  id: number;
+  amount_cents: number;
+  kind: string;
+  kind_label: string;
+  status: "pending" | "paid" | "refunded";
+  status_label: string;
+  paid_at: string | null;
+  refunded_at: string | null;
+  stripe: boolean;
+  refund: "stripe" | "manual" | null;
+};
+
+export type RegistrationFields = {
+  status: string;
+  participant_category_id: number | null;
+  carpooling: string;
+  departure_postal_code: string | null;
+  departure_city: string | null;
+  departure_country: string | null;
+  photo_consent: boolean;
+  internal_note_html: string;
+};
+
+export type RegistrationContact = {
+  id: number;
+  name: string;
+  first_name: string | null;
+  last_name: string | null;
+  email: string | null;
+  phone: string | null;
+  region: string | null;
+  organisations: string[];
+  contacts_url: string | null;
+  can_merge: boolean;
+};
+
+export type Registration = {
+  id: number;
+  session: { id: number; name: string; url: string };
+  writable: boolean;
+  contact: RegistrationContact;
+  fields: RegistrationFields;
+  options: {
+    statuses: { value: string; label: string }[];
+    carpoolings: { value: string; label: string }[];
+    categories: { id: number; label: string }[];
+  };
+  money: { expected_cents: number; paid_cents: number };
+  payments: RegistrationPayment[];
+  pending_payment: { id: number; amount_cents: number; url: string } | null;
+  emails: {
+    journal_url: string | null;
+    can_resend: boolean;
+    sent: { id: number; kind: string; label: string; seance: string | null; manual: boolean; sent_at: string | null }[];
+  };
+  answers: {
+    source: string;
+    source_label: string;
+    membership_opt_in: boolean;
+    newsletter_opt_in: boolean;
+    terms_accepted_at: string | null;
+    question: string | null;
+    answer: string | null;
+    fields: { label: string; value: string }[];
+    form_empty: boolean;
+  };
+};
+
+const cle = (sessionId: string | number, registrationId: string | number) => ["academy", "registration", String(sessionId), String(registrationId)];
+
+export function useRegistration(sessionId: string | undefined, registrationId: string | undefined) {
+  return useQuery({
+    queryKey: cle(sessionId ?? "", registrationId ?? ""),
+    queryFn: () => api<{ registration: Registration }>(`/my/academy/sessions/${sessionId}/registrations/${registrationId}`).then((r) => r.registration),
+    enabled: Boolean(sessionId && registrationId),
+  });
+}
+
+// Après un geste : la fiche se relit, et la page de la session (ses compteurs,
+// sa ligne) aussi.
+function useRelire(sessionId: number, registrationId: number) {
+  const client = useQueryClient();
+  return () =>
+    Promise.all([
+      client.invalidateQueries({ queryKey: cle(sessionId, registrationId) }),
+      client.invalidateQueries({ queryKey: ["academy", "session", String(sessionId)] }),
+    ]);
+}
+
+export type RegistrationUpdate = Omit<RegistrationFields, "internal_note_html"> & { internal_note?: string };
+
+export function useUpdateRegistration(sessionId: number, registrationId: number) {
+  const relire = useRelire(sessionId, registrationId);
+  return useMutation({
+    mutationFn: (f: RegistrationUpdate) => api(`/participants/${registrationId}`, { method: "PATCH", body: f }),
+    onSuccess: relire,
+  });
+}
+
+export type ContactUpdate = { first_name: string; last_name: string; email: string; phone: string; region: string };
+
+export function useUpdateContact(sessionId: number, registrationId: number) {
+  const relire = useRelire(sessionId, registrationId);
+  return useMutation({
+    mutationFn: (c: ContactUpdate) => api(`/participants/${registrationId}/contact`, { method: "PATCH", body: c }),
+    onSuccess: relire,
+  });
+}
+
+export function useCreatePayment(sessionId: number, registrationId: number) {
+  const relire = useRelire(sessionId, registrationId);
+  return useMutation({
+    mutationFn: () => api(`/participants/${registrationId}/create_payment`, { method: "POST" }),
+    onSettled: relire,
+  });
+}
+
+export function useSendPaymentLink(sessionId: number, registrationId: number) {
+  const relire = useRelire(sessionId, registrationId);
+  return useMutation({
+    mutationFn: () => api<{ sent_to: string }>(`/participants/${registrationId}/send_payment_link`, { method: "POST" }),
+    onSettled: relire,
+  });
+}
+
+export function useResendConfirmation(sessionId: number, registrationId: number) {
+  const relire = useRelire(sessionId, registrationId);
+  return useMutation({
+    mutationFn: () => api<{ sent_to: string }>(`/participants/${registrationId}/resend_confirmation`, { method: "POST" }),
+    onSettled: relire,
+  });
+}
+
+// Rembourser : toujours le montant ENTIER du paiement, celui que la personne a
+// confirmé (`amount_cents`) ; le serveur refuse en 409 un paiement qui ne le
+// porte plus, et répond `already_refunded` à un geste rejoué.
+export function useRefundPayment(sessionId: number, registrationId: number) {
+  const relire = useRelire(sessionId, registrationId);
+  return useMutation({
+    mutationFn: (r: { paymentId: number; amountCents: number; manual: boolean }) =>
+      api<{ payment: RegistrationPayment; already_refunded: boolean }>(`/participants/${registrationId}/refund_payment`, {
+        method: "POST",
+        body: { payment_id: r.paymentId, amount_cents: r.amountCents, manual: r.manual },
+      }),
+    onSettled: relire,
+  });
+}
