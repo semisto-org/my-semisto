@@ -20,9 +20,9 @@ fr:
       code_sent_to_html: "Si un compte My Semisto existe pour <strong>%{email}</strong>, un email vient de partir. Ouvre le lien, ou recopie ici le code à 6 chiffres."
       code_sent_generic: "Recopie ici le code à 6 chiffres reçu par email."
       code_label: Code à 6 chiffres
-      code_hint: "Sur iPhone ou iPad, avec l'app installée : c'est le code qu'il te faut — le lien s'ouvrirait dans Safari."
+      code_hint: "Sur iPhone ou iPad, avec l'app installée : c'est le code qu'il te faut. Le lien s'ouvrirait dans Safari."
       verify: Me connecter
-      resend: Je n'ai rien reçu — renvoyer
+      resend: Je n'ai rien reçu, renvoyer
       other_address: Changer d'adresse
       # login_codes/show — l'écran du lien, qui ne consomme rien tant qu'on n'a pas cliqué.
       link_title: Te connecter à My Semisto
@@ -41,7 +41,7 @@ fr:
       missing_email: Donne d'abord ton adresse e-mail.
   mailers:
     login_code:
-      subject: "%{code} — ton code de connexion à My Semisto"
+      subject: "%{code} : ton code de connexion à My Semisto"
       hello: "Bonjour %{name},"
       intro: "Tu as demandé à te connecter à My Semisto sans mot de passe. Clique sur le bouton :"
       button: Me connecter à My Semisto

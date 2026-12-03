@@ -36,7 +36,7 @@ class NouvellesDuMoisEnvoiTest < ActionDispatch::IntegrationTest
 
     assert_equal %w[alice-nouvelles@example.org bruno-nouvelles@example.org], destinataires
     mail = ActionMailer::Base.deliveries.first
-    assert_equal "Les nouvelles de Semisto — Octobre en forêt", mail.subject
+    assert_equal "Les nouvelles de Semisto : Octobre en forêt", mail.subject
     assert_nil mail.bcc
     assert_includes mail.html_part.body.to_s, "Les plantations commencent."
     assert_includes mail.text_part.body.to_s, "/news/"

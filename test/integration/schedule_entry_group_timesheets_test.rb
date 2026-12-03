@@ -188,7 +188,7 @@ class ScheduleEntryGroupTimesheetsTest < ActionDispatch::IntegrationTest
       assert_select "[data-testid=group-timesheets-km-label-#{personne.id}]", text: "Trajet · km"
     end
     assert_select "[data-testid=group-timesheets-km-help]", text: /Kilomètres aller-retour, pas des heures/
-    assert_select "label[for=group-timesheets-hours]", text: "Durée (h) — pour tout le monde"
+    assert_select "label[for=group-timesheets-hours]", text: "Durée (h), pour tout le monde"
   end
 
   # ── L'ÉCRITURE ──────────────────────────────────────────────────────────────

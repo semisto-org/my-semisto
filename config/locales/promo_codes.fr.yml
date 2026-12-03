@@ -46,7 +46,7 @@ fr:
       promo_codes: "Codes promo"
     plist:
       promo_badge: "%{code} · −%{amount}"
-      promo_title: "Code promo — prix de départ %{before}"
+      promo_title: "Code promo : prix de départ %{before}"
     finances:
       discounts: "Les codes promo ont retiré %{amount} aux inscriptions (déjà déduits de l'attendu)."
     promo_codes:

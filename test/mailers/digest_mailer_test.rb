@@ -46,7 +46,7 @@ class DigestMailerTest < ActionMailer::TestCase
 
     # Un message posté, c'est UN objet qui a bougé.
     assert_equal 1, DailyDigest.new(user: @user).touched_count
-    assert_equal "My Semisto — 1 nouveauté dans tes projets", DigestMailer.daily(@user).subject
+    assert_equal "My Semisto : 1 nouveauté dans tes projets", DigestMailer.daily(@user).subject
   end
 
   test "membre de deux hubs : un seul mail, un bloc par hub nommé" do

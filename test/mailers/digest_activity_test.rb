@@ -63,7 +63,7 @@ class DigestActivityTest < ActionMailer::TestCase
     assert_includes corps, "Ailleurs dans le hub"
     assert_includes corps, "Beauvechain</a> (1)"
     refute_includes corps, "Relevé du terrain", "l'objet d'un autre projet n'est pas listé"
-    assert_equal "My Semisto — 1 nouveauté dans tes projets", DigestMailer.daily(@moi).subject
+    assert_equal "My Semisto : 1 nouveauté dans tes projets", DigestMailer.daily(@moi).subject
   end
 
   test "cinq lignes par projet, puis un lien vers son activité" do

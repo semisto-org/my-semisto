@@ -1,9 +1,10 @@
 import { createContext, useContext, useEffect, useId, useRef, useState, type FormEvent, type RefObject } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { lireMontantPositif } from "../../lib/montantSaisi";
-import { useChangerStatut, useEcheancePayee, useEncaisser, useInscrire, usePageSession, useRelancerAcompte, type Inscription, type PageSession } from "../../api/academySession";
+import { useChangerStatut, useEncaisser, useInscrire, usePageSession, useRelancerAcompte, type Inscription, type PageSession } from "../../api/academySession";
 import { EnteteSession, Lien, euros } from "./EnteteSession";
+import { PaymentPlan } from "./PaymentPlan";
 
 export { dates, euros } from "./EnteteSession";
 
@@ -15,7 +16,10 @@ export { dates, euros } from "./EnteteSession";
 // Les gestes du quotidien se font sur place (A2b) : inscrire quelqu'un, changer
 // un statut, encaisser un paiement, cocher une échéance, relancer l'acompte. Ils
 // passent par les points d'API existants et ne s'offrent qu'à qui écrit dans la
-// session ; poser ou modifier un échéancier ouvre l'écran v1, la fiche s'ouvre en v2.
+// session. L'échéancier se pose, se modifie, s'envoie et se retire dans
+// « Encaisser » (`PaymentPlan`) ; la fiche de chaque personne s'ouvre en v2.
+// `?collect=<inscription>` (la fiche d'une personne, les e-mails) ouvre
+// « Encaisser » sur cette ligne et y met le focus.
 // Après un geste, le focus va là où la ligne se trouve maintenant (elle change
 // de groupe avec son statut), jamais dans le vide.
 // Pas de texte d'intro sur les pages Academy.
@@ -106,7 +110,7 @@ export function Session() {
 
 // Où remettre le focus après un geste : le bouton « Inscrire quelqu'un », ou une
 // ligne (son nom, son bouton d'enregistrement, sa prochaine échéance).
-type Cible = "inscrire" | { inscription: number; quoi?: "encaisser" | "echeance" };
+type Cible = "inscrire" | { inscription: number; quoi?: "encaisser" | "echeance" | "plan" };
 
 // Les gestes, pour les lignes : absents (null) pour qui ne fait que lire.
 // `viser(cible, avant)` pose le focus une fois la page relue (`avant` = la page
@@ -131,6 +135,7 @@ function trouverCible(c: Cible): HTMLElement | null {
   const nom = ligne.querySelector<HTMLElement>("[data-nom]");
   if (c.quoi === "encaisser") return ligne.querySelector<HTMLElement>("[data-enregistrer]") ?? nom;
   if (c.quoi === "echeance") return ligne.querySelector<HTMLElement>("[data-marquer-payee]") ?? ligne.querySelector<HTMLElement>("[data-titre-echeancier]") ?? nom;
+  if (c.quoi === "plan") return ligne.querySelector<HTMLElement>("[data-titre-echeancier]") ?? nom;
   return nom;
 }
 
@@ -391,10 +396,23 @@ const iconeLien = `inline-flex h-11 w-11 flex-none items-center justify-center r
 function Ligne({ l }: { l: Inscription }) {
   const p = l.paiement;
   const gestes = useContext(GestesContexte);
-  const [encaisser, setEncaisser] = useState(false);
+  const [params] = useSearchParams();
+  const vise = params.get("collect") === String(l.id);
+  const [encaisser, setEncaisser] = useState(vise && !!gestes);
   const panneau = useId();
+  const ligne = useRef<HTMLLIElement>(null);
+  // Arrivée par `?collect=` : la ligne se montre, son panneau ouvert, le focus sur son titre.
+  useEffect(() => {
+    if (!vise || !gestes) return;
+    const replie = ligne.current?.closest("details");
+    if (replie) replie.open = true;
+    const titre = ligne.current?.querySelector<HTMLElement>("[data-titre-encaisser]");
+    titre?.scrollIntoView?.({ block: "center" });
+    titre?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
-    <li className="flex flex-col gap-1 px-4 py-2" data-testid="inscrit" data-ligne={l.id}>
+    <li ref={ligne} className="flex flex-col gap-1 px-4 py-2" data-testid="inscrit" data-ligne={l.id}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <div className="flex min-w-0 grow basis-56 flex-col">
           <div className="flex min-w-0 flex-wrap items-center gap-x-1">
@@ -788,10 +806,9 @@ function ChoixStatut({ l, gestes }: { l: Inscription; gestes: Gestes }) {
 }
 
 // « Encaisser » de la v1 : un paiement déjà reçu (virement, liquide), ou en
-// attente ; et les échéances de l'échéancier à cocher une à une.
+// attente ; la relance de l'acompte ; et l'échéancier (`PaymentPlan`).
 function Encaisser({ id, l, gestes }: { id: string; l: Inscription; gestes: Gestes }) {
   const encaisser = useEncaisser(gestes.listeId);
-  const echeance = useEcheancePayee(gestes.listeId);
   const relancer = useRelancerAcompte(gestes.listeId);
   const champMontant = useRef<HTMLInputElement>(null);
   const idErreur = useId();
@@ -800,7 +817,6 @@ function Encaisser({ id, l, gestes }: { id: string; l: Inscription; gestes: Gest
   const [genre, setGenre] = useState("full");
   const [recu, setRecu] = useState(true);
   const [erreurMontant, setErreurMontant] = useState(false);
-  const aCocher = l.echeancier?.echeances.filter((e) => !e.payee) ?? [];
 
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
@@ -827,9 +843,11 @@ function Encaisser({ id, l, gestes }: { id: string; l: Inscription; gestes: Gest
   };
 
   return (
-    <div id={id} className="mb-2 grid gap-4 rounded-2xl border border-loam-200/70 bg-loam-50 p-4 sm:grid-cols-2" data-testid="encaisser">
+    <div id={id} className="mb-2 grid grid-cols-[minmax(0,1fr)] gap-4 rounded-2xl border border-loam-200/70 bg-loam-50 p-4 sm:grid-cols-2" data-testid="encaisser">
       <form onSubmit={envoyer} className="flex flex-col gap-3" aria-label={`Encoder un paiement pour ${l.nom}`}>
-        <p className="m-0 text-sm font-bold text-loam-700">Encoder un paiement reçu</p>
+        <p data-titre-encaisser tabIndex={-1} className="m-0 text-sm font-bold text-loam-700 outline-none">
+          Encoder un paiement reçu
+        </p>
         <p className="m-0 text-xs text-loam-600">Un paiement déjà reçu (virement, liquide). Pour faire payer en ligne, passe par la fiche.</p>
         <div className="flex flex-wrap items-end gap-2">
           <label className={`${etiquetteChamp} w-32`}>
@@ -899,62 +917,16 @@ function Encaisser({ id, l, gestes }: { id: string; l: Inscription; gestes: Gest
           </div>
         )}
 
-      {l.echeancier && (
-        <div className="flex flex-col gap-2">
-          <p data-titre-echeancier tabIndex={-1} className="m-0 text-sm font-bold text-loam-700 outline-none">
-            Échéancier
-          </p>
-          {aCocher.length === 0 ? (
-            <p className="m-0 text-xs text-loam-600">Toutes les échéances sont payées.</p>
-          ) : (
-            <ul className="m-0 flex list-none flex-col gap-1 p-0">
-              {aCocher.map((e) => (
-                <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                  <span className="tabular-nums">
-                    {e.libelle ? `${e.libelle} · ` : ""}
-                    {euros(e.montant_cents)}
-                    {e.echeance ? ` · ${jourCourt(e.echeance)}` : ""} <span className="text-loam-500">({e.etat_libelle})</span>
-                  </span>
-                  <button
-                    type="button"
-                    data-marquer-payee
-                    aria-disabled={echeance.isPending || undefined}
-                    aria-label={`Marquer payée l'échéance de ${euros(e.montant_cents)}`}
-                    onClick={() => {
-                      if (echeance.isPending) return;
-                      const avant = gestes.page;
-                      const depuis = document.activeElement;
-                      echeance.mutate(
-                        { inscriptionId: l.id, echeanceId: e.id },
-                        {
-                          onSuccess: () => {
-                            gestes.annoncer(`Échéance de ${euros(e.montant_cents)} marquée payée pour ${l.nom}.`);
-                            gestes.viser({ inscription: l.id, quoi: "echeance" }, avant, depuis);
-                          },
-                        },
-                      );
-                    }}
-                    className={`${bouton} border border-loam-900/15 bg-white text-sm text-brand-700 aria-disabled:opacity-60`}
-                  >
-                    Marquer payée
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          {echeance.isError && (
-            <p role="alert" className="m-0 text-sm font-semibold text-danger-700">
-              {messageErreur(echeance.error)}
-            </p>
-          )}
-        </div>
-      )}
-
-        {/* Poser ou modifier un échéancier reste dans l'écran v1, la ligne dépliée. */}
-        <a href={l.encaisser_v1} className={`inline-flex min-h-11 items-center self-start text-sm font-bold text-brand-700 underline ${focus}`}>
-          {l.echeancier ? "Modifier l'échéancier" : "Poser un échéancier"}
-        </a>
       </div>
+
+      <PaymentPlan
+        registration={l}
+        listId={gestes.listeId}
+        reminderDays={gestes.formulaire.plan_reminder_days}
+        ccEmail={gestes.formulaire.plan_cc_email}
+        announce={gestes.annoncer}
+        focusAfterReread={(quoi, depuis) => gestes.viser({ inscription: l.id, quoi }, gestes.page, depuis)}
+      />
     </div>
   );
 }

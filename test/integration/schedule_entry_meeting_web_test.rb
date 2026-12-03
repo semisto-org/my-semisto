@@ -110,7 +110,7 @@ class ScheduleEntryMeetingWebTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select "[data-testid=meeting-banner]", count: 0
     assert_select "[data-testid=meeting-ended-badge]", text: "Terminée"
-    assert_select "[data-testid=meeting-ended-times]", text: /Réunion terminée — de \d{2}:\d{2} à \d{2}:\d{2}/
+    assert_select "[data-testid=meeting-ended-times]", text: /Réunion terminée, de \d{2}:\d{2} à \d{2}:\d{2}/
   end
 
   test "pendant la réunion, le participant voit le bandeau mais pas « Terminer »" do

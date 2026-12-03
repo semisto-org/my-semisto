@@ -12,7 +12,7 @@ fr:
       signed_in_as: "Connecté·e en tant que %{name}"
       can_read: Lire ce que tu peux voir dans My Semisto (projets, tâches, messages, agenda, Academy, finances…).
       can_write: Créer, modifier et supprimer en ton nom, comme tu le ferais dans l'interface.
-      same_rights: Jamais plus que tes propres droits — ni hub, ni projet que tu ne vois pas.
+      same_rights: "Jamais plus que tes propres droits : ni hub, ni projet que tu ne vois pas."
       revoke: L'accès se retire à tout moment dans Mon compte → Jetons API.
       hub_label: Hub par défaut
       hub_hint: L'assistant pourra viser tes autres hubs en le précisant.

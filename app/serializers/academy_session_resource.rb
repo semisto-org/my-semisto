@@ -70,7 +70,11 @@ class AcademySessionResource
     {
       tarifs: p.categories.map { |c| { id: c.id, libelle: c.recordable.label } },
       statuts: Participant::STATUSES.map { |st| { cle: st, libelle: I18n.t("academio.participant_status.#{st}") } },
-      genres_paiement: Payment::KINDS.map { |k| { cle: k, libelle: I18n.t("academio.payments.kind.#{k}") } }
+      genres_paiement: Payment::KINDS.map { |k| { cle: k, libelle: I18n.t("academio.payments.kind.#{k}") } },
+      # The automatic reminders of a payment plan, as the v1 hint says them.
+      plan_reminder_days: { before: PaymentInstallment::UPCOMING_LEAD_DAYS, after: PaymentInstallment::OVERDUE_LAG_DAYS },
+      # La boîte Academy en copie de l'échéancier et de ses rappels (`AcademyMailer::ACADEMY_INBOX`).
+      plan_cc_email: AcademyMailer::ACADEMY_INBOX
     }
   end
 
@@ -154,8 +158,6 @@ class AcademySessionResource
       participant_id: pa.id,
       nom: contact.display_name,
       fiche: "/app/academy/sessions/#{rec.parent_id}/registrations/#{rec.id}",
-      # La ligne v1 avec « Encaisser » déplié : l'échéancier s'y pose et s'y modifie.
-      encaisser_v1: CHEMINS.participant_list_path(rec.parent_id, collect: rec.id, anchor: "participant-#{rec.id}"),
       statut: pa.status,
       statut_libelle: I18n.t("academio.participant_status.#{pa.status}", default: pa.status.to_s),
       email: contact.email.presence,
@@ -213,10 +215,14 @@ class AcademySessionResource
           echeance: inst.due_on&.iso8601,
           payee: inst.paid?,
           etat: etat.to_s,
-          etat_libelle: etat == :partial ? I18n.t("echeancier.state.partial", amount: ActiveSupport::NumberHelper.number_to_currency(inst.remaining_cents / 100.0, unit: "€", separator: ",", delimiter: " ", format: "%n %u")) : I18n.t("echeancier.state.#{etat}")
+          etat_libelle: etat == :partial ? I18n.t("echeancier.state.partial", amount: ActiveSupport::NumberHelper.number_to_currency(inst.remaining_cents / 100.0, unit: "€", separator: ",", delimiter: " ", format: "%n %u")) : I18n.t("echeancier.state.#{etat}"),
+          # A paid installment that was ticked by hand (not paid through Stripe)
+          # can be unticked (`PaymentInstallment#unmarkable?`).
+          unmarkable: inst.unmarkable?
         }
       end,
-      reste_cents: [ plan.outstanding_cents, 0 ].max
+      reste_cents: [ plan.outstanding_cents, 0 ].max,
+      total_cents: plan.total_cents
     }
   end
 end

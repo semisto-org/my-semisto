@@ -172,19 +172,18 @@ module AcademioHelper
   # personnes (relancer un acompte, proposer une place libérée).
   def training_inscrits_path(activity)
     root = activity.training_root
-    root ? participant_list_path(root) : project_path(activity)
+    root ? academy_session_v2_path(root) : project_path(activity)
   end
 
   # 2026-10-27 (demande de Mohammad) — depuis la fiche d'une personne, son
   # échéancier se gère là où il vit : la ligne de son inscription dans la
-  # formation, « Encaisser » déplié (`?collect=`, lu par `_participant_row`).
+  # formation, « Encaisser » déplié (`?collect=`, lu par l'écran v2 de la session).
   # participation : un `Academio::PeopleHistory::Participation`.
   def academio_collect_path(participation)
     root = participation.project.training_root
     return project_path(participation.project) unless root
 
-    rec_id = participation.recording.id
-    participant_list_path(root, collect: rec_id, anchor: "participant-#{rec_id}")
+    academy_session_v2_path(root, collect: participation.recording.id)
   end
 
   # #1016 (ISC-853) — l'ORDRE dans lequel se lisent les réponses du formulaire
