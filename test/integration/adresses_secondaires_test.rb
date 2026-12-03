@@ -143,6 +143,42 @@ class AdressesSecondairesTest < ActionDispatch::IntegrationTest
     assert_not_includes ActionMailer::Base.deliveries.map(&:to), [ "two.design@exemple.org" ]
   end
 
+  # #98 — l'adresse posée AVANT le compte : un admin ajoute la sienne à un membre
+  # sans compte et la confirme ; le compte est créé ensuite. Elle ne doit pas
+  # ouvrir la porte de ce compte.
+  test "une secondaire posée avant le compte ne survit pas à sa création : ni connexion, ni mot de passe oublié" do
+    hub = hubs(:wallonie)
+    sign_in_as @user
+    post switch_hub_path(hub)
+    InterfaceGrant.create!(user: @user, interface: "administratio", hub: hub)
+    Membership.find_by!(user: @user, hub: hub).update!(role: "admin")
+    enrollment = MemberEnrollment.enroll!(hub: hub, email: "future.victime@exemple.org", name: "Future Victime", membership_type: "adherent")
+    attaquant = "attaquant.boite@exemple.org"
+
+    post add_email_administratio_member_path(enrollment), params: { member_email: { email: attaquant } }
+    enrollment.member.secondary_emails.sole.confirm!
+    assert_equal enrollment.member, Member.find_by_any_email(attaquant), "le décor : la secondaire est confirmée"
+
+    perform_enqueued_jobs { post create_user_account_administratio_member_path(enrollment) }
+    victime = User.find_by!(member_id: enrollment.member_id)
+    assert_empty enrollment.member.reload.secondary_emails
+    assert_nil User.find_by_any_email(attaquant)
+    assert_equal victime, User.find_by_any_email("future.victime@exemple.org")
+
+    delete session_path
+    ActionMailer::Base.deliveries.clear
+    perform_enqueued_jobs { post passwords_path, params: { email_address: attaquant } }
+    assert_empty ActionMailer::Base.deliveries, "aucun lien de réinitialisation ne part"
+  end
+
+  test "un compte qui naît sur une fiche (inscription, invitation) emporte aussi les secondaires en attente" do
+    member = Member.create!(email: "sans.compte.2@exemple.org", name: "Sans Compte")
+    member.secondary_emails.create!(email: "posee.par.un.autre@exemple.org")
+    member.secondary_emails.create!(email: "confirmee.par.un.autre@exemple.org", confirmed_at: Time.current)
+    member.promote_to_user!(password: SecureRandom.hex(16))
+    assert_empty member.reload.secondary_emails
+  end
+
   test "membre non admin : ne gère pas les adresses d'un autre" do
     hub = hubs(:wallonie)
     sign_in_as @user

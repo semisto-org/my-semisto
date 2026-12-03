@@ -15,6 +15,21 @@ class Member < ApplicationRecord
   # connexion (mot de passe oublié, lien magique) : seule elle les gère, depuis
   # « Mon compte ». Un admin du hub gère celles d'un membre sans compte.
   def adresses_gerees_par_la_personne? = User.exists?(member_id: id)
+
+  # #98 — le jour où la personne reçoit son compte, les adresses secondaires
+  # déjà posées sur sa fiche partent toutes, confirmées ou non : avant ce jour
+  # elle ne pouvait en ajouter aucune (« Mon compte » n'existait pas pour elle),
+  # elles ont donc été posées par d'autres. Gardées, elles ouvriraient la porte
+  # de son nouveau compte (connexion, mot de passe oublié) à qui les a posées.
+  # Elle rajoute les siennes depuis « Mon compte ».
+  def oublier_adresses_posees_par_d_autres!
+    ids = secondary_emails.ids
+    return 0 if ids.empty?
+    MemberEmail.where(id: ids).delete_all
+    secondary_emails.reset
+    Rails.logger.warn("[adresses_secondaires] compte créé pour le membre ##{id} : #{ids.size} adresse(s) secondaire(s) posée(s) avant le compte retirée(s) (member_emails #{ids.join(", ")})")
+    ids.size
+  end
   has_many :contacts, dependent: :nullify # inverse de contacts.member_id (lien CRM dérivé)
   has_many :board_mandates, dependent: :nullify # gouvernance — le mandat garde le nom (`full_name`)
   # P.2 — panier pépinière serveur (My Semisto). Purge avec le membre (RGPD).
@@ -357,6 +372,7 @@ class Member < ApplicationRecord
         MemberEnrollment.ensure_for!(member, membership.hub_id)
       end
       user.update_column(:member_id, member.id) # member désormais présent → bypass validation
+      member.oublier_adresses_posees_par_d_autres!
     end
   end
 
