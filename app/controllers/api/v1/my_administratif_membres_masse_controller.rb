@@ -23,7 +23,8 @@ module Api
           Contact.promotable_to_membership(current_hub).order(:organisation_name, :last_name, :first_name)
                  .map { |c| { id: c.id, nom: c.display_name, email: c.email } }
         end
-        render json: { administratif_promotion: cadre(nil, exercice_demande).merge(admin: admin, contacts: liste) }
+        render json: { administratif_promotion: cadre(nil, exercice_demande).merge(admin: admin, contacts: liste,
+                                                                                     offerte_jusqu_au: Contact.fin_adhesion_offerte.iso8601) }
       end
 
       def bareme

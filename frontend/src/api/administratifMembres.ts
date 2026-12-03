@@ -48,7 +48,8 @@ export type ListeMembres = Pick<AccueilAdministratif, "contexte" | "barre"> & {
 export type DemandeEffectif = { id: number; nom: string; demandee_le: string; motivation: string | null };
 
 export type EnvoisGroupes = {
-  campagne: { jusqu_au: string };
+  // nombre : les demandes qui partiraient aujourd'hui (mêmes règles que l'envoi).
+  campagne: { jusqu_au: string; nombre: number };
   valeur: number;
   invitation: number;
   invitation_en_attente: number;
@@ -157,6 +158,8 @@ export type Promotion = Pick<AccueilAdministratif, "contexte" | "barre"> & {
   admin: boolean;
   // null : pas admin du hub (les adresses des contacts ne sortent pas).
   contacts: { id: number; nom: string; email: string }[] | null;
+  // La fin de l'adhésion offerte qu'ouvre une promotion.
+  offerte_jusqu_au: string;
 };
 
 export function usePromotion(actif: boolean) {

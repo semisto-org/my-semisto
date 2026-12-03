@@ -15,20 +15,42 @@ class MembershipFeeCampaign
     @hub = hub
   end
 
-  # Renvoie le nombre de demandes réellement envoyées.
-  def send!
-    sent = 0
-    @hub.member_enrollments.includes(:membership_fees, :member).find_each do |enrollment|
+  # Les demandes que la campagne enverrait aujourd'hui : [adhésion, début, montant].
+  # Une seule règle, lue par l'envoi ET par le compte de l'écran (« Envois
+  # groupés ») : on n'annonce jamais un nombre que l'envoi ne tiendrait pas.
+  #
+  # - adhésion en cours : pas `inactive`, et pas sortie (`left_on`) avant la fin
+  #   de la période ; une personne sortie le 1er mars ne reçoit ni cotisation ni
+  #   lien de paiement (A17, revue compta) ;
+  # - pas déjà en ordre jusqu'à la fin de la période, pas de demande en cours ;
+  # - le barème de SA structure (#405 : une demande ne mélange jamais deux ASBL),
+  #   valable au début de la période ; pas de barème, pas de demande.
+  def cibles
+    @hub.member_enrollments.includes(:membership_fees, :member, :structure).filter_map do |enrollment|
+      next unless self.class.en_cours?(enrollment)
       next if enrollment.paid_through && enrollment.paid_through >= PERIOD_END
       next if enrollment.membership_fees.any? { |f| f.status == "pending" }
 
       starts_on = [ enrollment.paid_through&.+(1.day), Date.new(2026, 1, 1) ].compact.max
-      amount_cents = MembershipFeeRate.amount_for(hub: @hub, membership_type: enrollment.membership_type, on: starts_on)
+      amount_cents = MembershipFeeRate.amount_for(hub: @hub, membership_type: enrollment.membership_type,
+                                                  on: starts_on, structure: enrollment.structure)
       next if amount_cents.nil? # pas de barème → jamais de cotisation sans montant
 
+      [ enrollment, starts_on, amount_cents ]
+    end
+  end
+
+  # L'adhésion court-elle jusqu'à la fin de la période ?
+  def self.en_cours?(enrollment)
+    enrollment.status == "active" && (enrollment.left_on.nil? || enrollment.left_on > PERIOD_END)
+  end
+
+  # Renvoie le nombre de demandes réellement envoyées.
+  def send!
+    cibles.count do |enrollment, starts_on, amount_cents|
       fee = ActiveRecord::Base.transaction do
         f = enrollment.membership_fees.create!(
-          hub: @hub, starts_on: starts_on, ends_on: PERIOD_END,
+          hub: @hub, structure: enrollment.structure, starts_on: starts_on, ends_on: PERIOD_END,
           amount_cents: amount_cents, source: "paid_online", status: "pending"
         )
         Payment.create!(payable: f, amount_cents: amount_cents, kind: "full", status: "pending")
@@ -36,8 +58,7 @@ class MembershipFeeCampaign
       end
       MembershipMailer.renewal(fee).deliver_later
       fee.update_column(:requested_at, Time.current) # la demande est réellement envoyée
-      sent += 1
+      true
     end
-    sent
   end
 end

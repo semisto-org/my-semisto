@@ -44,7 +44,7 @@ const liste = (extra: Partial<ListeMembres> = {}): ListeMembres => ({
     { id: 12, nom: "Bruno Exemple", demandee_le: "2026-10-05", motivation: null },
   ],
   prochaine_ag: "2027-03-20",
-  envois: { campagne: { jusqu_au: "2026-12-31" }, valeur: 3, invitation: 2, invitation_en_attente: 1 },
+  envois: { campagne: { jusqu_au: "2026-12-31", nombre: 4 }, valeur: 3, invitation: 2, invitation_en_attente: 1 },
   liens: { nouveau: "/administratio/members/new", promouvoir: "/app/administratif/membres/promouvoir", bareme: "/app/administratif/membres/bareme" },
   ...extra,
 });
@@ -52,6 +52,7 @@ const liste = (extra: Partial<ListeMembres> = {}): ListeMembres => ({
 const promotion = (extra: Partial<Promotion> = {}): Promotion => ({
   ...CADRE,
   admin: true,
+  offerte_jusqu_au: "2026-12-31",
   contacts: [
     { id: 21, nom: "Léa EXEMPLE", email: "lea.contact@exemple.org" },
     { id: 22, nom: "Marc EXEMPLE", email: "marc@exemple.org" },
@@ -148,6 +149,22 @@ describe("Administratif, Membres : gestes de masse", () => {
     await waitFor(() => expect(within(screen.getByTestId("demande")).getByLabelText("Effectif à partir du")).toHaveFocus());
   });
 
+  it("accepter sans date : alerte qui prend le focus, champ marqué, rien d'envoyé", async () => {
+    const appels = stub();
+    renderPage("/administratif/membres");
+    const section = await screen.findByTestId("demandes-effectif");
+    const [anna] = within(section).getAllByTestId("demande");
+    const date = within(anna!).getByLabelText("Effectif à partir du");
+    fireEvent.change(date, { target: { value: "" } });
+    fireEvent.click(within(anna!).getByRole("button", { name: "Accepter" }));
+    const alerte = await within(section).findByRole("alert");
+    expect(alerte).toHaveTextContent("Choisis la date à partir de laquelle Anna Exemple devient membre effectif.");
+    await waitFor(() => expect(alerte).toHaveFocus());
+    expect(date).toHaveAttribute("aria-invalid", "true");
+    expect(date).toHaveAttribute("aria-describedby", alerte.id);
+    expect(ecritures(appels)).toEqual([]);
+  });
+
   it("décliner demande une confirmation ; Annuler rend le focus à « Décliner »", async () => {
     let decidees = 0;
     const appels = stub({
@@ -210,8 +227,8 @@ describe("Administratif, Membres : gestes de masse", () => {
     renderPage("/administratif/membres");
     const section = await screen.findByTestId("envois-groupes");
     fireEvent.click(within(section).getByRole("button", { name: "Envois groupés" }));
-    fireEvent.click(within(section).getByRole("button", { name: "Envoyer la demande de cotisation 2026" }));
-    expect(within(section).getByRole("group")).toHaveTextContent("jusqu'au 31/12/2026 ? Chaque membre ne la reçoit qu'une fois");
+    fireEvent.click(within(section).getByRole("button", { name: "Envoyer la demande de cotisation 2026 (4)" }));
+    expect(within(section).getByRole("group")).toHaveTextContent("Envoyer la demande de cotisation 2026 à 4 membres qui ne sont pas en ordre jusqu'au 31/12/2026 ? Chaque membre ne la reçoit qu'une fois");
     fireEvent.click(within(section).getByRole("button", { name: "Envoyer" }));
     const alerte = await within(section).findByRole("alert");
     expect(alerte).toHaveTextContent("L'envoi n'a pas abouti. Réessaie.");
@@ -227,6 +244,7 @@ describe("Administratif, Membres : gestes de masse", () => {
     renderPage("/administratif/membres/promouvoir");
     expect(await screen.findByRole("heading", { level: 1, name: "Promouvoir des contacts" })).toBeInTheDocument();
     expect(await screen.findByRole("link", { name: "Retour aux membres" })).toHaveAttribute("href", "/administratif/membres");
+    expect(screen.getByText(/valable jusqu'au 31\/12\/2026/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Promouvoir en membres adhérents" }));
     const alerte = await screen.findByRole("alert");
@@ -284,8 +302,11 @@ describe("Administratif, Membres : gestes de masse", () => {
     fireEvent.click(within(form).getByRole("button", { name: "Ajouter la période" }));
     const alerte = await screen.findByRole("alert");
     expect(alerte).toHaveTextContent("Montant illisible");
-    await waitFor(() => expect(alerte).toHaveFocus());
+    // Le champ fautif reçoit le focus, décrit par l'alerte.
+    await waitFor(() => expect(montant).toHaveFocus());
     expect(montant).toHaveAttribute("aria-invalid", "true");
+    expect(montant.getAttribute("aria-describedby")).toContain(alerte.id);
+    expect(within(form).getByLabelText("Valable du")).not.toHaveAttribute("aria-invalid");
 
     ajoutee = true;
     fireEvent.change(within(form).getByLabelText("Type d'adhésion"), { target: { value: "effectif" } });
@@ -311,7 +332,8 @@ describe("Administratif, Membres : gestes de masse", () => {
     fireEvent.click(screen.getByRole("button", { name: "Supprimer la période" }));
     expect(await screen.findByText("Période tarifaire supprimée.")).toBeInTheDocument();
     expect(ecritures(appels)).toEqual([expect.objectContaining({ url: "/api/v1/administratio/membership_fee_rates/31", method: "DELETE" })]);
-    await waitFor(() => expect(screen.getByTestId("periode")).toHaveFocus());
+    // La voisine est commencée (pas de « Supprimer ») : le focus va au titre de la liste.
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Périodes tarifaires" })).toHaveFocus());
   });
 
   it("le barème sans être admin : lecture seule", async () => {

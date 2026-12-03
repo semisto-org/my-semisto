@@ -1151,7 +1151,8 @@ class OpenapiGenerator
       } },
       "/my/administratif/membres/contacts" => { "get" => {
         "summary" => "The hub contacts that can be promoted to adherent members (v1 /administratio/members/from_contacts): an e-mail, not yet a member. " \
-                     "Requires administratio. administratif_promotion {contexte, barre, admin, contacts [{id, nom, email}] or null}: contacts is null unless " \
+                     "Requires administratio. administratif_promotion {contexte, barre, admin, contacts [{id, nom, email}] or null, offerte_jusqu_au (end date of the " \
+                     "offered membership a promotion opens)}: contacts is null unless " \
                      "the user is a hub admin (only admins promote: POST /administratio/members/promote_contacts)."
       } },
       "/my/administratif/membres/bareme" => { "get" => {

@@ -140,6 +140,7 @@ class ApiMyAdministratifMembresMasseTest < ActionDispatch::IntegrationTest
     assert_not_includes ids, sans_email.id
     assert_not_includes ids, ailleurs.id
     assert_equal({ "id" => ici.id, "nom" => "Léa EXEMPLE", "email" => "lea@exemple.org" }, corps["contacts"].find { _1["id"] == ici.id })
+    assert_equal [ MembershipFeeCampaign::PERIOD_END, Date.current ].max.iso8601, corps["offerte_jusqu_au"]
 
     assert_no_difference -> { MemberEnrollment.count } do
       post "#{GESTES}/promote_contacts", params: { contact_ids: [ ailleurs.id ] }, as: :json, headers: MEME_ORIGINE
@@ -151,6 +152,7 @@ class ApiMyAdministratifMembresMasseTest < ActionDispatch::IntegrationTest
       post "#{GESTES}/promote_contacts", params: { contact_ids: [ ici.id, ailleurs.id ], send_welcome: false }, as: :json, headers: MEME_ORIGINE
     end
     assert_equal 1, response.parsed_body["promoted"]
+    assert_equal Date.parse(corps["offerte_jusqu_au"]), @hub.member_enrollments.find_by(member: ici.reload.member).membership_fees.sole.ends_on
     get "#{LISTE}/contacts"
     assert_not_includes response.parsed_body.dig("administratif_promotion", "contacts").map { _1["id"] }, ici.id
   end
@@ -238,5 +240,66 @@ class ApiMyAdministratifMembresMasseTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     patch accept_administratio_effectif_request_path(d), params: { effective_on: "pas une date" }
     assert d.reload.pending?
+  end
+
+  # Revue compta #104 : la campagne ne s'adresse qu'aux adhésions en cours,
+  # et le compte affiché est exactement ce que l'envoi enverrait.
+  test "campagne : un membre sorti avant la fin de la période ne reçoit ni cotisation ni lien, et n'est pas compté" do
+    admin!
+    tarif(Date.new(2026, 1, 1))
+    reste = adhesion("reste@exemple.org")
+    sorti = adhesion("sorti@exemple.org")
+    sorti.update!(left_on: Date.new(2026, 3, 1), leave_reason: "demission")
+    inactif = adhesion("inactif@exemple.org")
+    inactif.update_column(:status, "inactive")
+    part_apres = adhesion("part-apres@exemple.org")
+    part_apres.update!(left_on: Date.new(2027, 2, 1), leave_reason: "demission")
+
+    attendus = MembershipFeeCampaign.new(@hub).cibles.map(&:first)
+    assert_includes attendus, reste
+    assert_includes attendus, part_apres
+    assert_not_includes attendus, sorti
+    assert_not_includes attendus, inactif
+
+    get LISTE
+    annonce = response.parsed_body.dig("administratif_membres", "envois", "campagne", "nombre")
+    assert_equal attendus.size, annonce
+
+    post "#{GESTES}/fee_campaign", as: :json, headers: MEME_ORIGINE
+    assert_equal annonce, response.parsed_body["sent"], "le nombre annoncé est celui qui part"
+    assert_empty sorti.membership_fees.reload
+    assert_empty inactif.membership_fees.reload
+    assert_equal 1, reste.membership_fees.reload.pending.count
+    get LISTE
+    assert_equal 0, response.parsed_body.dig("administratif_membres", "envois", "campagne", "nombre")
+  end
+
+  test "campagne : chaque adhésion paie le barème de SA structure, jamais celui de la structure par défaut" do
+    admin!
+    defaut = Structure.default_for(@hub)
+    autre = structures(:yggdrasil)
+    MembershipFeeRate.create!(hub: @hub, structure: defaut, membership_type: "adherent", amount_cents: 20_00, valid_from: Date.new(2026, 1, 1))
+    MembershipFeeRate.create!(hub: @hub, structure: autre, membership_type: "adherent", amount_cents: 12_00, valid_from: Date.new(2026, 1, 1))
+    chez_defaut = adhesion("defaut@exemple.org")
+    chez_autre = adhesion("autre@exemple.org")
+    chez_autre.update!(structure: autre)
+
+    post "#{GESTES}/fee_campaign", as: :json, headers: MEME_ORIGINE
+    assert_response :success
+    fee = chez_autre.membership_fees.reload.pending.sole
+    assert_equal 12_00, fee.amount_cents
+    assert_equal autre, fee.structure
+    assert_equal 12_00, fee.payments.sole.amount_cents
+    assert_equal 20_00, chez_defaut.membership_fees.reload.pending.sole.amount_cents
+  end
+
+  test "campagne : une structure sans barème ne reçoit pas de demande (pas de repli sur le défaut)" do
+    admin!
+    MembershipFeeRate.create!(hub: @hub, structure: Structure.default_for(@hub), membership_type: "adherent", amount_cents: 20_00, valid_from: Date.new(2026, 1, 1))
+    sans = adhesion("sans-bareme@exemple.org")
+    sans.update!(structure: structures(:yggdrasil))
+    assert_not_includes MembershipFeeCampaign.new(@hub).cibles.map(&:first), sans
+    post "#{GESTES}/fee_campaign", as: :json, headers: MEME_ORIGINE
+    assert_empty sans.membership_fees.reload
   end
 end

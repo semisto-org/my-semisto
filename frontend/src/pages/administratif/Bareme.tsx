@@ -50,7 +50,12 @@ function Contenu({ bareme: b }: { bareme: DonneesBareme }) {
   const [retour, setRetour] = useState<{ n: number; vers: "nouvelle" | { supprimer: number } | { rang: number; id: number } } | null>(null);
   const focusPose = useRef(0);
   useEffect(() => {
-    if (nbRefus) alerte.current?.focus();
+    if (!nbRefus) return;
+    // Un champ fautif du formulaire reçoit le focus (l'alerte le décrit) ;
+    // sinon, l'alerte elle-même.
+    const fautif = refus?.champ && ouvert ? document.querySelector<HTMLElement>(`[data-champ="${refus.champ}"]`) : null;
+    (fautif ?? alerte.current)?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nbRefus]);
   useEffect(() => {
     if (!retour || focusPose.current === retour.n) return;
@@ -63,7 +68,9 @@ function Contenu({ bareme: b }: { bareme: DonneesBareme }) {
     else {
       // La période retirée laisse sa place : le focus va à la ligne voisine.
       const items = liste.current?.querySelectorAll<HTMLElement>(":scope > li") ?? [];
-      (items[Math.min(v.rang, items.length - 1)] ?? titre.current)?.focus();
+      // Son bouton « Supprimer » s'il en a un (une période commencée n'en a
+      // pas), sinon le titre de la liste.
+      (items[Math.min(v.rang, items.length - 1)]?.querySelector<HTMLElement>("button") ?? titre.current)?.focus();
     }
   }, [retour, titreId, b.lignes]);
   const revenir = (vers: "nouvelle" | { supprimer: number } | { rang: number; id: number }) => setRetour((x) => ({ n: (x?.n ?? 0) + 1, vers }));
@@ -73,7 +80,8 @@ function Contenu({ bareme: b }: { bareme: DonneesBareme }) {
 
   const echec = (r: Refus, defaut: string) => {
     setAnnonce("");
-    setRefus({ message: messageRefus(r, defaut), champ: r.code === "invalid_amount" ? "amount" : (r.field ?? Object.keys(r.champs ?? {})[0] ?? null) });
+    const brut = r.code === "invalid_amount" ? "amount" : (r.field ?? Object.keys(r.champs ?? {})[0] ?? null);
+    setRefus({ message: messageRefus(r, defaut), champ: brut === "amount_cents" ? "amount" : brut === "structure_id" ? "structure" : brut });
     setNbRefus((n) => n + 1);
   };
 
@@ -169,7 +177,7 @@ function Contenu({ bareme: b }: { bareme: DonneesBareme }) {
         ) : (
           <ul ref={liste} className="m-0 flex list-none flex-col divide-y divide-loam-100 p-0" data-testid="periodes">
             {b.lignes.map((l, rang) => (
-              <li key={l.id} tabIndex={-1} className="flex min-w-0 flex-col gap-2 py-3 focus:outline-none" data-testid="periode">
+              <li key={l.id} className="flex min-w-0 flex-col gap-2 py-3" data-testid="periode">
                 <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
                   <span className="rounded-full bg-loam-100 px-2 py-0.5 text-xs font-bold text-loam-700">{l.type.libelle}</span>
                   <span className="font-bold tabular-nums text-loam-900">{euros(l.montant_cents)} par an</span>
@@ -250,8 +258,11 @@ function FormPeriode({
   const idAide = useId();
   useEffect(() => ref.current?.querySelector<HTMLElement>("select, input")?.focus(), []);
   const poser = (cle: keyof NouvellePeriode) => (e: { target: { value: string } }) => setP((x) => ({ ...x, [cle]: e.target.value }));
-  // Le champ fautif (ou le montant, le plus souvent en cause) porte l'erreur.
-  const fautif = (champ: string) => (erreur && (erreur.champ ?? "amount") === champ ? { "aria-invalid": true as const, "aria-describedby": erreur.id } : {});
+  // Le champ fautif porte l'erreur (et `data-champ`, par où le focus le trouve).
+  const fautif = (champ: string) => ({
+    "data-champ": champ,
+    ...(erreur?.champ === champ ? { "aria-invalid": true as const, "aria-describedby": erreur.id } : {}),
+  });
   const multi = b.options.structures.length > 1;
   return (
     <form

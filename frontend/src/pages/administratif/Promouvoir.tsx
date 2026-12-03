@@ -6,10 +6,11 @@ import { promouvoirContacts, usePromotion } from "../../api/administratifMembres
 import { bouton, carte, focus } from "../academy/CadreAcademy";
 import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministratif";
 import { champ, etiquette } from "./FormulaireDepense";
+import { jour } from "./PiecesCommunes";
 
 // v2 (A17) : promouvoir des contacts du hub en membres adhérents (v1
 // `members/from_contacts`), un par un ou en masse. Chacun reçoit une adhésion
-// d'adhérent avec une cotisation offerte (0 €) jusqu'au 31 décembre 2026, et
+// d'adhérent avec une cotisation offerte (0 €) jusqu'à la date que dit l'API, et
 // l'e-mail de bienvenue si on le laisse coché. Réservé aux admins du hub : les
 // adresses des contacts ne s'affichent qu'à eux. La liste se cherche (nom ou
 // e-mail) ; « Tout sélectionner » prend les contacts affichés.
@@ -44,7 +45,7 @@ export function Promouvoir() {
               <p className="mb-0 mt-2 text-loam-700">Promouvoir des contacts ouvre des adhésions et peut leur écrire : demande-le à un·e admin du hub.</p>
             </div>
           ) : (
-            <Selection contacts={p.contacts} />
+            <Selection contacts={p.contacts} jusquAu={p.offerte_jusqu_au} />
           )}
         </div>
       )}
@@ -52,7 +53,7 @@ export function Promouvoir() {
   );
 }
 
-function Selection({ contacts: tous }: { contacts: { id: number; nom: string; email: string }[] }) {
+function Selection({ contacts: tous, jusquAu }: { contacts: { id: number; nom: string; email: string }[]; jusquAu: string }) {
   const client = useQueryClient();
   const idRecherche = useId();
   const idErreur = useId();
@@ -107,6 +108,8 @@ function Selection({ contacts: tous }: { contacts: { id: number; nom: string; em
     }
     setEnvoi(true);
     setErreur(null);
+    // Vidée avant l'envoi : une seconde promotion du même nombre se réannonce.
+    setAnnonce("");
     try {
       const n = await promouvoirContacts(selection, bienvenue);
       await Promise.all([
@@ -200,7 +203,7 @@ function Selection({ contacts: tous }: { contacts: { id: number; nom: string; em
             </span>
           </div>
           <p className="m-0 text-xs text-loam-600">
-            Chaque contact promu devient membre adhérent, avec une cotisation offerte (0 €) valable jusqu'au 31 décembre 2026.
+            Chaque contact promu devient membre adhérent, avec une cotisation offerte (0 €) valable jusqu'au {jour(jusquAu)}.
           </p>
         </form>
       )}

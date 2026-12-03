@@ -61,13 +61,13 @@ class Administratio::MembresVue
     end
   end
 
-  # A17 : les envois groupés et combien chacun toucherait aujourd'hui. La
-  # campagne de cotisation n'a pas de compte préalable en v1 (elle saute qui
-  # est déjà en ordre ou a une demande en cours) : on dit sa date de fin.
+  # A17 : les envois groupés et combien chacun toucherait aujourd'hui, lus
+  # aux mêmes règles que l'envoi (`MembershipFeeCampaign#cibles`,
+  # `OfferedMembershipConversion`) : le nombre annoncé est celui qui partirait.
   def envois
     conversion = OfferedMembershipConversion.new(hub)
     {
-      campagne: { jusqu_au: MembershipFeeCampaign::PERIOD_END.iso8601 },
+      campagne: { jusqu_au: MembershipFeeCampaign::PERIOD_END.iso8601, nombre: MembershipFeeCampaign.new(hub).cibles.size },
       valeur: conversion.value_pending.size,
       invitation: conversion.invitation_ready.size,
       invitation_en_attente: conversion.invitation_waiting.size

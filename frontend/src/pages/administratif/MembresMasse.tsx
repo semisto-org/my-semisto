@@ -38,6 +38,8 @@ export function DemandesEffectif({ liste }: { liste: ListeMembres }) {
   const [declin, setDeclin] = useState<number | null>(null);
   const [annonce, setAnnonce] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
+  // La demande dont la date d'effet manque (son champ porte l'erreur).
+  const [sansDate, setSansDate] = useState<number | null>(null);
   const [nbRefus, setNbRefus] = useState(0);
   // Une demande décidée quitte la liste : le focus va à la demande qui prend
   // sa place (ou la précédente), sinon au titre de la section, une fois la
@@ -69,6 +71,7 @@ export function DemandesEffectif({ liste }: { liste: ListeMembres }) {
     if (envoi !== null) return;
     setEnvoi(d.id);
     setErreur(null);
+    setSansDate(null);
     try {
       await action();
       await relire();
@@ -98,7 +101,7 @@ export function DemandesEffectif({ liste }: { liste: ListeMembres }) {
         {annonce}
       </p>
       {erreur && (
-        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-danger-700 focus:outline-none">
+        <p id={`${titreId}-erreur`} ref={alerte} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-danger-700 focus:outline-none">
           {erreur}
         </p>
       )}
@@ -114,6 +117,13 @@ export function DemandesEffectif({ liste }: { liste: ListeMembres }) {
               prochaineAg={liste.prochaine_ag}
               envoi={envoi === d.id}
               declin={declin === d.id}
+              erreurDate={sansDate === d.id && erreur ? `${titreId}-erreur` : null}
+              onDateManquante={() => {
+                setAnnonce("");
+                setSansDate(d.id);
+                setErreur(`Choisis la date à partir de laquelle ${d.nom} devient membre effectif.`);
+                setNbRefus((n) => n + 1);
+              }}
               idDecliner={`${titreId}-decliner-${d.id}`}
               onAccepter={(date) =>
                 void decider(
@@ -151,6 +161,8 @@ function Demande({
   prochaineAg,
   envoi,
   declin,
+  erreurDate,
+  onDateManquante,
   idDecliner,
   onAccepter,
   onDecliner,
@@ -162,6 +174,8 @@ function Demande({
   prochaineAg: string | null;
   envoi: boolean;
   declin: boolean;
+  erreurDate: string | null;
+  onDateManquante: () => void;
   idDecliner: string;
   onAccepter: (date: string) => void;
   onDecliner: () => void;
@@ -183,16 +197,28 @@ function Demande({
       {d.motivation && <p className="m-0 whitespace-pre-line break-words text-sm italic text-loam-700">« {d.motivation} »</p>}
       {admin && !declin && (
         <form
+          noValidate
           className="flex flex-wrap items-end gap-2"
           aria-label={`Décider la demande de ${d.nom}`}
           onSubmit={(e) => {
             e.preventDefault();
-            if (!envoi && date) onAccepter(date);
+            if (envoi) return;
+            if (date) onAccepter(date);
+            else onDateManquante();
           }}
         >
           <label htmlFor={idDate} className={etiquette}>
             Effectif à partir du
-            <input id={idDate} type="date" required value={date} onChange={(e) => setDate(e.target.value)} className={`${champ} border-loam-200`} />
+            <input
+              id={idDate}
+              type="date"
+              required
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              aria-invalid={erreurDate ? true : undefined}
+              aria-describedby={erreurDate ?? undefined}
+              className={`${champ} border-loam-200`}
+            />
           </label>
           <button type="submit" aria-disabled={envoi || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
             {envoi ? "Envoi…" : "Accepter"}
@@ -237,9 +263,9 @@ function definitionsEnvois(liste: ListeMembres): DefinitionEnvoi[] {
     {
       cle: "fee_campaign",
       titre: `Demande de cotisation ${annee}`,
-      detail: `À tous les membres qui ne sont pas en ordre jusqu'au ${jour(e.campagne.jusqu_au)}.`,
-      libelle: `Envoyer la demande de cotisation ${annee}`,
-      question: `Envoyer la demande de cotisation ${annee} à tous les membres qui ne sont pas en ordre jusqu'au ${jour(e.campagne.jusqu_au)} ? Chaque membre ne la reçoit qu'une fois : tu peux relancer sans créer de doublon.`,
+      detail: `${pluriel(e.campagne.nombre, "membre en cours d'adhésion n'est pas en ordre", "membres en cours d'adhésion ne sont pas en ordre")} jusqu'au ${jour(e.campagne.jusqu_au)}, sans demande en cours.`,
+      libelle: `Envoyer la demande de cotisation ${annee} (${e.campagne.nombre})`,
+      question: `Envoyer la demande de cotisation ${annee} à ${pluriel(e.campagne.nombre, "membre", "membres")} qui ne ${e.campagne.nombre === 1 ? "est" : "sont"} pas en ordre jusqu'au ${jour(e.campagne.jusqu_au)} ? Chaque membre ne la reçoit qu'une fois : tu peux relancer sans créer de doublon.`,
       resultat: (n) =>
         n === 0 ? "Tout le monde est déjà en ordre (ou a une demande en cours) : aucun envoi." : `${pluriel(n, "demande de cotisation envoyée", "demandes de cotisation envoyées")}.`,
     },
