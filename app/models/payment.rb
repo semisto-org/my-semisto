@@ -83,14 +83,14 @@ class Payment < ApplicationRecord
   end
 
   # Libellé produit affiché sur Stripe Checkout et la page `/pay` — dépend de ce
-  # qui est payé. Même registre FR codé que l'existant (« Inscription — … »).
+  # qui est payé. Même registre FR codé que l'existant (« Inscription : … »).
   def description
     case payable
     when MembershipFee
-      "Cotisation #{payable.starts_on&.year} — #{payable.hub.name}".strip
+      "Cotisation #{payable.starts_on&.year} · #{payable.hub.name}".strip
     when MembershipApplication, MarketplaceOrder then payable.payment_description
     else
-      "Inscription — #{participant&.bucket&.name}".strip
+      "Inscription : #{participant&.bucket&.name}".strip
     end
   end
 

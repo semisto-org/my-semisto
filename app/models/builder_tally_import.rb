@@ -88,7 +88,7 @@ class BuilderTallyImport
     auteur = auteur_de(soumission)
     if auteur.nil?
       rapport.sautees << I18n.t("builder.import.skipped.unknown_author",
-                                id: identifiant, email: soumission["email"].presence || "—")
+                                id: identifiant, email: soumission["email"].presence || "–")
       return
     end
 

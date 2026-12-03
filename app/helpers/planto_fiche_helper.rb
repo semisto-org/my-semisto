@@ -3,7 +3,7 @@
 # codes EN/FR et texte libre). Parti pris : ne jamais choquer sur une valeur
 # sale — on humanise avec grâce, on masque le vide, on affiche ce qu'on a.
 module PlantoFicheHelper
-  DASH = "—".freeze
+  DASH = "–".freeze
 
   # ISC-803/804 — rendu d'une proposition Nova : libellé FR du champ visé et
   # valeur lisible (les cm redeviennent des mètres, les listes des libellés).

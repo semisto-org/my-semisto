@@ -320,7 +320,7 @@ module ConceptioHelper
   end
 
   def density_label(density)
-    return "—" if density.nil?
+    return "–" if density.nil?
     # « 0 /m² » MENTAIT. Un plant sur 294 m² fait 0,0034/m² : arrondi à deux
     # décimales, il s'affichait « 0 /m² », c'est-à-dire « aucun » — alors qu'il y
     # a bien quelque chose de planté, très clairsemé. Le cas se produit à chaque

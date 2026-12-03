@@ -143,7 +143,7 @@ module PlantSheetHelper
   # La marque d'un critère non renseigné, dans le registre. Un blanc laisserait
   # croire à un oubli d'affichage ; « — » dit qu'on a regardé.
   def plant_unknown
-    tag.span("—", class: "my-sheet-unknown", title: t("my_semisto.database.not_documented"))
+    tag.span("–", class: "my-sheet-unknown", title: t("my_semisto.database.not_documented"))
   end
 
   def plant_completeness(species) = Plant::Knowledge.completeness(species)
@@ -181,7 +181,7 @@ module PlantSheetHelper
     source = reference.source.to_s.strip
     return title if source.blank?
 
-    cleaned = title.sub(/\s*[—–-]\s*#{Regexp.escape(source)}\s*\z/i, "").strip
+    cleaned = title.sub(/\s*[\u2014–-]\s*#{Regexp.escape(source)}\s*\z/i, "").strip
     cleaned.presence || title
   end
 
