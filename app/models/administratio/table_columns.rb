@@ -32,6 +32,19 @@ class Administratio::TableColumns
       hidden: [],
       required: %w[repere name]
     },
+    # v2 (A11) : les factures d'achat Peppol, la file à traiter et ce qui a été
+    # traité (v1 `administratio/peppol_invoices`) ; le fournisseur (qui ouvre la
+    # facture) et, une fois traitée, son nom restent affichés.
+    "peppol_a_traiter" => {
+      columns: %w[date fournisseur tva numero objet paiement pdf ttc],
+      hidden: %w[tva],
+      required: %w[fournisseur]
+    },
+    "peppol_traitees" => {
+      columns: %w[date nom statut par traitee_le depense ttc],
+      hidden: [],
+      required: %w[nom]
+    },
     "tva_recettes" => {
       columns: %w[repere date name contrepartie vat_number vat_rate legal_rubric category pole status piece ht tva ttc numero],
       hidden: [],

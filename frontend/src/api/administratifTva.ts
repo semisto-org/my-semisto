@@ -212,10 +212,19 @@ export function retirerRegularisation(id: number) {
   return api<void>(`/administratio/vat-adjustments/${id}`, { method: "DELETE" });
 }
 
-// Un montant tapé à la française (« 1 234,50 », « 29.5 ») en cents ; null s'il
-// n'en est pas un, ou s'il n'est pas positif.
+// Un montant tapé (« 1 234,50 », « 29.5 », « 1.234,50 », « 1,234.56 ») en
+// cents, lu comme le serveur le lit (`MontantSaisi.normaliser`) : la virgule et
+// le point ensemble, le dernier des deux sépare les décimales et l'autre les
+// milliers ; une virgule seule sépare les décimales ; plusieurs points sans
+// virgule séparent les milliers. Deux décimales au plus : « 1.234 » ou
+// « 12,345 » ne se lisent pas. null s'il n'en est pas un, ou s'il n'est pas positif.
 export function centsDe(texte: string): number | null {
-  const net = texte.replace(/[\s  €]/g, "").replace(",", ".");
+  let net = texte.replace(/[\s\u00a0\u202f€]/g, "");
+  const virgule = net.lastIndexOf(",");
+  const point = net.lastIndexOf(".");
+  if (virgule >= 0 && point >= 0) net = virgule > point ? net.replace(/\./g, "").replace(",", ".") : net.replace(/,/g, "");
+  else if (virgule >= 0) net = net.split(",").length === 2 ? net.replace(",", ".") : "";
+  else if (point >= 0 && net.split(".").length > 2) net = net.replace(/\./g, "");
   if (!/^\d+(\.\d{1,2})?$/.test(net)) return null;
   const cents = Math.round(Number(net) * 100);
   return cents > 0 ? cents : null;

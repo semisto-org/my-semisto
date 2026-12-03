@@ -1,0 +1,24 @@
+# v2 (A11) : les factures d'achat Peppol à traiter, `/app/administratif/peppol`.
+# Les libellés des colonnes des deux tableaux (file à traiter, traitées).
+fr:
+  administratio:
+    liste:
+      colonnes:
+        tables:
+          peppol_a_traiter:
+            date: "Date"
+            fournisseur: "Fournisseur"
+            tva: "N° TVA"
+            numero: "N°"
+            objet: "Objet"
+            paiement: "Paiement"
+            pdf: "PDF"
+            ttc: "TTC"
+          peppol_traitees:
+            date: "Date"
+            nom: "Facture"
+            statut: "Traitement"
+            par: "Par"
+            traitee_le: "Le"
+            depense: "Dépense"
+            ttc: "TTC"

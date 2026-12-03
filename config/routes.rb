@@ -2750,6 +2750,14 @@ end
       delete "my/administratif/depenses/:id", to: "my_administratif#supprimer_depense"
       patch "my/administratif/depenses/:id/champ", to: "my_administratif#champ_depense"
       delete "my/administratif/depenses/:id/justificatifs/:attachment_id", to: "my_administratif#retirer_justificatif"
+      # v2 (A11) : les factures d'achat Peppol à traiter.
+      get "my/administratif/peppol", to: "my_administratif_peppol#show"
+      post "my/administratif/peppol/relever", to: "my_administratif_peppol#relever"
+      get "my/administratif/peppol/:id", to: "my_administratif_peppol#fiche", constraints: { id: /\d+/ }
+      post "my/administratif/peppol/:id/creer", to: "my_administratif_peppol#creer", constraints: { id: /\d+/ }
+      post "my/administratif/peppol/:id/rattacher", to: "my_administratif_peppol#rattacher", constraints: { id: /\d+/ }
+      post "my/administratif/peppol/:id/ecarter", to: "my_administratif_peppol#ecarter", constraints: { id: /\d+/ }
+      post "my/administratif/peppol/:id/remettre", to: "my_administratif_peppol#remettre", constraints: { id: /\d+/ }
       patch "my/administratif/colonnes/:table", to: "my_administratif#colonnes"
       delete "my/administratif/colonnes/:table", to: "my_administratif#colonnes"
       # v2 : l'accueil « Activités » de l'Academy (lentille `academio`).

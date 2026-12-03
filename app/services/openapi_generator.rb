@@ -1069,6 +1069,48 @@ class OpenapiGenerator
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                             { "name" => "reason", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
         } },
+      # v2 (A11) : les factures d'achat Peppol à traiter (lentille administratio).
+      "/my/administratif/peppol" => { "get" => {
+        "summary" => "The purchase invoices received by Peppol in the current hub, as the v1 /administratio/peppol-invoices screen lists them (sales invoices never). " \
+                     "Requires administratio (403 insufficient_scope otherwise). administratif_peppol {contexte, barre (as /my/administratif/accueil), vue (a_traiter|traitees), " \
+                     "compteurs {a_traiter, traitees}, colonnes {table (peppol_a_traiter|peppol_traitees), ordre, masquees, requises, defaut, libelles}, " \
+                     "lignes (a_traiter: [{id, date, fournisseur, tva, numero, objet, ttc_cents, note_de_credit, paiement {payee, libelle}, pdf}]; " \
+                     "traitees: [{id, date, nom, fournisseur, numero, statut {cle, libelle}, par, traitee_le, ttc_cents, note_de_credit, depense {id, nom, url} or null, remettre}]), " \
+                     "total, plafond, tronque, totaux {ttc_cents}, liens}.",
+        "parameters" => [ { "name" => "vue", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => %w[a_traiter traitees] } } ]
+      } },
+      "/my/administratif/peppol/{id}" => { "get" => {
+        "summary" => "One purchase invoice of the current hub for the drawer; 404 for another hub or a sales invoice. facture {id, nom, statut, date, numero, objet, communication, " \
+                     "fournisseur {nom, tva, email, pays}, ht_cents, tva_cents, ttc_cents, groupes_tva [{taux, ht_cents, tva_cents}], note_de_credit, recue, paiement, pdf {nom, url} or null, " \
+                     "traitement {par, le, depense} or null, gestes {creer, rattacher, ecarter, remettre}; while pending: verrou_creation (the closed fiscal year message, or null), " \
+                     "propositions [{id, nom, date, ecart, fournisseur, reference, statut, ttc_cents, ecart_cents, justifiee, url, verrou, niveau {cle, libelle}, raisons, alertes, meilleure}] " \
+                     "(BillitInvoice::Propositions, best first), recherche {q, resultats} (expenses without an invoice, by name, supplier, reference)}.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] + [ { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
+      } },
+      "/my/administratif/peppol/relever" => { "post" => {
+        "summary" => "Fetch the Recommand inbox now (the job does it hourly). Requires administratio. releve {recuperees, erreurs, message, a_traiter}; " \
+                     "422 recommand_not_configured; 502 recommand_unreachable (nothing is changed)."
+      } },
+      "/my/administratif/peppol/{id}/creer" => { "post" => {
+        "summary" => "Create the expense from a pending purchase invoice, at its amounts and rates, with its PDF (v1 convert). 201 {facture, depense {id, nom, url}, message}; " \
+                     "422 already_processed, fiscal_year_closed (the invoice date falls in a closed fiscal year) or invalid.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/administratif/peppol/{id}/rattacher" => { "post" => {
+        "summary" => "Attach a pending purchase invoice to an expense of the hub (v1 attach): the expense gets the PDF, and the VAT and supplier of the invoice. " \
+                     "{facture, depense, message}; 404 for an expense of another hub; 422 already_processed, expense_taken, fiscal_year_closed or invalid.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object", "required" => %w[expense_id],
+                           "properties" => { "expense_id" => { "type" => "integer" } } } } } }
+      } },
+      "/my/administratif/peppol/{id}/ecarter" => { "post" => {
+        "summary" => "Set a pending purchase invoice aside: already in the books otherwise; nothing is created. {facture, message}; 422 already_processed.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/administratif/peppol/{id}/remettre" => { "post" => {
+        "summary" => "Put an invoice set aside back in the queue. {facture, message}; 422 already_processed when it was not set aside.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/administratif/colonnes/{table}" => {
         "patch" => {
           "summary" => "Remember the person's columns for an Administratif table (Administratio::TableColumns): order[] (the full order) and hidden[]. " \

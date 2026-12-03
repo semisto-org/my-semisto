@@ -174,6 +174,12 @@ describe("Administratif, TVA du trimestre", () => {
     expect(centsDe("0")).toBeNull();
     expect(centsDe("-3")).toBeNull();
     expect(centsDe("1,234")).toBeNull();
+    // Comme MontantSaisi au serveur : le dernier séparateur porte les décimales, l'autre les milliers.
+    expect(centsDe("1.234,50")).toBe(123_450);
+    expect(centsDe("1,234.56")).toBe(123_456);
+    expect(centsDe("1.234.567")).toBe(123_456_700);
+    expect(centsDe("1.234")).toBeNull();
+    expect(centsDe("1,2,3")).toBeNull();
   });
 
   it("la page : trimestres, synthèse, complétude, pièces, grilles, ventilation et dépôt ; une seule structure déclarante", async () => {
