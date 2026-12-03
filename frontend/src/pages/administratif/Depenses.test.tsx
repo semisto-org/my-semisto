@@ -122,8 +122,11 @@ function stub({
   ficheEnAttente = false,
   fiche = FICHE,
   ecrire,
-}: { grants?: string[]; liste?: ListeDepenses; ficheEnAttente?: boolean; fiche?: FicheDepense; ecrire?: Ecriture } = {}) {
+  listeApres,
+}: { grants?: string[]; liste?: ListeDepenses; ficheEnAttente?: boolean; fiche?: FicheDepense; ecrire?: Ecriture; listeApres?: ListeDepenses } = {}) {
   const appels: Appel[] = [];
+  // Après une écriture, la liste relue peut changer (une pièce quitte le filtre).
+  let ecrit = false;
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init?: RequestInit) => {
@@ -132,6 +135,7 @@ function stub({
       if (url.endsWith("/me")) return ok(me(grants));
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
+      if (init?.method && init.method !== "GET" && !url.includes("/colonnes/")) ecrit = true;
       if (init?.method && init.method !== "GET" && ecrire) {
         const r = ecrire(url, init);
         if (r) return r;
@@ -145,7 +149,7 @@ function stub({
         return ok({ colonnes: corps ? { ...liste.colonnes, ordre: corps.order, masquees: corps.hidden, defaut: false } : liste.colonnes });
       }
       if (/\/my\/administratif\/depenses\/\d+/.test(url)) return ficheEnAttente ? new Promise(() => {}) : ok({ depense: fiche });
-      if (url.includes("/my/administratif/depenses")) return ok({ administratif_depenses: liste });
+      if (url.includes("/my/administratif/depenses")) return ok({ administratif_depenses: ecrit && listeApres ? listeApres : liste });
       return ok({});
     }),
   );
@@ -481,6 +485,95 @@ describe("Administratif, Dépenses", () => {
     await waitFor(() => expect(suppressions).toEqual([JSON.stringify({ reason: "Doublon" })]));
     await waitFor(() => expect(router.state.location.search).toBe(""));
     expect(screen.getByTestId("annonce")).toHaveTextContent("Dépense « Plants de haie » supprimée.");
+  });
+
+  it("le panneau d'une cellule se ferme sans rien enregistrer quand le focus le quitte ; Entrée enregistre une liste", async () => {
+    const champs: unknown[] = [];
+    stub({
+      ecrire: (url, init) => {
+        if (!url.endsWith("/champ")) return undefined;
+        champs.push(JSON.parse(init.body as string));
+        return Promise.resolve(new Response(JSON.stringify({ ligne: ligne(1, "Plants de haie", { status: { cle: "paid", libelle: "Payée" } }) })));
+      },
+    });
+    renderPage("/administratif/depenses");
+    await screen.findByTestId("tableau");
+    const rangee = screen.getAllByTestId("rangee")[0]!;
+    fireEvent.click(within(rangee).getByRole("button", { name: /À payer, modifier statut/ }));
+    const panneau = screen.getByTestId("panneau-cellule");
+    expect(panneau).toHaveAttribute("tabindex", "-1");
+    const statut = await screen.findByRole("combobox", { name: "Statut" });
+    fireEvent.change(statut, { target: { value: "paid" } });
+    // Dans le panneau, il reste ouvert ; vers la page, il se ferme.
+    fireEvent.blur(statut, { relatedTarget: within(panneau).getByRole("button", { name: "Annuler" }) });
+    expect(screen.getByTestId("panneau-cellule")).toBeInTheDocument();
+    fireEvent.blur(statut, { relatedTarget: screen.getByRole("link", { name: "Nouvelle dépense" }) });
+    expect(screen.queryByTestId("panneau-cellule")).toBeNull();
+    expect(champs).toHaveLength(0);
+
+    // Les flèches changent la liste sans rien envoyer ; Entrée enregistre.
+    fireEvent.click(within(rangee).getByRole("button", { name: /À payer, modifier statut/ }));
+    const encore = await screen.findByRole("combobox", { name: "Statut" });
+    fireEvent.keyDown(encore, { key: "ArrowDown" });
+    fireEvent.change(encore, { target: { value: "paid" } });
+    expect(champs).toHaveLength(0);
+    fireEvent.keyDown(encore, { key: "Enter" });
+    await waitFor(() => expect(champs).toEqual([{ field: "status", value: "paid" }]));
+  });
+
+  it("une pièce qui quitte le filtre après une cellule : le focus va à la rangée voisine, et c'est dit", async () => {
+    const filtre = { ...LISTE, filtres: { ...LISTE.filtres, status: "ready_for_payment" }, lignes: [ligne(1, "Plants de haie"), ligne(3, "Graines")], total: 2 };
+    stub({
+      liste: filtre,
+      listeApres: { ...filtre, lignes: [ligne(3, "Graines")], total: 1 },
+      ecrire: (url) =>
+        url.endsWith("/champ") ? Promise.resolve(new Response(JSON.stringify({ ligne: ligne(1, "Plants de haie", { status: { cle: "paid", libelle: "Payée" } }) }))) : undefined,
+    });
+    renderPage("/administratif/depenses?status=ready_for_payment");
+    await screen.findByTestId("tableau");
+    fireEvent.click(within(screen.getAllByTestId("rangee")[0]!).getByRole("button", { name: /À payer, modifier statut/ }));
+    const statut = await screen.findByRole("combobox", { name: "Statut" });
+    fireEvent.change(statut, { target: { value: "paid" } });
+    fireEvent.submit(screen.getByTestId("panneau-cellule"));
+    await waitFor(() => expect(screen.getAllByTestId("rangee")).toHaveLength(1));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("link", { name: "Ouvrir le détail de « Graines »" })));
+    expect(screen.getByTestId("annonce")).toHaveTextContent("Modification enregistrée (statut) pour « Plants de haie ». Elle ne correspond plus au filtre et quitte la liste.");
+  });
+
+  it("Supprimer : le focus va à la rangée voisine ; sans motif à donner, à « Supprimer définitivement »", async () => {
+    stub({
+      fiche: { ...FICHE, suppression: { possible: true, motif_requis: false, refus: null } },
+      listeApres: { ...LISTE, lignes: [LISTE.lignes[1]!], total: 1 },
+      ecrire: (url, init) => (init.method === "DELETE" && /depenses\/1$/.test(url) ? Promise.resolve(new Response(null, { status: 204 })) : undefined),
+    });
+    renderPage("/administratif/depenses?piece=1");
+    const fiche = await screen.findByTestId("fiche-depense");
+    fireEvent.click(within(fiche).getByRole("button", { name: "Supprimer la dépense" }));
+    const confirmer = within(fiche).getByRole("button", { name: "Supprimer définitivement" });
+    await waitFor(() => expect(document.activeElement).toBe(confirmer));
+    fireEvent.click(confirmer);
+    await waitFor(() => expect(screen.queryByTestId("fiche-depense")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("link", { name: "Ouvrir le détail de « Papeterie »" })));
+    expect(screen.queryByRole("link", { name: "Ouvrir le détail de « Plants de haie »" })).toBeNull();
+  });
+
+  it("Retirer une ligne ou un projet : le focus passe à la rangée voisine, puis à « Ajouter … »", async () => {
+    stub();
+    renderPage("/administratif/depenses?piece=nouvelle");
+    const formulaire = await screen.findByTestId("formulaire-depense");
+    const ajouter = within(formulaire).getByRole("button", { name: "Ajouter une ligne" });
+    fireEvent.click(ajouter);
+    fireEvent.click(ajouter);
+    const libelles = within(formulaire).getAllByRole("textbox", { name: "Libellé de la ligne" });
+    fireEvent.change(libelles[1]!, { target: { value: "Services" } });
+    fireEvent.click(within(formulaire).getAllByRole("button", { name: /^Retirer/ })[0]!);
+    await waitFor(() => expect(document.activeElement).toHaveValue("Services"));
+    fireEvent.click(within(formulaire).getByRole("button", { name: /^Retirer/ }));
+    await waitFor(() => expect(document.activeElement).toBe(within(formulaire).getByRole("button", { name: "Ajouter une ligne" })));
+
+    fireEvent.click(within(formulaire).getByRole("button", { name: "Ajouter un projet" }));
+    fireEvent.click(within(formulaire).getByRole("button", { name: /^Retirer/ }));
+    await waitFor(() => expect(document.activeElement).toBe(within(formulaire).getByRole("button", { name: "Ajouter un projet" })));
   });
 
   it("une pièce rapprochée ne se supprime pas, et la fiche le dit", async () => {

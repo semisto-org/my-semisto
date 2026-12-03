@@ -8,6 +8,10 @@ import { focus } from "../academy/CadreAcademy";
 // « Annuler ». Rien ne part tant qu'on n'a pas enregistré (Entrée ou le
 // bouton) ; Échap annule. Le focus revient à la cellule, l'enregistrement est
 // annoncé par la page, un refus s'affiche dans le panneau, à côté du champ.
+// Quand le focus quitte le panneau (Tab au-delà, clic ailleurs), il se ferme
+// sans rien enregistrer : il ne reste jamais ouvert sur la barre du bas.
+// Une liste ne s'enregistre pas au changement (les flèches la changent sous
+// Windows et Linux) : Entrée ou « Enregistrer ».
 //
 // Le panneau est en position fixe : il sort de la zone qui défile du tableau
 // sans être coupé, et suit la cellule quand la page défile.
@@ -49,10 +53,23 @@ export function CelluleEditable({
   declencheur?: "cellule" | "crayon";
 }) {
   const bouton = useRef<HTMLButtonElement>(null);
+  // Le panneau fermé par un clic sur sa propre cellule ne se rouvre pas aussitôt.
+  const fermeParFlou = useRef(0);
   const vide = affichage === null || affichage === "" || affichage === undefined;
   const fermer = () => {
     onFermer();
     requestAnimationFrame(() => bouton.current?.focus());
+  };
+  // Le focus est parti ailleurs : on ferme sans le reprendre, sauf s'il est
+  // tombé dans le vide (clic sur du texte), où il revient à la cellule.
+  const quitter = (vers: Element | null) => {
+    if (vers === bouton.current) fermeParFlou.current = Date.now();
+    if (vers) onFermer();
+    else fermer();
+  };
+  const ouvrir = () => {
+    if (Date.now() - fermeParFlou.current < 500) return;
+    onOuvrir();
   };
 
   return (
@@ -64,7 +81,7 @@ export function CelluleEditable({
             ref={bouton}
             type="button"
             aria-expanded={ouvert}
-            onClick={onOuvrir}
+            onClick={ouvrir}
             className={`inline-flex min-h-11 min-w-11 flex-none items-center justify-center rounded-lg text-loam-500 hover:bg-loam-900/5 hover:text-loam-900 ${focus}`}
           >
             <Crayon />
@@ -76,14 +93,16 @@ export function CelluleEditable({
           ref={bouton}
           type="button"
           aria-expanded={ouvert}
-          onClick={onOuvrir}
+          onClick={ouvrir}
           className={`-mx-2 flex min-h-11 w-[calc(100%+1rem)] min-w-0 items-center rounded-lg px-2 text-left hover:bg-loam-900/5 ${focus}`}
         >
           <span className="min-w-0 truncate">{vide ? <span className="text-loam-400">–</span> : affichage}</span>
           <span className="sr-only">, modifier {colonne.toLowerCase()}</span>
         </button>
       )}
-      {ouvert && <Panneau colonne={colonne} valeur={valeur} editeur={editeur} ancre={bouton} onAnnuler={fermer} onEnregistrer={onEnregistrer} onFait={fermer} />}
+      {ouvert && (
+        <Panneau colonne={colonne} valeur={valeur} editeur={editeur} ancre={bouton} onAnnuler={fermer} onQuitter={quitter} onEnregistrer={onEnregistrer} onFait={fermer} />
+      )}
     </>
   );
 }
@@ -94,6 +113,7 @@ function Panneau({
   editeur,
   ancre,
   onAnnuler,
+  onQuitter,
   onEnregistrer,
   onFait,
 }: {
@@ -102,6 +122,7 @@ function Panneau({
   editeur: Editeur | null;
   ancre: React.RefObject<HTMLButtonElement | null>;
   onAnnuler: () => void;
+  onQuitter: (vers: Element | null) => void;
   onEnregistrer: (valeur: Valeur) => Promise<unknown>;
   onFait: () => void;
 }) {
@@ -158,8 +179,14 @@ function Panneau({
     <form
       ref={panneau}
       role="group"
+      tabIndex={-1}
       aria-label={`Modifier ${colonne.toLowerCase()}`}
       onSubmit={envoyer}
+      onBlur={(e) => {
+        const vers = e.relatedTarget as Element | null;
+        if (envoi || (vers && e.currentTarget.contains(vers))) return;
+        onQuitter(vers);
+      }}
       onClick={(e) => e.stopPropagation()}
       onKeyDown={(e) => {
         if (e.key === "Escape") {
@@ -169,7 +196,7 @@ function Panneau({
         }
       }}
       style={place ? { top: place.top, left: place.left, width: place.width } : { visibility: "hidden" }}
-      className="fixed z-30 flex flex-col gap-2 whitespace-normal rounded-2xl border border-loam-200 bg-white p-3 text-left text-sm font-normal text-loam-900 shadow-[var(--shadow-panel)]"
+      className="fixed z-30 flex flex-col gap-2 focus:outline-none whitespace-normal rounded-2xl border border-loam-200 bg-white p-3 text-left text-sm font-normal text-loam-900 shadow-[var(--shadow-panel)]"
       data-testid="panneau-cellule"
     >
       {editeur === null ? (
@@ -202,7 +229,16 @@ function Panneau({
         <label className="flex flex-col gap-1 text-xs font-bold text-loam-600">
           {colonne}
           {editeur.type === "choix" ? (
-            <select value={v as string} onChange={(e) => setV(e.target.value)} aria-describedby={decrit} aria-invalid={erreur ? true : undefined} className={champ}>
+            <select
+              value={v as string}
+              onChange={(e) => setV(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  e.currentTarget.form?.requestSubmit();
+                }
+              }}
+              aria-describedby={decrit} aria-invalid={erreur ? true : undefined} className={champ}>
               {editeur.vide !== undefined && <option value="">{editeur.vide}</option>}
               {editeur.options.map((o) => (
                 <option key={o.cle} value={o.cle}>

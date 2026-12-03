@@ -89,17 +89,33 @@ export function Depenses() {
       setEdition({ id, champ });
     },
     fermer: () => setEdition(null),
-    enregistrer: (d, champ, colonne, valeur) =>
-      enregistrerChamp(d.id, champ, valeur).then((ligne) => {
+    enregistrer: (d, champ, colonne, valeur) => {
+      const avant = requete.data?.lignes ?? [];
+      return enregistrerChamp(d.id, champ, valeur).then((ligne) => {
         client.setQueriesData<ListeDepenses>({ queryKey: ["administratif", "depenses"] }, (x) =>
           x ? { ...x, lignes: x.lignes.map((r) => (r.id === ligne.id ? ligne : r)) } : x,
         );
-        // Les totaux, les onglets et la fiche se relisent derrière.
-        client.invalidateQueries({ queryKey: ["administratif", "depenses"] });
         client.invalidateQueries({ queryKey: ["administratif", "depense", d.id] });
-        setAnnonce(`Modification enregistrée (${colonne.toLowerCase()}) pour « ${ligne.name ?? "Sans libellé"} ».`);
-      }),
+        const texte = `Modification enregistrée (${colonne.toLowerCase()}) pour « ${ligne.name ?? "Sans libellé"} ».`;
+        // Les totaux et les onglets se relisent. Une pièce qui ne correspond
+        // plus au filtre (À payer, puis payée) quitte la liste : le focus passe
+        // à la rangée voisine, sinon au titre, et l'écran le dit.
+        return client.invalidateQueries({ queryKey: ["administratif", "depenses"] }).then(() => {
+          const reste = client
+            .getQueriesData<ListeDepenses>({ queryKey: ["administratif", "depenses"], type: "active" })
+            .some(([, x]) => x?.lignes.some((r) => r.id === ligne.id));
+          if (reste) return setAnnonce(texte);
+          setAnnonce(`${texte} Elle ne correspond plus au filtre et quitte la liste.`);
+          const cible = voisine(avant, ligne.id);
+          requestAnimationFrame(() => lienDeRangee(cible)?.focus());
+        });
+      });
+    },
   };
+  // Après une suppression, le focus va à la rangée voisine (lu par le tiroir
+  // à sa fermeture) ; undefined : l'ouvreur, comme d'habitude.
+  const retourApres = useRef<number | null | undefined>(undefined);
+  const fermerTiroir = () => naviguer(avec(params, { piece: null, mode: null, dupliquer: null }), { replace: true });
 
   return (
     <CadreAdministratif
@@ -172,13 +188,39 @@ export function Depenses() {
               titre={l.lignes.find((d) => d.id === piece)?.name ?? null}
               aller={(changements) => naviguer(avec(params, { mode: null, dupliquer: null, ...changements }), { replace: true })}
               annoncer={setAnnonce}
-              onFermer={() => naviguer(avec(params, { piece: null, mode: null, dupliquer: null }), { replace: true })}
+              onFermer={fermerTiroir}
+              onSupprimee={(id) => {
+                retourApres.current = voisine(l.lignes, id);
+                client.setQueriesData<ListeDepenses>({ queryKey: ["administratif", "depenses"] }, (x) =>
+                  x ? { ...x, lignes: x.lignes.filter((r) => r.id !== id) } : x,
+                );
+                fermerTiroir();
+              }}
+              retour={() => {
+                const cible = retourApres.current;
+                if (cible === undefined) return null;
+                retourApres.current = undefined;
+                return lienDeRangee(cible);
+              }}
             />
           )}
         </div>
       )}
     </CadreAdministratif>
   );
+}
+
+// La rangée voisine (la suivante, sinon la précédente) d'une pièce qui quitte la liste.
+function voisine(lignes: LigneDepense[], id: number): number | null {
+  const i = lignes.findIndex((r) => r.id === id);
+  if (i < 0) return null;
+  return (lignes[i + 1] ?? lignes[i - 1])?.id ?? null;
+}
+
+// Le lien d'ouverture d'une rangée, sinon le titre de l'écran.
+function lienDeRangee(id: number | null): HTMLElement | null {
+  const lien = id === null ? null : document.querySelector<HTMLElement>(`tr[data-cle="${id}"] [data-ouvre-tiroir]`);
+  return lien ?? document.querySelector<HTMLElement>("main h1");
 }
 
 // ── Onglets et filtres ───────────────────────────────────────────────────────
@@ -575,6 +617,8 @@ function TiroirDepense({
   aller,
   annoncer,
   onFermer,
+  onSupprimee,
+  retour,
 }: {
   id: number | null;
   modifier: boolean;
@@ -583,6 +627,8 @@ function TiroirDepense({
   aller: Aller;
   annoncer: (texte: string) => void;
   onFermer: () => void;
+  onSupprimee: (id: number) => void;
+  retour: () => HTMLElement | null;
 }) {
   const requete = useDepense(id !== null && !modifier ? id : null);
   const titreId = useId();
@@ -591,7 +637,7 @@ function TiroirDepense({
     aller({ piece: String(fiche.id) });
   };
   return (
-    <Tiroir titreId={titreId} onFermer={onFermer}>
+    <Tiroir titreId={titreId} onFermer={onFermer} retour={retour}>
       {id === null || modifier ? (
         <FormulaireDepense
           id={id}
@@ -602,7 +648,7 @@ function TiroirDepense({
           onAnnuler={() => (id === null ? onFermer() : aller({ piece: String(id) }))}
         />
       ) : requete.data ? (
-        <Fiche fiche={requete.data} titreId={titreId} aller={aller} annoncer={annoncer} onFermer={onFermer} />
+        <Fiche fiche={requete.data} titreId={titreId} aller={aller} annoncer={annoncer} onFermer={onFermer} onSupprimee={() => onSupprimee(requete.data!.id)} />
       ) : (
         <div className="flex flex-col gap-3 p-6">
           <div className="flex justify-end">
@@ -643,12 +689,14 @@ function Fiche({
   aller,
   annoncer,
   onFermer,
+  onSupprimee,
 }: {
   fiche: FicheDepense;
   titreId: string;
   aller: Aller;
   annoncer: (texte: string) => void;
   onFermer: () => void;
+  onSupprimee: () => void;
 }) {
   const dt = "text-xs text-loam-600";
   const titre = useRef<HTMLHeadingElement>(null);
@@ -800,7 +848,7 @@ function Fiche({
         </section>
 
         <Journal journal={fiche.journal} />
-        <Suppression fiche={fiche} annoncer={annoncer} onSupprimee={onFermer} />
+        <Suppression fiche={fiche} annoncer={annoncer} onSupprimee={onSupprimee} />
       </div>
     </article>
   );
@@ -871,10 +919,13 @@ function Suppression({ fiche, annoncer, onSupprimee }: { fiche: FicheDepense; an
   const id = useId();
   const bouton = useRef<HTMLButtonElement>(null);
   const champMotif = useRef<HTMLTextAreaElement>(null);
+  const confirmer = useRef<HTMLButtonElement>(null);
   const s = fiche.suppression;
 
+  // Le bouton « Supprimer la dépense » laisse sa place au formulaire : le
+  // focus va au motif, ou, sans motif à donner, à « Supprimer définitivement ».
   useEffect(() => {
-    if (ouvert) champMotif.current?.focus();
+    if (ouvert) (champMotif.current ?? confirmer.current)?.focus();
   }, [ouvert]);
 
   if (!s.possible)
@@ -947,7 +998,7 @@ function Suppression({ fiche, annoncer, onSupprimee }: { fiche: FicheDepense; an
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <button type="submit" aria-disabled={envoi || undefined} className={`inline-flex min-h-11 items-center rounded-full bg-danger-700 px-4 text-sm font-bold text-white aria-disabled:opacity-50 ${focus}`}>
+            <button ref={confirmer} type="submit" aria-disabled={envoi || undefined} className={`inline-flex min-h-11 items-center rounded-full bg-danger-700 px-4 text-sm font-bold text-white aria-disabled:opacity-50 ${focus}`}>
               {envoi ? "Suppression…" : "Supprimer définitivement"}
             </button>
             <button

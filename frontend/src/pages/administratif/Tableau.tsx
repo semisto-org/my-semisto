@@ -96,6 +96,7 @@ export function Tableau<T>({
                   aria-rowindex={debut + i + 2}
                   aria-current={courante === id ? "true" : undefined}
                   data-testid="rangee"
+                  data-cle={String(id)}
                   onClick={(e) => {
                     if (onOuvrir && !(e.target as HTMLElement).closest("a, button, input, label")) onOuvrir(ligne);
                   }}

@@ -129,8 +129,8 @@ function Champs({
         invoice_date: v.invoice_date ?? "",
         payment_date: v.payment_date ?? "",
         reimbursed: v.reimbursed,
-        lines_attributes: v.lines.map(({ id: lid, label, amount_euros, vat_rate, _destroy }) => ({ id: lid ?? undefined, label, amount_euros, vat_rate, _destroy: _destroy || undefined })),
-        allocations_attributes: v.allocations.map(({ id: aid, project_id, amount_euros, note, _destroy }) => ({ id: aid ?? undefined, project_id, amount_euros, note, _destroy: _destroy || undefined })),
+        lines_attributes: v.lines.filter((l) => l.id || !l._destroy).map(({ id: lid, label, amount_euros, vat_rate, _destroy }) => ({ id: lid ?? undefined, label, amount_euros, vat_rate, _destroy: _destroy || undefined })),
+        allocations_attributes: v.allocations.filter((a) => a.id || !a._destroy).map(({ id: aid, project_id, amount_euros, note, _destroy }) => ({ id: aid ?? undefined, project_id, amount_euros, note, _destroy: _destroy || undefined })),
       };
       if (v.notes !== initial.notes) corps.notes = v.notes;
       if (documents.length) corps.documents = documents;
@@ -143,10 +143,11 @@ function Champs({
     }
   };
 
-  const retirer = (attachmentId: number, nom: string) => {
+  const retirer = (attachmentId: number, nom: string, bouton: HTMLElement) => {
     if (!id) return;
     retirerJustificatif(id, attachmentId).then(
       () => {
+        apresRetrait(bouton);
         poser(
           "justificatifs",
           v.justificatifs.filter((j) => j.id !== attachmentId),
@@ -161,10 +162,12 @@ function Champs({
   const lignes = v.lines.filter((l) => !l._destroy);
   const ventilations = v.allocations.filter((a) => !a._destroy);
   const changerLigne = (i: number, ligne: Partial<LigneSaisie>) => poser("lines", v.lines.map((l, j) => (j === i ? { ...l, ...ligne } : l)));
-  const retirerLigne = (i: number) => poser("lines", v.lines[i]!.id ? v.lines.map((l, j) => (j === i ? { ...l, _destroy: true } : l)) : v.lines.filter((_, j) => j !== i));
+  // Une rangée retirée reste dans la liste, marquée `_destroy` (Rails ne crée
+  // pas une rangée neuve ainsi marquée) : les autres gardent leur clé, et le
+  // focus peut passer à la voisine.
+  const retirerLigne = (i: number) => poser("lines", v.lines.map((l, j) => (j === i ? { ...l, _destroy: true } : l)));
   const changerVentilation = (i: number, a: Partial<VentilationSaisie>) => poser("allocations", v.allocations.map((x, j) => (j === i ? { ...x, ...a } : x)));
-  const retirerVentilation = (i: number) =>
-    poser("allocations", v.allocations[i]!.id ? v.allocations.map((x, j) => (j === i ? { ...x, _destroy: true } : x)) : v.allocations.filter((_, j) => j !== i));
+  const retirerVentilation = (i: number) => poser("allocations", v.allocations.map((x, j) => (j === i ? { ...x, _destroy: true } : x)));
 
   return (
     <form onSubmit={envoyer} noValidate className="flex flex-col gap-5 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5" data-testid="formulaire-depense">
@@ -270,7 +273,7 @@ function Champs({
         {lignes.length === 0 && <p className="m-0 text-sm text-loam-700">Une seule ligne : le montant et le taux ci-dessus.</p>}
         {v.lines.map((l, i) =>
           l._destroy ? null : (
-            <div key={l.id ?? `n${i}`} className="grid gap-2 rounded-xl border border-loam-100 p-3 sm:grid-cols-[2fr_1fr_1fr_auto]">
+            <div key={l.id ?? `n${i}`} data-rangee="" className="grid gap-2 rounded-xl border border-loam-100 p-3 sm:grid-cols-[2fr_1fr_1fr_auto]">
               <label className={etiquette}>
                 Libellé de la ligne
                 <input value={l.label} onChange={(e) => changerLigne(i, { label: e.target.value })} className={champ} />
@@ -280,13 +283,13 @@ function Champs({
                 <input type="text" inputMode="decimal" autoComplete="off" value={l.amount_euros} onChange={(e) => changerLigne(i, { amount_euros: e.target.value })} className={`${champ} tabular-nums`} />
               </label>
               <Choix libelle="Taux" valeur={l.vat_rate} options={options.taux} onChange={(x) => changerLigne(i, { vat_rate: x })} />
-              <button type="button" onClick={() => retirerLigne(i)} className={`${secondaire} self-end`}>
+              <button type="button" onClick={(e) => apresRetrait(e.currentTarget, () => retirerLigne(i))} className={`${secondaire} self-end`}>
                 Retirer<span className="sr-only"> la ligne {l.label || i + 1}</span>
               </button>
             </div>
           ),
         )}
-        <button type="button" onClick={() => poser("lines", [...v.lines, { id: null, label: "", amount_euros: "", vat_rate: v.vat_rate }])} className={`${secondaire} self-start`}>
+        <button type="button" data-ajouter="" onClick={() => poser("lines", [...v.lines, { id: null, label: "", amount_euros: "", vat_rate: v.vat_rate }])} className={`${secondaire} self-start`}>
           Ajouter une ligne
         </button>
       </fieldset>
@@ -331,19 +334,19 @@ function Champs({
         {ventilations.length === 0 && <p className="m-0 text-sm text-loam-700">Aucun projet.</p>}
         {v.allocations.map((a, i) =>
           a._destroy ? null : (
-            <div key={a.id ?? `n${i}`} className="grid gap-2 rounded-xl border border-loam-100 p-3 sm:grid-cols-[2fr_1fr_auto]">
+            <div key={a.id ?? `n${i}`} data-rangee="" className="grid gap-2 rounded-xl border border-loam-100 p-3 sm:grid-cols-[2fr_1fr_auto]">
               <Choix libelle="Projet" valeur={a.project_id} options={options.projets} vide="Choisir un projet" onChange={(x) => changerVentilation(i, { project_id: x })} />
               <label className={etiquette}>
                 Montant HT
                 <input type="text" inputMode="decimal" autoComplete="off" value={a.amount_euros} onChange={(e) => changerVentilation(i, { amount_euros: e.target.value })} className={`${champ} tabular-nums`} />
               </label>
-              <button type="button" onClick={() => retirerVentilation(i)} className={`${secondaire} self-end`}>
+              <button type="button" onClick={(e) => apresRetrait(e.currentTarget, () => retirerVentilation(i))} className={`${secondaire} self-end`}>
                 Retirer<span className="sr-only"> ce projet</span>
               </button>
             </div>
           ),
         )}
-        <button type="button" onClick={() => poser("allocations", [...v.allocations, { id: null, project_id: "", amount_euros: "", note: "" }])} className={`${secondaire} self-start`}>
+        <button type="button" data-ajouter="" onClick={() => poser("allocations", [...v.allocations, { id: null, project_id: "", amount_euros: "", note: "" }])} className={`${secondaire} self-start`}>
           Ajouter un projet
         </button>
       </fieldset>
@@ -370,9 +373,9 @@ function Champs({
         {v.justificatifs.length > 0 && (
           <ul className="m-0 flex list-none flex-col gap-1 p-0">
             {v.justificatifs.map((j) => (
-              <li key={j.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <li key={j.id} data-rangee="" className="flex flex-wrap items-center justify-between gap-2 text-sm">
                 <span className="min-w-0 break-words">{j.nom}</span>
-                <button type="button" onClick={() => retirer(j.id, j.nom)} className={secondaire}>
+                <button type="button" onClick={(e) => retirer(j.id, j.nom, e.currentTarget)} className={secondaire}>
                   Retirer<span className="sr-only"> {j.nom}</span>
                 </button>
               </li>
@@ -381,7 +384,7 @@ function Champs({
         )}
         <label className={etiquette}>
           Ajouter des justificatifs
-          <input type="file" multiple onChange={(e) => setFichiers(Array.from(e.target.files ?? []))} className={`min-h-11 text-sm text-loam-800 ${focus}`} />
+          <input type="file" data-ajouter="" multiple onChange={(e) => setFichiers(Array.from(e.target.files ?? []))} className={`min-h-11 text-sm text-loam-800 ${focus}`} />
         </label>
         {fichiers.length > 0 && (
           <p className="m-0 text-xs text-loam-600">{fichiers.length === 1 ? `1 fichier sera joint : ${fichiers[0]!.name}` : `${fichiers.length} fichiers seront joints.`}</p>
@@ -431,4 +434,16 @@ function Choix({
       </select>
     </label>
   );
+}
+
+// « Retirer » disparaît avec sa rangée : le focus passe au premier champ de la
+// rangée suivante, sinon de la précédente, sinon à « Ajouter … » du groupe.
+// Cherché avant le retrait, posé une fois l'écran à jour.
+function apresRetrait(bouton: HTMLElement, retirer?: () => void) {
+  const rangee = bouton.closest("[data-rangee]");
+  const voisine = [rangee?.nextElementSibling, rangee?.previousElementSibling].find((x) => x?.matches("[data-rangee]"));
+  const cible =
+    voisine?.querySelector<HTMLElement>("input, select, textarea, button") ?? bouton.closest("fieldset")?.querySelector<HTMLElement>("[data-ajouter]") ?? null;
+  retirer?.();
+  requestAnimationFrame(() => cible?.focus());
 }
