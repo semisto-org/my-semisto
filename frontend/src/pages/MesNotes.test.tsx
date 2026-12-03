@@ -94,6 +94,8 @@ describe("Mes notes", () => {
     const router = renderPage();
     const first = await screen.findByRole("tab", { name: "Mes notes" });
     expect(first).toHaveAttribute("aria-selected", "true");
+    // Arrivé sur la page, le focus est au titre, pas sur BODY.
+    expect(screen.getByRole("heading", { level: 1, name: "Mes notes" })).toHaveFocus();
     expect(screen.getByRole("tablist", { name: "Mes notes, par onglet" })).toBeInTheDocument();
     const panel = screen.getByRole("tabpanel", { name: "Mes notes" });
     expect(within(panel).getByRole("textbox", { name: "Mes notes" })).toHaveTextContent("Commander du BRF");

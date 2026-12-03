@@ -16,6 +16,7 @@ import { useAlertText, useAnnouncer } from "../lib/announce";
 import { ConfirmationEnLigne } from "../ui/ConfirmationEnLigne";
 import { EditeurRiche } from "./messagerie/EditeurRiche";
 import { bouton, carte, focus } from "./academy/CadreAcademy";
+import { useFocusALArrivee } from "./projet/annonceDArrivee";
 
 // « Mes notes », après la v1 `NotesController` (`/my/notes`) : le carnet
 // personnel de ce hub, en onglets. On écrit, c'est enregistré (pause de 800 ms,
@@ -329,10 +330,14 @@ export function MesNotes() {
 
 const actionClass = `${bouton} border border-loam-900/15 bg-white text-loam-800 aria-disabled:opacity-50`;
 
+// Arrivé par un lien, le focus ne reste pas sur BODY : le H1 le prend (une
+// fois, la page garde le même cadre du chargement au contenu).
 function Page({ children }: { children: ReactNode }) {
+  const h1 = useRef<HTMLHeadingElement>(null);
+  useFocusALArrivee("notes", h1);
   return (
     <div className="flex min-w-0 max-w-4xl flex-col gap-5">
-      <h1 tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+      <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
         Mes notes
       </h1>
       {children}
