@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useParams } from "react-router";
+import { useLocation, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useMessage, useRetry, type PageMessage } from "../../api/academyEmails";
 import { assainir } from "../messagerie/riche";
@@ -56,6 +56,18 @@ function Message({ m, sessionId }: { m: PageMessage; sessionId: number }) {
     if (viser) (viser.cible === "titre" ? titre.current : alerte.current)?.focus();
   }, [viser]);
   const focusSur = (cible: "titre" | "alerte") => setViser((v) => ({ cible, n: (v?.n ?? 0) + 1 }));
+  // Arrivée depuis « Écrire aux participant·es » : l'envoi se dit, et le focus
+  // quitte le bouton disparu pour le titre de l'e-mail. L'état se consomme une
+  // fois : un rechargement ne le redit pas.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const envoye = (location.state as { envoye?: boolean } | null)?.envoye;
+  useEffect(() => {
+    if (!envoye) return;
+    setAnnonce("C'est parti : l'e-mail s'envoie.");
+    focusSur("titre");
+    navigate(location.pathname + location.search, { replace: true, state: null });
+  }, [envoye, navigate, location.pathname, location.search]);
   // L'issue d'un envoi relancé se dit quand la relecture la connaît.
   const avant = useRef(m.status);
   useEffect(() => {

@@ -548,9 +548,19 @@ class ApiPariteAcademyTest < ActionDispatch::IntegrationTest
   end
 
   # 2026-10-24 — les emails écrits aux participant·es, et leur rattrapage.
-  test "emails aux participant·es : écrire, lire, rattraper ; le lecteur seul reçoit 403" do
+  # Écrire, relancer et rattraper ne partent que de l'écran : un jeton lit, il n'envoie pas.
+  test "emails aux participant·es : écrire, lire, rattraper ; le jeton reçoit 403 screen_only, le lecteur seul 403" do
     post "/api/v1/participant_lists/#{@list.id}/messages",
-         params: { subject: "Infos pratiques", body: "<p>Bottes et gants.</p>", recipients_mode: "visible" }, headers: @auth
+         params: { subject: "Infos pratiques", body: "<p>Bottes et gants.</p>" }, headers: @auth
+    assert_response :forbidden
+    assert_equal "screen_only", JSON.parse(response.body).dig("error", "code")
+    assert_equal 0, @activity.training_messages.count
+
+    ecran = { "Origin" => "http://www.example.com" }
+    sign_in_as @user
+    post switch_hub_path(@hub)
+    post "/api/v1/participant_lists/#{@list.id}/messages",
+         params: { subject: "Infos pratiques", body: "<p>Bottes et gants.</p>", recipients_mode: "visible" }, headers: ecran
     assert_response :created
     body = JSON.parse(response.body)["message"]
     assert_equal "visible", body["recipients_mode"]
@@ -570,6 +580,9 @@ class ApiPariteAcademyTest < ActionDispatch::IntegrationTest
     assert_equal [ bob.id ], index["catch_ups"].map { |c| c["participant_recording_id"] }
 
     post "/api/v1/participants/#{bob.id}/catch_up_messages", headers: @auth
+    assert_response :forbidden
+    assert_equal "screen_only", JSON.parse(response.body).dig("error", "code")
+    post "/api/v1/participants/#{bob.id}/catch_up_messages", headers: ecran
     assert_response :success
     assert_equal 1, JSON.parse(response.body)["sent_count"]
 
@@ -577,7 +590,9 @@ class ApiPariteAcademyTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert(JSON.parse(response.body).dig("message", "recipients").any? { |r| r["catch_up"] && r["email"] == "bob@example.com" })
 
-    post "/api/v1/participant_lists/#{@list.id}/messages", params: { subject: "Non", body: "<p>Non</p>" }, headers: @member_auth
+    sign_in_as @member
+    post switch_hub_path(@hub)
+    post "/api/v1/participant_lists/#{@list.id}/messages", params: { subject: "Non", body: "<p>Non</p>" }, headers: ecran
     assert_includes [ 403, 404 ], response.status
     assert_equal 1, @activity.training_messages.count
   end

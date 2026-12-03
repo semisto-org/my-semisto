@@ -298,11 +298,10 @@ function Journal({ page }: { page: PageEmails }) {
           </button>
         )}
       </div>
-      {filtre && (
-        <p role="status" className="m-0 text-sm text-loam-600" data-testid="journal-affiches">
-          {lignes.length === 0 ? "Aucun envoi ne correspond à ce filtre." : lignes.length === 1 ? "1 envoi affiché" : `${lignes.length} envois affichés`}
-        </p>
-      )}
+      {/* Toujours monté : après « Tout voir », le décompte revenu se dit aussi. */}
+      <p role="status" className="m-0 text-sm text-loam-600" data-testid="journal-affiches">
+        {lignes.length === 0 ? (filtre ? "Aucun envoi ne correspond à ce filtre." : "") : lignes.length === 1 ? "1 envoi affiché" : `${lignes.length} envois affichés`}
+      </p>
       {lignes.length > 0 && (
         <div role="region" aria-labelledby="emails-journal-titre" tabIndex={0} className={`overflow-x-auto rounded-2xl border border-loam-200/70 bg-white ${focus}`}>
           <table className="min-w-full border-collapse text-[15px]">
@@ -374,10 +373,11 @@ function Matrice({ page }: { page: PageEmails }) {
                 Participant·e
               </th>
               {page.matrix.kinds.map((k) => (
-                <th key={k.value} scope="col" className="whitespace-nowrap px-3 py-2.5 text-center">
-                  <abbr title={k.label} className="no-underline">
+                <th key={k.value} scope="col" className="relative whitespace-nowrap px-3 py-2.5 text-center">
+                  <span title={k.label} aria-hidden="true">
                     {k.short}
-                  </abbr>
+                  </span>
+                  <span className="sr-only">{k.label}</span>
                 </th>
               ))}
             </tr>

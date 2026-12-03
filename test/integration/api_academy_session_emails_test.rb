@@ -140,6 +140,87 @@ class ApiAcademySessionEmailsTest < ActionDispatch::IntegrationTest
     assert_equal "Le serveur a refusé l'envoi.", m["error"]
   end
 
+  test "the compose form: live registrations checked, no address not checkable, documents, modes and who is copied" do
+    @activity.update!(facilitator_ids: [ @hub.contacts.create!(kind: "person", first_name: "Fanny", last_name: "Formatrice", email: "fanny@exemple.org").id ])
+    sans = inscrire!("Sans")
+    sans.recordable.contact.update!(email: nil)
+    inscrire!("Attente").recordable.update!(status: "waitlist")
+    doc = Recording.compose!(bucket: @activity, creator: @user, title: "plan.pdf",
+                             recordable: TrainingDocument.new(name: "Plan d'accès", uploaded_by: "team", uploaded_at: Time.current))
+    doc.recordable.file.attach(io: StringIO.new("%PDF"), filename: "plan.pdf", content_type: "application/pdf")
+
+    f = lire("/api/v1/my/academy/sessions/#{@list.id}/messages/new")["academy_session_message_form"]
+    assert_equal [ [ @ada.id, true ], [ @bruno.id, true ], [ sans.id, false ] ], f["candidates"].map { |c| c.values_at("registration_id", "checked") }
+    assert_nil f["candidates"].last["email"]
+    assert_equal %w[bcc visible], f["modes"].map { |m| m["value"] }
+    assert_equal [ "fanny@exemple.org" ], f["facilitators"].map { |c| c["email"] }
+    assert_equal [ [ doc.id, "Plan d'accès" ] ], f["documents"].map { |d| d.values_at("id", "name") }
+    assert_nil f["source"]
+    assert_equal "/app/academy/sessions/#{@list.id}/messages/new", lire.dig("academy_session_emails", "write_url")
+  end
+
+  test "starting from an email of another session: prefilled, and only its own files travel" do
+    autre = Project.create!(hub: @hub, name: "Session de printemps", kind: "academy", creator: @user, access: "invite_only", training_type: @type)
+    autre.project_memberships.create!(user: @user)
+    autre.install_tool!(kind: "participant_list", name: "Participants", creator: @user)
+    contact = @hub.contacts.create!(kind: "person", first_name: "Dora", last_name: "Exemple", email: "dora@exemple.org")
+    dora = Recording.compose!(bucket: autre, creator: @user, title: "Dora", recordable: Participant.new(contact: contact, status: "confirmed", source: "manual"))
+    source = perform_enqueued_jobs do
+      Academio::TrainingMessages.compose!(project: autre, author: @user, attributes: { subject: "Infos de l'an passé", body: "<p>Rendez-vous à la ferme.</p>", recipients_mode: "visible" },
+                                          participant_ids: [ dora.recordable_id ], cc_facilitators: false,
+                                          files: [ { io: StringIO.new("%PDF"), filename: "carte.pdf", content_type: "application/pdf" } ])
+    end
+    etranger = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("x"), filename: "ailleurs.pdf")
+
+    f = lire("/api/v1/my/academy/sessions/#{@list.id}/messages/new")["academy_session_message_form"]
+    assert_equal [ source.id ], f["reusable"].map { |r| r["id"] }
+    f = lire("/api/v1/my/academy/sessions/#{@list.id}/messages/new?from=#{source.id}")["academy_session_message_form"]
+    assert_equal [ "Infos de l'an passé", "visible" ], f["source"].values_at("subject", "recipients_mode")
+    assert_includes f.dig("source", "body_html"), "Rendez-vous à la ferme."
+    assert_equal [ "carte.pdf" ], f.dig("source", "files").map { |x| x["name"] }
+    assert_empty f["reusable"], "the source is not offered twice"
+
+    blob_id = f.dig("source", "files", 0, "id")
+    assert_enqueued_jobs 1, only: TrainingMessageDeliveryJob do
+      post "/api/v1/participant_lists/#{@list.id}/messages", headers: ORIGIN, as: :json,
+           params: { subject: "Infos pratiques", body: "<p>Rendez-vous à la ferme.</p>", participant_ids: [ @ada.id ],
+                     source_message_id: source.id, carried_file_ids: [ blob_id, etranger.id ] }
+    end
+    assert_response :created
+    message = TrainingMessage.find(JSON.parse(response.body).dig("message", "id"))
+    assert_equal [ "carte.pdf" ], message.files.map { |x| x.filename.to_s }
+    assert_equal source.id, message.source_message_id
+    assert_equal [ "ada@exemple.org" ], message.recipients.reject(&:excluded).map(&:email)
+  end
+
+  test "the form and the send are for who writes in the session; a Bearer token sends nothing" do
+    ecrire!
+    message = @activity.training_messages.last
+    message.update!(status: "failed")
+    cleo = inscrire!("Cleo")
+    token = ApiToken.create!(user: @user, hub: @hub, name: "script", scopes: %w[projecto])
+    bearer = { "Authorization" => "Bearer #{token.raw_token}" }
+    [ [ "/api/v1/participant_lists/#{@list.id}/messages", { subject: "Non", body: "<p>Non</p>" } ],
+      [ "/api/v1/participant_lists/#{@list.id}/messages/#{message.id}/retry", {} ],
+      [ "/api/v1/participants/#{cleo.id}/catch_up_messages", {} ] ].each do |path, params|
+      post path, params: params, headers: bearer
+      assert_response :forbidden
+      assert_equal "screen_only", JSON.parse(response.body).dig("error", "code"), path
+    end
+    assert_equal 1, @activity.training_messages.count
+    assert message.reload.failed?
+
+    # Qui ne fait que lire la session n'a pas de formulaire.
+    activity = @activity
+    stub_singleton(Project, :accessible_to, ->(*_a, **_k) { Project.none }) do
+      stub_singleton(Project, :readable_in_hub, ->(*_a, **_k) { Project.where(id: activity.id) }) do
+        get "/api/v1/my/academy/sessions/#{@list.id}/messages/new"
+        assert_response :forbidden
+        assert_equal "read_only_project", JSON.parse(response.body).dig("error", "code")
+      end
+    end
+  end
+
   test "outside the project, a message of another session, or another hub: 404" do
     other = Project.create!(hub: @hub, name: "Autre", kind: "academy", creator: @user, access: "invite_only")
     other.project_memberships.create!(user: @user)
@@ -155,6 +236,8 @@ class ApiAcademySessionEmailsTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/academy/sessions/#{@list.id}/emails"
     assert_response :not_found
     get "/api/v1/my/academy/sessions/#{@list.id}/messages/#{message.id}"
+    assert_response :not_found
+    get "/api/v1/my/academy/sessions/#{@list.id}/messages/new"
     assert_response :not_found
 
     sign_in_as users(:one)

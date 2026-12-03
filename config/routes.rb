@@ -2955,6 +2955,7 @@ end
       get "my/academy/sessions/:id/workflow", to: "my_academy_workflows#show"
       # v2 : l'onglet « E-mails » d'une session, et un e-mail écrit aux participant·es.
       get "my/academy/sessions/:id/emails", to: "my_academy_emails#show"
+      get "my/academy/sessions/:id/messages/new", to: "my_academy_emails#compose"
       get "my/academy/sessions/:id/messages/:message_id", to: "my_academy_emails#message", constraints: { message_id: /\d+/ }
       # v2 : l'onglet Reporting de l'Academy (Finances, Remplissage), en lecture.
       get "my/academy/reporting/finances", to: "my_academy_reporting#finances"

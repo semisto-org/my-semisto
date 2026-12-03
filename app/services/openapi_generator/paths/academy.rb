@@ -299,7 +299,7 @@ class OpenapiGenerator
           "/participant_lists/{participant_list_id}/messages" => {
             "get" => { "summary" => "Emails written to the session's participants (sent from formations@semisto.org), newest first, plus `catch_ups`: live registrations that missed earlier emails (registered after a send).",
                        "parameters" => [ list ] },
-            "post" => { "summary" => "Write to the participants — Academio::TrainingMessages.compose!. One email, like from Gmail: `recipients_mode` bcc (To: formations@, everyone Bcc) or visible (To: everyone). Sent from formations@ via the Gmail API when its token is set (it lands in its Sent folder), otherwise by the app with formations@ in copy; reply-to formations@. No template: the body, then a footer with the My Semisto activity link and the login address. 422 invalid (no_recipient…).",
+            "post" => { "summary" => "Write to the participants — Academio::TrainingMessages.compose!. One email, like from Gmail: `recipients_mode` bcc (To: formations@, everyone Bcc) or visible (To: everyone). Sent from formations@ via the Gmail API when its token is set (it lands in its Sent folder), otherwise by the app with formations@ in copy; reply-to formations@. No template: the body, then a footer with the My Semisto activity link and the login address. 422 invalid (no_recipient…). Screen session only: a Bearer token gets 403 screen_only. 429 too_many past 20 emails an hour.",
                         "parameters" => [ list, param("subject", required: true), param("body", required: true, description: "HTML."),
                                           param("recipients_mode", enum: TrainingMessage::RECIPIENTS_MODES),
                                           param("participant_ids", type: "array", items: { "type" => "integer" },
@@ -307,14 +307,16 @@ class OpenapiGenerator
                                           param("cc_facilitators", type: "boolean", description: "Copy the session's facilitators (default true)."),
                                           param("files", type: "array", items: { "type" => "string" }, description: "signed_id from POST /direct_uploads."),
                                           param("document_ids", type: "array", items: { "type" => "integer" }, description: "Recording ids of this session's documents to attach."),
-                                          param("source_message_id", type: "integer", description: "The email this one was reused from (same activity).") ] }
+                                          param("source_message_id", type: "integer", description: "The email this one was reused from (same activity)."),
+                                          param("carried_file_ids", type: "array", items: { "type" => "integer" },
+                                                description: "Blob ids of the source email's attachments to send again (ignored without source_message_id).") ] }
           },
           "/participant_lists/{participant_list_id}/messages/{id}" => {
             "get" => { "summary" => "One written email: body, files, channel, and its recipients (delivered, catch-up, or left out at sending).",
                        "parameters" => [ list, id_param("id", "Message id.") ] }
           },
           "/participant_lists/{participant_list_id}/messages/{id}/retry" => {
-            "post" => { "summary" => "Send again an email whose delivery failed. 422 not_failed.",
+            "post" => { "summary" => "Send again an email whose delivery failed. 422 not_failed. Screen session only: a Bearer token gets 403 screen_only.",
                         "parameters" => [ list, id_param("id", "Message id.") ] }
           },
           "/participant_lists/{participant_list_id}/training_packs" => {
@@ -397,7 +399,7 @@ class OpenapiGenerator
                                          ContactAttributesWritable::COORDINATE_FIELDS.map { |f| param(f.to_s) } }
           },
           "/participants/{id}/catch_up_messages" => {
-            "post" => { "summary" => "Catch-up: send this registration, to them alone, the written emails sent before they registered (footer names their login address) — Academio::TrainingMessages.catch_up!. `dismiss=true` stops proposing them instead. 502 send_failed (generic message, the detail stays in the log) when the mail could not leave.",
+            "post" => { "summary" => "Catch-up: send this registration, to them alone, the written emails sent before they registered (footer names their login address) — Academio::TrainingMessages.catch_up!. `dismiss=true` stops proposing them instead. 502 send_failed (generic message, the detail stays in the log) when the mail could not leave. Screen session only: a Bearer token gets 403 screen_only.",
                         "parameters" => [ participant, param("dismiss", type: "boolean") ] }
           },
           "/participants/{participant_id}/payment_plan" => {
