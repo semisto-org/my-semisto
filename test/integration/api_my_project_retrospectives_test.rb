@@ -143,6 +143,7 @@ class ApiMyProjectRetrospectivesTest < ActionDispatch::IntegrationTest
     end
     write :patch, "/api/v1/recordings/#{ids.last}", { voted: true }
     assert_response :unprocessable_content, "three tokens per person"
+    assert_includes response.body, "Tu as déjà posé tes 3 gommettes", "the refusal says it in French, not « Translation missing »"
     r = read_retro(rec)["retrospective"]
     assert_equal 0, r["votes_left"]
     assert_equal [ 1, 1, 1, 0 ], r["notes"].map { _1["votes_count"] }
@@ -155,6 +156,30 @@ class ApiMyProjectRetrospectivesTest < ActionDispatch::IntegrationTest
     assert_equal 2, r["votes_left"], "a trashed note no longer holds a token"
     assert_equal %w[keep start stop], r["notes"].map { _1["kind"] }
     assert_equal 3, read["retrospectives"].first["notes_count"]
+  end
+
+  test "a note's text is squished, never blank, and only its author rewrites it" do
+    rec = retro
+    write :post, "/api/v1/recordings", { type: "RetroNote", project_id: @project.id, parent_id: rec.id, kind: "high", title: "  La   visite\n à deux " }
+    assert_response :created
+    mine = JSON.parse(response.body).dig("recording", "id")
+    assert_equal "La visite à deux", Recording.find(mine).title
+
+    write :post, "/api/v1/recordings", { type: "RetroNote", project_id: @project.id, parent_id: rec.id, kind: "high", title: "   " }
+    assert_response :unprocessable_content
+    assert_equal "title_required", JSON.parse(response.body).dig("error", "code")
+
+    write :patch, "/api/v1/recordings/#{mine}", { title: " Le  chantier " }
+    assert_response :success
+    assert_equal "Le chantier", Recording.find(mine).title
+
+    theirs = backstage { rec.recordable.add_note!(kind: "keep", text: "La palette", creator: @other) }
+    write :patch, "/api/v1/recordings/#{theirs.id}", { title: "Autre chose" }
+    assert_response :forbidden
+    assert_equal "not_editable", JSON.parse(response.body).dig("error", "code")
+    assert_equal "La palette", theirs.reload.title
+    write :patch, "/api/v1/recordings/#{theirs.id}", { voted: true }
+    assert_response :success, "voting stays open to everyone"
   end
 
   test "a reader cannot stick, vote or take off a note" do
