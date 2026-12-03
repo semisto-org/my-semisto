@@ -18,6 +18,9 @@ fr:
       rate_placeholder: "Non fixé"
       rate_hint: "Laissé vide, aucun écran ne compare les projets à un repère ni ne valorise les heures hors forfait. À fixer quand l'équipe l'a décidé."
       save: "Enregistrer"
+      errors:
+        hourly_rate: "Le taux horaire de référence doit être un montant en euros, de %{min} € à %{max} €. Laisse le champ vide tant qu'il n'est pas fixé."
+        safety_months: "Le seuil de sécurité va de 0,5 à 24 mois, par demi-mois."
       updated: "Réglages des Finances enregistrés."
     nav:
       label: "Sections de la lentille Finances"

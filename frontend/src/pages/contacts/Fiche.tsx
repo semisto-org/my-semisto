@@ -186,7 +186,14 @@ function Gestes({ d }: { d: FicheContactCrm }) {
           onConfirmer={() =>
             supprimer.mutate(undefined, {
               onSuccess: (r) => navigate("/contacts", { state: { message: r.message } }),
-              onError: () => setErreur((a) => ({ texte: "La fiche n'a pas pu être supprimée. Réessaie.", n: (a?.n ?? 0) + 1 })),
+              onError: (error) => {
+                // A 403: deleting needs the Contacts access in this hub, retrying will not help.
+                const forbidden = error instanceof ApiError && error.status === 403;
+                const texte = forbidden
+                  ? "Supprimer une fiche demande l'accès aux Contacts dans ce hub. Demande-le à un·e admin du hub."
+                  : "La fiche n'a pas pu être supprimée. Réessaie.";
+                setErreur((a) => ({ texte, n: (a?.n ?? 0) + 1 }));
+              },
             })
           }
         />
@@ -309,7 +316,9 @@ function Identite({ d }: { d: FicheContactCrm }) {
 function Commentaires({ d }: { d: FicheContactCrm }) {
   const commenter = useCommenterContactCrm(d.contact.id);
   const editeur = useRef<EditeurHandle>(null);
-  const [erreur, setErreur] = useState<string | null>(null);
+  // Keyed on a counter: the same alert twice in a row is a new node, read again.
+  const [error, setError] = useState<{ text: string; count: number } | null>(null);
+  const showError = (text: string) => setError((previous) => ({ text, count: (previous?.count ?? 0) + 1 }));
   const [annonce, setAnnonce] = useState("");
   const [focusDernier, setFocusDernier] = useState(false);
   const liste = useRef<HTMLOListElement>(null);
@@ -327,11 +336,11 @@ function Commentaires({ d }: { d: FicheContactCrm }) {
     if (commenter.isPending) return;
     const html = editeur.current?.html() ?? "";
     if (!html.replace(/<[^>]*>/g, "").trim()) {
-      setErreur("Écris ton commentaire avant de le publier.");
+      showError("Écris ton commentaire avant de le publier.");
       editeur.current?.focus();
       return;
     }
-    setErreur(null);
+    setError(null);
     commenter.mutate(html, {
       onSuccess: (r) => {
         editeur.current?.vider();
@@ -340,7 +349,7 @@ function Commentaires({ d }: { d: FicheContactCrm }) {
         setFocusDernier(true);
       },
       onError: () => {
-        setErreur("Le commentaire n'a pas pu être publié. Ton texte est gardé.");
+        showError("Le commentaire n'a pas pu être publié. Ton texte est gardé.");
         editeur.current?.focus();
       },
     });
@@ -384,13 +393,13 @@ function Commentaires({ d }: { d: FicheContactCrm }) {
             id="nouveau-commentaire"
             label="Ajouter un commentaire"
             labelledBy="nouveau-commentaire-libelle"
-            describedBy={erreur ? "erreur-commentaire" : undefined}
+            describedBy={error ? "erreur-commentaire" : undefined}
             initial=""
           />
         </div>
-        {erreur && (
-          <p id="erreur-commentaire" role="alert" className="m-0 text-sm font-bold text-red-700">
-            {erreur}
+        {error && (
+          <p key={error.count} id="erreur-commentaire" role="alert" className="m-0 text-sm font-bold text-red-700">
+            {error.text}
           </p>
         )}
         <div>

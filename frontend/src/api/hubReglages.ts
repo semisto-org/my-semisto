@@ -355,3 +355,70 @@ export const useUpdateMarketplace = () =>
   useEcriture<{ moderator_ids: number[]; monthly_reward_cap: string }, unknown>((body) =>
     api("/hub_settings/marketplace", { method: "PATCH", body }),
   );
+
+// C8 (part B): the carnets.
+export type NotebookPdf = { filename: string; byte_size: number; size_label: string; download_url: string };
+export type Notebook = {
+  id: number;
+  title: string;
+  description: string;
+  description_text: string;
+  published: boolean;
+  state_label: string;
+  author_ids: number[];
+  authors_label: string;
+  proposed_label: string | null;
+  pdf: NotebookPdf | null;
+  stage_label?: string;
+  workshop_url?: string;
+  stats_label?: string | null;
+  decline_note?: string;
+};
+export type NotebooksSettings = CadreReglages & {
+  candidates: MemberCandidate[];
+  open_requests: number;
+  proposals: Notebook[];
+  carnets: Notebook[];
+  declined: Notebook[];
+};
+export type NotebookFields = { title: string; description: string; author_ids: number[]; pdf?: string; published?: boolean };
+export type NotebookReader = { member_id: number; name: string; opens: number; last_read_at: string };
+
+export const useNotebooksSettings = (enabled = true) => useQuery(lecture<NotebooksSettings>("notebooks", "hub_reglages_notebooks", enabled));
+export function useNotebookReaders(id: number, enabled: boolean) {
+  return useQuery({
+    queryKey: [...CLE, "notebooks", id, "readers"],
+    queryFn: ({ signal }) => api<{ carnet: { readers: NotebookReader[] } }>(`/hub_settings/notebooks/${id}`, { signal }).then((r) => r.carnet.readers),
+    enabled,
+  });
+}
+export const useCreateNotebook = () =>
+  useEcriture<NotebookFields, { carnet: { id: number } }>((carnet) => api("/hub_settings/notebooks", { method: "POST", body: { carnet } }));
+export const useUpdateNotebook = () =>
+  useEcriture<NotebookFields & { id: number }, unknown>(({ id, ...carnet }) => api(`/hub_settings/notebooks/${id}`, { method: "PATCH", body: { carnet } }));
+export const usePublishNotebook = () =>
+  useEcriture<{ id: number; publish: boolean }, unknown>(({ id, publish }) =>
+    api(`/hub_settings/notebooks/${id}/${publish ? "publish" : "unpublish"}`, { method: "PATCH" }),
+  );
+export const useDeleteNotebook = () => useEcriture<number, unknown>((id) => api(`/hub_settings/notebooks/${id}`, { method: "DELETE" }));
+
+export type NotebookTeamSettings = CadreReglages & { candidates: MemberCandidate[]; reviewer_ids: number[]; designer_ids: number[] };
+export const useNotebookTeamSettings = (enabled = true) =>
+  useQuery(lecture<NotebookTeamSettings>("notebook-team", "hub_reglages_notebook_team", enabled));
+export const useUpdateNotebookTeam = () =>
+  useEcriture<{ reviewer_ids: number[]; designer_ids: number[] }, unknown>((body) => api("/hub_settings/notebook_team", { method: "PATCH", body }));
+
+export type NotebookRequest = { id: number; title: string; votes: number; votes_label: string; asked_label: string; description_text: string };
+export type NotebookRequestsSettings = CadreReglages & {
+  open: NotebookRequest[];
+  resolved: { id: number; title: string; state_label: string }[];
+  published_carnets: { id: number; title: string }[];
+};
+export const useNotebookRequestsSettings = (enabled = true) =>
+  useQuery(lecture<NotebookRequestsSettings>("notebook-requests", "hub_reglages_notebook_requests", enabled));
+export const useNotebookRequestAction = () =>
+  useEcriture<{ id: number; action: "fulfill" | "close" | "reopen" | "delete"; carnet_id?: number }, unknown>(({ id, action, carnet_id }) =>
+    action === "delete"
+      ? api(`/hub_settings/notebook_requests/${id}`, { method: "DELETE" })
+      : api(`/hub_settings/notebook_requests/${id}/${action}`, { method: "PATCH", body: carnet_id ? { carnet_id } : undefined }),
+  );

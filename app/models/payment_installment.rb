@@ -7,7 +7,7 @@ class PaymentInstallment < ApplicationRecord
   belongs_to :payment, optional: true
   has_many :academy_email_deliveries, dependent: :nullify
 
-  validates :amount_cents, numericality: { only_integer: true, greater_than: 0 }
+  validates :amount_cents, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: 2_147_483_647 }
 
   # Les deux rappels automatiques, en jours autour de l'échéance. LA RÈGLE VIT
   # ICI : le job l'applique, la sous-page « Emails » l'annonce.
