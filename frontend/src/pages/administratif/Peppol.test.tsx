@@ -184,6 +184,8 @@ describe("Administratif, factures Peppol", () => {
     fireEvent.click(within(fiche).getByRole("button", { name: "Créer la dépense" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/administratif/depenses"));
     expect(router.state.location.search).toBe("?exercice=2026&piece=77&mode=modifier");
+    // Dépenses dit le message de la création (état de navigation).
+    expect(router.state.location.state).toEqual({ annonce: "Dépense créée depuis la facture. Complète le pôle et la catégorie." });
   });
 
   it("exercice clôturé : les gestes le disent et ne partent pas ; un refus du serveur s'affiche dans le tiroir", async () => {
@@ -221,6 +223,28 @@ describe("Administratif, factures Peppol", () => {
     fireEvent.click(tableau().getByRole("button", { name: "Remettre à traiter « Énergie Exemple, facture 7 »" }));
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Facture remise à traiter."));
     expect(appels.find((a) => a.method === "POST")!.url).toBe("/api/v1/my/administratif/peppol/3/remettre");
+  });
+
+  it("remettre à traiter depuis une rangée : la rangée s'en va, le focus va à sa voisine, sinon au titre", async () => {
+    const autre: LigneTraitee = { ...TRAITEE, id: 4, nom: "Eau Exemple, facture 9", fournisseur: "Eau Exemple" };
+    const lignes: LigneTraitee[] = [TRAITEE, autre];
+    const liste: ListePeppol = { ...LISTE, vue: "traitees", colonnes: colonnes("peppol_traitees", ["date", "nom", "statut", "depense", "ttc"], ["nom"]), lignes, total: 2, totaux: { ttc_cents: 5000 } };
+    stub({
+      liste,
+      geste: (url) => {
+        const id = Number(url.match(/peppol\/(\d+)\/remettre/)![1]);
+        lignes.splice(lignes.findIndex((f) => f.id === id), 1);
+        return Promise.resolve(new Response(JSON.stringify({ facture: FICHE, message: "Facture remise à traiter." }), { status: 200 }));
+      },
+    });
+    renderPage("/administratif/peppol?vue=traitees");
+    await screen.findByTestId("tableau");
+    fireEvent.click(tableau().getByRole("button", { name: "Remettre à traiter « Énergie Exemple, facture 7 »" }));
+    await waitFor(() => expect(tableau().queryByText("Énergie Exemple, facture 7")).not.toBeInTheDocument());
+    await waitFor(() => expect(tableau().getByRole("link", { name: "Ouvrir la facture « Eau Exemple, facture 9 »" })).toHaveFocus());
+
+    fireEvent.click(tableau().getByRole("button", { name: "Remettre à traiter « Eau Exemple, facture 9 »" }));
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toHaveFocus());
   });
 
   it("récupérer les factures : le bouton relève la boîte et annonce le résultat ; un refus se lit", async () => {

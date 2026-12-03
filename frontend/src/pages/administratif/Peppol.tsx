@@ -61,6 +61,16 @@ export function Peppol() {
   // Après un geste qui sort la facture de la vue, le focus va à la rangée
   // voisine (lu par le tiroir à sa fermeture) ; undefined : l'ouvreur.
   const retourApres = useRef<number | null | undefined>(undefined);
+  // « Remettre à traiter » depuis une rangée des Traitées : la rangée s'en va,
+  // le focus va à sa voisine une fois la liste relue (sinon au titre).
+  const remise = useRef<{ retiree: number; cible: number | null } | null>(null);
+  const liste = requete.data;
+  useEffect(() => {
+    const r = remise.current;
+    if (!r || !liste || liste.lignes.some((f) => f.id === r.retiree)) return;
+    remise.current = null;
+    lienDeRangee(r.cible)?.focus();
+  }, [liste]);
 
   const poserColonnes = (c: Colonnes) =>
     client.setQueriesData<ListePeppol>({ queryKey: ["administratif", "peppol"] }, (d) => (d ? { ...d, colonnes: c } : d));
@@ -104,7 +114,9 @@ export function Peppol() {
                 <Tableau<LigneTraitee>
                   legende="Factures Peppol traitées"
                   colonnes={l.colonnes}
-                  definitions={definitionsTraitees(l, params, setAnnonce, relire)}
+                  definitions={definitionsTraitees(l, params, setAnnonce, relire, (id) => {
+                    remise.current = id === null ? null : { retiree: id, cible: voisine(l, id) };
+                  })}
                   lignes={l.lignes as LigneTraitee[]}
                   cle={(f) => f.id}
                   courante={facture}
@@ -143,7 +155,7 @@ export function Peppol() {
                   fermerTiroir();
                 }
               }}
-              allerDepense={(url) => naviguer(url.replace(/^\/app/, ""))}
+              allerDepense={(url, message) => naviguer(url.replace(/^\/app/, ""), { state: { annonce: message } })}
               retour={() => {
                 const cible = retourApres.current;
                 if (cible === undefined) return null;
@@ -298,6 +310,7 @@ function definitionsTraitees(
   params: URLSearchParams,
   annoncer: (t: string) => void,
   relire: () => void,
+  noterRemise: (id: number | null) => void,
 ): Record<string, DefinitionColonne<LigneTraitee>> {
   return {
     date: { rendu: (f) => jour(f.date) },
@@ -322,7 +335,7 @@ function definitionsTraitees(
             <span className="sr-only"> « {f.depense.nom} »</span>
           </Lien>
         ) : f.remettre ? (
-          <Remettre id={f.id} nom={f.nom} annoncer={annoncer} apres={relire} />
+          <Remettre id={f.id} nom={f.nom} annoncer={annoncer} noter={noterRemise} apres={relire} />
         ) : null,
     },
     ttc: { droite: true, rendu: (f) => euros(f.ttc_cents), total: euros(l.totaux.ttc_cents) },
@@ -330,7 +343,19 @@ function definitionsTraitees(
 }
 
 // « Remettre à traiter », depuis la rangée d'une facture écartée.
-function Remettre({ id, nom, annoncer, apres }: { id: number; nom: string; annoncer: (t: string) => void; apres: () => void }) {
+function Remettre({
+  id,
+  nom,
+  annoncer,
+  noter,
+  apres,
+}: {
+  id: number;
+  nom: string;
+  annoncer: (t: string) => void;
+  noter: (id: number | null) => void;
+  apres: () => void;
+}) {
   const [enCours, setEnCours] = useState(false);
   return (
     <button
@@ -340,12 +365,14 @@ function Remettre({ id, nom, annoncer, apres }: { id: number; nom: string; annon
       onClick={() => {
         if (enCours) return;
         setEnCours(true);
+        noter(id);
         gestePeppol(id, "remettre").then(
           (r) => {
             annoncer(`${r.message} « ${nom} »`);
             apres();
           },
           (e) => {
+            noter(null);
             setEnCours(false);
             annoncer(messageRefus(refusDe(e)));
           },
@@ -375,7 +402,7 @@ function TiroirFacture({
   onFermer: () => void;
   // Le message du geste ; `sortie` : la facture quitte la vue (fermer le tiroir).
   apres: (message: string, sortie: boolean) => void;
-  allerDepense: (url: string) => void;
+  allerDepense: (url: string, message: string) => void;
   retour: () => HTMLElement | null;
 }) {
   const [q, setQ] = useState("");
@@ -439,7 +466,7 @@ function Fiche({
   annoncer: (t: string) => void;
   onFermer: () => void;
   apres: (message: string, sortie: boolean) => void;
-  allerDepense: (url: string) => void;
+  allerDepense: (url: string, message: string) => void;
 }) {
   const client = useQueryClient();
   const titre = useRef<HTMLHeadingElement>(null);
@@ -463,7 +490,7 @@ function Fiche({
           // Comme la v1 : la fiche de la dépense, à compléter (pôle, catégorie).
           annoncer(r.message);
           void client.invalidateQueries({ queryKey: ["administratif"] });
-          allerDepense(`${r.depense.url}&mode=modifier`);
+          allerDepense(`${r.depense.url}&mode=modifier`, r.message);
           return;
         }
         if (geste === "remettre") {
