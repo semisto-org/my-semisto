@@ -41,6 +41,9 @@ class Administratio::AccueilVue
     }
   end
 
+  # La coquille seule (barre, structures, exercices), pour les autres écrans.
+  def cadre = { contexte: contexte, barre: barre }
+
   # La plage de l'exercice choisi (nil : tous), la même règle que
   # `Administratio::Exercice#exercice_periode` : l'exercice propre de la
   # structure regardée quand il commence cette année-là, sinon l'année civile.
@@ -250,7 +253,7 @@ class Administratio::AccueilVue
           echeance: item.due_on.iso8601,
           jours_de_retard: item.overdue?(today) ? item.days_late(today) : nil,
           montant_cents: item.amount_cents,
-          url: CHEMINS.public_send(item.kind == :expense ? :administratio_expense_path : :administratio_revenue_path, item.id)
+          url: item.kind == :expense ? depense_v2(item.id) : CHEMINS.administratio_revenue_path(item.id)
         }
       end
     }
@@ -270,7 +273,7 @@ class Administratio::AccueilVue
           indice: l.hint && t("accueil.a_traiter.hints.#{l.hint.first}", **l.hint.last),
           ton: TONS.fetch(l.ton),
           nombre: l.count,
-          montant_cents: l.amount_cents.to_i.positive? ? l.amount_cents : nil,
+          montant_cents: l.amount_cents.to_i.positive? ? l.amount_cents.to_i : nil,
           url: v1(:"administratio_#{route}_path", **args)
         }
       end
@@ -304,7 +307,7 @@ class Administratio::AccueilVue
       depenses: {
         url: v1(:administratio_expenses_path),
         pieces: expenses.for_period(exercice_periode).recent.limit(5).map do |d|
-          piece(d, d.invoice_date, d.supplier, CHEMINS.edit_administratio_expense_path(d))
+          piece(d, d.invoice_date, d.supplier, depense_v2(d.id))
         end
       }
     }
@@ -320,11 +323,19 @@ class Administratio::AccueilVue
 
   # Un écran v1, avec la structure regardée et l'exercice choisi (la v1 le
   # retient en session : on y arrive sur le même exercice qu'ici).
+  # Les écrans déjà refaits en React prennent la place de leur écran v1, avec
+  # les mêmes paramètres.
+  V2 = { administratio_expenses_path: "/app/administratif/depenses" }.freeze
+
   def v1(chemin, **args)
     base = { exercice: annee || Administratio::Exercice::TOUS }
     base[:structure_id] = structure.id if structure
+    return "#{V2[chemin]}?#{base.merge(args).to_query}" if V2.key?(chemin)
     CHEMINS.public_send(chemin, base.merge(args))
   end
+
+  # Une dépense s'ouvre dans le tiroir de la liste v2.
+  def depense_v2(id) = v1(:administratio_expenses_path, piece: id)
 
   def t(cle, **args) = I18n.t("administratio.#{cle}", **args)
 end
