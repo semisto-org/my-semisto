@@ -108,7 +108,7 @@ function Retour({ r }: { r: RetourSeance }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span role="img" aria-label={`Note : ${r.rating_label}`} className="text-lg leading-none text-humus-500">
           {"★".repeat(r.rating)}
-          <span className="text-loam-300">{"★".repeat(Math.max(0, MAX - r.rating))}</span>
+          <span className="text-loam-400">{"★".repeat(Math.max(0, MAX - r.rating))}</span>
         </span>
         {r.recommend_label && (
           <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${r.recommend ? "bg-success-50 text-success-700" : "bg-loam-100 text-loam-700"}`}>
