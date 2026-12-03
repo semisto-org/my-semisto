@@ -50,8 +50,11 @@ class SalesInvoiceDelivery
   end
 
   # Ce qui empêche d'envoyer, en clair (vide = envoyable).
-  def blockers
-    t = ->(key) { I18n.t("administratio.sales_invoices.delivery.blockers.#{key}") }
+  def blockers = blocker_entries.map(&:last)
+
+  # Les mêmes, en paires [code, message] : le code nommé sert l'API.
+  def blocker_entries
+    t = ->(key) { [ key.to_s, I18n.t("administratio.sales_invoices.delivery.blockers.#{key}") ] }
     reasons = []
     reasons << t.(:not_issued) unless @invoice.issued?
     if direct_email?

@@ -30,6 +30,7 @@ export function CadreAdministratif<T extends Donnees>({
   lentille,
   requete,
   actions,
+  structureRequise = false,
   children,
 }: {
   titre: string;
@@ -38,6 +39,8 @@ export function CadreAdministratif<T extends Donnees>({
   lentille: boolean | null;
   requete: UseQueryResult<T>;
   actions?: (donnees: T) => ReactNode;
+  // L'écran regarde toujours UNE structure (TVA, caisse) : pas de « Toutes ».
+  structureRequise?: boolean;
   children: (donnees: T) => ReactNode;
 }) {
   const h1 = useRef<HTMLHeadingElement>(null);
@@ -46,7 +49,7 @@ export function CadreAdministratif<T extends Donnees>({
 
   return (
     <div className="flex min-w-0 max-w-[1280px] flex-col gap-6 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-10">
-      {donnees && !refuse ? <BarreAdministratif barre={donnees.barre} contexte={donnees.contexte} ecran={ecran} /> : <div className="hidden lg:block" />}
+      {donnees && !refuse ? <BarreAdministratif barre={donnees.barre} contexte={donnees.contexte} ecran={ecran} structureRequise={structureRequise} /> : <div className="hidden lg:block" />}
 
       <div className="flex min-w-0 flex-col gap-6">
         <header className="flex flex-wrap items-end justify-between gap-4">
@@ -94,7 +97,7 @@ export function CadreAdministratif<T extends Donnees>({
 
 // ── La barre ───────────────────────────────────────────────────────────────
 
-function BarreAdministratif({ barre, contexte, ecran }: { barre: Barre; contexte: ContexteAdministratif; ecran: string }) {
+function BarreAdministratif({ barre, contexte, ecran, structureRequise }: { barre: Barre; contexte: ContexteAdministratif; ecran: string; structureRequise: boolean }) {
   const [ouverte, setOuverte] = useState(false);
   const idNav = useId();
   const location = useLocation();
@@ -103,7 +106,7 @@ function BarreAdministratif({ barre, contexte, ecran }: { barre: Barre; contexte
 
   return (
     <aside className={`${carte} flex min-w-0 flex-col gap-3 p-3 lg:sticky lg:top-6`} aria-label="Administratif">
-      <ChoixStructure contexte={contexte} />
+      <ChoixStructure contexte={contexte} requise={structureRequise} />
       <ChoixExercice contexte={contexte} />
       <button
         type="button"
@@ -265,7 +268,7 @@ function Deroulant({
   );
 }
 
-function ChoixStructure({ contexte }: { contexte: ContexteAdministratif }) {
+function ChoixStructure({ contexte, requise }: { contexte: ContexteAdministratif; requise: boolean }) {
   const { search, pathname } = useLocation();
   const { structures, structure } = contexte;
   const affichee = structure ?? (structures.length === 1 ? structures[0]! : null);
@@ -279,12 +282,14 @@ function ChoixStructure({ contexte }: { contexte: ContexteAdministratif }) {
     );
   }
   const choix = [
-    { cle: "toutes", libelle: "Toutes les structures", vers: pathname + avec(search, { structure_id: null }), actif: !structure },
+    ...(requise ? [] : [{ cle: "toutes", libelle: "Toutes les structures", vers: pathname + avec(search, { structure_id: null }), actif: !structure }]),
     ...structures.map((s) => ({ cle: String(s.id), libelle: s.nom, vers: pathname + avec(search, { structure_id: String(s.id) }), actif: structure?.id === s.id })),
   ];
-  const detail = structure ? "Filtre de cet écran" : `${structures.length} structures`;
+  const detail = requise ? "Déclarante" : structure ? "Filtre de cet écran" : `${structures.length} structures`;
   return <Deroulant libelle="Structure" valeur={nom} detail={detail} choix={choix} testid="structure" />;
 }
+
+const SANS_PERIODE = { periode: null, quarter: null, piece: null };
 
 function ChoixExercice({ contexte }: { contexte: ContexteAdministratif }) {
   const { search, pathname } = useLocation();
@@ -293,16 +298,17 @@ function ChoixExercice({ contexte }: { contexte: ContexteAdministratif }) {
   const statut = (a: number) => (exercices.find((e) => e.annee === a)?.cloture ? "Clôturé" : a === annee ? "En cours" : "Ouvert");
   const valeur = exercice ? `Exercice ${exercice}` : "Tous les exercices";
   const detail = exercice ? statut(exercice) : "Aucun filtre de date";
-  // Changer d'exercice retire le filtre de période, comme en v1.
+  // Changer d'exercice retire les filtres de période et la pièce ouverte, comme
+  // en v1 (`administratio_barre_vers_exercice`) : ils appartenaient à l'ancien.
   const choix = [
     ...exercices.map((e) => ({
       cle: String(e.annee),
       libelle: `Exercice ${e.annee}`,
       detail: statut(e.annee),
-      vers: pathname + avec(search, { exercice: String(e.annee), periode: null }),
+      vers: pathname + avec(search, { exercice: String(e.annee), ...SANS_PERIODE }),
       actif: exercice === e.annee,
     })),
-    { cle: "tous", libelle: "Tous les exercices", vers: pathname + avec(search, { exercice: "tous", periode: null }), actif: exercice === null },
+    { cle: "tous", libelle: "Tous les exercices", vers: pathname + avec(search, { exercice: "tous", ...SANS_PERIODE }), actif: exercice === null },
   ];
   return <Deroulant libelle="Exercice" valeur={valeur} detail={detail} choix={choix} testid="exercice" />;
 }

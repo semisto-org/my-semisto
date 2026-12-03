@@ -1,0 +1,41 @@
+fr:
+  administratif:
+    tva:
+      # v2 : la phrase v1 (`administratio.tva.franchise_hint`) sans son tiret cadratin.
+      franchise_aide: "Pas de déclaration périodique pour cette structure : pas de TVA portée en compte, pas de déduction. Les grilles ne s'appliquent pas, la ventilation reste indicative."
+      # v2 : la valeur vide de l'autoliquidation d'une pièce belge. La v1 affiche
+      # `administratio.expenses.none`, un tiret cadratin : l'écran v2 le dit en mots.
+      autoliquidation_aucune: "Aucune"
+      erreurs:
+        champ_refuse: "Ce champ ne se corrige pas depuis la page TVA."
+        sorte: "Une pièce de la page TVA est une dépense ou une recette."
+      enregistre: "Enregistré."
+  administratio:
+    liste:
+      colonnes:
+        tables:
+          # v2 (A14) : le tableau des pièces du trimestre, page TVA.
+          tva_depenses: &tva_colonnes
+            repere: "État"
+            date: "Date"
+            name: "Libellé"
+            contrepartie: "Fournisseur"
+            vat_number: "N° TVA"
+            vat_rate: "Taux TVA"
+            billing_zone: "Zone"
+            supply_nature: "Nature"
+            eu_vat_rate: "Autoliquidation"
+            expense_type: "Type"
+            category: "Catégorie"
+            poles: "Pôles"
+            status: "Statut"
+            piece: "Pièce"
+            ht: "HT"
+            tva: "TVA"
+            ttc: "TTC"
+            numero: "N° pièce"
+          tva_recettes:
+            <<: *tva_colonnes
+            contrepartie: "Client"
+            legal_rubric: "Rubrique"
+            pole: "Pôle"
