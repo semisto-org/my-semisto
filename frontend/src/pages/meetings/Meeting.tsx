@@ -66,7 +66,7 @@ function Page({ m }: { m: MeetingPage }) {
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
           {m.type && (
-            <Link to={m.type.url.replace(/^\/app/, "")} className={`inline-flex min-h-11 items-center text-xs font-bold uppercase tracking-[0.13em] text-loam-600 no-underline hover:text-brand-700 ${focus}`}>
+            <Link to={m.type.url.replace(/^\/app/, "")} className={`inline-flex min-h-11 min-w-11 items-center text-xs font-bold uppercase tracking-[0.13em] text-loam-600 no-underline hover:text-brand-700 ${focus}`}>
               {m.type.name}
             </Link>
           )}

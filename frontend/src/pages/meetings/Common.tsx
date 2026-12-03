@@ -191,7 +191,7 @@ export function UsefulLinks({ id, links }: { id: string; links: { id: number; la
             <a
               href={l.url}
               {...(l.internal ? {} : { target: "_blank", rel: "noopener noreferrer" })}
-              className={`inline-flex min-h-11 items-center break-all font-bold text-brand-700 underline ${focus}`}
+              className={`inline-flex min-h-11 min-w-11 items-center break-all font-bold text-brand-700 underline ${focus}`}
             >
               {l.label}
               {!l.internal && (

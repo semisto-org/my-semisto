@@ -102,18 +102,20 @@ function Lines({ id }: { id: number }) {
   useEffect(() => {
     if (pret) titre.current?.focus();
   }, [pret]);
-  if (q.isPending)
+  // Lines already read stay on screen when a later reread fails.
+  if (!q.data) {
+    if (q.error)
+      return (
+        <p role="alert" className="m-0 font-bold text-danger-700">
+          Le transcript n'a pas pu être lu. Réessaie dans un instant.
+        </p>
+      );
     return (
       <p role="status" className="m-0 text-loam-600">
         Chargement du transcript…
       </p>
     );
-  if (q.error || !q.data)
-    return (
-      <p role="alert" className="m-0 font-bold text-danger-700">
-        Le transcript n'a pas pu être lu. Réessaie dans un instant.
-      </p>
-    );
+  }
   const lignes = q.data.lines;
   return (
     <div className={`${carte} p-5`} data-testid="transcript-lines">
