@@ -525,3 +525,73 @@ export function useFinancesUnitCosts(structureId: string | null, enabled: boolea
     placeholderData: keepPreviousData,
   });
 }
+
+// ── « Nos kilomètres » (F7) ─────────────────────────────────────────────────
+
+export type FinancesMileage = {
+  frame: FinancesFrame;
+  title: string;
+  subtitle: string;
+  periods: Periods;
+  empty: string | null;
+  kpis?: { key: "km" | "cost" | "co2" | "shared"; label: string; value: string; sub: string; tone: "plus" | "minus" | null; calcul: Calcul | null }[];
+  months?: {
+    title: string;
+    hint: string;
+    legend: { label: string; color: string | null }[];
+    items: { month: string; label: string; km: string | null; per_hour: string | null; parts: { label: string; color: string | null; km: string; height: number }[] }[];
+  };
+  missions?: {
+    title: string;
+    columns: Record<"mission" | "pole" | "km" | "trips" | "per_trip" | "hours" | "per_hour", string>;
+    no_hours: string;
+    rows: { name: string; pole: string; km: string; trips: string; per_trip: string; hours: string; per_hour: string | null; per_hour_bar: number | null }[];
+  };
+  drivers?: { title: string; rate: string; hint: string; items: { name: string; trips: string; km: string; amount: string; bar: number }[] };
+  shared?: {
+    title: string;
+    hint: string;
+    columns: Record<"day" | "mission" | "avoidable", string>;
+    items: { day: string; mission: string; cars: string; avoidable: string }[];
+  };
+  coverage?: string | null;
+};
+
+export function useFinancesMileage(search: URLSearchParams, enabled: boolean) {
+  const q = choisis(search, LEDGER_PARAMS);
+  return useQuery<FinancesMileage>({
+    queryKey: ["finances", "mileage", q],
+    queryFn: ({ signal }) => api<{ finances_mileage: FinancesMileage }>(`/my/finances/mileage${q ? `?${q}` : ""}`, { signal }).then((r) => r.finances_mileage),
+    enabled,
+    placeholderData: keepPreviousData,
+  });
+}
+
+// ── « Comment lire ces chiffres » (F7) ──────────────────────────────────────
+
+export type FinancesMethod = {
+  frame: FinancesFrame;
+  title: string;
+  subtitle: string;
+  sources: { title: string; items: { key: string; name: string; what: string; state: "fresh" | "stale" | "never"; last: string }[] };
+  bridge: {
+    title: string;
+    intro: string;
+    note: string;
+    columns: Record<"step" | "revenues" | "expenses", string>;
+    rows: { key: string; label: string; total: boolean; revenues: string; expenses: string }[];
+  } | null;
+  conventions: { title: string; items: { title: string; body: string }[] };
+  shows: { title: string; items: string[] };
+  accounts: { title: string; body: string };
+  glossary: { title: string; items: { term: string; definition: string }[] };
+};
+
+export function useFinancesMethod(structureId: string | null, enabled: boolean) {
+  return useQuery<FinancesMethod>({
+    queryKey: ["finances", "method", structureId],
+    queryFn: ({ signal }) => api<{ finances_method: FinancesMethod }>(`/my/finances/method${avecStructure(structureId)}`, { signal }).then((r) => r.finances_method),
+    enabled,
+    placeholderData: keepPreviousData,
+  });
+}

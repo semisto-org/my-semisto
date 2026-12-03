@@ -57,6 +57,19 @@ module Api
         render json: { finances_unit_costs: page.as_json }
       end
 
+      # GET /my/finances/mileage?structure_id=&period= (F7) : « Nos kilomètres ».
+      def mileage
+        page = ::Financio::MileagePage.new(hub: current_hub, structure_id: params[:structure_id], period: params[:period])
+        render json: { finances_mileage: page.as_json }
+      end
+
+      # GET /my/finances/method?structure_id= (F7) : « Comment lire ces chiffres ».
+      # (`method` est une méthode de tout objet Ruby : l'action s'appelle autrement.)
+      def method_page
+        page = ::Financio::MethodPage.new(hub: current_hub, structure_id: params[:structure_id])
+        render json: { finances_method: page.as_json }
+      end
+
       # GET /my/finances/planned_expense_form?structure_id= (F2) : ce que le
       # formulaire « Signaler une dépense prévue » propose. L'envoi passe par
       # POST /financio/planned_expenses.
