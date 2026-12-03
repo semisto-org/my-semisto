@@ -2330,7 +2330,7 @@ class OpenapiGenerator
       "/my/academy/sessions/{id}/emails" => { "get" => {
         "summary" => "The « E-mails » tab of an Academy session, as the v1 /participant_lists/{id}/emails screen reads it ({id} = the ParticipantList recording; " \
                      "same guard as /my/academy/sessions/{id}: projecto and a list the bearer can open, no academio lens; 404 otherwise). Read only. " \
-                     "id, entete {session, onglets, reglages}, can_write, write_url (v1 compose screen) or null, " \
+                     "id, entete {session, onglets, reglages}, can_write, write_url (/app compose screen) or null, " \
                      "messages [{id, subject, status (sending|sent|failed), status_label, meta, url}] (written emails, newest first), " \
                      "catch_ups [{registration_id, name, count, missed, send_label}] (people who registered after a written email; send or dismiss with POST /participants/{id}/catch_up_messages), " \
                      "journal {kinds [{value, label}], participants [{id, name}], rows [{id, sent_at, sent_at_label, registration_id, name, url, kind, kind_label, seance, manual}]} (newest first, unfiltered), " \
@@ -2338,6 +2338,17 @@ class OpenapiGenerator
                      "upcoming {type {name, url (only with the academio grant) or null} or null, settings [{kind, label, enabled, off}], hint, " \
                      "sessions [{id, label, cells [{kind (reminder|balance|feedback), date or null, label}]}]} (dates from AcademyLifecycleEmailsJob).",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/academy/sessions/{id}/messages/new" => { "get" => {
+        "summary" => "The « Écrire aux participant·es » form of an Academy session (v1 /participant_lists/{id}/messages/new). Same guard as the « E-mails » tab, " \
+                     "plus writing: a bearer who only reads the project gets 403 read_only_project. `from` (query): a sent email of the same activity to start from. " \
+                     "id, entete, emails_url, channel (how it will leave), candidates [{registration_id, name, email or null, checked}] (live registrations; no email: not checkable), " \
+                     "recipients_hint, modes [{value (bcc|visible), label, hint}], facilitators [{name, email}] (copied when cc_facilitators), subject_placeholder, body_placeholder, " \
+                     "footer_hint, max_bytes, files_hint, documents [{id (recording), name, size, size_label}], reusable [{id, label}] (at most 30), " \
+                     "source {id, subject, body_html, recipients_mode, reused_from, files [{id (blob), name, size, size_label}]} or null. " \
+                     "Send with POST /participant_lists/{id}/messages (screen session only).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "from", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
       } },
       "/my/academy/sessions/{id}/messages/{message_id}" => { "get" => {
         "summary" => "One email written to the participants of an Academy session, as it left (v1 /participant_lists/{id}/messages/{id}). Same guard as the « E-mails » tab; " \

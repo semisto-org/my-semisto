@@ -29,6 +29,8 @@ type Props = {
   placeholder?: string;
   initial: string;
   describedBy?: string;
+  // Un formulaire qui refuse le contenu (message vide) : la zone le dit.
+  invalid?: boolean;
   // Un libellé visible ailleurs : il nomme la zone à la place de `label`.
   labelledBy?: string;
   onChange?: (html: string) => void;
@@ -82,7 +84,7 @@ const normaliserLien = (url: string) => {
 };
 
 export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRiche(
-  { id, label, placeholder, initial, describedBy, labelledBy, onChange, onEntree, onEchap, onFlecheHaut, mentionnables, chargerMentionnables, sansBarre, onFichiers },
+  { id, label, placeholder, initial, describedBy, invalid, labelledBy, onChange, onEntree, onEchap, onFlecheHaut, mentionnables, chargerMentionnables, sansBarre, onFichiers },
   ref,
 ) {
   const zone = useRef<HTMLDivElement>(null);
@@ -549,6 +551,7 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
             aria-labelledby={labelledBy}
             aria-placeholder={placeholder}
             aria-describedby={describedBy}
+            aria-invalid={invalid || undefined}
             aria-autocomplete="list"
             aria-controls={ouverte ? listeId : undefined}
             aria-activedescendant={ouverte ? `${listeId}-${Math.min(actif, propositions.length - 1)}` : undefined}
