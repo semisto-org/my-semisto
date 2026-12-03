@@ -264,8 +264,8 @@ class OpenapiGenerator
         "delete" => { "summary" => "Remove YOUR boost only: boost_id (optional) names which of yours, otherwise your first one" }
       },
       "/recordings/{id}/subscription" => {
-        "post" => { "summary" => "Subscribe to notifications" },
-        "delete" => { "summary" => "Unsubscribe" }
+        "post" => { "summary" => "Subscribe to notifications. user_id (optional) subscribes that person instead, who must be able to see the recording (403 not_subscribable otherwise)" },
+        "delete" => { "summary" => "Unsubscribe. user_id (optional) unsubscribes that person, under the same guard" }
       },
       "/recordings/{id}/read" => { "post" => { "summary" => "Mark read" } },
       "/recordings/{id}/bookmark" => {
@@ -2488,8 +2488,12 @@ class OpenapiGenerator
                      "can_write, people, my_note, task_targets, minutes_gestures, creator (hidden while running), recurrence_label, ended_times, type_links [{id, label, url, internal}], " \
                      "last_time (the « La dernière fois » recap: previous {id, label, url}, summary_paragraphs, minutes, total, tallies_title, tallies [{owner_id, owner, total, settled, outstanding, percent, count_label, open_label, actions}], " \
                      "outstanding [{id, body, owner, carried}], can_carry) or null, transcript ({present: false} or its state, voices and links) or null, " \
-                     "comments [{id, author, created_at, created_label, body_html, voice_note}], comments_closed, can_comment, thread_separators [{label, at}], " \
-                     "boosts [{id, content, author, mine}], can_boost}. Rich text is sanitized HTML (the ActionText render).",
+                     "comments [{id, author, created_at (ISO 8601 with milliseconds), created_label, body_html, voice_note, boosts [{id, content, author, mine}], can_boost, can_edit, can_trash, " \
+                     "bookmarked, notified (names)}] (what the comment's ••• menu reads; its gestures are PATCH/DELETE /recordings/{comment id}, /boost and /bookmark), comments_closed, can_comment, thread_separators [{label, at}], " \
+                     "boosts [{id, content, author, mine}], can_boost, proposals {items [{id, title, description, author, mine, postponed_from}], can_propose, closed_notice, can_decide, can_accept, " \
+                     "postpone_to, postpone_unavailable, title_max, description_max} or null outside meeting mode, " \
+                     "subscription {sentence, subscribers [{id, name}], subscribed, can_subscribe, candidates [{id, name, subscribed}] (who can see the meeting; empty unless can_subscribe)}}. " \
+                     "Rich text is sanitized HTML (the ActionText render).",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       # v2 : l'onglet « Bilan » d'une session.
