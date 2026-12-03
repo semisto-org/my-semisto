@@ -171,7 +171,8 @@ function Tally({ t }: { t: LastTime["tallies"][number] }) {
   const detail = useId();
   const ligne = (
     <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <span className={`min-w-24 [overflow-wrap:anywhere] ${t.owner ? "text-loam-800" : "italic text-loam-600"}`}>{t.owner ?? "Sans porteur"}</span>{" "}
+      <span className={`min-w-24 [overflow-wrap:anywhere] ${t.owner ? "text-loam-800" : "italic text-loam-600"}`}>{t.owner ?? "Sans porteur"}</span>
+      <span className="sr-only">,</span>{" "}
       <span aria-hidden="true" className="h-1.5 w-28 flex-none overflow-hidden rounded-full bg-loam-200">
         <span className="block h-full rounded-full bg-success-500" style={{ width: `${t.percent}%` }} />
       </span>

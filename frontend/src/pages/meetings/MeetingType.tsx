@@ -52,7 +52,7 @@ function Detail({ t }: { t: MeetingTypeDetail }) {
           <ul className={`${carte} m-0 mt-3 list-none divide-y divide-loam-100 p-0`} data-testid="meeting-type-editions">
             {t.editions.map((e) => (
               <li key={e.recording_id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3">
-                <Link to={`/meetings/${e.recording_id}`} className={`inline-flex min-h-11 items-center break-words font-bold text-brand-700 underline ${focus}`}>
+                <Link to={`/meetings/${e.recording_id}`} className={`inline-flex min-h-11 min-w-11 items-center break-words font-bold text-brand-700 underline ${focus}`}>
                   {e.title}
                 </Link>
                 {e.starts_at && <span className="text-sm text-loam-600">{dateLabel(e.starts_at)}</span>}

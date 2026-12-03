@@ -65,7 +65,19 @@ class MeetingPageResource
         last_time: derniere_fois(entry, viewer, tient),
         # Le transcript en lecture (v1 `transcripts/_stream`) : son état, ses
         # voix ; les répliques se lisent par `GET /recordings/:id/transcript`.
-        transcript: (transcript(entry, recording) if reunion && !entry.cancelled? && (entry.meeting_ended? || entry.meeting_transcript))
+        transcript: (transcript(entry, recording) if reunion && !entry.cancelled? && (entry.meeting_ended? || entry.meeting_transcript)),
+        # Le fil hérité de la spine (v1 `shared/comment_thread`), ouvert même sur
+        # une réunion annulée (c'est là qu'on discute du report), fermé à qui ne
+        # fait que lire le projet et sur un fil clos. Les séparateurs « Pendant /
+        # Après la réunion » se dérivent des horodatages, comme en v1.
+        comments: recording.comments.includes(:creator, :recordable).map { |c| commentaire(c) },
+        comments_closed: recording.comments_closed?,
+        can_comment: ecrit && !recording.comments_closed?,
+        thread_separators: HELPERS.meeting_thread_separators(entry).map { |sep| { label: sep[:label], at: sep[:at].iso8601 } },
+        # La barre de boost (v1 `shared/boost_bar`) : lisible par tous, posée et
+        # retirée par qui écrit au projet (`Boost` garde la frontière).
+        boosts: recording.boosts.includes(:booster).map { |b| { id: b.id, content: b.content, author: b.booster&.display_name, mine: b.booster_id == viewer&.id } },
+        can_boost: ecrit
       }
     end
 
@@ -198,6 +210,18 @@ class MeetingPageResource
     def travail(texte)
       contenu = texte&.body
       contenu ? HELPERS.sanitize_action_text_content(contenu).to_s : ""
+    end
+
+    def commentaire(c)
+      corps = c.recordable
+      {
+        id: c.id,
+        author: c.creator&.display_name,
+        created_at: c.created_at.iso8601,
+        created_label: horodatage(c.created_at),
+        body_html: (corps.body.to_s if corps.respond_to?(:body) && corps.body.present?),
+        voice_note: corps.respond_to?(:voice_note) && corps.voice_note.attached?
+      }
     end
 
     def derniere_fois(entry, viewer, reprend)

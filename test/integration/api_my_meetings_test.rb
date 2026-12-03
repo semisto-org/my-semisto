@@ -280,6 +280,47 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     assert_equal [], lire(@avant.id)["type_links"]
   end
 
+  test "the comment thread with its separators, and the boosts, through the doors every recording has" do
+    origine = { "Origin" => "http://www.example.com" }
+    Current.set(user: @orga) do
+      @entry.update!(meeting_started_at: 2.days.ago.change(hour: 9), meeting_ended_at: 2.days.ago.change(hour: 11))
+    end
+    post "/api/v1/recordings/#{@rec.id}/comments", params: { body: "<div>On reporte <strong>le budget</strong><script>alert(1)</script></div>" }, headers: origine, as: :json
+    assert_response :created
+    m = lire
+    c = m["comments"].sole
+    assert_equal @membre.display_name, c["author"]
+    assert_includes c["body_html"], "<strong>le budget</strong>"
+    assert_not_includes c["body_html"], "<script"
+    assert_not c["voice_note"]
+    assert m["can_comment"]
+    assert_not m["comments_closed"]
+    assert_equal [ "Pendant la réunion", "Après la réunion" ], m["thread_separators"].map { |sep| sep["label"] }
+    assert_equal @entry.meeting_ended_at.iso8601, m["thread_separators"].last["at"]
+
+    post "/api/v1/recordings/#{@rec.id}/boost", params: { content: "🎉" }, headers: origine, as: :json
+    assert_response :created
+    post "/api/v1/recordings/#{@rec.id}/boost", params: { content: "Bravo" }, headers: origine, as: :json
+    Current.set(user: @orga) { @rec.boost!(booster: @orga, content: "👍") }
+    m = lire
+    assert m["can_boost"]
+    assert_equal [ [ "🎉", true ], [ "Bravo", true ], [ "👍", false ] ], m["boosts"].map { |b| b.values_at("content", "mine") }
+
+    bravo = m["boosts"].find { |b| b["content"] == "Bravo" }
+    delete "/api/v1/recordings/#{@rec.id}/boost", params: { boost_id: bravo["id"] }, headers: origine, as: :json
+    assert_response :no_content
+    assert_equal [ "🎉", "👍" ], lire["boosts"].map { |b| b["content"] }, "boost_id removes that boost of mine"
+
+    orga_boost = lire["boosts"].find { |b| b["content"] == "👍" }
+    delete "/api/v1/recordings/#{@rec.id}/boost", params: { boost_id: orga_boost["id"] }, headers: origine, as: :json
+    assert_response :not_found, "someone else's boost is not mine to remove"
+
+    Current.set(user: @orga) { @rec.update!(comments_closed_at: Time.current) }
+    m = lire
+    assert m["comments_closed"]
+    assert_not m["can_comment"]
+  end
+
   test "outside the hub, a calendar off in the hub, or not an event: 404" do
     far = Current.set(user: users(:one), hub: hubs(:catalunya)) do
       p = Project.create!(hub: hubs(:catalunya), name: "Ailleurs", kind: "circle", creator: users(:one))

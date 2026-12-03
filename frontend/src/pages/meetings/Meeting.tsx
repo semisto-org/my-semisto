@@ -9,6 +9,7 @@ import { MeetingLastTime } from "./MeetingLastTime";
 import { MeetingMinutes } from "./MeetingMinutes";
 import { MeetingNotes } from "./MeetingNotes";
 import { MeetingTasks } from "./MeetingTasks";
+import { MeetingBoosts, MeetingComments } from "./MeetingThread";
 import { MeetingTranscript } from "./MeetingTranscript";
 
 // The page of a meeting, after the v1 `schedule_entries#show` screen: the header
@@ -148,6 +149,7 @@ function Page({ m }: { m: MeetingPage }) {
       )}
 
       <UsefulLinks id="meeting-type-links" links={m.type_links} />
+      <MeetingBoosts m={m} feedback={feedback} />
 
       {m.status !== "running" && <MeetingLastTime m={m} feedback={feedback} />}
       {m.meeting_mode && <MeetingAgenda m={m} feedback={feedback} />}
@@ -156,6 +158,7 @@ function Page({ m }: { m: MeetingPage }) {
       {m.status === "running" && <MeetingLastTime m={m} feedback={feedback} />}
       <MeetingTranscript m={m} />
       {m.meeting_mode && m.status === "ended" && <MeetingMinutes m={m} feedback={feedback} />}
+      <MeetingComments m={m} feedback={feedback} />
     </>
   );
 }

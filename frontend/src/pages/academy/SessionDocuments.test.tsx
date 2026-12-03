@@ -201,7 +201,7 @@ describe("Academy, l'onglet Documents d'une session", () => {
     stub();
     renderPage();
     const heard = record(await screen.findByTestId("documents-announce"));
-    for (const name of ["Plan A", "Plan B"]) {
+    for (const [i, name] of ["Plan A", "Plan B"].entries()) {
       const current = name === "Plan A" ? "Plan d'accès" : "Plan A";
       const button = await screen.findByRole("button", { name: `Renommer ${current}` });
       await waitFor(() => expect(button).not.toHaveAttribute("aria-disabled"));
@@ -209,6 +209,10 @@ describe("Academy, l'onglet Documents d'une session", () => {
       fireEvent.change(screen.getByRole("textbox", { name: "Nom du document" }), { target: { value: name } });
       fireEvent.click(within(screen.getByTestId("document-rename-form")).getByRole("button", { name: "Renommer" }));
       await screen.findByRole("button", { name: `Renommer ${name}` });
+      // The announcement lands 50 ms after the gesture: a second rename sent
+      // before it would cancel the first one (the announcer's timer is reset),
+      // which is what made this test flaky in CI. Wait to hear it each time.
+      await waitFor(() => expect(heard.filter((t) => t === "Document renommé.")).toHaveLength(i + 1));
     }
     await waitFor(() => expect(heard).toEqual(["Document renommé.", "", "Document renommé."]));
   });

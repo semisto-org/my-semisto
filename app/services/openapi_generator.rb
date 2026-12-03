@@ -261,7 +261,7 @@ class OpenapiGenerator
       } },
       "/recordings/{id}/boost" => {
         "post" => { "summary" => "Boost (short reaction; content defaults to 🙌)" },
-        "delete" => { "summary" => "Remove YOUR boost only" }
+        "delete" => { "summary" => "Remove YOUR boost only: boost_id (optional) names which of yours, otherwise your first one" }
       },
       "/recordings/{id}/subscription" => {
         "post" => { "summary" => "Subscribe to notifications" },
@@ -2392,7 +2392,12 @@ class OpenapiGenerator
                      "(the neighbouring editions of the same type this reader can see), organizers, participants, attendees (names), " \
                      "agenda [{id, kind (point|pause), title, duration_minutes, owner, owner_id, state (current|covered|pause|pending), description_html, note_html}], " \
                      "meeting_notes [{id, author, html, updated_label}] (only those with content), actions [{id, body, assignees, state (outstanding|todo_open|todo_done|done_inline), carried, " \
-                     "todo {location, url (null when this reader cannot open its project)} or null}], minutes {html, by_nova, template, edited_by}, null until the meeting has ended}. Rich text is sanitized HTML (the ActionText render).",
+                     "todo {location, url (null when this reader cannot open its project)} or null}], minutes {html, by_nova, retouched, template, edited_by, edited_at, nova_stamp, edit_stamp}, null until the meeting has ended, " \
+                     "can_write, people, my_note, task_targets, minutes_gestures, creator (hidden while running), recurrence_label, ended_times, type_links [{id, label, url, internal}], " \
+                     "last_time (the « La dernière fois » recap: previous {id, label, url}, summary_paragraphs, minutes, total, tallies_title, tallies [{owner_id, owner, total, settled, outstanding, percent, count_label, open_label, actions}], " \
+                     "outstanding [{id, body, owner, carried}], can_carry) or null, transcript ({present: false} or its state, voices and links) or null, " \
+                     "comments [{id, author, created_at, created_label, body_html, voice_note}], comments_closed, can_comment, thread_separators [{label, at}], " \
+                     "boosts [{id, content, author, mine}], can_boost}. Rich text is sanitized HTML (the ActionText render).",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       # v2 : l'onglet « Bilan » d'une session.
