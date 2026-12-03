@@ -47,7 +47,7 @@
     <%# Le décompte AVANT d'agir. Une action en bloc qui ne se rejoue pas ne doit
         jamais partir sans que l'écran ait dit combien de lignes elle touche. %>
     <p class="mt-2 text-sm text-loam-600" data-testid="reassign-counts">
-      <%= t("ui.reassign_counts", todos: @counts["Todo"], cards: @counts["Card"],
+      <%= t("ui.reassign_counts", todos: t("ui.reassign_counts_todos", count: @counts["Todo"]), cards: t("ui.reassign_counts_cards", count: @counts["Card"]),
             person: @person.display_name,
             perimetre: @project ? @project.name : t("ui.reassign_all_projects_inline")) %>
     </p>

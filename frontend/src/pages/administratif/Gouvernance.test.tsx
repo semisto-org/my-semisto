@@ -253,8 +253,17 @@ describe("Administratif, Gouvernance", () => {
     fireEvent.click(within(within(fiche).getByRole("group", { name: "Supprimer le mandat" })).getByRole("button", { name: "Supprimer le mandat" }));
     await waitFor(() => expect(ecritures(appels)).toHaveLength(1));
     expect(ecritures(appels)[0]).toMatchObject({ url: "/api/v1/administratio/mandates/1", method: "DELETE" });
-    await waitFor(() => expect(screen.getByRole("link", { name: /^Modifier\s?le mandat de Ancien Exemple$/ })).toHaveFocus());
-    expect(screen.getByTestId("mandats-termines")).toHaveAttribute("open");
+    // On attend sur l'élément focalisé, pas sur un `getByRole` de toute la page :
+    // tant que le tiroir est ouvert, ce lien n'est pas trouvable et chaque essai
+    // raté de `getByRole` calcule et liste tous les rôles de l'écran (~130 ms en
+    // local, plus d'une seconde sous la charge de la CI), si bien que l'attente
+    // atteignait le seuil de 5 s. Une fois le focus posé, on vérifie que c'est
+    // bien le lien du mandat voisin, dans l'historique seulement.
+    const nom = /^Modifier\s?le mandat de Ancien Exemple$/;
+    await waitFor(() => expect(document.activeElement).toHaveAccessibleName(nom));
+    const termines = screen.getByTestId("mandats-termines");
+    expect(within(termines).getByRole("link", { name: nom })).toHaveFocus();
+    expect(termines).toHaveAttribute("open");
   });
 
   it("un mandat refusé : l'alerte prend le focus, le champ en cause est marqué", async () => {

@@ -2733,6 +2733,10 @@ end
       post "my/projects/:project_id/documents", to: "my_project_documents#create"
       get "my/projects/:project_id/documents/:id", to: "my_project_documents#show"
       patch "my/projects/:project_id/documents/:id", to: "my_project_documents#update"
+      post "my/projects/:project_id/uploads", to: "my_project_uploads#create"
+      get "my/projects/:project_id/uploads/:id", to: "my_project_uploads#show"
+      patch "my/projects/:project_id/uploads/:id", to: "my_project_uploads#update"
+      post "my/projects/:project_id/uploads/:id/replace", to: "my_project_uploads#replace"
       # v2 : la page d'accueil d'un projet (en-tête, outils et aperçus, personnes).
       get "my/projects/:project_id/home", to: "my_project_homes#show"
       # v2 : l'onglet « Activité » d'un projet, le fil v1 par tranches (curseur).
@@ -2895,6 +2899,8 @@ end
       get "my/hub/settings/nova", to: "my_hub_settings#nova"
       get "my/hub/settings/api_tokens", to: "my_hub_settings#api_tokens"
       delete "my/hub/settings/api_tokens/:id", to: "my_hub_settings#revoke_api_token", constraints: { id: /\d+/ }
+      get "my/hub/settings/reassign", to: "my_hub_settings#reassign"
+      post "my/hub/settings/reassign", to: "my_hub_settings#apply_reassignment"
       # v2 (C9) : Réglages du hub › Données (exports, corbeille, journal des e-mails).
       get "my/hub/reglages/exports", to: "my_hub_data#exports"
       post "my/hub/reglages/exports", to: "my_hub_data#start_export"

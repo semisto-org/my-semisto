@@ -84,6 +84,7 @@ import { Groupes as HubReglagesGroupes } from "../pages/hub/Groupes";
 import { FinancesSettings, GoogleCalendarSettings, LanguageSettings, TaxSettings, WelcomeScreenSettings } from "../pages/hub/SimpleSettings";
 import { NovaSettings } from "../pages/hub/NovaSettings";
 import { ApiTokens } from "../pages/hub/ApiTokens";
+import { ReassignWork } from "../pages/hub/ReassignWork";
 import { Emails as HubEmails, Exports as HubExports, Trash as HubTrash } from "../pages/hub/HubData";
 import { Modeles as HubReglagesModeles } from "../pages/hub/Modeles";
 import { ModelesListes as HubReglagesModelesListes } from "../pages/hub/ModelesListes";
@@ -119,6 +120,8 @@ import { Activite as ActiviteDuProjet } from "../pages/projet/Activite";
 import { Documents } from "../pages/projet/Documents";
 import { Document as DocumentDuProjet } from "../pages/projet/Document";
 import { ModifierDocument, NouveauDocument } from "../pages/projet/DocumentEcrire";
+import { EnvoyerFichiers } from "../pages/projet/EnvoyerFichiers";
+import { Fichier as FichierDuProjet } from "../pages/projet/Fichier";
 import { Messages as MessagesDuProjet } from "../pages/projet/Messages";
 import { Message as MessageDuProjet } from "../pages/projet/Message";
 import { ModifierMessage, NouveauMessage } from "../pages/projet/MessageEcrire";
@@ -160,6 +163,8 @@ export const routes = [
       { path: "projets/:id/documents/nouveau", element: <NouveauDocument /> },
       { path: "projets/:id/documents/document/:documentId", element: <DocumentDuProjet /> },
       { path: "projets/:id/documents/document/:documentId/modifier", element: <ModifierDocument /> },
+      { path: "projets/:id/documents/fichier/:uploadId", element: <FichierDuProjet /> },
+      { path: "projets/:id/documents/fichiers/nouveau", element: <EnvoyerFichiers /> },
       { path: "projets/:id/activite", element: <ActiviteDuProjet /> },
       { path: "notifications", element: <PourToi /> },
       { path: "semos", element: <MesSemos /> },
@@ -267,6 +272,7 @@ export const routes = [
       { path: "hub/settings/google-calendar", element: <GoogleCalendarSettings /> },
       { path: "hub/settings/nova", element: <NovaSettings /> },
       { path: "hub/settings/api-tokens", element: <ApiTokens /> },
+      { path: "hub/settings/reassign", element: <ReassignWork /> },
       { path: "hub/reglages/exports", element: <HubExports /> },
       { path: "hub/reglages/trash", element: <HubTrash /> },
       { path: "hub/reglages/emails", element: <HubEmails /> },
