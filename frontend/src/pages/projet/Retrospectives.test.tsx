@@ -201,7 +201,7 @@ describe("Rétrospectives", () => {
 
     fireEvent.click(within(strip).getByRole("link", { name: "4. Décisions" }));
     await waitFor(() => expect(screen.getByRole("heading", { level: 2, name: "4. Décisions" })).toHaveFocus());
-    expect(screen.getByRole("link", { name: "Ouvrir la rétro dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/61");
+    expect(screen.getByRole("link", { name: "Ouvrir la rétro dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/61?step=decisions");
   });
 
   it("the preparation saves each field as it is written, through PATCH /recordings/:id", async () => {

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { Link, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useRetrospective, useSaveRetrospective, type RetroFields, type RetrospectivePage, type RetroStep } from "../../api/projectRetrospectives";
-import { ouvrirRecording } from "../../lib/v1";
+import { ouvrirRetrospective } from "../../lib/v1";
 import { ListeCherchable } from "../../ui/ListeCherchable";
 import { focus } from "../academy/CadreAcademy";
 import { LoadState, useFeedback, type Feedback } from "../meetings/Common";
@@ -203,7 +203,7 @@ function Session({ data, feedback }: { data: RetrospectivePage; feedback: Feedba
         ) : (
           <p className="m-0 text-loam-700">
             Cette étape s'ouvre encore dans l'ancienne version.{" "}
-            <a href={ouvrirRecording(r.id)} className={lien}>
+            <a href={ouvrirRetrospective(r.id, step)} className={lien}>
               Ouvrir la rétro dans l'ancienne version
             </a>
           </p>
