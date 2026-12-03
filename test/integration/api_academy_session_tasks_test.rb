@@ -45,8 +45,18 @@ class ApiAcademySessionTasksTest < ActionDispatch::IntegrationTest
     assert_equal "/app/projets/#{@activity.id}/taches", t["outil_url"]
   end
 
+  test "adding a task does not install the tool: 422 tool_missing" do
+    assert_no_difference -> { Todo.count } do
+      post "/api/v1/my/academy/sessions/#{@list.id}/tasks", headers: ORIGIN, as: :json, params: { title: "Trop tôt" }
+    end
+    assert_response :unprocessable_content
+    assert_equal "tool_missing", JSON.parse(response.body).dig("error", "code")
+    assert_not @activity.tools.exists?(kind: "todoset")
+  end
+
   test "adding a task: loose list, due date, only a member of the session can be assigned, a blank title is refused" do
     autre = users(:one)
+    post "/api/v1/my/academy/sessions/#{@list.id}/tasks/seed", headers: ORIGIN
     post "/api/v1/my/academy/sessions/#{@list.id}/tasks", headers: ORIGIN, as: :json,
          params: { title: "  Imprimer   les feuilles ", due_on: "2027-01-05", assignee_ids: [ @user.id, autre.id ] }
     assert_response :created
@@ -55,14 +65,35 @@ class ApiAcademySessionTasksTest < ActionDispatch::IntegrationTest
     assert_equal Date.new(2027, 1, 5), todo.recordable.due_on
     assert_equal [ @user.id ], todo.recordable.assignee_ids, "not a member of the session: not assignable"
     assert todo.parent.recordable.loose
+    assert_nil JSON.parse(response.body)["avertissement"], "nobody away: no warning"
+
+    # #823, comme v1 : une personne absente est assignée quand même, et la réponse le dit.
+    @user.update!(away_from: Date.current, away_until: Date.current + 3)
+    post "/api/v1/my/academy/sessions/#{@list.id}/tasks", headers: ORIGIN, as: :json, params: { title: "Pendant l'absence", assignee_ids: [ @user.id ] }
+    assert_response :created
+    corps = JSON.parse(response.body)
+    assert_equal [ @user.id ], corps["absent_assignees"].map { |a| a["id"] }
+    assert_match "de retour le", corps["avertissement"]
+    @user.update!(away_from: nil, away_until: nil)
 
     t = lire
-    assert_equal [ "Imprimer les feuilles" ], t.dig("todoset", "libres", "taches").map { |x| x["title"] }
+    assert_equal [ "Imprimer les feuilles", "Pendant l'absence" ], t.dig("todoset", "libres", "taches").map { |x| x["title"] }
     assert_equal [ @user.id ], t["personnes"].map { |p| p["id"] }
 
     post "/api/v1/my/academy/sessions/#{@list.id}/tasks", headers: ORIGIN, as: :json, params: { title: "  " }
     assert_response :unprocessable_content
     assert_equal "title_required", JSON.parse(response.body).dig("error", "code")
+
+    [ "demain", "2027-13-40", "05/01/2027" ].each do |brut|
+      assert_no_difference -> { Todo.count } do
+        post "/api/v1/my/academy/sessions/#{@list.id}/tasks", headers: ORIGIN, as: :json, params: { title: "Daté", due_on: brut }
+      end
+      assert_response :unprocessable_content
+      assert_equal [ "invalid_due_on", "due_on" ], JSON.parse(response.body)["error"].values_at("code", "field"), brut
+    end
+    post "/api/v1/my/academy/sessions/#{@list.id}/tasks", headers: ORIGIN, as: :json, params: { title: "Sans date", due_on: "" }
+    assert_response :created
+    assert_nil Recording.find(JSON.parse(response.body).dig("tache", "id")).recordable.due_on
   end
 
   test "who only reads the session can neither add nor enable" do

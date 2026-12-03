@@ -71,7 +71,8 @@ function stub({ donnees = AVEC, echec = false }: { donnees?: TachesSession; eche
         }
         if (chemin === "/my/academy/sessions/4/tasks") {
           etat.todoset!.libres.taches.push(tache(99, body.title));
-          return ok({ tache: { id: 99, title: body.title } }, 201);
+          const absent = body.assignee_ids?.includes(6) ? { avertissement: "Tom Exemple est absent·e, de retour le 9 janv." } : {};
+          return ok({ tache: { id: 99, title: body.title }, ...absent }, 201);
         }
         return ok({});
       }
@@ -119,16 +120,28 @@ describe("Academy, l'onglet Tâches d'une session", () => {
     fireEvent.click(within(form).getByRole("button", { name: "Ajouter" }));
     expect(await within(form).findByRole("alert")).toHaveTextContent("Écris ce qu'il faut faire.");
     expect(within(form).getByRole("textbox", { name: "Tâche" })).toHaveAttribute("aria-invalid", "true");
+    const premiere = within(form).getByRole("alert");
+    fireEvent.click(within(form).getByRole("button", { name: "Ajouter" }));
+    await waitFor(() => expect(within(form).getByRole("alert")).not.toBe(premiere));
+    expect(within(form).getByRole("alert")).toHaveTextContent("Écris ce qu'il faut faire.");
 
     fireEvent.change(within(form).getByRole("textbox", { name: "Tâche" }), { target: { value: " Prévoir le pique-nique " } });
     fireEvent.change(within(form).getByLabelText("Échéance"), { target: { value: "2027-01-08" } });
     fireEvent.change(within(form).getByRole("combobox", { name: "Pour" }), { target: { value: "6" } });
     fireEvent.click(within(form).getByRole("button", { name: "Ajouter" }));
 
-    await waitFor(() => expect(screen.getByTestId("taches-annonce")).toHaveTextContent("Tâche ajoutée : Prévoir le pique-nique."));
+    await waitFor(() => expect(screen.getByTestId("taches-annonce")).toHaveTextContent("Tâche ajoutée : Prévoir le pique-nique. Tom Exemple est absent·e, de retour le 9 janv."));
     expect(appels).toEqual([{ url: "/my/academy/sessions/4/tasks", method: "POST", body: { title: "Prévoir le pique-nique", due_on: "2027-01-08", assignee_ids: [6] } }]);
     await waitFor(() => expect(screen.getByRole("button", { name: "Ajouter une tâche" })).toHaveFocus());
     expect(await screen.findByRole("checkbox", { name: "Prévoir le pique-nique" })).toBeInTheDocument();
+
+    // La même tâche une seconde fois : l'annonce se vide puis revient, pour être relue.
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter une tâche" }));
+    const encore = screen.getByTestId("session-task-form");
+    fireEvent.change(within(encore).getByRole("textbox", { name: "Tâche" }), { target: { value: "Prévoir le pique-nique" } });
+    fireEvent.click(within(encore).getByRole("button", { name: "Ajouter" }));
+    await waitFor(() => expect(screen.getByTestId("taches-annonce")).toHaveTextContent(/^$/));
+    await waitFor(() => expect(screen.getByTestId("taches-annonce")).toHaveTextContent("Tâche ajoutée : Prévoir le pique-nique."));
   });
 
   it("Escape closes the form and returns to the button", async () => {

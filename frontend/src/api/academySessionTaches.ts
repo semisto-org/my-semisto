@@ -28,7 +28,7 @@ export function useTachesSession(id: string | undefined) {
   });
 }
 
-function useGesteSession<V>(sessionId: number, projetId: number | null, appel: (v: V) => Promise<unknown>) {
+function useGesteSession<V, R = unknown>(sessionId: number, projetId: number | null, appel: (v: V) => Promise<R>) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: appel,
@@ -44,7 +44,7 @@ function useGesteSession<V>(sessionId: number, projetId: number | null, appel: (
 
 export function useAjouterTacheSession(sessionId: number, projetId: number | null) {
   return useGesteSession(sessionId, projetId, (t: { title: string; due_on?: string; assignee_ids?: number[] }) =>
-    api<{ tache: { id: number; title: string } }>(`/my/academy/sessions/${sessionId}/tasks`, { method: "POST", body: t }),
+    api<{ tache: { id: number; title: string }; avertissement?: string }>(`/my/academy/sessions/${sessionId}/tasks`, { method: "POST", body: t }),
   );
 }
 

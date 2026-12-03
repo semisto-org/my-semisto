@@ -55,6 +55,15 @@ function Onglet({ d, sessionId }: { d: TachesSession; sessionId: number }) {
   const declencheur = useRef<HTMLButtonElement>(null);
   const [ouvert, setOuvert] = useState(false);
   const [annonce, setAnnonce] = useState("");
+  // Une annonce identique à la précédente se tairait : on vide la région, puis
+  // on la remplit au tour suivant pour qu'elle soit relue.
+  const minuterie = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(minuterie.current), []);
+  const annoncer = (texte: string) => {
+    window.clearTimeout(minuterie.current);
+    setAnnonce("");
+    minuterie.current = window.setTimeout(() => setAnnonce(texte), 50);
+  };
   const [erreur, setErreur] = useState<{ texte: string; n: number } | null>(null);
   const alerte = useRef<HTMLParagraphElement>(null);
   const activer = useActiverTaches(sessionId, d.projet.id);
@@ -113,8 +122,9 @@ function Onglet({ d, sessionId }: { d: TachesSession; sessionId: number }) {
           d={d}
           sessionId={sessionId}
           onAnnuler={() => fermer(true)}
-          onAjoutee={(t) => {
-            setAnnonce(`Tâche ajoutée : ${t}.`);
+          onAjoutee={(t, avertissement) => {
+            // L'absence de la personne choisie informe sans interdire (#823), comme en v1.
+            annoncer(`Tâche ajoutée : ${t}.${avertissement ? ` ${avertissement}` : ""}`);
             fermer(true);
           }}
         />
@@ -131,11 +141,12 @@ function Onglet({ d, sessionId }: { d: TachesSession; sessionId: number }) {
               aria-disabled={activer.isPending || undefined}
               onClick={() => {
                 if (activer.isPending) return;
+                window.clearTimeout(minuterie.current);
                 setAnnonce("");
                 activer.mutate(undefined, {
                   onSuccess: () => {
                     setErreur(null);
-                    setAnnonce("Les tâches sont activées pour cette session.");
+                    annoncer("Les tâches sont activées pour cette session.");
                     setViserTitre((n) => n + 1);
                   },
                   onError: (e) =>
@@ -168,12 +179,13 @@ function Onglet({ d, sessionId }: { d: TachesSession; sessionId: number }) {
   );
 }
 
-function NouvelleTache({ d, sessionId, onAnnuler, onAjoutee }: { d: TachesSession; sessionId: number; onAnnuler: () => void; onAjoutee: (titre: string) => void }) {
+function NouvelleTache({ d, sessionId, onAnnuler, onAjoutee }: { d: TachesSession; sessionId: number; onAnnuler: () => void; onAjoutee: (titre: string, avertissement?: string) => void }) {
   const ajouter = useAjouterTacheSession(sessionId, d.projet.id);
   const [titre, setTitre] = useState("");
   const [echeance, setEcheance] = useState("");
   const [pour, setPour] = useState("");
-  const [erreur, setErreur] = useState<string | null>(null);
+  const [erreur, setErreur] = useState<{ texte: string; n: number } | null>(null);
+  const signaler = (texte: string) => setErreur((x) => ({ texte, n: (x?.n ?? 0) + 1 }));
   const champ = useRef<HTMLInputElement>(null);
 
   useEffect(() => champ.current?.focus(), []);
@@ -183,7 +195,7 @@ function NouvelleTache({ d, sessionId, onAnnuler, onAjoutee }: { d: TachesSessio
     if (ajouter.isPending) return;
     const texte = titre.trim();
     if (!texte) {
-      setErreur("Écris ce qu'il faut faire.");
+      signaler("Écris ce qu'il faut faire.");
       champ.current?.focus();
       return;
     }
@@ -191,9 +203,15 @@ function NouvelleTache({ d, sessionId, onAnnuler, onAjoutee }: { d: TachesSessio
     ajouter.mutate(
       { title: texte, ...(echeance ? { due_on: echeance } : {}), ...(pour ? { assignee_ids: [Number(pour)] } : {}) },
       {
-        onSuccess: () => onAjoutee(texte),
+        onSuccess: (r) => onAjoutee(texte, r.avertissement),
         onError: (x) => {
-          setErreur(x instanceof ApiError && x.code === "read_only_project" ? "Tu ne fais que lire cette session : la tâche ne s'ajoute pas d'ici." : "La tâche n'a pas pu être ajoutée. Réessaie.");
+          signaler(
+            x instanceof ApiError && x.code === "read_only_project"
+              ? "Tu ne fais que lire cette session : la tâche ne s'ajoute pas d'ici."
+              : x instanceof ApiError && x.code === "invalid_due_on"
+                ? "Cette échéance n'est pas une date lisible."
+                : "La tâche n'a pas pu être ajoutée. Réessaie.",
+          );
           champ.current?.focus();
         },
       },
@@ -228,7 +246,7 @@ function NouvelleTache({ d, sessionId, onAnnuler, onAjoutee }: { d: TachesSessio
             maxLength={500}
             autoComplete="off"
             placeholder="Que faut-il faire ?"
-            aria-invalid={erreur !== null}
+            aria-invalid={erreur !== null || undefined}
             aria-describedby={erreur ? "session-erreur-tache" : undefined}
             className={controle}
           />
@@ -249,8 +267,8 @@ function NouvelleTache({ d, sessionId, onAnnuler, onAjoutee }: { d: TachesSessio
           </select>
         </label>
         {erreur && (
-          <p id="session-erreur-tache" role="alert" className="m-0 text-sm text-danger-700 sm:col-span-2 lg:col-span-4">
-            {erreur}
+          <p key={erreur.n} id="session-erreur-tache" role="alert" className="m-0 text-sm text-danger-700 sm:col-span-2 lg:col-span-4">
+            {erreur.texte}
           </p>
         )}
         <div className="flex flex-wrap items-end gap-2 sm:col-span-2 lg:col-span-4">

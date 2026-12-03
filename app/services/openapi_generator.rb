@@ -2238,8 +2238,8 @@ class OpenapiGenerator
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
         },
         "post" => {
-          "summary" => "« Ajouter une tâche » from the session's « Tâches » tab: TodoComposer.add! in the session's loose to-dos (the To-dos tool is installed if missing). " \
-                       "title (required: 422 title_required), due_on, assignee_ids (only the session's human members are kept). 201 {tache {id, title}}. " \
+          "summary" => "« Ajouter une tâche » from the session's « Tâches » tab: TodoComposer.add! in the session's loose to-dos. " \
+                       "Needs the To-dos tool (none: 422 tool_missing, see seed). title (required: 422 title_required), due_on (YYYY-MM-DD; unreadable: 422 invalid_due_on), assignee_ids (only the session's human members are kept). 201 {tache {id, title}, absent_assignees?, avertissement?}. " \
                        "403 read_only_project for a reader; 422 tool_unavailable when the hub does not offer To-dos.",
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
         }
