@@ -68,6 +68,11 @@ function useRead<T>(screen: string, envelope: string, enabled: boolean) {
   });
 }
 
+// « Général » : les tuiles de la navigation, et l'état de celles qui en ont un
+// (clé d'entrée → texte ; `attention` quand il attend un geste).
+export type SettingsOverview = CadreReglages & { states: Record<string, { text: string; attention: boolean }> };
+
+export const useSettingsOverview = (enabled = true) => useRead<SettingsOverview>("overview", "hub_settings_overview", enabled);
 export const useSimpleSettings = (enabled = true) => useRead<SimpleSettings>("simple", "hub_simple_settings", enabled);
 export const useNovaSettings = (enabled = true) => useRead<NovaSettings>("nova", "hub_nova_settings", enabled);
 export const useApiTokens = (enabled = true) => useRead<ApiTokensSettings>("api_tokens", "hub_api_tokens", enabled);
@@ -114,3 +119,36 @@ export const useAddRepo = () =>
 export const useDeleteRepo = () => useWrite<number, unknown>((id) => api(`/hub_settings/nova_skill_repos/${id}`, { method: "DELETE" }));
 
 export const useRevokeApiToken = () => useWrite<number, { token: ApiToken }>((id) => api(`/my/hub/settings/api_tokens/${id}`, { method: "DELETE" }));
+
+// « Réassigner le travail de quelqu'un » : l'écran se relit à chaque choix
+// (de qui, dans quel projet) pour dire combien avant d'agir ; appliquer est un
+// geste de l'écran (un jeton Bearer reçoit 403 screen_only).
+export type ReassignAction = "reassign" | "unassign" | "add";
+export type Reassignment = CadreReglages & {
+  people: { id: number; name: string }[];
+  projects: { id: number; name: string; pole: string | null }[];
+  actions: { key: ReassignAction; label: string; hint: string }[];
+  person_id: number | null;
+  project_id: number | null;
+  counts: { todos: number; cards: number; total: number; text: string } | null;
+};
+
+export function useReassignment(personId: number | null, projectId: number | null, enabled = true) {
+  const params = new URLSearchParams();
+  if (personId) params.set("person_id", String(personId));
+  if (projectId) params.set("project_id", String(projectId));
+  const query = params.toString();
+  return useQuery({
+    queryKey: [...KEY, "reassign", personId, projectId],
+    queryFn: ({ signal }) =>
+      api<{ hub_reassignment: Reassignment }>(`/my/hub/settings/reassign${query ? `?${query}` : ""}`, { signal }).then((r) => r.hub_reassignment),
+    placeholderData: (previous) => previous,
+    enabled,
+  });
+}
+
+export const useApplyReassignment = () =>
+  useWrite<
+    { person_id: number; project_id: number | null; mass_action: ReassignAction; target_id: number | null },
+    { hub_reassignment: Reassignment & { touched: number; message: string } }
+  >((body) => api("/my/hub/settings/reassign", { method: "POST", body }));

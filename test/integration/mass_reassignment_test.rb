@@ -125,7 +125,7 @@ class MassReassignmentTest < ActionDispatch::IntegrationTest
   test "Adminland mène à l'écran" do
     get hub_settings_root_path
     assert_select "[data-testid=hub-settings-reassign-link]", 1 do |noeuds|
-      assert_equal hub_settings_new_reassignment_path, noeuds.first["href"]
+      assert_equal "/app/hub/settings/reassign", noeuds.first["href"], "the v2 screen"
     end
   end
 

@@ -24,7 +24,7 @@ const erreurDeChamp = "m-0 text-sm font-bold text-red-700";
 export type ModeNotification = "subscribers" | "selected" | "none";
 export type Champ = "titre" | "corps" | "date";
 export type Erreurs = Partial<Record<Champ, string>>;
-export type Genre = "message" | "document";
+export type Genre = "message" | "document" | "fichier";
 
 // « Les 3 personnes abonnées à ce projet », la phrase de la v1 (ISC-148).
 export const abonnesEnClair = (n: number) =>
@@ -165,6 +165,7 @@ export function ChampTitre({
   cle,
   occupe,
   champTitre,
+  libelle = "Titre",
 }: {
   ids: string;
   titre: string;
@@ -173,11 +174,12 @@ export function ChampTitre({
   cle: number;
   occupe: boolean;
   champTitre: React.RefObject<HTMLInputElement | null>;
+  libelle?: string;
 }) {
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={`${ids}-titre`} className={etiquette}>
-        Titre
+        {libelle}
       </label>
       <input
         ref={champTitre}

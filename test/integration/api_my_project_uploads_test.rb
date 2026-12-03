@@ -1,0 +1,202 @@
+require "test_helper"
+
+# v2, les fichiers d'un coffre « Docs & fichiers » :
+#   POST  /api/v1/my/projects/:project_id/uploads              (déposer)
+#   GET   /api/v1/my/projects/:project_id/uploads/:id          (la page)
+#   PATCH /api/v1/my/projects/:project_id/uploads/:id          (renommer, annoter)
+#   POST  /api/v1/my/projects/:project_id/uploads/:id/replace  (nouvelle version)
+# Ce que ce banc gèle :
+# - la page donne des liens signés (téléchargement et aperçu), les versions,
+#   les voisins du dossier, le fil, et `edit` pour qui écrit ;
+# - un fichier doit vivre sous un coffre visible du projet, hors corbeille ;
+# - déposer prend des `signed_id` réservés par MOI pour CE hub ; un échec ne
+#   défait pas les autres ;
+# - remplacer garde la version d'avant ; des notes à pièce jointe ne se
+#   réécrivent pas d'ici ;
+# - un lecteur est refusé en 403 read_only_project ; un hub étranger, 404.
+class ApiMyProjectUploadsTest < ActionDispatch::IntegrationTest
+  ORIGINE = { "Origin" => "http://www.example.com" }.freeze
+
+  setup do
+    @moi = users(:one)
+    @autre = users(:two)
+    @hub = hubs(:wallonie)
+    memberships(:one_wallonie).update_column(:role, "member") # un admin du hub écrit partout
+    sign_in_as @moi
+  end
+
+  def projet(nom, membres: [ @moi ], hub: @hub)
+    Current.set(user: @autre, hub: hub) do
+      p = Project.create!(hub: hub, name: nom, kind: "circle", creator: @autre, access: "invite_only")
+      ([ @autre ] + membres).uniq.each { |m| p.project_memberships.find_or_create_by!(user: m) }
+      @coffre = p.install_tool!(kind: "vault", creator: @autre).root_recording
+      p
+    end
+  end
+
+  def dossier(projet, titre, parent: @coffre)
+    Current.set(user: @autre, hub: projet.hub) do
+      Recording.compose!(bucket: projet, creator: @autre, parent: parent, recordable: Vault.new, title: titre)
+    end
+  end
+
+  def fichier(projet, nom, parent: @coffre, contenu: "plan")
+    Current.set(user: @autre, hub: projet.hub) do
+      r = Recording.compose!(bucket: projet, creator: @autre, parent: parent, recordable: Upload.new, title: nom)
+      r.recordable.file.attach(io: StringIO.new(contenu), filename: nom, content_type: "application/pdf")
+      r.recordable.save!
+      r
+    end
+  end
+
+  def reserve(nom = "photo.png", par: @moi, hub: @hub)
+    ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: nom, content_type: "image/png",
+                                           metadata: { "api_upload" => { "user_id" => par.id, "hub_id" => hub.id } }).signed_id
+  end
+
+  def base(p) = "/api/v1/my/projects/#{p.id}/uploads"
+
+  def erreur = JSON.parse(response.body).dig("error", "code")
+
+  def lire(p, f)
+    get "#{base(p)}/#{f.id}"
+    assert_response :success
+    JSON.parse(response.body)["project_upload"]
+  end
+
+  test "la page : liens signés, voisins du dossier, fil et edit pour qui écrit" do
+    p = projet("Verger")
+    plans = dossier(p, "Plans")
+    a = fichier(p, "a.pdf", parent: plans)
+    b = fichier(p, "b.pdf", parent: plans)
+    c = fichier(p, "c.pdf", parent: plans)
+    Current.set(user: @autre, hub: @hub) do
+      b.recordable.update!(caption: "Version signée", notes: "<p>Vient du <strong>géomètre</strong>.</p>")
+    end
+
+    page = lire(p, b)
+    assert page.dig("projet", "writable")
+    assert_equal({ "id" => plans.id, "title" => "Plans" }, page["dossier"])
+    assert_equal "Version signée", page.dig("fichier", "caption")
+    assert_includes page.dig("fichier", "notes_html"), "<strong>géomètre</strong>"
+    file = page.dig("fichier", "file")
+    assert_equal [ "b.pdf", "application/pdf" ], [ file["filename"], file["content_type"] ]
+    assert_match %r{/rails/active_storage/blobs/}, file["download_url"]
+    assert_match %r{/rails/active_storage/blobs/}, file["preview_url"]
+    assert_equal({ "id" => a.id, "title" => "a.pdf" }, page.dig("voisins", "precedent"))
+    assert_equal({ "id" => c.id, "title" => "c.pdf" }, page.dig("voisins", "suivant"))
+    assert_equal [], page["versions"]
+    assert page.dig("edit", "notes_editable")
+    assert_includes page.dig("edit", "notes_source_html"), "géomètre"
+    assert_nil lire(p, a).dig("voisins", "precedent")
+  end
+
+  test "hors d'un coffre visible ou à la corbeille : 404" do
+    p = projet("Verger")
+    jete = fichier(p, "jete.pdf")
+    Current.set(user: @autre, hub: @hub) { jete.trash! }
+    get "#{base(p)}/#{jete.id}"
+    assert_response :not_found
+
+    autre = projet("Ailleurs")
+    f = fichier(autre, "ailleurs.pdf")
+    get "#{base(p)}/#{f.id}"
+    assert_response :not_found
+  end
+
+  test "déposer : chaque fichier dans le dossier ; un signed_id étranger échoue seul" do
+    p = projet("Verger")
+    plans = dossier(p, "Plans")
+    a_moi = reserve("plan-1.png")
+    pas_a_moi = reserve("intrus.png", par: @autre)
+    assert_difference -> { Recording.where(bucket: p, recordable_type: "Upload").count }, 1 do
+      post base(p), params: { vault_id: plans.id, signed_ids: [ a_moi, pas_a_moi ], caption: "Chantier" }, headers: ORIGINE, as: :json
+    end
+    assert_response :created
+    corps = JSON.parse(response.body)
+    r = Recording.find(corps["uploads"].first["id"])
+    assert_equal [ "plan-1.png", plans.id, "Chantier" ], [ r.title, r.parent_id, r.recordable.caption ]
+    assert r.recordable.file.attached?
+    assert_equal [ { "signed_id" => pas_a_moi, "code" => "invalid_signed_id" } ], corps["failures"]
+
+    post base(p), params: { signed_ids: [ reserve("autre-hub.png", hub: hubs(:catalunya)) ] }, headers: ORIGINE, as: :json
+    assert_response :unprocessable_content
+    assert_equal "no_file_added", erreur
+    assert_equal "invalid_signed_id", JSON.parse(response.body)["failures"].first["code"]
+
+    post base(p), params: { signed_ids: [] }, headers: ORIGINE, as: :json
+    assert_equal "files_required", erreur
+
+    ailleurs = projet("Ailleurs")
+    post base(p), params: { vault_id: ailleurs.tools.find_by(kind: "vault").root_recording.id, signed_ids: [ reserve ] }, headers: ORIGINE, as: :json
+    assert_response :not_found
+  end
+
+  test "renommer, légender, annoter ; des notes à pièce jointe ne se réécrivent pas d'ici" do
+    p = projet("Verger")
+    f = fichier(p, "scan0007.pdf")
+    patch "#{base(p)}/#{f.id}", params: { title: "Plan cadastral", caption: "2026", notes: "<p>Du notaire.</p>" }, headers: ORIGINE, as: :json
+    assert_response :success
+    page = JSON.parse(response.body)["project_upload"]
+    assert_equal [ "Plan cadastral", "2026" ], [ page.dig("fichier", "title"), page.dig("fichier", "caption") ]
+    assert_includes page.dig("fichier", "notes_html"), "Du notaire."
+    assert_equal "updated", Event.where(target: f).last.action
+
+    patch "#{base(p)}/#{f.id}", params: { title: " " }, headers: ORIGINE, as: :json
+    assert_equal "title_required", erreur
+
+    blob = ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: "croquis.png", content_type: "image/png")
+    Current.set(user: @autre, hub: @hub) do
+      f.recordable.update!(notes: %(<p>Voir :</p><action-text-attachment sgid="#{blob.attachable_sgid}"></action-text-attachment>))
+    end
+    assert_equal false, lire(p, f).dig("edit", "notes_editable")
+    patch "#{base(p)}/#{f.id}", params: { notes: "<p>Sans croquis</p>" }, headers: ORIGINE, as: :json
+    assert_equal "notes_not_editable", erreur
+    patch "#{base(p)}/#{f.id}", params: { title: "Plan du notaire" }, headers: ORIGINE, as: :json
+    assert_response :success
+    assert_equal 1, f.recordable.reload.notes.body.attachments.size
+  end
+
+  test "remplacer : la version d'avant est gardée, téléchargeable" do
+    p = projet("Verger")
+    f = fichier(p, "plan.pdf")
+    post "#{base(p)}/#{f.id}/replace", params: { signed_id: reserve("plan-v2.png") }, headers: ORIGINE, as: :json
+    assert_response :success
+    page = JSON.parse(response.body)["project_upload"]
+    assert_equal "plan-v2.png", page.dig("fichier", "file", "filename")
+    assert_equal 1, page["versions"].size
+    assert_equal "plan.pdf", page["versions"].first["filename"]
+    assert_match %r{/rails/active_storage/blobs/}, page["versions"].first.dig("file", "download_url")
+
+    post "#{base(p)}/#{f.id}/replace", params: { signed_id: reserve("x.png", par: @autre) }, headers: ORIGINE, as: :json
+    assert_equal "invalid_signed_id", erreur
+  end
+
+  test "un lecteur lit, mais ne dépose, ne renomme ni ne remplace : 403 read_only_project" do
+    p = projet("Standard fermé", membres: [])
+    f = fichier(p, "plan.pdf")
+    page = lire(p, f)
+    assert_not page.dig("projet", "writable")
+    assert_nil page["edit"]
+    post base(p), params: { signed_ids: [ reserve ] }, headers: ORIGINE, as: :json
+    assert_equal "read_only_project", erreur
+    patch "#{base(p)}/#{f.id}", params: { title: "Piraté" }, headers: ORIGINE, as: :json
+    assert_equal "read_only_project", erreur
+    post "#{base(p)}/#{f.id}/replace", params: { signed_id: reserve }, headers: ORIGINE, as: :json
+    assert_equal "read_only_project", erreur
+    assert_equal "plan.pdf", f.reload.title
+  end
+
+  test "un hub dont je ne suis pas membre : 404 ; sans session : 401" do
+    p = projet("Secret", hub: hubs(:catalunya), membres: [])
+    f = fichier(p, "confidentiel.pdf")
+    memberships(:one_catalunya).delete
+    get "#{base(p)}/#{f.id}"
+    assert_response :not_found
+    assert_not_includes response.body, "confidentiel"
+
+    reset!
+    get "#{base(p)}/#{f.id}"
+    assert_response :unauthorized
+  end
+end

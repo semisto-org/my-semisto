@@ -54,7 +54,7 @@ class ApiMyHubReglagesTest < ActionDispatch::IntegrationTest
     entrees = p["navigation"].flat_map { |g| g["entrees"] }
     assert_equal "/app/hub/reglages/personnes", entrees.find { |e| e["cle"] == "personnes" }["url"]
     assert_equal "/app/hub/reglages/groupes", entrees.find { |e| e["cle"] == "groupes" }["url"]
-    assert_equal "/hub_settings", entrees.find { |e| e["cle"] == "general" }["url"]
+    assert_equal "/app/hub/settings", entrees.find { |e| e["cle"] == "general" }["url"]
 
     ids = p["personnes"].map { |x| x["user_id"] }
     assert_includes ids, @membre.id
