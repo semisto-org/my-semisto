@@ -17,6 +17,8 @@ import { Lien } from "../academy/CadreAcademy";
 import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
 import { bouton, CadreReglages, carte, champ, etiquette, lienDiscret, raison, useAdminDuHub, useFocusApres, useRefus } from "./CadreReglages";
 
+type FocusAfter = ReturnType<typeof useFocusApres>;
+
 // The hub's carnets, after v1 `/hub_settings/carnets` (list, new, edit, show):
 // members' proposals in the editorial circuit first (their gestures live in the
 // My Semisto workshop, as in v1), then drafts and online carnets with who read
@@ -25,13 +27,13 @@ import { bouton, CadreReglages, carte, champ, etiquette, lienDiscret, raison, us
 // PDF, sent first by direct upload. Creating offers « Mettre en ligne » or
 // « Enregistrer le brouillon », as v1.
 
-const announceHolder: { set: (t: string) => void } = { set: () => undefined };
-
 export function Notebooks() {
   const admin = useAdminDuHub();
   const query = useNotebooksSettings(admin === true);
   const [announcement, setAnnouncement] = useState("");
-  announceHolder.set = setAnnouncement;
+  // A carnet that leaves a list (deleted, or put online from the declined
+  // ones) unmounts: the page, which stays, moves the focus after the render.
+  const focusAfter = useFocusApres();
 
   return (
     <CadreReglages titre="Carnets" ecran="notebooks" admin={admin} requete={query}>
@@ -69,13 +71,20 @@ export function Notebooks() {
             ) : (
               <ul className="m-0 flex list-none flex-col gap-3 p-0">
                 {d.carnets.map((c, i) => (
-                  <NotebookCard key={c.id} notebook={c} candidates={d.candidates} next={d.carnets[i + 1] ?? d.carnets[i - 1]} announce={setAnnouncement} />
+                  <NotebookCard
+                    key={c.id}
+                    notebook={c}
+                    candidates={d.candidates}
+                    next={d.carnets[i + 1] ?? d.carnets[i - 1]}
+                    announce={setAnnouncement}
+                    focus={focusAfter}
+                  />
                 ))}
               </ul>
             )}
           </section>
           <NewNotebook candidates={d.candidates} announce={setAnnouncement} />
-          {d.declined.length > 0 && <Declined notebooks={d.declined} announce={setAnnouncement} />}
+          {d.declined.length > 0 && <Declined notebooks={d.declined} announce={setAnnouncement} focus={focusAfter} />}
         </>
       )}
     </CadreReglages>
@@ -87,7 +96,7 @@ function PdfLink({ notebook }: { notebook: Notebook }) {
   return (
     <a href={notebook.pdf.download_url} className={`${lienDiscret} break-all`}>
       {notebook.pdf.filename}
-      <span className="ml-1 text-loam-600 no-underline">({notebook.pdf.size_label})</span>
+      <span className="ml-1 whitespace-nowrap text-loam-600 no-underline">({notebook.pdf.size_label})</span>
     </a>
   );
 }
@@ -118,11 +127,13 @@ function NotebookCard({
   candidates,
   next,
   announce,
+  focus,
 }: {
   notebook: Notebook;
   candidates: MemberCandidate[];
   next?: Notebook;
   announce: (t: string) => void;
+  focus: FocusAfter;
 }) {
   const publish = usePublishNotebook();
   const remove = useDeleteNotebook();
@@ -146,8 +157,9 @@ function NotebookCard({
     publish.mutateAsync({ id: notebook.id, publish: online }).then(
       () => {
         announce(online ? "Carnet en ligne : les membres le trouvent dans My Semisto." : "Carnet retiré : les membres ne le voient plus.");
-        // Read again (mutateAsync waits): the card may have moved, its button changed.
-        requestAnimationFrame(() => document.getElementById(`${prefix}-publish`)?.focus());
+        // Read again (mutateAsync waits): the card may have moved, its button
+        // changed; the card stays mounted, so its own effect finds the button.
+        focusAfter(`${prefix}-publish`);
       },
       (x) => refusal.poser(`Rien n'a changé : ${raison(x, "réessaie.")}`),
     );
@@ -160,7 +172,7 @@ function NotebookCard({
     remove.mutateAsync(notebook.id).then(
       () => {
         announce(`Carnet « ${notebook.title} » supprimé.`);
-        requestAnimationFrame(() => ((next && document.getElementById(`notebook-${next.id}-title`)) ?? document.getElementById("notebooks-list"))?.focus());
+        focus(() => (next && document.getElementById(`notebook-${next.id}-title`)) ?? document.getElementById("notebooks-list"));
       },
       (x) => {
         setMode("read");
@@ -279,34 +291,20 @@ function Readers({ id, title }: { id: number; title: string }) {
   const readers = useNotebookReaders(id, true);
   if (readers.isPending) return <p className="m-0 text-sm text-loam-600">Chargement des lecteurs…</p>;
   if (readers.isError) return <p className="m-0 text-sm font-bold text-brand-800">Les lecteurs n'ont pas pu être lus : réessaie.</p>;
+  if (readers.data.length === 0) return <p className="m-0 text-sm text-loam-600">Personne n'a encore ouvert ce carnet.</p>;
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[18rem] text-sm">
-        <caption className="sr-only">Lecteurs de « {title} »</caption>
-        <thead>
-          <tr className="border-b border-loam-200 text-left text-loam-700">
-            <th scope="col" className="py-2 pr-3 font-bold">
-              Membre
-            </th>
-            <th scope="col" className="py-2 pr-3 text-right font-bold">
-              Ouvertures
-            </th>
-            <th scope="col" className="py-2 text-right font-bold">
-              Dernière lecture
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {readers.data.map((r) => (
-            <tr key={r.member_id} className="border-b border-loam-100">
-              <td className="py-2 pr-3 text-loam-900">{r.name}</td>
-              <td className="py-2 pr-3 text-right tabular-nums text-loam-700">{r.opens}</td>
-              <td className="py-2 text-right text-loam-700">{dateTime.format(new Date(r.last_read_at))}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    // A list rather than a table: at 320 px the three columns of v1 would
+    // scroll sideways; each reader reads as one line instead.
+    <ul aria-label={`Lecteurs de « ${title} »`} className="m-0 flex list-none flex-col divide-y divide-loam-100 p-0 text-sm">
+      {readers.data.map((r) => (
+        <li key={r.member_id} className="flex flex-wrap gap-x-2 py-2 text-loam-700">
+          <span className="break-words font-bold text-loam-900">{r.name}</span>
+          <span>
+            {r.opens} {r.opens > 1 ? "ouvertures" : "ouverture"} · dernière le {dateTime.format(new Date(r.last_read_at))}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -327,6 +325,7 @@ function EditNotebook({ notebook, candidates, done }: { notebook: Notebook; cand
 function NewNotebook({ candidates, announce }: { candidates: MemberCandidate[]; announce: (t: string) => void }) {
   const create = useCreateNotebook();
   const [open, setOpen] = useState(false);
+  // The section stays mounted: its effect focuses the new carnet once shown.
   const focusAfter = useFocusApres();
 
   return (
@@ -344,7 +343,7 @@ function NewNotebook({ candidates, announce }: { candidates: MemberCandidate[]; 
               create.mutateAsync(fields).then((r) => {
                 setOpen(false);
                 announce(fields.published ? "Carnet en ligne : les membres le trouvent dans My Semisto." : "Carnet enregistré en brouillon. Les membres ne le voient pas encore.");
-                requestAnimationFrame(() => document.getElementById(`notebook-${r.carnet.id}-title`)?.focus());
+                focusAfter(`notebook-${r.carnet.id}-title`);
               })
             }
             cancel={() => {
@@ -562,7 +561,7 @@ function NotebookForm({
           }}
           {...refusal.marque(id("pdf"))}
           aria-describedby={refusal.fautif(id("pdf")) ? `${prefix}-error` : id("pdf-hint")}
-          className={`block min-h-11 w-full text-sm text-loam-700 file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:bg-brand-50 file:px-4 file:font-bold file:text-brand-800 ${lienDiscret.includes("focus") ? "focus-visible:outline-2 focus-visible:outline-brand-600" : ""}`}
+          className={`block min-h-11 w-full text-sm text-loam-700 file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:bg-brand-50 file:px-4 file:font-bold file:text-brand-800 focus-visible:outline-2 focus-visible:outline-brand-600`}
         />
         <span id={id("pdf-hint")} className="text-sm text-loam-600">
           {start ? "Choisis un fichier seulement pour remplacer le PDF actuel (100 Mo maximum)." : "100 Mo maximum."}
@@ -597,7 +596,7 @@ function NotebookForm({
   );
 }
 
-function Declined({ notebooks, announce }: { notebooks: Notebook[]; announce: (t: string) => void }) {
+function Declined({ notebooks, announce, focus }: { notebooks: Notebook[]; announce: (t: string) => void; focus: FocusAfter }) {
   const [open, setOpen] = useState(false);
   return (
     <section aria-labelledby="notebooks-declined" className="flex flex-col gap-3">
@@ -614,14 +613,14 @@ function Declined({ notebooks, announce }: { notebooks: Notebook[]; announce: (t
       </h2>
       <ul id="notebooks-declined-list" hidden={!open} className="m-0 flex list-none flex-col gap-2 p-0">
         {notebooks.map((n) => (
-          <DeclinedItem key={n.id} notebook={n} announce={announce} />
+          <DeclinedItem key={n.id} notebook={n} announce={announce} focus={focus} />
         ))}
       </ul>
     </section>
   );
 }
 
-function DeclinedItem({ notebook, announce }: { notebook: Notebook; announce: (t: string) => void }) {
+function DeclinedItem({ notebook, announce, focus }: { notebook: Notebook; announce: (t: string) => void; focus: FocusAfter }) {
   const publish = usePublishNotebook();
   const remove = useDeleteNotebook();
   const [confirming, setConfirming] = useState(false);
@@ -641,7 +640,7 @@ function DeclinedItem({ notebook, announce }: { notebook: Notebook; announce: (t
     publish.mutateAsync({ id: notebook.id, publish: true }).then(
       () => {
         announce("Carnet en ligne : les membres le trouvent dans My Semisto.");
-        requestAnimationFrame(() => document.getElementById(`notebook-${notebook.id}-title`)?.focus());
+        focus(`notebook-${notebook.id}-title`);
       },
       (x) => refusal.poser(`Pas mis en ligne : ${raison(x, "réessaie.")}`),
     );
@@ -653,7 +652,7 @@ function DeclinedItem({ notebook, announce }: { notebook: Notebook; announce: (t
     remove.mutateAsync(notebook.id).then(
       () => {
         announce(`Carnet « ${notebook.title} » supprimé.`);
-        requestAnimationFrame(() => document.getElementById("notebooks-declined")?.querySelector("button")?.focus());
+        focus(() => document.getElementById("notebooks-declined")?.querySelector("button") ?? document.getElementById("notebooks-list"));
       },
       (x) => {
         setConfirming(false);

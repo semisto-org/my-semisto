@@ -356,7 +356,7 @@ export const useUpdateMarketplace = () =>
     api("/hub_settings/marketplace", { method: "PATCH", body }),
   );
 
-// C8 (part B) — the carnets.
+// C8 (part B): the carnets.
 export type NotebookPdf = { filename: string; byte_size: number; size_label: string; download_url: string };
 export type Notebook = {
   id: number;

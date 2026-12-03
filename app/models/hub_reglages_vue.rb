@@ -224,7 +224,7 @@ class HubReglagesVue
     }
   end
 
-  # C8 (part B) — « Carnets » (v1 `HubSettings::CarnetsController#index`):
+  # C8 (part B): « Carnets » (v1 `HubSettings::CarnetsController#index`):
   # members' proposals in the editorial circuit first (their gestures live in
   # the My Semisto workshop), then drafts and online carnets with their reading
   # stats, then the declined proposals. Writes: `/hub_settings/notebooks`
