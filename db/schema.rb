@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_28_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -3380,6 +3380,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_180000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "kind", default: "item", null: false
+    t.bigint "advance_revenue_id"
+    t.index ["advance_revenue_id"], name: "index_sales_invoice_lines_on_advance_revenue_id"
     t.index ["sales_invoice_id"], name: "index_sales_invoice_lines_on_sales_invoice_id"
   end
 
@@ -4820,6 +4822,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_180000) do
   add_foreign_key "revenues", "structures"
   add_foreign_key "revenues", "subsidies"
   add_foreign_key "revenues", "transactions", column: "cash_transaction_id", on_delete: :nullify
+  add_foreign_key "sales_invoice_lines", "revenues", column: "advance_revenue_id"
   add_foreign_key "sales_invoice_lines", "sales_invoices"
   add_foreign_key "sales_invoices", "contacts"
   add_foreign_key "sales_invoices", "hubs"
