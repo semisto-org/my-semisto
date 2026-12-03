@@ -29,7 +29,109 @@ module Api
         end
       end
 
+      # « Nouveau message » (`messages#new` en v1) : le tableau, ses catégories,
+      # les abonnés que « prévenir » touchera et les personnes à choisir. Un
+      # projet en lecture seule répond 403 `read_only_project`, comme l'écriture.
+      def new
+        dans_le_hub_du_projet do |projet, hub|
+          render json: { message_composer: MessageComposer.new(Current.user, projet, hub, board_id: params[:board_id]).as_json }
+        rescue MessageComposer::NotWritable
+          render_read_only_project
+        end
+      end
+
+      # Publier (`messages#create`), enregistrer le brouillon (`drafts#create`)
+      # ou programmer (`commit_action=schedule`), par les MÊMES gestes au modèle
+      # que l'écran : `Message.post!` (catégorie gardée, « qui est prévenu »,
+      # nouvelle du mois) et le brouillon qui retient tableau, catégorie et choix.
+      def create
+        dans_le_hub_du_projet do |projet, hub|
+          composer = MessageComposer.new(Current.user, projet, hub, board_id: params[:board_id])
+          case params[:commit_action].presence || "publish"
+          when "publish" then publish(composer)
+          when "draft" then save_draft(composer, hub, publish_at: nil)
+          when "schedule"
+            publish_at = Draft.publish_time_in(hub, params[:publish_at])
+            next render_error("publish_at_required", :unprocessable_content) if publish_at.nil?
+            next render_error("publish_at_past", :unprocessable_content) if publish_at <= Time.current
+
+            save_draft(composer, hub, publish_at: publish_at)
+          else
+            render_error("invalid", :unprocessable_content, field: "commit_action")
+          end
+        rescue MessageComposer::NotWritable
+          render_read_only_project
+        rescue Message::CategoryReserved
+          render_error("category_reserved", :forbidden)
+        end
+      end
+
+      # Corriger un message (`messages#update`) : la même garde que l'écran
+      # (`Message#editable_by?`, l'auteur ou un admin du hub), puis `revise!`.
+      # Seules les clés présentes bougent.
+      def update
+        dans_le_hub_du_projet do |projet, hub|
+          vue = MessageDuProjet.new(Current.user, projet, hub, params[:id])
+          message = vue.message
+          next render_error("not_editable", :forbidden) unless message.recordable.editable_by?(Current.user)
+          next render_error("title_required", :unprocessable_content) if params.key?(:title) && params[:title].blank?
+          # Réécrire un corps qui porte des pièces jointes les perdrait : refusé,
+          # comme l'écran qui ne le met pas dans l'éditeur.
+          next render_error("body_not_editable", :unprocessable_content) if params.key?(:body) && !vue.body_editable?
+
+          attrs = params.permit(:title, :body, :category_id).to_h
+          attrs[:message_category_id] = attrs.delete(:category_id) if attrs.key?(:category_id)
+          message.recordable.revise!(actor: Current.user, attrs: attrs)
+          render json: { project_message: MessageDuProjet.new(Current.user, projet, hub, message.id).as_json }
+        rescue Message::CategoryReserved
+          render_error("category_reserved", :forbidden)
+        end
+      end
+
+      # Épingler / désépingler (`messages#pin`). Le plafond de dix par tableau
+      # est une validation du modèle : on le dit en 422 `pin_cap`.
+      def pin
+        dans_le_hub_du_projet do |projet, hub|
+          message = MessageDuProjet.new(Current.user, projet, hub, params[:id]).message
+          message.recordable.pin!(actor: Current.user) unless message.recordable.pinned?
+          head :no_content
+        rescue ActiveRecord::RecordInvalid
+          render_error("pin_cap", :unprocessable_content, max: Message::PIN_CAP)
+        end
+      end
+
+      def unpin
+        dans_le_hub_du_projet do |projet, hub|
+          message = MessageDuProjet.new(Current.user, projet, hub, params[:id]).message
+          message.recordable.unpin! if message.recordable.pinned?
+          head :no_content
+        end
+      end
+
       private
+
+      def publish(composer)
+        return render_error("title_required", :unprocessable_content) if params[:title].blank?
+
+        recording = Message.post!(composer.board, creator: Current.user, title: params[:title], body: params[:body].to_s,
+                                                  category_id: params[:category_id], notify: params[:notify],
+                                                  notify_user_ids: params[:notify_user_ids])
+        render json: { message: { id: recording.id } }, status: :created
+      end
+
+      # Un brouillon n'appartient qu'à son auteur ; sa destination est le tableau,
+      # et ses choix (catégorie revalidée, mode de notification) sont rejoués à
+      # la publication, comme `drafts#create` (#787/#788).
+      def save_draft(composer, hub, publish_at:)
+        return render_error("body_required", :unprocessable_content) if Nokogiri::HTML5.fragment(params[:body].to_s).text.strip.empty?
+
+        draft = Current.user.drafts.new(hub: hub, kind: "message", message_board_recording: composer.board,
+                                        title: params[:title], body: params[:body], publish_at: publish_at)
+        draft.apply_composer_choices(category_id: params[:category_id], notify: params[:notify],
+                                     notify_user_ids: params[:notify_user_ids])
+        draft.save!
+        render json: { draft: { id: draft.id, publish_at: draft.publish_at&.iso8601 } }, status: :created
+      end
 
       # Comme `messages#show` (`note_visit`) : ouvrir le message compte comme une
       # visite. Une trace de confort n'échoue jamais la lecture.

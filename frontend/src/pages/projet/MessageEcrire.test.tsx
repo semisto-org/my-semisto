@@ -1,0 +1,411 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeQueryClient, routes } from "../../app/App";
+import type { ComposeurMessage, MessageDuProjet } from "../../api/projectMessage";
+import type { MessagesDuProjet } from "../../api/projectMessages";
+import { repondreSommaireVide } from "../../test/sommaireVide";
+
+const ME = {
+  me: {
+    id: 1,
+    name: "Léa Martin",
+    first_name: "Léa",
+    last_name: "Martin",
+    email: "lea@exemple.org",
+    kind: "member",
+    current_hub: { id: 1, name: "Semisto Wallonie" },
+    hubs: [
+      { id: 1, name: "Semisto Wallonie", role: "member", default: true },
+      { id: 3, name: "Semisto Catalunya", role: "member", default: false },
+    ],
+    grants: [],
+  },
+};
+
+const JULIE = { id: 2, name: "Julie Exemple" };
+const TOM = { id: 3, name: "Tom Exemple" };
+
+const COMPOSEUR: ComposeurMessage = {
+  project: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 3 },
+  board: { id: 72, title: "Tableau de messages" },
+  categories: [
+    { id: 10, label: "📢 Annonce", news: false },
+    { id: 11, label: "📰 Nouvelles du mois", news: true },
+  ],
+  subscribers: [JULIE, TOM],
+  people: [JULIE, TOM],
+};
+
+const MESSAGE: MessageDuProjet = {
+  projet: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 3, archived: false, writable: true },
+  tableau: { id: 72, title: "Tableau de messages", premier: true },
+  message: {
+    id: 101,
+    title: "Plantation samedi",
+    status: "active",
+    category: { id: 10, label: "📢 Annonce" },
+    auteur: { id: 1, name: "Léa Martin" },
+    created_at: "2026-11-20T10:00:00Z",
+    body_html: "<p>On commence à 9 h.</p>",
+    epingle: false,
+    note_vocale: false,
+  },
+  commentaires: [],
+  commentaires_clos: false,
+  boosts: [],
+  abonnes: [],
+  abonne: true,
+  edit: { body_editable: true, body_source_html: "<p>On commence à 9 h.</p>", categories: COMPOSEUR.categories },
+};
+
+const TABLEAU: MessagesDuProjet = {
+  projet: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 3, archived: false, writable: true },
+  outils: { taches: null, documents: null },
+  tableaux: [{ id: 72, title: "Tableau de messages" }],
+  tableau: { id: 72, title: "Tableau de messages" },
+  brouillons: [],
+  categories: [],
+  messages: [],
+};
+
+type Appel = { url: string; method: string; body?: Record<string, unknown>; hub?: string };
+type Options = { composeur?: ComposeurMessage | number; message?: MessageDuProjet; refus?: Record<string, { status: number; code: string }> };
+
+function stub({ composeur = COMPOSEUR, message = MESSAGE, refus = {} }: Options = {}) {
+  const appels: Appel[] = [];
+  const etat = structuredClone(message);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
+      const method = init.method ?? "GET";
+      const headers = (init.headers ?? {}) as Record<string, string>;
+      appels.push({ url, method, body: init.body ? JSON.parse(init.body as string) : undefined, hub: headers["X-Hub-Id"] });
+      const json = (corps: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(corps), { status }));
+      const vide = () => Promise.resolve(new Response(null, { status: 204 }));
+      if (url.endsWith("/me")) return json(ME);
+      const sommaire = repondreSommaireVide(url);
+      if (sommaire) return sommaire;
+      const r = refus[`${method} ${url.replace(/^.*\/api\/v1/, "")}`];
+      if (r) return json({ error: { code: r.code } }, r.status);
+      if (url.endsWith("/read")) return vide();
+      if (url.includes("/messages/new"))
+        return typeof composeur === "number" ? json({ error: { code: "read_only_project" } }, composeur) : json({ message_composer: composeur });
+      if (method === "POST" && url.endsWith("/my/projects/7/messages")) {
+        const corps = JSON.parse(init.body as string);
+        return corps.commit_action === "publish" ? json({ message: { id: 101 } }, 201) : json({ draft: { id: 9, publish_at: null } }, 201);
+      }
+      if (method === "PATCH") {
+        const corps = JSON.parse(init.body as string);
+        etat.message.title = corps.title;
+        return json({ project_message: etat });
+      }
+      if (url.endsWith("/pin")) {
+        etat.message.epingle = method === "POST";
+        return vide();
+      }
+      if (url.endsWith("/archive") || url.endsWith("/restore")) {
+        etat.message.status = url.endsWith("/archive") ? "archived" : "active";
+        return json({ id: 101 });
+      }
+      if (method === "DELETE") return json({ id: 101 });
+      if (url.includes("/my/projects/7/messages/101")) return json({ project_message: structuredClone(etat) });
+      if (url.includes("/my/projects/7/messages")) return json({ project_messages: TABLEAU });
+      return json({ error: { code: "not_found" } }, 404);
+    }),
+  );
+  return appels;
+}
+
+function renderPage(entree: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [entree] });
+  render(
+    <QueryClientProvider client={makeQueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  return router;
+}
+
+const statut = () => document.querySelector('p.sr-only[role="status"]');
+
+function ecrire(html: string) {
+  const champ = screen.getByRole("textbox", { name: "Message" });
+  champ.innerHTML = html;
+  fireEvent.input(champ);
+}
+
+describe("Nouveau message", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("publie avec catégorie et personnes précises, puis ouvre le message et l'annonce", async () => {
+    const appels = stub();
+    const router = renderPage("/projets/7/messages/nouveau");
+    await screen.findByRole("textbox", { name: "Titre" });
+    expect(screen.getByRole("link", { name: /Tableau de messages/ })).toHaveAttribute("href", "/projets/7/messages");
+    expect(screen.getByRole("radio", { name: /Les 2 personnes abonnées à ce projet/ })).toBeChecked();
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Titre" }), { target: { value: "  Plantation samedi " } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Catégorie" }), { target: { value: "10" } });
+    ecrire("<p>On commence à <strong>9 h</strong>.</p>");
+    fireEvent.click(screen.getByRole("radio", { name: "Des personnes précises" }));
+    const champ = screen.getByRole("searchbox", { name: /Ajouter quelqu'un/ });
+    fireEvent.change(champ, { target: { value: "tom" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter Tom Exemple" }));
+    fireEvent.click(screen.getByRole("button", { name: "Publier" }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/messages/101"));
+    const envoi = appels.find((a) => a.method === "POST" && a.url.endsWith("/my/projects/7/messages"))!;
+    expect(envoi.body).toMatchObject({
+      board_id: 72,
+      title: "Plantation samedi",
+      category_id: 10,
+      notify: "selected",
+      notify_user_ids: [3],
+      commit_action: "publish",
+    });
+    expect(envoi.body?.body).toContain("<strong>9 h</strong>");
+    const h1 = await screen.findByRole("heading", { level: 1, name: "Plantation samedi" });
+    await waitFor(() => expect(h1).toHaveFocus());
+    await waitFor(() => expect(statut()).toHaveTextContent("Message publié."));
+    expect(router.state.location.state).toBeNull();
+  });
+
+  it("sans titre : rien ne part, le champ le dit et prend le focus", async () => {
+    const appels = stub();
+    renderPage("/projets/7/messages/nouveau");
+    await screen.findByRole("textbox", { name: "Titre" });
+    fireEvent.click(screen.getByRole("button", { name: "Publier" }));
+    const titre = screen.getByRole("textbox", { name: "Titre" });
+    await waitFor(() => expect(titre).toHaveFocus());
+    expect(titre).toHaveAttribute("aria-invalid", "true");
+    expect(titre).toHaveAccessibleDescription("Donne un titre à ton message.");
+    // L'erreur du champ est une alerte, redite à chaque tentative (clic ou Entrée).
+    const alerte = screen.getByRole("alert");
+    expect(alerte).toHaveTextContent("Donne un titre à ton message.");
+    fireEvent.submit(titre.closest("form")!);
+    await waitFor(() => expect(screen.getByRole("alert")).not.toBe(alerte));
+    expect(screen.getByRole("alert")).toHaveTextContent("Donne un titre à ton message.");
+    expect(titre).toHaveAccessibleDescription("Donne un titre à ton message.");
+    expect(appels.some((a) => a.method === "POST")).toBe(false);
+  });
+
+  it("le titre de l'écran prend le focus à l'arrivée ; les choix de notification font 44 px", async () => {
+    stub();
+    renderPage("/projets/7/messages/nouveau");
+    await screen.findByRole("textbox", { name: "Titre" });
+    expect(screen.getByRole("heading", { level: 1, name: "Nouveau message" })).toHaveFocus();
+    for (const nom of [/Les 2 personnes abonnées/, "Des personnes précises", "Ne prévenir personne"]) {
+      expect(screen.getByRole("radio", { name: nom }).closest("label")).toHaveClass("min-h-11");
+    }
+  });
+
+  it("une date passée, refusée par le serveur, se dit sur le champ", async () => {
+    stub({ refus: { "POST /my/projects/7/messages": { status: 422, code: "publish_at_past" } } });
+    renderPage("/projets/7/messages/nouveau");
+    await screen.findByRole("textbox", { name: "Titre" });
+    ecrire("<p>Hier</p>");
+    const date = screen.getByLabelText("Date et heure de publication");
+    fireEvent.change(date, { target: { value: "2020-01-01T09:00" } });
+    fireEvent.click(screen.getByRole("button", { name: "Programmer la publication" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Cette date est déjà passée");
+    await waitFor(() => expect(date).toHaveFocus());
+    expect(date).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("enregistrer le brouillon : un corps est exigé, puis retour au tableau avec l'annonce", async () => {
+    const appels = stub();
+    const router = renderPage("/projets/7/messages/nouveau");
+    await screen.findByRole("textbox", { name: "Titre" });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer le brouillon" }));
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Message" })).toHaveFocus());
+    expect(screen.getByRole("textbox", { name: "Message" })).toHaveAccessibleDescription("Écris ton message avant de l'enregistrer.");
+
+    ecrire("<p>Premier jet</p>");
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer le brouillon" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/messages"));
+    expect(appels.find((a) => a.method === "POST")?.body).toMatchObject({ commit_action: "draft", notify: "subscribers", notify_user_ids: [] });
+    await waitFor(() => expect(statut()).toHaveTextContent("Brouillon enregistré."));
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toHaveFocus());
+  });
+
+  it("programmer : la date est exigée, puis l'heure est dite à l'arrivée", async () => {
+    const appels = stub();
+    const router = renderPage("/projets/7/messages/nouveau");
+    await screen.findByRole("textbox", { name: "Titre" });
+    ecrire("<p>Demain</p>");
+    fireEvent.click(screen.getByRole("button", { name: "Programmer la publication" }));
+    const date = screen.getByLabelText("Date et heure de publication");
+    await waitFor(() => expect(date).toHaveFocus());
+    expect(date).toHaveAttribute("aria-invalid", "true");
+    expect(date).toHaveAccessibleDescription(/Choisis une date et une heure/);
+    expect(screen.getByRole("alert")).toHaveTextContent("Choisis une date et une heure pour programmer la publication.");
+
+    fireEvent.change(date, { target: { value: "2026-12-04T09:00" } });
+    fireEvent.click(screen.getByRole("button", { name: "Programmer la publication" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/messages"));
+    expect(appels.find((a) => a.method === "POST")?.body).toMatchObject({ commit_action: "schedule", publish_at: "2026-12-04T09:00" });
+    await waitFor(() => expect(statut()).toHaveTextContent("Publication programmée pour le 4 déc. 2026 à 09:00."));
+  });
+
+  it("« Nouvelles du mois » : le bandeau prévient ; un refus répété se redit", async () => {
+    stub({ refus: { "POST /my/projects/7/messages": { status: 403, code: "category_reserved" } } });
+    renderPage("/projets/7/messages/nouveau?tableau=72");
+    await screen.findByRole("textbox", { name: "Titre" });
+    const select = screen.getByRole("combobox", { name: "Catégorie" });
+    fireEvent.change(select, { target: { value: "11" } });
+    expect(screen.getByRole("note")).toHaveTextContent("Une nouvelle pour tous les membres");
+    expect(select).toHaveAccessibleDescription(/affiché sur l'accueil de tous les membres/);
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Titre" }), { target: { value: "Novembre" } });
+    fireEvent.click(screen.getByRole("button", { name: "Publier" }));
+    const alerte = await screen.findByRole("alert");
+    expect(alerte).toHaveTextContent("La catégorie « Nouvelles du mois » est réservée aux admins du hub.");
+    fireEvent.click(screen.getByRole("button", { name: "Publier" }));
+    await waitFor(() => expect(screen.getByRole("alert")).not.toBe(alerte));
+    expect(screen.getByRole("textbox", { name: "Titre" })).toHaveValue("Novembre");
+  });
+
+  it("projet en lecture seule : pas de composeur", async () => {
+    stub({ composeur: 403 });
+    renderPage("/projets/7/messages/nouveau");
+    await screen.findByRole("heading", { level: 1, name: "Écriture impossible" });
+    expect(screen.getByText(/Tu lis ce projet sans pouvoir y écrire/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Publier" })).not.toBeInTheDocument();
+  });
+});
+
+describe("Modifier un message", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("reprend titre, catégorie et corps, enregistre et revient au message", async () => {
+    const appels = stub();
+    const router = renderPage("/projets/7/messages/101/modifier");
+    await screen.findByRole("textbox", { name: "Titre" });
+    expect(screen.getByRole("textbox", { name: "Titre" })).toHaveValue("Plantation samedi");
+    expect(screen.getByRole("combobox", { name: "Catégorie" })).toHaveValue("10");
+    expect(screen.getByRole("textbox", { name: "Message" }).innerHTML).toContain("On commence à 9 h.");
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Titre" }), { target: { value: "Plantation dimanche" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Catégorie" }), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/messages/101"));
+    const patch = appels.find((a) => a.method === "PATCH")!;
+    expect(patch.url).toMatch(/\/api\/v1\/my\/projects\/7\/messages\/101$/);
+    expect(patch.body).toMatchObject({ title: "Plantation dimanche", category_id: null });
+    expect(patch.body?.body).toContain("On commence à 9 h.");
+    await waitFor(() => expect(statut()).toHaveTextContent("Message mis à jour."));
+  });
+
+  it("un corps avec pièces jointes reste hors de l'éditeur : seul le titre part", async () => {
+    const message = structuredClone(MESSAGE);
+    message.edit = { body_editable: false, body_source_html: null, categories: COMPOSEUR.categories };
+    const appels = stub({ message });
+    renderPage("/projets/7/messages/101/modifier");
+    await screen.findByRole("textbox", { name: "Titre" });
+    expect(screen.queryByRole("textbox", { name: "Message" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Modifier le texte dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/101");
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "PATCH")).toBe(true));
+    expect(appels.find((a) => a.method === "PATCH")?.body).not.toHaveProperty("body");
+  });
+
+  it("titre vidé : alerte redite à chaque tentative ; le titre de l'écran a le focus à l'arrivée", async () => {
+    const appels = stub();
+    renderPage("/projets/7/messages/101/modifier");
+    const titre = await screen.findByRole("textbox", { name: "Titre" });
+    expect(screen.getByRole("heading", { level: 1, name: "Modifier le message" })).toHaveFocus();
+    fireEvent.change(titre, { target: { value: " " } });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    const alerte = await screen.findByRole("alert");
+    expect(alerte).toHaveTextContent("Donne un titre à ton message.");
+    await waitFor(() => expect(titre).toHaveFocus());
+    expect(titre).toHaveAccessibleDescription("Donne un titre à ton message.");
+    fireEvent.submit(titre.closest("form")!);
+    await waitFor(() => expect(screen.getByRole("alert")).not.toBe(alerte));
+    expect(appels.some((a) => a.method === "PATCH")).toBe(false);
+  });
+
+  it("sans droit de modifier : le dit, sans formulaire", async () => {
+    stub({ message: { ...structuredClone(MESSAGE), edit: null } });
+    renderPage("/projets/7/messages/101/modifier");
+    await screen.findByText(/Seul·e l'auteur·rice du message/);
+    expect(screen.queryByRole("button", { name: "Enregistrer" })).not.toBeInTheDocument();
+  });
+});
+
+describe("Gestes sur un message", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("épingler puis désépingler, archiver puis restaurer, chacun annoncé", async () => {
+    const appels = stub();
+    renderPage("/projets/7/messages/101");
+    await screen.findByRole("heading", { level: 1, name: "Plantation samedi" });
+    const gestes = screen.getByRole("list", { name: "Gestes sur le message" });
+    expect(within(gestes).getByRole("link", { name: "Modifier" })).toHaveAttribute("href", "/projets/7/messages/101/modifier");
+
+    fireEvent.click(within(gestes).getByRole("button", { name: "Épingler" }));
+    await within(gestes).findByRole("button", { name: "Désépingler" });
+    await waitFor(() => expect(statut()).toHaveTextContent("Message épinglé en tête du tableau."));
+    expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/my/projects/7/messages/101/pin"))).toBe(true);
+    fireEvent.click(within(gestes).getByRole("button", { name: "Désépingler" }));
+    await within(gestes).findByRole("button", { name: "Épingler" });
+    await waitFor(() => expect(statut()).toHaveTextContent("Message désépinglé."));
+
+    fireEvent.click(within(gestes).getByRole("button", { name: "Archiver" }));
+    await within(gestes).findByRole("button", { name: "Restaurer" });
+    expect(appels.find((a) => a.url.endsWith("/recordings/101/archive"))?.hub).toBe("3");
+    await waitFor(() => expect(statut()).toHaveTextContent("Message archivé."));
+    expect(screen.getByText("Archivé")).toBeInTheDocument();
+    fireEvent.click(within(gestes).getByRole("button", { name: "Restaurer" }));
+    await within(gestes).findByRole("button", { name: "Archiver" });
+    await waitFor(() => expect(statut()).toHaveTextContent("Message restauré."));
+  });
+
+  it("dix épinglés : le plafond est dit", async () => {
+    stub({ refus: { "POST /my/projects/7/messages/101/pin": { status: 422, code: "pin_cap" } } });
+    renderPage("/projets/7/messages/101");
+    await screen.findByRole("heading", { level: 1, name: "Plantation samedi" });
+    fireEvent.click(screen.getByRole("button", { name: "Épingler" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Dix messages épinglés au maximum par tableau : désépingle d'abord.");
+  });
+
+  it("corbeille : confirmer, puis retour au tableau avec l'annonce ; Annuler rend le focus", async () => {
+    const appels = stub();
+    const router = renderPage("/projets/7/messages/101");
+    await screen.findByRole("heading", { level: 1, name: "Plantation samedi" });
+    const declencheur = screen.getByRole("button", { name: "Mettre à la corbeille" });
+    fireEvent.click(declencheur);
+    const groupe = screen.getByRole("group", { name: "Mettre ce message à la corbeille ?" });
+    expect(groupe).toHaveTextContent("Mettre ce message à la corbeille ?");
+    fireEvent.click(within(groupe).getByRole("button", { name: "Annuler" }));
+    await waitFor(() => expect(declencheur).toHaveFocus());
+    expect(appels.some((a) => a.method === "DELETE")).toBe(false);
+
+    fireEvent.click(declencheur);
+    fireEvent.click(within(screen.getByRole("group", { name: "Mettre ce message à la corbeille ?" })).getByRole("button", { name: "Mettre à la corbeille" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/messages"));
+    expect(appels.find((a) => a.method === "DELETE")).toMatchObject({ hub: "3" });
+    await waitFor(() => expect(statut()).toHaveTextContent("Message mis à la corbeille."));
+  });
+
+  it("lecteur : aucun geste", async () => {
+    const message = structuredClone(MESSAGE);
+    message.projet.writable = false;
+    message.edit = null;
+    stub({ message });
+    renderPage("/projets/7/messages/101");
+    await screen.findByRole("heading", { level: 1, name: "Plantation samedi" });
+    expect(screen.queryByRole("list", { name: "Gestes sur le message" })).not.toBeInTheDocument();
+  });
+});
