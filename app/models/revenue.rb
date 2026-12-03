@@ -29,10 +29,15 @@ class Revenue < ApplicationRecord
   # saisie ; le régime TVA de la structure pilote la déclaration périodique.
   belongs_to :structure
   validate :structure_in_hub
+  include MontantsSaisis
   belongs_to :contact, optional: true
   # 2026-10-27 — la facture émise qui la justifie : une recette facturée ne se
   # supprime pas (la facture, elle, ne s'efface jamais).
   has_many :sales_invoices, dependent: :restrict_with_error
+  # 2026-12-02 : une recette déduite comme ACOMPTE sur une facture de vente ne
+  # se supprime pas non plus (la ligne d'acompte la cite).
+  has_many :advance_lines, class_name: "SalesInvoiceLine", foreign_key: :advance_revenue_id,
+                           inverse_of: :advance_revenue, dependent: :restrict_with_error
   belongs_to :pole, optional: true
 # DÉPRÉCIÉ en écriture web : `project_id` est un miroir (= projet de la 1re
 # ventilation) gardé pour l'importeur et les lectures anciennes. Source de
@@ -161,11 +166,12 @@ accepts_nested_attributes_for :allocations, allow_destroy: true,
   def amount_excl_vat_euros = amount_excl_vat_cents ? amount_excl_vat_cents / 100.0 : nil
 
   # Saisir le HT, c'est dire que le HT fait foi (les scripts, l'API, l'espace formateur).
+  # Un montant illisible n'est jamais lu 0 : il laisse le montant tel quel et
+  # la recette refuse de s'enregistrer (`MontantsSaisis`).
   def amount_excl_vat_euros=(value)
     self.vat_included = false
-    self.amount_excl_vat_cents = value.blank? ? 0 : (BigDecimal(value.to_s.tr(",", ".").strip) * 100).round
-  rescue ArgumentError
-    self.amount_excl_vat_cents = 0
+    cents = lire_montant(:amount_excl_vat_euros, value)
+    self.amount_excl_vat_cents = cents if cents
   end
 
   # Montant SAISI au formulaire (arrondi TVA, 2026-10-20) : HT ou TTC selon
@@ -177,18 +183,16 @@ accepts_nested_attributes_for :allocations, allow_destroy: true,
   end
 
   def amount_euros=(value)
-    @entered_amount_cents = value.blank? ? 0 : (BigDecimal(value.to_s.tr(",", ".").strip) * 100).round
-  rescue ArgumentError
-    @entered_amount_cents = 0
+    cents = lire_montant(:amount_euros, value)
+    @entered_amount_cents = cents if cents
   end
 
   # #388 — contribution au fonctionnement de l'ASBL (saisie FR ; stockage en cents).
   def contribution_euros = contribution_cents ? contribution_cents / 100.0 : nil
 
   def contribution_euros=(value)
-    self.contribution_cents = value.blank? ? 0 : (BigDecimal(value.to_s.tr(",", ".").strip) * 100).round
-  rescue ArgumentError
-    self.contribution_cents = 0
+    cents = lire_montant(:contribution_euros, value)
+    self.contribution_cents = cents if cents
   end
 
   def vat_euros = vat_cents / 100.0

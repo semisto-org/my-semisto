@@ -6,6 +6,7 @@ class Administratio::FournisseurFiche
   PIECES = Administratio::SuppliersController::PIECES_TIROIR
   CHEMINS = Rails.application.routes.url_helpers
   DEPENSES_V2 = "/app/administratif/depenses".freeze
+  RECETTES_V2 = "/app/administratif/recettes".freeze
 
   def initialize(fournisseur)
     @f = fournisseur
@@ -61,7 +62,7 @@ class Administratio::FournisseurFiche
           date: (depense ? p.invoice_date : p.date)&.iso8601,
           libelle: p.name.presence,
           montant_cents: p.total_incl_vat_cents.to_i,
-          url: depense ? "#{DEPENSES_V2}?piece=#{p.id}" : CHEMINS.administratio_revenue_path(p)
+          url: "#{depense ? DEPENSES_V2 : RECETTES_V2}?piece=#{p.id}"
         }
       end
   end

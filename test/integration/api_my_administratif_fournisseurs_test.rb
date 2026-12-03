@@ -135,6 +135,7 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     assert_equal({ "vat_number" => "BE0123456749", "email" => "compta@brico.exemple.org", "adresse" => "Rue des Saules 4, 4000 Liège, BE" }, f["facturation"])
     assert_equal %w[recette depense], f["pieces"].map { _1["type"] }
     assert_match %r{\A/app/administratif/depenses\?piece=\d+\z}, f["pieces"].last["url"]
+    assert_match %r{\A/app/administratif/recettes\?piece=\d+\z}, f["pieces"].first["url"], "une recette s'ouvre dans le tiroir des Recettes v2"
 
     autre = @other_hub.contacts.create!(kind: "organisation", organisation_name: "Ailleurs")
     get "#{URL}/#{autre.id}"

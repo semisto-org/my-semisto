@@ -265,6 +265,157 @@ class SalesInvoiceTest < ActiveSupport::TestCase
     assert_includes draft(contact: company).issue_blockers, no_address
   end
 
+  # 2026-12-01 : déduire un acompte déjà facturé (exemple inventé : facture de
+  # solde, acompte HT à 21 % facturé ailleurs).
+  def acompte_revenue(**attrs)
+    @hub.revenues.create!({ name: "Acompte conception (exemple)", category: "Prestations de services", structure: @structure,
+                            contact: @client, date: Date.new(2026, 3, 14), status: "received", vat_rate: "21",
+                            amount_excl_vat_cents: 175_000, vat_cents: 36_750, total_incl_vat_cents: 211_750,
+                            external_ref: "EX-0117", preserve_totals: true }.merge(attrs))
+  end
+
+  test "un acompte déduit se retranche à son taux : la TVA ne porte que sur le solde" do
+    invoice = draft
+    invoice.lines.build(SalesInvoice.advance_lines_for(acompte_revenue).first)
+    invoice.save!
+
+    line = invoice.lines.find(&:advance?)
+    assert_equal "Acompte déjà facturé : facture n° EX-0117 du 14/03/2026", line.description
+    assert_equal(-175_000, line.amount_excl_vat_cents)
+    assert_equal 148_350 - 175_000, invoice.reload.amount_excl_vat_cents
+    assert_includes invoice.issue_blockers, I18n.t("administratio.sales_invoices.blockers.advance_exceeds")
+
+    invoice.lines.reject(&:advance?).first.update!(unit_price_euros: "3 000,00")
+    invoice.reload.save!
+    assert_equal 125_000, invoice.amount_excl_vat_cents
+    assert_equal 26_250, invoice.vat_cents
+    assert_empty invoice.issue_blockers
+  end
+
+  test "un acompte voyage sur Peppol en quantité négative, et cite la facture d'acompte émise ici" do
+    acompte = draft(title: "Acompte").issue!(@user, on: Date.new(2026, 11, 2))
+    final = draft(title: "Solde")
+    final.lines.first.update!(unit_price_euros: "5 000,00")
+    SalesInvoice.advance_lines_for(acompte.revenue).each { final.lines.build(_1) }
+    final.save!
+    final.issue!(@user)
+
+    doc = SalesInvoicePeppol.new(final).document
+    advance = doc[:lines].last
+    assert_equal "-1.000", advance[:quantity]
+    assert_equal "1483.50", advance[:netPriceAmount]
+    assert_equal "-1483.50", advance[:netAmount]
+    assert_equal "3516.50", doc[:totals][:taxExclusiveAmount]
+    assert_equal [ { id: acompte.reference, issueDate: "2026-11-02" } ], doc[:invoiceReferences]
+    assert_match "facture n° #{acompte.reference}", final.lines.last.description
+    assert_equal 351_650, final.revenue.amount_excl_vat_cents
+    assert SalesInvoicePdf.new(final).render.start_with?("%PDF")
+  end
+
+  test "en prix TTC, l'acompte se retranche au TTC ; dupliquer ne reprend pas l'acompte" do
+    invoice = draft(prices_include_vat: true)
+    invoice.lines.first.update!(unit_price_euros: "4 000,00")
+    invoice.lines.build(SalesInvoice.advance_lines_for(acompte_revenue, prices_include_vat: true).first)
+    invoice.save!
+    assert_equal 400_000 - 211_750, invoice.reload.total_incl_vat_cents
+
+    copy = invoice.duplicata(@user)
+    assert copy.lines.none?(&:advance?)
+  end
+
+  test "une recette d'un autre hub ne se cite pas comme acompte" do
+    other = hubs(:wallonie) == Hub.first ? Hub.second : Hub.first
+    skip "un seul hub en fixture" unless other && other != @hub
+    foreign = other.revenues.new(name: "x", category: "Prestations de services", structure: other.structures.first || @structure)
+    invoice = draft
+    line = invoice.lines.build(kind: "advance", description: "Acompte", quantity: 1, unit_price_cents: 100, vat_rate: "21")
+    line.advance_revenue = foreign
+    foreign.hub_id = other.id
+    refute line.valid?
+  end
+
+  # Relecture compta #83 : un acompte ne se déduit qu'une fois (en tout ou en
+  # parties), une note de crédit le rend déductible, et il reste au client.
+  test "un acompte déjà déduit par une facture émise ne se déduit pas une seconde fois" do
+    acompte = acompte_revenue(amount_excl_vat_cents: 50_000, vat_cents: 10_500, total_incl_vat_cents: 60_500)
+    premiere = draft
+    SalesInvoice.advance_lines_for(acompte).each { premiere.lines.build(_1) }
+    premiere.save!
+    premiere.issue!(@user)
+    assert_not_includes SalesInvoice.advance_candidates(@hub, @client.id).map(&:id), acompte.id, "plus rien à déduire"
+    assert_empty SalesInvoice.advance_lines_for(acompte)
+
+    seconde = draft
+    seconde.lines.build(kind: "advance", description: "Acompte", quantity: 1, unit_price_cents: 50_000, vat_rate: "21", advance_revenue: acompte)
+    seconde.save!
+    assert_includes seconde.issue_blockers, I18n.t("administratio.sales_invoices.blockers.advance_already_deducted")
+    assert_raises(SalesInvoice::NotIssuable) { seconde.issue!(@user) }
+    assert_nil seconde.reload.number
+
+    # La note de crédit sur la première rend l'acompte déductible.
+    premiere.build_credit_note(@user).tap(&:save!).issue!(@user)
+    assert_includes SalesInvoice.advance_candidates(@hub, @client.id).map(&:id), acompte.id
+    assert_empty seconde.reload.issue_blockers
+  end
+
+  # Relecture compta #83 : le reste se filtre AVANT la limite, sinon des
+  # acomptes récents déjà déduits cacheraient un plus ancien encore à déduire.
+  test "les acomptes proposés : ceux qui ont un reste, même au-delà des plus récents" do
+    ancien = acompte_revenue(date: Date.new(2026, 2, 1), amount_excl_vat_cents: 30_000, vat_cents: 6_300, total_incl_vat_cents: 36_300)
+    recent = acompte_revenue(date: Date.new(2026, 4, 1), external_ref: "EX-0118", amount_excl_vat_cents: 50_000, vat_cents: 10_500, total_incl_vat_cents: 60_500)
+    premiere = draft
+    SalesInvoice.advance_lines_for(recent).each { premiere.lines.build(_1) }
+    premiere.save!
+    premiere.issue!(@user)
+    limite, paquet = SalesInvoice::ADVANCE_LIMIT, SalesInvoice::ADVANCE_BATCH
+    silence_warnings { SalesInvoice.const_set(:ADVANCE_LIMIT, 1); SalesInvoice.const_set(:ADVANCE_BATCH, 1) }
+    candidats = SalesInvoice.advance_candidates(@hub, @client.id).map(&:id)
+    assert_includes candidats, ancien.id
+    assert_not_includes candidats, recent.id
+    assert_equal 1, candidats.size
+  ensure
+    silence_warnings { SalesInvoice.const_set(:ADVANCE_LIMIT, limite); SalesInvoice.const_set(:ADVANCE_BATCH, paquet) } if limite
+  end
+
+  test "une déduction partielle laisse le reste à déduire, et deux lignes d'un même brouillon comptent ensemble" do
+    acompte = acompte_revenue(amount_excl_vat_cents: 50_000, vat_cents: 10_500, total_incl_vat_cents: 60_500)
+    premiere = draft
+    premiere.lines.build(kind: "advance", description: "Acompte (partie)", quantity: 1, unit_price_cents: 20_000, vat_rate: "21", advance_revenue: acompte)
+    premiere.save!
+    premiere.issue!(@user)
+    assert_equal [ 30_000 ], SalesInvoice.advance_lines_for(acompte).map { _1[:unit_price_cents] }
+
+    seconde = draft
+    2.times { seconde.lines.build(kind: "advance", description: "Acompte", quantity: 1, unit_price_cents: 20_000, vat_rate: "21", advance_revenue: acompte) }
+    seconde.save!
+    assert_includes seconde.issue_blockers, I18n.t("administratio.sales_invoices.blockers.advance_already_deducted")
+    seconde.lines.select(&:advance?).last.destroy!
+    assert_empty seconde.reload.issue_blockers
+  end
+
+  test "l'acompte d'un autre client, ou une recette inconnue, ne se cite pas" do
+    autre = @hub.contacts.create!(kind: "person", first_name: "Autre", last_name: "Client", email: "autre.client@exemple.org")
+    acompte = acompte_revenue(contact: autre)
+    line = draft.lines.build(kind: "advance", description: "Acompte", quantity: 1, unit_price_cents: 100, vat_rate: "21", advance_revenue: acompte)
+    assert_not line.valid?
+    assert line.errors.added?(:advance_revenue, :invalid)
+
+    inconnue = draft.lines.build(kind: "advance", description: "Acompte", quantity: 1, unit_price_cents: 100, vat_rate: "21",
+                                 advance_revenue_id: Revenue.maximum(:id).to_i + 1000)
+    assert_not inconnue.valid?
+    assert inconnue.errors.added?(:advance_revenue, :invalid)
+  end
+
+  test "une recette citée comme acompte ne se supprime pas" do
+    acompte = acompte_revenue
+    invoice = draft
+    invoice.lines.build(SalesInvoice.advance_lines_for(acompte).first)
+    invoice.save!
+    assert_not acompte.destroy
+    assert acompte.errors[:base].any?
+    assert Revenue.exists?(acompte.id)
+  end
+
   # Relecture compta #81 : le prix d'une ligne se lit par `MontantSaisi`.
   test "le prix d'une ligne se lit comme à l'écran, deux décimales au plus, jamais 0 ni 1,23 € par défaut" do
     { "1 234,56" => 123_456, "1.234,56" => 123_456, "12 €" => 1_200, "0,5" => 50, 12.5 => 1_250 }.each do |saisie, cents|

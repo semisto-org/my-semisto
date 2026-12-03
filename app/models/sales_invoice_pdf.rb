@@ -148,7 +148,7 @@ class SalesInvoicePdf
         next [ { content: cell(composer, line.description, :section), col_span: 5, padding: [ index.zero? ? 9 : 16, 4, 5 ], border: border } ]
       end
       cells = [ cell(composer, line.description), cell(composer, quantity(line.quantity), :cell_right),
-                cell(composer, money(line.unit_price_cents), :cell_right), cell(composer, rate(line.vat_rate), :cell_right),
+                cell(composer, money(line.sign * line.unit_price_cents), :cell_right), cell(composer, rate(line.vat_rate), :cell_right),
                 cell(composer, money(incl ? line.gross_cents : line.amount_excl_vat_cents), :cell_right) ]
       closing ? cells.map { |box| { content: box, border: { width: [ 0, 0, 0.75, 0 ], color: INK } } } : cells
     end

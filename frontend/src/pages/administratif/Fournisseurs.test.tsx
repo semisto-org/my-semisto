@@ -70,7 +70,7 @@ const FICHE: FicheFournisseur = {
     email: "compta@pepiniere.exemple.org", street: "Rue des Saules 4", postal_code: "4000", city: "Liège", country: "BE",
   },
   pieces: [
-    { type: "recette", id: 9, date: "2026-11-20", libelle: "Atelier", montant_cents: 5_000, url: "/administratio/revenues/9" },
+    { type: "recette", id: 9, date: "2026-11-20", libelle: "Atelier", montant_cents: 5_000, url: "/app/administratif/recettes?piece=9" },
     { type: "depense", id: 7, date: "2026-11-19", libelle: "Plants de haie", montant_cents: 12_100, url: "/app/administratif/depenses?piece=7" },
   ],
   liens: { page: "/administratio/fournisseurs/3" },
@@ -182,7 +182,7 @@ describe("Administratif, Fournisseurs", () => {
     expect(within(fiche).getByText("Rue des Saules 4, 4000 Liège, BE")).toBeInTheDocument();
     // Une dépense s'ouvre dans l'écran v2, une recette en v1.
     expect(within(fiche).getByRole("link", { name: /Plants de haie/ })).toHaveAttribute("href", "/administratif/depenses?piece=7");
-    expect(within(fiche).getByRole("link", { name: /Atelier/ })).toHaveAttribute("href", "/administratio/revenues/9");
+    expect(within(fiche).getByRole("link", { name: /Atelier/ })).toHaveAttribute("href", "/administratif/recettes?piece=9");
     expect(within(fiche).getByRole("link", { name: "Ouvrir en page" })).toHaveAttribute("href", "/administratio/fournisseurs/3");
     expect(screen.getAllByTestId("rangee")[0]).toHaveAttribute("aria-current", "true");
 
