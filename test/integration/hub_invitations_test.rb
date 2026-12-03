@@ -260,7 +260,7 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
 
       get edit_password_path(invitee.reload.invitation_token)
       assert_response :success
-      assert_select "h1", "Modifier ton mot de passe"
+      assert_select "h1", /\ABonjour/
     end
   end
 
