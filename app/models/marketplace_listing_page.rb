@@ -65,7 +65,31 @@ class MarketplaceListingPage
       withdrawal_reason: (listing.withdrawal_reason if listing.withdrawn?),
       reward: (reward_text(listing.reward) if mine && listing.reward),
       moderator: !mine && moderates?(listing) && listing.published?,
-      can_request: !mine && listing.published?
+      can_request: !mine && listing.published?,
+      request: (request_json(listing) if !mine && listing.published?)
+    }
+  end
+
+  # « Je prends », comme le formulaire de la v1 (`_request_form`) : les dates
+  # déjà tenues d'une location, ma demande encore ouverte s'il y en a une, ou
+  # ce qu'il faut pour demander (quantité au plus le stock, modes de paiement).
+  def request_json(listing)
+    open = listing.orders.open.find_by(buyer: member)
+    seller = helpers.marketplace_first_name(listing.member)
+    {
+      booked: (listing.rental? ? listing.orders.holding_dates.where(ends_on: Date.current..).order(:starts_on).map { _1.period_label.upcase_first } : []),
+      open_order: (open && { id: open.id, text: I18n.t("marketplace.orders.request.already", status: I18n.t("marketplace.orders.statuses.#{open.status}").downcase) }),
+      sold_out: !listing.rental? && listing.stock == 0,
+      rental: listing.rental?,
+      today: Date.current.iso8601,
+      max_quantity: listing.stock.nil? ? MarketplaceOrder::MAX_QUANTITY : [ listing.stock, MarketplaceOrder::MAX_QUANTITY ].min,
+      payment_kinds: [ ([ "semos", helpers.marketplace_semos_label(listing) ] if listing.price_semos_cents),
+                       ([ "donation", helpers.marketplace_donation_label(listing) ] if listing.donation_cents) ].compact
+                       .map { |value, label| { value: value, label: label } },
+      seller_first_name: seller,
+      message_label: I18n.t("marketplace.orders.request.message", name: seller),
+      message_placeholder: I18n.t(listing.rental? ? "marketplace.orders.request.message_placeholder_rental" : "marketplace.orders.request.message_placeholder"),
+      hint: I18n.t("marketplace.orders.request.hint", name: seller)
     }
   end
 
