@@ -12,7 +12,7 @@ import type { FilDuRecording, Personne } from "./recordingThread";
 //   · renommer, décrire : PATCH /todolists/:id { title, description } ;
 //   · archiver, restaurer : POST /recordings/:id/archive|restore.
 
-export type ListeDuProjet = FilDuRecording & {
+export type ProjectTodolist = FilDuRecording & {
   date: string;
   projet: { id: number; name: string; hub_id: number; archived: boolean; read_only: boolean; writable: boolean };
   todoset: { id: number; title: string };
@@ -28,16 +28,17 @@ export type ListeDuProjet = FilDuRecording & {
 
 // Sous la clé de l'onglet Tâches : cocher ou ajouter depuis la page recharge
 // aussi la page (TanStack invalide par préfixe), et inversement.
-export const projectTodolistKey = (projetId: string | number, listeId: string | number) => [...projectTodosetKey(projetId), "liste", String(listeId)] as const;
+export const projectTodolistKey = (projetId: string | number, todolistId: string | number) =>
+  [...projectTodosetKey(projetId), "liste", String(todolistId)] as const;
 
-export function useListeDuProjet(projetId: string, listeId: string) {
+export function useProjectTodolist(projetId: string, todolistId: string) {
   return useQuery({
-    queryKey: projectTodolistKey(projetId, listeId),
+    queryKey: projectTodolistKey(projetId, todolistId),
     queryFn: ({ signal }) =>
-      api<{ project_todolist: ListeDuProjet }>(`/my/projects/${encodeURIComponent(projetId)}/todolists/${encodeURIComponent(listeId)}`, { signal }).then(
+      api<{ project_todolist: ProjectTodolist }>(`/my/projects/${encodeURIComponent(projetId)}/todolists/${encodeURIComponent(todolistId)}`, { signal }).then(
         (r) => r.project_todolist,
       ),
-    enabled: Boolean(projetId && listeId),
+    enabled: Boolean(projetId && todolistId),
   });
 }
 
@@ -54,7 +55,7 @@ function useGesteDeListe<V, R>(projetId: string, appel: (v: V) => Promise<R>) {
   });
 }
 
-export function useCreerListe(projetId: string) {
+export function useCreateTodolist(projetId: string) {
   return useGesteDeListe(projetId, (l: { todosetId: number; hubId: number; title: string; description: string }) =>
     api<{ recording: { id: number } }>(`/todosets/${l.todosetId}/todolists`, {
       method: "POST",
@@ -66,9 +67,9 @@ export function useCreerListe(projetId: string) {
 
 // `description` absente : la description ne change pas (une description qui
 // porte une pièce jointe ne se reprend pas dans l'éditeur).
-export function useModifierListe(projetId: string, listeId: number) {
+export function useUpdateTodolist(projetId: string, todolistId: number) {
   return useGesteDeListe(projetId, (l: { hubId: number; title: string; description?: string }) =>
-    api(`/todolists/${listeId}`, {
+    api(`/todolists/${todolistId}`, {
       method: "PATCH",
       body: l.description === undefined ? { title: l.title } : { title: l.title, description: l.description },
       hubId: l.hubId,
@@ -76,8 +77,8 @@ export function useModifierListe(projetId: string, listeId: number) {
   );
 }
 
-export function useArchiverListe(projetId: string, listeId: number) {
+export function useArchiveTodolist(projetId: string, todolistId: number) {
   return useGesteDeListe(projetId, (a: { hubId: number; archiver: boolean }) =>
-    api(`/recordings/${listeId}/${a.archiver ? "archive" : "restore"}`, { method: "POST", hubId: a.hubId }),
+    api(`/recordings/${todolistId}/${a.archiver ? "archive" : "restore"}`, { method: "POST", hubId: a.hubId }),
   );
 }

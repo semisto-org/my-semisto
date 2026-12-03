@@ -11,7 +11,7 @@ import {
   type TachesDuProjet,
   type TodosetProjet,
 } from "../../api/projectTodoset";
-import { useCreerListe } from "../../api/projectTodolist";
+import { useCreateTodolist } from "../../api/projectTodolist";
 import { ecartEnJours, echeance } from "../../lib/dates";
 import { ouvrirRecording } from "../../lib/v1";
 import { Avatar } from "../../ui/Avatar";
@@ -24,7 +24,7 @@ import { Corps } from "./ecriture";
 // entièrement terminées repliées sous les autres.
 // Gestes portés : cocher, décocher, ajouter une tâche (titre seul) en fin de
 // liste, de groupe ou en tâche libre, créer une liste ; chaque liste a sa page
-// (ListeDeTaches). Le reste (déplacer, copier, groupes, ordre) s'ouvre dans la v1.
+// (TodolistPage). Le reste (déplacer, copier, groupes, ordre) s'ouvre dans la v1.
 
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
@@ -363,7 +363,7 @@ function Liste({ liste }: { liste: ListeTaches }) {
     <section aria-labelledby={titreId} className="flex flex-col rounded-2xl border border-loam-900/10 bg-white px-4 py-3 shadow-sm sm:px-6">
       <TitreListe id={titreId} tabIndex={-1} className={`m-0 text-xl font-black text-brand-800 [overflow-wrap:anywhere] ${titreFocus}`}>
         {ecran.enReact ? (
-          <Link to={`/projets/${ecran.projetId}/listes/${liste.id}`} className={`inline-flex min-h-11 items-center text-brand-800 no-underline hover:underline ${focusable}`}>
+          <Link to={`/projets/${ecran.projetId}/todolists/${liste.id}`} className={`inline-flex min-h-11 items-center text-brand-800 no-underline hover:underline ${focusable}`}>
             {liste.title}
           </Link>
         ) : (
@@ -427,7 +427,7 @@ function ListeSeule({ liste }: { liste: ListeTaches }) {
 // facultative. Créée, la liste prend sa place dans l'onglet, et le focus son titre.
 function NouvelleListe({ donnees }: { donnees: TodosetProjet }) {
   const ecran = useEcran();
-  const creer = useCreerListe(ecran.projetId);
+  const creer = useCreateTodolist(ecran.projetId);
   const ids = useId();
   const [ouvert, setOuvert] = useState(false);
   const [nom, setNom] = useState("");

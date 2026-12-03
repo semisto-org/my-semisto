@@ -138,7 +138,7 @@ export function TodoDetail() {
             {data.list && (
               <>
                 {" · "}
-                <Link to={`/projets/${data.project.id}/listes/${data.list.id}`} className={`inline-flex min-h-11 items-center text-loam-700 underline hover:text-brand-700 ${focus}`}>
+                <Link to={`/projets/${data.project.id}/todolists/${data.list.id}`} className={`inline-flex min-h-11 items-center text-loam-700 underline hover:text-brand-700 ${focus}`}>
                   {data.list.title}
                 </Link>
               </>

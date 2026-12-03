@@ -1,6 +1,6 @@
 module Api
   module V1
-    # v2 : la page d'une liste de tâches (`ListeDuProjet`). Le projet se résout
+    # v2 : la page d'une liste de tâches (`ProjectTodolistPage`). Le projet se résout
     # comme l'onglet Tâches (dans un de mes hubs, puis `Project.openable_by`) ;
     # la liste doit être une liste ordinaire de son outil Tâches, sinon 404.
     # La réponse porte le `hub_id` du projet, que l'écran renvoie en X-Hub-Id
@@ -15,7 +15,7 @@ module Api
         require_scope!(:projecto)
         return if performed?
 
-        page = ListeDuProjet.new(Current.user, projet, params[:id])
+        page = ProjectTodolistPage.new(Current.user, projet, params[:id])
         noter_la_visite(page.liste_recording)
         render json: { project_todolist: page.as_json }
       rescue ActiveRecord::RecordNotFound

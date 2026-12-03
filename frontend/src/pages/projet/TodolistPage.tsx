@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEven
 import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { projectTodosetKey, type TachesDuProjet } from "../../api/projectTodoset";
-import { useArchiverListe, useListeDuProjet, useModifierListe, type ListeDuProjet } from "../../api/projectTodolist";
+import { useArchiveTodolist, useProjectTodolist, useUpdateTodolist, type ProjectTodolist } from "../../api/projectTodolist";
 import { ouvrirRecording } from "../../lib/v1";
 import { type EditeurHandle } from "../messagerie/EditeurRiche";
 import { useAnnonceDArrivee } from "./annonceDArrivee";
@@ -18,10 +18,10 @@ import { OutilTaches } from "./Taches";
 const bouton = "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
 const READ_ONLY = "Tu lis ce projet sans pouvoir y écrire.";
 
-export function ListeDeTaches() {
-  const { id = "", listeId = "" } = useParams();
-  const valide = [id, listeId].every((n) => /^[1-9]\d*$/.test(n));
-  const requete = useListeDuProjet(valide ? id : "", valide ? listeId : "");
+export function TodolistPage() {
+  const { id = "", todolistId = "" } = useParams();
+  const valide = [id, todolistId].every((n) => /^[1-9]\d*$/.test(n));
+  const requete = useProjectTodolist(valide ? id : "", valide ? todolistId : "");
   const titre = useRef<HTMLHeadingElement>(null);
   const donnees = requete.data;
   const [annonce, setAnnonce] = useState("");
@@ -102,7 +102,7 @@ export function ListeDeTaches() {
 }
 
 type PropsPage = {
-  donnees: ListeDuProjet;
+  donnees: ProjectTodolist;
   projetId: string;
   titre: React.RefObject<HTMLHeadingElement | null>;
   annoncer: Annoncer;
@@ -215,9 +215,9 @@ function Fraction({ done, total }: { done: number; total: number }) {
 }
 
 // Renommer la liste et changer sa description (v1 : `rename`, depuis sa page).
-function Edition({ donnees, projetId, annoncer, fermer }: { donnees: ListeDuProjet; projetId: string; annoncer: Annoncer; fermer: () => void }) {
+function Edition({ donnees, projetId, annoncer, fermer }: { donnees: ProjectTodolist; projetId: string; annoncer: Annoncer; fermer: () => void }) {
   const { liste, edit, projet } = donnees;
-  const enregistrer = useModifierListe(projetId, liste.id);
+  const enregistrer = useUpdateTodolist(projetId, liste.id);
   const ids = useId();
   const [nom, setNom] = useState(liste.title);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -323,13 +323,13 @@ function Gestes({
   titre,
   annoncer,
 }: {
-  donnees: ListeDuProjet;
+  donnees: ProjectTodolist;
   projetId: string;
   titre: React.RefObject<HTMLHeadingElement | null>;
   annoncer: Annoncer;
 }) {
   const { liste, projet } = donnees;
-  const archiver = useArchiverListe(projetId, liste.id);
+  const archiver = useArchiveTodolist(projetId, liste.id);
   const [erreur, setErreur] = useState<string | null>(null);
   const [nErreur, setNErreur] = useState(0);
   const archivee = liste.status === "archived";

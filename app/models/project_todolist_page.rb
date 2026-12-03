@@ -9,7 +9,7 @@
 #   · « lecture seule » = `Project#read_only_for?`, comme l'onglet ;
 #   · les gestes (renommer, cocher, ajouter, archiver, commenter, suivre)
 #     passent par les portes existantes de l'API, avec le hub du projet.
-class ListeDuProjet < TachesDuProjet
+class ProjectTodolistPage < TachesDuProjet
   include FilDuRecording
 
   attr_reader :liste_recording

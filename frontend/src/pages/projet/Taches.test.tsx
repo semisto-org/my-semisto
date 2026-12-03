@@ -161,7 +161,7 @@ describe("Tâches d'un projet", () => {
     expect(within(printemps).getByText("Afficher l'accomplie").closest("details")).not.toHaveAttribute("open");
     expect(screen.queryByRole("heading", { level: 2, name: "Hiver" })).not.toBeInTheDocument();
     // Une liste a sa page v2.
-    expect(within(printemps).getByRole("link", { name: "Printemps" })).toHaveAttribute("href", "/projets/7/listes/200");
+    expect(within(printemps).getByRole("link", { name: "Printemps" })).toHaveAttribute("href", "/projets/7/todolists/200");
     expect(within(region("Tâches libres")).getByRole("checkbox", { name: "Arroser les semis" })).toBeInTheDocument();
   });
 

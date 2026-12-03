@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
-import type { ListeDuProjet } from "../../api/projectTodolist";
+import type { ProjectTodolist } from "../../api/projectTodolist";
 import type { TacheProjet } from "../../api/projectTodoset";
 import { attendreFocus } from "../../test/attentes";
 
@@ -35,7 +35,7 @@ const tache = (id: number, title: string, extra: Partial<TacheProjet> = {}): Tac
   ...extra,
 });
 
-const BASE: ListeDuProjet = {
+const BASE: ProjectTodolist = {
   date: "2026-12-01",
   projet: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 2, archived: false, read_only: false, writable: true },
   todoset: { id: 100, title: "Tâches" },
@@ -63,7 +63,7 @@ const BASE: ListeDuProjet = {
 
 type Appel = { url: string; method: string; hub: string | null; body: Record<string, unknown> | undefined };
 
-function stub(options: { donnees?: ListeDuProjet; statut?: number; echecEcriture?: boolean } = {}) {
+function stub(options: { donnees?: ProjectTodolist; statut?: number; echecEcriture?: boolean } = {}) {
   const appels: Appel[] = [];
   const etat = structuredClone(options.donnees ?? BASE);
   vi.stubGlobal(
@@ -112,7 +112,7 @@ function stub(options: { donnees?: ListeDuProjet; statut?: number; echecEcriture
   return { appels };
 }
 
-function renderPage(entree = "/projets/7/listes/200") {
+function renderPage(entree = "/projets/7/todolists/200") {
   const router = createMemoryRouter(routes, { initialEntries: [entree] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
