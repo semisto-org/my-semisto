@@ -10,9 +10,12 @@ fr:
     entrees:
       general: "Général"
       poles: "Pôles"
+      outils: "Outils"
       categories_messages: "Catégories de messages"
       types_reunion: "Types de réunion"
-      modeles: "Modèles"
+      projets: "Projets"
+      modeles: "Modèles de projet"
+      modeles_listes: "Modèles de liste"
       conges: "Congés scolaires"
       personnes: "Personnes et rôles"
       groupes: "Groupes"

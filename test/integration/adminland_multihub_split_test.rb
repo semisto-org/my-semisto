@@ -120,12 +120,12 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
     get hub_settings_root_path
     assert_response :success
 
-    { "hub-settings-projects-link" => hub_settings_projects_path,
-      "hub-settings-templates-link" => hub_settings_templates_path,
-      "hub-settings-todolist-templates-link" => hub_settings_todolist_templates_path,
+    { "hub-settings-projects-link" => "/app/hub/reglages/projets",
+      "hub-settings-templates-link" => "/app/hub/reglages/modeles",
+      "hub-settings-todolist-templates-link" => "/app/hub/reglages/modeles-listes",
       "hub-settings-trash-link" => hub_settings_trash_path,
-      "hub-settings-message-categories-link" => hub_settings_message_categories_path,
-      "hub-settings-tools-link" => hub_settings_tools_path,
+      "hub-settings-message-categories-link" => "/app/hub/reglages/categories-messages",
+      "hub-settings-tools-link" => "/app/hub/reglages/outils",
       "hub-settings-reassign-link" => hub_settings_new_reassignment_path,
       "hub-settings-exports-link" => hub_settings_exports_path,
       "hub-settings-groups-link" => "/app/hub/reglages/groupes" }.each do |repere, chemin|

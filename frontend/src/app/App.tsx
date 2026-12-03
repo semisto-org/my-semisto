@@ -70,7 +70,14 @@ import { ExperienceFormateurs as AcademyExperienceFormateurs } from "../pages/ac
 import { ExperienceRepartition as AcademyExperienceRepartition } from "../pages/academy/ExperienceRepartition";
 import { CongesScolaires } from "../pages/CongesScolaires";
 import { Personnes as HubReglagesPersonnes } from "../pages/hub/Personnes";
+import { Categories as HubReglagesCategories } from "../pages/hub/Categories";
 import { Groupes as HubReglagesGroupes } from "../pages/hub/Groupes";
+import { Modeles as HubReglagesModeles } from "../pages/hub/Modeles";
+import { ModelesListes as HubReglagesModelesListes } from "../pages/hub/ModelesListes";
+import { Outils as HubReglagesOutils } from "../pages/hub/Outils";
+import { Poles as HubReglagesPoles } from "../pages/hub/Poles";
+import { ProjetsHub as HubReglagesProjets } from "../pages/hub/ProjetsHub";
+import { TypesReunion as HubReglagesTypesReunion } from "../pages/hub/TypesReunion";
 import { ExperienceMessages as AcademyExperienceMessages } from "../pages/academy/ExperienceMessages";
 import { ExperienceFil as AcademyExperienceFil } from "../pages/academy/ExperienceFil";
 import { Agenda } from "../pages/Agenda";
@@ -194,6 +201,13 @@ export const routes = [
       { path: "hub/reglages", element: <Navigate to="/hub/reglages/personnes" replace /> },
       { path: "hub/reglages/personnes", element: <HubReglagesPersonnes /> },
       { path: "hub/reglages/groupes", element: <HubReglagesGroupes /> },
+      { path: "hub/reglages/poles", element: <HubReglagesPoles /> },
+      { path: "hub/reglages/outils", element: <HubReglagesOutils /> },
+      { path: "hub/reglages/categories-messages", element: <HubReglagesCategories /> },
+      { path: "hub/reglages/types-reunion", element: <HubReglagesTypesReunion /> },
+      { path: "hub/reglages/projets", element: <HubReglagesProjets /> },
+      { path: "hub/reglages/modeles", element: <HubReglagesModeles /> },
+      { path: "hub/reglages/modeles-listes", element: <HubReglagesModelesListes /> },
       { path: "messagerie/fils", element: <Messagerie vue="fils" /> },
       { path: "messagerie/gardes", element: <Messagerie vue="gardes" /> },
       { path: "messagerie/:lieu/:id/fil/:racine", element: <Messagerie /> },
