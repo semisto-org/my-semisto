@@ -1,0 +1,80 @@
+require "test_helper"
+
+# « Mes notes » v2 ne réécrit pas une note v1 qu'elle ne sait pas garder :
+# cases à cocher (Lexxy, `li role="checkbox" aria-checked`) et pièces jointes.
+# L'écran la reçoit en lecture (`editable_here: false` + `html`) ; l'écriture
+# du contenu par le cookie de session est refusée (422 not_editable_here),
+# et la note sort intacte. Un client à jeton garde la main. Personnes fictives.
+class ApiMyNotesV1MarkupTest < ActionDispatch::IntegrationTest
+  BASE = "/api/v1/my/notes".freeze
+  ORIGIN = { "Origin" => "http://www.example.com" }.freeze
+
+  setup do
+    @user = users(:one)
+    @hub = hubs(:wallonie)
+    sign_in_as @user
+    post switch_hub_path(@hub)
+    @pad = Note.pad_for(@user, @hub)
+    blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("plan"), filename: "plan.txt", content_type: "text/plain")
+    @pad.update!(body: <<~HTML)
+      <p>Avant l'hiver</p>
+      <ul><li role="checkbox" aria-checked="true">Pailler les buttes</li><li role="checkbox" aria-checked="false">Tailler les haies</li></ul>
+      <action-text-attachment sgid="#{blob.attachable_sgid}"></action-text-attachment>
+    HTML
+    @before = @pad.reload.body.body.to_html
+  end
+
+  def json = JSON.parse(response.body)
+  def tab(id) = json["tabs"].find { _1["id"] == id }
+
+  test "a note with v1 checklists or attachments is not editable here; a plain one is" do
+    plain = Note.add_tab!(@user, @hub, title: "Simple")
+    plain.update!(body: "<p>Commander du BRF</p>")
+
+    get BASE, as: :json
+    assert_response :success
+    refute tab(@pad.id)["editable_here"]
+    assert_includes tab(@pad.id)["html"], "Pailler les buttes"
+    assert tab(plain.id)["editable_here"]
+    assert_nil tab(plain.id)["html"]
+  end
+
+  test "checklist alone, attachment alone: each one is enough" do
+    @pad.update!(body: %(<ul><li role="checkbox" aria-checked="false">Semer</li></ul>))
+    refute @pad.reload.editable_in_app?
+    blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("x"), filename: "x.txt", content_type: "text/plain")
+    @pad.update!(body: %(<p>Voir :</p><action-text-attachment sgid="#{blob.attachable_sgid}"></action-text-attachment>))
+    refute @pad.reload.editable_in_app?
+    @pad.update!(body: "<p>Rien de spécial</p><ul><li>une liste</li></ul>")
+    assert @pad.reload.editable_in_app?
+  end
+
+  test "the screen session cannot overwrite it, by either door, and the note survives" do
+    put BASE, params: { id: @pad.id, body: "<p>Avant l'hiver tapé</p>" }, headers: ORIGIN, as: :json
+    assert_response :unprocessable_content
+    assert_equal "not_editable_here", json.dig("error", "code")
+    assert_equal @pad.id, json.dig("error", "id")
+
+    patch "#{BASE}/tabs/#{@pad.id}", params: { body: "<p>écrasé</p>" }, headers: ORIGIN, as: :json
+    assert_response :unprocessable_content
+    assert_equal "not_editable_here", json.dig("error", "code")
+
+    assert_equal @before, @pad.reload.body.body.to_html
+    assert_equal 1, @pad.body.body.attachments.size
+    assert_includes @pad.body.body.to_html, %(aria-checked="true")
+  end
+
+  test "renaming it stays possible from the screen" do
+    patch "#{BASE}/tabs/#{@pad.id}", params: { title: "Hiver" }, headers: ORIGIN, as: :json
+    assert_response :success
+    assert_equal "Hiver", @pad.reload.title
+    assert_equal @before, @pad.body.body.to_html
+  end
+
+  test "a token client still writes what it sends" do
+    token = ApiToken.create!(user: @user, hub: @hub, name: "test-#{SecureRandom.hex(3)}", scopes: %w[projecto])
+    put BASE, params: { id: @pad.id, body: "<p>Remplacé</p>" }, headers: { "Authorization" => "Bearer #{token.raw_token}" }, as: :json
+    assert_response :success
+    assert_equal "Remplacé", @pad.reload.body.to_plain_text.strip
+  end
+end

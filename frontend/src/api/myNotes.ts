@@ -6,7 +6,18 @@ import { api } from "./client";
 // gestes des onglets (/my/notes/tabs : créer, renommer, supprimer, déplacer),
 // comme la v1 `NotesController`. Les types suivent l'OpenAPI.
 
-export type NoteTab = { id: number; title: string; position: number; body: string; updated_at: string | null };
+// `editable_here: false`: the note holds v1 checklists or attachments that the
+// app's editor would strip. It is shown read-only (`html`, the server render)
+// and written in the v1 screen; the server refuses the screen's PUT anyway.
+export type NoteTab = {
+  id: number;
+  title: string;
+  position: number;
+  body: string;
+  updated_at: string | null;
+  editable_here: boolean;
+  html?: string | null;
+};
 type Notes = { note: NoteTab; tabs: NoteTab[] };
 
 const KEY = ["my-notes"] as const;

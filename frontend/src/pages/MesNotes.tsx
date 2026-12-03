@@ -14,6 +14,7 @@ import {
 } from "../api/myNotes";
 import { useAlertText, useAnnouncer } from "../lib/announce";
 import { ConfirmationEnLigne } from "../ui/ConfirmationEnLigne";
+import { RichText } from "../components/RichText";
 import { EditeurRiche } from "./messagerie/EditeurRiche";
 import { bouton, carte, focus } from "./academy/CadreAcademy";
 
@@ -321,7 +322,11 @@ export function MesNotes() {
       </div>
 
       <section id="note-panel" role="tabpanel" aria-labelledby={tabId(active.id)} className={`${carte} min-w-0 p-1`}>
-        <Pad key={active.id} tab={active} discarded={discarded} />
+        {active.editable_here === false ? (
+          <ReadOnlyPad key={active.id} tab={active} />
+        ) : (
+          <Pad key={active.id} tab={active} discarded={discarded} />
+        )}
       </section>
     </Page>
   );
@@ -401,6 +406,38 @@ function RenameForm({
         </p>
       )}
     </form>
+  );
+}
+
+// A v1 checklist keeps its ticks in `aria-checked`, which the sanitizer drops:
+// the read-only render writes them out as text first.
+export function withCheckMarks(html: string): string {
+  const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
+  doc.body.querySelectorAll("li[aria-checked]").forEach((li) => {
+    li.prepend(doc.createTextNode(li.getAttribute("aria-checked") === "true" ? "☑ " : "☐ "));
+  });
+  return doc.body.innerHTML;
+}
+
+// A note the app's editor cannot keep whole (v1 checklists, attachments): it is
+// read here and written in the v1 screen. No editor, so nothing is ever saved.
+function ReadOnlyPad({ tab }: { tab: NoteTab }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-3 p-4" data-testid="notes-readonly">
+      <p className="m-0 rounded-lg bg-loam-50 px-3 py-2 text-sm text-loam-800" id={`note-${tab.id}-why`}>
+        Cette note contient des cases à cocher ou des pièces jointes que l'éditeur de l'app ne sait pas encore garder : tu la lis ici et tu la
+        modifies dans l'ancienne version.
+      </p>
+      <a
+        href={`/my/notes?tab=${tab.id}`}
+        className={`${bouton} self-start border border-loam-900/15 bg-white text-loam-800`}
+        aria-describedby={`note-${tab.id}-why`}
+        data-testid="notes-edit-in-v1"
+      >
+        Modifier dans l'ancienne version
+      </a>
+      <RichText html={withCheckMarks(tab.html ?? tab.body)} className="min-h-[50vh]" data-testid="notes-readonly-body" />
+    </div>
   );
 }
 

@@ -37,6 +37,20 @@ class Note < ApplicationRecord
     create!(user:, hub:, title:, position: last ? last + 1 : 0)
   end
 
+  # Ce que l'éditeur de l'app (v2) ne sait pas garder : les cases à cocher du
+  # pad v1 (Lexxy, `li role="checkbox" aria-checked`, task-lists) et les pièces
+  # jointes (fichiers, images, figures). Les reprendre dans l'éditeur les
+  # effacerait au premier enregistrement : une telle note se lit dans l'app et
+  # se modifie dans l'ancienne version.
+  V1_ONLY_MARKUP = /<(?:action-text-attachment|figure|img)\b|\baria-checked\s*=|\brole\s*=\s*["']?checkbox|\bdata-checked\b|task-list|type\s*=\s*["']?checkbox/i
+
+  def editable_in_app?
+    contenu = body&.body
+    return true if contenu.nil?
+
+    contenu.attachments.none? && !contenu.to_html.to_s.match?(V1_ONLY_MARKUP)
+  end
+
   def display_title
     title.presence || I18n.t("my_bar.notes_untitled")
   end

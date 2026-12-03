@@ -78,6 +78,8 @@ module Api
           else
             Note.pad_for(Current.user, current_hub)
           end
+          return render_not_editable_here(pad) unless screen_may_write?(pad)
+
           pad.update!(body: params.require(:body))
           render json: notes_json(pad)
         end
@@ -100,7 +102,11 @@ module Api
 
             attrs[:title] = title
           end
-          attrs[:body] = params[:body].to_s if params.key?(:body)
+          if params.key?(:body)
+            return render_not_editable_here(note) unless screen_may_write?(note)
+
+            attrs[:body] = params[:body].to_s
+          end
           note.update!(attrs) if attrs.any?
           render json: notes_json(note)
         end
@@ -123,6 +129,17 @@ module Api
         private
 
         def my_notes = Note.where(user: Current.user, hub: current_hub)
+
+        # L'écran v2 (le cookie de session) ne réécrit pas une note qu'il ne
+        # sait pas reprendre (`Note#editable_in_app?`) : il la montre en lecture,
+        # et ce refus est le filet si un onglet ancien tentait quand même. Un
+        # client à jeton envoie le HTML qu'il veut, en connaissance de cause.
+        def screen_may_write?(note) = !@current_api_token.is_a?(SessionApiToken) || note.editable_in_app?
+
+        def render_not_editable_here(note)
+          render_error("not_editable_here", :unprocessable_content, id: note.id, message: I18n.t("my_bar.notes_not_editable_here"))
+        end
+
         def my_note = my_notes.find(params[:id])
         def my_tabs_json = Note.tabs_for(Current.user, current_hub).map { |tab| tab_json(tab) }
 
@@ -145,8 +162,13 @@ module Api
         end
 
         def tab_json(pad)
+          editable = pad.editable_in_app?
           { id: pad.id, title: pad.display_title, position: pad.position,
-            body: pad.body&.to_trix_html.to_s, updated_at: pad.updated_at&.iso8601 }
+            body: pad.body&.to_trix_html.to_s, updated_at: pad.updated_at&.iso8601,
+            # Cases à cocher ou pièces jointes de la v1 : l'app la montre en
+            # lecture (le rendu ActionText, assaini) et renvoie à la v1 pour l'écrire.
+            editable_here: editable,
+            html: (pad.body.to_s unless editable) }
         end
       end
     end
