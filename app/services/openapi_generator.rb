@@ -2275,6 +2275,8 @@ class OpenapiGenerator
                      "modifier_question (the v2 type page, null without the academio grant), export_url (the v1 CSV export), " \
                      "reponses [{id, nom, fiche (the v2 registration page), date_label, reponse (or null), question_posee (the question asked at registration when it differs, else null)}] " \
                      "for every registration not cancelled, oldest first.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       # v2 : la page d'une réunion, en lecture.
       "/my/meetings/{id}" => { "get" => {
         "summary" => "A meeting page, read only, as the v1 /schedule_entries/{id} screen reads it ({id} = the ScheduleEntry recording). Same guard (openable, 404 when the tool is off in the hub); no side effect. " \
