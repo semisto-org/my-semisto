@@ -1,0 +1,4 @@
+# v2 (C3) : les messages de l'API des doublons et de la fusion de contacts.
+fr:
+  contacts_fusion:
+    rien_coche: "Coche au moins une fiche à fusionner."

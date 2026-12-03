@@ -2877,6 +2877,10 @@ end
       patch "my/contacts/:id", to: "my_contacts#update", constraints: { id: /\d+/ }
       delete "my/contacts/:id", to: "my_contacts#destroy", constraints: { id: /\d+/ }
       post "my/contacts/:id/comments", to: "my_contacts#comment", constraints: { id: /\d+/ }
+      # v2 (C3) : les doublons et la fusion de contacts.
+      get "my/contacts/doublons", to: "my_contacts#doublons"
+      get "my/contacts/fusion", to: "my_contacts#comparaison"
+      post "my/contacts/fusion", to: "my_contacts#fusionner"
       # v2 (C4) : l'onglet Accès de la fiche (admins du hub, personnes seulement).
       get "my/contacts/:id/acces", to: "my_contact_acces#show", constraints: { id: /\d+/ }
       post "my/contacts/:id/acces/hub", to: "my_contact_acces#activer", constraints: { id: /\d+/ }

@@ -969,7 +969,7 @@ class OpenapiGenerator
         "summary" => "The Contacts list in the current hub, with the rules of the v1 /contacto/contacts screen. Requires contacto " \
                      "(the bearer's lens grant in this hub; 403 insufficient_scope otherwise). contacts_liste {type (person|organisation), " \
                      "filtres {q, tag_id, acces, tri, sens}, etiquettes [{id, nom}] (the hub tags), total, page, pages, par_page (60), export_max (the CSV export cap), " \
-                     "autre_famille (matches of the search in the other family, null without q), admin, liens {nouveau (v2 form), doublons, fusion (v1)}, " \
+                     "autre_famille (matches of the search in the other family, null without q), admin, liens {nouveau (v2 form), doublons (v2), fusion (v2)}, " \
                      "lignes [{id, nom, initiales, organisation, ligne (e-mail, else phone), url (the v2 card /app/contacts/{id}), organisations [names], etiquettes [names], " \
                      "acces (hub admins and persons only: membre|promouvoir|sans_email, else null), derniere_visite, jamais_venu, mis_a_jour}]}.",
         "parameters" => [
@@ -1010,7 +1010,7 @@ class OpenapiGenerator
           "summary" => "One contact's card in the Contacts lens, as the v1 /contacto/contacts/{id} screen reads it. Requires contacto " \
                        "(403 insufficient_scope otherwise); 404 for a contact of another hub. contacts_fiche {contact {id, nom, initiales, organisation, email, " \
                        "telephone, tva, linkedin (people only, http(s) only), region (people only), derniere_visite {le, libelle} or null, stage, adhesion_declinee, " \
-                       "etiquettes, liees {titre, contacts [{id, nom, url}]}, notes_html (sanitized) or null}, liens {modifier (v2), fusion (v1)}, onglet_acces (true for a person when the reader is a hub admin: GET /my/contacts/{id}/acces), " \
+                       "etiquettes, liees {titre, contacts [{id, nom, url}]}, notes_html (sanitized) or null}, liens {modifier (v2), fusion (v2, this record preselected)}, onglet_acces (true for a person when the reader is a hub admin: GET /my/contacts/{id}/acces), " \
                        "academy {suivies, animees} (as GET /my/academy/contacts/{id} historique) only when the bearer also has academio and there is some, else null; " \
                        "commentable, commentaires [{id, auteur {id, nom}, cree_le, body_html}], activite [{id, acteur, action, le}] (20 latest)}.",
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
@@ -1083,6 +1083,42 @@ class OpenapiGenerator
                      "GET /my/academy/contacts/tva. 422 invalid_vat_number; 429 rate_limited beyond 30 lookups a minute per person.",
         "parameters" => [ { "name" => "numero", "in" => "query", "required" => true, "schema" => { "type" => "string" } } ]
       } },
+      # v2 (C3) : les doublons et la fusion de contacts (lentille contacto).
+      "/my/contacts/doublons" => { "get" => {
+        "summary" => "The probable duplicate groups of the current hub (ContactDoublons: same e-mail, same name ignoring case, accents and order, " \
+                     "same phone digits, same VAT number, same company name without its legal form; same kind only; demo records excluded). " \
+                     "Requires contacto (403 insufficient_scope otherwise). contacts_doublons {total, groupes [{cle, type (person|organisation), " \
+                     "raisons [{cle, libelle}], proposee_id (the record the v1 screen proposes to keep), fiches [{id, nom, initiales, organisation, email, telephone, tva, cree_le, url (the v1 record), porte [what the record carries, as labels], poids}]}]}."
+      } },
+      "/my/contacts/fusion" => {
+        "get" => {
+          "summary" => "Choose and compare records to merge, as the v1 /contacto/merges/new screen. Without contact_id: the hub records " \
+                       "(search q, first 60 by name, demo excluded). With contact_id (a record of this hub, 404 otherwise): perdant (the record " \
+                       "that will be absorbed, with transfert {inscriptions, etiquettes, liens}), suggestions (the other records of its duplicate group) " \
+                       "and candidats (other records of the same kind, search q, first 60). contacts_fusion {groupes_doublons, q, perdant, suggestions, " \
+                       "candidats, total}; every record is {id, nom, initiales, organisation, email, telephone, tva, cree_le, url (the v1 record), porte [what the record carries, as labels], poids}. Requires contacto.",
+          "parameters" => [
+            { "name" => "contact_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } },
+            { "name" => "q", "in" => "query", "required" => false, "description" => "Search in every field (the Academy search).", "schema" => { "type" => "string" } }
+          ]
+        },
+        "post" => {
+          "summary" => "Merge: the kept record absorbs each listed record (Contact#merge_into!: registrations, accounting pieces, sales, designs, " \
+                       "feedbacks, tags, links, meeting voices, funded subsidies, Academy roles (project access and facilitators, session facilitators, " \
+                       "training type trainers), and the comments, subscribers, boosts, bookmarks and incoming references of its record move to the " \
+                       "kept record; its blank fields are filled, a different e-mail, phone or member goes to its notes; the absorbed records are deleted). All or nothing, IRREVERSIBLE: " \
+                       "confirm before calling. Every record must belong to the current hub (404 otherwise). 422 nothing_to_merge (no other record), " \
+                       "422 merge_refused (different kinds). Answers {message, absorbees [names], gardee {id, nom, initiales, organisation, email, telephone, tva, cree_le, url (the v1 record), porte [what the record carries, as labels], poids}}. Requires contacto; " \
+                       "a session cookie must come from the same origin.",
+          "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
+            "type" => "object", "required" => %w[garder_id absorber_ids],
+            "properties" => {
+              "garder_id" => { "type" => "integer", "description" => "The record that stays." },
+              "absorber_ids" => { "type" => "array", "items" => { "type" => "integer" }, "description" => "The records merged into it, then deleted." }
+            }
+          } } } }
+        }
+      },
       # v2 : l'accueil « Activités » de l'Academy (lentille academio).
       "/my/academy/activities" => { "get" => {
         "summary" => "The Academy « Activités » home in the current hub, as the v1 /academio/activities screen reads it. Requires academio " \

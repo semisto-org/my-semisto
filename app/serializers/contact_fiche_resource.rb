@@ -47,7 +47,7 @@ class ContactFicheResource
           },
           liens: {
             modifier: "/app/contacts/#{contact.id}/modifier",
-            fusion: CHEMINS.new_contacto_merge_path(contact_id: contact.id)
+            fusion: "/app/contacts/fusion?contact_id=#{contact.id}"
           },
           # L'onglet Accès (C4) : admins du hub, personnes seulement, comme en v1.
           onglet_acces: personne && admin,
