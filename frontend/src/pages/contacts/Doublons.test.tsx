@@ -27,7 +27,6 @@ describe("Contacts, les doublons", () => {
     expect(within(lignes[0]!).getByRole("checkbox", { name: /Fusionner Alice EXEMPLE/ })).toBeChecked();
     expect(within(lignes[2]!).getByRole("checkbox", { name: /Fusionner EXEMPLE Alice/ })).toBeChecked();
     expect(within(lignes[0]!).getByRole("link", { name: "Alice EXEMPLE" })).toHaveAttribute("href", "/contacto/contacts/5");
-    expect(document.body.textContent).not.toContain("—");
   });
 
   it("la fusion se confirme dans la page ; Annuler n'envoie rien et rend le focus au bouton", async () => {

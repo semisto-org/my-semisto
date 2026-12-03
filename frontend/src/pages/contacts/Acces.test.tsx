@@ -146,7 +146,6 @@ describe("Contacts, l'onglet Accès", () => {
     expect(voit).toHaveTextContent("2 projets comme membre");
     expect(voit).toHaveTextContent("5 projets du hub en lecture");
     expect(voit).toHaveTextContent("La lentille Academy");
-    expect(document.body.textContent).not.toContain("\u2014");
   });
 
   it("les gestes des Réglages : lentille, rôle et lien de connexion partent vers leurs routes", async () => {

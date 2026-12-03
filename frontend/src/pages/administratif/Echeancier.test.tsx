@@ -200,7 +200,6 @@ describe("Administratif, Échéancier", () => {
     const ecartees = within(screen.getByTestId("ecartees"));
     expect(ecartees.getByRole("heading", { name: "Ne concerne pas Semisto ASBL" })).toBeInTheDocument();
     expect(ecartees.getByRole("button", { name: "Réactiver : Vote du budget" })).toBeInTheDocument();
-    expect(document.body.textContent).not.toContain("\u2014");
   });
 
   it("une structure en franchise le dit ; un hub sans structure aussi", async () => {

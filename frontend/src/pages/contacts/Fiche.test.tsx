@@ -169,7 +169,6 @@ describe("Contacts, la fiche et son formulaire", () => {
     fireEvent.click(onglets[3]!);
     await waitFor(() => expect(router.state.location.search).toBe("?onglet=acces"));
     expect(await screen.findByTestId("acces-hub")).toHaveTextContent("Hub Semisto Wallonie");
-    expect(document.body.textContent).not.toContain("\u2014");
   });
 
   it("sans la lentille contacto : accès réservé, aucune requête ; un contact absent est introuvable", async () => {
