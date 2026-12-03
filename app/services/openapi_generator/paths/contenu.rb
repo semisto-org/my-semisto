@@ -366,6 +366,19 @@ class OpenapiGenerator
             "put" => op("Replace the body of one of my notes (first tab when `id` is omitted)",
                         query("body", "string", nil, required: true),
                         query("id", "integer", nil))
+          },
+          "/my/notes/tabs" => {
+            "post" => op("Add a tab to my notes, at the end (title optional, « Nouvelle note » by default). 201 {note}",
+                         query("title", "string", nil))
+          },
+          "/my/notes/tabs/{id}" => {
+            "patch" => op("Rename one of my notes (title, cut to 60 characters; blank is 422 title_blank) and/or replace its body. Returns {note}",
+                          path("id"), query("title", "string", nil), query("body", "string", nil)),
+            "delete" => op("Delete one of my notes. The last one stays (422 last_note). Returns {tabs}", path("id"))
+          },
+          "/my/notes/tabs/{id}/move" => {
+            "patch" => op("Move one of my notes to `position` (0 = first) and renumber the row. Returns {tabs}",
+                          path("id"), query("position", "integer", nil, required: true))
           }
         }
       end
