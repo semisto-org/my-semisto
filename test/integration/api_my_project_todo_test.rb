@@ -253,6 +253,15 @@ class ApiMyProjectTodoTest < ActionDispatch::IntegrationTest
     page = read(t)
     assert_includes page["comments"].last["body_html"], "rang 1"
     assert page["subscribed"]
+    # What the comment's ••• menu reads (`CommentMenuFields`, shared with meetings).
+    mien = page["comments"].last
+    assert mien["can_edit"]
+    assert mien["can_trash"]
+    assert mien["can_boost"]
+    assert_not mien["bookmarked"]
+    assert_equal [], mien["boosts"]
+    assert_kind_of Array, mien["notified"]
+    assert_match(/\.\d{3}/, mien["created_at"])
 
     write(:delete, "/api/v1/recordings/#{t.id}")
     assert_response :no_content

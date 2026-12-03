@@ -2761,6 +2761,15 @@ end
       patch "my/marketplace/listings/:id", to: "my_marketplace_listings#update", constraints: { id: /\d+/ }
       patch "my/marketplace/listings/:id/archive", to: "my_marketplace_listings#archive", constraints: { id: /\d+/ }
       patch "my/marketplace/listings/:id/republish", to: "my_marketplace_listings#republish", constraints: { id: /\d+/ }
+      # v2 : les échanges (« Je prends », « Mes échanges », accepter, refuser, annuler, « Reçu »).
+      get "my/marketplace/exchanges", to: "my_marketplace_orders#index"
+      get "my/marketplace/exchanges/:id", to: "my_marketplace_orders#show", constraints: { id: /\d+/ }
+      post "my/marketplace/listings/:listing_id/exchanges", to: "my_marketplace_orders#create", constraints: { listing_id: /\d+/ }
+      patch "my/marketplace/exchanges/:id/accept", to: "my_marketplace_orders#accept", constraints: { id: /\d+/ }
+      patch "my/marketplace/exchanges/:id/refuse", to: "my_marketplace_orders#refuse", constraints: { id: /\d+/ }
+      patch "my/marketplace/exchanges/:id/cancel", to: "my_marketplace_orders#cancel", constraints: { id: /\d+/ }
+      patch "my/marketplace/exchanges/:id/receive", to: "my_marketplace_orders#receive", constraints: { id: /\d+/ }
+      post "my/marketplace/exchanges/:id/pay", to: "my_marketplace_orders#pay", constraints: { id: /\d+/ }
       post "my/notifications/read", to: "my_notifications#read"
       # v2 : les Sondages des Outils d'équipe, la règle de l'écran v1 (tout membre lit ;
       # l'auteur, les admins et la coordination Academy clôturent, rouvrent, suppriment).

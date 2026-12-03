@@ -30,6 +30,7 @@ const BASE: MeetingPage = {
   minutes_gestures: null,
   creator: null, recurrence_label: null, ended_times: null, type_links: [], last_time: null, transcript: null,
   comments: [], comments_closed: false, can_comment: false, thread_separators: [], boosts: [], can_boost: false, proposals: null,
+  subscription: { sentence: "Personne ne sera prévenu quand quelqu'un commentera.", subscribers: [], subscribed: false, can_subscribe: false, candidates: [] },
 };
 
 type Call = { method: string; path: string; body: unknown };
@@ -163,6 +164,26 @@ describe("Meeting proposals", () => {
     press(within(groupe).getByRole("button", { name: "Reporter" }));
     await waitFor(() => expect(said()).toHaveTextContent("Reporté à « Réunion d'équipe : janvier »."));
     expect(screen.getByText("Aucune proposition pour l'instant.")).toBeInTheDocument();
+  });
+
+  it("an organizer deleting their own proposal hears the word of the question; a server failure does not blame the title", async () => {
+    const calls = serve({ ...BASE, proposals: structuredClone(ORGA) }, { "POST /recordings/40/agenda_proposals": [500, ""] });
+    renderPage();
+    const s = await section();
+    press(s.getByRole("button", { name: "Supprimer : La fête d'automne" }));
+    const groupe = await s.findByRole("group", { name: "Supprimer cette proposition ?" });
+    press(within(groupe).getByRole("button", { name: "Supprimer" }));
+    await waitFor(() => expect(said()).toHaveTextContent("La proposition est supprimée."));
+    expect(calls.at(-1)).toMatchObject({ method: "DELETE", path: "/recordings/40/agenda_proposals/2" });
+
+    press(s.getByRole("button", { name: "Proposer un point" }));
+    const titre = await s.findByRole("textbox", { name: "Le point que tu proposes" });
+    fireEvent.change(titre, { target: { value: "Le compost" } });
+    press(s.getByRole("button", { name: "Proposer" }));
+    const alerte = await s.findByRole("alert");
+    expect(titre).not.toHaveAttribute("aria-invalid");
+    await waitFor(() => expect(document.activeElement).toBe(alerte));
+    expect(titre).toHaveValue("Le compost");
   });
 
   it("without a next meeting, the postponement says why and offers only « Fermer »; a refusal takes the focus", async () => {

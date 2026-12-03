@@ -97,12 +97,12 @@ describe("Marketplace", () => {
     expect(screen.queryByText("Semisto Wallonie")).not.toBeInTheDocument();
   });
 
-  it("publier en v2, les échanges et la modération dans la v1 ; « Modération » seulement pour qui modère", async () => {
+  it("publier et les échanges en v2, la modération dans la v1 ; « Modération » seulement pour qui modère", async () => {
     stub();
     renderPage("/marketplace");
     await screen.findByRole("region", { name: "Annonces des membres" });
     expect(screen.getByRole("link", { name: /Proposer une annonce/ })).toHaveAttribute("href", "/marketplace/new");
-    expect(screen.getByRole("link", { name: "Mes échanges" })).toHaveAttribute("href", "/my/marketplace/orders");
+    expect(screen.getByRole("link", { name: "Mes échanges" })).toHaveAttribute("href", "/marketplace/orders");
     expect(screen.queryByRole("link", { name: /Modération/ })).not.toBeInTheDocument();
     cleanup();
     vi.unstubAllGlobals();
