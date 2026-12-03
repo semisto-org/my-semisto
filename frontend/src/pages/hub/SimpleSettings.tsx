@@ -9,7 +9,7 @@ import {
   useUpdateTaxes,
   type SimpleSettings,
 } from "../../api/hubSettings";
-import { bouton, CadreReglages, carte, champ, etiquette, useAdminDuHub } from "./CadreReglages";
+import { bouton, CadreReglages, carte, champ, etiquette, useAdminDuHub, useRefus } from "./CadreReglages";
 import { lireMontantPositif, versSaisie } from "../../lib/montantSaisi";
 
 // Les bornes du taux horaire de référence (`Financio::Settings::BOUNDS`).
@@ -33,7 +33,8 @@ export function errorReason(error: unknown, fallback: string) {
 
 // Ce qui s'est passé, dit à voix haute : un succès dans `role=status` (le focus
 // reste où il est), un refus dans une alerte qui prend le focus. Le même
-// message répété se rejoue (clé n).
+// message répété se rejoue : clé n pour l'alerte, espace insécable alternée
+// pour le statut (un texte identique ne serait pas relu).
 type Message = { text: string; refused: boolean; n: number } | null;
 export function useAnnouncement(): [Message, (text: string, refused?: boolean) => void, RefObject<HTMLParagraphElement | null>] {
   const [message, setMessage] = useState<Message>(null);
@@ -50,7 +51,7 @@ export function Announcement({ message, alertRef }: { message: Message; alertRef
   return (
     <>
       <p role="status" className="m-0 font-bold text-lichen-700 empty:sr-only" data-testid="settings-announcement">
-        {message && !message.refused ? message.text : ""}
+        {message && !message.refused ? `${message.text}${message.n % 2 ? "\u00a0" : ""}` : ""}
       </p>
       {message?.refused && (
         <p key={message.n} ref={alertRef} tabIndex={-1} role="alert" className="m-0 font-bold text-danger-700 focus:outline-none" data-testid="settings-refusal">
@@ -79,13 +80,14 @@ function SaveButton({ pending, children = "Enregistrer", testId }: { pending: bo
   );
 }
 
-function Field({ id, label, help, children }: { id: string; label: string; help?: ReactNode; children: ReactNode }) {
+function Field({ id, label, help, error, children }: { id: string; label: string; help?: ReactNode; error?: ReactNode; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id} className={etiquette}>
         {label}
       </label>
       {children}
+      {error}
       {help && (
         <p id={`${id}-help`} className="m-0 text-sm text-loam-600">
           {help}
@@ -93,6 +95,12 @@ function Field({ id, label, help, children }: { id: string; label: string; help?
       )}
     </div>
   );
+}
+
+// Un champ qui peut être refusé avant l'envoi : aria-invalid, et son aide
+// précédée du message de refus quand c'est lui le fautif.
+function fieldProps(r: ReturnType<typeof useRefus>, id: string, idMessage: string) {
+  return { "aria-invalid": r.fautif(id) || undefined, "aria-describedby": r.fautif(id) ? `${idMessage} ${id}-help` : `${id}-help` };
 }
 
 // ── Langue ─────────────────────────────────────────────────────────────────
@@ -144,18 +152,20 @@ function FinancesForm({ d }: { d: SimpleSettings }) {
   const [months, setMonths] = useState(String(d.finances.safety_months ?? "3").replace(".", ","));
   const [rate, setRate] = useState(d.finances.hourly_rate ?? "");
   const [message, announce, alertRef] = useAnnouncement();
+  const refusal = useRefus("finances-field-error");
   const update = useUpdateFinances();
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (update.isPending) return;
     const m = Number(months.trim().replace(",", "."));
     if (!months.trim() || !Number.isFinite(m) || m < 0.5 || m > 24 || !Number.isInteger(m * 2))
-      return announce("Le seuil de sécurité va de 0,5 à 24 mois, par demi-mois.", true);
+      return refusal.poser("Le seuil de sécurité va de 0,5 à 24 mois, par demi-mois.", "finances-months");
     // Vide : le taux redevient « non fixé ». Sinon un montant en euros, lu
     // comme le serveur le lit (`MontantSaisi`), de 1 € à 1 000 €.
     const cents = rate.trim() ? lireMontantPositif(rate) : null;
     if (rate.trim() && (cents === null || cents < HOURLY_RATE_MIN_CENTS || cents > HOURLY_RATE_MAX_CENTS))
-      return announce("Le taux horaire de référence doit être un montant en euros, de 1 € à 1 000 €. Laisse le champ vide tant qu'il n'est pas fixé.", true);
+      return refusal.poser("Le taux horaire de référence doit être un montant en euros, de 1 € à 1 000 €. Laisse le champ vide tant qu'il n'est pas fixé.", "finances-rate");
+    refusal.poser(null);
     update.mutate(
       { safety_months: String(m), reference_hourly_rate_euros: cents === null ? "" : versSaisie(cents) },
       {
@@ -171,13 +181,14 @@ function FinancesForm({ d }: { d: SimpleSettings }) {
         id="finances-months"
         label="Seuil de sécurité (mois de charges courantes)"
         help="En dessous, la trésorerie est « tendue » ; la projection qui passe sous ce seuil la rend « à surveiller ». Par défaut : 3 mois. De 0,5 à 24, par demi-mois."
+        error={refusal.fautif("finances-months") && refusal.message}
       >
         <input
           id="finances-months"
           inputMode="decimal"
           value={months}
           onChange={(e) => setMonths(e.target.value)}
-          aria-describedby="finances-months-help"
+          {...fieldProps(refusal, "finances-months", "finances-field-error")}
           className={`${champ} tabular-nums`}
           data-testid="finances-months"
         />
@@ -186,6 +197,7 @@ function FinancesForm({ d }: { d: SimpleSettings }) {
         id="finances-rate"
         label="Taux horaire de référence du Design Lab (€ HT)"
         help="De 1 € à 1 000 €. Laissé vide, aucun écran ne compare les projets à un repère ni ne valorise les heures hors forfait. À fixer quand l'équipe l'a décidé."
+        error={refusal.fautif("finances-rate") && refusal.message}
       >
         <input
           id="finances-rate"
@@ -193,7 +205,7 @@ function FinancesForm({ d }: { d: SimpleSettings }) {
           value={rate}
           placeholder="Non fixé"
           onChange={(e) => setRate(e.target.value)}
-          aria-describedby="finances-rate-help"
+          {...fieldProps(refusal, "finances-rate", "finances-field-error")}
           className={`${champ} tabular-nums`}
           data-testid="finances-rate"
         />
@@ -214,15 +226,17 @@ function TaxForm({ d }: { d: SimpleSettings }) {
   const [vat, setVat] = useState(d.taxes.vat_rates);
   const [mileage, setMileage] = useState(d.taxes.mileage_rate);
   const [message, announce, alertRef] = useAnnouncement();
+  const refusal = useRefus("taxes-field-error");
   const update = useUpdateTaxes();
   const t = d.taxes;
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (update.isPending) return;
-    if (!vat.trim()) return announce("Indique au moins un taux de TVA.", true);
+    if (!vat.trim()) return refusal.poser("Indique au moins un taux de TVA.", "taxes-vat");
     const decimalComma = vat.match(/\d+,\d+/);
     if (decimalComma)
-      return announce(`« ${decimalComma[0]} » : sépare les taux par une virgule suivie d'une espace, et écris les décimales avec un point (5.5).`, true);
+      return refusal.poser(`« ${decimalComma[0]} » : sépare les taux par une virgule suivie d'une espace, et écris les décimales avec un point (5.5).`, "taxes-vat");
+    refusal.poser(null);
     update.mutate(
       { vat_rates_text: vat, mileage_rate_euros: mileage },
       {
@@ -234,8 +248,20 @@ function TaxForm({ d }: { d: SimpleSettings }) {
   return (
     <form onSubmit={submit} className={`${carte} flex max-w-xl flex-col gap-4 p-5`} noValidate>
       <p className="m-0 text-loam-700">Les taux de TVA proposés dans les finances de ce hub, et le tarif des notes de frais kilométriques. Aucun taux de pays n'est fixé ailleurs.</p>
-      <Field id="taxes-vat" label="Taux de TVA (%)" help="Séparés par des virgules ; décimales avec un point. Par exemple « 0, 6, 12, 21 ».">
-        <input id="taxes-vat" value={vat} onChange={(e) => setVat(e.target.value)} aria-describedby="taxes-vat-help" className={`${champ} tabular-nums`} data-testid="taxes-vat" />
+      <Field
+        id="taxes-vat"
+        label="Taux de TVA (%)"
+        help="Séparés par des virgules ; décimales avec un point. Par exemple « 0, 6, 12, 21 »."
+        error={refusal.fautif("taxes-vat") && refusal.message}
+      >
+        <input
+          id="taxes-vat"
+          value={vat}
+          onChange={(e) => setVat(e.target.value)}
+          {...fieldProps(refusal, "taxes-vat", "taxes-field-error")}
+          className={`${champ} tabular-nums`}
+          data-testid="taxes-vat"
+        />
       </Field>
       <Field
         id="taxes-mileage"

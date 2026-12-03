@@ -27,7 +27,15 @@ describe("Réglages du hub : réglages simples", () => {
     fireEvent.change(choice, { target: { value: "en" } });
     fireEvent.click(screen.getByTestId("language-save"));
     await waitFor(() => expect(announcement()).toHaveTextContent("Langue par défaut enregistrée : English."));
-    expect(writes(calls)).toEqual([{ url: "/api/v1/hub_settings/locale", method: "PATCH", body: { default_locale: "en" } }]);
+    // Le même succès, une seconde fois, change le texte du statut pour être relu.
+    const first = announcement().textContent;
+    fireEvent.click(screen.getByTestId("language-save"));
+    await waitFor(() => expect(announcement().textContent).not.toBe(first));
+    expect(announcement()).toHaveTextContent("Langue par défaut enregistrée : English.");
+    expect(writes(calls)).toEqual([
+      { url: "/api/v1/hub_settings/locale", method: "PATCH", body: { default_locale: "en" } },
+      { url: "/api/v1/hub_settings/locale", method: "PATCH", body: { default_locale: "en" } },
+    ]);
   });
 
   it("Finances : un seuil hors bornes est refusé et focalisé sans appel ; sinon les deux champs partent", async () => {
@@ -38,9 +46,10 @@ describe("Réglages du hub : réglages simples", () => {
     expect(screen.getByLabelText("Taux horaire de référence du Design Lab (€ HT)")).toHaveAttribute("placeholder", "Non fixé");
     fireEvent.change(months, { target: { value: "30" } });
     fireEvent.click(screen.getByTestId("finances-save"));
-    const refusal = await screen.findByTestId("settings-refusal");
-    expect(refusal).toHaveTextContent("Le seuil de sécurité va de 0,5 à 24 mois, par demi-mois.");
-    await waitFor(() => expect(refusal).toHaveFocus());
+    await waitFor(() => expect(months).toHaveFocus());
+    expect(months).toHaveAttribute("aria-invalid", "true");
+    expect(months).toHaveAccessibleDescription(expect.stringContaining("Le seuil de sécurité va de 0,5 à 24 mois, par demi-mois."));
+    expect(screen.queryByTestId("settings-refusal")).toBeNull();
     expect(writes(calls)).toHaveLength(0);
 
     fireEvent.change(months, { target: { value: "4,5" } });
@@ -57,12 +66,17 @@ describe("Réglages du hub : réglages simples", () => {
     for (const input of ["abc", "0", "-50", "1 250"]) {
       fireEvent.change(rate, { target: { value: input } });
       fireEvent.click(screen.getByTestId("finances-save"));
-      await waitFor(() => expect(screen.getByTestId("settings-refusal")).toHaveTextContent("de 1 € à 1 000 €"));
+      await waitFor(() => expect(rate).toHaveAccessibleDescription(expect.stringContaining("doit être un montant en euros, de 1 € à 1 000 €")));
+      await waitFor(() => expect(rate).toHaveFocus());
+      expect(rate).toHaveAttribute("aria-invalid", "true");
     }
     fireEvent.change(screen.getByLabelText("Seuil de sécurité (mois de charges courantes)"), { target: { value: "4,3" } });
     fireEvent.change(rate, { target: { value: "62,5" } });
     fireEvent.click(screen.getByTestId("finances-save"));
-    await waitFor(() => expect(screen.getByTestId("settings-refusal")).toHaveTextContent("par demi-mois"));
+    const months = screen.getByLabelText("Seuil de sécurité (mois de charges courantes)");
+    await waitFor(() => expect(months).toHaveAccessibleDescription(expect.stringContaining("va de 0,5 à 24 mois")));
+    await waitFor(() => expect(months).toHaveFocus());
+    expect(rate).not.toHaveAttribute("aria-invalid");
     expect(writes(calls)).toHaveLength(0);
 
     fireEvent.change(screen.getByLabelText("Seuil de sécurité (mois de charges courantes)"), { target: { value: "3" } });
@@ -79,14 +93,28 @@ describe("Réglages du hub : réglages simples", () => {
     const vat = await screen.findByLabelText("Taux de TVA (%)");
     fireEvent.change(vat, { target: { value: "0, 5,5, 21" } });
     fireEvent.click(screen.getByTestId("taxes-save"));
-    await waitFor(() => expect(screen.getByTestId("settings-refusal")).toHaveTextContent("« 5,5 »"));
+    await waitFor(() => expect(vat).toHaveAccessibleDescription(expect.stringContaining("« 5,5 »")));
+    await waitFor(() => expect(vat).toHaveFocus());
+    expect(vat).toHaveAttribute("aria-invalid", "true");
     expect(writes(calls)).toHaveLength(0);
 
     fireEvent.change(vat, { target: { value: "0, 12, 21" } });
     fireEvent.click(screen.getByTestId("taxes-save"));
     const refusal = await screen.findByText(message);
     await waitFor(() => expect(refusal).toHaveFocus());
+    expect(vat).not.toHaveAttribute("aria-invalid");
     expect(writes(calls)).toHaveLength(1);
+  });
+
+  it("Fiscalité : un taux vide est refusé sur le champ", async () => {
+    const { calls } = stub();
+    renderPage("/hub/settings/taxes");
+    const vat = await screen.findByLabelText("Taux de TVA (%)");
+    fireEvent.change(vat, { target: { value: "  " } });
+    fireEvent.click(screen.getByTestId("taxes-save"));
+    await waitFor(() => expect(vat).toHaveFocus());
+    expect(vat).toHaveAccessibleDescription(expect.stringContaining("Indique au moins un taux de TVA."));
+    expect(writes(calls)).toHaveLength(0);
   });
 
   it("Fiscalité : le plafond légal dépassé est dit ; un refus du modèle s'affiche et prend le focus", async () => {

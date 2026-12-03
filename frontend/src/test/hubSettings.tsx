@@ -88,6 +88,22 @@ export function stub({ role = "admin", responses = {} as Record<string, [unknown
       if (url === "/api/v1/my/hub/settings/simple") return ok({ hub_simple_settings: state.simple });
       if (url === "/api/v1/my/hub/settings/nova") return ok({ hub_nova_settings: state.nova });
       if (url === "/api/v1/my/hub/settings/api_tokens") return ok({ hub_api_tokens: state.apiTokens });
+      // Les gestes de Nova changent ce que la relecture rend : une ligne validée,
+      // refusée ou retirée disparaît de la page, comme sur le serveur.
+      const n = state.nova;
+      const approved = method === "PATCH" && url.match(/^\/api\/v1\/hub_settings\/nova_skills\/(\d+)\/approve$/);
+      if (approved) {
+        const s = n.proposals.find((x) => x.id === Number(approved[1]));
+        n.proposals = n.proposals.filter((x) => x !== s);
+        if (s) n.skills = [...n.skills, { ...s, pending: false, enabled: true }];
+      }
+      const deleted = method === "DELETE" && url.match(/^\/api\/v1\/hub_settings\/nova_skills\/(\d+)$/);
+      if (deleted) {
+        n.proposals = n.proposals.filter((x) => x.id !== Number(deleted[1]));
+        n.skills = n.skills.filter((x) => x.id !== Number(deleted[1]));
+      }
+      const repo = method === "DELETE" && url.match(/^\/api\/v1\/hub_settings\/nova_skill_repos\/(\d+)$/);
+      if (repo) n.repos = n.repos.filter((x) => x.id !== Number(repo[1]));
       return ok({});
     }),
   );

@@ -13,7 +13,7 @@ import {
 } from "../../api/hubSettings";
 import { EditeurRiche } from "../messagerie/EditeurRiche";
 import { assainir } from "../messagerie/riche";
-import { bouton, CadreReglages, carte, champ, etiquette, focus, lienDiscret, useAdminDuHub } from "./CadreReglages";
+import { bouton, CadreReglages, carte, champ, etiquette, focus, lienDiscret, useAdminDuHub, useFocusApres, useRefus } from "./CadreReglages";
 import { Announcement, errorReason, useAnnouncement } from "./SimpleSettings";
 
 // Nova dans les Réglages du hub (C7), d'après les écrans v1
@@ -26,6 +26,10 @@ import { Announcement, errorReason, useAnnouncement } from "./SimpleSettings";
 // Un seul formulaire à la fois, dans la page. Admins du hub.
 
 type Announce = (text: string, refused?: boolean) => void;
+// Le focus après un geste, posé par la page (qui reste montée) dans un effet
+// qui suit le rendu : la ligne d'où part le geste peut avoir disparu.
+type FocusAfter = (target: string | (() => HTMLElement | null)) => void;
+type Close = (target?: () => HTMLElement | null) => void;
 type Editing = { skill: Skill | null; kind: Skill["kind"]; returnTo: HTMLElement | null } | null;
 type OpenForm = (skill: Skill | null, kind: Skill["kind"], returnTo: HTMLElement | null) => void;
 
@@ -37,11 +41,14 @@ export function NovaSettings() {
   const [message, announce, alertRef] = useAnnouncement();
   const [editing, setEditing] = useState<Editing>(null);
 
+  const focusAfter = useFocusApres();
   const open: OpenForm = (skill, kind, returnTo) => setEditing({ skill, kind, returnTo });
-  const close = () => {
+  // Le formulaire fermé, le focus revient (après le rendu où il a disparu) à
+  // ce qui l'a ouvert s'il est encore là, sinon à « Ajouter un savoir ».
+  const close: Close = (target) => {
     const returnTo = editing?.returnTo;
     setEditing(null);
-    window.setTimeout(() => (returnTo && document.body.contains(returnTo) ? returnTo : document.querySelector<HTMLElement>('[data-testid="nova-add-skill"]'))?.focus(), 0);
+    focusAfter(target ?? (() => (returnTo?.isConnected ? returnTo : document.querySelector<HTMLElement>('[data-testid="nova-add-skill"]'))));
   };
 
   return (
@@ -59,7 +66,7 @@ export function NovaSettings() {
               Ajouter un savoir
             </button>
           )}
-          {d.proposals.length > 0 && <Proposals d={d} announce={announce} open={open} />}
+          {d.proposals.length > 0 && <Proposals d={d} announce={announce} focusAfter={focusAfter} open={open} />}
           <Skills d={d} announce={announce} open={open} />
           {d.network_skills.length > 0 && (
             <section aria-labelledby="nova-network-skills" className="flex flex-col gap-2">
@@ -78,7 +85,7 @@ export function NovaSettings() {
             </section>
           )}
           <Templates d={d} open={open} />
-          <Repos d={d} announce={announce} />
+          <Repos d={d} announce={announce} focusAfter={focusAfter} />
         </>
       )}
     </CadreReglages>
@@ -147,12 +154,15 @@ function Confirm({ text, yes, pending, onYes, onNo, testId }: { text: string; ye
   );
 }
 
+// « Annuler » ou Échap dans une confirmation : le focus revient au bouton
+// qui l'a ouverte, une fois ce bouton rendu de nouveau.
 function useReturnFocus(): [RefObject<HTMLButtonElement | null>, () => void] {
   const ref = useRef<HTMLButtonElement>(null);
-  return [ref, () => window.setTimeout(() => ref.current?.focus(), 0)];
+  const focusAfter = useFocusApres();
+  return [ref, () => focusAfter(() => ref.current)];
 }
 
-function Proposals({ d, announce, open }: { d: NovaData; announce: Announce; open: OpenForm }) {
+function Proposals({ d, announce, focusAfter, open }: { d: NovaData; announce: Announce; focusAfter: FocusAfter; open: OpenForm }) {
   return (
     <section aria-labelledby="nova-proposals" className="flex flex-col gap-2">
       <h2 id="nova-proposals" tabIndex={-1} className="m-0 text-lg font-bold text-loam-900 focus:outline-none">
@@ -161,19 +171,26 @@ function Proposals({ d, announce, open }: { d: NovaData; announce: Announce; ope
       <p className="m-0 text-sm text-loam-600">Ce que Nova a jugé bon de retenir pendant vos conversations. Rien n'entre dans sa mémoire avant d'être validé.</p>
       <ul className="m-0 flex list-none flex-col gap-2 p-0" data-testid="nova-proposals">
         {d.proposals.map((s) => (
-          <Proposal key={s.id} skill={s} announce={announce} open={open} />
+          <Proposal key={s.id} skill={s} last={d.proposals.length === 1} announce={announce} focusAfter={focusAfter} open={open} />
         ))}
       </ul>
     </section>
   );
 }
 
-function Proposal({ skill: s, announce, open }: { skill: Skill; announce: Announce; open: OpenForm }) {
+// Valider ou refuser retire la ligne : la suite (annonce, focus) passe par
+// la promesse de mutateAsync et par la page, pas par un rappel de la ligne,
+// qui ne s'exécute plus une fois celle-ci démontée. Le focus va au titre qui
+// reste : « Proposés par Nova » s'il en reste, sinon « Savoirs de ce hub ».
+function Proposal({ skill: s, last, announce, focusAfter, open }: { skill: Skill; last: boolean; announce: Announce; focusAfter: FocusAfter; open: OpenForm }) {
   const approve = useApproveSkill();
   const reject = useDeleteSkill();
   const [confirming, setConfirming] = useState(false);
   const [trigger, returnFocus] = useReturnFocus();
-  const toList = () => window.setTimeout(() => (document.getElementById("nova-proposals") ?? document.getElementById("nova-skills"))?.focus(), 0);
+  const done = (text: string) => {
+    announce(text);
+    focusAfter(last ? "nova-skills" : "nova-proposals");
+  };
   return (
     <li className={`${carte} flex flex-col gap-2 border border-brand-200 px-4 py-3`} data-testid="nova-proposal">
       <p className="m-0 break-words font-bold text-loam-900">{s.title}</p>
@@ -188,16 +205,13 @@ function Proposal({ skill: s, announce, open }: { skill: Skill; announce: Announ
           yes="Refuser le savoir"
           pending={reject.isPending}
           onYes={() =>
-            reject.mutate(s.id, {
-              onSuccess: () => {
-                announce(`Savoir « ${s.title} » refusé.`);
-                toList();
-              },
-              onError: (x) => {
+            reject.mutateAsync(s.id).then(
+              () => done(`Savoir « ${s.title} » refusé.`),
+              (x: unknown) => {
                 setConfirming(false);
                 announce(errorReason(x, "Rien n'a changé. Réessaie."), true);
               },
-            })
+            )
           }
           onNo={() => {
             setConfirming(false);
@@ -212,13 +226,10 @@ function Proposal({ skill: s, announce, open }: { skill: Skill; announce: Announ
             aria-disabled={approve.isPending}
             onClick={() => {
               if (approve.isPending) return;
-              approve.mutate(s.id, {
-                onSuccess: () => {
-                  announce(`Savoir « ${s.title} » validé : Nova s'en sert dès le prochain message.`);
-                  toList();
-                },
-                onError: (x) => announce(errorReason(x, "Rien n'a changé. Réessaie."), true),
-              });
+              approve.mutateAsync(s.id).then(
+                () => done(`Savoir « ${s.title} » validé : Nova s'en sert dès le prochain message.`),
+                (x: unknown) => announce(errorReason(x, "Rien n'a changé. Réessaie."), true),
+              );
             }}
             className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}
             aria-label={`Valider « ${s.title} »`}
@@ -322,7 +333,7 @@ function Templates({ d, open }: { d: NovaData; open: OpenForm }) {
   );
 }
 
-function SkillForm({ d, editing, announce, close }: { d: NovaData; editing: NonNullable<Editing>; announce: Announce; close: () => void }) {
+function SkillForm({ d, editing, announce, close }: { d: NovaData; editing: NonNullable<Editing>; announce: Announce; close: Close }) {
   const s = editing.skill;
   const [title, setTitle] = useState(s?.title ?? "");
   const [kind, setKind] = useState<Skill["kind"]>(s?.kind ?? editing.kind);
@@ -334,19 +345,18 @@ function SkillForm({ d, editing, announce, close }: { d: NovaData; editing: NonN
   const save = useSaveSkill();
   const remove = useDeleteSkill();
   const heading = useRef<HTMLHeadingElement>(null);
-  const [error, setError] = useState<{ text: string; n: number } | null>(null);
-  const alertRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => heading.current?.focus(), []);
-  useEffect(() => {
-    if (error) alertRef.current?.focus();
-  }, [error]);
-  const refuse = (text: string) => setError((prev) => ({ text, n: (prev?.n ?? 0) + 1 }));
+  // Le titre manquant se dit sur le champ ; un refus du serveur, dans l'alerte du formulaire.
+  const refusal = useRefus("nova-form-error");
+  const refuse = (text: string) => refusal.poser(text);
+  const focusAfter = useFocusApres();
   const isTemplate = kind === "minutes_template";
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (save.isPending) return;
-    if (!title.trim()) return refuse("Donne un titre.");
+    if (!title.trim()) return refusal.poser("Donne un titre.", "nova-title");
+    refusal.poser(null);
     save.mutate(
       {
         id: s?.id ?? null,
@@ -378,7 +388,8 @@ function SkillForm({ d, editing, announce, close }: { d: NovaData; editing: NonN
         <label htmlFor="nova-title" className={etiquette}>
           Titre
         </label>
-        <input id="nova-title" value={title} onChange={(e) => setTitle(e.target.value)} className={champ} data-testid="nova-title" />
+        <input id="nova-title" value={title} onChange={(e) => setTitle(e.target.value)} {...refusal.marque("nova-title")} className={champ} data-testid="nova-title" />
+        {refusal.fautif("nova-title") && refusal.message}
       </div>
       <div className="flex flex-col gap-1">
         <label htmlFor="nova-kind" className={etiquette}>
@@ -446,11 +457,7 @@ function SkillForm({ d, editing, announce, close }: { d: NovaData; editing: NonN
           Actif
         </label>
       )}
-      {error && (
-        <p key={error.n} ref={alertRef} tabIndex={-1} role="alert" className="m-0 font-bold text-danger-700 focus:outline-none" data-testid="nova-error">
-          {error.text}
-        </p>
-      )}
+      {refusal.refus && !refusal.refus.champ && <div data-testid="nova-error">{refusal.message}</div>}
       {confirming && s ? (
         <Confirm
           text={`Retirer « ${s.title} » ? Nova ne le saura plus.`}
@@ -460,7 +467,7 @@ function SkillForm({ d, editing, announce, close }: { d: NovaData; editing: NonN
             remove.mutate(s.id, {
               onSuccess: () => {
                 announce(`« ${s.title} » retiré.`);
-                close();
+                close(() => document.querySelector<HTMLElement>('[data-testid="nova-add-skill"]'));
               },
               onError: (x) => {
                 setConfirming(false);
@@ -468,7 +475,10 @@ function SkillForm({ d, editing, announce, close }: { d: NovaData; editing: NonN
               },
             })
           }
-          onNo={() => setConfirming(false)}
+          onNo={() => {
+            setConfirming(false);
+            focusAfter(() => document.querySelector<HTMLElement>('[data-testid="nova-delete-open"]'));
+          }}
           testId="nova-delete"
         />
       ) : (
@@ -476,7 +486,7 @@ function SkillForm({ d, editing, announce, close }: { d: NovaData; editing: NonN
           <button type="submit" aria-disabled={save.isPending} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`} data-testid="nova-save">
             {save.isPending ? "Enregistrement…" : s ? "Enregistrer" : "Ajouter"}
           </button>
-          <button type="button" onClick={close} className={`${bouton} border border-loam-900/20 text-loam-900`}>
+          <button type="button" onClick={() => close()} className={`${bouton} border border-loam-900/20 text-loam-900`}>
             Annuler
           </button>
           {s && (
@@ -490,14 +500,16 @@ function SkillForm({ d, editing, announce, close }: { d: NovaData; editing: NonN
   );
 }
 
-function Repos({ d, announce }: { d: NovaData; announce: Announce }) {
+function Repos({ d, announce, focusAfter }: { d: NovaData; announce: Announce; focusAfter: FocusAfter }) {
   const [url, setUrl] = useState("");
   const [token, setToken] = useState("");
   const add = useAddRepo();
+  const refusal = useRefus("repo-url-error");
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (add.isPending) return;
-    if (!/^https:\/\/\S+$/.test(url.trim())) return announce("Indique l'adresse https du dépôt.", true);
+    if (!/^https:\/\/\S+$/.test(url.trim())) return refusal.poser("Indique l'adresse https du dépôt.", "repo-url");
+    refusal.poser(null);
     add.mutate(
       { repo_url: url.trim(), access_token: token },
       {
@@ -532,7 +544,7 @@ function Repos({ d, announce }: { d: NovaData; announce: Announce }) {
       ) : (
         <ul className="m-0 flex list-none flex-col gap-2 p-0" aria-label="Dépôts de ce hub" data-testid="nova-repos">
           {d.repos.map((r) => (
-            <RepoRow key={r.id} repo={r} announce={announce} />
+            <RepoRow key={r.id} repo={r} announce={announce} focusAfter={focusAfter} />
           ))}
         </ul>
       )}
@@ -541,7 +553,17 @@ function Repos({ d, announce }: { d: NovaData; announce: Announce }) {
           <label htmlFor="repo-url" className={etiquette}>
             Adresse du dépôt
           </label>
-          <input id="repo-url" type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://github.com/organisation/nova-skills" className={champ} data-testid="repo-url" />
+          <input
+            id="repo-url"
+            type="url"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder="https://github.com/organisation/nova-skills"
+            {...refusal.marque("repo-url")}
+            className={champ}
+            data-testid="repo-url"
+          />
+          {refusal.fautif("repo-url") && refusal.message}
         </div>
         <div className="flex min-w-0 flex-col gap-1 sm:w-56">
           <label htmlFor="repo-token" className={etiquette}>
@@ -557,7 +579,7 @@ function Repos({ d, announce }: { d: NovaData; announce: Announce }) {
   );
 }
 
-function RepoRow({ repo: r, announce }: { repo: Repo; announce: Announce }) {
+function RepoRow({ repo: r, announce, focusAfter }: { repo: Repo; announce: Announce; focusAfter: FocusAfter }) {
   const remove = useDeleteRepo();
   const [confirming, setConfirming] = useState(false);
   const [trigger, returnFocus] = useReturnFocus();
@@ -581,16 +603,16 @@ function RepoRow({ repo: r, announce }: { repo: Repo; announce: Announce }) {
           yes="Retirer le dépôt"
           pending={remove.isPending}
           onYes={() =>
-            remove.mutate(r.id, {
-              onSuccess: () => {
+            remove.mutateAsync(r.id).then(
+              () => {
                 announce("Dépôt retiré.");
-                window.setTimeout(() => document.getElementById("nova-repos")?.focus(), 0);
+                focusAfter("nova-repos");
               },
-              onError: (x) => {
+              (x: unknown) => {
                 setConfirming(false);
                 announce(errorReason(x, "Rien n'a changé. Réessaie."), true);
               },
-            })
+            )
           }
           onNo={() => {
             setConfirming(false);
