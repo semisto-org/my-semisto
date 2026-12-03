@@ -35,6 +35,15 @@ function useTitreFocus(pret: boolean) {
   return ref;
 }
 
+// A refusal said again, even word for word, mounts a new role=alert (its key
+// is the turn), so a screen reader announces it again.
+function useErreur() {
+  const [erreur, setEtat] = useState<{ texte: string; tour: number } | null>(null);
+  const tours = useRef(0);
+  const setErreur = (texte: string | null) => setEtat(texte === null ? null : { texte, tour: ++tours.current });
+  return [erreur, setErreur] as const;
+}
+
 export function EventNew() {
   const [params, setParams] = useSearchParams();
   const hubParam = Number(params.get("hub")) || null;
@@ -68,7 +77,7 @@ export function EventNew() {
 function Nouveau({ c, changerDeHub }: { c: EventComposerNew; changerDeHub: (id: string) => void }) {
   const navigate = useNavigate();
   const creer = useCreateEvent();
-  const [erreur, setErreur] = useState<string | null>(null);
+  const [erreur, setErreur] = useErreur();
   const choixDuHub =
     c.hubs.length > 1 ? (
       <ListeCherchable
@@ -147,7 +156,7 @@ export function EventEdit() {
 function Edition({ e }: { e: EventComposerEdit }) {
   const navigate = useNavigate();
   const modifier = useUpdateEvent(e.id);
-  const [erreur, setErreur] = useState<string | null>(null);
+  const [erreur, setErreur] = useErreur();
   const retour = `/meetings/${e.id}`;
 
   if (!e.can_write)
@@ -225,7 +234,7 @@ function Suppression({ e }: { e: EventComposerEdit }) {
   const navigate = useNavigate();
   const supprimer = useDeleteEvent(e.id);
   const [demande, setDemande] = useState<Scope | null>(null);
-  const [erreur, setErreur] = useState<string | null>(null);
+  const [erreur, setErreur] = useErreur();
   const question = useRef<HTMLParagraphElement>(null);
   const boutons = useRef<Partial<Record<Scope, HTMLButtonElement | null>>>({});
   const [rendreA, setRendreA] = useState<Scope | null>(null);
@@ -320,8 +329,8 @@ function Suppression({ e }: { e: EventComposerEdit }) {
         </div>
       )}
       {erreur && (
-        <p role="alert" className="m-0 font-bold text-danger-700">
-          {erreur}
+        <p key={erreur.tour} role="alert" className="m-0 font-bold text-danger-700">
+          {erreur.texte}
         </p>
       )}
     </section>

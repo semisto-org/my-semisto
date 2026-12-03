@@ -101,7 +101,8 @@ export function EventForm({
   targetLabel: string;
   submitLabel: string;
   submitting: boolean;
-  error: string | null;
+  // `tour` keys the alert: the same refusal said again is announced again.
+  error: { texte: string; tour: number } | null;
   cancelTo: string;
   onSubmit: (s: Submit) => void;
   before?: ReactNode;
@@ -471,8 +472,8 @@ export function EventForm({
       )}
 
       {error && (
-        <p role="alert" className="m-0 rounded-xl bg-danger-50 px-4 py-3 font-bold text-danger-700" data-testid="event-error">
-          {error}
+        <p key={error.tour} role="alert" className="m-0 rounded-xl bg-danger-50 px-4 py-3 font-bold text-danger-700" data-testid="event-error">
+          {error.texte}
         </p>
       )}
 

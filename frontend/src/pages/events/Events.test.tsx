@@ -352,8 +352,13 @@ describe("Modifier l'événement", () => {
     fireEvent.click(within(await screen.findByRole("group", { name: "Appliquer la modification à" })).getByLabelText("Cet événement et les suivants"));
     fireEvent.change(screen.getByLabelText("Date de début"), { target: { value: "2026-12-11" } });
     press(screen.getByRole("button", { name: "Enregistrer" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("choisis « Cet événement » ou « Toute la série »");
+    const premiere = await screen.findByRole("alert");
+    expect(premiere).toHaveTextContent("choisis « Cet événement » ou « Toute la série »");
     expect(calls).toHaveLength(0);
+    // Refused again, word for word: a new alert, so it is announced again.
+    press(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(screen.getByRole("alert")).not.toBe(premiere));
+    expect(screen.getByRole("alert")).toHaveTextContent("choisis « Cet événement » ou « Toute la série »");
   });
 
   it("an occurrence without organizers sends none, so the series keeps its own (as the v1 form)", async () => {
