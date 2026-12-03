@@ -13,6 +13,8 @@ const PATHS = {
   // Les Sondages : des barres de résultats. La case cochée de la v1
   // (`cadre_icone(:sondages)`) se confondait, dans la barre, avec « Mes tâches ».
   sondages: "M4 20h16M7 20v-6M12 20V6M17 20v-9",
+  // L'aperçu d'une fiche (le tiroir de la liste des Contacts).
+  oeil: "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
 } as const;
 
 export type IconName = keyof typeof PATHS;

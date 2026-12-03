@@ -10,6 +10,7 @@ import {
   type NouveauContact,
   type RegistreTva,
 } from "../../../api/academyContact";
+import { useCreerContactCrm, useModifierContactCrm } from "../../../api/contacts";
 import { erreurTva, normaliserTva } from "../../../lib/numeroTva";
 import { texteEnHtml } from "../../../api/projectMessage";
 import { EditeurRiche } from "../../messagerie/EditeurRiche";
@@ -75,8 +76,16 @@ const ORDRE: (keyof Champs | "new_organisation_names")[] = [
 ];
 
 // Les champs qu'un seul type de contact affiche.
-const CHAMPS_ORGANISATION = ["organisation_name"];
-const CHAMPS_PERSONNE = ["first_name", "last_name", "linkedin_url", "region", "internship_invited", "send_internship_invitation", "new_organisation_names"];
+const CHAMPS_ORGANISATION: (keyof NouveauContact)[] = ["organisation_name"];
+const CHAMPS_PERSONNE: (keyof NouveauContact)[] = [
+  "first_name",
+  "last_name",
+  "linkedin_url",
+  "region",
+  "internship_invited",
+  "send_internship_invitation",
+  "new_organisation_names",
+];
 
 export function Nouveau() {
   const lentille = useLentille();
@@ -120,8 +129,13 @@ export function Nouveau() {
   );
 }
 
-export function Formulaire({ d }: { d: FormulaireContact }) {
+// `lentille` : le formulaire écrit par l'API de l'Academy (par défaut) ou par
+// celle de la lentille Contacts, où les notes s'écrivent dans l'éditeur riche
+// dès la création.
+export function Formulaire({ d, lentille = "academy" }: { d: FormulaireContact; lentille?: "academy" | "contacts" }) {
   const edition = d.contact_id !== undefined;
+  const crm = lentille === "contacts";
+  const notesRiches = edition || crm;
   const [v, setV] = useState<Champs>({ ...VIDE, ...d.valeurs });
   const notesHtml = useRef(d.notes_html ?? "");
   const riches = useMemo(() => notesEditables(d.notes_html ?? ""), [d.notes_html]);
@@ -131,8 +145,12 @@ export function Formulaire({ d }: { d: FormulaireContact }) {
   const [erreurs, setErreurs] = useState<Record<string, string[]>>({});
   const [general, setGeneral] = useState<string[]>([]);
   const [aFocaliser, setAFocaliser] = useState(false);
-  const creer = useCreerContact();
-  const modifier = useModifierContact(d.contact_id ?? 0);
+  const creerAcademy = useCreerContact();
+  const modifierAcademy = useModifierContact(d.contact_id ?? 0);
+  const creerCrm = useCreerContactCrm();
+  const modifierCrm = useModifierContactCrm(d.contact_id ?? 0);
+  const creer = crm ? creerCrm : creerAcademy;
+  const modifier = crm ? modifierCrm : modifierAcademy;
   const enCours = edition ? modifier.isPending : creer.isPending;
   const navigate = useNavigate();
   const resume = useRef<HTMLDivElement>(null);
@@ -155,15 +173,16 @@ export function Formulaire({ d }: { d: FormulaireContact }) {
     setErreurs({});
     setGeneral([]);
     const corps: NouveauContact = { ...v, notes: v.notes.trim() ? texteEnHtml(v.notes) : "" };
-    if (edition) {
+    if (notesRiches) {
       // Des notes que l'éditeur ne sait pas garder ne repartent pas.
       if (riches) corps.notes = notesHtml.current;
       else delete corps.notes;
-      if (personne) Object.assign(corps, { organisation_ids: liees, new_organisation_names: nouvelles });
     }
-    // Les champs d'une personne ne partent pas pour une organisation, et inversement.
-    if (personne) corps.organisation_name = "";
-    else Object.assign(corps, { first_name: "", last_name: "", linkedin_url: "", region: "", internship_invited: false, send_internship_invitation: false });
+    if (edition && personne) Object.assign(corps, { organisation_ids: liees, new_organisation_names: nouvelles });
+    // Les champs d'une personne ne partent pas pour une organisation, et
+    // inversement : ils restent tels qu'en base, comme en v1 (l'écran ne les
+    // montre pas, il ne les efface pas non plus).
+    (personne ? CHAMPS_ORGANISATION : CHAMPS_PERSONNE).forEach((c) => delete corps[c]);
     (edition ? modifier : creer).mutate(corps, {
       onSuccess: (r) => navigate(r.contact.url.replace(/^\/app/, ""), { state: { message: r.message } }),
       onError: (err) => {
@@ -172,7 +191,7 @@ export function Formulaire({ d }: { d: FormulaireContact }) {
           const champs = details.champs ?? {};
           // Une erreur sur un champ absent de l'écran (celui de l'autre type de
           // contact, ou un champ sans case ici) se lit dans le résumé.
-          const affiche = (c: string) => (ORDRE as string[]).includes(c) && !(personne ? CHAMPS_ORGANISATION : CHAMPS_PERSONNE).includes(c);
+          const affiche = (c: string) => (ORDRE as string[]).includes(c) && !(personne ? CHAMPS_ORGANISATION : CHAMPS_PERSONNE).includes(c as keyof NouveauContact);
           const connus = Object.fromEntries(Object.entries(champs).filter(([c]) => affiche(c)));
           const autres = Object.entries(champs)
             .filter(([c]) => !affiche(c))
@@ -223,7 +242,7 @@ export function Formulaire({ d }: { d: FormulaireContact }) {
       )}
       <Texte id="email" libelle="Email" type="email" v={v} poser={poser} erreurs={erreurs} autoComplete="email" />
       <Texte id="phone" libelle="Téléphone" type="tel" v={v} poser={poser} erreurs={erreurs} autoComplete="tel" />
-      <ChampTva v={v} poser={poser} erreurs={erreurs} personne={personne} />
+      <ChampTva v={v} poser={poser} erreurs={erreurs} personne={personne} base={crm ? "/my/contacts" : "/my/academy/contacts"} />
 
       <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
         <legend className="mb-1 p-0 text-sm font-bold text-loam-800">Adresse de facturation</legend>
@@ -278,7 +297,7 @@ export function Formulaire({ d }: { d: FormulaireContact }) {
         />
       )}
 
-      {edition ? (
+      {notesRiches ? (
         <div className="flex min-w-0 flex-col gap-1">
           <span id="contact-notes-libelle" className="text-sm font-bold text-loam-800">
             Notes
@@ -552,11 +571,13 @@ function ChampTva({
   poser,
   erreurs,
   personne,
+  base,
 }: {
   v: Champs;
   poser: <K extends keyof Champs>(cle: K, valeur: Champs[K]) => void;
   erreurs: Record<string, string[]>;
   personne: boolean;
+  base: "/my/academy/contacts" | "/my/contacts";
 }) {
   const numero = normaliserTva(v.vat_number);
   const fauteFormat = numero ? erreurTva(numero) : null;
@@ -577,7 +598,7 @@ function ChampTva({
   const [rempli, setRempli] = useState<{ numero: string; n: number } | null>(null);
   const [repris, setRepris] = useState(false);
   const champTva = useRef<HTMLInputElement>(null);
-  const registre = useRegistreTva(recherche);
+  const registre = useRegistreTva(recherche, base);
 
   useEffect(() => {
     if (valable === recherche) return;

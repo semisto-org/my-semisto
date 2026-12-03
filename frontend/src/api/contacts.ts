@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
+import type { CommentaireContact, FicheContact, FormulaireContact, NouveauContact } from "./academyContact";
 
 // La liste de la lentille Contacts (GET /my/contacts), réservée à la lentille
 // `contacto` (403 `insufficient_scope` sans elle). Les types suivent l'entrée
@@ -31,6 +32,8 @@ export type ListeContacts = {
   page: number;
   pages: number;
   par_page: number;
+  // Au-delà, l'export CSV est refusé : l'écran le dit au lieu de proposer le lien.
+  export_max: number;
   autre_famille: number | null;
   admin: boolean;
   liens: { nouveau: string; doublons: string; fusion: string };
@@ -64,5 +67,106 @@ export function usePromouvoirContact() {
   return useMutation({
     mutationFn: (id: number) => api<{ id: number; already_member: boolean }>(`/contacto/contacts/${id}/portal_access`, { method: "POST" }),
     onSuccess: () => client.invalidateQueries({ queryKey: ["contacts", "liste"] }),
+  });
+}
+
+// ── La fiche (C2) ───────────────────────────────────────────────────────────
+// GET /my/contacts/:id : ce que la fiche v1 `/contacto/contacts/:id` montre.
+// `academy` n'est là que pour qui a aussi la lentille Academy.
+
+export type FicheContactCrm = {
+  contact: {
+    id: number;
+    nom: string;
+    initiales: string;
+    organisation: boolean;
+    email: string | null;
+    telephone: string | null;
+    tva: string | null;
+    linkedin: string | null;
+    region: string | null;
+    derniere_visite: { le: string | null; libelle: string } | null;
+    stage: string | null;
+    adhesion_declinee: string | null;
+    etiquettes: string[];
+    liees: { titre: string; contacts: { id: number; nom: string; url: string }[] };
+    notes_html: string | null;
+  };
+  liens: { modifier: string; fusion: string; acces_v1: string | null };
+  academy: FicheContact["historique"] | null;
+  commentable: boolean;
+  commentaires: CommentaireContact[];
+  activite: FicheContact["activite"];
+};
+
+export const ficheCrmKey = (id: number) => ["contacts", "fiche", id] as const;
+
+export function useFicheCrm(id: number, enabled = true) {
+  return useQuery<FicheContactCrm>({
+    queryKey: ficheCrmKey(id),
+    queryFn: ({ signal }) => api<{ contacts_fiche: FicheContactCrm }>(`/my/contacts/${id}`, { signal }).then((r) => r.contacts_fiche),
+    enabled: enabled && Number.isInteger(id) && id > 0,
+  });
+}
+
+// Le formulaire : création (GET /my/contacts/nouveau) ou modification
+// (GET /my/contacts/:id/modifier), dans la forme du formulaire Academy.
+export function useFormulaireCrm(id: number | null, kind: string | null, enabled = true) {
+  return useQuery<FormulaireContact>({
+    queryKey: ["contacts", "formulaire", id ?? `nouveau-${kind ?? ""}`],
+    queryFn: ({ signal }) =>
+      api<{ contacts_formulaire: FormulaireContact }>(id ? `/my/contacts/${id}/modifier` : `/my/contacts/nouveau${kind ? `?kind=${encodeURIComponent(kind)}` : ""}`, {
+        signal,
+      }).then((r) => r.contacts_formulaire),
+    // Le formulaire ne se relit pas sous les doigts de qui le remplit.
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    enabled: enabled && (id === null || (Number.isInteger(id) && id > 0)),
+  });
+}
+
+type Enregistre = { contact: { id: number; nom: string; url: string }; message: string };
+
+export function useCreerContactCrm() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (contact: NouveauContact) => api<Enregistre>("/my/contacts", { method: "POST", body: { contact } }),
+    // Une étiquette ou une organisation nouvelle : les formulaires gardés se relisent.
+    onSuccess: () => {
+      client.removeQueries({ queryKey: ["contacts", "formulaire"] });
+      return client.invalidateQueries({ queryKey: ["contacts", "liste"] });
+    },
+  });
+}
+
+export function useModifierContactCrm(id: number) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (contact: NouveauContact) => api<Enregistre>(`/my/contacts/${id}`, { method: "PATCH", body: { contact } }),
+    onSuccess: () => {
+      client.removeQueries({ queryKey: ["contacts", "formulaire"] });
+      void client.invalidateQueries({ queryKey: ["contacts", "liste"] });
+      return client.invalidateQueries({ queryKey: ficheCrmKey(id) });
+    },
+  });
+}
+
+export function useSupprimerContactCrm(id: number) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<{ message: string }>(`/my/contacts/${id}`, { method: "DELETE" }),
+    onSuccess: () => {
+      client.removeQueries({ queryKey: ficheCrmKey(id) });
+      client.removeQueries({ queryKey: ["contacts", "formulaire"] });
+      return client.invalidateQueries({ queryKey: ["contacts", "liste"] });
+    },
+  });
+}
+
+export function useCommenterContactCrm(id: number) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (html: string) => api<{ commentaire: CommentaireContact; message: string }>(`/my/contacts/${id}/comments`, { method: "POST", body: { body: html } }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ficheCrmKey(id) }),
   });
 }

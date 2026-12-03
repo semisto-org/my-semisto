@@ -1,26 +1,114 @@
 module Api
   module V1
-    # v2 (C1) : la liste de la lentille Contacts en React (`/app/contacts`).
+    # v2 : la lentille Contacts en React (`/app/contacts`).
     #
-    #   GET /my/contacts             la liste, comme `Contacto::ContactsController#index`
-    #   GET /my/contacts/export      la même liste en CSV, tout le filtre
-    #   GET /my/contacts/doublons    les groupes de doublons (C3, `Contacto::DoublonsController#index`)
-    #   GET /my/contacts/fusion      le choix et la comparaison (C3, `Contacto::MergesController#new`)
-    #   POST /my/contacts/fusion     une fiche gardée absorbe une ou plusieurs fiches (C3)
+    #   GET    /my/contacts                 la liste, comme `Contacto::ContactsController#index` (C1)
+    #   GET    /my/contacts/export          la même liste en CSV, tout le filtre (C1)
+    #   GET    /my/contacts/:id             la fiche, comme `#show` (C2)
+    #   GET    /my/contacts/nouveau         le formulaire de création, comme `#new`
+    #   GET    /my/contacts/:id/modifier    le formulaire de modification, comme `#edit`
+    #   POST   /my/contacts                 créer, comme `#create`
+    #   PATCH  /my/contacts/:id             modifier, comme `#update`
+    #   DELETE /my/contacts/:id             supprimer, comme `#destroy`
+    #   POST   /my/contacts/:id/comments    commenter, comme `#comment`
+    #   GET    /my/contacts/tva?numero=     ce que le registre TVA dit d'un numéro (`/vat_lookup`)
+    #   GET    /my/contacts/doublons        les groupes de doublons (C3, `Contacto::DoublonsController#index`)
+    #   GET    /my/contacts/fusion          le choix et la comparaison (C3, `Contacto::MergesController#new`)
+    #   POST   /my/contacts/fusion          une fiche gardée absorbe une ou plusieurs fiches (C3)
     #
     # LA GARDE EST CELLE DE LA v1 : le scope `contacto`, croisé avec le grant
-    # Contacto du hub à chaque requête. Tout se lit dans le hub courant. Une ligne
+    # Contacto du hub à chaque requête. Tout se lit et s'écrit dans le hub
+    # courant ; un contact d'un autre hub est un 404. Une ligne ou une fiche
     # porte ce que l'écran v1 montre à la même personne, rien de plus
-    # (`ContactsListe`) ; l'export reprend le filtre et les colonnes de la liste.
+    # (`ContactsListe`, `ContactFicheResource`) ; l'écriture passe par la même
+    # liste blanche que la v1 (`ContactAttributesWritable`).
     class MyContactsController < BaseController
+      include ContactAttributesWritable
+
       before_action { require_scope!(:contacto) }
+
+      # Chaque n° valable part au registre (VIES, Recommand) : au-delà de 30
+      # recherches par minute et par personne, c'est un script, pas une frappe.
+      rate_limit to: 30, within: 1.minute, only: :tva, store: VatLookup::Cadence, name: "tva",
+                 by: -> { Current.user&.id || request.remote_ip },
+                 with: -> { render_error("rate_limited", :too_many_requests) }
+
+      # Un export lit tout le filtre d'un coup : 10 par minute et par personne.
+      rate_limit to: 10, within: 1.minute, only: :export, store: ContactsListe::Cadence, name: "export",
+                 by: -> { Current.user&.id || request.remote_ip },
+                 with: -> { render_error("rate_limited", :too_many_requests) }
 
       def index
         render json: { contacts_liste: liste.as_json }
       end
 
+      # Au-delà de `ContactsListe.export_max` lignes, l'export est refusé : on
+      # affine le filtre (l'écran le dit avant même le clic).
       def export
+        unless liste.exportable?
+          return render_error("export_trop_grand", :unprocessable_content,
+                              messages: [ I18n.t("api_contacts.export_trop_grand", max: ActiveSupport::NumberHelper.number_to_delimited(ContactsListe.export_max, delimiter: " ")) ])
+        end
+
         send_data liste.to_csv, filename: liste.nom_fichier, type: "text/csv; charset=utf-8", disposition: "attachment"
+      end
+
+      def show
+        contact = current_hub.contacts.includes(:tags, :member).find(params[:id])
+        render json: ContactFicheResource.fiche(contact, academy: historique_academy(contact))
+      end
+
+      def new
+        @contact = current_hub.contacts.new(kind: Contact::KINDS.include?(params[:kind]) ? params[:kind] : "person")
+        render json: ContactFicheResource.formulaire(@contact, organisations: [], etiquettes_du_hub: etiquettes_du_hub)
+      end
+
+      def edit
+        @contact = current_hub.contacts.includes(:tags).find(params[:id])
+        render json: ContactFicheResource.formulaire(@contact, organisations: linkable_organisations.to_a, etiquettes_du_hub: etiquettes_du_hub)
+      end
+
+      def create
+        @contact = current_hub.contacts.new(contact_params)
+        enregistrer(:created, :created)
+      end
+
+      def update
+        @contact = current_hub.contacts.find(params[:id])
+        @contact.assign_attributes(contact_params)
+        enregistrer(:updated, :ok)
+      end
+
+      # Comme l'écran : la fiche est SUPPRIMÉE (`Contact#destroy`).
+      def destroy
+        contact = current_hub.contacts.find(params[:id])
+        unless contact.destroy
+          return render_error("invalid", :unprocessable_content, messages: contact.errors.full_messages)
+        end
+
+        render json: { message: I18n.t("flash.contacts.deleted") }
+      end
+
+      # `ContactsManageable#comment` : le fil du Recording du contact.
+      def comment
+        contact = current_hub.contacts.find(params[:id])
+        body = params.require(:body).to_s
+        return render_error("invalid", :unprocessable_content, messages: [ I18n.t("errors.messages.blank") ]) if body.gsub(/<[^>]*>/, "").strip.empty?
+
+        recording = contact.recording || contact.send(:ensure_recording) || contact.reload.recording
+        mentioned = MentionParser.new(hub: current_hub, text: body,
+                                      audience: recording.bucket.mentionable_users).users - [ Current.user ]
+        commentaire = recording.comment!(creator: Current.user, body: body, mentioned: mentioned)
+        render json: { commentaire: AcademyContactResource.commentaire(commentaire), message: I18n.t("flash.comments.added") },
+               status: :created
+      end
+
+      # `VatLookupsController#show` : données publiques, en lecture seule.
+      def tva
+        data = VatLookup.call(params[:numero])
+        return render_error("invalid_vat_number", :unprocessable_content) unless data
+
+        render json: { vat_lookup: data }
       end
 
       def doublons
@@ -54,6 +142,47 @@ module Api
 
       def liste
         @liste ||= ContactsListe.new(hub: Current.hub, user: Current.user, params: params)
+      end
+
+      def etiquettes_du_hub = current_hub.tags.order(:name).pluck(:name)
+
+      # La fiche, ses étiquettes et ses organisations : tout ou rien.
+      def enregistrer(message, statut)
+        aligner_les_etiquettes!
+        ok = Contact.transaction do
+          raise ActiveRecord::Rollback unless @contact.save
+
+          sync_associations!(@contact)
+          true
+        end
+        unless ok
+          return render_error("invalid", :unprocessable_content,
+                              messages: @contact.errors.full_messages,
+                              champs: @contact.errors.to_hash(true).transform_keys(&:to_s))
+        end
+
+        render json: { contact: { id: @contact.id, nom: @contact.display_name, url: "/app/contacts/#{@contact.id}" },
+                       message: I18n.t("flash.contacts.#{message}") }, status: statut
+      end
+
+      # Une étiquette nommée dans une autre casse (« academy » pour « Academy »)
+      # reprend le nom du hub, sinon `sync_associations!` en créerait une seconde.
+      def aligner_les_etiquettes!
+        return unless params[:contact].respond_to?(:key?) && params[:contact].key?(:tag_list)
+
+        noms = params[:contact][:tag_list].to_s.split(",").map(&:strip).reject(&:blank?)
+        existants = current_hub.tags.where("LOWER(name) IN (?)", noms.map(&:downcase)).pluck(:name).index_by(&:downcase)
+        params[:contact][:tag_list] = noms.map { |n| existants[n.downcase] || n }.uniq.join(", ")
+      end
+
+      # L'historique Academy de la personne (sessions suivies et animées), pour
+      # qui a AUSSI la lentille Academy : la fiche Academy le lui montre déjà.
+      def historique_academy(contact)
+        return nil unless @current_api_token.scope?(:academio, Current.hub)
+
+        histoire = ::Academio::PeopleHistory.new(accessible_projects.where(kind: "academy", is_template: false, status: %w[active archived]))
+        { participations: histoire.participations([ contact.id ])[contact.id] || [],
+          facilitations: histoire.facilitations([ contact.id ])[contact.id] || [] }
       end
     end
   end
