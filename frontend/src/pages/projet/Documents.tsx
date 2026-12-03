@@ -14,6 +14,8 @@ import {
 } from "../../api/documents";
 import { useMesProjets } from "../../api/myProjects";
 import { lienDuDocument, lienNouveauDocument } from "../../api/projectDocument";
+import { lienDuLienCloud, lienNouveauLienCloud } from "../../api/projectCloudLink";
+import { lienModifierDossier, lienNouveauDossier } from "../../api/projectFolder";
 import { lienDuFichier, lienEnvoyerFichiers } from "../../api/projectUpload";
 import { dateLongue, heure, ilYa } from "../../lib/dates";
 import { ouvrirBrouillon, ouvrirProjet, ouvrirRecording } from "../../lib/v1";
@@ -22,9 +24,9 @@ import { DocumentsEnTete } from "./DocumentsEnTete";
 
 // L'onglet Documents d'un projet : son coffre « Docs & fichiers », d'après
 // l'écran v1 (vaults/show). Les dossiers s'ouvrent ici, un par un, comme les
-// documents et les fichiers (leur page, « Nouveau document » et « Envoyer des
-// fichiers ») ; un lien cloud s'ouvre dans la v1, comme les entrées « Lien
-// cloud » et « Dossier » du menu « + Nouveau ». Les quatre tris de la v1, « Par type »
+// documents, les fichiers et les liens cloud (leur page, et les quatre entrées
+// du menu « + Nouveau »). Un dossier qui n'est pas la racine se renomme et se
+// déplace par « Renommer ou déplacer ». Les quatre tris de la v1, « Par type »
 // par défaut : l'ordre rendu par le serveur.
 
 const bouton =
@@ -298,7 +300,16 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
           <h2 id="t-dossier" ref={titreDossier} tabIndex={-1} className="m-0 min-w-0 text-xl font-black text-brand-800 [overflow-wrap:anywhere] focus:outline-none">
             {courant.title}
           </h2>
-          {ecrivable && <MenuNouveau projetId={projetId} dossierId={courant.id} />}
+          {ecrivable && (
+            <div className="flex w-full flex-wrap items-start gap-2 sm:w-auto">
+              {!racines.includes(courant.id) && (
+                <Link to={lienModifierDossier(projetId, courant.id)} className={`${bouton} border border-loam-900/15 bg-white text-brand-700`}>
+                  Renommer ou déplacer <span className="sr-only">ce dossier</span>
+                </Link>
+              )}
+              <MenuNouveau projetId={projetId} dossierId={courant.id} />
+            </div>
+          )}
         </div>
 
         {avis?.(courant.id)}
@@ -356,7 +367,15 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
         ) : (
           <ul className="m-0 list-none border-t border-loam-900/10 p-0">
             {lignes.map((l) => (
-              <LigneCoffre key={l.r.id} ligne={l} lienDossier={lienDossier} lienDocument={(d) => lienDuDocument(projetId, d)} lienFichier={(f) => lienDuFichier(projetId, f)} ouvrirDossier={viderFiltre} />
+              <LigneCoffre
+                key={l.r.id}
+                ligne={l}
+                lienDossier={lienDossier}
+                lienDocument={(d) => lienDuDocument(projetId, d)}
+                lienFichier={(f) => lienDuFichier(projetId, f)}
+                lienLien={(x) => lienDuLienCloud(projetId, x)}
+                ouvrirDossier={viderFiltre}
+              />
             ))}
           </ul>
         )}
@@ -392,9 +411,8 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
   );
 }
 
-// Le menu « + Nouveau » de la v1. « Document » et « Fichiers » ouvrent leurs
-// écrans v2 dans ce dossier ; « Lien cloud » et « Dossier » ouvrent le
-// formulaire v1, par la porte /ouvrir (hub du dossier, écriture vérifiée).
+// Le menu « + Nouveau » de la v1 : ses quatre entrées ouvrent leurs écrans v2
+// dans ce dossier.
 // Sous sm, le panneau s'insère dans la page (jamais hors écran à 320 px) ;
 // au-dessus, il flotte sous le bouton. Il se ferme à Échap (focus rendu au
 // bouton), à un clic dehors, et dès que le focus quitte le menu : il ne
@@ -402,7 +420,6 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
 function MenuNouveau({ projetId, dossierId }: { projetId: number; dossierId: number }) {
   const menu = useRef<HTMLDetailsElement>(null);
   const bascule = useRef<HTMLElement>(null);
-  const porte = (geste: string) => `${ouvrirRecording(dossierId)}?geste=${geste}`;
   const entree =
     "flex min-h-11 items-center rounded-lg px-3 text-[15px] font-bold text-loam-800 no-underline hover:bg-loam-100 focus-visible:outline-2 focus-visible:outline-brand-600";
 
@@ -447,14 +464,14 @@ function MenuNouveau({ projetId, dossierId }: { projetId: number; dossierId: num
           </Link>
         </li>
         <li>
-          <a href={porte("nouveau_lien")} className={entree}>
+          <Link to={lienNouveauLienCloud(projetId, dossierId)} className={entree}>
             Lien cloud
-          </a>
+          </Link>
         </li>
         <li>
-          <a href={porte("nouveau")} className={entree}>
+          <Link to={lienNouveauDossier(projetId, dossierId)} className={entree}>
             Dossier
-          </a>
+          </Link>
         </li>
       </ul>
     </details>
@@ -504,10 +521,11 @@ type PropsLigne = {
   lienDossier: (d: Dossier) => string;
   lienDocument: (id: number) => string;
   lienFichier: (id: number) => string;
+  lienLien: (id: number) => string;
   ouvrirDossier: () => void;
 };
 
-function LigneCoffre({ ligne, lienDossier, lienDocument, lienFichier, ouvrirDossier }: PropsLigne) {
+function LigneCoffre({ ligne, lienDossier, lienDocument, lienFichier, lienLien, ouvrirDossier }: PropsLigne) {
   const r = ligne.r;
   let genre: string;
   let detail: string | null = null;
@@ -537,14 +555,10 @@ function LigneCoffre({ ligne, lienDossier, lienDocument, lienFichier, ouvrirDoss
             <Link to={lienDossier(ligne.r)} onClick={ouvrirDossier} className={etire}>
               {r.title}
             </Link>
-          ) : r.recordable_type === "Document" || r.recordable_type === "Upload" ? (
-            <Link to={r.recordable_type === "Document" ? lienDocument(r.id) : lienFichier(r.id)} className={etire}>
+          ) : (
+            <Link to={r.recordable_type === "Document" ? lienDocument(r.id) : r.recordable_type === "Upload" ? lienFichier(r.id) : lienLien(r.id)} className={etire}>
               {r.title}
             </Link>
-          ) : (
-            <a href={ouvrirRecording(r.id)} className={etire}>
-              {r.title}
-            </a>
           )}
         </p>
         <p className="m-0 text-sm text-loam-600 [overflow-wrap:anywhere]">
