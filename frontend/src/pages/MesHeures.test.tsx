@@ -278,6 +278,34 @@ describe("Mes heures", () => {
     await attendreFocus("button", { name: "Nouveau timesheet" });
   });
 
+  it("deux timesheets identiques de suite : le second « enregistré » est redit, la région se vide puis se remplit", async () => {
+    const { ecritures } = stub(() => annee);
+    renderPage("/my/timesheets");
+    fireEvent.click(await screen.findByRole("button", { name: "Nouveau timesheet" }));
+    const section = await screen.findByTestId("nouveau-timesheet-formulaire");
+    const annonce = screen.getByTestId("mes-heures-annonce");
+    fireEvent.change(within(section).getByLabelText("Projet"), { target: { value: "4" } });
+    for (const tour of [1, 2]) {
+      fireEvent.change(within(section).getByLabelText("Heures"), { target: { value: "1" } });
+      fireEvent.click(within(section).getByRole("button", { name: "Enregistrer mon timesheet" }));
+      await waitFor(() => expect(ecritures).toHaveLength(tour));
+      if (tour === 2) await waitFor(() => expect(annonce).toBeEmptyDOMElement());
+      await waitFor(() => expect(annonce).toHaveTextContent("Merci, ton timesheet est enregistré."));
+    }
+  });
+
+  it("Échap referme la correction sans rien écrire et rend le focus à « Modifier »", async () => {
+    const { ecritures } = stub(() => annee);
+    renderPage("/my/timesheets");
+    fireEvent.click(await screen.findByRole("button", { name: "Modifier la ligne du 3 novembre 2026, Verger" }));
+    const form = screen.getByRole("form", { name: "Modifier la ligne du 3 novembre 2026" });
+    fireEvent.change(within(form).getByLabelText("Heures"), { target: { value: "9" } });
+    fireEvent.keyDown(within(form).getByLabelText("Heures"), { key: "Escape" });
+    expect(screen.queryByRole("form", { name: "Modifier la ligne du 3 novembre 2026" })).toBeNull();
+    await attendreFocus("button", { name: "Modifier la ligne du 3 novembre 2026, Verger" });
+    expect(ecritures).toHaveLength(0);
+  });
+
   it("un projet archivé entre-temps : le refus du serveur se pose sur le projet", async () => {
     stub(
       () => annee,

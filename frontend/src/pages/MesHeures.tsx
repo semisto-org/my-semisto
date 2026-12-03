@@ -15,6 +15,7 @@ import {
   type TimesheetFields,
   type TimesheetForm,
 } from "../api/myTimesheets";
+import { useAnnouncer } from "../lib/announce";
 import { ConfirmationEnLigne } from "../ui/ConfirmationEnLigne";
 import { heures, RatioHeures } from "../ui/RatioHeures";
 import { useFocusALArrivee } from "./projet/annonceDArrivee";
@@ -111,7 +112,9 @@ export function MesHeures() {
   const d = requete.data;
   const [nouveau, setNouveau] = useState(false);
   // Une seule annonce pour la page : enregistré, modifié, supprimé.
-  const [annonce, setAnnonce] = useState("");
+  // `useAnnouncer` vide puis remplit la région : un deuxième « enregistré »
+  // identique au premier est lu à nouveau.
+  const [annonce, setAnnonce] = useAnnouncer();
 
   return (
     <div className="flex min-w-0 max-w-4xl flex-col gap-5 pb-10">
@@ -559,7 +562,17 @@ function Correction({ l, fermer, corrige }: { l: TimesheetEntry; fermer: () => v
   );
 
   return (
-    <form onSubmit={envoyer} noValidate aria-label={`Modifier la ligne du ${dateCourte(l.worked_on)}`} className="grid min-w-0 gap-3 rounded-xl bg-loam-50 p-3 sm:grid-cols-2" data-testid="mes-heures-correction">
+    <form
+      onSubmit={envoyer}
+      noValidate
+      // Échap referme la correction sans rien écrire, le focus revient à « Modifier ».
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          fermer();
+        }
+      }}
+      aria-label={`Modifier la ligne du ${dateCourte(l.worked_on)}`} className="grid min-w-0 gap-3 rounded-xl bg-loam-50 p-3 sm:grid-cols-2" data-testid="mes-heures-correction">
       {champ("worked_on", "Date", <input ref={premier} id={ids.worked_on} type="date" value={v.worked_on} onChange={(e) => changer("worked_on", e.target.value)} {...erreurs.decrit(ids.worked_on)} className={saisie} />)}
       {champ("hours", "Heures", <input id={ids.hours} type="text" inputMode="decimal" autoComplete="off" value={v.hours} onChange={(e) => changer("hours", e.target.value)} {...erreurs.decrit(ids.hours)} className={saisie} />)}
       {champ(
@@ -820,7 +833,9 @@ function Saisie({ f, annoncer }: { f: TimesheetForm; annoncer: (t: string) => vo
         {erreurs.message(ids.description)}
       </div>
 
-      <fieldset id={ids.nature} tabIndex={-1} {...erreurs.decrit(ids.nature)} className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0 sm:col-span-3">
+      {/* `aria-invalid` ne vaut rien sur un fieldset : il va sur les radios ;
+          le groupe garde la description de l'erreur. */}
+      <fieldset id={ids.nature} tabIndex={-1} aria-describedby={erreurs.decrit(ids.nature)["aria-describedby"]} className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0 sm:col-span-3">
         <legend className={`${etiquette} mb-1 p-0`}>Nature de la prestation</legend>
         <div className="flex flex-wrap gap-2">
           {(
@@ -834,6 +849,7 @@ function Saisie({ f, annoncer }: { f: TimesheetForm; annoncer: (t: string) => vo
                 type="radio"
                 name={`${id}-nature`}
                 checked={v.facturable === valeur}
+                aria-invalid={erreurs.decrit(ids.nature)["aria-invalid"]}
                 onChange={() => (setV((x) => ({ ...x, facturable: valeur, horsForfait: valeur ? x.horsForfait : false })), effacer(ids.nature))}
                 className="sr-only"
               />
