@@ -17,9 +17,9 @@ class AdministratioFinancesTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path
   end
 
-  test "la racine atterrit sur la vue d'ensemble" do
+  test "la racine atterrit sur l'accueil, refait en v2" do
     get administratio_root_path
-    assert_redirected_to administratio_overview_path
+    assert_redirected_to "/app/administratif"
   end
 
   test "la caisse affiche le solde et le formulaire de saisie" do

@@ -23,9 +23,9 @@ class AdministratioOverviewTest < ApplicationSystemTestCase
     screenshot_responsive("administratio-vue-ensemble")
   end
 
-  test "la racine d'Administratio atterrit sur la vue d'ensemble" do
+  test "la racine d'Administratio atterrit sur l'accueil v2" do
     sign_in_as @user
     visit administratio_root_path
-    assert_selector "[data-testid=overview-kpis]"
+    assert_current_path "/app/administratif"
   end
 end

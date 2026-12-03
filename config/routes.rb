@@ -2727,6 +2727,9 @@ end
       post "my/notifications/read", to: "my_notifications#read"
       # v2 : les Sondages des Outils d'équipe, la règle de l'écran v1 (tout membre lit ;
       # l'auteur, les admins et la coordination Academy clôturent, rouvrent, suppriment).
+      # v2 : la TVA du trimestre d'Administratif (A13), lentille administratio.
+      get "my/administratif/tva", to: "my_administratif_tva#show"
+      patch "my/administratif/tva/pieces/:sorte/:id", to: "my_administratif_tva#piece", constraints: { sorte: /depense|recette/, id: /\d+/ }
       get "my/sondages", to: "my_sondages#index"
       get "my/sondages/new", to: "my_sondages#new"
       post "my/sondages", to: "my_sondages#create"
@@ -2736,6 +2739,8 @@ end
       post "my/sondages/:id/close", to: "my_sondages#close", constraints: { id: /\d+/ }
       post "my/sondages/:id/reopen", to: "my_sondages#reopen", constraints: { id: /\d+/ }
       delete "my/sondages/:id", to: "my_sondages#destroy", constraints: { id: /\d+/ }
+      # v2 : l'accueil d'Administratif (lentille `administratio`).
+      get "my/administratif/accueil", to: "my_administratif#accueil"
       # v2 : l'accueil « Activités » de l'Academy (lentille `academio`).
       get "my/academy/activities", to: "my_academy#activities"
       # v2 : « Idées » et « Réglages › Codes promo » de l'Academy (lentille `academio`).
