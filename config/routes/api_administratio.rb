@@ -14,11 +14,20 @@ namespace :administratio do
   resources :revenues, only: %i[destroy] do
     delete "documents/:attachment_id", action: :remove_document, on: :member, as: :document
   end
+  # Administratif › Caisse (A7) : la caisse d'une structure, son solde et les
+  # mouvements de l'exercice. La saisie passe par `transactions`.
+  resource :caisse, only: %i[show], controller: "caisse", path: "cash"
   # Administratif › Fournisseurs (A8) : le répertoire sans pagination, la fiche
   # du panneau (un contact, ou un nom tapé) et l'édition en ligne d'un champ.
   resources :suppliers, only: %i[index show] do
     get :by_name, on: :collection, path: "by-name"
     patch :field, on: :member
+  end
+  # Administratif › Rapprochement (A6) : la file et ses propositions notées,
+  # les vues écartés et rapprochés, la recherche d'une autre pièce. Les
+  # gestes restent sous transactions/:id/…
+  resource :reconciliation, only: %i[show], controller: "reconciliation" do
+    get :search
   end
   # Audit comptable 2026-10-20 — le journal des pièces, en lecture seule.
   resources :finance_audit_events, only: %i[index show], path: "journal"
@@ -36,6 +45,8 @@ namespace :administratio do
     member do
       post :reconcile_km
       post :reconcile_inscription
+      # A5 — une cellule du tableau des Mouvements (édition en ligne v1).
+      patch :field
       # Rapprochement « parfait » (2026-10-20) : les propositions notées de l'écran.
       get :propositions, path: "proposals"
     end

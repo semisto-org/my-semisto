@@ -108,9 +108,47 @@ class Transaction < ApplicationRecord
     end
   end
 
+  # Défaire le rapprochement. Quand plus aucun mouvement ne solde la pièce et
+  # que son paiement est celui de ce mouvement (même date), la pièce revient à
+  # son état d'avant : dépense à payer, recette confirmée, TVA non payée. Un
+  # paiement daté d'un exercice clôturé ne se retire pas (verrou d'exercice) :
+  # rien ne bouge, `RecordInvalid` sur la pièce.
   def unreconcile!
-    update!(reconciled_document: nil, status: "unmatched")
+    piece = reconciled_document
+    self.class.transaction do
+      update!(reconciled_document: nil, status: "unmatched")
+      rouvrir_piece!(piece) if piece
+    end
   end
+
+  def rouvrir_piece!(piece)
+    return if Transaction.where(reconciled_document: piece).exists?
+    # Une pièce née d'un geste km ou inscription porte un autre paiement (la
+    # note km payée, le Payment encaissé) : la rouvrir seule les désaccorderait
+    # (double remboursement). Le mouvement redevient à rapprocher, la pièce reste.
+    return if piece_d_un_geste?(piece)
+
+    changement = case piece
+    when Expense then { status: "ready_for_payment", payment_date: nil } if piece.paid? && piece.payment_date == date
+    when Revenue then { status: "confirmed", received_at: nil } if piece.received? && piece.received_at&.to_date == date
+    when VatDeclaration then { paid_on: nil } if piece.paid_on == date
+    end
+    return unless changement
+
+    if (exercice = FiscalYear.closed_covering(piece.structure_id, date))
+      piece.errors.add(:base, :fiscal_year_closed_payment, label: exercice.label, structure: exercice.structure.name)
+      raise ActiveRecord::RecordInvalid, piece
+    end
+    piece.update!(changement)
+  end
+  def piece_d_un_geste?(piece)
+    case piece
+    when Expense then MileageClaim.exists?(expense_id: piece.id)
+    when Revenue then %w[inscription cotisation].include?(piece.origine_interne)
+    else false
+    end
+  end
+  private :rouvrir_piece!, :piece_d_un_geste?
 
   # Payer une note de frais km APPROUVÉE (sa dépense est générée ou soldée, à la
   # date du mouvement) et rapprocher ce mouvement avec elle. Partagé par l'écran
