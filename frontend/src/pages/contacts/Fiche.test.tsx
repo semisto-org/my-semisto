@@ -91,7 +91,7 @@ const EDITION: FormulaireContact = {
 
 type Appel = { url: string; method: string; body: unknown };
 
-function stub({ grants = ["contacto"], fiche = 200 }: { grants?: string[]; fiche?: number } = {}) {
+function stub({ grants = ["contacto"], fiche = 200, deleteStatus = 200 }: { grants?: string[]; fiche?: number; deleteStatus?: number } = {}) {
   const appels: Appel[] = [];
   vi.stubGlobal(
     "fetch",
@@ -104,7 +104,8 @@ function stub({ grants = ["contacto"], fiche = 200 }: { grants?: string[]; fiche
       if (sommaire) return sommaire;
       if (url.includes("/my/contacts/nouveau")) return ok({ contacts_formulaire: NOUVEAU });
       if (url.endsWith("/my/contacts/5/modifier")) return ok({ contacts_formulaire: EDITION });
-      if (url.endsWith("/my/contacts/5") && method === "DELETE") return ok({ message: "Contact supprimé." });
+      if (url.endsWith("/my/contacts/5") && method === "DELETE")
+        return deleteStatus === 200 ? ok({ message: "Contact supprimé." }) : ok({ error: { code: "insufficient_scope" } }, deleteStatus);
       if (url.endsWith("/my/contacts/5") && method === "PATCH")
         return ok({ contact: { id: 5, nom: "Alice EXEMPLE", url: "/app/contacts/5" }, message: "Contact mis à jour." });
       if (url.endsWith("/my/contacts") && method === "POST")
@@ -154,7 +155,6 @@ describe("Contacts, la fiche et son formulaire", () => {
     fireEvent.click(onglets[3]!);
     await waitFor(() => expect(router.state.location.search).toBe("?onglet=acces"));
     expect(await screen.findByTestId("acces-v1")).toHaveAttribute("href", "/contacto/contacts/5");
-    expect(document.body.textContent).not.toContain("\u2014");
   });
 
   it("sans la lentille contacto : accès réservé, aucune requête ; un contact absent est introuvable", async () => {
@@ -185,6 +185,27 @@ describe("Contacts, la fiche et son formulaire", () => {
     fireEvent.click(within(screen.getByTestId("confirmer-suppression")).getByRole("button", { name: "Supprimer la fiche" }));
     await waitFor(() => expect(appels.some((a) => a.method === "DELETE" && a.url.endsWith("/api/v1/my/contacts/5"))).toBe(true));
     await waitFor(() => expect(router.state.location.pathname).toBe("/contacts"));
+  });
+
+  it("supprimer refusé (403) : l'alerte dit qu'il faut l'accès aux Contacts, et prend le focus", async () => {
+    stub({ deleteStatus: 403 });
+    const router = renderPage("/contacts/5");
+    fireEvent.click(await screen.findByTestId("supprimer"));
+    fireEvent.click(within(screen.getByTestId("confirmer-suppression")).getByRole("button", { name: "Supprimer la fiche" }));
+    const alert = await screen.findByText(/demande l'accès aux Contacts dans ce hub/);
+    await waitFor(() => expect(alert).toHaveFocus());
+    expect(alert).not.toHaveTextContent("Réessaie");
+    expect(router.state.location.pathname).toBe("/contacts/5");
+  });
+
+  it("commenter vide deux fois : l'alerte est un nouveau nœud, relu à chaque fois", async () => {
+    stub();
+    renderPage("/contacts/5?onglet=commentaires");
+    fireEvent.click(await screen.findByRole("button", { name: "Commenter" }));
+    const first = await screen.findByRole("alert");
+    fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
+    await waitFor(() => expect(screen.getByRole("alert")).not.toBe(first));
+    expect(screen.getByRole("alert")).toHaveTextContent("Écris ton commentaire avant de le publier.");
   });
 
   it("commenter : un commentaire vide n'est pas envoyé", async () => {

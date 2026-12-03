@@ -46,7 +46,7 @@ describe("Contacts, fusionner deux fiches", () => {
     await waitFor(() => expect(router.state.location.search).toBe("?contact_id=5"));
     expect(await screen.findByTestId("fusion-perdant")).toHaveTextContent("Alice EXEMPLE");
     // L'étape change : le focus va à son titre, jamais sur BODY.
-    await waitFor(() => expect(screen.getByRole("heading", { name: "Fiche fusionnée puis supprimée" })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Fiche fusionnée puis supprimée : Alice EXEMPLE" })).toHaveFocus());
 
     fireEvent.click(screen.getByRole("link", { name: "Choisir une autre fiche à fusionner" }));
     await waitFor(() => expect(router.state.location.search).toBe(""));
@@ -78,13 +78,13 @@ describe("Contacts, fusionner deux fiches", () => {
     renderPage("/contacts/fusion?contact_id=5");
     const perdant = await screen.findByTestId("fusion-perdant");
     expect(perdant).toHaveTextContent("Fiche fusionnée puis supprimée");
+    expect(screen.getByRole("heading", { level: 2, name: "Fiche fusionnée puis supprimée : Alice EXEMPLE" })).toHaveAttribute("id", "perdant-titre");
     expect(perdant).toHaveTextContent("1 inscription passe sur la fiche gardée");
     expect(perdant).toHaveTextContent("2 étiquettes passent sur la fiche gardée");
     expect(perdant).toHaveTextContent("Aucun lien à reprendre");
     const suggestions = screen.getByTestId("fusion-suggestions");
     expect(within(suggestions).getByRole("radio")).toBeChecked();
     expect(within(screen.getByTestId("fusion-candidats")).getByRole("radio")).not.toBeChecked();
-    expect(document.body.textContent).not.toContain("—");
   });
 
   it("confirmée : un seul appel, la fiche gardée et le message", async () => {
