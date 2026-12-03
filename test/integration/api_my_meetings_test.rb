@@ -35,7 +35,7 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
   test "reads the header, the neighbours, the agenda with its notes, the notes, the actions and the minutes" do
     Current.set(user: @orga) do
       point = @entry.agenda_items.create!(title: "Budget 2027", duration_minutes: 20, owner: @orga, position: 0)
-      point.update!(description: "<div>Les <strong>chiffres</strong></div>")
+      point.update!(description: "<div>Les <strong>chiffres</strong><script>alert(1)</script><img src=x onerror=alert(2)></div>")
       @entry.agenda_items.create!(kind: "pause", duration_minutes: 10, position: 1)
       AgendaNote.write!(agenda_item: point, user: @orga, html: "<div>On garde l'enveloppe.</div>")
       point.cover!(@orga)
@@ -62,6 +62,7 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     budget, pause = m["agenda"]
     assert_equal [ "Budget 2027", "point", 20, "covered", @orga.display_name ], budget.values_at("title", "kind", "duration_minutes", "state", "owner")
     assert_includes budget["description_html"], "<strong>chiffres</strong>"
+    assert_no_match(/<script|onerror/, budget["description_html"], "rich text is served sanitized")
     assert_includes budget["note_html"], "On garde l'enveloppe."
     assert_equal [ "pause", "pause", nil ], pause.values_at("kind", "state", "note_html")
 

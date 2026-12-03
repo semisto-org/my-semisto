@@ -2234,7 +2234,7 @@ class OpenapiGenerator
                      "(the neighbouring editions of the same type this reader can see), organizers, participants, attendees (names), " \
                      "agenda [{id, kind (point|pause), title, duration_minutes, owner, owner_id, state (current|covered|pause|pending), description_html, note_html}], " \
                      "meeting_notes [{id, author, html, updated_label}] (only those with content), actions [{id, body, assignees, state (outstanding|todo_open|todo_done|done_inline), carried, " \
-                     "todo {location, url (null when this reader cannot open its project)} or null}], minutes {html, by_nova, template, edited_by} or null}. Rich text is HTML; sanitize before rendering.",
+                     "todo {location, url (null when this reader cannot open its project)} or null}], minutes {html, by_nova, template, edited_by} or null}. Rich text is sanitized HTML (the ActionText render).",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       # v2 : l'onglet « Bilan » d'une session.
