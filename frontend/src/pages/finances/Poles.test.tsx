@@ -115,6 +115,8 @@ describe("Finances, Qui fait vivre quoi", () => {
     expect(within(marches[0]!).getByText("Design Lab")).toBeInTheDocument();
     expect(within(marches[2]!).getByText("Résultat")).toBeInTheDocument();
     expect(within(marches[2]!).getByRole("button", { name: /^\+6 750 €, Voir le calcul : Résultat$/ })).toBeInTheDocument();
+    // Le nom de la marche vient avant son montant dans l'ordre de lecture.
+    expect(marches[2]!.textContent?.startsWith("Résultat")).toBe(true);
     expect(screen.getByText("30 % des recettes de la période n'ont pas de pôle.")).toBeInTheDocument();
 
     const design = screen.getByRole("region", { name: "Design Lab" });
@@ -124,6 +126,8 @@ describe("Finances, Qui fait vivre quoi", () => {
     const pepiniere = screen.getByRole("region", { name: "Pépinière-école" });
     expect(within(pepiniere).queryByRole("button")).toBeNull();
     expect(within(pepiniere).getByText("Aucune recette rattachée à ce pôle sur la période.")).toBeInTheDocument();
+    // « – » se dit « aucun ».
+    expect(within(pepiniere).getAllByRole("definition").map((d) => d.textContent)).toEqual(["–aucun", "0 €", "–aucun"]);
 
     const communs = screen.getByRole("region", { name: "Les frais communs, ligne par ligne" });
     expect(within(communs).getByRole("link", { name: /Assurances/ })).toHaveAttribute(
