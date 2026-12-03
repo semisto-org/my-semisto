@@ -263,11 +263,12 @@ class MeetingPageResource
     # notifier » sur sa propre souscription, et « Ajouter/retirer des
     # personnes… » parmi qui peut voir la réunion (`mentionable_users`, la même
     # pièce fermée que l'API applique). Les candidats ne partent qu'à qui écrit
-    # au projet : un lecteur n'abonne personne.
+    # au projet : un lecteur n'abonne personne. Nova, l'utilisateur IA, n'est
+    # jamais proposé : il ne lit aucune notification.
     def abonnement(recording, viewer, ecrit)
       abonnes = recording.subscriptions.includes(:user).order(:created_at).filter_map(&:user)
       projet = recording.bucket
-      candidats = ecrit && projet.respond_to?(:mentionable_users) ? projet.mentionable_users.par_nom.to_a : []
+      candidats = ecrit && projet.respond_to?(:mentionable_users) ? projet.mentionable_users.par_nom.to_a.reject(&:ai?) : []
       {
         sentence: I18n.t(HELPERS.subscription_sentence_key(recording), count: abonnes.size),
         subscribers: abonnes.map { |u| { id: u.id, name: u.display_name } },

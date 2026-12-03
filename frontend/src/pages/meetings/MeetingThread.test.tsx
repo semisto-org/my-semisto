@@ -65,6 +65,10 @@ function serve(base: MeetingPage, refuse: Record<string, [number, string]> = {})
         state.boosts = state.boosts.filter((b) => b.id !== body.boost_id);
         return ok(null, 204);
       }
+      if (method === "DELETE" && /^\/recordings\/\d+$/.test(path)) {
+        state.comments = state.comments.filter((c) => `/recordings/${c.id}` !== path);
+        return ok(null, 204);
+      }
       return ok({ error: { code: "not_found" } }, 404);
     }),
   );
@@ -139,6 +143,20 @@ describe("Meeting thread and boosts", () => {
     await waitFor(() => expect(said()).toHaveTextContent("Commentaire publié."));
     expect(calls.at(-1)).toEqual({ method: "POST", path: "/recordings/40/comments", body: { body: "<p>Merci pour la séance.</p>" } });
     await waitFor(() => expect(document.activeElement).toHaveTextContent("Merci pour la séance."));
+  });
+
+  it("trashing one's comment hands the focus to the « Commentaires » heading, never to the body", async () => {
+    const mine = { ...COMMENTS[1]!, can_trash: true };
+    serve({ ...BASE, status: "ended", can_comment: true, comments: [COMMENTS[0]!, mine] });
+    renderPage();
+    const fil = within(await screen.findByRole("region", { name: "Commentaires" }));
+    press(fil.getByRole("button", { name: "Actions sur le commentaire de Léa Martin" }));
+    press(fil.getByRole("button", { name: "Mettre à la corbeille" }));
+    press(within(fil.getByRole("group", { name: /corbeille du projet/ })).getByRole("button", { name: "Mettre à la corbeille" }));
+    const titre = fil.getByRole("heading", { level: 2, name: "Commentaires" });
+    await waitFor(() => expect(document.activeElement).toBe(titre));
+    await waitFor(() => expect(fil.queryByText("Le lien du tableau.")).not.toBeInTheDocument());
+    expect(document.activeElement).toBe(titre);
   });
 
   it("a separator with nothing before it is not drawn; a reader reads without a composer; a closed thread says so", async () => {

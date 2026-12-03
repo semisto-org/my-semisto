@@ -62,7 +62,7 @@ describe("SubscriptionBlock: who is notified of a thread", () => {
     const announce = show(BASE);
     const bloc = screen.getByRole("region", { name: "Abonnés" });
     expect(bloc).toHaveTextContent("2 personnes seront prévenues quand quelqu'un commentera.");
-    expect(within(bloc).getByRole("list", { name: "Abonnés" })).toHaveTextContent("Léa Martin");
+    expect(within(bloc).getByRole("list")).toHaveTextContent("Léa Martin");
     press(screen.getByRole("button", { name: "Ne pas me notifier" }));
     await waitFor(() => expect(announce).toHaveBeenCalledWith("Tu ne recevras plus les nouvelles de ce fil."));
     expect(calls.at(-1)).toEqual({ method: "DELETE", path: "/recordings/40/subscription", body: undefined });

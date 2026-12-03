@@ -326,6 +326,9 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     origine = { "Origin" => "http://www.example.com" }
     dehors = User.create!(email_address: "dehors@exemple.org", password: "secret-123456", first_name: "Paul", last_name: "Dehors")
     @hub.memberships.create!(user: dehors, role: "member")
+    nova = User.create!(email_address: "nova-reunion@exemple.org", full_name: "Nova", kind: "ai", password: SecureRandom.hex(16))
+    @hub.memberships.create!(user: nova, role: "member")
+    @project.project_memberships.create!(user: nova)
     Current.set(user: @orga) { @rec.comment!(creator: @orga, body: "<div>Ordre du jour envoyé.</div>") }
     post "/api/v1/recordings/#{@rec.id}/comments", params: { body: "<div>Merci</div>" }, headers: origine, as: :json
     assert_response :created
@@ -358,7 +361,8 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     assert sub["can_subscribe"]
     assert_equal sub["subscribers"].size, sub["sentence"][/\d+/].to_i
     ids = sub["candidates"].map { |c| c["id"] }
-    assert_equal @project.mentionable_users.pluck(:id).sort, ids.sort, "la pièce fermée : qui peut voir la réunion"
+    assert_equal @project.mentionable_users.reject(&:ai?).map(&:id).sort, ids.sort, "la pièce fermée : qui peut voir la réunion"
+    assert_not_includes ids, nova.id, "Nova ne lit aucune notification"
     assert_includes ids, @orga.id
     assert_not_includes ids, dehors.id, "invite_only : personne du dehors"
 

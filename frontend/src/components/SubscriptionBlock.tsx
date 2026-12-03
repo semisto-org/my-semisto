@@ -94,7 +94,7 @@ export function SubscriptionBlock({
     <section aria-label="Abonnés" className="flex flex-col gap-3 border-t border-loam-200 pt-5" data-testid="subscription-block">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-loam-600">
         {s.subscribers.length > 0 && (
-          <ul aria-label="Abonnés" className="m-0 flex flex-none list-none -space-x-1.5 p-0">
+          <ul className="m-0 flex flex-none list-none -space-x-1.5 p-0">
             {s.subscribers.map((p) => (
               <li key={p.id} title={p.name} className="rounded-full ring-2 ring-white">
                 <Avatar name={p.name} size={24} />

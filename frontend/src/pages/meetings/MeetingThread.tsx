@@ -211,6 +211,7 @@ export function MeetingBoosts({ m, feedback }: { m: MeetingPage; feedback: Feedb
 
 export function MeetingComments({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
   const comment = useCommentMeeting(m.id);
+  const refocus = useRefocus();
   const editeur = useRef<EditeurHandle>(null);
   const liste = useRef<HTMLOListElement>(null);
   const [erreur, setErreur, cle] = useAlertText();
@@ -271,7 +272,7 @@ export function MeetingComments({ m, feedback }: { m: MeetingPage; feedback: Fee
                 <span aria-hidden="true" className="h-px flex-1 bg-loam-200" />
               </li>
             ) : (
-              <Comment key={x.c.id} c={x.c} meetingId={m.id} announce={feedback.announce} />
+              <Comment key={x.c.id} c={x.c} meetingId={m.id} announce={feedback.announce} onTrashed={() => refocus("meeting-comments")} />
             ),
           )}
         </ol>
@@ -313,8 +314,9 @@ export function MeetingComments({ m, feedback }: { m: MeetingPage; feedback: Fee
   );
 }
 
-function Comment({ c, meetingId, announce }: { c: MeetingComment; meetingId: number; announce: (t: string) => void }) {
-  const refocus = useRefocus();
+// `onTrashed` comes from the thread, which stays mounted: the card that asked
+// is already gone when the focus has to move.
+function Comment({ c, meetingId, announce, onTrashed }: { c: MeetingComment; meetingId: number; announce: (t: string) => void; onTrashed: () => void }) {
   const auteur = c.author ?? "Quelqu'un";
   return (
     <CommentCard
@@ -325,7 +327,7 @@ function Comment({ c, meetingId, announce }: { c: MeetingComment; meetingId: num
       extra={c.voice_note && <p className="m-0 mt-2 text-sm text-loam-700">Ce commentaire porte une note vocale : écoute-la sur l'écran complet.</p>}
       queryKey={["meetings", "page", String(meetingId)]}
       announce={announce}
-      onTrashed={() => refocus("meeting-comments")}
+      onTrashed={onTrashed}
     />
   );
 }

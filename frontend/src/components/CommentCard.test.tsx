@@ -76,7 +76,7 @@ describe("CommentCard: the ••• menu of a comment", () => {
     const noms = within(panneau)
       .getAllByRole("button")
       .map((b) => b.textContent?.trim());
-    expect(noms.slice(8)).toEqual(["Modifier", "Ajouter un signet", "Copier le lien", "Mettre à la corbeille"]);
+    expect(noms.slice(8)).toEqual(["Modifier", "Signet", "Copier le lien", "Mettre à la corbeille"]);
     expect(within(panneau).getByRole("group", { name: "Réagir" })).toBeInTheDocument();
     expect(panneau).toHaveTextContent("Prévenus : Tom Exemple, Julie Exemple");
 
@@ -144,6 +144,18 @@ describe("CommentCard: the ••• menu of a comment", () => {
     await waitFor(() => expect(announce).toHaveBeenCalledWith("Ta réaction 👍 est retirée."));
     expect(calls.at(-1)).toEqual({ method: "DELETE", path: "/recordings/7/boost", body: { boost_id: 3 } });
     expect(document.activeElement).toBe(menu());
+  });
+
+  it("a rewrite refused as invalid speaks of the comment, not of a reaction", async () => {
+    serve({ "PATCH /recordings/7": [422, "invalid"] });
+    show(BASE);
+    press(menu());
+    press(screen.getByRole("button", { name: "Modifier" }));
+    const champ = await screen.findByRole("textbox", { name: "Modifier le commentaire" });
+    champ.innerHTML = "<p>Autre chose.</p>";
+    fireEvent.input(champ);
+    press(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Ce commentaire n'a pas pu être enregistré."));
   });
 
   it("trashes after a confirmation that names the destination; a refusal takes the focus", async () => {

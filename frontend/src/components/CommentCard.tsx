@@ -39,13 +39,14 @@ const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
 const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-bold ${focus}`;
 const item = `flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-loam-800 hover:bg-loam-100 ${focus}`;
 
-function refus(e: unknown): string {
+function refus(e: unknown, g: Geste): string {
   const code = e instanceof ApiError ? e.code : null;
   if (code === "not_editable") return "Seul son auteur corrige ce commentaire.";
   if (code === "not_trashable") return "Seul son auteur met ce commentaire à la corbeille.";
   if (code === "read_only_project") return "Tu ne fais que lire ce projet : le commentaire ne se change pas d'ici.";
   if (code === "boost_not_found") return "Cette réaction n'est plus là : la page vient d'être relue.";
-  if (code === "invalid") return "Cette réaction n'a pas pu être posée.";
+  // A rewrite refused as invalid is the comment itself; otherwise a reaction.
+  if (code === "invalid") return g.method === "PATCH" ? "Ce commentaire n'a pas pu être enregistré." : "Cette réaction n'a pas pu être posée.";
   if (e instanceof ApiError && e.status === 404) return "Ce commentaire n'existe plus : la page vient d'être relue.";
   return "Le geste n'a pas pu aboutir. Réessaie dans un instant.";
 }
@@ -99,8 +100,8 @@ export function CommentCard({
     if (focusAlerte) alerte.current?.focus();
   }, [focusAlerte]);
 
-  const refuser = (e: unknown) => {
-    setErreur(refus(e));
+  const refuser = (e: unknown, g: Geste) => {
+    setErreur(refus(e, g));
     setFocusAlerte((n) => n + 1);
   };
 
@@ -113,7 +114,7 @@ export function CommentCard({
   const faire = (g: Geste, ok: () => void) => {
     if (occupe) return;
     setErreur(null);
-    geste.mutate(g, { onSuccess: ok, onError: refuser });
+    geste.mutate(g, { onSuccess: ok, onError: (e) => refuser(e, g) });
   };
 
   const reagir = (emoji: string) =>
@@ -310,7 +311,7 @@ export function CommentCard({
               )}
               {c.can_boost && (
                 <button type="button" aria-disabled={occupe || undefined} onClick={signet} className={item}>
-                  {c.bookmarked ? "Retirer le signet" : "Ajouter un signet"}
+                  {c.bookmarked ? "Retirer le signet" : "Signet"}
                 </button>
               )}
               <button type="button" onClick={() => void copier()} className={item}>
