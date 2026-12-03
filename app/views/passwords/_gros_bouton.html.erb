@@ -1,0 +1,10 @@
+<%# C10 : le bouton d'action de la maquette ActivationCompte : une pilule
+    pleine largeur, le libellé à gauche, une pastille flèche à droite. Un
+    `<button>` et non un `<input>` : il porte une icône, et son libellé peut
+    se replier sur deux lignes au lieu de pousser l'écran (320 px). %>
+<button type="submit" <%= "autofocus" if local_assigns[:autofocus] %> class="flex min-h-13 w-full cursor-pointer items-center gap-3 rounded-full bg-brand-900 py-1.5 pl-6 pr-1.5 text-left text-base font-extrabold text-white transition-colors hover:bg-brand-700 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-400" <%= tag.attributes(data: local_assigns[:data]) %>>
+  <span class="mr-auto py-2"><%= libelle %></span>
+  <span aria-hidden="true" class="inline-flex h-10 w-10 flex-none items-center justify-center rounded-full bg-lichen-100 text-brand-900">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+  </span>
+</button>
