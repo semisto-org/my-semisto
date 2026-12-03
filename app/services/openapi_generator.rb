@@ -1117,6 +1117,18 @@ class OpenapiGenerator
         "summary" => "A supplier known only by a name typed on expenses (v1 fournisseurs/par-nom): a name that designates a single contact of the hub returns " \
                      "that contact's record. Same body as /my/administratif/fournisseurs/{id} (facturation null for a typed name). 422 name_required without nom.",
         "parameters" => %w[nom structure_id exercice].map { |nom| { "name" => nom, "in" => "query", "required" => nom == "nom", "schema" => { "type" => "string" } } }
+        } },
+      # v2 : l'écran Mouvements d'Administratif ; les mouvements passent par /administratio/transactions.
+      "/my/administratif/mouvements" => { "get" => {
+        "summary" => "The shell of the Administratif movements screen (the ledger): administratif_mouvements {contexte, barre, colonnes {table: transactions, ordre, " \
+                     "masquees, requises, defaut, libelles}}. The rows, tabs, totals, cell, entry, ignore and restore are /administratio/transactions. " \
+                     "exercice (a year, or tous) is remembered as on the v1 screen. Requires administratio (403 insufficient_scope otherwise).",
+        "parameters" => %w[structure_id exercice].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
+      } },
+      "/my/administratif/mouvements/{id}" => { "get" => {
+        "summary" => "What the movements drawer shows besides the row (/administratio/transactions/{id}): mouvement {id, exercice_cloture (label or null), journal, " \
+                     "suppression {possible, motif_requis, refus (exercice_cloture|piece_especes|rapprochee|null)}}. Requires administratio; 404 for another hub.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       # v2 : les Recettes d'Administratif (lentille administratio), sur le patron des Dépenses.
       "/my/administratif/recettes" => { "get" => {

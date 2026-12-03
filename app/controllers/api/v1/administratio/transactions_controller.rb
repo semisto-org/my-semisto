@@ -161,8 +161,10 @@ module Api
           brut = params[:value]
           case champ
           when "credit", "debit"
+            # Lu comme toute saisie de montant (`MontantSaisi`) : « 1 234,56 » et
+            # « 12.345,67 » passent, « 1.234 » ou « abc » sont refusés.
             texte = brut.to_s.gsub(/[[:space:]€]/, "").delete_prefix("-").delete_prefix("−")
-            unless texte.match?(/\A\d+([.,]\d{1,2})?\z/)
+            if MontantSaisi.cents(texte).nil?
               return render_error("invalid", :unprocessable_content, field: champ, value: brut.to_s,
                                                                       messages: [ I18n.t("administratio.liste.en_ligne.montant_invalide") ])
             end

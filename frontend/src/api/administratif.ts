@@ -693,6 +693,156 @@ export function retirerJustificatifRecette(id: number, attachmentId: number) {
   return api<{ recette: FicheRecette }>(`/my/administratif/recettes/${id}/justificatifs/${attachmentId}`, { method: "DELETE" }).then((r) => r.recette);
 }
 
+// ── Les Mouvements (le grand livre) ──────────────────────────────────────────
+// La coquille et les colonnes viennent de /my/administratif/mouvements ; les
+// rangées, onglets, totaux, la cellule et les gestes, de l'API du grand livre
+// (/administratio/transactions, #76).
+
+export type CompteMouvement = { id: number; name: string; kind: string };
+
+export type LigneMouvement = {
+  id: number;
+  date: string | null;
+  // Signé, en cents : positif pour une entrée.
+  amount_cents: number;
+  counterpart: string | null;
+  memo: string | null;
+  category: string | null;
+  status: "unmatched" | "matched" | "ignored";
+  source: string;
+  cash_account_id: number;
+  reconciled_document_type: string | null;
+  reconciled_document_id: number | null;
+  direction: "in" | "out";
+  source_kind: "bank" | "cash" | "manual";
+  cash_account: CompteMouvement | null;
+  reconciled_document: { type: string; id: number; name: string | null; url: string | null } | null;
+  // Pourquoi la date, le compte et le montant ne bougent pas.
+  frozen: "bank" | "cash_piece" | "reconciled" | null;
+  fiscal_locked: boolean;
+  edit_fields: string[];
+  deletable: boolean;
+};
+
+type GrandLivre = {
+  transactions: LigneMouvement[];
+  accounts: CompteMouvement[];
+  year: number | null;
+  tab: string | null;
+  counts_by_tab: Record<string, number>;
+  count_all: number;
+  totals: { count: number; credit_cents: number; debit_cents: number };
+  category_labels: string[];
+  cap?: number;
+  capped?: boolean;
+};
+
+export type ListeMouvements = Pick<AccueilAdministratif, "contexte" | "barre"> & {
+  colonnes: Colonnes;
+  lignes: LigneMouvement[];
+  comptes: CompteMouvement[];
+  onglets: { cle: string | null; libelle: string; nombre: number }[];
+  filtres: { status: string | null; q: string | null; cash_account_id: string | null; actifs: boolean };
+  totaux: GrandLivre["totals"];
+  categories: string[];
+  aucun: boolean;
+  plafond: number | null;
+  tronque: boolean;
+};
+
+const ONGLETS_MOUVEMENTS: [string, string][] = [
+  ["to_reconcile", "À rapprocher"],
+  ["reconciled", "Rapprochés"],
+  ["ignored", "Écartés"],
+  ["cash", "Caisse"],
+];
+
+// `status` dans l'adresse (comme la v1), `tab` pour l'API du grand livre.
+export function useMouvements(params: URLSearchParams, actif: boolean) {
+  const cadre = new URLSearchParams();
+  for (const cle of ["structure_id", "exercice"]) if (params.get(cle)) cadre.set(cle, params.get(cle)!);
+  const status = ONGLETS_MOUVEMENTS.some(([c]) => c === params.get("status")) ? params.get("status") : null;
+  const q = params.get("q")?.trim() || null;
+  const compte = params.get("cash_account_id") || null;
+  return useQuery<ListeMouvements>({
+    queryKey: ["administratif", "mouvements", cadre.toString(), status, q, compte],
+    queryFn: async ({ signal }) => {
+      const c = await api<{ administratif_mouvements: Pick<ListeMouvements, "contexte" | "barre" | "colonnes"> }>(
+        `/my/administratif/mouvements${cadre.toString() ? `?${cadre}` : ""}`,
+        { signal },
+      ).then((r) => r.administratif_mouvements);
+      const p = new URLSearchParams({ all: "true" });
+      if (c.contexte.exercice) p.set("year", String(c.contexte.exercice));
+      if (status) p.set("tab", status);
+      if (q) p.set("q", q);
+      if (compte) p.set("cash_account_id", compte);
+      const g = await api<GrandLivre>(`/administratio/transactions?${p}`, { signal });
+      return {
+        ...c,
+        lignes: g.transactions,
+        comptes: g.accounts,
+        onglets: [{ cle: null, libelle: "Tous", nombre: g.count_all }, ...ONGLETS_MOUVEMENTS.map(([cle, libelle]) => ({ cle, libelle, nombre: g.counts_by_tab[cle] ?? 0 }))],
+        filtres: { status, q, cash_account_id: compte, actifs: Boolean(q || compte) },
+        totaux: g.totals,
+        categories: g.category_labels,
+        aucun: g.count_all === 0 && !q && !compte,
+        plafond: g.cap ?? null,
+        tronque: Boolean(g.capped),
+      };
+    },
+    enabled: actif,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export type FicheMouvement = LigneMouvement & {
+  exercice_cloture: string | null;
+  journal: EvenementJournal[];
+  suppression: { possible: boolean; motif_requis: boolean; refus: string | null };
+};
+
+export function useMouvement(id: number | null) {
+  return useQuery<FicheMouvement>({
+    queryKey: ["administratif", "mouvement", id],
+    queryFn: ({ signal }) =>
+      Promise.all([
+        api<{ transaction: LigneMouvement }>(`/administratio/transactions/${id}`, { signal }),
+        api<{ mouvement: Omit<FicheMouvement, keyof LigneMouvement> & { id: number } }>(`/my/administratif/mouvements/${id}`, { signal }),
+      ]).then(([l, m]) => ({ ...l.transaction, ...m.mouvement })),
+    enabled: id !== null,
+  });
+}
+
+export function enregistrerChampMouvement(id: number, champ: string, valeur: string | string[]) {
+  return api<{ transaction: LigneMouvement }>(`/administratio/transactions/${id}/field`, { method: "PATCH", body: { field: champ, value: valeur } }).then((r) => r.transaction);
+}
+
+export function creerMouvement(corps: Record<string, unknown>) {
+  return api<{ transaction: { id: number } }>("/administratio/transactions", { method: "POST", body: corps }).then((r) => r.transaction);
+}
+
+export function modifierMouvement(id: number, corps: Record<string, unknown>) {
+  return api<{ transaction: { id: number } }>(`/administratio/transactions/${id}`, { method: "PATCH", body: corps }).then((r) => r.transaction);
+}
+
+export function supprimerMouvement(id: number, motif: string) {
+  return api<void>(`/administratio/transactions/${id}`, { method: "DELETE", body: motif ? { reason: motif } : {} });
+}
+
+// Écarter (frais bancaires, virement interne…) ou remettre dans la file à rapprocher.
+export function ecarterMouvement(id: number, ecarter: boolean) {
+  return api<unknown>(`/administratio/transactions/${id}/${ecarter ? "ignore" : "restore"}`, { method: "POST" });
+}
+
+// Les refus du grand livre, en clair.
+export function messageRefusMouvement(r: Refus, defaut?: string): string {
+  if (r.code === "movement_frozen") return "Ce mouvement garde sa date, son compte et son montant (banque, pièce en espèces ou rapprochement).";
+  if (r.code === "movement_reconciled") return "Ce mouvement est rapproché d'une pièce : défais d'abord le rapprochement.";
+  if (r.code === "cash_piece_movement") return "Ce mouvement est né d'une pièce payée en espèces : il suit sa pièce.";
+  if (r.code === "movement_not_ignored") return "Ce mouvement n'est pas écarté.";
+  return messageRefus(r, defaut);
+}
+
 // Les listes cherchées des champs Client, Fournisseur et Projet : une liste de
 // données dynamiques se cherche, l'écran ne reçoit que ce qu'on tape.
 export type GroupeOptions = { libelle: string | null; options: Option[] };
