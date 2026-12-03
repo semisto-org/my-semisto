@@ -46,7 +46,13 @@ class MeetingPageResource
         my_note: (ma_note(entry, viewer) if tient),
         actions: entry.meeting_actions.includes(:owner, :created_by, todo_recording: %i[recordable bucket parent]).map { |a| action(a, viewer) },
         task_targets: (cibles(viewer, project.hub) if tient),
-        minutes: (compte_rendu(entry) if reunion && entry.meeting_ended? && entry.minutes?)
+        minutes: (compte_rendu(entry) if reunion && entry.meeting_ended? && entry.minutes?),
+        # Les gestes du compte rendu, une fois la réunion terminée (v1
+        # `minutes/_section`) : l'écrire ou le retoucher (quiconque écrit au
+        # projet), le demander à Nova (`minutes_requestable_by?`), re-prévenir les
+        # participants (organisateurs, sur un compte rendu de Nova). Les gardes
+        # restent au modèle ; ceci n'est que l'affordance.
+        minutes_gestures: (gestes_compte_rendu(entry, viewer) if reunion && ecrit && entry.meeting_ended?)
       }
     end
 
@@ -137,10 +143,21 @@ class MeetingPageResource
       qui && I18n.t("meeting_actions.assigne_sans_acces", who: qui.display_name.split(" ").first, project: todo.bucket&.name)
     end
 
+    def gestes_compte_rendu(entry, viewer)
+      {
+        # Le HTML de travail, pour préremplir l'éditeur (le client l'assainit).
+        source: entry.minutes? ? entry.minutes.body&.to_html.to_s : "",
+        by_hand: entry.minutes_written_by_hand?,
+        can_request: entry.minutes_requestable_by?(viewer),
+        can_share: entry.actionable_by?(viewer) && entry.nova_minutes?
+      }
+    end
+
     def compte_rendu(entry)
       {
         html: entry.minutes.to_s,
         by_nova: entry.nova_minutes?,
+        retouched: entry.nova_minutes_retouched?,
         template: entry.nova_minutes_template.presence,
         edited_by: entry.minutes_edited_by&.display_name
       }

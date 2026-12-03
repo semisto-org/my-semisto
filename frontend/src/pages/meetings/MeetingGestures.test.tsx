@@ -36,7 +36,7 @@ const BASE: MeetingPage = {
   type: null, previous: null, next: null,
   organizers: ["Léa Martin"], participants: ["Léa Martin", "Tom Exemple"], attendees: [],
   agenda: [point(1, "Budget"), point(2, "Verger"), { ...point(3, "Pause"), kind: "pause", state: "pause" }],
-  meeting_notes: [], actions: [], minutes: null,
+  meeting_notes: [], actions: [], minutes: null, minutes_gestures: null,
 };
 
 type Call = { method: string; path: string; body: unknown };

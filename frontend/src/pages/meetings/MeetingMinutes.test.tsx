@@ -1,0 +1,187 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeQueryClient, routes } from "../../app/App";
+import type { MeetingPage } from "../../api/meetings";
+import { repondreSommaireVide } from "../../test/sommaireVide";
+
+const ME = {
+  me: {
+    id: 1, name: "Léa Martin", first_name: "Léa", last_name: "Martin", email: "lea@exemple.org", kind: "member",
+    current_hub: { id: 1, name: "Semisto Wallonie" },
+    hubs: [{ id: 1, name: "Semisto Wallonie", role: "member", default: true }],
+    grants: [],
+  },
+};
+
+const BASE: MeetingPage = {
+  id: 40,
+  title: "Réunion d'équipe : novembre",
+  url_v1: "/schedule_entries/40",
+  project: { id: 11, name: "Coordination", url: "/app/projets/11" },
+  when_label: null, location: null, video_url: null, notes_html: null, cancelled: null,
+  meeting_mode: true, can_organize: true, can_write: true, owner_options: [], people: [],
+  status: "ended",
+  type: null, previous: null, next: null,
+  organizers: ["Léa Martin"], participants: ["Léa Martin"], attendees: [],
+  agenda: [], meeting_notes: [], my_note: null, actions: [], task_targets: null,
+  minutes: null,
+  minutes_gestures: { source: "", by_hand: false, can_request: true, can_share: false },
+};
+
+type Call = { method: string; path: string; body: unknown };
+
+// `nova` : how many rereads before Nova's text lands, after a request.
+function serve(base: MeetingPage, refuse: Record<string, [number, string]> = {}, nova = 1) {
+  const state: MeetingPage = structuredClone(base);
+  const calls: Call[] = [];
+  let attente = -1;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
+      const ok = (corps: unknown, s = 200) => Promise.resolve(new Response(s === 204 ? null : JSON.stringify(corps), { status: s }));
+      if (url.endsWith("/me")) return ok(ME);
+      const sommaire = repondreSommaireVide(url);
+      if (sommaire) return sommaire;
+      const path = url.replace(/^\/api\/v1/, "");
+      const method = init.method ?? "GET";
+      const body = init.body ? JSON.parse(String(init.body)) : undefined;
+      if (method !== "GET") calls.push({ method, path, body });
+      const refus = refuse[`${method} ${path}`];
+      if (refus) return ok({ error: { code: refus[1] } }, refus[0]);
+      if (method === "GET" && path === "/my/meetings/40") {
+        if (attente >= 0 && attente-- === 0) {
+          state.minutes = { html: "<p>Par Nova</p>", by_nova: true, retouched: false, template: "Classique", edited_by: null };
+          state.minutes_gestures = { ...state.minutes_gestures!, by_hand: false, source: "<p>Par Nova</p>" };
+        }
+        return ok({ meeting: structuredClone(state) });
+      }
+      if (method === "PATCH" && path === "/recordings/40/minutes") {
+        state.minutes = body.minutes ? { html: body.minutes, by_nova: false, retouched: false, template: null, edited_by: "Léa Martin" } : null;
+        state.minutes_gestures = { ...state.minutes_gestures!, by_hand: !!body.minutes, source: body.minutes };
+        return ok({});
+      }
+      if (method === "POST" && path === "/recordings/40/minutes") {
+        attente = nova;
+        return ok({ status: "queued" }, 202);
+      }
+      if (path === "/recordings/40/minutes/share") return ok(null, 204);
+      return ok({ error: { code: "not_found" } }, 404);
+    }),
+  );
+  return calls;
+}
+
+function renderPage() {
+  const router = createMemoryRouter(routes, { initialEntries: ["/meetings/40"] });
+  render(
+    <QueryClientProvider client={makeQueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+}
+
+function press(el: HTMLElement) {
+  el.focus();
+  fireEvent.click(el);
+}
+
+const said = () => screen.getByTestId("meeting-announce");
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe("Meeting minutes", () => {
+  it("writing the minutes: the editor opens on them alone, saving announces and gives the focus back", async () => {
+    const calls = serve(BASE);
+    renderPage();
+    expect(await screen.findByText("Pas encore de compte rendu.")).toBeInTheDocument();
+    press(screen.getByRole("button", { name: "Écrire le compte rendu" }));
+    const editeur = await screen.findByRole("textbox", { name: "Le compte rendu" });
+    await waitFor(() => expect(document.activeElement).toBe(editeur));
+    editeur.innerHTML = "<p>On garde l'enveloppe.</p>";
+    fireEvent.input(editeur);
+    press(screen.getByRole("button", { name: "Enregistrer le compte rendu" }));
+    await waitFor(() => expect(said()).toHaveTextContent("Le compte rendu est enregistré."));
+    expect(calls.at(-1)).toEqual({ method: "PATCH", path: "/recordings/40/minutes", body: { minutes: "<p>On garde l'enveloppe.</p>" } });
+    await waitFor(() => expect(document.activeElement).toHaveAccessibleName("Modifier le compte rendu"));
+    expect(screen.getByText("Écrit par Léa Martin.")).toBeInTheDocument();
+    expect(within(screen.getByTestId("meeting-minutes")).getByText("On garde l'enveloppe.")).toBeInTheDocument();
+  });
+
+  it("Escape closes the editor without saving", async () => {
+    const calls = serve(BASE);
+    renderPage();
+    press(await screen.findByRole("button", { name: "Écrire le compte rendu" }));
+    const editeur = await screen.findByRole("textbox", { name: "Le compte rendu" });
+    fireEvent.keyDown(editeur, { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toHaveAccessibleName("Écrire le compte rendu"));
+    expect(calls).toHaveLength(0);
+  });
+
+  it("asking Nova says it is on its way, then that its text has arrived", async () => {
+    const calls = serve(BASE, {}, 1);
+    renderPage();
+    press(await screen.findByRole("button", { name: "Demander à Nova" }));
+    await waitFor(() => expect(said()).toHaveTextContent("Nova rédige le compte rendu"));
+    expect(calls.at(-1)).toEqual({ method: "POST", path: "/recordings/40/minutes", body: {} });
+    expect(document.activeElement).toHaveAccessibleName("Demander à Nova");
+    expect(document.activeElement).toHaveAttribute("aria-disabled", "true");
+    await waitFor(() => expect(said()).toHaveTextContent("Le compte rendu de Nova est arrivé."), { timeout: 8000 });
+    expect(screen.getByText("Rédigé par Nova, gabarit « Classique ».")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Redemander à Nova" })).toBeInTheDocument();
+  }, 12000);
+
+  it("minutes written by hand are replaced only after a confirmation; Escape is « Annuler »", async () => {
+    const calls = serve({
+      ...BASE,
+      minutes: { html: "<p>À la main</p>", by_nova: false, retouched: false, template: null, edited_by: "Léa Martin" },
+      minutes_gestures: { source: "<p>À la main</p>", by_hand: true, can_request: true, can_share: false },
+    });
+    renderPage();
+    press(await screen.findByRole("button", { name: "Demander à Nova" }));
+    const groupe = await screen.findByRole("group", { name: "Remplacer le compte rendu existant ?" });
+    await waitFor(() => expect(document.activeElement).toBe(within(groupe).getByRole("button", { name: "Remplacer" })));
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toHaveAccessibleName("Demander à Nova"));
+    expect(calls).toHaveLength(0);
+    press(screen.getByRole("button", { name: "Demander à Nova" }));
+    press(await screen.findByRole("button", { name: "Remplacer" }));
+    await waitFor(() => expect(calls.at(-1)).toEqual({ method: "POST", path: "/recordings/40/minutes", body: { force: true } }));
+  });
+
+  it("a refusal from Nova's door is an alert that takes the focus, read again on a repeat", async () => {
+    serve(BASE, { "POST /recordings/40/minutes": [403, "organizers_only"] });
+    renderPage();
+    press(await screen.findByRole("button", { name: "Demander à Nova" }));
+    const alerte = await screen.findByTestId("meeting-alert");
+    expect(alerte).toHaveTextContent("Seuls les organisateurs, les participants et les admins du hub demandent le compte rendu à Nova.");
+    expect(document.activeElement).toBe(alerte);
+    press(screen.getByRole("button", { name: "Demander à Nova" }));
+    await waitFor(() => expect(screen.getByTestId("meeting-alert")).not.toBe(alerte));
+  });
+
+  it("organizers share Nova's minutes again; a reader gets no gesture", async () => {
+    const calls = serve({
+      ...BASE,
+      minutes: { html: "<p>Par Nova</p>", by_nova: false, retouched: true, template: null, edited_by: "Tom Exemple" },
+      minutes_gestures: { source: "<p>Par Nova</p>", by_hand: true, can_request: true, can_share: true },
+    });
+    renderPage();
+    expect(await screen.findByText("Rédigé par Nova, retouché par Tom Exemple.")).toBeInTheDocument();
+    press(screen.getByRole("button", { name: "Partager le compte rendu" }));
+    await waitFor(() => expect(said()).toHaveTextContent("Les participants sont prévenus du compte rendu."));
+    expect(calls.at(-1)).toMatchObject({ method: "POST", path: "/recordings/40/minutes/share" });
+    expect(document.activeElement).toHaveAccessibleName("Partager le compte rendu");
+    cleanup();
+
+    serve({ ...BASE, can_write: false, minutes_gestures: null });
+    renderPage();
+    expect(await screen.findByText("Pas encore de compte rendu.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /compte rendu|Nova/ })).not.toBeInTheDocument();
+  });
+});

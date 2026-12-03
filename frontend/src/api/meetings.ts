@@ -91,7 +91,8 @@ export type MeetingPage = {
   my_note: { id: number; html: string; updated_label: string } | null;
   actions: MeetingAction[];
   task_targets: TaskTargets | null;
-  minutes: { html: string; by_nova: boolean; template: string | null; edited_by: string | null } | null;
+  minutes: { html: string; by_nova: boolean; retouched: boolean; template: string | null; edited_by: string | null } | null;
+  minutes_gestures: { source: string; by_hand: boolean; can_request: boolean; can_share: boolean } | null;
 };
 
 const valid = (id: string | undefined) => !!id && /^\d+$/.test(id);
@@ -183,3 +184,10 @@ export const useFileTask = (id: number) =>
     if (kind === "promote") return api(`${path}/promote`, { method: "POST", body });
     return api(`${path}/new_todolist`, { method: "POST", body });
   });
+
+// The minutes: written by hand (PATCH, an empty string empties them), asked of
+// Nova (POST, a job; `force` acknowledges replacing minutes written by hand),
+// and shared again with the participants.
+export const useWriteMinutes = (id: number) => useGesture(id, (minutes: string) => api(`/recordings/${id}/minutes`, { method: "PATCH", body: { minutes } }));
+export const useAskNova = (id: number) => useGesture(id, (force: boolean) => api(`/recordings/${id}/minutes`, { method: "POST", body: force ? { force: true } : {} }));
+export const useShareMinutes = (id: number) => useGesture(id, () => api(`/recordings/${id}/minutes/share`, { method: "POST" }));
