@@ -315,8 +315,18 @@ class BasesDeTestTest < ActiveSupport::TestCase
   test "un espace illisible ne déclenche RIEN plutôt qu'une fausse alerte" do
     # Une alerte qui crie tous les jours pour rien n'est plus lue au moment où
     # elle a raison.
-    assert_nil BasesDeTest.alerte_espace(libres: nil, seuil: 10 * 1024**3)
-    assert_nil BasesDeTest.octets_libres("/ce/chemin/n/existe/pas")
+    #
+    # `libres: nil` veut dire « mesure-le toi-même » : passé tel quel, il lisait
+    # le VRAI disque, et ce test rougissait sur toute machine à moins de 10 Go
+    # libres (8,8 Go dans le conteneur des agents, décembre 2026). L'illisible
+    # se pose donc pour de bon : un chemin que `df` ne sait pas lire, puis une
+    # mesure qui ne rend rien.
+    illisible = "/ce/chemin/n/existe/pas"
+    assert_nil BasesDeTest.octets_libres(illisible)
+    assert_nil BasesDeTest.alerte_espace(chemin: illisible, seuil: 10 * 1024**3)
+    stub_singleton(BasesDeTest, :octets_libres, ->(*_args) { nil }) do
+      assert_nil BasesDeTest.alerte_espace(seuil: 10 * 1024**3)
+    end
   end
 
   test "octets_libres lit vraiment le système de fichiers" do
@@ -393,10 +403,17 @@ class BasesDeTestTest < ActiveSupport::TestCase
       ENV.delete("TN_PURGE_BASES")
     end
 
+    # Le budget est posé, pas hérité : ces tests disent QUELLES bases partent,
+    # pas en combien de temps. Avec les 10 s par défaut, un `DROP DATABASE` (qui
+    # force un checkpoint) dépassait le budget sous la charge de la suite
+    # complète, et la seconde orpheline était reportée à la passe suivante :
+    # le test rougissait sans que la passe ait tort.
+    BUDGET_DU_BANC = 600
+
     def passe(racines:, maintenant:, jours: 7)
       BasesDeTest::Passe.new(
         racine: Rails.root.to_s, maintenant: maintenant, motif: @motif,
-        racines: racines, jours: jours
+        racines: racines, jours: jours, budget: BUDGET_DU_BANC
       ).executer
     end
 
