@@ -3019,6 +3019,9 @@ end
       get "my/academy/sessions/:id/feedbacks", to: "my_academy_session_feedbacks#show"
       post "my/academy/sessions/:id/feedbacks", to: "my_academy_session_feedbacks#create"
       get "my/meetings/:id", to: "my_meetings#show", constraints: { id: /\d+/ }
+      # v2 : ce que lit le composer d'événement (`/app/events/new`, `/app/events/:id/edit`).
+      get "my/events/new", to: "my_events#new"
+      get "my/events/:id/edit", to: "my_events#edit", constraints: { id: /\d+/ }
       get "my/academy/sessions/:id/tasks", to: "my_academy_session_tasks#show"
       post "my/academy/sessions/:id/tasks", to: "my_academy_session_tasks#create"
       post "my/academy/sessions/:id/tasks/seed", to: "my_academy_session_tasks#seed"
