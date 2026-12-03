@@ -57,7 +57,7 @@ class FeedbackLauncherTest < ActionDispatch::IntegrationTest
   # ── LA DÉCISION D9, VÉRIFIABLE ──────────────────────────────────────────────
   test "AUCUNE page du shell ne parle à tally.so" do
     sign_in_as @user
-    [ root_path, contacto_root_path, builder_root_path, account_path, new_builder_request_path ].each do |chemin|
+    [ root_path, contacto_contacts_path, builder_root_path, account_path, new_builder_request_path ].each do |chemin|
       get chemin
       follow_redirect! while response.redirect?
       assert_response :success, chemin
@@ -68,7 +68,7 @@ class FeedbackLauncherTest < ActionDispatch::IntegrationTest
 
   test "le déclencheur suit sur les autres shells connectés (lentilles comprises)" do
     sign_in_as @user
-    get contacto_root_path
+    get contacto_contacts_path
     follow_redirect! while response.redirect?
     assert_response :success
     assert_select "[data-testid=feedback-launcher]"

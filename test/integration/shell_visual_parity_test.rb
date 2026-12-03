@@ -159,7 +159,7 @@ class ShellVisualParityTest < ActionDispatch::IntegrationTest
     ouvrir_toutes_les_lentilles
 
     manquantes = (LENTILLES - COQUILLES_PROPRES).reject do |key|
-      atteindre Interface.path(key)
+      atteindre ecran_v1(key)
       response.successful? && css_select("[data-panel] [data-testid=perma-toolbar]").size == 1
     end
 
@@ -188,7 +188,7 @@ class ShellVisualParityTest < ActionDispatch::IntegrationTest
     ouvrir_toutes_les_lentilles
 
     muettes = (LENTILLES - COQUILLES_PROPRES).reject do |key|
-      atteindre Interface.path(key)
+      atteindre ecran_v1(key)
       css_select("[data-testid=perma-crumbs]").text.include?(I18n.t("interface.#{key}"))
     end
 
@@ -224,6 +224,11 @@ class ShellVisualParityTest < ActionDispatch::IntegrationTest
   # la probe doit mesurer. Le compteur borne la chaîne : un refus d'accès
   # renvoie vers `/`, et sans borne une boucle de redirection pendrait le test
   # au lieu de le faire rougir.
+  # Une lentille dont la racine mène à l'app React (v2) se mesure sur un écran
+  # v1 encore servi : la liste des Contacts est en React, la fiche reste en v1.
+  ECRANS_V1 = { "contacto" => "/contacto/contacts" }.freeze
+  def ecran_v1(key) = ECRANS_V1.fetch(key) { Interface.path(key) }
+
   def atteindre(path)
     get path
     3.times { break unless response.redirect?; follow_redirect! }

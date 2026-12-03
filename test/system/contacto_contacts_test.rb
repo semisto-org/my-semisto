@@ -23,7 +23,7 @@ class ContactoContactsTest < ApplicationSystemTestCase
     sign_in_as @user
 
     # La racine Contacto atterrit sur la liste (home redirige).
-    visit contacto_root_path
+    visit contacto_contacts_path
     assert_selector "h1", text: I18n.t("ui.contacts_crm")
     # Personnes par défaut (switch de tête) : l'organisation n'y paraît que liée.
     assert_selector "[data-testid=contact-row]", minimum: 2
