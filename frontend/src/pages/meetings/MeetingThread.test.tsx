@@ -114,7 +114,11 @@ describe("Meeting thread and boosts", () => {
     expect(items[2]).toContain("note vocale");
     const seps = fil.getAllByRole("separator");
     expect(seps.map((x) => x.getAttribute("aria-label"))).toEqual(["Pendant la réunion", "Après la réunion"]);
-    const ordre = Array.from(screen.getByTestId("meeting-thread").children).map((li) => li.getAttribute("role") ?? "comment");
+    for (const sep of seps) {
+      expect(sep.tagName).toBe("HR");
+      expect(sep.closest("li")).toHaveAttribute("role", "presentation");
+    }
+    const ordre = Array.from(screen.getByTestId("meeting-thread").children).map((li) => (li.querySelector("hr") ? "separator" : "comment"));
     expect(ordre).toEqual(["comment", "separator", "comment", "separator", "comment"]);
 
     press(fil.getByRole("button", { name: "Commenter" }));
