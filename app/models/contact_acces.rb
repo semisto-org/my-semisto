@@ -71,7 +71,8 @@ class ContactAcces
     base = { id: hub.id, nom: hub.name, actif: adhesion.present? }
     return base unless adhesion
 
-    base.merge(membership_id: adhesion.id, role: adhesion.role, seul_admin: adhesion.last_admin?,
+    base.merge(membership_id: adhesion.id, user_id: compte.id, role: adhesion.role, projects_access: adhesion.projects_access,
+               seul_admin: adhesion.last_admin?,
                moi: compte.id == lecteur.id, lentilles: lentilles_gouvernees)
   end
 
@@ -88,10 +89,11 @@ class ContactAcces
   # (`Api::V1::PeopleController#destroy`) : pas le dernier humain, et pas tant
   # qu'un groupe lié la porte.
   def projets
+    roles = ProjectMembership.where(user_id: compte.id, project_id: ses_projets.map(&:id)).pluck(:project_id, :role).to_h
     ses_projets.map do |p|
       porteurs = p.groupes_porteurs(compte).pluck(:name)
       { id: p.id, nom: p.name, url: "/app/projets/#{p.id}", archive: p.status == "archived",
-        dernier_humain: p.last_human_member?(compte), groupes: porteurs }
+        role: roles[p.id], dernier_humain: p.last_human_member?(compte), groupes: porteurs }
     end
   end
 
@@ -102,8 +104,8 @@ class ContactAcces
   end
 
   # « Ce que X voit » : l'espace membre, l'application de l'équipe dans ce hub,
-  # ses projets (et la lecture des autres projets du hub, ouverte à chaque
-  # personne active), ses lentilles et les réglages du hub s'il en est admin.
+  # ses projets (et la lecture des autres projets du hub quand son niveau est
+  # « Tous les projets », C0), ses lentilles et les réglages du hub s'il en est admin.
   def voit
     {
       espace_membre: my_semisto[:etat] == "membre",

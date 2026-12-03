@@ -69,8 +69,8 @@ class ApiMyContactAccesTest < ActionDispatch::IntegrationTest
     InterfaceGrant.create!(user: @deux, hub: hubs(:catalunya), interface: "financio", granted_by: @admin)
     a = acces
     assert a["compte"]
-    assert_equal({ "id" => @hub.id, "nom" => @hub.name, "actif" => true, "membership_id" => memberships(:two_wallonie).id,
-                   "role" => "member", "seul_admin" => false, "moi" => false, "lentilles" => [ "academio" ] }, a["hub"])
+    assert_equal({ "id" => @hub.id, "nom" => @hub.name, "actif" => true, "membership_id" => memberships(:two_wallonie).id, "user_id" => @deux.id,
+                   "role" => "member", "projects_access" => "all", "seul_admin" => false, "moi" => false, "lentilles" => [ "academio" ] }, a["hub"])
     assert_equal InterfaceGrant::GERABLES_DEPUIS_LE_HUB, a["lentilles"].map { |l| l["cle"] }
     assert_includes a["projets_ajoutables"].map { |p| p["nom"] }, "Verger Exemple"
     assert a["prise_identite"]["possible"] == false, "la v1 exige un membre RELIÉ, pas retrouvé par e-mail"
@@ -123,6 +123,21 @@ class ApiMyContactAccesTest < ActionDispatch::IntegrationTest
     ailleurs = Project.create!(hub: hubs(:catalunya), name: "Projet Ailleurs", kind: "circle", creator: @admin)
     post url(@bruno, "/projets"), params: { project_id: ailleurs.id }, as: :json, headers: MEME_ORIGINE
     assert_response :not_found
+  end
+
+  test "C0 : le niveau Projets et le rôle dans chaque projet, et « Ce que X voit » les suit" do
+    @projet.project_memberships.create!(user: @deux, role: "member")
+    Project.create!(hub: @hub, name: "Mare Exemple", kind: "circle", creator: @admin, access: "invite_only")
+    a = acces
+    assert_equal [ [ "Verger Exemple", "member" ] ], a["projets"].map { |p| [ p["nom"], p["role"] ] }
+    wide = a["voit"]["projets_lisibles"]
+
+    patch "/api/v1/my/hub/reglages/personnes/#{a["hub"]["membership_id"]}/projects_access", params: { projects_access: "own" }, headers: MEME_ORIGINE
+    assert_response :success
+    a = acces
+    assert_equal "own", a["hub"]["projects_access"]
+    assert_operator a["voit"]["projets_lisibles"], :<, wide, "« Ses projets » reads fewer projects"
+    assert_equal Project.accessible_to(@deux, @hub).where(is_template: false).count, a["voit"]["projets_lisibles"]
   end
 
   test "projets : pas pour quelqu'un qui n'est pas actif dans le hub" do

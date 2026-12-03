@@ -7,6 +7,8 @@ class ToolsController < ApplicationController
   # d'éteindre — la porte d'entrée resterait ouverte pendant qu'on la ferme.
   def create
     project = current_hub.projects.find(params[:project_id])
+    return head :forbidden unless project.manageable_by?(Current.user)
+
     kind = params[:kind].to_s
     # Le Chat a son propre geste (`Projects::ChatsController#salons`).
     unless project.dock_installable_kinds(current_hub).include?(kind)
@@ -23,10 +25,13 @@ class ToolsController < ApplicationController
   # La bascule Basecamp (« Customize tools ») — décision Michael 2026-08-04.
   # ÉTEINDRE, pas supprimer : `enabled` bascule, les données restent, l'écran
   # reste joignable par lien direct (doctrine HIDDEN_KINDS). Même règle d'accès
-  # que le réagencement : membre du projet ou admin du hub.
+  # que le réagencement : membre du projet ou admin du hub. C0 : régler un outil
+  # (l'ajouter, le renommer, l'éteindre, le retirer) est un réglage du projet,
+  # réservé à ses admins (`Project#manageable_by?`) ; le réagencement reste à
+  # tout membre.
   def update
     project = current_hub.projects.find(params[:project_id])
-    return head :forbidden unless project_member?(project)
+    return head :forbidden unless project.manageable_by?(Current.user)
 
     tool = project.tools.find(params[:id])
     # #808 / #825 — la règle (nom vidé = défaut du hub, URL du seul lien
@@ -49,7 +54,7 @@ class ToolsController < ApplicationController
   # Même raisonnement que « Réglages du projet ».
   def edit
     @project = current_hub.projects.find(params[:project_id])
-    return head :forbidden unless project_member?(@project)
+    return head :forbidden unless @project.manageable_by?(Current.user)
 
     @tool = @project.tools.find(params[:id])
   end
@@ -63,7 +68,7 @@ class ToolsController < ApplicationController
   # perdre : il reste retirable à tout moment.
   def destroy
     project = current_hub.projects.find(params[:project_id])
-    return head :forbidden unless project_member?(project)
+    return head :forbidden unless project.manageable_by?(Current.user)
 
     tool = project.tools.find(params[:id])
     unless tool.removable?

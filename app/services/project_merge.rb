@@ -207,10 +207,15 @@ class ProjectMerge
     end
   end
 
+  # C0: the role travels with the person. Someone in both projects keeps the
+  # higher of the two roles (admin over member).
   def merge_members!
-    present = target.project_memberships.pluck(:user_id)
-    source.project_memberships.where(direct: true).where.not(user_id: present).to_a.count do |m|
-      target.project_memberships.create!(user_id: m.user_id, notify: m.notify)
+    present = target.project_memberships.index_by(&:user_id)
+    source.project_memberships.where(role: "admin").where(user_id: present.keys).find_each do |m|
+      present[m.user_id].update!(role: "admin") unless present[m.user_id].admin?
+    end
+    source.project_memberships.where(direct: true).where.not(user_id: present.keys).to_a.count do |m|
+      target.project_memberships.create!(user_id: m.user_id, notify: m.notify, role: m.role)
     end
   end
 

@@ -51,7 +51,8 @@
       <span class="inline-flex items-center gap-2 rounded-full bg-danger-50 px-3.5 py-1.5 text-sm font-semibold text-danger-700">
         <%= nav_icon("trash", size: 14) %><%= t("ui.projet_archive") %>
       </span>
-      <% unless project_read_only?(project) %>
+      <%# C0 : désarchiver est un réglage, comme dans le menu ···. %>
+      <% if !project_read_only?(project) && project.manageable_by?(Current.user) %>
         <%= button_to t("ui.desarchiver"), project_path(project), method: :patch, params: { project: { status: "active" } },
               class: "btn btn-secondary btn-sm", form: { class: "inline" }, data: { testid: "project-archived-banner-unarchive" } %>
       <% end %>
