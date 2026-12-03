@@ -38,7 +38,8 @@ class ApiMyFinancesOverviewTest < ActionDispatch::IntegrationTest
     assert_equal "fresh", frame.dig("freshness", "state")
     assert_equal %w[home treasury ledger poles mileage semos decide unit_costs method], frame["nav"].map { _1["key"] }
     assert_equal "/app/finances?structure_id=#{structure.id}", frame["nav"].first["url"]
-    assert_equal "/financio/treasury?structure_id=#{structure.id}", frame["nav"].second["url"]
+    assert_equal "/app/finances/treasury?structure_id=#{structure.id}", frame["nav"].second["url"]
+    assert_equal "/financio/ledger?structure_id=#{structure.id}", frame["nav"].third["url"]
     assert_equal [ true ], frame["nav"].map { _1["current"] }.uniq.select(&:itself)
 
     assert_equal I18n.t("financio.home.show.title"), page["title"]

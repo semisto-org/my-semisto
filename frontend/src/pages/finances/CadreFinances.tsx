@@ -5,7 +5,7 @@ import { ApiError } from "../../api/client";
 import type { FinancesFrame } from "../../api/finances";
 import { useMe } from "../../api/me";
 import { useAnnouncer } from "../../lib/announce";
-import { useFocusALArrivee } from "../projet/annonceDArrivee";
+import { useAnnonceDArrivee, useFocusALArrivee } from "../projet/annonceDArrivee";
 import { bouton, carte, focus, Lien } from "../academy/CadreAcademy";
 
 // La coquille de la lentille Finances (v1 `financio/_header`) : l'en-tête et
@@ -25,11 +25,14 @@ export function CadreFinances<T extends { frame: FinancesFrame; title: string; s
   lentille,
   requete,
   children,
+  memeVide = false,
 }: {
   titre: string;
   lentille: boolean | null;
   requete: UseQueryResult<T>;
   children: (donnees: T) => ReactNode;
+  // Un écran qui a un sens sans comptes (un formulaire) : rendu même vide.
+  memeVide?: boolean;
 }) {
   const h1 = useRef<HTMLHeadingElement>(null);
   const refuse = lentille === false || (requete.error instanceof ApiError && requete.error.status === 403);
@@ -39,6 +42,8 @@ export function CadreFinances<T extends { frame: FinancesFrame; title: string; s
 
   // Changer de structure ne change pas le titre : le dire.
   const [dit, annoncer] = useAnnouncer();
+  // L'annonce laissée par l'écran d'avant (« Dépense prévue signalée… »).
+  useAnnonceDArrivee(Boolean(frame), h1, annoncer);
   const structure = frame?.structure_name ?? null;
   const vue = useRef<string | null>(null);
   useEffect(() => {
@@ -91,7 +96,7 @@ export function CadreFinances<T extends { frame: FinancesFrame; title: string; s
           <Navigation frame={frame} />
           <Structures frame={frame} />
           <Fraicheur frame={frame} />
-          {!frame.empty && children(donnees)}
+          {(memeVide || !frame.empty) && children(donnees)}
         </>
       ) : null}
       <p role="status" className="sr-only" data-testid="finances-status">

@@ -130,7 +130,7 @@ export function CalculPopover({
           setHover(false);
           setPoseBulle(null);
         }}
-        className={`min-h-11 cursor-pointer rounded-sm text-left underline decoration-loam-300 decoration-dotted underline-offset-4 hover:decoration-brand-500 ${focus} ${className}`}
+        className={`inline-flex min-h-11 min-w-11 items-center ${align === "left" ? "justify-start" : "justify-end"} cursor-pointer rounded-sm text-left underline decoration-loam-300 decoration-dotted underline-offset-4 hover:decoration-brand-500 ${focus} ${className}`}
       >
         {value}
         <span className="sr-only">, {calcul.open_label}</span>
@@ -213,7 +213,7 @@ function Ligne({ line, compact = false }: { line: CalculLine; compact?: boolean 
       </span>
       <span className={`min-w-0 ${compact ? "truncate" : "break-words"}`}>
         {line.url && !compact ? (
-          <Lien url={line.url} className={`text-loam-800 underline decoration-loam-300 underline-offset-2 hover:text-brand-700 ${focus}`}>
+          <Lien url={line.url} className={`inline-flex min-h-11 items-center text-loam-800 underline decoration-loam-300 underline-offset-2 hover:text-brand-700 ${focus}`}>
             {line.label}
           </Lien>
         ) : (

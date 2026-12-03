@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 
 // La lentille Finances (v2), en lecture, réservée au droit `financio` du hub.
@@ -82,5 +82,139 @@ export function useFinancesOverview(structureId: string | null, enabled: boolean
     queryFn: ({ signal }) => api<{ finances_overview: FinancesOverview }>(`/my/finances/overview${query}`, { signal }).then((r) => r.finances_overview),
     enabled,
     placeholderData: keepPreviousData,
+  });
+}
+
+// ── Trésorerie (F2) ─────────────────────────────────────────────────────────
+
+export type ProjectionCell = { value: string; tone: "strong" | "zero" | "plus" | "minus"; calcul: Calcul | null };
+
+export type OutstandingList = {
+  title: string;
+  total: string;
+  calcul: Calcul;
+  empty: string;
+  items: { id: number; name: string; who: string | null; due: string; late: string | null; amount: string }[];
+  more: string | null;
+};
+
+export type PlannedItem = { id: number; due: string; name: string; by: string | null; amount: string; mine: boolean };
+
+export type FinancesTreasury = {
+  frame: FinancesFrame;
+  title: string;
+  subtitle: string;
+  accounts?: {
+    title: string;
+    total_label: string;
+    total: string;
+    calcul: Calcul;
+    items: { id: number; name: string; structure: string | null; balance: string; negative: boolean; bar: number; last_movement: string }[];
+  };
+  projection?: {
+    title: string;
+    hint: string;
+    line: string;
+    months: string[];
+    rows: { key: string; label: string; hint: string | null; strong: boolean; cells: ProjectionCell[] }[];
+    threshold: { label: string; cells: { below: boolean; text: string }[] } | null;
+    method: string;
+  };
+  receivables?: OutstandingList;
+  payables?: OutstandingList;
+  planned?: {
+    title: string;
+    add: string;
+    empty: string;
+    withdraw: string;
+    withdraw_confirm: string;
+    withdrawn: string;
+    not_yours: string;
+    items: PlannedItem[];
+  };
+};
+
+const avecStructure = (structureId: string | null) => (structureId ? `?${new URLSearchParams({ structure_id: structureId })}` : "");
+
+export function useFinancesTreasury(structureId: string | null, enabled: boolean) {
+  return useQuery<FinancesTreasury>({
+    queryKey: ["finances", "treasury", structureId],
+    queryFn: ({ signal }) =>
+      api<{ finances_treasury: FinancesTreasury }>(`/my/finances/treasury${avecStructure(structureId)}`, { signal }).then((r) => r.finances_treasury),
+    enabled,
+    placeholderData: keepPreviousData,
+  });
+}
+
+// ── « Signaler une dépense prévue » (F2) ────────────────────────────────────
+
+export type PlannedExpenseForm = {
+  frame: FinancesFrame;
+  // Posés par le hook depuis `labels`, pour le cadre de la lentille.
+  title: string;
+  subtitle: string;
+  labels: Record<
+    | "title"
+    | "subtitle"
+    | "name"
+    | "name_placeholder"
+    | "amount"
+    | "amount_hint"
+    | "date"
+    | "pole"
+    | "no_pole"
+    | "structure"
+    | "category"
+    | "no_category"
+    | "explain"
+    | "submit"
+    | "cancel",
+    string
+  >;
+  created: string;
+  default_structure_id: string | null;
+  min_date: string;
+  poles: { id: string; label: string }[];
+  structures: { id: string; name: string }[];
+  categories: string[];
+};
+
+export function usePlannedExpenseForm(structureId: string | null, enabled: boolean) {
+  return useQuery<PlannedExpenseForm>({
+    queryKey: ["finances", "planned-expense-form", structureId],
+    queryFn: ({ signal }) =>
+      api<{ finances_planned_expense_form: Omit<PlannedExpenseForm, "title" | "subtitle"> }>(
+        `/my/finances/planned_expense_form${avecStructure(structureId)}`,
+        { signal },
+      ).then(({ finances_planned_expense_form: f }) => ({ ...f, title: f.labels.title, subtitle: f.labels.subtitle })),
+    enabled,
+  });
+}
+
+// Le montant part tel que la personne l'a écrit, relu au format serveur
+// (`versSaisie`) : le serveur le lit avec le même `MontantSaisi`, TVA comprise.
+export type PlannedExpenseInput = {
+  name: string;
+  amount_excl_vat_euros: string;
+  payment_date: string;
+  structure_id: string;
+  pole_id: string;
+  category: string;
+};
+
+export function useCreatePlannedExpense() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: PlannedExpenseInput) =>
+      api<{ expense: { id: number; structure_id: number } }>("/financio/planned_expenses", { method: "POST", body: input }).then((r) => r.expense),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["finances"] }),
+  });
+}
+
+export function useWithdrawPlannedExpense() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api<void>(`/financio/planned_expenses/${id}`, { method: "DELETE" }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["finances"] }),
   });
 }
