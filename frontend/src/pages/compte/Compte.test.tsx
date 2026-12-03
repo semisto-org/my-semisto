@@ -14,7 +14,8 @@ describe("Compte et réglages", () => {
     const { calls } = stub();
     renderPage("/account");
     const prenom = await screen.findByLabelText("Prénom");
-    expect(screen.getByRole("heading", { level: 1, name: "Compte et réglages" })).toBeInTheDocument();
+    // Le titre nomme la section ouverte (dit au lecteur d'écran en changeant de section).
+    expect(screen.getByRole("heading", { level: 1, name: /^Compte et réglages\s*:\s*Profil$/ })).toBeInTheDocument();
     expect(screen.getByTestId("compte-onglet-profile")).toHaveAttribute("aria-current", "page");
     expect(screen.getByTestId("compte-onglet-password")).toHaveAttribute("href", "/account/password");
     expect(screen.getByLabelText("Adresse principale")).toHaveValue("lea@exemple.org");
@@ -129,5 +130,45 @@ describe("Compte et réglages", () => {
         },
       },
     ]);
+  });
+
+  it("Absence : les dates incohérentes sont dites sur le bon champ, focalisé, sans envoi ; toucher au champ efface", async () => {
+    const { calls } = stub();
+    renderPage("/account/preferences");
+    const du = await screen.findByLabelText("Du");
+    const au = screen.getByLabelText("Au");
+    fireEvent.change(au, { target: { value: "2027-02-05" } });
+    fireEvent.click(screen.getByTestId("compte-absence-enregistrer"));
+    await waitFor(() => expect(du).toHaveFocus());
+    expect(du).toHaveAttribute("aria-invalid", "true");
+    expect(du).toHaveAccessibleDescription("Choisis aussi le premier jour d'absence.");
+
+    fireEvent.change(du, { target: { value: "2027-02-08" } });
+    expect(du).not.toHaveAttribute("aria-invalid");
+    fireEvent.click(screen.getByTestId("compte-absence-enregistrer"));
+    await waitFor(() => expect(au).toHaveFocus());
+    expect(au).toHaveAccessibleDescription("Le dernier jour ne peut pas précéder le premier.");
+
+    fireEvent.change(au, { target: { value: "" } });
+    fireEvent.click(screen.getByTestId("compte-absence-enregistrer"));
+    await waitFor(() => expect(au).toHaveAccessibleDescription("Choisis aussi le dernier jour d'absence."));
+    expect(au).toHaveFocus();
+    expect(ecritures(calls)).toEqual([]);
+  });
+
+  it("Notifications : les heures de travail demandent un début et une fin, dits sur le champ", async () => {
+    const { calls } = stub();
+    renderPage("/account/notifications");
+    fireEvent.click(await screen.findByLabelText("Seulement pendant mes heures de travail"));
+    fireEvent.click(screen.getByTestId("compte-notifications-enregistrer"));
+    const de = screen.getByLabelText("De");
+    await waitFor(() => expect(de).toHaveFocus());
+    expect(de).toHaveAccessibleDescription("Choisis l'heure où commence ta journée de travail.");
+    fireEvent.change(de, { target: { value: "08:30" } });
+    fireEvent.click(screen.getByTestId("compte-notifications-enregistrer"));
+    const a = screen.getByLabelText("À");
+    await waitFor(() => expect(a).toHaveFocus());
+    expect(a).toHaveAccessibleDescription("Choisis l'heure où finit ta journée de travail.");
+    expect(ecritures(calls)).toEqual([]);
   });
 });
