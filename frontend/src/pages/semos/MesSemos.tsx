@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { Link } from "react-router";
 import { ApiError } from "../../api/client";
 import { useMesSemos, useReleve, type HistoriqueReconnu, type MesSemos as Donnees, type Portefeuille } from "../../api/mySemos";
 import { dateLigne, dateSemos, lendemain, montant } from "../../lib/semos";
@@ -8,8 +9,8 @@ import { V1 } from "../../lib/v1";
 // (app/views/my_semisto/semos/show.html.erb) : le solde et ce qui l'attend,
 // les liens pour dépenser et envoyer, l'historique reconnu, le relevé ; ou,
 // sans portefeuille, l'invitation à l'activer ; ou « pas encore ouverts ».
-// Tous les gestes (activer, accepter la charte, envoyer, acheter) restent
-// dans la v1 : ici, seulement des liens.
+// Envoyer a son écran v2 (`SendSemos`) ; les autres gestes (activer,
+// accepter la charte, acheter) restent dans la v1 : ici, seulement des liens.
 
 // L'espace insécable que la v1 met avant « : ».
 const INSECABLE = "\u00a0";
@@ -133,7 +134,7 @@ function Ouvert({ donnees, p }: { donnees: Donnees; p: Portefeuille }) {
 
       <ul className="m-0 flex list-none flex-col gap-4 p-0">
         <LienCarte href={V1.semosDepenser} titre="Dépenser mes Semos" aide={`Dans la marketplace${INSECABLE}: plants, places aux activités et visites proposés par les pôles`} />
-        <LienCarte href={V1.semosEnvoyer} titre="Envoyer des Semos" aide="Un coup de main au jardin, une greffe, des boutures… 1 heure = 1 Semos" />
+        <LienCarte to="/semos/send" titre="Envoyer des Semos" aide="Un coup de main au jardin, une greffe, des boutures… 1 heure = 1 Semos" />
       </ul>
 
       {p.historique_reconnu && <Reconnu h={p.historique_reconnu} aujourdhui={donnees.aujourdhui} />}
@@ -152,16 +153,22 @@ function Ouvert({ donnees, p }: { donnees: Donnees; p: Portefeuille }) {
   );
 }
 
-function LienCarte({ href, titre, aide }: { href: string; titre: string; aide: string }) {
+// `to` : un écran v2, par le routeur ; `href` : la v1, par un rechargement.
+function LienCarte({ href, to, titre, aide }: { href?: string; to?: string; titre: string; aide: string }) {
+  const classe =
+    "block font-bold text-loam-900 no-underline after:absolute after:inset-0 after:rounded-2xl after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand-600";
   return (
     <li className={`${carte} relative flex items-center justify-between gap-3 p-4 hover:border-brand-600`}>
       <span className="min-w-0">
-        <a
-          href={href}
-          className="block font-bold text-loam-900 no-underline after:absolute after:inset-0 after:rounded-2xl after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand-600"
-        >
-          {titre}
-        </a>
+        {to ? (
+          <Link to={to} className={classe}>
+            {titre}
+          </Link>
+        ) : (
+          <a href={href} className={classe}>
+            {titre}
+          </a>
+        )}
         <span className="block text-sm text-loam-600">{aide}</span>
       </span>
       <span aria-hidden="true" className="flex-none text-xl text-brand-700">

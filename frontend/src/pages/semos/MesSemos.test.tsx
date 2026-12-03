@@ -86,7 +86,7 @@ describe("Mes Semos", () => {
     expect(within(solde).queryByText(/gelé/)).toBeNull();
 
     expect(screen.getByRole("link", { name: "Dépenser mes Semos" })).toHaveAttribute("href", "/app/marketplace?filter=semisto");
-    expect(screen.getByRole("link", { name: "Envoyer des Semos" })).toHaveAttribute("href", "/my/semos/send");
+    expect(screen.getByRole("link", { name: "Envoyer des Semos" })).toHaveAttribute("href", "/semos/send");
     expect(screen.getByRole("link", { name: "Lire le guide des Semos" })).toHaveAttribute("href", "/my/semos/guide");
     expect(screen.getByRole("link", { name: "Relire la charte des Semos" })).toHaveAttribute("href", "/my/semos/charter");
     // Comme la v1 : espace insécable avant « : ».

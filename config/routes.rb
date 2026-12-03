@@ -2689,6 +2689,9 @@ end
       # v2 : « Mes Semos » comme l'écran My Semisto, portefeuille global (MesSemos).
       get "my/semos/wallet", to: "my_semos#show"
       get "my/semos/wallet/entries", to: "my_semos#entries"
+      # v2 : « Envoyer des Semos ». L'envoi est un geste de l'écran (`require_screen!`).
+      get "my/semos/transfer", to: "my_semos_transfers#show"
+      post "my/semos/transfers", to: "my_semos_transfers#create"
       # ISC-437 — paiements : lister, enregistrer, marquer payé, « qui n'a pas soldé ».
       resources :payments, only: %i[index show create] do
         member { post :mark_paid; post :refund }

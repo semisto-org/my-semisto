@@ -111,6 +111,7 @@ import { Messages as MessagesDuProjet } from "../pages/projet/Messages";
 import { Message as MessageDuProjet } from "../pages/projet/Message";
 import { Recherche } from "../pages/Recherche";
 import { MesSemos } from "../pages/semos/MesSemos";
+import { SendSemos } from "../pages/semos/SendSemos";
 import { Sondage } from "../pages/outils/Sondage";
 import { Sondages } from "../pages/outils/Sondages";
 import { ModifierSondage, NouveauSondage } from "../pages/outils/FormulaireSondage";
@@ -134,6 +135,7 @@ export const routes = [
       { path: "projets/:id/activite", element: <ActiviteDuProjet /> },
       { path: "notifications", element: <PourToi /> },
       { path: "semos", element: <MesSemos /> },
+      { path: "semos/send", element: <SendSemos /> },
       { path: "recherche", element: <Recherche /> },
       { path: "marketplace", element: <Marketplace /> },
       { path: "outils/sondages", element: <Sondages /> },
