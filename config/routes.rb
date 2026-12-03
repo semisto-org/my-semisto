@@ -2715,6 +2715,9 @@ end
       # v2 : l'onglet « Messages » d'un projet, résolu dans le hub du projet.
       get "my/projects/:project_id/messages", to: "my_project_messages#index"
       get "my/projects/:project_id/messages/:id", to: "my_project_messages#show"
+      # v2: the page of one to-do, and where it can be moved or copied.
+      get "my/projects/:project_id/todos/:id", to: "my_project_todos#show"
+      get "my/projects/:project_id/todos/:id/destinations", to: "my_project_todos#destinations"
       # v2 : la page d'accueil d'un projet (en-tête, outils et aperçus, personnes).
       get "my/projects/:project_id/home", to: "my_project_homes#show"
       # v2 : l'onglet « Activité » d'un projet, le fil v1 par tranches (curseur).
@@ -2851,6 +2854,10 @@ end
       delete "my/hub/reglages/personnes/:id/lentilles/:lentille", to: "my_hub_reglages#retirer_lentille", constraints: { id: /\d+/ }
       put "my/hub/reglages/personnes/:id/avatar", to: "my_hub_reglages#avatar", constraints: { id: /\d+/ }
       post "my/hub/reglages/personnes/:id/lien-connexion", to: "my_hub_reglages#lien_connexion", constraints: { id: /\d+/ }
+      # C0 : le modèle d'accès v2 (niveau Projets d'une personne, rôle dans un projet).
+      patch "my/hub/reglages/personnes/:id/projects_access", to: "my_hub_reglages#update_projects_access", constraints: { id: /\d+/ }
+      patch "my/hub/reglages/projets/:project_id/members/:user_id/role", to: "my_hub_reglages#update_project_role",
+                                                                         constraints: { project_id: /\d+/, user_id: /\d+/ }
       # v2 (C7) : les réglages simples et les intégrations du hub (admins du hub).
       get "my/hub/settings/simple", to: "my_hub_settings#simple"
       get "my/hub/settings/nova", to: "my_hub_settings#nova"

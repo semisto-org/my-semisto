@@ -14,9 +14,14 @@ import {
   type Lentille,
   type Personne,
   type Projet,
+  type ProjectsAccess,
+  useSetProjectsAccess,
 } from "../../api/hubReglages";
 import { initials } from "../../ui/Avatar";
 import { bouton, CadreReglages, carte, champ, etiquette, focus, lienDiscret, useAdminDuHub } from "./CadreReglages";
+
+// C0: the projects level of a person, as the screen names it.
+const PROJECTS_ACCESS_LABELS: Record<ProjectsAccess, string> = { own: "Ses projets", all: "Tous les projets" };
 
 // « Personnes et rôles » des Réglages du hub, d'après l'écran v1
 // `/hub_settings/people` : la liste des personnes du hub (nom, adresse de
@@ -156,6 +161,7 @@ function Ligne({
   roleRetire: () => void;
 }) {
   const changerRole = useChangerRole();
+  const setProjectsAccess = useSetProjectsAccess();
   const retirer = useRetirerPersonne();
   const lien = useLienConnexion();
   const poser = usePoserAvatar();
@@ -169,7 +175,7 @@ function Ligne({
   const fichier = useRef<HTMLInputElement>(null);
   const question = useRef<HTMLParagraphElement>(null);
   const alerte = useRef<HTMLParagraphElement>(null);
-  const occupe = changerRole.isPending || retirer.isPending || lien.isPending || poser.isPending || retirerAvatar.isPending || envoiAvatar;
+  const occupe = changerRole.isPending || setProjectsAccess.isPending || retirer.isPending || lien.isPending || poser.isPending || retirerAvatar.isPending || envoiAvatar;
 
   useEffect(() => {
     if (erreur) alerte.current?.focus();
@@ -199,6 +205,19 @@ function Ligne({
         if (p.moi && nouveau === "member") roleRetire();
       },
       (x: unknown) => setErreur(`Rôle inchangé. ${messageErreur(x, "Le rôle n'a pas pu être changé. Réessaie.")}`),
+    );
+  };
+
+  const changeProjectsAccess = (level: ProjectsAccess) => {
+    if (occupe) return;
+    setErreur(null);
+    annoncer("");
+    setProjectsAccess.mutate(
+      { id: p.membership_id, projectsAccess: level },
+      {
+        onSuccess: () => annoncer(`Projets de ${p.nom} : ${PROJECTS_ACCESS_LABELS[level]}.`),
+        onError: (x: unknown) => setErreur(`Niveau inchangé. ${messageErreur(x, "Le niveau Projets n'a pas pu être changé. Réessaie.")}`),
+      },
     );
   };
 
@@ -279,26 +298,49 @@ function Ligne({
             <span className="text-sm text-loam-600">{p.vu}</span>
           </span>
         </span>
-        <div className="flex flex-none items-center gap-2">
-          <label htmlFor={`role-${p.membership_id}`} className="sr-only">
-            Rôle de {p.nom}
-          </label>
-          <select
-            id={`role-${p.membership_id}`}
-            value={p.role}
-            aria-disabled={changerRole.isPending || undefined}
-            aria-describedby={p.seul_admin ? `seul-admin-${p.membership_id}` : undefined}
-            onChange={(e) => {
-              const v = e.target.value as "admin" | "member";
-              // Se retirer soi-même le rôle d'admin ferme cet écran : on le confirme.
-              if (p.moi && v === "member") setConfirmer("role");
-              else role(v);
-            }}
-            className={`${champ} w-auto min-w-32`}
-          >
-            <option value="member">Membre</option>
-            <option value="admin">Admin</option>
-          </select>
+        <div className="flex min-w-0 flex-wrap items-end gap-x-3 gap-y-2">
+          <div className="flex flex-col gap-0.5">
+            <label htmlFor={`role-${p.membership_id}`} className="text-xs font-bold text-loam-600">
+              Rôle <span className="sr-only">de {p.nom}</span>
+            </label>
+            <select
+              id={`role-${p.membership_id}`}
+              value={p.role}
+              aria-disabled={changerRole.isPending || undefined}
+              aria-describedby={p.seul_admin ? `seul-admin-${p.membership_id}` : undefined}
+              onChange={(e) => {
+                const v = e.target.value as "admin" | "member";
+                // Se retirer soi-même le rôle d'admin ferme cet écran : on le confirme.
+                if (p.moi && v === "member") setConfirmer("role");
+                else role(v);
+              }}
+              className={`${champ} w-auto`}
+            >
+              <option value="member">Membre</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+          {/* C0 : le niveau Projets, en boutons radio comme sur la maquette. */}
+          <fieldset className="m-0 flex min-w-0 flex-col gap-0.5 border-0 p-0" data-testid="projects-access" aria-disabled={setProjectsAccess.isPending || undefined}>
+            <legend className="mb-0.5 p-0 text-xs font-bold text-loam-600">
+              Niveau Projets <span className="sr-only">de {p.nom}</span>
+            </legend>
+            <div className="flex flex-wrap gap-x-3">
+              {(["own", "all"] as const).map((level) => (
+                <label key={level} className="inline-flex min-h-11 items-center gap-2 text-sm text-loam-800">
+                  <input
+                    type="radio"
+                    name={`projects-access-${p.membership_id}`}
+                    value={level}
+                    checked={p.projects_access === level}
+                    onChange={() => changeProjectsAccess(level)}
+                    className="h-4 w-4 accent-brand-600"
+                  />
+                  {PROJECTS_ACCESS_LABELS[level]}
+                </label>
+              ))}
+            </div>
+          </fieldset>
           {/* Le menu se place par rapport à la ligne : sur téléphone, il en prend la largeur. */}
           <div
             onKeyDown={(e) => {

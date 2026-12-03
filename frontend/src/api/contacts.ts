@@ -187,13 +187,16 @@ export type ContactAcces = {
     nom: string;
     actif: boolean;
     membership_id?: number;
+    user_id?: number;
     role?: "admin" | "member";
+    // C0: « Ses projets » (own) or « Tous les projets » (all).
+    projects_access?: "own" | "all";
     seul_admin?: boolean;
     moi?: boolean;
     lentilles?: string[];
   };
   lentilles: { cle: string; libelle: string }[];
-  projets: { id: number; nom: string; url: string; archive: boolean; dernier_humain: boolean; groupes: string[] }[];
+  projets: { id: number; nom: string; url: string; archive: boolean; role: "admin" | "member"; dernier_humain: boolean; groupes: string[] }[];
   projets_ajoutables: { id: number; nom: string }[];
   activer: { possible: boolean; nouveau_compte: boolean };
   prise_identite: { possible: boolean };

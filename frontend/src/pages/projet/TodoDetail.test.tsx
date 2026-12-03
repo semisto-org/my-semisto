@@ -1,0 +1,292 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeQueryClient, routes } from "../../app/App";
+import type { Destinations, ProjectTodo } from "../../api/projectTodo";
+
+const ME = {
+  me: {
+    id: 1,
+    name: "Léa Martin",
+    first_name: "Léa",
+    last_name: "Martin",
+    email: "lea@exemple.org",
+    kind: "member",
+    current_hub: { id: 1, name: "Semisto Wallonie" },
+    hubs: [
+      { id: 1, name: "Semisto Wallonie", role: "member", default: true },
+      { id: 3, name: "Semisto Catalunya", role: "member", default: false },
+    ],
+    grants: [],
+  },
+};
+
+const LEA = { id: 1, name: "Léa Martin" };
+const JULIE = { id: 2, name: "Julie Exemple" };
+const TOM = { id: 4, name: "Tom Dupont" };
+
+const DONNEES: ProjectTodo = {
+  project: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 3, archived: false, writable: true },
+  todoset: { id: 70, title: "Tâches" },
+  list: { id: 71, title: "Plantation" },
+  group: null,
+  parent_todo: null,
+  todo: {
+    id: 101,
+    title: "Commander les plants",
+    status: "active",
+    completed: false,
+    completed_at: null,
+    completer: null,
+    creator: JULIE,
+    created_at: "2026-11-20T10:00:00Z",
+    due_on: "2026-12-15",
+    notes_html: "<div><p>Voir <strong>la pépinière</strong>.</p></div>",
+    notes_editable: true,
+    assignees: [JULIE],
+    completion_watchers: [],
+    recurrence: null,
+  },
+  subtasks: [{ id: 111, title: "Faire la liste", completed: true, due_on: null, assignees: [] }],
+  comments: [{ id: 201, author: JULIE, created_at: "2026-11-21T08:30:00Z", body_html: "<p>J'appelle <em>demain</em>.</p>", voice_note: false }],
+  boosts: [{ id: 5, content: "🌱", author: JULIE }],
+  subscribers: [JULIE],
+  subscribed: false,
+  people: [LEA, JULIE, TOM],
+};
+
+const DESTINATIONS: Destinations = {
+  move: [
+    { project: { id: 7, name: "Forêt comestible d'Erpent" }, entries: [{ id: 72, label: "Entretien" }] },
+    { project: { id: 8, name: "Verger de Namur" }, entries: [{ id: 81, label: "Greffes" }] },
+  ],
+  copy: [{ project: { id: 7, name: "Forêt comestible d'Erpent" }, entries: [{ id: 71, label: "Plantation" }] }],
+};
+
+type Appel = { url: string; method: string; body?: Record<string, unknown>; hub?: string };
+
+function stub(depart: ProjectTodo | number = DONNEES, { refus }: { refus?: { status: number; code: string } } = {}) {
+  const appels: Appel[] = [];
+  const etat = typeof depart === "number" ? null : structuredClone(depart);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
+      const method = init.method ?? "GET";
+      const headers = (init.headers ?? {}) as Record<string, string>;
+      appels.push({ url, method, body: init.body ? JSON.parse(init.body as string) : undefined, hub: headers["X-Hub-Id"] });
+      const json = (corps: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(corps), { status }));
+      if (url.endsWith("/me")) return json(ME);
+      if (method !== "GET" && refus) return json({ error: { code: refus.code } }, refus.status);
+      if (url.endsWith("/destinations")) return json({ destinations: DESTINATIONS });
+      if (url.includes("/todosets") || url.includes("/my/projects/7/todos?") || url.endsWith("/my/projects/7/tasks")) return json({});
+      if (!etat) return json({ error: { code: "not_found" } }, depart as number);
+      if (url.match(/\/todos\/\d+$/) && method === "PATCH") {
+        const corps = JSON.parse(init.body as string);
+        const cible = Number(url.split("/").pop());
+        if (cible === etat.todo.id) {
+          if (corps.title) etat.todo.title = corps.title;
+          if ("completed" in corps) etat.todo.completed = corps.completed;
+          if (corps.assignee_ids) etat.todo.assignees = etat.people.filter((p) => corps.assignee_ids.includes(p.id));
+        } else {
+          const s = etat.subtasks.find((x) => x.id === cible)!;
+          s.completed = corps.completed;
+        }
+        return json(corps.assignee_ids?.includes(TOM.id) ? { absent_assignees: [{ id: 4, name: "Tom Dupont", back_on: "2026-12-10" }] } : {});
+      }
+      if (url.endsWith("/subtasks") && method === "POST") {
+        etat.subtasks.push({ id: 112, title: JSON.parse(init.body as string).title, completed: false, due_on: null, assignees: [] });
+        return json({ id: 112 }, 201);
+      }
+      if (url.endsWith("/move")) return json({ id: 101 });
+      if (method === "DELETE" && url.endsWith("/recordings/101")) return Promise.resolve(new Response(null, { status: 204 }));
+      if (url.endsWith("/my/projects/7/todos/101")) return json({ project_todo: structuredClone(etat) });
+      if (url.endsWith("/my/projects/8/todos/101"))
+        return json({
+          project_todo: { ...structuredClone(etat), project: { ...etat.project, id: 8, name: "Verger de Namur" }, list: { id: 81, title: "Greffes" } },
+        });
+      return json({});
+    }),
+  );
+  return appels;
+}
+
+function renderPage(entree: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [entree] });
+  render(
+    <QueryClientProvider client={makeQueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  return router;
+}
+
+const annonce = (texte: string) => waitFor(() => expect(screen.getAllByRole("status").some((s) => s.textContent === texte)).toBe(true));
+
+describe("Page d'une tâche", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("montre la tâche : titre, fil d'Ariane, assignées, notes, sous-tâches, commentaires, boosts", async () => {
+    const appels = stub();
+    renderPage("/projets/7/todos/101");
+    await screen.findByRole("heading", { level: 1, name: "Commander les plants" });
+    expect(appels.some((a) => a.url.endsWith("/api/v1/my/projects/7/todos/101"))).toBe(true);
+    expect(screen.getByRole("link", { name: /Tâches/ })).toHaveAttribute("href", "/projets/7/taches");
+    expect(screen.getByText(/Forêt comestible d'Erpent · Plantation/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Marquer comme accomplie" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByText("la pépinière").tagName).toBe("STRONG");
+    expect(within(screen.getByRole("list", { name: "Boosts" })).getByText("🌱")).toBeInTheDocument();
+
+    const sous = screen.getByRole("region", { name: /Sous-tâches/ });
+    expect(within(sous).getByRole("checkbox", { name: "Faire la liste" })).toHaveAttribute("aria-checked", "true");
+    expect(within(sous).getByRole("link", { name: "Faire la liste" })).toHaveAttribute("href", "/projets/7/todos/111");
+
+    const fil = screen.getByRole("region", { name: "Commentaires" });
+    expect(within(fil).getByText("demain").tagName).toBe("EM");
+    expect(screen.getByText("1 personne sera prévenue quand quelqu'un commentera.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/101");
+  });
+
+  it("accomplir puis rouvrir passe par PATCH /todos/:id dans le hub du projet", async () => {
+    const appels = stub();
+    renderPage("/projets/7/todos/101");
+    fireEvent.click(await screen.findByRole("button", { name: "Marquer comme accomplie" }));
+    await annonce("Tâche accomplie.");
+    const envoi = appels.find((a) => a.method === "PATCH")!;
+    expect(envoi.url).toMatch(/\/api\/v1\/todos\/101$/);
+    expect(envoi.hub).toBe("3");
+    expect(envoi.body).toEqual({ completed: true });
+    const bouton = await screen.findByRole("button", { name: "Tâche accomplie" });
+    expect(bouton).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(bouton);
+    await annonce("Tâche rouverte.");
+  });
+
+  it("renommer : un titre vide est refusé, puis le titre enregistré reprend le focus", async () => {
+    const appels = stub();
+    renderPage("/projets/7/todos/101");
+    fireEvent.click(await screen.findByRole("button", { name: "Modifier le titre" }));
+    const champ = screen.getByLabelText("Titre de la tâche");
+    fireEvent.change(champ, { target: { value: "   " } });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Le titre ne peut pas être vide.");
+    expect(appels.some((a) => a.method === "PATCH")).toBe(false);
+
+    fireEvent.change(champ, { target: { value: "Commander les plants racines nues" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    const titre = await screen.findByRole("heading", { level: 1, name: "Commander les plants racines nues" });
+    await waitFor(() => expect(document.activeElement).toBe(titre));
+    expect(appels.find((a) => a.method === "PATCH")!.body).toEqual({ title: "Commander les plants racines nues" });
+  });
+
+  it("assigner avec le sélecteur cherchable et dire qui est absent", async () => {
+    const appels = stub();
+    renderPage("/projets/7/todos/101");
+    fireEvent.click(await screen.findByRole("button", { name: "Modifier : Assignée à" }));
+    fireEvent.change(screen.getByRole("searchbox", { name: /Ajouter quelqu'un/ }), { target: { value: "tom" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter Tom Dupont" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() =>
+      expect(
+        screen
+          .getAllByRole("status")
+          .some((s) => /^Assignation enregistrée\. Tom Dupont est absent·e, de retour le jeudi 10 décembre\.$/.test(s.textContent ?? "")),
+      ).toBe(true),
+    );
+    expect(appels.find((a) => a.method === "PATCH")!.body).toEqual({ assignee_ids: [2, 4] });
+    // Focus comes back to the field's button, never left on <body>.
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Modifier : Assignée à" })));
+  });
+
+  it("ajouter une sous-tâche, puis la cocher par son propre PATCH", async () => {
+    const appels = stub();
+    renderPage("/projets/7/todos/101");
+    const champ = await screen.findByLabelText("Nouvelle sous-tâche");
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
+    const premiere = screen.getByRole("alert");
+    expect(premiere).toHaveTextContent("Écris le titre de la sous-tâche.");
+    // The same refusal again is a new alert, so it is read again.
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Écris le titre de la sous-tâche.");
+    expect(screen.getByRole("alert")).not.toBe(premiere);
+    fireEvent.change(champ, { target: { value: "Appeler la pépinière" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
+    await annonce("Sous-tâche « Appeler la pépinière » ajoutée.");
+    const ajout = appels.find((a) => a.url.endsWith("/recordings/101/subtasks"))!;
+    expect(ajout).toMatchObject({ method: "POST", hub: "3", body: { title: "Appeler la pépinière" } });
+    expect(champ).toHaveValue("");
+
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Appeler la pépinière" }));
+    await annonce("« Appeler la pépinière » accomplie.");
+    expect(appels.find((a) => a.method === "PATCH")!.url).toMatch(/\/todos\/112$/);
+  });
+
+  it("déplacer vers un autre projet : la page suit la tâche", async () => {
+    const appels = stub();
+    const router = renderPage("/projets/7/todos/101");
+    fireEvent.click(await screen.findByRole("button", { name: "Déplacer" }));
+    const liste = await screen.findByLabelText("Déplacer vers");
+    expect(within(liste).getByRole("group", { name: "Verger de Namur" })).toBeInTheDocument();
+    fireEvent.click(within(liste.closest("form")!).getByRole("button", { name: "Déplacer" }));
+    const refus = screen.getByRole("alert");
+    expect(refus).toHaveTextContent("Choisis une liste.");
+    expect(liste).toHaveAttribute("aria-invalid", "true");
+    expect(liste.getAttribute("aria-describedby")).toBe(refus.id);
+    fireEvent.change(liste, { target: { value: "81" } });
+    fireEvent.click(within(liste.closest("form")!).getByRole("button", { name: "Déplacer" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/8/todos/101"));
+    await annonce("Tâche déplacée dans Greffes (Verger de Namur).");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1, name: "Commander les plants" })));
+    expect(appels.find((a) => a.url.endsWith("/recordings/101/move"))).toMatchObject({ method: "PATCH", hub: "3", body: { destination_parent_id: 81 } });
+  });
+
+  it("mettre à la corbeille demande confirmation, puis renvoie à l'onglet Tâches", async () => {
+    const appels = stub();
+    const router = renderPage("/projets/7/todos/101");
+    fireEvent.click(await screen.findByRole("button", { name: "Mettre à la corbeille" }));
+    expect(appels.some((a) => a.method === "DELETE")).toBe(false);
+    const gestes = screen.getByRole("region", { name: "Gestes sur la tâche" });
+    const boutons = within(gestes).getAllByRole("button", { name: "Mettre à la corbeille" });
+    fireEvent.click(boutons[boutons.length - 1]!);
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/taches"));
+    await annonce("« Commander les plants » est à la corbeille.");
+    expect(appels.find((a) => a.method === "DELETE")).toMatchObject({ hub: "3" });
+    expect(appels.find((a) => a.method === "DELETE")!.url).toMatch(/\/recordings\/101$/);
+  });
+
+  it("en lecture seule : aucun geste d'écriture", async () => {
+    stub({ ...DONNEES, project: { ...DONNEES.project, writable: false }, people: [] });
+    renderPage("/projets/7/todos/101");
+    await screen.findByRole("heading", { level: 1, name: "Commander les plants" });
+    expect(screen.getByText("Tâche à faire")).toBeInTheDocument();
+    for (const nom of ["Modifier le titre", "Déplacer", "Mettre à la corbeille", "Suivre cette tâche", "Ajouter"]) {
+      expect(screen.queryByRole("button", { name: nom })).toBeNull();
+    }
+    expect(screen.queryByLabelText("Nouvelle sous-tâche")).toBeNull();
+  });
+
+  it("une série ne se coche pas : elle montre sa règle", async () => {
+    stub({ ...DONNEES, todo: { ...DONNEES.todo, recurrence: { role: "series", label: "Chaque lundi", series: null, instances: [] } } });
+    renderPage("/projets/7/todos/101");
+    await screen.findByRole("heading", { level: 1, name: "Commander les plants" });
+    expect(screen.queryByRole("button", { name: "Marquer comme accomplie" })).toBeNull();
+    expect(screen.getAllByText("Chaque lundi").length).toBeGreaterThan(0);
+  });
+
+  it("une tâche introuvable le dit et renvoie aux tâches du projet", async () => {
+    stub(404);
+    renderPage("/projets/7/todos/999");
+    await screen.findByRole("heading", { level: 1, name: "Tâche introuvable" });
+    expect(screen.getByRole("link", { name: "Voir les tâches du projet" })).toHaveAttribute("href", "/projets/7/taches");
+  });
+
+  it("un refus d'écriture est dit en clair", async () => {
+    stub(DONNEES, { refus: { status: 403, code: "read_only_project" } });
+    renderPage("/projets/7/todos/101");
+    fireEvent.click(await screen.findByRole("button", { name: "Marquer comme accomplie" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Tu lis ce projet sans pouvoir y écrire.");
+  });
+});

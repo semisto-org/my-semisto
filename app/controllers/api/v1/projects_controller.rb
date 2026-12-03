@@ -60,6 +60,16 @@ module Api
 
       def update
         project = find_writable_project
+        # C0 (v2 access model): the settings belong to the project's admins (and
+        # the hub's). The design fields keep the screen's door
+        # (`Projects::DesignsController`: any writer, `MEMBER_FIELDS`), and the
+        # design coordination of #1059 its own, bounded below
+        # (`ensure_design_fields_allowed!`).
+        coordination = ConceptionWriteAccess.new(user: Current.user, hub: Current.hub, design_id: project.id).coordination_only?
+        design_only = update_params.keys.any? && (update_params.keys.map(&:to_s) - ConceptionWriteAccess::MEMBER_FIELDS).empty?
+        unless project.manageable_by?(Current.user) || coordination || design_only
+          return render_error("project_admins_only", :forbidden)
+        end
         # #731 — même refus qu'à la création : un client qui envoie `kind: hq`
         # doit l'entendre, pas voir son paramètre ignoré en silence.
         return render_error("hq_reserved", :unprocessable_content) if params[:kind].to_s == "hq"

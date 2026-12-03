@@ -39,6 +39,8 @@ module Api
         unless membership.user_id == Current.user.id || Current.user.memberships.exists?(hub: Current.hub, role: "admin")
           return render_error("not_allowed", :forbidden)
         end
+        # C0: it keeps a human « Admin du projet ».
+        return render_error("last_project_admin", :unprocessable_content) if project.last_human_admin?(membership.user)
 
         # #1021 (ISC-862) — même règle qu'à l'écran : tant qu'un groupe lié porte
         # la personne, le retrait individuel ne ferme rien. La garde vit au
