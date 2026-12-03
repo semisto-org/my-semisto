@@ -197,8 +197,11 @@ describe("Rétrospectives", () => {
     const h2 = await screen.findByRole("heading", { level: 2, name: "1. Timeline" });
     await waitFor(() => expect(h2).toHaveFocus());
     expect(within(strip).getByRole("link", { name: "1. Timeline" })).toHaveAttribute("aria-current", "step");
-    expect(screen.getByRole("link", { name: "Ouvrir la rétro dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/61");
     expect(screen.getByText("Étape 2 sur 6")).toBeInTheDocument();
+
+    fireEvent.click(within(strip).getByRole("link", { name: "4. Décisions" }));
+    await waitFor(() => expect(screen.getByRole("heading", { level: 2, name: "4. Décisions" })).toHaveFocus());
+    expect(screen.getByRole("link", { name: "Ouvrir la rétro dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/61");
   });
 
   it("the preparation saves each field as it is written, through PATCH /recordings/:id", async () => {

@@ -8,12 +8,15 @@ import { focus } from "../academy/CadreAcademy";
 import { LoadState, useFeedback, type Feedback } from "../meetings/Common";
 import { useAnnonceDArrivee } from "./annonceDArrivee";
 import { Frame, lien, primaire, retrosPath, titre, useBoardId } from "./Retrospectives";
+import { champ, etiquette, TextField, type Autosave } from "./retroFields";
+import { Aar, Kiss, Timeline } from "./RetrospectiveSteps";
 
 // One retrospective, after v1 `retrospectives#show`: the guided session, one
 // screen per step (`?step=`), the steps strip saying where we are and
 // « Précédent / Suivant » moving the session along. Every field saves itself
 // as it is written (v1 `retro-autosave`), through PATCH /recordings/:id.
-// This first screen carries the preparation; the other steps still open in v1.
+// Preparation, Timeline, After Action Review and KISS are here; the other
+// steps still open in v1.
 
 export const STEP_LABELS: Record<RetroStep, string> = {
   prep: "Préparation",
@@ -27,8 +30,6 @@ export const STEP_LABELS: Record<RetroStep, string> = {
 const NUMBERS: Partial<Record<RetroStep, number>> = { timeline: 1, aar: 2, kiss: 3, decisions: 4 };
 export const stepLabel = (s: RetroStep) => (NUMBERS[s] ? `${NUMBERS[s]}. ${STEP_LABELS[s]}` : STEP_LABELS[s]);
 
-const champ = `w-full min-w-0 rounded-lg border border-loam-300 bg-white px-3 text-[15px] text-loam-800 read-only:bg-loam-50 ${focus}`;
-const etiquette = "text-sm font-bold text-loam-800";
 
 export function Retrospective() {
   const { id, retroId } = useParams();
@@ -56,12 +57,6 @@ export function Retrospective() {
 // ── Saving as one writes ──────────────────────────────────────────────────────
 
 type SaveState = "idle" | "saving" | "saved" | "failed";
-export type Autosave = {
-  // Saved after a pause in typing; `now` saves at once (a field left, a choice).
-  queue: (key: string, fields: RetroFields) => void;
-  now: (key: string, fields: RetroFields) => void;
-  readOnly: boolean;
-};
 
 function useAutosave(data: RetrospectivePage, feedback: Feedback) {
   const save = useSaveRetrospective(data.project.id, data.retrospective.id, data.project.hub_id);
@@ -111,63 +106,6 @@ function useAutosave(data: RetrospectivePage, feedback: Feedback) {
     readOnly: !data.project.writable,
   };
   return { autosave, state };
-}
-
-// A plain text field of the template: typed, it saves after a pause; left, at once.
-export function TextField({
-  id,
-  label,
-  value,
-  field,
-  autosave,
-  rows,
-  hint,
-  wrap,
-  context,
-}: {
-  id: string;
-  label: string;
-  // Said before the label to a screen reader (the row of a grid).
-  context?: string;
-  value: string;
-  field: (v: string) => RetroFields;
-  autosave: Autosave;
-  rows?: number;
-  hint?: string;
-  wrap?: string;
-}) {
-  const [text, setText] = useState(value);
-  const props = {
-    id,
-    value: text,
-    readOnly: autosave.readOnly,
-    "aria-describedby": hint ? `${id}-hint` : undefined,
-    onChange: (e: { target: { value: string } }) => {
-      setText(e.target.value);
-      autosave.queue(id, field(e.target.value));
-    },
-    onBlur: () => {
-      if (text !== value) autosave.now(id, field(text));
-    },
-  };
-  return (
-    <div className={`flex min-w-0 flex-col gap-1 ${wrap ?? ""}`}>
-      <label htmlFor={id} className={etiquette}>
-        {context && (
-          <>
-            <span className="sr-only">{context} :</span>{" "}
-          </>
-        )}
-        {label}
-      </label>
-      {rows ? <textarea {...props} rows={rows} className={`${champ} py-2 [field-sizing:content]`} /> : <input {...props} className={`${champ} min-h-11`} />}
-      {hint && (
-        <p id={`${id}-hint`} className="m-0 text-sm text-loam-600">
-          {hint}
-        </p>
-      )}
-    </div>
-  );
 }
 
 // ── The session ───────────────────────────────────────────────────────────────
@@ -256,6 +194,12 @@ function Session({ data, feedback }: { data: RetrospectivePage; feedback: Feedba
         </h2>
         {step === "prep" ? (
           <Prep data={data} autosave={autosave} href={href} />
+        ) : step === "timeline" ? (
+          <Timeline data={data} autosave={autosave} feedback={feedback} />
+        ) : step === "aar" ? (
+          <Aar data={data} autosave={autosave} />
+        ) : step === "kiss" ? (
+          <Kiss data={data} feedback={feedback} />
         ) : (
           <p className="m-0 text-loam-700">
             Cette étape s'ouvre encore dans l'ancienne version.{" "}
