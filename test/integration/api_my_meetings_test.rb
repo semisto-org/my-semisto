@@ -322,6 +322,67 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     assert_not m["can_comment"]
   end
 
+  test "each comment carries what its ••• menu reads, and the subscribers block sits under the thread" do
+    origine = { "Origin" => "http://www.example.com" }
+    dehors = User.create!(email_address: "dehors@exemple.org", password: "secret-123456", first_name: "Paul", last_name: "Dehors")
+    @hub.memberships.create!(user: dehors, role: "member")
+    nova = User.create!(email_address: "nova-reunion@exemple.org", full_name: "Nova", kind: "ai", password: SecureRandom.hex(16))
+    @hub.memberships.create!(user: nova, role: "member")
+    @project.project_memberships.create!(user: nova)
+    Current.set(user: @orga) { @rec.comment!(creator: @orga, body: "<div>Ordre du jour envoyé.</div>") }
+    post "/api/v1/recordings/#{@rec.id}/comments", params: { body: "<div>Merci</div>" }, headers: origine, as: :json
+    assert_response :created
+
+    m = lire
+    du_orga, le_mien = m["comments"]
+    assert_not du_orga["can_edit"], "on ne corrige que son commentaire"
+    assert_not du_orga["can_trash"]
+    assert le_mien["can_edit"]
+    assert le_mien["can_trash"]
+    assert le_mien["can_boost"]
+    assert_not le_mien["bookmarked"]
+    assert_includes le_mien["notified"], @orga.display_name
+    assert_not_includes le_mien["notified"], @membre.display_name, "l'auteur n'est jamais compté parmi les prévenus"
+
+    post "/api/v1/recordings/#{du_orga["id"]}/bookmark", headers: origine, as: :json
+    post "/api/v1/recordings/#{du_orga["id"]}/boost", params: { content: "👏" }, headers: origine, as: :json
+    patch "/api/v1/recordings/#{du_orga["id"]}", params: { body: "<div>Réécrit</div>" }, headers: origine, as: :json
+    assert_response :forbidden
+    du_orga = lire["comments"].first
+    assert du_orga["bookmarked"]
+    assert_equal [ [ "👏", true ] ], du_orga["boosts"].map { |b| b.values_at("content", "mine") }
+
+    patch "/api/v1/recordings/#{le_mien["id"]}", params: { body: "<div>Merci beaucoup</div>" }, headers: origine, as: :json
+    assert_response :success
+    assert_includes lire["comments"].last["body_html"], "Merci beaucoup"
+
+    sub = lire["subscription"]
+    assert sub["subscribed"]
+    assert sub["can_subscribe"]
+    assert_equal sub["subscribers"].size, sub["sentence"][/\d+/].to_i
+    ids = sub["candidates"].map { |c| c["id"] }
+    assert_equal @project.mentionable_users.reject(&:ai?).map(&:id).sort, ids.sort, "la pièce fermée : qui peut voir la réunion"
+    assert_not_includes ids, nova.id, "Nova ne lit aucune notification"
+    assert_includes ids, @orga.id
+    assert_not_includes ids, dehors.id, "invite_only : personne du dehors"
+
+    post "/api/v1/recordings/#{@rec.id}/subscription", params: { user_id: dehors.id }, headers: origine, as: :json
+    assert_response :forbidden
+    assert_equal "not_subscribable", JSON.parse(response.body).dig("error", "code")
+    assert_not @rec.subscribed?(dehors)
+
+    delete "/api/v1/recordings/#{@rec.id}/subscription", params: { user_id: @orga.id }, headers: origine, as: :json
+    assert_response :no_content
+    assert_not lire["subscription"]["candidates"].find { |c| c["id"] == @orga.id }["subscribed"]
+    post "/api/v1/recordings/#{@rec.id}/subscription", params: { user_id: @orga.id }, headers: origine, as: :json
+    assert_response :no_content
+    assert @rec.reload.subscribed?(@orga)
+
+    delete "/api/v1/recordings/#{@rec.id}/subscription", headers: origine, as: :json
+    assert_response :no_content
+    assert_not lire["subscription"]["subscribed"], "sans user_id, sa propre souscription"
+  end
+
   test "the agenda proposals: who proposes, who decides, where a postponement lands" do
     origine = { "Origin" => "http://www.example.com" }
     prochaine = reunion("Réunion d'équipe : décembre", 5.days.from_now)

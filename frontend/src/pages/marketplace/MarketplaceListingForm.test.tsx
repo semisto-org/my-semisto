@@ -200,9 +200,12 @@ describe("Marketplace listing form", () => {
     const input = screen.getByTestId("marketplace-photos");
     const pdf = new File(["x"], "notes.pdf", { type: "application/pdf" });
     fireEvent.change(input, { target: { files: [pdf] } });
+    const titleError = screen.getByText("Titre doit être rempli(e)");
     const wrong = await screen.findByText("notes.pdf n'est pas une photo (JPEG, PNG, WebP ou HEIC).");
     expect(wrong).toHaveAttribute("role", "alert");
     expect(text("Titre")).toHaveAccessibleDescription("Titre doit être rempli(e)");
+    // The title's error is not remounted, so it is not said again.
+    expect(screen.getByText("Titre doit être rempli(e)")).toBe(titleError);
     // The same wrong file again, the focus already on the field: a new alert.
     fireEvent.change(input, { target: { files: [pdf] } });
     await waitFor(() => expect(screen.getByText("notes.pdf n'est pas une photo (JPEG, PNG, WebP ou HEIC).")).not.toBe(wrong));

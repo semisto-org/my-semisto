@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef } from "react";
 
 // Une confirmation dans la page, à la place de `window.confirm` : le texte,
-// le geste et « Annuler », posés sous le bouton qui l'a ouverte. Le geste
+// le geste et « Annuler » (ou `libelleRetour`, quand le geste dit déjà
+// « Annuler… »), posés sous le bouton qui l'a ouverte. Le geste
 // prend le focus à l'ouverture ; Échap ou « Annuler » referment, et l'écran
 // rend alors le focus au bouton d'origine (`onAnnuler`).
 const base =
@@ -16,6 +17,7 @@ export function ConfirmationEnLigne({
   onAnnuler,
   testId,
   nommeeParLaQuestion = false,
+  libelleRetour = "Annuler",
 }: {
   texte: string;
   libelle: string;
@@ -26,6 +28,7 @@ export function ConfirmationEnLigne({
   testId?: string;
   // Le groupe prend la question pour nom (aria-labelledby) plutôt que le geste.
   nommeeParLaQuestion?: boolean;
+  libelleRetour?: string;
 }) {
   const geste = useRef<HTMLButtonElement>(null);
   const question = useId();
@@ -60,7 +63,7 @@ export function ConfirmationEnLigne({
           {envoi ? "En cours…" : libelle}
         </button>
         <button type="button" onClick={onAnnuler} className={`${base} border border-loam-900/20 text-loam-900`}>
-          Annuler
+          {libelleRetour}
         </button>
       </div>
     </div>

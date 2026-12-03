@@ -30,6 +30,22 @@ export type ListingPage = {
   reward: string | null;
   moderator: boolean;
   can_request: boolean;
+  // « Je prends », for someone else's published listing (null otherwise).
+  request: ListingRequest | null;
+};
+
+export type ListingRequest = {
+  booked: string[];
+  open_order: { id: number; text: string } | null;
+  sold_out: boolean;
+  rental: boolean;
+  today: string;
+  max_quantity: number;
+  payment_kinds: { value: "semos" | "donation"; label: string }[];
+  seller_first_name: string;
+  message_label: string;
+  message_placeholder: string;
+  hint: string;
 };
 
 export type ListingValues = {

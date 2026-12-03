@@ -6,13 +6,14 @@ import { useListingStatus, useMarketplaceListing, type ListingPage } from "../..
 import { RichText } from "../../components/RichText";
 import { useAlertText, useAnnouncer } from "../../lib/announce";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
+import { RequestForm } from "./RequestForm";
 
 // The page of a marketplace listing in v2, after the v1 screen
 // (app/views/my_semisto/marketplace/show.html.erb): the moderation notice at
 // the top, the photos, the essentials (kind, status, price, place, quantity),
 // who offers it, and the description. The author corrects, withdraws and puts
-// it back online here. Asking for it (« Je prends ») and moderating it stay on
-// the v1 page for now: here, a link.
+// it back online here; another member asks for it here (« Je prends »).
+// Moderating it stays on the v1 page for now: here, a link.
 
 const button =
   "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-bold no-underline focus-visible:outline-2 focus-visible:outline-brand-600";
@@ -182,21 +183,7 @@ function Listing({ l, titleRef }: { l: ListingPage; titleRef: RefObject<HTMLHead
             </div>
           </section>
 
-          {l.can_request && (
-            <section aria-labelledby="marketplace-request-label" className={`${card} flex flex-col gap-2`} data-testid="marketplace-request">
-              <h2 id="marketplace-request-label" className="m-0 text-lg font-black text-brand-800">
-                Je prends
-              </h2>
-              <p className="m-0 text-sm text-loam-700">
-                {l.author.name} accepte d'abord. Rien n'est payé avant que tu confirmes « Reçu ».
-              </p>
-              <p className="m-0">
-                <a href={V1Marketplace.annonce(l.id)} className={`${button} bg-brand-600 text-white`}>
-                  Faire ma demande
-                </a>
-              </p>
-            </section>
-          )}
+          {l.request && <RequestForm listingId={l.id} r={l.request} />}
 
           {l.reward && (
             <p className="m-0 text-sm text-loam-700" data-testid="marketplace-reward">
