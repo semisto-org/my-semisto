@@ -201,6 +201,7 @@ import { Chatbots } from "../pages/chats/Chatbots";
 import { ModifierSondage, NouveauSondage } from "../pages/outils/FormulaireSondage";
 import { Shell } from "./Shell";
 import { PlaybookAccueil, PlaybookChapitre, PlaybookHistorique, PlaybookPage } from "../pages/playbook/Playbook";
+import { PlaybookChapitreModifier, PlaybookChapitreNouveau, PlaybookCorbeille, PlaybookPageModifier, PlaybookPageNouvelle } from "../pages/playbook/PlaybookEcrire";
 
 export const routes = [
   {
@@ -299,6 +300,11 @@ export const routes = [
       { path: "playbook/pages/:id", element: <PlaybookPage /> },
       { path: "playbook/pages/:id/historique", element: <PlaybookHistorique /> },
       { path: "network/nova", element: <NovaReseau /> },
+      { path: "playbook/corbeille", element: <PlaybookCorbeille /> },
+      { path: "playbook/chapitres/nouveau", element: <PlaybookChapitreNouveau /> },
+      { path: "playbook/chapitres/:id/modifier", element: <PlaybookChapitreModifier /> },
+      { path: "playbook/chapitres/:id/pages/nouvelle", element: <PlaybookPageNouvelle /> },
+      { path: "playbook/pages/:id/modifier", element: <PlaybookPageModifier /> },
       { path: "marketplace", element: <Marketplace /> },
       { path: "marketplace/new", element: <MarketplaceListingForm key="new" /> },
       { path: "marketplace/orders", element: <MarketplaceOrders /> },

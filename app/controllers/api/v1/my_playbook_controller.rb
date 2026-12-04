@@ -8,7 +8,7 @@ module Api
     # Les droits sont ceux de la v1 (`PlaybookAccess`) : qui n'est pas lecteur du
     # Playbook du hub (pas membre, ou pas de projet QG) reçoit 404 ; une page en
     # brouillon ou à valider n'existe pas pour qui ne peut pas l'écrire (404).
-    # Ouvrir une page compte une visite, comme la v1. « J'ai lu » est refusé en
+    # Ouvrir un chapitre ou une page compte une visite, comme la v1. « J'ai lu » est refusé en
     # prise d'identité (403 `impersonation_refused`) : ce serait dire qu'un autre
     # a lu la page.
     class MyPlaybookController < BaseController
@@ -23,6 +23,7 @@ module Api
       end
 
       def chapter
+        note_visit(@recording)
         render json: { playbook_chapter: vue.chapitre(@recording) }
       end
 
