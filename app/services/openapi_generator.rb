@@ -1659,6 +1659,27 @@ class OpenapiGenerator
           } } } }
         }
       },
+      "/my/experience/{id}/attendance" => {
+        "get" => {
+          "summary" => "Attendance of my Semisto Experience activity (v1 ExperienceController#attendance): one column per session day, one row per " \
+                       "active registrant (names only). 404 unless the activity is mine. Same member rules as /my/experience. Requires projecto. " \
+                       "experience_attendance {activity_id, title, subtitle, back {label, href}, empty (sentence) or null, not_yet (sentence when no " \
+                       "day has come) or null, people_label, entries [{id, label, long_label or null, open}], participants [{id, name, present " \
+                       "[entry ids]}], count (sentence) or null, save_label}. A day opens for ticking from its date.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "put" => {
+          "summary" => "Save the attendance (v1 #save_attendance): present lists the ticked boxes as \"entryId-participantId\"; every open day " \
+                       "is rewritten from it (unticked means absent), days still to come are left as they are. 403 impersonation_refused while " \
+                       "impersonating. Returns 200 " \
+                       "{experience_attendance, notice}.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+          "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
+            "type" => "object", "required" => %w[present],
+            "properties" => { "present" => { "type" => "array", "items" => { "type" => "string" } } }
+          } } } }
+        }
+      },
       "/my/activities" => { "get" => {
         "summary" => "My Academy activities, member side (v1 /my/academy), as MySemisto::AccessibleActivities reads them for MY member record, all hubs: " \
                      "activities I am registered to, that I lead, or that I was granted access to. Association members only (403 not_a_member, except " \

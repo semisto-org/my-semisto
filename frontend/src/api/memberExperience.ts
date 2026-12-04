@@ -142,3 +142,40 @@ export function useEcrireAuRelais(id: string | undefined, relayId: string | unde
     },
   });
 }
+
+// Les présences d'une session (GET/PUT /my/experience/:id/attendance,
+// app/models/experience_attendance_screen.rb) : une colonne par séance, une ligne par inscrit.
+export type PresencesExperience = {
+  activity_id: number;
+  title: string;
+  subtitle: string;
+  back: { label: string; href: string };
+  empty: string | null;
+  not_yet: string | null;
+  people_label: string;
+  entries: { id: number; label: string; long_label: string | null; open: boolean }[];
+  participants: { id: number; name: string; present: number[] }[];
+  count: string | null;
+  save_label: string;
+};
+
+const clePresences = (id: string | undefined) => ["my-experience", id, "attendance"] as const;
+const cheminPresences = (id: string | undefined) => `/my/experience/${encodeURIComponent(id ?? "")}/attendance`;
+
+export function usePresencesExperience(id: string | undefined) {
+  return useQuery<PresencesExperience>({
+    queryKey: clePresences(id),
+    enabled: !!id,
+    queryFn: ({ signal }) => api<{ experience_attendance: PresencesExperience }>(cheminPresences(id), { signal }).then((r) => r.experience_attendance),
+  });
+}
+
+// Enregistrer : `present` liste les cases cochées (« séance-inscrit ») ; la réponse porte les présences relues.
+export function useEnregistrerPresences(id: string | undefined) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (present: string[]) =>
+      api<{ experience_attendance: PresencesExperience; notice: string }>(cheminPresences(id), { method: "PUT", body: { present } }),
+    onSuccess: (r) => client.setQueryData(clePresences(id), r.experience_attendance),
+  });
+}

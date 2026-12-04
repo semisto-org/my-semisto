@@ -14,10 +14,10 @@ module Api
     class MyExperienceController < BaseController
       before_action -> { require_scope!(:projecto) }
       before_action :load_space
-      before_action :load_session, only: %i[show email conversation write]
+      before_action :load_session, only: %i[show email conversation write attendance save_attendance]
       before_action :load_relay, only: %i[conversation write]
       before_action :require_screen!, only: %i[email write]
-      before_action :refuse_impersonation!, only: %i[email write]
+      before_action :refuse_impersonation!, only: %i[email write save_attendance]
       rate_limit to: 10, within: 1.hour, only: :email, store: MySemisto::CarpoolingParticipants::Cadence, name: "experience-email",
                  by: -> { Current.user&.id || request.remote_ip },
                  with: -> { render_error("rate_limited", :too_many_requests, message: I18n.t("my_semisto.experience.email.too_many")) }
@@ -81,6 +81,20 @@ module Api
                        notice: I18n.t("my_semisto.experience.messages.sent", name: @relay.participant_name) }, status: :created
       end
 
+      # Les présences, par séance (`ExperienceController#attendance`).
+      def attendance
+        render json: { experience_attendance: ExperienceAttendanceScreen.new(@proposal).as_json }
+      end
+
+      # Cocher les présences (`#save_attendance`) : chaque séance ouverte est
+      # réécrite d'après les cases reçues ; une séance à venir ne bouge pas.
+      def save_attendance
+        screen = ExperienceAttendanceScreen.new(@proposal)
+        screen.save!(params[:present])
+        render json: { experience_attendance: ExperienceAttendanceScreen.new(@proposal).as_json,
+                       notice: I18n.t("my_semisto.experience.attendance.saved") }
+      end
+
       private
 
       # Le fil d'un inscrit de CETTE activité, encore ouvert ; un autre relais → 404.
@@ -94,7 +108,7 @@ module Api
 
       def refuse_impersonation!
         return if performed? || !impersonation?
-        render_error("impersonation_refused", :forbidden, message: I18n.t("my_semisto.academy.impersonation_refused"))
+        render_error("impersonation_refused", :forbidden, message: I18n.t("my_semisto.experience.impersonation_refused"))
       end
 
       def load_space
