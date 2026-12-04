@@ -179,6 +179,26 @@ class ApiImpersonationsTest < ActionDispatch::IntegrationTest
 
   # Le message de la v1 suit l'écran que le geste recharge : la page de l'app
   # le reçoit une fois (méta lue par `MessageDeNavigation`), échappé.
+  # Une barre oblique inverse dans un nom ne devient pas une référence arrière
+  # (barre oblique inverse puis accent grave) qui recopierait la tête de la page dans l'attribut.
+  test "un nom avec des barres obliques inverses passe tel quel dans le message de la page" do
+    html_avant = SpaController.html_path
+    SpaController.html_path = file_fixture("spa.html")
+    @cible.update!(first_name: "Noe \\` x", last_name: "Dupont")
+    sign_in_as @superadmin
+    demarrer
+    delete "/api/v1/impersonation", as: :json, headers: ecran
+    message, cible = corps.values_at("message", "redirect")
+    assert_includes message, "Noe \\` x"
+
+    get cible
+    doc = Nokogiri::HTML(response.body)
+    assert_equal message, doc.at_css('meta[name="flash-notice"]')["content"]
+    assert_equal 1, doc.css("title").size
+  ensure
+    SpaController.html_path = html_avant
+  end
+
   test "le message de sortie passe à la page de l'app rechargée, une seule fois" do
     html_avant = SpaController.html_path
     SpaController.html_path = file_fixture("spa.html")

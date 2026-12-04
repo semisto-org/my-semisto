@@ -29,6 +29,8 @@ class SpaController < ApplicationController
   def avec_flash(html)
     notice = flash[:notice].presence
     return html unless notice.is_a?(String)
-    html.sub("</head>", %(<meta name="flash-notice" content="#{ERB::Util.html_escape(notice)}"></head>))
+    # La forme bloc : en chaîne, le remplacement de `sub` lirait les barres
+    # obliques inverses comme des références arrière, et un nom les porterait dans la page.
+    html.sub("</head>") { %(<meta name="flash-notice" content="#{ERB::Util.html_escape(notice)}"></head>) }
   end
 end
