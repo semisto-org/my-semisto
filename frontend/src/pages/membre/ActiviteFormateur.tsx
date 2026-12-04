@@ -97,13 +97,13 @@ function Entete({ a, titre }: { a: Donnees; titre: React.RefObject<HTMLHeadingEl
       </div>
       {a.experience_href && (
         <div className="border-t border-loam-100 px-6 py-1">
-          <a
-            href={a.experience_href}
+          <Link
+            to={a.experience_href.replace(/^\/app/, "")}
             className={`inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[#B01A19] underline ${focus}`}
             data-testid="formateur-experience"
           >
             Suivre ma session Semisto Experience
-          </a>
+          </Link>
         </div>
       )}
     </section>

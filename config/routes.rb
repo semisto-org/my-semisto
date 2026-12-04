@@ -2714,6 +2714,9 @@ end
       # v2 : « Mes activités » (Academy, côté membre).
       get "my/trainer", to: "my_trainer#index"
       get "my/trainer/:id", to: "my_trainer#show", constraints: { id: /\d+/ }
+      get "my/experience", to: "my_experience#index"
+      get "my/experience/:id", to: "my_experience#show", constraints: { id: /\d+/ }
+      post "my/experience/:id/email", to: "my_experience#email", constraints: { id: /\d+/ }
       get "my/activities", to: "my_activities#index"
       get "my/activities/:id", to: "my_activities#show", constraints: { id: /\d+/ }
       post "my/activities/:id/sessions/:session_id/feedback", to: "my_activities#feedback", constraints: { id: /\d+/, session_id: /\d+/ }

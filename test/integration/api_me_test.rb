@@ -55,6 +55,16 @@ class ApiMeTest < ActionDispatch::IntegrationTest
     assert_equal false, JSON.parse(response.body).dig("me", "espace_formateur")
   end
 
+  test "espace_experience follows the v1 menu entry: an invited Semisto Experience trainer" do
+    get "/api/v1/me", headers: @auth
+    assert_equal false, JSON.parse(response.body).dig("me", "espace_experience")
+
+    contact = @hub.contacts.create!(kind: "person", first_name: "Julien", last_name: "Greffeur", email: @user.member.email)
+    ExperienceTrainer.for_contact!(hub: @hub, contact: contact)
+    get "/api/v1/me", headers: @auth
+    assert_equal true, JSON.parse(response.body).dig("me", "espace_experience")
+  end
+
   test "effective scopes are carried ∩ real rights — a scope without grant is absent" do
     get "/api/v1/me", headers: @auth
     me = JSON.parse(response.body)["me"]

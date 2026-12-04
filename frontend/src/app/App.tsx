@@ -161,6 +161,8 @@ import { MemberActivities } from "../pages/membre/MemberActivities";
 import { MemberActivity } from "../pages/membre/MemberActivity";
 import { EspaceFormateur } from "../pages/membre/EspaceFormateur";
 import { ActiviteFormateur } from "../pages/membre/ActiviteFormateur";
+import { Experience } from "../pages/membre/Experience";
+import { ExperienceSession } from "../pages/membre/ExperienceSession";
 import { Annuaire } from "../pages/membre/Annuaire";
 import { FicheMembre } from "../pages/membre/FicheMembre";
 import { MaCarte } from "../pages/membre/MaCarte";
@@ -254,6 +256,8 @@ export const routes = [
       { path: "member/activities/:id", element: <MemberActivity /> },
       { path: "member/trainer", element: <EspaceFormateur /> },
       { path: "member/trainer/:id", element: <ActiviteFormateur /> },
+      { path: "member/experience", element: <Experience /> },
+      { path: "member/experience/:id", element: <ExperienceSession /> },
       { path: "member/directory", element: <Annuaire />, children: [{ path: ":id", element: <FicheMembre /> }] },
       { path: "member/profile", element: <MonProfil /> },
       { path: "member/membership", element: <MonAdhesion /> },

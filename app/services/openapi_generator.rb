@@ -1527,13 +1527,44 @@ class OpenapiGenerator
       } },
       "/my/trainer/{id}" => { "get" => {
         "summary" => "One activity in my trainer space (v1 /my/trainer/{id}): an activity I lead, else 404 (never 403). Same member rules as /my/trainer. " \
-                     "Requires projecto. Read only. trainer_activity {id, name, type, status, experience_href (the Semisto Experience follow-up when a " \
+                     "Requires projecto. Read only. trainer_activity {id, name, type, status, experience_href (/app/member/experience/{id}, when a " \
                      "proposal of mine was selected) or null, dates (when there is no session) or null, sessions [{id, line, title, cancelled, album_url, " \
                      "album_input}], places, seats {confirmed, hint, capacity, awaiting}, general_documents [document], session_documents [{session_id, " \
                      "label, documents}], documents_empty, trainer_tools {max_bytes, sessions} or null, cannot_upload (why not, when I am also registered) " \
                      "or null}. Documents are those of /my/activities/{id}; the gestures (deposit, removal, album) go through /my/activities/{id}/documents " \
                      "and /my/activities/{id}/sessions/{session_id}/album.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/experience" => { "get" => {
+        "summary" => "Semisto Experience, member side (v1 /my/experience): the activities where a proposal of mine (an ExperienceTrainer of my " \
+                     "contacts, member_id or email, all hubs) was selected, upcoming then past, my proposals under review, and my link to propose on " \
+                     "another date. Association members only (403 not_a_member, except while impersonating); 404 no_member without a member record; " \
+                     "404 not_a_trainer when I am no Experience trainer. Requires projecto. Read only. experience {subtitle, sections [{key (upcoming|past), " \
+                     "label, sessions [{id, name, cancelled (label) or null, date, place or null, registered (upcoming only) or null, href}]}] (empty " \
+                     "sections left out), pending_label, pending [{id, title, date, status}], empty (sentence when there is nothing) or null, propose [{label, href}]}."
+      } },
+      "/my/experience/{id}" => { "get" => {
+        "summary" => "One Semisto Experience activity of mine (v1 /my/experience/{id}): {id} is the activity; 404 unless my proposal is the selected " \
+                     "one (never 403). Same member rules as /my/experience. Requires projecto. Read only. experience_session {id, name, subtitle, " \
+                     "cancelled_notice or null, registrants {title, gauge, below_min or null, people [{relay_id, name, messages or null, replied or null, " \
+                     "write, href}] (names only, never contact details), none, privacy}, after {title, body, links [{key, label, href}]}, documents " \
+                     "{title, body, label, href}, profitability (before the day, not cancelled) {title, hint, headers, rows [{key (now|min|max), label, " \
+                     "revenue, costs, share}], note} or null, statement (from the day, or once cancelled) {title, status, no_rule or null, figures " \
+                     "[{key, label, amount}] or null, footnote, invoice {key (invoice|volunteer), title, lines, hint}} or null, feedbacks {title, summary, " \
+                     "max, items [{id, rating, comment}], privacy} (anonymous) or null, email {title, hint, subject_label, body_label, send_label, " \
+                     "confirm, can_send, history_title, history [{id, subject, meta, body}]}}. Amounts are written, in euros.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/experience/{id}/email" => { "post" => {
+        "summary" => "« Écrire aux inscrits » (v1 ExperienceController#email): one email per registrant through their relay (nobody sees the " \
+                     "others' addresses), copy to the coordination. Screen only (403 screen_only for a token); 403 impersonation_refused while " \
+                     "impersonating; 10 per hour per person (429 rate_limited with its message). 422 nobody (no registrant with an email) or " \
+                     "invalid_email {message, fields}. Returns 201 {experience_session, notice}.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
+          "type" => "object", "required" => %w[subject body],
+          "properties" => { "subject" => { "type" => "string" }, "body" => { "type" => "string" } }
+        } } } }
       } },
       "/my/activities" => { "get" => {
         "summary" => "My Academy activities, member side (v1 /my/academy), as MySemisto::AccessibleActivities reads them for MY member record, all hubs: " \

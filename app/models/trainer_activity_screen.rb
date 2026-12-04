@@ -27,7 +27,7 @@ class TrainerActivityScreen
       name: activity.name,
       type: activity.training_type&.name.presence,
       status: { key: activity.academy_status.to_s, label: my_semisto_status_label(activity.academy_status), color: my_semisto_status_color(activity.academy_status) },
-      experience_href: experience? ? "/my/experience/#{activity.id}" : nil,
+      experience_href: experience? ? "/app/member/experience/#{activity.id}" : nil,
       dates: entries.any? ? nil : trainer_activity_dates(activity, entries),
       sessions: sessions.map do |recording|
         entry = recording.recordable

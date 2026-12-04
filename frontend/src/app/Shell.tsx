@@ -39,6 +39,8 @@ const ESPACE_MEMBRE: Entry = { label: "Espace membre", icon: "espaceMembre", to:
 // « Espace formateur » : l'entrée permanente du menu membre de la v1, pour qui
 // anime une activité Academy (`me.espace_formateur`).
 const ESPACE_FORMATEUR: Entry = { label: "Espace formateur", icon: "espaceFormateur", to: "/member/trainer" };
+// « Semisto Experience » : de même, pour un·e formateur·rice Experience invité·e (`me.espace_experience`).
+const ESPACE_EXPERIENCE: Entry = { label: "Semisto Experience", icon: "espaceExperience", to: "/member/experience" };
 
 // « Mon compte » : l'écran v2 « Compte et réglages ».
 const COMPTE: Entry = { label: "Mon compte", icon: "compte", to: "/account" };
@@ -134,6 +136,16 @@ export function Shell() {
             <Icon name={ESPACE_FORMATEUR.icon} />
           </NavLink>
         )}
+        {me.data?.espace_membre && me.data.espace_experience && (
+          <NavLink
+            to="/member/experience"
+            className={({ isActive }) => `${itemClass} ${isActive ? actif : ""}`}
+            aria-label={ESPACE_EXPERIENCE.label}
+            title={ESPACE_EXPERIENCE.label}
+          >
+            <Icon name={ESPACE_EXPERIENCE.icon} />
+          </NavLink>
+        )}
         {/* L'avatar mène à « Compte et réglages », comme le menu perso de la v1. */}
         {me.data && (
           <NavLink
@@ -175,6 +187,7 @@ export function Shell() {
         <MenuPlus
           entrees={[...entrees.filter((e) => !estPrimaire(e)), ...PERSONNELLES, ...(me.data?.espace_membre ? [ESPACE_MEMBRE] : []),
             ...(me.data?.espace_membre && me.data.espace_formateur ? [ESPACE_FORMATEUR] : []),
+            ...(me.data?.espace_membre && me.data.espace_experience ? [ESPACE_EXPERIENCE] : []),
             COMPTE,
           ]}
           actif={actif}
