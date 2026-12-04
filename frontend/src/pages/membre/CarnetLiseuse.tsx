@@ -97,6 +97,11 @@ function PagesDuCarnet({ url, titre }: { url: string; titre: string }) {
   const [doc, setDoc] = useState<Document | null>(null);
   const [etat, setEtat] = useState<"ouverture" | "pret" | "erreur">("ouverture");
   const [essai, setEssai] = useState(0);
+  // « Réessayer » reste monté pendant le nouvel essai (occupé), garde le focus
+  // si l'essai échoue encore ; réussi, le focus va aux pages.
+  const [relance, setRelance] = useState(false);
+  const [echecs, setEchecs] = useState(0);
+  const relanceEnCours = useRef(false);
   const [zoom, setZoom] = useState(1);
   const zoomCourant = useRef(zoom);
 
@@ -115,9 +120,14 @@ function PagesDuCarnet({ url, titre }: { url: string; titre: string }) {
         if (!vivant) return void ouvert.destroy();
         setDoc(ouvert);
         setEtat("pret");
+        setRelance(false);
       } catch (e) {
         console.error(e);
-        if (vivant) setEtat("erreur");
+        if (!vivant) return;
+        relanceEnCours.current = false;
+        setEtat("erreur");
+        setEchecs((n) => n + 1);
+        setRelance(false);
       }
     })();
     return () => {
@@ -125,6 +135,13 @@ function PagesDuCarnet({ url, titre }: { url: string; titre: string }) {
       void ouvert?.destroy();
     };
   }, [url, essai]);
+
+  // Un nouvel essai réussi : le bouton s'en va, le focus va au groupe des pages.
+  useEffect(() => {
+    if (etat !== "pret" || !relanceEnCours.current) return;
+    relanceEnCours.current = false;
+    pages.current?.focus();
+  }, [etat]);
 
   // Une place par page, à la bonne taille, puis le dessin à l'approche de l'écran.
   useEffect(() => {
@@ -240,18 +257,23 @@ function PagesDuCarnet({ url, titre }: { url: string; titre: string }) {
         </p>
       )}
       {etat === "erreur" && (
-        <div role="alert" className="flex flex-col items-center gap-3 py-10 text-center text-sm text-loam-700" data-testid="carnet-reader-status">
-          <p className="m-0">Le carnet n'a pas pu s'ouvrir. Réessaie ; si ça persiste, préviens l'équipe.</p>
+        <div className="flex flex-col items-center gap-3 py-10 text-center text-sm text-loam-700" data-testid="carnet-reader-status">
+          <p key={echecs} role="alert" className="m-0">
+            Le carnet n'a pas pu s'ouvrir. Réessaie ; si ça persiste, préviens l'équipe.
+          </p>
           <button
             type="button"
+            aria-disabled={relance || undefined}
             onClick={() => {
-              setEtat("ouverture");
+              if (relance) return;
+              relanceEnCours.current = true;
+              setRelance(true);
               setEssai((n) => n + 1);
             }}
-            className="inline-flex min-h-11 items-center rounded-full bg-brand-600 px-4 font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+            className="inline-flex min-h-11 items-center rounded-full bg-brand-600 px-4 font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 aria-disabled:opacity-60"
             data-testid="carnet-reader-retry"
           >
-            Réessayer
+            {relance ? "Nouvel essai…" : "Réessayer"}
           </button>
         </div>
       )}

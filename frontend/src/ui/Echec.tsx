@@ -8,7 +8,8 @@ import { useRef } from "react";
 // repart, si bien qu'un échec choisi sur `isError` disparaîtrait sous le doigt
 // pendant le nouvel essai et emporterait le focus. Ici le bouton reste monté
 // (aria-disabled plutôt que disabled) et dit qu'il travaille ; un nouvel échec
-// redit l'alerte (son texte, clé sur le nombre d'échecs, est remonté) et le
+// redit l'alerte (le paragraphe `role="alert"`, clé sur le nombre d'échecs,
+// est remonté ; le bouton n'y est pas, ses libellés ne sont pas lus) et le
 // focus reste sur le bouton.
 export type RequeteRelancable = { refetch: () => Promise<unknown>; isFetching: boolean; errorUpdateCount: number };
 
@@ -22,8 +23,8 @@ export function Echec({ quoi, requete, testId }: { quoi: string; requete: Requet
     void requete.refetch().then(() => bouton.current?.focus());
   };
   return (
-    <div role="alert" className="flex flex-wrap items-center gap-3" data-testid={testId}>
-      <p key={requete.errorUpdateCount} className="m-0">
+    <div className="flex flex-wrap items-center gap-3" data-testid={testId}>
+      <p key={requete.errorUpdateCount} role="alert" className="m-0">
         Impossible de charger {quoi}.
       </p>
       <button

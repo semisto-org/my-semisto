@@ -264,20 +264,54 @@ describe("Carnets de l'Espace Membre", () => {
     expect(screen.queryByTestId("carnet-thanks")).toBeNull();
   });
 
-  it("un PDF qui ne s'ouvre pas se dit, avec « Réessayer » qui relance l'ouverture", async () => {
-    const tentatives: number[] = [];
+  it("un PDF qui ne s'ouvre pas : « Réessayer » reste monté et garde le focus, puis le focus va aux pages", async () => {
+    let issue: { echoue: boolean; relacher: () => void } = { echoue: true, relacher: () => {} };
+    let tentatives = 0;
     pdf.ouvrir = () => {
-      tentatives.push(1);
-      return Promise.reject(new Error("réseau"));
+      tentatives += 1;
+      if (tentatives === 1) return Promise.reject(new Error("réseau"));
+      return new Promise((ok, ko) => {
+        issue.relacher = () => (issue.echoue ? ko(new Error("réseau")) : ok({ numPages: 0, getPage: async () => ({}), destroy: async () => {} }));
+      });
     };
     vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
     stub({ "/my/notebooks/7": { status: 200, body: { notebook: liseuse({ etat: "sans_auteur", compte: null }) } } });
     renderPage("/member/notebooks/7");
-    fireEvent.click(await screen.findByTestId("carnet-reader-retry"));
-    await waitFor(() => expect(tentatives.length).toBe(2));
-    expect(await screen.findByRole("alert")).toBeTruthy();
-    expect(screen.getByRole("group", { name: "Pages du carnet" }).getAttribute("tabindex")).toBe("0");
+    const bouton = await screen.findByTestId("carnet-reader-retry");
+    const premiere = screen.getByRole("alert");
+    bouton.focus();
+
+    // Nouvel essai qui échoue encore : le même bouton, occupé, puis libre ; le focus y reste ; l'alerte est redite.
+    fireEvent.click(bouton);
+    await waitFor(() => expect(bouton.getAttribute("aria-disabled")).toBe("true"));
+    expect(bouton.textContent).toBe("Nouvel essai…");
+    expect(document.activeElement).toBe(bouton);
+    await act(async () => issue.relacher());
+    await waitFor(() => expect(bouton.getAttribute("aria-disabled")).toBeNull());
+    expect(bouton.isConnected).toBe(true);
+    expect(document.activeElement).toBe(bouton);
+    expect(screen.getByRole("alert")).not.toBe(premiere);
+    expect(screen.getByRole("alert").textContent).toContain("Le carnet n'a pas pu s'ouvrir.");
+
+    // Puis réussi : le bouton s'en va, le focus va au groupe des pages.
+    issue = { echoue: false, relacher: () => {} };
+    fireEvent.click(bouton);
+    await waitFor(() => expect(bouton.getAttribute("aria-disabled")).toBe("true"));
+    await act(async () => issue.relacher());
+    await waitFor(() => expect(screen.queryByTestId("carnet-reader-retry")).toBeNull());
+    const groupe = screen.getByRole("group", { name: "Pages du carnet" });
+    await waitFor(() => expect(document.activeElement).toBe(groupe));
+    expect(groupe.getAttribute("tabindex")).toBe("0");
     expect(screen.getByRole("button", { name: "Agrandir les pages" })).toBeTruthy();
+    expect(tentatives).toBe(3);
     pdf.ouvrir = () => new Promise<never>(() => {});
   });
 
