@@ -16,6 +16,12 @@ module Api
       before_action { require_scope!(:projecto) }
       before_action :set_campfire
       before_action :set_chatbot, only: %i[update regenerate destroy]
+      # Un refus de validation nomme aussi ses champs (`fields`), pour que l'écran
+      # marque et rende le focus au champ fautif plutôt qu'au bouton.
+      rescue_from ActiveRecord::RecordInvalid do |e|
+        render_error("invalid", :unprocessable_content, messages: e.record.errors.full_messages,
+                     fields: e.record.errors.attribute_names.map(&:to_s))
+      end
 
       # L'écran (`/app/chats/:id/chatbots`, jeton de session) reçoit aussi ce
       # qu'il affiche comme la v1 : le salon et son projet, et l'URL de webhook
@@ -56,6 +62,10 @@ module Api
         return if performed?
 
         @recording = visible_recordings.where(recordable_type: "Campfire").find(params[:recording_id])
+        # Un salon à la corbeille, ou dont l'outil Chat est coupé dans le hub, n'a
+        # plus de chatbots à gérer : 404, comme si le salon n'existait pas.
+        raise ActiveRecord::RecordNotFound if @recording.status == "trashed"
+        raise ActiveRecord::RecordNotFound if Tool.disabled_kinds_for(Current.hub).include?(@recording.tool_kind)
         @campfire = @recording.recordable
       end
 

@@ -131,6 +131,24 @@ class ChatbotsWebTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?][data-testid=chatbots-link]", "/app/chats/#{@campfire.recording.id}/chatbots"
   end
 
+  test "qui ne fait que lire le projet ne se voit pas proposer « Chatbots »" do
+    autre = users(:two)
+    memberships(:one_wallonie).update_column(:role, "member") # un admin du hub écrit partout
+    salon = Current.set(user: autre, hub: @hub) do
+      fermé = Project.create!(hub: @hub, name: "Standard fermé", kind: "circle", creator: autre, access: "invite_only")
+      fermé.project_memberships.find_or_create_by!(user: autre)
+      fermé.install_tool!(kind: "campfire", name: "Chat fermé", creator: autre).root_recording
+    end
+    sign_in_as @user
+    post switch_hub_path(@hub)
+
+    get campfire_path(salon)
+    assert_response :success
+    # La barre d'outils d'un lecteur n'a pas de menu du tout : l'entrée n'y est pas.
+    assert_select "[data-testid=pt-lecture-seule]"
+    assert_select "[data-testid=chatbots-link]", false
+  end
+
   test "l'écran (session) reçoit le salon, son projet et l'URL de webhook de chaque bot ; un jeton, pas de secret" do
     sign_in_as @user
     post switch_hub_path(@hub)
@@ -161,5 +179,52 @@ class ChatbotsWebTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/recordings/#{other_campfire.id}/chatbots"
     assert_response :not_found
+  end
+
+  test "un salon à la corbeille : ses chatbots ne se gèrent plus (404) et son webhook ne poste plus" do
+    sign_in_as @user
+    post switch_hub_path(@hub)
+    @campfire.recording.trash!
+
+    get "/api/v1/recordings/#{@campfire.recording.id}/chatbots"
+    assert_response :not_found
+    post "/api/v1/recordings/#{@campfire.recording.id}/chatbots", params: { name: "Sentry", service: "sentry" }, as: :json,
+         headers: { "Origin" => "http://www.example.com" }
+    assert_response :not_found
+    assert_equal 1, @campfire.chatbots.count
+
+    assert_nil Chatbot.live(@chatbot.token)
+    assert_no_difference -> { CampfireLine.count } do
+      post chatbot_lines_path(@chatbot.token), params: { body: "dans la corbeille" }
+    end
+    assert_response :not_found
+  end
+
+  test "l'outil Chat coupé dans le hub : les chatbots de ses salons ne se gèrent plus (404)" do
+    sign_in_as @user
+    post switch_hub_path(@hub)
+    @hub.disable_tool!("campfire")
+
+    get "/api/v1/recordings/#{@campfire.recording.id}/chatbots"
+    assert_response :not_found
+    patch "/api/v1/recordings/#{@campfire.recording.id}/chatbots/#{@chatbot.id}", params: { active: false }, as: :json,
+          headers: { "Origin" => "http://www.example.com" }
+    assert_response :not_found
+    assert @chatbot.reload.active
+
+    @hub.enable_tool!("campfire")
+    get "/api/v1/recordings/#{@campfire.recording.id}/chatbots"
+    assert_response :success
+  end
+
+  test "un 422 nomme ses champs, pour que l'écran marque le champ fautif" do
+    sign_in_as @user
+    post switch_hub_path(@hub)
+    patch "/api/v1/recordings/#{@campfire.recording.id}/chatbots/#{@chatbot.id}", params: { name: "" }, as: :json,
+          headers: { "Origin" => "http://www.example.com" }
+    assert_response :unprocessable_content
+    assert_equal "invalid", response.parsed_body.dig("error", "code")
+    assert_equal [ "name" ], response.parsed_body.dig("error", "fields")
+    assert_equal "GitHub", @chatbot.reload.name
   end
 end

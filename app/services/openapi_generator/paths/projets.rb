@@ -313,9 +313,11 @@ class OpenapiGenerator
           "/recordings/{recording_id}/chatbots" => {
             "get" => { "summary" => "The chatbots of a Campfire: {chatbots [{id, name, service, active, created_at}]}, no secrets for a Bearer " \
                                     "token. The screen (session) also gets each bot's token and webhook_url, as the v1 screen showed them to " \
-                                    "whoever manages the room's bots, and campfire {id, title, href, project {id, name, href}}.",
+                                    "whoever manages the room's bots, and campfire {id, title, href, project {id, name, href}}. " \
+                                    "404 for a room in the trash or whose Chat tool is off in the hub (all chatbot routes).",
                        "parameters" => [ rec ] },
-            "post" => { "summary" => "Create a chatbot (name, service). The response carries its inbound-webhook `token` and `webhook_url`, a SECRET.",
+            "post" => { "summary" => "Create a chatbot (name, service). The response carries its inbound-webhook `token` and `webhook_url`, a SECRET. " \
+                                     "422 invalid {messages, fields} names the failing fields (also on PATCH).",
                         "parameters" => [ rec, body("name"), body("service") ] }
           },
           "/recordings/{recording_id}/chatbots/{id}" => {

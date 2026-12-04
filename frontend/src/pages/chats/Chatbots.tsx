@@ -5,8 +5,8 @@ import { ApiError } from "../../api/client";
 import { useAlertText, useAnnouncer } from "../../lib/announce";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { bouton, carte, focus } from "../academy/CadreAcademy";
-import { Introuvable } from "../Introuvable";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
+import { Echec, echecInitial } from "../../ui/Echec";
 import { lienAriane, versApp } from "../outils/Sondages";
 
 // Les chatbots d'un chat, d'après l'écran v1 `campfires/:id/chatbots` (#49) :
@@ -28,15 +28,25 @@ function phraseDe(err: unknown, repli: string) {
   return repli;
 }
 
+// Les champs qu'un 422 du serveur nomme (`fields`), parmi ceux de l'écran.
+function champsDe(err: unknown, connus: string[]) {
+  if (!(err instanceof ApiError) || err.status !== 422) return [];
+  const f = (err.details.error as { fields?: unknown } | undefined)?.fields;
+  return Array.isArray(f) ? connus.filter((c) => f.includes(c)) : [];
+}
+
 export function Chatbots() {
   const { id } = useParams();
   const requete = useChatbots(id);
   const titre = useRef<HTMLHeadingElement>(null);
   const d = requete.data;
+  const echec = echecInitial(requete);
   const [annonce, annoncer] = useAnnouncer();
-  useFocusALArrivee(d ? `chatbots-${id}` : requete.isError ? "erreur" : null, titre);
+  useFocusALArrivee(d ? `chatbots-${id}` : echec ? "erreur" : null, titre);
 
-  if (requete.error instanceof ApiError && requete.error.status === 404 && !d) return <Introuvable />;
+  // 404 : le salon n'existe plus pour moi (autre hub, corbeille, outil Chat coupé).
+  // Réessayer n'y changerait rien : la page le dit, sans bouton.
+  const inaccessible = requete.error instanceof ApiError && requete.error.status === 404 && !d;
 
   const chat = d?.campfire;
   return (
@@ -71,23 +81,16 @@ export function Chatbots() {
         </p>
       </header>
 
-      {requete.isPending ? (
+      {inaccessible ? (
+        <p role="alert" className="m-0 text-loam-800" data-testid="chatbots-inaccessible">
+          Ce chat n'est pas accessible.
+        </p>
+      ) : echec ? (
+        <Echec quoi="les chatbots" requete={requete} testId="chatbots-echec" />
+      ) : requete.isPending ? (
         <p role="status" className="m-0 text-loam-600">
           Chargement…
         </p>
-      ) : requete.isError && !d ? (
-        <div role="alert" className="flex flex-wrap items-center gap-3">
-          <p className="m-0">Impossible de charger les chatbots.</p>
-          <button
-            type="button"
-            onClick={() => {
-              void requete.refetch().then(() => titre.current?.focus());
-            }}
-            className={`${bouton} bg-brand-600 text-white`}
-          >
-            Réessayer
-          </button>
-        </div>
       ) : d ? (
         <>
           <Ajouter annoncer={annoncer} />
@@ -141,7 +144,10 @@ function Ajouter({ annoncer }: { annoncer: (t: string) => void }) {
       nom.current?.focus();
     } catch (err) {
       setErreur(phraseDe(err, "Le chatbot n'est pas créé : réessaie dans un instant."));
-      ajouterBouton.current?.focus();
+      const fautifs = champsDe(err, ["name", "service"]);
+      setInvalides(fautifs);
+      if (fautifs.length) (fautifs.includes("name") ? nom : service).current?.focus();
+      else ajouterBouton.current?.focus();
     }
   };
 
@@ -211,6 +217,9 @@ function Ligne({ bot, annoncer, titre }: { bot: Chatbot; annoncer: (t: string) =
   const [ouvert, setOuvert] = useState<"regenerer" | "supprimer" | null>(null);
   const [erreur, setErreur, erreurN] = useAlertText();
   const [copie, setCopie] = useState("");
+  // Une copie répétée se redit : le message est remonté à chaque copie.
+  const [copieN, setCopieN] = useState(0);
+  const [nomInvalide, setNomInvalide] = useState(false);
   const boutons = { regenerer: useRef<HTMLButtonElement>(null), supprimer: useRef<HTMLButtonElement>(null), activer: useRef<HTMLButtonElement>(null) };
   const champNom = useRef<HTMLInputElement>(null);
   const modifier = useModifierChatbot(id);
@@ -234,11 +243,22 @@ function Ligne({ bot, annoncer, titre }: { bot: Chatbot; annoncer: (t: string) =
     ev.preventDefault();
     if (modifier.isPending || nom.trim() === bot.name) return;
     if (!nom.trim()) {
+      setNomInvalide(true);
       setErreur("Donne un nom au chatbot.");
       champNom.current?.focus();
       return;
     }
-    await geste(() => modifier.mutateAsync({ bot: bot.id, name: nom.trim() }), "Chatbot mis à jour.", champNom);
+    setNomInvalide(false);
+    setErreur(null);
+    try {
+      await modifier.mutateAsync({ bot: bot.id, name: nom.trim() });
+      annoncer("Chatbot renommé.");
+    } catch (err) {
+      setNomInvalide(champsDe(err, ["name"]).length > 0);
+      setErreur(phraseDe(err, "Ça n'a pas abouti : réessaie dans un instant."));
+    }
+    // « Renommer » disparaît avec le succès : le focus reste au champ du nom.
+    champNom.current?.focus();
   };
 
   const copier = async () => {
@@ -248,6 +268,7 @@ function Ligne({ bot, annoncer, titre }: { bot: Chatbot; annoncer: (t: string) =
     } catch {
       setCopie("La copie n'a pas abouti : sélectionne l'URL pour la copier.");
     }
+    setCopieN((n) => n + 1);
   };
 
   return (
@@ -261,7 +282,15 @@ function Ligne({ bot, annoncer, titre }: { bot: Chatbot; annoncer: (t: string) =
             <label htmlFor={`${uid}-nom`} className="text-xs font-semibold text-loam-600">
               Nom
             </label>
-            <input ref={champNom} id={`${uid}-nom`} value={nom} onChange={(e) => setNom(e.target.value)} className={`${champ} max-w-xs font-semibold`} />
+            <input
+              ref={champNom}
+              id={`${uid}-nom`}
+              value={nom}
+              onChange={(e) => setNom(e.target.value)}
+              aria-invalid={nomInvalide || undefined}
+              aria-describedby={nomInvalide && erreur ? `${uid}-erreur` : undefined}
+              className={`${champ} max-w-xs font-semibold`}
+            />
           </div>
           {nom.trim() !== bot.name && (
             <button type="submit" aria-disabled={modifier.isPending || undefined} className={secondaire}>
@@ -298,14 +327,14 @@ function Ligne({ bot, annoncer, titre }: { bot: Chatbot; annoncer: (t: string) =
               Copier
             </button>
           </div>
-          <p role="status" className="m-0 mt-1 text-xs text-loam-700 empty:hidden">
+          <p key={copieN} role="status" className="m-0 mt-1 text-xs text-loam-700 empty:hidden" data-testid="chatbot-copie">
             {copie}
           </p>
         </div>
       )}
 
       {erreur && (
-        <p key={erreurN} role="alert" className="m-0 text-sm font-semibold text-red-700">
+        <p key={erreurN} id={`${uid}-erreur`} role="alert" className="m-0 text-sm font-semibold text-red-700">
           {erreur}
         </p>
       )}

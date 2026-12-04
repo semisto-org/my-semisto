@@ -2,8 +2,9 @@ import { useRef } from "react";
 import { Link } from "react-router";
 import { useOutils } from "../../api/outils";
 import { Icon } from "../../ui/Icon";
-import { bouton, carte, focus } from "../academy/CadreAcademy";
+import { carte, focus } from "../academy/CadreAcademy";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
+import { Echec, echecInitial } from "../../ui/Echec";
 import { versApp } from "./Sondages";
 
 // « Outils d'équipe », d'après l'écran v1 `/team-tools` : une tuile par outil
@@ -14,7 +15,8 @@ export function Outils() {
   const requete = useOutils();
   const titre = useRef<HTMLHeadingElement>(null);
   const d = requete.data;
-  useFocusALArrivee(d ? "outils" : requete.isError ? "erreur" : null, titre);
+  const echec = echecInitial(requete);
+  useFocusALArrivee(d ? "outils" : echec ? "erreur" : null, titre);
 
   return (
     <div className="flex min-w-0 max-w-[1280px] flex-col gap-6">
@@ -25,23 +27,12 @@ export function Outils() {
         {d && <p className="m-0 text-loam-700">{d.subtitle}</p>}
       </header>
 
-      {requete.isPending ? (
+      {echec ? (
+        <Echec quoi="les outils d'équipe" requete={requete} testId="outils-echec" />
+      ) : requete.isPending ? (
         <p role="status" className="m-0 text-loam-600">
           Chargement…
         </p>
-      ) : requete.isError && !d ? (
-        <div role="alert" className="flex flex-wrap items-center gap-3">
-          <p className="m-0">Impossible de charger les outils d'équipe.</p>
-          <button
-            type="button"
-            onClick={() => {
-              void requete.refetch().then(() => titre.current?.focus());
-            }}
-            className={`${bouton} bg-brand-600 text-white`}
-          >
-            Réessayer
-          </button>
-        </div>
       ) : d ? (
         <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2" data-testid="outils">
           {d.tools.map((o) => (

@@ -78,6 +78,11 @@ describe("Les chatbots d'un chat", () => {
     fireEvent.click(within(ligne).getByRole("button", { name: "Copier l'URL du webhook de GitHub" }));
     await waitFor(() => expect(within(ligne).getByText("URL copiée.")).toBeTruthy());
     expect(ecrit).toHaveBeenCalledWith(URL_WEBHOOK);
+    // Une deuxième copie se redit : le message est un nouvel élément.
+    const premier = within(ligne).getByTestId("chatbot-copie");
+    fireEvent.click(within(ligne).getByRole("button", { name: "Copier l'URL du webhook de GitHub" }));
+    await waitFor(() => expect(within(ligne).getByTestId("chatbot-copie")).not.toBe(premier));
+    expect(within(ligne).getByTestId("chatbot-copie").textContent).toBe("URL copiée.");
   });
 
   it("ajouter : nom et service exigés, puis la création est annoncée", async () => {
@@ -107,7 +112,8 @@ describe("Les chatbots d'un chat", () => {
     expect(within(ligne).queryByRole("button", { name: "Renommer" })).toBeNull();
     fireEvent.change(nom, { target: { value: "GitLab" } });
     fireEvent.click(within(ligne).getByRole("button", { name: "Renommer" }));
-    await waitFor(() => expect(screen.getByTestId("chatbots-annonce").textContent).toBe("Chatbot mis à jour."));
+    await waitFor(() => expect(screen.getByTestId("chatbots-annonce").textContent).toBe("Chatbot renommé."));
+    expect(document.activeElement).toBe(nom);
 
     fireEvent.click(within(ligne).getByRole("button", { name: "Désactiver" }));
     await waitFor(() => expect(appels).toHaveLength(2));
@@ -131,7 +137,47 @@ describe("Les chatbots d'un chat", () => {
     ]);
   });
 
-  it("un refus du serveur se dit sur la ligne ; un chat qui n'est pas le mien est introuvable", async () => {
+  it("renommer à vide : le champ est marqué et décrit par l'erreur, rien ne part", async () => {
+    const appels = stub(LISTE);
+    renderPage("/chats/9/chatbots");
+    const ligne = await screen.findByTestId("chatbot-ligne");
+    const nom = within(ligne).getByLabelText("Nom");
+    fireEvent.change(nom, { target: { value: "  " } });
+    fireEvent.click(within(ligne).getByRole("button", { name: "Renommer" }));
+    const alerte = await within(ligne).findByRole("alert");
+    expect(alerte.textContent).toBe("Donne un nom au chatbot.");
+    expect(nom.getAttribute("aria-invalid")).toBe("true");
+    expect(nom.getAttribute("aria-describedby")).toBe(alerte.id);
+    expect(document.activeElement).toBe(nom);
+    expect(appels).toHaveLength(0);
+  });
+
+  it("un 422 qui nomme un champ le marque et y met le focus", async () => {
+    stub(LISTE, { status: 422, json: { error: { code: "invalid", messages: ["Service doit être rempli(e)"], fields: ["service"] } } });
+    renderPage("/chats/9/chatbots");
+    const bloc = await screen.findByTestId("chatbot-ajouter");
+    fireEvent.change(within(bloc).getByLabelText("Nom"), { target: { value: "Sentry" } });
+    const service = within(bloc).getByLabelText("Service");
+    fireEvent.change(service, { target: { value: "sentry" } });
+    fireEvent.click(within(bloc).getByRole("button", { name: "Ajouter un chatbot" }));
+    expect((await within(bloc).findByRole("alert")).textContent).toBe("Service doit être rempli(e)");
+    expect(document.activeElement).toBe(service);
+    expect(service.getAttribute("aria-invalid")).toBe("true");
+    expect(within(bloc).getByLabelText("Nom").getAttribute("aria-invalid")).toBeNull();
+  });
+
+  it("un échec de chargement garde « Réessayer » monté pendant le nouvel essai", async () => {
+    stub(500);
+    renderPage("/chats/9/chatbots");
+    const reessayer = await screen.findByRole("button", { name: "Réessayer" });
+    reessayer.focus();
+    fireEvent.click(reessayer);
+    expect(screen.getByTestId("chatbots-echec").contains(document.activeElement)).toBe(true);
+    await waitFor(() => expect(reessayer.getAttribute("aria-disabled")).toBeNull());
+    expect(reessayer.isConnected).toBe(true);
+  });
+
+  it("un refus du serveur se dit sur la ligne ; un chat qui n'est pas le mien n'est pas accessible, sans « Réessayer »", async () => {
     stub(LISTE, { status: 403, json: { error: { code: "read_only_project" } } });
     renderPage("/chats/9/chatbots");
     const ligne = await screen.findByTestId("chatbot-ligne");
@@ -144,6 +190,8 @@ describe("Les chatbots d'un chat", () => {
 
     stub(404);
     renderPage("/chats/99/chatbots");
-    expect(await screen.findByRole("heading", { level: 1, name: /introuvable/i })).toBeTruthy();
+    expect((await screen.findByRole("alert")).textContent).toBe("Ce chat n'est pas accessible.");
+    expect(screen.getByRole("heading", { level: 1, name: "Chatbots" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Réessayer" })).toBeNull();
   });
 });
