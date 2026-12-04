@@ -193,7 +193,7 @@ function Retrait({ g, documentId, nom }: { g: Contexte; documentId: number; nom:
   const [erreur, setErreur, erreurN] = useAlertText();
   const retirer = useRetirerDocument(g.activityId, g.cle);
   return (
-    <span className="flex basis-full flex-col items-end gap-2 sm:basis-auto">
+    <span className={`flex flex-col items-end gap-2 ${ouvert ? "basis-full" : "flex-none"}`}>
       {!ouvert && (
         <button
           ref={bouton}

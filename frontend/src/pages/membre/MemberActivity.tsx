@@ -271,9 +271,6 @@ export function MemberActivity() {
         )}
 
         <p className="m-0 flex flex-wrap gap-2">
-          <a href={f.v1_href} className="mh-btn-ghost link-plain" data-testid="activite-v1">
-            Les dépôts : la fiche complète
-          </a>
           <a href={f.whatsapp_url} target="_blank" rel="noopener" className="mh-btn-ghost link-plain" data-testid="activite-whatsapp">
             <IconeMembre name="message_circle" className="text-[#25D366]" />
             Une question ?<span className="sr-only"> (WhatsApp, nouvel onglet)</span>

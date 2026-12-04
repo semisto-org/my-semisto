@@ -8,6 +8,12 @@ import { attendreFocus } from "../../test/attentes";
 import { repondreSommaireVide } from "../../test/sommaireVide";
 import { eprouverReessayer, stubEchecRetenu } from "../../test/echecRelance";
 
+// L'envoi direct (MD5, PUT XHR) a ses propres tests : ici, chaque fichier rend un signed_id.
+vi.mock("../../api/envoiDirect", async (original) => ({
+  ...(await original<typeof import("../../api/envoiDirect")>()),
+  envoyerFichier: vi.fn(async (file: File) => `signed-${file.name}`),
+}));
+
 const ME = {
   me: {
     id: 1,
@@ -23,7 +29,7 @@ const ME = {
 };
 
 const doc = (id: number, name: string) => ({ id, name, meta: "Texte · 1 Ko", date: "4 nov. 2026", download_url: `/rails/active_storage/blobs/${id}/x.txt` });
-const corps = { notes_html: null, practical: null, album_url: null, documents: [], feedback: null };
+const corps = { notes_html: null, practical: null, album_url: null, album_input: null, documents: [], feedback: null };
 
 const FICHE: FicheActivite = {
   id: 7,
@@ -50,6 +56,7 @@ const FICHE: FicheActivite = {
       packing: ["Bottes", "Gants"],
     },
     album_url: null,
+    album_input: null,
     documents: [doc(2, "Fiche taille")],
   },
   sessions: [
@@ -69,6 +76,7 @@ const FICHE: FicheActivite = {
   general_documents: [doc(1, "Programme")],
   documents_empty: false,
   carpooling: null,
+  trainer_tools: null,
   participants: [{ name: "Camille Essai", email: "camille@exemple.org", phone: null }],
   whatsapp_url: "https://wa.me/0?text=Bonjour",
   v1_href: "/my/academy/7",
@@ -86,7 +94,7 @@ function stubAvis(fiche: FicheActivite, reponse: { status: number; json: unknown
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
       if (init?.method && init.method !== "GET") {
-        appels.push({ url, method: init.method, body: JSON.parse(String(init.body)) });
+        appels.push({ url, method: init.method, body: init.body ? JSON.parse(String(init.body)) : null });
         return Promise.resolve(new Response(JSON.stringify(reponse.json), { status: reponse.status }));
       }
       const lue = relue && appels.length > 0 ? relue : fiche;
@@ -175,7 +183,8 @@ describe("La fiche d'une activité", () => {
     // Des cibles de 44 px sur téléphone.
     expect(within(participant).getByRole("link", { name: "camille@exemple.org" }).className).toContain("min-h-11");
 
-    expect(screen.getByTestId("activite-v1").getAttribute("href")).toBe("/my/academy/7");
+    // Tous les gestes de la fiche sont portés : plus de renvoi vers la fiche v1.
+    expect(screen.queryByTestId("activite-v1")).toBeNull();
     expect(document.body.textContent).not.toMatch(/formation/i);
   });
 
@@ -386,6 +395,107 @@ describe("La fiche d'une activité", () => {
     expect((await screen.findByTestId("covoiturage-vide")).textContent).toBe("Aucun autre participant n'a encore renseigné ses infos de covoiturage.");
   });
 
+  // Un formateur qui lit la fiche sans y être inscrit : dépôt, retrait, album.
+  const FORMATEUR: FicheActivite = {
+    ...FICHE,
+    registration: null,
+    participants: null,
+    trainer_tools: {
+      max_bytes: 1024,
+      sessions: [
+        { id: 1, label: "Les outils · 1 nov. 2026" },
+        { id: 2, label: "Tailler les groseilliers · 6 nov. 2026" },
+      ],
+    },
+    featured: { ...FICHE.featured!, album_input: "" },
+    sessions: FICHE.sessions.map((s) => ({ ...s, album_input: s.id === 1 ? "https://photos.exemple.org/un" : "" })),
+  };
+
+  it("le formateur dépose des documents : la limite d'abord, puis l'envoi et l'annonce", async () => {
+    const appels = stubAvis(FORMATEUR, { status: 201, json: { count: 1, notice: "1 document ajouté." } });
+    renderPage();
+    const depot = await screen.findByTestId("formateur-depot");
+    expect(within(depot).getByRole("heading", { level: 3, name: "Ajouter un document" })).toBeTruthy();
+    const fichiers = within(depot).getByLabelText("Fichier(s)");
+    fireEvent.click(within(depot).getByRole("button", { name: "Envoyer" }));
+    expect((await within(depot).findByRole("alert")).textContent).toBe("Choisis au moins un fichier.");
+    expect(document.activeElement).toBe(fichiers);
+    expect(fichiers.getAttribute("aria-invalid")).toBe("true");
+
+    fireEvent.change(fichiers, { target: { files: [new File(["x".repeat(2048)], "gros.pdf", { type: "application/pdf" })] } });
+    fireEvent.click(within(depot).getByRole("button", { name: "Envoyer" }));
+    expect((await within(depot).findByRole("alert")).textContent).toBe("Le fichier « gros.pdf » dépasse la limite de 1 Ko.");
+    expect(appels).toHaveLength(0);
+
+    fireEvent.change(fichiers, { target: { files: [new File(["x"], "programme.pdf", { type: "application/pdf" })] } });
+    fireEvent.change(within(depot).getByLabelText("Rattacher à"), { target: { value: "2" } });
+    fireEvent.change(within(depot).getByLabelText("Nom"), { target: { value: "Programme" } });
+    fireEvent.click(within(depot).getByRole("button", { name: "Envoyer" }));
+    await waitFor(() => expect(screen.getByTestId("formateur-annonce").textContent).toBe("1 document ajouté."));
+    expect(appels).toEqual([
+      {
+        url: expect.stringMatching(/\/my\/activities\/7\/documents$/),
+        method: "POST",
+        body: { files: ["signed-programme.pdf"], session_id: "2", name: "Programme" },
+      },
+    ]);
+    expect((within(depot).getByLabelText("Nom") as HTMLInputElement).value).toBe("");
+  });
+
+  it("le formateur retire un document après confirmation ; le focus rejoint le dépôt", async () => {
+    const sans = { ...FORMATEUR, general_documents: [] };
+    const appels = stubAvis(FORMATEUR, { status: 200, json: { notice: "Document supprimé." } }, sans);
+    renderPage();
+    const generaux = await screen.findByTestId("activite-documents-generaux");
+    fireEvent.click(within(generaux).getByRole("button", { name: "Supprimer Programme", hidden: true }));
+    const confirmation = within(generaux).getByTestId("formateur-retrait");
+    expect(confirmation.textContent).toContain("Supprimer « Programme » ?");
+    fireEvent.click(within(confirmation).getByRole("button", { name: "Annuler", hidden: true }));
+    expect(appels).toHaveLength(0);
+    fireEvent.click(within(generaux).getByRole("button", { name: "Supprimer Programme", hidden: true }));
+    fireEvent.click(within(within(generaux).getByTestId("formateur-retrait")).getByRole("button", { name: "Supprimer", hidden: true }));
+    await waitFor(() => expect(screen.getByTestId("formateur-annonce").textContent).toBe("Document supprimé."));
+    expect(appels).toEqual([{ url: expect.stringMatching(/\/my\/activities\/7\/documents\/1$/), method: "DELETE", body: null }]);
+    await waitFor(() => expect(screen.queryByTestId("activite-documents-generaux")).toBeNull());
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Ajouter un document" }));
+  });
+
+  it("le formateur pose l'album d'une session ; un lien refusé se dit sur le champ", async () => {
+    const appels = stubAvis(FORMATEUR, { status: 422, json: { error: { code: "invalid_album", message: "Lien d'album invalide." } } });
+    renderPage();
+    const vedette = await screen.findByTestId("activite-vedette");
+    const ajouter = within(vedette).getByRole("button", { name: "Ajouter l'album photo" });
+    fireEvent.click(ajouter);
+    expect(ajouter.getAttribute("aria-expanded")).toBe("true");
+    const form = within(vedette).getByRole("form", { name: "Album photo de la session" });
+    const champ = within(form).getByLabelText("Lien de l'album");
+    fireEvent.change(champ, { target: { value: "pas un lien" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Valider" }));
+    const alerte = await within(form).findByRole("alert");
+    expect(alerte.textContent).toBe("Lien d'album invalide.");
+    expect(champ.getAttribute("aria-invalid")).toBe("true");
+    expect(champ.getAttribute("aria-describedby")?.split(" ")).toContain(alerte.id);
+    expect(appels).toEqual([
+      { url: expect.stringMatching(/\/my\/activities\/7\/sessions\/2\/album$/), method: "PATCH", body: { photo_album_url: "pas un lien" } },
+    ]);
+    fireEvent.click(within(form).getByRole("button", { name: "Annuler" }));
+    await waitFor(() => expect(document.activeElement).toBe(ajouter));
+    // Une session qui a déjà son album se modifie.
+    const frise = screen.getByTestId("activite-frise");
+    expect(within(frise).getByRole("button", { name: "Modifier l'album photo", hidden: true })).toBeTruthy();
+  });
+
+  it("le formateur : l'album enregistré se dit, le formulaire se referme", async () => {
+    stubAvis(FORMATEUR, { status: 200, json: { notice: "Album photo mis à jour." } });
+    renderPage();
+    const vedette = await screen.findByTestId("activite-vedette");
+    fireEvent.click(within(vedette).getByRole("button", { name: "Ajouter l'album photo" }));
+    fireEvent.change(within(vedette).getByLabelText("Lien de l'album"), { target: { value: "https://photos.exemple.org/deux" } });
+    fireEvent.click(within(vedette).getByRole("button", { name: "Valider" }));
+    await waitFor(() => expect(screen.getByTestId("formateur-annonce").textContent).toBe("Album photo mis à jour."));
+    expect(within(vedette).queryByRole("form")).toBeNull();
+  });
+
   it("sans session, sans document, sans inscription : rien que l'essentiel", async () => {
     stub({
       ...FICHE,
@@ -406,6 +516,8 @@ describe("La fiche d'une activité", () => {
     expect(screen.queryByTestId("activite-inscription")).toBeNull();
     expect(screen.queryByTestId("activite-participants")).toBeNull();
     expect(screen.queryByTestId("activite-covoiturage")).toBeNull();
+    expect(screen.queryByTestId("formateur-depot")).toBeNull();
+    expect(screen.queryByRole("button", { name: /album photo/ })).toBeNull();
     expect(screen.queryByRole("progressbar")).toBeNull();
   });
 
