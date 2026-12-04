@@ -139,6 +139,7 @@ import { ModifierDossier, NouveauDossier } from "../pages/projet/DossierEcrire";
 import { EnvoyerFichiers } from "../pages/projet/EnvoyerFichiers";
 import { Fichier as FichierDuProjet } from "../pages/projet/Fichier";
 import { LienCloud } from "../pages/projet/LienCloud";
+import { BoiteDuProjetPage, TransfertDuProjetPage } from "../pages/projet/Transferts";
 import { NouveauLienCloud } from "../pages/projet/LienCloudEcrire";
 import { Messages as MessagesDuProjet } from "../pages/projet/Messages";
 import { Message as MessageDuProjet } from "../pages/projet/Message";
@@ -214,6 +215,8 @@ export const routes = [
       { path: "projets/:id/documents/fichier/:uploadId", element: <FichierDuProjet /> },
       { path: "projets/:id/documents/fichiers/nouveau", element: <EnvoyerFichiers /> },
       { path: "projets/:id/documents/lien/:linkId", element: <LienCloud /> },
+      { path: "projets/:id/inboxes/:inboxId", element: <BoiteDuProjetPage /> },
+      { path: "projets/:id/forwards/:forwardId", element: <TransfertDuProjetPage /> },
       { path: "projets/:id/documents/liens/nouveau", element: <NouveauLienCloud /> },
       { path: "projets/:id/documents/dossiers/nouveau", element: <NouveauDossier /> },
       { path: "projets/:id/documents/dossier/:folderId/modifier", element: <ModifierDossier /> },
