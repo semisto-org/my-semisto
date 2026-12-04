@@ -65,7 +65,7 @@ class OpenapiGenerator
         "get" => {
           "summary" => "Identity of the token bearer: hubs and role per hub, interface grants, " \
                        "and the token's effective scopes (carried ∩ bearer's real rights). " \
-                       "`name` is the FULL name (« Prénom Nom »); `first_name` and `last_name` sit beside it."
+                       "`name` is the FULL name (« Prénom Nom »); `first_name` and `last_name` sit beside it. `espace_membre`: the person has a way into the member space (association member, garden holder or invited intern), like the v1 « Membre / Hub » switch."
         }
       },
       "/recordings" => {
@@ -1417,6 +1417,18 @@ class OpenapiGenerator
       } },
       "/my/member_home/directory_snooze" => { "post" => {
         "summary" => "Silence the directory invitation for a month (v1 /my/directory/snooze). Returns member_home. Same origin for a session."
+      } },
+      "/my/directory" => { "get" => {
+        "summary" => "The member directory (v1 /my/directory): members who opted in (visible_in_directory, with an email), all hubs, by name. " \
+                     "Association members only (403 not_a_member, except while impersonating); 404 no_member without a member record. " \
+                     "directory {stats {membres, communes}, invitation_annuaire, moi {id, commune, position [lat, lng] or null}, " \
+                     "populaires [{libelle, nombre, cle}] (the ten most carried skills), membres [card]}. A card is {id, nom, lettre (A-Z or #), ville, " \
+                     "commune (the last part of the city: the map shows the commune, never the address), bio (plain text), competences [], couleur, initiales, avatar_url, position [lat, lng] or null}."
+      } },
+      "/my/directory/{id}" => { "get" => {
+        "summary" => "A member's directory record (v1 /my/directory/:id): the card plus bio_html, email, telephone, tel, linkedin, " \
+                     "activites [{id, nom, dates, couleur}] (Academy activities the member took part in), semos (I can send them Semos). 404 when not in the directory.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/activity" => { "get" => {
         "summary" => "« Mon activité », as the v1 screen reads it (#742): MY events in the current hub, project access honoured " \

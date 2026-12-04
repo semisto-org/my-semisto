@@ -13,6 +13,8 @@ export type Me = {
   current_hub: { id: number; name: string };
   hubs: Hub[];
   grants: string[];
+  // Une porte sur l'Espace Membre (l'interrupteur « Membre / Hub » de la v1).
+  espace_membre: boolean;
 };
 
 export const meQueryKey = ["me"] as const;

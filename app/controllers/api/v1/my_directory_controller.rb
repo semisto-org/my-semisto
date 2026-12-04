@@ -1,0 +1,34 @@
+module Api
+  module V1
+    # v2 : l'annuaire de l'Espace Membre (`AnnuaireMembres`), ce que rendent les
+    # écrans My Semisto `MySemisto::DirectoryController#show` et `#member`.
+    # Lecture seule, tous hubs (l'annuaire est celui de l'association).
+    # Sans fiche membre : 404 `no_member` ; pas membre de l'association : 403
+    # `not_a_member` (la v1 renvoie vers les designs), sauf en prise d'identité.
+    # Une fiche hors de l'annuaire (opt-out ou inexistante) : 404, même par URL
+    # directe. Un jeton doit porter `projecto`, comme l'accueil et les Semos.
+    class MyDirectoryController < BaseController
+      before_action -> { require_scope!(:projecto) }
+      before_action :load_annuaire
+
+      def index
+        render json: { directory: @annuaire.as_json }
+      end
+
+      def show
+        fiche = @annuaire.fiche(params[:id])
+        return render_not_found if fiche.nil?
+        render json: { member: fiche }
+      end
+
+      private
+
+      def load_annuaire
+        return if performed?
+        @annuaire = AnnuaireMembres.new(Current.user, impersonation: Current.impersonation.present?)
+        return render_error("no_member", :not_found) if @annuaire.introuvable?
+        render_error("not_a_member", :forbidden) unless @annuaire.autorise?
+      end
+    end
+  end
+end
