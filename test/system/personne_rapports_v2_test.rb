@@ -4,7 +4,7 @@ require "application_system_test_case"
 # fait récemment » (`/app/people/:id/activity`, la v1 reports#person_activity)
 # et « Les tâches de X » (`/app/people/:id/tasks`, la v1
 # reports#person_assignments). On passe de l'un à l'autre, le filtre de
-# l'activité garde le hub, et aucun des deux ne déborde à 1280, 390 ou 320 px.
+# l'activité garde le hub, la période (7, 30, 90 jours) filtre côté serveur, et aucun des deux ne déborde à 1280, 390 ou 320 px.
 class PersonneRapportsV2Test < ApplicationSystemTestCase
   setup do
     @moi = users(:one)
@@ -15,7 +15,7 @@ class PersonneRapportsV2Test < ApplicationSystemTestCase
       [ @moi, @autre ].each { |u| @projet.project_memberships.find_or_create_by!(user: u) }
       tableau = @projet.install_tool!(kind: "message_board", creator: @autre).root_recording
       Event.where(bucket: @projet).delete_all
-      [ [ "Plan de taille des pommiers hautes tiges", 2.hours ], [ "Haie fruitière", 3.days ] ].each do |titre, il_y_a|
+      [ [ "Plan de taille des pommiers hautes tiges", 2.hours ], [ "Haie fruitière", 20.days ] ].each do |titre, il_y_a|
         r = Recording.compose!(bucket: @projet, creator: @autre, parent: tableau, recordable: Message.new(body: "Texte."), title: titre)
         Event.where(target: r).delete_all
         Event.create!(bucket: @projet, target: r, actor: @autre, action: "created", details: {}).update_columns(created_at: il_y_a.ago)
@@ -53,6 +53,13 @@ class PersonneRapportsV2Test < ApplicationSystemTestCase
     visit "/app/people/#{@autre.id}/activity?hub=#{@hub.id}"
     assert_selector "h1", text: "Ce que #{nom} a fait récemment", wait: ATTENTE_SERVEUR
     assert_selector "[data-testid=mon-activite-entree]", count: 2
+
+    # La période de la v1 : 30 jours par défaut ; sur 7 jours, la haie d'il y a 20 jours sort du fil.
+    js_click("[data-testid=activite-periode] label", text: "7 jours")
+    assert_selector "[data-testid=mon-activite-entree]", count: 1, wait: ATTENTE_SERVEUR
+    assert_current_path(/days=7/)
+    js_click("[data-testid=activite-periode] label", text: "30 jours")
+    assert_selector "[data-testid=mon-activite-entree]", count: 2, wait: ATTENTE_SERVEUR
 
     ecrire_dans_react("[data-testid=mon-activite-filtre]", "Haie")
     assert_selector "[data-testid=mon-activite-entree]", count: 1, wait: ATTENTE_SERVEUR

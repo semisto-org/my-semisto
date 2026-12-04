@@ -5,7 +5,8 @@ module Api
     # read with MY rights (`Event.visible_to`): a report is never a back door
     # into a project I cannot open. Same engine and shape as « Mon activité »
     # (`MonActivite`, `ActivityDays`, `EventCursor`), same `q` filter and cursor.
-    # Someone outside the hub answers 404.
+    # Someone outside the hub, or not human (v1 `hub_people`), answers 404.
+    # `days` is the v1 period (7, 30 or 90 in the screen; 1..365, default 30).
     class PersonActivitiesController < BaseController
       include ActivityDays
       include EventCursor
@@ -15,7 +16,8 @@ module Api
       def show
         person = Current.hub.users.where(kind: "human").find(params[:id])
         q = params[:q].to_s.strip
-        evenements = after_event_cursor(MonActivite.evenements(Current.user, Current.hub, q: q, actor: person))
+        days = (params[:days].presence&.to_i || 30).clamp(1, 365)
+        evenements = after_event_cursor(MonActivite.evenements(Current.user, Current.hub, q: q, actor: person, depuis: days.days.ago))
                        .limit(MonActivite::PAGE_LIMIT).to_a
         suite = next_event_cursor(evenements, MonActivite::PAGE_LIMIT)
         jetes = ActiviteDuProjet.jetes(evenements)
@@ -24,6 +26,7 @@ module Api
         vue = MonActivite.new(jours: jours, suite: suite, continuation: continuation_of?(jours))
         render json: {
           person_activity: vue.as_json.merge(
+            days: days,
             person: { id: person.id, name: person.full_name, display_name: person.display_name, me: person.id == Current.user.id }
           )
         }

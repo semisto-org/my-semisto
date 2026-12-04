@@ -73,6 +73,8 @@ class ApiReportsTest < ActionDispatch::IntegrationTest
     assert_equal @user.display_name, body.dig("person", "display_name")
     assert body.dig("person", "me")
     assert_equal [ "À moi" ], body["items"].map { |i| i["title"] }
+    # Les co-assignés se nomment comme sur l'écran : leur nom d'affichage.
+    assert_equal [ { "id" => @user.id, "name" => @user.full_name, "display_name" => @user.display_name } ], body["items"].first["assignees"]
 
     get "/api/v1/reports/assignments", headers: @auth, params: { person_id: 999_999 }
     assert_response :not_found

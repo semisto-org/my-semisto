@@ -24,7 +24,7 @@ const lienEntree = `flex min-h-11 min-w-0 flex-col justify-center rounded-lg px-
 const ATTENTE_FILTRE = 300;
 
 // Les libellés selon que le fil est le mien ou celui de quelqu'un d'autre.
-function libelles(nom: string | null) {
+function libelles(nom: string | null, jours?: number) {
   if (nom === null) {
     return {
       titre: "Mon activité",
@@ -41,18 +41,28 @@ function libelles(nom: string | null) {
     filtre: "Filtrer son activité",
     quoi: "cette activité",
     aucun: (q: string) => `Rien dans son activité ne correspond à « ${q} ».`,
-    vide: `Rien encore : ${nom} n'a rien fait dans les projets de ce hub que tu peux voir.`,
+    vide: `${nom} n'a rien fait ${jours ? `ces ${jours} derniers jours ` : ""}dans les projets de ce hub que tu peux voir.`,
     section: `Activité de ${nom}, jour par jour`,
     suite: "Impossible de charger la suite de cette activité.",
   };
 }
 
-// `/people/:id/activity?hub=` : l'activité d'une personne du hub.
+// La période de la v1 (hub_people#show) : 7, 30 ou 90 jours, 30 par défaut.
+export const PERIODES = [7, 30, 90] as const;
+const PERIODE_PAR_DEFAUT = 30;
+
+function periodeDe(valeur: string | null): number {
+  const n = Number(valeur);
+  return (PERIODES as readonly number[]).includes(n) ? n : PERIODE_PAR_DEFAUT;
+}
+
+// `/people/:id/activity?hub=&days=` : l'activité d'une personne du hub.
 export function ActiviteDeLaPersonne() {
   const id = Number(useParams().id);
   const [params] = useSearchParams();
   const hubId = Number(params.get("hub")) || null;
-  return <MonActivite key={`${id}-${hubId}`} personne={{ id, hubId }} />;
+  const days = periodeDe(params.get("days"));
+  return <MonActivite key={`${id}-${hubId}`} personne={{ id, hubId, days }} />;
 }
 
 export function MonActivite({ personne }: { personne?: PersonneVisee } = {}) {
@@ -90,7 +100,7 @@ export function MonActivite({ personne }: { personne?: PersonneVisee } = {}) {
   const entrees = jours.reduce((n, j) => n + j.entrees.length, 0);
   const qui = pages[0]?.person;
   // Tant que la personne n'est pas connue, le titre reste neutre.
-  const l = libelles(!personne || qui?.me ? null : (qui?.display_name ?? "cette personne"));
+  const l = libelles(!personne || qui?.me ? null : (qui?.display_name ?? "cette personne"), personne?.days);
   const titre = personne && !qui ? "Activité" : l.titre;
 
   return (
@@ -109,6 +119,7 @@ export function MonActivite({ personne }: { personne?: PersonneVisee } = {}) {
           </Link>
         </p>
       )}
+      {personne?.days && <Periode valeur={personne.days} />}
       <form role="search" onSubmit={(e) => e.preventDefault()} className="flex min-w-0 flex-col gap-1">
         <label htmlFor={idFiltre} className="text-sm font-bold text-loam-800">
           {l.filtre}
@@ -137,7 +148,7 @@ export function MonActivite({ personne }: { personne?: PersonneVisee } = {}) {
       ) : (
         <Fil
           // Un autre filtre, un autre fil : un focus en attente de la tranche précédente ne le suit pas.
-          key={q}
+          key={`${q}-${personne?.days ?? ""}`}
           jours={jours}
           section={l.section}
           messageSuite={l.suite}
@@ -148,6 +159,38 @@ export function MonActivite({ personne }: { personne?: PersonneVisee } = {}) {
         />
       )}
     </div>
+  );
+}
+
+// Le choix de la période vit dans l'adresse (`?days=`), comme le filtre ;
+// le serveur ne rend que les événements de la période.
+function Periode({ valeur }: { valeur: number }) {
+  const [, setParams] = useSearchParams();
+  const choisir = (n: number) =>
+    setParams(
+      (avant) => {
+        const apres = new URLSearchParams(avant);
+        if (n === PERIODE_PAR_DEFAUT) apres.delete("days");
+        else apres.set("days", String(n));
+        return apres;
+      },
+      { replace: true },
+    );
+  return (
+    <fieldset className="m-0 flex min-w-0 flex-wrap items-center gap-2 border-0 p-0" data-testid="activite-periode">
+      <legend className="mb-1 p-0 text-sm font-bold text-loam-800">Période</legend>
+      {PERIODES.map((n) => (
+        <label
+          key={n}
+          className={`inline-flex min-h-11 cursor-pointer items-center rounded-full px-4 text-[15px] font-bold ring-1 ring-inset has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-600 ${
+            n === valeur ? "bg-brand-600 text-white ring-brand-600" : "bg-white text-loam-800 ring-loam-900/20 hover:bg-loam-900/5"
+          }`}
+        >
+          <input type="radio" name="activite-periode" value={n} checked={n === valeur} onChange={() => choisir(n)} className="sr-only" />
+          {n} jours
+        </label>
+      ))}
+    </fieldset>
   );
 }
 

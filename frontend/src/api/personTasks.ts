@@ -11,7 +11,7 @@ export type TravailAssigne = {
   title: string | null;
   due_on: string | null;
   project: { id: number; name: string };
-  assignees: { id: number; name: string }[];
+  assignees: { id: number; name: string; display_name: string }[];
 };
 
 export type TachesDeLaPersonne = {

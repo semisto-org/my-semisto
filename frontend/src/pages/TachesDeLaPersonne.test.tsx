@@ -12,7 +12,7 @@ const travail = (id: number, title: string, extra: Partial<TravailAssigne> = {})
   title,
   due_on: null,
   project: { id: 4, name: "Jardin des Tilleuls" },
-  assignees: [{ id: 7, name: "Camille Dubois" }],
+  assignees: [{ id: 7, name: "Camille Dubois", display_name: "Camille D." }],
   ...extra,
 });
 
@@ -50,7 +50,7 @@ describe("Les tâches de X", () => {
       person: camille,
       items: [
         travail(11, "Tailler les groseilliers", { due_on: "2020-01-15" }),
-        travail(12, "Commander le BRF", { kind: "card", due_on: "2099-03-02", assignees: [{ id: 7, name: "Camille Dubois" }, { id: 9, name: "Noé Lambert" }] }),
+        travail(12, "Commander le BRF", { kind: "card", due_on: "2099-03-02", assignees: [{ id: 7, name: "Camille Dubois", display_name: "Camille D." }, { id: 9, name: "Noé Lambert", display_name: "Noé L." }] }),
         travail(13, "", {}),
       ],
     }));
@@ -70,7 +70,7 @@ describe("Les tâches de X", () => {
     expect(within(carte).getByRole("link", { name: "Commander le BRF" })).toHaveAttribute("href", "/ouvrir/recording/12");
     expect(within(carte).getByText("Carte")).toBeInTheDocument();
     expect(within(carte).getByTestId("taches-personne-echeance")).toHaveTextContent(/^Pour le 2 mars 2099$/);
-    expect(within(carte).getByText("Avec Noé Lambert")).toBeInTheDocument();
+    expect(within(carte).getByText("Avec Noé L.")).toBeInTheDocument();
 
     expect(within(sansTitre).getByRole("link", { name: "Sans titre" })).toBeInTheDocument();
     expect(within(sansTitre).getByText("Sans échéance")).toBeInTheDocument();

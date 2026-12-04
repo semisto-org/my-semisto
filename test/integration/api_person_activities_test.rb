@@ -5,6 +5,7 @@ require "test_helper"
 # - le fil est celui de la personne, dans le hub de X-Hub-Id, lu avec MES
 #   droits : un projet sur invitation où je n'entre pas n'en montre rien ;
 # - mêmes journées, phrases, filtre `q` et curseur que « Mon activité » ;
+# - la période `days` de la v1 (30 par défaut) ;
 # - une personne d'un autre hub, ou qui n'est pas humaine (v1 `hub_people`) : 404.
 class ApiPersonActivitiesTest < ActionDispatch::IntegrationTest
   setup do
@@ -66,6 +67,21 @@ class ApiPersonActivitiesTest < ActionDispatch::IntegrationTest
     publier(commun, "Haie fruitière", acteur: @autre, il_y_a: 3.hours)
     assert_equal 1, lire(@autre, q: "Haie")["jours"].sum { |j| j["entrees"].size }
     assert_equal true, lire(@moi)["person"]["me"]
+  end
+
+  test "la période de la v1 : 30 jours par défaut, `days` au choix (borné à 1..365)" do
+    commun = projet("Verger des Sources", membres: [ @moi ])
+    publier(commun, "Plan de taille", acteur: @autre, il_y_a: 3.days)
+    publier(commun, "Haie fruitière", acteur: @autre, il_y_a: 20.days)
+    publier(commun, "Mare tampon", acteur: @autre, il_y_a: 60.days)
+    compte = ->(fil) { fil["jours"].sum { |j| j["entrees"].size } }
+
+    fil = lire(@autre)
+    assert_equal 30, fil["days"]
+    assert_equal 2, compte.(fil)
+    assert_equal 1, compte.(lire(@autre, days: 7))
+    assert_equal 3, compte.(lire(@autre, days: 90))
+    assert_equal 365, lire(@autre, days: 9999)["days"]
   end
 
   test "une personne d'un autre hub : 404" do

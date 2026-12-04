@@ -56,7 +56,7 @@ module Api
           title: item.title,
           due_on: item.due_on,
           project: { id: item.project.id, name: item.project.name },
-          assignees: item.assignees.map { |u| { id: u.id, name: u.full_name } }
+          assignees: item.assignees.map { |u| { id: u.id, name: u.full_name, display_name: u.display_name } }
         }
       end
     end

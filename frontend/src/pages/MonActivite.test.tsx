@@ -222,6 +222,22 @@ describe("Ce que X a fait récemment", () => {
     expect(router.state.location.search).toContain("hub=3");
   });
 
+  it("la période de la v1 : 30 jours par défaut, 7 ou 90 au choix, gardée dans l'adresse et dite dans l'état vide", async () => {
+    const { appels } = stub((p) => (p.get("days") === "7" ? { jours: [], suite: null } : { jours: [jour("2026-12-03", [entree("e1", "a créé « Plan »")])], suite: null }));
+    const router = renderPage("/people/7/activity?hub=3");
+    await screen.findByRole("heading", { level: 1, name: "Ce que Camille D. a fait récemment" });
+    const periode = screen.getByRole("group", { name: "Période" });
+    expect(within(periode).getByRole("radio", { name: "30 jours" })).toBeChecked();
+    expect(appels.at(-1)?.get("days")).toBe("30");
+    fireEvent.click(within(periode).getByRole("radio", { name: "7 jours" }));
+    expect(await screen.findByTestId("mon-activite-vide")).toHaveTextContent("Camille D. n'a rien fait ces 7 derniers jours dans les projets de ce hub que tu peux voir.");
+    expect(appels.at(-1)?.get("days")).toBe("7");
+    expect(router.state.location.search).toContain("days=7");
+    expect(router.state.location.search).toContain("hub=3");
+    fireEvent.click(within(periode).getByRole("radio", { name: "30 jours" }));
+    await waitFor(() => expect(router.state.location.search).not.toContain("days="));
+  });
+
   it("une personne hors du hub : l'échec le dit, sans titre nominatif", async () => {
     stub(() => null);
     renderPage("/people/99/activity");

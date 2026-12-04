@@ -99,7 +99,7 @@ function Travail({ travail: t, personId }: { travail: TravailAssigne; personId: 
         ) : (
           <span className="text-loam-600">Sans échéance</span>
         )}
-        {autres.length > 0 && <span className="text-loam-600 [overflow-wrap:anywhere]">Avec {autres.map((a) => a.name).join(", ")}</span>}
+        {autres.length > 0 && <span className="text-loam-600 [overflow-wrap:anywhere]">Avec {autres.map((a) => a.display_name).join(", ")}</span>}
       </p>
     </li>
   );
