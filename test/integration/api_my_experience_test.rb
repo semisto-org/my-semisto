@@ -224,6 +224,43 @@ class ApiMyExperienceTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "les présences : une colonne par séance, ouverte le jour venu ; enregistrer réécrit les séances ouvertes seulement" do
+    lou = enroll("Lou", "lou@exemple.org").recordable
+    zoe = enroll("Zoé", "zoe@exemple.org").recordable
+    entry = Recording.active.find_by!(recordable_type: "ScheduleEntry", bucket_id: @activity.id).recordable
+    url = "/api/v1/my/experience/#{@activity.id}/attendance"
+    origin = { "Origin" => "http://www.example.com" }
+
+    get url
+    assert_response :success
+    a = body["experience_attendance"]
+    assert_equal "/app/member/experience/#{@activity.id}", a.dig("back", "href")
+    assert_equal [ [ entry.id, false ] ], a["entries"].map { _1.values_at("id", "open") }
+    assert_equal [ "Lou Inscrite", "Zoé Inscrite" ], a["participants"].map { _1["name"] }
+    assert_match(/à partir du jour/, a["not_yet"])
+    assert_nil a["count"]
+    assert_no_match "lou@exemple.org", response.body
+    # Avant le jour, rien ne s'écrit.
+    put url, headers: origin, as: :json, params: { present: [ "#{entry.id}-#{lou.id}" ] }
+    assert_response :success
+    assert_not Attendance.exists?(schedule_entry: entry)
+
+    travel_to entry.starts_at + 1.hour
+    put url, headers: origin, as: :json, params: { present: [ "#{entry.id}-#{lou.id}", "#{entry.id + 99}-#{zoe.id}" ] }
+    assert_response :success
+    assert_equal "Présences enregistrées.", body["notice"]
+    a = body["experience_attendance"]
+    assert a.dig("entries", 0, "open")
+    assert_nil a["not_yet"]
+    assert_equal [ [ entry.id ], [] ], a["participants"].map { _1["present"] }
+    assert_equal "1 présences cochées sur 2.", a["count"]
+    assert Attendance.find_by(schedule_entry: entry, participant: lou).present
+    assert_not Attendance.find_by(schedule_entry: entry, participant: zoe).present
+
+    put url, headers: origin, as: :json, params: { present: [] }
+    assert_equal [ [], [] ], body.dig("experience_attendance", "participants").map { _1["present"] }
+  end
+
   test "pas formateur : 404 not_a_trainer ; la session d'un autre formateur : 404" do
     other_contact = @hub.contacts.create!(kind: "person", first_name: "Anne", email: "anne@exemple.org")
     other_trainer = ExperienceTrainer.for_contact!(hub: @hub, contact: other_contact)
@@ -232,6 +269,8 @@ class ApiMyExperienceTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/experience/#{other.id}"
     assert_response :not_found
     post "/api/v1/my/experience/#{other.id}/email", headers: { "Origin" => "http://www.example.com" }, as: :json, params: { subject: "x", body: "y" }
+    assert_response :not_found
+    put "/api/v1/my/experience/#{other.id}/attendance", headers: { "Origin" => "http://www.example.com" }, as: :json, params: { present: [] }
     assert_response :not_found
 
     @trainer.contact.update_columns(email: "autre@exemple.org", member_id: nil)

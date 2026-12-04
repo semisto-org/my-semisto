@@ -14,7 +14,7 @@ module Api
     class MyExperienceController < BaseController
       before_action -> { require_scope!(:projecto) }
       before_action :load_space
-      before_action :load_session, only: %i[show email conversation write]
+      before_action :load_session, only: %i[show email conversation write attendance save_attendance]
       before_action :load_relay, only: %i[conversation write]
       before_action :require_screen!, only: %i[email write]
       before_action :refuse_impersonation!, only: %i[email write]
@@ -79,6 +79,20 @@ module Api
         ExperienceMailer.relay(message).deliver_later
         render json: { experience_conversation: ExperienceConversationScreen.new(@proposal, @relay).as_json,
                        notice: I18n.t("my_semisto.experience.messages.sent", name: @relay.participant_name) }, status: :created
+      end
+
+      # Les présences, par séance (`ExperienceController#attendance`).
+      def attendance
+        render json: { experience_attendance: ExperienceAttendanceScreen.new(@proposal).as_json }
+      end
+
+      # Cocher les présences (`#save_attendance`) : chaque séance ouverte est
+      # réécrite d'après les cases reçues ; une séance à venir ne bouge pas.
+      def save_attendance
+        screen = ExperienceAttendanceScreen.new(@proposal)
+        screen.save!(params[:present])
+        render json: { experience_attendance: ExperienceAttendanceScreen.new(@proposal).as_json,
+                       notice: I18n.t("my_semisto.experience.attendance.saved") }
       end
 
       private
