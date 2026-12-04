@@ -298,7 +298,7 @@ function SaisieDuDevis({ d }: { d: Donnees }) {
           setErreur((x) => ({
             texte:
               err instanceof ApiError && err.status === 422
-                ? "Ce montant ne se lit pas : un nombre, par exemple 4 250 ou 4250,50."
+                ? "Ce montant ne se lit pas : un nombre jusqu'à 20 millions, par exemple 4 250 ou 4250,50."
                 : "Le montant n'a pas pu être enregistré. Réessaie dans un instant.",
             n: (x?.n ?? 0) + 1,
           }));

@@ -175,4 +175,25 @@ class ApiMyProjectDesignReportingTest < ActionDispatch::IntegrationTest
     assert_includes [ 403, 404 ], response.status
     assert_nil lecteur.reload.design_quote_cents
   end
+
+  test "un devis illisible ou trop grand est refusé en 422, jamais en 500, et rien ne s'écrit" do
+    p = design("Bornes", design_quote_cents: 100_000)
+    entetes = { "Origin" => "http://www.example.com", "X-Hub-Id" => @hub.id.to_s }
+    [ "Infinity", "-Infinity", "NaN", "1e400", "12.345", "abc", "21 474 836,48", "99999999999999999999" ].each do |saisie|
+      patch "/api/v1/projects/#{p.id}", params: { design_quote_euros: saisie }, as: :json, headers: entetes
+      assert_response :unprocessable_entity, "#{saisie.inspect} devrait être refusé"
+      assert_equal 100_000, p.reload.design_quote_cents, saisie
+    end
+    # Un nombre JSON infini n'existe pas en JSON ; un très grand nombre, si.
+    patch "/api/v1/projects/#{p.id}", params: { design_quote_euros: 1e30 }, as: :json, headers: entetes
+    assert_response :unprocessable_entity
+
+    patch "/api/v1/projects/#{p.id}", params: { design_quote_euros: "20 000 000,00" }, as: :json, headers: entetes
+    assert_response :success
+    assert_equal Project::DESIGN_QUOTE_MAX_CENTS, p.reload.design_quote_cents
+
+    patch "/api/v1/projects/#{p.id}", params: { design_quote_euros: "" }, as: :json, headers: entetes
+    assert_response :success
+    assert_nil p.reload.design_quote_cents
+  end
 end

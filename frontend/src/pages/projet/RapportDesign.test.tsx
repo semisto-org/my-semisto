@@ -213,7 +213,7 @@ describe("Reporting d'un projet de design", () => {
     const champ = screen.getByLabelText("Montant du devis, en euros HT");
     fireEvent.change(champ, { target: { value: "beaucoup" } });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Ce montant ne se lit pas : un nombre, par exemple 4 250 ou 4250,50.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Ce montant ne se lit pas : un nombre jusqu'à 20 millions, par exemple 4 250 ou 4250,50.");
     expect(champ).toHaveFocus();
     expect(champ).toHaveAttribute("aria-invalid", "true");
     fireEvent.change(champ, { target: { value: "4 250" } });
