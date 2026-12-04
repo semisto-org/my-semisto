@@ -1,0 +1,223 @@
+require "test_helper"
+
+# v2 : « Prendre l'identité d'un utilisateur » dans l'app React
+# (`/app/network/impersonations`) et son bandeau.
+#
+# Ce que ce banc gèle :
+# - le journal et la recherche sont réservés aux superadmins, à l'écran seulement
+#   (ils listent les membres de tous les hubs : aucun jeton Bearer) ;
+# - démarrer, quitter et replier le bandeau sont des gestes de l'ÉCRAN : un jeton
+#   Bearer reçoit 403 `screen_only` et rien ne bouge (l'invariant « jamais une
+#   prise d'identité par jeton d'API » tient) ;
+# - le démarrage passe par le même code serveur que la v1 et garde ses refus
+#   (soi-même, compte non humain, sans adhésion, empilement) ;
+# - la sortie reste HORS garde superadmin : la personne impersonée sort elle-même.
+class ApiImpersonationsTest < ActionDispatch::IntegrationTest
+  setup do
+    @superadmin = users(:one)
+    @superadmin.update!(superadmin: true)
+    @hub = hubs(:wallonie)
+    @cible = users(:two) # simple membre de Wallonie
+  end
+
+  def corps = response.parsed_body
+  def ecran = { "Origin" => "http://www.example.com" }
+
+  def demarrer(user: @cible, hub: @hub)
+    post "/api/v1/network/impersonations", params: { user_id: user.id, hub_id: hub.id }, as: :json, headers: ecran
+  end
+
+  def jeton(user = @superadmin)
+    { "Authorization" => "Bearer #{ApiToken.create!(user: user, hub: @hub, name: "test", scopes: %w[network projecto]).raw_token}" }
+  end
+
+  test "démarrer depuis l'écran bascule la session : /me devient la cible, avec le bandeau" do
+    sign_in_as @superadmin
+    get "/api/v1/me"
+    assert_equal true, corps.dig("me", "superadmin")
+    assert_nil corps.dig("me", "impersonation")
+
+    assert_difference -> { ImpersonationSession.count }, 1 do
+      demarrer
+    end
+    assert_response :created
+    assert_equal "/", corps["redirect"]
+    assert_equal I18n.t("network.impersonation.started", name: @cible.display_name), corps["message"]
+    assert_equal corps["message"], flash[:notice]
+    imp = ImpersonationSession.order(:id).last
+    assert_equal [ @superadmin, @cible, @hub ], [ imp.superadmin, imp.target_user, imp.hub ]
+
+    get "/api/v1/me"
+    assert_equal @cible.id, corps.dig("me", "id")
+    assert_equal false, corps.dig("me", "superadmin")
+    assert_equal({ "target_name" => @cible.display_name, "hub_name" => @hub.name, "collapsed" => false }, corps.dig("me", "impersonation"))
+  end
+
+  test "un jeton Bearer ne démarre jamais une prise d'identité" do
+    assert_no_difference -> { ImpersonationSession.count } do
+      post "/api/v1/network/impersonations", params: { user_id: @cible.id, hub_id: @hub.id }, as: :json, headers: jeton
+    end
+    assert_response :forbidden
+    assert_equal "screen_only", corps.dig("error", "code")
+  end
+
+  test "les refus de la v1 : soi-même, compte non humain, sans adhésion dans ce hub" do
+    sign_in_as @superadmin
+    nova = User.nova
+    Membership.find_or_create_by!(user: nova, hub: @hub) { |m| m.role = "member" }
+    sans_lien = User.create!(email_address: "sans.lien@exemple.org", first_name: "Sans", password: "password")
+    Membership.create!(user: sans_lien, hub: hubs(:catalunya), role: "member")
+
+    { @superadmin => "not_self", nova => "not_human", sans_lien => "not_member" }.each do |user, code|
+      assert_no_difference -> { ImpersonationSession.count } do
+        demarrer(user: user)
+      end
+      assert_response :unprocessable_content
+      assert_equal code, corps.dig("error", "code")
+      assert_equal I18n.t("network.impersonation.#{code}"), corps.dig("error", "message")
+    end
+  end
+
+  test "on n'empile pas : une cible superadmin ne repart pas d'une prise d'identité (409)" do
+    @cible.update!(superadmin: true)
+    sign_in_as @superadmin
+    demarrer
+    assert_response :created
+    tiers = User.create!(email_address: "tiers@exemple.org", first_name: "Tiers", password: "password")
+    Membership.create!(user: tiers, hub: @hub, role: "member")
+
+    assert_no_difference -> { ImpersonationSession.count } do
+      demarrer(user: tiers)
+    end
+    assert_response :conflict
+    assert_equal "already_impersonating", corps.dig("error", "code")
+  end
+
+  test "un non-superadmin n'atteint ni le journal ni le démarrage" do
+    sign_in_as @cible
+    get "/api/v1/network/impersonations", params: { q: "a" }
+    assert_response :forbidden
+    assert_no_difference -> { ImpersonationSession.count } do
+      demarrer(user: @superadmin)
+    end
+    assert_response :forbidden
+  end
+
+  test "un démarrage depuis une autre origine est refusé" do
+    sign_in_as @superadmin
+    assert_no_difference -> { ImpersonationSession.count } do
+      post "/api/v1/network/impersonations", params: { user_id: @cible.id, hub_id: @hub.id }, as: :json,
+           headers: { "Origin" => "https://pirate.example" }
+    end
+    assert_response :forbidden
+    assert_equal "cross_origin", corps.dig("error", "code")
+  end
+
+  test "la personne impersonée quitte elle-même, et le superadmin revient" do
+    sign_in_as @superadmin
+    demarrer
+    imp = ImpersonationSession.order(:id).last
+
+    delete "/api/v1/impersonation", as: :json, headers: ecran
+    assert_response :success
+    assert_equal "/app/network/impersonations", corps["redirect"]
+    assert_equal I18n.t("network.impersonation.ended", name: @cible.display_name), corps["message"]
+    assert_not imp.reload.open?
+    assert_equal corps["message"], flash[:notice]
+
+    get "/api/v1/me"
+    assert_equal @superadmin.id, corps.dig("me", "id")
+    assert_nil corps.dig("me", "impersonation")
+  end
+
+  test "quitter sans prise d'identité en cours est un 409 ; un jeton Bearer reçoit 403" do
+    sign_in_as @superadmin
+    delete "/api/v1/impersonation", as: :json, headers: ecran
+    assert_response :conflict
+    assert_equal "not_impersonating", corps.dig("error", "code")
+
+    delete "/api/v1/impersonation", as: :json, headers: jeton(@cible)
+    assert_response :forbidden
+    assert_equal "screen_only", corps.dig("error", "code")
+  end
+
+  test "replier puis déplier le bandeau : le même état de session que la v1" do
+    sign_in_as @superadmin
+    demarrer
+
+    patch "/api/v1/impersonation/banner", as: :json, headers: ecran
+    assert_response :success
+    assert_equal true, corps["collapsed"]
+    get "/api/v1/me"
+    assert_equal true, corps.dig("me", "impersonation", "collapsed")
+    # La v1 lit le même état : la languette, pas le bandeau complet.
+    get root_path
+    follow_redirect! while response.redirect?
+    assert_select "[data-testid=impersonation-tab]"
+
+    patch "/api/v1/impersonation/banner", as: :json, headers: ecran
+    assert_equal false, corps["collapsed"]
+    get "/api/v1/me"
+    assert_equal false, corps.dig("me", "impersonation", "collapsed")
+
+    patch "/api/v1/impersonation/banner", as: :json, headers: jeton(@cible)
+    assert_response :forbidden
+  end
+
+  test "le journal et la recherche sont de l'écran : un jeton network reçoit 403, l'écran une recherche bornée" do
+    get "/api/v1/network/impersonations", params: { q: @cible.email_address }, headers: jeton
+    assert_response :forbidden
+    assert_equal "screen_only", corps.dig("error", "code")
+    assert_nil corps["impersonations"]
+
+    sign_in_as @superadmin
+    get "/api/v1/network/impersonations", params: { q: @cible.email_address }
+    assert_response :success
+    assert_equal [ @cible.id ], corps.dig("impersonations", "results").map { |r| r["user_id"] }.uniq
+    assert_equal 50, corps.dig("impersonations", "results_max")
+  end
+
+  # Le message de la v1 suit l'écran que le geste recharge : la page de l'app
+  # le reçoit une fois (méta lue par `MessageDeNavigation`), échappé.
+  # Une barre oblique inverse dans un nom ne devient pas une référence arrière
+  # (barre oblique inverse puis accent grave) qui recopierait la tête de la page dans l'attribut.
+  test "un nom avec des barres obliques inverses passe tel quel dans le message de la page" do
+    html_avant = SpaController.html_path
+    SpaController.html_path = file_fixture("spa.html")
+    @cible.update!(first_name: "Noe \\` x", last_name: "Dupont")
+    sign_in_as @superadmin
+    demarrer
+    delete "/api/v1/impersonation", as: :json, headers: ecran
+    message, cible = corps.values_at("message", "redirect")
+    assert_includes message, "Noe \\` x"
+
+    get cible
+    doc = Nokogiri::HTML(response.body)
+    assert_equal message, doc.at_css('meta[name="flash-notice"]')["content"]
+    assert_equal 1, doc.css("title").size
+  ensure
+    SpaController.html_path = html_avant
+  end
+
+  test "le message de sortie passe à la page de l'app rechargée, une seule fois" do
+    html_avant = SpaController.html_path
+    SpaController.html_path = file_fixture("spa.html")
+    @cible.update!(first_name: %(Noé <b>"x"</b>), last_name: "Dupont")
+    sign_in_as @superadmin
+    demarrer
+    delete "/api/v1/impersonation", as: :json, headers: ecran
+    message, cible = corps.values_at("message", "redirect")
+
+    get cible
+    assert_response :success
+    meta = Nokogiri::HTML(response.body).at_css('meta[name="flash-notice"]')
+    assert meta, "la page de l'app reçoit le message de sortie"
+    assert_equal message, meta["content"]
+    assert_not_includes response.body, "<b>", "le message est échappé"
+
+    get cible
+    assert_not_includes response.body, "flash-notice", "le message ne se redit pas"
+  ensure
+    SpaController.html_path = html_avant
+  end
+end

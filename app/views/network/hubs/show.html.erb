@@ -34,7 +34,7 @@
   <%# #131 — point d'entrée impersonation. La liste des admins (avec noms) vit sur
       la surface dédiée, PAS ici : la fiche reste agrégats-seulement (ISC-241). %>
   <div class="mt-6">
-    <%= link_to "#{t("network.impersonation.title")} →", network_impersonations_path,
+    <%= link_to "#{t("network.impersonation.title")} →", "/app/network/impersonations",
           class: "text-sm font-medium text-brand-700 hover:underline", data: { testid: "hub-impersonate-link" } %>
   </div>
 

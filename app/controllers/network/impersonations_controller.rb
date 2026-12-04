@@ -21,22 +21,13 @@
 class Network::ImpersonationsController < InterfaceController
   self.interface_key = "network"
 
-  # ISC-1232 — la liste plate est morte : tous les membres de tous les hubs ne
-  # tiennent pas à l'écran. On CHERCHE, et on borne ce qu'on rend.
-  RESULTATS_MAX = 50
-
-  # Journal + recherche de la personne dont on veut voir l'écran.
+  # v2 : le journal et la recherche vivent dans l'app React
+  # (`/app/network/impersonations`, API `Api::V1::Network::ImpersonationsController`).
+  # La garde superadmin d'`InterfaceController` passe AVANT : un non-superadmin
+  # est toujours renvoyé à la racine, seul un superadmin est redirigé.
   def index
-    @open_sessions = ImpersonationSession.open.recent.includes(:superadmin, :target_user, :hub)
-    @past_sessions = ImpersonationSession.closed.recent.includes(:superadmin, :target_user, :hub).limit(50)
-    @stale_ids = ImpersonationSession.stale.pluck(:id).to_set
-
-    @query = params[:q].to_s.strip
-    trouves = @query.present? ? rechercher(@query) : []
-    # Une ligne de plus que le plafond : c'est ce qui permet de DIRE que la
-    # recherche déborde, au lieu de rendre 50 lignes en laissant croire au compte.
-    @tronque = trouves.size > RESULTATS_MAX
-    @resultats = trouves.first(RESULTATS_MAX)
+    q = params[:q].to_s.strip
+    redirect_to q.present? ? "/app/network/impersonations?#{{ q: q }.to_query}" : "/app/network/impersonations"
   end
 
   # Démarre l'impersonation d'un utilisateur dans un hub où il a une adhésion.
@@ -44,19 +35,10 @@ class Network::ImpersonationsController < InterfaceController
     target = User.find(params[:user_id])
     hub = Hub.find(params[:hub_id])
 
-    if target.id == Current.user.id
-      redirect_to network_impersonations_path, alert: t("network.impersonation.not_self") and return
-    end
-    # Nova et les comptes IA ne sont l'écran de personne. (Un chatbot n'est pas un
-    # `User` du tout : `Chatbot` est un modèle à part, sans session ni identité.)
-    unless target.human?
-      redirect_to network_impersonations_path, alert: t("network.impersonation.not_human") and return
-    end
-    # L'adhésion au hub choisi reste la frontière : le rôle ne compte plus, le
-    # LIEN si. Sans elle, on fabriquerait une session dans un hub où la personne
-    # n'a rien à voir — une fuite inter-hubs par la porte de l'impersonation.
-    unless hub.memberships.exists?(user_id: target.id)
-      redirect_to network_impersonations_path, alert: t("network.impersonation.not_member") and return
+    # Les trois refus (soi-même, compte non humain, sans adhésion dans ce hub)
+    # sont écrits une fois, sur le modèle : l'API de l'app passe par le même.
+    if (refus = ImpersonationSession.refus(superadmin: Current.user, target: target, hub: hub))
+      redirect_to network_impersonations_path, alert: t("network.impersonation.#{refus}") and return
     end
 
     # #892 — refus explicite plutôt qu'une trace : le concern lève, on le traduit.
@@ -66,22 +48,5 @@ class Network::ImpersonationsController < InterfaceController
       redirect_to root_path, alert: t("network.impersonation.already_impersonating") and return
     end
     redirect_to root_path, notice: t("network.impersonation.started", name: imp.target_user.display_name)
-  end
-
-  private
-
-  # Une ligne par (personne, hub) : la même personne peut être membre de
-  # plusieurs hubs, et l'écran qu'on veut voir est celui d'UN hub précis. Le
-  # motif est cherché sur le nom composé ET l'e-mail par le scope du modèle
-  # (`User.nom_ou_email_like`, #1063) — jamais une seconde écriture du SQL.
-  def rechercher(motif)
-    Membership.joins(:user, :hub)
-      .where(users: { kind: "human" })
-      .where.not(user_id: Current.user.id)
-      .merge(User.nom_ou_email_like("%#{motif}%"))
-      .order("users.first_name", "users.last_name", "hubs.name")
-      .limit(RESULTATS_MAX + 1)
-      .preload(:user, :hub)
-      .to_a
   end
 end

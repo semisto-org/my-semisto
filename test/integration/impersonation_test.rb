@@ -37,9 +37,10 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
     sign_in_superadmin
     assert_equal "member", memberships(:two_wallonie).role, "la cible du cycle complet est bien un simple membre"
 
-    get network_impersonations_path(q: @target.email_address)
+    # v2 : la recherche est servie par l'API de l'app (`/app/network/impersonations`).
+    get api_v1_network_impersonations_path(q: @target.email_address)
     assert_response :success
-    assert_select "[data-testid=impersonation-enter]"
+    assert_includes response.parsed_body.dig("impersonations", "results").map { |r| r["user_id"] }, @target.id
 
     imp = nil
     assert_difference -> { ImpersonationSession.count }, 1 do
@@ -257,39 +258,42 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
       post switch_hub_path(@hub)
     end
 
-    test "sans recherche, aucune ligne de candidat n'est rendue" do
-      get network_impersonations_path
+    def resultats(q = nil)
+      get api_v1_network_impersonations_path(q: q)
       assert_response :success
-      assert_select "[data-testid=impersonation-search-input]"
-      assert_select "[data-testid=impersonation-candidate]", false
+      response.parsed_body["impersonations"]
+    end
+
+    test "/network/impersonations mène à l'écran de l'app, la recherche gardée" do
+      get network_impersonations_path(q: "delv")
+      assert_redirected_to "/app/network/impersonations?q=delv"
+      get network_impersonations_path
+      assert_redirected_to "/app/network/impersonations"
+    end
+
+    test "sans recherche, aucune ligne de candidat n'est rendue" do
+      assert_equal [], resultats["results"]
     end
 
     test "la recherche « delv » retourne Camille Delvaux, avec son hub, son rôle et « Entrer »" do
-      get network_impersonations_path(q: "delv")
-      assert_response :success
-
-      assert_select "[data-testid=impersonation-candidate]", 1 do
-        assert_select "[data-testid=impersonation-role][data-role=member]"
-      end
-      assert_match "Delvaux", response.body
-      assert_match @hub.name, response.body
-      assert_select "[data-testid=impersonation-enter]", 1
+      lignes = resultats("delv")["results"]
+      assert_equal 1, lignes.size
+      assert_equal({ "user_id" => @camille.id, "name" => "Camille Delvaux", "display_name" => @camille.display_name,
+                     "email" => "camille@example.com", "hub" => { "id" => @hub.id, "name" => @hub.name },
+                     "role" => "member", "role_label" => I18n.t("network.impersonation.role_member") }, lignes.first)
     end
 
     test "la recherche trouve aussi par e-mail" do
-      get network_impersonations_path(q: "camille@example")
-      assert_response :success
-      assert_select "[data-testid=impersonation-candidate]", 1
+      assert_equal 1, resultats("camille@example")["results"].size
     end
 
     test "une ligne PAR HUB : la même personne membre de deux hubs donne deux lignes" do
       Membership.create!(user: @camille, hub: @autre_hub, role: "admin")
 
-      get network_impersonations_path(q: "delv")
-      assert_response :success
-      assert_select "[data-testid=impersonation-candidate]", 2
-      assert_select "[data-testid=impersonation-role][data-role=admin]", 1
-      assert_select "[data-testid=impersonation-role][data-role=member]", 1
+      lignes = resultats("delv")["results"]
+      assert_equal 2, lignes.size
+      assert_equal %w[admin member], lignes.map { |l| l["role"] }.sort
+      assert_equal [ @autre_hub.id, @hub.id ].sort, lignes.map { |l| l.dig("hub", "id") }.sort
     end
 
     test "la recherche ne se propose jamais soi-même, ni un compte non humain" do
@@ -298,33 +302,28 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
       nova.update!(first_name: "Camille") # même motif, mais kind: "ai"
       Membership.find_or_create_by!(user: nova, hub: @hub) { |m| m.role = "member" }
 
-      get network_impersonations_path(q: "camille")
-      assert_response :success
-
-      noms = css_select("[data-testid=impersonation-candidate]").map(&:text)
-      assert_equal 1, noms.size, "seule Camille Delvaux est proposable"
-      assert_match "camille@example.com", noms.first
+      lignes = resultats("camille")["results"]
+      assert_equal [ @camille.id ], lignes.map { |l| l["user_id"] }, "seule Camille Delvaux est proposable"
     end
 
     test "une recherche sans résultat le dit, et ne rend aucun bouton d'entrée" do
-      get network_impersonations_path(q: "zzzzzz")
-      assert_response :success
-      assert_select "[data-testid=impersonation-no-results]"
-      assert_select "[data-testid=impersonation-enter]", false
+      r = resultats("zzzzzz")
+      assert_equal [], r["results"]
+      assert_equal false, r["truncated"]
     end
 
     test "la recherche est bornée, et le dit quand elle déborde" do
-      plafond = Network::ImpersonationsController::RESULTATS_MAX
+      plafond = Api::V1::Network::ImpersonationsController::RESULTS_MAX
       (plafond + 1).times do |i|
         u = User.create!(email_address: "delvaux#{i}@example.com", first_name: "Personne#{i}",
                          last_name: "Delvaux", password: "password")
         Membership.create!(user: u, hub: @hub, role: "member")
       end
 
-      get network_impersonations_path(q: "delvaux")
-      assert_response :success
-      assert_select "[data-testid=impersonation-candidate]", plafond
-      assert_select "[data-testid=impersonation-truncated]"
+      r = resultats("delvaux")
+      assert_equal plafond, r["results"].size
+      assert_equal true, r["truncated"]
+      assert_equal plafond, r["results_max"]
     end
 
     test "un non-superadmin n'atteint jamais la recherche" do
@@ -334,6 +333,8 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
 
       get network_impersonations_path(q: "delv")
       assert_redirected_to root_path
+      get api_v1_network_impersonations_path(q: "delv")
+      assert_response :forbidden
     end
   end
 
@@ -506,16 +507,28 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
     ImpersonationSession.create!(superadmin: @superadmin, target_user: @target, hub: @hub,
                                  started_at: 2.hours.ago, ended_at: 1.hour.ago)
 
-    get network_impersonations_path
+    get api_v1_network_impersonations_path
     assert_response :success
-    assert_select "[data-testid=impersonation-journal-row]", text: /#{I18n.t("network.impersonation.role_member")}/
+    ligne = response.parsed_body.dig("impersonations", "journal").first
+    assert_equal "member", ligne["target_role"]
+    assert_equal I18n.t("network.impersonation.role_member"), ligne["target_role_label"]
   end
 
-  test "l'API /api/v1 n'expose AUCUNE route d'impersonation" do
-    api = Rails.application.routes.routes.map { |r| r.path.spec.to_s }.select { |p| p.start_with?("/api/") }
+  # v2 : l'app React prend et rend l'identité par /api/v1, mais l'invariant
+  # tient : AUCUN jeton d'API ne déclenche une prise d'identité. Les seules
+  # routes sont celles-ci (liste close), et chaque geste refuse un jeton Bearer
+  # (403 screen_only, prouvé dans `ApiImpersonationsTest`) : il ne bascule que
+  # les cookies du navigateur de l'écran.
+  test "l'API /api/v1 n'expose que les routes d'impersonation de l'écran, liste close" do
+    api = Rails.application.routes.routes.map { |r| [ r.verb, r.path.spec.to_s ] }.select { |_, p| p.start_with?("/api/") }
     assert api.any?, "prérequis : l'API expose bien des routes"
-    fautives = api.select { |p| p.include?("impersonation") }
-    assert_empty fautives, "l'impersonation ne se déclenche jamais par jeton d'API"
+    routes = api.select { |_, p| p.include?("impersonation") }.map { |v, p| "#{v} #{p.delete_suffix("(.:format)")}" }.sort
+    assert_equal [
+      "DELETE /api/v1/impersonation",
+      "GET /api/v1/network/impersonations",
+      "PATCH /api/v1/impersonation/banner",
+      "POST /api/v1/network/impersonations"
+    ], routes
   end
 
   # --- Sessions « oubliées » > 24 h signalées dans le journal ----------------
@@ -524,9 +537,9 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
     sign_in_superadmin
     ImpersonationSession.create!(superadmin: @superadmin, target_user: @target, hub: @hub, started_at: 25.hours.ago)
 
-    get network_impersonations_path
+    get api_v1_network_impersonations_path
     assert_response :success
-    assert_select "[data-testid=impersonation-stale]"
+    assert_equal [ true ], response.parsed_body.dig("impersonations", "open").map { |l| l["stale"] }
   end
 
   test "le journal liste les impersonations passées" do
@@ -534,8 +547,11 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
     ImpersonationSession.create!(superadmin: @superadmin, target_user: @target, hub: @hub,
                                  started_at: 2.hours.ago, ended_at: 1.hour.ago)
 
-    get network_impersonations_path
+    get api_v1_network_impersonations_path
     assert_response :success
-    assert_select "[data-testid=impersonation-journal-row]"
+    journal = response.parsed_body.dig("impersonations", "journal")
+    assert_equal 1, journal.size
+    assert_equal({ "id" => @superadmin.id, "name" => @superadmin.display_name }, journal.first["superadmin"])
+    assert_equal({ "id" => @target.id, "name" => @target.display_name }, journal.first["target"])
   end
 end

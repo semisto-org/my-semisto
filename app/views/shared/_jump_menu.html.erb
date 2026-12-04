@@ -112,7 +112,7 @@
     Visible des seuls superadmins — ni affiché, ni grisé pour les autres. %>
 <% if Current.user&.superadmin? %>
   <div class="mt-2 px-1">
-    <%= link_to t("network.impersonation.jump_link"), network_impersonations_path,
+    <%= link_to t("network.impersonation.jump_link"), "/app/network/impersonations",
           class: "text-xs font-medium text-loam-500 underline decoration-dotted underline-offset-2 hover:text-brand-700",
           data: { testid: "jump-impersonations" } %>
   </div>
