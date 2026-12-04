@@ -219,6 +219,7 @@ describe("Accueil de l'Espace Membre", () => {
     expect(bocal.querySelectorAll(".mh-seed")).toHaveLength(2);
     expect(bocal.querySelector(".mh-jar__lines b")?.textContent).toBe("−2,5");
     expect(within(bocal).getByRole("link", { name: "Dépenser" }).getAttribute("href")).toBe("/marketplace?filter=semisto");
+    expect(within(bocal).getByRole("link", { name: "Le guide" }).getAttribute("href")).toBe("/semos/guide");
 
     const merci = screen.getByTestId("accueil-merci");
     expect(merci.querySelector("figcaption")?.textContent).toContain("Noé à toi");

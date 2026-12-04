@@ -74,6 +74,70 @@ class OpenapiGenerator
                                      "{message} (no recipient, oneself, another hub, a bad amount, no memo, a memo too long, " \
                                      "below the floor, a frozen wallet). 403 asbl_members_only, 404 no_wallet. #{CENTI}" }
           },
+          "/my/semos/charter" => {
+            "get" => { "summary" => "The Semos charter in force for the bearer (v1 /my/semos/charter): title, version, articles [{number, " \
+                                    "title, body}], accepted {version, on, text} or null (the last version the bearer accepted), " \
+                                    "gesture (activate when the bearer has no wallet yet, accept when a newer version awaits the " \
+                                    "bearer's agreement, null otherwise) and initial_credit_cents (with activate, when the " \
+                                    "activation credit would be granted). Ignores the token's hub, like /my/semos/wallet. 403 " \
+                                    "asbl_members_only, 404 not_open while Semos are not open for the bearer. #{CENTI}" }
+          },
+          "/my/semos/activation" => {
+            "post" => { "summary" => "Activate the bearer's own wallet, which is accepting the charter (article 12): charter_version " \
+                                     "(the version read) and confirm (true, the screen's « J'ai lu la charte » checkbox). The wallet " \
+                                     "opens in the hub of the bearer's oldest membership where Semos are open, with the activation " \
+                                     "credit when it is the bearer's first wallet. 201 {my_semos_charter, message}. A gesture of the " \
+                                     "screen only: 403 screen_only for a Bearer token, 403 impersonation_refused while impersonating, " \
+                                     "422 confirm_required, 422 charter_refused {message} (a charter changed since it was read, a " \
+                                     "wallet already open). 403 asbl_members_only, 404 not_open." }
+          },
+          "/my/semos/charter_acceptance" => {
+            "post" => { "summary" => "Accept the newer charter version: charter_version and confirm, as /my/semos/activation. 200 " \
+                                     "{my_semos_charter, message}; accepting a version already accepted changes nothing. Screen " \
+                                     "only (403 screen_only), 403 impersonation_refused, 422 confirm_required, 422 charter_refused " \
+                                     "{message} (no wallet, a charter changed since it was read). 403 asbl_members_only, 404 not_open." }
+          },
+          "/my/semos/guide" => {
+            "get" => { "summary" => "The Semos guide's contents (v1 /my/semos/guide): chapters [{key, number, title, summary}], with " \
+                                    "values read from the rule in force. With q (at most 100 characters, accents and case ignored), " \
+                                    "results lists the chapters whose text contains it (null without q). 403 asbl_members_only, 404 " \
+                                    "not_open while Semos are not open for the bearer.",
+                       "parameters" => [ query("q") ] }
+          },
+          "/my/semos/guide/{chapter}" => {
+            "get" => { "summary" => "One chapter of the guide (#{SemosGuide::CHAPTERS.join(", ")}): key, number, title, summary, " \
+                                    "paragraphs [{text, soon (not yet in service)}], personal (what it means for the bearer: next " \
+                                    "demurrage, what can still be spent, caps left, charter accepted, history recognised), " \
+                                    "invite_to_activate (no wallet), and by chapter charter {title, articles}, outlets [{id, title, " \
+                                    "pole, price_cents, limits}], journal [{date, date_text, lines, upcoming}] or questions [{question, " \
+                                    "answer}] (null elsewhere), previous and next {key, number, title, summary} or null. 404 not_found " \
+                                    "for an unknown chapter. 403 asbl_members_only, 404 not_open. #{CENTI}",
+                       "parameters" => [ { "name" => "chapter", "in" => "path", "required" => true, "schema" => { "type" => "string", "enum" => SemosGuide::CHAPTERS } } ] }
+          },
+          "/my/semos/outlets/{id}" => {
+            "get" => { "summary" => "A pole's outlet in the marketplace (v1 /my/marketplace/semisto/{id}): title, description, pole, " \
+                                    "price_cents, promo_offer, details [{kind (cap|stock|until), text}], wallet {status, balance_cents, " \
+                                    "spendable_cents} (null without a wallet or with a wallet in another hub), purchase {state " \
+                                    "(no_wallet|other_hub|not_on_sale|sold_out|cap_reached|frozen|open), message, max_quantity and " \
+                                    "confirm when open}, vouchers [the bearer's last 30 vouchers for it: code, title, quantity, pole, " \
+                                    "created_on, date_text, amount_cents, status (pending|honored|cancelled), status_label, " \
+                                    "promo_codes [{code, used, label}]]. Outlets of the hubs the bearer is an ASBL member of only; one " \
+                                    "no longer on sale stays readable while the bearer holds vouchers for it, 404 not_found otherwise. " \
+                                    "Scope projecto. 403 asbl_members_only. #{CENTI}",
+                       "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] }
+          },
+          "/my/semos/outlets/{id}/purchases" => {
+            "post" => { "summary" => "Buy from that outlet, immediately and for good (P33): quantity (1 to " \
+                                     "#{::Semos::Purchase::MAX_QUANTITY}), confirm (true, the screen's checkbox), and an Idempotency-Key " \
+                                     "header (16 to 100 letters, digits, - or _), one per filled form: a replay answers 200 with the " \
+                                     "first voucher and writes nothing, 409 idempotency_key_reused when that key bought something " \
+                                     "else, 422 idempotency_key_required without one. 201 {my_semos_outlet, purchase {code, " \
+                                     "message}}. Scope projecto. A gesture of the screen only: 403 screen_only for a Bearer token, 403 " \
+                                     "impersonation_refused while impersonating, 422 confirm_required, 422 purchase_refused {message} " \
+                                     "(quantity, not on sale, sold out, cap reached, below the floor, frozen wallet, another hub). 404 " \
+                                     "no_wallet, 404 not_found, 403 asbl_members_only. #{CENTI}",
+                       "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] }
+          },
           "/financio/semos" => {
             "get" => { "summary" => "Finances › Semos, the steering board (same figures as the screen): money in " \
                                     "circulation, common pot, active wallets, wallets at the floor, ledger chain check, and " \

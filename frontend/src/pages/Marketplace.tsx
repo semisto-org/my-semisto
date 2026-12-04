@@ -1,6 +1,8 @@
 import { useRef, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useMaMarketplace, V1Marketplace, type Annonce, type Debouche, type FiltresMarketplace, type GenreAnnonce } from "../api/myMarketplace";
+import { montant } from "../lib/semos";
+import { Vouchers } from "./semos/Vouchers";
 
 // La marketplace des membres en v2, en lecture : la grille des annonces que
 // la v1 me montre (`MySemisto::MarketplaceController#index`), tous mes hubs
@@ -8,7 +10,8 @@ import { useMaMarketplace, V1Marketplace, type Annonce, type Debouche, type Filt
 // 2026-11-03). Les filtres de la v1 (Tout, Proposé par Semisto, un type, Mes
 // annonces) et la recherche vivent dans l'URL. Une annonce s'ouvre en v2
 // (`/marketplace/:id`), où son auteur la corrige ; on publie aussi en v2. Un
-// débouché de Semisto, les échanges et la modération restent dans la v1.
+// débouché de Semisto aussi (`/marketplace/semisto/:id`), avec le solde et les
+// bons sous « Proposé par Semisto » ; la modération reste dans la v1.
 
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-[15px] font-bold no-underline focus-visible:outline-2 focus-visible:outline-brand-600";
@@ -225,6 +228,20 @@ export function Marketplace() {
               <p className="m-0 text-sm text-loam-700">
                 Ce que les pôles de Semisto te proposent en Semos : plants, places aux activités, visites. Tes Semos partent à l'achat, et tu reçois un bon à présenter au pôle.
               </p>
+              {filtres.semisto && donnees?.semos && (
+                <p className="m-0 text-sm text-loam-700" data-testid="semos-outlets-spendable">
+                  {donnees.semos.wallet ? (
+                    `Ton solde : ${montant(donnees.semos.wallet.balance_cents)} Semos. Avec le découvert, tu peux dépenser jusqu'à ${montant(donnees.semos.wallet.spendable_cents)} Semos.`
+                  ) : (
+                    <>
+                      Pour dépenser des Semos, active d'abord ton portefeuille.{" "}
+                      <Link to="/semos/charter" className="font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600">
+                        Activer mon portefeuille
+                      </Link>
+                    </>
+                  )}
+                </p>
+              )}
               {debouches.length === 0 ? (
                 <p className="m-0 text-loam-700">Aucun pôle ne propose encore de débouché en Semos. Ils apparaîtront ici dès qu'un pôle en ouvre un.</p>
               ) : (
@@ -235,6 +252,16 @@ export function Marketplace() {
                 </ul>
               )}
             </section>
+          )}
+          {filtres.semisto && donnees?.semos && (
+            <>
+              <Vouchers vouchers={donnees.semos.vouchers} />
+              <p className="m-0 text-sm">
+                <Link to="/semos/guide" className="inline-flex min-h-11 items-center font-bold text-brand-700 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600">
+                  Lire le guide des Semos
+                </Link>
+              </p>
+            </>
           )}
           {!filtres.semisto && (
             <section aria-labelledby="t-annonces" className="flex flex-col gap-3">
@@ -328,9 +355,9 @@ function CarteDebouche({ d, hub }: { d: Debouche; hub: string | null }) {
   return (
     <li className="relative flex flex-col gap-2 overflow-hidden rounded-2xl border border-loam-900/10 bg-white p-4 shadow-sm">
       <h3 className="m-0 text-base font-bold leading-snug [overflow-wrap:anywhere]">
-        <a href={V1Marketplace.debouche(d.id)} className={lienEtire}>
+        <Link to={`/marketplace/semisto/${d.id}`} className={lienEtire}>
           {d.title}
-        </a>
+        </Link>
       </h3>
       <p className="order-first m-0 flex flex-wrap items-center gap-2">
         <span className={`${pastille} bg-brand-50 text-brand-700`}>Semisto</span>

@@ -172,6 +172,10 @@ import { Kilometres as FinancesKilometres } from "../pages/finances/Kilometres";
 import { Methode as FinancesMethode } from "../pages/finances/Methode";
 import { Tresorerie as FinancesTresorerie } from "../pages/finances/Tresorerie";
 import { SendSemos } from "../pages/semos/SendSemos";
+import { SemosCharter } from "../pages/semos/SemosCharter";
+import { SemosGuide, SemosGuideChapter } from "../pages/semos/SemosGuide";
+import { SemosOutlet } from "../pages/semos/SemosOutlet";
+import { NouvelleDuMois } from "../pages/membre/NouvelleDuMois";
 import { Sondage } from "../pages/outils/Sondage";
 import { Sondages } from "../pages/outils/Sondages";
 import { ModifierSondage, NouveauSondage } from "../pages/outils/FormulaireSondage";
@@ -245,11 +249,16 @@ export const routes = [
       { path: "member/card", element: <MaCarte /> },
       { path: "semos", element: <MesSemos /> },
       { path: "semos/send", element: <SendSemos /> },
+      { path: "semos/charter", element: <SemosCharter /> },
+      { path: "semos/guide", element: <SemosGuide /> },
+      { path: "semos/guide/:chapter", element: <SemosGuideChapter /> },
+      { path: "news/:id", element: <NouvelleDuMois /> },
       { path: "recherche", element: <Recherche /> },
       { path: "marketplace", element: <Marketplace /> },
       { path: "marketplace/new", element: <MarketplaceListingForm key="new" /> },
       { path: "marketplace/orders", element: <MarketplaceOrders /> },
       { path: "marketplace/orders/:id", element: <MarketplaceOrder /> },
+      { path: "marketplace/semisto/:id", element: <SemosOutlet /> },
       { path: "marketplace/:id", element: <MarketplaceListing /> },
       { path: "marketplace/:id/edit", element: <MarketplaceListingForm key="edit" /> },
       { path: "outils/sondages", element: <Sondages /> },

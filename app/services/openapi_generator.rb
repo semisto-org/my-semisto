@@ -937,6 +937,8 @@ class OpenapiGenerator
                                                      "published listings (unvalidated ones included, flagged validated=false; archived and withdrawn ones never), " \
                                                      "newest first, with v1's price, stock and place labels and a photo; « Proposé par Semisto » outlets on sale " \
                                                      "(debouches) unless a kind filter is set; moderation { a_relire } only for a moderator of one of these hubs. " \
+                                                     "With filter=semisto, semos {wallet {status, balance_cents, spendable_cents} or null, vouchers [the bearer's last 30 vouchers, " \
+                                                     "as /my/semos/outlets/{id} lists them]}; semos is null otherwise. " \
                                                      "kind (product|service|rental), filter=semisto (outlets only) or filter=mine (the bearer's own listings in every status, " \
                                                      "with status; no outlets) and q (every word, accents ignored). " \
                                                      "Requires the projecto scope. Every hub the bearer is an ASBL member of is merged; X-Hub-Id does not narrow it. " \
@@ -1555,6 +1557,12 @@ class OpenapiGenerator
       "/my/session" => { "delete" => {
         "summary" => "« Me déconnecter » (v1 DELETE /my/logout): signs out of the member portal and, outside impersonation, closes this " \
                      "browser's app session too. Answers {redirect} (the portal's login page). Screen only: 403 screen_only for a Bearer token."
+      } },
+      "/my/news/{id}" => { "get" => {
+        "summary" => "A « Nouvelle du mois » in full (v1 /my/news/{id}): id, title, published_on, byline (date and author, as the screen " \
+                     "writes it), body_html. Only the monthly news of the headquarters of the hubs the bearer is a member of, 404 not_found " \
+                     "otherwise. Requires projecto. Read only.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/membership" => { "get" => {
         "summary" => "« Mon adhésion » (v1 /my/membership), the third tab of « Mon profil ». Requires projecto. Association members only " \

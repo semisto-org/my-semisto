@@ -3,14 +3,14 @@ import { Link, useLocation } from "react-router";
 import { ApiError } from "../../api/client";
 import { useMesSemos, useReleve, type HistoriqueReconnu, type MesSemos as Donnees, type Portefeuille } from "../../api/mySemos";
 import { dateLigne, dateSemos, lendemain, montant } from "../../lib/semos";
-import { V1 } from "../../lib/v1";
 
 // « Mes Semos » v2, en lecture, d'après l'écran My Semisto
 // (app/views/my_semisto/semos/show.html.erb) : le solde et ce qui l'attend,
 // les liens pour dépenser et envoyer, l'historique reconnu, le relevé ; ou,
 // sans portefeuille, l'invitation à l'activer ; ou « pas encore ouverts ».
-// Envoyer a son écran v2 (`SendSemos`) ; les autres gestes (activer,
-// accepter la charte, acheter) restent dans la v1 : ici, seulement des liens.
+// Chaque geste a son écran v2 : envoyer (`SendSemos`), activer ou accepter la
+// charte (`SemosCharter`), dépenser dans la marketplace (`SemosOutlet`) et le
+// guide (`SemosGuide`) ; ici, seulement des liens.
 
 // L'espace insécable que la v1 met avant « : ».
 const INSECABLE = "\u00a0";
@@ -80,17 +80,17 @@ function Activation({ credit }: { credit: number | null }) {
         {`Pour ouvrir ton portefeuille, lis la charte des Semos. L'activer, c'est l'accepter${INSECABLE}: elle dit ce que sont les Semos, comment on en gagne, comment on les dépense et ce qu'ils ne sont jamais.`}
       </p>
       <p className="m-0">
-        <a href={V1.semosGuide} className={lien}>
+        <Link to="/semos/guide" className={lien}>
           Lire le guide des Semos
-        </a>
+        </Link>
       </p>
       {credit !== null && (
         <p className="m-0 rounded-xl bg-humus-50 px-4 py-3 text-sm text-loam-800">À l'activation, tu reçois {montant(credit)} Semos pour commencer.</p>
       )}
       <p className="m-0">
-        <a href={V1.semos} className={`${bouton} bg-brand-600 text-white no-underline`}>
+        <Link to="/semos/charter" className={`${bouton} bg-brand-600 text-white no-underline`}>
           Lire la charte et activer mon portefeuille
-        </a>
+        </Link>
       </p>
     </section>
   );
@@ -109,9 +109,9 @@ function Ouvert({ donnees, p }: { donnees: Donnees; p: Portefeuille }) {
             La charte a changé. Prends le temps de la relire, puis donne ton accord pour continuer à utiliser tes Semos.
           </p>
           <p className="m-0">
-            <a href={V1.semos} className={`${bouton} bg-brand-600 text-white no-underline`}>
+            <Link to="/semos/charter" className={`${bouton} bg-brand-600 text-white no-underline`}>
               Relire et accepter la charte
-            </a>
+            </Link>
           </p>
         </section>
       )}
@@ -140,7 +140,7 @@ function Ouvert({ donnees, p }: { donnees: Donnees; p: Portefeuille }) {
       </section>
 
       <ul className="m-0 flex list-none flex-col gap-4 p-0">
-        <LienCarte href={V1.semosDepenser} titre="Dépenser mes Semos" aide={`Dans la marketplace${INSECABLE}: plants, places aux activités et visites proposés par les pôles`} />
+        <LienCarte to="/marketplace?filter=semisto" titre="Dépenser mes Semos" aide={`Dans la marketplace${INSECABLE}: plants, places aux activités et visites proposés par les pôles`} />
         <LienCarte to="/semos/send" titre="Envoyer des Semos" aide="Un coup de main au jardin, une greffe, des boutures… 1 heure = 1 Semos" />
       </ul>
 
@@ -149,12 +149,12 @@ function Ouvert({ donnees, p }: { donnees: Donnees; p: Portefeuille }) {
       <Releve />
 
       <p className="m-0 flex flex-wrap gap-x-6 text-sm">
-        <a href={V1.semosGuide} className={lien}>
+        <Link to="/semos/guide" className={lien}>
           Lire le guide des Semos
-        </a>
-        <a href={V1.semosCharte} className={lien}>
+        </Link>
+        <Link to="/semos/charter" className={lien}>
           Relire la charte des Semos
-        </a>
+        </Link>
       </p>
     </>
   );

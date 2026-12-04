@@ -313,6 +313,7 @@ fr:
       back: Mes Semos
       charter_version: "Version %{version}"
       accepted_on: "Tu as accepté la version %{version} le %{date}."
+      confirm_required: "Coche la case « J'ai lu la charte » avant de continuer."
     # Semos, phase 7 (D17, D21, P33) — dépenser auprès des pôles, et les bons.
     semos_outlets:
       title: Dépenser mes Semos
