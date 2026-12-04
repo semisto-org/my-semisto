@@ -375,7 +375,8 @@ function FormulaireMessage({
         maxLength={5000}
         value={message}
         onChange={(e) => setMessage(e.target.value)}
-        aria-describedby={`${id}-aide`}
+        aria-invalid={erreur ? true : undefined}
+        aria-describedby={erreur ? `${id}-aide ${id}-erreur` : `${id}-aide`}
         placeholder={`Écris un mot à ${p.first_name}… (ex : je passe par chez toi, on s'organise ?)`}
         className={`block w-full rounded-lg border border-loam-300 bg-white px-3 py-2 text-sm text-loam-800 ${focus}`}
       />
@@ -383,7 +384,7 @@ function FormulaireMessage({
         Ton message lui sera envoyé par email. Sa réponse t'arrivera directement : vos adresses ne sont pas affichées ici.
       </p>
       {erreur && (
-        <p key={erreurN} role="alert" className="m-0 text-sm font-medium text-[#B01A19]" data-testid="covoiturage-message-erreur">
+        <p key={erreurN} id={`${id}-erreur`} role="alert" className="m-0 text-sm font-medium text-[#B01A19]" data-testid="covoiturage-message-erreur">
           {erreur}
         </p>
       )}

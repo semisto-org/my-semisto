@@ -324,7 +324,12 @@ describe("La fiche d'une activité", () => {
     fireEvent.click(contacter);
     const form = within(conducteurs).getByRole("form", { name: "Message à Dominique" });
     fireEvent.click(within(form).getByRole("button", { name: "Envoyer" }));
-    expect((await within(form).findByRole("alert")).textContent).toBe("Écris un message avant d'envoyer.");
+    const alerte = await within(form).findByRole("alert");
+    expect(alerte.textContent).toBe("Écris un message avant d'envoyer.");
+    const zone = within(form).getByLabelText("Ton message à Dominique");
+    expect(document.activeElement).toBe(zone);
+    expect(zone.getAttribute("aria-invalid")).toBe("true");
+    expect(zone.getAttribute("aria-describedby")?.split(" ")).toContain(alerte.id);
     expect(appels).toHaveLength(0);
     fireEvent.change(within(form).getByLabelText("Ton message à Dominique"), { target: { value: "Je passe par Namur" } });
     fireEvent.click(within(form).getByRole("button", { name: "Envoyer" }));
