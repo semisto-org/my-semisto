@@ -162,7 +162,7 @@ function Attente({ requete, quoi, titre, introuvable, h1 }: { requete: Requete; 
     return (
       <>
         <h1 ref={h1} tabIndex={-1} className={titreH1}>
-          {titre}
+          Playbook
         </h1>
         <Echec quoi={quoi} requete={requete} />
       </>
@@ -240,7 +240,7 @@ export function PlaybookAccueil() {
           {d.sommaire.chapitres.map((c) => (
             <li key={c.id} className={`${carte} flex flex-col gap-2`} data-testid="playbook-chapitre">
               <h2 className="m-0 text-lg font-black text-loam-900">
-                <Lien url={c.lien} className={`text-loam-900 no-underline hover:underline ${focus}`}>
+                <Lien url={c.lien} className={`inline-flex min-h-11 items-center text-loam-900 no-underline hover:underline ${focus}`}>
                   {c.titre}
                 </Lien>
               </h2>

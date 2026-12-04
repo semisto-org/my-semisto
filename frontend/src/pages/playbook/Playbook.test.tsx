@@ -203,6 +203,20 @@ describe("Playbook", () => {
     expect(screen.getByRole("link", { name: "Revenir au Playbook" })).toHaveAttribute("href", "/playbook");
   });
 
+  it("un chapitre qui ne se charge pas (500) : un titre neutre, pas « introuvable »", async () => {
+    stub((url) => (url.endsWith("/my/playbook/chapters/10") ? { status: 500, body: { error: { code: "internal" } } } : undefined));
+    renderPage("/playbook/chapitres/10");
+    await attendreFocus("heading", { level: 1, name: "Playbook" });
+    expect(screen.queryByText(/introuvable/)).toBeNull();
+  });
+
+  it("l'accueil : le titre d'un chapitre est une cible d'au moins 44 px", async () => {
+    stub((url) => (url.endsWith("/my/playbook") ? { status: 200, body: { playbook: ACCUEIL } } : undefined));
+    renderPage("/playbook");
+    const lien = within(await screen.findByTestId("playbook-chapitre")).getByRole("link", { name: "Notre gouvernance" });
+    expect(lien.className).toContain("min-h-11");
+  });
+
   it("l'historique : ce qui a été retiré et ajouté, dit au lecteur d'écran", async () => {
     stub((url) => (url.endsWith("/my/playbook/pages/12/history") ? { status: 200, body: { playbook_history: HISTORIQUE } } : undefined));
     renderPage("/playbook/pages/12/historique");
