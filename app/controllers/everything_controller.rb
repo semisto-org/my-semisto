@@ -28,12 +28,8 @@ class EverythingController < ApplicationController
   # Sans ces deux rattachements, passer de sept sections à quatre cartes ferait
   # DISPARAÎTRE deux types déjà agrégés. Une page qui s'appelle « La totale » n'a
   # pas le droit de mentir par omission — c'était déjà la leçon d'ISC-46.
-  SCREENS = [
-    [ "messages", %w[Message InboxForward] ],
-    [ "files",    %w[Document Upload CloudLink] ],
-    [ "tasks",    %w[Todo Card] ],
-    [ "comments", %w[Comment Answer] ]
-  ].freeze
+  # La table vit au modèle (`LaTotale`), lue aussi par l'API de l'écran v2.
+  SCREENS = LaTotale::SCREENS
 
   # L'icône de carte de chaque écran, en 48 px comme le relevé.
   #
@@ -134,7 +130,7 @@ class EverythingController < ApplicationController
   # une limite globale partagée laissait un outil bavard affamer les autres.
   # Découper en quatre écrans ne dispense pas de la règle, elle la rend plus
   # évidente : un écran, une requête, sa limite.
-  PER_GROUP_LIMIT = 50
+  PER_GROUP_LIMIT = LaTotale::PER_GROUP_LIMIT
 
   # Le LANCEUR. Quatre cartes, rien d'autre — c'est tout ce que leur écran fait.
   def index
@@ -157,24 +153,12 @@ class EverythingController < ApplicationController
     @key   = key
     @types = SCREENS.to_h.fetch(key)
 
-    # Filtre par personne — il vivait sur la page agrégée ; il suit sur chaque
-    # écran plutôt que de disparaître avec elle. Borné aux membres du hub : aucun
-    # id d'un autre hub ne peut être sélectionné.
-    @people    = current_hub.users.par_nom
-    @person_id = params[:person_id].presence
-    @person_id = nil unless @person_id && @people.exists?(id: @person_id)
-
-    # L'isolation est en SQL (`visible_to`) : ni un autre hub ni un projet
-    # inaccessible ne peut produire une ligne. Quatre écrans, c'est quatre
-    # portes — elles passent toutes par celle-ci, jamais à côté.
-    scope = Recording.visible_to(Current.user, current_hub).active
-    scope = scope.where(creator_id: @person_id) if @person_id
-
-    @items = scope.of_tool(@types)
-                  .reverse_chronological
-                  .preload(:bucket, :creator, :recordable)
-                  .limit(PER_GROUP_LIMIT)
-                  .to_a
+    # Filtre par personne : il vivait sur la page agrégée, il suit sur chaque
+    # écran. Borné aux membres du hub (`LaTotale.person_id`) ; l'isolation est
+    # en SQL (`LaTotale.items` passe par `visible_to`).
+    @people    = LaTotale.people(current_hub)
+    @person_id = LaTotale.person_id(current_hub, params[:person_id])
+    @items     = LaTotale.items(Current.user, current_hub, key, person_id: @person_id)
     render :screen
   end
 end
