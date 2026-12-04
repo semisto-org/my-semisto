@@ -26,6 +26,20 @@ class ApiMeTest < ActionDispatch::IntegrationTest
     assert_includes Membership::ROLES, roles[@hub.id]
   end
 
+  test "espace_membre follows the v1 « Membre / Hub » switch: a way into the member portal" do
+    get "/api/v1/me", headers: @auth
+    assert_equal @user.member.portal_reachable?, JSON.parse(response.body).dig("me", "espace_membre")
+    assert JSON.parse(response.body).dig("me", "espace_membre"), "users(:one) est membre de l'association"
+
+    @user.member.member_enrollments.destroy_all
+    get "/api/v1/me", headers: @auth
+    assert_equal false, JSON.parse(response.body).dig("me", "espace_membre")
+
+    @user.update_columns(member_id: nil)
+    get "/api/v1/me", headers: @auth
+    assert_equal false, JSON.parse(response.body).dig("me", "espace_membre")
+  end
+
   test "effective scopes are carried ∩ real rights — a scope without grant is absent" do
     get "/api/v1/me", headers: @auth
     me = JSON.parse(response.body)["me"]

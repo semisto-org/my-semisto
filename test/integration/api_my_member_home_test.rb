@@ -68,7 +68,7 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
     assert_includes scene["saison"], "forêt comestible"
     assert_nil scene["prochain"]
     assert_equal %w[canopee arbustes herbacees], scene["strates"].map { _1["cle"] }
-    assert_equal [ "/my/notebooks", "/app/member/missions", "/my/herbarium" ], scene["strates"].map { _1["lien"] }
+    assert_equal [ "/my/notebooks", "/app/member/missions", "/app/member/herbarium" ], scene["strates"].map { _1["lien"] }
     assert_equal I18n.t("my_semisto.home.strates.herbacees.next"), scene["strates"].last["detail"]
     assert_equal 12, scene["heures_de_jour"].size
     assert_equal 11, scene["mois"]
@@ -127,7 +127,7 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
     assert_includes noms, "Léa"
     assert_empty noms & %w[Ancien Discret]
     assert_equal "Namur", d["nouveaux"].find { _1["nom"] == "Léa" }["ville"]
-    assert_equal "/my/directory/#{lea.id}", d["nouveaux"].find { _1["nom"] == "Léa" }["lien"]
+    assert_equal "/app/member/directory/#{lea.id}", d["nouveaux"].find { _1["nom"] == "Léa" }["lien"]
   end
 
   test "un merci entre deux autres membres : du destinataire, seulement son prénom, même hors de l'annuaire" do
@@ -139,7 +139,7 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
     MissionThank.create!(mission: mission, from_member: lea, to_member: discret, note: "Merci pour les greffons.")
     merci = lire["mercis"].sole
     assert_equal({ "prenom" => "Sacha" }, merci["a"], "ni nom complet, ni photo, ni lien vers une fiche absente de l'annuaire")
-    assert_equal "/my/directory/#{lea.id}", merci["de"]["lien"]
+    assert_equal "/app/member/directory/#{lea.id}", merci["de"]["lien"]
 
     discret.update!(visible_in_directory: false)
     lea.update!(visible_in_directory: false)

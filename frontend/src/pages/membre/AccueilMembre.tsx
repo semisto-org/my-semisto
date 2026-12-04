@@ -1,14 +1,16 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Link } from "react-router";
 import { ApiError } from "../../api/client";
-import { useAccueilMembre, useInvitationAnnuaire, type AccueilMembre as Donnees, type Billet, type Tampon, type Visage } from "../../api/memberHome";
+import { useAccueilMembre, type AccueilMembre as Donnees, type Billet, type Visage } from "../../api/memberHome";
 import { montant } from "../../lib/semos";
+import { Echec, echecInitial } from "../../ui/Echec";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 import "../../styles/espace-membre.css";
+import { HerbierVide, TamponHerbier } from "./Herbier";
+import { InvitationAnnuaire } from "./InvitationAnnuaire";
 import alisma from "../../../../app/assets/images/my_semisto/alisma.webp";
-import foretComestible from "../../../../app/assets/images/my_semisto/foret-comestible.webp";
-import oxalis from "../../../../app/assets/images/my_semisto/oxalis.webp";
 import pommier from "../../../../app/assets/images/my_semisto/pommier.webp";
+import foretComestible from "../../../../app/assets/images/my_semisto/foret-comestible.webp";
 
 // L'accueil de l'Espace Membre v2, « l'accueil vivant » de la refonte « forêt
 // comestible », d'après l'écran My Semisto (app/views/my_semisto/dashboard/) :
@@ -17,8 +19,6 @@ import pommier from "../../../../app/assets/images/my_semisto/pommier.webp";
 // l'annuaire, quête), l'herbier, le bocal de Semos et les mercis, les nouvelles
 // du mois, les nouveaux visages. Les classes `mh-*` et `hb-*` sont celles de la
 // v1 (styles/espace-membre.css). Les écrans pas encore portés s'ouvrent en v1.
-
-const PLANTES: Record<string, string> = { alisma, oxalis, pommier };
 
 // Les lucioles de la nuit, aux places de la v1.
 const LUCIOLES: [number, number, number][] = [
@@ -87,25 +87,16 @@ export function AccueilMembre() {
         <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
           Espace membre
         </h1>
-        {requete.isPending ? (
-          <p role="status" className="m-0 text-loam-600">
-            Chargement de ton accueil…
-          </p>
-        ) : sansFiche ? (
+        {sansFiche ? (
           <p className="m-0 rounded-2xl border border-loam-900/10 bg-white p-5 text-loam-700">
             Ton compte n'a pas de fiche membre : l'Espace Membre n'a rien à te montrer.
           </p>
+        ) : echecInitial(requete) ? (
+          <Echec quoi="ton accueil" requete={requete} testId="accueil-echec" />
         ) : (
-          <div role="alert" className="flex flex-wrap items-center gap-3">
-            <p className="m-0">Impossible de charger ton accueil.</p>
-            <button
-              type="button"
-              onClick={() => void requete.refetch()}
-              className="inline-flex min-h-11 items-center rounded-lg bg-brand-600 px-4 text-[15px] font-bold text-white focus-visible:outline-2 focus-visible:outline-brand-600"
-            >
-              Réessayer
-            </button>
-          </div>
+          <p role="status" className="m-0 text-loam-600">
+            Chargement de ton accueil…
+          </p>
         )}
       </div>
     );
@@ -180,9 +171,9 @@ function Scene({ d, titre }: { d: Donnees; titre: React.RefObject<HTMLHeadingEle
             <a className="mh-cta mh-cta--main" href="#ce-qui-t-attend">
               Ce qui m'attend
             </a>
-            <a href="/my/directory" className="mh-cta mh-cta--ghost link-plain">
+            <Link to="/member/directory" className="mh-cta mh-cta--ghost link-plain">
               Voir les membres
-            </a>
+            </Link>
           </div>
 
           {/* Les strates, en liste sur le téléphone (les épingles n'y tiennent pas). */}
@@ -315,7 +306,7 @@ function Attend({ d }: { d: Donnees }) {
         </div>
       )}
 
-      <Annuaire ouverte={d.invitation_annuaire} />
+      <InvitationAnnuaire ouverte={d.invitation_annuaire} />
       {d.quete && <Quete d={d} />}
     </section>
   );
@@ -367,85 +358,6 @@ function Ticket({ b, lead, index }: { b: Billet; lead: boolean; index: number })
         </span>
       </span>
     </a>
-  );
-}
-
-// L'invitation à l'annuaire, puis ce que la v1 dit après le geste (son avis
-// flash) : la réponse remplace l'invitation et prend le focus.
-function Annuaire({ ouverte }: { ouverte: boolean }) {
-  const [fait, setFait] = useState<"join" | "snooze" | null>(null);
-  const retour = useRef<HTMLParagraphElement>(null);
-  useEffect(() => {
-    if (fait) retour.current?.focus();
-  }, [fait]);
-  return (
-    <>
-      {ouverte && !fait && <InvitationAnnuaire onFait={setFait} />}
-      {/* Le focus y est posé après le rendu (effet) : la phrase est lue une fois, à l'arrivée. */}
-      {fait && (
-        <p
-          ref={retour}
-          tabIndex={-1}
-          className="m-0 mt-6 rounded-2xl border border-loam-900/10 bg-white p-5 text-sm text-loam-700 focus:outline-2 focus:outline-brand-600"
-          data-testid="directory-invite-done"
-        >
-          {fait === "join" ? (
-            <>
-              Tu apparais maintenant dans l'annuaire. Ajoute une photo, ta ville et tes compétences pour qu'on te trouve facilement.{" "}
-              <a href="/my/profile" className="font-semibold text-brand-700 underline">
-                Compléter ma fiche
-              </a>
-            </>
-          ) : (
-            "C'est noté, on te le reproposera dans un mois."
-          )}
-        </p>
-      )}
-    </>
-  );
-}
-
-// L'invitation à rejoindre l'annuaire : s'y ajouter d'un clic, ou dans un mois.
-function InvitationAnnuaire({ onFait }: { onFait: (geste: "join" | "snooze") => void }) {
-  const geste = useInvitationAnnuaire(onFait);
-  return (
-    <section
-      className="mt-6 flex flex-col gap-4 rounded-2xl border border-l-4 border-loam-900/10 border-l-feuille-600 bg-white p-5 sm:flex-row sm:items-center"
-      data-testid="directory-invite"
-    >
-      <div className="min-w-0 flex-1">
-        <h2 className="m-0 text-base font-semibold text-loam-900">Tu n'es pas encore dans l'annuaire</h2>
-        <p className="m-0 mt-0.5 text-sm text-loam-600">
-          Ajoute-toi pour que les autres membres te trouvent par tes compétences et ta région. Tu pourras compléter ta fiche ou te retirer à tout moment depuis
-          Mon Profil.
-        </p>
-        {geste.isError && (
-          <p role="alert" className="m-0 mt-2 text-sm font-bold text-danger-700">
-            Ça n'a pas marché. Réessaie dans un instant.
-          </p>
-        )}
-      </div>
-      <div className="flex flex-none flex-wrap items-center gap-2">
-        <button
-          type="button"
-          aria-disabled={geste.isPending || undefined}
-          onClick={() => !geste.isPending && geste.mutate("snooze")}
-          className="min-h-11 rounded-xl px-4 text-sm font-semibold text-loam-600 hover:bg-loam-100 focus-visible:outline-2 focus-visible:outline-brand-600"
-          data-testid="directory-invite-snooze"
-        >
-          Plus tard
-        </button>
-        <button
-          type="button"
-          aria-disabled={geste.isPending || undefined}
-          onClick={() => !geste.isPending && geste.mutate("join")}
-          className="min-h-11 rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600"
-          data-testid="directory-invite-join"
-        >
-          M'ajouter à l'annuaire
-        </button>
-      </div>
-    </section>
   );
 }
 
@@ -510,33 +422,13 @@ function Herbier({ d }: { d: Donnees }) {
           <p className="mh-sub">Chaque activité vécue laisse un tampon. Les cercles vides t'attendent.</p>
         </div>
         {!h.vide && (
-          <a href="/my/herbarium" className="mh-more" data-testid="accueil-herbier-ouvrir">
+          <Link to="/member/herbarium" className="mh-more" data-testid="accueil-herbier-ouvrir">
             Ouvrir mon herbier
-          </a>
+          </Link>
         )}
       </div>
       {h.vide ? (
-        <div className="hb-empty" data-testid="herbier-vide">
-          <span className="hb-empty__discs" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-          </span>
-          <div className="hb-empty__text">
-            <b>Ton herbier attend son premier tampon</b> Vis une activité ou engage-toi dans une mission Food Forest Heroes, le tampon se posera ici le jour
-            venu.
-            <div className="hb-empty__actions">
-              {d.activites && (
-                <a href="/my/academy" className="mh-btn-ghost link-plain">
-                  Voir mes activités
-                </a>
-              )}
-              <a href="/app/member/missions" className="mh-btn-ghost link-plain">
-                Voir les missions
-              </a>
-            </div>
-          </div>
-        </div>
+        <HerbierVide activites={d.activites} />
       ) : (
         <div className="hb-strip">
           {h.tampons.map((t, i) => (
@@ -545,40 +437,6 @@ function Herbier({ d }: { d: Donnees }) {
         </div>
       )}
     </section>
-  );
-}
-
-const POLES: Record<string, string> = { academy: "Semisto Academy", heroes: "Food Forest Heroes" };
-
-function TamponHerbier({ t, i }: { t: Tampon; i: number }) {
-  const classes = `hb-stamp hb-stamp--${t.pole}${t.a_cueillir ? " hb-stamp--empty" : ""} hb-press link-plain`;
-  const style = { ["--hb-tilt" as string]: `${t.inclinaison}deg`, ["--i" as string]: i };
-  const testid = t.a_cueillir ? "herbier-a-cueillir" : "herbier-tampon";
-  const contenu = (
-    <>
-      <span className="hb-stamp__disc" aria-hidden="true">
-        {t.a_cueillir ? (
-          "?"
-        ) : (
-          <>
-            <span className="hb-stamp__year">{t.annee}</span>
-            <img src={PLANTES[t.plante]} alt="" loading="lazy" className={`hb-stamp__plant hb-stamp__plant--${t.plante}`} />
-          </>
-        )}
-      </span>
-      <span className="sr-only">{POLES[t.pole]} :</span>
-      <b className="hb-stamp__title">{t.titre}</b>
-      <span className="hb-stamp__date">{t.date}</span>
-    </>
-  );
-  return t.lien ? (
-    <a href={t.lien} className={classes} style={style} title={t.titre} data-testid={testid} data-pole={t.pole}>
-      {contenu}
-    </a>
-  ) : (
-    <div className={classes} style={style} title={t.titre} data-testid={testid} data-pole={t.pole}>
-      {contenu}
-    </div>
   );
 }
 
@@ -712,10 +570,10 @@ function Nouveaux({ d, compact }: { d: Donnees; compact: boolean }) {
             ? "Ils ont rejoint Semisto ces dernières semaines. Un petit mot de bienvenue fait toujours plaisir."
             : "Une compétence à trouver, un covoiturage, une greffe à apprendre ? L'annuaire te met en lien."}
         </p>
-        <a href="/my/directory" className="mh-btn-ghost link-plain">
+        <Link to="/member/directory" className="mh-btn-ghost link-plain">
           Ouvrir l'annuaire
           <Fleche />
-        </a>
+        </Link>
       </div>
       {n.length > 0 && (
         <div className="mh-mosaic">
@@ -729,9 +587,9 @@ function Nouveaux({ d, compact }: { d: Donnees; compact: boolean }) {
             );
             // Sans fiche dans l'annuaire, le visage ne mène nulle part.
             return v.lien ? (
-              <a key={v.id} href={v.lien} className="link-plain" data-testid="accueil-nouveau">
+              <Link key={v.id} to={v.lien.replace(/^\/app/, "")} className="link-plain" data-testid="accueil-nouveau">
                 {contenu}
-              </a>
+              </Link>
             ) : (
               <span key={v.id} data-testid="accueil-nouveau">
                 {contenu}

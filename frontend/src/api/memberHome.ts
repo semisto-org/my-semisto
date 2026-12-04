@@ -98,7 +98,8 @@ export function useAccueilMembre() {
   });
 }
 
-// « M'ajouter à l'annuaire » ou « Plus tard » : la réponse est l'accueil relu.
+// « M'ajouter à l'annuaire » ou « Plus tard » (depuis l'accueil ou l'annuaire) :
+// la réponse est l'accueil relu.
 export function useInvitationAnnuaire(onFait?: (geste: "join" | "snooze") => void) {
   const client = useQueryClient();
   return useMutation({
@@ -107,6 +108,25 @@ export function useInvitationAnnuaire(onFait?: (geste: "join" | "snooze") => voi
     onSuccess: (accueil, geste) => {
       onFait?.(geste);
       client.setQueryData(cle, accueil);
+      // L'annuaire, lui, se relit : m'y voilà, ou son invitation se tait.
+      void client.invalidateQueries({ queryKey: ["my-directory"] });
     },
+  });
+}
+
+// GET /api/v1/my/herbarium (app/models/herbier_membre.rb) : « Mon herbier »,
+// tous les tampons cueillis par année, et ceux qui restent à cueillir.
+export type MonHerbier = {
+  vide: boolean;
+  compteurs: { cueillis: number; depuis: number | null; a_cueillir: number };
+  a_cueillir: Tampon[];
+  annees: { annee: number; tampons: Tampon[] }[];
+  activites: boolean;
+};
+
+export function useMonHerbier() {
+  return useQuery<MonHerbier>({
+    queryKey: ["my-herbarium"],
+    queryFn: ({ signal }) => api<{ herbarium: MonHerbier }>("/my/herbarium", { signal }).then((r) => r.herbarium),
   });
 }

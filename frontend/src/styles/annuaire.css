@@ -1,0 +1,416 @@
+/* L'annuaire de l'Espace Membre v2 (refonte « forêt comestible »). Les en-têtes
+   `mp-*`, la carte par commune et son panneau `dm-*` sont repris TELS QUELS de
+   la v1, depuis leurs fichiers ; Leaflet garde sa feuille vendorisée. Les
+   classes `an-*` reprennent les contrôles de l'annuaire v1 (`my-dir-*`,
+   `my-skill-chip`, `my-toggle`, `my-fiche`…) dans leur encre prune de la
+   refonte (les surcharges `.dm-directory` de la v1), avec des cibles d'au moins
+   44 px là où la v1 en avait de plus petites. */
+@import "./espace-membre.css";
+@import "../../../app/assets/tailwind/my_semisto_pages.css";
+@import "../../../app/assets/tailwind/my_semisto_directory.css";
+@import "../../../app/assets/stylesheets/leaflet.css";
+
+/* ── Visages / Carte ─────────────────────────────────────────────────────── */
+.an-toggle {
+  display: inline-flex;
+  flex: none;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 0.7rem;
+  background: rgba(66, 58, 48, 0.06);
+}
+.an-toggle button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0 0.95rem;
+  border: 0;
+  border-radius: 0.55rem;
+  background: transparent;
+  color: var(--mh-ink-50);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.an-toggle button:hover {
+  color: var(--mh-ink);
+}
+.an-toggle button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--mh-prune-ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+/* ── Recherche ───────────────────────────────────────────────────────────── */
+.an-search {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 1rem 0 2.75rem;
+  border: 1px solid var(--mh-line-strong);
+  border-radius: 0.85rem;
+  background: #fff;
+  color: var(--mh-ink);
+  font-size: 1rem;
+}
+.an-search::placeholder {
+  color: var(--mh-ink-50);
+}
+.an-search:focus {
+  outline: 2px solid var(--mh-prune);
+  outline-offset: 2px;
+}
+
+/* ── Compétences ─────────────────────────────────────────────────────────── */
+.an-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  padding: 0 0.85rem;
+  border: 1px solid var(--mh-line-strong);
+  border-radius: 9999px;
+  background: #fff;
+  color: var(--mh-prune-ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.an-chip:hover {
+  background: var(--mh-prune-mist);
+}
+.an-chip[aria-pressed="true"] {
+  border-color: var(--mh-prune);
+  background: var(--mh-prune);
+  color: #fff;
+}
+.an-chip__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  padding: 0 0.25rem;
+  border-radius: 9999px;
+  background: var(--mh-prune-mist);
+  color: var(--mh-prune-ink);
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+.an-chip[aria-pressed="true"] .an-chip__count {
+  background: rgba(255, 255, 255, 0.25);
+  color: #fff;
+}
+.an-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 32px;
+  padding: 0 0.65rem;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--mh-prune-mist);
+  color: var(--mh-prune-ink);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+/* Un tag-bouton passe au-dessus du lien étiré de la carte. */
+button.an-tag {
+  position: relative;
+  z-index: 2;
+  cursor: pointer;
+}
+/* Une cible de 44 px de haut sans grossir l'étiquette : la zone sensible déborde. */
+button.an-tag::after {
+  content: "";
+  position: absolute;
+  inset: -6px 0;
+}
+button.an-tag:hover {
+  background: color-mix(in srgb, var(--mh-prune) 20%, transparent);
+}
+button.an-tag[aria-pressed="true"] {
+  background: var(--mh-prune);
+  color: #fff;
+}
+.an-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  padding: 0 0.6rem 0 0.9rem;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--mh-prune);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.an-pill:hover {
+  background: var(--mh-prune-ink);
+}
+.an-chip:focus-visible,
+.an-tag:focus-visible,
+.an-pill:focus-visible,
+.an-toggle button:focus-visible,
+.an-card__link:focus-visible::after {
+  outline: 2px solid var(--mh-prune);
+  outline-offset: 2px;
+}
+
+/* ── Les visages ─────────────────────────────────────────────────────────── */
+.an-letter {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.6rem;
+  background: var(--mh-prune-mist);
+  color: var(--mh-prune-ink);
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+.an-card {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  overflow: hidden;
+  padding: 1rem;
+  border: 1px solid var(--mh-line);
+  border-radius: 1rem;
+  background: #fff;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.an-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: linear-gradient(180deg, var(--mh-prune), var(--mh-prune-ink));
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.an-card:hover {
+  border-color: rgba(91, 87, 129, 0.28);
+  box-shadow: 0 12px 30px -12px rgba(60, 57, 86, 0.32);
+}
+.an-card:hover::before {
+  opacity: 1;
+}
+/* Le lien couvre toute la carte (la fiche s'ouvre d'un clic n'importe où) ;
+   les tags restent des boutons au-dessus : pas de bouton dans un lien. */
+.an-card__link {
+  outline: none;
+}
+.an-card__link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 1rem;
+}
+.an-card__name {
+  margin: 0;
+  overflow: hidden;
+  color: var(--mh-prune-ink);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.an-card:hover .an-card__name {
+  color: var(--mh-prune);
+}
+.an-avatar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: 9999px;
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+.an-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ── La carte ────────────────────────────────────────────────────────────── */
+/* `isolation` : les calques Leaflet (z-index 400 et plus) restent dans la carte,
+   sous la barre de navigation mobile. */
+.an-map {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.an-map__canvas {
+  position: absolute;
+  inset: 0;
+  background: #e5e3de;
+}
+.an-map__badge {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  color: var(--mh-prune-ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.an-map__badge svg {
+  color: var(--mh-prune);
+}
+.an-map__empty {
+  position: absolute;
+  inset: 0;
+  z-index: 600;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 2rem;
+  background: rgba(247, 245, 240, 0.93);
+  text-align: center;
+}
+.an-map .leaflet-container {
+  background: #e5e3de;
+  font: inherit;
+}
+/* Sous 1024 px, la v1 laisse la grille sans colonnes : un enfant large
+   (la carte, le panneau) l'élargit au-delà de l'écran. La règle large est
+   redite parce que celle-ci, chargée après, l'écraserait. */
+.dm-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 1024px) {
+  .dm-layout {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+  }
+}
+/* Même cause dans le panneau : les lignes (texte sans retour) élargiraient la grille. */
+.dm-rows {
+  grid-template-columns: minmax(0, 1fr);
+}
+.dm-row {
+  min-width: 0;
+}
+.an-map .leaflet-control-zoom a {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+}
+/* La note de confidentialité laisse la place aux boutons de zoom élargis. */
+.dm-privacy {
+  max-width: calc(100% - 84px);
+}
+.dm-commune,
+.dm-back {
+  min-height: 44px;
+}
+.dm-row:focus-visible,
+.dm-commune:focus-visible,
+.dm-back:focus-visible {
+  outline: 2px solid var(--mh-prune);
+  outline-offset: 2px;
+}
+
+/* ── La fiche ────────────────────────────────────────────────────────────── */
+.an-fiche {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: min(30rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: 0;
+  padding: 0;
+  overflow: hidden auto;
+  transform: translate(-50%, -50%);
+  border: 0;
+  border-radius: 1.25rem;
+  background: #fff;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35);
+  color: var(--mh-ink-70);
+}
+.an-fiche::backdrop {
+  background: rgba(18, 16, 12, 0.55);
+}
+.an-fiche__banner {
+  height: 8rem;
+}
+.an-fiche__avatar {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 160px;
+  height: 160px;
+  margin-top: -5rem;
+  overflow: hidden;
+  border: 5px solid #fff;
+  border-radius: 9999px;
+  box-shadow: 0 4px 14px rgba(60, 57, 86, 0.18);
+  color: #fff;
+  font-size: 3rem;
+  font-weight: 600;
+}
+@media (max-width: 400px) {
+  .an-fiche__avatar {
+    width: 120px;
+    height: 120px;
+    margin-top: -3.75rem;
+    font-size: 2.25rem;
+  }
+}
+.an-fiche__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.an-coord {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0 0.85rem;
+  border-radius: 9999px;
+  background: rgba(66, 58, 48, 0.06);
+  color: var(--mh-ink-70);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+a.an-coord:hover {
+  background: rgba(66, 58, 48, 0.1);
+}
+a.an-coord:focus-visible {
+  outline: 2px solid var(--mh-prune);
+  outline-offset: 2px;
+}
+.an-coord svg {
+  flex: none;
+  color: var(--mh-prune);
+}

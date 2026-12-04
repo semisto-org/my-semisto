@@ -25,6 +25,9 @@ module Api
             hubs: user.memberships.includes(:hub).map { |m|
               { id: m.hub_id, name: m.hub.name, role: m.role, default: m.hub_id == current_api_token.hub_id }
             },
+            # Comme l'interrupteur « Membre / Hub » de la v1 (`Cadre::Navigation#interrupteur?`) :
+            # l'entrée « Espace membre » n'apparaît qu'à qui a une porte sur le portail.
+            espace_membre: user.member&.portal_reachable? == true,
             grants: InterfaceGrant.where(user: user).where(hub: [ Current.hub, nil ]).pluck(:interface).sort,
             token: {
               name: current_api_token.name,
