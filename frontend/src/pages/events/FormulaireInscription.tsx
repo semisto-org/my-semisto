@@ -115,6 +115,7 @@ function Editeur({ d, eventId, hubId }: { d: EditeurFormulaire; eventId: string;
   const merciMessage = useRef(d.thank_you_message_html);
   const infos = useRef(d.practical_info_html);
   const [refus, setRefus] = useState<RefusChamp[]>([]);
+  const [refusTelephone, setRefusTelephone] = useState<string | null>(null);
   const [alerte, setAlerte] = useState<{ texte: string; n: number } | null>(null);
   const alerteRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
@@ -166,11 +167,23 @@ function Editeur({ d, eventId, hubId }: { d: EditeurFormulaire; eventId: string;
       return r;
     });
 
+  // Le refus se dit toujours, même quand le champ fautif a déjà le focus
+  // (Entrée dans une question vide) : sans ça, rien ne bougerait et rien ne parlerait.
   const signaler = (r: RefusChamp[]) => {
     setRefus(r);
+    setRefusTelephone(null);
     const premier = r[0];
-    const bloc = premier && blocs[premier.index];
+    if (!premier) return;
+    annoncer(`${r.length === 1 ? "1 champ" : `${r.length} champs`} à corriger : ${premier.message}`);
+    const bloc = blocs[premier.index];
     if (bloc) focaliser(`${premier.attribute}-${bloc.cle}`);
+  };
+
+  const signalerTelephone = (message: string) => {
+    setRefus([]);
+    setRefusTelephone(message);
+    annoncer(`1 champ à corriger : ${message}`);
+    focaliser("telephone");
   };
 
   const soumettre = (ev: FormEvent) => {
@@ -201,13 +214,17 @@ function Editeur({ d, eventId, hubId }: { d: EditeurFormulaire; eventId: string;
       {
         onSuccess: (r) => {
           setRefus([]);
+          setRefusTelephone(null);
           // Les nouveaux blocs reçoivent leur id : un second enregistrement les garde.
           setBlocs((bs) => bs.map((b, i) => ({ ...b, id: r.registration_form.fields[i]?.id ?? b.id })));
           annoncer(r.notice);
         },
         onError: (e) => {
-          const champs = e instanceof ApiError ? (e.details as { error?: { fields?: RefusChamp[] } }).error?.fields : undefined;
+          const refusServeur = e instanceof ApiError ? (e.details as { error?: { fields?: RefusChamp[]; form_fields?: { attribute: string; message: string }[] } }).error : undefined;
+          const champs = refusServeur?.fields;
+          const telephoneRefuse = refusServeur?.form_fields?.find((f) => f.attribute === "phone_requirement");
           if (champs && champs.length) signaler(champs);
+          else if (telephoneRefuse) signalerTelephone(telephoneRefuse.message);
           else setAlerte((a) => ({ texte: messageDe(e, "Le formulaire n'a pas pu être enregistré. Réessaie dans un instant."), n: (a?.n ?? 0) + 1 }));
         },
       },
@@ -267,13 +284,27 @@ function Editeur({ d, eventId, hubId }: { d: EditeurFormulaire; eventId: string;
             <label htmlFor={`${id}-tel`} className="text-lg font-semibold text-loam-700">
               Téléphone
             </label>
-            <select id={`${id}-tel`} value={telephone} onChange={(e) => setTelephone(e.target.value)} className={`${champ} mt-0 w-auto`} data-testid="form-builder-phone">
+            <select
+              id={`${id}-tel`}
+              ref={lier("telephone")}
+              value={telephone}
+              onChange={(e) => setTelephone(e.target.value)}
+              aria-invalid={refusTelephone ? true : undefined}
+              aria-describedby={refusTelephone ? `${id}-tel-refus` : undefined}
+              className={`${champ} mt-0 w-auto`}
+              data-testid="form-builder-phone"
+            >
               {d.phone_requirements.map((p) => (
                 <option key={p.value} value={p.value}>
                   {p.label}
                 </option>
               ))}
             </select>
+            {refusTelephone && (
+              <p id={`${id}-tel-refus`} className="m-0 w-full text-sm font-semibold text-danger-700">
+                {refusTelephone}
+              </p>
+            )}
           </div>
         </div>
 

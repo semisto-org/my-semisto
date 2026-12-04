@@ -136,7 +136,30 @@ describe("Éditeur du formulaire d'inscription (v2)", () => {
     await waitFor(() => expect(document.activeElement).toBe(options));
     expect(options).toHaveAttribute("aria-invalid", "true");
     expect(options).toHaveAccessibleDescription("Ajoute au moins une option, une par ligne.");
+    await waitFor(() => expect(screen.getByTestId("form-builder-notice")).toHaveTextContent("1 champ à corriger : Ajoute au moins une option, une par ligne."));
     expect(calls.some((c) => c.method === "PATCH")).toBe(false);
+  });
+
+  it("le champ fautif a déjà le focus : le refus se dit quand même", async () => {
+    stub(BASE);
+    renderPage("/events/5/registration-form");
+    const question = within((await screen.findAllByTestId("form-builder-field"))[1]!).getByRole("textbox", { name: /Question/ });
+    fireEvent.change(question, { target: { value: "" } });
+    question.focus();
+    fireEvent.submit(screen.getByTestId("form-builder"));
+    await waitFor(() => expect(screen.getByTestId("form-builder-notice")).toHaveTextContent("1 champ à corriger : Écris la question de ce champ."));
+    expect(document.activeElement).toBe(question);
+  });
+
+  it("un refus du serveur sur le téléphone : porté par la liste, pas par une alerte", async () => {
+    stub(BASE, () => ({ status: 422, body: { error: { code: "invalid", messages: ["x"], fields: [], form_fields: [{ attribute: "phone_requirement", message: "Téléphone n'est pas valide." }] } } }));
+    renderPage("/events/5/registration-form");
+    fireEvent.click(await screen.findByRole("button", { name: "Enregistrer" }));
+    const tel = screen.getByRole("combobox", { name: "Téléphone" });
+    await waitFor(() => expect(document.activeElement).toBe(tel));
+    expect(tel).toHaveAttribute("aria-invalid", "true");
+    expect(tel).toHaveAccessibleDescription("Téléphone n'est pas valide.");
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("un refus du serveur porté par un bloc ; un autre refus en alerte focalisée", async () => {
