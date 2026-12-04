@@ -125,7 +125,7 @@ class EventRegistrationCheckInTest < ActionDispatch::IntegrationTest
 
   test "la fiche propose le pointage et l'export" do
     get schedule_entry_path(@recording)
-    assert_select "[data-testid=event-registrations-check-in]", 1
+    assert_select "[data-testid=event-registrations-check-in][href=?]", "/app/events/#{@recording.id}/registrations?hub=#{@recording.bucket.hub_id}", 1
     assert_select "[data-testid=event-registrations-csv]", 1
   end
 end

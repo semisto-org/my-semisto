@@ -20,7 +20,8 @@
         </span>
       <% end %>
       <% if actives.any? %>
-        <%= link_to t("event_registrations.section.check_in"), schedule_entry_registrations_path(recording),
+        <%# v2 : le pointage et la liste vivent dans l'écran React (/app/events/:id/registrations). %>
+        <%= link_to t("event_registrations.section.check_in"), "/app/events/#{recording.id}/registrations?hub=#{recording.bucket.hub_id}",
               class: "rounded-lg px-2 py-1.5 text-sm font-medium text-loam-500 transition hover:bg-loam-100 hover:text-loam-700", data: { testid: "event-registrations-check-in" } %>
         <%= link_to t("event_registrations.section.export"), schedule_entry_registrations_path(recording, format: :csv),
               class: "rounded-lg px-2 py-1.5 text-sm font-medium text-loam-500 transition hover:bg-loam-100 hover:text-loam-700", data: { turbo: false, testid: "event-registrations-csv" } %>

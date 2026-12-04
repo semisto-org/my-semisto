@@ -142,7 +142,9 @@ fr:
         one: "· 1 excusé·e"
         other: "· %{count} excusé·es"
       export: "Exporter (CSV)"
+    impersonation_refused: "En prise d'identité, les inscriptions se lisent mais aucun geste ne se fait au nom de la personne."
     thanks:
+      too_many: "Trop d'envois en peu de temps. Réessaie dans une heure."
       heading: "Remercier les présent·es et les excusé·es"
       hint:
         zero: "Pointe les présent·es et les excusé·es ci-dessus : le message part à chacun·e, une seule fois."
