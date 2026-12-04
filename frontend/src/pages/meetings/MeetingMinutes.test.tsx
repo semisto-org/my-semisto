@@ -20,14 +20,15 @@ const BASE: MeetingPage = {
   title: "Réunion d'équipe : novembre",
   url_v1: "/schedule_entries/40",
   project: { id: 11, name: "Coordination", url: "/app/projets/11" },
-  when_label: null, location: null, video_url: null, meeting_link_offer: null, notes_html: null, cancelled: null,
+  when_label: null, location: null, video_url: null, meeting_link_offer: null,
+  meet_presence: false, notes_html: null, cancelled: null,
   meeting_mode: true, can_organize: true, can_write: true, owner_options: [], people: [],
   status: "ended",
   type: null, previous: null, next: null,
   organizers: ["Léa Martin"], participants: ["Léa Martin"], attendees: [],
   agenda: [], meeting_notes: [], my_note: null, actions: [], task_targets: null,
   minutes: null,
-  minutes_gestures: { source: "", by_hand: false, can_request: true, can_share: false },
+  minutes_gestures: { source: "", by_hand: false, can_request: true, can_share: false, public_link: null },
   creator: null, recurrence_label: null, ended_times: null, type_links: [], last_time: null, transcript: null,
   comments: [], comments_closed: false, can_comment: false, thread_separators: [], boosts: [], can_boost: false, proposals: null,
   subscription: { sentence: "Personne ne sera prévenu quand quelqu'un commentera.", subscribers: [], subscribed: false, can_subscribe: false, candidates: [] },
@@ -72,6 +73,11 @@ function serve(base: MeetingPage, refuse: Record<string, [number, string]> = {},
         return ok({ status: "queued" }, 202);
       }
       if (path === "/recordings/40/minutes/share") return ok(null, 204);
+      if (path === "/recordings/40/public_link" && state.minutes_gestures?.public_link) {
+        const active = method === "POST" ? true : !!body.active;
+        state.minutes_gestures.public_link = { link: { active, path: "/public/jetonExemple" } };
+        return ok({ public_link: { active } }, method === "POST" ? 201 : 200);
+      }
       return ok({ error: { code: "not_found" } }, 404);
     }),
   );
@@ -93,6 +99,12 @@ function press(el: HTMLElement) {
 }
 
 const said = () => screen.getByTestId("meeting-announce");
+
+// Le presse-papiers seul : remplacer tout `navigator` éteindrait `onLine`, et
+// le client de requêtes se croirait hors ligne.
+function presse(clipboard: { writeText: (t: string) => Promise<void> }) {
+  Object.defineProperty(navigator, "clipboard", { value: clipboard, configurable: true });
+}
 
 afterEach(() => {
   cleanup();
@@ -145,7 +157,7 @@ describe("Meeting minutes", () => {
     const calls = serve({
       ...BASE,
       minutes: { html: "<p>À la main</p>", by_nova: false, retouched: false, template: null, edited_by: "Léa Martin", edited_at: null, nova_stamp: null, edit_stamp: null },
-      minutes_gestures: { source: "<p>À la main</p>", by_hand: true, can_request: true, can_share: false },
+      minutes_gestures: { source: "<p>À la main</p>", by_hand: true, can_request: true, can_share: false, public_link: null },
     });
     renderPage();
     press(await screen.findByRole("button", { name: "Demander à Nova" }));
@@ -177,7 +189,7 @@ describe("Meeting minutes", () => {
       {
         ...BASE,
         minutes: { html: "<p>Par Nova</p>", by_nova: true, retouched: false, template: null, edited_by: null, edited_at: null, nova_stamp: null, edit_stamp: null },
-        minutes_gestures: { source: "<p>Par Nova</p>", by_hand: false, can_request: true, can_share: true },
+        minutes_gestures: { source: "<p>Par Nova</p>", by_hand: false, can_request: true, can_share: true, public_link: null },
       },
       { "POST /recordings/40/minutes/share": [403, "organizers_only"] },
     );
@@ -207,7 +219,7 @@ describe("Meeting minutes", () => {
         html: "<p>Par Nova</p>", by_nova: false, retouched: true, template: null, edited_by: "Tom Exemple", edited_at: "2026-12-03T10:05:00+01:00",
         nova_stamp: "le 2 décembre à 17 h 32", edit_stamp: "Retouché par Tom Exemple le 3 décembre à 10 h 05",
       },
-      minutes_gestures: { source: "<p>Par Nova</p>", by_hand: true, can_request: true, can_share: true },
+      minutes_gestures: { source: "<p>Par Nova</p>", by_hand: true, can_request: true, can_share: true, public_link: null },
     });
     renderPage();
     expect(await screen.findByText("Rédigé par Nova, le 2 décembre à 17 h 32. Retouché par Tom Exemple le 3 décembre à 10 h 05.")).toBeInTheDocument();
@@ -221,5 +233,62 @@ describe("Meeting minutes", () => {
     renderPage();
     expect(await screen.findByText("Pas encore de compte rendu.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /compte rendu|Nova/ })).not.toBeInTheDocument();
+  });
+  it("the public link of the minutes: get it, copy it, open it, disable and enable it again, the focus following", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    presse({ writeText });
+    const calls = serve({
+      ...BASE,
+      minutes: { html: "<p>Décisions.</p>", by_nova: false, retouched: false, template: null, edited_by: "Léa Martin", edited_at: "2026-12-03T10:05:00+01:00", nova_stamp: null, edit_stamp: null },
+      minutes_gestures: { source: "<p>Décisions.</p>", by_hand: true, can_request: false, can_share: false, public_link: { link: null } },
+    });
+    renderPage();
+    const bloc = await screen.findByTestId("minutes-public-link");
+    expect(within(bloc).getByRole("heading", { name: "Lien public du compte rendu" })).toBeInTheDocument();
+    expect(bloc).toHaveTextContent("La personne qui reçoit ce lien lit le compte rendu, sans compte.");
+    press(within(bloc).getByRole("button", { name: "Obtenir un lien public" }));
+    await waitFor(() => expect(said()).toHaveTextContent("Lien public du compte rendu créé."));
+    expect(calls.at(-1)).toMatchObject({ method: "POST", path: "/recordings/40/public_link" });
+    const url = `${window.location.origin}/public/jetonExemple`;
+    expect(await screen.findByLabelText("Adresse du lien public")).toHaveValue(url);
+    expect(screen.getByTestId("minutes-link-status")).toHaveTextContent("Actif");
+    expect(screen.getByTestId("minutes-link-open")).toHaveAttribute("href", "/public/jetonExemple");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("minutes-link-copy")));
+
+    press(screen.getByTestId("minutes-link-copy"));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(url));
+    await waitFor(() => expect(said()).toHaveTextContent("Lien public du compte rendu copié."));
+
+    press(screen.getByRole("button", { name: "Désactiver le lien" }));
+    await waitFor(() => expect(screen.getByTestId("minutes-link-status")).toHaveTextContent("Désactivé"));
+    expect(calls.at(-1)).toEqual({ method: "PATCH", path: "/recordings/40/public_link", body: { active: false } });
+    await waitFor(() => expect(document.activeElement).toHaveAccessibleName("Réactiver le lien"));
+    press(screen.getByRole("button", { name: "Réactiver le lien" }));
+    await waitFor(() => expect(screen.getByTestId("minutes-link-status")).toHaveTextContent("Actif"));
+    expect(calls.at(-1)).toEqual({ method: "PATCH", path: "/recordings/40/public_link", body: { active: true } });
+  });
+
+  it("during an impersonation, getting the public link is refused in words, next to the minutes, with the focus", async () => {
+    serve(
+      {
+        ...BASE,
+        minutes: { html: "<p>Décisions.</p>", by_nova: false, retouched: false, template: null, edited_by: "Léa Martin", edited_at: "2026-12-03T10:05:00+01:00", nova_stamp: null, edit_stamp: null },
+        minutes_gestures: { source: "<p>Décisions.</p>", by_hand: true, can_request: false, can_share: false, public_link: { link: null } },
+      },
+      { "POST /recordings/40/public_link": [403, "impersonation_refused"] },
+    );
+    renderPage();
+    press(await screen.findByTestId("minutes-link-create"));
+    const alerte = await screen.findByTestId("minutes-alert");
+    expect(alerte).toHaveTextContent("Pendant une prise d'identité, on n'ouvre ni ne rouvre de lien public : fais-le en ton nom propre.");
+    await waitFor(() => expect(alerte).toHaveFocus());
+    expect(screen.getByTestId("minutes-link-create")).toBeInTheDocument();
+  });
+
+  it("no public link block when there is nothing to share", async () => {
+    serve(BASE);
+    renderPage();
+    await screen.findByText("Pas encore de compte rendu.");
+    expect(screen.queryByTestId("minutes-public-link")).not.toBeInTheDocument();
   });
 });

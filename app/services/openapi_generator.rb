@@ -3517,13 +3517,13 @@ class OpenapiGenerator
       } },
       "/my/meetings/{id}" => { "get" => {
         "summary" => "A meeting page, as the v1 /schedule_entries/{id} screen reads it ({id} = the ScheduleEntry recording). Same guard (openable, 404 when the tool is off in the hub); no side effect. " \
-                     "meeting {id, title, url_v1 (the v1 screen, where the gestures still live), project {id, name, url}, when_label, location, video_url (only while joinable), meeting_link_offer ({available} when the viewer may get a Google Meet link: no link yet, not cancelled, not ended; null otherwise), notes_html, " \
+                     "meeting {id, title, url_v1 (the v1 screen, where the gestures still live), project {id, name, url}, when_label, location, video_url (only while joinable), meeting_link_offer ({available} when the viewer may get a Google Meet link: no link yet, not cancelled, not ended; null otherwise), meet_presence (true while the « N en ligne » count is worth reading: a Google Meet link, Google connected, inside the meeting's window), notes_html, " \
                      "cancelled {reason, by} or null, meeting_mode, can_organize (organizer AND writes in the project: start, end, hold the agenda), owner_options [{id, name}] (empty unless can_organize), status (upcoming|running|ended, null outside meeting mode), type {id, name, url} or null, previous and next {id, title, date_label, url} " \
                      "(the neighbouring editions of the same type this reader can see), organizers, participants, attendees (names), " \
                      "agenda [{id, kind (point|pause), title, duration_minutes, owner, owner_id, state (current|covered|pause|pending), description_html, note_html}], " \
                      "meeting_notes [{id, author, html, updated_label}] (only those with content), actions [{id, body, assignees, state (outstanding|todo_open|todo_done|done_inline), carried, " \
                      "todo {location, url (null when this reader cannot open its project)} or null}], minutes {html, by_nova, retouched, template, edited_by, edited_at, nova_stamp, edit_stamp}, null until the meeting has ended, " \
-                     "can_write, people, my_note, task_targets, minutes_gestures, creator (hidden while running), recurrence_label, ended_times, type_links [{id, label, url, internal}], " \
+                     "can_write, people, my_note, task_targets, minutes_gestures {source, by_hand, can_request, can_share, public_link ({link: null or {active, path}} once there are minutes to share; null otherwise)}, creator (hidden while running), recurrence_label, ended_times, type_links [{id, label, url, internal}], " \
                      "last_time (the « La dernière fois » recap: previous {id, label, url}, summary_paragraphs, minutes, total, tallies_title, tallies [{owner_id, owner, total, settled, outstanding, percent, count_label, open_label, actions}], " \
                      "outstanding [{id, body, owner, carried}], can_carry) or null, transcript ({present: false} or its state, voices and links) or null, " \
                      "comments [{id, author, created_at (ISO 8601 with milliseconds), created_label, body_html, voice_note, boosts [{id, content, author, mine}], can_boost, can_edit, can_trash, " \
@@ -3532,6 +3532,12 @@ class OpenapiGenerator
                      "postpone_to, postpone_unavailable, title_max, description_max} or null outside meeting mode, " \
                      "subscription {sentence, subscribers [{id, name}], subscribed, can_subscribe, candidates [{id, name, subscribed}] (who can see the meeting; empty unless can_subscribe)}}. " \
                      "Rich text is sanitized HTML (the ActionText render).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/meetings/{id}/meet_presence" => { "get" => {
+        "summary" => "« N en ligne » next to « Rejoindre » (v1 meet_presences#count): meet_presence {count}, the number of people in the Google Meet " \
+                     "right now; null outside the meeting's window, without Google connected, or when Google does not answer (never an invented 0). " \
+                     "Same guard as the meeting page.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       # v2 : l'onglet « Bilan » d'une session.

@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
-import { useCreateMeetingLink, useEndMeeting, useMeeting, useStartMeeting, type MeetingPage } from "../../api/meetings";
+import { useCreateMeetingLink, useEndMeeting, useMeetPresence, useMeeting, useStartMeeting, type MeetingPage } from "../../api/meetings";
 import { RichText } from "../../components/RichText";
 import { bouton, carte, focus } from "../academy/CadreAcademy";
-import { Breadcrumb, LoadState, UsefulLinks, useFeedback, useRefocus, type Feedback } from "./Common";
+import { Breadcrumb, CopierLeLien, LoadState, UsefulLinks, useFeedback, useRefocus, type Feedback } from "./Common";
 import { MeetingAgenda } from "./MeetingAgenda";
 import { MeetingLastTime } from "./MeetingLastTime";
 import { MeetingMinutes } from "./MeetingMinutes";
@@ -189,9 +189,13 @@ function Lieu({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
     <span className="flex min-w-0 flex-col items-start gap-2">
       {m.location && <span className="[overflow-wrap:anywhere]">{m.location}</span>}
       {m.video_url && (
-        <a href={m.video_url} target="_blank" rel="noopener noreferrer" data-focus="meeting-join" className={`${bouton} bg-brand-600 text-white`}>
-          Rejoindre<span className="sr-only"> la visio (s'ouvre dans un nouvel onglet)</span>
-        </a>
+        <span className="flex min-w-0 flex-wrap items-center gap-2">
+          <a href={m.video_url} target="_blank" rel="noopener noreferrer" data-focus="meeting-join" className={`${bouton} bg-brand-600 text-white`}>
+            Rejoindre<span className="sr-only"> la visio (s'ouvre dans un nouvel onglet)</span>
+          </a>
+          <CopierLeLien url={m.video_url} quoi="de la visio" feedback={feedback} testId="meeting-copy-join" />
+          {m.meet_presence && <EnLigne id={m.id} />}
+        </span>
       )}
       {offre?.available && (
         <button
@@ -210,6 +214,23 @@ function Lieu({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
           Visio Google pas encore branchée : colle ton lien de visio dans le champ Lieu, il s'affichera pareil.
         </span>
       )}
+    </span>
+  );
+}
+
+// « N en ligne » (v1 `_meet_presence_badge`) : relu toutes les 30 secondes
+// pendant le créneau ; rien à 0 ni quand Google ne répond pas.
+function EnLigne({ id }: { id: number }) {
+  const { data: n } = useMeetPresence(id, true);
+  if (!n || n <= 0) return null;
+  return (
+    <span
+      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-feuille-50 px-2.5 py-0.5 text-sm font-bold text-feuille-700 ring-1 ring-inset ring-feuille-200"
+      title="Personnes dans la visio Google Meet en ce moment (mis à jour toutes les 30 secondes)"
+      data-testid="meet-presence-count"
+    >
+      <span className="h-2 w-2 rounded-full bg-feuille-500" aria-hidden="true" />
+      {n} en ligne<span className="sr-only"> dans la visio Google Meet</span>
     </span>
   );
 }

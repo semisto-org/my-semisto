@@ -20,7 +20,7 @@ const BASE: MeetingPage = {
   title: "Réunion d'équipe : novembre",
   url_v1: "/schedule_entries/40",
   project: { id: 11, name: "Coordination", url: "/app/projets/11" },
-  when_label: null, location: "Salle du verger", video_url: null, meeting_link_offer: { available: true }, notes_html: null, cancelled: null,
+  when_label: null, location: "Salle du verger", video_url: null, meeting_link_offer: { available: true }, meet_presence: false, notes_html: null, cancelled: null,
   meeting_mode: true,
   can_organize: false,
   can_write: true,
@@ -53,6 +53,10 @@ function serve(page: Partial<MeetingPage> = {}, refus: [number, string] | null =
       const path = url.replace(/^\/api\/v1/, "");
       const method = init.method ?? "GET";
       if (method === "GET" && path === "/my/meetings/40") return ok({ meeting: structuredClone(state) });
+      if (method === "GET" && path === "/my/meetings/40/meet_presence") {
+        posts.push(path);
+        return ok({ meet_presence: { count: 3 } });
+      }
       if (method === "POST" && path === "/recordings/40/meeting_link") {
         posts.push(path);
         if (refus) return ok({ error: { code: refus[1] } }, refus[0]);
@@ -77,6 +81,12 @@ function renderPage() {
 function press(el: HTMLElement) {
   el.focus();
   fireEvent.click(el);
+}
+
+// Le presse-papiers seul : remplacer tout `navigator` éteindrait `onLine`, et
+// le client de requêtes se croirait hors ligne.
+function presse(clipboard: { writeText: (t: string) => Promise<void> }) {
+  Object.defineProperty(navigator, "clipboard", { value: clipboard, configurable: true });
 }
 
 afterEach(() => {
@@ -123,5 +133,41 @@ describe("The Google Meet link", () => {
     expect(alerte).toHaveTextContent("Google n'a pas pu créer la salle de visio.");
     await waitFor(() => expect(alerte).toHaveFocus());
     expect(screen.getByRole("button", { name: "Obtenir un lien Google Meet" })).toBeInTheDocument();
+  });
+
+  it("« Copier le lien » next to « Rejoindre » copies the visio link and says so", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    presse({ writeText });
+    serve({ video_url: "https://meet.google.com/abc-defg-hij", meeting_link_offer: null });
+    renderPage();
+    const copie = await screen.findByTestId("meeting-copy-join");
+    expect(copie).toHaveAccessibleName("Copier le lien de la visio");
+    press(copie);
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith("https://meet.google.com/abc-defg-hij"));
+    await waitFor(() => expect(screen.getByTestId("meeting-announce")).toHaveTextContent("Lien de la visio copié."));
+  });
+
+  it("a refused copy gives the link in words, in an alert", async () => {
+    presse({ writeText: vi.fn().mockRejectedValue(new Error("non")) });
+    serve({ video_url: "https://meet.google.com/abc-defg-hij", meeting_link_offer: null });
+    renderPage();
+    const copie = await screen.findByTestId("meeting-copy-join");
+    expect(copie).toHaveAccessibleName("Copier le lien de la visio");
+    press(copie);
+    expect(await screen.findByRole("alert")).toHaveTextContent("La copie n'a pas abouti : le lien de la visio est https://meet.google.com/abc-defg-hij");
+  });
+
+  it("« N en ligne » is read only during the slot of a Google Meet meeting", async () => {
+    const lus = serve({ video_url: "https://meet.google.com/abc-defg-hij", meeting_link_offer: null, meet_presence: true });
+    renderPage();
+    expect(await screen.findByTestId("meet-presence-count")).toHaveTextContent("3 en ligne dans la visio Google Meet");
+    expect(lus).toEqual(["/my/meetings/40/meet_presence"]);
+    cleanup();
+
+    const aucun = serve({ video_url: "https://meet.google.com/abc-defg-hij", meeting_link_offer: null, meet_presence: false });
+    renderPage();
+    await screen.findByRole("link", { name: /Rejoindre/ });
+    expect(screen.queryByTestId("meet-presence-count")).toBeNull();
+    expect(aucun).toEqual([]);
   });
 });

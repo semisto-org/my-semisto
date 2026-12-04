@@ -24,6 +24,7 @@ const MEETING: MeetingPage = {
   location: "Salle du verger",
   video_url: "https://meet.exemple.org/abc",
   meeting_link_offer: null,
+  meet_presence: false,
   notes_html: null,
   cancelled: null,
   meeting_mode: true,
