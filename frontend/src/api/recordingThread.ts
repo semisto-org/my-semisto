@@ -36,8 +36,13 @@ function useGesteDuFil<V>(cles: readonly QueryKey[], appel: (v: V) => Promise<un
 }
 
 export function useCommenterRecording(recordingId: number, cles: readonly QueryKey[]) {
-  return useGesteDuFil(cles, (c: { hubId: number; texte: string }) =>
-    api(`/recordings/${recordingId}/comments`, { method: "POST", body: { body: texteEnHtml(c.texte) }, hubId: c.hubId }),
+  // `kind: "reply"` (sous un e-mail transféré) part aussi par e-mail à l'expéditeur.
+  return useGesteDuFil(cles, (c: { hubId: number; texte: string; kind?: "internal" | "reply" }) =>
+    api(`/recordings/${recordingId}/comments`, {
+      method: "POST",
+      body: c.kind ? { body: texteEnHtml(c.texte), kind: c.kind } : { body: texteEnHtml(c.texte) },
+      hubId: c.hubId,
+    }),
   );
 }
 
