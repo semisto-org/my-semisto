@@ -3,9 +3,15 @@
 #   valider — la ligne est créditée la nuit suivante ;
 #   écarter — elle ne l'est pas, avec un mot que la personne reçoit par email.
 # Un signalement se relit une fois ; une ligne écartée peut encore être validée
-# (on a parlé avec la personne, elle avait raison).
+# (on a parlé avec la personne, elle avait raison). Personne ne relit ses
+# propres heures (`SemosFlag#own_for?`) : 403 et le message, rien ne change.
+# Pas de renvoi vers l'écran avec un message flash : l'écran est en v2 et ne
+# lirait pas le flash, le refus passerait inaperçu.
 class Financio::SemosFlagsController < Financio::BaseController
   before_action :load_flag
+  rescue_from SemosFlag::OwnFlag do |e|
+    render plain: e.message, status: :forbidden
+  end
 
   # Le statut se relit sous verrou : deux relectures simultanées ne passent
   # pas toutes les deux.
@@ -39,6 +45,7 @@ class Financio::SemosFlagsController < Financio::BaseController
 
   def load_flag
     @flag = SemosFlag.where(hub_id: current_hub.id).where.not(kind: "chain_broken").find(params[:id])
+    @flag.ensure_reviewable_by!(Current.user)
   end
 
   def refuse(message)

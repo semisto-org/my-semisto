@@ -31,11 +31,13 @@ class MissionMailer < ApplicationMailer
     mail(to: assignment.member.email, subject: t("missions.mailer.assigned.subject", title: @mission.title))
   end
 
-  def envelope_to_review(mission, flag_ids)
+  # `to:` : le contrôle nocturne dit à qui (jamais à la personne dont ce sont
+  # les heures) ; sans lui, le référent, à défaut les admins du hub.
+  def envelope_to_review(mission, flag_ids, to: nil)
     @mission = mission
     @flags = SemosFlag.where(id: flag_ids).includes(timesheet: { user: :member }).order(:worked_on)
     @url = MySemisto::Routing.missions_url("/#{mission.id}#heures")
-    to = reviewer_emails(mission)
+    to = to.nil? ? reviewer_emails(mission) : Array(to).compact_blank
     return if to.empty? || @flags.empty?
 
     mail(to: to, subject: t("missions.mailer.envelope.subject", title: mission.title))

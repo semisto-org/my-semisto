@@ -72,6 +72,8 @@ module MySemisto
       flag = SemosFlag.pending.where(kind: "mission_envelope", hub_id: @mission.hub_id)
                       .where(timesheet_id: @mission.contributions.sheets.map(&:id)).find_by(id: params[:flag_id])
       return head(:not_found) unless flag
+      # Le référent ne dit pas ok à ses propres heures (`SemosFlag#own_for?`).
+      return redirect_to(mission_path(anchor: "heures"), alert: SemosFlag::OwnFlag.new.message) if flag.own_for?(current_member.user)
       flag.clear!(by: current_member.user)
       redirect_to mission_path(anchor: "heures"), notice: t("missions.hours.cleared")
     end

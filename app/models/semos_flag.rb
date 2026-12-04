@@ -22,7 +22,20 @@
 #              corrigé son pointage et la règle ne s'applique plus.
 # Une ligne validée qui grossit ensuite (8 h devenues 20 h) est signalée à
 # nouveau : la validation portait sur `hours`.
+#
+# PERSONNE NE RELIT SES PROPRES HEURES (Michael, 2026-12-04). Ni le groupe de
+# pilotage, ni un admin du hub, ni le référent d'une mission : la personne dont
+# la ligne est retenue ne la valide ni ne l'écarte, quelqu'un d'autre décide.
+# La règle vit ICI, sur le seul chemin d'écriture (`clear!`, `reject!`) : les
+# deux contrôleurs Finances, la mission et l'API (donc le MCP) y passent tous.
+# Pendant une prise d'identité, l'acteur réel compte aussi : un superadmin ne
+# relit pas ses heures en empruntant l'identité d'un autre.
 class SemosFlag < ApplicationRecord
+  # Refus nommé : l'API le rend en 403 `own_flag`, l'écran en message.
+  class OwnFlag < StandardError
+    def initialize(msg = I18n.t("semos.flags.errors.own_flag").upcase_first) = super
+  end
+
   KINDS = %w[day_total week_total duplicate chain_broken mission_envelope].freeze
   STATUSES = %w[pending cleared rejected lifted].freeze
   HOLDING = %w[pending rejected].freeze
@@ -57,11 +70,46 @@ class SemosFlag < ApplicationRecord
     [ timesheet&.recording&.bucket&.name, worked_on && Semos.date(worked_on), "#{hours_text} h" ].compact_blank.join(" · ")
   end
 
+  # La ligne est-elle celle de `user` (ou de l'acteur réel derrière lui) ? La
+  # personne se lit sur le signalement et sur la ligne d'heures, qui la portent
+  # toutes deux : l'une ou l'autre suffit.
+  def own_for?(user)
+    actors = [ user&.id, Current.impersonation&.superadmin_id ].compact
+    return false if actors.empty?
+    [ user_id, timesheet&.user_id ].compact.intersect?(actors)
+  end
+
+  def ensure_reviewable_by!(user)
+    raise OwnFlag if own_for?(user)
+  end
+
+  # Les personnes dont c'est la ligne (le signalement et la ligne d'heures).
+  def owner_ids = [ user_id, timesheet&.user_id ].compact.uniq
+
+  # Qui relit, sauf la personne : le groupe de pilotage (droit Finances du hub).
+  def other_finance_reviewers = SemosFlag.finance_reviewers(hub).where.not(id: owner_ids).to_a
+
+  # À défaut de groupe de pilotage, les admins du hub : ils peuvent valider
+  # depuis une mission, ou confier le droit Finances à quelqu'un d'autre.
+  def other_hub_admins = SemosFlag.hub_admins(hub).where.not(id: owner_ids).to_a
+
+  # Le groupe de pilotage du hub : qui a le droit Finances, avec une adresse.
+  def self.finance_reviewers(hub)
+    User.where(id: InterfaceGrant.where(interface: "financio", hub_id: [ hub.id, nil ]).select(:user_id))
+        .where.not(email_address: [ nil, "" ])
+  end
+
+  def self.hub_admins(hub)
+    User.where(id: Membership.where(hub_id: hub.id, role: "admin").select(:user_id)).where.not(email_address: [ nil, "" ])
+  end
+
   def clear!(by:)
+    ensure_reviewable_by!(by)
     update!(status: "cleared", reviewed_by: by, reviewed_at: Time.current, review_note: nil)
   end
 
   def reject!(by:, note:)
+    ensure_reviewable_by!(by)
     update!(status: "rejected", reviewed_by: by, reviewed_at: Time.current, review_note: note.to_s.squish.presence)
   end
 
