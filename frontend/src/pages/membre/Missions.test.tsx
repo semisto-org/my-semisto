@@ -29,7 +29,7 @@ const LISTE: MissionsMembre = {
     { key: "experience", label: "Semisto Experience" },
     { key: "nursery_school", label: "Pépinière-école" },
   ],
-  links: { journey: "/my/missions/journey", propose: "/my/missions/propose", positioning: "/my/missions/positioning", welcome: null, new: null },
+  links: { journey: "/app/member/missions/journey", propose: "/my/missions/propose", positioning: "/my/missions/positioning", welcome: null, new: null },
   quest: {
     etat: "en_cours",
     faits: 1,

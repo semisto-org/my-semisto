@@ -2716,6 +2716,8 @@ end
       post "my/member_home/directory_snooze", to: "my_member_homes#snooze_directory_invite"
       # v2 : les missions des Food Forest Heroes (Espace Membre, lot 5).
       get "my/missions", to: "my_missions#index"
+      get "my/missions/journey", to: "my_missions#journey"
+      patch "my/missions/week", to: "my_missions#week"
       get "my/missions/:id", to: "my_missions#show"
       post "my/missions/:id/interest", to: "my_missions#interest"
       delete "my/missions/:id/interest", to: "my_missions#withdraw_interest"

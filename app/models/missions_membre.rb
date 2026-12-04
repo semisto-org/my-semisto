@@ -116,7 +116,7 @@ class MissionsMembre
 
   def links
     {
-      journey: "#{V1}/journey",
+      journey: "/app/member/missions/journey",
       propose: "#{V1}/propose",
       positioning: "#{V1}/positioning",
       welcome: admin? ? "#{V1}/welcome" : nil,

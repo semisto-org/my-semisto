@@ -159,6 +159,7 @@ import { ProposerCarnet } from "../pages/membre/ProposerCarnet";
 import { SujetsDemandes } from "../pages/membre/SujetsDemandes";
 import { MissionMembre } from "../pages/membre/MissionMembre";
 import { Missions } from "../pages/membre/Missions";
+import { ParcoursHero } from "../pages/membre/ParcoursHero";
 import { MonAdhesion } from "../pages/membre/MonAdhesion";
 import { MonHerbier } from "../pages/membre/MonHerbier";
 import { MemberActivities } from "../pages/membre/MemberActivities";
@@ -256,6 +257,7 @@ export const routes = [
       { path: "account/api_tokens", element: <CompteJetons /> },
       { path: "member", element: <AccueilMembre /> },
       { path: "member/missions", element: <Missions /> },
+      { path: "member/missions/journey", element: <ParcoursHero /> },
       { path: "member/missions/:id", element: <MissionMembre /> },
       { path: "member/notebooks", element: <Carnets /> },
       { path: "member/notebooks/propose", element: <ProposerCarnet /> },

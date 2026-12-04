@@ -12,11 +12,16 @@ module Api
     # (`MissionsController#interest` / `#withdraw_interest`), le « +1 » d'une
     # idée (`MissionProposalsController#vote` / `#unvote`). En prise d'identité,
     # ils sont refusés (403 `impersonation_refused`), comme en v1.
+    #
+    # « Mon parcours » (`ParcoursDuHero`, v1 `HeroJourneyController#show`) :
+    # l'ouvrir inscrit les badges mérités, sauf en prise d'identité. « Ma
+    # semaine » (`HeroesTogetherController#week`) : l'intention privée et
+    # l'e-mail du lundi, refusés en prise d'identité.
     class MyMissionsController < BaseController
       before_action -> { require_scope!(:projecto) }
       before_action :load_missions
       before_action :load_mission, only: %i[show interest withdraw_interest vote unvote]
-      before_action :refuse_impersonation!, only: %i[interest withdraw_interest vote unvote]
+      before_action :refuse_impersonation!, only: %i[interest withdraw_interest vote unvote week]
 
       def index
         render json: { member_missions: @missions.index(q: params[:q], category: params[:category]) }
@@ -58,6 +63,25 @@ module Api
       def unvote
         @mission.votes.where(member: @missions.member).destroy_all
         render json: { member_mission: @missions.show(@mission.reload), notice: I18n.t("missions.proposals.unvoted") }
+      end
+
+      def journey
+        parcours = ParcoursDuHero.new(@missions.member, impersonation: impersonation?)
+        parcours.inscrire_badges!
+        render json: { member_journey: parcours.as_json }
+      end
+
+      # Comme la v1 : une intention vide l'efface ; seuls les champs reçus changent.
+      def week
+        attrs = {}
+        if params.key?(:week_intention)
+          return render_error("invalid", :unprocessable_content) unless params[:week_intention].nil? || params[:week_intention].is_a?(String)
+          text = params[:week_intention].to_s.strip.first(500).presence
+          attrs.merge!(week_intention: text, week_intention_on: text && Date.current)
+        end
+        attrs[:heroes_weekly_email] = ActiveModel::Type::Boolean.new.cast(params[:heroes_weekly_email]) == true if params.key?(:heroes_weekly_email)
+        @missions.member.update!(attrs) if attrs.any?
+        render json: { member_journey: ParcoursDuHero.new(@missions.member.reload).as_json, notice: I18n.t("missions.together.week_saved") }
       end
 
       private
