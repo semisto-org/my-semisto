@@ -338,6 +338,30 @@ class ApiMyExperienceTest < ActionDispatch::IntegrationTest
     assert_equal %w[document], body.dig("error", "fields")
     post url, headers: origin, as: :json, params: { planned_cost: "0", amount: "5", document: expense.documents.first.blob.signed_id }
     assert_equal %w[document], body.dig("error", "fields")
+    # Les garde-fous d'un geste d'argent : un montant hors de proportion, une date hors de propos.
+    assert_no_difference -> { Expense.count } do
+      post url, headers: origin, as: :json, params: { planned_cost: "0", amount: "100 000,01", document: televerser }
+      assert_equal [ "invalid_expense", %w[amount] ], [ body.dig("error", "code"), body.dig("error", "fields") ]
+      assert_match(/100 000 €/, body.dig("error", "message"))
+      [ "1999-12-31", (Date.current + 366).iso8601, "2026-02-30", "demain" ].each do |date|
+        post url, headers: origin, as: :json, params: { planned_cost: "0", amount: "5", invoice_date: date, document: televerser }
+        assert_equal %w[invoice_date], body.dig("error", "fields"), date
+      end
+    end
+    post url, headers: origin, as: :json, params: { planned_cost: "0", amount: "100 000", invoice_date: (Date.current + 300).iso8601, document: televerser }
+    assert_response :created
+
+    # Un geste d'argent est un geste de l'écran : un jeton reçoit 403 screen_only, à l'encodage comme au retrait.
+    token = ApiToken.create!(user: @user, hub: @hub, name: "outil", scopes: %w[projecto])
+    bearer = { "Authorization" => "Bearer #{token.raw_token}" }
+    assert_no_difference -> { Expense.count } do
+      post url, headers: bearer, as: :json, params: { planned_cost: "0", amount: "5", document: televerser }
+      assert_response :forbidden
+      assert_equal "screen_only", body.dig("error", "code")
+      delete "#{url}/#{expense.id}", headers: bearer
+      assert_response :forbidden
+      assert_equal "screen_only", body.dig("error", "code")
+    end
   end
 
   test "retirer un frais : tant qu'il est en traitement ; un frais traité est verrouillé ; en prise d'identité, refusé" do

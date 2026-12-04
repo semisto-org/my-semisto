@@ -16,7 +16,7 @@ module Api
       before_action :load_space
       before_action :load_session, only: %i[show email conversation write attendance save_attendance expenses create_expense destroy_expense]
       before_action :load_relay, only: %i[conversation write]
-      before_action :require_screen!, only: %i[email write]
+      before_action :require_screen!, only: %i[email write create_expense destroy_expense]
       before_action :refuse_impersonation!, only: %i[email write save_attendance create_expense destroy_expense]
       rate_limit to: 10, within: 1.hour, only: :email, store: MySemisto::CarpoolingParticipants::Cadence, name: "experience-email",
                  by: -> { Current.user&.id || request.remote_ip },
@@ -114,7 +114,10 @@ module Api
         expense.name = label if expense.name.blank?
         refus = {}
         refus["planned_cost"] = t_exp("planned_required") unless unplanned || label
-        refus["amount"] = t_exp("amount_required") unless expense.amount_excl_vat_cents.to_i.positive?
+        cents = expense.amount_excl_vat_cents.to_i
+        refus["amount"] = t_exp("amount_required") unless cents.positive?
+        refus["amount"] = t_exp("amount_too_high") if cents > EXPENSE_MAX_CENTS
+        refus["invoice_date"] = t_exp("date_invalid") unless invoice_date_ok?(params[:invoice_date])
         blob = receipt_blob(refus)
         return refuse_expense(refus) if refus.any?
 
@@ -155,6 +158,18 @@ module Api
       def t_exp(key) = I18n.t("my_semisto.experience.expenses.#{key}")
 
       RECEIPT_MAX_BYTES = 15.megabytes
+      # Garde-fous d'un geste d'argent : un frais de plus de 100 000 €, ou daté
+      # d'avant 2000 ou de plus d'un an à venir, est une faute de frappe.
+      EXPENSE_MAX_CENTS = 100_000 * 100
+
+      def invoice_date_ok?(value)
+        return true if value.blank?
+
+        date = Date.iso8601(value.to_s)
+        date >= Date.new(2000, 1, 1) && date <= 1.year.from_now.to_date
+      rescue Date::Error
+        false
+      end
 
       # Le justificatif : un envoi direct à MOI, pas encore attaché ailleurs,
       # image ou PDF de 15 Mo au plus (la borne de la v1).

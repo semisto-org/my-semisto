@@ -228,6 +228,7 @@ function Encoder({ f, annoncer }: { f: FraisExperience; annoncer: (t: string) =>
   const champs = {
     planned_cost: useRef<HTMLSelectElement>(null),
     amount: useRef<HTMLInputElement>(null),
+    invoice_date: useRef<HTMLInputElement>(null),
     document: useRef<HTMLInputElement>(null),
   };
   const envoyerBouton = useRef<HTMLButtonElement>(null);
@@ -237,7 +238,7 @@ function Encoder({ f, annoncer }: { f: FraisExperience; annoncer: (t: string) =>
   const refuser = (texte: string, noms: string[]) => {
     setInvalides(noms);
     setErreur(texte);
-    const premier = (["planned_cost", "amount", "document"] as const).find((n) => noms.includes(n));
+    const premier = (["planned_cost", "invoice_date", "amount", "document"] as const).find((n) => noms.includes(n));
     (premier ? champs[premier] : envoyerBouton).current?.focus();
   };
 
@@ -331,7 +332,16 @@ function Encoder({ f, annoncer }: { f: FraisExperience; annoncer: (t: string) =>
             <label htmlFor={`${uid}-date`} className={etiquette}>
               {form.date_label}
             </label>
-            <input id={`${uid}-date`} type="date" value={v.invoice_date} onChange={maj("invoice_date")} className={champ} />
+            <input
+              ref={champs.invoice_date}
+              id={`${uid}-date`}
+              type="date"
+              value={v.invoice_date}
+              onChange={maj("invoice_date")}
+              aria-invalid={invalides.includes("invoice_date") || undefined}
+              aria-describedby={decrit("invoice_date")}
+              className={champ}
+            />
           </div>
           <div>
             <label htmlFor={`${uid}-montant`} className={etiquette}>

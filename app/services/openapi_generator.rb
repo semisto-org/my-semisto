@@ -1693,8 +1693,9 @@ class OpenapiGenerator
         "post" => {
           "summary" => "Record an expense with its receipt (v1 #create_expense): planned_cost is the index of a planned cost of my proposal or " \
                        "\"unplanned\" (the coordination is then told by email); amount is what I paid, in euros; document is the signed_id of a " \
-                       "POST /direct_uploads (an image or a PDF, 15 MB at most, not attached elsewhere). 403 impersonation_refused while " \
-                       "impersonating. 422 invalid_expense {message, fields (planned_cost, amount, document, or the expense's own)}. Returns 201 " \
+                       "POST /direct_uploads (an image or a PDF, 15 MB at most, not attached elsewhere). Screen only (403 screen_only for a " \
+                       "token); 403 impersonation_refused while impersonating. 422 invalid_expense {message, fields (planned_cost, amount: " \
+                       "missing or above 100 000 €, invoice_date: before 2000 or more than a year ahead, document, or the expense's own)}. Returns 201 " \
                        "{experience_expenses, notice}.",
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
           "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
@@ -1708,7 +1709,8 @@ class OpenapiGenerator
       },
       "/my/experience/{id}/expenses/{expense_id}" => { "delete" => {
         "summary" => "Remove one of my expenses (v1 #destroy_expense) while accounting has not processed it (status processing, no reconciled " \
-                     "transaction); 422 locked otherwise; 404 for an expense that is not mine for this activity. 403 impersonation_refused while " \
+                     "transaction); 422 locked otherwise; 404 for an expense that is not mine for this activity. Screen only (403 screen_only " \
+                     "for a token). 403 impersonation_refused while " \
                      "impersonating. The finance journal keeps the record. Returns 200 {experience_expenses, notice}.",
         "parameters" => [
           { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },

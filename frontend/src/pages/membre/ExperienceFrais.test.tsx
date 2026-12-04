@@ -181,6 +181,23 @@ describe("Les frais d'une session", () => {
     expect(document.activeElement).toBe(retirer);
   });
 
+  it("un refus du serveur sur la date se dit sur le champ Date, qui prend le focus", async () => {
+    const phrase = "La date doit être une date réelle, entre 2000 et l'an prochain.";
+    stubFetch(FRAIS, { status: 422, json: { error: { code: "invalid_expense", message: phrase, fields: ["invoice_date"] } } });
+    renderAt("/member/experience/7/expenses");
+    const bloc = await screen.findByTestId("experience-encoder-frais");
+    fireEvent.change(within(bloc).getByLabelText("Ce frais correspond à *"), { target: { value: "0" } });
+    fireEvent.change(within(bloc).getByLabelText("Montant payé TVAC (€) *"), { target: { value: "6" } });
+    fireEvent.change(within(bloc).getByLabelText("Justificatif (photo ou PDF) *"), {
+      target: { files: [new File(["%PDF"], "t.pdf", { type: "application/pdf" })] },
+    });
+    fireEvent.click(within(bloc).getByRole("button", { name: "Encoder le frais" }));
+    expect((await within(bloc).findByRole("alert")).textContent).toBe(phrase);
+    const date = within(bloc).getByLabelText("Date");
+    expect(document.activeElement).toBe(date);
+    expect(date.getAttribute("aria-invalid")).toBe("true");
+  });
+
   it("une session qui n'est pas la mienne est introuvable", async () => {
     stubFetch(404);
     renderAt("/member/experience/99/expenses");
