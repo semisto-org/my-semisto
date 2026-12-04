@@ -1758,7 +1758,7 @@ end
     # Dashboard (onglet « Reporting ») ; les anciens liens y mènent.
     get "design-lab", to: redirect("/conceptio/reporting"), as: nil
     get "mileage", to: finances_v2.("/app/finances/mileage"), as: :mileage
-    get "semos", to: finances_v2.("/app/finances/semos"), as: :semos # ISC-1606 — le tableau de bord des Semos (D39)
+    get "semos", to: finances_v2.("/app/finances/semos"), as: :semos # ISC-1606 : le tableau de bord des Semos (D39)
     # ISC-1610 — relire ce que le contrôle nocturne a retenu : valider ou écarter.
     patch "semos/flags/:id/clear", to: "semos_flags#clear", as: :clear_semos_flag
     patch "semos/flags/:id/reject", to: "semos_flags#reject", as: :reject_semos_flag

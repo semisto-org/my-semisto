@@ -1,6 +1,6 @@
 require "application_system_test_case"
 
-# Phase 16 — la lentille Finances dans un vrai navigateur. Depuis F8, ses
+# Phase 16 : la lentille Finances dans un vrai navigateur. Depuis F8, ses
 # écrans sont en v2 (/app/finances) ; l'adresse v1 y mène.
 #   • ISC-1543 : « Et si… ? » — le curseur déplace la marge avant le seuil, sans
 #     rien enregistrer.
