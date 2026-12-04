@@ -486,21 +486,21 @@ function Bocal({ d }: { d: Donnees }) {
                 <Link to="/marketplace?filter=semisto" className="link-plain">
                   Dépenser
                 </Link>
-                <a href="/my/semos/guide" className="link-plain">
+                <Link to="/semos/guide" className="link-plain">
                   Le guide
-                </a>
+                </Link>
               </div>
             </>
           ) : (
             <>
               <p className="mh-jar__tagline">Accepte la charte et ton bocal reçoit ses premières graines.</p>
               <div className="mh-jar__actions">
-                <a href="/my/semos" className="link-plain">
+                <Link to="/semos/charter" className="link-plain">
                   Activer mon portefeuille
-                </a>
-                <a href="/my/semos/guide" className="link-plain">
+                </Link>
+                <Link to="/semos/guide" className="link-plain">
                   Le guide
-                </a>
+                </Link>
               </div>
             </>
           )}
@@ -619,10 +619,10 @@ function Nouvelles({ d }: { d: Donnees }) {
             {n.longue && <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-white to-transparent" aria-hidden="true" />}
           </div>
           {n.longue && (
-            <a href={n.lien} className="mh-more mt-3 inline-flex items-center gap-1.5" data-testid="accueil-nouvelles-suite">
+            <Link to={n.lien.replace(/^\/app/, "")} className="mh-more mt-3 inline-flex items-center gap-1.5" data-testid="accueil-nouvelles-suite">
               Lire la suite
               <Fleche />
-            </a>
+            </Link>
           )}
         </div>
         <div className="mh-edito__pic" aria-hidden="true">

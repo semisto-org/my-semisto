@@ -13,7 +13,8 @@
 #     la v1 les montre (sans filtre de type, ou filtré sur eux) ;
 #   · le lien « Modération » : là où la v1 le montre, pour qui modère au moins
 #     un de ces hubs (`MarketplaceModerator.hub_ids_for`), avec le nombre
-#     d'annonces des autres à relire.
+#     d'annonces des autres à relire ;
+#   · filtré sur « Proposé par Semisto », le solde et les bons du membre (`semos`).
 # Les libellés de prix, de quantité et de lieu sortent des aides de la v1
 # (`MarketplaceHelper`) : la carte v2 dit exactement ce que dit la carte v1.
 class MarketplaceDuMembre
@@ -45,6 +46,7 @@ class MarketplaceDuMembre
       hubs: hubs.map { |h| { id: h.id, name: h.name } },
       moderation: moderation,
       debouches: debouches,
+      semos: (semos if semisto?),
       annonces: annonces.first(LIMITE),
       tronque: annonces.size > LIMITE
     }
@@ -127,6 +129,17 @@ class MarketplaceDuMembre
       details << I18n.t("marketplace.semisto.left", count: [ outlet.member_yearly_cap - outlet.units_taken_by(member), 0 ].max)
     end
     details
+  end
+
+  # Filtré sur « Proposé par Semisto », la v1 montre aussi le solde et les bons
+  # du membre (`MySemisto::MarketplaceController#load_semisto_wallet`).
+  def semos
+    wallet = SemosAccount.wallet_of(member)
+    bons = member.semos_redemptions.includes(:promo_codes, outlet: %i[pole training_type]).recent_first.limit(SemosOutletScreen::VOUCHERS_LIMIT)
+    {
+      wallet: wallet && { status: wallet.status, balance_cents: wallet.balance_cents, spendable_cents: [ wallet.balance_cents - wallet.floor_cents.to_i, 0 ].max },
+      vouchers: bons.map { SemosOutletScreen.voucher_json(_1) }
+    }
   end
 
   def moderation

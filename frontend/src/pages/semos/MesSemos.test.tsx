@@ -75,7 +75,7 @@ describe("Mes Semos", () => {
     vi.unstubAllGlobals();
   });
 
-  it("le solde comme la v1, ce qui l'attend, les liens vers la v1 et le relevé signé", async () => {
+  it("le solde comme la v1, ce qui l'attend, les liens vers les écrans v2 et le relevé signé", async () => {
     const appels = stub(ok(PORTEFEUILLE));
     renderPage();
     const solde = await screen.findByRole("region", { name: "Ton solde" });
@@ -86,10 +86,10 @@ describe("Mes Semos", () => {
     expect(within(solde).getByText("Prochaine fonte le 1er novembre : environ 37,04 Semos, à ton solde d'aujourd'hui.")).toBeInTheDocument();
     expect(within(solde).queryByText(/gelé/)).toBeNull();
 
-    expect(screen.getByRole("link", { name: "Dépenser mes Semos" })).toHaveAttribute("href", "/app/marketplace?filter=semisto");
+    expect(screen.getByRole("link", { name: "Dépenser mes Semos" })).toHaveAttribute("href", "/marketplace?filter=semisto");
     expect(screen.getByRole("link", { name: "Envoyer des Semos" })).toHaveAttribute("href", "/semos/send");
-    expect(screen.getByRole("link", { name: "Lire le guide des Semos" })).toHaveAttribute("href", "/my/semos/guide");
-    expect(screen.getByRole("link", { name: "Relire la charte des Semos" })).toHaveAttribute("href", "/my/semos/charter");
+    expect(screen.getByRole("link", { name: "Lire le guide des Semos" })).toHaveAttribute("href", "/semos/guide");
+    expect(screen.getByRole("link", { name: "Relire la charte des Semos" })).toHaveAttribute("href", "/semos/charter");
     // Comme la v1 : espace insécable avant « : ».
     expect(solde.textContent).toContain("1er novembre\u00a0: environ");
 
@@ -139,7 +139,7 @@ describe("Mes Semos", () => {
     stub(ok(d));
     renderPage();
     const charte = await screen.findByRole("region", { name: "Une nouvelle version de la charte (version 2)" });
-    expect(within(charte).getByRole("link", { name: "Relire et accepter la charte" })).toHaveAttribute("href", "/my/semos");
+    expect(within(charte).getByRole("link", { name: "Relire et accepter la charte" })).toHaveAttribute("href", "/semos/charter");
     expect(screen.getByText("Ton portefeuille est gelé : il ne peut plus dépenser.")).toBeInTheDocument();
     const reconnu = screen.getByRole("region", { name: "Tes heures d'avant les Semos" });
     expect(within(reconnu).getByText("Tu as donné 120 h avant le 30 septembre 2026. Elles valent 120 Semos, reconnus un peu chaque mois pendant 1 an.")).toBeInTheDocument();
@@ -148,13 +148,13 @@ describe("Mes Semos", () => {
     expect(within(reconnu).getByText("Prochain crédit cette nuit : +10 Semos.")).toBeInTheDocument();
   });
 
-  it("pas encore activé : la charte et l'activation restent dans la v1", async () => {
+  it("pas encore activé : la charte et l'activation s'ouvrent en v2", async () => {
     stub(ok({ etat: "activation", aujourdhui: "2026-10-20", portefeuille: null, activation: { charter_version: 1, initial_credit_cents: 500 } }));
     renderPage();
     expect(await screen.findByRole("heading", { level: 1, name: "Activer mon portefeuille" })).toBeInTheDocument();
     expect(screen.getByText("À l'activation, tu reçois 5 Semos pour commencer.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Lire la charte et activer mon portefeuille" })).toHaveAttribute("href", "/my/semos");
-    expect(screen.getByRole("link", { name: "Lire le guide des Semos" })).toHaveAttribute("href", "/my/semos/guide");
+    expect(screen.getByRole("link", { name: "Lire la charte et activer mon portefeuille" })).toHaveAttribute("href", "/semos/charter");
+    expect(screen.getByRole("link", { name: "Lire le guide des Semos" })).toHaveAttribute("href", "/semos/guide");
     expect(screen.queryByRole("region", { name: "Ton solde" })).toBeNull();
     expect(screen.queryByRole("region", { name: "Historique" })).toBeNull();
   });

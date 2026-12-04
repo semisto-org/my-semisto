@@ -85,7 +85,7 @@ describe("Marketplace", () => {
     expect(within(haie).getByText("Validée")).toBeInTheDocument();
     expect(within(haie).getByText("Semisto Catalunya")).toBeInTheDocument();
     const semisto = screen.getByRole("region", { name: "Proposé par Semisto" });
-    expect(within(semisto).getByRole("link", { name: "Godet" })).toHaveAttribute("href", "/my/marketplace/semisto/7");
+    expect(within(semisto).getByRole("link", { name: "Godet" })).toHaveAttribute("href", "/marketplace/semisto/7");
     expect(within(semisto).getByText("Il t'en reste 30 cette année")).toBeInTheDocument();
   });
 
@@ -172,6 +172,37 @@ describe("Marketplace", () => {
     await screen.findByRole("link", { name: "Godet" });
     expect(screen.queryByRole("region", { name: "Annonces des membres" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Tout ce que propose Semisto" })).not.toBeInTheDocument();
+  });
+
+  it("sur « Proposé par Semisto », le solde et mes bons, comme la v1", async () => {
+    stub(() => ({
+      ...structuredClone(TOUT), filtres: { kind: null, semisto: true, q: null }, annonces: [],
+      semos: {
+        wallet: { status: "active", balance_cents: 1000, spendable_cents: 1500 },
+        vouchers: [{
+          code: "AB12CD", title: "Godet", quantity: 1, pole: "Pépinière-école", outlet_id: 7, created_on: "2026-10-20", date_text: "20 octobre 2026",
+          amount_cents: 100, status: "honored", status_label: "Remis",
+          promo_codes: [{ code: "VISITE-1", used: true, label: "Code promo pour Visite du jardin (15,00 € de réduction)" }],
+        }],
+      },
+    }));
+    renderPage("/marketplace?filter=semisto");
+    expect(await screen.findByTestId("semos-outlets-spendable")).toHaveTextContent("Ton solde : 10 Semos. Avec le découvert, tu peux dépenser jusqu'à 15 Semos.");
+    const bons = screen.getByRole("region", { name: "Mes bons" });
+    const bon = within(bons).getByTestId("semos-redemption");
+    expect(bon).toHaveTextContent("1 × Godet");
+    expect(bon).toHaveTextContent("Remis");
+    expect(within(bon).getByTestId("semos-redemption-promo")).toHaveTextContent("Code promo pour Visite du jardin (15,00 € de réduction) : VISITE-1 (déjà utilisé)");
+    expect(screen.getByRole("link", { name: "Lire le guide des Semos" })).toHaveAttribute("href", "/semos/guide");
+  });
+
+  it("sur « Proposé par Semisto » sans portefeuille : l'activer mène à la charte", async () => {
+    stub(() => ({ ...structuredClone(TOUT), filtres: { kind: null, semisto: true, q: null }, annonces: [], semos: { wallet: null, vouchers: [] } }));
+    renderPage("/marketplace?filter=semisto");
+    const ligne = await screen.findByTestId("semos-outlets-spendable");
+    expect(ligne).toHaveTextContent("Pour dépenser des Semos, active d'abord ton portefeuille.");
+    expect(within(ligne).getByRole("link", { name: "Activer mon portefeuille" })).toHaveAttribute("href", "/semos/charter");
+    expect(within(screen.getByRole("region", { name: "Mes bons" })).getByText("Tu n'as encore rien acheté en Semos.")).toBeInTheDocument();
   });
 
   it("« Proposé par Semisto » sans recherche ni débouché : le texte vide de la section, comme en v1", async () => {

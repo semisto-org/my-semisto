@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { useHome, type Home, type HomeTask } from "../api/home";
 import { useMe } from "../api/me";
 import { dateLongue, echeance, ecartEnJours, heure, ilYa, jourCourt, semos } from "../lib/dates";
-import { nouvelle, ouvrirMention, ouvrirRecording } from "../lib/v1";
+import { ouvrirMention, ouvrirRecording } from "../lib/v1";
 import { Avatar } from "../ui/Avatar";
 
 // L'accueil unique de My Semisto (décision 2026-11-30) : une page pour tout le
@@ -303,9 +303,9 @@ function VieDuHub({ home, nomDuHub }: { home: Home; nomDuHub: NomDuHub }) {
           {n.auteur ? `Par ${n.auteur} · ` : ""}
           {ilYa(n.publie_le)}
         </p>
-        <a href={nouvelle(n.recording_id)} aria-label={`Lire la suite : ${n.titre}`} className="inline-flex min-h-11 items-center self-start text-[15px] font-bold text-brand-600">
+        <Link to={`/news/${n.recording_id}`} aria-label={`Lire la suite : ${n.titre}`} className="inline-flex min-h-11 items-center self-start text-[15px] font-bold text-brand-600">
           Lire la suite
-        </a>
+        </Link>
       </article>
     </Section>
   );
