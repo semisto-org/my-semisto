@@ -8,10 +8,12 @@ module Api
     #
     # Les deux gestes de l'invitation à l'annuaire sont ceux de la v1
     # (`MySemisto::DirectoryController#join` et `#snooze`) : figurer dans
-    # l'annuaire, ou faire taire l'invitation un mois.
+    # l'annuaire, ou faire taire l'invitation un mois. Comme la v1, qui les cache
+    # pendant une prise d'identité, ils y sont refusés (403 `impersonation_refused`).
     class MyMemberHomesController < BaseController
       before_action -> { require_scope!(:projecto) }
       before_action :load_accueil
+      before_action :refuse_impersonation!, only: %i[join_directory snooze_directory_invite]
 
       def show
         render json: { member_home: @accueil.as_json }
@@ -19,20 +21,27 @@ module Api
 
       def join_directory
         @accueil.member.update!(visible_in_directory: true)
-        render json: { member_home: AccueilMembre.new(Current.user).as_json }
+        render json: { member_home: accueil.as_json }
       end
 
       def snooze_directory_invite
         @accueil.member.update!(directory_invite_snoozed_at: Time.current)
-        render json: { member_home: AccueilMembre.new(Current.user).as_json }
+        render json: { member_home: accueil.as_json }
       end
 
       private
 
+      def accueil = AccueilMembre.new(Current.user, impersonation: Current.impersonation.present?)
+
       def load_accueil
         return if performed?
-        @accueil = AccueilMembre.new(Current.user)
+        @accueil = accueil
         render_error("no_member", :not_found) if @accueil.introuvable?
+      end
+
+      def refuse_impersonation!
+        return if performed? || Current.impersonation.nil?
+        render_error("impersonation_refused", :forbidden, message: I18n.t("missions.impersonation_refused"))
       end
     end
   end

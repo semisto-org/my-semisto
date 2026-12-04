@@ -13,7 +13,8 @@ export type Visage = {
   initiales: string;
   couleur: string;
   avatar_url: string | null;
-  lien: string;
+  // La fiche de l'annuaire, seulement si la personne y figure.
+  lien: string | null;
 };
 
 export type Strate = { cle: "canopee" | "arbustes" | "herbacees"; nom: string; detail: string; lien: string };
@@ -68,6 +69,8 @@ export type AccueilMembre = {
   billets: Billet[];
   sondages: { id: number; titre: string; jusqu_au: string | null; lien: string }[];
   invitation_annuaire: boolean;
+  // Porteur de jardin sans adhésion à l'association : la v1 l'envoie sur ses designs.
+  vers_designs: boolean;
   quete: Quete | null;
   activites: boolean;
   herbier: { vide: boolean; tampons: Tampon[] };
@@ -81,7 +84,7 @@ export type AccueilMembre = {
         graines: [number, number, number, number][];
         lignes: { libelle: string; montant_cents: number }[];
       };
-  mercis: { de: Visage; a: Visage | null; note: string; mission: { id: number; titre: string; lien: string } }[];
+  mercis: { de: Visage; a: { prenom: string } | null; note: string; mission: { id: number; titre: string; lien: string } }[];
   nouvelles: { recording_id: number; titre: string; par: string; corps_html: string; longue: boolean; lien: string } | null;
   nouveaux: (Visage & { ville: string | null })[];
 };
@@ -96,11 +99,14 @@ export function useAccueilMembre() {
 }
 
 // « M'ajouter à l'annuaire » ou « Plus tard » : la réponse est l'accueil relu.
-export function useInvitationAnnuaire() {
+export function useInvitationAnnuaire(onFait?: (geste: "join" | "snooze") => void) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (geste: "join" | "snooze") =>
       api<{ member_home: AccueilMembre }>(`/my/member_home/directory_${geste}`, { method: "POST" }).then((r) => r.member_home),
-    onSuccess: (accueil) => client.setQueryData(cle, accueil),
+    onSuccess: (accueil, geste) => {
+      onFait?.(geste);
+      client.setQueryData(cle, accueil);
+    },
   });
 }

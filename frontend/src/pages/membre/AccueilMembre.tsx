@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ApiError } from "../../api/client";
 import { useAccueilMembre, useInvitationAnnuaire, type AccueilMembre as Donnees, type Billet, type Tampon, type Visage } from "../../api/memberHome";
@@ -73,7 +73,13 @@ export function AccueilMembre() {
   const d = requete.data;
   const sansFiche = requete.error instanceof ApiError && requete.error.status === 404;
   // Le titre (le salut de la scène, ou « Espace membre » sans données) prend le focus à l'arrivée.
-  useFocusALArrivee(d ? "accueil" : sansFiche ? "sans-fiche" : requete.isError ? "erreur" : null, titre);
+  useFocusALArrivee(d && !d.vers_designs ? "accueil" : sansFiche ? "sans-fiche" : requete.isError ? "erreur" : null, titre);
+  // Comme la v1 (`redirect_holder_home`), un porteur de jardin qui n'est pas
+  // membre de l'association arrive sur ses designs, encore en v1.
+  useEffect(() => {
+    if (d?.vers_designs) window.location.replace("/my/designs");
+  }, [d?.vers_designs]);
+  if (d?.vers_designs) return null;
 
   if (!d)
     return (
@@ -306,7 +312,7 @@ function Attend({ d }: { d: Donnees }) {
         </div>
       )}
 
-      {d.invitation_annuaire && <InvitationAnnuaire />}
+      <Annuaire ouverte={d.invitation_annuaire} />
       {d.quete && <Quete d={d} />}
     </section>
   );
@@ -361,9 +367,40 @@ function Ticket({ b, lead, index }: { b: Billet; lead: boolean; index: number })
   );
 }
 
+// L'invitation à l'annuaire, puis ce que la v1 dit après le geste (son avis
+// flash) : la réponse remplace l'invitation et prend le focus.
+function Annuaire({ ouverte }: { ouverte: boolean }) {
+  const [fait, setFait] = useState<"join" | "snooze" | null>(null);
+  const retour = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (fait) retour.current?.focus();
+  }, [fait]);
+  return (
+    <>
+      {ouverte && !fait && <InvitationAnnuaire onFait={setFait} />}
+      <div ref={retour} tabIndex={-1} role="status" className="focus:outline-none">
+        {fait && (
+          <p className="m-0 mt-6 rounded-2xl border border-loam-900/10 bg-white p-5 text-sm text-loam-700" data-testid="directory-invite-done">
+            {fait === "join" ? (
+              <>
+                Tu apparais maintenant dans l'annuaire. Ajoute une photo, ta ville et tes compétences pour qu'on te trouve facilement.{" "}
+                <a href="/my/profile" className="font-semibold text-brand-700 underline">
+                  Compléter ma fiche
+                </a>
+              </>
+            ) : (
+              "C'est noté, on te le reproposera dans un mois."
+            )}
+          </p>
+        )}
+      </div>
+    </>
+  );
+}
+
 // L'invitation à rejoindre l'annuaire : s'y ajouter d'un clic, ou dans un mois.
-function InvitationAnnuaire() {
-  const geste = useInvitationAnnuaire();
+function InvitationAnnuaire({ onFait }: { onFait: (geste: "join" | "snooze") => void }) {
+  const geste = useInvitationAnnuaire(onFait);
   return (
     <section
       className="mt-6 flex flex-col gap-4 rounded-2xl border border-l-4 border-loam-900/10 border-l-feuille-600 bg-white p-5 sm:flex-row sm:items-center"
@@ -674,13 +711,25 @@ function Nouveaux({ d, compact }: { d: Donnees; compact: boolean }) {
       </div>
       {n.length > 0 && (
         <div className="mh-mosaic">
-          {n.map((v) => (
-            <a key={v.id} href={v.lien} className="link-plain" data-testid="accueil-nouveau">
-              <Face v={v} />
-              <span>{v.prenom}</span>
-              {v.ville && <small>{v.ville}</small>}
-            </a>
-          ))}
+          {n.map((v) => {
+            const contenu = (
+              <>
+                <Face v={v} />
+                <span>{v.prenom}</span>
+                {v.ville && <small>{v.ville}</small>}
+              </>
+            );
+            // Sans fiche dans l'annuaire, le visage ne mène nulle part.
+            return v.lien ? (
+              <a key={v.id} href={v.lien} className="link-plain" data-testid="accueil-nouveau">
+                {contenu}
+              </a>
+            ) : (
+              <span key={v.id} data-testid="accueil-nouveau">
+                {contenu}
+              </span>
+            );
+          })}
         </div>
       )}
     </div>

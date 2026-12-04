@@ -22,8 +22,9 @@ class AccueilMembre
 
   attr_reader :user, :member
 
-  def initialize(user, now: Time.current, moment: nil)
+  def initialize(user, now: Time.current, moment: nil, impersonation: false)
     @user = user
+    @impersonation = impersonation
     @member = user.member
     @now = now
     @moment = moment || MySemisto::Home.moment(now)
@@ -31,6 +32,8 @@ class AccueilMembre
 
   # Pas de fiche membre (compte IA, compte d'équipe sans adhésion) : rien à montrer.
   def introuvable? = member.nil?
+
+  def impersonation? = @impersonation
 
   def home
     @home ||= MySemisto::Home.new(member, activities: MySemisto::AccessibleActivities.for(member).all, today: @now.to_date, now: @now)
@@ -42,8 +45,13 @@ class AccueilMembre
       scene: scene,
       billets: billets,
       sondages: sondages,
-      invitation_annuaire: member.directory_invite?,
-      quete: quete,
+      # Comme la v1 (`DashboardController#show`), une prise d'identité ne voit ni
+      # l'invitation à l'annuaire ni la quête : ce sont des gestes du membre.
+      invitation_annuaire: !impersonation? && member.directory_invite?,
+      # `DashboardController#redirect_holder_home` : un porteur de jardin qui
+      # n'est pas membre de l'association va sur ses designs (sauf en prise d'identité).
+      vers_designs: !impersonation? && !member.asbl_member? && member.design_holder?,
+      quete: impersonation? ? nil : quete,
       activites: entree_activites?,
       herbier: herbier,
       bocal: bocal,
@@ -195,7 +203,9 @@ class AccueilMembre
     home.thanks.map do |merci|
       {
         de: visage(merci.from),
-        a: merci.to.id == member.id ? nil : visage(merci.to),
+        # La v1 ne montre du destinataire que son prénom : il peut ne pas figurer
+        # dans l'annuaire, son nom complet et sa photo ne sortent donc pas.
+        a: merci.to.id == member.id ? nil : { prenom: my_semisto_first_name(merci.to) },
         note: merci.note,
         mission: { id: merci.href_mission.id, titre: merci.href_mission.title, lien: "/my/missions/#{merci.href_mission.id}" }
       }
@@ -225,7 +235,8 @@ class AccueilMembre
       initiales: my_semisto_initials(m),
       couleur: my_semisto_avatar_color(m),
       avatar_url: m.avatar_image.attached? ? Rails.application.routes.url_helpers.rails_blob_path(m.avatar_image, only_path: true) : nil,
-      lien: "/my/directory/#{m.id}"
+      # La fiche n'existe que pour un membre de l'annuaire (la v1 répond 404).
+      lien: m.visible_in_directory? ? "/my/directory/#{m.id}" : nil
     }
   end
 end
