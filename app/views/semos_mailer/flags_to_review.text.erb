@@ -7,6 +7,14 @@
   <%= flag.reason %>
 <% end -%>
 
+<% if @fallback -%>
+<%= t("semos.flags.mailer.to_review.no_reviewer") %>
+
+<%= t("semos.flags.mailer.to_review.button_settings") %> : <%= @url %>
+
+<%= t("semos.flags.mailer.to_review.footer_admin") %>
+<% else -%>
 <%= t("semos.flags.mailer.to_review.button") %> : <%= @url %>
 
 <%= t("semos.flags.mailer.to_review.footer") %>
+<% end -%>

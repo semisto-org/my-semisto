@@ -38,6 +38,12 @@ class Mission < ApplicationRecord
   scope_regime :hub # ISC-204
   belongs_to :referent, class_name: "Member", optional: true
   belongs_to :created_by, class_name: "Member", optional: true
+  # Qui a agrandi l'enveloppe en dernier, et ce qu'elle valait avant (revue de
+  # sécurité de #206). Personne ne relit ses propres heures : l'enveloppe qu'une
+  # personne agrandit ne couvre pas SES heures, mesurées contre l'enveloppe
+  # d'avant (`envelope_for`). Un agrandissement par quelqu'un d'autre vaut pour
+  # tous, y compris le précédent : c'est une autre personne qui décide.
+  belongs_to :envelope_raised_by, class_name: "User", optional: true
   # Étape 2 — le projet où les Heroes pointent leurs heures (« Semos »).
   belongs_to :project, optional: true
 
@@ -79,6 +85,7 @@ class Mission < ApplicationRecord
   # prend quand un admin la valide.
   before_validation :apply_default_referent
 
+  before_save :remember_envelope_raise, if: :hours_envelope_changed?
   before_save { self.published_at ||= Time.current if PUBLIC_STATUSES.include?(status) }
   before_save { self.completed_at = (completed? ? (completed_at || Time.current) : nil) }
   # Étape 9 — une mission qui s'ouvre s'annonce aux membres de ses chantiers.
@@ -145,6 +152,13 @@ class Mission < ApplicationRecord
 
   # L'enveloppe d'heures de la période d'une ligne : le mois pour un rôle,
   # toute la mission pour une mission ponctuelle.
+  # L'enveloppe qui s'applique aux heures de `user_id` : pour la personne qui
+  # l'a agrandie, celle d'avant (ou l'actuelle si elle est plus petite).
+  def envelope_for(user_id)
+    return hours_envelope unless hours_envelope && envelope_before_raise && user_id && user_id == envelope_raised_by_id
+    [ hours_envelope, envelope_before_raise ].min
+  end
+
   def envelope_period_for(date)
     role? ? date.beginning_of_month..date.end_of_month : nil
   end
@@ -185,6 +199,24 @@ class Mission < ApplicationRecord
   end
 
   private
+
+  # L'agrandissement est signé par qui agit : la session de l'app (API v2,
+  # écran) ou celle du portail (le référent depuis la mission). Le même qui
+  # agrandit encore garde l'enveloppe d'avant son PREMIER agrandissement ;
+  # revenir sous elle efface la trace.
+  def remember_envelope_raise
+    before, after = hours_envelope_change_to_be_saved
+    if before.nil? || after.nil? || (envelope_before_raise && after <= envelope_before_raise)
+      self.envelope_raised_by_id = nil
+      self.envelope_before_raise = nil
+      return
+    end
+    return unless after > before
+    actor = Current.user || Current.member&.user
+    return if actor && actor.id == envelope_raised_by_id
+    self.envelope_raised_by_id = actor&.id
+    self.envelope_before_raise = actor ? before : nil
+  end
 
   def apply_default_referent
     return if referent_id.present? || proposed? || hub.nil?

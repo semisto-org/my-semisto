@@ -140,8 +140,9 @@ module Semos
           used = 0
           list.filter_map do |sheet|
             used += sheet.hours
-            next unless used > mission.hours_envelope && ids.include?(sheet.id)
-            [ sheet, { mission: mission.title, envelope: hours_text(mission.hours_envelope),
+            envelope = mission.envelope_for(sheet.user_id)
+            next unless used > envelope && ids.include?(sheet.id)
+            [ sheet, { mission: mission.title, envelope: hours_text(envelope),
                        period: envelope_period_text(mission, sheet.worked_on) } ]
           end
         end
@@ -167,25 +168,18 @@ module Semos
     # ligne repassée en « Facturable » ou mise à la corbeille). Ce qui reste dû
     # est crédité cette nuit.
     #
-    # SAUF un dépassement d'enveloppe que seule l'enveloppe a fait disparaître
-    # (2026-12-04, revue de sécurité de #206) : le référent ou un admin qui
-    # agrandit l'enveloppe ne libère pas pour autant les heures déjà retenues,
-    # les siennes comprises. Quelqu'un d'autre les valide (`SemosFlag#clear!`).
-    # Le signalement d'enveloppe ne se lève que si la personne a corrigé SA
-    # ligne : heures réduites, ligne passée en « Facturable », mise à la
-    # corbeille ou supprimée (elle n'est alors plus à créditer).
+    # Un dépassement d'enveloppe se lève de même quand une AUTRE personne a
+    # agrandi l'enveloppe. Celle qui l'a agrandie voit ses propres heures
+    # mesurées contre l'enveloppe d'avant (`Mission#envelope_for`) : son
+    # signalement tient, et une ligne retirée puis repointée est signalée à
+    # nouveau. Il ne se lève pour elle que si sa ligne rentre dans l'enveloppe
+    # d'avant (revue de sécurité de #206).
     def lift!(found)
       keys = found.keys.to_set { |sheet, kind| [ sheet.id, kind ] }
-      SemosFlag.pending.where(hub_id: hub.id).where.not(timesheet_id: nil).includes(:timesheet).to_a.count do |flag|
+      SemosFlag.pending.where(hub_id: hub.id).where.not(timesheet_id: nil).to_a.count do |flag|
         next false if keys.include?([ flag.timesheet_id, flag.kind ])
-        next false if flag.kind == "mission_envelope" && !line_corrected?(flag)
         flag.update!(status: "lifted")
       end
-    end
-
-    def line_corrected?(flag)
-      sheet = flag.timesheet
-      sheet.nil? || candidates.none? { _1.id == sheet.id } || (flag.hours && sheet.hours < flag.hours)
     end
 
     # La chaîne se vérifie à nouveau (quelqu'un a remis la base d'aplomb) :
@@ -228,7 +222,7 @@ module Semos
         if mission
           MissionMailer.envelope_to_review(mission, list.map(&:id), to: emails).deliver_later
         else
-          User.where(email_address: emails).each { SemosMailer.flags_to_review(user: _1, hub: hub, flag_ids: list.map(&:id)).deliver_later }
+          User.where(email_address: emails).each { SemosMailer.flags_to_review(user: _1, hub: hub, flag_ids: list.map(&:id), fallback: true).deliver_later }
         end
       end
     end

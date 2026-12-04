@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -96,7 +96,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_150000) do
     t.index ["structure_id", "key", "year", "period"], name: "index_administrative_deadlines_unique_state", unique: true, where: "((key)::text <> 'custom'::text)"
     t.index ["structure_id", "year"], name: "index_administrative_deadlines_on_structure_id_and_year"
     t.index ["structure_id"], name: "index_administrative_deadlines_on_structure_id"
-    t.check_constraint "status::text = ANY (ARRAY['todo'::character varying, 'done'::character varying, 'not_applicable'::character varying]::text[])", name: "administrative_deadlines_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['todo'::character varying::text, 'done'::character varying::text, 'not_applicable'::character varying::text])", name: "administrative_deadlines_status_check"
   end
 
   create_table "agenda_items", force: :cascade do |t|
@@ -1791,7 +1791,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_150000) do
     t.index ["hub_id"], name: "index_memberships_on_hub_id"
     t.index ["user_id", "hub_id"], name: "index_memberships_on_user_id_and_hub_id", unique: true
     t.index ["user_id"], name: "index_memberships_on_user_id"
-    t.check_constraint "projects_access::text = ANY (ARRAY['own'::character varying, 'all'::character varying]::text[])", name: "memberships_projects_access_check"
+    t.check_constraint "projects_access::text = ANY (ARRAY['own'::character varying::text, 'all'::character varying::text])", name: "memberships_projects_access_check"
   end
 
   create_table "mentions", force: :cascade do |t|
@@ -2000,7 +2000,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_150000) do
     t.string "crest_task_id"
     t.integer "crest_attempts", default: 0, null: false
     t.text "crest_error"
+    t.bigint "envelope_raised_by_id"
+    t.decimal "envelope_before_raise", precision: 7, scale: 2
     t.index ["created_by_id"], name: "index_missions_on_created_by_id"
+    t.index ["envelope_raised_by_id"], name: "index_missions_on_envelope_raised_by_id"
     t.index ["hub_id", "status"], name: "index_missions_on_hub_id_and_status"
     t.index ["hub_id"], name: "index_missions_on_hub_id"
     t.index ["project_id"], name: "index_missions_on_project_id"
@@ -3007,7 +3010,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_150000) do
     t.index ["project_id", "user_id"], name: "index_project_memberships_on_project_id_and_user_id", unique: true
     t.index ["project_id"], name: "index_project_memberships_on_project_id"
     t.index ["user_id"], name: "index_project_memberships_on_user_id"
-    t.check_constraint "role::text = ANY (ARRAY['admin'::character varying, 'member'::character varying]::text[])", name: "project_memberships_role_check"
+    t.check_constraint "role::text = ANY (ARRAY['admin'::character varying::text, 'member'::character varying::text])", name: "project_memberships_role_check"
   end
 
   create_table "project_visits", force: :cascade do |t|
@@ -4686,6 +4689,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_150000) do
   add_foreign_key "missions", "members", column: "created_by_id"
   add_foreign_key "missions", "members", column: "referent_id"
   add_foreign_key "missions", "projects", on_delete: :nullify
+  add_foreign_key "missions", "users", column: "envelope_raised_by_id", on_delete: :nullify
   add_foreign_key "mutes", "users", column: "muted_id"
   add_foreign_key "mutes", "users", column: "muter_id"
   add_foreign_key "needle_updates", "projects"

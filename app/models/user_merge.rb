@@ -309,6 +309,7 @@ class UserMerge
     "mission_interests.member_id"         => { dedupe: %w[mission_id] },
     "missions.referent_id"                => {},
     "missions.created_by_id"              => {},
+    "missions.envelope_raised_by_id"      => {},
     "mission_assignments.member_id"       => {},
     "mission_assignments.assigned_by_id"  => {},
     "member_badges.member_id"             => { dedupe: %w[key] },

@@ -255,6 +255,13 @@ class FinancioSemosFlagsTest < ActionDispatch::IntegrationTest
     destinataires = enqueued_jobs.map { _1["arguments"] }.select { _1[0..1] == %w[SemosMailer flags_to_review] }
                                  .map { _1.dig(3, "args", 0, "user", "_aj_globalid") }
     assert_equal [ @reviewer.to_global_id.to_s ], destinataires
+    job = enqueued_jobs.map { _1["arguments"] }.find { _1[0..1] == %w[SemosMailer flags_to_review] }
+    assert job.dig(3, "args", 0, "fallback")
+
+    mail = SemosMailer.flags_to_review(user: @reviewer, hub: @hub, flag_ids: SemosFlag.ids, fallback: true)
+    assert_match I18n.t("semos.flags.mailer.to_review.no_reviewer"), mail.text_part.body.to_s
+    assert_match "/hub_settings/people", mail.html_part.body.to_s
+    assert_no_match "Relire dans Finances", mail.html_part.body.to_s
 
     # à l'écran, la personne seule lit quoi faire
     sign_in_as users(:one)

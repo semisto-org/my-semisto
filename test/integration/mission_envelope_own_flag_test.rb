@@ -1,10 +1,12 @@
 require "test_helper"
 
 # Revue de sécurité de #206 (2026-12-04) : personne ne relit ses propres heures,
-# et agrandir l'enveloppe d'une mission ne les libère pas non plus. Le référent
-# (par l'écran) ou un admin du hub (par l'API v2) qui agrandit l'enveloppe
-# après coup laisse ses heures retenues : quelqu'un d'autre dit ok. Une
-# personne qui corrige SA ligne la voit toujours levée la nuit suivante.
+# et l'enveloppe qu'une personne agrandit ne couvre pas SES heures. Le référent
+# (par l'écran) ou un admin du hub (par l'API v2) qui agrandit l'enveloppe voit
+# ses heures mesurées contre l'enveloppe d'avant : une retouche cosmétique, ou
+# une ligne retirée puis repointée, reste retenue ; quelqu'un d'autre dit ok.
+# Agrandie par une AUTRE personne, l'enveloppe lève les signalements comme
+# avant. Une ligne vraiment corrigée se lève toujours.
 class MissionEnvelopeOwnFlagTest < ActionDispatch::IntegrationTest
   include ActionMailer::TestHelper
 
@@ -106,6 +108,80 @@ class MissionEnvelopeOwnFlagTest < ActionDispatch::IntegrationTest
     assert_equal "lifted", flag.reload.status
     assert_equal 400, @mission.contributions.total_semos_cents
   end
+
+  # Les deux chemins d'agrandissement : l'écran du référent, l'API v2 d'un admin.
+  def raise_by_screen(member, hours)
+    sign_in_portal(member)
+    patch "/my/missions/#{@mission.id}/envelope", params: { hours_envelope: hours.to_s }
+    assert_equal hours, @mission.reload.hours_envelope
+  end
+
+  def raise_by_api(user, hours)
+    token = ApiToken.create!(user: user, hub: @hub, name: "cli-#{SecureRandom.hex(3)}")
+    patch "/api/v1/missions/#{@mission.id}", params: { hours_envelope: hours }, headers: { "Authorization" => "Bearer #{token.raw_token}" }
+    assert_response :success
+    assert_equal hours, @mission.reload.hours_envelope
+  end
+
+  # Le référent (members(:two_member)) par l'écran, l'admin (members(:one_member)) par l'API.
+  ROUTES = {
+    "le référent par l'écran" => [ :two_member, :one_member, :raise_by_screen ],
+    "un admin par l'API v2" => [ :one_member, :two_member, :raise_by_api ]
+  }.freeze
+
+  ROUTES.each do |label, (raiser_key, other_key, how)|
+    test "#{label} : agrandir puis retoucher sa ligne de 2 h à 1,99 h la laisse retenue" do
+      raiser = members(raiser_key)
+      @mission.update!(referent: members(:two_member))
+      flag = own_flag_for(raiser)
+      send(how, how == :raise_by_screen ? raiser : raiser.user, 10)
+      flag.timesheet.update!(hours: 1.99)
+      night!
+      assert_equal "pending", flag.reload.status
+      assert_equal 300, @mission.contributions.total_semos_cents
+    end
+
+    test "#{label} : agrandir, retirer la ligne retenue puis la repointer, la nouvelle est retenue" do
+      raiser = members(raiser_key)
+      @mission.update!(referent: members(:two_member))
+      flag = own_flag_for(raiser)
+      send(how, how == :raise_by_screen ? raiser : raiser.user, 10)
+      flag.timesheet.recording.trash!
+      again = sheet(raiser.user, hours: 2, worked_on: Date.new(2026, 10, 9))
+      night!
+      assert_equal "lifted", flag.reload.status
+      fresh = SemosFlag.find_by!(timesheet_id: again.id)
+      assert_equal [ "mission_envelope", "pending" ], [ fresh.kind, fresh.status ]
+      assert_equal 300, @mission.contributions.total_semos_cents
+    end
+
+    test "#{label} : agrandir pour les heures d'une AUTRE personne les libère la nuit suivante, comme avant" do
+      raiser = members(raiser_key)
+      @mission.update!(referent: members(:two_member))
+      flag = own_flag_for(members(other_key))
+      send(how, how == :raise_by_screen ? raiser : raiser.user, 10)
+      night!
+      assert_equal "lifted", flag.reload.status
+      assert_equal 500, @mission.contributions.total_semos_cents
+    end
+  end
+
+  test "un agrandissement par quelqu'un d'autre vaut pour tous, y compris le premier qui avait agrandi" do
+    referent = members(:two_member)
+    @mission.update!(referent: referent)
+    flag = own_flag_for(referent)
+    raise_by_screen(referent, 10)
+    night!
+    assert_equal "pending", flag.reload.status
+    assert_equal [ users(:two), 4 ], [ @mission.envelope_raised_by, @mission.envelope_before_raise ]
+
+    raise_by_api(users(:one), 12)
+    assert_equal [ users(:one), 10 ], [ @mission.reload.envelope_raised_by, @mission.envelope_before_raise ]
+    night!
+    assert_equal "lifted", flag.reload.status
+    assert_equal 500, @mission.contributions.total_semos_cents
+  end
+
   # [mailer, méthode, arguments] des courriers mis en file.
   def mails
     enqueued_jobs.map { _1["arguments"] }.select { _1[0] != "MySemistoMailer" }.map { |a| [ a[0], a[1], a.dig(3, "args") ] }
