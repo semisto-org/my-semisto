@@ -51,6 +51,7 @@ class MemberActivityScreen
       sessions: sessions.size > 1 ? sessions.each_with_index.map { |r, i| session_json(r, i + 1) } : [],
       general_documents: (documents_by_session[nil] || []).map { document_json(_1) },
       documents_empty: documents_by_session.values.flatten.empty?,
+      carpooling: carpooling,
       participants: participants,
       whatsapp_url: my_semisto_whatsapp_url(t("my_semisto.whatsapp.message_activity", title: activity.name)),
       v1_href: "/my/academy/#{activity.id}"
@@ -195,6 +196,41 @@ class MemberActivityScreen
       amounts: participant.expected_cents.positive? ? t("my_semisto.academy.registration.amounts", paid: H.eur_cents(participant.paid_cents), expected: H.eur_cents(participant.expected_cents)) : nil
     }
   end
+
+  # Le covoiturage (ISC-272/273, `_carpooling`) : pour un·e inscrit·e, tant que
+  # l'activité n'est pas passée. Mon trajet, et les listes ANONYMISÉES des
+  # autres (`MySemisto::CarpoolingParticipants` : le prénom, le lieu de départ,
+  # et si le relais par e-mail est possible ; jamais d'adresse ni de téléphone).
+  def carpooling
+    return nil unless participant && my_semisto_activity_bucket(activity, @now.to_date) != :past
+    others = MySemisto::CarpoolingParticipants.for(activity, exclude: participant)
+    status = participant.carpooling.presence || "none"
+    {
+      can_act: !@impersonation,
+      mine: {
+        place: carpool_place(participant.departure_city, participant.departure_postal_code, participant.departure_country),
+        status: { key: status, label: t("my_semisto.academy.carpooling.status.#{status}"), color: my_semisto_carpool_color(status) },
+        city: participant.departure_city.to_s,
+        postal_code: participant.departure_postal_code.to_s,
+        # Un pays saisi ailleurs (fiche admin, inscription publique, reprise) hors
+        # des 6 servis retombe sur la Belgique, comme le `select` de la v1.
+        country: MySemistoHelper::MY_SEMISTO_CARPOOL_COUNTRIES.include?(participant.departure_country) ? participant.departure_country : "BE"
+      },
+      options: Participant::CARPOOLINGS.map { { key: _1, label: t("my_semisto.academy.carpooling.status.#{_1}"), color: my_semisto_carpool_color(_1) } },
+      countries: MySemistoHelper::MY_SEMISTO_CARPOOL_COUNTRIES.map { { code: _1, label: t("my_semisto.academy.carpooling.countries.#{_1}") } },
+      drivers: riders(:drivers, others[:drivers]),
+      seekers: riders(:seekers, others[:seekers])
+    }
+  end
+
+  def riders(group, list)
+    {
+      title: t("my_semisto.academy.carpooling.#{group}_title", count: list.size),
+      riders: list.map { |r| { id: r.id, first_name: r.first_name, place: carpool_place(r.city, r.postal, r.country), contactable: r.contactable && !@impersonation } }
+    }
+  end
+
+  def carpool_place(city, postal, country) = my_semisto_carpool_place(city: city, postal: postal, country: country)
 
   # Le trombinoscope (ISC-275) : absent tant que l'activité ne le partage pas,
   # et toujours pour un jeton (défense en profondeur : il reste à l'écran).

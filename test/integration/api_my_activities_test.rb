@@ -302,4 +302,144 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     assert_equal "impersonation_refused", body.dig("error", "code")
     assert_equal 0, SessionFeedback.count
   end
+
+  # ── Le covoiturage (PATCH …/carpooling, POST …/carpooling/contact) ──
+
+  def passager(activity, first_name, carpooling:, email: "#{first_name.downcase}@exemple.org", city: nil)
+    contact = Contact.create!(hub: activity.hub, kind: "person", first_name: first_name, last_name: "Fictif", email: email)
+    participant = Participant.new(contact: contact, status: "registered", carpooling: carpooling, departure_city: city.to_s)
+    Recording.compose!(bucket: activity, creator: @user, parent: activity.participant_list_root(creator: @user), recordable: participant, title: first_name)
+    participant
+  end
+
+  def trajet(activity, **params)
+    patch "/api/v1/my/activities/#{activity.id}/carpooling", params: params, headers: ORIGINE, as: :json
+  end
+
+  def contacter(activity, **params)
+    post "/api/v1/my/activities/#{activity.id}/carpooling/contact", params: params, headers: ORIGINE, as: :json
+  end
+
+  test "le covoiturage : mon trajet, les listes anonymisées, la mise à jour" do
+    a = enroll(create_activity("Welcome Day", Date.new(2026, 11, 8), Date.new(2026, 11, 8)))
+    passager(a, "Dominique", carpooling: "offering", city: "Namur")
+    passager(a, "Sacha", carpooling: "seeking", email: nil)
+    passager(a, "Noa", carpooling: "none")
+
+    c = fiche(a)["carpooling"]
+    assert c["can_act"]
+    assert_equal({ "place" => "Non renseigné", "status" => { "key" => "none", "label" => "Pas de covoiturage", "color" => "#a89f92" },
+                   "city" => "", "postal_code" => "", "country" => "BE" }, c["mine"])
+    assert_equal %w[none offering seeking], c["options"].map { _1["key"] }
+    assert_equal %w[BE FR LU NL DE CH], c["countries"].map { _1["code"] }
+    assert_equal "Conducteur disponible (1)", c.dig("drivers", "title")
+    assert_equal [ { "first_name" => "Dominique", "place" => "Namur", "contactable" => true } ], c.dig("drivers", "riders").map { _1.except("id") }
+    assert_equal [ { "first_name" => "Sacha", "place" => "Non renseigné", "contactable" => false } ], c.dig("seekers", "riders").map { _1.except("id") }
+    assert_not_includes c.to_json, "@exemple.org", "jamais d'adresse"
+    assert_not_includes c.to_json, "Fictif", "jamais le nom de famille"
+
+    trajet(a, carpooling: "seeking", departure_city: "Liège", departure_postal_code: "4000", departure_country: "FR")
+    assert_response :success
+    assert_equal "Ton trajet a été mis à jour.", body["notice"]
+    assert_equal "Liège (4000), France", body.dig("member_activity", "carpooling", "mine", "place")
+    assert_equal "seeking", body.dig("member_activity", "carpooling", "mine", "status", "key")
+    moi = MySemisto::MemberParticipant.for(@member, a)
+    assert_equal %w[seeking Liège 4000 FR], [ moi.carpooling, moi.departure_city, moi.departure_postal_code, moi.departure_country ]
+
+    moi.update!(departure_country: "Espagne")
+    assert_equal "BE", fiche(a).dig("carpooling", "mine", "country"), "un pays hors liste retombe sur la Belgique, comme le select v1"
+    trajet(a, carpooling: "seeking", departure_city: "Liège", departure_postal_code: "4000", departure_country: "BE")
+    assert_response :success
+    assert_equal "BE", moi.reload.departure_country
+
+    trajet(a, carpooling: "taxi")
+    assert_response :unprocessable_content
+    assert_equal "invalid_option", body.dig("error", "code")
+    trajet(a, carpooling: "offering", departure_country: "US")
+    assert_response :unprocessable_content
+    assert_equal "invalid_country", body.dig("error", "code")
+    assert_equal "seeking", moi.reload.carpooling, "un refus n'écrit rien"
+  end
+
+  test "le covoiturage : absent d'une activité passée et pour un non-inscrit" do
+    passee = enroll(create_activity("Greffer", Date.new(2026, 10, 1), Date.new(2026, 10, 1)))
+    assert_nil fiche(passee)["carpooling"]
+    menee = create_activity("Module greffe", Date.new(2026, 11, 8), Date.new(2026, 11, 8))
+    enroll(create_activity("Welcome Day", Date.new(2026, 11, 8), Date.new(2026, 11, 8)))
+    menee.update!(facilitator_ids: [ Contact.pour_utilisateur!(@hub, @user).id ])
+    assert_nil fiche(menee)["carpooling"]
+    trajet(menee, carpooling: "offering")
+    assert_response :not_found
+    contacter(menee, participant_id: passager(menee, "Dominique", carpooling: "offering").id, message: "Bonjour")
+    assert_response :not_found
+  end
+
+  test "le relais : le message part par e-mail, sans adresse dans l'API ; une cible hors activité est introuvable" do
+    a = enroll(create_activity("Welcome Day", Date.new(2026, 11, 8), Date.new(2026, 11, 8)))
+    dominique = passager(a, "Dominique", carpooling: "offering")
+    sacha = passager(a, "Sacha", carpooling: "seeking", email: nil)
+    ailleurs = passager(create_activity("Autre", Date.new(2026, 11, 8), Date.new(2026, 11, 8)), "Alex", carpooling: "offering")
+    moi = MySemisto::MemberParticipant.for(@member, a)
+
+    contacter(a, participant_id: dominique.id, message: "  ")
+    assert_response :unprocessable_content
+    assert_equal "empty_message", body.dig("error", "code")
+    sans_covoit = passager(a, "Noa", carpooling: "none")
+    [ ailleurs, sacha, moi, sans_covoit ].each do |cible|
+      contacter(a, participant_id: cible.id, message: "Bonjour")
+      assert_response :not_found
+    end
+    assert_no_enqueued_emails { contacter(a, participant_id: "1 OR 1=1", message: "Bonjour") }
+    assert_response :not_found
+
+    assert_enqueued_email_with MySemistoMailer, :carpooling_message,
+                               params: nil,
+                               args: [ { activity: a, from_participant: moi, to_participant: dominique, reply_to: @member.email, message: "Je passe par Namur" } ] do
+      contacter(a, participant_id: dominique.id, message: " Je passe par Namur ")
+    end
+    assert_response :accepted
+    assert_equal({ "notice" => "Message envoyé" }, body)
+  end
+
+  test "le covoiturage : refusé en prise d'identité, et la fiche ne propose aucun geste" do
+    a = enroll(create_activity("Welcome Day", Date.new(2026, 11, 8), Date.new(2026, 11, 8)))
+    dominique = passager(a, "Dominique", carpooling: "offering")
+    admin = users(:two)
+    admin.update!(superadmin: true)
+    sign_in_as admin
+    post switch_hub_path(@hub)
+    post network_impersonations_path, params: { user_id: @user.id, hub_id: @hub.id }
+    c = fiche(a)["carpooling"]
+    assert_not c["can_act"]
+    assert_not c.dig("drivers", "riders").first["contactable"]
+    trajet(a, carpooling: "offering")
+    assert_response :forbidden
+    assert_equal "impersonation_refused", body.dig("error", "code")
+    assert_no_enqueued_emails { contacter(a, participant_id: dominique.id, message: "Bonjour") }
+    assert_response :forbidden
+  end
+
+  test "le relais : un geste de l'écran, jamais d'un jeton ; 10 messages par 10 minutes" do
+    a = enroll(create_activity("Welcome Day", Date.new(2026, 11, 8), Date.new(2026, 11, 8)))
+    dominique = passager(a, "Dominique", carpooling: "offering")
+    jeton = ApiToken.create!(user: @user, name: "projecto-#{SecureRandom.hex(3)}", scopes: %w[projecto])
+    assert_no_enqueued_emails do
+      post "/api/v1/my/activities/#{a.id}/carpooling/contact", params: { participant_id: dominique.id, message: "Bonjour" },
+                                                               headers: { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s }, as: :json
+    end
+    assert_response :forbidden
+    assert_equal "screen_only", body.dig("error", "code")
+
+    MySemisto::CarpoolingParticipants::Cadence.backend = ActiveSupport::Cache::MemoryStore.new
+    10.times do
+      contacter(a, participant_id: dominique.id, message: "")
+      assert_response :unprocessable_content
+    end
+    assert_no_enqueued_emails { contacter(a, participant_id: dominique.id, message: "Bonjour") }
+    assert_response :too_many_requests
+    assert_equal "rate_limited", body.dig("error", "code")
+    assert_equal "Trop de demandes en peu de temps (plafond anti-abus), rien n'est parti.", body.dig("error", "message")
+  ensure
+    MySemisto::CarpoolingParticipants::Cadence.backend = nil
+  end
 end

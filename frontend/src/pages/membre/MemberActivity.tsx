@@ -7,6 +7,7 @@ import { Echec, echecInitial } from "../../ui/Echec";
 import { Introuvable } from "../Introuvable";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 import { AvisSession } from "./AvisSession";
+import { Covoiturage } from "./Covoiturage";
 import { IconeMembre } from "./iconesMembre";
 import "../../styles/herbier.css";
 import pommier from "../../../../app/assets/images/my_semisto/pommier.webp";
@@ -14,9 +15,9 @@ import pommier from "../../../../app/assets/images/my_semisto/pommier.webp";
 // La fiche d'une activité dans l'Espace Membre v2, d'après l'écran My Semisto
 // (my_semisto/academy/show.html.erb et ses partiels) : l'en-tête et la
 // progression, mon inscription, la session vedette et ses infos pratiques, la
-// frise « Toutes les sessions », les documents, le trombinoscope partagé. Côté
-// membre on dit « activité », jamais « formation ». Les gestes (avis,
-// covoiturage, dépôt) s'ouvrent encore dans la fiche du portail v1.
+// frise « Toutes les sessions », les documents, le covoiturage, le
+// trombinoscope partagé. Côté membre on dit « activité », jamais « formation ».
+// Le dépôt de documents s'ouvre encore dans la fiche du portail v1.
 
 const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600";
 const carte = "rounded-2xl border border-loam-900/10 bg-white";
@@ -229,6 +230,8 @@ export function MemberActivity() {
         )}
       </section>
 
+      {f.carpooling && <Covoiturage activityId={f.id} c={f.carpooling} />}
+
       {f.participants && (
         <section aria-labelledby="activite-participants" data-testid="activite-participants">
           <h2 id="activite-participants" className="m-0 text-sm font-semibold uppercase tracking-[0.13em] text-loam-600">
@@ -264,7 +267,7 @@ export function MemberActivity() {
 
       <p className="m-0 flex flex-wrap gap-2">
         <a href={f.v1_href} className="mh-btn-ghost link-plain" data-testid="activite-v1">
-          Le covoiturage et les dépôts : la fiche complète
+          Les dépôts : la fiche complète
         </a>
         <a href={f.whatsapp_url} target="_blank" rel="noopener" className="mh-btn-ghost link-plain" data-testid="activite-whatsapp">
           <IconeMembre name="message_circle" className="text-[#25D366]" />
