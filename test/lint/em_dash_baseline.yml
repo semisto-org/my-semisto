@@ -967,7 +967,7 @@ app/services/nova_files.rb: 3
 app/services/nova_seed_skills.rb: 7
 app/services/nova_tools.rb: 11
 app/services/nova_triage_prompt.rb: 2
-app/services/openapi_generator.rb: 140
+app/services/openapi_generator.rb: 139
 app/services/openapi_generator/paths/academy.rb: 23
 app/services/openapi_generator/paths/administratio.rb: 18
 app/services/openapi_generator/paths/contenu.rb: 4
