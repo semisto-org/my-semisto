@@ -22,9 +22,12 @@ class LaTotale
   # seulement elles. Un id d'un autre hub n'est jamais retenu.
   def self.people(hub) = hub.users.par_nom
 
+  # Un identifiant simple, ou rien : `?person_id[]=…` (un tableau) ou
+  # `?person_id[x]=…` (un hash) ne sont pas une personne, et ne doivent pas
+  # faire tomber l'écran.
   def self.person_id(hub, raw)
-    id = raw.presence
-    id && people(hub).exists?(id: id) ? id.to_i : nil
+    id = raw.is_a?(String) || raw.is_a?(Integer) ? raw.to_s.strip.presence : nil
+    id && id.match?(/\A\d+\z/) && people(hub).exists?(id: id) ? id.to_i : nil
   end
 
   # Le contenu d'un écran, du plus récent au plus ancien. L'isolation est en

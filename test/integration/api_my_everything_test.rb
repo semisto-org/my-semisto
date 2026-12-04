@@ -144,6 +144,20 @@ class ApiMyEverythingTest < ActionDispatch::IntegrationTest
     assert_not_includes e["people"].map { |p| p["id"] }, etranger.id
   end
 
+  test "un person_id en tableau ou en hash est ignoré, sans erreur, dans l'API comme dans l'écran v1" do
+    todoset = outil(@projet, "todoset")
+    liste = element(@projet, todoset, Todolist.new, "Liste")
+    element(@projet, liste, Todo.new, "La sienne", par: @autre)
+    [ "person_id[]=#{@autre.id}", "person_id[x]=#{@autre.id}" ].each do |requete|
+      get "/api/v1/my/everything/tasks?#{requete}"
+      assert_response :success, requete
+      assert_nil JSON.parse(response.body).dig("everything_screen", "person_id")
+      get "/everything/tasks?#{requete}"
+      assert_response :success, requete
+      assert_match "La sienne", response.body
+    end
+  end
+
   test "50 éléments au plus par écran" do
     tableau = outil(@projet, "message_board")
     51.times { |n| element(@projet, tableau, Message.new(body: "x"), "M#{n}", il_y_a: (n + 1).minutes) }
@@ -155,6 +169,7 @@ class ApiMyEverythingTest < ActionDispatch::IntegrationTest
   test "un écran inconnu : 404 ; un jeton sans projecto : 403 ; sans session : 401" do
     get "/api/v1/my/everything/events"
     assert_response :not_found
+    assert_equal "not_found", JSON.parse(response.body).dig("error", "code"), "un 404 JSON, pas la page du routeur"
     jeton = ApiToken.create!(user: @moi, hub: @hub, name: "sans-projecto", scopes: %w[academio])
     get "/api/v1/my/everything/tasks", headers: { "Authorization" => "Bearer #{jeton.raw_token}" }
     assert_response :forbidden
