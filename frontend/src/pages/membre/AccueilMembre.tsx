@@ -1,15 +1,16 @@
 import { useEffect, useRef } from "react";
 import { Link } from "react-router";
 import { ApiError } from "../../api/client";
-import { useAccueilMembre, type AccueilMembre as Donnees, type Billet, type Tampon, type Visage } from "../../api/memberHome";
+import { useAccueilMembre, type AccueilMembre as Donnees, type Billet, type Visage } from "../../api/memberHome";
 import { montant } from "../../lib/semos";
+import { Echec, echecInitial } from "../../ui/Echec";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 import "../../styles/espace-membre.css";
+import { HerbierVide, TamponHerbier } from "./Herbier";
 import { InvitationAnnuaire } from "./InvitationAnnuaire";
 import alisma from "../../../../app/assets/images/my_semisto/alisma.webp";
-import foretComestible from "../../../../app/assets/images/my_semisto/foret-comestible.webp";
-import oxalis from "../../../../app/assets/images/my_semisto/oxalis.webp";
 import pommier from "../../../../app/assets/images/my_semisto/pommier.webp";
+import foretComestible from "../../../../app/assets/images/my_semisto/foret-comestible.webp";
 
 // L'accueil de l'Espace Membre v2, « l'accueil vivant » de la refonte « forêt
 // comestible », d'après l'écran My Semisto (app/views/my_semisto/dashboard/) :
@@ -18,8 +19,6 @@ import pommier from "../../../../app/assets/images/my_semisto/pommier.webp";
 // l'annuaire, quête), l'herbier, le bocal de Semos et les mercis, les nouvelles
 // du mois, les nouveaux visages. Les classes `mh-*` et `hb-*` sont celles de la
 // v1 (styles/espace-membre.css). Les écrans pas encore portés s'ouvrent en v1.
-
-const PLANTES: Record<string, string> = { alisma, oxalis, pommier };
 
 // Les lucioles de la nuit, aux places de la v1.
 const LUCIOLES: [number, number, number][] = [
@@ -88,25 +87,16 @@ export function AccueilMembre() {
         <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
           Espace membre
         </h1>
-        {requete.isPending ? (
-          <p role="status" className="m-0 text-loam-600">
-            Chargement de ton accueil…
-          </p>
-        ) : sansFiche ? (
+        {sansFiche ? (
           <p className="m-0 rounded-2xl border border-loam-900/10 bg-white p-5 text-loam-700">
             Ton compte n'a pas de fiche membre : l'Espace Membre n'a rien à te montrer.
           </p>
+        ) : echecInitial(requete) ? (
+          <Echec quoi="ton accueil" requete={requete} testId="accueil-echec" />
         ) : (
-          <div role="alert" className="flex flex-wrap items-center gap-3">
-            <p className="m-0">Impossible de charger ton accueil.</p>
-            <button
-              type="button"
-              onClick={() => void requete.refetch()}
-              className="inline-flex min-h-11 items-center rounded-lg bg-brand-600 px-4 text-[15px] font-bold text-white focus-visible:outline-2 focus-visible:outline-brand-600"
-            >
-              Réessayer
-            </button>
-          </div>
+          <p role="status" className="m-0 text-loam-600">
+            Chargement de ton accueil…
+          </p>
         )}
       </div>
     );
@@ -432,33 +422,13 @@ function Herbier({ d }: { d: Donnees }) {
           <p className="mh-sub">Chaque activité vécue laisse un tampon. Les cercles vides t'attendent.</p>
         </div>
         {!h.vide && (
-          <a href="/my/herbarium" className="mh-more" data-testid="accueil-herbier-ouvrir">
+          <Link to="/member/herbarium" className="mh-more" data-testid="accueil-herbier-ouvrir">
             Ouvrir mon herbier
-          </a>
+          </Link>
         )}
       </div>
       {h.vide ? (
-        <div className="hb-empty" data-testid="herbier-vide">
-          <span className="hb-empty__discs" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-          </span>
-          <div className="hb-empty__text">
-            <b>Ton herbier attend son premier tampon</b> Vis une activité ou engage-toi dans une mission Food Forest Heroes, le tampon se posera ici le jour
-            venu.
-            <div className="hb-empty__actions">
-              {d.activites && (
-                <a href="/my/academy" className="mh-btn-ghost link-plain">
-                  Voir mes activités
-                </a>
-              )}
-              <a href="/my/missions" className="mh-btn-ghost link-plain">
-                Voir les missions
-              </a>
-            </div>
-          </div>
-        </div>
+        <HerbierVide activites={d.activites} />
       ) : (
         <div className="hb-strip">
           {h.tampons.map((t, i) => (
@@ -467,40 +437,6 @@ function Herbier({ d }: { d: Donnees }) {
         </div>
       )}
     </section>
-  );
-}
-
-const POLES: Record<string, string> = { academy: "Semisto Academy", heroes: "Food Forest Heroes" };
-
-function TamponHerbier({ t, i }: { t: Tampon; i: number }) {
-  const classes = `hb-stamp hb-stamp--${t.pole}${t.a_cueillir ? " hb-stamp--empty" : ""} hb-press link-plain`;
-  const style = { ["--hb-tilt" as string]: `${t.inclinaison}deg`, ["--i" as string]: i };
-  const testid = t.a_cueillir ? "herbier-a-cueillir" : "herbier-tampon";
-  const contenu = (
-    <>
-      <span className="hb-stamp__disc" aria-hidden="true">
-        {t.a_cueillir ? (
-          "?"
-        ) : (
-          <>
-            <span className="hb-stamp__year">{t.annee}</span>
-            <img src={PLANTES[t.plante]} alt="" loading="lazy" className={`hb-stamp__plant hb-stamp__plant--${t.plante}`} />
-          </>
-        )}
-      </span>
-      <span className="sr-only">{POLES[t.pole]} :</span>
-      <b className="hb-stamp__title">{t.titre}</b>
-      <span className="hb-stamp__date">{t.date}</span>
-    </>
-  );
-  return t.lien ? (
-    <a href={t.lien} className={classes} style={style} title={t.titre} data-testid={testid} data-pole={t.pole}>
-      {contenu}
-    </a>
-  ) : (
-    <div className={classes} style={style} title={t.titre} data-testid={testid} data-pole={t.pole}>
-      {contenu}
-    </div>
   );
 }
 
