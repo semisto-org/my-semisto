@@ -178,7 +178,7 @@ class PlaybookVue
     fragment.to_html
   end
 
-  def statut(page) ={ cle: page.status, libelle: t("playbook.statuts.#{page.status}") }
+  def statut(page) = { cle: page.status, libelle: t("playbook.statuts.#{page.status}") }
 
   def lien_chapitre(r) = "/app/playbook/chapitres/#{r.id}"
   def lien_page(r) = "/app/playbook/pages/#{r.id}"
