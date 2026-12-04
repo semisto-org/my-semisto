@@ -1,6 +1,6 @@
 require "test_helper"
 
-# 2026-10-27 (Michael) — les stagiaires du Design Labs : la case sur la fiche
+# 2026-10-27 (Michael) : les stagiaires du Design Labs : la case sur la fiche
 # contact, la section « Stage » du profil My Semisto (localisation obligatoire),
 # l'onglet « Stagiaires » de Design Labs, et l'annonce de Nova dans #pole-bureau.
 class InternshipsTest < ActionDispatch::IntegrationTest
@@ -256,6 +256,44 @@ class InternshipsTest < ActionDispatch::IntegrationTest
     assert_includes body, "agroécologie"
     assert_select "[data-testid=interns-waiting]", text: /Tom/
     assert_not_includes response.body, "Zoé", "un autre hub ne fuit pas"
+  end
+
+  def pins
+    JSON.parse(css_select("script[data-interns-map-target=data]").first.text)
+  end
+
+  def commune!(nom, lat, lng)
+    CommunePosition.create!(key: CommunePosition.key_of(nom), name: nom, latitude: lat, longitude: lng, geocoded_at: Time.current)
+  end
+
+  test "la carte des stagiaires place chacun au point de sa commune : aucune coordonnée précise dans la page" do
+    commune!("Namur", 50.4628, 4.8682)
+    lea = invite!
+    lea.update!(city: "Rue des Tilleuls 4, Namur", latitude: 50.466912, longitude: 4.867531, internship_available: true)
+    tom = invite!(@hub.contacts.create!(kind: "person", first_name: "Tom", last_name: "Voisin", email: "tom.voisin@example.org"))
+    tom.update!(city: "namur", latitude: 50.472345, longitude: 4.873456, internship_available: true)
+
+    sign_in_app
+    get conceptio_interns_path
+    assert_response :success
+    %w[50.466912 4.867531 50.472345 4.873456 50.4669 4.8675 50.4723 4.8734].each do |precis|
+      assert_not_includes response.body, precis, "une coordonnée précise part vers le navigateur"
+    end
+    assert_equal [ [ 50.46, 4.87 ], [ 50.46, 4.87 ] ], pins.map { [ _1["lat"], _1["lng"] ] }, "le point de Namur, pour les deux"
+    assert_equal [ "Namur", "namur" ].sort, pins.map { _1["place"] }.sort
+    assert pins.none? { _1.key?("city") }, "l'adresse saisie ne part pas dans les épingles"
+    assert_select "[data-testid=interns-unplaced]", count: 0
+  end
+
+  test "sans point de commune, pas d'épingle, même avec des coordonnées" do
+    lea = invite!
+    lea.update!(city: "Nulle-part-sur-Meuse", latitude: 50.466912, longitude: 4.867531, internship_available: true)
+    sign_in_app
+    get conceptio_interns_path
+    assert_select "[data-testid=intern-card]", count: 1
+    assert_equal [], pins
+    assert_not_includes response.body, "50.466912"
+    assert_select "[data-testid=interns-unplaced]", text: I18n.t("internships.index.unplaced", count: 1)
   end
 
   test "sans stagiaire, l'écran explique comment en inviter" do
