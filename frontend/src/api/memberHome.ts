@@ -113,3 +113,20 @@ export function useInvitationAnnuaire(onFait?: (geste: "join" | "snooze") => voi
     },
   });
 }
+
+// GET /api/v1/my/herbarium (app/models/herbier_membre.rb) : « Mon herbier »,
+// tous les tampons cueillis par année, et ceux qui restent à cueillir.
+export type MonHerbier = {
+  vide: boolean;
+  compteurs: { cueillis: number; depuis: number | null; a_cueillir: number };
+  a_cueillir: Tampon[];
+  annees: { annee: number; tampons: Tampon[] }[];
+  activites: boolean;
+};
+
+export function useMonHerbier() {
+  return useQuery<MonHerbier>({
+    queryKey: ["my-herbarium"],
+    queryFn: ({ signal }) => api<{ herbarium: MonHerbier }>("/my/herbarium", { signal }).then((r) => r.herbarium),
+  });
+}

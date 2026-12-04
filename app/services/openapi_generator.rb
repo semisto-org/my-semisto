@@ -1436,6 +1436,14 @@ class OpenapiGenerator
       "/my/member_home/directory_snooze" => { "post" => {
         "summary" => "Silence the directory invitation for a month (v1 /my/directory/snooze). Returns member_home. Same origin for a session. 403 impersonation_refused while impersonating."
       } },
+      "/my/herbarium" => { "get" => {
+        "summary" => "My herbarium (v1 /my/herbarium), as MySemisto::Herbarium reads it for MY member record, all hubs: one stamp per lived activity " \
+                     "(Academy activities I am registered to, Food Forest Heroes missions whose engagement was accepted), and the empty circles of what comes. " \
+                     "Association members only (403 not_a_member, except while impersonating); 404 no_member without a member record. " \
+                     "herbarium {vide, compteurs {cueillis, depuis (year) or null, a_cueillir}, a_cueillir [stamp] (soonest first), " \
+                     "annees [{annee, tampons [stamp]}] (newest first), activites (show « Voir mes activités »)}. " \
+                     "A stamp is {cle, pole (academy|heroes), titre, date, annee, plante, inclinaison, a_cueillir, lien or null}."
+      } },
       "/my/directory" => { "get" => {
         "summary" => "The member directory (v1 /my/directory): members who opted in (visible_in_directory, with an email), all hubs, by name. " \
                      "Association members only (403 not_a_member, except while impersonating); 404 no_member without a member record. " \

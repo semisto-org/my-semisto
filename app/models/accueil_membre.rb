@@ -95,7 +95,7 @@ class AccueilMembre
     case strate.key
     when :canopee then formateur? ? "/my/trainer" : "/app/member/notebooks"
     when :arbustes then "/my/missions"
-    when :herbacees then "/my/herbarium"
+    when :herbacees then "/app/member/herbarium"
     else "/my/academy"
     end
   end
@@ -166,20 +166,7 @@ class AccueilMembre
     herbarium = home.herbarium
     return { vide: true, tampons: [] } if herbarium.empty?
 
-    tampons = herbarium.strip.map do |stamp|
-      date = l(stamp.on, format: stamp.to_collect && stamp.year != today.year ? "%-d %B %Y" : "%-d %B")
-      {
-        cle: stamp.key,
-        pole: stamp.pole.to_s,
-        titre: stamp.title,
-        date: stamp.to_collect ? t("my_semisto.herbarium.collect_on", date: date) : date,
-        annee: stamp.year,
-        plante: stamp.plant,
-        inclinaison: stamp.tilt,
-        a_cueillir: stamp.to_collect,
-        lien: stamp.href && "/my#{stamp.href}"
-      }
-    end
+    tampons = herbarium.strip.map { HerbierMembre.tampon(_1, today: today) }
     { vide: false, tampons: tampons }
   end
 

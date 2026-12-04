@@ -2703,6 +2703,7 @@ end
       get "my/member_home", to: "my_member_homes#show"
       post "my/member_home/directory_join", to: "my_member_homes#join_directory"
       post "my/member_home/directory_snooze", to: "my_member_homes#snooze_directory_invite"
+      get "my/herbarium", to: "my_herbaria#show"
       get "my/directory", to: "my_directory#index"
       get "my/directory/:id", to: "my_directory#show", constraints: { id: /\d+/ }
       get "my/semos/wallet", to: "my_semos#show"
