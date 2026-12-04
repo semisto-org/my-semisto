@@ -91,6 +91,8 @@ function Formulaire({ activityId, sessionId, onDonne }: { activityId: number; se
         onSuccess: ({ notice }) => onDonne(notice),
         onError: (err) => {
           const message = err instanceof ApiError ? (err.details.error as { message?: unknown } | undefined)?.message : null;
+          // Déjà donné (409) : la fiche relue montre l'avis rendu, qui prend le focus et dit pourquoi.
+          if (err instanceof ApiError && err.status === 409 && typeof message === "string") return onDonne(message);
           setErreur(typeof message === "string" ? message : "Ton avis n'a pas pu être envoyé. Réessaie dans un instant.");
         },
       },
