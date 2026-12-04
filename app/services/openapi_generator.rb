@@ -1500,7 +1500,9 @@ class OpenapiGenerator
                      "Association members only (403 not_a_member, except while impersonating); 404 no_member without a member record. " \
                      "directory {stats {membres, communes}, invitation_annuaire, moi {id, commune, position [lat, lng] or null}, " \
                      "populaires [{libelle, nombre, cle}] (the ten most carried skills), membres [card]}. A card is {id, nom, lettre (A-Z or #), ville, " \
-                     "commune (the last part of the city: the map shows the commune, never the address), bio (plain text), competences [], couleur, initiales, avatar_url, position [lat, lng] or null}."
+                     "commune (the last part of the city: the map shows the commune, never the address), bio (plain text), competences [], couleur, initiales, avatar_url, position [lat, lng] or null}. " \
+                     "Every position (cards and moi) is the member's COMMUNE, never the member: the mean of the geolocated directory members " \
+                     "sharing that commune, rounded to 2 decimals (about 1 km). Members of one commune share one position; precise coordinates never leave the server."
       } },
       "/my/directory/{id}" => { "get" => {
         "summary" => "A member's directory record (v1 /my/directory/:id): the card plus bio_html, email, telephone, tel, linkedin, " \

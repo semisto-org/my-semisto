@@ -1,0 +1,55 @@
+// Où poser les pastilles de la carte de l'annuaire, sans Leaflet : une fonction
+// pure, testée à part (pastillesCarte.test.ts).
+//
+// Les positions arrivent au niveau de la COMMUNE (arrondies par le serveur, à
+// ~1 km) : deux communes voisines peuvent donc tomber au même point, et aucun
+// zoom ne les séparerait. Deux pastilles qui se chevaucheraient à l'écran
+// partagent une pastille groupée, qu'un clic ouvre en zoomant ; mais quand le
+// zoom n'y peut plus rien (zoom de séparation atteint, ou communes au même
+// point), le groupe s'ouvre en éventail : chaque commune garde sa pastille,
+// décalée de quelques pixels selon une grille fixe. Le décalage ne dépend que
+// de l'ordre reçu, donc la même carte donne toujours le même dessin.
+
+export type Point = { x: number; y: number };
+export type Placable = { cle: string; lat: number; lng: number };
+// `ancre` : le point de la carte où la pastille est posée ; `decalage` : en
+// pixels écran, à partir de ce point ([0, 0] hors éventail).
+export type Pastille<T extends Placable> = { communes: T[]; ancre: T; decalage: [number, number] };
+
+// Le zoom maximal où une pastille groupée se laisse encore ouvrir en zoomant
+// (c'est le maxZoom du recadrage) ; au-delà, elle s'ouvre en éventail.
+export const ZOOM_SEPARATION = 13;
+// Deux pastilles plus proches que ça, en pixels, se chevauchent.
+export const CHEVAUCHEMENT = { x: 86, y: 52 } as const;
+// Le pas de l'éventail : une pastille fait au plus ~11rem de large et ~60 px de haut.
+export const PAS_EVENTAIL = { x: 104, y: 66 } as const;
+
+export function placerPastilles<T extends Placable>(communes: T[], projeter: (lat: number, lng: number) => Point, zoom: number): Pastille<T>[] {
+  const amas: { pt: Point; communes: T[] }[] = [];
+  communes.forEach((g) => {
+    const pt = projeter(g.lat, g.lng);
+    const pres = amas.find((c) => Math.abs(c.pt.x - pt.x) < CHEVAUCHEMENT.x && Math.abs(c.pt.y - pt.y) < CHEVAUCHEMENT.y);
+    if (pres) pres.communes.push(g);
+    else amas.push({ pt, communes: [g] });
+  });
+
+  return amas.flatMap(({ communes: groupe }) => {
+    const ancre = groupe[0]!;
+    if (groupe.length === 1) return [{ communes: groupe, ancre, decalage: [0, 0] as [number, number] }];
+    const memePoint = groupe.every((g) => g.lat === ancre.lat && g.lng === ancre.lng);
+    if (zoom < ZOOM_SEPARATION && !memePoint) return [{ communes: groupe, ancre, decalage: [0, 0] as [number, number] }];
+    return eventail(groupe.length).map((decalage, i) => ({ communes: [groupe[i]!], ancre, decalage }));
+  });
+}
+
+// Une grille presque carrée, centrée sur le point : 2 côte à côte, 3 et 4 en
+// carré, etc. La première commune (la sienne, puis la plus peuplée) en haut à gauche.
+export function eventail(n: number): [number, number][] {
+  const colonnes = Math.ceil(Math.sqrt(n));
+  const rangees = Math.ceil(n / colonnes);
+  return Array.from({ length: n }, (_, i) => {
+    const col = i % colonnes;
+    const rang = Math.floor(i / colonnes);
+    return [Math.round((col - (colonnes - 1) / 2) * PAS_EVENTAIL.x), Math.round((rang - (rangees - 1) / 2) * PAS_EVENTAIL.y)];
+  });
+}

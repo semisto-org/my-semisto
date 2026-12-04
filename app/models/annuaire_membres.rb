@@ -8,11 +8,20 @@
 #   · réservé aux membres de l'association (`require_asbl_member!`), sauf en
 #     prise d'identité, comme la v1 ;
 #   · la carte montre la COMMUNE (dernier morceau de la ville), jamais l'adresse ;
+#   · la POSITION aussi est celle de la commune, jamais celle du membre
+#     (décision Michael, 2026-12 : « au niveau de la commune ») : le centre des
+#     membres géolocalisés de l'annuaire qui partagent cette commune, arrondi à
+#     PRECISION décimales (~1 km). Les coordonnées précises d'un membre ne
+#     quittent jamais le serveur, pas même les siennes dans `moi` ;
 #   · compétences populaires, communes, initiales, couleurs et dates sont les
 #     helpers de la v1 (`MySemistoHelper`).
 # Les liens vers un écran pas encore porté en v2 mènent au portail v1 (/my/…).
 class AnnuaireMembres
   include MySemistoHelper
+
+  # Décimales gardées sur une position de commune : 0,01° ≈ 1,1 km en latitude,
+  # ~700 m en longitude sous nos latitudes.
+  PRECISION = 2
 
   # Le scope canonique de l'annuaire, SEULE porte d'accès (liste ET fiche).
   def self.scope
@@ -38,7 +47,7 @@ class AnnuaireMembres
       moi: {
         id: member.id,
         commune: my_semisto_commune(member.city),
-        position: member.located? ? [ member.latitude.to_f, member.longitude.to_f ] : nil
+        position: member.located? ? (positions_communes[member.id] || position_arrondie(member.latitude, member.longitude)) : nil
       },
       populaires: my_semisto_popular_skills(membres).map { |libelle, nombre, cle| { libelle:, nombre:, cle: } },
       membres: membres.map { carte(_1) }
@@ -86,8 +95,32 @@ class AnnuaireMembres
       couleur: my_semisto_avatar_color(m),
       initiales: my_semisto_initials(m),
       avatar_url: m.avatar_image.attached? ? Rails.application.routes.url_helpers.rails_blob_path(m.avatar_image, only_path: true) : nil,
-      # La carte : membres géolocalisés seulement (opt-in par construction).
-      position: m.latitude.present? && m.longitude.present? ? [ m.latitude.to_f, m.longitude.to_f ] : nil
+      # La carte : membres géolocalisés seulement (opt-in par construction), à
+      # la position de leur COMMUNE, jamais la leur.
+      position: positions_communes[m.id]
     }
   end
+
+  # { member_id => [lat, lng] de sa commune } pour chaque membre géolocalisé de
+  # l'annuaire. Une commune se reconnaît à son nom (casse et accents ignorés,
+  # comme le compteur de communes) ; sans ville, à sa position arrondie. Sa
+  # position est la moyenne de celles de ses membres, puis arrondie : le plus
+  # souvent la ville géocodée elle-même (`Member#geocode_city`), et jamais un
+  # point posé à la main dans le profil.
+  def positions_communes
+    @positions_communes ||= begin
+      lignes = self.class.scope.where.not(latitude: nil).where.not(longitude: nil).pluck(:id, :city, :latitude, :longitude)
+      lignes.group_by { |_id, city, lat, lng| cle_de_commune(city, lat, lng) }.each_with_object({}) do |(_cle, groupe), positions|
+        centre = position_arrondie(groupe.sum { _1[2].to_f } / groupe.size, groupe.sum { _1[3].to_f } / groupe.size)
+        groupe.each { |id, *| positions[id] = centre }
+      end
+    end
+  end
+
+  def cle_de_commune(city, lat, lng)
+    commune = my_semisto_commune(city)
+    commune ? "c:#{I18n.transliterate(commune).downcase}" : "p:#{position_arrondie(lat, lng).join(",")}"
+  end
+
+  def position_arrondie(lat, lng) = [ lat.to_f.round(PRECISION), lng.to_f.round(PRECISION) ]
 end

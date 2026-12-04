@@ -6,7 +6,9 @@ require "test_helper"
 #   adresse apparaissent, tous hubs, triés par nom ; un opt-out donne 404 sur
 #   sa fiche, même par URL directe ;
 # - les compteurs (membres, communes), la lettre de chaque visage, les dix
-#   compétences les plus portées, la COMMUNE (jamais l'adresse) et la position ;
+#   compétences les plus portées, la COMMUNE (jamais l'adresse) et la position
+#   de la commune (jamais celle du membre : les coordonnées précises ne sortent
+#   ni de la liste, ni de la fiche, ni de `moi`) ;
 # - la fiche : bio, coordonnées, LinkedIn sûr, compétences, activités SUIVIES
 #   (inscriptions, pas l'union des accès), « Envoyer des Semos » quand la v1
 #   l'offre ;
@@ -71,6 +73,47 @@ class ApiMyDirectoryTest < ActionDispatch::IntegrationTest
     greffe = d["populaires"].find { _1["cle"] == "greffe" }
     assert_equal 2, greffe["nombre"]
     assert_equal({ "id" => @member.id, "commune" => "Namur", "position" => [ 50.46, 4.87 ] }, d["moi"])
+  end
+
+  test "la position est celle de la commune : les coordonnées précises ne sortent jamais, ni de la liste, ni de la fiche, ni de moi" do
+    @member.update!(latitude: 50.466912, longitude: 4.867531)
+    noe = membre("Noé Fictif", city: "Chemin du Moulin 2, namur", lat: 50.472345, lng: 4.873456)
+    ali = membre("Ali Exemple", city: "Les 4 Sources, Yvoir", lat: 50.327891, lng: 4.881234)
+    sans_ville = membre("Sans Ville", lat: 50.611111, lng: 5.522222)
+
+    get "/api/v1/my/directory"
+    assert_response :success
+    brut = response.body
+    %w[50.466912 4.867531 50.472345 4.873456 50.327891 4.881234 50.611111 5.522222 50.4669 50.4723 4.8675 4.8735].each do |precis|
+      assert_not_includes brut, precis, "une coordonnée précise sort de l'annuaire"
+    end
+    d = body["directory"]
+    namur = [ 50.47, 4.87 ] # la moyenne des deux Namurois, arrondie : « namur » et « Namur » sont une commune
+    assert_equal namur, d["membres"].find { _1["id"] == @member.id }["position"]
+    assert_equal namur, d["membres"].find { _1["id"] == noe.id }["position"]
+    assert_equal namur, d["moi"]["position"], "même sa propre position sort à la commune"
+    assert_equal [ 50.33, 4.88 ], d["membres"].find { _1["id"] == ali.id }["position"]
+    assert_equal [ 50.61, 5.52 ], d["membres"].find { _1["id"] == sans_ville.id }["position"]
+    d["membres"].filter_map { _1["position"] }.flatten.each do |c|
+      assert_equal c.round(AnnuaireMembres::PRECISION), c, "une position plus fine que la commune"
+    end
+
+    [ noe, ali, sans_ville, @member ].each do |m|
+      get "/api/v1/my/directory/#{m.id}"
+      assert_response :success
+      %w[50.466912 4.867531 50.472345 4.873456 50.327891 4.881234 50.611111 5.522222].each do |precis|
+        assert_not_includes response.body, precis, "une coordonnée précise sort de la fiche de #{m.name}"
+      end
+    end
+    get "/api/v1/my/directory/#{noe.id}"
+    assert_equal namur, body.dig("member", "position")
+  end
+
+  test "hors de l'annuaire, sa propre position sort tout de même arrondie" do
+    @member.update!(visible_in_directory: false, latitude: 50.466912, longitude: 4.867531)
+    get "/api/v1/my/directory"
+    assert_not_includes response.body, "50.466912"
+    assert_equal [ 50.47, 4.87 ], body.dig("directory", "moi", "position")
   end
 
   test "l'invitation à s'y ajouter, pour un membre de l'association qui n'y figure pas" do
