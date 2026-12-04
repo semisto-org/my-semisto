@@ -268,6 +268,23 @@ describe("Meeting minutes", () => {
     expect(calls.at(-1)).toEqual({ method: "PATCH", path: "/recordings/40/public_link", body: { active: true } });
   });
 
+  it("during an impersonation, getting the public link is refused in words, next to the minutes, with the focus", async () => {
+    serve(
+      {
+        ...BASE,
+        minutes: { html: "<p>Décisions.</p>", by_nova: false, retouched: false, template: null, edited_by: "Léa Martin", edited_at: "2026-12-03T10:05:00+01:00", nova_stamp: null, edit_stamp: null },
+        minutes_gestures: { source: "<p>Décisions.</p>", by_hand: true, can_request: false, can_share: false, public_link: { link: null } },
+      },
+      { "POST /recordings/40/public_link": [403, "impersonation_refused"] },
+    );
+    renderPage();
+    press(await screen.findByTestId("minutes-link-create"));
+    const alerte = await screen.findByTestId("minutes-alert");
+    expect(alerte).toHaveTextContent("Pendant une prise d'identité, on n'ouvre ni ne rouvre de lien public : fais-le en ton nom propre.");
+    await waitFor(() => expect(alerte).toHaveFocus());
+    expect(screen.getByTestId("minutes-link-create")).toBeInTheDocument();
+  });
+
   it("no public link block when there is nothing to share", async () => {
     serve(BASE);
     renderPage();

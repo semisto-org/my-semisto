@@ -317,6 +317,13 @@ export function MeetingMinutes({ m, feedback: page }: { m: MeetingPage; feedback
 // Obtenu une fois, il se copie, s'ouvre, se désactive (l'adresse répond alors
 // « plus disponible ») et se réactive. Le focus suit le bouton qui remplace
 // celui qu'on a pressé.
+function refusLien(error: unknown): string {
+  if (error instanceof ApiError && error.code === "impersonation_refused") {
+    return "Pendant une prise d'identité, on n'ouvre ni ne rouvre de lien public : fais-le en ton nom propre.";
+  }
+  return refusal(error);
+}
+
 function LienPublic({ id, lien, feedback }: { id: number; lien: { active: boolean; path: string } | null; feedback: Feedback }) {
   const creer = useCreateMinutesLink(id);
   const basculer = useToggleMinutesLink(id);
@@ -330,7 +337,7 @@ function LienPublic({ id, lien, feedback }: { id: number; lien: { active: boolea
         feedback.announce("Lien public du compte rendu créé.");
         refocus("minutes-link-copy");
       },
-      onError: (e) => feedback.refuse(refusal(e)),
+      onError: (e) => feedback.refuse(refusLien(e)),
     });
   };
   const changer = (active: boolean) => {
@@ -340,7 +347,7 @@ function LienPublic({ id, lien, feedback }: { id: number; lien: { active: boolea
         feedback.announce(active ? "Lien public réactivé." : "Lien public désactivé : l'adresse ne mène plus au compte rendu.");
         refocus("minutes-link-toggle");
       },
-      onError: (e) => feedback.refuse(refusal(e)),
+      onError: (e) => feedback.refuse(refusLien(e)),
     });
   };
   return (

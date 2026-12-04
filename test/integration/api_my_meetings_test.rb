@@ -492,6 +492,47 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     assert_nil @rec.reload.public_link
   end
 
+  test "re-activating a public link checks again that there is something to show (422 not_shareable)" do
+    origine = { "Origin" => "http://www.example.com" }
+    @entry.update!(minutes: "<div>Décisions.</div>", meeting_started_at: 2.days.ago.change(hour: 9), meeting_ended_at: 2.days.ago.change(hour: 11))
+    post "/api/v1/recordings/#{@rec.id}/public_link", headers: origine, as: :json
+    assert_response :created
+    patch "/api/v1/recordings/#{@rec.id}/public_link", params: { active: false }, headers: origine, as: :json
+    assert_response :success
+
+    @entry.reload.update!(minutes: "")
+    patch "/api/v1/recordings/#{@rec.id}/public_link", params: { active: true }, headers: origine, as: :json
+    assert_response :unprocessable_content
+    assert_equal "not_shareable", JSON.parse(response.body).dig("error", "code")
+    assert_not @rec.reload.public_link.active
+  end
+
+  test "during an impersonation, a public link is neither created nor re-activated (403 impersonation_refused)" do
+    origine = { "Origin" => "http://www.example.com" }
+    @entry.update!(minutes: "<div>Décisions.</div>", meeting_started_at: 2.days.ago.change(hour: 9), meeting_ended_at: 2.days.ago.change(hour: 11))
+    lien = PublicLink.publish!(@rec, creator: @membre, include_comments: false)
+    lien.deactivate!
+
+    @orga.update!(superadmin: true)
+    sign_in_as @orga
+    post switch_hub_path(@hub)
+    post network_impersonations_path, params: { user_id: @membre.id, hub_id: @hub.id }
+    assert_equal @membre, ImpersonationSession.order(:id).last.target_user
+
+    lien.destroy!
+    post "/api/v1/recordings/#{@rec.id}/public_link", headers: origine, as: :json
+    assert_response :forbidden
+    assert_equal "impersonation_refused", JSON.parse(response.body).dig("error", "code")
+    assert_equal I18n.t("public_links.impersonation_refused"), JSON.parse(response.body).dig("error", "message")
+    assert_nil @rec.reload.public_link
+
+    PublicLink.publish!(@rec, creator: @membre, include_comments: false).deactivate!
+    patch "/api/v1/recordings/#{@rec.id}/public_link", params: { active: true }, headers: origine, as: :json
+    assert_response :forbidden
+    assert_equal "impersonation_refused", JSON.parse(response.body).dig("error", "code")
+    assert_not @rec.reload.public_link.active
+  end
+
   test "« N en ligne »: read from Google only inside the window of a meeting with a Google Meet link" do
     meet = "https://meet.google.com/abc-defg-hij"
     en_cours = reunion("Réunion d'équipe : décembre", Time.current, location: "Salle · #{meet}")
