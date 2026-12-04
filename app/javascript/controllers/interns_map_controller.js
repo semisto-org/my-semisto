@@ -89,6 +89,11 @@ export default class extends Controller {
   draw() {
     if (!this.map) return
     const L = this.L
+    // L'épingle qui a le focus, retrouvée par son id une fois redessinée : un
+    // zoom ou un redimensionnement ne doit pas renvoyer le focus à la page.
+    const active = document.activeElement
+    const focusedId = active instanceof HTMLElement && this.canvasTarget.contains(active) ? active.dataset.pinId : null
+    let toFocus = null
     this.layer.clearLayers()
     const cols = Math.max(1, Math.floor((this.canvasTarget.clientWidth - 2 * MARGIN) / PIN_W))
     let biggest = null
@@ -101,10 +106,15 @@ export default class extends Controller {
         marker.bindTooltip(`${this.esc(p.name)} · ${this.esc(p.place)}`, { direction: "top", offset: [dx, dy - 46] })
         marker.on("click", () => document.getElementById(p.anchor)?.scrollIntoView({ behavior: "smooth", block: "start" }))
         const el = marker.getElement()
-        if (el) icons.push(el)
+        if (el) {
+          el.dataset.pinId = String(p.id)
+          if (focusedId && el.dataset.pinId === focusedId) toFocus = el
+          icons.push(el)
+        }
       })
       if (g.pins.length > 1 && (!biggest || g.pins.length > biggest.length)) biggest = icons
     })
+    toFocus?.focus({ preventScroll: true })
     // Mesuré à l'image suivante : les épingles viennent d'être posées.
     if (biggest) requestAnimationFrame(() => this.map && this.fit(biggest))
   }
