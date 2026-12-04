@@ -144,7 +144,7 @@ class AccueilMembre
     return { etat: "gagnee" } if badge && badge.awarded_at > 14.days.ago(@now)
     return nil if badge
 
-    liens = { "profile" => "/my/profile", "interest" => "/my/missions" }
+    liens = { "profile" => "/app/member/profile", "interest" => "/my/missions" }
     {
       etat: "en_cours",
       faits: quest.done_count,

@@ -49,6 +49,9 @@ type Props = {
   onFichiers?: (fichiers: File[]) => void;
   // The height of the writing area (classes); a composer stays small by default.
   hauteur?: string;
+  // Bold and italic only (the member bio, as the v1 reduced editor): no
+  // headings, link or blocks in the bar, and Ctrl/Cmd + K does nothing.
+  minimal?: boolean;
 };
 
 type Commande = { cle: string; libelle: string; cmd: string; valeur?: string; etat?: string; icone: string };
@@ -86,7 +89,7 @@ const normaliserLien = (url: string) => {
 };
 
 export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRiche(
-  { id, label, placeholder, initial, describedBy, invalid, labelledBy, onChange, onEntree, onEchap, onFlecheHaut, mentionnables, chargerMentionnables, sansBarre, onFichiers, hauteur },
+  { id, label, placeholder, initial, describedBy, invalid, labelledBy, onChange, onEntree, onEchap, onFlecheHaut, mentionnables, chargerMentionnables, sansBarre, onFichiers, hauteur, minimal = false },
   ref,
 ) {
   const zone = useRef<HTMLDivElement>(null);
@@ -287,6 +290,7 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
     }
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
       e.preventDefault();
+      if (minimal) return;
       ouvrirLien();
       return;
     }
@@ -402,7 +406,8 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
           onKeyDown={surToucheBarre}
           className="relative flex flex-wrap items-center gap-0.5 border-b border-loam-200 pb-1"
         >
-          {STYLES.map((c, i) => bouton(c, i === 0))}
+          {(minimal ? STYLES.filter((c) => c.cle === "gras" || c.cle === "italique") : STYLES).map((c, i) => bouton(c, i === 0))}
+          {!minimal && (<>
           <span>
             <button
               type="button"
@@ -521,6 +526,7 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
             )}
           </span>
           {BLOCS.map((c) => bouton(c))}
+          </>)}
         </div>
       )}
       <div className="flex items-end gap-1">

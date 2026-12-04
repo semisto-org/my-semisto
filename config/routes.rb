@@ -2701,6 +2701,15 @@ end
       post "my/member_home/directory_snooze", to: "my_member_homes#snooze_directory_invite"
       get "my/directory", to: "my_directory#index"
       get "my/directory/:id", to: "my_directory#show", constraints: { id: /\d+/ }
+      # v2 : « Mon profil » et « Ma carte de membre », sur MA fiche membre.
+      get "my/profile", to: "my_profile#show"
+      patch "my/profile", to: "my_profile#update"
+      delete "my/profile/avatar", to: "my_profile#remove_avatar"
+      patch "my/profile/visibility", to: "my_profile#visibility"
+      patch "my/profile/internship", to: "my_profile#internship"
+      patch "my/profile/heroes", to: "my_profile#heroes"
+      get "my/card", to: "my_member_card#show"
+      patch "my/card", to: "my_member_card#update"
       get "my/semos/wallet", to: "my_semos#show"
       get "my/semos/wallet/entries", to: "my_semos#entries"
       # v2 : « Envoyer des Semos ». L'envoi est un geste de l'écran (`require_screen!`).
