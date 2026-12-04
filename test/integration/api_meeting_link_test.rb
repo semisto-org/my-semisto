@@ -72,6 +72,49 @@ class ApiMeetingLinkTest < ActionDispatch::IntegrationTest
     assert_equal "Salle du bas · #{MEET}", @entry.reload.location
   end
 
+  test "force=true par quelqu'un qui n'organise pas : 403 organizers_only, la salle reste la même" do
+    ancien = "Salle du bas · https://meet.google.com/deja-lax-xxx"
+    @entry.update!(location: ancien)
+    avec_google do
+      post "/api/v1/recordings/#{@recording.id}/meeting_link", params: { force: true }, headers: auth(@participant)
+    end
+    assert_response :forbidden
+    assert_equal "organizers_only", JSON.parse(response.body).dig("error", "code")
+    assert_equal ancien, @entry.reload.location
+  end
+
+  test "force=true par un·e admin du hub qui n'organise pas : la salle est remplacée" do
+    admin = User.create!(email_address: "admin-visio@exemple.org", password: "secret123!", first_name: "Admin", last_name: "Fictive")
+    Membership.create!(user: admin, hub: @hub, role: "admin")
+    @entry.update!(location: "https://meet.google.com/deja-lax-xxx")
+    avec_google do
+      post "/api/v1/recordings/#{@recording.id}/meeting_link", params: { force: true }, headers: auth(admin)
+    end
+    assert_response :success
+    assert_equal MEET, @entry.reload.meeting_url
+  end
+
+  test "au-delà de 10 liens en 10 minutes par personne : 429 nommé, en français" do
+    GoogleMeet::Cadence.backend = ActiveSupport::Cache::MemoryStore.new
+    avec_google do
+      10.times do
+        @entry.reload.update!(location: "Les 4 Sources")
+        post "/api/v1/recordings/#{@recording.id}/meeting_link", headers: auth(@organisateur)
+        assert_response :success
+      end
+      @entry.reload.update!(location: "Les 4 Sources")
+      post "/api/v1/recordings/#{@recording.id}/meeting_link", headers: auth(@organisateur)
+      assert_response :too_many_requests
+      corps = JSON.parse(response.body)
+      assert_equal "rate_limited", corps.dig("error", "code")
+      assert_equal "Trop de liens de visio demandés d'affilée. Réessaie dans quelques minutes.", corps.dig("error", "message")
+      post "/api/v1/recordings/#{@recording.id}/meeting_link", headers: auth(@participant)
+      assert_response :success, "la limite est par personne"
+    end
+  ensure
+    GoogleMeet::Cadence.backend = nil
+  end
+
   test "Google pas configuré : 503, et la liste NOMME ce qui manque" do
     stub_singleton(GoogleMeet, :creer_espace!, -> { raise GoogleMeet::NotConfigured, [ "jeton de rafraîchissement (GOOGLE_MEET_REFRESH_TOKEN)" ] }) do
       post "/api/v1/recordings/#{@recording.id}/meeting_link", headers: auth(@organisateur)

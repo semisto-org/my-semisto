@@ -135,6 +135,8 @@ export function refusal(error: unknown): string {
       return "Cette réunion a déjà un lien de visio : la page vient d'être relue.";
     case "google_meet_unavailable":
       return "La visio Google n'est pas encore branchée. Colle ton lien dans le champ Lieu en attendant.";
+    case "rate_limited":
+      return "Trop de demandes d'affilée. Réessaie dans quelques minutes.";
     case "google_meet_error":
       return "Google n'a pas pu créer la salle de visio. Réessaie dans un instant, ou colle ton lien dans le champ Lieu.";
     default:
