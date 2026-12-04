@@ -43,9 +43,20 @@ module Api
           render json: HubResource.new(hub).serialize
         end
 
+        # Un hub qui porte encore de la monnaie ou des échanges (Semos, marketplace :
+        # `restrict_with_error`) ne se supprime pas : on le dit, avec les raisons
+        # du modèle, au lieu d'une erreur 500.
         def destroy
-          Hub.find(params[:id]).destroy!
+          hub = Hub.find(params[:id])
+          hub.destroy!
           head :no_content
+        rescue ActiveRecord::RecordNotDestroyed => e
+          # Le refus vient souvent d'une ligne rattachée (une adhésion qui ne
+          # se retire pas sans dire pourquoi) : ses raisons, sinon celles du hub,
+          # sinon le nom de ce qui retient.
+          raisons = e.record.errors.full_messages.presence || hub.errors.full_messages.presence ||
+                    [ I18n.t("network.hubs.not_destroyable", what: e.record.model_name.human) ]
+          render_error("hub_not_destroyable", :unprocessable_content, errors: raisons)
         end
 
         private

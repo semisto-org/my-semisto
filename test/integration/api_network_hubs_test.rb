@@ -103,4 +103,19 @@ class ApiNetworkHubsTest < ActionDispatch::IntegrationTest
   ensure
     ENV["BUILDER_GITHUB_TOKEN"] = avant
   end
+
+  # Un hub provisionné garde son admin initial : l'adhésion refuse d'être
+  # retirée (sans message), et le refus doit se dire au lieu d'une erreur 500.
+  test "a hub that cannot be deleted says so: 422 hub_not_destroyable with the reasons" do
+    hub, = Hub.provision!(name: "Semisto Retenu", admin_email: "retenu@exemple.org")
+    sign_in_as @super
+    assert_no_difference "Hub.count" do
+      delete "/api/v1/hubs/#{hub.id}", headers: { "Origin" => "http://www.example.com" }
+    end
+    assert_response :unprocessable_content
+    body = JSON.parse(response.body)
+    assert_equal "hub_not_destroyable", body.dig("error", "code")
+    assert body.dig("error", "errors").any?
+    assert Hub.exists?(hub.id)
+  end
 end

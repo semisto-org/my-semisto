@@ -3530,6 +3530,7 @@ fr:
       create_button: "Créer le hub"
       created: "Hub « %{name} » créé. L'admin initial a reçu son invitation."
       admin_email_required: "Indique l'e-mail de l'admin initial."
+      not_destroyable: "Ce hub ne se supprime pas : un élément rattaché (%{what}) le retient."
       manage_hubs: "Gérer les hubs"
       back: "← Tous les hubs"
       slug_hint: "Laisser vide pour le dériver automatiquement du nom."

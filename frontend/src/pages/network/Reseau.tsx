@@ -157,7 +157,7 @@ export function ReseauHubs() {
                 {d.hubs.map((hub) => (
                   <tr key={hub.id} className="border-t border-loam-100" data-testid="hub-row" data-hub-id={hub.id}>
                     <th scope="row" className="px-4 py-3 text-left font-normal">
-                      <Link to={`/network/hubs/${hub.id}`} className={lien} data-testid="hub-link">
+                      <Link to={`/network/hubs/${hub.id}`} className={`inline-flex min-h-11 items-center ${lien}`} data-testid="hub-link">
                         {hub.name}
                       </Link>{" "}
                       <span className="text-xs text-loam-600">{hub.slug}</span>
@@ -216,7 +216,7 @@ export function FicheHub() {
         <>
           <dl className="m-0 flex flex-wrap gap-x-6 gap-y-1 text-sm text-loam-700">
             <div>
-              <dt className="inline font-semibold text-loam-600">Langue :</dt> <dd className="inline">{hub.default_locale}</dd>
+              <dt className="inline font-semibold text-loam-600">Langue :</dt> <dd className="inline">{LANGUES.find((l) => l.valeur === hub.default_locale)?.libelle ?? hub.default_locale}</dd>
             </div>
             <div>
               <dt className="inline font-semibold text-loam-600">Pays :</dt> <dd className="inline">{hub.country || "non renseigné"}</dd>
@@ -250,7 +250,10 @@ export function FicheHub() {
   );
 }
 
-const LANGUES = ["fr", "en"];
+const LANGUES = [
+  { valeur: "fr", libelle: "Français" },
+  { valeur: "en", libelle: "English" },
+];
 const CHAMPS: (keyof NouveauHub)[] = ["name", "slug", "default_locale", "country", "currency", "admin_email", "admin_name"];
 const VIDE: NouveauHub = { name: "", slug: "", default_locale: "fr", country: "", currency: "EUR", admin_email: "", admin_name: "" };
 
@@ -361,8 +364,8 @@ export function NouveauHubPage() {
             {etiquette("default_locale", "Langue")}
             <select {...attributs("default_locale")}>
               {LANGUES.map((l) => (
-                <option key={l} value={l}>
-                  {l}
+                <option key={l.valeur} value={l.valeur} lang={l.valeur}>
+                  {l.libelle}
                 </option>
               ))}
             </select>
