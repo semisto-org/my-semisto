@@ -1498,9 +1498,12 @@ class OpenapiGenerator
       "/my/directory" => { "get" => {
         "summary" => "The member directory (v1 /my/directory): members who opted in (visible_in_directory, with an email), all hubs, by name. " \
                      "Association members only (403 not_a_member, except while impersonating); 404 no_member without a member record. " \
-                     "directory {stats {membres, communes}, invitation_annuaire, moi {id, commune, position [lat, lng] or null}, " \
+                     "directory {stats {membres, communes}, invitation_annuaire, moi {id, commune, cle_commune, position [lat, lng] or null}, " \
                      "populaires [{libelle, nombre, cle}] (the ten most carried skills), membres [card]}. A card is {id, nom, lettre (A-Z or #), ville, " \
-                     "commune (the last part of the city: the map shows the commune, never the address), bio (plain text), competences [], couleur, initiales, avatar_url, position [lat, lng] or null}."
+                     "commune (the last part of the city: the map shows the commune, never the address), cle_commune (the commune name normalized by the server, " \
+                     "the map's only grouping key), bio (plain text), competences [], couleur, initiales, avatar_url, position [lat, lng] or null}. " \
+                     "Every position (cards and moi) is the member's COMMUNE, geocoded from the commune name alone (outside any request) and rounded " \
+                     "to 2 decimals; no member's coordinates enter it. No city, or a commune not geocoded yet: position null."
       } },
       "/my/directory/{id}" => { "get" => {
         "summary" => "A member's directory record (v1 /my/directory/:id): the card plus bio_html, email, telephone, tel, linkedin, " \
@@ -1552,6 +1555,24 @@ class OpenapiGenerator
       "/my/session" => { "delete" => {
         "summary" => "« Me déconnecter » (v1 DELETE /my/logout): signs out of the member portal and, outside impersonation, closes this " \
                      "browser's app session too. Answers {redirect} (the portal's login page). Screen only: 403 screen_only for a Bearer token."
+      } },
+      "/my/membership" => { "get" => {
+        "summary" => "« Mon adhésion » (v1 /my/membership), the third tab of « Mon profil ». Requires projecto. Association members only " \
+                     "(403 not_a_member, except while impersonating); 404 no_member. member_membership {enrollments [{id, hub (named only when " \
+                     "there are several) or null, type (adherent|effectif), type_label, joined_on, effectif_since, fee (the fee's standing, in words), " \
+                     "pay {url, label} or null (the payment page of the pending fee; screen only: always null for a Bearer token), " \
+                     "effectif_request {pending (text) or null} or null (null for an effectif)}], assemblies [{id, date, title, documents, url}] " \
+                     "(the general assemblies of my effectif periods; url opens the portal page), can_request (false while impersonating)}."
+      } },
+      "/my/membership/full_member_request" => { "post" => {
+        "summary" => "Ask to become a full member (membre effectif), decided at the next general assembly: {enrollment_id, motivation (optional)}. " \
+                     "Sends the confirmation e-mail and alerts the hub's admins, as v1. Screen only (403 screen_only for a Bearer token); " \
+                     "403 impersonation_refused while impersonating; 404 not_found for an enrollment that is not mine; 422 already_effectif " \
+                     "or request_pending, with message; 422 invalid with fields.motivation beyond #{EffectifRequest::MOTIVATION_MAX} characters. " \
+                     "Answers {member_membership, notice}.",
+        "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "required" => [ "enrollment_id" ], "properties" => {
+          "enrollment_id" => { "type" => "integer" }, "motivation" => { "type" => "string" }
+        } } } } }
       } },
       "/my/card" => {
         "get" => {

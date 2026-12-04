@@ -1,11 +1,14 @@
 import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import type { Annuaire, CarteMembre } from "../../api/directory";
+import { colonnesPour, placerPastilles, ZOOM_SEPARATION } from "./pastillesCarte";
 
 // La carte de l'annuaire, comme la v1 (my_semisto_directory_controller.js,
 // refonte du 2026-11-04) : une pastille par COMMUNE, jamais l'adresse, avec les
 // visages empilés et « Namur · 31 » ; deux communes qui se chevaucheraient à
-// l'écran partagent une pastille « Namur +2 », qu'un clic ouvre en zoomant. À
+// l'écran partagent une pastille « Namur +2 », qu'un clic ouvre en zoomant ;
+// quand le zoom ne peut plus les séparer (positions arrondies à la commune par
+// le serveur), elles s'ouvrent en éventail (pastillesCarte.ts). À
 // côté, le panneau : la commune choisie, sinon « Près de chez toi », sinon la
 // liste des communes. La recherche et la compétence filtrent la carte comme la
 // liste (la page passe les membres déjà filtrés).
@@ -27,16 +30,6 @@ const esc = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "
 
 const membres = (n: number) => (n <= 1 ? `${n} membre` : `${n} membres`);
 
-// Même commune : même nom (casse et accents ignorés), sinon mêmes coordonnées arrondies.
-const cleDeCommune = (m: CarteMembre & { position: [number, number] }) => {
-  const nom = String(m.commune ?? "")
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .trim()
-    .toLowerCase();
-  return nom || `${m.position[0].toFixed(2)},${m.position[1].toFixed(2)}`;
-};
-
 // Distance à vol d'oiseau depuis la commune du membre connecté, en km.
 function distance(de: [number, number] | null, a: [number, number]) {
   if (!de) return null;
@@ -45,6 +38,28 @@ function distance(de: [number, number] | null, a: [number, number]) {
   const dLng = rad(a[1] - de[1]);
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(de[0])) * Math.cos(rad(a[0])) * Math.sin(dLng / 2) ** 2;
   return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+}
+
+// Le décalage (en px) qui fait entrer toutes les pastilles dans la carte, avec
+// une marge ; null si elles y sont déjà. Plus larges que la carte : centrées.
+const MARGE_PASTILLES = 8;
+export function decalagePourVoir(carte: HTMLElement, pastilles: HTMLElement[]): [number, number] | null {
+  if (pastilles.length === 0) return null;
+  const c = carte.getBoundingClientRect();
+  const boites = pastilles.map((p) => p.getBoundingClientRect());
+  const g = Math.min(...boites.map((b) => b.left));
+  const d = Math.max(...boites.map((b) => b.right));
+  const h = Math.min(...boites.map((b) => b.top));
+  const b = Math.max(...boites.map((r) => r.bottom));
+  const axe = (min: number, max: number, debut: number, fin: number) => {
+    if (max - min > fin - debut - 2 * MARGE_PASTILLES) return (min + max) / 2 - (debut + fin) / 2;
+    if (min < debut + MARGE_PASTILLES) return min - (debut + MARGE_PASTILLES);
+    if (max > fin - MARGE_PASTILLES) return max - (fin - MARGE_PASTILLES);
+    return 0;
+  };
+  const dx = Math.round(axe(g, d, c.left, c.right));
+  const dy = Math.round(axe(h, b, c.top, c.bottom));
+  return dx === 0 && dy === 0 ? null : [dx, dy];
 }
 
 function visageHtml(m: CarteMembre) {
@@ -71,7 +86,7 @@ export function CarteAnnuaire({ visibles, tous, moi }: { visibles: CarteMembre[]
     () =>
       visibles
         .filter((m): m is CarteMembre & { position: [number, number] } => m.position !== null)
-        .map((m) => ({ ...m, cle: cleDeCommune(m), km: distance(moi.position, m.position) })),
+        .map((m) => ({ ...m, cle: m.cle_commune ?? "", km: distance(moi.position, m.position) })),
     [visibles, moi.position],
   );
   const geolocalises = useMemo(() => tous.filter((m) => m.position !== null).length, [tous]);
@@ -124,7 +139,7 @@ export function CarteAnnuaire({ visibles, tous, moi }: { visibles: CarteMembre[]
     if (!L || !m || !toile.current) return;
     // Une marge à la mesure de la carte : 90 px sur un écran large, bien moins sur un téléphone.
     const marge = Math.round(Math.min(90, toile.current.clientWidth * 0.12));
-    m.fitBounds(L.latLngBounds(groupe.map((g) => [g.lat, g.lng])), { padding: [marge, marge], maxZoom: 13 });
+    m.fitBounds(L.latLngBounds(groupe.map((g) => [g.lat, g.lng])), { padding: [marge, marge], maxZoom: ZOOM_SEPARATION });
   };
 
   const recadrer = () => {
@@ -152,24 +167,21 @@ export function CarteAnnuaire({ visibles, tous, moi }: { visibles: CarteMembre[]
     const m = carte.current;
     const groupe = calque.current;
     if (!L || !m || !groupe) return;
-    const amas: { pt: { x: number; y: number }; communes: Commune[] }[] = [];
-    [...communes]
-      .sort((a, b) => Number(b.mienne) - Number(a.mienne) || b.personnes.length - a.personnes.length || a.nom.localeCompare(b.nom))
-      .forEach((g) => {
-        const pt = m.latLngToLayerPoint([g.lat, g.lng]);
-        const pres = amas.find((c) => Math.abs(c.pt.x - pt.x) < 86 && Math.abs(c.pt.y - pt.y) < 52);
-        if (pres) pres.communes.push(g);
-        else amas.push({ pt, communes: [g] });
-      });
+    const triees = [...communes].sort(
+      (a, b) => Number(b.mienne) - Number(a.mienne) || b.personnes.length - a.personnes.length || a.nom.localeCompare(b.nom) || a.cle.localeCompare(b.cle),
+    );
+    const amas = placerPastilles(triees, (lat, lng) => m.latLngToLayerPoint([lat, lng]), m.getZoom(), colonnesPour(toile.current?.clientWidth ?? 0));
     // La pastille qui a le focus, retrouvée par ses communes une fois redessinée.
     const actif = document.activeElement;
     const tenue = actif instanceof HTMLElement && actif.dataset.cles && toile.current?.contains(actif) ? actif.dataset.cles.split("|") : null;
     const viser = focusVers.current ?? tenue;
     focusVers.current = null;
     let aFocaliser: HTMLElement | null = null;
+    const eventails = new Map<string, HTMLElement[]>();
     groupe.clearLayers();
     amas.forEach((c) => {
       const tete = c.communes[0]!;
+      const [dx, dy] = c.decalage;
       const plusieurs = c.communes.length > 1;
       const gens = c.communes.flatMap((g) => g.personnes);
       const visages = gens.slice(0, 3).map(visageHtml).join("");
@@ -192,7 +204,8 @@ export function CarteAnnuaire({ visibles, tous, moi }: { visibles: CarteMembre[]
         className: "dm-pin",
         html: `<span class="${classes}" data-testid="dir-map-place"><span class="dm-faces" aria-hidden="true">${visages}</span><span class="dm-place__label">${etiquette}</span></span>`,
         iconSize: [0, 0],
-        iconAnchor: [0, 0],
+        // L'éventail : la pastille est décalée de (dx, dy) pixels depuis le point de sa commune.
+        iconAnchor: [-dx, -dy],
       });
       const cles = c.communes.map((g) => g.cle);
       const ouvrir = () => {
@@ -200,7 +213,7 @@ export function CarteAnnuaire({ visibles, tous, moi }: { visibles: CarteMembre[]
         focusVers.current = cles;
         zoomerSur(c.communes);
       };
-      const pastille = L.marker([tete.lat, tete.lng], { icon: icone, keyboard: true, title: titre, riseOnHover: true }).on("click", ouvrir).addTo(groupe);
+      const pastille = L.marker([c.ancre.lat, c.ancre.lng], { icon: icone, keyboard: true, title: titre, riseOnHover: true }).on("click", ouvrir).addTo(groupe);
       const el = pastille.getElement();
       if (!el) return;
       el.setAttribute("role", "button");
@@ -213,7 +226,21 @@ export function CarteAnnuaire({ visibles, tous, moi }: { visibles: CarteMembre[]
         ouvrir();
       });
       if (!aFocaliser && viser?.some((k) => cles.includes(k))) aFocaliser = el;
+      if (dx !== 0 || dy !== 0) {
+        el.dataset.eventail = c.ancre.cle;
+        const place = el.querySelector<HTMLElement>(".dm-place");
+        if (place) eventails.set(c.ancre.cle, [...(eventails.get(c.ancre.cle) ?? []), place]);
+      }
     });
+    // Un éventail doit tenir dans la carte : on la décale pour qu'aucune pastille
+    // ne soit coupée au bord (le recadrage d'un groupe vise ses points, pas ses pastilles).
+    // L'éventail visé (celui qu'on vient d'ouvrir ou qui a le focus), sinon le premier.
+    const vise = [...eventails.values()].find((places) => places.some((p) => viser?.some((k) => p.parentElement?.dataset.cles?.split("|").includes(k))));
+    const aMontrer = vise ?? eventails.values().next().value;
+    if (aMontrer && toile.current) {
+      const decalage = decalagePourVoir(toile.current, aMontrer);
+      if (decalage) m.panBy(decalage, { animate: false });
+    }
     (aFocaliser as HTMLElement | null)?.focus({ preventScroll: true });
   }, [L, communes, choisie, zoom]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -227,8 +254,8 @@ export function CarteAnnuaire({ visibles, tous, moi }: { visibles: CarteMembre[]
     setChoisie(suivante);
     setChoix((n) => n + 1);
     const g = communes.find((p) => p.cle === suivante);
+    // Revenir garde le zoom : on reste là où l'on regardait.
     if (g) carte.current?.panTo([g.lat, g.lng]);
-    else if (cle === null) recadrer();
   };
 
   return (
@@ -337,10 +364,22 @@ function Panneau({
 }
 
 function Lignes({ gens, moi, avecDistance }: { gens: Personne[]; moi: Annuaire["moi"]; avecDistance: boolean }) {
+  const maCommune = moi.cle_commune;
   return (
     <div className="dm-rows">
       {gens.map((p) => {
-        const cote = p.id === moi.id ? "C'est toi" : avecDistance && p.km !== null ? (p.km < 1 ? "Ta commune" : `${Math.round(p.km)} km`) : null;
+        // Les positions sont celles des communes : deux communes voisines peuvent
+        // tomber au même point, d'où « Ta commune » sur le nom, pas sur la distance.
+        const cote =
+          p.id === moi.id
+            ? "C'est toi"
+            : !avecDistance || p.km === null
+              ? null
+              : maCommune === p.cle
+                ? "Ta commune"
+                : p.km < 1
+                  ? "Moins d'1 km"
+                  : `${Math.round(p.km)} km`;
         const tags = p.competences.slice(0, 2).join(", ");
         return (
           <Link key={p.id} to={`/member/directory/${p.id}`} className="dm-row link-plain" data-testid="dir-map-row">
@@ -353,9 +392,19 @@ function Lignes({ gens, moi, avecDistance }: { gens: Personne[]; moi: Annuaire["
             )}
             <span className="dm-row__text">
               <b>{p.nom}</b>
-              {tags && <small>{tags}</small>}
+              {tags && (
+                <small>
+                  <span className="sr-only">, </span>
+                  {tags}
+                </small>
+              )}
             </span>
-            {cote && <span className="dm-row__km">{cote}</span>}
+            {cote && (
+              <span className="dm-row__km">
+                <span className="sr-only">, </span>
+                {cote}
+              </span>
+            )}
           </Link>
         );
       })}

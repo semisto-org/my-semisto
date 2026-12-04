@@ -2721,6 +2721,8 @@ end
       patch "my/profile/internship", to: "my_profile#internship"
       patch "my/profile/heroes", to: "my_profile#heroes"
       delete "my/session", to: "my_session#destroy"
+      get "my/membership", to: "my_membership#show"
+      post "my/membership/full_member_request", to: "my_membership#full_member_request"
       get "my/card", to: "my_member_card#show"
       patch "my/card", to: "my_member_card#update"
       get "my/semos/wallet", to: "my_semos#show"

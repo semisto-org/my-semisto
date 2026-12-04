@@ -32,6 +32,7 @@ export default class extends Controller {
     me: { type: Array, default: [] },
     meId: Number,
     mePlace: String,
+    mePlaceKey: String,
     labels: { type: Object, default: {} }
   }
 
@@ -210,8 +211,8 @@ export default class extends Controller {
       (q === "" || (m.search || "").includes(q)) && (!skill || m.skills.includes(skill)))
   }
 
-  // Regroupe par commune : même nom (casse et accents ignorés), sinon mêmes
-  // coordonnées arrondies. La pastille se pose au centre des membres.
+  // Regroupe par commune, sur la clé normalisée par le serveur (`place_key`) :
+  // tous ses membres portent déjà le même point, celui de la commune.
   groupPlaces(people) {
     const groups = new Map()
     people.forEach((m) => {
@@ -245,33 +246,83 @@ export default class extends Controller {
 
   // Une pastille par commune ; deux communes qui se chevaucheraient à l'écran
   // (une pastille fait environ 86 × 52 px) partagent une pastille « Namur +2 »,
-  // qu'un clic ouvre en zoomant. La commune du membre passe en premier, puis
-  // les plus peuplées.
+  // qu'un clic ouvre en zoomant. Quand le zoom ne peut plus les séparer (zoom
+  // 13 atteint, ou communes au même point : les positions sont arrondies à la
+  // commune), le groupe s'ouvre en éventail, chaque commune décalée de
+  // quelques pixels selon une grille fixe (comme la v2, pastillesCarte.ts).
+  // La commune du membre passe en premier, puis les plus peuplées.
   drawPins() {
     if (!this.places) return
     const clusters = []
     const byCount = [...this.places].sort((a, b) =>
-      (b.mine - a.mine) || b.people.length - a.people.length || a.label.localeCompare(b.label))
+      (b.mine - a.mine) || b.people.length - a.people.length || a.label.localeCompare(b.label) || a.key.localeCompare(b.key))
     byCount.forEach((g) => {
       const pt = this.map.latLngToLayerPoint([g.lat, g.lng])
       const near = clusters.find((c) => Math.abs(c.pt.x - pt.x) < 86 && Math.abs(c.pt.y - pt.y) < 52)
       if (near) near.places.push(g)
       else clusters.push({ pt, places: [g] })
     })
+    const zoom = this.map.getZoom()
+    const pins = clusters.flatMap((c) => {
+      const lead = c.places[0]
+      const samePoint = c.places.every((g) => g.lat === lead.lat && g.lng === lead.lng)
+      if (c.places.length === 1 || (zoom < 13 && !samePoint)) return [{ places: c.places, at: lead, offset: [0, 0] }]
+      // Sur un téléphone (carte de moins de 400 px), 2 colonnes : 3 dépasseraient.
+      const cols = this.mapCanvasTarget.clientWidth < 400 ? 2 : 3
+      return this.fan(c.places.length, cols).map((offset, i) => ({ places: [c.places[i]], at: lead, offset }))
+    })
 
     this.placesLayer.clearLayers()
-    this.markers = clusters.map((c) => {
+    this.markers = pins.map((c) => {
       const lead = c.places[0]
       const many = c.places.length > 1
-      const icon = this.L.divIcon({ className: "dm-pin", html: many ? this.clusterHtml(c) : this.placeHtml(lead), iconSize: [0, 0], iconAnchor: [0, 0] })
-      const marker = this.L.marker([lead.lat, lead.lng], { icon, keyboard: true, title: many ? this.clusterTitle(c) : this.placeTitle(lead), riseOnHover: true })
+      const icon = this.L.divIcon({ className: "dm-pin", html: many ? this.clusterHtml(c) : this.placeHtml(lead), iconSize: [0, 0], iconAnchor: [-c.offset[0], -c.offset[1]] })
+      const marker = this.L.marker([c.at.lat, c.at.lng], { icon, keyboard: true, title: many ? this.clusterTitle(c) : this.placeTitle(lead), riseOnHover: true })
       const open = () => (many ? this.zoomTo(c.places) : this.selectPlace(lead.key))
       marker.on("click", open)
       marker.on("keypress", (e) => { if (e.originalEvent?.key === "Enter") open() })
       marker.placeKey = many ? null : lead.key
       marker.addTo(this.placesLayer)
+      marker.fanned = c.offset[0] !== 0 || c.offset[1] !== 0
+      if (marker.fanned) marker.getElement()?.setAttribute("data-fan", c.at.key)
       return marker
     })
+    this.showFan()
+  }
+
+  // Un éventail doit tenir dans la carte : on la décale pour qu'aucune pastille
+  // ne soit coupée au bord (le premier éventail, celui de la commune du membre
+  // ou de la plus peuplée).
+  showFan() {
+    const first = this.markers.find((m) => m.fanned)
+    if (!first) return
+    const at = first.getLatLng()
+    const places = this.markers.filter((m) => m.fanned && m.getLatLng().equals(at))
+      .map((m) => m.getElement()?.querySelector(".dm-place")).filter(Boolean)
+    if (!places.length) return
+    const margin = 8
+    const map = this.mapCanvasTarget.getBoundingClientRect()
+    const boxes = places.map((p) => p.getBoundingClientRect())
+    const axis = (min, max, start, end) => {
+      if (max - min > end - start - 2 * margin) return (min + max) / 2 - (start + end) / 2
+      if (min < start + margin) return min - (start + margin)
+      if (max > end - margin) return max - (end - margin)
+      return 0
+    }
+    const dx = Math.round(axis(Math.min(...boxes.map((b) => b.left)), Math.max(...boxes.map((b) => b.right)), map.left, map.right))
+    const dy = Math.round(axis(Math.min(...boxes.map((b) => b.top)), Math.max(...boxes.map((b) => b.bottom)), map.top, map.bottom))
+    if (dx || dy) this.map.panBy([dx, dy], { animate: false })
+  }
+
+  // Une grille presque carrée, centrée sur le point (104 × 66 px par pastille),
+  // jamais plus de `maxCols` colonnes.
+  fan(n, maxCols = 3) {
+    const cols = Math.max(1, Math.min(maxCols, Math.ceil(Math.sqrt(n))))
+    const rows = Math.ceil(n / cols)
+    return Array.from({ length: n }, (_, i) => [
+      Math.round(((i % cols) - (cols - 1) / 2) * 104),
+      Math.round((Math.floor(i / cols) - (rows - 1) / 2) * 66)
+    ])
   }
 
   zoomTo(places) {
@@ -362,7 +413,10 @@ export default class extends Controller {
     const t = this.labelsValue
     let side = ""
     if (m.id === this.meIdValue) side = t.you
-    else if (withDistance && m.km != null) side = m.km < 1 ? t.here : t.km.replace("{km}", String(Math.round(m.km)))
+    // « Ta commune » sur le nom de la commune, pas sur la distance : deux
+    // communes voisines peuvent partager un point.
+    else if (withDistance && this.mePlaceKeyValue && m.key === this.mePlaceKeyValue) side = t.here
+    else if (withDistance && m.km != null) side = m.km < 1 ? t.under_km : t.km.replace("{km}", String(Math.round(m.km)))
     const tags = (m.tags || []).slice(0, 2).join(", ")
     return `<a href="${this.esc(m.href)}" data-turbo-frame="ms-directory-modal" class="dm-row link-plain" data-testid="dir-map-row">
       ${this.faceHtml(m, "dm-row__face")}
@@ -409,9 +463,9 @@ export default class extends Controller {
       : `<span class="${css}" style="background:${this.esc(m.color)}">${this.esc(m.initials)}</span>`
   }
 
+  // La clé de commune, normalisée par le serveur (CommunePosition.key_of).
   placeKey(m) {
-    const name = String(m.place || "").normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase()
-    return name || `${m.lat.toFixed(2)},${m.lng.toFixed(2)}`
+    return String(m.place_key || "")
   }
 
   // Distance à vol d'oiseau depuis la commune du membre connecté, en km.

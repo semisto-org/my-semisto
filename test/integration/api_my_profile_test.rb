@@ -17,6 +17,8 @@ require "test_helper"
 # - une écriture portée par la session exige la même origine.
 # Personnes fictives.
 class ApiMyProfileTest < ActionDispatch::IntegrationTest
+  include ActiveJob::TestHelper
+
   MEME_ORIGINE = { "Origin" => "http://www.example.com" }.freeze
   PNG = "\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89".b
 
@@ -91,6 +93,19 @@ class ApiMyProfileTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "Ada Lovelace", @member.reload.name
     assert_equal [ "Greffe", "Mares" ], @member.expertise
+  end
+
+  test "changer de ville vers une commune inconnue enfile la passe des communes, comme le formulaire v1" do
+    assert_enqueued_with(job: CommuneGeocodeJob) do
+      ecrire :patch, "/api/v1/my/profile", city: "Rue du Bois 12, Namur"
+    end
+    assert_response :success
+
+    CommunePosition.create!(key: "namur", name: "Namur", latitude: 50.4628, longitude: 4.8682, geocoded_at: Time.current)
+    assert_no_enqueued_jobs(only: CommuneGeocodeJob) do
+      ecrire :patch, "/api/v1/my/profile", city: "Rue du Bois 14, Namur" # commune connue
+      ecrire :patch, "/api/v1/my/profile", phone: "+32 471 11 11 11" # ville inchangée
+    end
   end
 
   test "les refus au champ : e-mail pris, prénom vide, LinkedIn qui n'est pas une adresse web, types" do
