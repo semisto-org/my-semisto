@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import {
   EVERYTHING_KEYS,
@@ -40,12 +40,12 @@ export function Tout() {
       <h1 ref={h1} tabIndex={-1} className={titre}>
         Tout
       </h1>
-      {requete.isPending ? (
+      {requete.isError && !requete.data ? (
+        <Echec quoi="le contenu du hub" relire={() => requete.refetch()} enCours={requete.isFetching} essai={requete.errorUpdateCount} />
+      ) : requete.isPending || !requete.data ? (
         <p role="status" className="m-0 text-loam-600">
           Chargement…
         </p>
-      ) : !requete.data ? (
-        <Echec quoi="le contenu du hub" relire={() => void requete.refetch()} />
       ) : (
         <nav aria-label="Tout le contenu du hub">
           <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2" data-testid="tout-lanceur">
@@ -88,6 +88,7 @@ function Ecran({ cle }: { cle: EverythingKey }) {
   const h1 = useRef<HTMLHeadingElement>(null);
   useFocusALArrivee(requete.data ? `tout-${cle}` : null, h1);
   const ecran = requete.data;
+  const nomPersonne = ecran?.person_id ? ecran.people.find((p) => p.id === ecran.person_id)?.name : undefined;
 
   const choisir = (valeur: string) =>
     setParams(
@@ -100,10 +101,18 @@ function Ecran({ cle }: { cle: EverythingKey }) {
       { replace: true },
     );
 
+  // Une personne inconnue ou d'un autre hub : le serveur l'ignore (person_id
+  // nul), l'adresse l'oublie aussi, pour ne pas laisser un filtre fantôme.
+  const ignoree = !!personne && !!ecran && !requete.isPlaceholderData && ecran.person_id === null;
+  useEffect(() => {
+    if (ignoree) choisir("");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ignoree]);
+
   return (
     <div className="flex min-w-0 max-w-3xl flex-col gap-5">
       <nav aria-label="Fil d'Ariane" className="text-sm">
-        <Link to="/everything" className={`inline-flex min-h-11 items-center font-bold text-brand-700 no-underline hover:underline ${focus}`}>
+        <Link to="/everything" className={`inline-flex min-h-11 min-w-11 items-center font-bold text-brand-700 no-underline hover:underline ${focus}`}>
           Tout
         </Link>
       </nav>
@@ -114,12 +123,12 @@ function Ecran({ cle }: { cle: EverythingKey }) {
         {ecran && <p className="m-0 text-loam-600">{ecran.subtitle}</p>}
       </div>
 
-      {requete.isPending ? (
+      {requete.isError && !ecran ? (
+        <Echec quoi="cette liste" relire={() => requete.refetch()} enCours={requete.isFetching} essai={requete.errorUpdateCount} />
+      ) : requete.isPending || !ecran ? (
         <p role="status" className="m-0 text-loam-600">
           Chargement…
         </p>
-      ) : !ecran ? (
-        <Echec quoi="cette liste" relire={() => void requete.refetch()} />
       ) : (
         <>
           <div className="flex min-w-0 max-w-sm flex-col gap-1">
@@ -133,7 +142,7 @@ function Ecran({ cle }: { cle: EverythingKey }) {
             />
           </div>
           <p className="m-0 text-sm text-loam-600" aria-live="polite" data-testid="tout-compte">
-            {requete.isFetching && requete.isPlaceholderData ? "Chargement…" : compte(ecran.items.length, ecran.limit)}
+            {requete.isFetching && requete.isPlaceholderData ? "Chargement…" : compte(ecran.items.length, ecran.limit, nomPersonne)}
           </p>
           {ecran.items.length === 0 ? (
             <p className={`${carte} m-0 p-5 text-loam-700`} data-testid="tout-vide">
@@ -152,8 +161,10 @@ function Ecran({ cle }: { cle: EverythingKey }) {
   );
 }
 
-const compte = (n: number, limite: number) =>
-  n >= limite ? `Les ${limite} plus récents` : `${n} élément${n > 1 ? "s" : ""}`;
+// Le compte nomme la personne filtrée : changer de filtre change toujours le
+// texte, si bien que la région polie le redit même quand le nombre est le même.
+const compte = (n: number, limite: number, personne?: string) =>
+  `${n >= limite ? `Les ${limite} plus récents` : `${n} élément${n > 1 ? "s" : ""}`} ${personne ? `de ${personne}` : "pour tout le monde"}`;
 
 const date = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "long", year: "numeric", timeZone: FUSEAU }).format(new Date(iso));
 
@@ -241,12 +252,28 @@ function Lien({ lien, className, children }: { lien: EverythingLink; className: 
   );
 }
 
-function Echec({ quoi, relire }: { quoi: string; relire: () => void }) {
+// L'échec reste monté pendant le nouvel essai : le bouton garde le focus
+// (aria-disabled plutôt que disabled) et dit qu'il travaille. Un nouvel échec
+// redit l'alerte (son texte est remonté) et rend le focus au bouton.
+function Echec({ quoi, relire, enCours, essai }: { quoi: string; relire: () => Promise<unknown>; enCours: boolean; essai: number }) {
+  const bouton = useRef<HTMLButtonElement>(null);
+  const relancer = () => {
+    if (enCours) return;
+    void relire().then(() => bouton.current?.focus());
+  };
   return (
-    <div role="alert" className="flex flex-wrap items-center gap-3">
-      <p className="m-0">Impossible de charger {quoi}.</p>
-      <button type="button" onClick={relire} className={`inline-flex min-h-11 items-center rounded-full bg-brand-600 px-4 font-bold text-white ${focus}`}>
-        Réessayer
+    <div role="alert" className="flex flex-wrap items-center gap-3" data-testid="tout-echec">
+      <p key={essai} className="m-0">
+        Impossible de charger {quoi}.
+      </p>
+      <button
+        ref={bouton}
+        type="button"
+        onClick={relancer}
+        aria-disabled={enCours}
+        className={`inline-flex min-h-11 items-center rounded-full bg-brand-600 px-4 font-bold text-white aria-disabled:opacity-60 ${focus}`}
+      >
+        {enCours ? "Nouvel essai…" : "Réessayer"}
       </button>
     </div>
   );
