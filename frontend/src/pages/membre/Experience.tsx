@@ -83,7 +83,7 @@ function Contenu({ d }: { d: EspaceExperience }) {
 
       {d.pending.length > 0 && (
         <section aria-labelledby="experience-pending" data-testid="experience-pending">
-          <h2 id="experience-pending" className="m-0 text-sm font-semibold uppercase tracking-[0.13em] text-[#B86E00]">
+          <h2 id="experience-pending" className="m-0 text-sm font-semibold uppercase tracking-[0.13em] text-[#8A5200]">
             {d.pending_label}
           </h2>
           <ul className={`m-0 mt-4 list-none p-0 ${carte}`}>

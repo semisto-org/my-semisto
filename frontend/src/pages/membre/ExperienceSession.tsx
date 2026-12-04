@@ -169,7 +169,7 @@ function Rentabilite({ p }: { p: NonNullable<SessionExperience["profitability"]>
         {p.title}
       </h2>
       <p className="m-0 mt-1 text-sm text-loam-600">{p.hint}</p>
-      <div className="mt-4 overflow-x-auto">
+      <div tabIndex={0} role="region" aria-labelledby="experience-rentabilite" className={`mt-4 overflow-x-auto rounded-lg ${focus}`}>
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left text-xs uppercase tracking-[0.1em] text-loam-600">
@@ -314,6 +314,7 @@ function EmailGroupe({ s }: { s: SessionExperience }) {
 
   const demander = (ev: FormEvent) => {
     ev.preventDefault();
+    if (ecrire.isPending) return;
     const vides = [!sujet.trim() && "subject", !corps.trim() && "body"].filter(Boolean) as string[];
     if (vides.length) return refuser(vides[0] === "subject" ? "Écris un objet." : "Écris un message.", vides);
     setInvalides([]);
@@ -336,7 +337,8 @@ function EmailGroupe({ s }: { s: SessionExperience }) {
     }
   };
 
-  const decrit = (champ: string) => (invalides.includes(champ) && erreur ? `${uid}-erreur` : undefined);
+  // Le message d'erreur parle d'UN champ (le premier refusé) : lui seul le porte en description.
+  const decrit = (champ: string) => (invalides[0] === champ && erreur ? `${uid}-erreur` : undefined);
 
   return (
     <section className={`${carte} p-6`} aria-labelledby="experience-email" data-testid="experience-email">
@@ -386,7 +388,8 @@ function EmailGroupe({ s }: { s: SessionExperience }) {
           <button
             ref={envoyerBouton}
             type="submit"
-            disabled={!e.can_send || ecrire.isPending}
+            disabled={!e.can_send}
+            aria-disabled={ecrire.isPending || undefined}
             aria-expanded={confirmer}
             className={`${bouton} disabled:cursor-not-allowed disabled:opacity-50`}
           >
