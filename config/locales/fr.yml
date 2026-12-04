@@ -2927,6 +2927,7 @@ fr:
         installment_payment: "Ce lien porte une échéance de l'échéancier : gère-le depuis l'échéancier."
         transfer_in_flight: "La personne a déjà lancé un virement par ce lien : les fonds peuvent encore arriver, le lien reste ouvert."
         cancelled_payment: "Ce lien de paiement est annulé : l'encaissement qui l'a remplacé est déjà compté."
+        checkout_in_progress: "La personne vient d'ouvrir ce lien pour payer : il n'a pas été annulé. Réessaie dans un instant."
         stripe_unreachable: "Stripe ne répond pas : on ne sait pas si le lien est encore utilisé. Réessaie dans un instant."
         no_stripe: "Ce paiement n'est pas passé par Stripe : rembourse-le depuis la banque, puis marque-le remboursé."
         stripe: "Stripe a refusé le remboursement. Réessaie plus tard, ou rembourse depuis le tableau de bord Stripe puis marque-le remboursé."

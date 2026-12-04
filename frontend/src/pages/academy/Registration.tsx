@@ -465,6 +465,7 @@ const REFUS_LIEN: Record<string, string> = {
   stripe_unreachable: "Stripe ne répond pas : le lien n'a pas été annulé. Réessaie dans un instant.",
   installment_payment: "Ce lien porte une échéance : gère-le depuis l'échéancier de la session.",
   not_pending: "Ce lien n'est plus en attente : il a déjà été payé ou annulé.",
+  checkout_in_progress: "La personne vient d'ouvrir ce lien pour payer : il n'a pas été annulé. Réessaie dans un instant.",
 };
 const messageLien = (x: unknown, defaut: string) => REFUS_LIEN[codeDe(x) ?? ""] ?? messageCommun(x, defaut);
 

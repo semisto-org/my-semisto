@@ -26,4 +26,21 @@ class PaymentsWebTest < ActionDispatch::IntegrationTest
     assert_match "recettes encaissées", response.body
     assert_match "120", response.body
   end
+
+  test "Encaisser en attente : sous le verrou du participant, un second lien est refusé" do
+    requetes = []
+    abonnement = ActiveSupport::Notifications.subscribe("sql.active_record") { |*, charge| requetes << charge[:sql] }
+    post payments_path(participant_recording_id: @participant_rec.id), params: { payment: { amount_euros: "50", status: "pending", kind: "full" } }
+    ActiveSupport::Notifications.unsubscribe(abonnement)
+
+    verrou = requetes.index { |q| q.match?(/FROM "participants".*FOR UPDATE/m) }
+    insertion = requetes.index { |q| q.start_with?('INSERT INTO "payments"') }
+    assert verrou, "le participant doit être verrouillé"
+    assert insertion && verrou < insertion, "le verrou précède la création du lien"
+
+    assert_no_difference -> { Payment.count } do
+      post payments_path(participant_recording_id: @participant_rec.id), params: { payment: { amount_euros: "50", status: "pending", kind: "full" } }
+    end
+    assert_equal I18n.t("academio.payments.errors.pending_payment_exists"), flash[:alert]
+  end
 end

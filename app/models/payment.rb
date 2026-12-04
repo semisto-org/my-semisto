@@ -63,6 +63,9 @@ class Payment < ApplicationRecord
   class NotRefundable < StandardError; end
 
   # Annuler un lien qui ne s'annule pas : le code dit pourquoi, à l'écran et à l'API.
+  # Un lien annulé ne se marque pas payé à la main (`mark_paid!(by_hand: true)`).
+  class CancelledPayment < StandardError; end
+
   class NotCancellable < StandardError
     attr_reader :code
 
@@ -133,9 +136,20 @@ class Payment < ApplicationRecord
   # choisi au formulaire. Renvoie la session (dont `.url` pour rediriger), ou nil si
   # Stripe échoue — l'inscription reste valide, la page de remerciement propose alors
   # le lien de paiement classique.
+  #
+  # Sous verrou de ligne, relu : une annulation (`cancel!`) au même instant ne
+  # laisse jamais une session Checkout neuve sur un lien annulé. Le verrou tient
+  # pendant les appels Stripe ; `cancel!`, lui, appelle Stripe hors verrou.
   def start_checkout!(method:, success_url:, cancel_url:)
     return nil unless payable? && CHECKOUT_METHODS.include?(method)
 
+    with_lock { payable? ? ouvrir_checkout!(method, success_url, cancel_url) : nil }
+  rescue Stripe::StripeError => e
+    Rails.logger.error("[Stripe] Checkout Session failed for payment ##{id}: #{e.class} — #{e.message}")
+    nil
+  end
+
+  def ouvrir_checkout!(method, success_url, cancel_url)
     expire_open_checkout_session!
 
     params = {
@@ -179,20 +193,36 @@ class Payment < ApplicationRecord
     session = Stripe::Checkout::Session.create(params)
     update!(stripe_checkout_session_id: session.id)
     session
-  rescue Stripe::StripeError => e
-    Rails.logger.error("[Stripe] Checkout Session failed for payment ##{id}: #{e.class} — #{e.message}")
-    nil
   end
+  private :ouvrir_checkout!
 
   # Idempotent : marque le paiement `paid` une seule fois et mémorise l'id du
   # PaymentIntent Stripe. Un second appel (webhook rejoué) est un no-op. La propagation
   # au payable (MembershipFee → email de confirmation P3 ; Participant → adhésion
   # opt-in P4) passe par le callback `notify_payable_paid`, commun à tous les chemins.
-  def mark_paid!(payment_intent_id: nil)
-    return false if paid?
-    update!(status: "paid", paid_at: Time.current,
-      stripe_payment_intent_id: payment_intent_id.presence || stripe_payment_intent_id)
-    true
+  #
+  # Sous verrou de ligne, relu : une annulation simultanée (`cancel!`) et cet
+  # encaissement se suivent, le second voit l'état laissé par le premier. Le
+  # webhook encaisse même un lien annulé (l'argent reçu ne se perd jamais) ;
+  # le marquage à la main (`by_hand: true`) le refuse (`CancelledPayment`). Le
+  # trop-perçu qui en naît se voit sur l'écran de la session (`trop_percu_cents`).
+  # Un paiement remboursé ne redevient jamais payé : un webhook rejoué
+  # compterait deux fois l'argent déjà rendu.
+  def mark_paid!(payment_intent_id: nil, by_hand: false)
+    marque = false
+    with_lock do
+      raise CancelledPayment if by_hand && cancelled?
+      next if paid? || status == "refunded"
+
+      if cancelled?
+        Rails.logger.warn("[Paiement] lien annulé ##{id} encaissé malgré tout : trop-perçu à rembourser")
+      end
+
+      update!(status: "paid", paid_at: Time.current,
+        stripe_payment_intent_id: payment_intent_id.presence || stripe_payment_intent_id)
+      marque = true
+    end
+    marque
   end
 
   # Rembourse le paiement, INTÉGRALEMENT. Passé par Stripe, le remboursement est ÉMIS
@@ -246,12 +276,25 @@ class Payment < ApplicationRecord
   #   est encore ouverte.
   # Un virement qui arrive malgré tout reste encaissé par le webhook
   # (`mark_paid!`) : de l'argent reçu ne se perd jamais.
+  #
+  # Stripe est appelé HORS verrou (on ne tient pas la ligne pendant un appel
+  # réseau), puis tout se relit SOUS verrou : un encaissement arrivé entre-temps
+  # (webhook, marquage à la main) donne `not_pending`, jamais un paiement payé
+  # réécrit en annulé ; une session Checkout ouverte entre-temps par la personne
+  # donne `checkout_in_progress`, jamais une session vivante sur un lien annulé.
   def cancel!
     raise NotCancellable, :not_pending unless status == "pending"
     raise NotCancellable, :installment_payment if payment_installment
 
+    session_fermee = stripe_checkout_session_id
     close_checkout_session_for_cancel!
-    update!(status: "cancelled")
+    with_lock do
+      raise NotCancellable, :not_pending unless status == "pending"
+      raise NotCancellable, :checkout_in_progress if stripe_checkout_session_id != session_fermee
+
+      update!(status: "cancelled")
+    end
+    self
   end
 
   private

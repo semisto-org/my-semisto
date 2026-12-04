@@ -143,4 +143,34 @@ class ApiPaymentsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
     assert_equal "paid", paiement.reload.status
   end
+
+  # La garde du lien en attente se lit SOUS le verrou du participant : la requête
+  # `FOR UPDATE` sur la ligne du participant précède la lecture de ses paiements
+  # et la création du lien. Deux appels simultanés se suivent donc.
+  test "un lien en attente se crée sous le verrou du participant ; le second est refusé" do
+    requetes = []
+    abonnement = ActiveSupport::Notifications.subscribe("sql.active_record") { |*, charge| requetes << charge[:sql] }
+    post "/api/v1/payments", params: { participant_id: @participant.id, amount_cents: 10000 }, headers: @auth
+    ActiveSupport::Notifications.unsubscribe(abonnement)
+    assert_response :created
+
+    verrou = requetes.index { |q| q.match?(/FROM "participants".*FOR UPDATE/m) }
+    insertion = requetes.index { |q| q.start_with?('INSERT INTO "payments"') }
+    assert verrou, "le participant doit être verrouillé"
+    assert insertion && verrou < insertion, "le verrou précède la création du lien"
+
+    post "/api/v1/payments", params: { participant_id: @participant.id, amount_cents: 10000 }, headers: @auth
+    assert_response :unprocessable_content
+    assert_equal "pending_payment_exists", JSON.parse(response.body).dig("error", "code")
+    assert_equal 1, @participant.payments.count
+  end
+
+  test "mark_paid relu sous verrou : un lien annulé entre-temps répond 422 cancelled_payment" do
+    lien = Payment.create!(participant: @participant, kind: "full", amount_cents: 10000, status: "pending")
+    lien.cancel!
+    post "/api/v1/payments/#{lien.id}/mark_paid", headers: @auth
+    assert_response :unprocessable_content
+    assert_equal "cancelled_payment", JSON.parse(response.body).dig("error", "code")
+    assert_nil lien.reload.paid_at
+  end
 end

@@ -426,7 +426,7 @@ function Ligne({ l }: { l: Inscription }) {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <div className="flex min-w-0 grow basis-56 flex-col">
           <div className="flex min-w-0 flex-wrap items-center gap-x-1">
-            <Lien url={l.fiche} data-nom className={`inline-flex min-h-11 min-w-0 items-center break-words font-bold text-encre no-underline hover:text-brand-700 hover:underline ${focus}`}>
+            <Lien url={l.fiche} data-nom className={`inline-flex min-h-11 min-w-0 items-center break-words [overflow-wrap:anywhere] font-bold text-encre no-underline hover:text-brand-700 hover:underline ${focus}`}>
               {l.nom}
             </Lien>
             {l.email && (
@@ -481,6 +481,11 @@ function Ligne({ l }: { l: Inscription }) {
             <span className={`${pastille} ${PAIEMENT[p.etat] ?? PAIEMENT.unpaid}`} data-testid="etat-paiement">
               {p.libelle}
               {p.attente_jours !== null && <span className="ml-1 font-normal">{" "}{attente(p.attente_jours)}</span>}
+            </span>
+          )}
+          {p.trop_percu_cents > 0 && (
+            <span className="text-xs font-semibold text-danger-700" data-testid="trop-percu">
+              Trop-perçu de {euros(p.trop_percu_cents)} à rembourser
             </span>
           )}
           {p.place_liberee && (
@@ -628,6 +633,7 @@ function messageErreur(e: unknown): string {
     if (e.code === "stripe_unreachable") return "Stripe ne répond pas : le lien n'a pas été annulé. Réessaie dans un instant.";
     if (e.code === "installment_payment") return "Ce lien porte une échéance : gère-le depuis l'échéancier.";
     if (e.code === "not_pending") return "Ce lien n'est plus en attente : il a déjà été payé ou annulé.";
+    if (e.code === "checkout_in_progress") return "La personne vient d'ouvrir ce lien pour payer : il n'a pas été annulé. Réessaie dans un instant.";
     if (e.status === 404) return "Cette inscription est introuvable, ou tu n'y as pas accès.";
     const messages = (e.details.error as { messages?: string[] } | undefined)?.messages;
     if (messages?.length) return messages.join(" ");
@@ -880,7 +886,8 @@ function LienOuvert({ l, lien, gestes }: { l: Inscription; lien: { id: number; m
         </button>
       )}
       {annuler.isError && (
-        <p role="alert" className="m-0 text-sm font-semibold text-danger-700">
+        // Une clé par envoi : un second refus identique se remonte et s'annonce.
+        <p key={annuler.submittedAt} role="alert" className="m-0 text-sm font-semibold text-danger-700">
           {messageErreur(annuler.error)}
         </p>
       )}

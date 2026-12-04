@@ -83,4 +83,78 @@ class PaymentDoublePaiementTest < ActiveSupport::TestCase
     assert lien.mark_paid!(payment_intent_id: "pi_1")
     assert lien.reload.paid?
   end
+
+  # Les courses : deux copies chargées du MÊME paiement, comme deux requêtes
+  # simultanées. La copie périmée passe le contrôle d'entrée ; seul le relu sous
+  # verrou l'arrête.
+  test "course : un paiement encaissé par une autre requête n'est jamais réécrit en annulé" do
+    lien = @participant.payments.create!(amount_cents: 12_000, status: "pending")
+    perimee = Payment.find(lien.id)
+    Payment.find(lien.id).mark_paid!(payment_intent_id: "pi_course")
+
+    erreur = assert_raises(Payment::NotCancellable) { perimee.cancel! }
+    assert_equal :not_pending, erreur.code
+    lien.reload
+    assert lien.paid?
+    assert lien.paid_at.present?
+  end
+
+  test "course : un lien annulé par une autre requête ne se marque pas payé à la main" do
+    lien = @participant.payments.create!(amount_cents: 12_000, status: "pending")
+    perimee = Payment.find(lien.id)
+    Payment.find(lien.id).cancel!
+
+    assert_raises(Payment::CancelledPayment) { perimee.mark_paid!(by_hand: true) }
+    lien.reload
+    assert lien.cancelled?
+    assert_nil lien.paid_at
+  end
+
+  test "course : une session Checkout ouverte pendant l'annulation la fait refuser" do
+    lien = @participant.payments.create!(amount_cents: 12_000, status: "pending", stripe_checkout_session_id: "cs_1")
+    # Pendant que Stripe expire cs_1, la personne ouvre une nouvelle session.
+    ouverture = ->(_id) { Payment.find(lien.id).update!(stripe_checkout_session_id: "cs_2") }
+    erreur = assert_raises(Payment::NotCancellable) do
+      stub_singleton(Stripe::Checkout::Session, :retrieve, ->(_id) { session_stripe("open") }) do
+        stub_singleton(Stripe::Checkout::Session, :expire, ouverture) { lien.cancel! }
+      end
+    end
+    assert_equal :checkout_in_progress, erreur.code
+    assert_equal "pending", lien.reload.status
+  end
+
+  test "course : un Checkout lancé sur une copie périmée d'un lien annulé n'ouvre aucune session" do
+    lien = @participant.payments.create!(amount_cents: 12_000, status: "pending")
+    perimee = Payment.find(lien.id)
+    Payment.find(lien.id).cancel!
+
+    creees = []
+    session = stub_singleton(Stripe::Checkout::Session, :create, ->(params) { creees << params }) do
+      perimee.start_checkout!(method: "card", success_url: "https://exemple.org/ok", cancel_url: "https://exemple.org/ko")
+    end
+    assert_nil session
+    assert_empty creees
+    assert lien.reload.cancelled?
+  end
+
+  test "un webhook rejoué ne repasse jamais payé un paiement remboursé" do
+    paye = @participant.payments.create!(amount_cents: 12_000, status: "pending")
+    paye.mark_paid!(payment_intent_id: "pi_rembourse")
+    paye.refund!(manual: true)
+
+    assert_not Payment.find(paye.id).mark_paid!(payment_intent_id: "pi_rembourse")
+    assert_equal "refunded", paye.reload.status
+    assert_equal 0, @participant.reload.paid_cents
+  end
+
+  test "un lien annulé payé quand même : encaissé, et le trop-perçu se voit sur la ligne de la session" do
+    lien = @participant.payments.create!(amount_cents: 12_000, status: "pending")
+    @participant.payments.create!(amount_cents: 12_000, status: "paid", paid_at: Time.current)
+    lien.cancel!
+    assert lien.mark_paid!(payment_intent_id: "pi_tard")
+
+    ligne = AcademySessionResource.ligne(@participant.recording.reload, true)
+    assert_equal "settled", ligne[:paiement][:etat]
+    assert_equal 12_000, ligne[:paiement][:trop_percu_cents]
+  end
 end
