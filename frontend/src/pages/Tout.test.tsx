@@ -32,7 +32,7 @@ const PEOPLE = [
   { id: 3, name: "Noé Dubois" },
 ];
 
-function stub(parPersonne: Record<string, EverythingItem[]>, { limit = 50, refus = false, statutRefus = 500 } = {}) {
+function stub(parPersonne: Record<string, EverythingItem[]>, { limit = 50, refus = false, statutRefus = 500, retenir = null as Promise<void> | null } = {}) {
   const calls: string[] = [];
   vi.stubGlobal(
     "fetch",
@@ -47,7 +47,10 @@ function stub(parPersonne: Record<string, EverythingItem[]>, { limit = 50, refus
       if (url === "/api/v1/my/everything") return ok({ everything: { screens: ECRANS } });
       const m = url.match(/^\/api\/v1\/my\/everything\/(\w+)(?:\?person_id=(\d+))?$/);
       if (m) {
-        if (refus) return ok({ error: { code: "internal" } }, statutRefus);
+        if (refus) {
+          const reponse = () => ok({ error: { code: "internal" } }, statutRefus);
+          return retenir && calls.filter((c) => c.startsWith("/api/v1/my/everything/")).length > 1 ? retenir.then(reponse) : reponse();
+        }
         const ecran: EverythingScreen = {
           ...(ECRANS.find((e) => e.key === m[1]) as EverythingScreen),
           limit,
@@ -158,17 +161,24 @@ describe("Tout", () => {
     expect(screen.getByRole("combobox", { name: "Filtrer par personne" })).toHaveValue("Tout le monde");
   });
 
-  it("« Réessayer » reste là pendant le nouvel essai, et garde le focus après un nouvel échec", async () => {
-    const { calls } = stub({}, { refus: true, statutRefus: 422 });
+  it("« Réessayer » reste monté pendant le nouvel essai, et garde le focus après un nouvel échec", async () => {
+    let relacher: () => void = () => {};
+    const retenir = new Promise<void>((r) => (relacher = r));
+    stub({}, { refus: true, statutRefus: 422, retenir });
     renderPage("/everything/tasks");
     const bouton = await screen.findByRole("button", { name: "Réessayer" });
-    const avant = calls.length;
     bouton.focus();
     fireEvent.click(bouton);
-    expect(screen.getByTestId("tout-echec")).toBeInTheDocument();
-    await waitFor(() => expect(calls.length).toBeGreaterThan(avant));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Réessayer" })).not.toHaveAttribute("aria-disabled", "true"));
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Réessayer" }));
+    // Pendant l'essai : le même bouton, occupé, garde le focus.
+    await waitFor(() => expect(bouton).toHaveAttribute("aria-disabled", "true"));
+    expect(bouton).toHaveTextContent("Nouvel essai…");
+    expect(bouton).toBeInTheDocument();
+    expect(document.activeElement).toBe(bouton);
+    expect(screen.queryByText("Chargement…")).toBeNull();
+    relacher();
+    await waitFor(() => expect(bouton).toHaveAttribute("aria-disabled", "false"));
+    expect(bouton).toBeInTheDocument();
+    expect(document.activeElement).toBe(bouton);
     expect(screen.getByRole("alert")).toHaveTextContent("Impossible de charger cette liste.");
   });
 

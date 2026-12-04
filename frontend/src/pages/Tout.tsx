@@ -40,7 +40,7 @@ export function Tout() {
       <h1 ref={h1} tabIndex={-1} className={titre}>
         Tout
       </h1>
-      {requete.isError && !requete.data ? (
+      {requete.errorUpdateCount > 0 && !requete.data ? (
         <Echec quoi="le contenu du hub" relire={() => requete.refetch()} enCours={requete.isFetching} essai={requete.errorUpdateCount} />
       ) : requete.isPending || !requete.data ? (
         <p role="status" className="m-0 text-loam-600">
@@ -123,7 +123,7 @@ function Ecran({ cle }: { cle: EverythingKey }) {
         {ecran && <p className="m-0 text-loam-600">{ecran.subtitle}</p>}
       </div>
 
-      {requete.isError && !ecran ? (
+      {requete.errorUpdateCount > 0 && !ecran ? (
         <Echec quoi="cette liste" relire={() => requete.refetch()} enCours={requete.isFetching} essai={requete.errorUpdateCount} />
       ) : requete.isPending || !ecran ? (
         <p role="status" className="m-0 text-loam-600">
@@ -252,7 +252,9 @@ function Lien({ lien, className, children }: { lien: EverythingLink; className: 
   );
 }
 
-// L'échec reste monté pendant le nouvel essai : le bouton garde le focus
+// L'échec reste monté pendant le nouvel essai : on le choisit sur
+// errorUpdateCount, qui survit au relancement (TanStack v5 remet le statut à
+// « pending » quand une requête sans données repart). Le bouton garde le focus
 // (aria-disabled plutôt que disabled) et dit qu'il travaille. Un nouvel échec
 // redit l'alerte (son texte est remonté) et rend le focus au bouton.
 function Echec({ quoi, relire, enCours, essai }: { quoi: string; relire: () => Promise<unknown>; enCours: boolean; essai: number }) {
