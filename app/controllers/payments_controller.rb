@@ -4,7 +4,11 @@ class PaymentsController < ApplicationController
   def create
     participant = visible_recording!("Participant", params[:participant_recording_id]).recordable
     p = params.require(:payment).permit(:amount_euros, :status, :kind)
-    status = p[:status].presence || "paid"
+    status = Payment::ENTRY_STATUSES.include?(p[:status]) ? p[:status] : "paid"
+    # Un paiement « en attente » est un lien de plus : même garde que le solde.
+    if status == "pending" && (blocker = participant.balance_payment_blocker)
+      return redirect_back fallback_location: root_path, alert: t("academio.payments.errors.#{blocker}")
+    end
     participant.payments.create!(
       amount_cents: (p[:amount_euros].to_f * 100).round,
       status: status, kind: p[:kind].presence || "full",

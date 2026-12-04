@@ -118,7 +118,7 @@
           <%= form_with url: payments_path(participant_recording_id: pr.id), method: :post, class: "mt-2 flex flex-wrap items-center gap-1.5" do %>
             <%= number_field_tag "payment[amount_euros]", nil, step: "0.01", placeholder: t("academio.plist.amount"), required: true, class: "input-sm w-28" %>
             <%= select_tag "payment[kind]", options_for_select(Payment::KINDS.map { |k| [ t("academio.payments.kind.#{k}"), k ] }, "full"), class: "select-sm w-32" %>
-            <%= select_tag "payment[status]", options_for_select(Payment::STATUSES.map { |s| [ t("academio.payments.status.#{s}"), s ] }, "paid"), class: "select-sm w-32" %>
+            <%= select_tag "payment[status]", options_for_select(Payment::ENTRY_STATUSES.map { |s| [ t("academio.payments.status.#{s}"), s ] }, "paid"), class: "select-sm w-32" %>
             <%= submit_tag t("ui.enregistrer_paiement"), class: "btn btn-primary btn-sm" %>
           <% end %>
         </div>

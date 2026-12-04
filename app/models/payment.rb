@@ -1,5 +1,10 @@
 class Payment < ApplicationRecord
-  STATUSES = %w[pending paid refunded].freeze
+  # `cancelled` : un lien de paiement retiré par la coordination (un encaissement
+  # reçu autrement l'a rendu inutile). Il ne se paie plus (`payable?`).
+  STATUSES = %w[pending paid refunded cancelled].freeze
+  # Ce qu'un encaissement saisi à la main peut poser : jamais `cancelled` ni
+  # `refunded`, qui ont chacun leur geste.
+  ENTRY_STATUSES = %w[paid pending].freeze
   KINDS = %w[deposit balance full].freeze
   # Modes de paiement proposés au formulaire d'inscription, portés par Stripe Checkout.
   # `transfer` = virement bancaire SEPA via le solde client Stripe (asynchrone : le
@@ -57,9 +62,20 @@ class Payment < ApplicationRecord
   # refus de Stripe) : l'appelant — écran ou API — dit POURQUOI, jamais un 500 muet.
   class NotRefundable < StandardError; end
 
+  # Annuler un lien qui ne s'annule pas : le code dit pourquoi, à l'écran et à l'API.
+  class NotCancellable < StandardError
+    attr_reader :code
+
+    def initialize(code)
+      @code = code
+      super(I18n.t("academio.payments.errors.#{code}"))
+    end
+  end
+
   def amount_euros = amount_cents.to_i / 100.0
   def paid? = status == "paid"
   def refunded? = status == "refunded"
+  def cancelled? = status == "cancelled"
   # Passé par Stripe = un PaymentIntent connu (Checkout, Payment Element, ou préservé
   # à l'import legacy — M4). C'est lui qui rend un remboursement possible d'ici.
   def stripe? = stripe_payment_intent_id.present?
@@ -217,6 +233,27 @@ class Payment < ApplicationRecord
     raise NotRefundable, I18n.t("academio.payments.errors.stripe")
   end
 
+  # Annuler un lien de paiement encore ouvert, quand l'argent est arrivé
+  # autrement (virement direct, liquide encodé à la main). Le paiement passe
+  # `cancelled` : sa page publique et Stripe Checkout le refusent (`payable?`).
+  # Refusé, avec un code :
+  # - `not_pending` : seul un paiement en attente s'annule ;
+  # - `installment_payment` : il porte une échéance, qui se gère dans l'échéancier ;
+  # - `transfer_in_flight` : la personne a déjà validé un virement chez Stripe, les
+  #   fonds peuvent arriver dans les jours qui viennent (cf.
+  #   `expire_open_checkout_session!`) ; l'annuler perdrait ce virement ;
+  # - `stripe_unreachable` : Stripe ne répond pas, on ne sait pas si la session
+  #   est encore ouverte.
+  # Un virement qui arrive malgré tout reste encaissé par le webhook
+  # (`mark_paid!`) : de l'argent reçu ne se perd jamais.
+  def cancel!
+    raise NotCancellable, :not_pending unless status == "pending"
+    raise NotCancellable, :installment_payment if payment_installment
+
+    close_checkout_session_for_cancel!
+    update!(status: "cancelled")
+  end
+
   private
 
   # La transaction négative « à rapprocher » du remboursement — écrite ICI, sans attendre
@@ -255,6 +292,17 @@ class Payment < ApplicationRecord
     Stripe::Checkout::Session.expire(stripe_checkout_session_id) if previous.status == "open"
   rescue StandardError => e
     Rails.logger.warn("[Stripe] expiration de la session #{stripe_checkout_session_id} impossible : #{e.class} — #{e.message}")
+  end
+
+  def close_checkout_session_for_cancel!
+    return if stripe_checkout_session_id.blank?
+
+    session = Stripe::Checkout::Session.retrieve(stripe_checkout_session_id)
+    raise NotCancellable, :transfer_in_flight if session.status == "complete"
+
+    Stripe::Checkout::Session.expire(stripe_checkout_session_id) if session.status == "open"
+  rescue Stripe::StripeError
+    raise NotCancellable, :stripe_unreachable
   end
 
   def notify_payable_paid

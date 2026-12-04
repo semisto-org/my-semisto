@@ -82,8 +82,11 @@ function stub(reponses: Record<string, Reponse> = {}, fiche: Registration = FICH
           const id = (corps as { payment_id: number }).payment_id;
           etat = { ...etat, payments: etat.payments.map((p) => (p.id === id ? { ...p, status: "refunded", status_label: "Remboursé", refund: null } : p)) };
         }
+        if (s === 200 && chemin.endsWith("/cancel")) {
+          etat = { ...etat, pending_payment: null };
+        }
         if (s === 200 && chemin.endsWith("/create_payment")) {
-          etat = { ...etat, pending_payment: { id: 600, amount_cents: 15000, url: "http://www.example.com/pay/tok" } };
+          etat = { ...etat, pending_payment: { id: 600, amount_cents: 15000, url: "http://www.example.com/pay/tok", cancellable: true } };
         }
         return ok(r, s);
       }
@@ -225,7 +228,7 @@ describe("Academy, la fiche d'une inscription", () => {
   });
 
   it("copying twice announces twice; without the clipboard the link is selected", async () => {
-    stub({}, { ...FICHE, pending_payment: { id: 600, amount_cents: 15000, url: "http://www.example.com/pay/tok" } });
+    stub({}, { ...FICHE, pending_payment: { id: 600, amount_cents: 15000, url: "http://www.example.com/pay/tok", cancellable: true } });
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
     renderPage();
@@ -240,6 +243,31 @@ describe("Academy, la fiche d'une inscription", () => {
     writeText.mockRejectedValue(new Error("refusé"));
     fireEvent.click(screen.getByRole("button", { name: "Copier" }));
     await waitFor(() => expect(annonce).toHaveTextContent("Le lien est sélectionné : copie-le."));
+  });
+
+  it("cancels an open link after an inline confirmation; the focus goes to the card title", async () => {
+    const { ecritures } = stub({}, { ...FICHE, pending_payment: { id: 600, amount_cents: 15000, url: "http://www.example.com/pay/tok", cancellable: true } });
+    renderPage();
+    const carte = await screen.findByTestId("lien-paiement");
+    fireEvent.click(within(carte).getByRole("button", { name: "Annuler le lien" }));
+    const question = within(carte).getByRole("group", { name: /Annuler le lien de paiement de 150\s?€ \?/ });
+    fireEvent.click(within(question).getByRole("button", { name: "Annuler le lien" }));
+    await waitFor(() => expect(ecritures).toEqual([{ url: "/payments/600/cancel", methode: "POST", corps: null }]));
+    expect(await within(carte).findByText("Aucun paiement en attente.")).toBeInTheDocument();
+    await waitFor(() => expect(within(carte).getByRole("heading", { name: "Lien de paiement" })).toHaveFocus());
+  });
+
+  it("a link carried by an installment is not cancelled here; a second link is refused by name", async () => {
+    stub({ "/create_payment": [{ error: { code: "payment_plan_exists" } }, 422] }, { ...FICHE, pending_payment: { id: 600, amount_cents: 15000, url: "http://www.example.com/pay/tok", cancellable: false } });
+    renderPage();
+    const carte = await screen.findByTestId("lien-paiement");
+    expect(within(carte).queryByRole("button", { name: "Annuler le lien" })).toBeNull();
+    cleanup();
+    stub({ "/create_payment": [{ error: { code: "pending_payment_exists" } }, 422] });
+    renderPage();
+    const carte2 = await screen.findByTestId("lien-paiement");
+    fireEvent.click(within(carte2).getByRole("button", { name: "Créer un lien de paiement" }));
+    expect(await within(carte2).findByRole("alert")).toHaveTextContent("Un lien de paiement est déjà ouvert");
   });
 
   it("nothing due: the refusal says so", async () => {

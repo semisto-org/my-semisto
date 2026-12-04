@@ -479,6 +479,65 @@ class ApiPariteAcademyTest < ActionDispatch::IntegrationTest
     assert_equal "nothing_due", JSON.parse(response.body).dig("error", "code")
   end
 
+  test "paiement du solde : jamais deux liens ouverts, ni un lien à côté d'un échéancier" do
+    post "/api/v1/participants/#{@participant_rec.id}/create_payment", headers: @auth
+    assert_response :created
+    assert_no_difference -> { Payment.count } do
+      post "/api/v1/participants/#{@participant_rec.id}/create_payment", headers: @auth
+    end
+    assert_response :unprocessable_content
+    assert_equal "pending_payment_exists", JSON.parse(response.body).dig("error", "code")
+
+    # Un paiement « en attente » posé par POST /payments est un lien de plus : même garde.
+    assert_no_difference -> { Payment.count } do
+      post "/api/v1/payments", params: { participant_id: @participant.id, amount_cents: 5_000 }, headers: @auth
+    end
+    assert_response :unprocessable_content
+    assert_equal "pending_payment_exists", JSON.parse(response.body).dig("error", "code")
+    # Un encaissement déjà reçu, lui, passe toujours.
+    post "/api/v1/payments", params: { participant_id: @participant.id, amount_cents: 5_000, status: "paid" }, headers: @auth
+    assert_response :created
+
+    @participant.payments.where(status: "pending").destroy_all
+    PaymentPlan.define!(@participant, [ { amount_cents: 7_000, due_on: Date.current + 30 } ])
+    @participant.payments.where(status: "pending").destroy_all
+    post "/api/v1/participants/#{@participant_rec.id}/create_payment", headers: @auth
+    assert_response :unprocessable_content
+    assert_equal "payment_plan_exists", JSON.parse(response.body).dig("error", "code")
+  end
+
+  test "annuler un lien ouvert : il ne se paie plus, ne se marque plus payé à la main ; refus nommés" do
+    lien = @participant.payments.create!(amount_cents: 12_000, status: "pending", kind: "balance")
+    post "/api/v1/payments/#{lien.id}/cancel", headers: @auth
+    assert_response :success
+    assert_equal "cancelled", lien.reload.status
+    assert_not lien.payable?
+
+    post "/api/v1/payments/#{lien.id}/mark_paid", headers: @auth
+    assert_response :unprocessable_content
+    assert_equal "cancelled_payment", JSON.parse(response.body).dig("error", "code")
+    assert_equal "cancelled", lien.reload.status
+
+    post "/api/v1/payments/#{lien.id}/cancel", headers: @auth
+    assert_response :unprocessable_content
+    assert_equal "not_pending", JSON.parse(response.body).dig("error", "code")
+
+    # Annulé, il ne bloque plus un nouveau lien.
+    post "/api/v1/participants/#{@participant_rec.id}/create_payment", headers: @auth
+    assert_response :created
+
+    # Le lien d'une échéance se gère dans l'échéancier.
+    @participant.payments.where(status: "pending").destroy_all
+    plan = PaymentPlan.define!(@participant, [ { amount_cents: 12_000, due_on: Date.current + 30 } ])
+    post "/api/v1/payments/#{plan.payment_installments.first.payment_id}/cancel", headers: @auth
+    assert_response :unprocessable_content
+    assert_equal "installment_payment", JSON.parse(response.body).dig("error", "code")
+
+    # Qui n'est pas invité à la session ne voit pas le paiement.
+    post "/api/v1/payments/#{plan.payment_installments.first.payment_id}/cancel", headers: @member_auth
+    assert_response :not_found
+  end
+
   test "paiement du solde : refusé à qui n'est pas invité à la session" do
     assert_no_difference -> { Payment.count } do
       post "/api/v1/participants/#{@participant_rec.id}/create_payment", headers: @member_auth
