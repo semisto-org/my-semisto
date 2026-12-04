@@ -35,6 +35,7 @@ const DONNEES: AccueilDuProjet = {
     outil(8, "questionnaire", "Questions"),
     outil(9, "reporting", "Reporting", { racine: null }),
     outil(10, "retrospective", "Rétrospectives"),
+    outil(11, "inbox", "Transferts d'e-mails"),
   ],
   mis_en_avant: [{ id: 300, title: "Règles du chantier", type: "Message" }],
   membres: [{ id: 2, name: "Julie" }, { id: 3, name: "Tom" }],
@@ -117,6 +118,7 @@ describe("Accueil d'un projet", () => {
     expect(lien("Questions")).toHaveAttribute("href", "/ouvrir/recording/80");
     expect(lien("Reporting")).toHaveAttribute("href", "/projets/7/reporting");
     expect(lien("Rétrospectives")).toHaveAttribute("href", "/projets/7/retrospectives");
+    expect(lien("Transferts d'e-mails")).toHaveAttribute("href", "/projets/7/inboxes/110");
     expect(within(outils).getByTestId("grille-outils")).toHaveClass("grid-cols-1");
     const externe = lien("Carte du terrain");
     expect(within(externe).getByText("↗")).toHaveAttribute("aria-hidden", "true");
