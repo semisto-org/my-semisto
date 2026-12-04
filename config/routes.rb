@@ -2716,6 +2716,12 @@ end
       get "my/member_home", to: "my_member_homes#show"
       post "my/member_home/directory_join", to: "my_member_homes#join_directory"
       post "my/member_home/directory_snooze", to: "my_member_homes#snooze_directory_invite"
+      # v2 : le Playbook du hub (lecture, et le « J'ai lu » d'une page clé).
+      get "my/playbook", to: "my_playbook#index"
+      get "my/playbook/chapters/:id", to: "my_playbook#chapter", constraints: { id: /\d+/ }
+      get "my/playbook/pages/:id", to: "my_playbook#page", constraints: { id: /\d+/ }
+      get "my/playbook/pages/:id/history", to: "my_playbook#history", constraints: { id: /\d+/ }
+      post "my/playbook/pages/:id/read", to: "my_playbook#read", constraints: { id: /\d+/ }
       # v2 : les missions des Food Forest Heroes (Espace Membre, lot 5).
       get "my/missions", to: "my_missions#index"
       get "my/missions/journey", to: "my_missions#journey"

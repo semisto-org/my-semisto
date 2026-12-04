@@ -198,6 +198,7 @@ import { Outils } from "../pages/outils/Outils";
 import { Chatbots } from "../pages/chats/Chatbots";
 import { ModifierSondage, NouveauSondage } from "../pages/outils/FormulaireSondage";
 import { Shell } from "./Shell";
+import { PlaybookAccueil, PlaybookChapitre, PlaybookHistorique, PlaybookPage } from "../pages/playbook/Playbook";
 
 export const routes = [
   {
@@ -290,6 +291,10 @@ export const routes = [
       { path: "semos/guide/:chapter", element: <SemosGuideChapter /> },
       { path: "news/:id", element: <NouvelleDuMois /> },
       { path: "recherche", element: <Recherche /> },
+      { path: "playbook", element: <PlaybookAccueil /> },
+      { path: "playbook/chapitres/:id", element: <PlaybookChapitre /> },
+      { path: "playbook/pages/:id", element: <PlaybookPage /> },
+      { path: "playbook/pages/:id/historique", element: <PlaybookHistorique /> },
       { path: "marketplace", element: <Marketplace /> },
       { path: "marketplace/new", element: <MarketplaceListingForm key="new" /> },
       { path: "marketplace/orders", element: <MarketplaceOrders /> },
