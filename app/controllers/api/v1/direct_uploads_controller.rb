@@ -9,7 +9,7 @@ module Api
         blob = ApiDirectUpload.reserve!(
           user: Current.user, hub: current_hub,
           filename: params.require(:filename), byte_size: params.require(:byte_size),
-          checksum: params.require(:checksum), content_type: params[:content_type]
+          checksum: params.require(:checksum), content_type: params[:content_type], purpose: params[:purpose].presence
         )
         upload_url = blob.service_url_for_direct_upload
         headers = blob.service_headers_for_direct_upload
@@ -21,7 +21,7 @@ module Api
           curl: curl_for(upload_url, headers, blob.filename.to_s)
         }, status: :created
       rescue ApiDirectUpload::Refused => e
-        render_error(e.code, :unprocessable_content, max_bytes: ApiDirectUpload::MAX_BYTES)
+        render_error(e.code, :unprocessable_content, max_bytes: ApiDirectUpload::PURPOSES.fetch(params[:purpose].to_s, ApiDirectUpload::MAX_BYTES))
       end
 
       private

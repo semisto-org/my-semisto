@@ -45,7 +45,9 @@ class OpenapiGenerator
         "post" => {
           "summary" => "Send a file without multipart (JSON clients, MCP): reserve a direct upload. Then PUT the bytes to `upload_url` with `headers` " \
                        "exactly (no token; `curl` is ready to run), and pass `signed_id` in `documents` of an expense or revenue " \
-                       "(POST/PATCH /administratio/expenses|revenues). 422 invalid_upload | too_large (#{ApiDirectUpload::MAX_BYTES / 1.megabyte} MB); " \
+                       "(POST/PATCH /administratio/expenses|revenues). 422 invalid_upload | invalid_purpose | too_large (#{ApiDirectUpload::MAX_BYTES / 1.megabyte} MB, " \
+                       "#{ApiDirectUpload::PURPOSES.map { |k, v| "#{v / 1.megabyte} MB for purpose #{k}" }.join(", ")}); " \
+                       "a file reserved with a purpose attaches only to that use (training_document: POST /my/activities/{id}/documents); " \
                        "on the piece, 422 invalid_signed_id (not reserved by you for this hub) | upload_incomplete (bytes not PUT yet)",
           "requestBody" => {
             "required" => true,
@@ -55,7 +57,8 @@ class OpenapiGenerator
                 "filename" => { "type" => "string" },
                 "byte_size" => { "type" => "integer", "description" => "Exact size in bytes (wc -c < file)" },
                 "checksum" => { "type" => "string", "description" => "Base64 MD5 of the file (openssl md5 -binary file | base64)" },
-                "content_type" => { "type" => "string", "description" => "MIME type; guessed from the filename when absent" }
+                "content_type" => { "type" => "string", "description" => "MIME type; guessed from the filename when absent" },
+                "purpose" => { "type" => "string", "enum" => ApiDirectUpload::PURPOSES.keys, "description" => "Optional use of the file; raises the size cap for it" }
               }
             } } }
           }
@@ -1588,7 +1591,7 @@ class OpenapiGenerator
                      "only a trainer who is not registered (MySemisto::ActivityRights#can_upload?), 404 otherwise; it serves the member sheet and the " \
                      "trainer space. files are signed_id values from POST /direct_uploads (reserved by me for my current hub). session_id: a session of " \
                      "this activity, or empty for the general documents. 422 deposit_refused (no file, a file over 200 MB, a session of another activity) " \
-                     "with its message; 422 invalid_signed_id or upload_incomplete. 403 impersonation_refused while impersonating. Same origin for a " \
+                     "with its message; 422 invalid_signed_id or upload_incomplete; duplicate signed_id values count once, and a file already attached elsewhere is 422 upload_already_used. 403 impersonation_refused while impersonating. Same origin for a " \
                      "session. Returns 201 with count and notice; read the sheet again.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
         "requestBody" => { "content" => { "application/json" => { "schema" => {

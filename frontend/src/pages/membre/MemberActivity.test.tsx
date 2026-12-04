@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
+import { envoyerFichier } from "../../api/envoiDirect";
 import type { FicheActivite } from "../../api/memberActivities";
 import { attendreFocus } from "../../test/attentes";
 import { repondreSommaireVide } from "../../test/sommaireVide";
@@ -440,6 +441,22 @@ describe("La fiche d'une activité", () => {
       },
     ]);
     expect((within(depot).getByLabelText("Nom") as HTMLInputElement).value).toBe("");
+    // Réservé comme document de formation : la borne de 200 Mo de la v1, et ce fichier-là seulement.
+    expect(vi.mocked(envoyerFichier).mock.calls.at(-1)?.[1]).toMatchObject({ hubId: null, usage: "training_document" });
+  });
+
+  it("le formateur d'une activité sans document le lit aussi, au-dessus du dépôt, comme en v1", async () => {
+    stub({
+      ...FORMATEUR,
+      general_documents: [],
+      documents_empty: true,
+      featured: { ...FORMATEUR.featured!, documents: [] },
+      sessions: FORMATEUR.sessions.map((s) => ({ ...s, documents: [] })),
+    });
+    renderPage();
+    const vide = await screen.findByTestId("activite-sans-documents");
+    expect(vide.textContent).toBe("Aucun document disponible pour le moment.");
+    expect(vide.compareDocumentPosition(screen.getByTestId("formateur-depot")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("le formateur retire un document après confirmation ; le focus rejoint le dépôt", async () => {
@@ -473,13 +490,16 @@ describe("La fiche d'une activité", () => {
     fireEvent.click(within(form).getByRole("button", { name: "Valider" }));
     const alerte = await within(form).findByRole("alert");
     expect(alerte.textContent).toBe("Lien d'album invalide.");
+    expect(document.activeElement).toBe(champ);
     expect(champ.getAttribute("aria-invalid")).toBe("true");
     expect(champ.getAttribute("aria-describedby")?.split(" ")).toContain(alerte.id);
     expect(appels).toEqual([
       { url: expect.stringMatching(/\/my\/activities\/7\/sessions\/2\/album$/), method: "PATCH", body: { photo_album_url: "pas un lien" } },
     ]);
-    fireEvent.click(within(form).getByRole("button", { name: "Annuler" }));
+    fireEvent.keyDown(champ, { key: "Escape" });
     await waitFor(() => expect(document.activeElement).toBe(ajouter));
+    expect(within(vedette).queryByRole("form")).toBeNull();
+    expect(screen.getByRole("heading", { level: 2, name: "Documents" })).toBeTruthy();
     // Une session qui a déjà son album se modifie.
     const frise = screen.getByTestId("activite-frise");
     expect(within(frise).getByRole("button", { name: "Modifier l'album photo", hidden: true })).toBeTruthy();

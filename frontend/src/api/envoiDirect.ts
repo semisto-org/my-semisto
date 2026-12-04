@@ -11,19 +11,24 @@ import { api, ApiError } from "./client";
 // La borne du serveur (`ApiDirectUpload::MAX_BYTES`), dite avant tout envoi.
 export const TAILLE_MAX = 100 * 1024 * 1024;
 
+// Un envoi réservé pour un usage (`ApiDirectUpload::PURPOSES`) porte sa propre
+// borne, et son fichier ne s'attache qu'à cet usage.
+export const TAILLES_PAR_USAGE = { training_document: 200 * 1024 * 1024 } as const;
+export type Usage = keyof typeof TAILLES_PAR_USAGE;
+
 type Reservation = { signed_id: string; upload_url: string; headers: Record<string, string> };
 
 export async function envoyerFichier(
   fichier: File,
-  { hubId, signal, progres }: { hubId: number | null; signal?: AbortSignal; progres?: (fraction: number) => void },
+  { hubId, signal, progres, usage }: { hubId: number | null; signal?: AbortSignal; progres?: (fraction: number) => void; usage?: Usage },
 ): Promise<string> {
-  if (fichier.size > TAILLE_MAX) throw new ApiError(422, "too_large");
+  if (fichier.size > (usage ? TAILLES_PAR_USAGE[usage] : TAILLE_MAX)) throw new ApiError(422, "too_large");
   const checksum = await checksumDe(fichier, signal);
   const r = await api<Reservation>("/direct_uploads", {
     method: "POST",
     hubId,
     signal,
-    body: { filename: fichier.name, byte_size: fichier.size, checksum, content_type: fichier.type || undefined },
+    body: { filename: fichier.name, byte_size: fichier.size, checksum, content_type: fichier.type || undefined, purpose: usage },
   });
   await new Promise<void>((ok, ko) => {
     const xhr = new XMLHttpRequest();

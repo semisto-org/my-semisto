@@ -186,7 +186,8 @@ function useGesteFormateur<V, R>(cle: readonly unknown[], appel: (v: V) => Promi
 export function useDeposerDocuments(activityId: number, cle: readonly unknown[]) {
   return useGesteFormateur(cle, async ({ files, session_id, name, onProgress }: Depot) => {
     const signes: string[] = [];
-    for (const [i, f] of files.entries()) signes.push(await envoyerFichier(f, { hubId: null, progres: (x) => onProgress?.((i + x) / files.length) }));
+    for (const [i, f] of files.entries())
+      signes.push(await envoyerFichier(f, { hubId: null, usage: "training_document", progres: (x) => onProgress?.((i + x) / files.length) }));
     return api<{ count: number; notice: string }>(`/my/activities/${activityId}/documents`, {
       method: "POST",
       body: { files: signes, session_id: session_id || null, name },

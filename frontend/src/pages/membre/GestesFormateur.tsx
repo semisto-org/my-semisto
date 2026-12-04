@@ -248,6 +248,7 @@ export function AlbumFormateur({ sessionId, valeur }: { sessionId: number; valeu
 function Album({ g, sessionId, valeur }: { g: Contexte; sessionId: number; valeur: string }) {
   const id = useId();
   const bouton = useRef<HTMLButtonElement>(null);
+  const champLien = useRef<HTMLInputElement>(null);
   const [ouvert, setOuvert] = useState(false);
   const [lien, setLien] = useState(valeur);
   const [erreur, setErreur, erreurN] = useAlertText();
@@ -269,7 +270,10 @@ function Album({ g, sessionId, valeur }: { g: Contexte; sessionId: number; valeu
           fermer();
           g.annoncer(notice);
         },
-        onError: (err) => setErreur(messageDe(err, "L'album n'a pas pu être enregistré. Réessaie dans un instant.")),
+        onError: (err) => {
+          setErreur(messageDe(err, "L'album n'a pas pu être enregistré. Réessaie dans un instant."));
+          champLien.current?.focus();
+        },
       },
     );
   };
@@ -290,11 +294,24 @@ function Album({ g, sessionId, valeur }: { g: Contexte; sessionId: number; valeu
         {valeur ? "Modifier l'album photo" : "Ajouter l'album photo"}
       </button>
       {ouvert && (
-        <form id={`${id}-form`} noValidate onSubmit={envoyer} aria-label="Album photo de la session" className="mt-2 flex flex-col gap-2">
+        <form
+          id={`${id}-form`}
+          noValidate
+          onSubmit={envoyer}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              e.preventDefault();
+              fermer();
+            }
+          }}
+          aria-label="Album photo de la session"
+          className="mt-2 flex flex-col gap-2"
+        >
           <label htmlFor={`${id}-lien`} className={etiquette}>
             Lien de l'album
           </label>
           <input
+            ref={champLien}
             id={`${id}-lien`}
             type="url"
             inputMode="url"

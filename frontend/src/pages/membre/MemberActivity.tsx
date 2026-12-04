@@ -211,7 +211,11 @@ export function MemberActivity() {
           </section>
         )}
 
-        <section aria-label="Documents" className="flex flex-col gap-4" data-testid="activite-documents">
+        <section aria-labelledby="activite-documents-titre" className="flex flex-col gap-4" data-testid="activite-documents">
+          {/* Le titre de la section : « Ajouter un document » (h3) se range dessous. */}
+          <h2 id="activite-documents-titre" className="sr-only">
+            Documents
+          </h2>
           {f.general_documents.length > 0 && (
             <details className={`${carte} overflow-hidden`} data-testid="activite-documents-generaux">
               <summary className={`flex min-h-11 cursor-pointer items-center gap-2.5 p-4 text-sm font-semibold text-loam-700 ${focus}`}>
@@ -224,7 +228,7 @@ export function MemberActivity() {
               </ul>
             </details>
           )}
-          {f.documents_empty && !f.trainer_tools && (
+          {f.documents_empty && (
             <p
               className="m-0 rounded-2xl border border-dashed border-loam-300 bg-white/50 px-6 py-8 text-center text-sm text-loam-600"
               data-testid="activite-sans-documents"
