@@ -120,6 +120,9 @@ export type MeetingPage = {
   // « Obtenir un lien Google Meet » : offert tant que l'événement n'a pas de
   // lien (ni annulé, ni terminé) ; `available` dit si Google est branché.
   meeting_link_offer: { available: boolean } | null;
+  // « N en ligne » : vrai pendant le créneau d'une réunion Google Meet ; le
+  // nombre se lit à part (useMeetPresence), relu toutes les 30 secondes.
+  meet_presence: boolean;
   notes_html: string | null;
   cancelled: { reason: string | null; by: string | null } | null;
   meeting_mode: boolean;
@@ -149,7 +152,15 @@ export type MeetingPage = {
     nova_stamp: string | null;
     edit_stamp: string | null;
   } | null;
-  minutes_gestures: { source: string; by_hand: boolean; can_request: boolean; can_share: boolean } | null;
+  minutes_gestures: {
+    source: string;
+    by_hand: boolean;
+    can_request: boolean;
+    can_share: boolean;
+    // Le lien public du compte rendu : null quand il n'y a rien à montrer ;
+    // `link` null tant que personne n'en a obtenu un.
+    public_link: { link: { active: boolean; path: string } | null } | null;
+  } | null;
   creator: string | null;
   recurrence_label: string | null;
   ended_times: string | null;
@@ -202,6 +213,18 @@ export function useMeeting(id: string | undefined) {
   });
 }
 
+// « N en ligne » (v1 `meet_presences#count`) : null quand on ne sait pas.
+export const PRESENCE_MS = 30_000;
+export function useMeetPresence(id: number, enabled: boolean) {
+  return useQuery({
+    queryKey: ["meetings", "presence", id],
+    queryFn: ({ signal }) => api<{ meet_presence: { count: number | null } }>(`/my/meetings/${id}/meet_presence`, { signal }).then((r) => r.meet_presence.count),
+    enabled,
+    refetchInterval: PRESENCE_MS,
+    retry: false,
+  });
+}
+
 export function useMeetingTypes() {
   return useQuery({
     queryKey: ["meetings", "types"],
@@ -237,6 +260,9 @@ export const useStartMeeting = (id: number) => useGesture(id, () => api(`/record
 // Le lien de visio est un GESTE, jamais automatique (v1 ISC-821) : Google crée
 // la salle et son adresse rejoint le champ Lieu.
 export const useCreateMeetingLink = (id: number) => useGesture(id, () => api(`/recordings/${id}/meeting_link`, { method: "POST" }));
+// Le lien public du compte rendu : l'obtenir, puis le désactiver ou le réactiver.
+export const useCreateMinutesLink = (id: number) => useGesture(id, () => api(`/recordings/${id}/public_link`, { method: "POST" }));
+export const useToggleMinutesLink = (id: number) => useGesture(id, (active: boolean) => api(`/recordings/${id}/public_link`, { method: "PATCH", body: { active } }));
 export const useEndMeeting = (id: number) => useGesture(id, () => api(`/recordings/${id}/meeting_end`, { method: "POST" }));
 export const useAddPoint = (id: number) =>
   useGesture(id, (f: PointFields) => api<{ agenda_item: { id: number } }>(`/recordings/${id}/agenda_items`, { method: "POST", body: f }));

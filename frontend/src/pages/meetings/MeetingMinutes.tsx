@@ -1,13 +1,13 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "../../api/client";
-import { useAskNova, useShareMinutes, useWriteMinutes, type MeetingPage } from "../../api/meetings";
+import { useAskNova, useCreateMinutesLink, useShareMinutes, useToggleMinutesLink, useWriteMinutes, type MeetingPage } from "../../api/meetings";
 import { RichText } from "../../components/RichText";
 import { useAlertText } from "../../lib/announce";
 import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
 import { texteDe } from "../messagerie/riche";
-import { bouton, carte } from "../academy/CadreAcademy";
-import { refusal, useRefocus, type Feedback } from "./Common";
+import { bouton, carte, focus as focusVisible } from "../academy/CadreAcademy";
+import { CopierLeLien, refusal, useRefocus, type Feedback } from "./Common";
 
 // The minutes of an ended meeting, after the v1 `minutes/_section`: the card
 // (by Nova, retouched, or written by someone), then two gestures of the same
@@ -306,6 +306,96 @@ export function MeetingMinutes({ m, feedback: page }: { m: MeetingPage; feedback
           )}
         </div>
       )}
+
+      {g?.public_link && !edition && <LienPublic id={m.id} lien={g.public_link.link} feedback={feedback} />}
     </section>
+  );
+}
+
+// Le lien public du compte rendu (v1 `public_links/_control` sur un
+// événement) : la personne extérieure lit le compte rendu seul, sans compte.
+// Obtenu une fois, il se copie, s'ouvre, se désactive (l'adresse répond alors
+// « plus disponible ») et se réactive. Le focus suit le bouton qui remplace
+// celui qu'on a pressé.
+function LienPublic({ id, lien, feedback }: { id: number; lien: { active: boolean; path: string } | null; feedback: Feedback }) {
+  const creer = useCreateMinutesLink(id);
+  const basculer = useToggleMinutesLink(id);
+  const refocus = useRefocus();
+  const occupe = creer.isPending || basculer.isPending;
+  const url = lien ? `${window.location.origin}${lien.path}` : "";
+  const obtenir = () => {
+    if (occupe) return;
+    creer.mutate(undefined, {
+      onSuccess: () => {
+        feedback.announce("Lien public du compte rendu créé.");
+        refocus("minutes-link-copy");
+      },
+      onError: (e) => feedback.refuse(refusal(e)),
+    });
+  };
+  const changer = (active: boolean) => {
+    if (occupe) return;
+    basculer.mutate(active, {
+      onSuccess: () => {
+        feedback.announce(active ? "Lien public réactivé." : "Lien public désactivé : l'adresse ne mène plus au compte rendu.");
+        refocus("minutes-link-toggle");
+      },
+      onError: (e) => feedback.refuse(refusal(e)),
+    });
+  };
+  return (
+    <div className="flex min-w-0 flex-col gap-2 border-t border-loam-900/10 pt-4" data-testid="minutes-public-link">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="m-0 text-base font-bold text-loam-800">Lien public du compte rendu</h3>
+        {lien && (
+          <span
+            className={`rounded-full px-2.5 py-0.5 text-sm font-bold ${lien.active ? "bg-feuille-50 text-feuille-700" : "bg-loam-100 text-loam-700"}`}
+            data-testid="minutes-link-status"
+          >
+            {lien.active ? "Actif" : "Désactivé"}
+          </span>
+        )}
+      </div>
+      <p id={`minutes-link-hint-${id}`} className="m-0 text-sm text-loam-600">
+        La personne qui reçoit ce lien lit le compte rendu, sans compte. Rien d'autre de la réunion.
+      </p>
+      {lien ? (
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <label htmlFor={`minutes-link-url-${id}`} className="sr-only">
+            Adresse du lien public
+          </label>
+          <input
+            id={`minutes-link-url-${id}`}
+            type="text"
+            readOnly
+            value={url}
+            onFocus={(e) => e.currentTarget.select()}
+            aria-describedby={`minutes-link-hint-${id}`}
+            className={`min-h-11 w-full min-w-0 rounded-xl border border-loam-900/20 bg-loam-50 px-3 text-sm text-loam-700 sm:w-auto sm:flex-1 ${focusVisible}`}
+            data-testid="minutes-link-url"
+          />
+          <CopierLeLien url={url} quoi="public du compte rendu" feedback={feedback} testId="minutes-link-copy" focusName="minutes-link-copy" />
+          <a href={lien.path} target="_blank" rel="noopener noreferrer" className={neutre} data-testid="minutes-link-open">
+            Ouvrir<span className="sr-only"> le compte rendu public (s'ouvre dans un nouvel onglet)</span>
+          </a>
+          <button
+            type="button"
+            data-focus="minutes-link-toggle"
+            aria-disabled={occupe || undefined}
+            onClick={() => changer(!lien.active)}
+            className={`${neutre} aria-disabled:cursor-wait aria-disabled:opacity-70`}
+            data-testid="minutes-link-toggle"
+          >
+            {lien.active ? "Désactiver le lien" : "Réactiver le lien"}
+          </button>
+        </div>
+      ) : (
+        <div>
+          <button type="button" aria-disabled={occupe || undefined} onClick={obtenir} className={secondaire} data-testid="minutes-link-create">
+            {creer.isPending ? "Création du lien…" : "Obtenir un lien public"}
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
