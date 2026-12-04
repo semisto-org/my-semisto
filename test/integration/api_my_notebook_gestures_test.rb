@@ -277,6 +277,29 @@ class ApiMyNotebookGesturesTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  # ── Le HTML des descriptifs ───────────────────────────────────────────────
+
+  test "les descriptifs sortent assainis : ni script, ni gestionnaire d'événement, ni lien javascript:" do
+    piege = %(<div>Planter<script>alert(1)</script><img src="x" onerror="alert(2)"><a href="javascript:alert(3)">ici</a></div>)
+    carnet = @hub.carnets.new(created_by: @one)
+    carnet.apply({ title: "La greffe", description: piege }, pdf: fixture_file_upload("document.pdf", "application/pdf"), author_ids: [], publish: true)
+    proposition!(title: "Les haies").update!(description: piege)
+    CarnetRequest.create!(hub: @hub, member: @two.member, title: "Les mares", description: piege)
+
+    sorties = []
+    get "/api/v1/my/notebooks", headers: jeton(@two)
+    sorties << body.dig("notebooks", "carnets").sole["description_html"]
+    get "/api/v1/my/notebooks/requests", headers: jeton(@two)
+    sorties << body.dig("requests", "ouvertes").sole["description_html"]
+    get "/api/v1/my/notebooks/workshop", headers: jeton(@one)
+    sorties << body.dig("workshop", "groupes", "review").sole["description_html"]
+
+    sorties.each do |html|
+      assert_includes html, "Planter"
+      assert_no_match(/<script|onerror|javascript:/i, html)
+    end
+  end
+
   # ── Prise d'identité ──────────────────────────────────────────────────────
 
   test "en prise d'identité : lire oui, proposer, voter et les gestes de l'atelier non" do

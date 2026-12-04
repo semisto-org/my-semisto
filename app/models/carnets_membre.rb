@@ -76,7 +76,7 @@ class CarnetsMembre
       titre: carnet.title,
       auteurs: carnet.authors.any? ? I18n.t("carnets.by", names: carnet.author_names.to_sentence) : nil,
       en_ligne: I18n.t("carnets.portal.published_on", date: I18n.l(carnet.published_at.to_date, format: :long)),
-      description_html: carnet.description&.body&.to_html.to_s,
+      description_html: ActionController::Base.helpers.sanitize(carnet.description&.body&.to_html.to_s),
       couverture: carnet.cover_available? ? "/my/notebooks/#{carnet.id}/cover" : nil
     }
   end

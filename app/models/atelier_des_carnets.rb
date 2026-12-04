@@ -52,7 +52,7 @@ class AtelierDesCarnets
       propose: I18n.t("carnets.workshop.proposed_by", name: auteur&.display_name || "–", date: I18n.l(carnet.created_at.to_date, format: :long)),
       # Les coordonnées de l'auteur, pour le joindre : ce que montre l'atelier v1 à l'équipe.
       auteur: auteur && { email: auteur.email.presence, telephone: auteur.phone.presence },
-      description_html: carnet.description&.body&.to_html.to_s,
+      description_html: ActionController::Base.helpers.sanitize(carnet.description&.body&.to_html.to_s),
       manuscrit: carnet.manuscript.attached? ? manuscrit(carnet) : nil,
       dernier_mot: carnet.review_note.presence,
       gestes: gestes(carnet, roles),

@@ -40,7 +40,7 @@ class DemandesDeCarnets
       titre: demande.title,
       demandee: I18n.t("carnets.requests.asked_by", name: demande.member&.display_name || I18n.t("carnets.requests.former_member"),
                                                     date: I18n.l(demande.created_at.to_date, format: :long)),
-      description_html: demande.description&.body&.to_html.to_s,
+      description_html: ActionController::Base.helpers.sanitize(demande.description&.body&.to_html.to_s),
       votes: demande.votes_count,
       vote: vote,
       # Ma demande, et aucun autre vote que le mien (la règle de `retirable?`,
