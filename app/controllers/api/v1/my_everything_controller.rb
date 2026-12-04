@@ -23,6 +23,10 @@ module Api
         person_id = LaTotale.person_id(Current.hub, params[:person_id])
         items = LaTotale.items(Current.user, Current.hub, key, person_id: person_id)
         precharger_les_corps(items)
+        precharger_les_assignes(items)
+        ids = items.map(&:id)
+        @commentaires = Recording.comment_counts_for(ids)
+        @sous_taches = key == "tasks" ? Recording.subtask_counts_for(ids) : {}
         render json: {
           everything_screen: screen(key).merge(
             limit: LaTotale::PER_GROUP_LIMIT,
@@ -53,7 +57,26 @@ module Api
           completed: recording.recordable_type.in?(%w[Todo Card]) ? !!(recordable.try(:completed?) || recordable.try(:done?)) : nil,
           excerpt: excerpt(recording),
           lien: lien(recording)
-        }
+        }.merge(details(recording))
+      end
+
+      # Ce que la ligne de l'outil montre, comme l'écran v1 : une tâche ou une
+      # carte ses assignés, son échéance, ses commentaires et ses sous-tâches ;
+      # un message sa catégorie et ses commentaires.
+      def details(recording)
+        recordable = recording.recordable
+        case recording.recordable_type
+        when "Todo", "Card"
+          st = @sous_taches[recording.id]
+          { assignees: Array(recordable.try(:assignees)).map { |u| { id: u.id, name: u.full_name } },
+            due_on: recordable.try(:due_on),
+            comments_count: @commentaires.fetch(recording.id, 0),
+            subtasks: st && { total: st[:total], done: st[:done] } }
+        when "Message", "InboxForward"
+          { category: recordable.try(:category_label).presence, comments_count: @commentaires.fetch(recording.id, 0) }
+        else
+          {}
+        end
       end
 
       # Le contenant, quand il n'est pas la racine de l'outil (la liste d'une
@@ -82,6 +105,17 @@ module Api
 
       def type_label(recording)
         I18n.t("search.types.#{recording.recordable_type.underscore}", default: recording.recordable_type.safe_constantize&.model_name&.human || recording.recordable_type)
+      end
+
+      # Les assignés d'une tâche ou d'une carte, la catégorie d'un message : un
+      # lot par classe.
+      def precharger_les_assignes(items)
+        items.map(&:recordable).compact.group_by(&:class).each do |klass, lot|
+          assocs = %i[assignees message_category].select { |nom| klass.reflect_on_association(nom) }
+          next if assocs.empty?
+
+          ActiveRecord::Associations::Preloader.new(records: lot, associations: assocs).call
+        end
       end
 
       # Le corps riche vit dans sa propre table : un lot par classe, jamais une

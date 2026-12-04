@@ -32,7 +32,7 @@ const PEOPLE = [
   { id: 3, name: "Noé Dubois" },
 ];
 
-function stub(parPersonne: Record<string, EverythingItem[]>, { limit = 50, refus = false } = {}) {
+function stub(parPersonne: Record<string, EverythingItem[]>, { limit = 50, refus = false, statutRefus = 500 } = {}) {
   const calls: string[] = [];
   vi.stubGlobal(
     "fetch",
@@ -47,11 +47,11 @@ function stub(parPersonne: Record<string, EverythingItem[]>, { limit = 50, refus
       if (url === "/api/v1/my/everything") return ok({ everything: { screens: ECRANS } });
       const m = url.match(/^\/api\/v1\/my\/everything\/(\w+)(?:\?person_id=(\d+))?$/);
       if (m) {
-        if (refus) return ok({ error: { code: "internal" } }, 500);
+        if (refus) return ok({ error: { code: "internal" } }, statutRefus);
         const ecran: EverythingScreen = {
           ...(ECRANS.find((e) => e.key === m[1]) as EverythingScreen),
           limit,
-          person_id: m[2] ? Number(m[2]) : null,
+          person_id: m[2] && PEOPLE.some((p) => p.id === Number(m[2])) ? Number(m[2]) : null,
           people: PEOPLE,
           items: parPersonne[m[2] ?? ""] ?? [],
         };
@@ -83,7 +83,7 @@ describe("Tout", () => {
   it("un écran : chaque ligne mène à l'élément, dit sa provenance et l'état d'une tâche", async () => {
     stub({
       "": [
-        item(7, { completed: true }),
+        item(7, { completed: true, assignees: [{ id: 3, name: "Noé Dubois" }], due_on: "2026-12-24", comments_count: 2, subtasks: { total: 3, done: 1 } }),
         item(8, { type: "Card", type_label: "Carte", title: "Réparer la serre", holder: "À faire", completed: false, lien: { v1: "/ouvrir/recording/8" } }),
       ],
     });
@@ -95,10 +95,22 @@ describe("Tout", () => {
     expect(tache).toHaveAttribute("href", "/projets/4/todos/7");
     expect(tache).toHaveTextContent("Terminée");
     expect(tache).toHaveTextContent("Tâche · Verger des Sources · Préparer le verger · Léa Martin · 2 décembre 2026");
+    expect(within(tache).getByTestId("tout-assignes")).toHaveTextContent("Noé Dubois");
+    expect(within(tache).getByTestId("tout-echeance")).toHaveTextContent("Échéance : 24 déc.");
+    expect(within(tache).getByTestId("tout-sous-taches")).toHaveTextContent("1/3 sous-tâches");
+    expect(within(tache).getByTestId("tout-commentaires")).toHaveTextContent("2 commentaires");
     const carte = within(liste).getByRole("link", { name: /Réparer la serre/ });
     expect(carte).toHaveAttribute("href", "/ouvrir/recording/8");
     expect(carte).toHaveTextContent("À faire");
     expect(screen.getByTestId("tout-compte")).toHaveTextContent("2 éléments");
+  });
+
+  it("un message dit sa catégorie et ses commentaires", async () => {
+    stub({ "": [item(5, { type: "Message", type_label: "Message", title: "Plantation", completed: null, category: "Annonce", comments_count: 1, lien: { app: "/projets/4/messages/5" } })] });
+    renderPage("/everything/messages");
+    const lien = await screen.findByRole("link", { name: /Plantation/ });
+    expect(lien).toHaveTextContent("Annonce");
+    expect(within(lien).getByTestId("tout-commentaires")).toHaveTextContent("1 commentaire");
   });
 
   it("un commentaire sans titre se nomme par son type et montre son extrait", async () => {
@@ -125,6 +137,47 @@ describe("Tout", () => {
     expect(screen.getByRole("link", { name: /Tâche de Noé/ })).toBeInTheDocument();
     expect(calls).toContain("/api/v1/my/everything/tasks?person_id=3");
     expect(screen.getByRole("combobox", { name: "Filtrer par personne" })).toHaveValue("Noé Dubois");
+    expect(screen.getByTestId("tout-compte")).toHaveTextContent("1 élément de Noé Dubois");
+  });
+
+  it("le compte nomme la personne : un même nombre se redit quand le filtre change", async () => {
+    stub({ "": [item(7)], "3": [item(8, { title: "Tâche de Noé" })] });
+    renderPage("/everything/tasks");
+    await waitFor(() => expect(screen.getByTestId("tout-compte")).toHaveTextContent("1 élément pour tout le monde"));
+    fireEvent.change(screen.getByRole("combobox", { name: "Filtrer par personne" }), { target: { value: "noe" } });
+    fireEvent.click(within(screen.getByRole("listbox", { name: "Filtrer par personne" })).getByRole("option", { name: "Noé Dubois" }));
+    await waitFor(() => expect(screen.getByTestId("tout-compte")).toHaveTextContent("1 élément de Noé Dubois"));
+    expect(screen.getByTestId("tout-compte")).toHaveAttribute("aria-live", "polite");
+  });
+
+  it("une personne inconnue dans l'adresse est oubliée", async () => {
+    stub({ "": [item(7)] });
+    const router = renderPage("/everything/tasks?person=999");
+    await screen.findByRole("link", { name: /Tâche 7/ });
+    await waitFor(() => expect(router.state.location.search).toBe(""));
+    expect(screen.getByRole("combobox", { name: "Filtrer par personne" })).toHaveValue("Tout le monde");
+  });
+
+  it("« Réessayer » reste là pendant le nouvel essai, et garde le focus après un nouvel échec", async () => {
+    const { calls } = stub({}, { refus: true, statutRefus: 422 });
+    renderPage("/everything/tasks");
+    const bouton = await screen.findByRole("button", { name: "Réessayer" });
+    const avant = calls.length;
+    bouton.focus();
+    fireEvent.click(bouton);
+    expect(screen.getByTestId("tout-echec")).toBeInTheDocument();
+    await waitFor(() => expect(calls.length).toBeGreaterThan(avant));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Réessayer" })).not.toHaveAttribute("aria-disabled", "true"));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Réessayer" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Impossible de charger cette liste.");
+  });
+
+  it("le fil d'Ariane « Tout » est une cible d'au moins 44 px dans les deux sens", async () => {
+    stub({});
+    renderPage("/everything/tasks");
+    const lien = await screen.findByRole("link", { name: "Tout" });
+    expect(lien.className).toContain("min-h-11");
+    expect(lien.className).toContain("min-w-11");
   });
 
   it("une liste pleine dit qu'elle montre les plus récents ; une liste vide le dit", async () => {

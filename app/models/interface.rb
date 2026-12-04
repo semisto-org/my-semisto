@@ -25,6 +25,13 @@ module Interface
   # Étape 8 (Michael, 2026-10-18) — Planto rejoint les apps gelées : la base de
   # plantes vit désormais dans Semisto Terranova (`Plant::Gel`).
   FROZEN_SHELLS = %w[nurserio builder planto].freeze
+  # Les apps passées ENTIÈREMENT en v2 : leur racine mène à l'app React
+  # (/app/...) et plus aucun écran Rails ne porte leur coquille (barre
+  # permanente, fil, My Bar). Finances depuis F8 (/financio → /app/finances).
+  # Elles restent dans le sélecteur et gardent leurs droits ; seules les
+  # sondes de la coquille Rails les sautent, et vérifient à la place que leur
+  # racine mène bien à la v2.
+  SPA_SHELLS = %w[financio].freeze
 
   # Chemin racine de l'app (Projecto = racine, décision « pas de sous-domaines internes »).
   def self.path(key)

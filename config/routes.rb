@@ -1738,27 +1738,35 @@ end
   # racine (root ci-dessous), INCHANGÉ. Contenu métier = phases 6-9.
   # ISC-1509/1510 (Phase 16) — Finances, la face LECTURE des finances, pour les
   # membres actifs à qui l'admin donne le droit `financio`. Tout y est en GET,
-  # sauf « signaler une dépense prévue » (création et retrait par son auteur) :
-  # `test/integration/financio_routes_test.rb` échoue sur tout autre verbe.
+  # sauf la relecture des Semos : `test/integration/financio_routes_test.rb`
+  # échoue sur tout autre verbe.
+  #
+  # v2 (F8) : les écrans sont en React sous /app/finances ; leurs adresses v1
+  # y mènent, avec la même requête (structure, période, filtres), et gardent
+  # leur nom de route (Financio::Screen et Calculs construisent leurs liens
+  # avec, puis les traduisent en v2). Restent en Rails : l'export CSV du
+  # budget et la relecture des Semos. Une dépense prévue se signale et se
+  # retire par l'API (/api/v1/financio/planned_expenses).
+  finances_v2 = ->(path) { redirect { |_params, req| [ path, req.query_string.presence ].compact.join("?") } }
   namespace :financio do
-    root "home#show"
-    get "treasury", to: "treasury#show", as: :treasury
-    get "ledger", to: "ledger#show", as: :ledger
-    get "documents", to: "pieces#index", as: :pieces
-    get "poles", to: "poles#show", as: :poles
+    root to: finances_v2.("/app/finances")
+    get "treasury", to: finances_v2.("/app/finances/treasury"), as: :treasury
+    get "ledger", to: finances_v2.("/app/finances/ledger"), as: :ledger
+    get "documents", to: finances_v2.("/app/finances/pieces"), as: :pieces
+    get "poles", to: finances_v2.("/app/finances/poles"), as: :poles
     # 2026-10-28 (Michael) — l'écran Design Lab a déménagé dans le Design Labs
     # Dashboard (onglet « Reporting ») ; les anciens liens y mènent.
     get "design-lab", to: redirect("/conceptio/reporting"), as: nil
-    get "mileage", to: "mileage#show", as: :mileage
-    get "semos", to: "semos#show", as: :semos # ISC-1606 — le tableau de bord des Semos (D39)
+    get "mileage", to: finances_v2.("/app/finances/mileage"), as: :mileage
+    get "semos", to: finances_v2.("/app/finances/semos"), as: :semos # ISC-1606 : le tableau de bord des Semos (D39)
     # ISC-1610 — relire ce que le contrôle nocturne a retenu : valider ou écarter.
     patch "semos/flags/:id/clear", to: "semos_flags#clear", as: :clear_semos_flag
     patch "semos/flags/:id/reject", to: "semos_flags#reject", as: :reject_semos_flag
-    get "decide", to: "decide#show", as: :decide
-    resources :planned_expenses, only: %i[new create destroy], path: "planned-expenses"
-    get "costs-and-budget", to: "unit_costs#show", as: :unit_costs
+    get "decide", to: finances_v2.("/app/finances/decide"), as: :decide
+    get "planned-expenses/new", to: finances_v2.("/app/finances/planned-expenses/new"), as: nil
+    get "costs-and-budget", to: finances_v2.("/app/finances/costs-and-budget"), as: :unit_costs
     get "budget", to: "unit_costs#budget", as: :budget, defaults: { format: :csv }
-    get "methodology", to: "methodology#show", as: :method
+    get "methodology", to: finances_v2.("/app/finances/method"), as: :method
   end
 
   # Administratio — la lentille FINANCES du hub (config = Adminland). Reprise des
@@ -2710,6 +2718,13 @@ end
       get "my/tasks", to: "my_tasks#index"
       get "my/tasks/completed", to: "my_tasks#completed"
       get "my/tasks/delegated", to: "my_tasks#delegated"
+      # v2 : les gestes de « Mes tâches » de la v1, la création rapide
+      # (`QuickTask`), ses choix et ceux de « Déplacer » (`TaskMove`), le déplacement.
+      get "my/tasks/choices", to: "my_tasks#choices"
+      post "my/tasks", to: "my_tasks#create"
+      patch "my/tasks/:id/move", to: "my_tasks#move", constraints: { id: /\d+/ }
+      # v2 : « Mes brouillons », tous hubs fusionnés.
+      get "my/drafts", to: "my_drafts#index"
       get "agenda", to: "agenda#index"
       # v2 : la liste des projets, tous hubs (« Mes projets » / « Tous les projets »).
       get "my/projects", to: "my_projects#index"
@@ -2751,19 +2766,24 @@ end
       patch "my/projects/:project_id/folders/:id/move", to: "my_project_folders#move"
       # v2 : la page d'accueil d'un projet (en-tête, outils et aperçus, personnes).
       get "my/projects/:project_id/home", to: "my_project_homes#show"
+      # v2 : « Les personnes du projet », résolues dans le hub du projet.
+      get "my/projects/:project_id/people", to: "my_project_people#show"
       # v2 : « Réglages du projet », pour ses admins et ceux du hub.
       get "my/projects/:project_id/settings", to: "my_project_settings#show"
       # v2 : l'onglet « Activité » d'un projet, le fil v1 par tranches (curseur).
       get "my/projects/:project_id/activity", to: "my_project_activities#show"
       # v2 : l'onglet « Reporting » d'un projet, en lecture (heures, compta, Academy, temps passé).
       get "my/projects/:project_id/reporting", to: "my_project_reportings#show"
+      # v2 : le reporting d'un projet de design (l'argent, puis le temps), en lecture.
+      get "my/projects/:project_id/reporting/design", to: "my_project_design_reportings#show"
       get "my/timesheets/report", to: "my_timesheets_reports#show"
       get "my/timesheets/export", to: "my_timesheets_reports#export"
       get "my/timesheets/form", to: "my_timesheets_reports#form"
       get "my/activity", to: "my_activity#show"
       # v2 : « Tout », le lanceur de la v1 « La totale » et ses quatre écrans.
       get "my/everything", to: "my_everything#index"
-      get "my/everything/:screen", to: "my_everything#show", constraints: { screen: /messages|files|tasks|comments/ }
+      # Un écran inconnu répond un 404 JSON (le contrôleur), pas la page HTML du routeur.
+      get "my/everything/:screen", to: "my_everything#show"
       # v2 : « Mes boosts », ceux qu'on m'a donnés, et l'avis « toutes les 3 h ».
       get "my/boosts", to: "my_boosts#show"
       patch "my/boosts/notifications", to: "my_boosts#notifications"

@@ -80,6 +80,44 @@ class ApiMyEverythingTest < ActionDispatch::IntegrationTest
     assert_equal 50, e["limit"]
   end
 
+  test "une tâche dit ses assignés, son échéance, ses commentaires et ses sous-tâches" do
+    todoset = outil(@projet, "todoset")
+    liste = element(@projet, todoset, Todolist.new, "Liste")
+    tache = element(@projet, liste, Todo.new(due_on: Date.new(2026, 12, 24)), "Planter les haies")
+    tache.recordable.assignees << @autre
+    element(@projet, tache, Todo.new(completed: true, completed_at: 1.hour.ago), "Creuser")
+    element(@projet, tache, Todo.new, "Pailler")
+    element(@projet, tache, Comment.new(body: "<p>Le 24, c'est bon ?</p>"), nil)
+
+    t = ecran("tasks")["items"].find { |i| i["id"] == tache.id }
+    assert_equal [ @autre.full_name ], t["assignees"].map { |a| a["name"] }
+    assert_equal "2026-12-24", t["due_on"]
+    assert_equal 1, t["comments_count"]
+    assert_equal({ "total" => 2, "done" => 1 }, t["subtasks"])
+  end
+
+  test "la sous-tâche d'une carte, et le commentaire qui la vise, s'ouvrent dans la v1 : la page React n'en a pas" do
+    table = outil(@projet, "card_table")
+    colonne = table.children.where(recordable_type: "CardColumn").first
+    carte = element(@projet, colonne, Card.new, "Réparer la serre", il_y_a: 3.hours)
+    sous_tache = element(@projet, carte, Todo.new, "Changer la vitre", il_y_a: 2.hours)
+    commentaire = element(@projet, sous_tache, Comment.new(body: "<p>Vitre commandée.</p>"), nil, il_y_a: 1.hour)
+
+    s = ecran("tasks")["items"].find { |i| i["id"] == sous_tache.id }
+    assert_equal({ "v1" => "/ouvrir/recording/#{sous_tache.id}" }, s["lien"])
+    c = ecran("comments")["items"].find { |i| i["id"] == commentaire.id }
+    assert_equal({ "v1" => "/ouvrir/recording/#{sous_tache.id}" }, c["lien"])
+  end
+
+  test "un message dit sa catégorie et ses commentaires" do
+    tableau = outil(@projet, "message_board")
+    message = element(@projet, tableau, Message.new(body: "<p>Samedi</p>", category: "Annonce"), "Plantation", il_y_a: 2.hours)
+    element(@projet, message, Comment.new(body: "<p>J'y serai.</p>"), nil)
+    m = ecran("messages")["items"].find { |i| i["id"] == message.id }
+    assert_equal "Annonce", m["category"]
+    assert_equal 1, m["comments_count"]
+  end
+
   test "les messages avec les emails transférés, l'extrait et la page React du message" do
     tableau = outil(@projet, "message_board")
     message = element(@projet, tableau, Message.new(body: "<p>On plante samedi au verger.</p>"), "Plantation")
@@ -144,6 +182,20 @@ class ApiMyEverythingTest < ActionDispatch::IntegrationTest
     assert_not_includes e["people"].map { |p| p["id"] }, etranger.id
   end
 
+  test "un person_id en tableau ou en hash est ignoré, sans erreur, dans l'API comme dans l'écran v1" do
+    todoset = outil(@projet, "todoset")
+    liste = element(@projet, todoset, Todolist.new, "Liste")
+    element(@projet, liste, Todo.new, "La sienne", par: @autre)
+    [ "person_id[]=#{@autre.id}", "person_id[x]=#{@autre.id}" ].each do |requete|
+      get "/api/v1/my/everything/tasks?#{requete}"
+      assert_response :success, requete
+      assert_nil JSON.parse(response.body).dig("everything_screen", "person_id")
+      get "/everything/tasks?#{requete}"
+      assert_response :success, requete
+      assert_match "La sienne", response.body
+    end
+  end
+
   test "50 éléments au plus par écran" do
     tableau = outil(@projet, "message_board")
     51.times { |n| element(@projet, tableau, Message.new(body: "x"), "M#{n}", il_y_a: (n + 1).minutes) }
@@ -155,6 +207,7 @@ class ApiMyEverythingTest < ActionDispatch::IntegrationTest
   test "un écran inconnu : 404 ; un jeton sans projecto : 403 ; sans session : 401" do
     get "/api/v1/my/everything/events"
     assert_response :not_found
+    assert_equal "not_found", JSON.parse(response.body).dig("error", "code"), "un 404 JSON, pas la page du routeur"
     jeton = ApiToken.create!(user: @moi, hub: @hub, name: "sans-projecto", scopes: %w[academio])
     get "/api/v1/my/everything/tasks", headers: { "Authorization" => "Bearer #{jeton.raw_token}" }
     assert_response :forbidden

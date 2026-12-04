@@ -53,6 +53,21 @@ export type ComposeurMessage = {
   categories: CategorieProposee[];
   subscribers: { id: number; name: string }[];
   people: { id: number; name: string }[];
+  // Mon brouillon rouvert (`?brouillon=`), absent sinon.
+  draft?: BrouillonRepris;
+};
+
+// Un brouillon rouvert dans un composeur, tel que GET /drafts le décrit.
+export type BrouillonRepris = {
+  id: number;
+  title: string | null;
+  body: string;
+  publish_at: string | null;
+  message_category_id: number | null;
+  notify_mode: ModeNotification | null;
+  notify_user_ids: number[];
+  // Le fuseau du hub (IANA), où la date de programmation se lit et se saisit.
+  time_zone?: string;
 };
 
 export type ModeNotification = "subscribers" | "selected" | "none";
@@ -68,14 +83,17 @@ export function useMessageDuProjet(projetId: number, messageId: number) {
   });
 }
 
-export function useComposeurMessage(projetId: number, tableauId: string | null) {
+export function useComposeurMessage(projetId: number, tableauId: string | null, brouillonId: string | null = null) {
+  const q = new URLSearchParams();
+  if (tableauId) q.set("board_id", tableauId);
+  if (brouillonId) q.set("draft_id", brouillonId);
+  const qs = q.toString();
   return useQuery<ComposeurMessage>({
-    queryKey: ["project-message-composer", projetId, tableauId],
+    queryKey: ["project-message-composer", projetId, tableauId, brouillonId],
     queryFn: ({ signal }) =>
-      api<{ message_composer: ComposeurMessage }>(
-        `/my/projects/${projetId}/messages/new${tableauId ? `?board_id=${encodeURIComponent(tableauId)}` : ""}`,
-        { signal },
-      ).then((r) => r.message_composer),
+      api<{ message_composer: ComposeurMessage }>(`/my/projects/${projetId}/messages/new${qs ? `?${qs}` : ""}`, { signal }).then(
+        (r) => r.message_composer,
+      ),
     enabled: Number.isInteger(projetId) && projetId > 0,
     // Le composeur ne se recharge pas sous les doigts de qui écrit.
     refetchOnWindowFocus: false,
@@ -91,6 +109,8 @@ export type NouveauMessage = {
   notifyUserIds: number[];
   action: "publish" | "draft" | "schedule";
   publishAt?: string;
+  // Reprendre ce brouillon plutôt qu'en créer un.
+  draftId?: number;
 };
 
 // Publier, enregistrer le brouillon ou programmer : l'onglet se recharge
@@ -110,9 +130,13 @@ export function useEcrireMessage(projetId: number) {
           notify_user_ids: m.notify === "selected" ? m.notifyUserIds : [],
           commit_action: m.action,
           publish_at: m.action === "schedule" ? m.publishAt : undefined,
+          draft_id: m.draftId,
         },
       }),
-    onSuccess: () => client.invalidateQueries({ queryKey: ["project-messages", projetId] }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["project-messages", projetId] });
+      void client.invalidateQueries({ queryKey: ["mes-brouillons"] });
+    },
   });
 }
 

@@ -119,7 +119,11 @@ export function ListeCherchable({
           setActive(0);
         }}
         onFocus={(e) => e.currentTarget.select()}
-        onClick={() => (ouverte ? undefined : ouvrir())}
+        onClick={(e) => {
+          // Un clic remplace aussi le libellé choisi : on tape par-dessus.
+          e.currentTarget.select();
+          if (!ouverte) ouvrir();
+        }}
         onKeyDown={touche}
         onBlur={() => window.setTimeout(fermer, 120)}
         className="min-h-11 w-full rounded-full border border-loam-900/20 bg-white py-2 pl-4 pr-9 text-[15px] text-loam-800 focus:outline-2 focus:outline-brand-600"

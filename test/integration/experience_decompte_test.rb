@@ -112,8 +112,9 @@ class ExperienceDecompteTest < ActionDispatch::IntegrationTest
     assert_equal 9_800, Experience::Statement.new(@proposal.reload).trainer_cents
 
     financio_grant!(@admin)
-    get financio_poles_path
-    assert_select "[data-testid=financio-pot-project]", text: /Jardins d'ici/
+    get "/api/v1/my/finances/poles", as: :json
+    pots = JSON.parse(response.body).dig("finances_poles", "pots", "items")
+    assert_match(/Jardins d'ici/, pots.find { _1["kind"] == "project" }["label"])
   end
 
   test "v2: the « Bilan » tab serves the statement and the API closes the three confirmed shares" do

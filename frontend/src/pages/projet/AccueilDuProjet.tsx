@@ -181,6 +181,9 @@ function Contenu({ donnees }: { donnees: Donnees }) {
           <span className={`${pastille} ${projet.access === "invite_only" ? "bg-humus-50 text-humus-700" : "bg-brand-50 text-brand-700"}`}>
             {projet.access === "invite_only" ? "Sur invitation" : "Tout le hub"}
           </span>
+          <Link to={`/projets/${projet.id}/personnes`} className={`${lienSouligne} inline-flex min-h-11 items-center px-1 text-sm text-brand-700`}>
+            Voir et gérer les personnes
+          </Link>
         </div>
         {membres.length === 0 ? (
           <p className="m-0 text-loam-700">Personne n'est encore membre de ce projet.</p>

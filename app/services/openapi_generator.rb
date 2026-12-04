@@ -912,9 +912,13 @@ class OpenapiGenerator
                                            "tasks, unread mentions), semaine (own events in the next 7 days), projets (own projects " \
                                            "others touched in the last 7 days), hub (latest « Nouvelles du mois »), toi (Semos balance). " \
                                            "An empty block is null. Every line carries hub_id." } },
-      "/my/tasks" => { "get" => { "summary" => "My open tasks, all hubs merged: assigned to-dos and cards, plus « ma journée » " \
+      "/my/tasks" => { "post" => { "summary" => "Quick create from « Mes tâches » (QuickTask), in the hub of X-Hub-Id: title, destination project|meeting|reminder, due_on (project and reminder), project_id or schedule_entry_id. A project gets a to-do in its loose to-dos, assigned to me; a meeting gets an agenda point when I organize it, a proposal otherwise; a reminder is mine. 201 with the message the screen says; 422 invalid with messages. Scope projecto." },
+                       "get" => { "summary" => "My open tasks, all hubs merged: assigned to-dos and cards, plus « ma journée » " \
                                                "(Up Next, flagged prioritaire), and open personal reminders. Every line carries hub_id." } },
       "/my/tasks/completed" => { "get" => { "summary" => "My last completed tasks (50) and reminders, all hubs merged, most recent first." } },
+      "/my/drafts" => { "get" => { "summary" => "My drafts, all hubs merged (MesBrouillons, v1 drafts#index hub by hub), newest first: id, kind (message|document), title, extrait, hub_id, publish_at, scheduled, updated_at, shared, destination {project_id, project, place} or null, v2 (true when the React composer of its kind reopens it: active destination in a project the v2 opens, and a body the React editor can round-trip), url (that composer with brouillon=<id>, else the v1 editor /ouvrir/brouillon/<id>). Gestures: POST /drafts/{id}/publish, DELETE /drafts/{id}, POST /drafts/{id}/unschedule, with the row's hub in X-Hub-Id." } },
+      "/my/tasks/choices" => { "get" => { "summary" => "What quick create and « Déplacer » offer, hub by hub: projects where a to-do can be born (QuickTask#projects), upcoming meetings where I can add or propose a point (organizes says which), and move destinations (TaskMove#destinations: « project:<id> » for the project's loose to-dos, « list:<recording id> » for a list or group)." } },
+      "/my/tasks/{id}/move" => { "patch" => { "summary" => "Move one of my to-dos (TaskMove#move_todo!) to a destination offered by /my/tasks/choices, in the hub of X-Hub-Id. 422 move_refused otherwise. Scope projecto." } },
       "/my/tasks/delegated" => { "get" => { "summary" => "Tasks I assigned to others, grouped by person, all hubs merged: open ones (groupes) and the 50 most recently completed (terminees)." } },
       "/agenda" => { "get" => { "summary" => "Personal agenda, all hubs merged: events between debut and fin (YYYY-MM-DD, at most 62 days), scope tout|moi, pole legend, school holidays and birthdays." } },
       "/my/projects" => { "get" => { "summary" => "Projects list, all hubs merged: vue miens (member, default) or tous (everything readable, read_only flagged), with pole, pin, last activity and news dot." } },
@@ -1029,12 +1033,17 @@ class OpenapiGenerator
                        "draft saves MY draft bound for the board (category and notify choice kept) and answers 201 {draft: {id, publish_at}}; " \
                        "schedule does the same with publish_at (the hub's local time). 403 read_only_project when I cannot write, " \
                        "403 category_reserved for « Nouvelles du mois » unless hub admin, 404 for an unknown board_id, 422 title_required " \
-                       "(publish), body_required (draft, schedule), publish_at_required and publish_at_past (schedule).",
+                       "(publish), body_required (draft, schedule), publish_at_required and publish_at_past (schedule). With draft_id, the gesture " \
+                       "applies to MY draft of that board instead (v1 drafts#update): draft and schedule save it (200 {draft}), publish saves " \
+                       "then publishes it through Draft#publish! (201 {message: {id}}; 422 destination_gone when the project closed to me); " \
+                       "another user's draft, another kind, another board or a body the React editor cannot round-trip gives 404. " \
+                       "Title, body and publish_at must be strings (422 invalid with field otherwise).",
           "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
           "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
             "type" => "object",
             "properties" => {
               "board_id" => { "type" => "integer", "description" => "One of the visible boards (default: the first)." },
+              "draft_id" => { "type" => "integer", "description" => "Reopen my draft bound for this board." },
               "title" => { "type" => "string" },
               "body" => { "type" => "string", "description" => "HTML, sanitized when rendered." },
               "category_id" => { "type" => "integer", "nullable" => true },
@@ -1049,9 +1058,12 @@ class OpenapiGenerator
         "summary" => "The « Nouveau message » composer of a project's message board, resolved like the board tab: project {id, name, " \
                      "hub_id}, board {id, title}, categories [{id, label, news}] (as v1 offers them: « Nouvelles du mois » only to a hub admin), " \
                      "subscribers [{id, name}] (who notify=subscribers will warn, without me), people [{id, name}] (who can be picked one by one). " \
-                     "403 read_only_project when I cannot write; 404 for an unknown board_id.",
+                     "403 read_only_project when I cannot write; 404 for an unknown board_id. With draft_id, draft (my draft bound for this " \
+                     "board, as GET /drafts shapes it, plus time_zone: the hub's IANA zone for publish_at) to reopen it; 404 for any other draft, " \
+                     "and for a draft whose body the React editor cannot round-trip (attachments, hr, tables...).",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
-                          { "name" => "board_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
+                          { "name" => "board_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } },
+                          { "name" => "draft_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
       } },
       "/my/projects/{project_id}/messages/{id}/pin" => {
         "post" => { "summary" => "Pin a message on top of its board (v1 messages#pin); 204. At most ten per board: 422 pin_cap. " \
@@ -1154,12 +1166,16 @@ class OpenapiGenerator
                      "commit_action publish (default) posts it through Document.post! (« who is notified ») and answers 201 " \
                      "{document: {id}}; draft saves MY draft bound for the folder and answers 201 {draft: {id, publish_at}}; schedule " \
                      "does the same with publish_at (the hub's local time, in the future). 403 read_only_project; 422 title_required " \
-                     "(publish), body_required (draft, schedule), publish_at_required and publish_at_past (schedule).",
+                     "(publish), body_required (draft, schedule), publish_at_required and publish_at_past (schedule). With draft_id, the gesture " \
+                     "applies to MY draft of that folder (draft and schedule save it, 200; publish saves then publishes it through " \
+                     "Draft#publish!, 201 {document: {id}}; 422 destination_gone); any other draft gives 404. Title, body and " \
+                     "publish_at must be strings (422 invalid with field otherwise).",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
         "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
           "type" => "object",
           "properties" => {
             "vault_id" => { "type" => "integer" },
+            "draft_id" => { "type" => "integer", "description" => "Reopen my draft bound for this folder." },
             "title" => { "type" => "string" },
             "body" => { "type" => "string", "description" => "HTML, sanitized when rendered." },
             "notify" => { "type" => "string", "enum" => Draft::NOTIFY_MODES, "default" => "subscribers" },
@@ -1172,9 +1188,12 @@ class OpenapiGenerator
       "/my/projects/{project_id}/documents/new" => { "get" => {
         "summary" => "The « Nouveau document » composer: project {id, name, hub_id}, vault {id, title} (the folder it will be " \
                      "posted in), subscribers [{id, name}] (who notify=subscribers will warn, without me), people [{id, name}] (who can be " \
-                     "picked one by one). 403 read_only_project when I cannot write; 404 for a folder outside the project's visible vaults.",
+                     "picked one by one). 403 read_only_project when I cannot write; 404 for a folder outside the project's visible vaults. " \
+                     "With draft_id, draft (my draft bound for this folder, as GET /drafts shapes it, plus time_zone: the hub's IANA zone) to " \
+                     "reopen it; 404 for any other draft, and for a body the React editor cannot round-trip (attachments, hr, tables...).",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
-                          { "name" => "vault_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
+                          { "name" => "vault_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } },
+                          { "name" => "draft_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
       } },
       "/my/projects/{project_id}/documents/{id}" => {
         "get" => {
@@ -1333,6 +1352,18 @@ class OpenapiGenerator
                      "card columns with total). mis_en_avant (spotlighted recordings: id, title, type), membres (human members, by name).",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/projects/{project_id}/people" => { "get" => {
+        "summary" => "The « Personnes » screen of a project (v1 projects/people#show), resolved like the project home. projet {id, name, " \
+                     "hub_id, access, hq}; membres (humans, by name): id, name, role (admin|member, the project role), createur, moi, " \
+                     "admin_hub (hub admin, said apart from the project role), groupes (linked groups carrying the person), " \
+                     "retrait (null when removable by me, else not_allowed, owner (the creator, never offered to others), last_member, " \
+                     "last_project_admin or carried_by_groups); mes_notifications (my ProjectMembership#notify, null when not a member); " \
+                     "peut_ajouter (I write the project); admin_du_hub (invite by e-mail, " \
+                     "change roles, remove others); candidats [{id, name}] (hub people not in the project, when peut_ajouter); " \
+                     "admins_du_hub [{id, name}] (whom to ask, when I am not one). Gestures: POST /projects/{id}/people, " \
+                     "POST /projects/{id}/invitations, DELETE /projects/{id}/people/{user_id}, PATCH /my/hub/reglages/projets/{id}/members/{user_id}/role, PATCH /projects/{id}/notifications.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/projects/{project_id}/settings" => { "get" => {
         "summary" => "The « Réglages du projet » screen (v1 projects#edit and the ··· toggles), resolved like the project home. " \
                      "Project admins and hub admins only (Project#manageable_by?), 403 project_admins_only otherwise. projet {id, name, " \
@@ -1394,7 +1425,10 @@ class OpenapiGenerator
                      "anyone else is ignored). messages = Message + InboxForward, files = Document + Upload + CloudLink, " \
                      "tasks = Todo + Card, comments = Comment + Answer. Requires projecto. Read only. everything_screen {key, title, subtitle, " \
                      "limit, person_id, people [{id, name}], items [{id, type, type_label, title, project {id, name}, holder, creator {id, name}, " \
-                     "created_at, completed (tasks only), excerpt (messages and comments), lien {app|v1}}]}.",
+                     "created_at, completed (tasks only), excerpt (messages and comments), lien {app|v1}, and as the v1 row shows: " \
+                     "tasks and cards assignees [{id, name}], due_on, comments_count, subtasks {total, done} or null; " \
+                     "messages category, comments_count}]}. A to-do opens in the app only inside a project's todoset, " \
+                     "otherwise (a card's subtask, a retro action) in v1.",
         "parameters" => [
           { "name" => "screen", "in" => "path", "required" => true, "schema" => { "type" => "string", "enum" => LaTotale::KEYS } },
           { "name" => "person_id", "in" => "query", "schema" => { "type" => "integer" } }
@@ -1412,6 +1446,20 @@ class OpenapiGenerator
         "requestBody" => { "content" => { "application/json" => { "schema" => {
           "type" => "object", "required" => [ "enabled" ], "properties" => { "enabled" => { "type" => "boolean" } }
         } } } }
+      } },
+      "/my/projects/{project_id}/reporting/design" => { "get" => {
+        "summary" => "The report of a DESIGN project, as the v1 Reporting tab shows it (Financio::ProjectReport, amounts excl. VAT). " \
+                     "Resolved in the project's own hub (one of mine) with v1's rule, readable_in_hub; 404 for any other kind of project, " \
+                     "trash, template, or a project not mine when my membership reads « Ses projets ». Requires projecto, checked before the " \
+                     "lookup. projet {id, name, hub_id, interne, peut_ecrire (the quote amount and « Projet interne » are written through " \
+                     "PATCH /projects/{id}, design_quote_euros and design_kind), devis_saisi_cents}, argent {offre {source (designer|terranova|manual), " \
+                     "cents, version, acceptee_le, url, heures_min, heures_max} or null, devis_cents, facture_cents, encaisse_cents, " \
+                     "recettes_rattachees, nombre_recettes, contribution_cents, contribution_taux, prestations_cents, alerte {niveau (watch|loss), " \
+                     "pourcentage, depenses_cents, devis_cents} or null, depenses_cents, depenses [{id, nom, fournisseur, date, note, montant_cents}], " \
+                     "marge_base_cents, marge_cents (null without quote nor linked revenue)}, temps {heures {facturable, hors_forfait, semos, total}, " \
+                     "part_prevue, par_heure_cents, taux_reference_cents, valeur_hors_forfait_cents, par_personne, par_phase, par_mois " \
+                     "[{label, facturable, hors_forfait, semos, total}] (month label AAAA-MM)}.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/notifications" => { "get" => { "summary" => "« Pour toi », all hubs merged: a_toi (mentions, comments, messages, assignments, check-ins, unread) and du_nouveau (other unread of the last 7 days), one line per thread, messaging, boosts, reminders and event created/updated left out." } },
       "/my/search" => {
@@ -2226,7 +2274,7 @@ class OpenapiGenerator
       # v2 (F1b) : la lentille Finances en React, en lecture (scope financio).
       "/my/finances/overview" => {
         "get" => {
-          "summary" => "The Finances overview screen (/financio, « En bref »): frame {structure_id (id or all), structure_name, structures [{id, name, empty}] " \
+          "summary" => "The Finances overview screen (/app/finances, « En bref »): frame {structure_id (id or all), structure_name, structures [{id, name, empty}] " \
                        "(only when the hub has several), empty, freshness {state empty|stale|fresh|unknown, title, text}, nav [{key, label, url, current}], ask_url}, " \
                        "title, subtitle, and unless the structure is empty: verdict {key, title, chip, text, consolidated}, kpis {available, autonomy (gauge), result, " \
                        "outstanding {to_collect, to_pay, late, late_text}}, chart (SVG geometry and legend), moves, bars, trust. Every computed amount carries " \
@@ -2238,7 +2286,7 @@ class OpenapiGenerator
       },
       "/my/finances/treasury" => {
         "get" => {
-          "summary" => "The Finances treasury screen (/financio/treasury, « Trésorerie »): frame (as /my/finances/overview), title, subtitle, and unless " \
+          "summary" => "The Finances treasury screen (/app/finances/treasury, « Trésorerie »): frame (as /my/finances/overview), title, subtitle, and unless " \
                        "the structure is empty: accounts {title, total_label, total, calcul, items [{id, name, structure (when all structures), balance, negative, " \
                        "bar, last_movement}]}, projection {title, hint, line, months, rows [{key start|receivables|habitual|payables|planned|running|end, label, " \
                        "hint, strong, cells [{value, tone strong|zero|plus|minus, calcul}]}], threshold {label, cells [{below, text}]} (null without a threshold), " \
@@ -2250,7 +2298,7 @@ class OpenapiGenerator
       },
       "/my/finances/ledger" => {
         "get" => {
-          "summary" => "The Finances ledger screen (/financio/ledger, « Recettes et dépenses »): frame, title, subtitle, periods {label, items [{key ytd|last_year|rolling, " \
+          "summary" => "The Finances ledger screen (/app/finances/ledger, « Recettes et dépenses »): frame, title, subtitle, periods {label, items [{key ytd|last_year|rolling, " \
                        "label, current}]}, and unless the structure is empty: totals [{key revenues|expenses|result, label, value, negative, sub, calcul}], " \
                        "hundred [{key, title, empty, parts [{label, share, unclassified}]}] (shares add up to 100), lines [{key, title, previous, all_pieces, " \
                        "all_pieces_url, coverage, items [{label, unclassified, url, delta, delta_tone good|bad|neutral, value, calcul, bar, previous_bar}]}] " \
@@ -2262,7 +2310,7 @@ class OpenapiGenerator
       },
       "/my/finances/pieces" => {
         "get" => {
-          "summary" => "The Finances pieces screen (/financio/documents, « Les pièces »): every revenue or expense of the period with its document, read only, " \
+          "summary" => "The Finances pieces screen (/app/finances/pieces, « Les pièces »): every revenue or expense of the period with its document, read only, " \
                        "30 per page. frame, title, subtitle, periods, kinds [{key expenses|revenues, label, current}], filters {category {label, all, current, " \
                        "options [{value, label}]} (none = unclassified), pole {label, all, current, options} (none = without a pôle: for expenses, the " \
                        "common costs), clear}, summary, columns, empty, pieces [{id, date, name, who, poles, category, amount, document {label, url} or null, " \
@@ -2278,7 +2326,7 @@ class OpenapiGenerator
       },
       "/my/finances/poles" => {
         "get" => {
-          "summary" => "The Finances pôles screen (/financio/poles, « Qui fait vivre quoi »): frame, title, subtitle, periods, pots {title, hint, empty, any, " \
+          "summary" => "The Finances pôles screen (/app/finances/poles, « Qui fait vivre quoi »): frame, title, subtitle, periods, pots {title, hint, empty, any, " \
                        "items [{kind common|pole|project, label, value, negative, closings}]} (closed statements of the period, as GET /financio/pots; shown " \
                        "even for an empty structure), and unless the structure is empty: waterfall {title, hint, height, zero, coverage [text], bars [{label, " \
                        "kind pole|outside|common|result, value, negative, bottom, height, value_bottom, calcul}]} (pixel geometry out of height), cards [{id, " \
@@ -2291,7 +2339,7 @@ class OpenapiGenerator
       },
       "/my/finances/semos" => {
         "get" => {
-          "summary" => "The Finances Semos screen (/financio/semos, « Les Semos »), for the whole hub (Semos have no structure): frame, title, subtitle, open, " \
+          "summary" => "The Finances Semos screen (/app/finances/semos, « Les Semos »), for the whole hub (Semos have no structure): frame, title, subtitle, open, " \
                        "not_open (when the hub has not opened Semos), and once open: kpis [{key circulation|pot|ratio|floor, label, value, sub, good}], " \
                        "chain {ok, text}, flags {labels, cleared, rejected, note_required, to_review [{id, user, line, reason}], reviewed [{id, user, line, " \
                        "cleared, decision}]} (review with PATCH /financio/semos/flags/{id}/clear or /reject {note}), months {title, hint, columns, rows [{month, " \
@@ -2302,7 +2350,7 @@ class OpenapiGenerator
       },
       "/my/finances/decide" => {
         "get" => {
-          "summary" => "The Finances decide screen (/financio/decide, « Décider ensemble »): frame, title, subtitle, signals {title, none, items [{key " \
+          "summary" => "The Finances decide screen (/app/finances/decide, « Décider ensemble »): frame, title, subtitle, signals {title, none, items [{key " \
                        "below_threshold|late_receivables|pending_quotes|missing_documents, level watch|act|follow, level_label, title, body, items [{label, days, " \
                        "amount}], moves [{label, url}]}]}, simulator (null without a safety threshold or for an empty structure) {labels, threshold_cents, " \
                        "spend_max_cents, extra_max_cents, step_cents, months [{label, end_cents}]}: the starting point of a draft computed in the browser, " \
@@ -2312,7 +2360,7 @@ class OpenapiGenerator
       },
       "/my/finances/unit_costs" => {
         "get" => {
-          "summary" => "The Finances costs and budget screen (/financio/costs-and-budget, « Coûts et budget »): frame, title, subtitle, no_data, trainings " \
+          "summary" => "The Finances costs and budget screen (/app/finances/costs-and-budget, « Coûts et budget »): frame, title, subtitle, no_data, trainings " \
                        "{title, hint, columns, rows [{id, name, url, totals, participants, revenue_pp, cost_pp {value, calcul}, margin_pp {value, negative, " \
                        "calcul}]}}, designs {title, hint, none, missing, columns, rows [{id, name, url, area, expenses, hours, per_m2 {value, calcul}]}}, budget " \
                        "{title, export, export_url (the CSV stays GET /financio/budget), hint, poles [{label, revenues, expenses, result, negative, lines " \
@@ -2322,7 +2370,7 @@ class OpenapiGenerator
       },
       "/my/finances/mileage" => {
         "get" => {
-          "summary" => "The Finances mileage screen (/financio/mileage, « Nos kilomètres »), for the hub's missions (km have no structure): frame, title, " \
+          "summary" => "The Finances mileage screen (/app/finances/mileage, « Nos kilomètres »), for the hub's missions (km have no structure): frame, title, " \
                        "subtitle, periods, empty (when no km on the period), and otherwise kpis [{key km|cost|co2|shared, label, value, sub, tone, calcul}], " \
                        "months {title, hint, legend [{label, color}], items [{month, label, km, per_hour, parts [{label, color, km, height}]}]}, missions " \
                        "{title, columns, no_hours, rows [{name, pole, km, trips, per_trip, hours, per_hour, per_hour_bar}]} (15 at most), drivers {title, " \
@@ -2334,7 +2382,7 @@ class OpenapiGenerator
       },
       "/my/finances/method" => {
         "get" => {
-          "summary" => "The Finances method screen (/financio/methodology, « Comment lire ces chiffres »): frame, title, subtitle, sources {title, items " \
+          "summary" => "The Finances method screen (/app/finances/method, « Comment lire ces chiffres »): frame, title, subtitle, sources {title, items " \
                        "[{key, name, what, state fresh|stale|never, last}]}, bridge (null for an empty structure) {title, intro, note, columns, rows [{key, " \
                        "label, total, revenues, expenses}]}, conventions {title, items [{title, body}]}, shows {title, items}, accounts {title, body}, " \
                        "glossary {title, items [{term, definition}]}. Requires financio.",

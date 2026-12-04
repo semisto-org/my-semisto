@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dateLongue, echeance, heure, ilYa, jourCourt, semos } from "./dates";
+import { champDateHeure, dateLongue, echeance, heure, ilYa, jourCourt, semos } from "./dates";
 
 describe("dates de l'accueil", () => {
   it("écrit la date du jour en français, majuscule en tête", () => {
@@ -31,5 +31,10 @@ describe("dates de l'accueil", () => {
     expect(semos(2700)).toBe("27");
     expect(semos(50)).toBe("0,5");
     expect(semos(-500)).toBe("−5");
+  });
+
+  it("le champ de programmation se lit dans le fuseau du hub, Bruxelles par défaut", () => {
+    expect(champDateHeure("2026-12-10T08:00:00Z")).toBe("2026-12-10T09:00");
+    expect(champDateHeure("2026-12-10T08:00:00Z", "America/Montreal")).toBe("2026-12-10T03:00");
   });
 });

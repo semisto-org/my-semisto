@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useMessagesDuProjet, type MessageDuTableau, type MessagesDuProjet } from "../../api/projectMessages";
 import { FUSEAU } from "../../lib/dates";
-import { ouvrirBrouillon, ouvrirRecording } from "../../lib/v1";
+import { ouvrirRecording } from "../../lib/v1";
 import { Avatar } from "../../ui/Avatar";
 import { Icon } from "../../ui/Icon";
 import { useAnnonceDArrivee } from "./annonceDArrivee";
@@ -13,7 +13,7 @@ import { useAnnonceDArrivee } from "./annonceDArrivee";
 // plus récent au plus ancien ; une ligne = l'auteur, le sujet, sa catégorie,
 // la signature, un extrait et le nombre de commentaires. Un message s'ouvre
 // dans sa page v2 (`Message.tsx`), et « Nouveau message » dans son composeur v2
-// (`MessageEcrire.tsx`) ; un brouillon se rouvre encore dans la v1.
+// (`MessageEcrire.tsx`), où un brouillon se rouvre aussi.
 //
 // Le filtre par catégorie vit dans l'état de l'écran (lu une fois dans
 // `?categorie=` à l'arrivée) : changer de filtre n'est pas une navigation.
@@ -125,7 +125,9 @@ export function Messages() {
         <p className="m-0 text-loam-700">Ce projet n'a pas de tableau de messages.</p>
       ) : (
         <>
-          {donnees.brouillons.length > 0 && <Brouillons brouillons={donnees.brouillons} />}
+          {donnees.brouillons.length > 0 && (
+            <Brouillons brouillons={donnees.brouillons} lien={(b) => `/projets/${projetId}/messages/nouveau?tableau=${donnees.tableau!.id}&brouillon=${b}`} />
+          )}
 
           {donnees.categories.length > 0 && (
             <div role="group" aria-label="Catégories" className="flex flex-wrap items-center gap-2">
@@ -247,7 +249,8 @@ function Entete({ donnees, titre }: { donnees: MessagesDuProjet | undefined; tit
   );
 }
 
-function Brouillons({ brouillons }: { brouillons: MessagesDuProjet["brouillons"] }) {
+// Chaque brouillon se reprend dans le composeur v2 de ce tableau.
+function Brouillons({ brouillons, lien }: { brouillons: MessagesDuProjet["brouillons"]; lien: (id: number) => string }) {
   return (
     <section aria-labelledby="t-brouillons" className="rounded-xl border border-brand-200/70 bg-brand-50/50 px-4 py-3">
       <h2 id="t-brouillons" className="m-0 text-sm font-bold text-brand-700">
@@ -256,12 +259,12 @@ function Brouillons({ brouillons }: { brouillons: MessagesDuProjet["brouillons"]
       <ul className="m-0 mt-1 list-none p-0">
         {brouillons.map((b) => (
           <li key={b.id} className="flex flex-wrap items-baseline gap-x-2">
-            <a
-              href={ouvrirBrouillon(b.id)}
+            <Link
+              to={lien(b.id)}
               aria-describedby={b.extrait ? `brouillon-${b.id}-extrait` : undefined}
               className="inline-flex min-h-11 items-center text-sm font-bold text-loam-900 [overflow-wrap:anywhere] hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600">
               {b.title ?? "Brouillon sans titre"}
-            </a>
+            </Link>
             {b.publish_at && <span className="text-xs text-brand-700">Publication le {datePublication(b.publish_at)}</span>}
             {b.extrait && <span id={`brouillon-${b.id}-extrait`} className="line-clamp-1 min-w-0 text-xs text-loam-600 [overflow-wrap:anywhere]">{b.extrait}</span>}
           </li>
