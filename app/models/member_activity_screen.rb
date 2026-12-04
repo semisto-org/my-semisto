@@ -1,0 +1,171 @@
+# v2 : la fiche d'une activité dans l'Espace Membre, ce que rend l'écran My
+# Semisto `MySemisto::AcademyController#show` (`academy/show` et ses partiels).
+#
+# Aucune règle n'est réécrite ici : l'activité doit être dans
+# `MySemisto::AccessibleActivities` (sinon 404, jamais 403), les droits sont
+# ceux de `MySemisto::ActivityRights`, la session vedette, la frise, les
+# documents et le trombinoscope sont chargés comme le fait
+# `MySemisto::FicheLoader`, et les phrases sont celles des helpers de la v1.
+# Un formateur sans inscription n'a rien à faire ici : la v1 l'envoie sur sa
+# page de l'Espace formateur, l'écran React aussi (`trainer_space`).
+#
+# Les gestes de la fiche (avis, covoiturage, dépôt de documents, album) ne
+# sont pas encore portés : `v1_href` mène à la fiche du portail.
+class MemberActivityScreen
+  include MySemistoHelper
+
+  URLS = Rails.application.routes.url_helpers
+  # Les helpers de la v1 hors du portail (`lien_web`, `participant_payment_state`, `eur_cents`).
+  H = ApplicationController.helpers
+
+  attr_reader :member, :activity
+
+  def initialize(member, activity, now: Time.current)
+    @member = member
+    @activity = activity
+    @now = now
+  end
+
+  def rights = @rights ||= MySemisto::ActivityRights.for(member, activity)
+
+  def as_json(*)
+    return { id: activity.id, trainer_space: "/my/trainer/#{activity.id}" } if rights.trainer_only?
+
+    total = dated.size
+    pct = total.positive? ? (past_count * 100.0 / total).round : 0
+    {
+      id: activity.id,
+      trainer_space: nil,
+      name: activity.name,
+      eyebrow: activity.training_type&.name.presence || t("my_semisto.academy.eyebrow"),
+      album_url: H.lien_web(activity.photo_album_url),
+      progress: total > 1 ? { label: t("my_semisto.academy.progress", done: past_count, total: total), percent: pct } : nil,
+      registration: registration,
+      featured: featured && featured_json,
+      sessions: sessions.size > 1 ? sessions.each_with_index.map { |r, i| session_json(r, i + 1) } : [],
+      general_documents: (documents_by_session[nil] || []).map { document_json(_1) },
+      documents_empty: documents_by_session.values.flatten.empty?,
+      participants: participants,
+      whatsapp_url: my_semisto_whatsapp_url(t("my_semisto.whatsapp.message_activity", title: activity.name)),
+      v1_href: "/my/academy/#{activity.id}"
+    }
+  end
+
+  private
+
+  def t(...) = I18n.t(...)
+  def l(...) = I18n.l(...)
+
+  def sessions = @sessions ||= MySemisto::AcademySessions.for(activity)
+  def dated = @dated ||= sessions.select { _1.recordable.starts_at.present? }
+  def past_count = dated.count { my_semisto_session_state(_1.recordable, @now) == :past }
+  def documents_by_session = @documents_by_session ||= MySemisto::ActivityDocuments.for(activity).group_by(&:schedule_entry_id)
+
+  # `FicheLoader#featured_session` : l'unique session (même passée), sinon la
+  # prochaine qui n'est ni passée ni annulée, sinon la plus récente des passées.
+  def featured
+    return @featured if defined?(@featured)
+    @featured =
+      if sessions.one? then sessions.first
+      else
+        upcoming = dated.reject { %i[past cancelled].include?(my_semisto_session_state(_1.recordable, @now)) }
+        upcoming.min_by { _1.recordable.starts_at } || dated.max_by { _1.recordable.starts_at } || sessions.first
+      end
+  end
+
+  def featured_json
+    entry = featured.recordable
+    state = my_semisto_session_state(entry, @now)
+    index = sessions.index(featured).to_i + 1
+    rdv = my_semisto_session_rdv(entry)
+    {
+      state: state.to_s,
+      eyebrow: my_semisto_featured_eyebrow(state),
+      countdown: my_semisto_session_countdown(entry, @now),
+      heading: featured.title.present? ? t("my_semisto.academy.featured.heading", n: index, topic: featured.title) : fallback(index),
+      dates: my_semisto_session_dates(entry),
+      rdv: rdv && t("my_semisto.academy.featured.rdv", details: rdv),
+      **session_body(entry)
+    }
+  end
+
+  # Une ligne de la frise « Toutes les sessions » (`_session_timeline_row`).
+  def session_json(recording, index)
+    entry = recording.recordable
+    state = my_semisto_session_state(entry, @now)
+    pill =
+      if state == :cancelled then :cancelled
+      elsif state == :past then :past
+      elsif recording == featured then :next
+      else :upcoming
+      end
+    {
+      id: entry.id,
+      index: index,
+      topic: recording.title.presence || fallback(index),
+      dates: my_semisto_date_range(entry.starts_at&.to_date, entry.ends_at&.to_date),
+      state: state.to_s,
+      pill: { key: pill.to_s, label: t("my_semisto.academy.timeline.state_#{pill}") },
+      **session_body(entry)
+    }
+  end
+
+  def session_body(entry)
+    {
+      notes_html: rich(entry.notes),
+      practical: practical(entry),
+      album_url: H.lien_web(entry.photo_album_url),
+      documents: (documents_by_session[entry.id] || []).map { document_json(_1) }
+    }
+  end
+
+  def fallback(index) = t("my_semisto.academy.featured.session_fallback", n: index)
+
+  def rich(text) = text&.body.present? ? text.body.to_html : nil
+
+  # `_practical_infos` : le lieu de l'activité et celui de la session, les
+  # repas, l'hébergement, le sac. Rien du tout quand aucun bloc n'est rempli.
+  def practical(entry)
+    locations = []
+    if (place = activity.training_location)
+      locations << { name: place.name, address: place.address.presence }
+    end
+    locations << { name: entry.location, address: nil } if entry.location.present?
+    meals = rich(entry.meals_info)
+    accommodation = rich(entry.accommodation_info)
+    packing = Array(entry.packing_list)
+    return nil if locations.empty? && meals.nil? && accommodation.nil? && packing.empty?
+    { locations: locations, meals_html: meals, accommodation_html: accommodation, packing: packing }
+  end
+
+  def document_json(document)
+    blob = document.file.blob
+    {
+      id: document.recording.id,
+      name: document.name,
+      meta: my_semisto_doc_meta(document),
+      date: document.uploaded_at && l(document.uploaded_at.to_date, format: "%-d %b %Y"),
+      download_url: blob && URLS.rails_blob_path(document.file, disposition: "attachment", only_path: true)
+    }
+  end
+
+  # `_my_registration` (#1076) : l'état de paiement, dit comme l'écran de coordination.
+  def registration
+    return nil unless rights.registered?
+    participant = MySemisto::MemberParticipant.for(member, activity)
+    return nil unless participant
+    _classes, label, state = H.participant_payment_state(participant)
+    label = t("my_semisto.academy.registration.free") if state == :free
+    {
+      state: state.to_s,
+      label: label,
+      amounts: participant.expected_cents.positive? ? t("my_semisto.academy.registration.amounts", paid: H.eur_cents(participant.paid_cents), expected: H.eur_cents(participant.expected_cents)) : nil
+    }
+  end
+
+  # Le trombinoscope (ISC-275) : absent tant que l'activité ne le partage pas.
+  def participants
+    return nil unless activity.share_participant_directory
+    MySemisto::ActivityParticipants.for(activity).map { |p| { name: p.name, email: p.email, phone: p.phone } }
+  end
+end

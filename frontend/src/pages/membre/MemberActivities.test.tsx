@@ -31,7 +31,7 @@ const carte = (id: number, name: string, extra: Partial<CarteActivite> = {}): Ca
   sessions: null,
   documents: null,
   album: false,
-  href: `/my/academy/${id}`,
+  href: `/app/member/activities/${id}`,
   ...extra,
 });
 
@@ -98,7 +98,7 @@ describe("Mes activités", () => {
     expect(within(enCoursTitre).getByText("En cours").getAttribute("style")).toBeNull();
 
     const enCours = within(screen.getByTestId("activites-section-ongoing")).getByTestId("activite-carte");
-    expect(enCours.getAttribute("href")).toBe("/my/academy/3");
+    expect(enCours.getAttribute("href")).toBe("/member/activities/3");
     expect(enCours.textContent).toBe("Taille des petits fruitsAtelierConfirmée3 nov. – 5 nov. 20262 sessions3 docsPhotos");
     expect(
       within(screen.getByTestId("activites-section-upcoming"))

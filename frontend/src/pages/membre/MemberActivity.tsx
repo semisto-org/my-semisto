@@ -1,0 +1,393 @@
+import { useEffect, useRef, type ReactNode } from "react";
+import { Link, useParams } from "react-router";
+import { ApiError } from "../../api/client";
+import { useFicheActivite, type DocumentActivite, type InfosPratiques, type SessionFrise } from "../../api/memberActivities";
+import { RichText } from "../../components/RichText";
+import { Echec, echecInitial } from "../../ui/Echec";
+import { Introuvable } from "../Introuvable";
+import { useFocusALArrivee } from "../projet/annonceDArrivee";
+import { IconeMembre } from "./iconesMembre";
+import "../../styles/herbier.css";
+import pommier from "../../../../app/assets/images/my_semisto/pommier.webp";
+
+// La fiche d'une activité dans l'Espace Membre v2, d'après l'écran My Semisto
+// (my_semisto/academy/show.html.erb et ses partiels) : l'en-tête et la
+// progression, mon inscription, la session vedette et ses infos pratiques, la
+// frise « Toutes les sessions », les documents, le trombinoscope partagé. Côté
+// membre on dit « activité », jamais « formation ». Les gestes (avis,
+// covoiturage, dépôt) s'ouvrent encore dans la fiche du portail v1.
+
+const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600";
+const carte = "rounded-2xl border border-loam-900/10 bg-white";
+const serif = "font-[family-name:var(--font-display)] font-medium text-brand-800";
+const etiquette = "m-0 text-xs font-semibold uppercase tracking-wide text-loam-500";
+
+const TEINTES: Record<string, string> = {
+  settled: "bg-success-50 text-success-700 ring-success-100",
+  covered: "bg-success-50 text-success-700 ring-success-100",
+  partial: "bg-humus-50 text-humus-600 ring-humus-200",
+  unpaid: "bg-danger-50 text-danger-700 ring-danger-100",
+  refund_due: "bg-danger-50 text-danger-700 ring-danger-100",
+};
+
+const PILULES: Record<SessionFrise["pill"]["key"], string> = {
+  cancelled: "bg-loam-200 text-loam-600",
+  past: "bg-loam-100 text-loam-600",
+  next: "bg-brand-600/10 text-brand-700 ring-1 ring-inset ring-brand-600/30",
+  upcoming: "bg-brand-600/10 text-brand-700",
+};
+
+export function MemberActivity() {
+  const { id } = useParams();
+  const requete = useFicheActivite(id);
+  const titre = useRef<HTMLHeadingElement>(null);
+  const f = requete.data;
+  const refus = requete.error instanceof ApiError ? requete.error : null;
+  // Comme la v1, une activité que j'anime sans y être inscrit·e s'ouvre dans l'Espace formateur.
+  useEffect(() => {
+    if (f?.trainer_space) window.location.replace(f.trainer_space);
+  }, [f?.trainer_space]);
+  useFocusALArrivee(f && !f.trainer_space ? `activite-${id}` : refus?.status === 403 ? "reserve" : requete.isError ? "erreur" : null, titre);
+
+  if (refus?.status === 404 && refus.code !== "no_member" && !f) return <Introuvable />;
+
+  const retour = (
+    <nav aria-label="Fil d'Ariane" className="text-sm">
+      <Link to="/member/activities" className={`inline-flex min-h-11 items-center font-semibold text-loam-700 no-underline hover:text-[#B01A19] ${focus}`}>
+        ← Retour aux activités
+      </Link>
+    </nav>
+  );
+
+  if (!f || f.trainer_space)
+    return (
+      <div className="hb-page mx-auto flex max-w-5xl flex-col gap-4 pb-10">
+        {retour}
+        <h1 ref={titre} tabIndex={-1} className={`m-0 text-[clamp(1.75rem,5vw,2.5rem)] leading-tight focus:outline-none ${serif}`}>
+          Activité
+        </h1>
+        {f?.trainer_space ? (
+          <p role="status" className="m-0 text-loam-600" data-testid="activite-formateur">
+            Ouverture de ton Espace formateur…
+          </p>
+        ) : refus?.status === 404 ? (
+          <p className={`m-0 p-5 text-loam-700 ${carte}`}>Ton compte n'a pas de fiche membre : l'Espace Membre n'a rien à te montrer.</p>
+        ) : refus?.status === 403 ? (
+          <p className={`m-0 p-5 text-loam-700 ${carte}`} data-testid="activite-reserve">
+            Les activités sont réservées aux membres de l'association.
+          </p>
+        ) : echecInitial(requete) ? (
+          <Echec quoi="cette activité" requete={requete} testId="activite-echec" />
+        ) : (
+          <p role="status" className="m-0 text-loam-600">
+            Chargement de l'activité…
+          </p>
+        )}
+      </div>
+    );
+
+  const v = f.featured;
+  return (
+    <div className="hb-page mx-auto flex max-w-5xl flex-col gap-5 pb-10" data-testid="fiche-activite">
+      {retour}
+      <section className="mp-hero !mt-0" data-testid="activite-entete">
+        <div className="mp-hero__text">
+          <p className="mh-eyebrow">{f.eyebrow}</p>
+          <h1 ref={titre} tabIndex={-1} className="mp-hero__title [overflow-wrap:anywhere] focus:outline-none">
+            {f.name}
+          </h1>
+          {(f.album_url || f.progress) && (
+            <div className="mp-hero__actions">
+              {f.album_url && (
+                <a href={f.album_url} target="_blank" rel="noopener" className="mh-btn-ghost link-plain" data-testid="activite-album">
+                  <IconeMembre name="images" />
+                  Album photos de l'activité<span className="sr-only"> (nouvel onglet)</span>
+                </a>
+              )}
+              {f.progress && (
+                <div className="w-full max-w-sm basis-full" data-testid="activite-progression">
+                  <div className="flex items-center justify-between text-xs font-medium text-loam-600">
+                    <span>{f.progress.label}</span>
+                    <span>{f.progress.percent} %</span>
+                  </div>
+                  <div
+                    className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-loam-900/10"
+                    role="progressbar"
+                    aria-label={f.progress.label}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={f.progress.percent}
+                  >
+                    <div className="h-full rounded-full bg-brand-600" style={{ width: `${f.progress.percent}%` }} />
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+        <img src={pommier} alt="" className="mp-hero__pic" width={210} height={262} />
+      </section>
+
+      {f.registration && (
+        <section className={`${carte} p-6`} aria-labelledby="activite-inscription" data-testid="activite-inscription">
+          <h2 id="activite-inscription" className={`m-0 text-lg ${serif}`}>
+            Mon inscription
+          </h2>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <span
+              className={`rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${TEINTES[f.registration.state] ?? "bg-loam-100 text-loam-600 ring-loam-200"}`}
+              data-testid="activite-paiement"
+            >
+              {f.registration.label}
+            </span>
+            {f.registration.amounts && <span className="text-sm tabular-nums text-loam-600">{f.registration.amounts}</span>}
+          </div>
+        </section>
+      )}
+
+      {v && (
+        <>
+          <section
+            className={`${carte} overflow-hidden border-l-4 p-6`}
+            style={{ borderLeftColor: v.state === "past" ? "#5B5781" : "#2D6A4F" }}
+            aria-labelledby="activite-vedette"
+            data-testid="activite-vedette"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p
+                className="m-0 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.13em]"
+                style={{ color: v.state === "past" ? "#5B5781" : "#2D6A4F" }}
+              >
+                <IconeMembre name="calendar_clock" size={15} />
+                {v.eyebrow}
+              </p>
+              {v.countdown && (
+                <span className="rounded-full bg-brand-600/10 px-3 py-1 text-xs font-semibold text-brand-700" data-testid="activite-compte-a-rebours">
+                  {v.countdown}
+                </span>
+              )}
+            </div>
+            <h2 id="activite-vedette" className={`m-0 mt-2 text-xl [overflow-wrap:anywhere] ${serif}`}>
+              {v.heading}
+            </h2>
+            {v.dates && <p className="m-0 mt-1 text-sm font-medium text-loam-700">{v.dates}</p>}
+            {v.rdv && <p className="m-0 mt-0.5 text-sm text-loam-600">{v.rdv}</p>}
+            {v.notes_html && <RichText html={v.notes_html} level={3} className="mt-3 text-sm text-loam-700" />}
+            <Album url={v.album_url} />
+            <DocumentsSession documents={v.documents} />
+          </section>
+          {v.practical && (
+            <section className={`${carte} p-6`} aria-labelledby="activite-pratique" data-testid="activite-pratique">
+              <h2 id="activite-pratique" className={`m-0 text-lg ${serif}`}>
+                Infos pratiques
+              </h2>
+              <div className="mt-4">
+                <Pratique p={v.practical} />
+              </div>
+            </section>
+          )}
+        </>
+      )}
+
+      {f.sessions.length > 0 && (
+        <section aria-labelledby="activite-frise" data-testid="activite-frise">
+          <h2 id="activite-frise" className="m-0 text-sm font-semibold uppercase tracking-[0.13em] text-loam-600">
+            Toutes les sessions <span className="text-loam-500">({f.sessions.length})</span>
+          </h2>
+          <ul className="m-0 mt-4 flex list-none flex-col gap-2.5 p-0">
+            {f.sessions.map((s) => (
+              <li key={s.id}>
+                <Ligne s={s} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section aria-label="Documents" data-testid="activite-documents">
+        {f.general_documents.length > 0 && (
+          <details className={`${carte} overflow-hidden`} data-testid="activite-documents-generaux">
+            <summary className={`flex min-h-11 cursor-pointer items-center gap-2.5 p-4 text-sm font-semibold text-loam-700 ${focus}`}>
+              Documents généraux ({f.general_documents.length})
+            </summary>
+            <ul className="m-0 flex list-none flex-col gap-2 border-t border-loam-100 p-4">
+              {f.general_documents.map((d) => (
+                <Document key={d.id} d={d} />
+              ))}
+            </ul>
+          </details>
+        )}
+        {f.documents_empty && (
+          <p
+            className="m-0 rounded-2xl border border-dashed border-loam-300 bg-white/50 px-6 py-8 text-center text-sm text-loam-600"
+            data-testid="activite-sans-documents"
+          >
+            Aucun document disponible pour le moment.
+          </p>
+        )}
+      </section>
+
+      {f.participants && (
+        <section aria-labelledby="activite-participants" data-testid="activite-participants">
+          <h2 id="activite-participants" className="m-0 text-sm font-semibold uppercase tracking-[0.13em] text-loam-600">
+            {f.participants.length === 1 ? "Participant" : "Participants"} ({f.participants.length})
+          </h2>
+          <ul className={`m-0 mt-4 flex list-none flex-col p-0 ${carte}`}>
+            {f.participants.map((p, i) => (
+              <li
+                key={i}
+                className="flex flex-wrap gap-x-6 gap-y-1 border-b border-loam-100 px-4 py-3 text-sm last:border-0"
+                data-testid="activite-participant"
+              >
+                <span className="min-w-40 font-medium text-loam-800">{p.name}</span>
+                {p.email ? (
+                  <a href={`mailto:${p.email}`} className={`text-brand-700 underline [overflow-wrap:anywhere] ${focus}`}>
+                    {p.email}
+                  </a>
+                ) : (
+                  <span className="text-loam-500">Email non renseigné</span>
+                )}
+                {p.phone ? (
+                  <a href={`tel:${p.phone}`} className={`text-brand-700 underline ${focus}`}>
+                    {p.phone}
+                  </a>
+                ) : (
+                  <span className="text-loam-500">Téléphone non renseigné</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <p className="m-0 flex flex-wrap gap-2">
+        <a href={f.v1_href} className="mh-btn-ghost link-plain" data-testid="activite-v1">
+          Mon avis, le covoiturage et les dépôts : la fiche complète
+        </a>
+        <a href={f.whatsapp_url} target="_blank" rel="noopener" className="mh-btn-ghost link-plain" data-testid="activite-whatsapp">
+          <IconeMembre name="message_circle" className="text-[#25D366]" />
+          Une question ?<span className="sr-only"> (WhatsApp, nouvel onglet)</span>
+        </a>
+      </p>
+    </div>
+  );
+}
+
+function Ligne({ s }: { s: SessionFrise }) {
+  return (
+    <details className={`${carte} overflow-hidden`} data-testid="activite-session">
+      <summary className={`flex min-h-11 cursor-pointer items-center gap-3 p-4 ${focus}`}>
+        <span
+          aria-hidden="true"
+          className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-[#5B5781]/10 text-sm font-semibold text-[#5B5781]"
+        >
+          {s.index}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className={`block font-medium [overflow-wrap:anywhere] ${s.state === "cancelled" ? "text-loam-500 line-through" : "text-loam-800"}`}>
+            <span className="sr-only">Session {s.index} : </span>
+            {s.topic}
+          </span>
+          <span className="block text-xs text-loam-600">{s.dates}</span>
+        </span>
+        <span className={`flex-none rounded-full px-2.5 py-1 text-xs font-medium ${PILULES[s.pill.key]}`}>{s.pill.label}</span>
+      </summary>
+      <div className="flex flex-col gap-4 border-t border-loam-100 p-4">
+        {s.notes_html && <RichText html={s.notes_html} level={4} className="text-sm text-loam-700" />}
+        {s.practical && <Pratique p={s.practical} />}
+        <Album url={s.album_url} />
+        <DocumentsSession documents={s.documents} />
+      </div>
+    </details>
+  );
+}
+
+function Pratique({ p }: { p: InfosPratiques }) {
+  const bloc = (titre: string, contenu: ReactNode) => (
+    <div>
+      <p className={etiquette}>{titre}</p>
+      <div className="mt-1.5 text-sm text-loam-700">{contenu}</div>
+    </div>
+  );
+  return (
+    <div className="grid gap-4 sm:grid-cols-2" data-testid="infos-pratiques">
+      {p.locations.length > 0 &&
+        bloc(
+          "Où ça se passe",
+          <ul className="m-0 flex list-none flex-col gap-1 p-0">
+            {p.locations.map((l, i) => (
+              <li key={i}>
+                <span className="font-semibold text-loam-800">{l.name}</span>
+                {l.address && `, ${l.address}`}
+              </li>
+            ))}
+          </ul>,
+        )}
+      {p.meals_html && bloc("Repas", <RichText html={p.meals_html} level={4} />)}
+      {p.accommodation_html && bloc("Hébergement", <RichText html={p.accommodation_html} level={4} />)}
+      {p.packing.length > 0 &&
+        bloc(
+          "Dans ton sac",
+          <ul className="m-0 list-disc pl-5">
+            {p.packing.map((x, i) => (
+              <li key={i}>{x}</li>
+            ))}
+          </ul>,
+        )}
+    </div>
+  );
+}
+
+function Album({ url }: { url: string | null }) {
+  if (!url) return null;
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener"
+      className={`mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-brand-700 underline ${focus}`}
+      data-testid="session-album"
+    >
+      <IconeMembre name="images" />
+      Album photo de la session<span className="sr-only"> (nouvel onglet)</span>
+    </a>
+  );
+}
+
+function DocumentsSession({ documents }: { documents: DocumentActivite[] }) {
+  if (documents.length === 0) return null;
+  return (
+    <div className="mt-4" data-testid="session-documents">
+      <p className={etiquette}>Documents de la session</p>
+      <ul className="m-0 mt-2 flex list-none flex-col gap-2 p-0">
+        {documents.map((d) => (
+          <Document key={d.id} d={d} />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Document({ d }: { d: DocumentActivite }) {
+  return (
+    <li className="flex items-center gap-3 rounded-lg border border-loam-100 bg-white px-3 py-2.5" data-testid="document">
+      <span className="flex h-9 w-9 flex-none items-center justify-center rounded-lg bg-[#5B5781]/10 text-[#5B5781]">
+        <IconeMembre name="file_text" size={18} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-medium text-loam-800 [overflow-wrap:anywhere]">{d.name}</span>
+        {d.meta && <span className="block text-xs text-loam-600">{d.meta}</span>}
+      </span>
+      {d.date && <span className="hidden flex-none text-xs text-loam-600 sm:block">{d.date}</span>}
+      {d.download_url && (
+        <a
+          href={d.download_url}
+          aria-label={`Télécharger ${d.name}`}
+          className={`inline-flex min-h-11 flex-none items-center text-sm font-semibold text-brand-700 underline ${focus}`}
+        >
+          Télécharger
+        </a>
+      )}
+    </li>
+  );
+}

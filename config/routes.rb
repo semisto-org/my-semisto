@@ -2713,6 +2713,7 @@ end
       get "my/herbarium", to: "my_herbaria#show"
       # v2 : « Mes activités » (Academy, côté membre).
       get "my/activities", to: "my_activities#index"
+      get "my/activities/:id", to: "my_activities#show", constraints: { id: /\d+/ }
       get "my/directory", to: "my_directory#index"
       get "my/directory/:id", to: "my_directory#show", constraints: { id: /\d+/ }
       # v2 : « Mon profil » et « Ma carte de membre », sur MA fiche membre.

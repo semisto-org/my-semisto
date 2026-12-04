@@ -1,0 +1,190 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeQueryClient, routes } from "../../app/App";
+import type { FicheActivite } from "../../api/memberActivities";
+import { attendreFocus } from "../../test/attentes";
+import { repondreSommaireVide } from "../../test/sommaireVide";
+import { eprouverReessayer, stubEchecRetenu } from "../../test/echecRelance";
+
+const ME = {
+  me: {
+    id: 1,
+    name: "Léa Martin",
+    first_name: "Léa",
+    last_name: "Martin",
+    email: "lea@exemple.org",
+    kind: "member",
+    current_hub: { id: 1, name: "Semisto Wallonie" },
+    hubs: [{ id: 1, name: "Semisto Wallonie", role: "member", default: true }],
+    grants: [],
+  },
+};
+
+const doc = (id: number, name: string) => ({ id, name, meta: "Texte · 1 Ko", date: "4 nov. 2026", download_url: `/rails/active_storage/blobs/${id}/x.txt` });
+const corps = { notes_html: null, practical: null, album_url: null, documents: [] };
+
+const FICHE: FicheActivite = {
+  id: 7,
+  trainer_space: null,
+  name: "Taille des petits fruits",
+  eyebrow: "Semisto Academy",
+  album_url: "https://photos.exemple.org/album",
+  progress: { label: "1 / 3 sessions passées", percent: 33 },
+  registration: { state: "partial", label: "Acompte reçu", amounts: "50,00 € réglés sur 120,00 €" },
+  featured: {
+    state: "upcoming",
+    eyebrow: "Prochaine session",
+    countdown: "Dans 2 jours",
+    heading: "#2 Tailler les groseilliers",
+    dates: "vendredi 6 novembre 2026",
+    rdv: "RDV 10h · Parking de la gare",
+    notes_html: "<h1>Le plan</h1><p>On taille <strong>ensemble</strong>.</p>",
+    practical: {
+      locations: [{ name: "Ferme du Bois", address: "Rue des Vergers 1, Namur" }],
+      meals_html: "<p>Repas bio partagé</p>",
+      accommodation_html: null,
+      packing: ["Bottes", "Gants"],
+    },
+    album_url: null,
+    documents: [doc(2, "Fiche taille")],
+  },
+  sessions: [
+    { ...corps, id: 1, index: 1, topic: "Les outils", dates: "1 nov. 2026", state: "past", pill: { key: "past", label: "Passée" } },
+    {
+      ...corps,
+      id: 2,
+      index: 2,
+      topic: "Tailler les groseilliers",
+      dates: "6 nov. 2026",
+      state: "upcoming",
+      pill: { key: "next", label: "Prochaine" },
+      documents: [doc(2, "Fiche taille")],
+    },
+    { ...corps, id: 3, index: 3, topic: "Récolter", dates: "20 nov. 2026", state: "cancelled", pill: { key: "cancelled", label: "Annulée" } },
+  ],
+  general_documents: [doc(1, "Programme")],
+  documents_empty: false,
+  participants: [{ name: "Camille Essai", email: "camille@exemple.org", phone: null }],
+  whatsapp_url: "https://wa.me/0?text=Bonjour",
+  v1_href: "/my/academy/7",
+};
+
+function stub(reponse: Partial<FicheActivite> | number, code = "not_found") {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockImplementation((url: string) => {
+      if (url.endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(ME), { status: 200 }));
+      const sommaire = repondreSommaireVide(url);
+      if (sommaire) return sommaire;
+      if (typeof reponse === "number") return Promise.resolve(new Response(JSON.stringify({ error: { code } }), { status: reponse }));
+      return Promise.resolve(new Response(JSON.stringify({ member_activity: structuredClone(reponse) }), { status: 200 }));
+    }),
+  );
+}
+
+function renderPage() {
+  const router = createMemoryRouter(routes, { initialEntries: ["/member/activities/7"] });
+  render(
+    <QueryClientProvider client={makeQueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  return router;
+}
+
+describe("La fiche d'une activité", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("l'en-tête, l'inscription, la session vedette et ses infos pratiques, la frise, les documents, les participants", async () => {
+    stub(FICHE);
+    renderPage();
+    await attendreFocus("heading", { level: 1, name: "Taille des petits fruits" });
+    expect(screen.getByRole("link", { name: "← Retour aux activités" }).getAttribute("href")).toBe("/member/activities");
+    expect(screen.getByRole("progressbar", { name: "1 / 3 sessions passées" }).getAttribute("aria-valuenow")).toBe("33");
+    expect(screen.getByTestId("activite-album").getAttribute("href")).toBe("https://photos.exemple.org/album");
+    expect(screen.getByTestId("activite-paiement").textContent).toBe("Acompte reçu");
+    expect(screen.getByTestId("activite-inscription").textContent).toContain("50,00 € réglés sur 120,00 €");
+
+    const vedette = within(screen.getByTestId("activite-vedette"));
+    expect(vedette.getByRole("heading", { level: 2 }).textContent).toBe("#2 Tailler les groseilliers");
+    expect(vedette.getByTestId("activite-compte-a-rebours").textContent).toBe("Dans 2 jours");
+    expect(vedette.getByText("RDV 10h · Parking de la gare")).toBeTruthy();
+    // Le titre écrit dans les notes descend sous la section.
+    expect(vedette.getByRole("heading", { level: 3 }).textContent).toBe("Le plan");
+    expect(vedette.getByRole("link", { name: "Télécharger Fiche taille" }).getAttribute("href")).toBe("/rails/active_storage/blobs/2/x.txt");
+
+    const pratique = screen.getByTestId("activite-pratique");
+    expect(pratique.textContent).toContain("Ferme du Bois, Rue des Vergers 1, Namur");
+    expect(pratique.textContent).toContain("Repas bio partagé");
+    expect(
+      within(pratique)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual(["Ferme du Bois, Rue des Vergers 1, Namur", "Bottes", "Gants"]);
+
+    const lignes = screen.getAllByTestId("activite-session");
+    expect(lignes.map((l) => l.querySelector("summary")?.textContent)).toEqual([
+      "1Session 1 : Les outils1 nov. 2026Passée",
+      "2Session 2 : Tailler les groseilliers6 nov. 2026Prochaine",
+      "3Session 3 : Récolter20 nov. 2026Annulée",
+    ]);
+    // Repliée, la ligne garde ses documents pour qui la déplie.
+    expect(within(lignes[1]!).getByRole("link", { name: "Télécharger Fiche taille", hidden: true })).toBeTruthy();
+
+    expect(within(screen.getByTestId("activite-documents-generaux")).getByText("Programme")).toBeTruthy();
+    expect(screen.queryByTestId("activite-sans-documents")).toBeNull();
+    const participant = screen.getByTestId("activite-participant");
+    expect(within(participant).getByRole("link", { name: "camille@exemple.org" }).getAttribute("href")).toBe("mailto:camille@exemple.org");
+    expect(participant.textContent).toContain("Téléphone non renseigné");
+
+    expect(screen.getByTestId("activite-v1").getAttribute("href")).toBe("/my/academy/7");
+    expect(document.body.textContent).not.toMatch(/formation/i);
+  });
+
+  it("sans session, sans document, sans inscription : rien que l'essentiel", async () => {
+    stub({
+      ...FICHE,
+      progress: null,
+      registration: null,
+      featured: null,
+      sessions: [],
+      general_documents: [],
+      documents_empty: true,
+      participants: null,
+      album_url: null,
+    });
+    renderPage();
+    expect((await screen.findByTestId("activite-sans-documents")).textContent).toBe("Aucun document disponible pour le moment.");
+    expect(screen.queryByTestId("activite-vedette")).toBeNull();
+    expect(screen.queryByTestId("activite-frise")).toBeNull();
+    expect(screen.queryByTestId("activite-inscription")).toBeNull();
+    expect(screen.queryByTestId("activite-participants")).toBeNull();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+  });
+
+  it("une activité que j'anime sans y être inscrit·e s'ouvre dans l'Espace formateur, comme en v1", async () => {
+    const remplace = vi.fn();
+    vi.stubGlobal("location", { ...window.location, replace: remplace });
+    stub({ id: 7, trainer_space: "/my/trainer/7" });
+    renderPage();
+    await waitFor(() => expect(remplace).toHaveBeenCalledWith("/my/trainer/7"));
+    expect(screen.getByTestId("activite-formateur").textContent).toBe("Ouverture de ton Espace formateur…");
+  });
+
+  it("une activité qui ne m'est pas accessible est introuvable", async () => {
+    stub(404);
+    renderPage();
+    expect(await screen.findByRole("heading", { level: 1, name: /introuvable/i })).toBeTruthy();
+  });
+
+  it("un échec garde « Réessayer » monté pendant le nouvel essai, et le focus dessus", async () => {
+    const { relacher } = stubEchecRetenu(ME);
+    renderPage();
+    await eprouverReessayer({ alerte: "Impossible de charger cette activité.", chargement: "Chargement de l'activité…", relacher });
+  });
+});
