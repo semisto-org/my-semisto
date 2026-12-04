@@ -442,4 +442,118 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
   ensure
     MySemisto::CarpoolingParticipants::Cadence.backend = nil
   end
+
+  # ── Les gestes du formateur (dépôt, retrait, album : `can_upload?`) ──
+
+  # Réservé comme le fait l'écran : pour MOI, dans mon hub courant (`POST /direct_uploads` sans X-Hub-Id).
+  def televerser(nom = "programme.txt", octets = "Programme fictif")
+    get "/api/v1/me"
+    hub = Hub.find(body.dig("me", "current_hub", "id"))
+    blob = ApiDirectUpload.reserve!(user: @user, hub: hub, filename: nom, byte_size: octets.bytesize,
+                                    checksum: OpenSSL::Digest::MD5.base64digest(octets), content_type: "text/plain")
+    blob.upload(StringIO.new(octets))
+    blob.signed_id
+  end
+
+  # Formateur ET accès accordé, sans inscription : la fiche s'ouvre, avec les gestes.
+  def formateur_lecteur!(activity)
+    contact = Contact.pour_utilisateur!(@hub, @user)
+    activity.update!(facilitator_ids: [ contact.id ], access_contact_ids: [ contact.id ])
+    activity
+  end
+
+  test "le formateur sur la fiche : déposer, retirer, l'album d'une session" do
+    a = formateur_lecteur!(create_activity("Taille", Date.new(2026, 11, 8), Date.new(2026, 11, 9)))
+    j1 = add_session(a, "Les outils", Time.zone.local(2026, 11, 8, 9)).recordable
+    add_session(a, "La coupe", Time.zone.local(2026, 11, 9, 9))
+
+    f = fiche(a)
+    assert_nil f["trainer_space"]
+    assert_equal 200.megabytes, f.dig("trainer_tools", "max_bytes")
+    assert_equal [ "Les outils · 8 nov. 2026", "La coupe · 9 nov. 2026" ], f.dig("trainer_tools", "sessions").map { _1["label"] }
+    assert_equal [ "", "" ], f["sessions"].map { _1["album_input"] }
+
+    assert_enqueued_jobs 1, only: SlackNotificationJob do
+      post "/api/v1/my/activities/#{a.id}/documents", params: { files: [ televerser ], session_id: j1.id, name: "Programme" }, headers: ORIGINE, as: :json
+      end
+    assert_response :created
+    assert_equal({ "count" => 1, "notice" => "1 document ajouté." }, body)
+    doc = TrainingDocument.find_by!(name: "Programme")
+    assert_equal [ "Programme", "trainer", j1.id ], [ doc.name, doc.uploaded_by, doc.schedule_entry_id ]
+    assert_equal [ doc.recording.id ], fiche(a)["sessions"].first["documents"].map { _1["id"] }
+
+    # Un même fichier ne porte qu'un document : doublon du lot fondu, blob déjà attaché refusé.
+    double = televerser("double.txt", "Deux fois")
+    post "/api/v1/my/activities/#{a.id}/documents", params: { files: [ double, double ] }, headers: ORIGINE, as: :json
+    assert_equal 1, body["count"]
+    assert_no_difference -> { TrainingDocument.count } do
+      post "/api/v1/my/activities/#{a.id}/documents", params: { files: [ double ] }, headers: ORIGINE, as: :json
+    end
+    assert_response :unprocessable_content
+    assert_equal "upload_already_used", body.dig("error", "code")
+    TrainingDocument.find_by!(name: "double.txt").recording.trash!
+
+    post "/api/v1/my/activities/#{a.id}/documents", params: { files: [] }, headers: ORIGINE, as: :json
+    assert_response :unprocessable_content
+    assert_equal [ "deposit_refused", "Veuillez choisir au moins un fichier." ], [ body.dig("error", "code"), body.dig("error", "message") ]
+    post "/api/v1/my/activities/#{a.id}/documents", params: { files: [ "pas-un-signed-id" ] }, headers: ORIGINE, as: :json
+    assert_equal "invalid_signed_id", body.dig("error", "code")
+
+    autre = create_activity("Autre", Date.new(2026, 11, 8), Date.new(2026, 11, 8))
+    etranger = add_document(autre, "Ailleurs")
+    delete "/api/v1/my/activities/#{a.id}/documents/#{etranger.recording.id}", headers: ORIGINE
+    assert_response :not_found
+    delete "/api/v1/my/activities/#{a.id}/documents/#{doc.recording.id}", headers: ORIGINE
+    assert_response :success
+    assert_equal "Document supprimé.", body["notice"]
+    assert_equal "trashed", doc.recording.reload.status
+    assert_empty fiche(a)["sessions"].first["documents"]
+
+    patch "/api/v1/my/activities/#{a.id}/sessions/#{j1.id}/album", params: { photo_album_url: " https://photos.exemple.org/album " }, headers: ORIGINE, as: :json
+    assert_response :success
+    assert_equal "Album photo mis à jour.", body["notice"]
+    s1 = fiche(a)["sessions"].first
+    assert_equal [ "https://photos.exemple.org/album", "https://photos.exemple.org/album" ], [ s1["album_url"], s1["album_input"] ]
+    patch "/api/v1/my/activities/#{a.id}/sessions/#{j1.id}/album", params: { photo_album_url: "pas un lien" }, headers: ORIGINE, as: :json
+    assert_response :unprocessable_content
+    assert_equal "invalid_album", body.dig("error", "code")
+    patch "/api/v1/my/activities/#{a.id}/sessions/#{j1.id}/album", params: { photo_album_url: "" }, headers: ORIGINE, as: :json
+    assert_response :success
+    assert_nil j1.reload.photo_album_url
+    autre_session = add_session(autre, "Ailleurs", Time.zone.local(2026, 11, 8, 9)).recordable
+    patch "/api/v1/my/activities/#{a.id}/sessions/#{autre_session.id}/album", params: { photo_album_url: "" }, headers: ORIGINE, as: :json
+    assert_response :not_found
+  end
+
+  test "les gestes du formateur : pas pour un·e inscrit·e ni un simple accès ; oui pour le formateur seul ; refusés en prise d'identité" do
+    inscrite = enroll(create_activity("Welcome Day", Date.new(2026, 11, 8), Date.new(2026, 11, 8)))
+    formateur_lecteur!(inscrite)
+    assert_nil fiche(inscrite)["trainer_tools"], "un inscrit qui forme aussi n'a pas le dépôt (AC-2)"
+    entree = add_session(inscrite, "Accueil", Time.zone.local(2026, 11, 8, 9)).recordable
+    assert_nil fiche(inscrite).dig("featured", "album_input")
+    patch "/api/v1/my/activities/#{inscrite.id}/sessions/#{entree.id}/album", params: { photo_album_url: "" }, headers: ORIGINE, as: :json
+    assert_response :not_found
+
+    accedee = create_activity("Lecture", Date.new(2026, 11, 8), Date.new(2026, 11, 8))
+    accedee.update!(access_contact_ids: [ Contact.pour_utilisateur!(@hub, @user).id ])
+    assert_nil fiche(accedee)["trainer_tools"]
+    post "/api/v1/my/activities/#{accedee.id}/documents", params: { files: [ televerser ] }, headers: ORIGINE, as: :json
+    assert_response :not_found
+
+    seul = create_activity("Module greffe", Date.new(2026, 11, 8), Date.new(2026, 11, 8))
+    seul.update!(facilitator_ids: [ Contact.pour_utilisateur!(@hub, @user).id ])
+    post "/api/v1/my/activities/#{seul.id}/documents", params: { files: [ televerser ] }, headers: ORIGINE, as: :json
+    assert_response :created, "l'Espace formateur dépose par la même porte"
+
+    a = formateur_lecteur!(create_activity("Taille", Date.new(2026, 11, 8), Date.new(2026, 11, 8)))
+    admin = users(:two)
+    admin.update!(superadmin: true)
+    sign_in_as admin
+    post switch_hub_path(@hub)
+    post network_impersonations_path, params: { user_id: @user.id, hub_id: @hub.id }
+    assert_nil fiche(a)["trainer_tools"], "on lit comme le membre, sans geste"
+    delete "/api/v1/my/activities/#{a.id}/documents/1", headers: ORIGINE
+    assert_response :forbidden
+    assert_equal "impersonation_refused", body.dig("error", "code")
+  end
 end

@@ -8,11 +8,15 @@ module Api
     # `not_a_member`, sauf en prise d'identité, comme la v1. Une activité qui
     # ne m'est pas accessible : 404, jamais 403 (le portail est opaque). Un
     # jeton doit porter `projecto`. Gestes portés : l'avis sur une session, mon
-    # trajet de covoiturage et le relais anonyme vers un autre participant.
+    # trajet de covoiturage et le relais anonyme vers un autre participant ;
+    # pour le formateur, le dépôt et le retrait de documents et l'album d'une
+    # session (ils servent la fiche ET l'Espace formateur, comme en v1).
     class MyActivitiesController < BaseController
       before_action -> { require_scope!(:projecto) }
-      before_action :load_activity, only: %i[show feedback carpooling carpooling_contact]
-      before_action :refuse_impersonation!, only: %i[feedback carpooling carpooling_contact]
+      GESTES = %i[feedback carpooling carpooling_contact create_documents destroy_document album].freeze
+      before_action :load_activity, only: [ :show, *GESTES ]
+      before_action :refuse_impersonation!, only: GESTES
+      before_action :require_upload!, only: %i[create_documents destroy_document album]
       # Un e-mail part vers une autre personne : un geste de l'écran, jamais d'un
       # jeton, et 10 messages par 10 minutes et par personne.
       before_action :require_screen!, only: :carpooling_contact
@@ -87,7 +91,55 @@ module Api
         render json: { notice: I18n.t("my_semisto.academy.carpooling.message_sent") }, status: :accepted
       end
 
+      # Le dépôt d'un FORMATEUR (`MySemisto::DocumentsController#create`, ISC-267) :
+      # les fichiers arrivent par `POST /direct_uploads` (leurs `signed_id`), le
+      # lot se dépose par `MySemisto::DocumentDeposit` (≤ 200 Mo par fichier, une
+      # session de CETTE activité, une notification Slack par lot).
+      def create_documents
+        # Un fichier envoyé ne porte qu'un document : les doublons du lot se fondent,
+        # et un blob déjà attaché ailleurs est refusé (422 `upload_already_used`).
+        blobs = Array(params[:files]).compact_blank.map(&:to_s).uniq.map { |signed_id| ApiDirectUpload.blob_for!(signed_id, user: Current.user, hub: current_hub, purpose: "training_document") }
+        return render_error("upload_already_used", :unprocessable_content) if ActiveStorage::Attachment.exists?(blob_id: blobs.map(&:id))
+        result = MySemisto::DocumentDeposit.call(
+          activity: @activity, member: @member, uploader: @rights.uploader_user,
+          files: blobs, session_id: params[:session_id].presence, name: params[:name]
+        )
+        return render_error("deposit_refused", :unprocessable_content, message: result.error_message) unless result.ok?
+
+        render json: { count: result.count, notice: I18n.t("my_semisto.academy.documents.added", count: result.count) }, status: :created
+      rescue ApiDirectUpload::Refused => e
+        render_error(e.code, :unprocessable_content)
+      end
+
+      # Le retrait (`#destroy`) : un document de CETTE activité, à la corbeille.
+      def destroy_document
+        recording = Recording.active.find_by(id: params[:document_id], recordable_type: "TrainingDocument", bucket_id: @activity.id)
+        return render_not_found if recording.nil?
+
+        recording.trash!
+        render json: { notice: I18n.t("my_semisto.academy.documents.deleted") }
+      end
+
+      # L'album photo d'une session (`MySemisto::PhotoAlbumsController`, ISC-269) :
+      # une session de CETTE activité ; vide retire le lien.
+      def album
+        recording = Recording.active.find_by(recordable_type: "ScheduleEntry", bucket_id: @activity.id, recordable_id: params[:session_id])
+        return render_not_found if recording.nil?
+
+        if recording.recordable.update(photo_album_url: params[:photo_album_url].to_s.strip.presence)
+          render json: { notice: I18n.t("my_semisto.academy.album_form.saved") }
+        else
+          render_error("invalid_album", :unprocessable_content, message: I18n.t("my_semisto.academy.album_form.invalid"))
+        end
+      end
+
       private
+
+      # Formateur ET non inscrit (`ActivityRights#can_upload?`) ; sinon 404 opaque.
+      def require_upload!
+        @rights = MySemisto::ActivityRights.for(@member, @activity)
+        render_not_found unless @rights.can_upload?
+      end
 
       def my_participant
         return nil unless MySemisto::ActivityRights.for(@member, @activity).registered?

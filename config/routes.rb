@@ -2717,6 +2717,9 @@ end
       post "my/activities/:id/sessions/:session_id/feedback", to: "my_activities#feedback", constraints: { id: /\d+/, session_id: /\d+/ }
       patch "my/activities/:id/carpooling", to: "my_activities#carpooling", constraints: { id: /\d+/ }
       post "my/activities/:id/carpooling/contact", to: "my_activities#carpooling_contact", constraints: { id: /\d+/ }
+      post "my/activities/:id/documents", to: "my_activities#create_documents", constraints: { id: /\d+/ }
+      delete "my/activities/:id/documents/:document_id", to: "my_activities#destroy_document", constraints: { id: /\d+/, document_id: /\d+/ }
+      patch "my/activities/:id/sessions/:session_id/album", to: "my_activities#album", constraints: { id: /\d+/, session_id: /\d+/ }
       get "my/directory", to: "my_directory#index"
       get "my/directory/:id", to: "my_directory#show", constraints: { id: /\d+/ }
       # v2 : « Mon profil » et « Ma carte de membre », sur MA fiche membre.

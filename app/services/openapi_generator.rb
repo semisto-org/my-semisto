@@ -45,7 +45,9 @@ class OpenapiGenerator
         "post" => {
           "summary" => "Send a file without multipart (JSON clients, MCP): reserve a direct upload. Then PUT the bytes to `upload_url` with `headers` " \
                        "exactly (no token; `curl` is ready to run), and pass `signed_id` in `documents` of an expense or revenue " \
-                       "(POST/PATCH /administratio/expenses|revenues). 422 invalid_upload | too_large (#{ApiDirectUpload::MAX_BYTES / 1.megabyte} MB); " \
+                       "(POST/PATCH /administratio/expenses|revenues). 422 invalid_upload | invalid_purpose | too_large (#{ApiDirectUpload::MAX_BYTES / 1.megabyte} MB, " \
+                       "#{ApiDirectUpload::PURPOSES.map { |k, v| "#{v / 1.megabyte} MB for purpose #{k}" }.join(", ")}); " \
+                       "a file reserved with a purpose attaches only to that use (training_document: POST /my/activities/{id}/documents); " \
                        "on the piece, 422 invalid_signed_id (not reserved by you for this hub) | upload_incomplete (bytes not PUT yet)",
           "requestBody" => {
             "required" => true,
@@ -55,7 +57,8 @@ class OpenapiGenerator
                 "filename" => { "type" => "string" },
                 "byte_size" => { "type" => "integer", "description" => "Exact size in bytes (wc -c < file)" },
                 "checksum" => { "type" => "string", "description" => "Base64 MD5 of the file (openssl md5 -binary file | base64)" },
-                "content_type" => { "type" => "string", "description" => "MIME type; guessed from the filename when absent" }
+                "content_type" => { "type" => "string", "description" => "MIME type; guessed from the filename when absent" },
+                "purpose" => { "type" => "string", "enum" => ApiDirectUpload::PURPOSES.keys, "description" => "Optional use of the file; raises the size cap for it" }
               }
             } } }
           }
@@ -1527,9 +1530,10 @@ class OpenapiGenerator
                      "registration {state, label, amounts} or null (registered only), featured session or null, sessions [session] (when more than one), " \
                      "general_documents [document], documents_empty, carpooling {can_act, mine {place, status {key, label, color}, city, postal_code, country}, " \
                      "options [{key, label, color}], countries [{code, label}], drivers and seekers {title, riders [{id, first_name, place, contactable}]}} or null " \
-                     "(registered only, until the activity is past; riders are anonymised: first name and departure place, never an address), participants [{name, email, phone}] or null (only when the activity shares its directory, and never to a Bearer token), " \
-                     "whatsapp_url, v1_href}. Rich text (notes_html, meals_html, accommodation_html) is sanitized like ActionText. A session is {id, index, topic, dates, state, pill {key, label}, notes_html, practical, album_url, documents, feedback}; " \
-                     "the featured session is {id, state, eyebrow, countdown, heading, dates, rdv, notes_html, practical, album_url, documents, feedback}. feedback is null " \
+                     "(registered only, until the activity is past; riders are anonymised: first name and departure place, never an address), " \
+                     "trainer_tools {max_bytes (per file, the smaller of the deposit and direct upload limits), sessions [{id, label}]} or null (a trainer who is not registered: the deposit, removal and album gestures), participants [{name, email, phone}] or null (only when the activity shares its directory, and never to a Bearer token), " \
+                     "whatsapp_url, v1_href}. Rich text (notes_html, meals_html, accommodation_html) is sanitized like ActionText. A session is {id, index, topic, dates, state, pill {key, label}, notes_html, practical, album_url, album_input (the stored link, for trainer_tools only, else null), documents, feedback}; " \
+                     "the featured session is {id, state, eyebrow, countdown, heading, dates, rdv, notes_html, practical, album_url, album_input, documents, feedback}. feedback is null " \
                      "(not registered, or a session not started yet), {state: open} or {state: done, rating, would_recommend, comment}. practical is " \
                      "{locations [{name, address}], meals_html, accommodation_html, packing []} or null. A document is {id, name, meta, date, download_url}."
       } },
@@ -1580,6 +1584,43 @@ class OpenapiGenerator
             "participant_id" => { "type" => "integer" },
             "message" => { "type" => "string", "maxLength" => 5000 }
           }
+        } } } }
+      } },
+      "/my/activities/{id}/documents" => { "post" => {
+        "summary" => "A trainer's document deposit on the activity (v1 MySemisto::DocumentsController#create, rules of MySemisto::DocumentDeposit): " \
+                     "only a trainer who is not registered (MySemisto::ActivityRights#can_upload?), 404 otherwise; it serves the member sheet and the " \
+                     "trainer space. files are signed_id values from POST /direct_uploads (reserved by me for my current hub). session_id: a session of " \
+                     "this activity, or empty for the general documents. 422 deposit_refused (no file, a file over 200 MB, a session of another activity) " \
+                     "with its message; 422 invalid_signed_id or upload_incomplete; duplicate signed_id values count once, and a file already attached elsewhere is 422 upload_already_used. 403 impersonation_refused while impersonating. Same origin for a " \
+                     "session. Returns 201 with count and notice; read the sheet again.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "content" => { "application/json" => { "schema" => {
+          "type" => "object", "required" => %w[files],
+          "properties" => {
+            "files" => { "type" => "array", "items" => { "type" => "string" } },
+            "session_id" => { "type" => "integer", "nullable" => true },
+            "name" => { "type" => "string" }
+          }
+        } } } }
+      } },
+      "/my/activities/{id}/documents/{document_id}" => { "delete" => {
+        "summary" => "A trainer removes a document of the activity (v1 MySemisto::DocumentsController#destroy): same rights as the deposit; " \
+                     "document_id is the document id of the sheet (its recording); a document of another activity is 404. It goes to the trash. " \
+                     "Returns notice.",
+        "parameters" => [
+          { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+          { "name" => "document_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }
+        ]
+      } },
+      "/my/activities/{id}/sessions/{session_id}/album" => { "patch" => {
+        "summary" => "A trainer sets the photo album link of one session (v1 MySemisto::PhotoAlbumsController#update): same rights as the deposit; " \
+                     "a session of another activity is 404; empty removes the link; 422 invalid_album when it is not a link. Returns notice.",
+        "parameters" => [
+          { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+          { "name" => "session_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }
+        ],
+        "requestBody" => { "content" => { "application/json" => { "schema" => {
+          "type" => "object", "properties" => { "photo_album_url" => { "type" => "string" } }
         } } } }
       } },
       "/my/directory" => { "get" => {
