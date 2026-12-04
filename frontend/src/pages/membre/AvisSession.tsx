@@ -77,19 +77,35 @@ function Formulaire({ activityId, sessionId, onDonne }: { activityId: number; se
   const [recommande, setRecommande] = useState<boolean | null>(null);
   const [mot, setMot] = useState("");
   const [erreur, setErreur, erreurN] = useAlertText();
+  // Le groupe à compléter : ses boutons radio portent l'erreur, le premier prend le focus.
+  const [manque, setManque] = useState<"note" | "recommande" | null>(null);
+  const premiereEtoile = useRef<HTMLInputElement>(null);
+  const premierChoix = useRef<HTMLInputElement>(null);
   const donner = useDonnerAvis(activityId);
+  const erreurId = `${id}-erreur`;
+  const invalide = (groupe: "note" | "recommande") => (manque === groupe && erreur ? { "aria-invalid": true as const, "aria-describedby": erreurId } : {});
 
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
     if (donner.isPending) return;
-    if (note < 1) return setErreur("Donne une note de 1 à 5.");
-    if (recommande === null) return setErreur("Dis-nous si tu recommanderais cette session.");
+    if (note < 1) {
+      setManque("note");
+      setErreur("Donne une note de 1 à 5.");
+      return premiereEtoile.current?.focus();
+    }
+    if (recommande === null) {
+      setManque("recommande");
+      setErreur("Dis-nous si tu recommanderais cette session.");
+      return premierChoix.current?.focus();
+    }
+    setManque(null);
     setErreur(null);
     donner.mutate(
       { sessionId, rating: note, would_recommend: recommande, comment: mot },
       {
         onSuccess: ({ notice }) => onDonne(notice),
         onError: (err) => {
+          setManque(null);
           const message = err instanceof ApiError ? (err.details.error as { message?: unknown } | undefined)?.message : null;
           // Déjà donné (409) : la fiche relue montre l'avis rendu, qui prend le focus et dit pourquoi.
           if (err instanceof ApiError && err.status === 409 && typeof message === "string") return onDonne(message);
@@ -113,7 +129,16 @@ function Formulaire({ activityId, sessionId, onDonne }: { activityId: number; se
               key={i}
               className="relative inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-600"
             >
-              <input type="radio" name={`${id}-note`} value={i} checked={note === i} onChange={() => setNote(i)} className="sr-only" />
+              <input
+                ref={i === 1 ? premiereEtoile : undefined}
+                type="radio"
+                name={`${id}-note`}
+                value={i}
+                checked={note === i}
+                onChange={() => setNote(i)}
+                className="sr-only"
+                {...invalide("note")}
+              />
               <span className="sr-only">{i === 1 ? "1 étoile" : `${i} étoiles`}</span>
               <Etoile pleine={i <= note} size={26} />
             </label>
@@ -133,7 +158,15 @@ function Formulaire({ activityId, sessionId, onDonne }: { activityId: number; se
                 recommande === v ? "border-brand-600 bg-brand-600/10 text-brand-800" : "border-loam-200 text-loam-700"
               }`}
             >
-              <input type="radio" name={`${id}-recommande`} checked={recommande === v} onChange={() => setRecommande(v)} className="sr-only" />
+              <input
+                ref={v ? premierChoix : undefined}
+                type="radio"
+                name={`${id}-recommande`}
+                checked={recommande === v}
+                onChange={() => setRecommande(v)}
+                className="sr-only"
+                {...invalide("recommande")}
+              />
               {libelle}
             </label>
           ))}
@@ -154,7 +187,7 @@ function Formulaire({ activityId, sessionId, onDonne }: { activityId: number; se
         />
       </div>
       {erreur && (
-        <p key={erreurN} role="alert" className="m-0 text-sm font-medium text-[#B01A19]" data-testid="avis-erreur">
+        <p key={erreurN} id={erreurId} role="alert" className="m-0 text-sm font-medium text-[#B01A19]" data-testid="avis-erreur">
           {erreur}
         </p>
       )}

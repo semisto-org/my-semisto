@@ -189,10 +189,21 @@ describe("La fiche d'une activité", () => {
     const form = await screen.findByTestId("avis-formulaire");
     const envoyer = within(form).getByRole("button", { name: "Envoyer mon avis" });
     fireEvent.click(envoyer);
-    expect((await within(form).findByRole("alert")).textContent).toBe("Donne une note de 1 à 5.");
+    const alerte = await within(form).findByRole("alert");
+    expect(alerte.textContent).toBe("Donne une note de 1 à 5.");
+    const etoile1 = within(form).getByRole("radio", { name: "1 étoile" });
+    expect(document.activeElement).toBe(etoile1);
+    for (const r of within(within(form).getByRole("group", { name: "Note globale" })).getAllByRole("radio")) {
+      expect(r.getAttribute("aria-invalid")).toBe("true");
+      expect(r.getAttribute("aria-describedby")).toBe(alerte.id);
+    }
     fireEvent.click(within(within(form).getByRole("group", { name: "Note globale" })).getByRole("radio", { name: "4 étoiles" }));
     fireEvent.click(envoyer);
-    expect((await within(form).findByRole("alert")).textContent).toBe("Dis-nous si tu recommanderais cette session.");
+    const alerte2 = await within(form).findByRole("alert");
+    expect(alerte2.textContent).toBe("Dis-nous si tu recommanderais cette session.");
+    expect(document.activeElement).toBe(within(form).getByRole("radio", { name: "Oui" }));
+    expect(within(form).getByRole("radio", { name: "Non" }).getAttribute("aria-describedby")).toBe(alerte2.id);
+    expect(within(form).getByRole("radio", { name: "4 étoiles" }).hasAttribute("aria-invalid")).toBe(false);
     fireEvent.click(within(within(form).getByRole("group", { name: "Recommanderais-tu cette session ?" })).getByRole("radio", { name: "Non" }));
     fireEvent.change(within(form).getByLabelText("Un commentaire ? (facultatif)"), { target: { value: "Trop court" } });
     expect(appels).toHaveLength(0);
