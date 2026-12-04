@@ -97,6 +97,32 @@ class ApiDirectUploadsTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
   end
 
+  test "un usage déclaré relève le plafond pour lui seul, et le fichier ne s'attache qu'à cet usage" do
+    big = ApiDirectUpload::MAX_BYTES + 1
+    post "/api/v1/direct_uploads", as: :json, headers: @auth,
+         params: { filename: "cours.pdf", byte_size: big, checksum: "abc", purpose: "training_document" }
+    assert_response :created, response.body
+    post "/api/v1/direct_uploads", as: :json, headers: @auth,
+         params: { filename: "cours.pdf", byte_size: TrainingDocument::MAX_FILE_BYTES + 1, checksum: "abc", purpose: "training_document" }
+    assert_equal "too_large", response.parsed_body.dig("error", "code")
+    assert_equal TrainingDocument::MAX_FILE_BYTES, response.parsed_body.dig("error", "max_bytes")
+    post "/api/v1/direct_uploads", as: :json, headers: @auth,
+         params: { filename: "x.pdf", byte_size: 3, checksum: "abc", purpose: "avatar_geant" }
+    assert_equal "invalid_purpose", response.parsed_body.dig("error", "code")
+
+    post "/api/v1/direct_uploads", as: :json, headers: @auth,
+         params: { filename: "cours.pdf", byte_size: @bytes.bytesize, checksum: Digest::MD5.base64digest(@bytes),
+                   content_type: "application/pdf", purpose: "training_document" }
+    reservation = response.parsed_body
+    put_bytes!(reservation)
+    patch "/api/v1/administratio/expenses/#{@expense.id}", as: :json, headers: @auth,
+          params: { documents: [ reservation["signed_id"] ] }
+    assert_equal "invalid_signed_id", response.parsed_body.dig("error", "code"), "un document de formation ne devient pas un justificatif"
+    assert_not @expense.reload.documents.attached?
+    blob = ApiDirectUpload.blob_for!(reservation["signed_id"], user: @user, hub: @hub, purpose: "training_document")
+    assert_equal "cours.pdf", blob.filename.to_s
+  end
+
   test "le multipart d'avant continue de fonctionner" do
     patch "/api/v1/administratio/expenses/#{@expense.id}", headers: @auth,
           params: { document: fixture_file_upload("document.pdf", "application/pdf") }

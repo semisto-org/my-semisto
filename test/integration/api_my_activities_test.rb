@@ -469,7 +469,7 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
 
     f = fiche(a)
     assert_nil f["trainer_space"]
-    assert_equal 100.megabytes, f.dig("trainer_tools", "max_bytes")
+    assert_equal 200.megabytes, f.dig("trainer_tools", "max_bytes")
     assert_equal [ "Les outils · 8 nov. 2026", "La coupe · 9 nov. 2026" ], f.dig("trainer_tools", "sessions").map { _1["label"] }
     assert_equal [ "", "" ], f["sessions"].map { _1["album_input"] }
 
@@ -478,9 +478,20 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
       end
     assert_response :created
     assert_equal({ "count" => 1, "notice" => "1 document ajouté." }, body)
-    doc = TrainingDocument.sole
+    doc = TrainingDocument.find_by!(name: "Programme")
     assert_equal [ "Programme", "trainer", j1.id ], [ doc.name, doc.uploaded_by, doc.schedule_entry_id ]
     assert_equal [ doc.recording.id ], fiche(a)["sessions"].first["documents"].map { _1["id"] }
+
+    # Un même fichier ne porte qu'un document : doublon du lot fondu, blob déjà attaché refusé.
+    double = televerser("double.txt", "Deux fois")
+    post "/api/v1/my/activities/#{a.id}/documents", params: { files: [ double, double ] }, headers: ORIGINE, as: :json
+    assert_equal 1, body["count"]
+    assert_no_difference -> { TrainingDocument.count } do
+      post "/api/v1/my/activities/#{a.id}/documents", params: { files: [ double ] }, headers: ORIGINE, as: :json
+    end
+    assert_response :unprocessable_content
+    assert_equal "upload_already_used", body.dig("error", "code")
+    TrainingDocument.find_by!(name: "double.txt").recording.trash!
 
     post "/api/v1/my/activities/#{a.id}/documents", params: { files: [] }, headers: ORIGINE, as: :json
     assert_response :unprocessable_content

@@ -247,8 +247,8 @@ class MemberActivityScreen
   def trainer_tools
     return nil unless can_upload?
     {
-      # Les octets passent par l'envoi direct (`ApiDirectUpload`) : la plus petite des deux bornes.
-      max_bytes: [ TrainingDocument::MAX_FILE_BYTES, ApiDirectUpload::MAX_BYTES ].min,
+      # Les octets passent par l'envoi direct réservé pour un document de formation (200 Mo, comme la v1).
+      max_bytes: ApiDirectUpload.max_bytes("training_document"),
       sessions: sessions.each_with_index.map do |r, i|
         entry = r.recordable
         topic = r.title.presence || fallback(i + 1)
