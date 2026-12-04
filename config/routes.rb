@@ -639,7 +639,12 @@ Rails.application.routes.draw do
   # Le Playbook de Semisto (2026-10-24) — chapitres et pages, recordables de la
   # spine rangés dans le QG. Les gestes de la spine (corbeille, restauration)
   # passent par `recordings#…`, gardés par les droits du Playbook.
-  get "playbook", to: "playbook#index", as: :playbook
+  # 2026-12 — le Playbook est en React (v2, `/app/playbook`, API
+  # `/api/v1/my/playbook`) : ses écrans v1 sont retirés, leurs adresses y
+  # mènent. Restent en v1 les formulaires `edit` d'un chapitre et d'une page,
+  # pour un texte qui porte des pièces jointes que l'éditeur de l'app ne garde
+  # pas, et les gestes qu'ils postent.
+  get "playbook", to: redirect("/app/playbook"), as: :playbook
   # 2026-10-28 (Michael) — « Outils d'équipe » : la page qui range les outils
   # de toute l'équipe ; la barre latérale pointe vers elle. Les SONDAGES
   # (2026-10-22, ouverts à toute l'équipe le 2026-10-27 : dates façon Doodle ou
@@ -657,17 +662,22 @@ Rails.application.routes.draw do
     get "polls/:id", to: redirect("/app/outils/sondages/%{id}"), as: nil, constraints: { id: /\d+/ }
   end
   get "polls(/*rest)", to: redirect { |p, _| [ "/team-tools/polls", p[:rest] ].compact.join("/") }, format: false
-  get "playbook/trash", to: "playbook#corbeille", as: :playbook_corbeille
-  resources :playbook_chapters, path: "playbook/chapters", only: %i[show new create edit update] do
+  get "playbook/trash", to: redirect("/app/playbook/corbeille"), as: :playbook_corbeille
+  get "playbook/chapters/new", to: redirect("/app/playbook/chapitres/nouveau"), as: :new_playbook_chapter
+  get "playbook/chapters/:id", to: redirect("/app/playbook/chapitres/%{id}"), as: :playbook_chapter, constraints: { id: /\d+/ }
+  get "playbook/chapters/:playbook_chapter_id/pages/new", to: redirect("/app/playbook/chapitres/%{playbook_chapter_id}/pages/nouvelle"),
+                                                           as: :new_playbook_chapter_playbook_page, constraints: { playbook_chapter_id: /\d+/ }
+  get "playbook/pages/:id", to: redirect("/app/playbook/pages/%{id}"), as: :playbook_page, constraints: { id: /\d+/ }
+  get "playbook/pages/:id/history", to: redirect("/app/playbook/pages/%{id}/historique"), as: :historique_playbook_page, constraints: { id: /\d+/ }
+  resources :playbook_chapters, path: "playbook/chapters", only: %i[create edit update] do
     member { patch :deplacer, path: "move" }
-    resources :playbook_pages, path: "pages", only: %i[new create]
+    resources :playbook_pages, path: "pages", only: %i[create]
     resources :coauthors, only: %i[create destroy], controller: "playbook_coauthors"
   end
-  resources :playbook_pages, path: "playbook/pages", only: %i[show edit update] do
+  resources :playbook_pages, path: "playbook/pages", only: %i[edit update] do
     member do
       patch :deplacer, path: "move"
       post :lu, path: "read"
-      get :historique, path: "history"
     end
     resources :comments, only: [ :create ]
   end
@@ -2722,6 +2732,24 @@ end
       get "my/playbook/pages/:id", to: "my_playbook#page", constraints: { id: /\d+/ }
       get "my/playbook/pages/:id/history", to: "my_playbook#history", constraints: { id: /\d+/ }
       post "my/playbook/pages/:id/read", to: "my_playbook#read", constraints: { id: /\d+/ }
+      # v2 : écrire le Playbook (chapitres, co-auteurs, pages, ordre, corbeille).
+      scope "my/playbook", controller: "my_playbook_edition", constraints: { id: /\d+/ } do
+        post "chapters", action: :create_chapter, as: nil
+        get "chapters/:id/edit", action: :edit_chapter
+        patch "chapters/:id", action: :update_chapter
+        patch "chapters/:id/move", action: :move_chapter
+        delete "chapters/:id", action: :trash_chapter
+        post "chapters/:id/coauthors", action: :add_coauthor
+        delete "chapters/:id/coauthors/:user_id", action: :remove_coauthor, constraints: { user_id: /\d+/ }
+        get "chapters/:id/pages/new", action: :new_page
+        post "chapters/:id/pages", action: :create_page
+        get "pages/:id/edit", action: :edit_page
+        patch "pages/:id", action: :update_page
+        patch "pages/:id/move", action: :move_page
+        delete "pages/:id", action: :trash_page
+        get "trash", action: :trash, as: nil
+        post "trash/:id/restore", action: :restore
+      end
       # v2 : les missions des Food Forest Heroes (Espace Membre, lot 5).
       get "my/missions", to: "my_missions#index"
       get "my/missions/journey", to: "my_missions#journey"

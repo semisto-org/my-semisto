@@ -5,7 +5,7 @@ require "test_helper"
 # (`PlaybookTest`) :
 # - l'équipe lit les pages publiées, jamais les brouillons (404) ; l'admin et le
 #   co-auteur les voient, avec leur statut ;
-# - les liens d'écriture v1 : nouveau chapitre et corbeille pour l'admin,
+# - les gestes d'écriture : nouveau chapitre et corbeille pour l'admin,
 #   nouvelle page pour le co-auteur, « Modifier » pour qui peut écrire ;
 # - la page : corps, auteurs, page précédente et suivante, fil, visite notée ;
 # - « J'ai lu » sur une page clé : elle quitte « à lire » ; qui l'a lue, pour
@@ -52,12 +52,13 @@ class ApiMyPlaybookTest < ActionDispatch::IntegrationTest
     assert_equal [ "Prise de décision", "Nos valeurs" ], chapitre["pages"].map { _1["titre"] }
     assert_equal [ "Nos valeurs" ], d["a_lire"].map { _1["titre"] }
     assert_equal "Une page clé à lire", d["a_lire_titre"]
-    assert_nil d["v1"]
-    assert_nil d["sommaire"]["v1"]
+    assert_equal false, d["gestion"]
+    assert_equal false, d["sommaire"]["gestion"]
 
     c = lire("/chapters/#{@chapitre.id}")["playbook_chapter"]
     assert_equal [ "Prise de décision", "Nos valeurs" ], c["pages"].map { _1["titre"] }
-    assert_equal({ "nouvelle_page" => nil, "modifier" => nil }, c["v1"])
+    assert RecordingVisit.exists?(user: @membre, recording: @chapitre), "ouvrir un chapitre compte une visite, comme la v1"
+    assert_equal({ "ecrire" => false, "modifier" => false }, c["gestes"])
 
     get "/api/v1/my/playbook/pages/#{@brouillon.id}"
     assert_response :not_found
@@ -65,31 +66,28 @@ class ApiMyPlaybookTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "l'admin voit les brouillons avec leur statut, et les liens d'écriture de la v1" do
+  test "l'admin voit les brouillons avec leur statut, et ses gestes d'écriture" do
     connecter @admin
     d = lire("")["playbook"]
     pages = d["sommaire"]["chapitres"].sole["pages"]
     assert_equal({ "cle" => "draft", "libelle" => "Brouillon" }, pages.find { _1["titre"] == "Rôles en chantier" }["statut"])
-    assert_equal "/playbook/chapters/new", d["v1"]["nouveau_chapitre"]
-    assert d["v1"]["corbeille"].present?
+    assert d["gestion"]
 
     c = lire("/chapters/#{@chapitre.id}")["playbook_chapter"]
-    assert c["v1"]["nouvelle_page"].present?
-    assert c["v1"]["modifier"].present?
+    assert_equal({ "ecrire" => true, "modifier" => true }, c["gestes"])
 
     p = lire("/pages/#{@brouillon.id}")["playbook_page"]
     assert_equal "Brouillon", p["statut"]["libelle"]
-    assert p["v1"]["modifier"].present?
+    assert p["gestes"]["modifier"]
   end
 
   test "un co-auteur du chapitre écrit des pages mais ne gère pas le chapitre" do
     @chapitre.recordable.coauthorships.create!(user: @membre, granted_by: @admin)
     connecter @membre
     c = lire("/chapters/#{@chapitre.id}")["playbook_chapter"]
-    assert c["v1"]["nouvelle_page"].present?
-    assert_nil c["v1"]["modifier"]
+    assert_equal({ "ecrire" => true, "modifier" => false }, c["gestes"])
     assert_equal [ @membre.display_name ], c["coauteurs"].map { _1["nom"] }
-    assert lire("/pages/#{@brouillon.id}")["playbook_page"]["v1"]["modifier"].present?
+    assert lire("/pages/#{@brouillon.id}")["playbook_page"]["gestes"]["modifier"]
   end
 
   test "la page : corps, auteurs, voisines, fil ; ouvrir la page compte une visite" do
@@ -103,7 +101,8 @@ class ApiMyPlaybookTest < ActionDispatch::IntegrationTest
     assert_equal "Nos valeurs", p["suivante"]["titre"]
     assert_nil p["page_cle"]
     assert_nil p["revision"]
-    assert_nil p["v1"]["modifier"]
+    assert_equal false, p["gestes"]["modifier"]
+    assert p["fil_ouvert"]
     assert_equal @hub.id, p["hub_id"]
     assert p.key?("fil")
     assert RecordingVisit.exists?(user: @membre, recording: @publiee)
@@ -200,5 +199,24 @@ class ApiMyPlaybookTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/playbook", headers: { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s }
     assert_response :forbidden
     assert_equal "insufficient_scope", json.dig("error", "code")
+  end
+
+  # Comme la v1 : commenter et suivre écrivent dans le QG. Un QG `invite_only`
+  # dont on n'est pas membre se lit sans le composeur (la spine refuse 403
+  # `read_only_project`, l'écran v1 aussi).
+  test "un QG invite_only dont on n'est pas membre : on lit la page, le fil se lit sans composeur" do
+    @hub.hq_project.update_columns(access: "invite_only")
+    connecter @membre
+    p = lire("/pages/#{@publiee.id}")["playbook_page"]
+    assert_equal false, p["fil_ouvert"]
+    post "/api/v1/recordings/#{@publiee.id}/comments", params: { body: "<p>Et si ?</p>" }, headers: ORIGINE, as: :json
+    assert_response :forbidden
+    assert_equal "read_only_project", json.dig("error", "code")
+    post "/playbook/pages/#{@publiee.id}/comments", params: { comment: { body: "<p>Et si ?</p>" } }
+    assert_response :forbidden
+    assert_equal 0, @publiee.comments.count
+
+    @hub.hq_project.project_memberships.create!(user: @membre)
+    assert lire("/pages/#{@publiee.id}")["playbook_page"]["fil_ouvert"]
   end
 end

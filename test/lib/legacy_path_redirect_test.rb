@@ -18,15 +18,21 @@ class LegacyPathRedirectTest < ActiveSupport::TestCase
 
   # Le portail My Semisto est monté sous /my ET à la racine de son hôte : un
   # chemin de la racine se vérifie par son jumeau sous /my.
+  # Une redirection du routeur (`get …, to: redirect(…)`) est une cible vivante
+  # aussi, mais `recognize_path` ne connaît que les routes à contrôleur.
   def routed?(path)
     [ path, "/my#{path}" ].any? do |candidate|
-      VERBS.any? do |verb|
+      redirige?(candidate) || VERBS.any? do |verb|
         Rails.application.routes.recognize_path(candidate, method: verb)
         true
       rescue ActionController::RoutingError
         false
       end
     end
+  end
+
+  def redirige?(path)
+    Rails.application.routes.routes.any? { |route| route.app.app.is_a?(ActionDispatch::Routing::Redirect) && route.path.match(path) }
   end
 
   test "every target of the table is a live route" do

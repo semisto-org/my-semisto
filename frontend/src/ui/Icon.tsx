@@ -16,6 +16,7 @@ const PATHS = {
   recherche: "M11 5a6 6 0 1 1 0 12 6 6 0 0 1 0-12zM20 20l-4.5-4.5",
   // Les Sondages : des barres de résultats. La case cochée de la v1
   // (`cadre_icone(:sondages)`) se confondait, dans la barre, avec « Mes tâches ».
+  playbook: "M5 4.5h9.5a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h9.5M8.5 8h5M8.5 11h5M19 7v13",
   sondages: "M4 20h16M7 20v-6M12 20V6M17 20v-9",
   // L'aperçu d'une fiche (le tiroir de la liste des Contacts).
   oeil: "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
