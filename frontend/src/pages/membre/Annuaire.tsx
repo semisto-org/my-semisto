@@ -38,7 +38,8 @@ export function Annuaire() {
   const [vue, setVue] = useState<"visages" | "carte">("visages");
   const [carteOuverte, setCarteOuverte] = useState(false);
   const [texte, setTexte] = useState("");
-  const q = useDeferredValue(texte.trim().toLowerCase());
+  const cherche = useDeferredValue(texte.trim());
+  const q = cherche.toLowerCase();
   const [competence, setCompetence] = useState<{ cle: string; libelle: string } | null>(null);
   const d = annuaire.data;
 
@@ -127,7 +128,7 @@ export function Annuaire() {
     );
 
   const filtre = q || competence;
-  const nomDuFiltre = [q && `« ${texte.trim()} »`, competence && `« ${competence.libelle} »`].filter(Boolean).join(" et ");
+  const nomDuFiltre = [cherche && `« ${cherche} »`, competence && `« ${competence.libelle} »`].filter(Boolean).join(" et ");
 
   return (
     <div data-testid="annuaire">
@@ -244,7 +245,7 @@ export function Annuaire() {
             </div>
           ) : visibles.length === 0 ? (
             <p className="mt-6 text-center text-[var(--mh-ink-70)]" data-testid="dir-no-results">
-              {q ? `Aucun résultat pour « ${texte.trim()} »` : `Aucun membre pour la compétence « ${competence?.libelle} »`}
+              {q ? `Aucun résultat pour « ${cherche} »` : `Aucun membre pour la compétence « ${competence?.libelle} »`}
             </p>
           ) : (
             <div className="mt-6 space-y-8">

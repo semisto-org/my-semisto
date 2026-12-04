@@ -310,10 +310,21 @@ button.an-tag[aria-pressed="true"] {
     grid-template-columns: minmax(0, 1fr) 20rem;
   }
 }
+/* Même cause dans le panneau : les lignes (texte sans retour) élargiraient la grille. */
+.dm-rows {
+  grid-template-columns: minmax(0, 1fr);
+}
+.dm-row {
+  min-width: 0;
+}
 .an-map .leaflet-control-zoom a {
   width: 44px;
   height: 44px;
   line-height: 44px;
+}
+/* La note de confidentialité laisse la place aux boutons de zoom élargis. */
+.dm-privacy {
+  max-width: calc(100% - 84px);
 }
 .dm-commune,
 .dm-back {
