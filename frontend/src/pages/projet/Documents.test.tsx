@@ -298,7 +298,7 @@ describe("Documents d'un projet", () => {
     stub();
     renderPage("/projets/7/documents");
     const encart = await screen.findByRole("region", { name: "Continuer la rédaction…" });
-    expect(within(encart).getByRole("link", { name: "Compte rendu de juin" })).toHaveAttribute("href", "/ouvrir/brouillon/41");
+    expect(within(encart).getByRole("link", { name: "Compte rendu de juin" })).toHaveAttribute("href", "/projets/7/documents/nouveau?dossier=100&brouillon=41");
     expect(within(encart).getByText("Premières lignes")).toBeInTheDocument();
     expect(within(encart).getAllByRole("listitem")).toHaveLength(1);
   });

@@ -115,13 +115,14 @@ class PotCommunTest < ActionDispatch::IntegrationTest
   test "Finances › Qui fait vivre quoi : les pots" do
     financio_grant!(@member)
     connecte!(@member)
-    get financio_poles_path
-    assert_select "[data-testid=financio-pots-empty]"
+    get "/api/v1/my/finances/poles", as: :json
+    assert_equal false, JSON.parse(response.body).dig("finances_poles", "pots", "any")
 
     PoleContribution.for(@activity, net_cents: 40_000).close!(by: @admin)
-    get financio_poles_path
-    assert_select "[data-testid=financio-pot-common]", text: /200/
-    assert_select "[data-testid=financio-pot-pole]", text: /Academy/
+    get "/api/v1/my/finances/poles", as: :json
+    pots = JSON.parse(response.body).dig("finances_poles", "pots", "items")
+    assert_match(/200/, pots.find { _1["kind"] == "common" }["value"])
+    assert_match(/Academy/, pots.find { _1["kind"] == "pole" }["label"])
   end
 
   # ── L'API ───────────────────────────────────────────────────────────────────

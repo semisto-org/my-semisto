@@ -1,14 +1,25 @@
 require "test_helper"
 
-# Phase 16 — CHAQUE écran de la lentille Finances rend, pour chaque choix de
-# structure, sur un décor qui a quelque chose à dire. Puis les promesses qui
-# se lisent à l'écran : la lecture seule, les noms, la projection, la dépense
-# prévue, le Reporting d'un projet de design.
+# Phase 16, puis F8 : les écrans de la lentille Finances sont en v2 (React,
+# /app/finances), servis par l'API de l'écran (`/api/v1/my/finances/...`). Ce
+# banc garde les promesses que la v1 tenait à l'écran, lues dans ce que l'API
+# donne à l'écran : la lecture seule, les noms, la projection, la dépense
+# prévue. Les adresses v1 mènent à la v2, requête comprise. Restent en Rails
+# et se testent ici tels quels : le Reporting d'un projet de design, l'onglet
+# Reporting du Design Labs Dashboard, Réglages › Finances, l'export CSV du
+# budget et les gestes de la dépense prévue.
 class FinancioScreensTest < ActionDispatch::IntegrationTest
   include FinancioTestHelper
 
-  SCREENS = %i[financio_root_path financio_treasury_path financio_ledger_path financio_pieces_path financio_poles_path
-               financio_mileage_path financio_semos_path financio_decide_path financio_unit_costs_path financio_method_path].freeze
+  # L'adresse v1, son écran v2, et la clé de son API.
+  SCREENS = {
+    financio_root_path: [ "/app/finances", "overview" ], financio_treasury_path: [ "/app/finances/treasury", "treasury" ],
+    financio_ledger_path: [ "/app/finances/ledger", "ledger" ], financio_pieces_path: [ "/app/finances/pieces", "pieces" ],
+    financio_poles_path: [ "/app/finances/poles", "poles" ], financio_mileage_path: [ "/app/finances/mileage", "mileage" ],
+    financio_semos_path: [ "/app/finances/semos", "semos" ], financio_decide_path: [ "/app/finances/decide", "decide" ],
+    financio_unit_costs_path: [ "/app/finances/costs-and-budget", "unit_costs" ], financio_method_path: [ "/app/finances/method", "method" ]
+  }.freeze
+  ROOTS = { "method" => "finances_method" }.freeze
 
   setup do
     @hub = hubs(:wallonie)
@@ -20,51 +31,71 @@ class FinancioScreensTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  test "chaque écran rend, pour chaque structure et pour toutes" do
+  def finances(key, **params)
+    get "/api/v1/my/finances/#{key}", params: params, as: :json
+    assert_response :success, "#{key} #{params.inspect} : #{response.status}"
+    JSON.parse(response.body).fetch(ROOTS.fetch(key, "finances_#{key}"))
+  end
+
+  test "chaque écran répond, pour chaque structure et pour toutes" do
     [ nil, @world[:structure].id, structures(:yggdrasil).id, "all" ].each do |structure_id|
-      SCREENS.each do |screen|
-        get public_send(screen, structure_id: structure_id)
-        assert_response :success, "#{screen} (structure #{structure_id.inspect}) : #{response.status}"
-        assert_select "[data-testid=financio-nav]"
+      SCREENS.each_value do |(_, key)|
+        page = finances(key, **{ structure_id: structure_id }.compact)
+        assert page.dig("frame", "nav").any?, "#{key} (structure #{structure_id.inspect}) sans navigation"
       end
     end
   end
 
+  test "chaque adresse v1 mène à son écran v2, avec la même requête" do
+    SCREENS.each do |helper, (v2, _)|
+      get public_send(helper)
+      assert_response :moved_permanently
+      assert_redirected_to v2
+      get public_send(helper, structure_id: "all", period: "last_year")
+      assert_redirected_to "#{v2}?period=last_year&structure_id=all"
+    end
+    get "/financio/planned-expenses/new?structure_id=all"
+    assert_redirected_to "/app/finances/planned-expenses/new?structure_id=all"
+  end
+
   test "En bref : la phrase d'état, les quatre chiffres, la courbe" do
-    get financio_root_path
-    assert_select "[data-testid=financio-verdict]"
-    assert_select "[data-testid=kpi-available]", text: /\d/
-    assert_select "[data-testid=kpi-autonomy]"
-    assert_select "[data-testid=kpi-result]"
-    assert_select "[data-testid=kpi-outstanding]", text: /1[[:space:]]000[[:space:]]€/ # la conférence confirmée, pas encore encaissée
-    assert_select "[data-testid=financio-treasury-chart] svg path"
+    page = finances("overview")
+    assert page.dig("verdict", "text").present?
+    assert_match(/\d/, page.dig("kpis", "available", "value"))
+    assert page.dig("kpis", "autonomy", "value").present?
+    assert page.dig("kpis", "result", "value").present?
+    # la conférence confirmée, pas encore encaissée
+    assert_match(/1[[:space:]]000[[:space:]]€/, page.dig("kpis", "outstanding", "to_collect", "value"))
+    assert_match(/\AM/, page.dig("chart", "line"))
   end
 
   test "Trésorerie : la projection compte la dépense prévue, et la facture en retard est signalée" do
-    get financio_treasury_path
-    assert_select "[data-testid=financio-projection]", text: /1[[:space:]]200[[:space:]]€/
-    assert_select "[data-testid=financio-receivables]", text: /jours de retard/
-    assert_select "[data-testid=financio-planned]", text: /Stand au salon/
+    page = finances("treasury")
+    planned = page.dig("projection", "rows").find { _1["key"] == "planned" }
+    assert_match(/1[[:space:]]200[[:space:]]€/, planned["cells"].first["value"])
+    assert_match(/jours de retard/, page.dig("receivables", "items").first["late"])
+    assert_includes page.dig("planned", "items").map { _1["name"] }, "Stand au salon"
   end
 
   test "Recettes et dépenses : « pour 100 € », catégories, et « Non classé » dit tel quel" do
-    get financio_ledger_path
-    assert_select "[data-testid=financio-hundred]"
-    assert_select "[data-testid=financio-lines-revenues]", text: /Non classé/
-    assert_select "[data-testid=financio-team]"
+    page = finances("ledger")
+    assert_equal %w[revenues expenses], page["hundred"].map { _1["key"] }
+    revenues = page["lines"].find { _1["key"] == "revenues" }
+    assert_includes revenues["items"].map { _1["label"] }, "Non classé"
+    assert page["team"].present?
   end
 
   test "Pièces : en lecture, sans lien d'édition vers Administratif" do
-    get financio_pieces_path(kind: "expenses")
-    assert_select "[data-testid=financio-piece]", minimum: 3
-    assert_select "a[href*='/administratio/']", count: 0
-    assert_select "[data-testid=financio-pieces]", text: /Manquant/
+    page = finances("pieces", kind: "expenses")
+    assert_operator page["pieces"].size, :>=, 3
+    assert_includes page["pieces"].map { _1["missing"] }, "Manquant"
+    assert_no_match %r{/administratio/}, response.body
   end
 
   test "Pôles : la cascade et une carte par pôle actif" do
-    get financio_poles_path
-    assert_select "[data-testid=financio-step]", minimum: 3
-    assert_select "[data-testid=financio-pole-card]", minimum: 2
+    page = finances("poles")
+    assert_operator page.dig("waterfall", "bars").size, :>=, 3
+    assert_operator page["cards"].size, :>=, 2
   end
 
   # Vu en prod le 28/09 : la Pépinière-école, dont les ventes ne créent pas de
@@ -74,13 +105,12 @@ class FinancioScreensTest < ActionDispatch::IntegrationTest
     pots = @hub.expenses.create!(name: "Pots", amount_excl_vat_cents: 21_800, vat_rate: "0", status: "paid",
                                  invoice_date: Date.current - 3, structure: @world[:structure])
     pots.pole_ids = [ nursery.id ]
-    get financio_poles_path
-    assert_select "[data-testid=financio-pole-card][data-unlinked=true]", count: 1 do |cards|
-      assert_match "Pépinière-école", cards.first.text
-      assert_select cards.first, "[data-testid=financio-pole-unlinked]"
-      assert_no_match(/−[[:space:]]?218/, cards.first.text)
-    end
-    assert_select "[data-testid=financio-pole-card][data-unlinked=false]", minimum: 2
+    cards = finances("poles")["cards"]
+    unlinked = cards.select { _1["unlinked"] }
+    assert_equal [ "Pépinière-école" ], unlinked.map { _1["label"] }
+    assert unlinked.sole["unlinked_text"].present?
+    assert_no_match(/−[[:space:]]?218/, unlinked.sole.to_json)
+    assert_operator cards.count { !_1["unlinked"] }, :>=, 2
   end
 
   test "Design Lab : le projet, son devis, ce qu'il rapporte par heure" do
@@ -112,22 +142,25 @@ class FinancioScreensTest < ActionDispatch::IntegrationTest
   end
 
   test "Déplacements : les km de la personne qui conduit, sans aucun nom dans les voitures multiples" do
-    get financio_mileage_path
-    assert_select "[data-testid=financio-km-total]", text: /120[[:space:]]km/
-    assert_select "[data-testid=financio-km-drivers]"
+    page = finances("mileage")
+    assert_match(/120[[:space:]]km/, page["kpis"].find { _1["key"] == "km" }["value"])
+    assert page.dig("drivers", "items").present?
+    assert page.dig("shared", "items").all? { (_1.keys & %w[name driver drivers people]).empty? }
   end
 
   test "Semos : fermés, l'écran le dit ; ouverts, les totaux sans aucun solde individuel" do
-    get financio_semos_path
-    assert_select "[data-testid=financio-semos-not-open]"
+    page = finances("semos")
+    assert_equal false, page["open"]
+    assert page["not_open"].present?
 
     @hub.semos_policies.create!(SemosPolicy::RATIFIED_2026_09_20.merge(effective_from: Date.current.beginning_of_month))
     Semos::Wallet.activate!(members(:one_member), accepted_version: SemosCharter::VERSION)
-    get financio_semos_path
-    assert_select "[data-testid=financio-semos-circulation]", text: /5 Semos/
-    assert_select "[data-testid=financio-semos-pot]", text: /0 Semos/
-    assert_select "[data-testid=financio-semos-chain]", text: /chaîne d'empreintes intacte/
-    assert_select "[data-testid=financio-semos-month]", 1
+    page = finances("semos")
+    kpis = page["kpis"].index_by { _1["key"] }
+    assert_match(/5 Semos/, kpis["circulation"]["value"])
+    assert_match(/0 Semos/, kpis["pot"]["value"])
+    assert page.dig("chain", "ok")
+    assert_equal 1, page.dig("months", "rows").size
     assert_no_match members(:one_member).name.to_s, response.body if members(:one_member).name.present?
   end
 
@@ -145,15 +178,14 @@ class FinancioScreensTest < ActionDispatch::IntegrationTest
                            recordable: Timesheet.new(user: user, hours: hours, billable: false, worked_on: ouverture - 40))
       end
     end
-    get financio_semos_path
-    assert_select "[data-testid=financio-semos-history]", text: /120 h/
-    assert_select "[data-testid=financio-semos-history]", text: /2 personnes, 1 avec portefeuille/
-    assert_select "[data-testid=financio-semos-history-granted]", text: "0 Semos"
+    history = finances("semos")["history"].to_json
+    assert_match(/120 h/, history)
+    assert_match(/2 personnes, 1 avec portefeuille/, history)
+    assert_match(/"0 Semos"/, history)
   end
 
   test "Décider : les signaux sont calculés" do
-    get financio_decide_path
-    assert_select "[data-testid=financio-signal-late_receivables]"
+    assert_includes finances("decide").dig("signals", "items").map { _1["key"] }, "late_receivables"
   end
 
   test "Coûts et budget : l'export CSV du projet de budget" do
@@ -164,17 +196,17 @@ class FinancioScreensTest < ActionDispatch::IntegrationTest
   end
 
   test "Méthode : les dates sont lues en base" do
-    get financio_method_path
-    assert_select "[data-testid=financio-source-bank]", text: /#{I18n.l(Date.current - 1, format: :long)}/
+    bank = finances("method").dig("sources", "items").find { _1["key"] == "bank" }
+    assert_includes bank["last"], I18n.l(Date.current - 1, format: :long)
   end
 
   # ISC-1552 — recettes 5 000 + 1 000 + 9 200 ; dépenses 1 500 + 600 + 1 850,
   # la dépense prévue (1 200) sortie à sa marche.
   test "Méthode : le pont avec Administratif retombe sur les chiffres de la lentille" do
-    get financio_method_path
-    assert_select "[data-testid=financio-bridge-unrealized] [role=cell]", text: /1[[:space:]]200[[:space:]]€/
-    assert_select "[data-testid=financio-bridge-lens] [role=cell]", text: /15[[:space:]]200[[:space:]]€/
-    assert_select "[data-testid=financio-bridge-lens] [role=cell]", text: /3[[:space:]]950[[:space:]]€/
+    rows = finances("method").dig("bridge", "rows").index_by { _1["key"] }
+    assert_match(/1[[:space:]]200[[:space:]]€/, rows["unrealized"]["expenses"])
+    assert_match(/15[[:space:]]200[[:space:]]€/, rows["lens"]["revenues"])
+    assert_match(/3[[:space:]]950[[:space:]]€/, rows["lens"]["expenses"])
   end
 
   test "Reporting d'un projet de design : l'argent et le temps" do
@@ -262,9 +294,9 @@ class FinancioScreensTest < ActionDispatch::IntegrationTest
   test "« Poser une question » mène au fil de messages du QG" do
     hq = @hub.hq_project || Project.create!(hub: @hub, name: "QG", kind: "hq", creator: users(:one), access: "all_access")
     board = (hq.tools.find_by(kind: "message_board") || hq.install_tool!(kind: "message_board", creator: users(:one))).root_recording
-    get financio_decide_path
-    assert_select "[data-testid=financio-decide-ask][href=?]", new_message_board_message_path(board)
-    assert_select "[data-testid=financio-ask][href=?]", new_message_board_message_path(board)
+    page = finances("decide")
+    assert_equal new_message_board_message_path(board), page.dig("actions", "ask_url")
+    assert_equal new_message_board_message_path(board), page.dig("frame", "ask_url")
   end
 
   test "Réglages › Finances : un admin règle le seuil et le taux" do
@@ -292,28 +324,5 @@ class FinancioScreensTest < ActionDispatch::IntegrationTest
   test "Réglages › Finances est réservé aux admins" do
     patch hub_settings_finances_path, params: { financio: { safety_months: "9" } }
     assert_equal 3.0, Financio::Settings.safety_months(@hub.reload)
-  end
-
-  test "signaler puis retirer une dépense prévue" do
-    assert_difference -> { @hub.expenses.where(status: "planned").count }, +1 do
-      post financio_planned_expenses_path, params: { expense: { name: "Brochure", amount_excl_vat_euros: "900", payment_date: Date.current + 20,
-                                                                structure_id: @world[:structure].id } }
-    end
-    expense = @hub.expenses.find_by!(name: "Brochure")
-    assert_equal "planned", expense.status
-    assert_equal @user, expense.requested_by
-    get financio_treasury_path
-    assert_select "[data-testid=financio-planned]", text: /Brochure/
-
-    assert_difference -> { @hub.expenses.count }, -1 do
-      delete financio_planned_expense_path(expense)
-    end
-  end
-
-  test "on ne retire pas la dépense prévue d'un autre" do
-    other = @world[:planned]
-    assert_no_difference -> { @hub.expenses.count } do
-      delete financio_planned_expense_path(other)
-    end
   end
 end

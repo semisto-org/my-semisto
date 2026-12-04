@@ -182,6 +182,17 @@ class ShellVisualParityTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "une lentille entièrement en v2 mène à son app React, et à rien d'autre" do
+    ouvrir_toutes_les_lentilles
+    assert_not_empty Interface::SPA_SHELLS
+    Interface::SPA_SHELLS.each do |key|
+      assert_includes Interface::SHELLS, key, "#{key} n'est pas une lentille du registre"
+      get Interface.path(key)
+      assert_response :moved_permanently, key
+      assert_match %r{\Ahttp://[^/]+/app/}, response.location, "#{key} : la racine doit mener à la v2"
+    end
+  end
+
   # Le fil doit dire le nom de la lentille — c'est le minimum exigé par #577.
   # Une barre vide passerait la probe ci-dessus tout en n'apprenant rien.
   test "le fil de chaque lentille nomme la lentille" do
@@ -202,7 +213,10 @@ class ShellVisualParityTest < ActionDispatch::IntegrationTest
   # Les sept lentilles de la constellation. Projecto est exclu : il vit à la
   # racine, sous le layout `application`, et il est déjà couvert plus haut par
   # la probe des écrans d'outil.
-  LENTILLES = (Interface::SHELLS - %w[projecto]).freeze
+  # Une lentille entièrement en v2 (`Interface::SPA_SHELLS`) n'a plus d'écran
+  # Rails où lire sa barre : elle sort des probes, et le test « sa racine mène
+  # à la v2 » la garde.
+  LENTILLES = (Interface::SHELLS - %w[projecto] - Interface::SPA_SHELLS).freeze
   # Administratif façon Stripe (2026-10-20) — Administratif a sa propre coquille :
   # sa barre latérale dit où l'on est, il n'a ni panneau ni barre permanente.
   COQUILLES_PROPRES = %w[administratio].freeze

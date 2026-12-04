@@ -1,4 +1,4 @@
-# 4422 em dashes left, file by file (no_em_dash_lint_test.rb).
+# 4399 em dashes left, file by file (no_em_dash_lint_test.rb).
 app/views/academio/_header.html.erb: 1
 app/views/academio/_nav.html.erb: 12
 app/views/academio/activities/_frise.html.erb: 1
@@ -293,28 +293,10 @@ app/views/everything/index.html.erb: 2
 app/views/everything/screen.html.erb: 10
 app/views/experience_mailer/_frame.html.erb: 1
 app/views/financio/_calcul.html.erb: 2
-app/views/financio/_coverage_note.html.erb: 1
-app/views/financio/_freshness.html.erb: 1
-app/views/financio/_header.html.erb: 2
 app/views/financio/_kpi.html.erb: 2
-app/views/financio/_nav.html.erb: 1
-app/views/financio/_period_switcher.html.erb: 1
-app/views/financio/_structure_switcher.html.erb: 1
-app/views/financio/_treasury_chart.html.erb: 1
-app/views/financio/decide/show.html.erb: 1
 app/views/financio/design_lab/_balance.html.erb: 1
 app/views/financio/design_lab/_loss_badge.html.erb: 1
 app/views/financio/design_lab/_net_chart.html.erb: 1
-app/views/financio/home/show.html.erb: 1
-app/views/financio/ledger/show.html.erb: 1
-app/views/financio/methodology/show.html.erb: 2
-app/views/financio/mileage/show.html.erb: 1
-app/views/financio/pieces/index.html.erb: 1
-app/views/financio/planned_expenses/new.html.erb: 1
-app/views/financio/poles/show.html.erb: 2
-app/views/financio/semos/show.html.erb: 2
-app/views/financio/treasury/show.html.erb: 1
-app/views/financio/unit_costs/show.html.erb: 1
 app/views/folders/show.html.erb: 4
 app/views/forward_reply_mailer/reply.html.erb: 2
 app/views/hill_charts/_board.html.erb: 7

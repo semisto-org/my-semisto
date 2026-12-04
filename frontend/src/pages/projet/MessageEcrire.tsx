@@ -10,6 +10,7 @@ import {
   type ModeNotification,
   type NouveauMessage as Envoi,
 } from "../../api/projectMessage";
+import { champDateHeure } from "../../lib/dates";
 import { ouvrirRecording } from "../../lib/v1";
 import { type EditeurHandle } from "../messagerie/EditeurRiche";
 import { texteDe } from "../messagerie/riche";
@@ -120,7 +121,9 @@ export function NouveauMessage() {
   const valide = Number.isInteger(projetId) && projetId > 0;
   const [params] = useSearchParams();
   const tableauDemande = params.get("tableau");
-  const requete = useComposeurMessage(projetId, tableauDemande);
+  // « Continuer la rédaction » : mon brouillon rouvert ici (`?brouillon=`).
+  const brouillonDemande = params.get("brouillon");
+  const requete = useComposeurMessage(projetId, tableauDemande, brouillonDemande);
   const h1 = useRef<HTMLHeadingElement>(null);
   // Arriver sur l'écran pose le focus sur son titre (navigation dans l'app).
   useEffect(() => h1.current?.focus(), []);
@@ -138,12 +141,14 @@ export function NouveauMessage() {
           texte={
             refus?.code === "read_only_project"
               ? "Tu lis ce projet sans pouvoir y écrire : tu ne peux pas y publier de message."
-              : "Ce tableau de messages est introuvable, ou tu n'y as pas accès."
+              : brouillonDemande
+                ? "Ce brouillon est introuvable : il a peut-être déjà été publié ou supprimé."
+                : "Ce tableau de messages est introuvable, ou tu n'y as pas accès."
           }
         />
       ) : c ? (
         <>
-          <Entete retour={retour} retourLibelle={c.board.title} projet={c.project.name} titre="Nouveau message" h1={h1} />
+          <Entete retour={retour} retourLibelle={c.board.title} projet={c.project.name} titre={c.draft ? "Reprendre le brouillon" : "Nouveau message"} h1={h1} />
           <FormulaireNouveau projetId={projetId} retour={retour} composeur={c} />
         </>
       ) : (
@@ -171,12 +176,14 @@ function FormulaireNouveau({
   const editeur = useRef<EditeurHandle>(null);
   const champTitre = useRef<HTMLInputElement>(null);
   const champDate = useRef<HTMLInputElement>(null);
-  const [titre, setTitre] = useState("");
-  const [categorie, setCategorie] = useState("");
-  const [corps, setCorps] = useState("");
-  const [mode, setMode] = useState<ModeNotification>("subscribers");
-  const [choisis, setChoisis] = useState<number[]>([]);
-  const [date, setDate] = useState("");
+  // Un brouillon rouvert remplit le formulaire avec ce qu'il a retenu.
+  const b = composeur.draft;
+  const [titre, setTitre] = useState(b?.title ?? "");
+  const [categorie, setCategorie] = useState(b?.message_category_id ? String(b.message_category_id) : "");
+  const [corps, setCorps] = useState(b?.body ?? "");
+  const [mode, setMode] = useState<ModeNotification>(b?.notify_mode ?? "subscribers");
+  const [choisis, setChoisis] = useState<number[]>(b?.notify_user_ids ?? []);
+  const [date, setDate] = useState(b?.publish_at ? champDateHeure(b.publish_at, b.time_zone) : "");
   const [erreurs, setErreurs] = useState<Erreurs>({});
   const [nErreurs, setNErreurs] = useState(0);
   const [alerte, setAlerte, nAlerte] = useAlerte();
@@ -211,6 +218,7 @@ function FormulaireNouveau({
         notifyUserIds: choisis,
         action,
         publishAt: date,
+        draftId: b?.id,
       },
       {
         onSuccess: (r) => {
@@ -260,7 +268,7 @@ function FormulaireNouveau({
         occupe={occupe}
         champTitre={champTitre}
       />
-      <Corps ids={ids} editeur={editeur} initial="" erreur={erreurs.corps} cle={nErreurs} onChange={setCorps} />
+      <Corps ids={ids} editeur={editeur} initial={b?.body ?? ""} erreur={erreurs.corps} cle={nErreurs} onChange={setCorps} />
 
       <ChoixNotification
         ids={ids}

@@ -19,6 +19,10 @@ export type Tache = {
   // Under a project's To-dos tool: opens on the React page.
   in_todoset?: boolean;
   completed_at?: string | null;
+  // « Déplacer » (TaskMove) : seule une to-do de liste se déplace d'ici ;
+  // `place` est la destination où elle est déjà.
+  deplacable?: boolean;
+  place?: string | null;
 };
 
 export type Rappel = { id: number; title: string; due_on: string | null; hub_id: number; completed_at: string | null };
@@ -55,7 +59,7 @@ export function useConfiees(enabled: boolean) {
   });
 }
 
-function useGeste<V>(appel: (v: V) => Promise<unknown>) {
+function useGeste<V, R = unknown>(appel: (v: V) => Promise<R>) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: appel,
@@ -82,4 +86,56 @@ export function useCocherRappel() {
   return useGeste((r: { id: number; hubId: number; fait: boolean }) =>
     api(`/my/reminders/${r.id}`, { method: "PATCH", body: { personal_reminder: { completed: r.fait } }, hubId: r.hubId }),
   );
+}
+
+// Ce que la création rapide et « Déplacer » proposent, hub par hub
+// (GET /my/tasks/choices) : les gestes se jouent dans le hub choisi.
+export type ChoixReunion = { id: number; title: string; date: string; organizes: boolean };
+export type ChoixDestination = { project: string; entries: { value: string; label: string }[] };
+export type ChoixHub = HubRef & { projects: HubRef[]; meetings: ChoixReunion[]; destinations: ChoixDestination[] };
+
+export function useChoix(enabled: boolean) {
+  return useQuery({
+    queryKey: [...base, "choix"],
+    queryFn: ({ signal }) => api<{ my_task_choices: { hubs: ChoixHub[] } }>("/my/tasks/choices", { signal }).then((r) => r.my_task_choices.hubs),
+    enabled,
+  });
+}
+
+export type Destination = "project" | "meeting" | "reminder";
+export type NouvelleTache = {
+  hubId: number;
+  title: string;
+  destination: Destination;
+  due_on?: string | null;
+  project_id?: number | null;
+  schedule_entry_id?: number | null;
+};
+export type CompteRendu = { destination: Destination; message: string; id?: number; url?: string };
+
+export function useCreerTache() {
+  return useGeste(({ hubId, ...corps }: NouvelleTache) =>
+    api<{ my_task: CompteRendu }>("/my/tasks", { method: "POST", body: corps, hubId }).then((r) => r.my_task),
+  );
+}
+
+export function useDeplacer() {
+  return useGeste((t: { id: number; hubId: number | null; destination: string }) =>
+    api<{ my_task: { id: number; place: string; message: string } }>(`/my/tasks/${t.id}/move`, {
+      method: "PATCH",
+      body: { destination: t.destination },
+      hubId: t.hubId,
+    }).then((r) => r.my_task),
+  );
+}
+
+// Ranger un rappel : il naît en to-do dans la destination, le rappel s'efface.
+export function useRangerRappel() {
+  return useGeste((r: { id: number; hubId: number; destination: string }) =>
+    api(`/my/reminders/${r.id}/move`, { method: "POST", body: { destination: r.destination }, hubId: r.hubId }),
+  );
+}
+
+export function useArchiver() {
+  return useGeste((t: { id: number; hubId: number | null }) => api(`/recordings/${t.id}/archive`, { method: "POST", hubId: t.hubId }));
 }

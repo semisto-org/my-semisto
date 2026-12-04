@@ -1,3 +1,4 @@
+import type { BrouillonRepris } from "./projectMessage";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 import type { FilDuRecording, Personne } from "./recordingThread";
@@ -34,17 +35,22 @@ export type ComposeurDocument = {
   vault: { id: number; title: string };
   subscribers: { id: number; name: string }[];
   people: { id: number; name: string }[];
+  // Mon brouillon rouvert (`?brouillon=`), absent sinon.
+  draft?: BrouillonRepris;
 };
 
 // Les adresses des écrans v2 d'un coffre.
 export const lienDuDocument = (projetId: number, documentId: number) => `/projets/${projetId}/documents/document/${documentId}`;
 export const lienDuDossier = (projetId: number, dossierId: number) => `/projets/${projetId}/documents/${dossierId}`;
 export const lienNouveauDocument = (projetId: number, dossierId: number) => `/projets/${projetId}/documents/nouveau?dossier=${dossierId}`;
+// Reprendre mon brouillon de ce dossier dans le composeur.
+export const lienBrouillonDocument = (projetId: number, dossierId: number, brouillonId: number) =>
+  `${lienNouveauDocument(projetId, dossierId)}&brouillon=${brouillonId}`;
 
 export const projectDocumentKey = (projetId: number, documentId: number) => ["project-document", projetId, documentId] as const;
 // Les listes à recharger après un geste : l'onglet Documents (tous ses dossiers)
 // et mes brouillons.
-export const LISTES_DOCUMENTS = [["coffre-dossier"], ["brouillons"]] as const;
+export const LISTES_DOCUMENTS = [["coffre-dossier"], ["brouillons"], ["mes-brouillons"]] as const;
 
 export function useDocumentDuProjet(projetId: number, documentId: number) {
   return useQuery<DocumentDuProjet>({
@@ -55,13 +61,17 @@ export function useDocumentDuProjet(projetId: number, documentId: number) {
   });
 }
 
-export function useComposeurDocument(projetId: number, dossierId: string | null) {
+export function useComposeurDocument(projetId: number, dossierId: string | null, brouillonId: string | null = null) {
+  const q = new URLSearchParams();
+  if (dossierId) q.set("vault_id", dossierId);
+  if (brouillonId) q.set("draft_id", brouillonId);
+  const qs = q.toString();
   return useQuery<ComposeurDocument>({
-    queryKey: ["project-document-composer", projetId, dossierId],
+    queryKey: ["project-document-composer", projetId, dossierId, brouillonId],
     queryFn: ({ signal }) =>
-      api<{ document_composer: ComposeurDocument }>(`/my/projects/${projetId}/documents/new${dossierId ? `?vault_id=${encodeURIComponent(dossierId)}` : ""}`, {
-        signal,
-      }).then((r) => r.document_composer),
+      api<{ document_composer: ComposeurDocument }>(`/my/projects/${projetId}/documents/new${qs ? `?${qs}` : ""}`, { signal }).then(
+        (r) => r.document_composer,
+      ),
     enabled: Number.isInteger(projetId) && projetId > 0,
     // Le composeur ne se recharge pas sous les doigts de qui écrit.
     refetchOnWindowFocus: false,
@@ -76,6 +86,8 @@ export type NouveauDocument = {
   notifyUserIds: number[];
   action: "publish" | "draft" | "schedule";
   publishAt?: string;
+  // Reprendre ce brouillon plutôt qu'en créer un.
+  draftId?: number;
 };
 
 export function useEcrireDocument(projetId: number) {
@@ -92,6 +104,7 @@ export function useEcrireDocument(projetId: number) {
           notify_user_ids: d.notify === "selected" ? d.notifyUserIds : [],
           commit_action: d.action,
           publish_at: d.action === "schedule" ? d.publishAt : undefined,
+          draft_id: d.draftId,
         },
       }),
     onSuccess: () => Promise.all(LISTES_DOCUMENTS.map((queryKey) => client.invalidateQueries({ queryKey }))),

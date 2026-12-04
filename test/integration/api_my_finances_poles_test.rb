@@ -47,12 +47,14 @@ class ApiMyFinancesPolesTest < ActionDispatch::IntegrationTest
     assert_equal "/app/finances/pieces?category=Assurances&kind=expenses&period=rolling&pole=none&structure_id=#{@world[:structure].id}", assurances["url"]
   end
 
-  test "les mêmes chiffres que l'écran v1" do
+  # La v1 est retirée (F8) : la garantie « mêmes chiffres » se tient contre le
+  # modèle que lisait son écran.
+  test "les mêmes chiffres que le modèle de la v1" do
     financio_grant!(@user)
-    get financio_poles_path
-    v1 = css_select("[data-testid=financio-step-result] summary").first.text.strip
+    scope = Financio::Scope.new(hub: @hub, structure: Structure.default_for(@hub))
+    poles = Financio::Poles.new(scope, range: Financio::Ledger.new(scope).range)
     get URL, as: :json
-    assert_equal v1, page.dig("waterfall", "bars").last["value"]
+    assert_equal ApplicationController.helpers.eur(poles.result_cents, signed: true), page.dig("waterfall", "bars").last["value"]
   end
 
   test "un détail qui mène à un écran déjà en v2 s'ouvre en v2" do

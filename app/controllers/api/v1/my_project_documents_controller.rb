@@ -12,13 +12,19 @@ module Api
     # the recordings API.
     class MyProjectDocumentsController < BaseController
       include ProjectHubResolution
+      include RepriseDeBrouillon
 
       before_action -> { require_scope!(:projecto) }
 
       # « Nouveau document » (`documents#new` in v1).
       def new
         in_project_hub do |project, hub|
-          render json: { document_composer: DocumentComposer.new(Current.user, project, hub, vault_id: params[:vault_id]).as_json }
+          composer = DocumentComposer.new(Current.user, project, hub, vault_id: params[:vault_id])
+          json = composer.as_json
+          # `draft_id`: reopen MY draft of this folder (`RepriseDeBrouillon`).
+          draft = brouillon_repris(hub, "document", composer.vault)
+          json = json.merge(draft: brouillon_json(draft)) if draft
+          render json: { document_composer: json }
         rescue DocumentComposer::NotWritable
           render_read_only_project
         end
@@ -29,6 +35,9 @@ module Api
       def create
         in_project_hub do |project, hub|
           composer = DocumentComposer.new(Current.user, project, hub, vault_id: params[:vault_id])
+          draft = brouillon_repris(hub, "document", composer.vault)
+          next reprendre_brouillon(draft, hub, publie: :document) if draft
+
           case params[:commit_action].presence || "publish"
           when "publish"
             next render_error("title_required", :unprocessable_content) if params[:title].blank?

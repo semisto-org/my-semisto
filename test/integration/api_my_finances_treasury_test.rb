@@ -71,14 +71,15 @@ class ApiMyFinancesTreasuryTest < ActionDispatch::IntegrationTest
     assert_equal false, page.dig("planned", "items", 0, "mine"), "personne ne l'a signalée : personne ne la retire"
   end
 
-  test "les mêmes chiffres que l'écran v1" do
+  # La v1 est retirée (F8) : la garantie « mêmes chiffres » se tient contre le
+  # modèle que lisait son écran.
+  test "les mêmes chiffres que le modèle de la v1" do
     financio_grant!(@user)
-    get financio_treasury_path
-    v1_ends = css_select("[data-testid=financio-projection-end] summary").map { _1.text.strip }
-    v1_total = css_select("[data-testid=financio-accounts] strong summary").first.text.strip
+    scope = Financio::Scope.new(hub: @hub, structure: Structure.default_for(@hub))
+    treasury = Financio::Treasury.new(scope, freshness: Financio::Freshness.new(scope))
     get URL, as: :json
-    assert_equal v1_ends, page["projection"]["rows"].last["cells"].map { _1["value"] }
-    assert_equal v1_total, page.dig("accounts", "total")
+    assert_equal treasury.projection.map { ApplicationController.helpers.eur(_1.end_cents) }, page["projection"]["rows"].last["cells"].map { _1["value"] }
+    assert_equal ApplicationController.helpers.eur(treasury.available_cents), page.dig("accounts", "total")
   end
 
   test "« mine » : la dépense que j'ai signalée, tant qu'elle est prévue" do

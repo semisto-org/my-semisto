@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
+import type { RapportDesign } from "../../api/projectDesignReporting";
 import type { ReportingDuProjet } from "../../api/projectReporting";
 import { attendreFocus } from "../../test/attentes";
 import { repondreSommaireVide } from "../../test/sommaireVide";
@@ -44,6 +45,37 @@ const RAPPORT: ReportingDuProjet = {
   suivi_du_temps: true,
 };
 
+// Le rapport d'un projet de design, réduit à l'essentiel : sans offre ni recette.
+const DESIGN: RapportDesign = {
+  projet: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 1, interne: false, peut_ecrire: false, devis_saisi_cents: null },
+  argent: {
+    offre: null,
+    devis_cents: null,
+    facture_cents: 0,
+    encaisse_cents: 0,
+    recettes_rattachees: false,
+    nombre_recettes: 0,
+    contribution_cents: 0,
+    contribution_taux: 0,
+    prestations_cents: 0,
+    alerte: null,
+    depenses_cents: 0,
+    depenses: [],
+    marge_base_cents: 0,
+    marge_cents: 0,
+  },
+  temps: {
+    heures: { label: null, facturable: 0, hors_forfait: 0, semos: 0, total: 0 },
+    part_prevue: null,
+    par_heure_cents: null,
+    taux_reference_cents: 6_000,
+    valeur_hors_forfait_cents: 0,
+    par_personne: [],
+    par_phase: [],
+    par_mois: [],
+  },
+};
+
 function stub(reponse: ReportingDuProjet | number, echecs = 0) {
   const appels: string[] = [];
   let restants = echecs;
@@ -54,6 +86,8 @@ function stub(reponse: ReportingDuProjet | number, echecs = 0) {
       if (url.endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(ME), { status: 200 }));
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
+      if (url.includes("/reporting/design"))
+        return Promise.resolve(new Response(JSON.stringify({ project_design_reporting: structuredClone(DESIGN) }), { status: 200 }));
       if (restants > 0 || typeof reponse === "number") {
         restants -= 1;
         const statut = typeof reponse === "number" && restants < 0 ? reponse : 500;
@@ -136,12 +170,23 @@ describe("Reporting d'un projet", () => {
     expect(screen.queryByRole("link", { name: "Saisir du temps dans l'ancienne version" })).toBeNull();
   });
 
-  it("un projet de design : pas de tuiles de compta, la phrase mène à son rapport v1", async () => {
-    stub({ ...RAPPORT, projet: { ...RAPPORT.projet, design: true }, finances: null });
+  it("un projet de design : pas de tuiles de compta, son rapport (argent et temps) à la place", async () => {
+    const appels = stub({ ...RAPPORT, projet: { ...RAPPORT.projet, design: true }, finances: null });
     renderPage();
-    const phrase = await screen.findByTestId("reporting-design");
-    expect(within(phrase).getByRole("link", { name: "l'ancienne version" }).getAttribute("href")).toBe("/ouvrir/projet/7?vers=rapports");
+    expect(await screen.findByTestId("reporting-design-money")).toBeTruthy();
+    expect(screen.getByTestId("reporting-design-time")).toBeTruthy();
+    expect(appels.some((u) => u.endsWith("/my/projects/7/reporting/design"))).toBe(true);
     expect(screen.queryByText("Recettes (compta)")).toBeNull();
+    expect(screen.queryByTestId("reporting-design")).toBeNull();
+    // Le temps passé de la v1 reste sous le rapport, comme sur l'écran v1.
+    expect(screen.getByRole("heading", { name: "Temps passé" })).toBeTruthy();
+  });
+
+  it("un projet qui n'est pas de design ne demande pas le rapport design", async () => {
+    const appels = stub(RAPPORT);
+    renderPage();
+    await screen.findByText("Recettes (compta)");
+    expect(appels.some((u) => u.includes("/reporting/design"))).toBe(false);
   });
 
   it("une session Academy : inscrits, encaissé, adhésions et places par catégorie", async () => {

@@ -86,6 +86,7 @@ describe("App", () => {
         "Pour toi",
         "Tout",
         "Signets",
+        "Mes brouillons",
         "Mon activité",
         "Mon compte",
       ]);

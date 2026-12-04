@@ -143,6 +143,7 @@ describe("Accueil d'un projet", () => {
     expect(within(personnes).getByText("Sur invitation")).toBeInTheDocument();
     expect(within(personnes).getByText("Julie")).toBeInTheDocument();
     expect(within(personnes).getByText("Tom")).toBeInTheDocument();
+    expect(within(personnes).getByRole("link", { name: "Voir et gérer les personnes" })).toHaveAttribute("href", "/projets/7/personnes");
   });
 
   it("lecture seule et archivé : pastilles et bandeau, rien à écrire", async () => {

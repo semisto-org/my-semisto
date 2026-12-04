@@ -42,6 +42,7 @@ const PERSONNELLES: Entry[] = [
   // commentaires du hub).
   { label: "Tout", icon: "tout", to: "/everything" },
   { label: "Signets", icon: "signets", to: "/bookmarks" },
+  { label: "Mes brouillons", icon: "brouillons", to: "/brouillons" },
   { label: "Mon activité", icon: "activite", to: "/my/activity" },
 ];
 

@@ -144,7 +144,9 @@ class Draft < ApplicationRecord
     return if notify.blank?
 
     self.notify_mode = notify if NOTIFY_MODES.include?(notify.to_s)
-    self.notify_user_ids = Array(notify_user_ids).map(&:to_i)
+    # Seuls les identifiants scalaires comptent : un objet ou une liste imbriquée
+    # (paramètres forgés) ne doit pas lever.
+    self.notify_user_ids = Array(notify_user_ids).select { _1.is_a?(String) || _1.is_a?(Integer) }.map(&:to_i)
   end
 
   # La catégorie du brouillon, mais seulement si elle appartient au projet où l'on

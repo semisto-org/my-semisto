@@ -23,6 +23,8 @@ const PATHS = {
   plus: "M6 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2zM12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2zM18 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z",
   // Les signets : un marque-page.
   signets: "M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z",
+  // « Mes brouillons » : une feuille et un crayon.
+  brouillons: "M6 4h8l4 4v5M6 4v16h6M9 10h5M9 13.5h3M14.5 20l5-5 1.5 1.5-5 5H14.5z",
   // Mon activité : un tracé de pouls.
   activite: "M3 12h4l2.5-6 5 12 2.5-6h4",
   // « Tout » : quatre cases, les quatre écrans du lanceur.
