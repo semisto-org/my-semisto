@@ -61,6 +61,16 @@ function Pastille({ children, ton }: { children: string; ton: "vert" | "prune" }
 
 function CarteAdhesion({ e, peutDemander, plusieurs }: { e: Adhesion; peutDemander: boolean; plusieurs: boolean }) {
   const titre = useId();
+  // L'avis vit dans la carte : il survit au bloc « Devenir membre effectif »,
+  // qui disparaît quand l'adhésion relue est déjà effective.
+  const [annonce, annoncer] = useAnnouncer();
+  const titreCarte = useRef<HTMLHeadingElement>(null);
+  const [rendreTitre, setRendreTitre] = useState(0);
+  useEffect(() => {
+    if (!rendreTitre || e.effectif_request) return;
+    setRendreTitre(0);
+    titreCarte.current?.focus();
+  }, [rendreTitre, e.effectif_request]);
   return (
     <section className={carte} aria-labelledby={titre} data-testid="membership-card">
       <div className="flex min-w-0 items-start gap-3">
@@ -72,7 +82,7 @@ function CarteAdhesion({ e, peutDemander, plusieurs }: { e: Adhesion; peutDemand
           </svg>
         </span>
         <div className="min-w-0">
-          <h2 id={titre} className="m-0 font-display text-xl text-[#1B4332]">
+          <h2 ref={titreCarte} tabIndex={-1} id={titre} className="m-0 font-display text-xl text-[#1B4332] focus:outline-none">
             Mon adhésion{plusieurs && e.hub ? ` · ${e.hub}` : ""}
           </h2>
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
@@ -112,15 +122,35 @@ function CarteAdhesion({ e, peutDemander, plusieurs }: { e: Adhesion; peutDemand
         </a>
       )}
 
-      {e.effectif_request && <DevenirEffectif e={e} demande={e.effectif_request} peutDemander={peutDemander} />}
+      {e.effectif_request && (
+        <DevenirEffectif
+          e={e}
+          demande={e.effectif_request}
+          peutDemander={peutDemander}
+          annoncer={annoncer}
+          versTitre={() => setRendreTitre((n) => n + 1)}
+        />
+      )}
+      <Avis texte={annonce} testId="effectif-annonce" />
     </section>
   );
 }
 
-function DevenirEffectif({ e, demande, peutDemander }: { e: Adhesion; demande: { pending: string | null }; peutDemander: boolean }) {
+function DevenirEffectif({
+  e,
+  demande,
+  peutDemander,
+  annoncer,
+  versTitre,
+}: {
+  e: Adhesion;
+  demande: { pending: string | null };
+  peutDemander: boolean;
+  annoncer: (texte: string) => void;
+  versTitre: () => void;
+}) {
   const envoyer = useFullMemberRequest();
   const [motivation, setMotivation] = useState("");
-  const [annonce, annoncer] = useAnnouncer();
   const [refus, setRefus] = useState<{ texte: string; n: number } | null>(null);
   // Le refus de la motivation est porté par son champ, qui prend le focus.
   const [erreurMotivation, setErreurMotivation] = useState<{ texte: string; n: number } | null>(null);
@@ -164,9 +194,14 @@ function DevenirEffectif({ e, demande, peutDemander }: { e: Adhesion; demande: {
           if (champMotif) {
             setErreurMotivation((v) => ({ texte: champMotif, n: (v?.n ?? 0) + 1 }));
             annoncer(`Ta demande n'est pas envoyée : ${champMotif.charAt(0).toLowerCase()}${champMotif.slice(1)}`);
-          } else if (code === "request_pending" || code === "already_effectif") {
+          } else if (code === "request_pending") {
             // L'adhésion se relit (le crochet s'en charge) : l'avis le dit, hors du formulaire qui s'en va.
             setRendreAttente((n) => n + 1);
+            annoncer(texte);
+          } else if (code === "already_effectif") {
+            // Relue, l'adhésion est effective : tout ce bloc s'en va, le focus
+            // passe au titre de la carte et l'avis de la carte le dit.
+            versTitre();
             annoncer(texte);
           } else {
             setErreurMotivation(null);
@@ -236,7 +271,6 @@ function DevenirEffectif({ e, demande, peutDemander }: { e: Adhesion; demande: {
           En prise d'identité, la demande ne se dépose pas au nom de la personne.
         </p>
       )}
-      <Avis texte={annonce} testId="effectif-annonce" />
     </div>
   );
 }

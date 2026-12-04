@@ -116,6 +116,19 @@ describe("Mon adhésion (Espace Membre v2)", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("déjà effectif : le bloc de demande s'en va, le titre de la carte prend le focus et l'avis le dit", async () => {
+    const message = "Tu es déjà membre effectif.";
+    const { calls } = stub(BASE, { refus: { status: 422, error: { code: "already_effectif", message } }, apres: EFFECTIF });
+    renderPage("/member/membership");
+    fireEvent.click(await screen.findByRole("button", { name: "Devenir membre effectif" }));
+    expect(await screen.findByTestId("effectif-since")).toHaveTextContent("1 août 2026");
+    expect(calls.filter((c) => c.url === "/api/v1/my/membership").length).toBeGreaterThan(1);
+    expect(screen.queryByRole("button", { name: "Devenir membre effectif" })).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2, name: "Mon adhésion" })));
+    await waitFor(() => expect(screen.getByTestId("effectif-annonce")).toHaveTextContent(message));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("la motivation : un compteur visible, et son refus porté par le champ, qui prend le focus", async () => {
     const texte = "Ta motivation fait 2000 caractères au plus.";
     stub(BASE, { refus: { status: 422, error: { code: "invalid", message: texte, fields: { motivation: [texte] } } } });
