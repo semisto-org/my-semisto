@@ -157,6 +157,8 @@ import { Missions } from "../pages/membre/Missions";
 import { MonHerbier } from "../pages/membre/MonHerbier";
 import { Annuaire } from "../pages/membre/Annuaire";
 import { FicheMembre } from "../pages/membre/FicheMembre";
+import { MaCarte } from "../pages/membre/MaCarte";
+import { MonProfil } from "../pages/membre/MonProfil";
 import { EnBref as FinancesEnBref } from "../pages/finances/EnBref";
 import { NouvelleDepensePrevue } from "../pages/finances/NouvelleDepensePrevue";
 import { Pieces as FinancesPieces } from "../pages/finances/Pieces";
@@ -237,6 +239,8 @@ export const routes = [
       { path: "member/notebooks/:id", element: <CarnetLiseuse /> },
       { path: "member/herbarium", element: <MonHerbier /> },
       { path: "member/directory", element: <Annuaire />, children: [{ path: ":id", element: <FicheMembre /> }] },
+      { path: "member/profile", element: <MonProfil /> },
+      { path: "member/card", element: <MaCarte /> },
       { path: "semos", element: <MesSemos /> },
       { path: "semos/send", element: <SendSemos /> },
       { path: "recherche", element: <Recherche /> },

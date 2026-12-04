@@ -284,9 +284,9 @@ export function CarteAnnuaire({ visibles, tous, moi }: { visibles: CarteMembre[]
         {!moi.position && (
           <p className="dm-panel__hint" data-testid="dir-map-hint">
             Ajoute ta commune à ta fiche pour voir qui vit près de chez toi.{" "}
-            <a href="/my/profile" className="mh-more">
+            <Link to="/member/profile" className="mh-more">
               Compléter ma fiche
-            </a>
+            </Link>
           </p>
         )}
       </aside>

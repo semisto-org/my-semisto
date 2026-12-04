@@ -243,10 +243,10 @@ function Scene({ d, titre }: { d: Donnees; titre: React.RefObject<HTMLHeadingEle
           <span className="mh-sol__main">{s.racines.principal}</span>
           <span>{s.racines.details.join(" · ")}</span>
           {s.racines.carte && (
-            <a href="/my/card" className="mh-sol__card link-plain" data-testid="accueil-carte">
+            <Link to="/member/card" className="mh-sol__card link-plain" data-testid="accueil-carte">
               Ma carte de membre
               <Fleche />
-            </a>
+            </Link>
           )}
         </p>
       </div>

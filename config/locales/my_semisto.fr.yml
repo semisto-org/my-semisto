@@ -741,6 +741,7 @@ fr:
         remove: Supprimer
         camera_aria: Changer ma photo de profil
         confirm_remove: Supprimer ta photo de profil ?
+        invalid: Ta photo doit être une image PNG, JPEG, WebP ou GIF de 5 Mo au plus.
       fields:
         first_name: Prénom
         last_name: Nom

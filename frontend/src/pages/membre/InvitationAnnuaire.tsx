@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
 import { useInvitationAnnuaire } from "../../api/memberHome";
 
 // L'invitation à l'annuaire, puis ce que la v1 dit après le geste (son avis
@@ -23,9 +24,9 @@ export function InvitationAnnuaire({ ouverte }: { ouverte: boolean }) {
           {fait === "join" ? (
             <>
               Tu apparais maintenant dans l'annuaire. Ajoute une photo, ta ville et tes compétences pour qu'on te trouve facilement.{" "}
-              <a href="/my/profile" className="font-semibold text-brand-700 underline">
+              <Link to="/member/profile" className="font-semibold text-brand-700 underline">
                 Compléter ma fiche
-              </a>
+              </Link>
             </>
           ) : (
             "C'est noté, on te le reproposera dans un mois."
