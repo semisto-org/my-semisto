@@ -13,10 +13,10 @@ module Api
     # prise d'identité (403 `impersonation_refused`), et quand il
     # n'est pas possible (déjà fait, aucun auteur joignable) : 422 `refused`.
     class MyNotebooksController < BaseController
-      before_action -> { require_scope!(:projecto) }
+      include CarnetsApi
+
       # Le merci fait sortir des Semos : un geste de l'écran seulement, jamais d'un jeton.
       before_action :require_screen!, only: :thank
-      before_action :load_carnets
       before_action :load_carnet, only: %i[show thank]
 
       def index
@@ -29,9 +29,9 @@ module Api
       end
 
       def thank
-        if @carnets.impersonation?
-          return render_error("impersonation_refused", :forbidden, message: I18n.t("carnets.impersonation_refused"))
-        end
+        refuse_impersonation
+        return if performed?
+
         CarnetThank.thank!(@carnet, @carnets.member)
         render json: { notebook: @carnets.liseuse(@carnet.reload), message: I18n.t("carnets.thanks.flash.sent") }
       rescue CarnetThank::Refused, Semos::Ledger::Error => e
@@ -39,13 +39,6 @@ module Api
       end
 
       private
-
-      def load_carnets
-        return if performed?
-        @carnets = CarnetsMembre.new(Current.user, impersonation: Current.impersonation.present?)
-        return render_error("no_member", :not_found) if @carnets.introuvable?
-        render_error("not_a_member", :forbidden) unless @carnets.autorise?
-      end
 
       def load_carnet
         return if performed?

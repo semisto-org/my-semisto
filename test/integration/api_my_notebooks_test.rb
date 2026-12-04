@@ -78,7 +78,10 @@ class ApiMyNotebooksTest < ActionDispatch::IntegrationTest
     assert_match(/\ASujet validé le 24 octobre 2026[[:space:]]! Écris ton carnet/, p["etat"])
     assert_equal [ "Sujet", "Document", "Mise en forme", "En ligne" ], p["etapes"]
     assert_equal 1, p["atteinte"]
-    assert_equal "/my/notebooks#proposition-#{proposition.id}", p["geste"]
+    assert p["retirer"], "un sujet validé se retire encore"
+    assert_equal({ "bouton" => "Envoyer mon document", "aide" => I18n.t("carnets.proposals.manuscript_hint"),
+                   "accept" => Carnet::Editorial::MANUSCRIPT_ACCEPT }, p["envoi"])
+    assert_equal [ { "id" => @hub.id, "nom" => @hub.name } ], n["hubs"].select { _1["id"] == @hub.id }
   end
 
   test "la liseuse compte une lecture ; un brouillon ou un autre hub répond 404" do
