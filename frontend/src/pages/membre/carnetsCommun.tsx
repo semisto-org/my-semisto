@@ -1,4 +1,4 @@
-import type { RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { Link } from "react-router";
 import { ApiError } from "../../api/client";
 import { Echec, type RequeteRelancable } from "../../ui/Echec";
@@ -17,6 +17,26 @@ export const champ =
   "block min-h-11 w-full rounded-xl border border-loam-200 bg-white px-3 py-2 text-loam-900 focus-visible:outline-2 focus-visible:outline-brand-600 aria-[invalid=true]:border-danger-700";
 export const erreurDeChamp = "m-0 mt-1 text-sm font-semibold text-danger-700";
 export const carte = "min-w-0 rounded-2xl border border-loam-900/10 bg-white p-5";
+
+// Donner le focus à un élément qui vient d'apparaître (une alerte, un bouton
+// revenu après une confirmation) : la demande se pose, le rendu monte
+// l'élément, puis l'effet le focalise. Un `requestAnimationFrame` passait
+// parfois avant le rendu et laissait le focus sur la page.
+export function useFocusApresRendu<K extends string>() {
+  const refs = useRef<Partial<Record<K, HTMLElement | null>>>({});
+  const [demande, setDemande] = useState<{ cle: K; n: number } | null>(null);
+  useEffect(() => {
+    if (demande) refs.current[demande.cle]?.focus();
+  }, [demande]);
+  const focaliser = useCallback((cle: K) => setDemande((d) => ({ cle, n: (d?.n ?? 0) + 1 })), []);
+  const lier = useCallback(
+    (cle: K) => (el: HTMLElement | null) => {
+      refs.current[cle] = el;
+    },
+    [],
+  );
+  return { lier, focaliser, refs };
+}
 
 export function RetourAuxCarnets() {
   return (

@@ -1,8 +1,8 @@
 import { useId, useRef, useState } from "react";
 import { refusCarnet, type HubDuMembre } from "../../api/notebooks";
 import { useAlertText } from "../../lib/announce";
-import { EditeurRiche } from "../messagerie/EditeurRiche";
-import { champ, erreurDeChamp, pilulePleine } from "./carnetsCommun";
+import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
+import { champ, erreurDeChamp, pilulePleine, useFocusApresRendu } from "./carnetsCommun";
 
 // Un sujet de carnet, à proposer (ProposerCarnet) ou à demander (SujetsDemandes),
 // d'après les formulaires v1 (carnet_proposals/new, carnet_requests/index) :
@@ -32,10 +32,9 @@ export function FormulaireSujet({
   const description = useRef("");
   const [erreurs, setErreurs] = useState<Partial<Record<Champ, string>>>({});
   const [alerte, setAlerte, cleAlerte] = useAlertText();
-  const refs = useRef<Partial<Record<Champ | "alerte", HTMLElement | null>>>({});
-  const lier = (c: Champ | "alerte") => (el: HTMLElement | null) => {
-    refs.current[c] = el;
-  };
+  const { refs, lier, focaliser } = useFocusApresRendu<"hub" | "title" | "alerte">();
+  // Le descriptif refusé : le focus va dans l'éditeur lui-même (sa zone éditable).
+  const editeur = useRef<EditeurHandle>(null);
 
   const soumettre = async () => {
     if (enCours) return;
@@ -65,11 +64,13 @@ export function FormulaireSujet({
       if (parChamp.hub && hubs.length <= 1) delete parChamp.hub;
       const premier = (["hub", "title", "description"] as const).find((c) => parChamp[c]);
       setErreurs(parChamp);
-      if (premier) {
+      if (premier === "description") {
+        editeur.current?.focus();
+      } else if (premier) {
         refs.current[premier]?.focus();
       } else {
         setAlerte(refus.message);
-        requestAnimationFrame(() => refs.current.alerte?.focus());
+        focaliser("alerte");
       }
     }
   };
@@ -141,8 +142,9 @@ export function FormulaireSujet({
         <p id={`${id}-descriptif`} className="m-0 mb-1 text-sm font-semibold text-loam-800">
           {libelles.descriptif}
         </p>
-        <div ref={lier("description")} tabIndex={-1} className="focus:outline-none">
+        <div>
           <EditeurRiche
+            ref={editeur}
             id={`${id}-description`}
             label={libelles.descriptif}
             labelledBy={`${id}-descriptif`}

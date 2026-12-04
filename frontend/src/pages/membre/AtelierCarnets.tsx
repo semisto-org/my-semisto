@@ -7,7 +7,7 @@ import { useAlertText } from "../../lib/announce";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { echecInitial } from "../../ui/Echec";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
-import { CarnetsFermes, carte, champ, erreurDeChamp, lienDiscret, piluleClaire, piluleFeuille, pilulePleine, RetourAuxCarnets, TitreDeCarnets } from "./carnetsCommun";
+import { CarnetsFermes, carte, champ, erreurDeChamp, lienDiscret, piluleClaire, piluleFeuille, pilulePleine, RetourAuxCarnets, TitreDeCarnets, useFocusApresRendu } from "./carnetsCommun";
 
 // L'atelier des carnets, d'après l'écran My Semisto (my_semisto/carnet_workshop) :
 // l'équipe éditoriale y fait avancer les propositions des membres. En tête ce
@@ -23,7 +23,7 @@ const GROUPES = [
 export function AtelierCarnets() {
   const requete = useAtelier();
   const titre = useRef<HTMLHeadingElement>(null);
-  const succesRef = useRef<HTMLParagraphElement>(null);
+  const { lier: lierSucces, focaliser: focusSucces } = useFocusApresRendu<"succes">();
   const [succes, setSucces] = useState<{ texte: string; n: number } | null>(null);
   const d = requete.data;
   useFocusALArrivee(d ? "atelier" : echecInitial(requete) ? "erreur" : null, titre);
@@ -38,7 +38,7 @@ export function AtelierCarnets() {
   // Un geste fait : la carte change de groupe ; la phrase de la v1 prend le focus.
   const fait = (message: string) => {
     setSucces((s) => ({ texte: message, n: (s?.n ?? 0) + 1 }));
-    requestAnimationFrame(() => succesRef.current?.focus());
+    focusSucces("succes");
   };
 
   return (
@@ -52,7 +52,7 @@ export function AtelierCarnets() {
       {succes && (
         <p
           key={succes.n}
-          ref={succesRef}
+          ref={lierSucces("succes")}
           tabIndex={-1}
           role="status"
           className="m-0 rounded-xl bg-success-50 px-4 py-3 text-sm font-semibold text-success-700 focus:outline-none"
@@ -95,11 +95,13 @@ export function AtelierCarnets() {
               <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0 text-sm text-loam-700">
                 {d.issues.map((i) => (
                   <li key={i.id}>
-                    <span className="font-medium text-loam-800">{i.titre}</span> · {i.etat}
+                    <span className="font-medium text-loam-800">{i.titre}</span>
+                    <span aria-hidden="true"> · </span>
+                    {i.etat}
                     {i.en_ligne && (
                       <>
-                        {" · "}
-                        <Link to={`/member/notebooks/${i.id}`} className="text-brand-700 hover:underline">
+                        <span aria-hidden="true"> · </span>
+                        <Link to={`/member/notebooks/${i.id}`} className="inline-flex min-h-11 items-center text-brand-700 hover:underline">
                           Lire<span className="sr-only"> « {i.titre} »</span>
                         </Link>
                       </>
@@ -124,7 +126,7 @@ function Proposition({ c, fait }: { c: CarteAtelier; fait: (message: string) => 
   const [confirmer, setConfirmer] = useState<"decline" | "publish" | null>(null);
   const [erreurPdf, setErreurPdf] = useState<string | null>(null);
   const [alerte, setAlerte, cleAlerte] = useAlertText();
-  const refs = useRef<Partial<Record<"decline" | "publish" | "pdf" | "alerte", HTMLElement | null>>>({});
+  const { refs, focaliser } = useFocusApresRendu<"decline" | "publish" | "pdf" | "alerte">();
   const titreId = `${id}-titre`;
 
   const faire = (g: GesteAtelier) => {
@@ -142,10 +144,10 @@ function Proposition({ c, fait }: { c: CarteAtelier; fait: (message: string) => 
           const refus = refusCarnet(e);
           if (refus.code === "pdf_required" || refus.champs.pdf) {
             setErreurPdf(refus.champs.pdf ?? refus.message);
-            requestAnimationFrame(() => refs.current.pdf?.focus());
+            focaliser("pdf");
           } else {
             setAlerte(refus.message);
-            requestAnimationFrame(() => refs.current.alerte?.focus());
+            focaliser("alerte");
           }
         },
       },
@@ -154,7 +156,7 @@ function Proposition({ c, fait }: { c: CarteAtelier; fait: (message: string) => 
 
   const annuler = (quoi: "decline" | "publish") => {
     setConfirmer(null);
-    requestAnimationFrame(() => refs.current[quoi]?.focus());
+    focaliser(quoi);
   };
 
   const relire = c.gestes.includes("approve_topic") || c.gestes.includes("approve_manuscript");
@@ -319,7 +321,7 @@ function Proposition({ c, fait }: { c: CarteAtelier; fait: (message: string) => 
               </button>
             </div>
           )}
-          {progres !== null && geste.isPending && (
+          {pdf && progres !== null && geste.isPending && (
             <p role="status" className="m-0 text-sm text-loam-600">
               Envoi du PDF : {Math.round(progres * 100)} %
             </p>

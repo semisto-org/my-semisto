@@ -7,6 +7,7 @@ import { useAlertText, useAnnouncer } from "../../lib/announce";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { Echec, echecInitial } from "../../ui/Echec";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
+import { useFocusApresRendu } from "./carnetsCommun";
 import "../../styles/carnets.css";
 import oxalis from "../../../../app/assets/images/my_semisto/oxalis.webp";
 
@@ -196,8 +197,7 @@ function PropositionDuMembre({ p, annoncer, apresRetrait }: { p: Proposition; an
   const [confirmer, setConfirmer] = useState(false);
   const [alerte, setAlerte, cleAlerte] = useAlertText();
   const champFichier = useRef<HTMLInputElement>(null);
-  const boutonRetirer = useRef<HTMLButtonElement>(null);
-  const alerteRef = useRef<HTMLParagraphElement>(null);
+  const { lier, focaliser } = useFocusApresRendu<"retirer" | "alerte">();
 
   // (R)envoyer son document : l'envoi direct, puis le geste ; le serveur dit sa phrase.
   const envoyerDocument = () => {
@@ -241,7 +241,7 @@ function PropositionDuMembre({ p, annoncer, apresRetrait }: { p: Proposition; an
       onError: (e) => {
         setConfirmer(false);
         setAlerte(refusCarnet(e).message);
-        requestAnimationFrame(() => alerteRef.current?.focus());
+        focaliser("alerte");
       },
     });
   };
@@ -279,7 +279,7 @@ function PropositionDuMembre({ p, annoncer, apresRetrait }: { p: Proposition; an
         </p>
       )}
       {alerte && (
-        <p key={cleAlerte} ref={alerteRef} tabIndex={-1} role="alert" className="m-0 mt-3 rounded-xl bg-danger-50 px-4 py-3 text-sm font-semibold text-danger-700 focus:outline-none">
+        <p key={cleAlerte} ref={lier("alerte")} tabIndex={-1} role="alert" className="m-0 mt-3 rounded-xl bg-danger-50 px-4 py-3 text-sm font-semibold text-danger-700 focus:outline-none">
           {alerte}
         </p>
       )}
@@ -342,13 +342,13 @@ function PropositionDuMembre({ p, annoncer, apresRetrait }: { p: Proposition; an
               onConfirmer={retirerProposition}
               onAnnuler={() => {
                 setConfirmer(false);
-                requestAnimationFrame(() => boutonRetirer.current?.focus());
+                focaliser("retirer");
               }}
             />
           </div>
         ) : (
           <button
-            ref={boutonRetirer}
+            ref={lier("retirer")}
             type="button"
             onClick={() => setConfirmer(true)}
             className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-loam-600 hover:text-danger-700 focus-visible:outline-2 focus-visible:outline-brand-600"

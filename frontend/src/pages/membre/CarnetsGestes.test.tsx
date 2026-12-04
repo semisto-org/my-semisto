@@ -107,6 +107,31 @@ describe("Proposer un carnet", () => {
     expect(sujet).toHaveAccessibleDescription("Titre est trop long");
   });
 
+  it("un refus sur le descriptif met le focus dans l'éditeur ; un refus sans champ, sur l'alerte", async () => {
+    let essai = 0;
+    stub((url, method) => {
+      if (url.endsWith("/my/notebooks/proposals") && method === "POST") {
+        essai += 1;
+        return essai === 1
+          ? { status: 422, body: { error: { code: "invalid", message: "Descriptif est trop long", fields: { description: "Descriptif est trop long" } } } }
+          : { status: 409, body: { error: { code: "conflict", message: "Ce sujet est déjà proposé." } } };
+      }
+      if (url.endsWith("/my/notebooks")) return { status: 200, body: { notebooks: CARNETS } };
+    });
+    renderPage("/member/notebooks/propose");
+    const form = within(await screen.findByTestId("carnet-proposal-form"));
+    fireEvent.change(form.getByRole("textbox", { name: "Le sujet" }), { target: { value: "Les mares" } });
+    fireEvent.click(form.getByRole("button", { name: "Proposer ce sujet" }));
+    const editeur = form.getByRole("textbox", { name: "Descriptif" });
+    expect(editeur).toHaveAttribute("contenteditable");
+    await waitFor(() => expect(editeur).toHaveFocus());
+
+    fireEvent.click(form.getByRole("button", { name: "Proposer ce sujet" }));
+    const alerte = await form.findByRole("alert");
+    expect(alerte).toHaveTextContent("Ce sujet est déjà proposé.");
+    await waitFor(() => expect(alerte).toHaveFocus());
+  });
+
   it("réservé aux membres de l'association", async () => {
     stub((url) => (url.endsWith("/my/notebooks") ? { status: 403, body: { error: { code: "not_a_member" } } } : undefined));
     renderPage("/member/notebooks/propose");
@@ -163,6 +188,20 @@ describe("Sujets demandés", () => {
 
     const realises = within(screen.getByTestId("carnet-requests-fulfilled"));
     expect(realises.getByRole("link", { name: /La greffe pas à pas/ })).toHaveAttribute("href", "/member/notebooks/7");
+  });
+
+  it("retrait refusé : l'alerte le dit, « Retirer ma demande » revient et reprend le focus", async () => {
+    stub((url, method) => {
+      if (url.endsWith("/my/notebooks/requests/4") && method === "DELETE")
+        return { status: 409, body: { error: { code: "cannot_withdraw", message: "Des membres ont déjà voté pour ce sujet." } } };
+      if (url.endsWith("/my/notebooks/requests")) return { status: 200, body: { requests: DEMANDES } };
+    });
+    renderPage("/member/notebooks/requests");
+    const [, taille] = await screen.findAllByTestId("carnet-request");
+    fireEvent.click(within(taille!).getByRole("button", { name: /^Retirer ma demande/ }));
+    fireEvent.click(within(taille!).getByRole("button", { name: "Retirer ma demande" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Des membres ont déjà voté pour ce sujet.");
+    await waitFor(() => expect(within(taille!).getByTestId("carnet-request-withdraw")).toHaveFocus());
   });
 
   it("demander un sujet : le formulaire se replie, la phrase de la v1 s'affiche", async () => {
@@ -245,7 +284,9 @@ describe("Atelier des carnets", () => {
     fireEvent.click(haies.getByRole("button", { name: /^Décliner\s*« Les haies »/ }));
     expect(haies.getByText("Décliner cette proposition ? L'auteur reçoit ton mot par email.")).toBeInTheDocument();
     fireEvent.click(haies.getByRole("button", { name: "Décliner" }));
-    expect(await screen.findByTestId("workshop-done-message")).toHaveTextContent("Proposition déclinée");
+    const fait = await screen.findByTestId("workshop-done-message");
+    expect(fait).toHaveTextContent("Proposition déclinée");
+    await waitFor(() => expect(fait).toHaveFocus());
     expect(appels.filter((a) => a.method === "PATCH").map((a) => a.url)).toEqual([
       "/api/v1/my/notebooks/workshop/21/publish",
       "/api/v1/my/notebooks/workshop/20/decline",

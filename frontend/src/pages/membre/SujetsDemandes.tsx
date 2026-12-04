@@ -6,7 +6,7 @@ import { useAlertText, useAnnouncer } from "../../lib/announce";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { echecInitial } from "../../ui/Echec";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
-import { CarnetsFermes, carte, lienDiscret, RetourAuxCarnets, TitreDeCarnets } from "./carnetsCommun";
+import { CarnetsFermes, carte, lienDiscret, RetourAuxCarnets, TitreDeCarnets, useFocusApresRendu } from "./carnetsCommun";
 import { FormulaireSujet } from "./FormulaireSujet";
 
 // Les sujets demandés, d'après l'écran My Semisto (my_semisto/carnet_requests/index) :
@@ -47,7 +47,7 @@ export function SujetsDemandes() {
       ) : (
         <>
           <p className="m-0">
-            <Link to="/member/notebooks/propose" className="font-semibold text-brand-700 underline">
+            <Link to="/member/notebooks/propose" className="inline-flex min-h-11 items-center font-semibold text-brand-700 underline">
               Proposer un carnet
             </Link>
           </p>
@@ -124,7 +124,7 @@ export function SujetsDemandes() {
                     {r.carnet && (
                       <>
                         <span aria-hidden="true">→</span>
-                        <Link to={`/member/notebooks/${r.carnet.id}`} className="font-medium text-brand-700 hover:underline">
+                        <Link to={`/member/notebooks/${r.carnet.id}`} className="inline-flex min-h-11 items-center font-medium text-brand-700 hover:underline">
                           <span className="sr-only">Lire le carnet </span>
                           {r.carnet.titre}
                         </Link>
@@ -157,7 +157,9 @@ function Demande({
 }) {
   const geste = useGesteDemande();
   const [confirmer, setConfirmer] = useState(false);
-  const retirer = useRef<HTMLButtonElement>(null);
+  // Après une confirmation refermée (annulée ou refusée), « Retirer ma demande »
+  // revient : il reprend le focus une fois remonté.
+  const { lier, focaliser } = useFocusApresRendu<"retirer">();
   const titreId = `demande-${demande.id}-titre`;
 
   const faire = (quoi: "voter" | "retirer_vote" | "retirer") => {
@@ -174,6 +176,7 @@ function Demande({
         onError: (e) => {
           setConfirmer(false);
           alerter(refusCarnet(e).message);
+          if (quoi === "retirer") focaliser("retirer");
         },
       },
     );
@@ -218,12 +221,12 @@ function Demande({
                 onConfirmer={() => faire("retirer")}
                 onAnnuler={() => {
                   setConfirmer(false);
-                  requestAnimationFrame(() => retirer.current?.focus());
+                  focaliser("retirer");
                 }}
               />
             </div>
           ) : (
-            <button ref={retirer} type="button" className={`${lienDiscret} mt-1 -ml-2`} onClick={() => setConfirmer(true)} data-testid="carnet-request-withdraw">
+            <button ref={lier("retirer")} type="button" className={`${lienDiscret} mt-1 -ml-2`} onClick={() => setConfirmer(true)} data-testid="carnet-request-withdraw">
               Retirer ma demande<span className="sr-only"> « {demande.titre} »</span>
             </button>
           ))}
