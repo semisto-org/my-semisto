@@ -2,6 +2,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Outlet, useMatch, useNavigate } from "react-router";
 import { ApiError } from "../../api/client";
 import { useAnnuaire, type CarteMembre } from "../../api/directory";
+import { Echec, echecInitial } from "../../ui/Echec";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 import { CarteAnnuaire, Epingle } from "./CarteAnnuaire";
 import { BoutonCompetence, Etincelle, Trait } from "./FicheMembre";
@@ -95,11 +96,7 @@ export function Annuaire() {
           <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
             Annuaire
           </h1>
-          {annuaire.isPending ? (
-            <p role="status" className="m-0 text-loam-600">
-              Chargement de l'annuaire…
-            </p>
-          ) : refus?.status === 404 ? (
+          {refus?.status === 404 ? (
             <p className="m-0 rounded-2xl border border-loam-900/10 bg-white p-5 text-loam-700">
               Ton compte n'a pas de fiche membre : l'Espace Membre n'a rien à te montrer.
             </p>
@@ -110,17 +107,12 @@ export function Annuaire() {
                 Voir mes designs
               </a>
             </p>
+          ) : echecInitial(annuaire) ? (
+            <Echec quoi="l'annuaire" requete={annuaire} testId="dir-echec" />
           ) : (
-            <div role="alert" className="flex flex-wrap items-center gap-3">
-              <p className="m-0">Impossible de charger l'annuaire.</p>
-              <button
-                type="button"
-                onClick={() => void annuaire.refetch()}
-                className="inline-flex min-h-11 items-center rounded-lg bg-brand-600 px-4 text-[15px] font-bold text-white focus-visible:outline-2 focus-visible:outline-brand-600"
-              >
-                Réessayer
-              </button>
-            </div>
+            <p role="status" className="m-0 text-loam-600">
+              Chargement de l'annuaire…
+            </p>
           )}
         </div>
         <Outlet context={contexte} />

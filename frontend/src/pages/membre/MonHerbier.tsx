@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { ApiError } from "../../api/client";
 import { useMonHerbier } from "../../api/memberHome";
+import { Echec, echecInitial } from "../../ui/Echec";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 import { HerbierVide, POLES, TamponHerbier } from "./Herbier";
 import "../../styles/herbier.css";
@@ -26,11 +27,7 @@ export function MonHerbier() {
         <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
           Mon herbier
         </h1>
-        {requete.isPending ? (
-          <p role="status" className="m-0 text-loam-600">
-            Chargement de ton herbier…
-          </p>
-        ) : refus?.status === 404 ? (
+        {refus?.status === 404 ? (
           <p className="m-0 rounded-2xl border border-loam-900/10 bg-white p-5 text-loam-700">
             Ton compte n'a pas de fiche membre : l'Espace Membre n'a rien à te montrer.
           </p>
@@ -41,17 +38,12 @@ export function MonHerbier() {
               Voir mes designs
             </a>
           </p>
+        ) : echecInitial(requete) ? (
+          <Echec quoi="ton herbier" requete={requete} testId="herbier-echec" />
         ) : (
-          <div role="alert" className="flex flex-wrap items-center gap-3">
-            <p className="m-0">Impossible de charger ton herbier.</p>
-            <button
-              type="button"
-              onClick={() => void requete.refetch()}
-              className="inline-flex min-h-11 items-center rounded-lg bg-brand-600 px-4 text-[15px] font-bold text-white focus-visible:outline-2 focus-visible:outline-brand-600"
-            >
-              Réessayer
-            </button>
-          </div>
+          <p role="status" className="m-0 text-loam-600">
+            Chargement de ton herbier…
+          </p>
         )}
       </div>
     );

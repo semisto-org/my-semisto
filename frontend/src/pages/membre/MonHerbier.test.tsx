@@ -6,6 +6,7 @@ import { makeQueryClient, routes } from "../../app/App";
 import type { MonHerbier, Tampon } from "../../api/memberHome";
 import { attendreFocus } from "../../test/attentes";
 import { repondreSommaireVide } from "../../test/sommaireVide";
+import { eprouverReessayer, stubEchecRetenu } from "../../test/echecRelance";
 
 const ME = {
   me: {
@@ -119,5 +120,11 @@ describe("Mon herbier", () => {
     stub(403);
     renderPage();
     expect((await screen.findByTestId("herbier-reserve")).textContent).toContain("L'herbier est réservé aux membres de l'association.");
+  });
+
+  it("un échec garde « Réessayer » monté pendant le nouvel essai, et le focus dessus", async () => {
+    const { relacher } = stubEchecRetenu(ME);
+    renderPage();
+    await eprouverReessayer({ alerte: "Impossible de charger ton herbier.", chargement: "Chargement de ton herbier…", relacher });
   });
 });

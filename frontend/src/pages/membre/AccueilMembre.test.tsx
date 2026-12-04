@@ -6,6 +6,7 @@ import { makeQueryClient, routes } from "../../app/App";
 import type { AccueilMembre, Visage } from "../../api/memberHome";
 import { attendreFocus } from "../../test/attentes";
 import { repondreSommaireVide } from "../../test/sommaireVide";
+import { eprouverReessayer, stubEchecRetenu } from "../../test/echecRelance";
 
 const ME = {
   me: {
@@ -314,5 +315,11 @@ describe("Accueil de l'Espace Membre", () => {
     await attendreFocus("heading", { name: "Espace membre" });
     expect(screen.getByRole("alert").textContent).toContain("Impossible de charger ton accueil.");
     expect(screen.getByRole("button", { name: "Réessayer" })).toBeTruthy();
+  });
+
+  it("un échec garde « Réessayer » monté pendant le nouvel essai, et le focus dessus", async () => {
+    const { relacher } = stubEchecRetenu(ME);
+    renderPage();
+    await eprouverReessayer({ alerte: "Impossible de charger ton accueil.", chargement: "Chargement de ton accueil…", relacher });
   });
 });
