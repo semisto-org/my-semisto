@@ -35,10 +35,11 @@ class EventRegistrationsTest < ActionDispatch::IntegrationTest
 
     form = open_form!
     assert form.enabled?
-    assert_redirected_to edit_schedule_entry_registration_form_path(@recording)
+    assert_redirected_to "/app/events/#{@recording.id}/registration-form?hub=#{@recording.bucket.hub_id}"
 
     get schedule_entry_path(@recording)
-    assert_select "[data-testid=event-registration-configure]", 1
+    assert_select "[data-testid=event-registration-configure][href=?]", "/app/events/#{@recording.id}/registration-form?hub=#{@recording.bucket.hub_id}", 1
+    assert_select "[data-testid=event-registrations-configure][href=?]", "/app/events/#{@recording.id}/registration-form?hub=#{@recording.bucket.hub_id}", 1
     assert_select "[data-testid=event-registrations]", 1
     assert_select "[data-testid=event-registrations-public-link]", text: public_event_registration_url(form.token)
   end

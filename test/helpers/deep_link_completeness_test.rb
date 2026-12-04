@@ -48,8 +48,11 @@ class DeepLinkCompletenessTest < ActionDispatch::IntegrationTest
     route = Rails.application.routes.named_routes.get(helper.to_s.sub(/_path\z/, ""))
     return false unless route
 
-    route.verb == "GET" && route.defaults[:action] == "show" &&
-      route.path.spec.to_s.end_with?("/:id(.:format)")
+    return false unless route.verb == "GET" && route.path.spec.to_s.end_with?("/:id(.:format)")
+
+    # Une page passée dans l'application React : l'ancienne adresse redirige
+    # vers elle (le Playbook, `/playbook/pages/:id` → `/app/playbook/pages/:id`).
+    route.defaults[:action] == "show" || route.app.app.is_a?(ActionDispatch::Routing::Redirect)
   end
 
   test "tout recordable qui a une page dédiée est lié en profondeur" do

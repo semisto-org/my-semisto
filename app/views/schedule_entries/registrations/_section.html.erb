@@ -26,7 +26,7 @@
         <%= link_to t("event_registrations.section.export"), schedule_entry_registrations_path(recording, format: :csv),
               class: "rounded-lg px-2 py-1.5 text-sm font-medium text-loam-500 transition hover:bg-loam-100 hover:text-loam-700", data: { turbo: false, testid: "event-registrations-csv" } %>
       <% end %>
-      <%= link_to t("event_registrations.section.configure"), edit_schedule_entry_registration_form_path(recording),
+      <%= link_to t("event_registrations.section.configure"), event_registration_form_editor_path(recording),
             class: "rounded-lg px-2 py-1.5 text-sm font-medium text-loam-500 transition hover:bg-loam-100 hover:text-loam-700", data: { testid: "event-registrations-configure" } %>
     </div>
   </div>

@@ -4,25 +4,8 @@
 class PlaybookPagesController < ApplicationController
   include PlaybookAccess
 
-  before_action :set_page, only: %i[show lu historique]
+  before_action :set_page, only: %i[lu]
   before_action :set_page_editable, only: %i[edit update deplacer]
-
-  def show
-    note_visit(@page)
-    load_sommaire
-    @chapitre = @page.parent
-    @comments = @page.comments.includes(:recordable, :creator)
-    pages = @pages_par_chapitre[@chapitre.id] || []
-    i = pages.index { |p| p.id == @page.id }
-    @precedente = pages[i - 1] if i&.positive?
-    @suivante = pages[i + 1] if i
-  end
-
-  def new
-    @chapitre = chapitre_editable!(params[:playbook_chapter_id])
-    load_sommaire
-    @membres = membres
-  end
 
   def create
     chapitre = chapitre_editable!(params[:playbook_chapter_id])
@@ -61,12 +44,6 @@ class PlaybookPagesController < ApplicationController
   def lu
     @page.recordable.mark_read!(Current.user)
     redirect_to playbook_page_path(@page), notice: t("playbook.flash.lu")
-  end
-
-  def historique
-    load_sommaire
-    @chapitre = @page.parent
-    @versions = PlaybookHistorique.new(@page).entrees
   end
 
   private

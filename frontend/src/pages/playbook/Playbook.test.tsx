@@ -29,18 +29,18 @@ const SOMMAIRE: Sommaire = {
       ],
     },
   ],
-  v1: null,
+  gestion: false,
 };
 
 const ACCUEIL: AccueilPlaybook = {
   sommaire: SOMMAIRE,
   a_lire: [{ id: 12, titre: "Nos valeurs", lien: "/app/playbook/pages/12" }],
   a_lire_titre: "Une page clé à lire",
-  v1: null,
+  gestion: false,
 };
 
 const CHAPITRE: ChapitrePlaybook = {
-  sommaire: { ...SOMMAIRE, v1: { nouveau_chapitre: "/playbook/chapters/new", corbeille: "/playbook/trash" } },
+  sommaire: { ...SOMMAIRE, gestion: true },
   id: 10,
   titre: "Notre gouvernance",
   description_html: "<p>Comment nous décidons.</p>",
@@ -49,7 +49,7 @@ const CHAPITRE: ChapitrePlaybook = {
     { id: 11, titre: "Prise de décision", lien: "/app/playbook/pages/11", statut: null, cle: false, auteurs: "Léa Martin" },
     { id: 13, titre: "Rôles en chantier", lien: "/app/playbook/pages/13", statut: { cle: "draft", libelle: "Brouillon" }, cle: false, auteurs: "" },
   ],
-  v1: { nouvelle_page: "/playbook/chapters/10/pages/new", modifier: "/playbook/chapters/10/edit" },
+  gestes: { ecrire: true, modifier: true },
 };
 
 const PAGE: PagePlaybook = {
@@ -69,7 +69,8 @@ const PAGE: PagePlaybook = {
   invite_commentaire: "Tu vois quelque chose à améliorer ? Propose ta modification en commentaire.",
   hub_id: 1,
   fil: { commentaires: [], commentaires_clos: false, boosts: [], abonnes: [], abonne: false },
-  v1: { modifier: null },
+  fil_ouvert: true,
+  gestes: { modifier: false },
 };
 
 const HISTORIQUE: HistoriquePlaybook = {
@@ -139,7 +140,7 @@ describe("Playbook", () => {
     expect(screen.queryByRole("link", { name: "Nouveau chapitre" })).toBeNull();
   });
 
-  it("un chapitre : description, co-auteurs, pages et statut ; les liens d'écriture vont en v1", async () => {
+  it("un chapitre : description, co-auteurs, pages et statut ; les gestes d'écriture", async () => {
     stub((url) => (url.endsWith("/my/playbook/chapters/10") ? { status: 200, body: { playbook_chapter: CHAPITRE } } : undefined));
     renderPage("/playbook/chapitres/10");
     await attendreFocus("heading", { level: 1, name: "Notre gouvernance" });
@@ -148,9 +149,10 @@ describe("Playbook", () => {
     const [decision, chantier] = screen.getAllByTestId("playbook-page");
     expect(within(decision!).getByRole("link", { name: "Prise de décision" })).toHaveAttribute("href", "/playbook/pages/11");
     expect(chantier).toHaveTextContent("Brouillon");
-    expect(screen.getByRole("link", { name: "Nouvelle page" })).toHaveAttribute("href", "/playbook/chapters/10/pages/new");
-    expect(screen.getByRole("link", { name: "Modifier le chapitre" })).toHaveAttribute("href", "/playbook/chapters/10/edit");
-    expect(screen.getByRole("link", { name: "Corbeille du Playbook" })).toHaveAttribute("href", "/playbook/trash");
+    expect(screen.getByRole("link", { name: "Nouvelle page" })).toHaveAttribute("href", "/playbook/chapitres/10/pages/nouvelle");
+    expect(screen.getByRole("link", { name: "Modifier le chapitre" })).toHaveAttribute("href", "/playbook/chapitres/10/modifier");
+    expect(screen.getByRole("link", { name: "Corbeille du Playbook" })).toHaveAttribute("href", "/playbook/corbeille");
+    expect(screen.getByRole("link", { name: "Nouveau chapitre" })).toHaveAttribute("href", "/playbook/chapitres/nouveau");
   });
 
   it("une page : corps, auteurs, historique, voisine, discussion ; « J'ai lu » le dit et prend le focus", async () => {

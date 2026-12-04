@@ -160,7 +160,9 @@ module Cadre
         Entree.new(:agenda, "cadre.entrees.agenda", routes.calendar_path, c, :agenda, [ routes.calendar_path ]),
         Entree.new(:activite, "cadre.entrees.activite", routes.activity_path, c, :activite, [ routes.activity_path ]),
         # 2026-10-24 — le Playbook de Semisto : vision, opérationnel, gouvernance.
-        Entree.new(:playbook, "cadre.entrees.playbook", routes.playbook_path, c, :playbook, [ routes.playbook_path ])
+        # 2026-12 — en React (`/app/playbook`) ; ses formulaires v1 restants
+        # (`/playbook/…/edit`) gardent l'entrée allumée.
+        Entree.new(:playbook, "cadre.entrees.playbook", "/app/playbook", c, :playbook, [ "/app/playbook", routes.playbook_path ])
       ]
     end
 
