@@ -98,8 +98,8 @@ describe("Les présences d'une session", () => {
     const relu = {
       ...PRESENCES,
       participants: [
-        { ...PRESENCES.participants[0], present: [] },
-        { ...PRESENCES.participants[1], present: [11] },
+        { id: 21, name: "Lou Inscrite", present: [] },
+        { id: 22, name: "Zoé Inscrite", present: [11] },
       ],
       count: "1 présences cochées sur 2.",
     };
@@ -123,7 +123,12 @@ describe("Les présences d'une session", () => {
   });
 
   it("avant le jour : la phrase et pas de bouton ; sans inscrit : la phrase seule ; une session qui n'est pas la mienne est introuvable", async () => {
-    const avant = { ...PRESENCES, not_yet: "Les présences se cochent à partir du jour de l'activité.", count: null, entries: [{ ...PRESENCES.entries[1] }] };
+    const avant = {
+      ...PRESENCES,
+      not_yet: "Les présences se cochent à partir du jour de l'activité.",
+      count: null,
+      entries: [{ id: 12, label: "14 mars", long_label: "dimanche 14 mars", open: false }],
+    };
     stubFetch(avant);
     renderAt("/member/experience/7/presences");
     expect((await screen.findByTestId("presences-pas-encore")).textContent).toBe("Les présences se cochent à partir du jour de l'activité.");
