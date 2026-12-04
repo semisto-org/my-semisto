@@ -255,6 +255,32 @@ class MissionEnvelopeOwnFlagTest < ActionDispatch::IntegrationTest
     assert_equal 300, @mission.contributions.total_semos_cents
   end
 
+  # L — un signalement d'avant `mission_id` retrouve sa mission par le projet.
+  # Une seconde mission sans enveloppe sur le même projet ne doit pas le lever.
+  test "signalement ancien : une seconde mission sans enveloppe sur le projet ne le lève pas" do
+    flag = own_flag_for(members(:one_member))
+    flag.update!(data: flag.data.except("mission_id", "limit")) # comme avant #206
+    Mission.create!(hub: @hub, title: "Autre mission", places: 1, duration_kind: "role", project: @project)
+    sign_in_portal(members(:one_member))
+    post "/my/missions/#{@mission.id}/project", params: { create: "1" }
+    night!
+    assert_equal "pending", flag.reload.status
+    assert_nil Semos::Emission.new(@hub, on: Date.current).send(:live_grants)[flag.timesheet_id]
+
+    # une retouche cosmétique ne le lève pas non plus ; une vraie correction, si
+    flag.timesheet.update!(hours: 1.99)
+    night!
+    assert_equal "pending", flag.reload.status
+  end
+
+  test "signalement ancien : une ligne vraiment corrigée se lève toujours" do
+    flag = own_flag_for(members(:two_member))
+    flag.update!(data: flag.data.except("mission_id", "limit"))
+    flag.timesheet.update!(hours: 1)
+    night!
+    assert_equal "lifted", flag.reload.status
+  end
+
   # [mailer, méthode, arguments] des courriers mis en file.
   def mails
     enqueued_jobs.map { _1["arguments"] }.select { _1[0] != "MySemistoMailer" }.map { |a| [ a[0], a[1], a.dig(3, "args") ] }

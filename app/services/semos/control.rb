@@ -206,10 +206,18 @@ module Semos
       used = mission && envelope_usage(mission).find { |s, _| s.id == sheet.id }&.last
       return false if used.nil?
 
-      envelope = mission.envelope_for(sheet.user_id)
-      return false unless envelope.nil? || used <= envelope
       at_flag = flag_limit(flag)
       reduced = flag.hours.present? && sheet.hours < flag.hours
+      envelope = mission.envelope_for(sheet.user_id)
+      # Un signalement d'avant `mission_id` retrouve sa mission par le projet,
+      # qui n'est pas unique (une seconde mission sans enveloppe sur le même
+      # projet) : il ne se lève jamais parce que l'enveloppe a grandi, et une
+      # ligne réduite doit rentrer dans l'enveloppe du signalement elle-même.
+      if flag.data["mission_id"].nil?
+        limit = [ envelope, at_flag ].compact.min
+        return reduced && at_flag.present? && used <= limit
+      end
+      return false unless envelope.nil? || used <= envelope
       grown = envelope.nil? || (at_flag && envelope > at_flag)
       reduced || grown
     end
