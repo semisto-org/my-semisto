@@ -9,7 +9,8 @@ import { Avatar } from "../ui/Avatar";
 // Un nom qui ouvre la fiche de la personne, d'après la v1 (`person_cards`,
 // fiche « profil » de Basecamp, 2026-10-06) : avatar, rôle dans le hub, nom,
 // groupes, heure locale, absence, puis « Envoyer un message » et les chemins
-// vers ce qu'elle fait. La fiche est lue dans le hub où on rencontre la
+// vers ce qu'elle fait (ses écrans React « activité » et « tâches », dans le
+// hub où on l'a croisée). La fiche est lue dans le hub où on rencontre la
 // personne. Panneau non modal : Échap le ferme et rend le focus au nom ; un
 // clic ou un focus ailleurs le ferme aussi.
 
@@ -187,9 +188,9 @@ function Fiche({ id, name, hubId, panneau, fermer }: { id: number; name: string;
                 Ce que j'ai fait récemment
               </Link>
             ) : (
-              <a href={`/reports/activity?person_id=${f.id}`} className={action}>
+              <Link to={`/people/${f.id}/activity?hub=${hubId}`} className={action}>
                 Ce que {nom} a fait récemment
-              </a>
+              </Link>
             )}
           </li>
           <li>
@@ -198,9 +199,9 @@ function Fiche({ id, name, hubId, panneau, fermer }: { id: number; name: string;
                 Mes tâches
               </Link>
             ) : (
-              <a href={`/reports/assignments?person_id=${f.id}`} className={action}>
+              <Link to={`/people/${f.id}/tasks?hub=${hubId}`} className={action}>
                 Les tâches de {nom}
-              </a>
+              </Link>
             )}
           </li>
           <li>
