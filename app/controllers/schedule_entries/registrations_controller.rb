@@ -60,6 +60,9 @@ module ScheduleEntries
 
     def set_form
       @recording = visible_recording!("ScheduleEntry", params[:schedule_entry_id])
+      # Les inscrit·es et le formulaire sont à qui ÉCRIT dans le projet : un
+      # simple lecteur (projet ouvert en lecture, ISC-1071) reçoit 404.
+      raise ActiveRecord::RecordNotFound unless @recording.bucket.writable_by?(Current.user)
       @entry = @recording.recordable
       @form = @entry.registration_form or raise ActiveRecord::RecordNotFound
     end

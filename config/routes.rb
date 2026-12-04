@@ -3145,6 +3145,14 @@ end
       # v2 : ce que lit le composer d'événement (`/app/events/new`, `/app/events/:id/edit`).
       get "my/events/new", to: "my_events#new"
       get "my/events/:id/edit", to: "my_events#edit", constraints: { id: /\d+/ }
+      # v2 : les inscriptions publiques d'un événement, côté équipe (`/app/events/:id/registrations`).
+      get "my/events/:id/registrations", to: "my_event_registrations#show", constraints: { id: /\d+/ }
+      get "my/events/:id/registrations/export", to: "my_event_registrations#export", constraints: { id: /\d+/ }
+      post "my/events/:id/registrations/thank", to: "my_event_registrations#thank", constraints: { id: /\d+/ }
+      patch "my/events/:id/registrations/:registration_id/attendance", to: "my_event_registrations#attendance", constraints: { id: /\d+/, registration_id: /\d+/ }
+      delete "my/events/:id/registrations/:registration_id", to: "my_event_registrations#destroy", constraints: { id: /\d+/, registration_id: /\d+/ }
+      post "my/events/:id/registration_form", to: "my_event_registrations#open_form", constraints: { id: /\d+/ }
+      patch "my/events/:id/registration_form", to: "my_event_registrations#toggle", constraints: { id: /\d+/ }
       get "my/academy/sessions/:id/tasks", to: "my_academy_session_tasks#show"
       post "my/academy/sessions/:id/tasks", to: "my_academy_session_tasks#create"
       post "my/academy/sessions/:id/tasks/seed", to: "my_academy_session_tasks#seed"

@@ -5,6 +5,7 @@ class OpenapiGenerator
     # Scope projecto ; borné aux événements que le porteur voit.
     module EventRegistrations
       ID = { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }.freeze
+      REG = { "name" => "registration_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }.freeze
 
       def self.paths
         {
@@ -33,6 +34,46 @@ class OpenapiGenerator
                                     "form_id or recording_id. answers maps each custom field label to a readable answer.",
                        "parameters" => [ query("form_id", type: "integer"), query("recording_id", type: "integer"),
                                          query("include_cancelled", type: "boolean") ] }
+          },
+          # v2 : l'écran React des inscriptions d'un événement (`/app/events/{id}/registrations`).
+          "/my/events/{id}/registrations" => {
+            "get" => { "summary" => "The registrations screen of an event, as the v1 « Inscriptions » section and check-in page read it ({id} = the " \
+                                    "ScheduleEntry recording, openable in the X-Hub-Id hub, calendar tool on; else 404). event_registrations " \
+                                    "{event {id, title, url (v1), hub_id, cancelled}, form (null before registrations are opened) {enabled, open, " \
+                                    "closed_reason (disabled|cancelled|over or null), status_label, can_toggle (false once cancelled or over), " \
+                                    "public_url, edit_url, phone_shown, fields [{id, label}]}, can_open, impersonation, registrations [{id, " \
+                                    "full_name, email, phone (as recorded, even when the form no longer asks for it), answers [{field_id, label, text}], registered_label, " \
+                                    "attendance (present|excused|absent), checked_in_label}] (active, by last name), cancelled [{id, full_name, " \
+                                    "email, cancelled_label}], counts {total, present, excused, to_thank}, emails (comma-separated, ready to " \
+                                    "paste), thanks {default_subject, default_body}}. Every gesture below answers with the same screen.",
+                       "parameters" => [ ID ] }
+          },
+          "/my/events/{id}/registrations/export" => {
+            "get" => { "summary" => "The CSV export of the active registrations (semicolon, UTF-8 BOM), as the v1 .csv. 404 without a form.",
+                       "parameters" => [ ID ] }
+          },
+          "/my/events/{id}/registrations/{registration_id}/attendance" => {
+            "patch" => { "summary" => "Check in: status=present|excused|absent, the WANTED value (excused = absent but warned, thanked " \
+                                      "like attendees). 422 invalid_attendance; 403 impersonation_refused while impersonating.",
+                         "parameters" => [ ID, REG, query("status", required: true) ] }
+          },
+          "/my/events/{id}/registrations/{registration_id}" => {
+            "delete" => { "summary" => "Unregister (v1 cancel!): the trace stays and the address can register again. Answers the screen " \
+                                       "and a notice. 403 impersonation_refused while impersonating.",
+                          "parameters" => [ ID, REG ] }
+          },
+          "/my/events/{id}/registrations/thank" => {
+            "post" => { "summary" => "Send the thank-you email (subject, squished, max 200; body, plain text, max 5000) to the attendees " \
+                                     "and excused people not yet thanked, once each. Screen session only (403 screen_only for a Bearer " \
+                                     "token), 10 per hour per person (429 rate_limited). 422 thanks_missing or nobody_to_thank.",
+                        "parameters" => [ ID, query("subject", required: true), query("body", required: true) ] }
+          },
+          "/my/events/{id}/registration_form" => {
+            "post" => { "summary" => "Open public registrations: creates the form when missing (not on a cancelled event: 422 " \
+                                     "event_cancelled), re-enables it otherwise. Answers the screen and a notice.",
+                        "parameters" => [ ID ] },
+            "patch" => { "summary" => "Close or reopen the form: enabled=true|false, the WANTED value. Answers the screen and a notice.",
+                         "parameters" => [ ID, query("enabled", type: "boolean", required: true) ] }
           },
           "/event_registrations/{id}" => {
             "get" => { "summary" => "One registration.", "parameters" => [ ID ] },
