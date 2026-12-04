@@ -215,6 +215,7 @@ export const routes = [
       { path: "meetings/:id", element: <Meeting /> },
       { path: "events/new", element: <EventNew /> },
       { path: "events/:eventId/edit", element: <EventEdit /> },
+      { path: "events/:id", element: <Meeting /> },
       { path: "events/:eventId/registrations", element: <InscriptionsEvenement /> },
       { path: "projets", element: <Projets /> },
       { path: "projets/nouveau", element: <NouveauProjet /> },

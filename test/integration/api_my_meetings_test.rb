@@ -551,4 +551,40 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
       end
     end
   end
+
+  test "the event block: .ics, the page, and the registrations only to who writes in the project" do
+    m = lire
+    assert_equal "/schedule_entries/#{@rec.id}/ical", m.dig("event", "ics_url")
+    assert_nil m.dig("event", "google_sync"), "the hub does not sync with Google"
+    assert_nil m.dig("event", "page")
+    assert m.dig("event", "can_create_page")
+    assert_equal({ "form" => false, "can_open" => true }, m.dig("event", "registrations"))
+
+    form = @entry.create_registration_form!(enabled: true)
+    form.registrations.create!(first_name: "Alex", last_name: "Exemple", email: "alex@exemple.org")
+    page = Current.set(user: @orga) { @entry.create_page!(by: @orga) }
+    m = lire
+    assert_equal({ "id" => page.id, "title" => page.title, "url" => "/app/projets/#{@project.id}/documents/document/#{page.id}" }, m.dig("event", "page"))
+    refute m.dig("event", "can_create_page")
+    r = m.dig("event", "registrations")
+    assert r["form"]
+    assert_equal 1, r["count"]
+    assert_equal "/app/events/#{@rec.id}/registrations?hub=#{@hub.id}", r["url"]
+
+    # Un projet sur invitation où @membre n'est pas : il le LIT (ISC-1071), sans y écrire.
+    ferme, evenement = Current.set(user: @orga, hub: @hub) do
+      projet = Project.create!(hub: @hub, name: "Bureau", kind: "circle", creator: @orga, access: "invite_only")
+      projet.project_memberships.create!(user: @orga)
+      agenda = projet.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
+      ev = Recording.compose!(bucket: projet, creator: @orga, parent: agenda, title: "Portes ouvertes",
+                              recordable: ScheduleEntry.new(starts_at: 3.days.from_now.change(hour: 9)))
+      ev.recordable.create_registration_form!(enabled: true)
+      [ projet, ev ]
+    end
+    refute ferme.writable_by?(@membre)
+    assert Recording.openable_by(@membre, @hub).exists?(evenement.id)
+    e = lire(evenement.id)["event"]
+    assert_nil e["registrations"], "a reader sees no registrations"
+    refute e["can_create_page"]
+  end
 end

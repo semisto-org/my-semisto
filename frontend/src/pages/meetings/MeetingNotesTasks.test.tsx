@@ -20,6 +20,7 @@ const action = (id: number, body: string, extra: Partial<MeetingAction> = {}): M
 });
 
 const BASE: MeetingPage = {
+  event: { ics_url: "/schedule_entries/1/ical", google_sync: null, page: null, can_create_page: false, registrations: null },
   id: 40,
   title: "Réunion d'équipe : novembre",
   url_v1: "/schedule_entries/40",

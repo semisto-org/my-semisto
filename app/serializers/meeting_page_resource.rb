@@ -4,6 +4,8 @@
 # `RichText#to_s` : le rendu ActionText, ASSAINI, pour tout client (jeton compris).
 class MeetingPageResource
   HELPERS = ApplicationController.helpers
+  URLS = Rails.application.routes.url_helpers
+  GOOGLE_LIBELLES = { "synced" => "google_calendar.etat_synchronise", "pending" => "google_calendar.etat_en_attente", "failed" => "google_calendar.etat_echec" }.freeze
 
   class << self
     def call(recording, viewer:)
@@ -82,7 +84,12 @@ class MeetingPageResource
         thread_separators: HELPERS.meeting_thread_separators(entry).map { |sep| { label: sep[:label], at: sep[:at].iso8601(3) } },
         # Les propositions de points (v1 `agenda_proposals/_section`), en mode
         # réunion : rendues s'il y en a ou si ce lecteur peut proposer.
-        proposals: (propositions(entry, viewer) if reunion)
+        proposals: (propositions(entry, viewer) if reunion),
+        # La fiche d'un ÉVÉNEMENT (v1 `_details` et `_menu`, hors mode réunion
+        # comme en réunion) : le fichier .ics, l'état de la synchro Google, la
+        # page de l'événement (l'ouvrir, ou la créer pour qui écrit au projet) et
+        # les inscriptions publiques, à qui écrit au projet seulement (#226).
+        event: evenement(recording, entry, ecrit)
         # Le fil hérité de la spine (v1 `shared/comment_thread`), ouvert même sur
         # une réunion annulée (c'est là qu'on discute du report), fermé à qui ne
         # fait que lire le projet et sur un fil clos ; les boosts et les abonnés.
@@ -90,6 +97,35 @@ class MeetingPageResource
     end
 
     private
+
+    def evenement(recording, entry, ecrit)
+      page = entry.page&.recording
+      google = entry.google_sync_state
+      {
+        ics_url: URLS.ical_schedule_entry_path(recording),
+        google_sync: (google == "off" ? nil : { state: google, label: I18n.t(GOOGLE_LIBELLES.fetch(google)), url: entry.google_sync_url }),
+        page: page && { id: page.id, title: page.title, url: "/app/projets/#{page.bucket_id}/documents/document/#{page.id}" },
+        can_create_page: ecrit && page.nil?,
+        registrations: (inscriptions(recording, entry) if ecrit)
+      }
+    end
+
+    # Les inscriptions publiques (v1 `registrations/_section` et `_menu`) : leur
+    # état et leur nombre, la page de pointage, ou l'offre de les ouvrir.
+    def inscriptions(recording, entry)
+      hub = recording.bucket.hub_id
+      form = entry.registration_form
+      return { form: false, can_open: !entry.cancelled? } unless form
+
+      reason = form.closed_reason
+      {
+        form: true,
+        open: form.open?,
+        status_label: reason ? I18n.t("event_registrations.section.closed.#{reason}") : I18n.t("event_registrations.section.open"),
+        count: form.active_registrations.count,
+        url: "/app/events/#{recording.id}/registrations?hub=#{hub}"
+      }
+    end
 
     def statut(entry)
       return "running" if entry.meeting_running?

@@ -142,7 +142,7 @@ export function EventEdit() {
   const e = composer.data;
   return (
     <div className="flex max-w-[1100px] flex-col gap-6 pb-10">
-      <Breadcrumb steps={[{ label: "Agenda", to: "/agenda" }, ...(e ? [{ label: e.title, to: `/meetings/${e.id}` }] : [])]} current="Modifier l'événement" />
+      <Breadcrumb steps={[{ label: "Agenda", to: "/agenda" }, ...(e ? [{ label: e.title, to: `/events/${e.id}` }] : [])]} current="Modifier l'événement" />
       <h1 ref={h1} tabIndex={-1} className={titre}>
         Modifier l'événement
       </h1>
@@ -157,7 +157,7 @@ function Edition({ e }: { e: EventComposerEdit }) {
   const navigate = useNavigate();
   const modifier = useUpdateEvent(e.id);
   const [erreur, setErreur] = useErreur();
-  const retour = `/meetings/${e.id}`;
+  const retour = `/events/${e.id}`;
 
   if (!e.can_write)
     return (

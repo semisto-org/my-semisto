@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useMatch, useParams } from "react-router";
 import { useCreateMeetingLink, useEndMeeting, useMeetPresence, useMeeting, useStartMeeting, type MeetingPage } from "../../api/meetings";
 import { RichText } from "../../components/RichText";
 import { bouton, carte, focus } from "../academy/CadreAcademy";
 import { Breadcrumb, CopierLeLien, LoadState, UsefulLinks, useFeedback, useRefocus, type Feedback } from "./Common";
+import { EventExtras } from "./EventExtras";
 import { MeetingAgenda } from "./MeetingAgenda";
 import { MeetingLastTime } from "./MeetingLastTime";
 import { MeetingMinutes } from "./MeetingMinutes";
@@ -31,19 +32,24 @@ const STATUS: Record<string, { label: string; className: string }> = {
 
 const lien = `underline ${focus}`;
 
+// The same page serves an event (`/events/:id`, where Agenda, Accueil and Tout
+// lead) and a meeting (`/meetings/:id`): outside meeting mode, the wording is
+// the event's, and the breadcrumb skips « Réunions ».
 export function Meeting() {
   const { id } = useParams();
+  const parEvenement = useMatch("/events/:id") !== null;
   const meeting = useMeeting(id);
   const m = meeting.data;
+  const reunion = m ? m.meeting_mode : !parEvenement;
   const steps = [
     { label: "Agenda", to: "/agenda" },
-    { label: "Réunions", to: "/meetings" },
-    ...(m?.type ? [{ label: m.type.name, to: m.type.url.replace(/^\/app/, "") }] : []),
+    ...(reunion ? [{ label: "Réunions", to: "/meetings" }] : []),
+    ...(m?.type && reunion ? [{ label: m.type.name, to: m.type.url.replace(/^\/app/, "") }] : []),
   ];
   return (
     <div className="flex max-w-[1100px] flex-col gap-6 pb-10">
-      <Breadcrumb steps={steps} current={m?.title ?? "Réunion"} />
-      <LoadState query={meeting} what="Cette réunion">
+      <Breadcrumb steps={steps} current={m?.title ?? (reunion ? "Réunion" : "Événement")} />
+      <LoadState query={meeting} what={reunion ? "Cette réunion" : "Cet événement"}>
         {m && <Page m={m} />}
       </LoadState>
     </div>
@@ -58,9 +64,9 @@ function Page({ m }: { m: MeetingPage }) {
       {regions}
       {m.cancelled && (
         <div className="rounded-2xl border border-danger-100 bg-danger-50 px-5 py-4 text-danger-700" data-testid="meeting-cancelled">
-          <p className="m-0 font-bold">Cette réunion est annulée.</p>
+          <p className="m-0 font-bold">{m.meeting_mode ? "Cette réunion est annulée." : "Cet événement est annulé."}</p>
           {(m.cancelled.reason || m.cancelled.by) && (
-            <p className="m-0 mt-1">{[m.cancelled.reason, m.cancelled.by && `Annulée par ${m.cancelled.by}.`].filter(Boolean).join(" ")}</p>
+            <p className="m-0 mt-1">{[m.cancelled.reason, m.cancelled.by && `${m.meeting_mode ? "Annulée" : "Annulé"} par ${m.cancelled.by}.`].filter(Boolean).join(" ")}</p>
           )}
         </div>
       )}
@@ -98,7 +104,7 @@ function Page({ m }: { m: MeetingPage }) {
       </header>
 
       <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-loam-50 px-4 py-3 text-loam-700" data-testid="meeting-v1">
-        Pour importer des notes depuis Word ou décrire une tâche :
+        {m.meeting_mode ? "Pour importer des notes depuis Word ou décrire une tâche :" : "Pour pointer des heures ou passer en mode réunion :"}
         <a href={m.url_v1} className={`inline-flex min-h-11 items-center font-bold text-brand-700 ${lien}`}>
           Ouvrir l'écran complet
         </a>
@@ -142,6 +148,8 @@ function Page({ m }: { m: MeetingPage }) {
           )}
         </nav>
       )}
+
+      <EventExtras m={m} feedback={feedback} />
 
       {m.notes_html && (
         <Section id="meeting-description" title="Notes">
