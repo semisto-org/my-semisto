@@ -2721,6 +2721,9 @@ end
       post "my/experience/:id/messages/:relay_id", to: "my_experience#write", constraints: { id: /\d+/, relay_id: /\d+/ }
       get "my/experience/:id/attendance", to: "my_experience#attendance", constraints: { id: /\d+/ }
       put "my/experience/:id/attendance", to: "my_experience#save_attendance", constraints: { id: /\d+/ }
+      get "my/experience/:id/expenses", to: "my_experience#expenses", constraints: { id: /\d+/ }
+      post "my/experience/:id/expenses", to: "my_experience#create_expense", constraints: { id: /\d+/ }
+      delete "my/experience/:id/expenses/:expense_id", to: "my_experience#destroy_expense", constraints: { id: /\d+/, expense_id: /\d+/ }
       get "my/activities", to: "my_activities#index"
       get "my/activities/:id", to: "my_activities#show", constraints: { id: /\d+/ }
       post "my/activities/:id/sessions/:session_id/feedback", to: "my_activities#feedback", constraints: { id: /\d+/, session_id: /\d+/ }

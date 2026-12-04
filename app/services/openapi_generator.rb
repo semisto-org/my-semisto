@@ -1613,6 +1613,41 @@ class OpenapiGenerator
           } } } }
         }
       },
+      "/my/experience/{id}/expenses" => {
+        "get" => {
+          "summary" => "My expenses for my Semisto Experience activity (v1 ExperienceController#expenses). 404 unless the activity is mine. Same member " \
+                       "rules as /my/experience. Requires projecto. experience_expenses {activity_id, title, subtitle, back {label, href}, mine_title, " \
+                       "total, none, items [{id, name, unplanned (label) or null, meta, amount, can_destroy}], destroy_label, destroy_confirm, " \
+                       "planned_title, planned [label], cap_hint, form {title, planned_label, choose, options [{value, label}], name_label, " \
+                       "name_placeholder, supplier_label, date_label, date_default, amount_label, document_label, unplanned_hint, submit_label}}. " \
+                       "Amounts are written, in euros.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "post" => {
+          "summary" => "Record an expense with its receipt (v1 #create_expense): planned_cost is the index of a planned cost of my proposal or " \
+                       "\"unplanned\" (the coordination is then told by email); amount is what I paid, in euros; document is the signed_id of a " \
+                       "POST /direct_uploads (an image or a PDF, 15 MB at most, not attached elsewhere). 403 impersonation_refused while " \
+                       "impersonating. 422 invalid_expense {message, fields (planned_cost, amount, document, or the expense's own)}. Returns 201 " \
+                       "{experience_expenses, notice}.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+          "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
+            "type" => "object", "required" => %w[planned_cost amount document],
+            "properties" => {
+              "planned_cost" => { "type" => "string" }, "name" => { "type" => "string" }, "supplier" => { "type" => "string" },
+              "invoice_date" => { "type" => "string", "format" => "date" }, "amount" => { "type" => "string" }, "document" => { "type" => "string" }
+            }
+          } } } }
+        }
+      },
+      "/my/experience/{id}/expenses/{expense_id}" => { "delete" => {
+        "summary" => "Remove one of my expenses (v1 #destroy_expense) while accounting has not processed it (status processing, no reconciled " \
+                     "transaction); 422 locked otherwise; 404 for an expense that is not mine for this activity. 403 impersonation_refused while " \
+                     "impersonating. The finance journal keeps the record. Returns 200 {experience_expenses, notice}.",
+        "parameters" => [
+          { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+          { "name" => "expense_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }
+        ]
+      } },
       "/my/activities" => { "get" => {
         "summary" => "My Academy activities, member side (v1 /my/academy), as MySemisto::AccessibleActivities reads them for MY member record, all hubs: " \
                      "activities I am registered to, that I lead, or that I was granted access to. Association members only (403 not_a_member, except " \
