@@ -255,7 +255,8 @@ describe("Personnes du projet", () => {
   it("mes notifications pour ce projet se coupent et se rallument, annoncé, avec le hub du projet", async () => {
     const appels = stub();
     renderPage();
-    const interrupteur = await screen.findByRole("switch", { name: "Notifications activées" });
+    const interrupteur = await screen.findByRole("switch", { name: "Notifications de ce projet" });
+    expect(interrupteur).toHaveTextContent("Notifications activées");
     expect(interrupteur).toHaveAttribute("aria-checked", "true");
     fireEvent.click(interrupteur);
     await waitFor(() => expect(statut()).toHaveTextContent("Notifications désactivées pour ce projet."));
@@ -263,7 +264,8 @@ describe("Personnes du projet", () => {
     expect(patch.url).toMatch(/\/projects\/7\/notifications$/);
     expect(patch.body).toEqual({ notify: false });
     expect(patch.hub).toBe("3");
-    await waitFor(() => expect(screen.getByRole("switch", { name: "Notifications désactivées" })).toHaveAttribute("aria-checked", "false"));
+    await waitFor(() => expect(screen.getByRole("switch", { name: "Notifications de ce projet" })).toHaveAttribute("aria-checked", "false"));
+    expect(screen.getByRole("switch", { name: "Notifications de ce projet" })).toHaveTextContent("Notifications désactivées");
   });
 
   it("qui n'est pas membre n'a pas de réglage de notifications", async () => {

@@ -321,6 +321,7 @@ function MesNotifications({ d, annoncer }: Section) {
           type="button"
           role="switch"
           aria-checked={actives}
+          aria-label="Notifications de ce projet"
           aria-describedby="mes-notifications-aide"
           aria-disabled={basculer.isPending || undefined}
           onClick={() => {
@@ -331,7 +332,8 @@ function MesNotifications({ d, annoncer }: Section) {
           }}
           className={`${bouton} ${actives ? "bg-brand-600 text-white" : "bg-white text-loam-800 ring-1 ring-inset ring-loam-300"}`}
         >
-          {actives ? "Notifications activées" : "Notifications désactivées"}
+          {/* Le nom reste constant ; l'état se lit par aria-checked. */}
+          <span aria-hidden="true">{actives ? "Notifications activées" : "Notifications désactivées"}</span>
         </button>
         <p id="mes-notifications-aide" className={aide}>
           Activer ou couper les notifications de ce projet, sans le quitter.
