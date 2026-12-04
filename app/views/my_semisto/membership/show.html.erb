@@ -85,7 +85,7 @@
           <%= form_with url: my_semisto_membership_effectif_request_path, method: :post, class: "mt-3 space-y-3", data: { testid: "effectif-request-form" } do %>
             <%= hidden_field_tag :enrollment_id, enrollment.id %>
             <%# Motivation facultative — les admins la lisent dans le bandeau des demandes. %>
-            <textarea name="motivation" rows="2" class="my-input"
+            <textarea name="motivation" rows="2" class="my-input" maxlength="<%= EffectifRequest::MOTIVATION_MAX %>"
                       placeholder="<%= t("my_semisto.membership.motivation_placeholder") %>"
                       aria-label="<%= t("my_semisto.membership.motivation_label") %>"></textarea>
             <button type="submit" class="my-btn-save inline-flex items-center gap-2 rounded-xl px-5 py-2.5 font-semibold" data-testid="effectif-request-submit">

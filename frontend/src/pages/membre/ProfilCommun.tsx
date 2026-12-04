@@ -14,7 +14,7 @@ export const boutonPlein = `inline-flex min-h-11 items-center justify-center gap
 export const boutonClair = `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3 font-semibold text-brand-700 ring-1 ring-inset ring-loam-900/15 hover:bg-loam-900/5 aria-disabled:opacity-60 ${focus}`;
 export const champ = `min-h-11 w-full rounded-xl border bg-white px-3 py-2 text-base text-loam-900 ${focus}`;
 
-type Onglet = "profile" | "card";
+type Onglet = "profile" | "membership" | "card";
 
 export function EnteteProfil({ h1, courant, carte }: { h1: RefObject<HTMLHeadingElement | null>; courant: Onglet; carte: boolean }) {
   const onglet = (actif: boolean) =>
@@ -42,9 +42,14 @@ export function EnteteProfil({ h1, courant, carte }: { h1: RefObject<HTMLHeading
             </Link>
           </li>
           <li>
-            <a href="/my/membership" className={onglet(false)} data-testid="profile-tab-membership">
+            <Link
+              to="/member/membership"
+              aria-current={courant === "membership" ? "page" : undefined}
+              className={onglet(courant === "membership")}
+              data-testid="profile-tab-membership"
+            >
               Mon adhésion
-            </a>
+            </Link>
           </li>
           {(carte || courant === "card") && (
             <li>

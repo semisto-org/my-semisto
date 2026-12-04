@@ -82,7 +82,7 @@ describe("Mon profil (Espace Membre v2)", () => {
     await attendreFocus("heading", { level: 1, name: "Mon Profil" });
     const onglets = screen.getByRole("navigation", { name: "Mon profil" });
     expect(within(onglets).getByRole("link", { name: "Profil" })).toHaveAttribute("aria-current", "page");
-    expect(within(onglets).getByRole("link", { name: "Mon adhésion" })).toHaveAttribute("href", "/my/membership");
+    expect(within(onglets).getByRole("link", { name: "Mon adhésion" })).toHaveAttribute("href", "/member/membership");
     expect(within(onglets).getByRole("link", { name: "Ma carte" })).toHaveAttribute("href", "/member/card");
     expect(screen.getByRole("textbox", { name: "Prénom" })).toHaveValue("Camille");
     expect(screen.getByRole("textbox", { name: "Adresse e-mail" })).toHaveValue("camille@exemple.org");

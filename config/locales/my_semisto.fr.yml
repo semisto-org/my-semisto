@@ -701,6 +701,8 @@ fr:
       motivation_placeholder: "Un mot pour l'AG : pourquoi as-tu envie de t'impliquer ? (facultatif)"
       already_effectif: "Tu es déjà membre effectif."
       request_already_pending: "Ta demande est déjà enregistrée : décision à la prochaine AG."
+      impersonation_refused: "Devenir membre effectif est une candidature personnelle : la demande ne se dépose pas pendant une prise d'identité."
+      motivation_too_long: "Ta motivation fait %{max} caractères au plus."
       request_sent_with_ag: "Demande enregistrée : la décision sera prise à l'AG du %{date}."
       request_sent_no_ag: "Demande enregistrée : la décision sera prise à la prochaine AG (date à venir)."
       request_pending_with_ag: "Demande envoyée le %{requested_on} : décision à l'AG du %{date}."
