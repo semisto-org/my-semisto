@@ -364,6 +364,22 @@ describe("La fiche d'une activité", () => {
     expect(within(lue).getByTestId("covoiturage-lieu").textContent).toBe("Non renseigné");
   });
 
+  it("le relais : un refus de cadence se dit en clair, sans mettre le message en erreur", async () => {
+    stubAvis(
+      { ...FICHE, carpooling: COVOIT },
+      { status: 429, json: { error: { code: "rate_limited", message: "Trop de demandes en peu de temps (plafond anti-abus), rien n'est parti." } } },
+    );
+    renderPage();
+    const section = await screen.findByTestId("activite-covoiturage");
+    fireEvent.click(within(section).getByRole("button", { name: "Contacter Dominique" }));
+    const form = within(section).getByRole("form", { name: "Message à Dominique" });
+    const zone = within(form).getByLabelText("Ton message à Dominique");
+    fireEvent.change(zone, { target: { value: "Bonjour" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Envoyer" }));
+    expect((await within(form).findByRole("alert")).textContent).toBe("Trop de demandes en peu de temps (plafond anti-abus), rien n'est parti.");
+    expect(zone.hasAttribute("aria-invalid")).toBe(false);
+  });
+
   it("le covoiturage : personne d'autre encore", async () => {
     stub({ ...FICHE, carpooling: { ...COVOIT, drivers: { ...COVOIT.drivers, riders: [] }, seekers: { ...COVOIT.seekers, riders: [] } } });
     renderPage();

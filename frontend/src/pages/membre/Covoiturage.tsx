@@ -345,6 +345,8 @@ function FormulaireMessage({
 }) {
   const [message, setMessage] = useState("");
   const [erreur, setErreur, erreurN] = useAlertText();
+  // Seul le message vide met la zone de texte en erreur ; un refus du serveur (429, 500) ne la concerne pas.
+  const [vide, setVide] = useState(false);
   const contacter = useContacterPassager(activityId);
   const zone = useRef<HTMLTextAreaElement>(null);
 
@@ -352,10 +354,12 @@ function FormulaireMessage({
     e.preventDefault();
     if (contacter.isPending) return;
     if (!message.trim()) {
+      setVide(true);
       setErreur("Écris un message avant d'envoyer.");
       zone.current?.focus();
       return;
     }
+    setVide(false);
     setErreur(null);
     contacter.mutate(
       { participant_id: p.id, message },
@@ -375,7 +379,7 @@ function FormulaireMessage({
         maxLength={5000}
         value={message}
         onChange={(e) => setMessage(e.target.value)}
-        aria-invalid={erreur ? true : undefined}
+        aria-invalid={vide && erreur ? true : undefined}
         aria-describedby={erreur ? `${id}-aide ${id}-erreur` : `${id}-aide`}
         placeholder={`Écris un mot à ${p.first_name}… (ex : je passe par chez toi, on s'organise ?)`}
         className={`block w-full rounded-lg border border-loam-300 bg-white px-3 py-2 text-sm text-loam-800 ${focus}`}
