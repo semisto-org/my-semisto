@@ -51,21 +51,12 @@ export function MesBoosts() {
         </p>
       )}
 
-      {requete.isPending ? (
+      {requete.errorUpdateCount > 0 && !donnees ? (
+        <Echec enCours={requete.isFetching} essai={requete.errorUpdateCount} relire={() => requete.refetch()} />
+      ) : requete.isPending || !donnees ? (
         <p role="status" className="m-0 text-loam-600">
           Chargement…
         </p>
-      ) : !donnees ? (
-        <div role="alert" className="flex flex-wrap items-center gap-3">
-          <p className="m-0">Impossible de charger tes boosts.</p>
-          <button
-            type="button"
-            onClick={() => void requete.refetch()}
-            className={`inline-flex min-h-11 items-center rounded-full bg-brand-600 px-4 font-bold text-white ${focus}`}
-          >
-            Réessayer
-          </button>
-        </div>
       ) : (
         <>
           <button
@@ -147,5 +138,34 @@ function Carte({ carte: c }: { carte: CarteBoost }) {
         ))}
       </ul>
     </li>
+  );
+}
+
+// L'échec reste monté pendant le nouvel essai : on le choisit sur
+// errorUpdateCount, qui survit au relancement (TanStack v5 remet le statut à
+// « pending » quand une requête sans données repart). Le bouton garde le focus
+// (aria-disabled plutôt que disabled) ; un nouvel échec redit l'alerte. Seul
+// le texte est l'alerte : le bouton n'y est pas lu deux fois.
+function Echec({ relire, enCours, essai }: { relire: () => Promise<unknown>; enCours: boolean; essai: number }) {
+  const bouton = useRef<HTMLButtonElement>(null);
+  const relancer = () => {
+    if (enCours) return;
+    void relire().then(() => bouton.current?.focus());
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-3" data-testid="boosts-echec">
+      <p key={essai} role="alert" className="m-0">
+        Impossible de charger tes boosts.
+      </p>
+      <button
+        ref={bouton}
+        type="button"
+        onClick={relancer}
+        aria-disabled={enCours}
+        className={`inline-flex min-h-11 items-center rounded-full bg-brand-600 px-4 font-bold text-white aria-disabled:opacity-60 ${focus}`}
+      >
+        {enCours ? "Nouvel essai…" : "Réessayer"}
+      </button>
+    </div>
   );
 }

@@ -256,7 +256,8 @@ function Lien({ lien, className, children }: { lien: EverythingLink; className: 
 // errorUpdateCount, qui survit au relancement (TanStack v5 remet le statut à
 // « pending » quand une requête sans données repart). Le bouton garde le focus
 // (aria-disabled plutôt que disabled) et dit qu'il travaille. Un nouvel échec
-// redit l'alerte (son texte est remonté) et rend le focus au bouton.
+// redit l'alerte (son texte est remonté) et rend le focus au bouton. Seul le
+// texte est l'alerte : le bouton n'y est pas lu deux fois.
 function Echec({ quoi, relire, enCours, essai }: { quoi: string; relire: () => Promise<unknown>; enCours: boolean; essai: number }) {
   const bouton = useRef<HTMLButtonElement>(null);
   const relancer = () => {
@@ -264,8 +265,8 @@ function Echec({ quoi, relire, enCours, essai }: { quoi: string; relire: () => P
     void relire().then(() => bouton.current?.focus());
   };
   return (
-    <div role="alert" className="flex flex-wrap items-center gap-3" data-testid="tout-echec">
-      <p key={essai} className="m-0">
+    <div className="flex flex-wrap items-center gap-3" data-testid="tout-echec">
+      <p key={essai} role="alert" className="m-0">
         Impossible de charger {quoi}.
       </p>
       <button

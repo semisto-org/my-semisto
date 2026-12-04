@@ -36,7 +36,7 @@ const DONNEES: MesBoosts = {
   ],
 };
 
-function stub(donnees: MesBoosts, { refus = false } = {}) {
+function stub(donnees: MesBoosts, { refus = false, lectureRefusee = false, retenir = null as Promise<void> | null } = {}) {
   const calls: { url: string; method: string; body?: unknown }[] = [];
   vi.stubGlobal(
     "fetch",
@@ -49,7 +49,11 @@ function stub(donnees: MesBoosts, { refus = false } = {}) {
       }
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (url === "/api/v1/my/boosts") return ok({ my_boosts: donnees });
+      if (url === "/api/v1/my/boosts") {
+        if (!lectureRefusee) return ok({ my_boosts: donnees });
+        const reponse = () => ok({ error: { code: "invalid" } }, 422);
+        return retenir && calls.filter((c) => c.url === url).length > 1 ? retenir.then(reponse) : reponse();
+      }
       if (url === "/api/v1/my/boosts/notifications" && method === "PATCH") {
         if (refus) return ok({ error: { code: "internal" } }, 500);
         const enabled = (JSON.parse(init!.body as string) as { enabled: boolean }).enabled;
@@ -112,5 +116,25 @@ describe("Mes boosts", () => {
     renderPage("/boosts");
     expect(await screen.findByTestId("boosts-vide")).toHaveTextContent("Personne ne t'a encore boosté. Ça viendra !");
     expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("« Réessayer » reste monté pendant le nouvel essai, et garde le focus après un nouvel échec", async () => {
+    let relacher: () => void = () => {};
+    const retenir = new Promise<void>((r) => (relacher = r));
+    stub(DONNEES, { lectureRefusee: true, retenir });
+    renderPage("/boosts");
+    const bouton = await screen.findByRole("button", { name: "Réessayer" });
+    expect(screen.getByRole("alert")).toHaveTextContent("Impossible de charger tes boosts.");
+    expect(within(screen.getByRole("alert")).queryByRole("button")).toBeNull();
+    bouton.focus();
+    fireEvent.click(bouton);
+    await waitFor(() => expect(bouton).toHaveAttribute("aria-disabled", "true"));
+    expect(bouton).toHaveTextContent("Nouvel essai…");
+    expect(document.activeElement).toBe(bouton);
+    expect(screen.queryByText("Chargement…")).toBeNull();
+    relacher();
+    await waitFor(() => expect(bouton).toHaveAttribute("aria-disabled", "false"));
+    expect(bouton).toBeInTheDocument();
+    expect(document.activeElement).toBe(bouton);
   });
 });

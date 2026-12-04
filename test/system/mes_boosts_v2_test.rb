@@ -22,7 +22,8 @@ class MesBoostsV2Test < ApplicationSystemTestCase
 
   def bascule_sur_le_hub!
     visit hubs_path
-    within("[data-testid=hub-list] li", text: @hub.name) { click_button I18n.t("hubs.switch") }
+    # js_click, pas click_button : un clic posé pendant que Turbo monte la page se perdait (la porte restait sur /hubs).
+    within("[data-testid=hub-list] li", text: @hub.name) { js_click("button", text: I18n.t("hubs.switch")) }
     assert_no_current_path hubs_path, wait: ATTENTE_SERVEUR
   end
 
@@ -44,6 +45,48 @@ class MesBoostsV2Test < ApplicationSystemTestCase
       assert_selector "[role=switch][aria-checked=true]", wait: ATTENTE_SERVEUR
       attendre_en_base!("l'avis n'a pas été enregistré") { @moi.reload.boost_notifications? }
       screenshot_fullpage "mes-boosts"
+    end
+  end
+
+  # Le serveur ne sait pas échouer sur commande : la page remplace fetch pour
+  # la lecture des boosts. Le premier appel échoue tout de suite, le nouvel
+  # essai reste en vol jusqu'à `__relacher()`, puis échoue à son tour.
+  FETCH_EN_ECHEC = <<~JS.freeze
+    (() => {
+      const dorigine = window.fetch.bind(window);
+      window.__essais = 0;
+      window.fetch = (entree, init) => {
+        const url = typeof entree === "string" ? entree : entree.url;
+        if (!url.endsWith("/api/v1/my/boosts")) return dorigine(entree, init);
+        window.__essais += 1;
+        const refus = () => new Response(JSON.stringify({ error: { code: "invalid" } }), { status: 422, headers: { "Content-Type": "application/json" } });
+        if (window.__essais === 1) return Promise.resolve(refus());
+        return new Promise((ok) => { window.__relacher = () => ok(refus()); });
+      };
+    })();
+  JS
+
+  def focus_sur_reessayer? = page.evaluate_script("document.activeElement?.closest('[data-testid=boosts-echec]') !== null && document.activeElement.tagName === 'BUTTON'")
+
+  test "« Réessayer » reste monté pendant le nouvel essai et garde le focus après un nouvel échec" do
+    sign_in_as @moi
+    bascule_sur_le_hub!
+    en_mobile(largeur: 390, hauteur: 800) do
+      visit "/app/"
+      assert_selector "nav[aria-label='Navigation principale']", wait: ATTENTE_SERVEUR
+      page.execute_script(FETCH_EN_ECHEC)
+      js_click("nav[aria-label='Navigation principale'] button[aria-label^='Plus']")
+      js_click("[role=dialog] a[href='/app/boosts']")
+      bouton = find("[data-testid=boosts-echec] button", text: "Réessayer", wait: ATTENTE_SERVEUR)
+
+      bouton.click
+      assert_selector "[data-testid=boosts-echec] button[aria-disabled=true]", text: "Nouvel essai…", wait: ATTENTE_SERVEUR
+      assert focus_sur_reessayer?, "le focus a quitté « Réessayer » pendant le nouvel essai"
+
+      page.execute_script("window.__relacher()")
+      assert_selector "[data-testid=boosts-echec] button[aria-disabled=false]", text: "Réessayer", wait: ATTENTE_SERVEUR
+      assert focus_sur_reessayer?, "le focus n'est pas revenu sur « Réessayer » après le nouvel échec"
+      assert_equal 2, page.evaluate_script("window.__essais")
     end
   end
 
