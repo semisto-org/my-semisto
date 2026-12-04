@@ -1,6 +1,6 @@
 require "test_helper"
 
-# 2026-10-27 (Michael) — les stagiaires du Design Labs : la case sur la fiche
+# 2026-10-27 (Michael) : les stagiaires du Design Labs : la case sur la fiche
 # contact, la section « Stage » du profil My Semisto (localisation obligatoire),
 # l'onglet « Stagiaires » de Design Labs, et l'annonce de Nova dans #pole-bureau.
 class InternshipsTest < ActionDispatch::IntegrationTest
@@ -282,6 +282,7 @@ class InternshipsTest < ActionDispatch::IntegrationTest
     assert_equal [ [ 50.46, 4.87 ], [ 50.46, 4.87 ] ], pins.map { [ _1["lat"], _1["lng"] ] }, "le point de Namur, pour les deux"
     assert_equal [ "Namur", "namur" ].sort, pins.map { _1["place"] }.sort
     assert pins.none? { _1.key?("city") }, "l'adresse saisie ne part pas dans les épingles"
+    assert_select "[data-testid=interns-unplaced]", count: 0
   end
 
   test "sans point de commune, pas d'épingle, même avec des coordonnées" do
@@ -292,6 +293,7 @@ class InternshipsTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=intern-card]", count: 1
     assert_equal [], pins
     assert_not_includes response.body, "50.466912"
+    assert_select "[data-testid=interns-unplaced]", text: I18n.t("internships.index.unplaced", count: 1)
   end
 
   test "sans stagiaire, l'écran explique comment en inviter" do

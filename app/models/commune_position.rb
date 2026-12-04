@@ -1,4 +1,4 @@
-# 2026-12 (Michael) — « au niveau de la commune » : la position que la carte de
+# 2026-12 (Michael) : « au niveau de la commune » : la position que la carte de
 # l'annuaire montre pour un membre est celle de sa COMMUNE, calculée depuis le
 # seul NOM de la commune (le dernier morceau de sa ville), jamais depuis ses
 # coordonnées à lui. Un membre seul dans sa commune, ou deux membres dont l'un

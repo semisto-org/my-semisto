@@ -1,4 +1,4 @@
-<%# 2026-10-27 (Michael) — l'onglet « Stagiaires » de Design Labs : la carte des
+<%# 2026-10-27 (Michael) : l'onglet « Stagiaires » de Design Labs : la carte des
     stagiaires disponibles, puis une carte par personne (coordonnées et
     présentation, tenues à jour par la personne dans son profil My Semisto),
     puis les invité·es qui n'ont pas encore activé leur disponibilité. %>
@@ -22,6 +22,9 @@
     <div class="my-map mt-2" style="height: 26rem">
       <div class="my-map-canvas" data-interns-map-target="canvas" data-testid="interns-map"></div>
     </div>
+    <% if @unplaced_count.positive? %>
+      <p class="mt-2 text-sm text-loam-500" data-testid="interns-unplaced"><%= t("internships.index.unplaced", count: @unplaced_count) %></p>
+    <% end %>
     <script type="application/json" data-interns-map-target="data"><%= ERB::Util.json_escape(@pins.to_json).html_safe %></script>
   </section>
 
