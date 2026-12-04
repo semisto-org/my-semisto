@@ -1272,6 +1272,18 @@ class OpenapiGenerator
           "type" => "object", "required" => [ "signed_id" ], "properties" => { "signed_id" => { "type" => "string" } }
         } } } }
       } },
+      "/people/{id}/activity" => { "get" => {
+        "summary" => "What a member of the current hub did recently (v1 reports#person_activity), read with my rights " \
+                     "(Event.visible_to), in the shape of /my/activity: jours, suite (cursor), plus person {id, name, " \
+                     "display_name, me} and days. days is the period (default 30, 1..365; the screen offers 7, 30, 90). q filters by item title or project name; cursor_at, cursor_id, after_day continue. " \
+                     "404 for someone outside the hub or not human (an agent such as Nova), like v1 hub_people.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
+                          { "name" => "days", "in" => "query", "required" => false, "schema" => { "type" => "integer" } },
+                          { "name" => "cursor_at", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
+                          { "name" => "cursor_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } },
+                          { "name" => "after_day", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
+      } },
       "/people/{id}/card" => { "get" => {
         "summary" => "The card of a member of the current hub (v1 people/:id/card): id, name, display_name, avatar_url (null without an uploaded avatar), me, role (the hub " \
                      "role, translated), groups (the hub's), local_time (null without a time zone), away (null unless current or " \
@@ -4213,7 +4225,9 @@ class OpenapiGenerator
       "/reports/upcoming" => { "get" => { "summary" => "Dated open work inside the horizon (within_days, default 14)" } },
       "/reports/overdue" => { "get" => { "summary" => "Late work grouped by lateness (today, this_week, last_week, older)" } },
       "/reports/unassigned" => { "get" => { "summary" => "Open work with nobody on it" } },
-      "/reports/assignments" => { "get" => { "summary" => "Someone's open work (person_id, defaults to the bearer)" } },
+      "/reports/assignments" => { "get" => { "summary" => "Someone's open work (person_id, defaults to the bearer): person {id, name, display_name, me}, " \
+                                                       "items [{id, kind todo|card, title, due_on, project {id, name}, assignees [{id, name, display_name}]}]. " \
+                                                       "404 person_not_found outside the hub." } },
       "/reports/throughput" => { "get" => { "summary" => "Added vs completed per day (days 7..365, kind all|todo|card)" } },
       # ISC-438 — l'adhésion ASBL (admin du hub) : la campagne 2027 passera par ici, plus par des scripts runner.
       "/asbl/fees" => { "get" => { "summary" => "Membership fees (filters: status pending|paid, member_enrollment_id)" } },
