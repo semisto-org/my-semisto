@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ApiError } from "../api/client";
-import { useDeprogrammerBrouillon, useMesBrouillons, useSupprimerBrouillon, type MonBrouillon } from "../api/myDrafts";
+import { useDeprogrammerBrouillon, useMesBrouillons, usePublierBrouillon, useSupprimerBrouillon, type MonBrouillon } from "../api/myDrafts";
 import { useAlertText, useAnnouncer } from "../lib/announce";
 import { dateLongue, heure, jourDe } from "../lib/dates";
 import { ConfirmationEnLigne } from "../ui/ConfirmationEnLigne";
@@ -11,9 +11,11 @@ import { useFocusALArrivee } from "./projet/annonceDArrivee";
 // « Mes brouillons » (v2), d'après la v1 `/drafts` : mes messages et documents
 // pas encore publiés, tous hubs fusionnés, le plus récent d'abord. Chacun se
 // rouvre dans le composeur v2 de son genre quand il existe (v2: true), sinon
-// dans l'éditeur v1. Un brouillon se supprime, et un brouillon programmé se
-// déprogramme (il reste alors un brouillon). Le partage pour relecture reste
-// en v1.
+// dans l'éditeur v1 (y compris quand son corps porte ce que l'éditeur React
+// ne relit pas : pièce jointe, filet, tableau…). Comme en v1, chaque ligne se
+// continue, se publie (`Draft#publish!`) ou se supprime ; un brouillon
+// programmé se déprogramme (il reste alors un brouillon). Le partage pour
+// relecture et la page « Nouveau brouillon » restent en v1.
 
 const sansAccents = (t: string) =>
   t
@@ -36,6 +38,7 @@ export function MesBrouillons() {
   const requete = useMesBrouillons();
   const supprimer = useSupprimerBrouillon();
   const deprogrammer = useDeprogrammerBrouillon();
+  const publier = usePublierBrouillon();
   const [texte, setTexte] = useState("");
   const [annonce, annoncer] = useAnnouncer();
   const [refus, setRefus, refusKey] = useAlertText();
@@ -68,14 +71,55 @@ export function MesBrouillons() {
 
   const lien = (b: MonBrouillon) => `brouillon-${b.id}`;
   const idSupprimer = (b: MonBrouillon) => `brouillon-${b.id}-supprimer`;
+  const idPublier = (b: MonBrouillon) => `brouillon-${b.id}-publier`;
+
+  // La ligne va disparaître : le focus ira au brouillon voisin, sinon au
+  // filtre (affiché à partir de deux brouillons), sinon au titre.
+  const apresDisparition = (b: MonBrouillon) => {
+    const i = visibles.findIndex((x) => x.id === b.id);
+    const voisin = visibles[i + 1] ?? visibles[i - 1];
+    return voisin ? lien(voisin) : brouillons && brouillons.length - 1 > 1 ? idFiltre : "";
+  };
+
+  // « Publier », comme en v1 : un geste, sans confirmation ; les refus de
+  // `drafts#publish` se disent tels quels.
+  const publierBrouillon = (b: MonBrouillon) => {
+    if (publier.isPending) return;
+    const apres = apresDisparition(b);
+    publier.mutate(
+      { id: b.id, hubId: b.hub_id },
+      {
+        onSuccess: () => {
+          setRefus(null);
+          annoncer(`« ${nom(b)} » est publié.`);
+          focaliser(apres);
+        },
+        onError: (x) => {
+          annoncer("");
+          const code = x instanceof ApiError ? x.code : null;
+          if (x instanceof ApiError && x.status === 404) {
+            setRefus("Ce brouillon n'existe plus.");
+            focaliser(apres);
+            return;
+          }
+          setRefus(
+            code === "needs_destination"
+              ? "Ce brouillon n'a pas de destination : ouvre-le pour en choisir une."
+              : code === "destination_gone"
+                ? "Sa destination ne t'est plus accessible : le brouillon est gardé."
+                : x instanceof ApiError && x.status === 403
+                  ? "Tu ne peux pas publier dans cette destination."
+                  : "Le brouillon n'a pas pu être publié. Réessaie dans un instant.",
+          );
+          focaliser(idPublier(b));
+        },
+      },
+    );
+  };
 
   const confirmerSuppression = (b: MonBrouillon) => {
     if (supprimer.isPending) return;
-    // La ligne va disparaître : le focus ira au brouillon voisin, sinon au
-    // filtre (affiché à partir de deux brouillons), sinon au titre.
-    const i = visibles.findIndex((x) => x.id === b.id);
-    const voisin = visibles[i + 1] ?? visibles[i - 1];
-    const apres = voisin ? lien(voisin) : brouillons && brouillons.length - 1 > 1 ? idFiltre : "";
+    const apres = apresDisparition(b);
     supprimer.mutate(
       { id: b.id, hubId: b.hub_id },
       {
@@ -228,6 +272,18 @@ export function MesBrouillons() {
                       />
                     ) : (
                       <div className="flex flex-wrap gap-2 px-2">
+                        {b.destination && (
+                          <button
+                            id={idPublier(b)}
+                            type="button"
+                            onClick={() => publierBrouillon(b)}
+                            aria-disabled={publier.isPending || undefined}
+                            aria-label={`Publier « ${nom(b)} »`}
+                            className={`inline-flex min-h-11 items-center rounded-full bg-brand-600 px-4 text-sm font-bold text-white aria-disabled:opacity-60 ${focus}`}
+                          >
+                            Publier
+                          </button>
+                        )}
                         {b.scheduled && (
                           <button
                             type="button"
@@ -248,6 +304,14 @@ export function MesBrouillons() {
                         >
                           Supprimer
                         </button>
+                        {/* Le partage pour relecture vit dans l'éditeur v1 du brouillon, qui s'ouvre dans son hub. */}
+                        <a
+                          href={`/ouvrir/brouillon/${b.id}`}
+                          aria-label={`Partager pour relecture « ${nom(b)} » (ancienne version)`}
+                          className={secondaire}
+                        >
+                          Partager pour relecture
+                        </a>
                       </div>
                     )}
                   </li>
@@ -258,11 +322,10 @@ export function MesBrouillons() {
         </>
       )}
       <p className="m-0 text-sm text-loam-600">
-        Pour faire relire un brouillon avant de le publier, partage-le depuis{" "}
-        <a href="/drafts" className={`font-bold text-brand-700 underline ${focus}`}>
-          les brouillons de l'ancienne version
+        Un brouillon sans destination s'écrit dans{" "}
+        <a href="/drafts" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+          Nouveau brouillon (ancienne version)
         </a>
-        .
       </p>
     </div>
   );

@@ -242,7 +242,7 @@ describe("Mes tâches : les gestes", () => {
     await waitFor(() => expect(statut()).toHaveTextContent("Rappel rangé dans « Chantier participatif › Préparatifs »."));
   });
 
-  it("archiver : confirmation ; Annuler rend le focus ; confirmé, le geste de la spine part, annoncé", async () => {
+  it("archiver au clic : sans confirmation, le geste de la spine part, annoncé", async () => {
     const appels = stub();
     renderPage();
     const gestes = await ouvrirGestes("Sous-tâche de carte");
@@ -250,16 +250,28 @@ describe("Mes tâches : les gestes", () => {
     const archiver = within(gestes).getByRole("button", { name: "Archiver" });
     await waitFor(() => expect(archiver).toHaveFocus());
     fireEvent.click(archiver);
-    const question = within(gestes).getByRole("group", { name: /quitte tes listes/ });
-    fireEvent.click(within(question).getByRole("button", { name: "Annuler" }));
-    await waitFor(() => expect(within(gestes).getByRole("button", { name: "Archiver" })).toHaveFocus());
-
-    fireEvent.click(within(gestes).getByRole("button", { name: "Archiver" }));
-    fireEvent.click(within(within(gestes).getByRole("group", { name: /quitte tes listes/ })).getByRole("button", { name: "Archiver" }));
+    expect(within(gestes).queryByRole("group")).not.toBeInTheDocument();
     await waitFor(() => expect(appels.some((a) => a.method === "POST")).toBe(true));
     const post = appels.find((a) => a.method === "POST")!;
     expect(post.url).toMatch(/\/api\/v1\/recordings\/12\/archive$/);
     expect(post.headers["X-Hub-Id"]).toBe("1");
     await waitFor(() => expect(statut()).toHaveTextContent("« Sous-tâche de carte » est archivée."));
+  });
+
+  it("deux créations identiques de suite : la seconde est redite (l'annonce se vide puis revient)", async () => {
+    const appels = stub();
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: /Nouvelle tâche/ }));
+    const titre = await screen.findByLabelText("Intitulé de la tâche");
+    fireEvent.change(screen.getByRole("combobox", { name: "Projet de la tâche" }), { target: { value: "news" } });
+    fireEvent.click(screen.getByRole("option", { name: "Semisto Catalunya › Newsletter" }));
+    const message = "Tâche ajoutée à « Chantier participatif ».";
+    for (const n of [1, 2]) {
+      fireEvent.change(titre, { target: { value: "Tailler les pommiers" } });
+      fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
+      if (n === 2) await waitFor(() => expect(statut()).toBeEmptyDOMElement());
+      await waitFor(() => expect(statut()).toHaveTextContent(message));
+      await waitFor(() => expect(appels.filter((a) => a.method === "POST")).toHaveLength(n));
+    }
   });
 });

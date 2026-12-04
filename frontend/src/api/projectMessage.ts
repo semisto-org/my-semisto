@@ -66,6 +66,8 @@ export type BrouillonRepris = {
   message_category_id: number | null;
   notify_mode: ModeNotification | null;
   notify_user_ids: number[];
+  // Le fuseau du hub (IANA), où la date de programmation se lit et se saisit.
+  time_zone?: string;
 };
 
 export type ModeNotification = "subscribers" | "selected" | "none";

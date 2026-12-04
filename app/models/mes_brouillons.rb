@@ -7,6 +7,7 @@
 #     sa destination (tableau ou dossier) est dans un projet que la v2 ouvre
 #     (`AccueilDuProjet.trouver`) : « Nouveau message » ou « Nouveau document »
 #     rouvert sur le brouillon (`draft_id`, `RepriseDeBrouillon`) ;
+#     Il faut aussi que l'éditeur React sache relire son corps (`EditeurRiche`) ;
 #   · sinon dans l'éditeur v1 de son hub (`/ouvrir/brouillon/:id`), qui sait
 #     aussi redemander un tableau à un brouillon d'avant #787.
 class MesBrouillons
@@ -31,7 +32,10 @@ class MesBrouillons
   def ligne(draft)
     cible = draft.destination
     projet = cible&.bucket
-    v2 = cible && projet.is_a?(Project) && cible.status == "active" && AccueilDuProjet.trouver(user, projet.id).present?
+    # Un corps que l'éditeur React ne sait pas relire (pièce jointe, filet,
+    # tableau…) reste dans l'éditeur v1 : le composeur v2 le dépouillerait.
+    v2 = cible && projet.is_a?(Project) && cible.status == "active" && EditeurRiche.relisible?(draft.body) &&
+         AccueilDuProjet.trouver(user, projet.id).present?
     {
       id: draft.id, kind: draft.kind, title: draft.title.presence, hub_id: draft.hub_id,
       extrait: draft.body.to_plain_text.to_s.squish.truncate(EXTRAIT_MAX).presence,

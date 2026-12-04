@@ -157,4 +157,30 @@ class ApiMesBrouillonsTest < ActionDispatch::IntegrationTest
     end
     assert_equal [ "Compte rendu", false ], [ mien.reload.title, mien.scheduled? ]
   end
+
+  # #194, relecture parité : un corps que l'éditeur React ne relit pas reste en v1.
+  test "un brouillon avec une pièce jointe ou un filet : lien v1, et le composeur v2 refuse de le rouvrir (404)" do
+    blob = ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: "plan.png", content_type: "image/png")
+    joint = brouillon(titre: "Avec plan")
+    joint.update!(body: %(<p>Voici :</p><action-text-attachment sgid="#{blob.attachable_sgid}"></action-text-attachment>))
+    filet = brouillon(titre: "Avec filet")
+    filet.update!(body: "<p>Avant</p><hr><p>Après</p>")
+    simple = brouillon(titre: "Simple")
+
+    get "/api/v1/my/drafts"
+    lignes = corps.dig("my_drafts", "brouillons").index_by { _1["id"] }
+    [ joint, filet ].each do |d|
+      assert_equal [ false, "/ouvrir/brouillon/#{d.id}" ], lignes[d.id].values_at("v2", "url"), d.title
+    end
+    assert_equal true, lignes[simple.id]["v2"]
+
+    [ joint, filet ].each do |d|
+      get "/api/v1/my/projects/#{@projet.id}/messages/new", params: { board_id: @tableau.id, draft_id: d.id }
+      assert_response :not_found, d.title
+      avant = d.reload.body.body.to_html
+      ecrire("/my/projects/#{@projet.id}/messages", board_id: @tableau.id, draft_id: d.id, commit_action: "draft", title: "X", body: "<p>dépouillé</p>")
+      assert_response :not_found, d.title
+      assert_equal avant, d.reload.body.body.to_html, "#{d.title} : le corps ne bouge pas"
+    end
+  end
 end

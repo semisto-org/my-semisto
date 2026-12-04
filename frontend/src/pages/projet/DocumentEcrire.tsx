@@ -106,7 +106,7 @@ function FormulaireNouveau({ projetId, retour, composeur }: { projetId: number; 
   const [corps, setCorps] = useState(b?.body ?? "");
   const [mode, setMode] = useState<ModeNotification>(b?.notify_mode ?? "subscribers");
   const [choisis, setChoisis] = useState<number[]>(b?.notify_user_ids ?? []);
-  const [date, setDate] = useState(b?.publish_at ? champDateHeure(b.publish_at) : "");
+  const [date, setDate] = useState(b?.publish_at ? champDateHeure(b.publish_at, b.time_zone) : "");
   const [erreurs, setErreurs] = useState<Erreurs>({});
   const [nErreurs, setNErreurs] = useState(0);
   const [alerte, setAlerte, nAlerte] = useAlerte();

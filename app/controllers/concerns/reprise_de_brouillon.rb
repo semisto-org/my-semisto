@@ -24,11 +24,16 @@ module RepriseDeBrouillon
 
     draft = Current.user.drafts.where(hub: hub, kind: kind).find_by(id: id)
     raise ActiveRecord::RecordNotFound unless draft && draft.destination&.id == destination.id
+    # Un corps que l'éditeur React ne relit pas se reprend en v1 (`MesBrouillons`
+    # y envoie) : l'enregistrer d'ici écrirait le corps dépouillé.
+    raise ActiveRecord::RecordNotFound unless EditeurRiche.relisible?(draft.body)
 
     draft
   end
 
-  def brouillon_json(draft) = Api::V1::Contenu::DraftsController.draft_json(draft)
+  # `time_zone` : le fuseau du hub, dans lequel l'écran lit et saisit la date
+  # de programmation (`Draft.publish_time_in`).
+  def brouillon_json(draft) = Api::V1::Contenu::DraftsController.draft_json(draft).merge(time_zone: draft.hub.timezone)
 
   # Rend la réponse du geste ; `publie` dit comment nommer ce qui est né.
   def reprendre_brouillon(draft, hub, publie:)

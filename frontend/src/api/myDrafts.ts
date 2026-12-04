@@ -48,3 +48,9 @@ export function useSupprimerBrouillon() {
 export function useDeprogrammerBrouillon() {
   return useGeste((b: { id: number; hubId: number }) => api(`/drafts/${b.id}/unschedule`, { method: "POST", hubId: b.hubId }));
 }
+
+// Publier depuis la liste, comme le bouton « Publier » de la v1 (`Draft#publish!`).
+// Refus : needs_destination, destination_gone, 404 quand le brouillon a disparu.
+export function usePublierBrouillon() {
+  return useGeste((b: { id: number; hubId: number }) => api(`/drafts/${b.id}/publish`, { method: "POST", hubId: b.hubId }));
+}

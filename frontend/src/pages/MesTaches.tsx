@@ -11,6 +11,7 @@ import {
   type Rappel,
   type Tache,
 } from "../api/myTasks";
+import { useAnnouncer } from "../lib/announce";
 import { ecartEnJours, echeance } from "../lib/dates";
 import { ouvrirProjet, ouvrirRecording } from "../lib/v1";
 import { GestesDeLigne, NouvelleTache } from "./MesTachesGestes";
@@ -89,7 +90,8 @@ export function MesTaches() {
   );
   const nomDuHub = (id: number | null) => (hubs.length > 1 && id ? (hubs.find((h) => h.id === id)?.name ?? null) : null);
   const listeProjets = useId();
-  const [annonce, setAnnonce] = useState("");
+  // Vidée puis reposée : une annonce identique à la précédente se redit.
+  const [annonce, setAnnonce] = useAnnouncer();
   const [creation, setCreation] = useState(false);
   const formulaire = useId();
   const boutonNouvelle = useRef<HTMLButtonElement>(null);
@@ -373,7 +375,9 @@ function LigneTache({ ligne, date, hub, faite = false, lectureSeule = false }: {
 
   return (
     <div className="border-t border-loam-900/10 first:border-t-0 [h2+&]:border-t-0">
-    <div className="flex items-center gap-3 py-2.5">
+    {/* Sous sm, l'échéance et les gestes passent sous le titre : à 320 px, le
+        titre gardait sinon une colonne de 39 px. */}
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 sm:flex-nowrap">
       {peutCocher ? (
         <button
           ref={caseRef}
@@ -389,7 +393,7 @@ function LigneTache({ ligne, date, hub, faite = false, lectureSeule = false }: {
       ) : (
         <span aria-hidden="true" className={`h-5 w-5 flex-none rounded-md border-2 ${faite ? "border-brand-600 bg-brand-600" : "border-loam-300 border-dashed"}`} />
       )}
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-[calc(100%-2.25rem)] sm:basis-0">
         <p className={`m-0 font-bold ${cochee ? "text-loam-500 line-through" : ""}`}>
           {t ? (
             t.in_todoset && t.project_id ? (
@@ -430,6 +434,7 @@ function LigneTache({ ligne, date, hub, faite = false, lectureSeule = false }: {
           </p>
         )}
       </div>
+      <div className="ml-9 flex flex-none items-center gap-3 sm:ml-0" data-testid="tache-gestes-ligne">
       {due && date && (
         <span className={`flex-none text-sm ${enRetard ? "font-bold text-danger-700" : "text-loam-500"}`}>
           {enRetard && <span className="sr-only">En retard : </span>}
@@ -462,6 +467,7 @@ function LigneTache({ ligne, date, hub, faite = false, lectureSeule = false }: {
           <span aria-hidden="true">⋯</span>
         </button>
       )}
+      </div>
     </div>
     {gestes && (
       <GestesDeLigne

@@ -11,7 +11,6 @@ import {
   type CompteRendu,
   type Destination,
 } from "../api/myTasks";
-import { ConfirmationEnLigne } from "../ui/ConfirmationEnLigne";
 import { ListeCherchable, type Option } from "../ui/ListeCherchable";
 
 // Les gestes de « Mes tâches » que la v1 offrait dans sa popup, avec les mêmes
@@ -361,7 +360,7 @@ export function GestesDeLigne({
   const base = useId();
   const ids = { deplacer: `${base}-deplacer`, archiver: `${base}-archiver`, combo: `${base}-combo` };
   const focaliser = useFocusDemande(ids);
-  const [mode, setMode] = useState<"barre" | "deplacer" | "archiver">("barre");
+  const [mode, setMode] = useState<"barre" | "deplacer">("barre");
   const archiver = useArchiver();
   const peutDeplacer = cible.kind === "rappel" || cible.deplacable;
 
@@ -378,43 +377,35 @@ export function GestesDeLigne({
             </button>
           )}
           {cible.kind === "tache" && (
-            <button id={ids.archiver} type="button" aria-expanded={mode === "archiver"} onClick={() => setMode("archiver")} className={secondaire}>
-              Archiver
+            // Archiver au clic, sans confirmation (demande de Michael, 2026-08-24) :
+            // la ligne s'en va, l'annonce le dit, le focus passe à la suivante.
+            <button
+              id={ids.archiver}
+              type="button"
+              aria-disabled={archiver.isPending || undefined}
+              onClick={() => {
+                if (archiver.isPending) return;
+                archiver.mutate(
+                  { id: cible.id, hubId: cible.hubId },
+                  {
+                    onSuccess: () => {
+                      annoncer(`« ${cible.titre} » est archivée.`);
+                      apresDisparition();
+                    },
+                  },
+                );
+              }}
+              className={secondaire}
+            >
+              {archiver.isPending ? "Archivage…" : "Archiver"}
             </button>
           )}
         </div>
       )}
-      {mode === "archiver" && cible.kind === "tache" && (
-        <>
-          <ConfirmationEnLigne
-            texte={`« ${cible.titre} » quitte tes listes. Tu la retrouveras dans les archivés du projet.`}
-            libelle="Archiver"
-            danger
-            envoi={archiver.isPending}
-            nommeeParLaQuestion
-            testId="confirmer-archiver"
-            onConfirmer={() =>
-              archiver.mutate(
-                { id: cible.id, hubId: cible.hubId },
-                {
-                  onSuccess: () => {
-                    annoncer(`« ${cible.titre} » est archivée.`);
-                    apresDisparition();
-                  },
-                },
-              )
-            }
-            onAnnuler={() => {
-              setMode("barre");
-              focaliser("archiver");
-            }}
-          />
-          {archiver.isError && (
-            <p key={archiver.submittedAt} role="alert" className={erreurTexte}>
-              {messageDe(archiver.error, "La tâche n'a pas été archivée. Réessaie dans un instant.")}
-            </p>
-          )}
-        </>
+      {archiver.isError && (
+        <p key={archiver.submittedAt} role="alert" className={erreurTexte}>
+          {messageDe(archiver.error, "La tâche n'a pas été archivée. Réessaie dans un instant.")}
+        </p>
       )}
       {mode === "deplacer" && (
         <Deplacer
