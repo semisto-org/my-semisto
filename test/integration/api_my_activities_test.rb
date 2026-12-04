@@ -346,6 +346,12 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     moi = MySemisto::MemberParticipant.for(@member, a)
     assert_equal %w[seeking Liège 4000 FR], [ moi.carpooling, moi.departure_city, moi.departure_postal_code, moi.departure_country ]
 
+    moi.update!(departure_country: "Espagne")
+    assert_equal "BE", fiche(a).dig("carpooling", "mine", "country"), "un pays hors liste retombe sur la Belgique, comme le select v1"
+    trajet(a, carpooling: "seeking", departure_city: "Liège", departure_postal_code: "4000", departure_country: "BE")
+    assert_response :success
+    assert_equal "BE", moi.reload.departure_country
+
     trajet(a, carpooling: "taxi")
     assert_response :unprocessable_content
     assert_equal "invalid_option", body.dig("error", "code")
