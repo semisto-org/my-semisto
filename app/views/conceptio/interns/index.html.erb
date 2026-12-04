@@ -14,14 +14,7 @@
     <p class="mx-auto mt-1 max-w-lg text-sm text-loam-500"><%= t("internships.index.empty_body") %></p>
   </div>
 <% else %>
-  <%# La carte : une épingle par stagiaire (la localisation est obligatoire). %>
-  <% pins = @interns.map(&:member).select(&:located?).map do |m|
-       { id: m.id, name: m.display_name, city: m.city.to_s,
-         lat: m.latitude.to_f, lng: m.longitude.to_f,
-         color: my_semisto_avatar_color(m), initials: my_semisto_initials(m),
-         avatar: (m.avatar_image.attached? ? url_for(m.avatar_image) : nil),
-         anchor: "intern-#{m.id}" }
-     end %>
+  <%# La carte : une épingle par stagiaire, au point de sa commune (`@pins`), jamais à son adresse. %>
   <section class="mt-6" data-controller="interns-map"
            data-interns-map-tiles-value="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
            data-interns-map-attribution-value="&copy; <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a>">
@@ -29,7 +22,7 @@
     <div class="my-map mt-2" style="height: 26rem">
       <div class="my-map-canvas" data-interns-map-target="canvas" data-testid="interns-map"></div>
     </div>
-    <script type="application/json" data-interns-map-target="data"><%= ERB::Util.json_escape(pins.to_json).html_safe %></script>
+    <script type="application/json" data-interns-map-target="data"><%= ERB::Util.json_escape(@pins.to_json).html_safe %></script>
   </section>
 
   <section class="mt-8">

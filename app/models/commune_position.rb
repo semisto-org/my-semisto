@@ -64,6 +64,17 @@ class CommunePosition < ApplicationRecord
 
   def self.point_for_city(city) = points_for_cities([ city ])[key_for_city(city)]
 
+  # { member_id => [lat, lng] de sa commune } pour ces membres, en une requête,
+  # sans jamais géocoder ni se replier sur leurs propres coordonnées : un membre
+  # dont la commune n'a pas de point n'y figure pas (pas d'épingle).
+  def self.points_for_members(members)
+    points = points_for_cities(members.map(&:city))
+    members.each_with_object({}) do |m, out|
+      point = points[key_for_city(m.city)]
+      out[m.id] = point if point
+    end
+  end
+
   # Une ville dont la commune n'a pas encore de point (inconnue ou introuvable).
   def self.unknown_city?(city)
     key = key_for_city(city)
