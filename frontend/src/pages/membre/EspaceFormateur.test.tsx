@@ -34,7 +34,14 @@ const ESPACE: EspaceFormateur = {
       hub: "Semisto Wallonie",
       folders: [
         { title: null, items: [{ id: 1, name: "Modèle PowerPoint", kind: "file", href: "/rails/active_storage/blobs/1/modele.pptx" }] },
-        { title: "Logos", items: [{ id: 2, name: "Charte en ligne", kind: "link", href: "https://exemple.org/charte" }] },
+        {
+          title: "Logos",
+          items: [
+            { id: 2, name: "Charte en ligne", kind: "link", href: "https://exemple.org/charte" },
+            { id: 3, name: "Fichier perdu", kind: "file", href: null },
+          ],
+        },
+        { title: "Vide", items: [{ id: 4, name: "Autre perdu", kind: "file", href: null }] },
       ],
     },
   ],
@@ -139,6 +146,10 @@ describe("L'Espace formateur", () => {
     expect(ressources[1]!.getAttribute("target")).toBe("_blank");
     expect(ressources[1]!.textContent).toContain("(nouvel onglet)");
     expect(screen.getByRole("heading", { level: 3, name: "Logos" })).toBeTruthy();
+    // Sans lien, rien à ouvrir : ni ligne vide, ni dossier vide.
+    expect(within(screen.getByTestId("formateur-ressources")).getAllByRole("listitem")).toHaveLength(2);
+    expect(screen.queryByText("Fichier perdu")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Vide" })).toBeNull();
 
     const section = screen.getByTestId("formateur-section-upcoming");
     expect(within(section).getByRole("heading", { level: 2 }).textContent).toBe("À venir(1)");
@@ -166,6 +177,34 @@ describe("L'Espace formateur", () => {
     stubFetch(() => ({ status: 403, json: { error: { code: "forbidden" } } }));
     renderAt("/member/trainer");
     expect((await screen.findByTestId("formateur-reserve")).textContent).toBe("L'Espace formateur est réservé aux membres de l'association.");
+  });
+});
+
+describe("L'entrée « Espace formateur » du menu", () => {
+  it("apparaît pour qui anime une activité Academy, comme le menu de la v1 ; sinon, rien", async () => {
+    const avec = (drapeau: boolean) => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockImplementation((url: string) => {
+          if (url.endsWith("/me"))
+            return Promise.resolve(new Response(JSON.stringify({ me: { ...ME.me, espace_membre: true, espace_formateur: drapeau } }), { status: 200 }));
+          const sommaire = repondreSommaireVide(url);
+          if (sommaire) return sommaire;
+          return Promise.resolve(new Response(JSON.stringify({ trainer_space: ESPACE }), { status: 200 }));
+        }),
+      );
+    };
+    avec(true);
+    renderAt("/member/trainer");
+    const entrees = await screen.findAllByRole("link", { name: "Espace formateur" });
+    expect(entrees.map((e) => e.getAttribute("href"))).toContain("/member/trainer");
+    cleanup();
+    vi.unstubAllGlobals();
+
+    avec(false);
+    renderAt("/member/trainer");
+    await screen.findAllByRole("link", { name: "Espace membre" });
+    expect(screen.queryByRole("link", { name: "Espace formateur" })).toBeNull();
   });
 });
 
