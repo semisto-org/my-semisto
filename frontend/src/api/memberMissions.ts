@@ -1,0 +1,157 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "./client";
+
+// GET /api/v1/my/missions et /my/missions/:id (app/models/missions_membre.rb) :
+// les missions des Food Forest Heroes dans l'Espace Membre, ce que lisent les
+// écrans v1 /my/missions, pour MA fiche membre, tous mes hubs (aucun X-Hub-Id).
+// Les phrases qui dépendent des données arrivent écrites, dans les clés i18n de
+// la v1. Les gestes portés ici : « Ça m'intéresse » et le « +1 » d'une idée ;
+// les autres mènent au portail v1 (les liens `*_href`).
+
+export type Libelle = { key: string; label: string };
+
+export type CarteMission = {
+  id: number;
+  title: string;
+  category: Libelle | null;
+  status: Libelle;
+  first_step: boolean;
+  duration: string;
+  location: string;
+  remote: boolean;
+  places: string;
+  interested: string | null;
+  cover: { url: string; alt: string } | null;
+  crest_url: string | null;
+};
+
+export type Soutien = { count: number; label: string; voted: boolean; can_vote: boolean };
+
+export type Idee = { id: number; title: string; by: string; category: Libelle | null; vote: Soutien };
+
+export type PasDeQuete = { cle: string; titre: string; aide: string; fait: boolean; action: { libelle: string; lien: string } | null };
+export type Quete = { etat: "gagnee" } | { etat: "en_cours"; faits: number; total: number; pas: PasDeQuete[] };
+
+export type LigneDuFil = { kind: string; before: string; mission: { id: number; title: string }; after: string; quote: string | null; date: string };
+
+export type MissionsMembre = {
+  admin: boolean;
+  q: string;
+  category: string | null;
+  categories: Libelle[];
+  links: { journey: string; propose: string; positioning: string; welcome: string | null; new: string | null };
+  quest: Quete | null;
+  for_you: { complete: boolean; missions: CarteMission[] } | null;
+  open: CarteMission[];
+  filled: CarteMission[];
+  completed: CarteMission[];
+  archived: CarteMission[];
+  proposals: Idee[];
+  week: {
+    heroes_of_month: { hub_id: number; title: string; open: boolean; vote_call: string | null; vote_href: string | null; winners: string[] }[];
+    challenge: { title: string; text: string; percent: number };
+    feed: LigneDuFil[];
+  };
+};
+
+export type Personne = { id: number; name: string; initials: string; avatar_url: string | null };
+
+export type Mission = {
+  id: number;
+  title: string;
+  admin: boolean;
+  member_visible: boolean;
+  status: Libelle;
+  category: Libelle | null;
+  first_step: boolean;
+  v1_href: string;
+  accomplished: { title: string; thanks: string | null } | null;
+  assignment: {
+    state: "pending" | "active";
+    engagement_href: string;
+    manage_href: string;
+    welcome: string;
+    project: { name: string; href: string } | null;
+    referent: string;
+    mentor: string | null;
+    renewal_due: boolean;
+    paused_until: string | null;
+  } | null;
+  photos: { url: string; caption: string | null; alt: string }[];
+  description_html: string;
+  outcomes: { title: string; achieved: boolean }[];
+  indicators: { name: string; value: string; unit: string | null; percent: number | null }[];
+  updates: {
+    can_post: boolean;
+    post_href: string;
+    items: { id: number; author: Omit<Personne, "id"> & { id?: number }; date: string; body_html: string; photo_url: string | null }[];
+  };
+  details: { duration: string; location: string; remote: boolean; places: string; envelope: string | null };
+  referent: (Personne & { href: string }) | null;
+  proposal: { by: string; vote: Soutien; decision_note: string | null; can_decide: boolean } | null;
+  crest_url: string | null;
+  team: {
+    places: string;
+    manage_href: string | null;
+    heroes: (Personne & { active: boolean; status: string; mentor: string | null; thank_href: string | null; thank_label: string })[];
+    thanks_count: number;
+    thanks: { line: string; note: string | null }[];
+    past: { name: string; line: string; removal_reason: string | null; handover_note: string | null }[];
+  } | null;
+  sown: {
+    any: boolean;
+    empty_text: string | null;
+    total_hours: string | null;
+    total_semos: string | null;
+    sowers: string | null;
+    detail_caption: string | null;
+    detail: { name: string | null; hours: string; semos: string; dates: string }[];
+    envelope: { text: string; percent: number; over: boolean } | null;
+    review_href: string | null;
+  } | null;
+  interest: { open: boolean; can_act: boolean; mine: { note: string } | null; items: (Personne & { note: string | null })[] } | null;
+};
+
+const cle = ["member-missions"] as const;
+
+export function useMissionsMembre(q: string, category: string) {
+  const params = new URLSearchParams();
+  if (q) params.set("q", q);
+  if (category) params.set("category", category);
+  const query = params.toString();
+  return useQuery<MissionsMembre>({
+    queryKey: [...cle, "list", q, category],
+    queryFn: ({ signal }) => api<{ member_missions: MissionsMembre }>(`/my/missions${query ? `?${query}` : ""}`, { signal }).then((r) => r.member_missions),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useMissionMembre(id: string) {
+  return useQuery<Mission>({
+    queryKey: [...cle, "one", id],
+    queryFn: ({ signal }) => api<{ member_mission: Mission }>(`/my/missions/${id}`, { signal }).then((r) => r.member_mission),
+  });
+}
+
+type Geste = { geste: "interest"; note: string } | { geste: "withdraw" } | { geste: "vote" } | { geste: "unvote" };
+export type Reponse = { mission: Mission; notice: string };
+
+// Les gestes du membre : la réponse est la mission relue, et la phrase de la v1.
+export function useGesteMission(id: number) {
+  const client = useQueryClient();
+  return useMutation<Reponse, Error, Geste>({
+    mutationFn: (g) => {
+      const chemin = g.geste === "interest" || g.geste === "withdraw" ? "interest" : "vote";
+      const method = g.geste === "interest" || g.geste === "vote" ? "POST" : "DELETE";
+      const body = g.geste === "interest" ? { note: g.note } : undefined;
+      return api<{ member_mission: Mission; notice: string }>(`/my/missions/${id}/${chemin}`, { method, body }).then((r) => ({
+        mission: r.member_mission,
+        notice: r.notice,
+      }));
+    },
+    onSuccess: ({ mission }) => {
+      client.setQueryData([...cle, "one", String(id)], mission);
+      void client.invalidateQueries({ queryKey: [...cle, "list"] });
+    },
+  });
+}

@@ -1,0 +1,87 @@
+module Api
+  module V1
+    # v2 : les missions des Food Forest Heroes dans l'Espace Membre
+    # (`MissionsMembre`), ce que rendent `MySemisto::MissionsController#index`
+    # et `#show`. Un jeton doit porter `projecto`, comme l'accueil membre.
+    #
+    # Comme la v1 (`require_asbl_member!`) : sans fiche membre, 404 `no_member` ;
+    # une fiche qui n'adhère pas à l'association, 403 `not_a_member` (la v1
+    # l'envoie sur ses designs), sauf en prise d'identité, qui lit comme le membre.
+    #
+    # Les gestes du membre sont ceux de la v1 : « Ça m'intéresse » et son mot
+    # (`MissionsController#interest` / `#withdraw_interest`), le « +1 » d'une
+    # idée (`MissionProposalsController#vote` / `#unvote`). En prise d'identité,
+    # ils sont refusés (403 `impersonation_refused`), comme en v1.
+    class MyMissionsController < BaseController
+      before_action -> { require_scope!(:projecto) }
+      before_action :load_missions
+      before_action :load_mission, only: %i[show interest withdraw_interest vote unvote]
+      before_action :refuse_impersonation!, only: %i[interest withdraw_interest vote unvote]
+
+      def index
+        render json: { member_missions: @missions.index(q: params[:q], category: params[:category]) }
+      end
+
+      def show
+        render json: { member_mission: @missions.show(@mission) }
+      end
+
+      # Lever la main, ou changer son mot : seulement sur une mission à pourvoir.
+      def interest
+        return render_error("mission_closed", :unprocessable_content, message: I18n.t("missions.interest.closed")) unless @mission.open?
+        note = params[:note]
+        return render_error("invalid", :unprocessable_content) unless note.nil? || note.is_a?(String)
+        interest = @mission.interests.find_or_initialize_by(member: @missions.member)
+        interest.note = note
+        unless interest.save
+          return render_error("invalid", :unprocessable_content, message: interest.errors.full_messages.to_sentence)
+        end
+        badge = WelcomeQuest.new(@missions.member).award_if_complete!
+        render json: {
+          member_mission: @missions.show(@mission.reload),
+          notice: I18n.t(badge&.previously_new_record? ? "missions.quest.badge_won" : "missions.interest.saved")
+        }
+      end
+
+      def withdraw_interest
+        @mission.interests.where(member: @missions.member).destroy_all
+        render json: { member_mission: @missions.show(@mission.reload), notice: I18n.t("missions.interest.withdrawn") }
+      end
+
+      def vote
+        return render_error("not_a_proposal", :unprocessable_content) unless @mission.proposed?
+        vote = @mission.votes.find_or_initialize_by(member: @missions.member)
+        return render_error("invalid", :unprocessable_content, message: vote.errors.full_messages.to_sentence) unless vote.save
+        render json: { member_mission: @missions.show(@mission.reload), notice: I18n.t("missions.proposals.voted") }
+      end
+
+      def unvote
+        @mission.votes.where(member: @missions.member).destroy_all
+        render json: { member_mission: @missions.show(@mission.reload), notice: I18n.t("missions.proposals.unvoted") }
+      end
+
+      private
+
+      def impersonation? = Current.impersonation.present?
+
+      def load_missions
+        return if performed?
+        member = Current.user.member
+        return render_error("no_member", :not_found) unless member
+        return render_error("not_a_member", :forbidden) unless impersonation? || member.asbl_member?
+        @missions = MissionsMembre.new(member, impersonation: impersonation?)
+      end
+
+      def load_mission
+        return if performed?
+        @mission = @missions.find(params[:id])
+        render_not_found unless @mission
+      end
+
+      def refuse_impersonation!
+        return if performed? || !impersonation?
+        render_error("impersonation_refused", :forbidden, message: I18n.t("missions.impersonation_refused"))
+      end
+    end
+  end
+end

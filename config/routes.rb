@@ -2703,6 +2703,13 @@ end
       get "my/member_home", to: "my_member_homes#show"
       post "my/member_home/directory_join", to: "my_member_homes#join_directory"
       post "my/member_home/directory_snooze", to: "my_member_homes#snooze_directory_invite"
+      # v2 : les missions des Food Forest Heroes (Espace Membre, lot 5).
+      get "my/missions", to: "my_missions#index"
+      get "my/missions/:id", to: "my_missions#show"
+      post "my/missions/:id/interest", to: "my_missions#interest"
+      delete "my/missions/:id/interest", to: "my_missions#withdraw_interest"
+      post "my/missions/:id/vote", to: "my_missions#vote"
+      delete "my/missions/:id/vote", to: "my_missions#unvote"
       get "my/herbarium", to: "my_herbaria#show"
       get "my/directory", to: "my_directory#index"
       get "my/directory/:id", to: "my_directory#show", constraints: { id: /\d+/ }
