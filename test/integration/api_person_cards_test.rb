@@ -1,0 +1,69 @@
+require "test_helper"
+
+# v2, la fiche d'une personne : GET /api/v1/people/:id/card, dans le hub de
+# X-Hub-Id. Ce que ce banc gèle : ce que la fiche v1 montre (nom, rôle du hub,
+# groupes du hub, heure locale, absence, ping), rien de plus ; ma fiche n'offre
+# pas le ping ; une personne d'un autre hub répond 404.
+class ApiPersonCardsTest < ActionDispatch::IntegrationTest
+  setup do
+    @moi = users(:one)
+    @moi.update!(first_name: "Léa", last_name: "Fiche", time_format: "24h")
+    @hub = hubs(:wallonie)
+    Membership.find_or_create_by!(user: @moi, hub: @hub).update!(role: "admin")
+    @autre = User.create!(email_address: "camille-fiche@exemple.org", password: "secret123!",
+                          first_name: "Camille", last_name: "Fichier", timezone: "Brussels",
+                          away_from: Date.current - 1, away_until: Date.current + 6, away_message: "En formation")
+    Membership.find_or_create_by!(user: @autre, hub: @hub)
+    sign_in_as @moi
+  end
+
+  def carte(user, hub: @hub)
+    get "/api/v1/people/#{user.id}/card", headers: { "X-Hub-Id" => hub.id.to_s }
+    JSON.parse(response.body)["person_card"]
+  end
+
+  test "la fiche d'une autre personne : nom, rôle, groupes du hub, heure locale, absence, ping" do
+    groupe = Group.create!(hub: @hub, name: "Pépinière")
+    groupe.users << @autre
+    c = carte(@autre)
+    assert_response :success
+    assert_equal "Camille Fichier", c["name"]
+    assert_equal "Camille", c["display_name"]
+    assert_equal false, c["me"]
+    assert_equal "Membre", c["role"]
+    assert_equal [ "Pépinière" ], c["groups"]
+    assert_match(/heure locale/, c["local_time"])
+    assert_equal true, c.dig("away", "current")
+    assert_equal "Absent·e", c.dig("away", "title")
+    assert_equal "En formation", c.dig("away", "message")
+    assert_equal true, c["pingable"]
+  end
+
+  test "ma fiche : admin, pas de ping, pas d'heure locale sans fuseau, pas d'absence" do
+    @moi.update!(timezone: nil, away_from: nil, away_until: nil)
+    c = carte(@moi)
+    assert_equal true, c["me"]
+    assert_equal "Admin", c["role"]
+    assert_equal false, c["pingable"]
+    assert_nil c["local_time"]
+    assert_nil c["away"]
+  end
+
+  test "une absence passée ne se montre plus ; une absence à venir est « prévue »" do
+    @autre.update!(away_from: Date.current - 10, away_until: Date.current - 2)
+    assert_nil carte(@autre)["away"]
+    @autre.update!(away_from: Date.current + 3, away_until: Date.current + 5, away_message: nil)
+    a = carte(@autre)["away"]
+    assert_equal false, a["current"]
+    assert_match(/Absence prévue du/, a["title"])
+    assert_nil a["dates"]
+    assert_nil a["message"]
+  end
+
+  test "une personne d'un autre hub n'a pas de fiche ici : 404" do
+    etranger = User.create!(email_address: "ailleurs-fiche@exemple.org", password: "secret123!", first_name: "Ailleurs")
+    Membership.create!(user: etranger, hub: hubs(:catalunya))
+    get "/api/v1/people/#{etranger.id}/card", headers: { "X-Hub-Id" => @hub.id.to_s }
+    assert_response :not_found
+  end
+end

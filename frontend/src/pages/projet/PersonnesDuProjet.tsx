@@ -1,3 +1,4 @@
+import { NomDePersonne } from "../../components/NomDePersonne";
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../api/client";
@@ -227,7 +228,7 @@ function Membres({ d, annoncer }: Section) {
                     <Avatar name={m.name} size={36} />
                   </span>
                   <span className="min-w-0 flex-1 basis-40 font-bold text-loam-900 [overflow-wrap:anywhere]">
-                    {m.name}
+                    <NomDePersonne id={m.id} name={m.name} hubId={d.projet.hub_id} className="text-loam-900" />
                     {m.moi && <span className="font-normal text-loam-600"> (toi)</span>}
                   </span>
                   <span className="flex flex-wrap gap-1.5">

@@ -2788,6 +2788,8 @@ end
       get "my/projects/:project_id/uploads/:id", to: "my_project_uploads#show"
       patch "my/projects/:project_id/uploads/:id", to: "my_project_uploads#update"
       post "my/projects/:project_id/uploads/:id/replace", to: "my_project_uploads#replace"
+      # v2: the person card (v1 people/:id/card), in the hub of X-Hub-Id.
+      get "people/:id/card", to: "person_cards#show"
       get "my/projects/:project_id/cloud_links/new", to: "my_project_cloud_links#new"
       post "my/projects/:project_id/cloud_links", to: "my_project_cloud_links#create"
       get "my/projects/:project_id/cloud_links/:id", to: "my_project_cloud_links#show"

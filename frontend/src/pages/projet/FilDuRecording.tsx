@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../../api/client";
 import { useCommenterRecording, useSuivreRecording, type CommentaireDuRecording, type FilDuRecording } from "../../api/recordingThread";
 import { FUSEAU } from "../../lib/dates";
+import { NomDePersonne } from "../../components/NomDePersonne";
 import { Avatar } from "../../ui/Avatar";
 
 // Le fil d'une page v2 (un message, un document) : les boosts, les abonnés et
@@ -200,7 +201,7 @@ export function Commentaires({ cible, annoncer, texte, setTexte }: PropsCommenta
       ) : (
         <ol ref={liste} className="m-0 flex list-none flex-col gap-3 p-0">
           {cible.commentaires.map((c) => (
-            <Commentaire key={c.id} c={c} />
+            <Commentaire key={c.id} c={c} hubId={cible.projet.hub_id} />
           ))}
         </ol>
       )}
@@ -249,7 +250,7 @@ export function Commentaires({ cible, annoncer, texte, setTexte }: PropsCommenta
   );
 }
 
-function Commentaire({ c }: { c: CommentaireDuRecording }) {
+function Commentaire({ c, hubId }: { c: CommentaireDuRecording; hubId: number }) {
   const auteur = c.auteur?.name ?? "Quelqu'un";
   return (
     <li tabIndex={-1} className="flex gap-3 rounded-xl border border-loam-200 bg-white p-4 focus-visible:outline-2 focus-visible:outline-brand-600">
@@ -257,11 +258,16 @@ function Commentaire({ c }: { c: CommentaireDuRecording }) {
         <Avatar name={auteur} size={32} />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="m-0 text-xs text-loam-600 [overflow-wrap:anywhere]">
-          <span className="font-bold text-loam-800">{auteur}</span> · <time dateTime={c.created_at}>{dateEtHeure(c.created_at)}</time>
+        <div className="text-xs text-loam-600 [overflow-wrap:anywhere]">
+          {c.auteur?.id ? (
+            <NomDePersonne id={c.auteur.id} name={auteur} hubId={hubId} className="text-loam-800" />
+          ) : (
+            <span className="font-bold text-loam-800">{auteur}</span>
+          )}{" "}
+          · <time dateTime={c.created_at}>{dateEtHeure(c.created_at)}</time>
           {c.nature === "inbound" && <span className="ml-2 rounded bg-brand-100 px-1.5 py-0.5 font-bold text-brand-700">Réponse reçue par e-mail</span>}
           {c.nature === "reply" && <span className="ml-2 rounded bg-humus-100 px-1.5 py-0.5 font-bold text-humus-700">Envoyé par e-mail</span>}
-        </p>
+        </div>
         {c.body_html && <div className={corpsRiche} dangerouslySetInnerHTML={{ __html: c.body_html }} />}
         {c.note_vocale && <p className="m-0 mt-2 text-sm text-loam-700">Ce commentaire porte une note vocale : écoute-la dans l'ancienne version.</p>}
       </div>

@@ -1267,6 +1267,12 @@ class OpenapiGenerator
           "type" => "object", "required" => [ "signed_id" ], "properties" => { "signed_id" => { "type" => "string" } }
         } } } }
       } },
+      "/people/{id}/card" => { "get" => {
+        "summary" => "The card of a member of the current hub (v1 people/:id/card): id, name, display_name, me, role (the hub " \
+                     "role, translated), groups (the hub's), local_time (null without a time zone), away (null unless current or " \
+                     "upcoming; else {current, title, dates, message}), pingable. 404 for someone outside the hub.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/projects/{project_id}/cloud_links/new" => { "get" => {
         "summary" => "The « Lien cloud » form of a folder (v1 cloud_links#new), resolved like the other project tabs: project " \
                      "{id, name, hub_id}, vault {id, title} (the folder; default: the first vault's root), subscribers and people (who " \
