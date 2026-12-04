@@ -41,3 +41,21 @@
 .mc__facts dd {
   overflow-wrap: anywhere;
 }
+
+/* Un nom très long tient en deux lignes au plus, comme la phrase : le recto
+   (et l'image qu'on en tire) garde sa mise en page. */
+.mc__name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  line-height: 1.08;
+}
+
+/* Le nom et la phrase se lisent mieux sur les fruits clairs : une ombre plus
+   dense, serrée sous les lettres, en plus du halo. */
+.mc__who {
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.45),
+    0 1px 12px rgba(0, 0, 0, 0.35);
+}

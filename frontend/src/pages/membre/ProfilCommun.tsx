@@ -1,6 +1,7 @@
-import { useRef, type ReactNode, type RefObject } from "react";
+import { useRef, useState, type ReactNode, type RefObject } from "react";
 import { Link } from "react-router";
 import { ApiError } from "../../api/client";
+import { seDeconnecter } from "../../api/memberProfile";
 import oxalis from "../../../../app/assets/images/my_semisto/oxalis.webp";
 import "../../styles/profil-membre.css";
 
@@ -29,6 +30,7 @@ export function EnteteProfil({ h1, courant, carte }: { h1: RefObject<HTMLHeading
             Mon Profil
           </h1>
           <p className="mp-hero__lead">Gère tes informations et ta visibilité dans l'annuaire</p>
+          <Deconnexion />
         </div>
         <img src={oxalis} alt="" className="mp-hero__pic" width={210} height={262} />
       </section>
@@ -54,6 +56,43 @@ export function EnteteProfil({ h1, courant, carte }: { h1: RefObject<HTMLHeading
         </ul>
       </nav>
     </>
+  );
+}
+
+// « Me déconnecter » (v1 `profile/_entete`) : la seule déconnexion du côté
+// membre. Le portail et la session de l'app se ferment, puis la page de
+// connexion du portail s'ouvre.
+function Deconnexion() {
+  const [envoi, setEnvoi] = useState(false);
+  const [refus, setRefus] = useState<{ texte: string; n: number } | null>(null);
+  const partir = async () => {
+    if (envoi) return;
+    setEnvoi(true);
+    setRefus(null);
+    try {
+      const { redirect } = await seDeconnecter();
+      window.location.assign(redirect);
+    } catch (x) {
+      setEnvoi(false);
+      setRefus((r) => ({ texte: messageDe(x, "La déconnexion n'a pas abouti. Réessaie dans un instant."), n: (r?.n ?? 0) + 1 }));
+    }
+  };
+  return (
+    <div className="mt-4">
+      <button type="button" onClick={() => void partir()} aria-disabled={envoi || undefined} className={`${boutonClair} bg-white/70`} data-testid="profile-logout">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+          <path d="m16 17 5-5-5-5" />
+          <path d="M21 12H9" />
+        </svg>
+        {envoi ? "Déconnexion…" : "Me déconnecter"}
+      </button>
+      {refus && (
+        <p key={refus.n} role="alert" className="m-0 mt-2 text-sm font-semibold text-danger-700" data-testid="profile-logout-error">
+          {refus.texte}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -154,4 +193,18 @@ export function erreursDe(e: unknown): Record<string, string> {
   const f = e instanceof ApiError ? (e.details as { error?: { fields?: Record<string, unknown> } }).error?.fields : null;
   if (!f) return {};
   return Object.fromEntries(Object.entries(f).flatMap(([k, v]) => (Array.isArray(v) && typeof v[0] === "string" ? [[k, v[0]]] : [])));
+}
+
+// Un avis visible (le flash de la v1), qui se dit aussi : une région `status`
+// toujours présente, en bandeau dès qu'elle porte un texte.
+export function Avis({ texte, visible = true, testId }: { texte: string; visible?: boolean; testId?: string }) {
+  return (
+    <p
+      role="status"
+      className={texte && visible ? "m-0 mt-3 rounded-xl bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-700 [overflow-wrap:anywhere]" : "sr-only"}
+      data-testid={testId}
+    >
+      {texte}
+    </p>
+  );
 }

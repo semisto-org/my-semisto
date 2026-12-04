@@ -39,7 +39,7 @@ const BASE: MemberCard = {
   can_edit: true,
 };
 
-function stub(carte: MemberCard, { chargement = 200 } = {}) {
+function stub(carte: MemberCard, { chargement = 200, phraseRefusee = false } = {}) {
   const calls: { url: string; method: string; body?: Record<string, unknown> }[] = [];
   vi.stubGlobal(
     "fetch",
@@ -55,6 +55,7 @@ function stub(carte: MemberCard, { chargement = 200 } = {}) {
       if (sommaire) return sommaire;
       if (url === "/api/v1/my/card" && method === "GET") return chargement === 200 ? ok({ member_card: carte }) : ok({ error: { code: "not_a_member" } }, chargement);
       if (url === "/api/v1/my/card" && method === "PATCH") {
+        if (phraseRefusee) return ok({ error: { code: "invalid", message: "x", fields: { card_phrase: ["Ta phrase fait 90 caractères au plus."] } } }, 422);
         return ok({
           member_card: { ...carte, plant: body!.card_plant, fruit: body!.card_fruit, phrase: body!.card_phrase, show_stamps: body!.card_show_stamps, show_semos: body!.card_show_semos },
           notice: "Ta carte est enregistrée.",
@@ -122,6 +123,20 @@ describe("Ma carte de membre (Espace Membre v2)", () => {
     expect(screen.queryByRole("switch", { name: "Mon nombre de Semos" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Enregistrer" })).toBeNull();
     expect(screen.getByTestId("carte-prise-identite")).toBeInTheDocument();
+  });
+
+  it("une phrase refusée : le champ le dit, le décrit et prend le focus, à chaque refus", async () => {
+    stub(BASE, { phraseRefusee: true });
+    renderPage("/member/card");
+    const phrase = await screen.findByRole("textbox", { name: "Ta phrase" });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(phrase).toHaveAttribute("aria-invalid", "true"));
+    expect(phrase).toHaveAccessibleDescription(expect.stringContaining("Ta phrase fait 90 caractères au plus."));
+    await waitFor(() => expect(document.activeElement).toBe(phrase));
+    screen.getByRole("button", { name: "Enregistrer" }).focus();
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(document.activeElement).toBe(phrase));
+    expect(screen.getByTestId("carte-annonce")).toHaveClass("sr-only");
   });
 
   it("hors de l'association, la page le dit et mène aux designs", async () => {

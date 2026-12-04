@@ -5,7 +5,7 @@ import { useMemberCard, useUpdateCard, type MemberCard } from "../../api/memberP
 import { useAnnouncer } from "../../lib/announce";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 import { offrirCarte } from "./carteImage";
-import { EnteteProfil, erreursDe, messageDe, refusMembre } from "./ProfilCommun";
+import { Avis, EnteteProfil, erreursDe, messageDe, refusMembre } from "./ProfilCommun";
 import alisma from "../../../../app/assets/images/my_semisto/alisma.webp";
 import foretComestible from "../../../../app/assets/images/my_semisto/foret-comestible.webp";
 import oxalis from "../../../../app/assets/images/my_semisto/oxalis.webp";
@@ -70,6 +70,12 @@ function Carte({ c }: { c: MemberCard }) {
   const [retournee, setRetournee] = useState(false);
   const [annonce, annoncer] = useAnnouncer();
   const [refus, setRefus] = useState<{ texte: string; n: number } | null>(null);
+  // Le refus de la phrase est porté par son champ, qui prend le focus à chaque refus.
+  const [erreurPhrase, setErreurPhrase] = useState<{ texte: string; n: number } | null>(null);
+  const champPhrase = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (erreurPhrase) champPhrase.current?.focus();
+  }, [erreurPhrase]);
   const [offre, setOffre] = useState(false);
   const tilt = useRef<HTMLDivElement>(null);
   const flip = useRef<HTMLDivElement>(null);
@@ -144,17 +150,26 @@ function Carte({ c }: { c: MemberCard }) {
       { card_plant: r.plant, card_fruit: r.fruit, card_phrase: r.phrase, card_show_stamps: r.show_stamps, card_show_semos: r.show_semos },
       {
         onSuccess: (x) => {
+          setErreurPhrase(null);
           setR(reglagesDe(x.member_card));
           annoncer(x.notice);
         },
         onError: (x) => {
           const champs = erreursDe(x);
-          setRefus((v) => ({ texte: champs.card_phrase ?? messageDe(x, "Ta carte n'a pas pu être enregistrée. Réessaie dans un instant."), n: (v?.n ?? 0) + 1 }));
+          if (champs.card_phrase) {
+            const texte = champs.card_phrase;
+            setErreurPhrase((v) => ({ texte, n: (v?.n ?? 0) + 1 }));
+            annoncer(`Ta carte n'est pas enregistrée : ${texte}`);
+          } else {
+            setErreurPhrase(null);
+            setRefus((v) => ({ texte: messageDe(x, "Ta carte n'a pas pu être enregistrée. Réessaie dans un instant."), n: (v?.n ?? 0) + 1 }));
+          }
         },
       },
     );
   };
 
+  const echouer = () => setRefus((v) => ({ texte: "Ta carte n'a pas pu devenir une image. Réessaie dans un instant.", n: (v?.n ?? 0) + 1 }));
   const telephone = async () => {
     if (offre || !face.current || !flip.current || !plante.current || !nom.current) return;
     setOffre(true);
@@ -165,7 +180,11 @@ function Carte({ c }: { c: MemberCard }) {
         "Ma carte de membre Semisto",
       );
       if (fait === "telechargee") annoncer("Ta carte est téléchargée en image.");
-      else if (fait === "echec") setRefus((v) => ({ texte: "Ta carte n'a pas pu devenir une image. Réessaie dans un instant.", n: (v?.n ?? 0) + 1 }));
+      else if (fait === "partagee") annoncer("Ta carte est partagée.");
+      else if (fait === "annulee") annoncer("Partage annulé.");
+      else if (fait === "echec") echouer();
+    } catch {
+      echouer();
     } finally {
       setOffre(false);
     }
@@ -310,19 +329,26 @@ function Carte({ c }: { c: MemberCard }) {
             Ta phrase
           </label>
           <input
+            ref={champPhrase}
             id={`${id}-phrase`}
             type="text"
             value={r.phrase}
             maxLength={c.choices.phrase_max}
             onChange={(e) => regler({ phrase: e.target.value })}
             placeholder="Je plante pour mes petits-enfants."
-            aria-describedby={`${id}-phrase-compte`}
+            aria-describedby={erreurPhrase ? `${id}-phrase-compte ${id}-phrase-erreur` : `${id}-phrase-compte`}
+            aria-invalid={erreurPhrase ? true : undefined}
             className="mc-custom__field min-h-11"
             data-testid="carte-phrase-champ"
           />
           <p id={`${id}-phrase-compte`} className="m-0 mt-1.5 text-xs text-loam-600">
             {r.phrase.length} / {c.choices.phrase_max} caractères
           </p>
+          {erreurPhrase && (
+            <p id={`${id}-phrase-erreur`} className="m-0 mt-1.5 text-sm font-semibold text-danger-700" data-testid="carte-phrase-erreur">
+              {erreurPhrase.texte}
+            </p>
+          )}
         </div>
 
         <fieldset className="mc-toggles">
@@ -358,9 +384,7 @@ function Carte({ c }: { c: MemberCard }) {
             {refus.texte}
           </p>
         )}
-        <p role="status" className="sr-only" data-testid="carte-annonce">
-          {annonce}
-        </p>
+        <Avis texte={annonce} visible={!erreurPhrase} testId="carte-annonce" />
         <div className="mc-custom__actions">
           {c.can_edit ? (
             <button type="submit" className="mh-btn-main" aria-disabled={enregistrer.isPending || undefined} data-testid="carte-enregistrer">

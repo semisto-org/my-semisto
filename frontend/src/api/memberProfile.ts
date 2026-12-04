@@ -78,7 +78,7 @@ export function useMemberProfile() {
   });
 }
 
-type ProfileAnswer = { member_profile: MemberProfile; notice: string };
+type ProfileAnswer = { member_profile: MemberProfile; notice: string; badge_won?: boolean };
 
 // Chaque geste rend la fiche à jour : elle remplace le cache, et ce qui la
 // montre ailleurs (l'accueil, l'annuaire, la carte, mon nom en haut) se relit.
@@ -118,3 +118,7 @@ export function useUpdateCard() {
     onSuccess: (r) => client.setQueryData(CARD, r.member_card),
   });
 }
+
+// « Me déconnecter » (v1 DELETE /my/logout) : le portail et la session de l'app
+// se ferment ; l'écran part vers `redirect`, la connexion du portail.
+export const seDeconnecter = () => api<{ redirect: string }>("/my/session", { method: "DELETE" });

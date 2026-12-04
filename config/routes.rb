@@ -2713,6 +2713,7 @@ end
       patch "my/profile/visibility", to: "my_profile#visibility"
       patch "my/profile/internship", to: "my_profile#internship"
       patch "my/profile/heroes", to: "my_profile#heroes"
+      delete "my/session", to: "my_session#destroy"
       get "my/card", to: "my_member_card#show"
       patch "my/card", to: "my_member_card#update"
       get "my/semos/wallet", to: "my_semos#show"

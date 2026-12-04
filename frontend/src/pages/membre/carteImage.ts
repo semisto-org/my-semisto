@@ -16,7 +16,11 @@ export async function offrirCarte(pieces: PiecesCarte, fichier: string, titre: s
   try {
     blob = await dessiner(pieces, true);
   } catch {
-    blob = await dessiner(pieces, false); // une photo d'un autre domaine : les initiales prennent sa place
+    try {
+      blob = await dessiner(pieces, false); // une photo d'un autre domaine : les initiales prennent sa place
+    } catch {
+      return "echec"; // un canvas refusé, une police qui ne vient pas : on le dit, sans rejeter
+    }
   }
   if (!blob) return "echec";
   const file = new File([blob], fichier, { type: "image/png" });

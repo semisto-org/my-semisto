@@ -16,7 +16,7 @@ import { useAnnouncer } from "../../lib/announce";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
-import { EnteteProfil, Interrupteur, boutonClair, boutonPlein, champ, erreursDe, focus, messageDe, refusMembre } from "./ProfilCommun";
+import { Avis, EnteteProfil, Interrupteur, boutonClair, boutonPlein, champ, erreursDe, focus, messageDe, refusMembre } from "./ProfilCommun";
 
 // « Mon profil » de l'Espace Membre v2, d'après la v1 /my/profile
 // (`my_semisto/profile/show` et ses contrôleurs Stimulus) : la visibilité dans
@@ -75,9 +75,7 @@ function useGesteDit() {
   const refuser = (e: unknown, defaut: string) => setRefus((r) => ({ texte: messageDe(e, defaut), n: (r?.n ?? 0) + 1 }));
   const zone = (
     <>
-      <p role="status" className="sr-only">
-        {annonce}
-      </p>
+      <Avis texte={annonce} />
       {refus && (
         <p key={refus.n} role="alert" className="m-0 mt-3 text-sm font-semibold text-danger-700">
           {refus.texte}
@@ -118,18 +116,24 @@ function IconeArbre() {
 function Visibilite({ p }: { p: MemberProfile }) {
   const geste = useDirectoryVisibility();
   const { dire, refuser, zone } = useGesteDit();
+  // Comme la v1, l'interrupteur bascule tout de suite et dit « Enregistrement… » ;
+  // un refus le remet où il était.
+  const [voulu, setVoulu] = useState<boolean | null>(null);
+  const actif = voulu ?? p.visible_in_directory;
   return (
     <Interrupteur
       titre="Visible dans l'annuaire"
-      etat={p.visible_in_directory ? "Ton profil apparaît dans l'annuaire Semisto" : "Ton profil n'est pas visible dans l'annuaire"}
-      actif={p.visible_in_directory}
+      etat={geste.isPending ? "Enregistrement…" : actif ? "Ton profil apparaît dans l'annuaire Semisto" : "Ton profil n'est pas visible dans l'annuaire"}
+      actif={actif}
       occupe={geste.isPending}
-      onBasculer={() =>
-        geste.mutate(!p.visible_in_directory, {
+      onBasculer={() => {
+        setVoulu(!actif);
+        geste.mutate(!actif, {
           onSuccess: (r) => dire(r.notice),
           onError: (e) => refuser(e, "Ta visibilité n'a pas pu changer. Réessaie dans un instant."),
-        })
-      }
+          onSettled: () => setVoulu(null),
+        });
+      }}
       icone={<IconeLivre />}
       testId="visibility"
     >
@@ -213,6 +217,9 @@ function Fiche({ p }: { p: MemberProfile }) {
   const [refus, setRefus] = useState<{ texte: string; n: number } | null>(null);
   const [annonce, annoncer] = useAnnouncer();
   const [enregistre, setEnregistre] = useState(false);
+  // L'avis d'un enregistrement réussi se voit (le flash de la v1) ; un refus,
+  // déjà écrit sous ses champs, ne fait que se dire.
+  const [avisOk, setAvisOk] = useState(false);
   const refs = useRef(new Map<Champ, HTMLElement | null>());
   const id = useId();
 
@@ -246,12 +253,14 @@ function Fiche({ p }: { p: MemberProfile }) {
         setV(valeursDe(r.member_profile));
         setCompetences(r.member_profile.expertise);
         setEnregistre(true);
+        setAvisOk(true);
         annoncer(r.notice);
       },
       onError: (x) => {
         const champs = erreursDe(x) as Partial<Record<Champ, string>>;
         const connus = ORDRE.filter((c) => champs[c]);
         setErreurs((er) => ({ champs, n: er.n + 1 }));
+        setAvisOk(false);
         if (connus.length === 0) setRefus((r) => ({ texte: messageDe(x, "Ton profil n'a pas pu être enregistré. Réessaie dans un instant."), n: (r?.n ?? 0) + 1 }));
         else annoncer(`Ton profil n'est pas enregistré : ${connus.map((c) => erreursDe(x)[c]).join(" ")}`);
       },
@@ -458,9 +467,7 @@ function Fiche({ p }: { p: MemberProfile }) {
             {refus.texte}
           </p>
         )}
-        <p role="status" className="sr-only" data-testid="profile-annonce">
-          {annonce}
-        </p>
+        <Avis texte={annonce} visible={avisOk} testId="profile-annonce" />
         <div>
           <button type="submit" aria-disabled={enregistrer.isPending || undefined} className={boutonPlein} data-testid="profile-submit">
             {enregistre && (
@@ -610,8 +617,9 @@ function Photo({ p }: { p: MemberProfile }) {
     annoncer("Envoi de ta photo…");
     try {
       const signe = await envoyerFichier(fichier, { hubId: null });
-      await enregistrer.mutateAsync({ avatar: signe });
-      annoncer("Ta photo est à jour.");
+      const r = await enregistrer.mutateAsync({ avatar: signe });
+      // La photo peut achever la quête de bienvenue : le badge se dit alors.
+      annoncer(r.badge_won ? `Ta photo est à jour. ${r.notice}` : "Ta photo est à jour.");
     } catch (x) {
       refuser(messageDe(x, "Ta photo n'a pas pu être envoyée. Réessaie dans un instant."));
     } finally {
@@ -689,9 +697,7 @@ function Photo({ p }: { p: MemberProfile }) {
           {refus.texte}
         </p>
       )}
-      <p role="status" className="sr-only">
-        {annonce}
-      </p>
+      <Avis texte={annonce} testId="profile-photo-annonce" />
     </section>
   );
 }

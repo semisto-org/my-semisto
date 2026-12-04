@@ -26,7 +26,10 @@ const BASE: MemberProfile = {
 
 type Appel = { url: string; method: string; body?: Record<string, unknown> };
 
-function stub(profil: MemberProfile, { refus = null as null | { status: number; error: Record<string, unknown> }, chargement = 200 } = {}) {
+function stub(
+  profil: MemberProfile,
+  { refus = null as null | { status: number; error: Record<string, unknown> }, chargement = 200, annuaireRefuse = false, badge = false } = {},
+) {
   const calls: Appel[] = [];
   let courant = profil;
   vi.stubGlobal(
@@ -49,9 +52,11 @@ function stub(profil: MemberProfile, { refus = null as null | { status: number; 
       if (url === "/api/v1/my/profile" && method === "PATCH") {
         if (refus) return ok({ error: refus.error }, refus.status);
         courant = { ...courant, ...(body as Partial<MemberProfile>), name: `${body?.first_name} ${body?.last_name}` };
-        return ok({ member_profile: courant, notice: "Ton profil a été mis à jour." });
+        return ok({ member_profile: courant, notice: badge ? "Bravo, tu as gagné ton badge !" : "Ton profil a été mis à jour.", badge_won: badge });
       }
+      if (url === "/api/v1/my/session" && method === "DELETE") return ok({ redirect: "/my/login" });
       if (url === "/api/v1/my/profile/visibility") {
+        if (annuaireRefuse) return ok({ error: { code: "invalid", message: "L'annuaire est fermé pour l'instant." } }, 422);
         courant = { ...courant, visible_in_directory: body?.visible_in_directory as boolean };
         return ok({ member_profile: courant, notice: "Ton profil apparaît dans l'annuaire Semisto" });
       }
@@ -138,6 +143,35 @@ describe("Mon profil (Espace Membre v2)", () => {
     await waitFor(() => expect(calls.some((c) => c.url === "/api/v1/my/profile/avatar" && c.method === "DELETE")).toBe(true));
     await waitFor(() => expect(screen.queryByRole("img", { name: "Ta photo de profil" })).toBeNull());
     expect(document.activeElement).toBe(screen.getByTestId("profile-avatar-file"));
+  });
+
+  it("« Me déconnecter » ferme la session et mène à la connexion du portail", async () => {
+    const { calls } = stub(BASE);
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    renderPage("/member/profile");
+    fireEvent.click(await screen.findByRole("button", { name: "Me déconnecter" }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/my/login"));
+    expect(calls).toContainEqual({ url: "/api/v1/my/session", method: "DELETE", body: undefined });
+  });
+
+  it("les avis se voient, comme le flash de la v1 : l'enregistrement, et le badge gagné", async () => {
+    stub(BASE, { badge: true });
+    renderPage("/member/profile");
+    fireEvent.click(await screen.findByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(screen.getByTestId("profile-annonce")).toHaveTextContent("Bravo, tu as gagné ton badge !"));
+    expect(screen.getByTestId("profile-annonce")).not.toHaveClass("sr-only");
+  });
+
+  it("l'annuaire bascule tout de suite, dit « Enregistrement… », et revient sur un refus", async () => {
+    stub(BASE, { annuaireRefuse: true });
+    renderPage("/member/profile");
+    const interrupteur = await screen.findByRole("switch", { name: "Visible dans l'annuaire" });
+    fireEvent.click(interrupteur);
+    expect(interrupteur).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByTestId("visibility-status")).toHaveTextContent("Enregistrement…");
+    expect(await screen.findByRole("alert")).toHaveTextContent("L'annuaire est fermé pour l'instant.");
+    expect(interrupteur).toHaveAttribute("aria-checked", "false");
   });
 
   it("le stage, pour une personne invitée : sa localisation manque, la page le dit", async () => {

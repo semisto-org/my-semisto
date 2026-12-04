@@ -1467,7 +1467,7 @@ class OpenapiGenerator
         "patch" => {
           "summary" => "Update my profile, as the v1 form: first_name, last_name, bio (HTML, reduced to bold and italic), email, phone, city " \
                        "(geocoded on save), linkedin_url, expertise [string], avatar (the signed_id of MY direct upload: PNG, JPEG, WebP or GIF, 5 MB at most). " \
-                       "Absent keys are left alone. Answers {member_profile, notice}; 422 invalid with message and fields {field: [message]}. " \
+                       "Absent keys are left alone. Answers {member_profile, notice, badge_won (true when this save completed the welcome quest)}; 422 invalid with message and fields {field: [message]}. " \
                        "Changing email (the portal login) is screen only: 403 screen_only for a Bearer token, and nothing is saved. " \
                        "Allowed while impersonating, as in v1. Same origin required with the session cookie.",
           "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "properties" => {
@@ -1497,6 +1497,10 @@ class OpenapiGenerator
                      "Association members only (403 not_a_member). Answers {member_profile, notice}.",
         "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "required" => [ "shown" ],
                                                                                "properties" => { "shown" => { "type" => "boolean" } } } } } }
+      } },
+      "/my/session" => { "delete" => {
+        "summary" => "« Me déconnecter » (v1 DELETE /my/logout): signs out of the member portal and, outside impersonation, closes this " \
+                     "browser's app session too. Answers {redirect} (the portal's login page). Screen only: 403 screen_only for a Bearer token."
       } },
       "/my/card" => {
         "get" => {
