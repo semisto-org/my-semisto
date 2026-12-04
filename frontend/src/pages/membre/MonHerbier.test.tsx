@@ -111,7 +111,7 @@ describe("Mon herbier", () => {
     const vide = await screen.findByTestId("herbier-vide");
     expect(vide.textContent).toContain("Ton herbier attend son premier tampon");
     expect(within(vide).queryByRole("link", { name: "Voir mes activités" })).toBeNull();
-    expect(within(vide).getByRole("link", { name: "Voir les missions" }).getAttribute("href")).toBe("/my/missions");
+    expect(within(vide).getByRole("link", { name: "Voir les missions" }).getAttribute("href")).toBe("/app/member/missions");
     expect(screen.queryByTestId("herbier-compteurs")).toBeNull();
     expect(screen.queryByRole("list", { name: "Les couleurs des tampons" })).toBeNull();
   });

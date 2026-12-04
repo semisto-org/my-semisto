@@ -152,6 +152,8 @@ import { MesSemos } from "../pages/semos/MesSemos";
 import { AccueilMembre } from "../pages/membre/AccueilMembre";
 import { Carnets } from "../pages/membre/Carnets";
 import { CarnetLiseuse } from "../pages/membre/CarnetLiseuse";
+import { MissionMembre } from "../pages/membre/MissionMembre";
+import { Missions } from "../pages/membre/Missions";
 import { MonHerbier } from "../pages/membre/MonHerbier";
 import { Annuaire } from "../pages/membre/Annuaire";
 import { FicheMembre } from "../pages/membre/FicheMembre";
@@ -229,6 +231,8 @@ export const routes = [
       { path: "account/notifications", element: <CompteNotifications /> },
       { path: "account/api_tokens", element: <CompteJetons /> },
       { path: "member", element: <AccueilMembre /> },
+      { path: "member/missions", element: <Missions /> },
+      { path: "member/missions/:id", element: <MissionMembre /> },
       { path: "member/notebooks", element: <Carnets /> },
       { path: "member/notebooks/:id", element: <CarnetLiseuse /> },
       { path: "member/herbarium", element: <MonHerbier /> },

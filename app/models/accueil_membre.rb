@@ -94,7 +94,7 @@ class AccueilMembre
   def lien_strate(strate)
     case strate.key
     when :canopee then formateur? ? "/my/trainer" : "/app/member/notebooks"
-    when :arbustes then "/my/missions"
+    when :arbustes then "/app/member/missions"
     when :herbacees then "/app/member/herbarium"
     else "/my/academy"
     end
@@ -138,28 +138,9 @@ class AccueilMembre
   # La quête du Welcome Day, pour un membre de l'association : en cours, ou
   # gagnée depuis moins de quatorze jours (`missions/_quest`).
   def quete
-    return nil unless member.asbl_member?
-    quest = WelcomeQuest.new(member)
-    badge = quest.badge
-    return { etat: "gagnee" } if badge && badge.awarded_at > 14.days.ago(@now)
-    return nil if badge
-
-    liens = { "profile" => "/my/profile", "interest" => "/my/missions" }
-    {
-      etat: "en_cours",
-      faits: quest.done_count,
-      total: WelcomeQuest::STEPS.size,
-      pas: WelcomeQuest::STEPS.map do |pas|
-        {
-          cle: pas,
-          titre: t("missions.quest.steps.#{pas}.title"),
-          aide: t("missions.quest.steps.#{pas}.hint"),
-          fait: quest.done?(pas),
-          action: (liens[pas] && { libelle: t("missions.quest.steps.#{pas}.cta"), lien: liens[pas] })
-        }
-      end
-    }
+    WelcomeQuest.new(member).summary(liens: { "profile" => "/my/profile", "interest" => "/app/member/missions" }, now: @now)
   end
+
 
   # ── Mon herbier ──────────────────────────────────────────────────────────
   def herbier
@@ -194,7 +175,7 @@ class AccueilMembre
         # dans l'annuaire, son nom complet et sa photo ne sortent donc pas.
         a: merci.to.id == member.id ? nil : { prenom: my_semisto_first_name(merci.to) },
         note: merci.note,
-        mission: { id: merci.href_mission.id, titre: merci.href_mission.title, lien: "/my/missions/#{merci.href_mission.id}" }
+        mission: { id: merci.href_mission.id, titre: merci.href_mission.title, lien: "/app/member/missions/#{merci.href_mission.id}" }
       }
     end
   end
