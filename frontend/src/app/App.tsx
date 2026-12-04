@@ -152,6 +152,9 @@ import { MesSemos } from "../pages/semos/MesSemos";
 import { AccueilMembre } from "../pages/membre/AccueilMembre";
 import { Carnets } from "../pages/membre/Carnets";
 import { CarnetLiseuse } from "../pages/membre/CarnetLiseuse";
+import { AtelierCarnets } from "../pages/membre/AtelierCarnets";
+import { ProposerCarnet } from "../pages/membre/ProposerCarnet";
+import { SujetsDemandes } from "../pages/membre/SujetsDemandes";
 import { MissionMembre } from "../pages/membre/MissionMembre";
 import { Missions } from "../pages/membre/Missions";
 import { MonAdhesion } from "../pages/membre/MonAdhesion";
@@ -238,6 +241,9 @@ export const routes = [
       { path: "member/missions", element: <Missions /> },
       { path: "member/missions/:id", element: <MissionMembre /> },
       { path: "member/notebooks", element: <Carnets /> },
+      { path: "member/notebooks/propose", element: <ProposerCarnet /> },
+      { path: "member/notebooks/requests", element: <SujetsDemandes /> },
+      { path: "member/notebooks/workshop", element: <AtelierCarnets /> },
       { path: "member/notebooks/:id", element: <CarnetLiseuse /> },
       { path: "member/herbarium", element: <MonHerbier /> },
       { path: "member/activities", element: <MemberActivities /> },

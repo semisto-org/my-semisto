@@ -8,8 +8,9 @@
 # Les octets du PDF et la couverture restent servis par le portail
 # (`/my/notebooks/:id/read` et `/cover`) : la liseuse les lit avec le cookie de
 # session, et une navigation directe vers le PDF ramène à la liseuse.
-# Les gestes pas encore portés en v2 (proposer, demander un sujet, l'atelier,
-# envoyer son document) mènent au portail v1 (/my/…).
+# Proposer un sujet, envoyer son document et retirer sa proposition passent
+# par `Api::V1::MyNotebookProposalsController` ; les sujets demandés et
+# l'atelier ont leurs écrans (`DemandesDeCarnets`, `AtelierDesCarnets`).
 class CarnetsMembre
   # Les quatre étapes d'une proposition, et celle qu'elle a atteinte (vue `_proposal`).
   ETAPES = %w[topic manuscript design online].freeze
@@ -33,6 +34,15 @@ class CarnetsMembre
 
   def carnet(id) = Carnet.visible_to(member).find_by(id: id)
 
+  # Les hubs associatifs où le membre adhère : là où il peut proposer un
+  # carnet ou demander un sujet (`set_hubs` des écrans v1).
+  def hubs = Hub.where(id: member.member_enrollments.associatives.select(:hub_id)).order(:name)
+
+  def hubs_json = hubs.map { { id: _1.id, nom: _1.name } }
+
+  # Une de MES propositions, dans le circuit éditorial.
+  def proposition_du_membre(id) = Carnet.proposed_by_member(member).find_by(id: id)
+
   def as_json(*)
     carnets = Carnet.visible_to(member).recent_first.includes(:authors, :rich_text_description).with_attached_pdf.to_a
     propositions = Carnet.proposed_by_member(member).drafts.limit(20).to_a
@@ -42,6 +52,7 @@ class CarnetsMembre
       gerer: !impersonation? && @user.memberships.where(role: "admin").exists?,
       atelier: atelier.any? ? Carnet.where(hub_id: atelier).in_stage(Carnet::Editorial::REVIEW_STAGES + Carnet::Editorial::DESIGN_STAGES).count : nil,
       demandes_ouvertes: CarnetRequest.visible_to(member).unresolved.count,
+      hubs: hubs_json,
       carnets: carnets.map { carte(_1) },
       propositions: propositions.map { proposition(_1) }
     }
@@ -81,8 +92,18 @@ class CarnetsMembre
       etapes: ATTEINTE[carnet.stage] && ETAPES.map { I18n.t("carnets.proposals.steps.#{_1}") },
       atteinte: ATTEINTE[carnet.stage],
       mot: note.presence,
-      # Retirer, envoyer son document : des gestes de la v1, pour l'instant.
-      geste: carnet.withdrawable? || carnet.accepts_manuscript? ? "/my/notebooks#proposition-#{carnet.id}" : nil
+      # Les gestes de l'auteur (vue `_proposal`) : retirer tant que ce n'est pas
+      # parti en mise en forme, (r)envoyer son document une fois le sujet validé.
+      retirer: carnet.withdrawable?,
+      envoi: carnet.accepts_manuscript? ? envoi(carnet) : nil
+    }
+  end
+
+  def envoi(carnet)
+    {
+      bouton: I18n.t(carnet.manuscript_version.zero? ? "carnets.proposals.send_manuscript" : "carnets.proposals.send_new_version"),
+      aide: I18n.t("carnets.proposals.manuscript_hint"),
+      accept: Carnet::Editorial::MANUSCRIPT_ACCEPT
     }
   end
 

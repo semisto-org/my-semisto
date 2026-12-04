@@ -1404,9 +1404,10 @@ class OpenapiGenerator
       "/my/notebooks" => { "get" => {
         "summary" => "The member space notebooks (« Carnets », v1 /my/notebooks), for MY member record, all hubs: the published notebooks of the hubs I am enrolled in. " \
                      "404 no_member without one; 403 not_a_member unless an association member (allowed while impersonating). Read only. notebooks {gerer (an admin of one of my hubs, never while impersonating), " \
-                     "atelier (proposals awaiting the editorial team, null unless I am in it), demandes_ouvertes, " \
+                     "atelier (proposals awaiting the editorial team, null unless I am in it), demandes_ouvertes, hubs [{id, nom}] (the association hubs I can propose in), " \
                      "carnets [{id, titre, auteurs or null, en_ligne, description_html, couverture (url or null)}] newest first, " \
-                     "propositions [{id, titre, etape, etat, etapes [4] or null, atteinte or null, mot or null, geste (v1 url or null)}]}."
+                     "propositions [{id, titre, etape, etat, etapes [4] or null, atteinte or null, mot or null, retirer (withdrawable), " \
+                     "envoi {bouton, aide, accept} or null (the manuscript can be sent)}]}."
       } },
       "/my/notebooks/{id}" => { "get" => {
         "summary" => "One notebook for the reader (v1 /my/notebooks/:id). Opening it records a read (not while impersonating). 404 when it is a draft or outside my hubs. " \
@@ -1418,6 +1419,65 @@ class OpenapiGenerator
         "summary" => "Thank the authors (v1 « Remercier Patrick »): 0.1 Semos from my wallet, shared between them, once per notebook. Returns notebook and message. " \
                      "Screen only (403 screen_only for a Bearer token: Semos leave the wallet). Same origin for a session. 403 impersonation_refused while impersonating; 422 refused when already thanked or nobody can receive Semos.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/notebooks/proposals" => { "post" => {
+        "summary" => "Propose a notebook topic (v1 /my/notebooks/propose): title and description (rich text, HTML), in hub_id, one of my association hubs " \
+                     "(optional when I have only one). The reviewers are emailed. 201 with notebooks (the refreshed list), proposal_id and message. " \
+                     "422 invalid {message, fields {attribute: message}}; 403 impersonation_refused while impersonating.",
+        "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "properties" => {
+          "hub_id" => { "type" => "integer" }, "title" => { "type" => "string" }, "description" => { "type" => "string" } } } } } }
+      } },
+      "/my/notebooks/proposals/{id}/manuscript" => { "patch" => {
+        "summary" => "Send (or resend) the manuscript of one of MY proposals, once its topic is approved: manuscript is the signed_id of a direct upload " \
+                     "reserved by me for the request hub (POST /direct_uploads). A new version replaces the previous one; the reviewers are emailed. " \
+                     "Returns notebooks and message. 422 manuscript_missing, invalid (wrong file type), invalid_signed_id or upload_incomplete; " \
+                     "409 wrong_stage; 404 when the proposal is not mine; 403 impersonation_refused.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "properties" => { "manuscript" => { "type" => "string" } } } } } }
+      } },
+      "/my/notebooks/proposals/{id}" => { "delete" => {
+        "summary" => "Withdraw one of MY proposals (deleted, with its manuscript) while it has not reached the design step. Returns notebooks and message. " \
+                     "409 not_withdrawable; 404 when not mine; 403 impersonation_refused.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/notebooks/requests" => {
+        "get" => {
+          "summary" => "Requested notebook topics (v1 /my/notebooks/requests), in the hubs I am enrolled in. requests {hubs [{id, nom}], " \
+                       "ouvertes [{id, titre, demandee, description_html, votes, vote (mine), retirer (I can withdraw it)}] most voted first, " \
+                       "realisees [{id, titre, carnet {id, titre} or null}] (the last 20 fulfilled)}. 404 no_member; 403 not_a_member."
+        },
+        "post" => {
+          "summary" => "Request a notebook topic: title, description (HTML), hub_id (one of my association hubs, optional when I have one). My vote is cast. " \
+                       "201 with requests, request_id and message. 422 invalid {message, fields}; 403 impersonation_refused.",
+          "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "properties" => {
+            "hub_id" => { "type" => "integer" }, "title" => { "type" => "string" }, "description" => { "type" => "string" } } } } } }
+        }
+      },
+      "/my/notebooks/requests/{id}" => { "delete" => {
+        "summary" => "Withdraw MY open request while nobody else voted for it. Returns requests and message. 409 cannot_withdraw; 404 outside my hubs; 403 impersonation_refused.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/notebooks/requests/{id}/vote" => {
+        "post" => { "summary" => "Vote for an open request (no effect on a resolved one). Returns requests. 404 outside my hubs; 403 impersonation_refused.",
+                    "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] },
+        "delete" => { "summary" => "Remove my vote from an open request. Returns requests. 404 outside my hubs; 403 impersonation_refused.",
+                      "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] }
+      },
+      "/my/notebooks/workshop" => { "get" => {
+        "summary" => "The notebooks workshop (v1 /my/notebooks/workshop), for the editorial team of my hubs (reviewers, designer, hub admins); 403 not_in_team otherwise. " \
+                     "workshop {groupes {review, design, author} of [{id, titre, etape, etat, propose, auteur {email, telephone} or null, description_html, " \
+                     "manuscrit (file download with version) or null, dernier_mot, gestes [approve_topic|approve_manuscript|request_changes|decline|publish] (those my role allows), " \
+                     "attente or null}], issues [{id, titre, etape, etat, en_ligne}] (the last 10 published or declined)}."
+      } },
+      "/my/notebooks/workshop/{id}/{step}" => { "patch" => {
+        "summary" => "A workshop gesture. step: approve_topic, request_changes, approve_manuscript, decline (reviewers, with an optional note emailed to the author), " \
+                     "publish (designer, with pdf: the signed_id of a direct upload reserved by me for the request hub; required unless a PDF is already attached). " \
+                     "Returns workshop and message. 403 not_your_role, not_in_team or impersonation_refused; 409 wrong_stage; 422 unknown_step, pdf_required, invalid, invalid_signed_id.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "step", "in" => "path", "required" => true, "schema" => { "type" => "string",
+                            "enum" => %w[approve_topic request_changes approve_manuscript decline publish] } } ],
+        "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "properties" => {
+          "note" => { "type" => "string" }, "pdf" => { "type" => "string" } } } } } }
       } },
       "/my/member_home" => { "get" => {
         "summary" => "The member space home (« l'accueil vivant », v1 /my), as MySemisto::Home reads it for MY member record, all hubs. " \

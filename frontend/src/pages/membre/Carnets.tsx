@@ -1,8 +1,10 @@
-import { useRef } from "react";
+import { useId, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ApiError } from "../../api/client";
-import { useCarnets, type CarteCarnet, type Proposition } from "../../api/notebooks";
+import { refusCarnet, useCarnets, useEnvoyerDocument, useRetirerProposition, type CarteCarnet, type Proposition } from "../../api/notebooks";
 import { RichText } from "../../components/RichText";
+import { useAlertText, useAnnouncer } from "../../lib/announce";
+import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { Echec, echecInitial } from "../../ui/Echec";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 import "../../styles/carnets.css";
@@ -10,9 +12,9 @@ import oxalis from "../../../../app/assets/images/my_semisto/oxalis.webp";
 
 // Les carnets de l'Espace Membre v2, d'après l'écran My Semisto
 // (my_semisto/carnets/index.html.erb) : les carnets écrits par des membres, à
-// lire en ligne, et « Mes propositions ». Proposer un carnet, les sujets
-// demandés, l'atelier et les gestes d'une proposition restent sur le portail
-// v1 pour l'instant ; « Gérer les carnets » mène aux réglages du hub (v2).
+// lire en ligne, et « Mes propositions », avec leurs gestes (envoyer son
+// document, retirer). Proposer un carnet, les sujets demandés et l'atelier ont
+// leurs écrans ; « Gérer les carnets » mène aux réglages du hub.
 
 const pilule =
   "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600";
@@ -22,6 +24,7 @@ const piluleClaire = `${pilule} border-loam-200 bg-white text-loam-700 hover:bor
 export function Carnets() {
   const requete = useCarnets();
   const titre = useRef<HTMLHeadingElement>(null);
+  const [annonce, annoncer] = useAnnouncer();
   const d = requete.data;
   const refus = requete.error instanceof ApiError ? requete.error : null;
   useFocusALArrivee(d ? "carnets" : refus?.status === 404 ? "sans-fiche" : refus?.status === 403 ? "reserve" : requete.isError ? "erreur" : null, titre);
@@ -68,10 +71,10 @@ export function Carnets() {
                 Gérer les carnets
               </Link>
             )}
-            <a href="/my/notebooks/propose" className={pilulePleine} data-testid="carnets-propose">
+            <Link to="/member/notebooks/propose" className={pilulePleine} data-testid="carnets-propose">
               Proposer un carnet
-            </a>
-            <a href="/my/notebooks/requests" className={piluleClaire} data-testid="carnets-requests">
+            </Link>
+            <Link to="/member/notebooks/requests" className={piluleClaire} data-testid="carnets-requests">
               Sujets demandés
               {d.demandes_ouvertes > 0 && (
                 <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs text-brand-700">
@@ -79,9 +82,9 @@ export function Carnets() {
                   <span className="sr-only"> {d.demandes_ouvertes === 1 ? "ouvert" : "ouverts"}</span>
                 </span>
               )}
-            </a>
+            </Link>
             {d.atelier !== null && (
-              <a href="/my/notebooks/workshop" className={piluleClaire} data-testid="carnets-workshop">
+              <Link to="/member/notebooks/workshop" className={piluleClaire} data-testid="carnets-workshop">
                 Atelier des carnets
                 {d.atelier > 0 && (
                   <span className="rounded-full bg-feuille-50 px-2 py-0.5 text-xs text-feuille-700">
@@ -89,7 +92,7 @@ export function Carnets() {
                     <span className="sr-only"> en attente</span>
                   </span>
                 )}
-              </a>
+              </Link>
             )}
           </div>
         </div>
@@ -120,11 +123,14 @@ export function Carnets() {
           </h2>
           <ul className="mt-3 flex list-none flex-col gap-3 p-0">
             {d.propositions.map((p) => (
-              <PropositionDuMembre key={p.id} p={p} />
+              <PropositionDuMembre key={p.id} p={p} annoncer={annoncer} apresRetrait={() => titre.current?.focus()} />
             ))}
           </ul>
         </section>
       )}
+      <p role="status" className="sr-only" data-testid="carnets-announce">
+        {annonce}
+      </p>
     </div>
   );
 }
@@ -179,9 +185,69 @@ function CarteDeCarnet({ c }: { c: CarteCarnet }) {
   );
 }
 
-function PropositionDuMembre({ p }: { p: Proposition }) {
+function PropositionDuMembre({ p, annoncer, apresRetrait }: { p: Proposition; annoncer: (t: string) => void; apresRetrait: () => void }) {
+  const id = useId();
+  const envoyer = useEnvoyerDocument();
+  const retirer = useRetirerProposition();
+  const [fichier, setFichier] = useState<File | null>(null);
+  const [progres, setProgres] = useState<number | null>(null);
+  const [erreurFichier, setErreurFichier] = useState<string | null>(null);
+  const [envoye, setEnvoye] = useState<string | null>(null);
+  const [confirmer, setConfirmer] = useState(false);
+  const [alerte, setAlerte, cleAlerte] = useAlertText();
+  const champFichier = useRef<HTMLInputElement>(null);
+  const boutonRetirer = useRef<HTMLButtonElement>(null);
+  const alerteRef = useRef<HTMLParagraphElement>(null);
+
+  // (R)envoyer son document : l'envoi direct, puis le geste ; le serveur dit sa phrase.
+  const envoyerDocument = () => {
+    if (envoyer.isPending) return;
+    setEnvoye(null);
+    if (!fichier) {
+      setErreurFichier("Choisis d'abord le fichier de ton document.");
+      champFichier.current?.focus();
+      return;
+    }
+    setErreurFichier(null);
+    setProgres(0);
+    envoyer.mutate(
+      { id: p.id, fichier, progres: setProgres },
+      {
+        onSuccess: (r) => {
+          setProgres(null);
+          setFichier(null);
+          if (champFichier.current) champFichier.current.value = "";
+          setEnvoye(r.message);
+          annoncer(r.message);
+        },
+        onError: (e) => {
+          setProgres(null);
+          const refus = refusCarnet(e);
+          setErreurFichier(refus.champs.manuscript ?? refus.message);
+          champFichier.current?.focus();
+        },
+      },
+    );
+  };
+
+  const retirerProposition = () => {
+    if (retirer.isPending) return;
+    setAlerte(null);
+    retirer.mutate(p.id, {
+      onSuccess: (r) => {
+        annoncer(r.message);
+        apresRetrait();
+      },
+      onError: (e) => {
+        setConfirmer(false);
+        setAlerte(refusCarnet(e).message);
+        requestAnimationFrame(() => alerteRef.current?.focus());
+      },
+    });
+  };
+
   return (
-    <li className="min-w-0 rounded-2xl border border-loam-900/10 bg-white p-5" data-testid="my-proposal" data-stage={p.etape}>
+    <li id={`proposition-${p.id}`} className="min-w-0 rounded-2xl border border-loam-900/10 bg-white p-5" data-testid="my-proposal" data-stage={p.etape}>
       <p className="m-0 break-words font-semibold text-loam-800 [overflow-wrap:anywhere]">{p.titre}</p>
       <p className="m-0 mt-0.5 text-sm text-loam-600" data-testid="my-proposal-state">
         {p.etat}
@@ -212,11 +278,85 @@ function PropositionDuMembre({ p }: { p: Proposition }) {
           <span className="font-semibold">Le mot du comité :</span> « {p.mot} »
         </p>
       )}
-      {p.geste && (
-        <a href={p.geste} className={`${piluleClaire} mt-3`} data-testid="my-proposal-open">
-          Ouvrir ma proposition<span className="sr-only"> « {p.titre} »</span>
-        </a>
+      {alerte && (
+        <p key={cleAlerte} ref={alerteRef} tabIndex={-1} role="alert" className="m-0 mt-3 rounded-xl bg-danger-50 px-4 py-3 text-sm font-semibold text-danger-700 focus:outline-none">
+          {alerte}
+        </p>
       )}
+      {p.envoi && (
+        <form
+          noValidate
+          className="mt-3 flex flex-col gap-2"
+          data-testid="my-proposal-manuscript"
+          onSubmit={(e) => {
+            e.preventDefault();
+            envoyerDocument();
+          }}
+        >
+          <label htmlFor={`${id}-document`} className="text-sm font-semibold text-loam-800">
+            Mon document<span className="sr-only"> pour « {p.titre} »</span>
+          </label>
+          <input
+            ref={champFichier}
+            id={`${id}-document`}
+            type="file"
+            accept={p.envoi.accept}
+            aria-invalid={erreurFichier ? true : undefined}
+            aria-describedby={`${id}-aide${erreurFichier ? ` ${id}-erreur` : ""}`}
+            className="block min-h-11 text-sm text-loam-700 file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:bg-brand-50 file:px-4 file:text-sm file:font-semibold file:text-brand-700"
+            onChange={(e) => {
+              setFichier(e.target.files?.[0] ?? null);
+              setErreurFichier(null);
+            }}
+            data-testid="my-proposal-manuscript-file"
+          />
+          <p id={`${id}-aide`} className="m-0 text-xs text-loam-600">
+            {p.envoi.aide}
+          </p>
+          {erreurFichier && (
+            <p id={`${id}-erreur`} className="m-0 text-sm font-semibold text-danger-700">
+              {erreurFichier}
+            </p>
+          )}
+          <div>
+            <button type="submit" aria-disabled={envoyer.isPending || undefined} className={`${pilulePleine} aria-disabled:opacity-60`} data-testid="my-proposal-manuscript-submit">
+              {envoyer.isPending ? `Envoi en cours${progres !== null ? ` (${Math.round(progres * 100)} %)` : "…"}` : p.envoi.bouton}
+            </button>
+          </div>
+          {envoye && (
+            <p className="m-0 text-sm font-semibold text-success-700" data-testid="my-proposal-manuscript-sent">
+              {envoye}
+            </p>
+          )}
+        </form>
+      )}
+      {p.retirer &&
+        (confirmer ? (
+          <div className="mt-3">
+            <ConfirmationEnLigne
+              texte="Retirer cette proposition ? Elle sera supprimée, avec ton document s'il y en a un."
+              libelle="Retirer ma proposition"
+              danger
+              envoi={retirer.isPending}
+              testId="my-proposal-withdraw-confirm"
+              onConfirmer={retirerProposition}
+              onAnnuler={() => {
+                setConfirmer(false);
+                requestAnimationFrame(() => boutonRetirer.current?.focus());
+              }}
+            />
+          </div>
+        ) : (
+          <button
+            ref={boutonRetirer}
+            type="button"
+            onClick={() => setConfirmer(true)}
+            className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-loam-600 hover:text-danger-700 focus-visible:outline-2 focus-visible:outline-brand-600"
+            data-testid="my-proposal-withdraw"
+          >
+            Retirer<span className="sr-only"> la proposition « {p.titre} »</span>
+          </button>
+        ))}
     </li>
   );
 }

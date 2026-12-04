@@ -53,7 +53,7 @@ const NOTEBOOKS: NotebooksSettings = {
   ...FRAME,
   candidates: CANDIDATES,
   open_requests: 2,
-  proposals: [nb(20, "Les haies", { proposed_label: "Proposé par Inès Lambert le 2 octobre 2026", stage_label: "Document à relire", workshop_url: "/my/notebooks/workshop#carnet-20", pdf: null })],
+  proposals: [nb(20, "Les haies", { proposed_label: "Proposé par Inès Lambert le 2 octobre 2026", stage_label: "Document à relire", workshop_url: "/app/member/notebooks/workshop#carnet-20", pdf: null })],
   carnets: [
     nb(10, "Les mares"),
     nb(11, "La greffe", { published: true, state_label: "En ligne depuis le 1 octobre 2026", stats_label: "2 lecteurs · 3 ouvertures · dernière le 20 oct. 14:02" }),
@@ -125,7 +125,7 @@ describe("Hub settings: Carnets", () => {
     expect(screen.getByRole("link", { name: "Sujets demandés (2)" })).toBeInTheDocument();
     const haies = item("Les haies");
     expect(haies).toHaveTextContent("Document à relire");
-    expect(within(haies).getByRole("link", { name: "Ouvrir l'atelier pour Les haies" })).toHaveAttribute("href", "/my/notebooks/workshop#carnet-20");
+    expect(within(haies).getByRole("link", { name: "Ouvrir l'atelier pour Les haies" })).toHaveAttribute("href", "/app/member/notebooks/workshop#carnet-20");
     const greffe = item("La greffe");
     expect(greffe).toHaveTextContent("En ligne depuis le 1 octobre 2026");
     expect(greffe).toHaveTextContent("Par Jeanne Dupont et Éloi Martin");

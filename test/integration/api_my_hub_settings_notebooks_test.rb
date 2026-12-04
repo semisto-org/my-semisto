@@ -56,7 +56,7 @@ class ApiMyHubSettingsNotebooksTest < ActionDispatch::IntegrationTest
     n = json["hub_reglages_notebooks"]
     assert_equal 1, n["open_requests"]
     assert_equal [ proposal.id ], n["proposals"].map { _1["id"] }
-    assert_equal "/my/notebooks/workshop#carnet-#{proposal.id}", n["proposals"][0]["workshop_url"]
+    assert_equal "/app/member/notebooks/workshop#carnet-#{proposal.id}", n["proposals"][0]["workshop_url"]
     assert_match(/\AProposé par One le /, n["proposals"][0]["proposed_label"])
     ids = n["carnets"].map { _1["id"] }
     assert_equal [ draft.id, online.id ], ids, "drafts first, then online"

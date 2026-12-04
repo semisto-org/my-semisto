@@ -7,6 +7,15 @@ import type { Carnets, Liseuse } from "../../api/notebooks";
 import { attendreFocus } from "../../test/attentes";
 import { repondreSommaireVide } from "../../test/sommaireVide";
 
+// L'envoi direct (PUT des octets) n'a pas de serveur dans jsdom : le signed_id suffit.
+vi.mock("../../api/envoiDirect", async (original) => ({
+  ...(await original<typeof import("../../api/envoiDirect")>()),
+  envoyerFichier: vi.fn((file: File, { progres }: { progres?: (f: number) => void }) => {
+    progres?.(0.5);
+    return Promise.resolve(`signed-${file.name}`);
+  }),
+}));
+
 // PDF.js n'a rien à dessiner dans jsdom : la liseuse est éprouvée par la sonde Playwright.
 const pdf = vi.hoisted(() => ({ ouvrir: () => new Promise<never>(() => {}) as Promise<unknown> }));
 vi.mock("../../../../vendor/javascript/pdfjs.js", () => ({
@@ -33,6 +42,7 @@ const CARNETS: Carnets = {
   gerer: false,
   atelier: null,
   demandes_ouvertes: 2,
+  hubs: [{ id: 1, nom: "Semisto Wallonie" }],
   carnets: [
     {
       id: 7,
@@ -53,7 +63,8 @@ const CARNETS: Carnets = {
       etapes: ["Sujet", "Document", "Mise en forme", "En ligne"],
       atteinte: 1,
       mot: "Ajoute des photos.",
-      geste: "/my/notebooks#proposition-9",
+      retirer: true,
+      envoi: { bouton: "Envoyer une nouvelle version", aide: "PDF, Word (.doc, .docx), 100 Mo maximum.", accept: ".pdf,.docx" },
     },
   ],
 };
@@ -103,7 +114,8 @@ describe("Carnets de l'Espace Membre", () => {
     await attendreFocus("heading", { level: 1, name: "Carnets" });
     const actions = within(screen.getByTestId("carnets-actions"));
     expect(actions.queryByText("Gérer les carnets")).toBeNull();
-    expect(actions.getByRole("link", { name: "Proposer un carnet" }).getAttribute("href")).toBe("/my/notebooks/propose");
+    expect(actions.getByRole("link", { name: "Proposer un carnet" }).getAttribute("href")).toBe("/member/notebooks/propose");
+    expect(actions.getByRole("link", { name: /Sujets demandés/ }).getAttribute("href")).toBe("/member/notebooks/requests");
     expect(actions.getByRole("link", { name: /Sujets demandés/ }).textContent).toBe("Sujets demandés2 ouverts");
     expect(screen.getByTestId("carnets-count").textContent).toBe("2 carnets");
 
@@ -123,7 +135,54 @@ describe("Carnets de l'Espace Membre", () => {
     const p = within(screen.getByTestId("my-proposal"));
     expect(p.getByTestId("my-proposal-note").textContent).toBe("Le mot du comité : « Ajoute des photos. »");
     expect(p.getByTestId("my-proposal-steps").querySelector("[aria-current=step]")?.textContent).toBe("Document·");
-    expect(p.getByRole("link", { name: /^Ouvrir ma proposition\s*« Les champignons »$/ }).getAttribute("href")).toBe("/my/notebooks#proposition-9");
+    expect(p.getByLabelText(/^Mon document\s*pour « Les champignons »$/)).toHaveAttribute("accept", ".pdf,.docx");
+    expect(p.getByRole("button", { name: "Envoyer une nouvelle version" })).toBeInTheDocument();
+    expect(p.getByRole("button", { name: /^Retirer\s*la proposition « Les champignons »$/ })).toBeInTheDocument();
+  });
+
+  it("envoyer mon document : sans fichier, le champ le dit ; envoyé, la phrase de la v1 et l'étape suivante", async () => {
+    const apres = structuredClone(CARNETS);
+    apres.propositions[0] = { ...apres.propositions[0]!, etape: "manuscript_submitted", etat: "Version 2 envoyée le 25 octobre 2026 · en relecture." };
+    const appels = stub({
+      "/my/notebooks/proposals/9/manuscript": { status: 200, body: { notebooks: apres, message: "Document envoyé : le comité de relecture est prévenu." } },
+      "/my/notebooks": { status: 200, body: { notebooks: structuredClone(CARNETS) } },
+    });
+    renderPage("/member/notebooks");
+    const p = within(await screen.findByTestId("my-proposal"));
+    const champ = p.getByLabelText(/^Mon document/);
+    fireEvent.click(p.getByRole("button", { name: "Envoyer une nouvelle version" }));
+    await waitFor(() => expect(champ).toHaveFocus());
+    expect(champ).toHaveAttribute("aria-invalid", "true");
+    expect(champ).toHaveAccessibleDescription(/Choisis d'abord le fichier de ton document\./);
+
+    fireEvent.change(champ, { target: { files: [new File(["x"], "champignons-v2.docx")] } });
+    fireEvent.click(p.getByRole("button", { name: "Envoyer une nouvelle version" }));
+    expect(await p.findByTestId("my-proposal-manuscript-sent")).toHaveTextContent("Document envoyé : le comité de relecture est prévenu.");
+    expect(p.getByTestId("my-proposal-state")).toHaveTextContent("Version 2 envoyée le 25 octobre 2026");
+    expect(appels.find((a) => a.method === "PATCH")?.url).toBe("/api/v1/my/notebooks/proposals/9/manuscript");
+    await waitFor(() => expect(screen.getByTestId("carnets-announce")).toHaveTextContent("Document envoyé"));
+  });
+
+  it("retirer ma proposition : confirmée dans la page, elle part et le focus revient au titre", async () => {
+    const appels = stub({
+      "/my/notebooks/proposals/9": { status: 200, body: { notebooks: { ...structuredClone(CARNETS), propositions: [] }, message: "Proposition retirée." } },
+      "/my/notebooks": { status: 200, body: { notebooks: structuredClone(CARNETS) } },
+    });
+    renderPage("/member/notebooks");
+    const p = within(await screen.findByTestId("my-proposal"));
+    fireEvent.click(p.getByRole("button", { name: /^Retirer\s*la proposition/ }));
+    const confirmer = p.getByRole("button", { name: "Retirer ma proposition" });
+    await waitFor(() => expect(confirmer).toHaveFocus());
+    fireEvent.click(p.getByRole("button", { name: "Annuler" }));
+    await waitFor(() => expect(p.getByRole("button", { name: /^Retirer\s*la proposition/ })).toHaveFocus());
+    expect(appels.some((a) => a.method === "DELETE")).toBe(false);
+
+    fireEvent.click(p.getByRole("button", { name: /^Retirer\s*la proposition/ }));
+    fireEvent.click(p.getByRole("button", { name: "Retirer ma proposition" }));
+    await waitFor(() => expect(screen.queryByTestId("my-proposal")).toBeNull());
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Carnets" })).toHaveFocus());
+    expect(appels.find((a) => a.method === "DELETE")?.url).toBe("/api/v1/my/notebooks/proposals/9");
+    await waitFor(() => expect(screen.getByTestId("carnets-announce")).toHaveTextContent("Proposition retirée."));
   });
 
   it("un titre d'un seul long mot passe à la ligne au lieu de déborder", async () => {

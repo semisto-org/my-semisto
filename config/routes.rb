@@ -2698,6 +2698,17 @@ end
       # v2 : l'accueil de l'Espace Membre, et les deux gestes de son invitation à l'annuaire.
       # v2 : les carnets de l'Espace Membre, la liseuse et le merci aux auteurs.
       get "my/notebooks", to: "my_notebooks#index"
+      # Proposer un carnet, les sujets demandés, l'atelier (écrans v2 des carnets).
+      post "my/notebooks/proposals", to: "my_notebook_proposals#create"
+      patch "my/notebooks/proposals/:id/manuscript", to: "my_notebook_proposals#manuscript", constraints: { id: /\d+/ }
+      delete "my/notebooks/proposals/:id", to: "my_notebook_proposals#destroy", constraints: { id: /\d+/ }
+      get "my/notebooks/requests", to: "my_notebook_requests#index"
+      post "my/notebooks/requests", to: "my_notebook_requests#create"
+      delete "my/notebooks/requests/:id", to: "my_notebook_requests#destroy", constraints: { id: /\d+/ }
+      post "my/notebooks/requests/:id/vote", to: "my_notebook_requests#vote", constraints: { id: /\d+/ }
+      delete "my/notebooks/requests/:id/vote", to: "my_notebook_requests#unvote", constraints: { id: /\d+/ }
+      get "my/notebooks/workshop", to: "my_notebook_workshop#index"
+      patch "my/notebooks/workshop/:id/:step", to: "my_notebook_workshop#step", constraints: { id: /\d+/, step: /[a-z_]+/ }
       get "my/notebooks/:id", to: "my_notebooks#show", constraints: { id: /\d+/ }
       post "my/notebooks/:id/thank", to: "my_notebooks#thank", constraints: { id: /\d+/ }
       get "my/member_home", to: "my_member_homes#show"
