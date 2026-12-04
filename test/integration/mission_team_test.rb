@@ -113,4 +113,26 @@ class MissionTeamTest < ActionDispatch::IntegrationTest
     patch "/my/missions/#{@mission.id}/envelope", params: { hours_envelope: "2" }
     assert_equal 8, @mission.reload.hours_envelope
   end
+  test "le référent ne dit pas ok à ses propres heures : pas de bouton, et le geste est refusé" do
+    project = Project.create!(hub: @hub, name: "Grainothèque", kind: "circle", creator: users(:one), time_tracking_enabled: true)
+    @mission.update!(project: project, referent: @hero)
+    sheet = Recording.compose!(bucket: project, creator: users(:two), parent: nil,
+                               recordable: Timesheet.new(user: users(:two), hours: 6, billable: false, worked_on: Date.current), title: "temps").recordable
+    flag = SemosFlag.create!(hub: @hub, timesheet: sheet, user: users(:two), kind: "mission_envelope", worked_on: sheet.worked_on, hours: 6,
+                             data: { mission: @mission.title, envelope: "4", period: "" })
+
+    sign_in_portal(@hero)
+    get "/my/missions/#{@mission.id}"
+    assert_select "[data-testid=mission-flag]", 1
+    assert_select "[data-testid=mission-flag-ok]", 0
+    assert_select "[data-testid=mission-flag-own]", text: I18n.t("missions.hours.own_flag")
+
+    post "/my/missions/#{@mission.id}/flags/#{flag.id}/clear"
+    assert_equal I18n.t("semos.flags.errors.own_flag").upcase_first, flash[:alert]
+    assert_equal [ "pending", nil ], [ flag.reload.status, flag.reviewed_by ]
+
+    sign_in_portal(@admin)
+    post "/my/missions/#{@mission.id}/flags/#{flag.id}/clear"
+    assert_equal "cleared", flag.reload.status
+  end
 end

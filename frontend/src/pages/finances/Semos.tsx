@@ -229,46 +229,54 @@ function Relecture({ flags }: { flags: NonNullable<FinancesSemos["flags"]> }) {
                   <span className="text-sm tabular-nums text-loam-600">{f.line}</span>
                 </div>
                 <p className="mb-0 mt-1 text-sm text-loam-700">{f.reason}</p>
-                <div className="mt-3 flex flex-wrap gap-3">
-                  <button
-                    type="button"
-                    aria-disabled={relire.isPending || undefined}
-                    onClick={() => {
-                      if (!relire.isPending) valider(f.id);
-                    }}
-                    className={`${geste} bg-feuille-600 text-white hover:bg-feuille-700 aria-disabled:opacity-60`}
-                    data-testid="finances-semos-flag-clear"
-                  >
-                    {L.clear}
-                    <span className="sr-only">
-                      {" "}
-                      : {f.user}, {f.line}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    ref={(b) => {
-                      if (b) ecarteurs.current.set(f.id, b);
-                      else ecarteurs.current.delete(f.id);
-                    }}
-                    aria-expanded={ouvert === f.id}
-                    aria-controls={`${id}-ecarter-${f.id}`}
-                    onClick={() => {
-                      setManque(null);
-                      setOuvert(ouvert === f.id ? null : f.id);
-                      aOuvrir.current = ouvert === f.id ? null : f.id;
-                    }}
-                    className={`${geste} border border-loam-300 text-loam-700 hover:bg-loam-50`}
-                    data-testid="finances-semos-flag-reject"
-                  >
-                    {L.reject}
-                    <span className="sr-only">
-                      {" "}
-                      : {f.user}, {f.line}
-                    </span>
-                  </button>
-                </div>
-                {ouvert === f.id && (
+                {f.own ? (
+                  // Personne ne relit ses propres heures : pas de geste, la raison
+                  // à la place (rien qui prenne le focus pour rien).
+                  <p className="mb-0 mt-3 text-sm font-medium text-loam-700" data-testid="finances-semos-flag-own">
+                    {L.own}
+                  </p>
+                ) : (
+                  <div className="mt-3 flex flex-wrap gap-3">
+                    <button
+                      type="button"
+                      aria-disabled={relire.isPending || undefined}
+                      onClick={() => {
+                        if (!relire.isPending) valider(f.id);
+                      }}
+                      className={`${geste} bg-feuille-600 text-white hover:bg-feuille-700 aria-disabled:opacity-60`}
+                      data-testid="finances-semos-flag-clear"
+                    >
+                      {L.clear}
+                      <span className="sr-only">
+                        {" "}
+                        : {f.user}, {f.line}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      ref={(b) => {
+                        if (b) ecarteurs.current.set(f.id, b);
+                        else ecarteurs.current.delete(f.id);
+                      }}
+                      aria-expanded={ouvert === f.id}
+                      aria-controls={`${id}-ecarter-${f.id}`}
+                      onClick={() => {
+                        setManque(null);
+                        setOuvert(ouvert === f.id ? null : f.id);
+                        aOuvrir.current = ouvert === f.id ? null : f.id;
+                      }}
+                      className={`${geste} border border-loam-300 text-loam-700 hover:bg-loam-50`}
+                      data-testid="finances-semos-flag-reject"
+                    >
+                      {L.reject}
+                      <span className="sr-only">
+                        {" "}
+                        : {f.user}, {f.line}
+                      </span>
+                    </button>
+                  </div>
+                )}
+                {!f.own && ouvert === f.id && (
                   <form
                     id={`${id}-ecarter-${f.id}`}
                     noValidate

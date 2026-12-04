@@ -22,7 +22,20 @@
 #              corrigé son pointage et la règle ne s'applique plus.
 # Une ligne validée qui grossit ensuite (8 h devenues 20 h) est signalée à
 # nouveau : la validation portait sur `hours`.
+#
+# PERSONNE NE RELIT SES PROPRES HEURES (Michael, 2026-12-04). Ni le groupe de
+# pilotage, ni un admin du hub, ni le référent d'une mission : la personne dont
+# la ligne est retenue ne la valide ni ne l'écarte, quelqu'un d'autre décide.
+# La règle vit ICI, sur le seul chemin d'écriture (`clear!`, `reject!`) : les
+# deux contrôleurs Finances, la mission et l'API (donc le MCP) y passent tous.
+# Pendant une prise d'identité, l'acteur réel compte aussi : un superadmin ne
+# relit pas ses heures en empruntant l'identité d'un autre.
 class SemosFlag < ApplicationRecord
+  # Refus nommé : l'API le rend en 403 `own_flag`, l'écran en message.
+  class OwnFlag < StandardError
+    def initialize(msg = I18n.t("semos.flags.errors.own_flag").upcase_first) = super
+  end
+
   KINDS = %w[day_total week_total duplicate chain_broken mission_envelope].freeze
   STATUSES = %w[pending cleared rejected lifted].freeze
   HOLDING = %w[pending rejected].freeze
@@ -57,11 +70,26 @@ class SemosFlag < ApplicationRecord
     [ timesheet&.recording&.bucket&.name, worked_on && Semos.date(worked_on), "#{hours_text} h" ].compact_blank.join(" · ")
   end
 
+  # La ligne est-elle celle de `user` (ou de l'acteur réel derrière lui) ? La
+  # personne se lit sur le signalement et sur la ligne d'heures, qui la portent
+  # toutes deux : l'une ou l'autre suffit.
+  def own_for?(user)
+    actors = [ user&.id, Current.impersonation&.superadmin_id ].compact
+    return false if actors.empty?
+    [ user_id, timesheet&.user_id ].compact.intersect?(actors)
+  end
+
+  def ensure_reviewable_by!(user)
+    raise OwnFlag if own_for?(user)
+  end
+
   def clear!(by:)
+    ensure_reviewable_by!(by)
     update!(status: "cleared", reviewed_by: by, reviewed_at: Time.current, review_note: nil)
   end
 
   def reject!(by:, note:)
+    ensure_reviewable_by!(by)
     update!(status: "rejected", reviewed_by: by, reviewed_at: Time.current, review_note: note.to_s.squish.presence)
   end
 

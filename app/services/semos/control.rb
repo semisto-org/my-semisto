@@ -194,7 +194,11 @@ module Semos
         MySemistoMailer.semos_flagged(member: member, flag_ids: list.map(&:id)).deliver_later
       end
       envelope, others = flags.partition { _1.kind == "mission_envelope" }
-      reviewers.each { |reviewer| SemosMailer.flags_to_review(user: reviewer, hub: hub, flag_ids: others.map(&:id)).deliver_later } if others.any?
+      # Personne ne relit ses propres heures : on ne les lui demande pas.
+      reviewers.each do |reviewer|
+        theirs = others.reject { _1.own_for?(reviewer) }
+        SemosMailer.flags_to_review(user: reviewer, hub: hub, flag_ids: theirs.map(&:id)).deliver_later if theirs.any?
+      end
       envelope_missions(envelope).each { |mission, list| MissionMailer.envelope_to_review(mission, list.map(&:id)).deliver_later }
     end
 

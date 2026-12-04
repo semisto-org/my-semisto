@@ -386,6 +386,7 @@ fr:
           note_placeholder: "Elle le recevra par email."
           reject_submit: "Écarter la ligne"
           reviewed_title: "Dernières décisions"
+          own: "Ce sont tes heures : une autre personne du groupe de pilotage les valide ou les écarte."
           decision:
             cleared: "validée par %{by} le %{date}"
             rejected: "écartée par %{by} le %{date}"
