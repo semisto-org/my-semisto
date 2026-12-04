@@ -18,3 +18,37 @@
 :root {
   --font-display: "EB Garamond", Georgia, "Times New Roman", serif;
 }
+
+/* v2 : des cibles d'au moins 44 px (WCAG 2.5.5) sur les liens et boutons
+   repris de la v1, sans changer leur dessin. */
+.mh-sol__card,
+.mh-more,
+.mh-jar__actions a,
+.mh-btn-ghost,
+.mh-btn-main {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+/* Le lien de mission d'un merci est posé en haut à droite : des bordures
+   transparentes portent sa cible à 44 px, la pastille garde son dessin. */
+.mh-thank__mission {
+  top: 2px;
+  min-height: 44px;
+  border-top: 12px solid transparent;
+  border-bottom: 12px solid transparent;
+  background-clip: padding-box;
+}
+.hb-stamp,
+.hb-strip {
+  position: relative;
+}
+
+/* v2 : contrastes (WCAG 1.4.3). La devise du pied passe en prune (au lieu de
+   prune adoucie, 2,98:1) ; « Racines » s'éclaircit sur le sol du matin. */
+.mh-foot__motto {
+  color: var(--mh-prune);
+}
+.mh-sol__label {
+  color: #f6ead2;
+}
