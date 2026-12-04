@@ -41,7 +41,7 @@ const ACCUEIL: AccueilMembre = {
     prochain: "Demain, on se retrouve pour Welcome Day.",
     strates: [
       { cle: "canopee", nom: "Canopée", detail: "Transmettre ce que tu sais", lien: "/my/notebooks" },
-      { cle: "arbustes", nom: "Arbustes", detail: "1 mission vécue", lien: "/my/missions" },
+      { cle: "arbustes", nom: "Arbustes", detail: "1 mission vécue", lien: "/app/member/missions" },
       { cle: "herbacees", nom: "Herbacées", detail: "2 activités vécues", lien: "/my/herbarium" },
     ],
     heures_de_jour: [8.4, 10.0, 11.9, 13.8, 15.5, 16.4, 16.0, 14.5, 12.6, 10.6, 8.9, 7.9],
@@ -72,7 +72,7 @@ const ACCUEIL: AccueilMembre = {
     total: 3,
     pas: [
       { cle: "profile", titre: "Compléter ton profil", aide: "Une photo et ta ville.", fait: true, action: { libelle: "Mon profil", lien: "/my/profile" } },
-      { cle: "interest", titre: "Lever la main", aide: "Sur une mission.", fait: false, action: { libelle: "Voir les missions", lien: "/my/missions" } },
+      { cle: "interest", titre: "Lever la main", aide: "Sur une mission.", fait: false, action: { libelle: "Voir les missions", lien: "/app/member/missions" } },
       { cle: "met", titre: "Rencontrer l'équipe", aide: "Au Welcome Day.", fait: false, action: null },
     ],
   },
@@ -119,7 +119,7 @@ const ACCUEIL: AccueilMembre = {
       de: visage(4, "Noé Fictif"),
       a: null,
       note: "Ta soupe nous a sauvé la matinée.",
-      mission: { id: 9, titre: "Chantier de Rhisnes", lien: "/my/missions/9" },
+      mission: { id: 9, titre: "Chantier de Rhisnes", lien: "/app/member/missions/9" },
     },
   ],
   nouvelles: null,
@@ -206,7 +206,7 @@ describe("Accueil de l'Espace Membre", () => {
     const quete = await screen.findByTestId("welcome-quest");
     expect(within(quete).getByText(/1 sur 3\./)).toBeTruthy();
     expect(within(screen.getByTestId("quest-step-profile")).getByText("(fait)")).toBeTruthy();
-    expect(within(screen.getByTestId("quest-step-interest")).getByRole("link", { name: "Voir les missions" }).getAttribute("href")).toBe("/my/missions");
+    expect(within(screen.getByTestId("quest-step-interest")).getByRole("link", { name: "Voir les missions" }).getAttribute("href")).toBe("/app/member/missions");
     expect(within(screen.getByTestId("quest-step-met")).queryByRole("link")).toBeNull();
 
     expect(screen.getByTestId("herbier-tampon").getAttribute("href")).toBe("/my/academy/1");
@@ -222,7 +222,7 @@ describe("Accueil de l'Espace Membre", () => {
     const merci = screen.getByTestId("accueil-merci");
     expect(merci.querySelector("figcaption")?.textContent).toContain("Noé à toi");
     expect(within(merci).getByText("« Ta soupe nous a sauvé la matinée. »")).toBeTruthy();
-    expect(within(merci).getByRole("link", { name: "Chantier de Rhisnes" }).getAttribute("href")).toBe("/my/missions/9");
+    expect(within(merci).getByRole("link", { name: "Chantier de Rhisnes" }).getAttribute("href")).toBe("/app/member/missions/9");
     // Avec des mercis, les nouveaux visages ont leur propre section (pas la version compacte).
     const nouveaux = screen.getByTestId("accueil-nouveaux");
     expect(nouveaux.classList.contains("mh-commu--compact")).toBe(false);

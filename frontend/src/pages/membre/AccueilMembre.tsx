@@ -531,7 +531,7 @@ function Herbier({ d }: { d: Donnees }) {
                   Voir mes activités
                 </a>
               )}
-              <a href="/my/missions" className="mh-btn-ghost link-plain">
+              <a href="/app/member/missions" className="mh-btn-ghost link-plain">
                 Voir les missions
               </a>
             </div>

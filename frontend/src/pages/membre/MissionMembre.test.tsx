@@ -1,0 +1,152 @@
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Mission } from "../../api/memberMissions";
+import { attendreFocus } from "../../test/attentes";
+import { renderPage } from "../../test/hubSettings";
+import { repondreSommaireVide } from "../../test/sommaireVide";
+
+const BASE: Mission = {
+  id: 7,
+  title: "Tenir la grainothèque",
+  admin: false,
+  member_visible: true,
+  status: { key: "open", label: "À pourvoir" },
+  category: { key: "nursery_school", label: "Pépinière-école" },
+  first_step: true,
+  v1_href: "/my/missions/7",
+  accomplished: null,
+  assignment: null,
+  photos: [{ url: "/rails/photo.webp", caption: "La grainothèque", alt: "La grainothèque" }],
+  description_html: "<h1>Le contexte</h1><p>Accueillir les <strong>graines</strong>.</p>",
+  outcomes: [
+    { title: "Un inventaire par mois", achieved: true },
+    { title: "Un atelier", achieved: false },
+  ],
+  indicators: [{ name: "Sachets", value: "12 sur 50", unit: "sachets", percent: 24 }],
+  updates: { can_post: false, post_href: "/my/missions/7#nouvelles", items: [] },
+  details: { duration: "Rôle au long cours", location: "Sur place : Jardins d'ici", remote: false, places: "2 places", envelope: "4 h par mois" },
+  referent: { id: 2, name: "Léa Martin", initials: "LM", avatar_url: null, href: "/my/directory/2" },
+  proposal: null,
+  crest_url: null,
+  team: null,
+  sown: null,
+  interest: { open: true, can_act: true, mine: null, items: [{ id: 3, name: "Noé Dubois", initials: "ND", avatar_url: null, note: "Libre le samedi" }] },
+};
+
+function stub(mission: Mission, { refusGeste = false, statut = 200 } = {}) {
+  const calls: { url: string; method: string; body?: unknown }[] = [];
+  let courante = mission;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      calls.push({ url, method, body: init?.body ? JSON.parse(init.body as string) : undefined });
+      const ok = (b: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(b), { status: s }));
+      if (url.endsWith("/me")) {
+        return ok({ me: { id: 1, name: "Léa Martin", first_name: "Léa", last_name: "Martin", email: "lea@exemple.org", kind: "member", current_hub: { id: 1, name: "Semisto Wallonie" }, hubs: [], grants: [] } });
+      }
+      const sommaire = repondreSommaireVide(url);
+      if (sommaire) return sommaire;
+      if (url === "/api/v1/my/missions/7" && method === "GET") return statut === 200 ? ok({ member_mission: courante }) : ok({ error: { code: "not_found" } }, statut);
+      if (url === "/api/v1/my/missions/7/interest") {
+        if (refusGeste) return ok({ error: { code: "mission_closed", message: "Cette mission n'est plus à pourvoir." } }, 422);
+        if (method === "POST") {
+          const note = (JSON.parse(init!.body as string) as { note: string }).note;
+          courante = { ...courante, interest: { ...courante.interest!, mine: { note } } };
+          return ok({ member_mission: courante, notice: "C'est noté ! L'équipe du hub te recontacte." });
+        }
+        courante = { ...courante, interest: { ...courante.interest!, mine: null } };
+        return ok({ member_mission: courante, notice: "Ton intérêt est retiré." });
+      }
+      return ok({});
+    }),
+  );
+  return { calls };
+}
+
+describe("Une mission de l'Espace Membre", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("la mission : titre, photos, description, résultats, indicateurs, en bref, référent, mains levées", async () => {
+    stub(BASE);
+    renderPage("/member/missions/7");
+    await attendreFocus("heading", { level: 1, name: "Tenir la grainothèque" });
+    expect(screen.getByRole("link", { name: "← Toutes les missions" })).toHaveAttribute("href", "/member/missions");
+    expect(screen.getByRole("img", { name: "La grainothèque" })).toBeInTheDocument();
+    // Un titre écrit dans la description ne casse pas le plan de la page.
+    expect(within(screen.getByTestId("mission-description")).getByRole("heading", { level: 2 })).toHaveTextContent("Le contexte");
+    expect(screen.getAllByTestId("mission-outcome")[0]).toHaveTextContent("Atteint");
+    expect(screen.getByRole("progressbar", { name: "Sachets" })).toHaveAttribute("aria-valuenow", "24");
+    expect(screen.getByTestId("mission-envelope")).toHaveTextContent("4 h par mois");
+    expect(within(screen.getByTestId("mission-referent")).getByRole("link", { name: "Léa Martin" })).toHaveAttribute("href", "/my/directory/2");
+    expect(screen.getByTestId("mission-interest-item")).toHaveTextContent("Libre le samedi");
+    expect(screen.queryByTestId("mission-gerer")).toBeNull();
+  });
+
+  it("« Ça m'intéresse » avec un mot, puis le retirer après confirmation ; l'annonce le dit", async () => {
+    const { calls } = stub(BASE);
+    renderPage("/member/missions/7");
+    const champ = await screen.findByRole("textbox", { name: "Ton petit mot (facultatif)" });
+    fireEvent.change(champ, { target: { value: "Je viens le samedi" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ça m'intéresse" }));
+    await waitFor(() => expect(calls).toContainEqual({ url: "/api/v1/my/missions/7/interest", method: "POST", body: { note: "Je viens le samedi" } }));
+    await waitFor(() => expect(screen.getByTestId("mission-interest-annonce")).toHaveTextContent("C'est noté"));
+    expect(screen.getByTestId("mission-interest-yours")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Mettre à jour mon mot" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Je retire mon intérêt" }));
+    const confirmation = await screen.findByTestId("mission-interest-withdraw-confirm");
+    expect(confirmation).toHaveTextContent("Retirer ton intérêt pour cette mission ?");
+    fireEvent.click(within(confirmation).getByRole("button", { name: "Je retire mon intérêt" }));
+    await waitFor(() => expect(calls).toContainEqual({ url: "/api/v1/my/missions/7/interest", method: "DELETE", body: undefined }));
+    await waitFor(() => expect(screen.getByTestId("mission-interest-annonce")).toHaveTextContent("Ton intérêt est retiré."));
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Ton petit mot (facultatif)" }));
+  });
+
+  it("un mot trop long est refusé sur place, le champ le dit ; un refus du serveur se dit dans une alerte", async () => {
+    const { calls } = stub(BASE, { refusGeste: true });
+    renderPage("/member/missions/7");
+    const champ = await screen.findByRole("textbox", { name: "Ton petit mot (facultatif)" });
+    fireEvent.change(champ, { target: { value: "x".repeat(501) } });
+    expect(champ).toHaveAttribute("aria-invalid", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Ça m'intéresse" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Ton mot dépasse 500 caractères.");
+    expect(calls.some((c) => c.method === "POST")).toBe(false);
+
+    fireEvent.change(champ, { target: { value: "court" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ça m'intéresse" }));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Cette mission n'est plus à pourvoir."));
+  });
+
+  it("ma mission à accepter mène à mon engagement en v1 ; pas de « Ça m'intéresse »", async () => {
+    stub({
+      ...BASE,
+      interest: null,
+      assignment: { state: "pending", engagement_href: "/my/missions/7/engagement", manage_href: "/my/missions/7#kit", welcome: "", project: null, referent: "", mentor: null, renewal_due: false, paused_until: null },
+    });
+    renderPage("/member/missions/7");
+    expect(await screen.findByRole("link", { name: "Voir mon engagement" })).toHaveAttribute("href", "/my/missions/7/engagement");
+    expect(screen.queryByTestId("mission-interest")).toBeNull();
+  });
+
+  it("en prise d'identité, on lit les mains levées sans pouvoir lever la main", async () => {
+    stub({ ...BASE, interest: { ...BASE.interest!, can_act: false } });
+    renderPage("/member/missions/7");
+    expect(await screen.findByTestId("mission-interest-impersonation")).toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.getByTestId("mission-interest-item")).toBeInTheDocument();
+  });
+
+  it("l'admin a son lien vers le portail ; une mission introuvable l'est", async () => {
+    stub({ ...BASE, admin: true });
+    renderPage("/member/missions/7");
+    expect(await screen.findByRole("link", { name: "Modifier et gérer dans le portail" })).toHaveAttribute("href", "/my/missions/7");
+    cleanup();
+    stub(BASE, { statut: 404 });
+    renderPage("/member/missions/7");
+    expect(await screen.findByRole("heading", { level: 1 })).not.toHaveTextContent("Tenir la grainothèque");
+  });
+});
