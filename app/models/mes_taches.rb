@@ -33,7 +33,11 @@ class MesTaches
       completable: recording.recordable_type == "Todo",
       # A to-do under a project's To-dos tool opens on its React page; a card
       # subtask or a retrospective action keeps the v1 page.
-      in_todoset: recording.recordable_type == "Todo" && recording.bucket.is_a?(Project) && recording.ancestor_todoset.present?
+      in_todoset: recording.recordable_type == "Todo" && recording.bucket.is_a?(Project) && recording.ancestor_todoset.present?,
+      # « Déplacer » (`TaskMove`) : seule une to-do de liste se déplace d'ici ;
+      # `place` est la destination où elle est déjà, à ne pas proposer.
+      deplacable: TaskMove.movable?(recording),
+      place: TaskMove.movable?(recording) ? TaskMove.place_of(recording) : nil
     }
   end
 

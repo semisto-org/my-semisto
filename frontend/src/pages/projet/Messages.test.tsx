@@ -141,7 +141,7 @@ describe("Messages d'un projet", () => {
     expect(statut()?.textContent).toBe("Tous les messages : 1 message.");
   });
 
-  it("Continuer la rédaction : mes brouillons du tableau, vers l'éditeur v1", async () => {
+  it("Continuer la rédaction : mes brouillons du tableau, repris dans le composeur v2", async () => {
     stub({
       ...DONNEES,
       brouillons: [
@@ -151,10 +151,10 @@ describe("Messages d'un projet", () => {
     });
     renderPage("/projets/7/messages");
     const bloc = await screen.findByRole("region", { name: "Continuer la rédaction…" });
-    expect(within(bloc).getByRole("link", { name: "Compte rendu" })).toHaveAttribute("href", "/ouvrir/brouillon/5");
+    expect(within(bloc).getByRole("link", { name: "Compte rendu" })).toHaveAttribute("href", "/projets/7/messages/nouveau?tableau=72&brouillon=5");
     expect(within(bloc).getByText(/Publication le 3 déc/)).toBeInTheDocument();
     expect(within(bloc).getByText("Première version")).toBeInTheDocument();
-    expect(within(bloc).getByRole("link", { name: "Brouillon sans titre" })).toHaveAttribute("href", "/ouvrir/brouillon/6");
+    expect(within(bloc).getByRole("link", { name: "Brouillon sans titre" })).toHaveAttribute("href", "/projets/7/messages/nouveau?tableau=72&brouillon=6");
     expect(within(bloc).getByRole("link", { name: "Compte rendu" })).toHaveAccessibleDescription("Première version");
   });
 

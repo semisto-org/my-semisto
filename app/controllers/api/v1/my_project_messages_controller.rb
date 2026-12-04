@@ -8,6 +8,8 @@ module Api
     # projet absent. `tableau` (facultatif) choisit l'un des tableaux visibles du
     # projet ; un autre identifiant répond 404.
     class MyProjectMessagesController < BaseController
+      include RepriseDeBrouillon
+
       before_action -> { require_scope!(:projecto) }
 
       def index
@@ -34,7 +36,12 @@ module Api
       # projet en lecture seule répond 403 `read_only_project`, comme l'écriture.
       def new
         dans_le_hub_du_projet do |projet, hub|
-          render json: { message_composer: MessageComposer.new(Current.user, projet, hub, board_id: params[:board_id]).as_json }
+          composer = MessageComposer.new(Current.user, projet, hub, board_id: params[:board_id])
+          json = composer.as_json
+          # `draft_id` : rouvrir MON brouillon de ce tableau (`RepriseDeBrouillon`).
+          draft = brouillon_repris(hub, "message", composer.board)
+          json = json.merge(draft: brouillon_json(draft)) if draft
+          render json: { message_composer: json }
         rescue MessageComposer::NotWritable
           render_read_only_project
         end
@@ -47,6 +54,9 @@ module Api
       def create
         dans_le_hub_du_projet do |projet, hub|
           composer = MessageComposer.new(Current.user, projet, hub, board_id: params[:board_id])
+          draft = brouillon_repris(hub, "message", composer.board)
+          next reprendre_brouillon(draft, hub, publie: :message) if draft
+
           case params[:commit_action].presence || "publish"
           when "publish" then publish(composer)
           when "draft" then save_draft(composer, hub, publish_at: nil)

@@ -2718,6 +2718,13 @@ end
       get "my/tasks", to: "my_tasks#index"
       get "my/tasks/completed", to: "my_tasks#completed"
       get "my/tasks/delegated", to: "my_tasks#delegated"
+      # v2 : les gestes de « Mes tâches » de la v1, la création rapide
+      # (`QuickTask`), ses choix et ceux de « Déplacer » (`TaskMove`), le déplacement.
+      get "my/tasks/choices", to: "my_tasks#choices"
+      post "my/tasks", to: "my_tasks#create"
+      patch "my/tasks/:id/move", to: "my_tasks#move", constraints: { id: /\d+/ }
+      # v2 : « Mes brouillons », tous hubs fusionnés.
+      get "my/drafts", to: "my_drafts#index"
       get "agenda", to: "agenda#index"
       # v2 : la liste des projets, tous hubs (« Mes projets » / « Tous les projets »).
       get "my/projects", to: "my_projects#index"

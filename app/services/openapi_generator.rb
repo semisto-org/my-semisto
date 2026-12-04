@@ -912,9 +912,13 @@ class OpenapiGenerator
                                            "tasks, unread mentions), semaine (own events in the next 7 days), projets (own projects " \
                                            "others touched in the last 7 days), hub (latest « Nouvelles du mois »), toi (Semos balance). " \
                                            "An empty block is null. Every line carries hub_id." } },
-      "/my/tasks" => { "get" => { "summary" => "My open tasks, all hubs merged: assigned to-dos and cards, plus « ma journée » " \
+      "/my/tasks" => { "post" => { "summary" => "Quick create from « Mes tâches » (QuickTask), in the hub of X-Hub-Id: title, destination project|meeting|reminder, due_on (project and reminder), project_id or schedule_entry_id. A project gets a to-do in its loose to-dos, assigned to me; a meeting gets an agenda point when I organize it, a proposal otherwise; a reminder is mine. 201 with the message the screen says; 422 invalid with messages. Scope projecto." },
+                       "get" => { "summary" => "My open tasks, all hubs merged: assigned to-dos and cards, plus « ma journée » " \
                                                "(Up Next, flagged prioritaire), and open personal reminders. Every line carries hub_id." } },
       "/my/tasks/completed" => { "get" => { "summary" => "My last completed tasks (50) and reminders, all hubs merged, most recent first." } },
+      "/my/drafts" => { "get" => { "summary" => "My drafts, all hubs merged (MesBrouillons, v1 drafts#index hub by hub), newest first: id, kind (message|document), title, extrait, hub_id, publish_at, scheduled, updated_at, shared, destination {project_id, project, place} or null, v2 (true when the React composer of its kind reopens it: active destination in a project the v2 opens, and a body the React editor can round-trip), url (that composer with brouillon=<id>, else the v1 editor /ouvrir/brouillon/<id>). Gestures: POST /drafts/{id}/publish, DELETE /drafts/{id}, POST /drafts/{id}/unschedule, with the row's hub in X-Hub-Id." } },
+      "/my/tasks/choices" => { "get" => { "summary" => "What quick create and « Déplacer » offer, hub by hub: projects where a to-do can be born (QuickTask#projects), upcoming meetings where I can add or propose a point (organizes says which), and move destinations (TaskMove#destinations: « project:<id> » for the project's loose to-dos, « list:<recording id> » for a list or group)." } },
+      "/my/tasks/{id}/move" => { "patch" => { "summary" => "Move one of my to-dos (TaskMove#move_todo!) to a destination offered by /my/tasks/choices, in the hub of X-Hub-Id. 422 move_refused otherwise. Scope projecto." } },
       "/my/tasks/delegated" => { "get" => { "summary" => "Tasks I assigned to others, grouped by person, all hubs merged: open ones (groupes) and the 50 most recently completed (terminees)." } },
       "/agenda" => { "get" => { "summary" => "Personal agenda, all hubs merged: events between debut and fin (YYYY-MM-DD, at most 62 days), scope tout|moi, pole legend, school holidays and birthdays." } },
       "/my/projects" => { "get" => { "summary" => "Projects list, all hubs merged: vue miens (member, default) or tous (everything readable, read_only flagged), with pole, pin, last activity and news dot." } },
@@ -1029,12 +1033,17 @@ class OpenapiGenerator
                        "draft saves MY draft bound for the board (category and notify choice kept) and answers 201 {draft: {id, publish_at}}; " \
                        "schedule does the same with publish_at (the hub's local time). 403 read_only_project when I cannot write, " \
                        "403 category_reserved for « Nouvelles du mois » unless hub admin, 404 for an unknown board_id, 422 title_required " \
-                       "(publish), body_required (draft, schedule), publish_at_required and publish_at_past (schedule).",
+                       "(publish), body_required (draft, schedule), publish_at_required and publish_at_past (schedule). With draft_id, the gesture " \
+                       "applies to MY draft of that board instead (v1 drafts#update): draft and schedule save it (200 {draft}), publish saves " \
+                       "then publishes it through Draft#publish! (201 {message: {id}}; 422 destination_gone when the project closed to me); " \
+                       "another user's draft, another kind, another board or a body the React editor cannot round-trip gives 404. " \
+                       "Title, body and publish_at must be strings (422 invalid with field otherwise).",
           "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
           "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
             "type" => "object",
             "properties" => {
               "board_id" => { "type" => "integer", "description" => "One of the visible boards (default: the first)." },
+              "draft_id" => { "type" => "integer", "description" => "Reopen my draft bound for this board." },
               "title" => { "type" => "string" },
               "body" => { "type" => "string", "description" => "HTML, sanitized when rendered." },
               "category_id" => { "type" => "integer", "nullable" => true },
@@ -1049,9 +1058,12 @@ class OpenapiGenerator
         "summary" => "The « Nouveau message » composer of a project's message board, resolved like the board tab: project {id, name, " \
                      "hub_id}, board {id, title}, categories [{id, label, news}] (as v1 offers them: « Nouvelles du mois » only to a hub admin), " \
                      "subscribers [{id, name}] (who notify=subscribers will warn, without me), people [{id, name}] (who can be picked one by one). " \
-                     "403 read_only_project when I cannot write; 404 for an unknown board_id.",
+                     "403 read_only_project when I cannot write; 404 for an unknown board_id. With draft_id, draft (my draft bound for this " \
+                     "board, as GET /drafts shapes it, plus time_zone: the hub's IANA zone for publish_at) to reopen it; 404 for any other draft, " \
+                     "and for a draft whose body the React editor cannot round-trip (attachments, hr, tables...).",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
-                          { "name" => "board_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
+                          { "name" => "board_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } },
+                          { "name" => "draft_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
       } },
       "/my/projects/{project_id}/messages/{id}/pin" => {
         "post" => { "summary" => "Pin a message on top of its board (v1 messages#pin); 204. At most ten per board: 422 pin_cap. " \
@@ -1154,12 +1166,16 @@ class OpenapiGenerator
                      "commit_action publish (default) posts it through Document.post! (« who is notified ») and answers 201 " \
                      "{document: {id}}; draft saves MY draft bound for the folder and answers 201 {draft: {id, publish_at}}; schedule " \
                      "does the same with publish_at (the hub's local time, in the future). 403 read_only_project; 422 title_required " \
-                     "(publish), body_required (draft, schedule), publish_at_required and publish_at_past (schedule).",
+                     "(publish), body_required (draft, schedule), publish_at_required and publish_at_past (schedule). With draft_id, the gesture " \
+                     "applies to MY draft of that folder (draft and schedule save it, 200; publish saves then publishes it through " \
+                     "Draft#publish!, 201 {document: {id}}; 422 destination_gone); any other draft gives 404. Title, body and " \
+                     "publish_at must be strings (422 invalid with field otherwise).",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
         "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
           "type" => "object",
           "properties" => {
             "vault_id" => { "type" => "integer" },
+            "draft_id" => { "type" => "integer", "description" => "Reopen my draft bound for this folder." },
             "title" => { "type" => "string" },
             "body" => { "type" => "string", "description" => "HTML, sanitized when rendered." },
             "notify" => { "type" => "string", "enum" => Draft::NOTIFY_MODES, "default" => "subscribers" },
@@ -1172,9 +1188,12 @@ class OpenapiGenerator
       "/my/projects/{project_id}/documents/new" => { "get" => {
         "summary" => "The « Nouveau document » composer: project {id, name, hub_id}, vault {id, title} (the folder it will be " \
                      "posted in), subscribers [{id, name}] (who notify=subscribers will warn, without me), people [{id, name}] (who can be " \
-                     "picked one by one). 403 read_only_project when I cannot write; 404 for a folder outside the project's visible vaults.",
+                     "picked one by one). 403 read_only_project when I cannot write; 404 for a folder outside the project's visible vaults. " \
+                     "With draft_id, draft (my draft bound for this folder, as GET /drafts shapes it, plus time_zone: the hub's IANA zone) to " \
+                     "reopen it; 404 for any other draft, and for a body the React editor cannot round-trip (attachments, hr, tables...).",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
-                          { "name" => "vault_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
+                          { "name" => "vault_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } },
+                          { "name" => "draft_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
       } },
       "/my/projects/{project_id}/documents/{id}" => {
         "get" => {

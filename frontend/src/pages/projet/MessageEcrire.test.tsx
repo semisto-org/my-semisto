@@ -176,6 +176,29 @@ describe("Nouveau message", () => {
     expect(router.state.location.state).toBeNull();
   });
 
+  it("reprendre un brouillon : le formulaire en repart, et la publication le désigne", async () => {
+    const draft = { id: 9, title: "Compte rendu", body: "<p>Premier jet</p>", publish_at: null, message_category_id: 10, notify_mode: "selected" as const, notify_user_ids: [3] };
+    const appels = stub({ composeur: { ...COMPOSEUR, draft } });
+    const router = renderPage("/projets/7/messages/nouveau?tableau=72&brouillon=9");
+    await screen.findByRole("heading", { level: 1, name: "Reprendre le brouillon" });
+    expect(appels.find((a) => a.url.includes("/messages/new"))?.url).toContain("draft_id=9");
+    expect(screen.getByRole("textbox", { name: "Titre" })).toHaveValue("Compte rendu");
+    expect(screen.getByRole("combobox", { name: "Catégorie" })).toHaveValue("10");
+    expect(screen.getByRole("radio", { name: "Des personnes précises" })).toBeChecked();
+    expect(screen.getByRole("textbox", { name: "Message" })).toHaveTextContent("Premier jet");
+
+    fireEvent.click(screen.getByRole("button", { name: "Publier" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/messages/101"));
+    const envoi = appels.find((a) => a.method === "POST" && a.url.endsWith("/my/projects/7/messages"))!;
+    expect(envoi.body).toMatchObject({ draft_id: 9, title: "Compte rendu", category_id: 10, notify: "selected", notify_user_ids: [3], commit_action: "publish" });
+  });
+
+  it("un brouillon introuvable se dit tel quel", async () => {
+    stub({ refus: { "GET /my/projects/7/messages/new?board_id=72&draft_id=99": { status: 404, code: "not_found" } } });
+    renderPage("/projets/7/messages/nouveau?tableau=72&brouillon=99");
+    expect(await screen.findByText(/Ce brouillon est introuvable/)).toBeInTheDocument();
+  });
+
   it("sans titre : rien ne part, le champ le dit et prend le focus", async () => {
     const appels = stub();
     renderPage("/projets/7/messages/nouveau");
