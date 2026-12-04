@@ -59,3 +59,27 @@
     0 1px 2px rgba(0, 0, 0, 0.45),
     0 1px 12px rgba(0, 0, 0, 0.35);
 }
+
+/* Sur téléphone, l'identité tient sous la signature de la carte, même avec un
+   nom long et une phrase (mesuré de 320 à 479 px) : le nom prend un corps plus
+   petit, le nom et la phrase une ligne chacun, les mentions se resserrent. */
+@media (max-width: 479px) {
+  .mc__name {
+    font-size: clamp(1rem, 5vw, 1.25rem);
+    -webkit-line-clamp: 1;
+  }
+  .mc__phrase {
+    -webkit-line-clamp: 1;
+    margin-top: 3px;
+  }
+  .mc__meta {
+    gap: 2px 10px;
+    margin-top: 8px;
+    font-size: 0.5625rem;
+    letter-spacing: 0.08em;
+  }
+  .mc__face.mc__face {
+    width: clamp(36px, 10vw, 44px);
+    height: clamp(36px, 10vw, 44px);
+  }
+}

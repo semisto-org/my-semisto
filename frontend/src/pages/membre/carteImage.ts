@@ -144,7 +144,8 @@ async function dessiner({ face, flip, plant, name, phrase }: PiecesCarte, avecPh
   ctx.shadowColor = "rgba(0,0,0,.28)";
   ctx.shadowBlur = 10 * k;
   ctx.shadowOffsetY = 1 * k;
-  ecrire(ctx, (name.textContent ?? "").trim(), name, parts.name.x, parts.name.y, k);
+  // Le nom se plie comme sur la carte : deux lignes au plus, un mot trop long coupé.
+  plier(ctx, (name.textContent ?? "").trim(), name, parts.name, k);
   if (parts.phrase && phrase) {
     ctx.globalAlpha = 0.92;
     plier(ctx, (phrase.textContent ?? "").trim(), phrase, parts.phrase, k);
@@ -188,7 +189,21 @@ function plier(ctx: CanvasRenderingContext2D, text: string, element: Element, bo
   const lineHeight = parseFloat(style.lineHeight) * k || parseFloat(style.fontSize) * k * 1.2;
   const lines: string[] = [];
   let line = "";
-  text.split(" ").forEach((word) => {
+  // Un mot plus large que la boîte se coupe où il faut (`overflow-wrap: anywhere`).
+  const words = text.split(" ").flatMap((word) => {
+    if (ctx.measureText(word).width <= box.w + 2) return [word];
+    const pieces: string[] = [];
+    let piece = "";
+    for (const ch of word) {
+      if (piece && ctx.measureText(piece + ch).width > box.w + 2) {
+        pieces.push(piece);
+        piece = ch;
+      } else piece += ch;
+    }
+    if (piece) pieces.push(piece);
+    return pieces;
+  });
+  words.forEach((word) => {
     const next = line ? `${line} ${word}` : word;
     if (ctx.measureText(next).width > box.w + 2 && line) {
       lines.push(line);
@@ -200,7 +215,12 @@ function plier(ctx: CanvasRenderingContext2D, text: string, element: Element, bo
   if (line) lines.push(line);
   const room = Math.max(1, Math.round(box.h / lineHeight));
   const shown = lines.slice(0, room);
-  if (lines.length > room) shown[room - 1] = `${shown[room - 1]!.replace(/\s*\S*$/, "")}…`;
+  if (lines.length > room) {
+    // Coupée au dernier mot entier ; une ligne d'un seul mot se coupe à la lettre.
+    let fin = shown[room - 1]!.replace(/\s*\S*$/, "") || shown[room - 1]!;
+    while (fin.length > 1 && ctx.measureText(`${fin}…`).width > box.w + 2) fin = fin.slice(0, -1);
+    shown[room - 1] = `${fin}…`;
+  }
   shown.forEach((t, i) => ctx.fillText(t, box.x, box.y + i * lineHeight));
 }
 

@@ -159,7 +159,7 @@ function Carte({ c }: { c: MemberCard }) {
           if (champs.card_phrase) {
             const texte = champs.card_phrase;
             setErreurPhrase((v) => ({ texte, n: (v?.n ?? 0) + 1 }));
-            annoncer(`Ta carte n'est pas enregistrée : ${texte}`);
+            annoncer(`Ta carte n'est pas enregistrée : ${texte.charAt(0).toLowerCase()}${texte.slice(1)}`);
           } else {
             setErreurPhrase(null);
             setRefus((v) => ({ texte: messageDe(x, "Ta carte n'a pas pu être enregistrée. Réessaie dans un instant."), n: (v?.n ?? 0) + 1 }));
