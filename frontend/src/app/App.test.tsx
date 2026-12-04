@@ -84,6 +84,7 @@ describe("App", () => {
         "Academy",
         "Contacts",
         "Pour toi",
+        "Tout",
         "Signets",
         "Mon activité",
         "Mon compte",
@@ -133,6 +134,7 @@ describe("App", () => {
       const barre = barreMobile();
       const plus = within(barre).getByRole("button", { name: "Plus" });
       for (const [nom, chemin] of [
+        ["Tout", "/everything"],
         ["Signets", "/bookmarks"],
         ["Mon activité", "/my/activity"],
         ["Mon compte", "/account"],

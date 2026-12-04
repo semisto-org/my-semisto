@@ -25,6 +25,8 @@ const PATHS = {
   signets: "M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z",
   // Mon activité : un tracé de pouls.
   activite: "M3 12h4l2.5-6 5 12 2.5-6h4",
+  // « Tout » : quatre cases, les quatre écrans du lanceur.
+  tout: "M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z",
   // « Mon compte ».
   compte: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20c.8-3.5 3.8-6 7.5-6s6.7 2.5 7.5 6",
 } as const;

@@ -35,9 +35,12 @@ const CONTACTS: Entry = { label: "Contacts", icon: "contacts", to: "/contacts" }
 
 // « Mon compte » : l'écran v2 « Compte et réglages ».
 const COMPTE: Entry = { label: "Mon compte", icon: "compte", to: "/account" };
-// Mes signets et mon activité du hub : en v1, deux tiroirs de la barre du bas
+// « Tout », mes signets et mon activité du hub : en v1, deux tiroirs de la barre du bas
 // et le menu « Mon compte » ; ici, la feuille « Plus », à côté du compte.
 const PERSONNELLES: Entry[] = [
+  // « Tout » : le lanceur de la v1 « La totale » (messages, fichiers, tâches,
+  // commentaires du hub).
+  { label: "Tout", icon: "tout", to: "/everything" },
   { label: "Signets", icon: "signets", to: "/bookmarks" },
   { label: "Mon activité", icon: "activite", to: "/my/activity" },
 ];

@@ -1384,6 +1384,22 @@ class OpenapiGenerator
           { "name" => "after_day", "in" => "query", "schema" => { "type" => "string", "format" => "date" } }
         ]
       } },
+      "/my/everything" => { "get" => {
+        "summary" => "« Tout », the launcher of the v1 « La totale » (#772): the four screens (messages, files, tasks, comments) " \
+                     "with their title and subtitle. Requires projecto. Read only. everything {screens [{key, title, subtitle}]}."
+      } },
+      "/my/everything/{screen}" => { "get" => {
+        "summary" => "One « Tout » screen, as the v1 /everything/{screen} reads it: up to #{LaTotale::PER_GROUP_LIMIT} items of the current hub " \
+                     "visible to me (Recording.visible_to), newest first, optionally only one person's (person_id, a person of the hub; " \
+                     "anyone else is ignored). messages = Message + InboxForward, files = Document + Upload + CloudLink, " \
+                     "tasks = Todo + Card, comments = Comment + Answer. Requires projecto. Read only. everything_screen {key, title, subtitle, " \
+                     "limit, person_id, people [{id, name}], items [{id, type, type_label, title, project {id, name}, holder, creator {id, name}, " \
+                     "created_at, completed (tasks only), excerpt (messages and comments), lien {app|v1}}]}.",
+        "parameters" => [
+          { "name" => "screen", "in" => "path", "required" => true, "schema" => { "type" => "string", "enum" => LaTotale::KEYS } },
+          { "name" => "person_id", "in" => "query", "schema" => { "type" => "integer" } }
+        ]
+      } },
       "/my/notifications" => { "get" => { "summary" => "« Pour toi », all hubs merged: a_toi (mentions, comments, messages, assignments, check-ins, unread) and du_nouveau (other unread of the last 7 days), one line per thread, messaging, boosts, reminders and event created/updated left out." } },
       "/my/search" => {
         "get" => {
