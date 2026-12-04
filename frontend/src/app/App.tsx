@@ -149,6 +149,8 @@ import { Retrospective } from "../pages/projet/Retrospective";
 import { Recherche } from "../pages/Recherche";
 import { MesSemos } from "../pages/semos/MesSemos";
 import { AccueilMembre } from "../pages/membre/AccueilMembre";
+import { Annuaire } from "../pages/membre/Annuaire";
+import { FicheMembre } from "../pages/membre/FicheMembre";
 import { EnBref as FinancesEnBref } from "../pages/finances/EnBref";
 import { NouvelleDepensePrevue } from "../pages/finances/NouvelleDepensePrevue";
 import { Pieces as FinancesPieces } from "../pages/finances/Pieces";
@@ -222,6 +224,7 @@ export const routes = [
       { path: "account/notifications", element: <CompteNotifications /> },
       { path: "account/api_tokens", element: <CompteJetons /> },
       { path: "member", element: <AccueilMembre /> },
+      { path: "member/directory", element: <Annuaire />, children: [{ path: ":id", element: <FicheMembre /> }] },
       { path: "semos", element: <MesSemos /> },
       { path: "semos/send", element: <SendSemos /> },
       { path: "recherche", element: <Recherche /> },

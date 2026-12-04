@@ -27,6 +27,8 @@ const PATHS = {
   brouillons: "M6 4h8l4 4v5M6 4v16h6M9 10h5M9 13.5h3M14.5 20l5-5 1.5 1.5-5 5H14.5z",
   // Mon activité : un tracé de pouls.
   activite: "M3 12h4l2.5-6 5 12 2.5-6h4",
+  // « Espace membre » : l'icône de l'interrupteur « Membre / Hub » de la v1.
+  espaceMembre: "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
   // « Tout » : quatre cases, les quatre écrans du lanceur.
   tout: "M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z",
   // « Mon compte ».

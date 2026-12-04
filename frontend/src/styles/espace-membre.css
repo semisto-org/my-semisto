@@ -30,6 +30,10 @@
   align-items: center;
   min-height: 44px;
 }
+/* Le bouton principal centre son libellé quand il s'élargit (bouton plein de la fenêtre des Semos). */
+.mh-btn-main {
+  justify-content: center;
+}
 /* Le lien de mission d'un merci est posé en haut à droite : des bordures
    transparentes portent sa cible à 44 px, la pastille garde son dessin. */
 .mh-thank__mission {
