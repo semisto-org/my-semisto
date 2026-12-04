@@ -29,6 +29,11 @@ class MeetingPageResource
         # bouton. `available` dit si Google est branché (sinon le bouton se
         # montre éteint, avec la raison).
         meeting_link_offer: offre_visio(entry, viewer),
+        # « N en ligne » à côté de « Rejoindre » (v1 `_meet_presence`) : vrai
+        # seulement pendant le créneau d'une réunion qui a un lien Google Meet,
+        # Google branché. Le nombre se lit à part
+        # (`GET /my/meetings/:id/meet_presence`), relu toutes les 30 s.
+        meet_presence: entry.joinable? && GoogleMeet::Config.available? && entry.meet_presence_window?,
         notes_html: (entry.notes.to_s if entry.notes.present? && entry.notes.to_plain_text.strip.present?),
         cancelled: entry.cancelled? ? { reason: entry.cancellation_reason.presence, by: entry.cancelled_by&.display_name } : nil,
         meeting_mode: reunion,
@@ -58,7 +63,7 @@ class MeetingPageResource
         # projet), le demander à Nova (`minutes_requestable_by?`), re-prévenir les
         # participants (organisateurs, sur un compte rendu de Nova). Les gardes
         # restent au modèle ; ceci n'est que l'affordance.
-        minutes_gestures: (gestes_compte_rendu(entry, viewer) if reunion && ecrit && entry.meeting_ended?),
+        minutes_gestures: (gestes_compte_rendu(recording, viewer) if reunion && ecrit && entry.meeting_ended?),
         # La ligne sous le titre (v1 `show`) : « Ajouté par », masqué pendant la
         # réunion, la récurrence, et l'heure de fin d'une réunion terminée.
         creator: (recording.creator&.display_name unless entry.meeting_running?),
@@ -178,14 +183,26 @@ class MeetingPageResource
       qui && I18n.t("meeting_actions.assigne_sans_acces", who: qui.display_name.split(" ").first, project: todo.bucket&.name)
     end
 
-    def gestes_compte_rendu(entry, viewer)
+    def gestes_compte_rendu(recording, viewer)
+      entry = recording.recordable
       {
         # Le HTML de travail, pour préremplir l'éditeur (le client l'assainit).
         source: entry.minutes? ? travail(entry.minutes) : "",
         by_hand: entry.minutes_written_by_hand?,
         can_request: entry.minutes_requestable_by?(viewer),
-        can_share: entry.actionable_by?(viewer) && entry.nova_minutes?
+        can_share: entry.actionable_by?(viewer) && entry.nova_minutes?,
+        # Le lien public du compte rendu (v1 `public_links/_control`, 2026-11-27) :
+        # offert dès qu'il y a un compte rendu à montrer, à qui écrit au projet
+        # (le bloc entier l'exige déjà). null quand il n'y a rien à partager.
+        public_link: (lien_public(recording) if Public::RecordingsController.shareable?(recording))
       }
+    end
+
+    # `link` : null tant que personne n'a obtenu de lien ; sinon son état et son
+    # chemin (le client y pose sa propre origine).
+    def lien_public(recording)
+      link = recording.public_link
+      { link: link && { active: link.active, path: Rails.application.routes.url_helpers.public_recording_path(link.token) } }
     end
 
     def compte_rendu(entry)

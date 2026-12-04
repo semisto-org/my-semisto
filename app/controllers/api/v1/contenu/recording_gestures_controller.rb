@@ -49,6 +49,12 @@ module Api
         # hors connexion, on ne le frappe pas sur un projet qu'on ne fait que lire.
         def create_public_link
           recording = visible_recordings.active.find(params[:id])
+          # L'écran ne l'offre que pour ce que la page publique sait montrer
+          # (`Public::RecordingsController.shareable?`) : l'API pas plus. (Qui ne
+          # fait que lire le projet n'atteint pas ce recording : `visible_recordings`
+          # est borné aux projets où l'on écrit.)
+          return render_error("not_shareable", :unprocessable_content, type: recording.recordable_type) unless Public::RecordingsController.shareable?(recording)
+
           link = PublicLink.publish!(recording, creator: Current.user, include_comments: params[:include_comments])
           render json: public_link_json(link), status: :created
         end
