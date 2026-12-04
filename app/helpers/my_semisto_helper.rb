@@ -509,10 +509,13 @@ module MySemistoHelper
 
   # Payload JSON des membres géolocalisés, consommé par le contrôleur Stimulus de
   # la carte (épingles + popups). Aucune donnée d'un membre non opt-in n'y figure :
-  # `members` vient déjà du scope annuaire.
-  def my_semisto_map_members_json(members)
+  # `members` vient déjà du scope annuaire. La position est celle de la COMMUNE
+  # (`AnnuaireMembres.positions_communes`, décision Michael 2026-12), jamais
+  # celle du membre : ses coordonnées précises ne quittent pas le serveur.
+  def my_semisto_map_members_json(members, positions = AnnuaireMembres.positions_communes)
     data = members.filter_map do |m|
       next unless m.latitude.present? && m.longitude.present?
+      position_commune = AnnuaireMembres.position_de(m, positions)
 
       {
         id:       m.id,
@@ -527,8 +530,8 @@ module MySemistoHelper
         # dernier morceau de la ville, « Les 4 Sources, Yvoir » → « Yvoir »).
         place:    my_semisto_commune(m.city).to_s,
         search:   [ m.name, m.city, m.bio_text, Array(m.expertise).join(" ") ].join(" ").downcase,
-        lat:      m.latitude.to_f,
-        lng:      m.longitude.to_f,
+        lat:      position_commune[0],
+        lng:      position_commune[1],
         color:    my_semisto_avatar_color(m),
         initials: my_semisto_initials(m),
         avatar:   (m.avatar_image.attached? ? url_for(m.avatar_image) : nil),

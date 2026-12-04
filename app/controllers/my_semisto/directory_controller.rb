@@ -12,6 +12,8 @@ module MySemisto
       @members     = directory_scope.to_a
       @city_count  = helpers.my_semisto_communes_count(@members)
       @geolocated  = @members.select { |m| m.latitude.present? && m.longitude.present? }
+      # Les positions de la carte sont celles des communes, la sienne comprise.
+      @positions   = AnnuaireMembres.positions_communes
       @directory_invite = !impersonating? && current_member.directory_invite?
     end
 

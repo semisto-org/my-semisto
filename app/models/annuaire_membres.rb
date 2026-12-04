@@ -28,6 +28,19 @@ class AnnuaireMembres
     Member.where(visible_in_directory: true).where.not(email: [ nil, "" ]).order(:name)
   end
 
+  # { member_id => [lat, lng] de sa commune }, pour tout l'annuaire : la SEULE
+  # source des positions montrées aux autres, en v2 (cette API) comme sur la
+  # carte v1 (`MySemistoHelper#my_semisto_map_members_json`).
+  def self.positions_communes = allocate.send(:positions_communes)
+
+  # La position qu'un membre a le droit de voir de lui-même sur une carte de
+  # l'annuaire : celle de sa commune, sinon la sienne arrondie ; nil sans
+  # coordonnées. `positions` évite de recalculer quand on les a déjà.
+  def self.position_de(membre, positions = nil)
+    return nil if membre.nil? || membre.latitude.blank? || membre.longitude.blank?
+    (positions || positions_communes)[membre.id] || allocate.send(:position_arrondie, membre.latitude, membre.longitude)
+  end
+
   attr_reader :member
 
   def initialize(user, impersonation: false)
@@ -47,7 +60,7 @@ class AnnuaireMembres
       moi: {
         id: member.id,
         commune: my_semisto_commune(member.city),
-        position: member.located? ? (positions_communes[member.id] || position_arrondie(member.latitude, member.longitude)) : nil
+        position: member.located? ? self.class.position_de(member, positions_communes) : nil
       },
       populaires: my_semisto_popular_skills(membres).map { |libelle, nombre, cle| { libelle:, nombre:, cle: } },
       membres: membres.map { carte(_1) }

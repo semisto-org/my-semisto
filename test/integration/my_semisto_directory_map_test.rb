@@ -45,11 +45,31 @@ class MySemistoDirectoryMapTest < ActionDispatch::IntegrationTest
     assert_equal %w[Namur namur], map_data.reject { _1["name"] == "Alice Martin" }.map { _1["place"] }
   end
 
+  test "la carte v1 ne porte que la position de la commune : aucune coordonnée précise dans la page" do
+    @alice.update!(latitude: 50.327891, longitude: 4.881234)
+    @bob.update!(latitude: 50.466912, longitude: 4.867531)
+    @carla.update!(latitude: 50.472345, longitude: 4.873456)
+    sign_in_portal
+    get "/my/directory"
+    assert_response :success
+    %w[50.327891 4.881234 50.466912 4.867531 50.472345 4.873456 50.3278 4.8812 50.4669 4.8675 50.4723 4.8734].each do |precis|
+      assert_not_includes response.body, precis, "une coordonnée précise sort de l'annuaire v1"
+    end
+    positions = map_data.to_h { [ _1["name"], [ _1["lat"], _1["lng"] ] ] }
+    assert_equal [ 50.33, 4.88 ], positions["Alice Martin"]
+    # « Namur » et « namur » : une commune, une position, la même que dans l'API v2.
+    assert_equal [ 50.47, 4.87 ], positions["Bob Nguyen"]
+    assert_equal [ 50.47, 4.87 ], positions["Carla Dupont"]
+    assert_equal AnnuaireMembres.positions_communes[@bob.id], positions["Bob Nguyen"]
+    root = css_select("[data-controller~=my-semisto-directory]").first
+    assert_equal [ 50.33, 4.88 ], JSON.parse(root["data-my-semisto-directory-me-value"])
+  end
+
   test "un membre situé : la carte sait d'où mesurer « Près de chez toi »" do
     sign_in_portal
     get "/my/directory"
     root = css_select("[data-controller~=my-semisto-directory]").first
-    assert_equal [ 50.328, 4.88 ], JSON.parse(root["data-my-semisto-directory-me-value"])
+    assert_equal [ 50.33, 4.88 ], JSON.parse(root["data-my-semisto-directory-me-value"]), "la commune, arrondie, jamais la position précise"
     assert_equal "Yvoir", root["data-my-semisto-directory-me-place-value"]
     labels = JSON.parse(root["data-my-semisto-directory-labels-value"])
     assert_equal I18n.t("my_semisto.directory.places.near_title"), labels["near_title"]
