@@ -1,20 +1,11 @@
 # Les chapitres du Playbook : les admins du hub les créent, les renomment et
-# les ordonnent ; chacun y lit les pages publiées.
+# les ordonnent. Les écrans sont en React (`/app/playbook`, API
+# `MyPlaybookEditionController`) ; reste ici le formulaire v1, pour une
+# présentation qui porte des pièces jointes, et les gestes qu'il poste.
 class PlaybookChaptersController < ApplicationController
   include PlaybookAccess
 
-  before_action :require_playbook_manager, except: :show
-
-  def show
-    @chapitre = playbook_chapter!(params[:id])
-    note_visit(@chapitre)
-    load_sommaire
-    @pages = @pages_par_chapitre[@chapitre.id] || []
-  end
-
-  def new
-    load_sommaire
-  end
+  before_action :require_playbook_manager
 
   def create
     attrs = params.require(:playbook_chapter).permit(:title, :description)

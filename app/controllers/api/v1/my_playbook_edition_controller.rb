@@ -1,0 +1,218 @@
+module Api
+  module V1
+    # v2 : écrire le Playbook du hub courant, ce que font les écrans v1
+    # `PlaybookChaptersController` (create, edit, update, deplacer),
+    # `PlaybookCoauthorsController`, `PlaybookPagesController` (new, create,
+    # edit, update, deplacer), la corbeille (`PlaybookController#corbeille`) et
+    # les gestes de la spine sur un chapitre ou une page (`recordings#trash`,
+    # `#restore`). Un jeton doit porter `projecto`.
+    #
+    # Les droits sont ceux de la v1 (`PlaybookAccess`, `garde_du_playbook`) :
+    # - pas lecteur du Playbook du hub : 404 ;
+    # - chapitres, co-auteurs, ordre des chapitres, corbeille et restauration :
+    #   admin du hub (403 `admins_only` sinon) ;
+    # - nouvelle page : admin ou co-auteur du chapitre (404 sinon, comme la v1) ;
+    # - modifier, ordonner, supprimer une page : admin ou co-auteur (403
+    #   `forbidden` sinon) ; une page qu'on ne peut pas lire reste un 404.
+    # Tout geste d'écriture est refusé en prise d'identité (403
+    # `impersonation_refused`) : on écrit le manuel de l'équipe en son nom.
+    class MyPlaybookEditionController < BaseController
+      before_action -> { require_scope!(:projecto) }
+      before_action :require_reader!
+      before_action :refuse_impersonation!, unless: -> { request.get? }
+      before_action :require_manager!, only: %i[create_chapter edit_chapter update_chapter move_chapter trash_chapter add_coauthor remove_coauthor trash restore]
+      before_action :load_chapter, only: %i[edit_chapter update_chapter move_chapter trash_chapter add_coauthor remove_coauthor new_page create_page]
+      before_action :require_chapter_writer!, only: %i[new_page create_page]
+      before_action :load_page, only: %i[edit_page update_page move_page trash_page]
+
+      # Chapitres (admins du hub)
+
+      def create_chapter
+        titre = params[:title].to_s.strip
+        return titre_requis if titre.blank?
+
+        recording = PlaybookChapter.compose!(hub: current_hub, creator: Current.user, title: titre, description: texte(:description))
+        render json: { playbook_chapter: vue.chapitre(recording), notice: I18n.t("playbook.flash.chapitre_cree") }, status: :created
+      end
+
+      def edit_chapter
+        render json: { playbook_chapter_edit: edition.chapitre(@chapter) }
+      end
+
+      def update_chapter
+        titre = params[:title]
+        return titre_requis if !titre.nil? && titre.to_s.strip.blank?
+
+        @chapter.update!(title: titre.to_s.strip) unless titre.nil?
+        @chapter.recordable.update!(description: params[:description].to_s) if params.key?(:description)
+        @chapter.record_event!(actor: Current.user, action: "updated")
+        render json: { playbook_chapter: vue.chapitre(@chapter.reload), notice: I18n.t("playbook.flash.chapitre_modifie") }
+      end
+
+      # Monter ou descendre un chapitre d'un cran.
+      def move_chapter
+        sens = sens_du_geste or return
+        PlaybookOrdre.deplacer!(Playbook.chapitres(current_hub).to_a, @chapter, sens)
+        render json: { playbook_chapter_edit: edition.chapitre(@chapter), notice: I18n.t("playbook.flash.deplace") }
+      end
+
+      def trash_chapter
+        @chapter.trash!
+        render json: { notice: I18n.t("playbook.flash.chapitre_supprime"), lien: "/app/playbook" }
+      end
+
+      def add_coauthor
+        user = current_hub.users.where(kind: "human").find_by(id: params[:user_id])
+        return render_error("invalid", :unprocessable_content, message: I18n.t("playbook.flash.coauteur_inconnu")) unless user
+
+        @chapter.recordable.coauthorships.find_or_create_by!(user: user) { _1.granted_by = Current.user }
+        render json: { playbook_chapter_edit: edition.chapitre(@chapter), notice: I18n.t("playbook.flash.coauteur_ajoute", nom: user.display_name) }
+      end
+
+      def remove_coauthor
+        @chapter.recordable.coauthorships.where(user_id: params[:user_id]).destroy_all
+        render json: { playbook_chapter_edit: edition.chapitre(@chapter), notice: I18n.t("playbook.flash.coauteur_retire") }
+      end
+
+      # Pages (admins et co-auteurs du chapitre)
+
+      def new_page
+        render json: { playbook_page_new: edition.nouvelle_page(@chapter) }
+      end
+
+      def create_page
+        titre = params[:title].to_s.strip
+        return titre_requis if titre.blank?
+        reglages = reglages_de_page or return
+
+        recording = PlaybookPage.compose!(@chapter, creator: Current.user, title: titre, body: texte(:body),
+                                                    status: reglages[:status] || "draft", key_page: reglages[:key_page] || false,
+                                                    review_on: reglages[:review_on], author_ids: edition.auteurs_choisis(params[:author_ids]))
+        render json: { lien: "/app/playbook/pages/#{recording.id}", notice: I18n.t("playbook.flash.page_creee") }, status: :created
+      end
+
+      def edit_page
+        render json: { playbook_page_edit: edition.page(@page) }
+      end
+
+      def update_page
+        titre = params[:title]
+        return titre_requis if !titre.nil? && titre.to_s.strip.blank?
+        reglages = reglages_de_page or return
+
+        page = @page.recordable
+        page.revise!(author: Current.user, title: titre&.to_s&.strip, body: params.key?(:body) ? params[:body].to_s : nil, **reglages)
+        page.set_authors!(edition.auteurs_choisis(params[:author_ids])) if params.key?(:author_ids)
+        render json: { lien: "/app/playbook/pages/#{@page.id}", notice: I18n.t("playbook.flash.page_modifiee") }
+      end
+
+      # Monter ou descendre une page d'un cran dans son chapitre.
+      def move_page
+        sens = sens_du_geste or return
+        chapitre = @page.parent
+        PlaybookOrdre.deplacer!(chapitre.recordable.page_recordings.to_a, @page, sens)
+        render json: { playbook_chapter: vue.chapitre(chapitre), notice: I18n.t("playbook.flash.deplace") }
+      end
+
+      def trash_page
+        chapitre = @page.parent
+        @page.trash!
+        render json: { notice: I18n.t("playbook.flash.page_supprimee"), lien: "/app/playbook/chapitres/#{chapitre.id}" }
+      end
+
+      # La corbeille (admins du hub)
+
+      def trash
+        render json: { playbook_trash: edition.corbeille }
+      end
+
+      def restore
+        recording = Playbook.recordings(current_hub, %w[PlaybookPage PlaybookChapter]).where(status: "trashed").find_by(id: params[:id])
+        return render_not_found unless recording
+
+        recording.restore_with_children!
+        render json: { playbook_trash: edition.corbeille, notice: I18n.t("playbook.flash.restaure", titre: recording.title) }
+      end
+
+      private
+
+      def vue = PlaybookVue.new(Current.user, current_hub)
+      def edition = @edition ||= PlaybookEdition.new(Current.user, current_hub)
+      def lecteur = @lecteur ||= PlaybookVue.new(Current.user, current_hub)
+
+      def require_reader!
+        return if performed?
+        render_not_found unless current_hub && lecteur.lecteur?
+      end
+
+      def require_manager!
+        return if performed? || lecteur.gestionnaire?
+        render_error("admins_only", :forbidden, message: I18n.t("playbook.flash.admins_only"))
+      end
+
+      def load_chapter
+        return if performed?
+        @chapter = lecteur.chapitre_recording(params[:id])
+        render_not_found unless @chapter
+      end
+
+      # Comme la v1 (`chapitre_editable!`) : écrire dans un chapitre qu'on ne
+      # tient pas, c'est un chapitre qui n'existe pas.
+      def require_chapter_writer!
+        return if performed?
+        render_not_found unless @chapter.recordable.editable_by?(Current.user)
+      end
+
+      def load_page
+        return if performed?
+        @page = lecteur.page_recording(params[:id])
+        return render_not_found unless @page
+        render_error("forbidden", :forbidden) unless @page.recordable.editable_by?(Current.user)
+      end
+
+      def refuse_impersonation!
+        return if performed? || Current.impersonation.nil?
+        render_error("impersonation_refused", :forbidden, message: I18n.t("playbook.impersonation_refused_ecriture"))
+      end
+
+      def titre_requis
+        render_error("title_required", :unprocessable_content, field: "title", message: I18n.t("playbook.flash.titre_requis"))
+      end
+
+      def texte(cle)
+        valeur = params[cle]
+        valeur.is_a?(String) && valeur.present? ? valeur : nil
+      end
+
+      def sens_du_geste
+        sens = { "up" => "haut", "down" => "bas" }[params[:direction].to_s]
+        render_error("invalid", :unprocessable_content, field: "direction") unless sens
+        sens
+      end
+
+      # Statut, page clé, date de révision : seulement ceux reçus ; une valeur
+      # hors liste ou une date illisible est refusée (422), rien n'est écrit.
+      def reglages_de_page
+        reglages = {}
+        if params.key?(:status)
+          unless PlaybookPage::STATUSES.include?(params[:status].to_s)
+            render_error("invalid", :unprocessable_content, field: "status")
+            return nil
+          end
+          reglages[:status] = params[:status].to_s
+        end
+        reglages[:key_page] = ActiveModel::Type::Boolean.new.cast(params[:key_page]) || false if params.key?(:key_page)
+        if params.key?(:review_on)
+          brut = params[:review_on].to_s
+          date = brut.blank? ? nil : (Date.iso8601(brut) rescue :illisible)
+          if date == :illisible
+            render_error("invalid", :unprocessable_content, field: "review_on", message: I18n.t("playbook.flash.date_illisible"))
+            return nil
+          end
+          reglages[:review_on] = date
+        end
+        reglages
+      end
+    end
+  end
+end

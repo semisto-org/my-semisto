@@ -10,8 +10,8 @@
 # devient le lecteur) sont ceux de la v1. Le fil de la page (commentaires,
 # abonnés) est celui des autres pages v2 (`FilDuRecording`).
 #
-# Les écrans d'écriture (chapitres, pages, co-auteurs, corbeille) restent en
-# v1 pour l'instant : la vue en donne les liens.
+# Ce que la personne peut faire arrive dans `gestion` (admin du hub) et
+# `gestes` ; les écrans d'écriture lisent `PlaybookEdition`.
 class PlaybookVue
   include FilDuRecording
   include ActionView::Helpers::TranslationHelper
@@ -44,7 +44,7 @@ class PlaybookVue
       sommaire: sommaire,
       a_lire: a_lire.map { { id: _1.id, titre: _1.title, lien: lien_page(_1) } },
       a_lire_titre: a_lire.any? ? t("playbook.a_lire.titre", count: a_lire.size) : nil,
-      v1: liens_v1
+      gestion: gestionnaire?
     }
   end
 
@@ -66,10 +66,9 @@ class PlaybookVue
           auteurs: page.authors.map(&:display_name).to_sentence
         }
       end,
-      v1: {
-        nouvelle_page: c.editable_by?(user) ? CHEMINS.new_playbook_chapter_playbook_page_path(recording) : nil,
-        modifier: gestionnaire? ? CHEMINS.edit_playbook_chapter_path(recording) : nil
-      }
+      # Écrire une page et ordonner les pages : admin du hub ou co-auteur ;
+      # modifier le chapitre (titre, co-auteurs, ordre, corbeille) : admin.
+      gestes: { ecrire: c.editable_by?(user), modifier: gestionnaire? }
     }
   end
 
@@ -108,9 +107,13 @@ class PlaybookVue
       precedente: precedente && { titre: precedente.title, lien: lien_page(precedente) },
       suivante: suivante && { titre: suivante.title, lien: lien_page(suivante) },
       invite_commentaire: t("playbook.invite_commentaire"),
+      # Commenter et suivre écrivent dans le QG : comme la v1, qui le lit sans
+      # pouvoir y écrire (QG `invite_only` dont on n'est pas membre) lit le fil
+      # sans le composeur.
+      fil_ouvert: Playbook.bucket_for(hub).writable_by?(user),
       hub_id: hub.id,
       fil: fil(recording, user),
-      v1: { modifier: editable ? CHEMINS.edit_playbook_page_path(recording) : nil }
+      gestes: { modifier: editable }
     }
   end
 
@@ -156,12 +159,8 @@ class PlaybookVue
           end
         }
       end,
-      v1: liens_v1
+      gestion: gestionnaire?
     }
-  end
-
-  def liens_v1
-    gestionnaire? ? { nouveau_chapitre: CHEMINS.new_playbook_chapter_path, corbeille: CHEMINS.playbook_corbeille_path } : nil
   end
 
   def a_lire
