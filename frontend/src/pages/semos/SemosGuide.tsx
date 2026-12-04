@@ -3,6 +3,8 @@ import { Link, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useSemosGuide, useSemosGuideChapter, type GuideChapterLink, type SemosGuideChapter as Chapitre } from "../../api/mySemosGuide";
 import { montant } from "../../lib/semos";
+import { Echec, echecInitial, type RequeteRelancable } from "../../ui/Echec";
+import { useFocusALArrivee } from "../projet/annonceDArrivee";
 import { Articles } from "./SemosCharter";
 
 // Le guide des Semos v2, d'après l'écran My Semisto
@@ -23,7 +25,9 @@ const pastilleBientot = "ml-1 inline-flex items-center rounded-full bg-humus-100
 
 const QUERY_MAX = 100;
 
-function Indisponible({ code, retry, quoi }: { code: string | null; retry: () => void; quoi: string }) {
+// Un premier chargement refusé ou en échec. Le « Réessayer » est celui de
+// `ui/Echec` : il reste monté pendant le nouvel essai, le focus avec lui.
+function Indisponible({ code, requete, quoi }: { code: string | null; requete: RequeteRelancable; quoi: string }) {
   if (code === "asbl_members_only") return <p className={`${carte} m-0 text-loam-700`}>Cet espace est réservé aux membres de l'association.</p>;
   if (code === "not_open")
     return (
@@ -36,14 +40,7 @@ function Indisponible({ code, retry, quoi }: { code: string | null; retry: () =>
         </p>
       </section>
     );
-  return (
-    <div role="alert" className="flex flex-wrap items-center gap-3">
-      <p className="m-0">Impossible de charger {quoi}.</p>
-      <button type="button" onClick={retry} className={`${bouton} bg-brand-600 text-white`}>
-        Réessayer
-      </button>
-    </div>
-  );
+  return <Echec quoi={quoi} requete={requete} testId="semos-guide-echec" />;
 }
 
 export function SemosGuide() {
@@ -53,13 +50,13 @@ export function SemosGuide() {
   const [saisie, setSaisie] = useState(q);
   const titre = useRef<HTMLHeadingElement>(null);
   const resultats = useRef<HTMLParagraphElement>(null);
-  useEffect(() => {
-    titre.current?.focus();
-  }, []);
   // L'adresse change (retour arrière, « Revenir au sommaire ») : le champ suit.
   useEffect(() => setSaisie(q), [q]);
   const d = requete.data;
   const code = requete.error instanceof ApiError ? requete.error.code : null;
+  // Le focus va au titre à l'arrivée du guide (ou de son échec), et y revient
+  // quand « Réessayer » a réussi et que le bouton s'en va.
+  useFocusALArrivee(d ? "guide" : echecInitial(requete) ? "echec" : null, titre);
   // Le compte des résultats prend le focus quand la réponse à CETTE recherche arrive.
   const attendu = useRef<string | null>(null);
   useEffect(() => {
@@ -113,12 +110,12 @@ export function SemosGuide() {
         </button>
       </form>
 
-      {requete.isPending ? (
+      {!d && echecInitial(requete) ? (
+        <Indisponible code={code} quoi="le guide" requete={requete} />
+      ) : !d ? (
         <p role="status" className="m-0 text-loam-600">
           Chargement du guide…
         </p>
-      ) : requete.isError || !d ? (
-        <Indisponible code={code} quoi="le guide" retry={() => void requete.refetch().finally(() => titre.current?.focus())} />
       ) : d.results && d.query ? (
         <section aria-labelledby="t-resultats" className={`${carte} flex flex-col gap-1 p-3`} data-testid="semos-guide-results">
           <h2 id="t-resultats" className="sr-only">
@@ -182,11 +179,10 @@ export function SemosGuideChapter() {
   const requete = useSemosGuideChapter(chapter);
   const titre = useRef<HTMLHeadingElement>(null);
   const c = requete.data;
-  // Un chapitre ouvert (y compris le suivant ou le précédent) : le focus va à son titre.
-  useEffect(() => {
-    titre.current?.focus();
-  }, [chapter, c?.key, requete.isError]);
   const code = requete.error instanceof ApiError ? requete.error.code : null;
+  const echec = echecInitial(requete);
+  // Un chapitre ouvert (y compris le suivant ou le précédent) : le focus va à son titre.
+  useFocusALArrivee(c ? `chapitre-${c.key}` : echec ? `echec-${chapter}` : null, titre);
 
   return (
     <div className="flex max-w-2xl flex-col gap-5 pb-10">
@@ -195,11 +191,11 @@ export function SemosGuideChapter() {
           ‹ Le guide des Semos
         </Link>
       </p>
-      {requete.isPending ? (
+      {!c && !echec ? (
         <p role="status" className="m-0 text-loam-600">
           Chargement du chapitre…
         </p>
-      ) : code === "not_found" ? (
+      ) : !c && code === "not_found" ? (
         <>
           <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
             Chapitre introuvable
@@ -210,12 +206,12 @@ export function SemosGuideChapter() {
             </Link>
           </p>
         </>
-      ) : requete.isError || !c ? (
+      ) : !c ? (
         <>
           <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
             Le guide des Semos
           </h1>
-          <Indisponible code={code} quoi="ce chapitre" retry={() => void requete.refetch().finally(() => titre.current?.focus())} />
+          <Indisponible code={code} quoi="ce chapitre" requete={requete} />
         </>
       ) : (
         <article className="flex flex-col gap-5" data-testid="semos-guide-chapter">

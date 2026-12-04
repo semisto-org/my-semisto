@@ -3,6 +3,8 @@ import { Link, useNavigate } from "react-router";
 import { ApiError } from "../../api/client";
 import { useCharterGesture, useSemosCharter, type CharterArticle, type SemosCharter as Charter } from "../../api/mySemosCharter";
 import { montant } from "../../lib/semos";
+import { Echec, echecInitial } from "../../ui/Echec";
+import { useFocusALArrivee } from "../projet/annonceDArrivee";
 
 // La charte des Semos v2, d'après l'écran My Semisto : la page « Relire la
 // charte » (app/views/my_semisto/semos/charter.html.erb) et les deux formulaires
@@ -21,11 +23,12 @@ const titreSection = "m-0 text-xl font-black text-brand-800";
 export function SemosCharter() {
   const requete = useSemosCharter();
   const titre = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    titre.current?.focus();
-  }, []);
   const c = requete.data;
   const code = requete.error instanceof ApiError ? requete.error.code : null;
+  const echec = echecInitial(requete);
+  // Le focus va au titre une fois la charte (ou son échec) arrivée ; pendant
+  // « Réessayer », l'échec reste monté (`ui/Echec`) et le focus avec lui.
+  useFocusALArrivee(c ? "charte" : echec ? "echec" : null, titre);
   const activer = c?.gesture === "activate";
 
   return (
@@ -42,7 +45,9 @@ export function SemosCharter() {
         {c && <p className="m-0 text-loam-700">{activer ? "Les Semos reconnaissent le temps donné à Semisto" : `Version ${c.version}`}</p>}
       </header>
 
-      {requete.isPending ? (
+      {c ? (
+        <Contenu c={c} />
+      ) : !echec ? (
         <p role="status" className="m-0 text-loam-600">
           Chargement de la charte…
         </p>
@@ -52,15 +57,8 @@ export function SemosCharter() {
         <p className={`${carte} m-0 text-loam-700`} data-testid="semos-charter-not-open">
           Les Semos ne sont pas encore ouverts. Tu pourras activer ton portefeuille ici dès leur lancement.
         </p>
-      ) : requete.isError || !c ? (
-        <div role="alert" className="flex flex-wrap items-center gap-3">
-          <p className="m-0">Impossible de charger la charte.</p>
-          <button type="button" onClick={() => void requete.refetch().finally(() => titre.current?.focus())} className={`${bouton} bg-brand-600 text-white`}>
-            Réessayer
-          </button>
-        </div>
       ) : (
-        <Contenu c={c} />
+        <Echec quoi="la charte" requete={requete} testId="semos-charter-echec" />
       )}
     </div>
   );

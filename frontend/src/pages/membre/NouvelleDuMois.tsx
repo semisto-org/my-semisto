@@ -1,15 +1,15 @@
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useMyNews } from "../../api/myNews";
 import { RichText } from "../../components/RichText";
+import { Echec, echecInitial } from "../../ui/Echec";
+import { useFocusALArrivee } from "../projet/annonceDArrivee";
 
 // Une nouvelle du mois en entier, d'après l'écran My Semisto
 // (app/views/my_semisto/nouvelles/show.html.erb) : l'accueil n'en montre que le
 // début (« Lire la suite ») ; ici, tout le message du fil du QG.
 
-const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
 const lien = "inline-flex min-h-11 items-center font-bold text-brand-700 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600";
 const titreClasse = "m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none [overflow-wrap:anywhere]";
 
@@ -18,10 +18,11 @@ export function NouvelleDuMois() {
   const requete = useMyNews(Number(id));
   const titre = useRef<HTMLHeadingElement>(null);
   const n = requete.data;
-  useEffect(() => {
-    titre.current?.focus();
-  }, [n?.id, requete.isError]);
   const introuvable = requete.error instanceof ApiError && requete.error.code === "not_found";
+  const echec = echecInitial(requete);
+  // Le focus va au titre à l'arrivée ; pendant « Réessayer », l'échec reste
+  // monté (`ui/Echec`) et le focus avec lui.
+  useFocusALArrivee(n ? `nouvelle-${n.id}` : echec ? "echec" : null, titre);
 
   return (
     <div className="flex max-w-2xl flex-col gap-5 pb-10">
@@ -30,25 +31,20 @@ export function NouvelleDuMois() {
           ‹ Retour à l'accueil
         </Link>
       </p>
-      {requete.isPending ? (
+      {!n && !echec ? (
         <p role="status" className="m-0 text-loam-600">
           Chargement de la nouvelle…
         </p>
-      ) : introuvable ? (
+      ) : !n && introuvable ? (
         <h1 ref={titre} tabIndex={-1} className={titreClasse}>
           Nouvelle introuvable
         </h1>
-      ) : requete.isError || !n ? (
+      ) : !n ? (
         <>
           <h1 ref={titre} tabIndex={-1} className={titreClasse}>
             Les nouvelles du mois
           </h1>
-          <div role="alert" className="flex flex-wrap items-center gap-3">
-            <p className="m-0">Impossible de charger la nouvelle.</p>
-            <button type="button" onClick={() => void requete.refetch().finally(() => titre.current?.focus())} className={`${bouton} bg-brand-600 text-white`}>
-              Réessayer
-            </button>
-          </div>
+          <Echec quoi="la nouvelle" requete={requete} testId="nouvelle-echec" />
         </>
       ) : (
         <article className="flex flex-col gap-1 rounded-2xl border border-loam-900/10 bg-white p-6 shadow-sm sm:p-8" data-testid="nouvelle">

@@ -85,6 +85,29 @@ describe("La charte des Semos", () => {
     await waitFor(() => expect(screen.getByTestId("message-navigation")).toHaveTextContent("Ton portefeuille Semos est ouvert. Bienvenue !"));
   });
 
+  it("« Réessayer » reste monté pendant le nouvel essai, puis le focus va au titre de la charte", async () => {
+    let relacher: () => void = () => {};
+    const retenue = new Promise<void>((r) => (relacher = r));
+    let essais = 0;
+    stubSemos((url, method) => {
+      if (!url.endsWith("/my/semos/charter") || method !== "GET") return undefined;
+      essais += 1;
+      return essais === 1 ? { status: 422, body: { error: { code: "boom" } } } : retenue.then(() => ok());
+    });
+    renderPage();
+    const bouton = await screen.findByRole("button", { name: "Réessayer" });
+    expect(screen.getByRole("alert")).toHaveTextContent("Impossible de charger la charte.");
+    bouton.focus();
+    fireEvent.click(bouton);
+    // Pendant l'essai : le même bouton, occupé, garde le focus (jamais <body>).
+    await waitFor(() => expect(bouton).toHaveAttribute("aria-disabled", "true"));
+    expect(document.activeElement).toBe(bouton);
+    expect(screen.queryByText("Chargement de la charte…")).toBeNull();
+    relacher();
+    await attendreFocus("heading", { level: 1, name: "Activer mon portefeuille" });
+    expect(screen.queryByRole("button", { name: "Réessayer" })).toBeNull();
+  });
+
   it("une nouvelle version : le dire, et accepter part vers l'accord de la nouvelle version", async () => {
     const appels = stub(ok({ gesture: "accept", version: 2, initial_credit_cents: null, accepted: { version: 1, on: "2026-10-01", text: "Tu as accepté la version 1 le 1 octobre 2026." } }), {
       status: 200,

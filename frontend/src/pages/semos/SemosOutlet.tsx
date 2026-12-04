@@ -3,6 +3,8 @@ import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useBuyFromOutlet, useSemosOutlet, type SemosOutlet as Debouche } from "../../api/mySemosOutlet";
 import { useAnnouncer } from "../../lib/announce";
+import { Echec, echecInitial } from "../../ui/Echec";
+import { useFocusALArrivee } from "../projet/annonceDArrivee";
 import { montant } from "../../lib/semos";
 import { Vouchers } from "./Vouchers";
 
@@ -24,11 +26,12 @@ export function SemosOutlet() {
   const requete = useSemosOutlet(outletId);
   const titre = useRef<HTMLHeadingElement>(null);
   const d = requete.data;
-  // Arriving on the page (or once it has loaded), focus goes to its title.
-  useEffect(() => {
-    titre.current?.focus();
-  }, [d?.id, requete.isError]);
   const code = requete.error instanceof ApiError ? requete.error.code : null;
+  const echec = echecInitial(requete);
+  // Arriving on the page (or once it has loaded), focus goes to its title. The
+  // failure stays on screen while « Réessayer » works (`ui/Echec`), so the
+  // focus never falls to <body> during the retry.
+  useFocusALArrivee(d ? `debouche-${d.id}` : echec ? "echec" : null, titre);
 
   return (
     <div className="flex max-w-4xl flex-col gap-5 pb-10">
@@ -37,11 +40,9 @@ export function SemosOutlet() {
           ‹ Proposé par Semisto
         </Link>
       </p>
-      {requete.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
-          Chargement…
-        </p>
-      ) : requete.isError || !d ? (
+      {d ? (
+        <Page d={d} titre={titre} />
+      ) : echec ? (
         <>
           <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
             {code === "not_found" ? "Débouché introuvable" : "Proposé par Semisto"}
@@ -51,16 +52,13 @@ export function SemosOutlet() {
           ) : code === "not_found" ? (
             <p className="m-0 text-loam-700">Ce débouché n'existe pas, ou il n'est plus en vente.</p>
           ) : (
-            <div role="alert" className="flex flex-wrap items-center gap-3">
-              <p className="m-0">Impossible de charger ce débouché.</p>
-              <button type="button" onClick={() => void requete.refetch().finally(() => titre.current?.focus())} className={`${bouton} bg-brand-600 text-white`}>
-                Réessayer
-              </button>
-            </div>
+            <Echec quoi="ce débouché" requete={requete} testId="semos-outlet-echec" />
           )}
         </>
       ) : (
-        <Page d={d} titre={titre} />
+        <p role="status" className="m-0 text-loam-600">
+          Chargement…
+        </p>
       )}
     </div>
   );

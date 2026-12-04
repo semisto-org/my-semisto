@@ -16,7 +16,8 @@ export const ME_SEMOS = {
 
 export type Reponse = { status: number; body: unknown };
 export type Appel = { url: string; method: string; body: unknown; key: string | null };
-type Route = (url: string, method: string, body: unknown) => Reponse | undefined;
+// Une réponse peut se faire attendre (une promesse) : le banc voit l'écran pendant la requête.
+type Route = (url: string, method: string, body: unknown) => Reponse | undefined | Promise<Reponse | undefined>;
 
 export function stubSemos(route: Route): Appel[] {
   const appels: Appel[] = [];
@@ -31,7 +32,7 @@ export function stubSemos(route: Route): Appel[] {
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
       if (url.includes("/my/semos/wallet/entries")) return reply({ status: 200, body: { my_semos_entries: { lignes: [], total: 0, limit: 200, offset: 0 } } });
-      return reply(route(url, method, body) ?? { status: 404, body: { error: { code: "not_found" } } });
+      return Promise.resolve(route(url, method, body)).then((r) => reply(r ?? { status: 404, body: { error: { code: "not_found" } } }));
     }),
   );
   return appels;

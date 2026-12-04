@@ -235,7 +235,7 @@ export function Marketplace() {
                   ) : (
                     <>
                       Pour dépenser des Semos, active d'abord ton portefeuille.{" "}
-                      <Link to="/semos/charter" className="font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600">
+                      <Link to="/semos/charter" className="inline-flex min-h-11 items-center font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600">
                         Activer mon portefeuille
                       </Link>
                     </>
