@@ -70,7 +70,7 @@ class ExperienceSessionScreen
           messages: count.positive? ? t("registrants.messages", count: count) : nil,
           replied: at ? t("registrants.replied", date: I18n.l(at, format: :short)) : nil,
           write: t("registrants.write"),
-          href: "/my/experience/#{activity.id}/messages/#{relay.id}"
+          href: "/app/member/experience/#{activity.id}/messages/#{relay.id}"
         }
       end,
       none: t("registrants.none"),

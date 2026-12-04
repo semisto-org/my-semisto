@@ -56,7 +56,7 @@ const SESSION: SessionExperience = {
     title: "Inscrits",
     gauge: "1 inscrit · minimum 3, maximum 12",
     below_min: "Encore 2 inscriptions pour atteindre le minimum.",
-    people: [{ relay_id: 5, name: "Lou INSCRITE", messages: "2 messages", replied: null, write: "Écrire", href: "/my/experience/7/messages/5" }],
+    people: [{ relay_id: 5, name: "Lou INSCRITE", messages: "2 messages", replied: null, write: "Écrire", href: "/app/member/experience/7/messages/5" }],
     none: "Personne n'est encore inscrit.",
     privacy: "Tu vois les noms des inscrits, pas leurs coordonnées.",
   },
@@ -170,7 +170,7 @@ describe("Une activité Semisto Experience", () => {
     const inscrit = screen.getByTestId("experience-inscrit");
     const lien = within(inscrit).getByRole("link");
     expect(lien.textContent).toBe("Lou INSCRITE · 2 messagesÉcrire à Lou INSCRITE");
-    expect(lien.getAttribute("href")).toBe("/my/experience/7/messages/5");
+    expect(lien.getAttribute("href")).toBe("/member/experience/7/messages/5");
     expect(screen.getByTestId("experience-sous-minimum").textContent).toBe("Encore 2 inscriptions pour atteindre le minimum.");
     expect(screen.getByRole("link", { name: "Présences" }).getAttribute("href")).toBe("/my/experience/7/presences");
     expect(screen.getByRole("link", { name: "Ouvrir la page de l'activité" }).getAttribute("href")).toBe("/member/trainer/7");

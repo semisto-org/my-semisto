@@ -140,7 +140,7 @@ function Inscrits({ s }: { s: SessionExperience }) {
         <ul className="m-0 mt-4 list-none p-0 text-sm text-loam-700">
           {r.people.map((p) => (
             <li key={p.relay_id} className="border-b border-loam-100 last:border-0" data-testid="experience-inscrit">
-              <a href={p.href} className={`group flex min-h-11 items-center justify-between gap-3 py-2 no-underline ${focus}`}>
+              <Link to={p.href.replace(/^\/app/, "")} className={`group flex min-h-11 items-center justify-between gap-3 py-2 no-underline ${focus}`}>
                 <span className="min-w-0">
                   <span className="font-medium text-loam-800 [overflow-wrap:anywhere] group-hover:text-[#B01A19]">{p.name}</span>
                   {p.messages && <span className="text-loam-600"> · {p.messages}</span>}
@@ -150,7 +150,7 @@ function Inscrits({ s }: { s: SessionExperience }) {
                   {p.write}
                   <span className="sr-only"> à {p.name}</span>
                 </span>
-              </a>
+              </Link>
             </li>
           ))}
         </ul>

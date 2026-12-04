@@ -96,3 +96,49 @@ export function useEcrireAuxInscrits(id: string | undefined) {
     onSuccess: (r) => client.setQueryData(cleSession(id), r.experience_session),
   });
 }
+
+// Le fil relais avec UN inscrit (GET /my/experience/:id/messages/:relayId,
+// app/models/experience_conversation_screen.rb). Aucune adresse n'y apparaît.
+export type FilExperience = {
+  id: number;
+  activity_id: number;
+  title: string;
+  subtitle: string;
+  back: { label: string; href: string };
+  empty: string;
+  messages: {
+    id: number;
+    direction: "to_participant" | "to_trainer";
+    author: string;
+    date: string;
+    subject: string | null;
+    body: string;
+    attachments: string | null;
+  }[];
+  form: { title: string; hint: string; subject_label: string; body_label: string; send_label: string; no_email: string | null };
+};
+
+const cleFil = (id: string | undefined, relayId: string | undefined) => ["my-experience", id, "messages", relayId] as const;
+const cheminFil = (id: string | undefined, relayId: string | undefined) =>
+  `/my/experience/${encodeURIComponent(id ?? "")}/messages/${encodeURIComponent(relayId ?? "")}`;
+
+export function useFilExperience(id: string | undefined, relayId: string | undefined) {
+  return useQuery<FilExperience>({
+    queryKey: cleFil(id, relayId),
+    enabled: !!id && !!relayId,
+    queryFn: ({ signal }) => api<{ experience_conversation: FilExperience }>(cheminFil(id, relayId), { signal }).then((r) => r.experience_conversation),
+  });
+}
+
+// Écrire à cet inscrit : la réponse porte le fil relu ; la session (compteurs) est relue aussi.
+export function useEcrireAuRelais(id: string | undefined, relayId: string | undefined) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { subject: string; body: string }) =>
+      api<{ experience_conversation: FilExperience; notice: string }>(cheminFil(id, relayId), { method: "POST", body: v }),
+    onSuccess: (r) => {
+      client.setQueryData(cleFil(id, relayId), r.experience_conversation);
+      void client.invalidateQueries({ queryKey: cleSession(id), exact: true });
+    },
+  });
+}

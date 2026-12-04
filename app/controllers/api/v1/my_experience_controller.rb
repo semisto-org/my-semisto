@@ -14,10 +14,14 @@ module Api
     class MyExperienceController < BaseController
       before_action -> { require_scope!(:projecto) }
       before_action :load_space
-      before_action :load_session, only: %i[show email]
-      before_action :require_screen!, only: :email
-      before_action :refuse_impersonation!, only: :email
+      before_action :load_session, only: %i[show email conversation write]
+      before_action :load_relay, only: %i[conversation write]
+      before_action :require_screen!, only: %i[email write]
+      before_action :refuse_impersonation!, only: %i[email write]
       rate_limit to: 10, within: 1.hour, only: :email, store: MySemisto::CarpoolingParticipants::Cadence, name: "experience-email",
+                 by: -> { Current.user&.id || request.remote_ip },
+                 with: -> { render_error("rate_limited", :too_many_requests, message: I18n.t("my_semisto.experience.email.too_many")) }
+      rate_limit to: 30, within: 1.hour, only: :write, store: MySemisto::CarpoolingParticipants::Cadence, name: "experience-relais",
                  by: -> { Current.user&.id || request.remote_ip },
                  with: -> { render_error("rate_limited", :too_many_requests, message: I18n.t("my_semisto.experience.email.too_many")) }
 
@@ -52,7 +56,38 @@ module Api
                        notice: I18n.t("my_semisto.experience.email.sent", count: relays.size) }, status: :created
       end
 
+      # Le fil relais avec UN inscrit de cette activité (`ExperienceController#conversation`).
+      def conversation
+        render json: { experience_conversation: ExperienceConversationScreen.new(@proposal, @relay).as_json }
+      end
+
+      # Écrire à cet inscrit par le relais (`#write`) : il reçoit l'e-mail sans voir
+      # mon adresse, je ne vois pas la sienne.
+      def write
+        if @relay.participant_email.blank?
+          return render_error("no_email", :unprocessable_content, message: I18n.t("my_semisto.experience.messages.no_email"))
+        end
+
+        message = @relay.experience_messages.new(hub: @relay.hub, direction: "to_participant",
+                                                 subject: params[:subject].to_s.strip.first(500), body: params[:body].to_s.strip)
+        unless message.save
+          return render_error("invalid_message", :unprocessable_content, message: message.errors.full_messages.to_sentence,
+                                                                         fields: message.errors.attribute_names.map(&:to_s))
+        end
+
+        ExperienceMailer.relay(message).deliver_later
+        render json: { experience_conversation: ExperienceConversationScreen.new(@proposal, @relay).as_json,
+                       notice: I18n.t("my_semisto.experience.messages.sent", name: @relay.participant_name) }, status: :created
+      end
+
       private
+
+      # Le fil d'un inscrit de CETTE activité, encore ouvert ; un autre relais → 404.
+      def load_relay
+        return if performed?
+        @relay = @activity.experience_relays.includes(participant: [ :contact, :recording ]).find_by(id: params[:relay_id].to_s[/\A\d+\z/])
+        render_not_found unless @relay&.open?
+      end
 
       def impersonation? = Current.impersonation.present?
 
