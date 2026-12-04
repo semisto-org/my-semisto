@@ -1,0 +1,342 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router";
+import type { Annuaire, CarteMembre } from "../../api/directory";
+
+// La carte de l'annuaire, comme la v1 (my_semisto_directory_controller.js,
+// refonte du 2026-11-04) : une pastille par COMMUNE, jamais l'adresse, avec les
+// visages empilés et « Namur · 31 » ; deux communes qui se chevaucheraient à
+// l'écran partagent une pastille « Namur +2 », qu'un clic ouvre en zoomant. À
+// côté, le panneau : la commune choisie, sinon « Près de chez toi », sinon la
+// liste des communes. La recherche et la compétence filtrent la carte comme la
+// liste (la page passe les membres déjà filtrés).
+//
+// Leaflet est celui que la v1 vendorise, chargé à la première ouverture de la
+// carte seulement, et détruit au démontage.
+type Leaflet = typeof import("../../../../vendor/javascript/leaflet.js");
+type LMap = import("../../../../vendor/javascript/leaflet.js").Map;
+type LLayerGroup = import("../../../../vendor/javascript/leaflet.js").LayerGroup;
+
+type Personne = CarteMembre & { position: [number, number]; cle: string; km: number | null };
+type Commune = { cle: string; nom: string; personnes: Personne[]; lat: number; lng: number; mienne: boolean };
+
+const CENTRE: [number, number] = [50.35, 4.85];
+const TUILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+const ATTRIBUTION = "&copy; <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a>";
+
+const esc = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
+
+const membres = (n: number) => (n <= 1 ? `${n} membre` : `${n} membres`);
+
+// Même commune : même nom (casse et accents ignorés), sinon mêmes coordonnées arrondies.
+const cleDeCommune = (m: CarteMembre & { position: [number, number] }) => {
+  const nom = String(m.commune ?? "")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .trim()
+    .toLowerCase();
+  return nom || `${m.position[0].toFixed(2)},${m.position[1].toFixed(2)}`;
+};
+
+// Distance à vol d'oiseau depuis la commune du membre connecté, en km.
+function distance(de: [number, number] | null, a: [number, number]) {
+  if (!de) return null;
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const dLat = rad(a[0] - de[0]);
+  const dLng = rad(a[1] - de[1]);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(de[0])) * Math.cos(rad(a[0])) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+}
+
+function visageHtml(m: CarteMembre) {
+  return m.avatar_url
+    ? `<img src="${esc(m.avatar_url)}" class="dm-face" alt="" loading="lazy">`
+    : `<span class="dm-face" style="background:${esc(m.couleur)}">${esc(m.initiales)}</span>`;
+}
+
+export function CarteAnnuaire({ visibles, tous, moi }: { visibles: CarteMembre[]; tous: CarteMembre[]; moi: Annuaire["moi"] }) {
+  const toile = useRef<HTMLDivElement>(null);
+  const [L, setL] = useState<Leaflet | null>(null);
+  const carte = useRef<LMap | null>(null);
+  const calque = useRef<LLayerGroup | null>(null);
+  const [zoom, setZoom] = useState(0);
+  const [choisie, setChoisie] = useState<string | null>(null);
+
+  const personnes = useMemo<Personne[]>(
+    () =>
+      visibles
+        .filter((m): m is CarteMembre & { position: [number, number] } => m.position !== null)
+        .map((m) => ({ ...m, cle: cleDeCommune(m), km: distance(moi.position, m.position) })),
+    [visibles, moi.position],
+  );
+  const geolocalises = useMemo(() => tous.filter((m) => m.position !== null).length, [tous]);
+
+  const communes = useMemo<Commune[]>(() => {
+    const groupes = new Map<string, Commune>();
+    personnes.forEach((p) => {
+      if (!groupes.has(p.cle)) groupes.set(p.cle, { cle: p.cle, nom: p.commune || p.ville || "", personnes: [], lat: 0, lng: 0, mienne: false });
+      groupes.get(p.cle)!.personnes.push(p);
+    });
+    return [...groupes.values()].map((g) => ({
+      ...g,
+      lat: g.personnes.reduce((t, p) => t + p.position[0], 0) / g.personnes.length,
+      lng: g.personnes.reduce((t, p) => t + p.position[1], 0) / g.personnes.length,
+      mienne: g.personnes.some((p) => p.id === moi.id),
+    }));
+  }, [personnes, moi.id]);
+
+  const selection = communes.find((g) => g.cle === choisie) ?? null;
+
+  // Leaflet, une fois, à l'ouverture de la carte.
+  useEffect(() => {
+    let vivant = true;
+    void import("../../../../vendor/javascript/leaflet.js").then((mod) => vivant && setL(mod));
+    return () => {
+      vivant = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!L || !toile.current) return;
+    const m = L.map(toile.current, { zoomControl: false, scrollWheelZoom: false }).setView(CENTRE, 8);
+    L.control.zoom({ position: "bottomright", zoomInTitle: "Zoomer", zoomOutTitle: "Dézoomer" }).addTo(m);
+    L.tileLayer(TUILES, { attribution: ATTRIBUTION, maxZoom: 19 }).addTo(m);
+    calque.current = L.layerGroup().addTo(m);
+    const surZoom = () => setZoom((z) => z + 1);
+    m.on("zoomend", surZoom);
+    carte.current = m;
+    setZoom((z) => z + 1);
+    return () => {
+      m.off("zoomend", surZoom);
+      m.remove();
+      carte.current = null;
+      calque.current = null;
+    };
+  }, [L]);
+
+  const zoomerSur = (groupe: Commune[]) => {
+    const m = carte.current;
+    if (!L || !m || !toile.current) return;
+    // Une marge à la mesure de la carte : 90 px sur un écran large, bien moins sur un téléphone.
+    const marge = Math.round(Math.min(90, toile.current.clientWidth * 0.12));
+    m.fitBounds(L.latLngBounds(groupe.map((g) => [g.lat, g.lng])), { padding: [marge, marge], maxZoom: 13 });
+  };
+
+  const recadrer = () => {
+    const m = carte.current;
+    if (!m || !toile.current || communes.length === 0) return;
+    // Sur un téléphone, toute la Wallonie tiendrait en une pastille : la carte
+    // s'ouvre sur la commune du membre, s'il y a du monde autour.
+    if (moi.position && toile.current.clientWidth < 600 && personnes.some((p) => p.km !== null && p.km < 40)) {
+      m.setView(moi.position, 10);
+      return;
+    }
+    if (communes.length === 1) m.setView([communes[0]!.lat, communes[0]!.lng], 11);
+    else zoomerSur(communes);
+  };
+
+  // Les filtres changent : la sélection tombe si sa commune disparaît, et la carte se recadre.
+  useEffect(() => {
+    if (choisie && !communes.some((g) => g.cle === choisie)) setChoisie(null);
+    carte.current?.invalidateSize();
+    recadrer();
+  }, [communes, L]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Les pastilles : la commune du membre d'abord, puis les plus peuplées.
+  useEffect(() => {
+    const m = carte.current;
+    const groupe = calque.current;
+    if (!L || !m || !groupe) return;
+    const amas: { pt: { x: number; y: number }; communes: Commune[] }[] = [];
+    [...communes]
+      .sort((a, b) => Number(b.mienne) - Number(a.mienne) || b.personnes.length - a.personnes.length || a.nom.localeCompare(b.nom))
+      .forEach((g) => {
+        const pt = m.latLngToLayerPoint([g.lat, g.lng]);
+        const pres = amas.find((c) => Math.abs(c.pt.x - pt.x) < 86 && Math.abs(c.pt.y - pt.y) < 52);
+        if (pres) pres.communes.push(g);
+        else amas.push({ pt, communes: [g] });
+      });
+    groupe.clearLayers();
+    amas.forEach((c) => {
+      const tete = c.communes[0]!;
+      const plusieurs = c.communes.length > 1;
+      const gens = c.communes.flatMap((g) => g.personnes);
+      const visages = gens.slice(0, 3).map(visageHtml).join("");
+      const classes = [
+        "dm-place",
+        plusieurs ? "dm-place--cluster" : "",
+        !plusieurs && tete.cle === choisie ? "is-active" : "",
+        c.communes.some((g) => g.mienne) ? "is-mine" : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
+      const etiquette = plusieurs ? `${esc(tete.nom)} <em>+${c.communes.length - 1}</em><i>·</i>${gens.length}` : `${esc(tete.nom)}<i>·</i>${gens.length}`;
+      const autres = c.communes.length - 1;
+      const titre = plusieurs
+        ? autres === 1
+          ? `${tete.nom} et une commune proche, ${membres(gens.length)}. Touche pour les séparer.`
+          : `${tete.nom} et ${autres} communes proches, ${membres(gens.length)}. Touche pour les séparer.`
+        : `${tete.nom}, ${membres(gens.length)}`;
+      const icone = L.divIcon({
+        className: "dm-pin",
+        html: `<span class="${classes}" data-testid="dir-map-place"><span class="dm-faces">${visages}</span><span class="dm-place__label">${etiquette}</span></span>`,
+        iconSize: [0, 0],
+        iconAnchor: [0, 0],
+      });
+      const ouvrir = () => (plusieurs ? zoomerSur(c.communes) : choisir(tete.cle));
+      L.marker([tete.lat, tete.lng], { icon: icone, keyboard: true, title: titre, riseOnHover: true })
+        .on("click", ouvrir)
+        .on("keypress", (e) => e.originalEvent?.key === "Enter" && ouvrir())
+        .addTo(groupe);
+    });
+  }, [L, communes, choisie, zoom]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const choisir = (cle: string | null) => {
+    const suivante = cle === choisie ? null : cle;
+    setChoisie(suivante);
+    const g = communes.find((p) => p.cle === suivante);
+    if (g) carte.current?.panTo([g.lat, g.lng]);
+    else if (cle === null) recadrer();
+  };
+
+  return (
+    <div className="dm-layout">
+      <div className="an-map dm-map">
+        <div ref={toile} className="an-map__canvas" data-testid="dir-map" />
+        <div className="an-map__badge" data-testid="dir-map-badge">
+          <Epingle />
+          <span>{personnes.length <= 1 ? `${personnes.length} membre sur la carte` : `${personnes.length} membres sur la carte`}</span>
+        </div>
+        <p className="dm-privacy">Chaque pastille montre la commune, jamais l'adresse.</p>
+        {geolocalises === 0 && (
+          <div className="an-map__empty" data-testid="dir-map-empty">
+            <span className="dm-empty-icon">
+              <Epingle taille={24} />
+            </span>
+            <p className="dm-empty-title m-0">Aucune localisation renseignée</p>
+            <p className="m-0 max-w-xs text-sm text-[var(--mh-ink-70)]">
+              Les membres apparaîtront ici une fois qu'ils auront renseigné leur localisation dans leur profil.
+            </p>
+          </div>
+        )}
+      </div>
+      <aside className="dm-panel" aria-live="polite" aria-label="Les membres sur la carte" data-testid="dir-map-panel">
+        <Panneau selection={selection} communes={communes} personnes={personnes} moi={moi} choisir={choisir} />
+        {!moi.position && (
+          <p className="dm-panel__hint" data-testid="dir-map-hint">
+            Ajoute ta commune à ta fiche pour voir qui vit près de chez toi.{" "}
+            <a href="/my/profile" className="mh-more">
+              Compléter ma fiche
+            </a>
+          </p>
+        )}
+      </aside>
+    </div>
+  );
+}
+
+function Panneau({
+  selection,
+  communes,
+  personnes,
+  moi,
+  choisir,
+}: {
+  selection: Commune | null;
+  communes: Commune[];
+  personnes: Personne[];
+  moi: Annuaire["moi"];
+  choisir: (cle: string | null) => void;
+}) {
+  const personne = <p className="dm-panel__none">Personne ne correspond à ce filtre ici.</p>;
+  if (selection) {
+    const gens = [...selection.personnes].sort((a, b) => (a.km ?? 0) - (b.km ?? 0) || a.nom.localeCompare(b.nom));
+    return (
+      <>
+        <h2 className="dm-panel__title">{selection.nom}</h2>
+        <p className="dm-panel__sub">{membres(selection.personnes.length)}</p>
+        <Lignes gens={gens} moi={moi} avecDistance={false} />
+        <button type="button" className="dm-back" onClick={() => choisir(null)}>
+          {moi.position ? "Revenir aux plus proches" : "Toutes les communes"}
+        </button>
+      </>
+    );
+  }
+  if (moi.position) {
+    const proches = personnes
+      .filter((p) => p.id !== moi.id)
+      .sort((a, b) => (a.km ?? 0) - (b.km ?? 0))
+      .slice(0, 6);
+    return (
+      <>
+        <h2 className="dm-panel__title">Près de chez toi</h2>
+        <p className="dm-panel__sub">{moi.commune ? `Autour de ${moi.commune}` : "Les plus proches de toi"}</p>
+        {proches.length ? <Lignes gens={proches} moi={moi} avecDistance /> : personne}
+      </>
+    );
+  }
+  const triees = [...communes].sort((a, b) => b.personnes.length - a.personnes.length || a.nom.localeCompare(b.nom));
+  return (
+    <>
+      <h2 className="dm-panel__title">Les communes</h2>
+      <p className="dm-panel__sub">Touche une pastille pour voir qui y vit.</p>
+      {triees.length ? (
+        <div className="dm-communes">
+          {triees.map((g) => (
+            <button key={g.cle} type="button" className="dm-commune" onClick={() => choisir(g.cle)}>
+              <span>{g.nom}</span>
+              <b>{g.personnes.length}</b>
+            </button>
+          ))}
+        </div>
+      ) : (
+        personne
+      )}
+    </>
+  );
+}
+
+function Lignes({ gens, moi, avecDistance }: { gens: Personne[]; moi: Annuaire["moi"]; avecDistance: boolean }) {
+  return (
+    <div className="dm-rows">
+      {gens.map((p) => {
+        const cote = p.id === moi.id ? "C'est toi" : avecDistance && p.km !== null ? (p.km < 1 ? "Ta commune" : `${Math.round(p.km)} km`) : null;
+        const tags = p.competences.slice(0, 2).join(", ");
+        return (
+          <Link key={p.id} to={`/member/directory/${p.id}`} className="dm-row link-plain" data-testid="dir-map-row">
+            {p.avatar_url ? (
+              <img src={p.avatar_url} className="dm-row__face" alt="" loading="lazy" />
+            ) : (
+              <span className="dm-row__face" style={{ background: p.couleur }} aria-hidden="true">
+                {p.initiales}
+              </span>
+            )}
+            <span className="dm-row__text">
+              <b>{p.nom}</b>
+              {tags && <small>{tags}</small>}
+            </span>
+            {cote && <span className="dm-row__km">{cote}</span>}
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
+
+export function Epingle({ taille = 14 }: { taille?: number }) {
+  return (
+    <svg
+      width={taille}
+      height={taille}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z" />
+      <circle cx="12" cy="10" r="3" />
+    </svg>
+  );
+}

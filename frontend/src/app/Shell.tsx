@@ -108,7 +108,7 @@ export function Shell() {
         {/* L'Espace membre, en bas comme l'interrupteur de la v1, juste au-dessus de l'avatar. */}
         {me.data?.espace_membre && (
           <NavLink
-            to={ESPACE_MEMBRE.to}
+            to="/member"
             className={({ isActive }) => `${itemClass} mt-auto ${isActive ? actif : ""}`}
             aria-label={ESPACE_MEMBRE.label}
             title={ESPACE_MEMBRE.label}

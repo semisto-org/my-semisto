@@ -1,0 +1,40 @@
+// Leaflet 1.9.4 vendorisé pour la v1 (vendor/javascript/leaflet.js, build ESM),
+// importé tel quel par la carte de l'annuaire v2 : une seule copie dans le
+// dépôt, aucune dépendance npm de plus. Seule la surface utilisée est typée.
+declare module "*/vendor/javascript/leaflet.js" {
+  export type LatLngTuple = [number, number];
+  export interface Point {
+    x: number;
+    y: number;
+  }
+  export interface LatLngBounds {
+    readonly _bounds?: never;
+  }
+  export interface Layer {
+    addTo(target: Map | LayerGroup): this;
+  }
+  export interface Marker extends Layer {
+    on(event: string, fn: (e: { originalEvent?: KeyboardEvent }) => void): this;
+    getElement(): HTMLElement | undefined;
+  }
+  export interface LayerGroup extends Layer {
+    clearLayers(): this;
+  }
+  export interface Map {
+    setView(center: LatLngTuple, zoom: number): this;
+    fitBounds(bounds: LatLngBounds, options?: { padding?: [number, number]; maxZoom?: number }): this;
+    panTo(center: LatLngTuple): this;
+    invalidateSize(): this;
+    latLngToLayerPoint(latlng: LatLngTuple): Point;
+    on(event: string, fn: () => void): this;
+    off(event: string, fn: () => void): this;
+    remove(): this;
+  }
+  export function map(el: HTMLElement, options?: { zoomControl?: boolean; scrollWheelZoom?: boolean }): Map;
+  export function tileLayer(url: string, options?: { attribution?: string; maxZoom?: number }): Layer;
+  export function layerGroup(): LayerGroup;
+  export function divIcon(options: { className?: string; html?: string; iconSize?: [number, number]; iconAnchor?: [number, number] }): unknown;
+  export function marker(at: LatLngTuple, options?: { icon?: unknown; keyboard?: boolean; title?: string; riseOnHover?: boolean }): Marker;
+  export function latLngBounds(points: LatLngTuple[]): LatLngBounds;
+  export const control: { zoom(options?: { position?: string; zoomInTitle?: string; zoomOutTitle?: string }): Layer };
+}
