@@ -71,9 +71,12 @@ class OpenapiGenerator
             "delete" => op("Unsubscribe someone from a recording", path("id"), path("user_id"))
           },
           "/recordings/{id}/public_link" => {
-            "post" => op("Get (create or reactivate) the public link of a recording",
+            "post" => op("Get (create or reactivate) the public link of a recording. Like the screen: 404 unless you write in its " \
+                         "project; 422 not_shareable for what the public page cannot show (only a Document, a Message, " \
+                         "or an event with minutes); 403 impersonation_refused during an impersonation",
                          path("id"), query("include_comments", "boolean")),
-            "patch" => op("Deactivate or reactivate the public link (404 public_link_not_found if none)",
+            "patch" => op("Deactivate or reactivate the public link (404 public_link_not_found if none; 404 unless you write in its project; " \
+                          "reactivating checks again: 422 not_shareable; 403 impersonation_refused during an impersonation)",
                           path("id"), query("active", "boolean", nil, required: true))
           },
           "/recordings/{id}/up_next" => {

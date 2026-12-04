@@ -2718,6 +2718,8 @@ end
       post "my/member_home/directory_snooze", to: "my_member_homes#snooze_directory_invite"
       # v2 : les missions des Food Forest Heroes (Espace Membre, lot 5).
       get "my/missions", to: "my_missions#index"
+      get "my/missions/journey", to: "my_missions#journey"
+      patch "my/missions/week", to: "my_missions#week"
       get "my/missions/:id", to: "my_missions#show"
       post "my/missions/:id/interest", to: "my_missions#interest"
       delete "my/missions/:id/interest", to: "my_missions#withdraw_interest"
@@ -2734,6 +2736,9 @@ end
       post "my/experience/:id/messages/:relay_id", to: "my_experience#write", constraints: { id: /\d+/, relay_id: /\d+/ }
       get "my/experience/:id/attendance", to: "my_experience#attendance", constraints: { id: /\d+/ }
       put "my/experience/:id/attendance", to: "my_experience#save_attendance", constraints: { id: /\d+/ }
+      get "my/experience/:id/expenses", to: "my_experience#expenses", constraints: { id: /\d+/ }
+      post "my/experience/:id/expenses", to: "my_experience#create_expense", constraints: { id: /\d+/ }
+      delete "my/experience/:id/expenses/:expense_id", to: "my_experience#destroy_expense", constraints: { id: /\d+/, expense_id: /\d+/ }
       get "my/activities", to: "my_activities#index"
       get "my/activities/:id", to: "my_activities#show", constraints: { id: /\d+/ }
       post "my/activities/:id/sessions/:session_id/feedback", to: "my_activities#feedback", constraints: { id: /\d+/, session_id: /\d+/ }
@@ -2833,6 +2838,8 @@ end
       # v2: a project's « Transferts d'e-mails » and the reader of one forward.
       get "my/projects/:project_id/inboxes/:id", to: "my_project_inboxes#show"
       get "my/projects/:project_id/inbox_forwards/:id", to: "my_project_inboxes#forward"
+      # v2: « Ce que X a fait récemment », in the hub of X-Hub-Id.
+      get "people/:id/activity", to: "person_activities#show"
       get "my/projects/:project_id/cloud_links/new", to: "my_project_cloud_links#new"
       post "my/projects/:project_id/cloud_links", to: "my_project_cloud_links#create"
       get "my/projects/:project_id/cloud_links/:id", to: "my_project_cloud_links#show"
@@ -3137,6 +3144,7 @@ end
       get "my/academy/sessions/:id/feedbacks", to: "my_academy_session_feedbacks#show"
       post "my/academy/sessions/:id/feedbacks", to: "my_academy_session_feedbacks#create"
       get "my/meetings/:id", to: "my_meetings#show", constraints: { id: /\d+/ }
+      get "my/meetings/:id/meet_presence", to: "my_meetings#meet_presence", constraints: { id: /\d+/ }
       # v2 : ce que lit le composer d'événement (`/app/events/new`, `/app/events/:id/edit`).
       get "my/events/new", to: "my_events#new"
       get "my/events/:id/edit", to: "my_events#edit", constraints: { id: /\d+/ }

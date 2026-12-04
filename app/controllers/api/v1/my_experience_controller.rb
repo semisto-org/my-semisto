@@ -14,10 +14,10 @@ module Api
     class MyExperienceController < BaseController
       before_action -> { require_scope!(:projecto) }
       before_action :load_space
-      before_action :load_session, only: %i[show email conversation write attendance save_attendance]
+      before_action :load_session, only: %i[show email conversation write attendance save_attendance expenses create_expense destroy_expense]
       before_action :load_relay, only: %i[conversation write]
-      before_action :require_screen!, only: %i[email write]
-      before_action :refuse_impersonation!, only: %i[email write save_attendance]
+      before_action :require_screen!, only: %i[email write create_expense destroy_expense]
+      before_action :refuse_impersonation!, only: %i[email write save_attendance create_expense destroy_expense]
       rate_limit to: 10, within: 1.hour, only: :email, store: MySemisto::CarpoolingParticipants::Cadence, name: "experience-email",
                  by: -> { Current.user&.id || request.remote_ip },
                  with: -> { render_error("rate_limited", :too_many_requests, message: I18n.t("my_semisto.experience.email.too_many")) }
@@ -95,6 +95,55 @@ module Api
                        notice: I18n.t("my_semisto.experience.attendance.saved") }
       end
 
+      # Mes frais pour cette session (`ExperienceController#expenses`).
+      def expenses
+        render json: { experience_expenses: ExperienceExpensesScreen.new(@proposal).as_json }
+      end
+
+      # Encoder un frais (`#create_expense`) : son justificatif arrive par
+      # `POST /direct_uploads` (son `signed_id` dans `document`), image ou PDF de
+      # 15 Mo au plus. Un frais « non prévu » prévient la coordination.
+      def create_expense
+        planned = params[:planned_cost].to_s
+        unplanned = planned == "unplanned"
+        attrs = params.permit(:name, :supplier, :invoice_date).to_h.symbolize_keys
+        attrs[:name] = attrs[:name].to_s.squish.first(120).presence
+        attrs[:supplier] = attrs[:supplier].to_s.squish.first(120) # colonne NOT NULL : vide, jamais nil
+        expense = Expense.build_experience(proposal: @proposal, attributes: attrs.merge(amount_excl_vat_euros: params[:amount].to_s), unplanned: unplanned)
+        label = (@proposal.planned_costs[planned.to_i]&.dig("label") if planned.match?(/\A\d+\z/))
+        expense.name = label if expense.name.blank?
+        refus = {}
+        refus["planned_cost"] = t_exp("planned_required") unless unplanned || label
+        cents = expense.amount_excl_vat_cents.to_i
+        refus["amount"] = t_exp("amount_required") unless cents.positive?
+        refus["amount"] = t_exp("amount_too_high") if cents > EXPENSE_MAX_CENTS
+        refus["invoice_date"] = t_exp("date_invalid") unless invoice_date_ok?(params[:invoice_date])
+        blob = receipt_blob(refus)
+        return refuse_expense(refus) if refus.any?
+
+        expense.documents.attach(blob)
+        unless expense.save
+          return render_error("invalid_expense", :unprocessable_content, message: expense.errors.full_messages.to_sentence,
+                                                                         fields: expense.errors.attribute_names.map(&:to_s))
+        end
+
+        ExperienceMailer.unplanned_expense(expense).deliver_later if expense.experience_unplanned?
+        render json: { experience_expenses: ExperienceExpensesScreen.new(@proposal).as_json, notice: t_exp("created") }, status: :created
+      end
+
+      # Retirer un de mes frais (`#destroy_expense`), tant que la comptabilité ne
+      # l'a pas traité ; le journal garde la pièce, le motif et mon nom.
+      def destroy_expense
+        expense = ExperienceExpensesScreen.expenses_of(@proposal).find_by(id: params[:expense_id].to_s[/\A\d+\z/])
+        return render_not_found if expense.nil?
+        return render_error("locked", :unprocessable_content, message: t_exp("locked")) unless ExperienceExpensesScreen.removable?(expense)
+
+        expense.deletion_reason = I18n.t("finance_audit.deletion.by_trainer")
+        expense.journal_actor_name = expense.experience_trainer&.name
+        expense.destroy!
+        render json: { experience_expenses: ExperienceExpensesScreen.new(@proposal).as_json, notice: t_exp("destroyed") }
+      end
+
       private
 
       # Le fil d'un inscrit de CETTE activité, encore ouvert ; un autre relais → 404.
@@ -105,6 +154,41 @@ module Api
       end
 
       def impersonation? = Current.impersonation.present?
+
+      def t_exp(key) = I18n.t("my_semisto.experience.expenses.#{key}")
+
+      RECEIPT_MAX_BYTES = 15.megabytes
+      # Garde-fous d'un geste d'argent : un frais de plus de 100 000 €, ou daté
+      # d'avant 2000 ou de plus d'un an à venir, est une faute de frappe.
+      EXPENSE_MAX_CENTS = 100_000 * 100
+
+      def invoice_date_ok?(value)
+        return true if value.blank?
+
+        date = Date.iso8601(value.to_s)
+        date >= Date.new(2000, 1, 1) && date <= 1.year.from_now.to_date
+      rescue Date::Error
+        false
+      end
+
+      # Le justificatif : un envoi direct à MOI, pas encore attaché ailleurs,
+      # image ou PDF de 15 Mo au plus (la borne de la v1).
+      def receipt_blob(refus)
+        return refus["document"] = t_exp("document_required") if params[:document].blank?
+
+        blob = ApiDirectUpload.blob_for!(params[:document], user: Current.user, hub: Current.hub)
+        if ActiveStorage::Attachment.exists?(blob_id: blob.id) || blob.byte_size > RECEIPT_MAX_BYTES ||
+           !blob.content_type.to_s.match?(%r{\A(image/|application/pdf\z)})
+          return refus["document"] = t_exp("document_invalid")
+        end
+        blob
+      rescue ApiDirectUpload::Refused
+        refus["document"] = t_exp("document_invalid")
+      end
+
+      def refuse_expense(refus)
+        render_error("invalid_expense", :unprocessable_content, message: refus.values.join(" "), fields: refus.keys)
+      end
 
       def refuse_impersonation!
         return if performed? || !impersonation?

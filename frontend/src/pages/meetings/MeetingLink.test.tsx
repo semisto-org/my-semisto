@@ -1,0 +1,173 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeQueryClient, routes } from "../../app/App";
+import type { MeetingPage } from "../../api/meetings";
+import { repondreSommaireVide } from "../../test/sommaireVide";
+
+const ME = {
+  me: {
+    id: 1, name: "Léa Martin", first_name: "Léa", last_name: "Martin", email: "lea@exemple.org", kind: "member",
+    current_hub: { id: 1, name: "Semisto Wallonie" },
+    hubs: [{ id: 1, name: "Semisto Wallonie", role: "member", default: true }],
+    grants: [],
+  },
+};
+
+const BASE: MeetingPage = {
+  id: 40,
+  title: "Réunion d'équipe : novembre",
+  url_v1: "/schedule_entries/40",
+  project: { id: 11, name: "Coordination", url: "/app/projets/11" },
+  when_label: null, location: "Salle du verger", video_url: null, meeting_link_offer: { available: true }, meet_presence: false, notes_html: null, cancelled: null,
+  meeting_mode: true,
+  can_organize: false,
+  can_write: true,
+  people: [],
+  my_note: null,
+  task_targets: null,
+  owner_options: [{ id: 1, name: "Léa Martin" }, { id: 2, name: "Tom Exemple" }],
+  status: "upcoming",
+  type: null, previous: null, next: null,
+  organizers: ["Léa Martin"], participants: ["Léa Martin", "Tom Exemple"], attendees: [],
+  agenda: [],
+  meeting_notes: [], actions: [], minutes: null, minutes_gestures: null,
+  creator: null, recurrence_label: null, ended_times: null, type_links: [], last_time: null, transcript: null,
+  comments: [], comments_closed: false, can_comment: false, thread_separators: [], boosts: [], can_boost: false, proposals: null,
+  subscription: { sentence: "Personne ne sera prévenu quand quelqu'un commentera.", subscribers: [], subscribed: false, can_subscribe: false, candidates: [] },
+};
+
+// A small server: the page reads the meeting; « Obtenir un lien Google Meet »
+// puts the room's address in the place, or is refused with `refus`.
+function serve(page: Partial<MeetingPage> = {}, refus: [number, string] | null = null) {
+  const state: MeetingPage = { ...structuredClone(BASE), ...page };
+  const posts: string[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
+      const ok = (corps: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(corps), { status: s }));
+      if (url.endsWith("/me")) return ok(ME);
+      const sommaire = repondreSommaireVide(url);
+      if (sommaire) return sommaire;
+      const path = url.replace(/^\/api\/v1/, "");
+      const method = init.method ?? "GET";
+      if (method === "GET" && path === "/my/meetings/40") return ok({ meeting: structuredClone(state) });
+      if (method === "GET" && path === "/my/meetings/40/meet_presence") {
+        posts.push(path);
+        return ok({ meet_presence: { count: 3 } });
+      }
+      if (method === "POST" && path === "/recordings/40/meeting_link") {
+        posts.push(path);
+        if (refus) return ok({ error: { code: refus[1] } }, refus[0]);
+        state.video_url = "https://meet.google.com/abc-defg-hij";
+        state.meeting_link_offer = null;
+        return ok({});
+      }
+      return ok({ error: { code: "not_found" } }, 404);
+    }),
+  );
+  return posts;
+}
+
+function renderPage() {
+  render(
+    <QueryClientProvider client={makeQueryClient()}>
+      <RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/meetings/40"] })} />
+    </QueryClientProvider>,
+  );
+}
+
+function press(el: HTMLElement) {
+  el.focus();
+  fireEvent.click(el);
+}
+
+// Le presse-papiers seul : remplacer tout `navigator` éteindrait `onLine`, et
+// le client de requêtes se croirait hors ligne.
+function presse(clipboard: { writeText: (t: string) => Promise<void> }) {
+  Object.defineProperty(navigator, "clipboard", { value: clipboard, configurable: true });
+}
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("The Google Meet link", () => {
+  it("a participant who is not an organizer gets the link on demand; « Rejoindre » takes its place and the focus", async () => {
+    const posts = serve();
+    renderPage();
+    const bouton = await screen.findByRole("button", { name: "Obtenir un lien Google Meet" });
+    expect(posts).toEqual([]); // never automatic
+    press(bouton);
+    const rejoindre = await screen.findByRole("link", { name: /Rejoindre/ });
+    expect(rejoindre).toHaveAttribute("href", "https://meet.google.com/abc-defg-hij");
+    await waitFor(() => expect(rejoindre).toHaveFocus());
+    expect(screen.getByTestId("meeting-announce")).toHaveTextContent("Lien Google Meet créé et posé dans le lieu.");
+    expect(screen.queryByRole("button", { name: "Obtenir un lien Google Meet" })).toBeNull();
+    expect(posts).toEqual(["/recordings/40/meeting_link"]);
+  });
+
+  it("Google not connected yet: no button, the reason in words", async () => {
+    const posts = serve({ meeting_link_offer: { available: false } });
+    renderPage();
+    expect(await screen.findByTestId("meeting-link-unavailable")).toHaveTextContent("Visio Google pas encore branchée");
+    expect(screen.queryByRole("button", { name: "Obtenir un lien Google Meet" })).toBeNull();
+    expect(posts).toEqual([]);
+  });
+
+  it("no offer, no button (a link already there, a cancelled or ended event)", async () => {
+    serve({ meeting_link_offer: null });
+    renderPage();
+    await screen.findByText("Salle du verger");
+    expect(screen.queryByRole("button", { name: "Obtenir un lien Google Meet" })).toBeNull();
+    expect(screen.queryByTestId("meeting-link-unavailable")).toBeNull();
+  });
+
+  it("a refusal from Google is said in an alert that takes the focus; the button stays", async () => {
+    serve({}, [502, "google_meet_error"]);
+    renderPage();
+    press(await screen.findByRole("button", { name: "Obtenir un lien Google Meet" }));
+    const alerte = await screen.findByRole("alert");
+    expect(alerte).toHaveTextContent("Google n'a pas pu créer la salle de visio.");
+    await waitFor(() => expect(alerte).toHaveFocus());
+    expect(screen.getByRole("button", { name: "Obtenir un lien Google Meet" })).toBeInTheDocument();
+  });
+
+  it("« Copier le lien » next to « Rejoindre » copies the visio link and says so", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    presse({ writeText });
+    serve({ video_url: "https://meet.google.com/abc-defg-hij", meeting_link_offer: null });
+    renderPage();
+    const copie = await screen.findByTestId("meeting-copy-join");
+    expect(copie).toHaveAccessibleName("Copier le lien de la visio");
+    press(copie);
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith("https://meet.google.com/abc-defg-hij"));
+    await waitFor(() => expect(screen.getByTestId("meeting-announce")).toHaveTextContent("Lien de la visio copié."));
+  });
+
+  it("a refused copy gives the link in words, in an alert", async () => {
+    presse({ writeText: vi.fn().mockRejectedValue(new Error("non")) });
+    serve({ video_url: "https://meet.google.com/abc-defg-hij", meeting_link_offer: null });
+    renderPage();
+    const copie = await screen.findByTestId("meeting-copy-join");
+    expect(copie).toHaveAccessibleName("Copier le lien de la visio");
+    press(copie);
+    expect(await screen.findByRole("alert")).toHaveTextContent("La copie n'a pas abouti : le lien de la visio est https://meet.google.com/abc-defg-hij");
+  });
+
+  it("« N en ligne » is read only during the slot of a Google Meet meeting", async () => {
+    const lus = serve({ video_url: "https://meet.google.com/abc-defg-hij", meeting_link_offer: null, meet_presence: true });
+    renderPage();
+    expect(await screen.findByTestId("meet-presence-count")).toHaveTextContent("3 en ligne dans la visio Google Meet");
+    expect(lus).toEqual(["/my/meetings/40/meet_presence"]);
+    cleanup();
+
+    const aucun = serve({ video_url: "https://meet.google.com/abc-defg-hij", meeting_link_offer: null, meet_presence: false });
+    renderPage();
+    await screen.findByRole("link", { name: /Rejoindre/ });
+    expect(screen.queryByTestId("meet-presence-count")).toBeNull();
+    expect(aucun).toEqual([]);
+  });
+});

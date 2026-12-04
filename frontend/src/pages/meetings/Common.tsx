@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { ApiError } from "../../api/client";
-import { focus } from "../academy/CadreAcademy";
+import { bouton, focus } from "../academy/CadreAcademy";
 
 // Shared bits of the meeting screens: the breadcrumb, the load states and the
 // dates read from the API.
@@ -113,6 +113,10 @@ export function refusal(error: unknown): string {
       return "La réunion a changé d'état entre-temps : la page vient d'être relue.";
     case "not_a_meeting":
       return "Cet événement n'est plus en mode réunion.";
+    case "not_shareable":
+      return "Il n'y a pas encore de compte rendu à montrer : écris-le d'abord, puis obtiens le lien.";
+    case "public_link_not_found":
+      return "Ce lien public n'existe plus : la page vient d'être relue.";
     case "pause_not_coverable":
       return "Une pause ne se marque pas traitée.";
     case "not_found":
@@ -131,6 +135,14 @@ export function refusal(error: unknown): string {
       return "Cette action n'a pas encore de tâche : la page vient d'être relue.";
     case "name_missing":
       return "Donne un nom à la nouvelle liste.";
+    case "meeting_link_exists":
+      return "Cette réunion a déjà un lien de visio : la page vient d'être relue.";
+    case "google_meet_unavailable":
+      return "La visio Google n'est pas encore branchée. Colle ton lien dans le champ Lieu en attendant.";
+    case "rate_limited":
+      return "Trop de demandes d'affilée. Réessaie dans quelques minutes.";
+    case "google_meet_error":
+      return "Google n'a pas pu créer la salle de visio. Réessaie dans un instant, ou colle ton lien dans le champ Lieu.";
     default:
       return "Le geste n'a pas pu aboutir. Réessaie dans un instant.";
   }
@@ -205,5 +217,24 @@ export function UsefulLinks({ id, links }: { id: string; links: { id: number; la
         ))}
       </ul>
     </section>
+  );
+}
+
+// « Copier le lien » sans l'ouvrir, pour le coller ailleurs (v1
+// `shared/_copy_icon_button` à côté de « Rejoindre »). L'issue s'annonce ; un
+// navigateur qui refuse la copie le dit, sans bloquer le reste.
+export function CopierLeLien({ url, quoi, feedback, testId, focusName }: { url: string; quoi: string; feedback: Feedback; testId: string; focusName?: string }) {
+  const copier = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      feedback.announce(`Lien ${quoi} copié.`);
+    } catch {
+      feedback.refuse(`La copie n'a pas abouti : le lien ${quoi} est ${url}`);
+    }
+  };
+  return (
+    <button type="button" data-focus={focusName} aria-label={`Copier le lien ${quoi}`} onClick={() => void copier()} className={`${bouton} border border-loam-900/15 bg-white text-loam-700`} data-testid={testId}>
+      Copier le lien
+    </button>
   );
 }

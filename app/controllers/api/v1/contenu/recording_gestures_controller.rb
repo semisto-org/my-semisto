@@ -6,6 +6,10 @@ module Api
       # liste « À suivre ». Polymorphes par conception, comme leurs pendants web
       # (`recordings#close_comments`, `subscriptions`, `public_links`, `my_tasks`).
       class RecordingGesturesController < BaseController
+        # Un lien public ouvre la chose au dehors : ce geste se fait en son nom
+        # propre, jamais pendant une prise d'identité (ni l'ouvrir, ni le rouvrir).
+        before_action :refuse_impersonation!, only: %i[create_public_link update_public_link]
+
         # ISC-160 — clore les commentaires : le fil reste lisible, plus personne
         # n'ajoute. La règle vit à la naissance d'un Comment (spine).
         def close_comments
@@ -49,6 +53,12 @@ module Api
         # hors connexion, on ne le frappe pas sur un projet qu'on ne fait que lire.
         def create_public_link
           recording = visible_recordings.active.find(params[:id])
+          # L'écran ne l'offre que pour ce que la page publique sait montrer
+          # (`Public::RecordingsController.shareable?`) : l'API pas plus. (Qui ne
+          # fait que lire le projet n'atteint pas ce recording : `visible_recordings`
+          # est borné aux projets où l'on écrit.)
+          return render_error("not_shareable", :unprocessable_content, type: recording.recordable_type) unless Public::RecordingsController.shareable?(recording)
+
           link = PublicLink.publish!(recording, creator: Current.user, include_comments: params[:include_comments])
           render json: public_link_json(link), status: :created
         end
@@ -58,7 +68,14 @@ module Api
           recording = visible_recordings.find(params[:id])
           link = recording.public_link or return render_error("public_link_not_found", :not_found)
           params.require(:active)
-          bool(params[:active]) ? link.reactivate! : link.deactivate!
+          if bool(params[:active])
+            # Rouvrir, c'est republier : même garde qu'à la création.
+            return render_error("not_shareable", :unprocessable_content, type: recording.recordable_type) unless Public::RecordingsController.shareable?(recording)
+
+            link.reactivate!
+          else
+            link.deactivate!
+          end
           render json: public_link_json(link.reload)
         end
 
@@ -79,6 +96,12 @@ module Api
         end
 
         private
+
+        def refuse_impersonation!
+          return if performed? || Current.impersonation.nil?
+
+          render_error("impersonation_refused", :forbidden, message: I18n.t("public_links.impersonation_refused"))
+        end
 
         def subscriber_target(recording)
           recording.bucket.mentionable_users.find_by(id: params.require(:user_id))

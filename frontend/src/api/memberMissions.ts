@@ -155,3 +155,38 @@ export function useGesteMission(id: number) {
     },
   });
 }
+
+// ── « Mon parcours » (GET /my/missions/journey, PATCH /my/missions/week) ─────
+// app/models/parcours_du_hero.rb : le niveau, le compteur, « Ma semaine », les
+// mercis, les badges, les écussons et les missions vécues. Page personnelle.
+
+export type Parcours = {
+  niveau: { cle: string | null; nom: string; texte: string };
+  niveaux: { cle: string; nom: string; atteint: boolean }[];
+  prochain: string | null;
+  compteur: { nombre: number; libelle: string; aide: string };
+  semaine: { intention: string | null; email_du_lundi: boolean };
+  mercis: { total: number; lignes: { texte: string; note: string | null }[] };
+  badges: { gagnes: number; total: number; liste: { cle: string; nom: string; comment: string; gagne: boolean; le: string | null }[] };
+  ecussons: { mission_id: number; titre: string; alt: string; image: string }[];
+  missions: { id: number; titre: string; periode: string }[];
+  prive: string;
+};
+
+const cleParcours = [...cle, "journey"];
+
+export function useParcours() {
+  return useQuery<Parcours>({
+    queryKey: cleParcours,
+    queryFn: ({ signal }) => api<{ member_journey: Parcours }>("/my/missions/journey", { signal }).then((r) => r.member_journey),
+  });
+}
+
+export function useMaSemaine() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (corps: { week_intention: string; heroes_weekly_email: boolean }) =>
+      api<{ member_journey: Parcours; notice: string }>("/my/missions/week", { method: "PATCH", body: corps }),
+    onSuccess: (r) => client.setQueryData(cleParcours, r.member_journey),
+  });
+}

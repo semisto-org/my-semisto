@@ -10,6 +10,12 @@ module Api
       # prédicats que l'écran (`RecordingsController#garde_du_playbook`).
       before_action :garde_du_playbook, except: %i[index create]
 
+      # Chaque lien de visio crée une salle chez Google : au-delà de 10 en 10
+      # minutes par personne, c'est une boucle, pas un geste.
+      rate_limit to: 10, within: 10.minutes, only: :meeting_link, store: GoogleMeet::Cadence, name: "lien_visio",
+                 by: -> { Current.user&.id || request.remote_ip },
+                 with: -> { render_error("rate_limited", :too_many_requests, message: I18n.t("meeting_link.erreur_cadence")) }
+
       BUILDERS = {
         "MessageBoard" => ->(_p) { MessageBoard.new },
         "Message" => ->(p) { Message.new(category: p[:category]) },
