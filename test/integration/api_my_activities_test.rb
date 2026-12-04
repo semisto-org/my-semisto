@@ -378,7 +378,8 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     contacter(a, participant_id: dominique.id, message: "  ")
     assert_response :unprocessable_content
     assert_equal "empty_message", body.dig("error", "code")
-    [ ailleurs, sacha, moi ].each do |cible|
+    sans_covoit = passager(a, "Noa", carpooling: "none")
+    [ ailleurs, sacha, moi, sans_covoit ].each do |cible|
       contacter(a, participant_id: cible.id, message: "Bonjour")
       assert_response :not_found
     end
@@ -410,5 +411,28 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     assert_equal "impersonation_refused", body.dig("error", "code")
     assert_no_enqueued_emails { contacter(a, participant_id: dominique.id, message: "Bonjour") }
     assert_response :forbidden
+  end
+
+  test "le relais : un geste de l'écran, jamais d'un jeton ; 10 messages par 10 minutes" do
+    a = enroll(create_activity("Welcome Day", Date.new(2026, 11, 8), Date.new(2026, 11, 8)))
+    dominique = passager(a, "Dominique", carpooling: "offering")
+    jeton = ApiToken.create!(user: @user, name: "projecto-#{SecureRandom.hex(3)}", scopes: %w[projecto])
+    assert_no_enqueued_emails do
+      post "/api/v1/my/activities/#{a.id}/carpooling/contact", params: { participant_id: dominique.id, message: "Bonjour" },
+                                                               headers: { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s }, as: :json
+    end
+    assert_response :forbidden
+    assert_equal "screen_only", body.dig("error", "code")
+
+    MySemisto::CarpoolingParticipants::Cadence.backend = ActiveSupport::Cache::MemoryStore.new
+    10.times do
+      contacter(a, participant_id: dominique.id, message: "")
+      assert_response :unprocessable_content
+    end
+    assert_no_enqueued_emails { contacter(a, participant_id: dominique.id, message: "Bonjour") }
+    assert_response :too_many_requests
+    assert_equal "rate_limited", body.dig("error", "code")
+  ensure
+    MySemisto::CarpoolingParticipants::Cadence.backend = nil
   end
 end
