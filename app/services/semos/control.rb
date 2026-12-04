@@ -134,17 +134,26 @@ module Semos
     def beyond_envelopes
       ids = candidates.map(&:id).to_set
       buckets = candidates.filter_map { _1.recording&.bucket_id }.uniq
-      Mission.where(project_id: buckets).where.not(hours_envelope: nil).flat_map do |mission|
-        sheets = mission.contributions.sheets
-        sheets.group_by { |s| mission.envelope_period_for(s.worked_on)&.first }.flat_map do |_period, list|
-          used = 0
-          list.filter_map do |sheet|
-            used += sheet.hours
-            next unless used > mission.hours_envelope && ids.include?(sheet.id)
-            [ sheet, { mission: mission.title, envelope: hours_text(mission.hours_envelope),
-                       period: envelope_period_text(mission, sheet.worked_on) } ]
-          end
+      Mission.where(hub_id: hub.id, project_id: buckets).where("hours_envelope IS NOT NULL OR envelope_before_raise IS NOT NULL").flat_map do |mission|
+        envelope_usage(mission).filter_map do |sheet, used|
+          envelope = mission.envelope_for(sheet.user_id)
+          next unless envelope && used > envelope && ids.include?(sheet.id)
+          # `mission_id`, `limit` et `excess` (de combien la ligne dépasse) : de
+          # quoi décider plus tard si le signalement peut se lever
+          # (`envelope_liftable?`).
+          [ sheet, { mission: mission.title, envelope: hours_text(envelope), period: envelope_period_text(mission, sheet.worked_on),
+                     mission_id: mission.id, limit: envelope.to_s, excess: [ used - envelope, sheet.hours ].min.to_s } ]
         end
+      end
+    end
+
+    # Chaque ligne de la mission, avec les heures cumulées de sa période
+    # jusqu'à elle comprise (dans l'ordre où elles ont été données).
+    def envelope_usage(mission)
+      @envelope_usage ||= {}
+      @envelope_usage[mission.id] ||= mission.contributions.sheets.group_by { |s| mission.envelope_period_for(s.worked_on)&.first }.flat_map do |_period, list|
+        used = 0
+        list.map { |sheet| [ sheet, used += sheet.hours ] }
       end
     end
 
@@ -166,12 +175,49 @@ module Semos
     # la personne a corrigé son pointage (heures réduites, doublon retiré,
     # ligne repassée en « Facturable » ou mise à la corbeille). Ce qui reste dû
     # est crédité cette nuit.
+    #
+    # Un dépassement d'enveloppe est plus strict (revue de sécurité de #206,
+    # `envelope_liftable?`) : seule sa ligne, ou l'agrandissement d'une AUTRE
+    # personne, le lève. Celle qui agrandit (ou retire) l'enveloppe voit ses
+    # propres heures mesurées contre l'enveloppe d'avant (`Mission#envelope_for`) :
+    # son signalement tient, et une ligne retirée puis repointée est signalée
+    # à nouveau.
     def lift!(found)
       keys = found.keys.to_set { |sheet, kind| [ sheet.id, kind ] }
-      SemosFlag.pending.where(hub_id: hub.id).where.not(timesheet_id: nil).to_a.count do |flag|
+      SemosFlag.pending.where(hub_id: hub.id).where.not(timesheet_id: nil).includes(:timesheet).to_a.count do |flag|
         next false if keys.include?([ flag.timesheet_id, flag.kind ])
+        next false if flag.kind == "mission_envelope" && !envelope_liftable?(flag)
         flag.update!(status: "lifted")
       end
+    end
+
+    # Un dépassement d'enveloppe ne se lève que pour deux raisons :
+    #   (a) sa ligne a changé : retirée, supprimée, passée en « Facturable »,
+    #       ou réduite d'au moins le dépassement constaté au signalement
+    #       (`data.excess`). Ce calcul ne dépend de rien au niveau de la
+    #       mission (durée, période, projet) : seulement de la ligne ;
+    #   (b) l'enveloppe de la personne a grandi, par l'agrandissement d'une
+    #       AUTRE personne, et la ligne y rentre.
+    # Rien d'autre ne le lève : quelqu'un d'autre le valide (`SemosFlag#clear!`).
+    #
+    # Un signalement d'avant `mission_id` (posé avant le déploiement de #206)
+    # ne se lève que si sa ligne quitte les lignes à créditer (retirée,
+    # supprimée, facturable) ; sinon un « Ok » à la main.
+    def envelope_liftable?(flag)
+      sheet = flag.timesheet
+      return true if sheet.nil? || candidates.none? { _1.id == sheet.id }
+      return false if flag.data["mission_id"].nil?
+
+      excess = flag.data["excess"].presence&.to_d
+      return true if excess && flag.hours && sheet.hours <= flag.hours - excess
+
+      mission = Mission.where(hub_id: hub.id).find_by(id: flag.data["mission_id"])
+      used = mission && envelope_usage(mission).find { |s, _| s.id == sheet.id }&.last
+      return false if used.nil?
+      envelope = mission.envelope_for(sheet.user_id)
+      at_flag = flag.data["limit"].presence&.to_d
+      grown = envelope.nil? || (at_flag && envelope > at_flag)
+      grown && (envelope.nil? || used <= envelope)
     end
 
     # La chaîne se vérifie à nouveau (quelqu'un a remis la base d'aplomb) :
@@ -194,8 +240,41 @@ module Semos
         MySemistoMailer.semos_flagged(member: member, flag_ids: list.map(&:id)).deliver_later
       end
       envelope, others = flags.partition { _1.kind == "mission_envelope" }
-      reviewers.each { |reviewer| SemosMailer.flags_to_review(user: reviewer, hub: hub, flag_ids: others.map(&:id)).deliver_later } if others.any?
-      envelope_missions(envelope).each { |mission, list| MissionMailer.envelope_to_review(mission, list.map(&:id)).deliver_later }
+      to_finance = Hash.new { |h, k| h[k] = [] }
+      to_admins = Hash.new { |h, k| h[k] = [] }
+      others.each { |flag| route(flag, to_finance, to_admins) }
+      envelope_missions(envelope).each do |mission, list|
+        referent = mission.referent
+        list.each do |flag|
+          if referent&.email.present? && !flag.owner_ids.include?(referent.user&.id)
+            to_admins[[ mission, [ referent.email ] ]] << flag # le référent, comme avant
+          elsif referent.nil? && (admins = flag.other_hub_admins).any?
+            to_admins[[ mission, admins.map(&:email_address) ]] << flag
+          else
+            route(flag, to_finance, to_admins, mission: mission)
+          end
+        end
+      end
+      to_finance.each { |reviewer, list| SemosMailer.flags_to_review(user: reviewer, hub: hub, flag_ids: list.map(&:id)).deliver_later }
+      to_admins.each do |(mission, emails), list|
+        if mission
+          MissionMailer.envelope_to_review(mission, list.map(&:id), to: emails).deliver_later
+        else
+          User.where(email_address: emails).each { SemosMailer.flags_to_review(user: _1, hub: hub, flag_ids: list.map(&:id), fallback: true).deliver_later }
+        end
+      end
+    end
+
+    # Personne ne relit ses propres heures : on ne les lui demande pas. Le
+    # signalement va au groupe de pilotage sans la personne ; s'il n'y a
+    # personne d'autre, aux admins du hub sans elle (depuis la mission pour
+    # un dépassement d'enveloppe, où ils peuvent dire ok).
+    def route(flag, to_finance, to_admins, mission: nil)
+      if (finance = flag.other_finance_reviewers).any?
+        finance.each { to_finance[_1] << flag }
+      elsif (admins = flag.other_hub_admins).any?
+        to_admins[[ mission, admins.map(&:email_address).sort ]] << flag
+      end
     end
 
     def envelope_period_text(mission, date)
@@ -207,12 +286,6 @@ module Semos
       return {} if flags.empty?
       by_project = flags.group_by { _1.timesheet&.recording&.bucket_id }
       Mission.where(project_id: by_project.keys.compact).to_h { [ _1, by_project[_1.project_id] ] }
-    end
-
-    # Le groupe de pilotage : qui a le droit Finances dans ce hub.
-    def reviewers
-      User.where(id: InterfaceGrant.where(interface: "financio", hub_id: [ hub.id, nil ]).select(:user_id))
-          .where.not(email_address: [ nil, "" ])
     end
 
     def hours_text(hours) = ActiveSupport::NumberHelper.number_to_rounded(hours, precision: 2, strip_insignificant_zeros: true, separator: ",")

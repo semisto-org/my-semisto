@@ -15,8 +15,12 @@
   </div>
 <% end %>
 
+<% if @fallback %>
+  <p style="<%= tn_mail(:intro) %>" data-testid="semos-flags-no-reviewer"><%= t("semos.flags.mailer.to_review.no_reviewer") %></p>
+<% end %>
+
 <p style="margin:20px 0;">
-  <%= link_to t("semos.flags.mailer.to_review.button"), @url, style: tn_mail(:bouton) %>
+  <%= link_to t(@fallback ? "semos.flags.mailer.to_review.button_settings" : "semos.flags.mailer.to_review.button"), @url, style: tn_mail(:bouton) %>
 </p>
 
-<p style="<%= tn_mail(:meta) %>"><%= t("semos.flags.mailer.to_review.footer") %></p>
+<p style="<%= tn_mail(:meta) %>"><%= t(@fallback ? "semos.flags.mailer.to_review.footer_admin" : "semos.flags.mailer.to_review.footer") %></p>

@@ -388,11 +388,14 @@ export type FinancesSemos = {
   kpis?: { key: "circulation" | "pot" | "ratio" | "floor"; label: string; value: string; sub: string | null; good: boolean }[];
   chain?: { ok: boolean; text: string };
   flags?: {
-    labels: Record<"title" | "hint" | "empty" | "clear" | "reject" | "note_label" | "note_placeholder" | "reject_submit" | "reviewed_title", string>;
+    labels: Record<"title" | "hint" | "empty" | "clear" | "reject" | "note_label" | "note_placeholder" | "reject_submit" | "reviewed_title" | "own" | "own_alone", string>;
     cleared: string;
     rejected: string;
     note_required: string;
-    to_review: { id: number; user: string; line: string; reason: string }[];
+    // `own` : la ligne est celle de la personne qui regarde. Elle la voit, sans
+    // geste : quelqu'un d'autre décide (le serveur refuse en 403 `own_flag`).
+    // `alone` : personne d'autre n'a le droit Finances.
+    to_review: { id: number; user: string; line: string; reason: string; own: boolean; alone: boolean }[];
     reviewed: { id: number; user: string; line: string; cleared: boolean; decision: string }[];
   };
   months?: {
