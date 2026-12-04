@@ -120,6 +120,7 @@ import { MarketplaceOrders } from "../pages/marketplace/MarketplaceOrders";
 import { Messagerie } from "../pages/messagerie/Messagerie";
 import { MesNotes } from "../pages/MesNotes";
 import { MesTaches } from "../pages/MesTaches";
+import { MesBrouillons } from "../pages/MesBrouillons";
 import { PourToi } from "../pages/PourToi";
 import { NouveauProjet } from "../pages/NouveauProjet";
 import { Projets } from "../pages/Projets";
@@ -207,6 +208,7 @@ export const routes = [
       { path: "my/timesheets", element: <MesHeures /> },
       { path: "my/activity", element: <MonActivite /> },
       { path: "bookmarks", element: <Signets /> },
+      { path: "brouillons", element: <MesBrouillons /> },
       { path: "account", element: <CompteProfil /> },
       { path: "account/password", element: <CompteMotDePasse /> },
       { path: "account/language", element: <CompteLangue /> },

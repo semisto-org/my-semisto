@@ -13,12 +13,12 @@ import {
   type Maillon,
 } from "../../api/documents";
 import { useMesProjets } from "../../api/myProjects";
-import { lienDuDocument, lienNouveauDocument } from "../../api/projectDocument";
+import { lienBrouillonDocument, lienDuDocument, lienNouveauDocument } from "../../api/projectDocument";
 import { lienDuLienCloud, lienNouveauLienCloud } from "../../api/projectCloudLink";
 import { lienModifierDossier, lienNouveauDossier } from "../../api/projectFolder";
 import { lienDuFichier, lienEnvoyerFichiers } from "../../api/projectUpload";
 import { dateLongue, heure, ilYa } from "../../lib/dates";
-import { ouvrirBrouillon, ouvrirProjet, ouvrirRecording } from "../../lib/v1";
+import { ouvrirProjet, ouvrirRecording } from "../../lib/v1";
 import { useAnnonceDArrivee } from "./annonceDArrivee";
 import { DocumentsEnTete } from "./DocumentsEnTete";
 
@@ -314,7 +314,7 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
 
         {avis?.(courant.id)}
 
-        {miens.length > 0 && <ContinuerLaRedaction brouillons={miens} />}
+        {miens.length > 0 && <ContinuerLaRedaction brouillons={miens} lien={(b) => lienBrouillonDocument(projetId, courant.id, b)} />}
 
         <div className="flex flex-wrap items-center gap-3">
           <label className="flex min-w-0 flex-1 basis-56 items-center">
@@ -485,7 +485,7 @@ const texteSeul = (html: string) => {
 };
 
 // « Continuer la rédaction… » : mes brouillons de ce dossier, comme en v1.
-function ContinuerLaRedaction({ brouillons }: { brouillons: Brouillon[] }) {
+function ContinuerLaRedaction({ brouillons, lien }: { brouillons: Brouillon[]; lien: (id: number) => string }) {
   return (
     <section aria-labelledby="t-brouillons" className="rounded-xl border border-brand-200 bg-brand-50 p-4">
       <h3 id="t-brouillons" className="m-0 text-sm font-bold text-brand-800">
@@ -494,12 +494,12 @@ function ContinuerLaRedaction({ brouillons }: { brouillons: Brouillon[] }) {
       <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0">
         {brouillons.map((b) => (
           <li key={b.id} className="flex flex-wrap items-baseline gap-x-2">
-            <a
-              href={ouvrirBrouillon(b.id)}
+            <Link
+              to={lien(b.id)}
               className="inline-flex min-h-11 items-center font-bold text-loam-900 [overflow-wrap:anywhere] hover:underline focus-visible:outline-2 focus-visible:outline-brand-600"
             >
               {b.title?.trim() || "Sans titre"}
-            </a>
+            </Link>
             {b.scheduled && b.publish_at && (
               <span className="text-sm text-brand-700">
                 Publication le {dateLongue(b.publish_at).toLowerCase()} à {heure(b.publish_at)}

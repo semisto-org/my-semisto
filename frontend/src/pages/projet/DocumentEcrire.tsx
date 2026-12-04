@@ -12,6 +12,7 @@ import {
   type DocumentDuProjet,
   type NouveauDocument as Envoi,
 } from "../../api/projectDocument";
+import { champDateHeure } from "../../lib/dates";
 import { ouvrirRecording } from "../../lib/v1";
 import { type EditeurHandle } from "../messagerie/EditeurRiche";
 import { texteDe } from "../messagerie/riche";
@@ -52,7 +53,9 @@ export function NouveauDocument() {
   const valide = Number.isInteger(projetId) && projetId > 0;
   const [params] = useSearchParams();
   const dossierDemande = params.get("dossier");
-  const requete = useComposeurDocument(projetId, dossierDemande);
+  // « Continuer la rédaction » : mon brouillon rouvert ici (`?brouillon=`).
+  const brouillonDemande = params.get("brouillon");
+  const requete = useComposeurDocument(projetId, dossierDemande, brouillonDemande);
   const h1 = useRef<HTMLHeadingElement>(null);
   // Arriver sur l'écran pose le focus sur son titre (navigation dans l'app).
   useEffect(() => h1.current?.focus(), []);
@@ -70,12 +73,14 @@ export function NouveauDocument() {
           texte={
             refus?.code === "read_only_project"
               ? "Tu lis ce projet sans pouvoir y écrire : tu ne peux pas y publier de document."
-              : "Ce dossier est introuvable, ou tu n'y as pas accès."
+              : brouillonDemande
+                ? "Ce brouillon est introuvable : il a peut-être déjà été publié ou supprimé."
+                : "Ce dossier est introuvable, ou tu n'y as pas accès."
           }
         />
       ) : c ? (
         <>
-          <Entete retour={retour} retourLibelle={c.vault.title} projet={c.project.name} titre="Nouveau document" h1={h1} />
+          <Entete retour={retour} retourLibelle={c.vault.title} projet={c.project.name} titre={c.draft ? "Reprendre le brouillon" : "Nouveau document"} h1={h1} />
           <FormulaireNouveau projetId={projetId} retour={retour} composeur={c} />
         </>
       ) : (
@@ -95,11 +100,13 @@ function FormulaireNouveau({ projetId, retour, composeur }: { projetId: number; 
   const editeur = useRef<EditeurHandle>(null);
   const champTitre = useRef<HTMLInputElement>(null);
   const champDate = useRef<HTMLInputElement>(null);
-  const [titre, setTitre] = useState("");
-  const [corps, setCorps] = useState("");
-  const [mode, setMode] = useState<ModeNotification>("subscribers");
-  const [choisis, setChoisis] = useState<number[]>([]);
-  const [date, setDate] = useState("");
+  // Un brouillon rouvert remplit le formulaire avec ce qu'il a retenu.
+  const b = composeur.draft;
+  const [titre, setTitre] = useState(b?.title ?? "");
+  const [corps, setCorps] = useState(b?.body ?? "");
+  const [mode, setMode] = useState<ModeNotification>(b?.notify_mode ?? "subscribers");
+  const [choisis, setChoisis] = useState<number[]>(b?.notify_user_ids ?? []);
+  const [date, setDate] = useState(b?.publish_at ? champDateHeure(b.publish_at) : "");
   const [erreurs, setErreurs] = useState<Erreurs>({});
   const [nErreurs, setNErreurs] = useState(0);
   const [alerte, setAlerte, nAlerte] = useAlerte();
@@ -133,6 +140,7 @@ function FormulaireNouveau({ projetId, retour, composeur }: { projetId: number; 
         notifyUserIds: choisis,
         action,
         publishAt: date,
+        draftId: b?.id,
       },
       {
         onSuccess: (r) => {
@@ -171,7 +179,7 @@ function FormulaireNouveau({ projetId, retour, composeur }: { projetId: number; 
       className={`${carte} flex flex-col gap-5`}
     >
       <ChampTitre ids={ids} titre={titre} setTitre={setTitre} erreur={erreurs.titre} cle={nErreurs} occupe={occupe} champTitre={champTitre} />
-      <Corps ids={ids} editeur={editeur} initial="" libelle="Document" erreur={erreurs.corps} cle={nErreurs} onChange={setCorps} />
+      <Corps ids={ids} editeur={editeur} initial={b?.body ?? ""} libelle="Document" erreur={erreurs.corps} cle={nErreurs} onChange={setCorps} />
 
       <ChoixNotification
         ids={ids}

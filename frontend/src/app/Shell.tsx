@@ -39,6 +39,7 @@ const COMPTE: Entry = { label: "Mon compte", icon: "compte", to: "/account" };
 // et le menu « Mon compte » ; ici, la feuille « Plus », à côté du compte.
 const PERSONNELLES: Entry[] = [
   { label: "Signets", icon: "signets", to: "/bookmarks" },
+  { label: "Mes brouillons", icon: "brouillons", to: "/brouillons" },
   { label: "Mon activité", icon: "activite", to: "/my/activity" },
 ];
 

@@ -1,4 +1,4 @@
-import { createContext, useContext, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import {
   useCocher,
@@ -12,7 +12,8 @@ import {
   type Tache,
 } from "../api/myTasks";
 import { ecartEnJours, echeance } from "../lib/dates";
-import { ouvrirProjet, ouvrirRecording, V1 } from "../lib/v1";
+import { ouvrirProjet, ouvrirRecording } from "../lib/v1";
+import { GestesDeLigne, NouvelleTache } from "./MesTachesGestes";
 
 // « Mes tâches » v2, d'après la maquette du canevas. Tous hubs fusionnés :
 // chaque ligne porte son hub quand on en a plusieurs. Quatre vues :
@@ -20,7 +21,9 @@ import { ouvrirProjet, ouvrirRecording, V1 } from "../lib/v1";
 //   • Toutes : par échéance ;
 //   • Assignées par moi : par personne ;
 //   • Terminées : les plus récentes.
-// Cocher et étoiler passent par les gestes de la spine (api/myTasks.ts).
+// Cocher et étoiler passent par les gestes de la spine (api/myTasks.ts). Les
+// gestes de la popup v1 (création rapide, déplacer, archiver) sont dans
+// MesTachesGestes.tsx.
 
 // Ce qui vient de se passer, lu par les lecteurs d'écran (une seule zone par page).
 const Annonce = createContext<(message: string) => void>(() => {});
@@ -87,6 +90,14 @@ export function MesTaches() {
   const nomDuHub = (id: number | null) => (hubs.length > 1 && id ? (hubs.find((h) => h.id === id)?.name ?? null) : null);
   const listeProjets = useId();
   const [annonce, setAnnonce] = useState("");
+  const [creation, setCreation] = useState(false);
+  const formulaire = useId();
+  const boutonNouvelle = useRef<HTMLButtonElement>(null);
+  // Le formulaire refermé rend le focus à son bouton (effet à compteur).
+  const [retourNouvelle, setRetourNouvelle] = useState(0);
+  useEffect(() => {
+    if (retourNouvelle) boutonNouvelle.current?.focus();
+  }, [retourNouvelle]);
 
   return (
     <Annonce.Provider value={setAnnonce}>
@@ -96,10 +107,27 @@ export function MesTaches() {
       </p>
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 id="titre-taches" tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600">Mes tâches</h1>
-        <a href={V1.mesTaches} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand-600 px-4 font-bold text-white no-underline">
+        <button
+          ref={boutonNouvelle}
+          type="button"
+          aria-expanded={creation}
+          aria-controls={creation ? formulaire : undefined}
+          onClick={() => setCreation((x) => !x)}
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand-600 px-4 font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+        >
           <span aria-hidden="true">+</span>Nouvelle tâche
-        </a>
+        </button>
       </header>
+      {creation && (
+        <NouvelleTache
+          id={formulaire}
+          annoncer={setAnnonce}
+          onFermer={() => {
+            setCreation(false);
+            setRetourNouvelle((n) => n + 1);
+          }}
+        />
+      )}
 
       <div role="group" aria-label="Vues de mes tâches" className="flex flex-wrap gap-1 rounded-xl bg-loam-100 p-1">
         {VUES.map((v) => {
@@ -315,15 +343,26 @@ function LigneTache({ ligne, date, hub, faite = false, lectureSeule = false }: {
 
   const annoncer = useContext(Annonce);
   const caseRef = useRef<HTMLButtonElement>(null);
+  const plusRef = useRef<HTMLButtonElement>(null);
+  const gestesId = useId();
+  const [gestes, setGestes] = useState(false);
+  const [retourPlus, setRetourPlus] = useState(0);
+  useEffect(() => {
+    if (retourPlus) plusRef.current?.focus();
+  }, [retourPlus]);
+  const avecGestes = !lectureSeule && !faite;
 
-  // La ligne cochée va disparaître : le focus passe à la case suivante (ou
-  // précédente), sinon au titre de la page, et la réussite est annoncée.
-  const apresCocher = () => {
+  // La ligne va disparaître (cochée, archivée, rappel rangé) : le focus passe à
+  // la case suivante (ou précédente), sinon au titre de la page.
+  const focusApresDisparition = () => {
     const cases = [...document.querySelectorAll<HTMLButtonElement>("[data-cocher]")];
     const i = caseRef.current ? cases.indexOf(caseRef.current) : -1;
     const suivante = cases[i + 1] ?? cases[i - 1];
     if (suivante) suivante.focus();
     else document.getElementById("titre-taches")?.focus();
+  };
+  const apresCocher = () => {
+    focusApresDisparition();
     annoncer(`« ${titre} » est faite.`);
   };
 
@@ -333,7 +372,8 @@ function LigneTache({ ligne, date, hub, faite = false, lectureSeule = false }: {
   };
 
   return (
-    <div className="flex items-center gap-3 border-t border-loam-900/10 py-2.5 first:border-t-0 [h2+&]:border-t-0">
+    <div className="border-t border-loam-900/10 first:border-t-0 [h2+&]:border-t-0">
+    <div className="flex items-center gap-3 py-2.5">
       {peutCocher ? (
         <button
           ref={caseRef}
@@ -409,6 +449,36 @@ function LigneTache({ ligne, date, hub, faite = false, lectureSeule = false }: {
           <span aria-hidden="true">{t.prioritaire ? "★" : "☆"}</span>
         </button>
       )}
+      {avecGestes && (ligne.kind === "rappel" || t) && (
+        <button
+          ref={plusRef}
+          type="button"
+          aria-expanded={gestes}
+          aria-controls={gestes ? gestesId : undefined}
+          aria-label={`Autres gestes pour « ${titre} »`}
+          onClick={() => setGestes((x) => !x)}
+          className="-m-2 flex h-11 w-11 flex-none items-center justify-center text-xl text-loam-500 hover:text-brand-700"
+        >
+          <span aria-hidden="true">⋯</span>
+        </button>
+      )}
+    </div>
+    {gestes && (
+      <GestesDeLigne
+        id={gestesId}
+        cible={
+          ligne.kind === "rappel"
+            ? { kind: "rappel", id: ligne.r.id, hubId: ligne.r.hub_id, titre }
+            : { kind: "tache", id: ligne.t.id, hubId: ligne.t.hub_id, titre, deplacable: !!ligne.t.deplacable, place: ligne.t.place ?? null }
+        }
+        annoncer={annoncer}
+        apresDisparition={focusApresDisparition}
+        rendreFocus={() => {
+          setGestes(false);
+          setRetourPlus((n) => n + 1);
+        }}
+      />
+    )}
     </div>
   );
 }
