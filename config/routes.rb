@@ -2398,7 +2398,7 @@ end
   end
   namespace :network do # superadmin réseau
     root "home#index"
-    resources :hubs, only: %i[index show new create] # ISC-237/238 — SEUL point de création de hub
+    resources :hubs, only: %i[index show new] # ISC-237/238 : anciennes adresses, redirigées vers /app/network/hubs
     resources :impersonations, only: [ :index, :create ] # #131 — journal + démarrage
     # ISC-621 (#778) — les savoirs GLOBAUX de Nova (`hub_id` NULL), hérités par
     # tous les hubs. L'étage global était câblé au modèle et affiché sur l'écran

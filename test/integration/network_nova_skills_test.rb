@@ -216,11 +216,12 @@ class NetworkNovaSkillsTest < ActionDispatch::IntegrationTest
 
   # --- L'entrée depuis l'accueil de /network ---------------------------------
 
-  test "l'accueil de /network mène à l'écran des savoirs" do
+  # v2 : /network atterrit sur l'écran React du réseau, qui porte le lien vers
+  # les savoirs (`network-nova-skills-link`, gelé dans `pages/network/Reseau.test.tsx`).
+  test "l'accueil de /network mène à l'écran du réseau, qui porte l'entrée des savoirs" do
     connecter_superadmin
     get network_root_path
-    assert_redirected_to network_hubs_path
-    follow_redirect!
-    assert_select "[data-testid=network-nova-skills-link]", count: 1
+    assert_redirected_to "/app/network/hubs"
+    assert_includes File.read(Rails.root.join("frontend/src/pages/network/Reseau.tsx")), %(href="/network/nova_skills")
   end
 end

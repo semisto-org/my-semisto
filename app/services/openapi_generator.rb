@@ -4744,13 +4744,15 @@ class OpenapiGenerator
         "delete" => { "summary" => "Remove a member enrollment (admin)" }
       },
       "/hubs" => {
-        "get" => { "summary" => "List hubs with aggregate stats (superadmin, network scope)" },
-        "post" => { "summary" => "Provision a new hub — HQ project, default poles, initial admin (superadmin)" }
+        "get" => { "summary" => "List hubs with aggregate stats (superadmin, network scope), plus github {configured, repo}: whether the " \
+                                "Builder's GitHub token is set and which repo it points to, never the token itself." },
+        "post" => { "summary" => "Provision a new hub: HQ project, default poles, initial admin invited by e-mail (superadmin). 422 invalid " \
+                                 "{messages, fields} naming the form fields at fault (admin_email when blank or refused)." }
       },
       "/hubs/{id}" => {
         "get" => { "summary" => "Show a hub with aggregate stats (superadmin)" },
         "put" => { "summary" => "Update a hub's identity/config (superadmin)" },
-        "delete" => { "summary" => "Delete a hub (superadmin)" }
+        "delete" => { "summary" => "Delete a hub (superadmin). Screen only: a Bearer token, even network-scoped, gets 403 screen_only." }
       },
       # Phase 7 — Planto : catalogue botanique global. Lecture ouverte (tout token
       # valide) ; écriture réservée au scope `planto`. Aucun DELETE (référentiel global).

@@ -104,7 +104,7 @@ class CadreEcransTest < ActionDispatch::IntegrationTest
 
   test "dans le cadre, la Gestion (Contacts, Réseau) replie l'en-tête" do
     %w[contacto].each { |i| InterfaceGrant.find_or_create_by!(user: @michael, interface: i, hub: @hub) }
-    [ contacto_contacts_path, network_root_path ].each do |chemin|
+    [ contacto_contacts_path, network_nova_skills_path ].each do |chemin|
       get chemin
       follow_redirect! if response.redirect?
       assert_response :success, chemin
