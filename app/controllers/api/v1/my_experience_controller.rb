@@ -17,7 +17,7 @@ module Api
       before_action :load_session, only: %i[show email conversation write attendance save_attendance expenses create_expense destroy_expense]
       before_action :load_relay, only: %i[conversation write]
       before_action :require_screen!, only: %i[email write]
-      before_action :refuse_impersonation!, only: %i[email write create_expense destroy_expense]
+      before_action :refuse_impersonation!, only: %i[email write save_attendance create_expense destroy_expense]
       rate_limit to: 10, within: 1.hour, only: :email, store: MySemisto::CarpoolingParticipants::Cadence, name: "experience-email",
                  by: -> { Current.user&.id || request.remote_ip },
                  with: -> { render_error("rate_limited", :too_many_requests, message: I18n.t("my_semisto.experience.email.too_many")) }
@@ -177,7 +177,7 @@ module Api
 
       def refuse_impersonation!
         return if performed? || !impersonation?
-        render_error("impersonation_refused", :forbidden, message: I18n.t("my_semisto.academy.impersonation_refused"))
+        render_error("impersonation_refused", :forbidden, message: I18n.t("my_semisto.experience.impersonation_refused"))
       end
 
       def load_space

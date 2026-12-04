@@ -107,8 +107,10 @@ function Grille({ p }: { p: PresencesExperience }) {
       // Les cases reprennent ce que le serveur a gardé (une séance à venir ne bouge pas).
       setCases(cochees(r.experience_attendance));
       annoncer(r.notice);
-    } catch {
-      setErreur("Les présences ne sont pas enregistrées : réessaie dans un instant.");
+    } catch (err) {
+      // Un refus nommé (la prise d'identité, par exemple) se dit avec la phrase du serveur.
+      const e = err instanceof ApiError ? (err.details.error as { message?: unknown } | undefined) : undefined;
+      setErreur(typeof e?.message === "string" ? e.message : "Les présences ne sont pas enregistrées : réessaie dans un instant.");
       enregistrerBouton.current?.focus();
     }
   };

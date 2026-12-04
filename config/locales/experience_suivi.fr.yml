@@ -9,6 +9,7 @@ fr:
         experience_unplanned: "Frais non prévu"
   my_semisto:
     experience:
+      impersonation_refused: "Tu regardes My Semisto à la place d'un membre : écris aux inscrits ou coche les présences en ton nom propre."
       after:
         title: "Après l'activité"
         body: "Coche les présences et encode tes frais avec leurs justificatifs : ils servent au décompte."
@@ -16,7 +17,9 @@ fr:
         title: "Présences"
         empty: "Pas encore d'inscrit ou de séance : les présences se cochent le jour de l'activité."
         not_yet: "Les présences se cochent à partir du jour de l'activité."
-        count: "%{present} présences cochées sur %{total}."
+        count:
+          one: "%{count} présence cochée sur %{total}."
+          other: "%{count} présences cochées sur %{total}."
         save: "Enregistrer les présences"
         saved: "Présences enregistrées."
       expenses:

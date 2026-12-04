@@ -45,7 +45,7 @@
         </table>
       </div>
       <% if open %>
-        <p class="mt-4 text-sm text-loam-500"><%= t("my_semisto.experience.attendance.count", present: @present.size, total: @participants.size * @entries.count { |e| attendance_open?(e) }) %></p>
+        <p class="mt-4 text-sm text-loam-500"><%= t("my_semisto.experience.attendance.count", count: @present.size, total: @participants.size * @entries.count { |e| attendance_open?(e) }) %></p>
         <%= submit_tag t("my_semisto.experience.attendance.save"), class: "my-btn-save mt-4 inline-flex items-center gap-2 rounded-xl px-5 py-2.5 font-semibold", data: { testid: "attendance-save" } %>
       <% end %>
     <% end %>

@@ -36,7 +36,7 @@ const PRESENCES: PresencesExperience = {
     { id: 21, name: "Lou Inscrite", present: [11] },
     { id: 22, name: "Zoé Inscrite", present: [] },
   ],
-  count: "1 présences cochées sur 2.",
+  count: "1 présence cochée sur 2.",
   save_label: "Enregistrer les présences",
 };
 
@@ -91,17 +91,17 @@ describe("Les présences d'une session", () => {
         .getAllByRole("rowheader")
         .map((c) => c.textContent),
     ).toEqual(["Lou Inscrite", "Zoé Inscrite"]);
-    expect(screen.getByText("1 présences cochées sur 2.")).toBeTruthy();
+    expect(screen.getByText("1 présence cochée sur 2.")).toBeTruthy();
   });
 
-  it("enregistrer envoie les cases cochées, annonce et relit ; un échec se dit sur le bouton", async () => {
+  it("enregistrer envoie les cases cochées, annonce et relit ; un échec ou un refus se dit sur le bouton", async () => {
     const relu = {
       ...PRESENCES,
       participants: [
         { id: 21, name: "Lou Inscrite", present: [] },
         { id: 22, name: "Zoé Inscrite", present: [11] },
       ],
-      count: "1 présences cochées sur 2.",
+      count: "1 présence cochée sur 2.",
     };
     const appels = stubFetch(PRESENCES, { status: 200, json: { experience_attendance: relu, notice: "Présences enregistrées." } });
     renderAt("/member/experience/7/presences");
@@ -120,6 +120,16 @@ describe("Les présences d'une session", () => {
     fireEvent.click(bouton);
     expect((await screen.findByRole("alert")).textContent).toBe("Les présences ne sont pas enregistrées : réessaie dans un instant.");
     expect(document.activeElement).toBe(bouton);
+    cleanup();
+    vi.unstubAllGlobals();
+
+    const refus = "Tu regardes My Semisto à la place d'un membre : agis en ton nom propre.";
+    stubFetch(PRESENCES, { status: 403, json: { error: { code: "impersonation_refused", message: refus } } });
+    renderAt("/member/experience/7/presences");
+    const bouton2 = await screen.findByRole("button", { name: "Enregistrer les présences" });
+    fireEvent.click(bouton2);
+    expect((await screen.findByRole("alert")).textContent).toBe(refus);
+    expect(document.activeElement).toBe(bouton2);
   });
 
   it("avant le jour : la phrase et pas de bouton ; sans inscrit : la phrase seule ; une session qui n'est pas la mienne est introuvable", async () => {

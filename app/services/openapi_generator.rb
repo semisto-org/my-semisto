@@ -1604,7 +1604,8 @@ class OpenapiGenerator
         },
         "put" => {
           "summary" => "Save the attendance (v1 #save_attendance): present lists the ticked boxes as \"entryId-participantId\"; every open day " \
-                       "is rewritten from it (unticked means absent), days still to come are left as they are. Returns 200 " \
+                       "is rewritten from it (unticked means absent), days still to come are left as they are. 403 impersonation_refused while " \
+                       "impersonating. Returns 200 " \
                        "{experience_attendance, notice}.",
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
           "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
