@@ -72,7 +72,7 @@ async function dessiner({ face, flip, plant, name, phrase }: PiecesCarte, avecPh
     meta: metaSpans.map((span) => ({ box: at(span), text: (span.textContent ?? "").trim() })),
   };
   const small = logo.querySelector("small")!;
-  const smallOffset = (small.getBoundingClientRect().top - logo.getBoundingClientRect().top) * k;
+  const smallBox = at(small);
   flip.style.transform = saved.transform;
   void flip.offsetWidth;
   requestAnimationFrame(() => {
@@ -128,7 +128,9 @@ async function dessiner({ face, flip, plant, name, phrase }: PiecesCarte, avecPh
   ctx.textBaseline = "top";
   ecrire(ctx, (logo.firstChild?.textContent ?? "").trim(), logo, parts.logo.x, parts.logo.y, k);
   ctx.globalAlpha = 0.78;
-  ecrire(ctx, (small.textContent ?? "").trim().toUpperCase(), small, parts.logo.x, parts.logo.y + smallOffset, k);
+  // La signature se plie dans sa boîte de l'écran : à 320 px, elle passe sur
+  // deux lignes et la puce ne la couvre plus.
+  plier(ctx, (small.textContent ?? "").trim().toUpperCase(), small, smallBox, k);
   ctx.globalAlpha = 1;
 
   const chip = ctx.createLinearGradient(parts.chip.x, parts.chip.y, parts.chip.x + parts.chip.w, parts.chip.y + parts.chip.h);
@@ -185,7 +187,7 @@ function ecrire(ctx: CanvasRenderingContext2D, text: string, element: Element, x
 // Autant de lignes que la carte en montre (deux), la dernière coupée « … ».
 function plier(ctx: CanvasRenderingContext2D, text: string, element: Element, box: Boite, k: number) {
   const style = police(ctx, element, k);
-  if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
+  if ("letterSpacing" in ctx) ctx.letterSpacing = style.letterSpacing === "normal" ? "0px" : `${parseFloat(style.letterSpacing) * k}px`;
   const lineHeight = parseFloat(style.lineHeight) * k || parseFloat(style.fontSize) * k * 1.2;
   const lines: string[] = [];
   let line = "";

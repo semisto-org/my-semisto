@@ -75,8 +75,10 @@
   .mc__meta {
     gap: 2px 10px;
     margin-top: 8px;
-    font-size: 0.5625rem;
-    letter-spacing: 0.08em;
+    /* 9 px à 320, 10 px vers 360, 11 px dès 390 : la ligne la plus large ne
+       passe à la ligne qu'une fois. */
+    font-size: clamp(0.5625rem, 2.8vw, 0.6875rem);
+    letter-spacing: 0.06em;
   }
   .mc__face.mc__face {
     width: clamp(36px, 10vw, 44px);
