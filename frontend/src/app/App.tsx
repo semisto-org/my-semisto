@@ -81,6 +81,7 @@ import { CongesScolaires } from "../pages/CongesScolaires";
 import { MesHeures } from "../pages/MesHeures";
 import { MonActivite } from "../pages/MonActivite";
 import { Signets } from "../pages/Signets";
+import { Tout, ToutEcran } from "../pages/Tout";
 import { JetonsApi as CompteJetons, MotDePasse as CompteMotDePasse } from "../pages/compte/CompteSecurite";
 import { Langue as CompteLangue, Notifications as CompteNotifications, Preferences as ComptePreferences, Profil as CompteProfil } from "../pages/compte/Compte";
 import { Personnes as HubReglagesPersonnes } from "../pages/hub/Personnes";
@@ -213,6 +214,8 @@ export const routes = [
       { path: "my/timesheets", element: <MesHeures /> },
       { path: "my/activity", element: <MonActivite /> },
       { path: "bookmarks", element: <Signets /> },
+      { path: "everything", element: <Tout /> },
+      { path: "everything/:screen", element: <ToutEcran /> },
       { path: "brouillons", element: <MesBrouillons /> },
       { path: "account", element: <CompteProfil /> },
       { path: "account/password", element: <CompteMotDePasse /> },

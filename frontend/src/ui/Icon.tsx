@@ -29,6 +29,8 @@ const PATHS = {
   activite: "M3 12h4l2.5-6 5 12 2.5-6h4",
   // « Espace membre » : l'icône de l'interrupteur « Membre / Hub » de la v1.
   espaceMembre: "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
+  // « Tout » : quatre cases, les quatre écrans du lanceur.
+  tout: "M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z",
   // « Mon compte ».
   compte: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20c.8-3.5 3.8-6 7.5-6s6.7 2.5 7.5 6",
 } as const;
