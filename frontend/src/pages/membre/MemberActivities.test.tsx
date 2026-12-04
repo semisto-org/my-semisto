@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
@@ -91,10 +91,15 @@ describe("Mes activités", () => {
     renderPage();
     await attendreFocus("heading", { level: 1, name: "Mes activités" });
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["En cours(1)", "À venir(2)", "Passées(1)"]);
+    // La couleur d'une section reste sur sa pastille ; « En cours » pulse (sauf mouvement réduit).
+    const enCoursTitre = screen.getByRole("heading", { level: 2, name: "En cours(1)" });
+    expect(enCoursTitre.querySelector(".motion-safe\\:animate-ping")).not.toBeNull();
+    expect(screen.getByRole("heading", { level: 2, name: "À venir(2)" }).querySelector(".motion-safe\\:animate-ping")).toBeNull();
+    expect(within(enCoursTitre).getByText("En cours").getAttribute("style")).toBeNull();
 
     const enCours = within(screen.getByTestId("activites-section-ongoing")).getByTestId("activite-carte");
     expect(enCours.getAttribute("href")).toBe("/my/academy/3");
-    expect(enCours.textContent).toBe("Taille des petits fruitsAtelierConfirmée3 nov. – 5 nov. 20262 sessions3 docsPhotos→");
+    expect(enCours.textContent).toBe("Taille des petits fruitsAtelierConfirmée3 nov. – 5 nov. 20262 sessions3 docsPhotos");
     expect(
       within(screen.getByTestId("activites-section-upcoming"))
         .getAllByRole("heading", { level: 3 })
@@ -116,18 +121,22 @@ describe("Mes activités", () => {
     expect((await screen.findByTestId("activites-vide")).textContent).toBe("Aucune activité pour le momentTes activités Academy apparaîtront ici.");
   });
 
-  it("le formateur sans inscription est envoyé vers son Espace formateur", async () => {
+  it("le formateur sans inscription part sur son Espace formateur, comme en v1", async () => {
+    const remplace = vi.fn();
+    vi.stubGlobal("location", { ...window.location, replace: remplace });
     stub({ trainer_space: "/my/trainer", whatsapp_url: "https://wa.me/0", sections: [] });
     renderPage();
-    const panneau = await screen.findByTestId("activites-formateur");
-    expect(within(panneau).getByRole("link", { name: "Ouvrir mon Espace formateur" }).getAttribute("href")).toBe("/my/trainer");
+    await waitFor(() => expect(remplace).toHaveBeenCalledWith("/my/trainer"));
+    expect(screen.getByTestId("activites-formateur").textContent).toBe("Ouverture de ton Espace formateur…");
     expect(screen.queryByTestId("activites-herbier")).toBeNull();
   });
 
   it("réservé aux membres de l'association", async () => {
     stub(403);
     renderPage();
-    expect((await screen.findByTestId("activites-reserve")).textContent).toContain("Les activités sont réservées aux membres de l'association.");
+    const reserve = await screen.findByTestId("activites-reserve");
+    expect(reserve.textContent).toContain("Les activités sont réservées aux membres de l'association.");
+    expect(within(reserve).getByRole("link", { name: "Voir mes designs" }).className).toContain("min-h-11");
   });
 
   it("un échec garde « Réessayer » monté pendant le nouvel essai, et le focus dessus", async () => {

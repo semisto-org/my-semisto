@@ -116,6 +116,13 @@ describe("Mon herbier", () => {
     expect(screen.queryByRole("list", { name: "Les couleurs des tampons" })).toBeNull();
   });
 
+  it("l'herbier vide d'un·e participant·e mène à ses activités", async () => {
+    stub({ vide: true, compteurs: { cueillis: 0, depuis: null, a_cueillir: 0 }, a_cueillir: [], annees: [], activites: true });
+    renderPage();
+    const vide = await screen.findByTestId("herbier-vide");
+    expect(within(vide).getByRole("link", { name: "Voir mes activités" }).getAttribute("href")).toBe("/member/activities");
+  });
+
   it("réservé aux membres de l'association", async () => {
     stub(403);
     renderPage();

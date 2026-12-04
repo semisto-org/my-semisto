@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import type { Tampon } from "../../api/memberHome";
 import alisma from "../../../../app/assets/images/my_semisto/alisma.webp";
 import oxalis from "../../../../app/assets/images/my_semisto/oxalis.webp";
@@ -21,9 +22,9 @@ export function HerbierVide({ activites }: { activites: boolean }) {
         <b>Ton herbier attend son premier tampon</b> Vis une activité ou engage-toi dans une mission Food Forest Heroes, le tampon se posera ici le jour venu.
         <div className="hb-empty__actions">
           {activites && (
-            <a href="/app/member/activities" className="mh-btn-ghost link-plain">
+            <Link to="/member/activities" className="mh-btn-ghost link-plain">
               Voir mes activités
-            </a>
+            </Link>
           )}
           <a href="/app/member/missions" className="mh-btn-ghost link-plain">
             Voir les missions
