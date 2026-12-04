@@ -25,7 +25,8 @@ class ToutV2Test < ApplicationSystemTestCase
 
   def bascule_sur_le_hub!
     visit hubs_path
-    within("[data-testid=hub-list] li", text: @hub.name) { click_button I18n.t("hubs.switch") }
+    # js_click, pas click_button : un clic posé pendant que Turbo monte la page se perdait (la porte restait sur /hubs).
+    within("[data-testid=hub-list] li", text: @hub.name) { js_click("button", text: I18n.t("hubs.switch")) }
     assert_no_current_path hubs_path, wait: ATTENTE_SERVEUR
   end
 
@@ -53,6 +54,47 @@ class ToutV2Test < ApplicationSystemTestCase
       assert_includes page.current_url, "person=#{@autre.id}"
       screenshot_fullpage "tout-taches-filtrees"
     end
+  end
+
+  # Le serveur ne sait pas échouer sur commande : la page remplace fetch pour
+  # l'écran des tâches. Le premier appel échoue tout de suite, le nouvel essai
+  # reste en vol jusqu'à `__relacher()`, puis échoue à son tour.
+  FETCH_EN_ECHEC = <<~JS.freeze
+    (() => {
+      const dorigine = window.fetch.bind(window);
+      window.__essais = 0;
+      window.fetch = (entree, init) => {
+        const url = typeof entree === "string" ? entree : entree.url;
+        if (!url.includes("/api/v1/my/everything/tasks")) return dorigine(entree, init);
+        window.__essais += 1;
+        const refus = () => new Response(JSON.stringify({ error: { code: "invalid" } }), { status: 422, headers: { "Content-Type": "application/json" } });
+        if (window.__essais === 1) return Promise.resolve(refus());
+        return new Promise((ok) => { window.__relacher = () => ok(refus()); });
+      };
+    })();
+  JS
+
+  def focus_sur_reessayer? = page.evaluate_script("document.activeElement?.closest('[data-testid=tout-echec]') !== null && document.activeElement.tagName === 'BUTTON'")
+
+  test "« Réessayer » reste monté pendant le nouvel essai et garde le focus après un nouvel échec" do
+    sign_in_as @moi
+    bascule_sur_le_hub!
+    visit "/app/everything"
+    assert_selector "[data-testid=tout-carte-tasks]", wait: ATTENTE_SERVEUR
+    page.execute_script(FETCH_EN_ECHEC)
+    find("[data-testid=tout-carte-tasks]").click
+    bouton = find("[data-testid=tout-echec] button", text: "Réessayer", wait: ATTENTE_SERVEUR)
+    assert_selector "[role=alert]", text: "Impossible de charger cette liste."
+
+    bouton.click
+    assert_selector "[data-testid=tout-echec] button[aria-disabled=true]", text: "Nouvel essai…", wait: ATTENTE_SERVEUR
+    assert focus_sur_reessayer?, "le focus a quitté « Réessayer » pendant le nouvel essai"
+    assert_no_text "Chargement…"
+
+    page.execute_script("window.__relacher()")
+    assert_selector "[data-testid=tout-echec] button[aria-disabled=false]", text: "Réessayer", wait: ATTENTE_SERVEUR
+    assert focus_sur_reessayer?, "le focus n'est pas revenu sur « Réessayer » après le nouvel échec"
+    assert_equal 2, page.evaluate_script("window.__essais")
   end
 
   test "aucun écran de « Tout » ne déborde, à 1280, 390 et 320 px" do
