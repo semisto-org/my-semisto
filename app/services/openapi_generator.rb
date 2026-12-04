@@ -1518,6 +1518,34 @@ class OpenapiGenerator
                      "mercis [{de face, a {prenom} or null (me), note, mission {id, titre, lien}}], nouvelles {recording_id, titre, par, corps_html, longue, lien} or null, " \
                      "nouveaux [face + ville]}. A face is {id, nom, prenom, initiales, couleur, avatar_url, lien (null unless the member is in the directory)}."
       } },
+      "/my/playbook" => { "get" => {
+        "summary" => "The Playbook of the current hub (v1 /playbook), as PlaybookVue reads it: 404 unless I am a reader (a member of the hub, and the hub has an HQ project). " \
+                     "Requires projecto. Read only. playbook {sommaire {chapitres [{id, titre, lien, pages [{id, titre, lien, statut {cle, libelle} or null}]}], v1}, " \
+                     "a_lire [{id, titre, lien}] (published key pages I have not read), a_lire_titre or null, v1 {nouveau_chapitre, corbeille} (hub admins only, else null)}. " \
+                     "Draft and review pages appear only to those who may write them."
+      } },
+      "/my/playbook/chapters/{id}" => { "get" => {
+        "summary" => "One chapter of the Playbook (v1 /playbook/chapters/{id}): playbook_chapter {sommaire, id, titre, description_html, coauteurs [{id, nom, avatar_url}], " \
+                     "pages [{id, titre, lien, statut, cle, auteurs}], v1 {nouvelle_page (admins and co-authors), modifier (admins)}}. 404 for another hub or a trashed chapter.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/playbook/pages/{id}" => { "get" => {
+        "summary" => "One page of the Playbook (v1 /playbook/pages/{id}); opening it counts a visit. 404 for a draft or review page I may not write. " \
+                     "playbook_page {sommaire, id, titre, chapitre {id, titre, lien}, auteurs, mis_a_jour, historique {libelle, lien} or null, statut, " \
+                     "revision {texte, echue} or null (writers only), corps_html (sanitized ActionText; a video link alone on its line becomes the player), " \
+                     "page_cle {lue, invite, lecteurs {titre, noms} (hub admins only)} or null, precedente, suivante, invite_commentaire, hub_id, fil (comments, boosts, subscribers, as every recording), v1 {modifier}}.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/playbook/pages/{id}/history" => { "get" => {
+        "summary" => "The version history of a page (v1 /playbook/pages/{id}/historique): playbook_history {sommaire, id, titre, lien, intro, vide, " \
+                     "versions [{auteur, libelle, titre {avant, apres} or null, morceaux [{genre: egal|retire|ajoute, texte}]}]}.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/playbook/pages/{id}/read" => { "post" => {
+        "summary" => "« J'ai lu » on a published key page (v1 PlaybookPagesController#lu). 422 not_a_key_page otherwise. Returns playbook_page and notice. " \
+                     "Same origin for a session. 403 impersonation_refused while impersonating.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/missions" => { "get" => {
         "summary" => "« Food Forest Heroes », the volunteer missions of the member space, as v1 /my/missions reads them for MY member record: " \
                      "missions of my hubs (Mission.hub_ids_for), searchable (q) and filtered by chantier (category). 404 no_member, 403 not_a_member " \

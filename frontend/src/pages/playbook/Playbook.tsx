@@ -1,0 +1,593 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Link, useParams } from "react-router";
+import { ApiError } from "../../api/client";
+import {
+  playbookPageKey,
+  PLAYBOOK,
+  useChapitrePlaybook,
+  useHistoriquePlaybook,
+  useJaiLu,
+  usePagePlaybook,
+  usePlaybook,
+  type PagePlaybook,
+  type Personne,
+  type Sommaire,
+  type Statut,
+} from "../../api/playbook";
+import { useAlertText, useAnnouncer } from "../../lib/announce";
+import { Avatar } from "../../ui/Avatar";
+import { Echec, echecInitial } from "../../ui/Echec";
+import { useFocusALArrivee } from "../projet/annonceDArrivee";
+import { bouton, boutonSecondaire, focus } from "../projet/ecriture";
+import { Abonnes, Boosts, Commentaires, corpsRiche, type Cible } from "../projet/FilDuRecording";
+
+// Le Playbook de Semisto, d'après la v1 (playbook/index, playbook_chapters/show,
+// playbook_pages/show et historique) : le sommaire des chapitres et des pages à
+// gauche, l'accueil et ses pages clés à lire, un chapitre et ses pages, une page
+// (corps, auteurs, « J'ai lu », page précédente et suivante, discussion) et
+// l'historique de ses versions. Écrire (chapitres, pages, co-auteurs, ordre,
+// corbeille) reste dans l'ancienne version : les liens y mènent.
+
+const lienV1 = `inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-bold text-brand-700 underline ${focus}`;
+const surtitre = "m-0 text-xs font-bold uppercase tracking-wide text-loam-600";
+const titreH1 = "m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-loam-900 [overflow-wrap:anywhere] focus:outline-none";
+const carte = "rounded-2xl border border-loam-200/70 bg-white p-5 shadow-sm sm:p-7";
+const corpsPlaybook = `${corpsRiche} [&_.playbook-video]:my-3 [&_.playbook-video_iframe]:aspect-video [&_.playbook-video_iframe]:h-auto [&_.playbook-video_iframe]:w-full [&_.playbook-video_iframe]:rounded-lg`;
+
+// Un lien de l'API : l'écran v2 par le routeur, l'écran v1 par un rechargement.
+function Lien({ url, className, children, ...reste }: { url: string; className?: string; children: ReactNode } & Record<string, unknown>) {
+  if (url.startsWith("/app/"))
+    return (
+      <Link to={url.slice(4)} className={className} {...reste}>
+        {children}
+      </Link>
+    );
+  return (
+    <a href={url} className={className} {...reste}>
+      {children}
+    </a>
+  );
+}
+
+function Pastille({ statut }: { statut: Statut }) {
+  return (
+    <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${statut.cle === "draft" ? "bg-loam-100 text-loam-700" : "bg-humus-100 text-humus-700"}`}>
+      {statut.libelle}
+    </span>
+  );
+}
+
+function Auteurs({ personnes }: { personnes: Personne[] }) {
+  return (
+    <ul className="m-0 flex list-none flex-wrap items-center gap-x-3 gap-y-1 p-0">
+      {personnes.map((p) => (
+        <li key={p.id} className="inline-flex items-center gap-2 text-sm">
+          <span aria-hidden="true">
+            {p.avatar_url ? <img src={p.avatar_url} alt="" width={28} height={28} className="h-7 w-7 rounded-full object-cover" /> : <Avatar name={p.nom} size={28} />}
+          </span>
+          <span className="font-bold text-loam-800 [overflow-wrap:anywhere]">{p.nom}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// Le sommaire de gauche (v1 `playbook/_sommaire`) : chapitres et pages visibles,
+// l'écran courant marqué.
+function ColonneSommaire({ sommaire, courant }: { sommaire: Sommaire; courant: string }) {
+  const actif = (lien: string) => (lien === courant ? { "aria-current": "page" as const } : {});
+  return (
+    <nav aria-label="Sommaire du Playbook" className="flex flex-col gap-2 text-sm">
+      <Link to="/playbook" className={`inline-flex min-h-11 items-center font-black text-brand-800 no-underline hover:underline ${focus}`} {...actif("/app/playbook")}>
+        Playbook
+      </Link>
+      {sommaire.chapitres.length > 0 && (
+        <ol className="m-0 flex list-none flex-col gap-2 p-0">
+          {sommaire.chapitres.map((c) => (
+            <li key={c.id}>
+              <Lien url={c.lien} className={`inline-flex min-h-11 items-center font-bold text-loam-900 no-underline hover:underline aria-[current=page]:text-brand-700 ${focus}`} {...actif(c.lien)}>
+                <span className="[overflow-wrap:anywhere]">{c.titre}</span>
+              </Lien>
+              {c.pages.length > 0 && (
+                <ol className="m-0 flex list-none flex-col border-l border-loam-200 p-0 pl-3">
+                  {c.pages.map((p) => (
+                    <li key={p.id}>
+                      <Lien
+                        url={p.lien}
+                        className={`inline-flex min-h-11 items-center gap-2 text-loam-700 no-underline hover:underline aria-[current=page]:font-bold aria-[current=page]:text-brand-700 ${focus}`}
+                        {...actif(p.lien)}
+                      >
+                        <span className="[overflow-wrap:anywhere]">{p.titre}</span>
+                        {p.statut && <Pastille statut={p.statut} />}
+                      </Lien>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+      {sommaire.v1 && (
+        <p className="m-0 flex flex-wrap gap-1">
+          <a href={sommaire.v1.nouveau_chapitre} className={lienV1}>
+            Nouveau chapitre
+          </a>
+          <a href={sommaire.v1.corbeille} className={lienV1}>
+            Corbeille du Playbook
+          </a>
+        </p>
+      )}
+    </nav>
+  );
+}
+
+// Le cadre commun : le contenu d'abord (pour le lecteur d'écran et le mobile),
+// le sommaire à gauche sur grand écran.
+function Cadre({ sommaire, courant, children }: { sommaire?: Sommaire; courant: string; children: ReactNode }) {
+  return (
+    <div className="grid max-w-[1100px] gap-8 pb-10 lg:grid-cols-[240px_minmax(0,1fr)]">
+      <div className="flex min-w-0 flex-col gap-5 lg:order-2">{children}</div>
+      {sommaire && (
+        <aside className="min-w-0 lg:order-1">
+          <ColonneSommaire sommaire={sommaire} courant={courant} />
+        </aside>
+      )}
+    </div>
+  );
+}
+
+type Requete = { data: unknown; error: Error | null; errorUpdateCount: number; isFetching: boolean; refetch: () => Promise<unknown> };
+
+// Ce qui s'affiche avant les données : introuvable (ou hors de portée), un
+// échec et son « Réessayer », ou le chargement. Rien quand les données sont là.
+function Attente({ requete, quoi, titre, introuvable, h1 }: { requete: Requete; quoi: string; titre: string; introuvable: string; h1: React.RefObject<HTMLHeadingElement | null> }) {
+  const perdu = requete.data === undefined && requete.error instanceof ApiError && [403, 404].includes(requete.error.status);
+  useFocusALArrivee(perdu || echecInitial(requete) ? "attente" : null, h1);
+  if (perdu)
+    return (
+      <>
+        <h1 ref={h1} tabIndex={-1} className={titreH1}>
+          {titre}
+        </h1>
+        <p className="m-0 text-loam-700">
+          {introuvable}{" "}
+          <Link to="/playbook" className={`font-bold text-brand-700 underline ${focus}`}>
+            Revenir au Playbook
+          </Link>
+        </p>
+      </>
+    );
+  if (echecInitial(requete))
+    return (
+      <>
+        <h1 ref={h1} tabIndex={-1} className={titreH1}>
+          {titre}
+        </h1>
+        <Echec quoi={quoi} requete={requete} />
+      </>
+    );
+  return (
+    <p role="status" className="m-0 text-loam-600">
+      Chargement…
+    </p>
+  );
+}
+
+function Ariane({ children }: { children?: ReactNode }) {
+  return (
+    <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
+      <Link to="/playbook" className={`inline-flex min-h-11 items-center gap-1 font-bold text-brand-700 no-underline hover:underline ${focus}`}>
+        <span aria-hidden="true">←</span> Playbook
+      </Link>
+      {children}
+    </nav>
+  );
+}
+
+const numero = (brut: string | undefined) => {
+  const n = Number(brut);
+  return Number.isInteger(n) && n > 0 ? n : 0;
+};
+
+// L'accueil
+
+export function PlaybookAccueil() {
+  const requete = usePlaybook();
+  const h1 = useRef<HTMLHeadingElement>(null);
+  const d = requete.data;
+  useFocusALArrivee(d ? "accueil" : null, h1);
+  if (!d)
+    return (
+      <Cadre courant="/app/playbook">
+        <Attente requete={requete} quoi="le Playbook" titre="Playbook" introuvable="Ce hub n'a pas de Playbook, ou tu n'y as pas accès." h1={h1} />
+      </Cadre>
+    );
+  return (
+    <Cadre sommaire={d.sommaire} courant="/app/playbook">
+      <header className="flex flex-col gap-2">
+        <p className={surtitre}>Le manuel de Semisto</p>
+        <h1 ref={h1} tabIndex={-1} className={titreH1}>
+          Playbook
+        </h1>
+        <p className="m-0 max-w-[65ch] text-loam-700">
+          Notre vision, notre façon de travailler, notre stratégie et notre gouvernance : tout ce qu'il faut savoir pour agir chez Semisto. Une page t'interpelle ?
+          Commente-la pour proposer une modification.
+        </p>
+      </header>
+
+      {d.a_lire.length > 0 && (
+        <section aria-labelledby="t-a-lire" className="rounded-2xl border border-humus-200 bg-humus-50 p-5" data-testid="playbook-a-lire">
+          <h2 id="t-a-lire" className="m-0 text-lg font-black text-loam-900">
+            {d.a_lire_titre}
+          </h2>
+          <ul className="m-0 mt-2 flex list-none flex-col p-0">
+            {d.a_lire.map((p) => (
+              <li key={p.id}>
+                <Lien url={p.lien} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+                  {p.titre}
+                </Lien>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {d.sommaire.chapitres.length === 0 ? (
+        <p className="m-0 text-loam-600">Le Playbook n'a pas encore de chapitre.</p>
+      ) : (
+        <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2">
+          {d.sommaire.chapitres.map((c) => (
+            <li key={c.id} className={`${carte} flex flex-col gap-2`} data-testid="playbook-chapitre">
+              <h2 className="m-0 text-lg font-black text-loam-900">
+                <Lien url={c.lien} className={`text-loam-900 no-underline hover:underline ${focus}`}>
+                  {c.titre}
+                </Lien>
+              </h2>
+              {c.pages.length === 0 ? (
+                <p className="m-0 text-sm text-loam-600">Aucune page pour l'instant.</p>
+              ) : (
+                <p className="m-0 text-sm text-loam-700">{c.pages.length === 1 ? "Une page" : `${c.pages.length} pages`}</p>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Cadre>
+  );
+}
+
+// Un chapitre
+
+export function PlaybookChapitre() {
+  const id = numero(useParams().id);
+  const requete = useChapitrePlaybook(id);
+  const h1 = useRef<HTMLHeadingElement>(null);
+  const d = requete.data;
+  const courant = `/app/playbook/chapitres/${id}`;
+  useFocusALArrivee(d ? `chapitre-${d.id}` : null, h1);
+  if (!id || !d)
+    return (
+      <Cadre courant={courant}>
+        <Ariane />
+        <Attente
+          requete={id ? requete : { ...requete, data: undefined, error: new ApiError(404, "not_found") }}
+          quoi="le chapitre"
+          titre="Chapitre introuvable"
+          introuvable="Ce chapitre est introuvable, ou tu n'y as pas accès."
+          h1={h1}
+        />
+      </Cadre>
+    );
+  return (
+    <Cadre sommaire={d.sommaire} courant={courant}>
+      <Ariane />
+      <header className="flex flex-col gap-3">
+        <p className={surtitre}>Chapitre</p>
+        <h1 ref={h1} tabIndex={-1} className={titreH1}>
+          {d.titre}
+        </h1>
+        {d.description_html && <div className={corpsPlaybook} dangerouslySetInnerHTML={{ __html: d.description_html }} />}
+        {d.coauteurs.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 text-sm text-loam-700">
+            <span>Co-auteurs du chapitre :</span>
+            <Auteurs personnes={d.coauteurs} />
+          </div>
+        )}
+        {(d.v1.nouvelle_page || d.v1.modifier) && (
+          <p className="m-0 flex flex-wrap gap-2">
+            {d.v1.nouvelle_page && (
+              <a href={d.v1.nouvelle_page} className={`${bouton} bg-brand-600 text-white`}>
+                Nouvelle page
+              </a>
+            )}
+            {d.v1.modifier && (
+              <a href={d.v1.modifier} className={boutonSecondaire}>
+                Modifier le chapitre
+              </a>
+            )}
+          </p>
+        )}
+      </header>
+
+      {d.pages.length === 0 ? (
+        <p className="m-0 text-loam-600">Aucune page pour l'instant.</p>
+      ) : (
+        <ol className="m-0 flex list-none flex-col gap-3 p-0">
+          {d.pages.map((p) => (
+            <li key={p.id} className="rounded-xl border border-loam-200 bg-white px-4 py-2" data-testid="playbook-page">
+              <h2 className="m-0 flex flex-wrap items-center gap-2 text-base font-bold">
+                <Lien url={p.lien} className={`inline-flex min-h-11 items-center text-brand-700 underline ${focus}`}>
+                  {p.titre}
+                </Lien>
+                {p.cle && <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-800">Page clé</span>}
+                {p.statut && <Pastille statut={p.statut} />}
+              </h2>
+              {p.auteurs && <p className="m-0 pb-1 text-sm text-loam-600">{p.auteurs}</p>}
+            </li>
+          ))}
+        </ol>
+      )}
+    </Cadre>
+  );
+}
+
+// Une page
+
+export function PlaybookPage() {
+  const id = numero(useParams().id);
+  const requete = usePagePlaybook(id);
+  const h1 = useRef<HTMLHeadingElement>(null);
+  const d = requete.data;
+  const courant = `/app/playbook/pages/${id}`;
+  // Le commentaire en cours vit ici : un rechargement raté ne l'efface pas.
+  const [texte, setTexte] = useState("");
+  const [annonce, annoncer] = useAnnouncer();
+  useFocusALArrivee(d ? `page-${d.id}` : null, h1);
+  if (!id || !d)
+    return (
+      <Cadre courant={courant}>
+        <Ariane />
+        <Attente
+          requete={id ? requete : { ...requete, data: undefined, error: new ApiError(404, "not_found") }}
+          quoi="la page"
+          titre="Page introuvable"
+          introuvable="Cette page est introuvable, ou elle n'est pas encore publiée."
+          h1={h1}
+        />
+      </Cadre>
+    );
+  const cible: Cible = {
+    ...d.fil,
+    projet: { hub_id: d.hub_id, writable: true },
+    recordingId: d.id,
+    genre: "page",
+    cles: [playbookPageKey(d.id), PLAYBOOK],
+  };
+  return (
+    <Cadre sommaire={d.sommaire} courant={courant}>
+      <Ariane>
+        <Lien url={d.chapitre.lien} className={`inline-flex min-h-11 items-center text-loam-700 underline ${focus}`}>
+          {d.chapitre.titre}
+        </Lien>
+      </Ariane>
+      <p role="status" className="sr-only">
+        {annonce}
+      </p>
+
+      <article className={`${carte} flex flex-col gap-4`}>
+        <header className="flex flex-col gap-3">
+          {d.statut && (
+            <p className="m-0">
+              <Pastille statut={d.statut} />
+            </p>
+          )}
+          <h1 ref={h1} tabIndex={-1} className={titreH1}>
+            {d.titre}
+          </h1>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-loam-600" data-testid="playbook-auteurs">
+            <span className="sr-only">Auteurs :</span>
+            <Auteurs personnes={d.auteurs} />
+            <span>{d.mis_a_jour}</span>
+            {d.historique && (
+              <Lien url={d.historique.lien} className={`inline-flex min-h-11 items-center underline ${focus}`}>
+                {d.historique.libelle}
+              </Lien>
+            )}
+          </div>
+          {d.revision && <p className={`m-0 text-sm font-bold ${d.revision.echue ? "text-red-700" : "text-loam-700"}`}>{d.revision.texte}</p>}
+          {d.v1.modifier && (
+            <p className="m-0">
+              <a href={d.v1.modifier} className={boutonSecondaire}>
+                Modifier la page
+              </a>
+            </p>
+          )}
+        </header>
+
+        {d.corps_html ? (
+          <div className={corpsPlaybook} dangerouslySetInnerHTML={{ __html: d.corps_html }} />
+        ) : (
+          <p className="m-0 italic text-loam-600">Cette page n'a pas encore de contenu.</p>
+        )}
+
+        {d.page_cle && <PageCle page={d} annoncer={annoncer} />}
+
+        <Boosts boosts={d.fil.boosts} />
+        <Abonnes cible={cible} annoncer={annoncer} />
+      </article>
+
+      {(d.precedente || d.suivante) && (
+        <nav aria-label="Pages du chapitre" className="flex flex-wrap justify-between gap-3">
+          {d.precedente ? (
+            <Lien url={d.precedente.lien} rel="prev" className={`${boutonSecondaire} max-w-full`}>
+              <span aria-hidden="true">←</span>&nbsp;<span className="sr-only">Page précédente : </span>
+              <span className="[overflow-wrap:anywhere]">{d.precedente.titre}</span>
+            </Lien>
+          ) : (
+            <span />
+          )}
+          {d.suivante && (
+            <Lien url={d.suivante.lien} rel="next" className={`${boutonSecondaire} max-w-full`}>
+              <span className="sr-only">Page suivante : </span>
+              <span className="[overflow-wrap:anywhere]">{d.suivante.titre}</span>&nbsp;<span aria-hidden="true">→</span>
+            </Lien>
+          )}
+        </nav>
+      )}
+
+      <section aria-labelledby="t-discussion" className="flex flex-col gap-3">
+        <h2 id="t-discussion" className="m-0 text-xl font-black text-brand-800">
+          Discussion
+        </h2>
+        <p className="m-0 text-loam-700" data-testid="playbook-invite-commentaire">
+          {d.invite_commentaire}
+        </p>
+        <Commentaires cible={cible} annoncer={annoncer} texte={texte} setTexte={setTexte} />
+      </section>
+    </Cadre>
+  );
+}
+
+// « C'est une page clé : confirme que tu l'as lue. » Une fois lue, la phrase
+// « Tu as lu cette page le … » prend la place du bouton, et le focus.
+function PageCle({ page, annoncer }: { page: PagePlaybook; annoncer: (t: string) => void }) {
+  const cle = page.page_cle!;
+  const lu = useJaiLu(page.id);
+  const [alerte, setAlerte, nAlerte] = useAlertText();
+  const phraseLue = useRef<HTMLParagraphElement>(null);
+  const alerteRef = useRef<HTMLParagraphElement>(null);
+  const [vientDeLire, setVientDeLire] = useState(false);
+
+  useEffect(() => {
+    if (vientDeLire && cle.lue) phraseLue.current?.focus();
+  }, [vientDeLire, cle.lue]);
+  useEffect(() => {
+    if (nAlerte > 0) alerteRef.current?.focus();
+  }, [nAlerte]);
+
+  const confirmer = () => {
+    if (lu.isPending) return;
+    setAlerte(null);
+    lu.mutate(undefined, {
+      onSuccess: (r) => {
+        annoncer(r.notice);
+        setVientDeLire(true);
+      },
+      onError: (e) => {
+        const message = e instanceof ApiError ? (e.details as { error?: { message?: string } }).error?.message : undefined;
+        setAlerte(message ?? "Ta lecture n'a pas pu être notée. Réessaie.");
+      },
+    });
+  };
+
+  return (
+    <section aria-label="Page clé" className="flex flex-col gap-2 rounded-xl border border-brand-200 bg-brand-50 p-4" data-testid="playbook-page-cle">
+      {cle.lue ? (
+        <p ref={phraseLue} tabIndex={-1} className="m-0 font-bold text-brand-800 focus:outline-none">
+          {cle.lue}
+        </p>
+      ) : (
+        <>
+          <p className="m-0 text-loam-800">{cle.invite}</p>
+          <div>
+            <button type="button" onClick={confirmer} aria-disabled={lu.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+              {lu.isPending ? "Enregistrement…" : "J'ai lu"}
+            </button>
+          </div>
+        </>
+      )}
+      {alerte && (
+        <p key={nAlerte} ref={alerteRef} tabIndex={-1} role="alert" className="m-0 text-sm font-bold text-red-700 focus:outline-none">
+          {alerte}
+        </p>
+      )}
+      {cle.lecteurs && (
+        <details className="text-sm text-loam-700">
+          <summary className={`inline-flex min-h-11 cursor-pointer items-center font-bold ${focus}`}>{cle.lecteurs.titre}</summary>
+          {cle.lecteurs.noms && <p className="m-0">{cle.lecteurs.noms}</p>}
+        </details>
+      )}
+    </section>
+  );
+}
+
+// L'historique d'une page
+
+export function PlaybookHistorique() {
+  const id = numero(useParams().id);
+  const requete = useHistoriquePlaybook(id);
+  const h1 = useRef<HTMLHeadingElement>(null);
+  const d = requete.data;
+  const courant = `/app/playbook/pages/${id}`;
+  useFocusALArrivee(d ? `historique-${d.id}` : null, h1);
+  if (!id || !d)
+    return (
+      <Cadre courant={courant}>
+        <Ariane />
+        <Attente
+          requete={id ? requete : { ...requete, data: undefined, error: new ApiError(404, "not_found") }}
+          quoi="l'historique"
+          titre="Page introuvable"
+          introuvable="Cette page est introuvable, ou elle n'est pas encore publiée."
+          h1={h1}
+        />
+      </Cadre>
+    );
+  return (
+    <Cadre sommaire={d.sommaire} courant={courant}>
+      <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
+        <Lien url={d.lien} className={`inline-flex min-h-11 items-center gap-1 font-bold text-brand-700 no-underline hover:underline ${focus}`}>
+          <span aria-hidden="true">←</span> <span className="[overflow-wrap:anywhere]">{d.titre}</span>
+        </Lien>
+      </nav>
+      <header className="flex flex-col gap-2">
+        <h1 ref={h1} tabIndex={-1} className={titreH1}>
+          Historique des versions
+        </h1>
+        <p className="m-0 max-w-[65ch] text-loam-700">{d.intro}</p>
+      </header>
+      {d.versions.length === 0 ? (
+        <p className="m-0 text-loam-600">{d.vide}</p>
+      ) : (
+        <ol className="m-0 flex list-none flex-col gap-4 p-0">
+          {d.versions.map((v, i) => (
+            <li key={i} className={`${carte} flex flex-col gap-3`} data-testid="playbook-version">
+              <h2 className="m-0 flex flex-wrap items-center gap-2 text-base font-bold text-loam-900">
+                <span aria-hidden="true">{v.auteur.avatar_url ? <img src={v.auteur.avatar_url} alt="" className="h-7 w-7 rounded-full object-cover" /> : <Avatar name={v.auteur.nom} size={28} />}</span>
+                <span className="[overflow-wrap:anywhere]">{v.libelle}</span>
+              </h2>
+              {v.titre && (
+                <p className="m-0 text-sm">
+                  Titre : <del className="bg-red-50 text-red-800">{v.titre.avant}</del> <span aria-hidden="true">→</span>
+                  <span className="sr-only">devient</span> <ins className="bg-brand-50 text-brand-800 no-underline">{v.titre.apres}</ins>
+                </p>
+              )}
+              {v.morceaux.length > 0 && (
+                <p className="m-0 whitespace-pre-wrap text-[15px] leading-relaxed text-loam-800 [overflow-wrap:anywhere]">
+                  {v.morceaux.map((m, j) =>
+                    m.genre === "retire" ? (
+                      <del key={j} className="bg-red-50 text-red-800">
+                        <span className="sr-only">[retiré : </span>
+                        {m.texte}
+                        <span className="sr-only">]</span>
+                      </del>
+                    ) : m.genre === "ajoute" ? (
+                      <ins key={j} className="bg-brand-50 text-brand-800 no-underline">
+                        <span className="sr-only">[ajouté : </span>
+                        {m.texte}
+                        <span className="sr-only">]</span>
+                      </ins>
+                    ) : (
+                      <span key={j}>{m.texte}</span>
+                    ),
+                  )}
+                </p>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+    </Cadre>
+  );
+}
