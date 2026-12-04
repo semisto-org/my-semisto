@@ -84,4 +84,18 @@ class FichePersonneV2Test < ApplicationSystemTestCase
       screenshot_fullpage "fiche-personne-320-defilee"
     end
   end
+
+  test "« Les tâches de » et « Ce que … a fait récemment » mènent aux écrans React, dans le hub de la fiche" do
+    sign_in_as @moi
+    bascule_sur_le_hub!
+    visit "/app/projets/#{@projet.id}/personnes"
+    find("[data-testid=person-name]", text: "Camille", wait: ATTENTE_SERVEUR).click
+    within("[data-testid=person-card]", wait: ATTENTE_SERVEUR) do
+      assert_selector "a[href='/app/people/#{@autre.id}/activity?hub=#{@hub.id}']", text: "a fait récemment"
+      js_click("a", text: "Les tâches de")
+    end
+    assert_current_path "/app/people/#{@autre.id}/tasks?hub=#{@hub.id}", wait: ATTENTE_SERVEUR
+    assert_selector "h1", text: "Camille", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=taches-personne-vide], [data-testid=taches-personne-item]", wait: ATTENTE_SERVEUR
+  end
 end
