@@ -24,7 +24,13 @@ module Api
         activity = list.bucket
         ensure_writable!(activity)
 
-        blobs = Array(params[:files]).compact_blank.map { |signed_id| ApiDirectUpload.blob_for!(signed_id, user: Current.user, hub: current_hub) }
+        # Comme le dépôt du formateur : un blob réservé en `training_document`
+        # (200 Mo, la borne de la v1) ; les doublons du lot se fondent, et un blob
+        # déjà attaché ailleurs est refusé (422 `upload_already_used`).
+        blobs = Array(params[:files]).compact_blank.map(&:to_s).uniq
+                                     .map { |signed_id| ApiDirectUpload.blob_for!(signed_id, user: Current.user, hub: current_hub, purpose: "training_document") }
+        return render_error("upload_already_used", :unprocessable_content) if ActiveStorage::Attachment.exists?(blob_id: blobs.map(&:id))
+
         result = TrainingDocumentDeposit.call(activity: activity, uploader: Current.user, files: blobs,
                                               session_id: params[:session_id], name: params[:name])
         return render_error("deposit_refused", :unprocessable_content, message: result.error_message) unless result.ok?

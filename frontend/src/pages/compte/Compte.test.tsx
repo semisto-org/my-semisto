@@ -112,6 +112,12 @@ describe("Compte et réglages", () => {
     expect(ecritures(calls)).toEqual([{ url: "/api/v1/account/language", method: "PATCH", body: { locale: "en" } }]);
   });
 
+  it("Préférences#absence (« Signaler une absence » de la fiche) : le titre du bloc Absence prend le focus", async () => {
+    stub();
+    renderPage("/account/preferences#absence");
+    await waitFor(() => expect(screen.getByRole("heading", { level: 3, name: "Absence" })).toHaveFocus());
+  });
+
   it("Préférences : l'aperçu suit le format choisi ; l'absence s'enregistre puis s'efface", async () => {
     const { calls } = stub();
     renderPage("/account/preferences");

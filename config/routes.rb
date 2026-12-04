@@ -2698,6 +2698,17 @@ end
       # v2 : l'accueil de l'Espace Membre, et les deux gestes de son invitation à l'annuaire.
       # v2 : les carnets de l'Espace Membre, la liseuse et le merci aux auteurs.
       get "my/notebooks", to: "my_notebooks#index"
+      # Proposer un carnet, les sujets demandés, l'atelier (écrans v2 des carnets).
+      post "my/notebooks/proposals", to: "my_notebook_proposals#create"
+      patch "my/notebooks/proposals/:id/manuscript", to: "my_notebook_proposals#manuscript", constraints: { id: /\d+/ }
+      delete "my/notebooks/proposals/:id", to: "my_notebook_proposals#destroy", constraints: { id: /\d+/ }
+      get "my/notebooks/requests", to: "my_notebook_requests#index"
+      post "my/notebooks/requests", to: "my_notebook_requests#create"
+      delete "my/notebooks/requests/:id", to: "my_notebook_requests#destroy", constraints: { id: /\d+/ }
+      post "my/notebooks/requests/:id/vote", to: "my_notebook_requests#vote", constraints: { id: /\d+/ }
+      delete "my/notebooks/requests/:id/vote", to: "my_notebook_requests#unvote", constraints: { id: /\d+/ }
+      get "my/notebooks/workshop", to: "my_notebook_workshop#index"
+      patch "my/notebooks/workshop/:id/:step", to: "my_notebook_workshop#step", constraints: { id: /\d+/, step: /[a-z_]+/ }
       get "my/notebooks/:id", to: "my_notebooks#show", constraints: { id: /\d+/ }
       post "my/notebooks/:id/thank", to: "my_notebooks#thank", constraints: { id: /\d+/ }
       get "my/member_home", to: "my_member_homes#show"
@@ -2712,9 +2723,21 @@ end
       delete "my/missions/:id/vote", to: "my_missions#unvote"
       get "my/herbarium", to: "my_herbaria#show"
       # v2 : « Mes activités » (Academy, côté membre).
+      get "my/trainer", to: "my_trainer#index"
+      get "my/trainer/:id", to: "my_trainer#show", constraints: { id: /\d+/ }
+      get "my/experience", to: "my_experience#index"
+      get "my/experience/:id", to: "my_experience#show", constraints: { id: /\d+/ }
+      post "my/experience/:id/email", to: "my_experience#email", constraints: { id: /\d+/ }
+      get "my/experience/:id/messages/:relay_id", to: "my_experience#conversation", constraints: { id: /\d+/, relay_id: /\d+/ }
+      post "my/experience/:id/messages/:relay_id", to: "my_experience#write", constraints: { id: /\d+/, relay_id: /\d+/ }
       get "my/activities", to: "my_activities#index"
       get "my/activities/:id", to: "my_activities#show", constraints: { id: /\d+/ }
       post "my/activities/:id/sessions/:session_id/feedback", to: "my_activities#feedback", constraints: { id: /\d+/, session_id: /\d+/ }
+      patch "my/activities/:id/carpooling", to: "my_activities#carpooling", constraints: { id: /\d+/ }
+      post "my/activities/:id/carpooling/contact", to: "my_activities#carpooling_contact", constraints: { id: /\d+/ }
+      post "my/activities/:id/documents", to: "my_activities#create_documents", constraints: { id: /\d+/ }
+      delete "my/activities/:id/documents/:document_id", to: "my_activities#destroy_document", constraints: { id: /\d+/, document_id: /\d+/ }
+      patch "my/activities/:id/sessions/:session_id/album", to: "my_activities#album", constraints: { id: /\d+/, session_id: /\d+/ }
       get "my/directory", to: "my_directory#index"
       get "my/directory/:id", to: "my_directory#show", constraints: { id: /\d+/ }
       # v2 : « Mon profil » et « Ma carte de membre », sur MA fiche membre.
@@ -2734,6 +2757,17 @@ end
       # v2 : « Envoyer des Semos ». L'envoi est un geste de l'écran (`require_screen!`).
       get "my/semos/transfer", to: "my_semos_transfers#show"
       post "my/semos/transfers", to: "my_semos_transfers#create"
+      # v2 : la charte et ses gestes, le guide, un débouché et l'achat. Accepter
+      # la charte et acheter sont des gestes de l'écran (`require_screen!`).
+      get "my/semos/charter", to: "my_semos_charter#show"
+      post "my/semos/activation", to: "my_semos_charter#activate"
+      post "my/semos/charter_acceptance", to: "my_semos_charter#accept"
+      get "my/semos/guide", to: "my_semos_guide#index"
+      get "my/semos/guide/:chapter", to: "my_semos_guide#show"
+      get "my/semos/outlets/:id", to: "my_semos_outlets#show"
+      post "my/semos/outlets/:id/purchases", to: "my_semos_outlets#buy"
+      # v2 : une nouvelle du mois en entier (v1 /my/news/:id).
+      get "my/news/:id", to: "my_news#show"
       # ISC-437 — paiements : lister, enregistrer, marquer payé, « qui n'a pas soldé ».
       resources :payments, only: %i[index show create] do
         member { post :mark_paid; post :refund; post :cancel }
@@ -2790,6 +2824,8 @@ end
       get "my/projects/:project_id/uploads/:id", to: "my_project_uploads#show"
       patch "my/projects/:project_id/uploads/:id", to: "my_project_uploads#update"
       post "my/projects/:project_id/uploads/:id/replace", to: "my_project_uploads#replace"
+      # v2: the person card (v1 people/:id/card), in the hub of X-Hub-Id.
+      get "people/:id/card", to: "person_cards#show"
       # v2: a project's « Transferts d'e-mails » and the reader of one forward.
       get "my/projects/:project_id/inboxes/:id", to: "my_project_inboxes#show"
       get "my/projects/:project_id/inbox_forwards/:id", to: "my_project_inboxes#forward"

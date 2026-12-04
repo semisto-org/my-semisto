@@ -5,7 +5,6 @@ import { useSemosTransferForm, useSendSemos, type SemosRecipient, type SemosTran
 import { useAnnouncer } from "../../lib/announce";
 import { lireMontantPositif } from "../../lib/montantSaisi";
 import { montant } from "../../lib/semos";
-import { V1 } from "../../lib/v1";
 
 // « Envoyer des Semos » v2, d'après l'écran My Semisto
 // (app/views/my_semisto/semos_transfers/new.html.erb) : payer un autre membre
@@ -79,9 +78,9 @@ export function SendSemos() {
       )}
 
       <p className="m-0 text-sm">
-        <a href={V1.semosGuide} className={lien}>
+        <Link to="/semos/guide" className={lien}>
           Lire le guide des Semos
-        </a>
+        </Link>
       </p>
     </div>
   );

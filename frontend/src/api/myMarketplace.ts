@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./client";
+import type { SemosVoucher } from "./mySemosOutlet";
 
 // GET /api/v1/my/marketplace : l'écran « Marketplace », tous mes hubs
 // d'adhésion réunis (app/models/marketplace_du_membre.rb, d'après la v1
 // `MySemisto::MarketplaceController#index`). Une annonce s'ouvre, se publie et
-// se corrige en v2 (`myMarketplaceListing.ts`) ; demander et modérer restent
-// dans la v1, sous /my/marketplace.
+// se corrige en v2 (`myMarketplaceListing.ts`), un débouché aussi
+// (`mySemosOutlet.ts`) ; demander et modérer restent dans la v1, sous /my/marketplace.
 
 export type GenreAnnonce = "product" | "service" | "rental";
 
@@ -44,6 +45,8 @@ export type MaMarketplace = {
   hubs: { id: number; name: string }[];
   moderation: { a_relire: number } | null;
   debouches: Debouche[];
+  // Filtré sur « Proposé par Semisto » : le solde et les bons du membre, comme la v1.
+  semos?: { wallet: { status: string; balance_cents: number; spendable_cents: number } | null; vouchers: SemosVoucher[] } | null;
   annonces: Annonce[];
 };
 
@@ -66,7 +69,6 @@ export function useMaMarketplace(filtres: FiltresMarketplace) {
 // choisir de hub, la v1 lit tous les hubs d'adhésion.
 export const V1Marketplace = {
   annonce: (id: number) => `/my/marketplace/${id}`,
-  debouche: (id: number) => `/my/marketplace/semisto/${id}`,
   moderation: "/my/marketplace/review",
   toute: "/my/marketplace",
 } as const;

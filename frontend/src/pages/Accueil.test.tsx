@@ -119,7 +119,7 @@ describe("Accueil", () => {
     renderAccueil();
     expect(await screen.findByRole("link", { name: /Chantier participatif.*A bougé/ })).toHaveAttribute("href", "/projets/5");
     expect(screen.getByRole("link", { name: /Réunion des bénévoles/ })).toHaveAttribute("href", "/ouvrir/recording/21");
-    expect(screen.getByRole("link", { name: "Lire la suite : Nouvelles de novembre" })).toHaveAttribute("href", "/my/news/50");
+    expect(screen.getByRole("link", { name: "Lire la suite : Nouvelles de novembre" })).toHaveAttribute("href", "/news/50");
     expect(screen.getByRole("link", { name: /Julie Collin t'a mentionné/ })).toHaveAttribute("href", "/ouvrir/notification/7");
     expect(screen.getByRole("link", { name: /Mes Semos.*27,5 Semos/ })).toHaveAttribute("href", "/semos");
   });

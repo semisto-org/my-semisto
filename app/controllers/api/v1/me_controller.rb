@@ -28,6 +28,12 @@ module Api
             # Comme l'interrupteur « Membre / Hub » de la v1 (`Cadre::Navigation#interrupteur?`) :
             # l'entrée « Espace membre » n'apparaît qu'à qui a une porte sur le portail.
             espace_membre: user.member&.portal_reachable? == true,
+            # L'entrée « Espace formateur » du menu de la v1 (`academy_trainer_only`,
+            # `members_only`) : membre de l'association (ou prise d'identité) qui
+            # anime une activité Academy (`MySemisto::TrainerActivities`).
+            espace_formateur: espace_formateur?(user.member),
+            # L'entrée « Semisto Experience » (v1 `trainer_only`) : formateur·rice Experience invité·e.
+            espace_experience: espace_membre_ouvert?(user.member) && ExperienceTrainer.for_member(user.member).exists?,
             grants: InterfaceGrant.where(user: user).where(hub: [ Current.hub, nil ]).pluck(:interface).sort,
             token: {
               name: current_api_token.name,
@@ -37,6 +43,17 @@ module Api
             }
           }
         }
+      end
+
+      private
+
+      def espace_formateur?(member)
+        espace_membre_ouvert?(member) && MySemisto::TrainerActivities.for(member).any?
+      end
+
+      # Les entrées `members_only` du menu de la v1 : membre de l'association, ou prise d'identité.
+      def espace_membre_ouvert?(member)
+        member&.portal_reachable? == true && (Current.impersonation.present? || member.asbl_member?)
       end
     end
   end

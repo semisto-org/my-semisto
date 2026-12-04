@@ -10,6 +10,17 @@ module MySemisto
   module CarpoolingParticipants
     Rider = Struct.new(:id, :first_name, :city, :postal, :country, :contactable, keyword_init: true)
 
+    # Le magasin du `rate_limit` du relais (API v2) : le cache de l'app, qu'un
+    # test remplace par une mémoire (le cache de test est un null_store), comme
+    # `ContactsListe::Cadence`.
+    module Cadence
+      class << self
+        attr_accessor :backend
+
+        def increment(...) = (backend || Rails.cache).increment(...)
+      end
+    end
+
     module_function
 
     # { drivers: [Rider…], seekers: [Rider…] } — participants de l'activité qui
@@ -29,6 +40,14 @@ module MySemisto
       Recording.active
                .where(recordable_type: "Participant", bucket_id: activity.id, recordable_id: participant_id)
                .first&.recordable
+    end
+
+    # La cible du relais de l'API v2 : seulement un participant LISTÉ (qui
+    # propose ou cherche un covoiturage), comme les listes de la fiche. Tout
+    # autre id : nil, donc le même 404 que l'inconnu.
+    def find_listed_target(activity, participant_id)
+      target = find_target(activity, participant_id)
+      target if target && %w[offering seeking].include?(target.carpooling)
     end
 
     def active_participants(activity, exclude_id: nil)

@@ -99,7 +99,7 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     menee = create_activity("Module greffe", Date.new(2026, 11, 20), Date.new(2026, 11, 20))
     menee.update!(facilitator_ids: [ Contact.pour_utilisateur!(@hub, @user).id ])
     a = lire
-    assert_equal "/my/trainer", a["trainer_space"]
+    assert_equal "/app/member/trainer", a["trainer_space"]
     assert_equal [], a["sections"]
 
     enroll(create_activity("Welcome Day", Date.new(2026, 11, 8), Date.new(2026, 11, 8)))
@@ -230,7 +230,7 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     assert_response :not_found
 
     autre.update!(facilitator_ids: [ Contact.pour_utilisateur!(@hub, @user).id ])
-    assert_equal({ "id" => autre.id, "trainer_space" => "/my/trainer/#{autre.id}" }, fiche(autre))
+    assert_equal({ "id" => autre.id, "trainer_space" => "/app/member/trainer/#{autre.id}" }, fiche(autre))
 
     @member.member_enrollments.destroy_all
     get "/api/v1/my/activities/#{autre.id}"
@@ -301,5 +301,259 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     assert_equal "impersonation_refused", body.dig("error", "code")
     assert_equal 0, SessionFeedback.count
+  end
+
+  # ── Le covoiturage (PATCH …/carpooling, POST …/carpooling/contact) ──
+
+  def passager(activity, first_name, carpooling:, email: "#{first_name.downcase}@exemple.org", city: nil)
+    contact = Contact.create!(hub: activity.hub, kind: "person", first_name: first_name, last_name: "Fictif", email: email)
+    participant = Participant.new(contact: contact, status: "registered", carpooling: carpooling, departure_city: city.to_s)
+    Recording.compose!(bucket: activity, creator: @user, parent: activity.participant_list_root(creator: @user), recordable: participant, title: first_name)
+    participant
+  end
+
+  def trajet(activity, **params)
+    patch "/api/v1/my/activities/#{activity.id}/carpooling", params: params, headers: ORIGINE, as: :json
+  end
+
+  def contacter(activity, **params)
+    post "/api/v1/my/activities/#{activity.id}/carpooling/contact", params: params, headers: ORIGINE, as: :json
+  end
+
+  test "le covoiturage : mon trajet, les listes anonymisées, la mise à jour" do
+    a = enroll(create_activity("Welcome Day", Date.new(2026, 11, 8), Date.new(2026, 11, 8)))
+    passager(a, "Dominique", carpooling: "offering", city: "Namur")
+    passager(a, "Sacha", carpooling: "seeking", email: nil)
+    passager(a, "Noa", carpooling: "none")
+
+    c = fiche(a)["carpooling"]
+    assert c["can_act"]
+    assert_equal({ "place" => "Non renseigné", "status" => { "key" => "none", "label" => "Pas de covoiturage", "color" => "#a89f92" },
+                   "city" => "", "postal_code" => "", "country" => "BE" }, c["mine"])
+    assert_equal %w[none offering seeking], c["options"].map { _1["key"] }
+    assert_equal %w[BE FR LU NL DE CH], c["countries"].map { _1["code"] }
+    assert_equal "Conducteur disponible (1)", c.dig("drivers", "title")
+    assert_equal [ { "first_name" => "Dominique", "place" => "Namur", "contactable" => true } ], c.dig("drivers", "riders").map { _1.except("id") }
+    assert_equal [ { "first_name" => "Sacha", "place" => "Non renseigné", "contactable" => false } ], c.dig("seekers", "riders").map { _1.except("id") }
+    assert_not_includes c.to_json, "@exemple.org", "jamais d'adresse"
+    assert_not_includes c.to_json, "Fictif", "jamais le nom de famille"
+
+    trajet(a, carpooling: "seeking", departure_city: "Liège", departure_postal_code: "4000", departure_country: "FR")
+    assert_response :success
+    assert_equal "Ton trajet a été mis à jour.", body["notice"]
+    assert_equal "Liège (4000), France", body.dig("member_activity", "carpooling", "mine", "place")
+    assert_equal "seeking", body.dig("member_activity", "carpooling", "mine", "status", "key")
+    moi = MySemisto::MemberParticipant.for(@member, a)
+    assert_equal %w[seeking Liège 4000 FR], [ moi.carpooling, moi.departure_city, moi.departure_postal_code, moi.departure_country ]
+
+    moi.update!(departure_country: "Espagne")
+    assert_equal "BE", fiche(a).dig("carpooling", "mine", "country"), "un pays hors liste retombe sur la Belgique, comme le select v1"
+    trajet(a, carpooling: "seeking", departure_city: "Liège", departure_postal_code: "4000", departure_country: "BE")
+    assert_response :success
+    assert_equal "BE", moi.reload.departure_country
+
+    trajet(a, carpooling: "taxi")
+    assert_response :unprocessable_content
+    assert_equal "invalid_option", body.dig("error", "code")
+    trajet(a, carpooling: "offering", departure_country: "US")
+    assert_response :unprocessable_content
+    assert_equal "invalid_country", body.dig("error", "code")
+    assert_equal "seeking", moi.reload.carpooling, "un refus n'écrit rien"
+  end
+
+  test "le covoiturage : absent d'une activité passée et pour un non-inscrit" do
+    passee = enroll(create_activity("Greffer", Date.new(2026, 10, 1), Date.new(2026, 10, 1)))
+    assert_nil fiche(passee)["carpooling"]
+    menee = create_activity("Module greffe", Date.new(2026, 11, 8), Date.new(2026, 11, 8))
+    enroll(create_activity("Welcome Day", Date.new(2026, 11, 8), Date.new(2026, 11, 8)))
+    menee.update!(facilitator_ids: [ Contact.pour_utilisateur!(@hub, @user).id ])
+    assert_nil fiche(menee)["carpooling"]
+    trajet(menee, carpooling: "offering")
+    assert_response :not_found
+    contacter(menee, participant_id: passager(menee, "Dominique", carpooling: "offering").id, message: "Bonjour")
+    assert_response :not_found
+  end
+
+  test "le relais : le message part par e-mail, sans adresse dans l'API ; une cible hors activité est introuvable" do
+    a = enroll(create_activity("Welcome Day", Date.new(2026, 11, 8), Date.new(2026, 11, 8)))
+    dominique = passager(a, "Dominique", carpooling: "offering")
+    sacha = passager(a, "Sacha", carpooling: "seeking", email: nil)
+    ailleurs = passager(create_activity("Autre", Date.new(2026, 11, 8), Date.new(2026, 11, 8)), "Alex", carpooling: "offering")
+    moi = MySemisto::MemberParticipant.for(@member, a)
+
+    contacter(a, participant_id: dominique.id, message: "  ")
+    assert_response :unprocessable_content
+    assert_equal "empty_message", body.dig("error", "code")
+    sans_covoit = passager(a, "Noa", carpooling: "none")
+    [ ailleurs, sacha, moi, sans_covoit ].each do |cible|
+      contacter(a, participant_id: cible.id, message: "Bonjour")
+      assert_response :not_found
+    end
+    assert_no_enqueued_emails { contacter(a, participant_id: "1 OR 1=1", message: "Bonjour") }
+    assert_response :not_found
+
+    assert_enqueued_email_with MySemistoMailer, :carpooling_message,
+                               params: nil,
+                               args: [ { activity: a, from_participant: moi, to_participant: dominique, reply_to: @member.email, message: "Je passe par Namur" } ] do
+      contacter(a, participant_id: dominique.id, message: " Je passe par Namur ")
+    end
+    assert_response :accepted
+    assert_equal({ "notice" => "Message envoyé" }, body)
+  end
+
+  test "le covoiturage : refusé en prise d'identité, et la fiche ne propose aucun geste" do
+    a = enroll(create_activity("Welcome Day", Date.new(2026, 11, 8), Date.new(2026, 11, 8)))
+    dominique = passager(a, "Dominique", carpooling: "offering")
+    admin = users(:two)
+    admin.update!(superadmin: true)
+    sign_in_as admin
+    post switch_hub_path(@hub)
+    post network_impersonations_path, params: { user_id: @user.id, hub_id: @hub.id }
+    c = fiche(a)["carpooling"]
+    assert_not c["can_act"]
+    assert_not c.dig("drivers", "riders").first["contactable"]
+    trajet(a, carpooling: "offering")
+    assert_response :forbidden
+    assert_equal "impersonation_refused", body.dig("error", "code")
+    assert_no_enqueued_emails { contacter(a, participant_id: dominique.id, message: "Bonjour") }
+    assert_response :forbidden
+  end
+
+  test "le relais : un geste de l'écran, jamais d'un jeton ; 10 messages par 10 minutes" do
+    a = enroll(create_activity("Welcome Day", Date.new(2026, 11, 8), Date.new(2026, 11, 8)))
+    dominique = passager(a, "Dominique", carpooling: "offering")
+    jeton = ApiToken.create!(user: @user, name: "projecto-#{SecureRandom.hex(3)}", scopes: %w[projecto])
+    assert_no_enqueued_emails do
+      post "/api/v1/my/activities/#{a.id}/carpooling/contact", params: { participant_id: dominique.id, message: "Bonjour" },
+                                                               headers: { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s }, as: :json
+    end
+    assert_response :forbidden
+    assert_equal "screen_only", body.dig("error", "code")
+
+    MySemisto::CarpoolingParticipants::Cadence.backend = ActiveSupport::Cache::MemoryStore.new
+    10.times do
+      contacter(a, participant_id: dominique.id, message: "")
+      assert_response :unprocessable_content
+    end
+    assert_no_enqueued_emails { contacter(a, participant_id: dominique.id, message: "Bonjour") }
+    assert_response :too_many_requests
+    assert_equal "rate_limited", body.dig("error", "code")
+    assert_equal "Trop de demandes en peu de temps (plafond anti-abus), rien n'est parti.", body.dig("error", "message")
+  ensure
+    MySemisto::CarpoolingParticipants::Cadence.backend = nil
+  end
+
+  # ── Les gestes du formateur (dépôt, retrait, album : `can_upload?`) ──
+
+  # Réservé comme le fait l'écran : pour MOI, dans mon hub courant (`POST /direct_uploads` sans X-Hub-Id).
+  def televerser(nom = "programme.txt", octets = "Programme fictif")
+    get "/api/v1/me"
+    hub = Hub.find(body.dig("me", "current_hub", "id"))
+    blob = ApiDirectUpload.reserve!(user: @user, hub: hub, filename: nom, byte_size: octets.bytesize,
+                                    checksum: OpenSSL::Digest::MD5.base64digest(octets), content_type: "text/plain")
+    blob.upload(StringIO.new(octets))
+    blob.signed_id
+  end
+
+  # Formateur ET accès accordé, sans inscription : la fiche s'ouvre, avec les gestes.
+  def formateur_lecteur!(activity)
+    contact = Contact.pour_utilisateur!(@hub, @user)
+    activity.update!(facilitator_ids: [ contact.id ], access_contact_ids: [ contact.id ])
+    activity
+  end
+
+  test "le formateur sur la fiche : déposer, retirer, l'album d'une session" do
+    a = formateur_lecteur!(create_activity("Taille", Date.new(2026, 11, 8), Date.new(2026, 11, 9)))
+    j1 = add_session(a, "Les outils", Time.zone.local(2026, 11, 8, 9)).recordable
+    add_session(a, "La coupe", Time.zone.local(2026, 11, 9, 9))
+
+    f = fiche(a)
+    assert_nil f["trainer_space"]
+    assert_equal 200.megabytes, f.dig("trainer_tools", "max_bytes")
+    assert_equal [ "Les outils · 8 nov. 2026", "La coupe · 9 nov. 2026" ], f.dig("trainer_tools", "sessions").map { _1["label"] }
+    assert_equal [ "", "" ], f["sessions"].map { _1["album_input"] }
+
+    assert_enqueued_jobs 1, only: SlackNotificationJob do
+      post "/api/v1/my/activities/#{a.id}/documents", params: { files: [ televerser ], session_id: j1.id, name: "Programme" }, headers: ORIGINE, as: :json
+      end
+    assert_response :created
+    assert_equal({ "count" => 1, "notice" => "1 document ajouté." }, body)
+    doc = TrainingDocument.find_by!(name: "Programme")
+    assert_equal [ "Programme", "trainer", j1.id ], [ doc.name, doc.uploaded_by, doc.schedule_entry_id ]
+    assert_equal [ doc.recording.id ], fiche(a)["sessions"].first["documents"].map { _1["id"] }
+
+    # Un même fichier ne porte qu'un document : doublon du lot fondu, blob déjà attaché refusé.
+    double = televerser("double.txt", "Deux fois")
+    post "/api/v1/my/activities/#{a.id}/documents", params: { files: [ double, double ] }, headers: ORIGINE, as: :json
+    assert_equal 1, body["count"]
+    assert_no_difference -> { TrainingDocument.count } do
+      post "/api/v1/my/activities/#{a.id}/documents", params: { files: [ double ] }, headers: ORIGINE, as: :json
+    end
+    assert_response :unprocessable_content
+    assert_equal "upload_already_used", body.dig("error", "code")
+    TrainingDocument.find_by!(name: "double.txt").recording.trash!
+
+    post "/api/v1/my/activities/#{a.id}/documents", params: { files: [] }, headers: ORIGINE, as: :json
+    assert_response :unprocessable_content
+    assert_equal [ "deposit_refused", "Veuillez choisir au moins un fichier." ], [ body.dig("error", "code"), body.dig("error", "message") ]
+    post "/api/v1/my/activities/#{a.id}/documents", params: { files: [ "pas-un-signed-id" ] }, headers: ORIGINE, as: :json
+    assert_equal "invalid_signed_id", body.dig("error", "code")
+
+    autre = create_activity("Autre", Date.new(2026, 11, 8), Date.new(2026, 11, 8))
+    etranger = add_document(autre, "Ailleurs")
+    delete "/api/v1/my/activities/#{a.id}/documents/#{etranger.recording.id}", headers: ORIGINE
+    assert_response :not_found
+    delete "/api/v1/my/activities/#{a.id}/documents/#{doc.recording.id}", headers: ORIGINE
+    assert_response :success
+    assert_equal "Document supprimé.", body["notice"]
+    assert_equal "trashed", doc.recording.reload.status
+    assert_empty fiche(a)["sessions"].first["documents"]
+
+    patch "/api/v1/my/activities/#{a.id}/sessions/#{j1.id}/album", params: { photo_album_url: " https://photos.exemple.org/album " }, headers: ORIGINE, as: :json
+    assert_response :success
+    assert_equal "Album photo mis à jour.", body["notice"]
+    s1 = fiche(a)["sessions"].first
+    assert_equal [ "https://photos.exemple.org/album", "https://photos.exemple.org/album" ], [ s1["album_url"], s1["album_input"] ]
+    patch "/api/v1/my/activities/#{a.id}/sessions/#{j1.id}/album", params: { photo_album_url: "pas un lien" }, headers: ORIGINE, as: :json
+    assert_response :unprocessable_content
+    assert_equal "invalid_album", body.dig("error", "code")
+    patch "/api/v1/my/activities/#{a.id}/sessions/#{j1.id}/album", params: { photo_album_url: "" }, headers: ORIGINE, as: :json
+    assert_response :success
+    assert_nil j1.reload.photo_album_url
+    autre_session = add_session(autre, "Ailleurs", Time.zone.local(2026, 11, 8, 9)).recordable
+    patch "/api/v1/my/activities/#{a.id}/sessions/#{autre_session.id}/album", params: { photo_album_url: "" }, headers: ORIGINE, as: :json
+    assert_response :not_found
+  end
+
+  test "les gestes du formateur : pas pour un·e inscrit·e ni un simple accès ; oui pour le formateur seul ; refusés en prise d'identité" do
+    inscrite = enroll(create_activity("Welcome Day", Date.new(2026, 11, 8), Date.new(2026, 11, 8)))
+    formateur_lecteur!(inscrite)
+    assert_nil fiche(inscrite)["trainer_tools"], "un inscrit qui forme aussi n'a pas le dépôt (AC-2)"
+    entree = add_session(inscrite, "Accueil", Time.zone.local(2026, 11, 8, 9)).recordable
+    assert_nil fiche(inscrite).dig("featured", "album_input")
+    patch "/api/v1/my/activities/#{inscrite.id}/sessions/#{entree.id}/album", params: { photo_album_url: "" }, headers: ORIGINE, as: :json
+    assert_response :not_found
+
+    accedee = create_activity("Lecture", Date.new(2026, 11, 8), Date.new(2026, 11, 8))
+    accedee.update!(access_contact_ids: [ Contact.pour_utilisateur!(@hub, @user).id ])
+    assert_nil fiche(accedee)["trainer_tools"]
+    post "/api/v1/my/activities/#{accedee.id}/documents", params: { files: [ televerser ] }, headers: ORIGINE, as: :json
+    assert_response :not_found
+
+    seul = create_activity("Module greffe", Date.new(2026, 11, 8), Date.new(2026, 11, 8))
+    seul.update!(facilitator_ids: [ Contact.pour_utilisateur!(@hub, @user).id ])
+    post "/api/v1/my/activities/#{seul.id}/documents", params: { files: [ televerser ] }, headers: ORIGINE, as: :json
+    assert_response :created, "l'Espace formateur dépose par la même porte"
+
+    a = formateur_lecteur!(create_activity("Taille", Date.new(2026, 11, 8), Date.new(2026, 11, 8)))
+    admin = users(:two)
+    admin.update!(superadmin: true)
+    sign_in_as admin
+    post switch_hub_path(@hub)
+    post network_impersonations_path, params: { user_id: @user.id, hub_id: @hub.id }
+    assert_nil fiche(a)["trainer_tools"], "on lit comme le membre, sans geste"
+    delete "/api/v1/my/activities/#{a.id}/documents/1", headers: ORIGINE
+    assert_response :forbidden
+    assert_equal "impersonation_refused", body.dig("error", "code")
   end
 end

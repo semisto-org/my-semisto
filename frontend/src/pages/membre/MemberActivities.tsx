@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { ApiError } from "../../api/client";
 import { useMesActivites, type CarteActivite, type SectionActivites } from "../../api/memberActivities";
 import { Echec, echecInitial } from "../../ui/Echec";
@@ -18,12 +18,14 @@ const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
 export function MemberActivities() {
   const requete = useMesActivites();
   const titre = useRef<HTMLHeadingElement>(null);
+  const navigate = useNavigate();
   const d = requete.data;
   const refus = requete.error instanceof ApiError ? requete.error : null;
   // Comme la v1, un formateur sans inscription part sur son Espace formateur.
   useEffect(() => {
-    if (d?.trainer_space) window.location.replace(d.trainer_space);
-  }, [d?.trainer_space]);
+    // L'Espace formateur est un écran React : on y va sans recharger, sans laisser cette page dans l'historique.
+    if (d?.trainer_space) navigate(d.trainer_space.replace(/^\/app/, ""), { replace: true });
+  }, [d?.trainer_space, navigate]);
   useFocusALArrivee(
     d && !d.trainer_space ? "activites" : refus?.status === 404 ? "sans-fiche" : refus?.status === 403 ? "reserve" : requete.isError ? "erreur" : null,
     titre,

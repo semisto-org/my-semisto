@@ -4,8 +4,6 @@
 export const ouvrirRecording = (id: number) => `/ouvrir/recording/${id}`;
 // Une mention : la suivre la marque lue (comme `notifications#open` en v1).
 export const ouvrirMention = (id: number) => `/ouvrir/notification/${id}`;
-// Les « Nouvelles du mois » s'ouvrent dans l'espace membre, comme sur l'accueil v1.
-export const nouvelle = (recordingId: number) => `/my/news/${recordingId}`;
 export const ouvrirProjet = (id: number) => `/ouvrir/projet/${id}`;
 
 export const V1 = {
@@ -13,11 +11,6 @@ export const V1 = {
   mesTaches: "/my/tasks",
   agenda: "/calendar",
   projets: "/projects",
-  // « Mes Semos » v1 : l'activation et l'accord à une nouvelle charte s'y font.
-  semos: "/my/semos",
-  semosCharte: "/my/semos/charter",
-  semosDepenser: "/app/marketplace?filter=semisto",
-  semosGuide: "/my/semos/guide",
   notifications: "/notifications",
   // « Mes heures » v1 : la plage de dates et le ratio sur n'importe quelle période.
   mesHeures: "/my/timesheets",

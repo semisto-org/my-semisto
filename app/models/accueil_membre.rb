@@ -93,7 +93,7 @@ class AccueilMembre
   # Comme `my_semisto_home_strate_path` : ce qui fait pousser chaque strate.
   def lien_strate(strate)
     case strate.key
-    when :canopee then formateur? ? "/my/trainer" : "/app/member/notebooks"
+    when :canopee then formateur? ? "/app/member/trainer" : "/app/member/notebooks"
     when :arbustes then "/app/member/missions"
     when :herbacees then "/app/member/herbarium"
     else "/app/member/activities"
@@ -190,7 +190,7 @@ class AccueilMembre
       par: t("accueils.membre.nouvelles.par", date: l(recording.created_at.to_date, format: "%-d %B %Y"), auteur: recording.creator&.display_name),
       corps_html: recording.recordable.body.to_s,
       longue: MySemisto::NouvellesDuMois.longue?(recording),
-      lien: "/my/news/#{recording.id}"
+      lien: "/app/news/#{recording.id}"
     }
   end
 
