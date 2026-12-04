@@ -76,7 +76,7 @@ const FICHE: FicheActivite = {
 type Appel = { url: string; method: string; body: unknown };
 
 // Le banc d'un geste : la fiche, puis la réponse au POST de l'avis.
-function stubAvis(fiche: FicheActivite, reponse: { status: number; json: unknown }) {
+function stubAvis(fiche: FicheActivite, reponse: { status: number; json: unknown }, relue?: FicheActivite) {
   const appels: Appel[] = [];
   vi.stubGlobal(
     "fetch",
@@ -88,7 +88,8 @@ function stubAvis(fiche: FicheActivite, reponse: { status: number; json: unknown
         appels.push({ url, method: "POST", body: JSON.parse(String(init.body)) });
         return Promise.resolve(new Response(JSON.stringify(reponse.json), { status: reponse.status }));
       }
-      return Promise.resolve(new Response(JSON.stringify({ member_activity: structuredClone(fiche) }), { status: 200 }));
+      const lue = relue && appels.length > 0 ? relue : fiche;
+      return Promise.resolve(new Response(JSON.stringify({ member_activity: structuredClone(lue) }), { status: 200 }));
     }),
   );
   return appels;
@@ -215,13 +216,29 @@ describe("La fiche d'une activité", () => {
 
   it("mon avis : un refus du serveur se dit avec sa phrase", async () => {
     const ouverte = { ...FICHE, sessions: [], featured: { ...FICHE.featured!, state: "past" as const, feedback: { state: "open" as const } } };
-    stubAvis(ouverte, { status: 409, json: { error: { code: "duplicate", message: "Tu as déjà laissé un avis pour cette session." } } });
+    stubAvis(ouverte, { status: 422, json: { error: { code: "future_session", message: "Cette session n'a pas encore eu lieu." } } });
     renderPage();
     const form = await screen.findByTestId("avis-formulaire");
     fireEvent.click(within(form).getByRole("radio", { name: "5 étoiles" }));
     fireEvent.click(within(form).getByRole("radio", { name: "Oui" }));
     fireEvent.click(within(form).getByRole("button", { name: "Envoyer mon avis" }));
-    expect((await within(form).findByRole("alert")).textContent).toBe("Tu as déjà laissé un avis pour cette session.");
+    expect((await within(form).findByRole("alert")).textContent).toBe("Cette session n'a pas encore eu lieu.");
+  });
+
+  it("mon avis : déjà donné ailleurs (409), la fiche relue montre l'avis rendu et dit pourquoi", async () => {
+    const ouverte = { ...FICHE, sessions: [], featured: { ...FICHE.featured!, state: "past" as const, feedback: { state: "open" as const } } };
+    const donne = { ...ouverte, featured: { ...ouverte.featured, feedback: { state: "done" as const, rating: 3, would_recommend: true, comment: null } } };
+    stubAvis(ouverte, { status: 409, json: { error: { code: "duplicate", message: "Tu as déjà laissé un avis pour cette session." } } }, donne);
+    renderPage();
+    const form = await screen.findByTestId("avis-formulaire");
+    fireEvent.click(within(form).getByRole("radio", { name: "5 étoiles" }));
+    fireEvent.click(within(form).getByRole("radio", { name: "Oui" }));
+    fireEvent.click(within(form).getByRole("button", { name: "Envoyer mon avis" }));
+    const merci = await screen.findByTestId("avis-donne");
+    await waitFor(() => expect(document.activeElement).toBe(merci));
+    expect(within(merci).getByRole("img", { name: "3 sur 5" })).toBeTruthy();
+    await waitFor(() => expect(within(merci).getByRole("status").textContent).toBe("Tu as déjà laissé un avis pour cette session."));
+    expect(screen.queryByTestId("avis-formulaire")).toBeNull();
   });
 
   it("sans session, sans document, sans inscription : rien que l'essentiel", async () => {
