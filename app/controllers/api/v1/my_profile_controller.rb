@@ -16,7 +16,8 @@ module Api
     # jardin, ni invitation au stage), 403 `not_a_member`, sauf en prise
     # d'identité. Comme la v1, la prise d'identité peut corriger le profil (un
     # admin qui aide la personne) ; l'acteur réel reste au journal. Un jeton doit
-    # porter `projecto`, comme l'accueil membre.
+    # porter `projecto`, comme l'accueil membre ; changer l'e-mail (l'identifiant
+    # de connexion) reste réservé à la session de l'écran (403 `screen_only`).
     class MyProfileController < BaseController
       before_action -> { require_scope!(:projecto) }
       before_action :load_member
@@ -33,6 +34,13 @@ module Api
         attrs = given.index_with { params[_1] }
         expertise = params[:expertise]
         return render_invalid_type unless expertise.nil? || (expertise.is_a?(Array) && expertise.all?(String))
+        # L'adresse e-mail est l'identifiant de connexion du portail (le lien
+        # magique y part) : la changer est un geste de l'écran seulement, sinon
+        # un jeton volé suffirait à prendre le compte. Rien n'est enregistré.
+        if attrs.key?(:email) && Member.normalize_value_for(:email, attrs[:email].to_s) != @member.email
+          require_screen!
+          return if performed?
+        end
 
         blob = avatar_blob
         return if performed?

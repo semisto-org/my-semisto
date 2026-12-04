@@ -203,6 +203,28 @@ class ApiMyProfileTest < ActionDispatch::IntegrationTest
     assert_equal "insufficient_scope", body.dig("error", "code")
   end
 
+  test "un jeton ne change pas l'e-mail, l'identifiant de connexion : 403 screen_only, rien n'est enregistré" do
+    jeton = ApiToken.create!(user: @user, name: "projecto-#{SecureRandom.hex(3)}", scopes: %w[projecto])
+    entetes = { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s }
+    avant = @member.email
+    patch "/api/v1/my/profile", params: { email: "ailleurs@exemple.org", phone: "+32 470 99 99 99" }, headers: entetes, as: :json
+    assert_response :forbidden
+    assert_equal "screen_only", body.dig("error", "code")
+    @member.reload
+    assert_equal avant, @member.email
+    assert_not_equal "+32 470 99 99 99", @member.phone, "rien de la requête n'est enregistré"
+
+    # La même adresse (casse comprise) et les autres champs restent ouverts au jeton.
+    patch "/api/v1/my/profile", params: { email: " #{avant.upcase} ", phone: "+32 470 99 99 99" }, headers: entetes, as: :json
+    assert_response :success
+    assert_equal "+32 470 99 99 99", @member.reload.phone
+
+    # L'écran, lui, la change.
+    ecrire :patch, "/api/v1/my/profile", email: "ailleurs@exemple.org"
+    assert_response :success
+    assert_equal "ailleurs@exemple.org", @member.reload.email
+  end
+
   test "en prise d'identité : le profil de la personne se lit et se corrige, comme en v1" do
     cible = users(:two)
     cible.member.member_enrollments.destroy_all

@@ -1468,6 +1468,7 @@ class OpenapiGenerator
           "summary" => "Update my profile, as the v1 form: first_name, last_name, bio (HTML, reduced to bold and italic), email, phone, city " \
                        "(geocoded on save), linkedin_url, expertise [string], avatar (the signed_id of MY direct upload: PNG, JPEG, WebP or GIF, 5 MB at most). " \
                        "Absent keys are left alone. Answers {member_profile, notice}; 422 invalid with message and fields {field: [message]}. " \
+                       "Changing email (the portal login) is screen only: 403 screen_only for a Bearer token, and nothing is saved. " \
                        "Allowed while impersonating, as in v1. Same origin required with the session cookie.",
           "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "properties" => {
             "first_name" => { "type" => "string" }, "last_name" => { "type" => "string" }, "bio" => { "type" => "string" },
