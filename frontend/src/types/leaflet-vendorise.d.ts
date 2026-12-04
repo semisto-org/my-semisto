@@ -14,7 +14,7 @@ declare module "*/vendor/javascript/leaflet.js" {
     addTo(target: Map | LayerGroup): this;
   }
   export interface Marker extends Layer {
-    on(event: string, fn: (e: { originalEvent?: KeyboardEvent }) => void): this;
+    on(event: string, fn: () => void): this;
     getElement(): HTMLElement | undefined;
   }
   export interface LayerGroup extends Layer {

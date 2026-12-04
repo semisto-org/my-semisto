@@ -121,6 +121,12 @@ button.an-tag {
   z-index: 2;
   cursor: pointer;
 }
+/* Une cible de 44 px de haut sans grossir l'étiquette : la zone sensible déborde. */
+button.an-tag::after {
+  content: "";
+  position: absolute;
+  inset: -6px 0;
+}
 button.an-tag:hover {
   background: color-mix(in srgb, var(--mh-prune) 20%, transparent);
 }
@@ -292,6 +298,22 @@ button.an-tag[aria-pressed="true"] {
 .an-map .leaflet-container {
   background: #e5e3de;
   font: inherit;
+}
+/* Sous 1024 px, la v1 laisse la grille sans colonnes : un enfant large
+   (la carte, le panneau) l'élargit au-delà de l'écran. La règle large est
+   redite parce que celle-ci, chargée après, l'écraserait. */
+.dm-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 1024px) {
+  .dm-layout {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+  }
+}
+.an-map .leaflet-control-zoom a {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
 }
 .dm-commune,
 .dm-back {

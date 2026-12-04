@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import type { Annuaire, CarteMembre } from "../../api/directory";
 
@@ -60,6 +60,12 @@ export function CarteAnnuaire({ visibles, tous, moi }: { visibles: CarteMembre[]
   const calque = useRef<LLayerGroup | null>(null);
   const [zoom, setZoom] = useState(0);
   const [choisie, setChoisie] = useState<string | null>(null);
+  // Les pastilles sont redessinées à chaque zoom et à chaque choix : le focus ne
+  // doit pas tomber sur la page. Après un choix, il va au titre du panneau ;
+  // après le zoom d'une pastille groupée, à la première pastille qui en sort.
+  const titrePanneau = useRef<HTMLHeadingElement>(null);
+  const [choix, setChoix] = useState(0);
+  const focusVers = useRef<string[] | null>(null);
 
   const personnes = useMemo<Personne[]>(
     () =>
@@ -155,6 +161,12 @@ export function CarteAnnuaire({ visibles, tous, moi }: { visibles: CarteMembre[]
         if (pres) pres.communes.push(g);
         else amas.push({ pt, communes: [g] });
       });
+    // La pastille qui a le focus, retrouvée par ses communes une fois redessinée.
+    const actif = document.activeElement;
+    const tenue = actif instanceof HTMLElement && actif.dataset.cles && toile.current?.contains(actif) ? actif.dataset.cles.split("|") : null;
+    const viser = focusVers.current ?? tenue;
+    focusVers.current = null;
+    let aFocaliser: HTMLElement | null = null;
     groupe.clearLayers();
     amas.forEach((c) => {
       const tete = c.communes[0]!;
@@ -178,21 +190,42 @@ export function CarteAnnuaire({ visibles, tous, moi }: { visibles: CarteMembre[]
         : `${tete.nom}, ${membres(gens.length)}`;
       const icone = L.divIcon({
         className: "dm-pin",
-        html: `<span class="${classes}" data-testid="dir-map-place"><span class="dm-faces">${visages}</span><span class="dm-place__label">${etiquette}</span></span>`,
+        html: `<span class="${classes}" data-testid="dir-map-place"><span class="dm-faces" aria-hidden="true">${visages}</span><span class="dm-place__label">${etiquette}</span></span>`,
         iconSize: [0, 0],
         iconAnchor: [0, 0],
       });
-      const ouvrir = () => (plusieurs ? zoomerSur(c.communes) : choisir(tete.cle));
-      L.marker([tete.lat, tete.lng], { icon: icone, keyboard: true, title: titre, riseOnHover: true })
-        .on("click", ouvrir)
-        .on("keypress", (e) => e.originalEvent?.key === "Enter" && ouvrir())
-        .addTo(groupe);
+      const cles = c.communes.map((g) => g.cle);
+      const ouvrir = () => {
+        if (!plusieurs) return choisir(tete.cle);
+        focusVers.current = cles;
+        zoomerSur(c.communes);
+      };
+      const pastille = L.marker([tete.lat, tete.lng], { icon: icone, keyboard: true, title: titre, riseOnHover: true }).on("click", ouvrir).addTo(groupe);
+      const el = pastille.getElement();
+      if (!el) return;
+      el.setAttribute("role", "button");
+      el.setAttribute("aria-label", titre);
+      el.dataset.cles = cles.join("|");
+      // Entrée comme Espace, comme un bouton.
+      el.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        e.preventDefault();
+        ouvrir();
+      });
+      if (!aFocaliser && viser?.some((k) => cles.includes(k))) aFocaliser = el;
     });
+    (aFocaliser as HTMLElement | null)?.focus({ preventScroll: true });
   }, [L, communes, choisie, zoom]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Après un choix (pastille, commune du panneau, retour), le focus va au titre du nouveau panneau.
+  useEffect(() => {
+    if (choix > 0) titrePanneau.current?.focus();
+  }, [choix]);
 
   const choisir = (cle: string | null) => {
     const suivante = cle === choisie ? null : cle;
     setChoisie(suivante);
+    setChoix((n) => n + 1);
     const g = communes.find((p) => p.cle === suivante);
     if (g) carte.current?.panTo([g.lat, g.lng]);
     else if (cle === null) recadrer();
@@ -201,7 +234,7 @@ export function CarteAnnuaire({ visibles, tous, moi }: { visibles: CarteMembre[]
   return (
     <div className="dm-layout">
       <div className="an-map dm-map">
-        <div ref={toile} className="an-map__canvas" data-testid="dir-map" />
+        <div ref={toile} className="an-map__canvas" role="region" aria-label="Carte des membres par commune" data-testid="dir-map" />
         <div className="an-map__badge" data-testid="dir-map-badge">
           <Epingle />
           <span>{personnes.length <= 1 ? `${personnes.length} membre sur la carte` : `${personnes.length} membres sur la carte`}</span>
@@ -219,8 +252,8 @@ export function CarteAnnuaire({ visibles, tous, moi }: { visibles: CarteMembre[]
           </div>
         )}
       </div>
-      <aside className="dm-panel" aria-live="polite" aria-label="Les membres sur la carte" data-testid="dir-map-panel">
-        <Panneau selection={selection} communes={communes} personnes={personnes} moi={moi} choisir={choisir} />
+      <aside className="dm-panel" aria-label="Les membres sur la carte" data-testid="dir-map-panel">
+        <Panneau titre={titrePanneau} selection={selection} communes={communes} personnes={personnes} moi={moi} choisir={choisir} />
         {!moi.position && (
           <p className="dm-panel__hint" data-testid="dir-map-hint">
             Ajoute ta commune à ta fiche pour voir qui vit près de chez toi.{" "}
@@ -235,12 +268,14 @@ export function CarteAnnuaire({ visibles, tous, moi }: { visibles: CarteMembre[]
 }
 
 function Panneau({
+  titre,
   selection,
   communes,
   personnes,
   moi,
   choisir,
 }: {
+  titre: RefObject<HTMLHeadingElement | null>;
   selection: Commune | null;
   communes: Commune[];
   personnes: Personne[];
@@ -252,7 +287,9 @@ function Panneau({
     const gens = [...selection.personnes].sort((a, b) => (a.km ?? 0) - (b.km ?? 0) || a.nom.localeCompare(b.nom));
     return (
       <>
-        <h2 className="dm-panel__title">{selection.nom}</h2>
+        <h2 ref={titre} tabIndex={-1} className="dm-panel__title focus:outline-none">
+          {selection.nom}
+        </h2>
         <p className="dm-panel__sub">{membres(selection.personnes.length)}</p>
         <Lignes gens={gens} moi={moi} avecDistance={false} />
         <button type="button" className="dm-back" onClick={() => choisir(null)}>
@@ -268,7 +305,9 @@ function Panneau({
       .slice(0, 6);
     return (
       <>
-        <h2 className="dm-panel__title">Près de chez toi</h2>
+        <h2 ref={titre} tabIndex={-1} className="dm-panel__title focus:outline-none">
+          Près de chez toi
+        </h2>
         <p className="dm-panel__sub">{moi.commune ? `Autour de ${moi.commune}` : "Les plus proches de toi"}</p>
         {proches.length ? <Lignes gens={proches} moi={moi} avecDistance /> : personne}
       </>
@@ -277,7 +316,9 @@ function Panneau({
   const triees = [...communes].sort((a, b) => b.personnes.length - a.personnes.length || a.nom.localeCompare(b.nom));
   return (
     <>
-      <h2 className="dm-panel__title">Les communes</h2>
+      <h2 ref={titre} tabIndex={-1} className="dm-panel__title focus:outline-none">
+        Les communes
+      </h2>
       <p className="dm-panel__sub">Touche une pastille pour voir qui y vit.</p>
       {triees.length ? (
         <div className="dm-communes">

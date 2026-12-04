@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Outlet, useMatch, useNavigate } from "react-router";
 import { ApiError } from "../../api/client";
 import { useAnnuaire, type CarteMembre } from "../../api/directory";
@@ -27,6 +27,11 @@ export function Annuaire() {
   const annuaire = useAnnuaire();
   const titre = useRef<HTMLHeadingElement>(null);
   const filtreActif = useRef<HTMLButtonElement>(null);
+  const champ = useRef<HTMLInputElement>(null);
+  const puces = useRef(new Map<string, HTMLButtonElement>());
+  // « Retirer le filtre » disparaît sous le doigt : le focus va à la compétence
+  // populaire qu'il portait, sinon au champ de recherche.
+  const filtreRetire = useRef<string | null>(null);
   // La fiche ouverte par-dessus (route enfant) : le parent ne voit pas ses paramètres.
   const id = useMatch("/member/directory/:id")?.params.id;
   const naviguer = useNavigate();
@@ -58,7 +63,8 @@ export function Annuaire() {
   const basculerCompetence = (cle: string, libelle: string) => {
     const retire = competence?.cle === cle;
     setCompetence(retire ? null : { cle, libelle });
-    // Depuis la fiche, on la ferme pour révéler la liste filtrée, et le focus va au filtre.
+    // Depuis la fiche, on la ferme pour révéler la liste filtrée ; quand la
+    // compétence s'ajoute, le focus va au filtre actif (« Retirer le filtre »).
     if (id) {
       naviguer("/member/directory", { preventScrollReset: true });
       if (!retire) window.setTimeout(() => filtreActif.current?.focus(), 0);
@@ -74,6 +80,13 @@ export function Annuaire() {
 
   // La fiche (route enfant) reste au même endroit de l'arbre pendant que
   // l'annuaire charge puis s'affiche : elle ne se remonte pas.
+  useEffect(() => {
+    if (competence || filtreRetire.current === null) return;
+    const cle = filtreRetire.current;
+    filtreRetire.current = null;
+    (puces.current.get(cle) ?? champ.current)?.focus();
+  }, [competence]);
+
   if (!d)
     return (
       <div data-testid="annuaire">
@@ -114,6 +127,7 @@ export function Annuaire() {
     );
 
   const filtre = q || competence;
+  const nomDuFiltre = [q && `« ${texte.trim()} »`, competence && `« ${competence.libelle} »`].filter(Boolean).join(" et ");
 
   return (
     <div data-testid="annuaire">
@@ -159,6 +173,7 @@ export function Annuaire() {
                 className="an-search"
                 placeholder="Prénom, compétence, commune…"
                 aria-label="Rechercher un membre"
+                ref={champ}
                 value={texte}
                 onChange={(e) => setTexte(e.target.value)}
                 data-testid="dir-search"
@@ -172,6 +187,10 @@ export function Annuaire() {
                   {d.populaires.map((p) => (
                     <button
                       key={p.cle}
+                      ref={(el) => {
+                        if (el) puces.current.set(p.cle, el);
+                        else puces.current.delete(p.cle);
+                      }}
                       type="button"
                       className="an-chip"
                       aria-pressed={competence?.cle === p.cle}
@@ -198,7 +217,10 @@ export function Annuaire() {
                   type="button"
                   className="an-pill"
                   aria-label={`Retirer le filtre : ${competence.libelle}`}
-                  onClick={() => setCompetence(null)}
+                  onClick={() => {
+                    filtreRetire.current = competence.cle;
+                    setCompetence(null);
+                  }}
                   data-testid="dir-filter-clear"
                 >
                   <span>{competence.libelle}</span>
@@ -211,7 +233,7 @@ export function Annuaire() {
 
         {/* Le nombre de résultats, dit à chaque filtre. */}
         <p role="status" className="sr-only" data-testid="dir-count">
-          {filtre ? (visibles.length <= 1 ? `${visibles.length} membre trouvé` : `${visibles.length} membres trouvés`) : ""}
+          {filtre ? `${visibles.length} ${visibles.length <= 1 ? "membre" : "membres"} pour ${nomDuFiltre}` : ""}
         </p>
 
         <div hidden={vue !== "visages"}>

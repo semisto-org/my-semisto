@@ -133,7 +133,7 @@ describe("Annuaire de l'Espace Membre", () => {
     const champ = await screen.findByRole("searchbox", { name: "Rechercher un membre" });
     fireEvent.change(champ, { target: { value: "liège" } });
     await waitFor(() => expect(noms()).toEqual(["Zoé Essai"]));
-    expect(screen.getByTestId("dir-count").textContent).toBe("1 membre trouvé");
+    expect(screen.getByTestId("dir-count").textContent).toBe("1 membre pour « liège »");
     fireEvent.change(champ, { target: { value: "greffe" } });
     await waitFor(() => expect(noms()).toEqual(["Ali Exemple", "Bea Fictive"]));
     fireEvent.change(champ, { target: { value: "personne" } });
@@ -153,8 +153,11 @@ describe("Annuaire de l'Espace Membre", () => {
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "namur" } });
     await waitFor(() => expect(noms()).toEqual(["Bea Fictive"]));
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "" } });
+    await waitFor(() => expect(screen.getByTestId("dir-count").textContent).toBe("2 membres pour « Greffe »"));
+    // Le bouton retiré disparaît : le focus revient à la compétence populaire.
     fireEvent.click(screen.getByRole("button", { name: "Retirer le filtre : Greffe" }));
     await waitFor(() => expect(noms()).toHaveLength(3));
+    await waitFor(() => expect(document.activeElement).toBe(greffe));
 
     // Depuis un visage : « Mares » ne garde qu'Ali.
     fireEvent.click(within(screen.getAllByTestId("dir-card")[0]!).getByRole("button", { name: "Mares" }));
@@ -187,6 +190,13 @@ describe("Annuaire de l'Espace Membre", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/member/directory"));
     await waitFor(() => expect(noms()).toEqual(["Ali Exemple"]));
     expect(screen.getByTestId("dir-active-filter").textContent).toContain("Mares");
+    // Le focus revient à « Mares » parmi les compétences populaires.
+    fireEvent.click(screen.getByRole("button", { name: "Retirer le filtre : Mares" }));
+    await waitFor(() => expect(document.activeElement).toBe(within(screen.getByTestId("dir-popular-skills")).getByRole("button", { name: /Mares/ })));
+    // « Haies » ne l'est pas : le focus revient au champ de recherche.
+    fireEvent.click(within(screen.getAllByTestId("dir-card")[0]!).getByRole("button", { name: "Haies" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Retirer le filtre : Haies" }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("searchbox")));
   });
 
   it("sans Semos ni téléphone ni activités, la fiche le dit ; un membre hors annuaire répond 404", async () => {
