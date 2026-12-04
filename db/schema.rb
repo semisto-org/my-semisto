@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_071343) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -2011,7 +2011,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_071343) do
     t.string "crest_task_id"
     t.integer "crest_attempts", default: 0, null: false
     t.text "crest_error"
+    t.bigint "envelope_raised_by_id"
+    t.decimal "envelope_before_raise", precision: 7, scale: 2
     t.index ["created_by_id"], name: "index_missions_on_created_by_id"
+    t.index ["envelope_raised_by_id"], name: "index_missions_on_envelope_raised_by_id"
     t.index ["hub_id", "status"], name: "index_missions_on_hub_id_and_status"
     t.index ["hub_id"], name: "index_missions_on_hub_id"
     t.index ["project_id"], name: "index_missions_on_project_id"
@@ -4697,6 +4700,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_071343) do
   add_foreign_key "missions", "members", column: "created_by_id"
   add_foreign_key "missions", "members", column: "referent_id"
   add_foreign_key "missions", "projects", on_delete: :nullify
+  add_foreign_key "missions", "users", column: "envelope_raised_by_id", on_delete: :nullify
   add_foreign_key "mutes", "users", column: "muted_id"
   add_foreign_key "mutes", "users", column: "muter_id"
   add_foreign_key "needle_updates", "projects"

@@ -87,18 +87,20 @@ class OpenapiGenerator
                                     "12 h in a day; week_total: over 60 h in a week; duplicate: same line twice; " \
                                     "chain_broken: the ledger hash chain no longer verifies), status (pending: held, not " \
                                     "credited; cleared: credited the next night; rejected: never credited as is; lifted: " \
-                                    "the member corrected the entry), reason in French, the held line (worked_on, hours). " \
-                                    "Filter with status. Scope financio.",
+                                    "the member corrected the entry), reason in French, the held line (worked_on, hours), own " \
+                                    "(true when the line is the bearer's: someone else must decide). Filter with status. Scope financio.",
                        "parameters" => [ query("status", enum: SemosFlag::STATUSES) ] }
           },
           "/financio/semos/flags/{id}/clear" => {
             "patch" => { "summary" => "Clear a held line (pending or rejected): it is credited the next night and the member " \
-                                      "is told by email. 409 already_reviewed otherwise. Scope financio." }
+                                      "is told by email. 409 already_reviewed otherwise." \
+                                      " 403 own_flag when the line is the bearer's own (nobody reviews their own hours, even with the Finances right or as hub admin). Scope financio." }
           },
           "/financio/semos/flags/{id}/reject" => {
             "patch" => { "summary" => "Reject a pending held line with a note (required, 422 note_required) that the member " \
                                       "receives by email: the line is never credited as is. Talk to the member first. " \
-                                      "409 already_reviewed otherwise. Scope financio.",
+                                      "409 already_reviewed otherwise." \
+                                      " 403 own_flag when the line is the bearer's own (nobody reviews their own hours, even with the Finances right or as hub admin). Scope financio.",
                          "parameters" => [ query("note", required: true) ] }
           }
         }

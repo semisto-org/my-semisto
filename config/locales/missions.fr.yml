@@ -236,6 +236,7 @@ fr:
         one: "1 ligne d'heures dépasse le temps prévu et attend ton ok"
         other: "%{count} lignes d'heures dépassent le temps prévu et attendent ton ok"
       ok: "Ok"
+      own_flag: "Ce sont tes heures : une autre personne dit ok."
       cleared: "C'est noté : ces heures seront créditées la nuit prochaine."
       envelope_label_month: "Temps prévu par mois (h)"
       envelope_label_total: "Temps prévu au total (h)"

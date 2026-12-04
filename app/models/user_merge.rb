@@ -71,6 +71,9 @@ class UserMerge
     # ligne a été retenue ; la relecture, qui l'a faite.
     "semos_flags.user_id"                    => {},
     "semos_flags.reviewed_by_id"             => {},
+    # #206 — qui a agrandi l'enveloppe d'une mission suit le survivant : ses
+    # propres heures restent mesurées contre l'enveloppe d'avant.
+    "missions.envelope_raised_by_id"         => {},
     # ISC-1574 — l'AUTEUR d'une proposition de point. Se réécrit : la proposition
     # continue de nommer quelqu'un qui existe, et le point qu'elle deviendra aura
     # le bon porteur.

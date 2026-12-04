@@ -39,6 +39,7 @@ fr:
       errors:
         not_pending: "ce signalement a déjà été traité"
         note_required: "dis en un mot pourquoi tu écartes cette ligne : la personne le lira"
+        own_flag: "tu ne peux ni valider ni écarter tes propres heures : une autre personne doit le faire."
       mailer:
         to_review:
           subject:
@@ -49,6 +50,9 @@ fr:
             other: "%{count} signalements à relire"
           intro: "Le contrôle de cette nuit a retenu ce qui suit dans %{hub}. Rien n'est crédité ni corrigé tant que le groupe de pilotage n'a pas relu."
           button: "Relire dans Finances › Semos"
+          no_reviewer: "Personne d'autre n'a le droit Finances dans ce hub : confie-le à une personne qui relira ces lignes, depuis les réglages du hub (Personnes)."
+          button_settings: "Ouvrir les personnes du hub"
+          footer_admin: "Tu reçois cet email parce que tu es admin de ce hub et que personne d'autre que la personne concernée n'y a le droit Finances."
           footer: "Tu reçois cet email parce que tu as le droit Finances dans ce hub. Avant d'écarter une ligne, prends contact avec la personne : elle est prévenue, et doit être entendue."
     emission:
       label: "%{project} · %{hours} h données le %{date}"

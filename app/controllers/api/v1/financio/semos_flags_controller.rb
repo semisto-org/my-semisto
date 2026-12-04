@@ -7,8 +7,13 @@ module Api
       # suivante ; écarter demande un mot, que la personne reçoit par email.
       # Scope `financio`. Les refus ont la forme de toute l'API (v2, F5) :
       # `{ error: { code, message } }`, `note_required` (422) ou `already_reviewed` (409).
+      # Personne ne relit ses propres heures (`SemosFlag#own_for?`) : `own_flag` (403),
+      # avant tout autre refus, et rien ne change.
       class SemosFlagsController < BaseController
         before_action :load_flag, only: %i[clear reject]
+        rescue_from SemosFlag::OwnFlag do |e|
+          render_error("own_flag", :forbidden, message: e.message)
+        end
 
         def index
           flags = SemosFlag.where(hub_id: current_hub.id).includes(:user, :reviewed_by, timesheet: { recording: :bucket })
@@ -50,6 +55,7 @@ module Api
 
         def load_flag
           @flag = SemosFlag.where(hub_id: current_hub.id).where.not(kind: "chain_broken").find(params[:id])
+          @flag.ensure_reviewable_by!(Current.user)
         end
 
         def conflict
@@ -61,7 +67,7 @@ module Api
             user_id: flag.user_id, user: flag.user&.full_name, timesheet_id: flag.timesheet_id,
             worked_on: flag.worked_on, hours: flag.hours&.to_f, line: flag.line_label,
             review_note: flag.review_note, reviewed_by: flag.reviewed_by&.full_name, reviewed_at: flag.reviewed_at,
-            created_at: flag.created_at }
+            own: flag.own_for?(Current.user), created_at: flag.created_at }
         end
       end
     end
