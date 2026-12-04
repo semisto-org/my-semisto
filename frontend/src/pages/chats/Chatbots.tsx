@@ -216,9 +216,8 @@ function Ligne({ bot, annoncer, titre }: { bot: Chatbot; annoncer: (t: string) =
   const [nom, setNom] = useState(bot.name);
   const [ouvert, setOuvert] = useState<"regenerer" | "supprimer" | null>(null);
   const [erreur, setErreur, erreurN] = useAlertText();
-  const [copie, setCopie] = useState("");
-  // Une copie répétée se redit : le message est remonté à chaque copie.
-  const [copieN, setCopieN] = useState(0);
+  // Une copie répétée se redit : la région reste montée et l'annonceur la vide puis la remplit.
+  const [copie, annoncerCopie] = useAnnouncer();
   const [nomInvalide, setNomInvalide] = useState(false);
   const boutons = { regenerer: useRef<HTMLButtonElement>(null), supprimer: useRef<HTMLButtonElement>(null), activer: useRef<HTMLButtonElement>(null) };
   const champNom = useRef<HTMLInputElement>(null);
@@ -264,11 +263,10 @@ function Ligne({ bot, annoncer, titre }: { bot: Chatbot; annoncer: (t: string) =
   const copier = async () => {
     try {
       await navigator.clipboard.writeText(bot.webhook_url ?? "");
-      setCopie("URL copiée.");
+      annoncerCopie("URL copiée.");
     } catch {
-      setCopie("La copie n'a pas abouti : sélectionne l'URL pour la copier.");
+      annoncerCopie("La copie n'a pas abouti : sélectionne l'URL pour la copier.");
     }
-    setCopieN((n) => n + 1);
   };
 
   return (
@@ -327,7 +325,7 @@ function Ligne({ bot, annoncer, titre }: { bot: Chatbot; annoncer: (t: string) =
               Copier
             </button>
           </div>
-          <p key={copieN} role="status" className="m-0 mt-1 text-xs text-loam-700 empty:hidden" data-testid="chatbot-copie">
+          <p role="status" className="m-0 mt-1 text-xs text-loam-700 empty:hidden" data-testid="chatbot-copie">
             {copie}
           </p>
         </div>

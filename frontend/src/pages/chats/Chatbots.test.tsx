@@ -78,11 +78,12 @@ describe("Les chatbots d'un chat", () => {
     fireEvent.click(within(ligne).getByRole("button", { name: "Copier l'URL du webhook de GitHub" }));
     await waitFor(() => expect(within(ligne).getByText("URL copiée.")).toBeTruthy());
     expect(ecrit).toHaveBeenCalledWith(URL_WEBHOOK);
-    // Une deuxième copie se redit : le message est un nouvel élément.
-    const premier = within(ligne).getByTestId("chatbot-copie");
+    // Une deuxième copie se redit : la même région, vidée puis remplie à nouveau.
+    const region = within(ligne).getByTestId("chatbot-copie");
     fireEvent.click(within(ligne).getByRole("button", { name: "Copier l'URL du webhook de GitHub" }));
-    await waitFor(() => expect(within(ligne).getByTestId("chatbot-copie")).not.toBe(premier));
-    expect(within(ligne).getByTestId("chatbot-copie").textContent).toBe("URL copiée.");
+    await waitFor(() => expect(region.textContent).toBe(""));
+    await waitFor(() => expect(region.textContent).toBe("URL copiée."));
+    expect(within(ligne).getByTestId("chatbot-copie")).toBe(region);
   });
 
   it("ajouter : nom et service exigés, puis la création est annoncée", async () => {
