@@ -101,7 +101,7 @@ export function MesBoosts() {
 }
 
 function Carte({ carte: c }: { carte: CarteBoost }) {
-  const titreClasse = "break-words font-bold text-loam-900";
+  const titreClasse = "min-w-0 max-w-full [overflow-wrap:anywhere] font-bold text-loam-900";
   return (
     <li className={`${carte} flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-2 p-4`} data-testid="boosts-carte">
       <div className="flex min-w-0 flex-1 basis-56 flex-col gap-0.5">
@@ -120,9 +120,9 @@ function Carte({ carte: c }: { carte: CarteBoost }) {
             {c.title}
           </a>
         )}
-        {c.excerpt && <span className="break-words text-sm text-loam-700">{c.excerpt}</span>}
+        {c.excerpt && <span className="min-w-0 [overflow-wrap:anywhere] text-sm text-loam-700">{c.excerpt}</span>}
       </div>
-      <ul className="m-0 flex list-none flex-wrap items-center gap-1.5 p-0" aria-label={`Boosts sur « ${c.title} »`}>
+      <ul className="m-0 flex min-w-0 max-w-full list-none flex-wrap items-center gap-1.5 p-0" aria-label={`Boosts sur « ${c.title} »`}>
         {c.boosts.map((b) => (
           <li
             key={b.id}
@@ -133,7 +133,7 @@ function Carte({ carte: c }: { carte: CarteBoost }) {
               <Avatar name={b.booster.name ?? "?"} size={22} />
             </span>
             <span className="sr-only">{b.booster.name} :</span>
-            <span className="break-words">{b.content}</span>
+            <span className="min-w-0 [overflow-wrap:anywhere]">{b.content}</span>
           </li>
         ))}
       </ul>

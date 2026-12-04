@@ -90,7 +90,13 @@ class MesBoostsV2Test < ApplicationSystemTestCase
     end
   end
 
-  test "« Mes boosts » ne déborde pas, à 1280, 390 et 320 px" do
+  test "« Mes boosts » ne déborde pas, à 1280, 390 et 320 px, même avec un titre et un boost sans espace" do
+    # Un titre et un boost d'un seul tenant, sans espace où couper.
+    long = Current.set(user: @moi, hub: @hub) do
+      Recording.compose!(bucket: @message.bucket, creator: @moi, parent: @message.parent,
+                         recordable: Message.new(body: "Corps"), title: "Vergerhaiesmaresetsentiersdudomainesansaucuneespacepourcouper")
+    end
+    long.boost!(booster: @autre, content: "Brrrraaaavooooo!")
     sign_in_as @moi
     bascule_sur_le_hub!
     page.current_window.resize_to(1280, 900)
