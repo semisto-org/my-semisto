@@ -23,8 +23,17 @@ export const ZOOM_SEPARATION = 13;
 export const CHEVAUCHEMENT = { x: 86, y: 52 } as const;
 // Le pas de l'éventail : une pastille fait au plus ~11rem de large et ~60 px de haut.
 export const PAS_EVENTAIL = { x: 104, y: 66 } as const;
+// Sous cette largeur de carte (un téléphone), l'éventail tient en 2 colonnes :
+// 3 colonnes font ~300 px, plus que la carte à 320 px d'écran.
+export const CARTE_ETROITE = 400;
+export const colonnesPour = (largeurCarte: number) => (largeurCarte < CARTE_ETROITE ? 2 : 3);
 
-export function placerPastilles<T extends Placable>(communes: T[], projeter: (lat: number, lng: number) => Point, zoom: number): Pastille<T>[] {
+export function placerPastilles<T extends Placable>(
+  communes: T[],
+  projeter: (lat: number, lng: number) => Point,
+  zoom: number,
+  colonnesMax = 3,
+): Pastille<T>[] {
   const amas: { pt: Point; communes: T[] }[] = [];
   communes.forEach((g) => {
     const pt = projeter(g.lat, g.lng);
@@ -38,14 +47,15 @@ export function placerPastilles<T extends Placable>(communes: T[], projeter: (la
     if (groupe.length === 1) return [{ communes: groupe, ancre, decalage: [0, 0] as [number, number] }];
     const memePoint = groupe.every((g) => g.lat === ancre.lat && g.lng === ancre.lng);
     if (zoom < ZOOM_SEPARATION && !memePoint) return [{ communes: groupe, ancre, decalage: [0, 0] as [number, number] }];
-    return eventail(groupe.length).map((decalage, i) => ({ communes: [groupe[i]!], ancre, decalage }));
+    return eventail(groupe.length, colonnesMax).map((decalage, i) => ({ communes: [groupe[i]!], ancre, decalage }));
   });
 }
 
 // Une grille presque carrée, centrée sur le point : 2 côte à côte, 3 et 4 en
-// carré, etc. La première commune (la sienne, puis la plus peuplée) en haut à gauche.
-export function eventail(n: number): [number, number][] {
-  const colonnes = Math.ceil(Math.sqrt(n));
+// carré, etc., jamais plus de `colonnesMax` de large. La première commune (la
+// sienne, puis la plus peuplée) en haut à gauche.
+export function eventail(n: number, colonnesMax = 3): [number, number][] {
+  const colonnes = Math.max(1, Math.min(colonnesMax, Math.ceil(Math.sqrt(n))));
   const rangees = Math.ceil(n / colonnes);
   return Array.from({ length: n }, (_, i) => {
     const col = i % colonnes;

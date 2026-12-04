@@ -1498,11 +1498,12 @@ class OpenapiGenerator
       "/my/directory" => { "get" => {
         "summary" => "The member directory (v1 /my/directory): members who opted in (visible_in_directory, with an email), all hubs, by name. " \
                      "Association members only (403 not_a_member, except while impersonating); 404 no_member without a member record. " \
-                     "directory {stats {membres, communes}, invitation_annuaire, moi {id, commune, position [lat, lng] or null}, " \
+                     "directory {stats {membres, communes}, invitation_annuaire, moi {id, commune, cle_commune, position [lat, lng] or null}, " \
                      "populaires [{libelle, nombre, cle}] (the ten most carried skills), membres [card]}. A card is {id, nom, lettre (A-Z or #), ville, " \
-                     "commune (the last part of the city: the map shows the commune, never the address), bio (plain text), competences [], couleur, initiales, avatar_url, position [lat, lng] or null}. " \
-                     "Every position (cards and moi) is the member's COMMUNE, never the member: the mean of the geolocated directory members " \
-                     "sharing that commune, rounded to 2 decimals (about 1 km). Members of one commune share one position; precise coordinates never leave the server."
+                     "commune (the last part of the city: the map shows the commune, never the address), cle_commune (the commune name normalized by the server, " \
+                     "the map's only grouping key), bio (plain text), competences [], couleur, initiales, avatar_url, position [lat, lng] or null}. " \
+                     "Every position (cards and moi) is the member's COMMUNE, geocoded from the commune name alone (outside any request) and rounded " \
+                     "to 2 decimals; no member's coordinates enter it. No city, or a commune not geocoded yet: position null."
       } },
       "/my/directory/{id}" => { "get" => {
         "summary" => "A member's directory record (v1 /my/directory/:id): the card plus bio_html, email, telephone, tel, linkedin, " \

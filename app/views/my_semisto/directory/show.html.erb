@@ -11,9 +11,10 @@
      data-my-semisto-directory-remove-filter-template-value="<%= t("my_semisto.directory.filter.remove") %>"
      data-my-semisto-directory-map-badge-one-value="<%= t("my_semisto.directory.filter.map_count_one") %>"
      data-my-semisto-directory-map-badge-other-value="<%= t("my_semisto.directory.filter.map_count_other") %>"
-     data-my-semisto-directory-me-value="<%= current_member.located? ? AnnuaireMembres.position_de(current_member, @positions).to_json : "[]" %>"
+     data-my-semisto-directory-me-value="<%= (AnnuaireMembres.position_de(current_member, @positions) || []).to_json %>"
      data-my-semisto-directory-me-id-value="<%= current_member.id %>"
      data-my-semisto-directory-me-place-value="<%= my_semisto_commune(current_member.city) %>"
+     data-my-semisto-directory-me-place-key-value="<%= CommunePosition.key_for_city(current_member.city) %>"
      data-my-semisto-directory-labels-value="<%= t("my_semisto.directory.places").to_json %>">
 
   <%# ── En-tête (refonte « forêt comestible », 2026-11-04) ────────────────── %>

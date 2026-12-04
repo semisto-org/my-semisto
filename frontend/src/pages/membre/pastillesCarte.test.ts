@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CHEVAUCHEMENT, eventail, placerPastilles, ZOOM_SEPARATION } from "./pastillesCarte";
+import { CHEVAUCHEMENT, colonnesPour, eventail, placerPastilles, ZOOM_SEPARATION } from "./pastillesCarte";
 
 // Une projection de Mercator simplifiée, assez fidèle pour compter des pixels :
 // 256 px pour 360° au zoom 0, doublés à chaque cran.
@@ -55,6 +55,21 @@ describe("placerPastilles : des positions arrondies à la commune qui s'empilent
       [1, [0, 0]],
       [1, [0, 0]],
     ]);
+  });
+
+  it("sur une carte étroite, l'éventail tient en deux colonnes", () => {
+    expect(colonnesPour(288)).toBe(2);
+    expect(colonnesPour(800)).toBe(3);
+    const neuf = eventail(9, 2);
+    expect(new Set(neuf.map(([x]) => x))).toEqual(new Set([-52, 52]));
+    expect(Math.max(...neuf.map(([x]) => x)) - Math.min(...neuf.map(([x]) => x))).toBeLessThan(eventail(9, 3)[2]![0] - eventail(9, 3)[0]![0]);
+    const etroit = placerPastilles(
+      Array.from({ length: 5 }, (_, i) => commune(`c${i}`, 50.47, 4.87)),
+      projeter(10),
+      10,
+      colonnesPour(288),
+    );
+    expect(etroit.map((p) => p.decalage)).toEqual(eventail(5, 2));
   });
 
   it("l'éventail est une grille centrée sur le point", () => {

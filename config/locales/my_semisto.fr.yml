@@ -666,6 +666,7 @@ fr:
         cluster_title_other: "{place} et {others} communes proches, {members}. Touche pour les séparer."
         km: "{km} km"
         here: Ta commune
+        under_km: Moins d'1 km
         nobody: Personne ne correspond à ce filtre ici.
         you: C'est toi
       member:

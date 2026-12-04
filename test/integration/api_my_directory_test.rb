@@ -35,6 +35,12 @@ class ApiMyDirectoryTest < ActionDispatch::IntegrationTest
     body["directory"]
   end
 
+  # Le point d'une commune, tel que le flux de géocodage l'a gardé (géocodé sur
+  # le seul nom de la commune, hors requête).
+  def commune!(nom, lat, lng)
+    CommunePosition.create!(key: CommunePosition.key_of(nom), name: nom, latitude: lat, longitude: lng, geocoded_at: Time.current)
+  end
+
   def membre(name, city: "", visible: true, expertise: [], lat: nil, lng: nil, **attrs)
     Member.create!(name: name, email: "#{name.parameterize}@exemple.org", city: city, visible_in_directory: visible,
                    expertise: expertise, latitude: lat, longitude: lng, **attrs)
@@ -53,6 +59,8 @@ class ApiMyDirectoryTest < ActionDispatch::IntegrationTest
   end
 
   test "un visage : lettre, commune (jamais l'adresse), position, compétences ; les compteurs et les compétences populaires" do
+    commune!("Yvoir", 50.3214, 4.8789)
+    commune!("Namur", 50.4628, 4.8682)
     membre("Ali Exemple", city: "Les 4 Sources, Yvoir", expertise: [ " Greffe ", "Mares" ], lat: 50.32, lng: 4.88, bio: "<p>Je greffe <b>tout</b>.</p>")
     membre("Élise Accent", city: "Yvoir", expertise: [ "greffe" ])
     d = lire
@@ -64,7 +72,8 @@ class ApiMyDirectoryTest < ActionDispatch::IntegrationTest
     assert_equal [ "Greffe", "Mares" ], ali["competences"]
     assert_equal "Je greffe tout.", ali["bio"]
     assert_equal "E", d["membres"].find { _1["nom"] == "Élise Accent" }["lettre"]
-    assert_nil d["membres"].find { _1["nom"] == "Élise Accent" }["position"]
+    # Sans coordonnées à elle, Élise est tout de même dans sa commune : seul son nom compte.
+    assert_equal [ 50.32, 4.88 ], d["membres"].find { _1["nom"] == "Élise Accent" }["position"]
     assert_not ali.key?("email"), "l'adresse ne sort que sur la fiche, comme la v1"
 
     total = Member.where(visible_in_directory: true).where.not(email: [ nil, "" ]).count
@@ -72,48 +81,90 @@ class ApiMyDirectoryTest < ActionDispatch::IntegrationTest
     assert_operator d["stats"]["communes"], :>=, 2
     greffe = d["populaires"].find { _1["cle"] == "greffe" }
     assert_equal 2, greffe["nombre"]
-    assert_equal({ "id" => @member.id, "commune" => "Namur", "position" => [ 50.46, 4.87 ] }, d["moi"])
+    assert_equal({ "id" => @member.id, "commune" => "Namur", "cle_commune" => "namur", "position" => [ 50.46, 4.87 ] }, d["moi"])
+    assert_equal "yvoir", ali["cle_commune"]
   end
 
-  test "la position est celle de la commune : les coordonnées précises ne sortent jamais, ni de la liste, ni de la fiche, ni de moi" do
+  PRECIS = %w[50.466912 4.867531 50.472345 4.873456 50.327891 4.881234 50.611111 5.522222 50.4669 50.4723 4.8675 4.8735 50.3279 4.8812].freeze
+
+  def sans_coordonnees_precises!(corps, ou)
+    PRECIS.each { assert_not_includes corps, _1, "une coordonnée précise sort de #{ou}" }
+  end
+
+  test "la position est celle de la commune géocodée sur son nom : rien des coordonnées des membres ne sort" do
+    commune!("Namur", 50.4628, 4.8682)
+    commune!("Yvoir", 50.3214, 4.8789)
     @member.update!(latitude: 50.466912, longitude: 4.867531)
     noe = membre("Noé Fictif", city: "Chemin du Moulin 2, namur", lat: 50.472345, lng: 4.873456)
     ali = membre("Ali Exemple", city: "Les 4 Sources, Yvoir", lat: 50.327891, lng: 4.881234)
-    sans_ville = membre("Sans Ville", lat: 50.611111, lng: 5.522222)
 
     get "/api/v1/my/directory"
     assert_response :success
-    brut = response.body
-    %w[50.466912 4.867531 50.472345 4.873456 50.327891 4.881234 50.611111 5.522222 50.4669 50.4723 4.8675 4.8735].each do |precis|
-      assert_not_includes brut, precis, "une coordonnée précise sort de l'annuaire"
-    end
+    sans_coordonnees_precises!(response.body, "l'annuaire")
     d = body["directory"]
-    namur = [ 50.47, 4.87 ] # la moyenne des deux Namurois, arrondie : « namur » et « Namur » sont une commune
+    namur = [ 50.46, 4.87 ] # le point de « Namur », pas la moyenne de ses membres (qui donnerait 50.47)
     assert_equal namur, d["membres"].find { _1["id"] == @member.id }["position"]
-    assert_equal namur, d["membres"].find { _1["id"] == noe.id }["position"]
+    assert_equal namur, d["membres"].find { _1["id"] == noe.id }["position"], "« namur » et « Namur » sont une commune"
     assert_equal namur, d["moi"]["position"], "même sa propre position sort à la commune"
-    assert_equal [ 50.33, 4.88 ], d["membres"].find { _1["id"] == ali.id }["position"]
-    assert_equal [ 50.61, 5.52 ], d["membres"].find { _1["id"] == sans_ville.id }["position"]
+    assert_equal [ 50.32, 4.88 ], d["membres"].find { _1["id"] == ali.id }["position"]
     d["membres"].filter_map { _1["position"] }.flatten.each do |c|
       assert_equal c.round(AnnuaireMembres::PRECISION), c, "une position plus fine que la commune"
     end
 
-    [ noe, ali, sans_ville, @member ].each do |m|
+    [ noe, ali, @member ].each do |m|
       get "/api/v1/my/directory/#{m.id}"
       assert_response :success
-      %w[50.466912 4.867531 50.472345 4.873456 50.327891 4.881234 50.611111 5.522222].each do |precis|
-        assert_not_includes response.body, precis, "une coordonnée précise sort de la fiche de #{m.name}"
-      end
+      sans_coordonnees_precises!(response.body, "la fiche de #{m.name}")
     end
-    get "/api/v1/my/directory/#{noe.id}"
-    assert_equal namur, body.dig("member", "position")
   end
 
-  test "hors de l'annuaire, sa propre position sort tout de même arrondie" do
+  test "un membre seul dans sa commune sort au point de la commune, sans rapport avec le sien" do
+    commune!("Gembloux", 50.5614, 4.6983)
+    seul = membre("Seul Fictif", city: "Rue du Bois 12, Gembloux", lat: 50.611111, lng: 5.522222)
+    get "/api/v1/my/directory"
+    sans_coordonnees_precises!(response.body, "l'annuaire")
+    assert_equal [ 50.56, 4.70 ], body["directory"]["membres"].find { _1["id"] == seul.id }["position"]
+  end
+
+  test "sans ville, ou commune pas encore géocodée : pas d'épingle, même avec des coordonnées" do
+    sans_ville = membre("Sans Ville", lat: 50.611111, lng: 5.522222)
+    inconnue = membre("Commune Inconnue", city: "Nulle-part-sur-Meuse", lat: 50.327891, lng: 4.881234)
+    CommunePosition.create!(key: "introuvable", name: "Introuvable", geocoded_at: Time.current)
+    introuvable = membre("Ville Introuvable", city: "Introuvable", lat: 50.472345, lng: 4.873456)
+    d = lire
+    [ sans_ville, inconnue, introuvable ].each do |m|
+      assert_nil d["membres"].find { _1["id"] == m.id }["position"], "#{m.name} a une épingle"
+    end
+    sans_coordonnees_precises!(response.body, "l'annuaire")
+  end
+
+  test "rendre un membre visible ou invisible ne déplace pas le point de sa commune" do
+    commune!("Namur", 50.4628, 4.8682)
+    autre = membre("Autre Fictif", city: "Namur", lat: 50.499999, lng: 4.899999)
+    avant = lire["membres"].find { _1["id"] == @member.id }["position"]
+    autre.update!(visible_in_directory: false)
+    apres = lire["membres"].find { _1["id"] == @member.id }["position"]
+    assert_equal [ 50.46, 4.87 ], avant
+    assert_equal avant, apres
+  end
+
+  test "une page vue ne géocode jamais : aucun appel sortant" do
+    CityGeocoder.transport = Object.new.tap { |t| def t.get_json(_) = raise("appel sortant pendant une requête") }
+    membre("Noé Fictif", city: "Commune Jamais Vue", lat: 50.47, lng: 4.87)
+    lire
+    get "/api/v1/my/directory/#{@member.id}"
+    assert_response :success
+    assert_not CommunePosition.exists?(key: "commune jamais vue")
+  ensure
+    CityGeocoder.transport = nil
+  end
+
+  test "hors de l'annuaire, sa propre position sort tout de même à la commune" do
+    commune!("Namur", 50.4628, 4.8682)
     @member.update!(visible_in_directory: false, latitude: 50.466912, longitude: 4.867531)
     get "/api/v1/my/directory"
-    assert_not_includes response.body, "50.466912"
-    assert_equal [ 50.47, 4.87 ], body.dig("directory", "moi", "position")
+    sans_coordonnees_precises!(response.body, "l'annuaire")
+    assert_equal [ 50.46, 4.87 ], body.dig("directory", "moi", "position")
   end
 
   test "l'invitation à s'y ajouter, pour un membre de l'association qui n'y figure pas" do

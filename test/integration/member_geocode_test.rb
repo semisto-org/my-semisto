@@ -20,7 +20,8 @@ class MemberGeocodeTest < ActionDispatch::IntegrationTest
     MySemisto::AuthThrottle.reset!
     @member = members(:one_member)
     @member.update_columns(city: "", latitude: nil, longitude: nil)
-    @transport = FakeTransport.new("Namur" => [ 50.4674, 4.872 ], "Yvoir" => [ 50.3279, 4.8794 ])
+    @transport = FakeTransport.new("Namur" => [ 50.4674, 4.872 ], "Yvoir" => [ 50.3279, 4.8794 ], "Rue du Bois 12, Gembloux" => [ 50.611111, 4.722222 ],
+                                   "Gembloux" => [ 50.5614, 4.6983 ])
     CityGeocoder.transport = @transport
   end
 
@@ -82,6 +83,33 @@ class MemberGeocodeTest < ActionDispatch::IntegrationTest
 
     assert_in_delta 50.3279, @member.reload.latitude.to_f, 0.0001
     assert_in_delta 1, other.reload.latitude.to_f, 0.0001
-    assert_not_includes @transport.queries, "Namur"
+    # « Namur » ne part qu'une fois : pour la commune, jamais pour le membre déjà situé.
+    assert_equal [ "Namur" ], @transport.queries.select { _1 == "Namur" }
+  end
+
+  test "the profile save geocodes the COMMUNE on its name alone, once" do
+    sign_in_portal
+    patch "/my/profile", params: { member: { city: "Rue du Bois 12, Gembloux" } }
+    commune = CommunePosition.find_by(key: "gembloux")
+    assert_equal "Gembloux", commune.name
+    assert_in_delta 50.5614, commune.latitude.to_f, 0.0001
+    assert_includes @transport.queries, "Gembloux"
+    assert_in_delta 50.611111, @member.reload.latitude.to_f, 0.0001, "le profil garde sa position précise"
+
+    @transport.queries.clear
+    patch "/my/profile", params: { member: { city: "Rue du Bois 14, gembloux" } }
+    assert_not_includes @transport.queries, "gembloux", "une commune connue n'est pas regéocodée"
+  end
+
+  test "the nightly pass geocodes communes not yet known, and retries those not found" do
+    @member.update_columns(city: "Les 4 Sources, Yvoir", latitude: 1, longitude: 1)
+    members(:two_member).update_columns(city: "Namur", latitude: 1, longitude: 1)
+    CommunePosition.create!(key: "namur", name: "namur", geocoded_at: 1.day.ago) # pas trouvée hier
+
+    MemberGeocodeJob.perform_now(pause: 0)
+
+    assert_in_delta 50.3279, CommunePosition.find_by(key: "yvoir").latitude.to_f, 0.0001
+    assert CommunePosition.find_by(key: "namur").latitude.present?
+    assert_not_includes @transport.queries, "Les 4 Sources, Yvoir"
   end
 end

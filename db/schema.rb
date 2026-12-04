@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_071342) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -96,7 +96,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_150000) do
     t.index ["structure_id", "key", "year", "period"], name: "index_administrative_deadlines_unique_state", unique: true, where: "((key)::text <> 'custom'::text)"
     t.index ["structure_id", "year"], name: "index_administrative_deadlines_on_structure_id_and_year"
     t.index ["structure_id"], name: "index_administrative_deadlines_on_structure_id"
-    t.check_constraint "status::text = ANY (ARRAY['todo'::character varying, 'done'::character varying, 'not_applicable'::character varying]::text[])", name: "administrative_deadlines_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['todo'::character varying::text, 'done'::character varying::text, 'not_applicable'::character varying::text])", name: "administrative_deadlines_status_check"
   end
 
   create_table "agenda_items", force: :cascade do |t|
@@ -632,6 +632,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_150000) do
     t.string "from_email"
     t.string "kind", default: "internal", null: false
     t.datetime "updated_at", null: false
+  end
+
+  create_table "commune_positions", force: :cascade do |t|
+    t.string "key", null: false
+    t.string "name", null: false
+    t.decimal "latitude", precision: 10, scale: 6
+    t.decimal "longitude", precision: 10, scale: 6
+    t.datetime "geocoded_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["key"], name: "index_commune_positions_on_key", unique: true
   end
 
   create_table "concept_backgrounds", force: :cascade do |t|
@@ -1791,7 +1802,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_150000) do
     t.index ["hub_id"], name: "index_memberships_on_hub_id"
     t.index ["user_id", "hub_id"], name: "index_memberships_on_user_id_and_hub_id", unique: true
     t.index ["user_id"], name: "index_memberships_on_user_id"
-    t.check_constraint "projects_access::text = ANY (ARRAY['own'::character varying, 'all'::character varying]::text[])", name: "memberships_projects_access_check"
+    t.check_constraint "projects_access::text = ANY (ARRAY['own'::character varying::text, 'all'::character varying::text])", name: "memberships_projects_access_check"
   end
 
   create_table "mentions", force: :cascade do |t|
@@ -3007,7 +3018,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_150000) do
     t.index ["project_id", "user_id"], name: "index_project_memberships_on_project_id_and_user_id", unique: true
     t.index ["project_id"], name: "index_project_memberships_on_project_id"
     t.index ["user_id"], name: "index_project_memberships_on_user_id"
-    t.check_constraint "role::text = ANY (ARRAY['admin'::character varying, 'member'::character varying]::text[])", name: "project_memberships_role_check"
+    t.check_constraint "role::text = ANY (ARRAY['admin'::character varying::text, 'member'::character varying::text])", name: "project_memberships_role_check"
   end
 
   create_table "project_visits", force: :cascade do |t|

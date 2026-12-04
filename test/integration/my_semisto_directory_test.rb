@@ -24,6 +24,10 @@ class MySemistoDirectoryTest < ActionDispatch::IntegrationTest
     [ @alice, @bob, @hidden ].each do |m|
       MemberEnrollment.find_or_create_by!(member: m, hub: @hub) { |e| e.status = "active" }
     end
+    # La carte place chacun au point de sa commune, géocodée sur son nom (Liège ne l'est pas).
+    { "Namur" => [ 50.4628, 4.8682 ], "Dinant" => [ 50.2606, 4.9122 ] }.each do |nom, (lat, lng)|
+      CommunePosition.create!(key: CommunePosition.key_of(nom), name: nom, latitude: lat, longitude: lng, geocoded_at: Time.current)
+    end
   end
 
   teardown { MySemisto::AuthThrottle.reset! }
@@ -96,7 +100,7 @@ class MySemistoDirectoryTest < ActionDispatch::IntegrationTest
     get "/my/directory"
     json = css_select("script[data-my-semisto-directory-target=mapData]").first.text
     assert_match "Alice Martin", json
-    assert_no_match "Bob Nguyen", json     # opt-in mais sans coordonnées
+    assert_no_match "Bob Nguyen", json     # opt-in mais sa commune n'est pas (encore) géocodée
     assert_no_match "Zoé Cachée", json     # opt-out : jamais
     assert_match I18n.t("my_semisto.directory.map.badge", count: 1), response.body
   end
