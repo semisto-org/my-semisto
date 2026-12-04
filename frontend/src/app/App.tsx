@@ -150,6 +150,8 @@ import { Retrospective } from "../pages/projet/Retrospective";
 import { Recherche } from "../pages/Recherche";
 import { MesSemos } from "../pages/semos/MesSemos";
 import { AccueilMembre } from "../pages/membre/AccueilMembre";
+import { Carnets } from "../pages/membre/Carnets";
+import { CarnetLiseuse } from "../pages/membre/CarnetLiseuse";
 import { MissionMembre } from "../pages/membre/MissionMembre";
 import { Missions } from "../pages/membre/Missions";
 import { MonHerbier } from "../pages/membre/MonHerbier";
@@ -231,6 +233,8 @@ export const routes = [
       { path: "member", element: <AccueilMembre /> },
       { path: "member/missions", element: <Missions /> },
       { path: "member/missions/:id", element: <MissionMembre /> },
+      { path: "member/notebooks", element: <Carnets /> },
+      { path: "member/notebooks/:id", element: <CarnetLiseuse /> },
       { path: "member/herbarium", element: <MonHerbier /> },
       { path: "member/directory", element: <Annuaire />, children: [{ path: ":id", element: <FicheMembre /> }] },
       { path: "semos", element: <MesSemos /> },
