@@ -1406,17 +1406,17 @@ class OpenapiGenerator
                      "404 no_member without one. Read only. member_home {moment (matin|journee|soir|nuit), scene {date, salut, saison, prochain or null, " \
                      "strates [{cle, nom, detail, lien}], heures_de_jour [12], mois, etoiles [[x, y, delay]], racines {principal, details [], carte}}, " \
                      "billets [{activite_id, nom, jour, heures, lieu, visages [face], autres, inscrits, compte_a_rebours, lien}], " \
-                     "sondages [{id, titre, jusqu_au, lien}], invitation_annuaire, quete null or {etat: en_cours|gagnee, faits, total, pas [{cle, titre, aide, fait, action {libelle, lien} or null}]}, " \
+                     "sondages [{id, titre, jusqu_au, lien}], invitation_annuaire (false while impersonating), vers_designs (a garden holder who is not an association member: v1 sends them to /my/designs), quete null (also while impersonating) or {etat: en_cours|gagnee, faits, total, pas [{cle, titre, aide, fait, action {libelle, lien} or null}]}, " \
                      "activites, herbier {vide, tampons [{cle, pole, titre, date, annee, plante, inclinaison, a_cueillir, lien}]}, " \
                      "bocal {ouvert, portefeuille, solde_cents, graines [[x, y, rotation, tint]], lignes [{libelle, montant_cents}]}, " \
-                     "mercis [{de face, a face or null (me), note, mission {id, titre, lien}}], nouvelles {recording_id, titre, par, corps_html, longue, lien} or null, " \
-                     "nouveaux [face + ville]}. A face is {id, nom, prenom, initiales, couleur, avatar_url, lien}; only directory-visible members appear."
+                     "mercis [{de face, a {prenom} or null (me), note, mission {id, titre, lien}}], nouvelles {recording_id, titre, par, corps_html, longue, lien} or null, " \
+                     "nouveaux [face + ville]}. A face is {id, nom, prenom, initiales, couleur, avatar_url, lien (null unless the member is in the directory)}."
       } },
       "/my/member_home/directory_join" => { "post" => {
-        "summary" => "Join the member directory (v1 /my/directory/join): my member record becomes visible_in_directory. Returns member_home. Same origin for a session."
+        "summary" => "Join the member directory (v1 /my/directory/join): my member record becomes visible_in_directory. Returns member_home. Same origin for a session. 403 impersonation_refused while impersonating."
       } },
       "/my/member_home/directory_snooze" => { "post" => {
-        "summary" => "Silence the directory invitation for a month (v1 /my/directory/snooze). Returns member_home. Same origin for a session."
+        "summary" => "Silence the directory invitation for a month (v1 /my/directory/snooze). Returns member_home. Same origin for a session. 403 impersonation_refused while impersonating."
       } },
       "/my/directory" => { "get" => {
         "summary" => "The member directory (v1 /my/directory): members who opted in (visible_in_directory, with an email), all hubs, by name. " \

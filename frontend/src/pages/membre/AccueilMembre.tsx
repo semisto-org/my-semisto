@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ApiError } from "../../api/client";
 import { useAccueilMembre, useInvitationAnnuaire, type AccueilMembre as Donnees, type Billet, type Tampon, type Visage } from "../../api/memberHome";
@@ -62,7 +62,7 @@ function Fleche() {
 function Face({ v }: { v: Visage }) {
   return (
     <span className="mh-face" style={{ background: v.couleur }} title={v.nom}>
-      {v.avatar_url ? <img src={v.avatar_url} alt="" /> : v.initiales}
+      {v.avatar_url ? <img src={v.avatar_url} alt="" /> : <span aria-hidden="true">{v.initiales}</span>}
     </span>
   );
 }
@@ -73,7 +73,13 @@ export function AccueilMembre() {
   const d = requete.data;
   const sansFiche = requete.error instanceof ApiError && requete.error.status === 404;
   // Le titre (le salut de la scène, ou « Espace membre » sans données) prend le focus à l'arrivée.
-  useFocusALArrivee(d ? "accueil" : sansFiche ? "sans-fiche" : requete.isError ? "erreur" : null, titre);
+  useFocusALArrivee(d && !d.vers_designs ? "accueil" : sansFiche ? "sans-fiche" : requete.isError ? "erreur" : null, titre);
+  // Comme la v1 (`redirect_holder_home`), un porteur de jardin qui n'est pas
+  // membre de l'association arrive sur ses designs, encore en v1.
+  useEffect(() => {
+    if (d?.vers_designs) window.location.replace("/my/designs");
+  }, [d?.vers_designs]);
+  if (d?.vers_designs) return null;
 
   if (!d)
     return (
@@ -193,7 +199,10 @@ function Scene({ d, titre }: { d: Donnees; titre: React.RefObject<HTMLHeadingEle
             {s.heures_de_jour.map((h, i) => (
               <li key={i} aria-current={i + 1 === s.mois ? "date" : undefined} title={`${MOIS[i]} : ${heuresDeJour(h)} h de jour`}>
                 <i style={{ height: `${Math.round(h * 2.6)}px` }} aria-hidden="true" />
-                {MOIS[i]?.[0]}
+                <span aria-hidden="true">{MOIS[i]?.[0]}</span>
+                <span className="sr-only">
+                  {MOIS[i]} : {heuresDeJour(h)} h de jour
+                </span>
               </li>
             ))}
           </ol>
@@ -257,7 +266,7 @@ function Scene({ d, titre }: { d: Donnees; titre: React.RefObject<HTMLHeadingEle
 // ── Ce qui t'attend ───────────────────────────────────────────────────────
 function Attend({ d }: { d: Donnees }) {
   return (
-    <section className="mh-section" id="ce-qui-t-attend" data-testid="accueil-attend">
+    <section className="mh-section focus:outline-none" id="ce-qui-t-attend" tabIndex={-1} data-testid="accueil-attend">
       <div className="mh-section__head">
         <div>
           <h2 className="mh-h2">Ce qui t'attend</h2>
@@ -306,7 +315,7 @@ function Attend({ d }: { d: Donnees }) {
         </div>
       )}
 
-      {d.invitation_annuaire && <InvitationAnnuaire />}
+      <Annuaire ouverte={d.invitation_annuaire} />
       {d.quete && <Quete d={d} />}
     </section>
   );
@@ -361,9 +370,44 @@ function Ticket({ b, lead, index }: { b: Billet; lead: boolean; index: number })
   );
 }
 
+// L'invitation à l'annuaire, puis ce que la v1 dit après le geste (son avis
+// flash) : la réponse remplace l'invitation et prend le focus.
+function Annuaire({ ouverte }: { ouverte: boolean }) {
+  const [fait, setFait] = useState<"join" | "snooze" | null>(null);
+  const retour = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (fait) retour.current?.focus();
+  }, [fait]);
+  return (
+    <>
+      {ouverte && !fait && <InvitationAnnuaire onFait={setFait} />}
+      {/* Le focus y est posé après le rendu (effet) : la phrase est lue une fois, à l'arrivée. */}
+      {fait && (
+        <p
+          ref={retour}
+          tabIndex={-1}
+          className="m-0 mt-6 rounded-2xl border border-loam-900/10 bg-white p-5 text-sm text-loam-700 focus:outline-2 focus:outline-brand-600"
+          data-testid="directory-invite-done"
+        >
+          {fait === "join" ? (
+            <>
+              Tu apparais maintenant dans l'annuaire. Ajoute une photo, ta ville et tes compétences pour qu'on te trouve facilement.{" "}
+              <a href="/my/profile" className="font-semibold text-brand-700 underline">
+                Compléter ma fiche
+              </a>
+            </>
+          ) : (
+            "C'est noté, on te le reproposera dans un mois."
+          )}
+        </p>
+      )}
+    </>
+  );
+}
+
 // L'invitation à rejoindre l'annuaire : s'y ajouter d'un clic, ou dans un mois.
-function InvitationAnnuaire() {
-  const geste = useInvitationAnnuaire();
+function InvitationAnnuaire({ onFait }: { onFait: (geste: "join" | "snooze") => void }) {
+  const geste = useInvitationAnnuaire(onFait);
   return (
     <section
       className="mt-6 flex flex-col gap-4 rounded-2xl border border-l-4 border-loam-900/10 border-l-feuille-600 bg-white p-5 sm:flex-row sm:items-center"
@@ -562,8 +606,9 @@ function Bocal({ d }: { d: Donnees }) {
           <p className="mh-eyebrow">Mon bocal de Semos</p>
           {b.portefeuille ? (
             <>
-              <Link to="/semos" className="mh-jar__amount link-plain" aria-label="Ouvrir mon portefeuille Semos">
+              <Link to="/semos" className="mh-jar__amount link-plain">
                 {montant(b.solde_cents)} <small>Semos</small>
+                <span className="sr-only">, ouvrir mon portefeuille</span>
               </Link>
               <p className="mh-jar__tagline">Chaque graine, c'est du temps donné à une forêt comestible.</p>
               {b.lignes.length > 0 && (
@@ -592,7 +637,7 @@ function Bocal({ d }: { d: Donnees }) {
             <>
               <p className="mh-jar__tagline">Accepte la charte et ton bocal reçoit ses premières graines.</p>
               <div className="mh-jar__actions">
-                <a href="/my/semos" className="link-plain" aria-label="Ouvrir mon portefeuille Semos">
+                <a href="/my/semos" className="link-plain">
                   Activer mon portefeuille
                 </a>
                 <a href="/my/semos/guide" className="link-plain">
@@ -644,7 +689,7 @@ function Bocal({ d }: { d: Donnees }) {
               Tu pourras bientôt utiliser tes Semos pour bénéficier de réductions sur les activités, échanger des plants dans la pépinière, et bien plus encore.
             </p>
           </div>
-          <p className="mh-notice mt-4">Cette fonctionnalité est en cours de développement. Restez à l'écoute !</p>
+          <p className="mh-notice mt-4">Cette fonctionnalité est en cours de développement. Reste à l'écoute !</p>
           <button type="button" onClick={() => dialogue.current?.close()} className="mh-btn-main mt-5 w-full">
             Compris !
           </button>
@@ -674,13 +719,25 @@ function Nouveaux({ d, compact }: { d: Donnees; compact: boolean }) {
       </div>
       {n.length > 0 && (
         <div className="mh-mosaic">
-          {n.map((v) => (
-            <a key={v.id} href={v.lien} className="link-plain" data-testid="accueil-nouveau">
-              <Face v={v} />
-              <span>{v.prenom}</span>
-              {v.ville && <small>{v.ville}</small>}
-            </a>
-          ))}
+          {n.map((v) => {
+            const contenu = (
+              <>
+                <Face v={v} />
+                <span>{v.prenom}</span>
+                {v.ville && <small>{v.ville}</small>}
+              </>
+            );
+            // Sans fiche dans l'annuaire, le visage ne mène nulle part.
+            return v.lien ? (
+              <a key={v.id} href={v.lien} className="link-plain" data-testid="accueil-nouveau">
+                {contenu}
+              </a>
+            ) : (
+              <span key={v.id} data-testid="accueil-nouveau">
+                {contenu}
+              </span>
+            );
+          })}
         </div>
       )}
     </div>

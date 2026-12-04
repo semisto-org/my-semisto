@@ -130,6 +130,56 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
     assert_equal "/my/directory/#{lea.id}", d["nouveaux"].find { _1["nom"] == "Léa" }["lien"]
   end
 
+  test "un merci entre deux autres membres : du destinataire, seulement son prénom, même hors de l'annuaire" do
+    lea = newcomer("Léa Exemple", city: "Namur")
+    discret = newcomer("Sacha Discret", city: "Wavre", visible: false)
+    discret.avatar_image.attach(io: StringIO.new(file_fixture("avatar.png").binread), filename: "avatar.png", content_type: "image/png")
+    mission = Mission.create!(hub: @hub, title: "Chantier de Rhisnes", status: "completed", duration_kind: "one_off",
+                              location_kind: "on_site", places: 4, first_step: "Venir")
+    MissionThank.create!(mission: mission, from_member: lea, to_member: discret, note: "Merci pour les greffons.")
+    merci = lire["mercis"].sole
+    assert_equal({ "prenom" => "Sacha" }, merci["a"], "ni nom complet, ni photo, ni lien vers une fiche absente de l'annuaire")
+    assert_equal "/my/directory/#{lea.id}", merci["de"]["lien"]
+
+    discret.update!(visible_in_directory: false)
+    lea.update!(visible_in_directory: false)
+    MissionThank.create!(mission: mission, from_member: discret, to_member: @member, note: "Et pour la soupe.")
+    de = lire["mercis"].map { _1["de"] }.find { _1["id"] == discret.id }
+    assert_nil de["lien"], "pas de lien vers la fiche d'un membre absent de l'annuaire"
+  end
+
+  test "un porteur de jardin qui n'est pas membre de l'association part vers ses designs, comme en v1" do
+    assert_not lire["vers_designs"]
+    @member.member_enrollments.destroy_all
+    design = Project.create!(hub: @hub, name: "Jardin des Tilleuls", kind: "design", creator: @user)
+    contact = Contact.create!(hub: @hub, member: @member, kind: "person", first_name: "Porteur", last_name: "Fictif", email: @member.email)
+    ProjectHolder.create!(project: design, contact: contact, primary: true)
+    assert lire["vers_designs"]
+  end
+
+  test "en prise d'identité : ni invitation à l'annuaire, ni quête, et ses deux gestes sont refusés" do
+    @member.update!(visible_in_directory: false, directory_invite_snoozed_at: nil)
+    cible = users(:two)
+    cible.member.update!(visible_in_directory: false, directory_invite_snoozed_at: nil)
+    MemberEnrollment.create!(member: cible.member, hub: @hub, structure: structures(:semisto_asbl), status: "active", joined_on: 1.year.ago.to_date) unless cible.member.asbl_member?
+    @user.update!(superadmin: true)
+    post switch_hub_path(@hub)
+    post network_impersonations_path, params: { user_id: cible.id, hub_id: @hub.id }
+    assert_equal cible, ImpersonationSession.order(:id).last.target_user
+
+    d = lire
+    assert_not d["invitation_annuaire"]
+    assert_nil d["quete"]
+    %w[directory_join directory_snooze].each do |geste|
+      post "/api/v1/my/member_home/#{geste}", headers: { "Origin" => "http://www.example.com" }
+      assert_response :forbidden
+      assert_equal "impersonation_refused", JSON.parse(response.body).dig("error", "code")
+    end
+    cible.member.reload
+    assert_not cible.member.visible_in_directory
+    assert_nil cible.member.directory_invite_snoozed_at
+  end
+
   test "l'herbier vide, la quête en cours, le bocal fermé tant que les Semos ne sont pas ouverts" do
     d = lire
     assert_equal({ "vide" => true, "tampons" => [] }, d["herbier"])

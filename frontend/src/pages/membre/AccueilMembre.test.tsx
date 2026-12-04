@@ -65,6 +65,7 @@ const ACCUEIL: AccueilMembre = {
   ],
   sondages: [{ id: 5, titre: "Date du chantier d'hiver", jusqu_au: "2026-11-20", lien: "/sondages/abc" }],
   invitation_annuaire: false,
+  vers_designs: false,
   quete: {
     etat: "en_cours",
     faits: 1,
@@ -213,7 +214,7 @@ describe("Accueil de l'Espace Membre", () => {
     expect(screen.getByRole("link", { name: "Ouvrir mon herbier" }).getAttribute("href")).toBe("/my/herbarium");
 
     const bocal = screen.getByTestId("semos-wallet-card");
-    expect(within(bocal).getByRole("link", { name: "Ouvrir mon portefeuille Semos" }).getAttribute("href")).toBe("/semos");
+    expect(within(bocal).getByRole("link", { name: "12,5 Semos, ouvrir mon portefeuille" }).getAttribute("href")).toBe("/semos");
     expect(bocal.querySelectorAll(".mh-seed")).toHaveLength(2);
     expect(bocal.querySelector(".mh-jar__lines b")?.textContent).toBe("−2,5");
     expect(within(bocal).getByRole("link", { name: "Dépenser" }).getAttribute("href")).toBe("/marketplace?filter=semisto");
@@ -264,6 +265,10 @@ describe("Accueil de l'Espace Membre", () => {
     fireEvent.click(within(invitation).getByRole("button", { name: "M'ajouter à l'annuaire" }));
     await waitFor(() => expect(screen.queryByTestId("directory-invite")).toBeNull());
     expect(appels.filter((a) => a.method === "POST").map((a) => a.url)).toEqual(["/api/v1/my/member_home/directory_join"]);
+    const retour = await screen.findByTestId("directory-invite-done");
+    expect(retour.textContent).toContain("Tu apparais maintenant dans l'annuaire.");
+    expect(within(retour).getByRole("link", { name: "Compléter ma fiche" }).getAttribute("href")).toBe("/my/profile");
+    await waitFor(() => expect(document.activeElement).toBe(retour));
   });
 
   it("« Plus tard » fait taire l'invitation", async () => {
@@ -272,6 +277,19 @@ describe("Accueil de l'Espace Membre", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Plus tard" }));
     await waitFor(() => expect(screen.queryByTestId("directory-invite")).toBeNull());
     expect(appels.filter((a) => a.method === "POST").map((a) => a.url)).toEqual(["/api/v1/my/member_home/directory_snooze"]);
+    const retour = await screen.findByTestId("directory-invite-done");
+    expect(retour.textContent).toBe("C'est noté, on te le reproposera dans un mois.");
+    await waitFor(() => expect(document.activeElement).toBe(retour));
+  });
+
+  it("un porteur de jardin qui n'est pas membre de l'association part vers ses designs, comme en v1", async () => {
+    const remplace = vi.fn();
+    vi.stubGlobal("location", { ...window.location, replace: remplace });
+    stub({ ...ACCUEIL, vers_designs: true });
+    renderPage();
+    await waitFor(() => expect(remplace).toHaveBeenCalledWith("/my/designs"));
+    expect(screen.queryByTestId("accueil-membre")).toBeNull();
+    vi.unstubAllGlobals();
   });
 
   it("la nuit : des étoiles et des lucioles", async () => {
