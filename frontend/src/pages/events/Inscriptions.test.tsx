@@ -147,6 +147,11 @@ describe("Inscriptions d'un événement (v2)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Copier le lien" }));
     await waitFor(() => expect(ecrire).toHaveBeenCalledWith("http://localhost/events/jeton/register"));
     expect(await screen.findByText("Lien copié.")).toBeInTheDocument();
+    // Un second clic redit le succès : la région se vide puis se remplit.
+    fireEvent.click(screen.getByRole("button", { name: "Copier les 2 e-mails" }));
+    await waitFor(() => expect(screen.getByTestId("event-registrations-copied")).toBeEmptyDOMElement());
+    await waitFor(() => expect(screen.getByTestId("event-registrations-copied")).toHaveTextContent("E-mails copiés."));
+    expect(ecrire).toHaveBeenCalledTimes(3);
   });
 
   it("fermer les inscriptions : la valeur voulue part et le bouton devient « Rouvrir »", async () => {

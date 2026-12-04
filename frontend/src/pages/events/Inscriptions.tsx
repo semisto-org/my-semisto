@@ -148,7 +148,8 @@ function Statut({ d, eventId, hubId, gestes, annoncer, lier, focaliser }: Commun
   const ouvrir = useOuvrirFormulaire(eventId, hubId);
   const basculer = useBasculerFormulaire(eventId, hubId);
   const [alerte, dire] = useRefus();
-  const [copie, setCopie] = useState("");
+  // useAnnouncer vide la région puis la remplit : un même texte, redit à chaque clic.
+  const [copie, setCopie] = useAnnouncer();
   const form = d.form;
 
   const copierLien = async () => {
@@ -207,7 +208,7 @@ function Statut({ d, eventId, hubId, gestes, annoncer, lier, focaliser }: Commun
                 href={form.public_url}
                 target="_blank"
                 rel="noopener"
-                className={`min-w-0 max-w-full break-all text-sm text-brand-700 underline ${focus}`}
+                className={`inline-flex min-h-11 min-w-0 max-w-full items-center break-all py-2 text-sm text-brand-700 underline ${focus}`}
                 data-testid="event-registrations-public-link"
               >
                 {form.public_url}
@@ -253,7 +254,8 @@ function Statut({ d, eventId, hubId, gestes, annoncer, lier, focaliser }: Commun
 
 function Liste({ d, eventId, hubId, gestes, annoncer, lier, focaliser }: Commun & { gestes: boolean }) {
   const titre = useId();
-  const [copie, setCopie] = useState("");
+  // useAnnouncer vide la région puis la remplit : un même texte, redit à chaque clic.
+  const [copie, setCopie] = useAnnouncer();
   const [csv, setCsv] = useState<{ etat: "idle" | "pending" | "echec"; n: number }>({ etat: "idle", n: 0 });
   const { total, present, excused } = d.counts;
 
@@ -369,11 +371,11 @@ function Ligne({
           {etat}
         </span>
       </div>
-      <p className="m-0 mt-0.5 text-sm text-loam-600 [overflow-wrap:anywhere]">
-        <a href={`mailto:${r.email}`} className={`text-brand-700 underline ${focus}`}>
+      <p className="m-0 mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1 text-sm text-loam-600 [overflow-wrap:anywhere]">
+        <a href={`mailto:${r.email}`} className={`inline-flex min-h-11 max-w-full items-center break-all py-2 text-brand-700 underline ${focus}`}>
           {r.email}
         </a>
-        {r.phone && ` · ${r.phone}`}
+        {r.phone && <span>· {r.phone}</span>}
       </p>
       {r.answers.some((a) => a.text) && (
         <dl className="m-0 mt-2 grid gap-x-3 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
