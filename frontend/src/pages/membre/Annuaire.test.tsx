@@ -29,6 +29,7 @@ const carte = (id: number, nom: string, extra: Partial<CarteMembre> = {}): Carte
   lettre: nom[0]!.toUpperCase(),
   ville: null,
   commune: null,
+  cle_commune: null,
   bio: null,
   competences: [],
   couleur: "#5b5781",
@@ -41,7 +42,7 @@ const carte = (id: number, nom: string, extra: Partial<CarteMembre> = {}): Carte
 const ANNUAIRE: Annuaire = {
   stats: { membres: 3, communes: 2 },
   invitation_annuaire: false,
-  moi: { id: 1, commune: "Namur", position: [50.46, 4.87] },
+  moi: { id: 1, commune: "Namur", cle_commune: "namur", position: [50.46, 4.87] },
   populaires: [
     { libelle: "Greffe", nombre: 2, cle: "greffe" },
     { libelle: "Mares", nombre: 1, cle: "mares" },

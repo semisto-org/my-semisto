@@ -24,7 +24,9 @@ declare module "*/vendor/javascript/leaflet.js" {
     setView(center: LatLngTuple, zoom: number): this;
     fitBounds(bounds: LatLngBounds, options?: { padding?: [number, number]; maxZoom?: number }): this;
     panTo(center: LatLngTuple): this;
+    panBy(offset: [number, number], options?: { animate?: boolean }): this;
     invalidateSize(): this;
+    getZoom(): number;
     latLngToLayerPoint(latlng: LatLngTuple): Point;
     on(event: string, fn: () => void): this;
     off(event: string, fn: () => void): this;

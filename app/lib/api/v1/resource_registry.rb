@@ -460,6 +460,7 @@ module Api
         "MissionUpdate"      => "nouvelle du mois d'une mission (ISC-1611), servie dans son JSON (`updates`) et postée par POST /missions/{id}/updates",
         "MissionVote"        => "soutien d'un membre à une idée de mission (ISC-1611), compté dans son JSON (`votes_count`, `voted`), posé et retiré par POST/DELETE /missions/{id}/vote",
         "MissionThank"       => "merci d'un membre à un Hero (ISC-1611), compté dans le JSON de la mission (`thanks_count`) et dans GET /my/heroes, dit par POST /missions/{id}/thanks",
+        "CommunePosition"    => "cache du point de chaque commune, géocodé sur son seul nom par le flux de géocodage des membres (profil, passe de nuit) ; servi arrondi dans la `position` de GET /my/directory, jamais écrit par un jeton",
         "MemberBadge"        => "badge d'un membre (ISC-1611), servi par GET /my/heroes (`badges`) ; il se gagne par les gestes, jamais par un jeton",
         "HeroMonthVote"      => "voix pour le Hero du mois (ISC-1611) : un vote secret entre membres du 1er au 7, geste personnel dans My Semisto, dont seul le résultat se publie (lu dans « Le rendez-vous de la semaine »)",
         "MissionInterest"    => "« Ça m'intéresse » d'un membre pour une mission (2026-11-03), servi dans le JSON de sa mission (`interests`) ; lever la main est un geste du membre dans My Semisto",

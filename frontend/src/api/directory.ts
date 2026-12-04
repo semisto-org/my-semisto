@@ -12,6 +12,8 @@ export type CarteMembre = {
   ville: string | null;
   // La commune (dernier morceau de la ville) : la carte la montre, jamais l'adresse.
   commune: string | null;
+  // Le nom de la commune normalisé par le serveur : la seule clé de regroupement de la carte.
+  cle_commune: string | null;
   bio: string | null;
   competences: string[];
   couleur: string;
@@ -23,7 +25,7 @@ export type CarteMembre = {
 export type Annuaire = {
   stats: { membres: number; communes: number };
   invitation_annuaire: boolean;
-  moi: { id: number; commune: string | null; position: [number, number] | null };
+  moi: { id: number; commune: string | null; cle_commune: string | null; position: [number, number] | null };
   populaires: { libelle: string; nombre: number; cle: string }[];
   membres: CarteMembre[];
 };

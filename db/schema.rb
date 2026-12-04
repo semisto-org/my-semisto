@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_071343) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -632,6 +632,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_150000) do
     t.string "from_email"
     t.string "kind", default: "internal", null: false
     t.datetime "updated_at", null: false
+  end
+
+  create_table "commune_positions", force: :cascade do |t|
+    t.string "key", null: false
+    t.string "name", null: false
+    t.decimal "latitude", precision: 10, scale: 6
+    t.decimal "longitude", precision: 10, scale: 6
+    t.datetime "geocoded_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["key"], name: "index_commune_positions_on_key", unique: true
   end
 
   create_table "concept_backgrounds", force: :cascade do |t|
