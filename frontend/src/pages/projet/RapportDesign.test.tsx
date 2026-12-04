@@ -99,7 +99,7 @@ describe("Reporting d'un projet de design", () => {
     expect(appels[0]!.url).toBe("/api/v1/my/projects/7/reporting/design");
     expect(nb(offre.textContent)).toContain("Offre acceptée10 000 €");
     expect(offre.textContent).toContain("Offre 2 du Designer, acceptée le 3 octobre 2026");
-    const lien = within(offre).getByRole("link", { name: "Ouvrir l'offre" });
+    const lien = within(offre).getByRole("link", { name: /^Ouvrir l'offre\s*\(nouvel onglet\)$/ });
     expect(lien.getAttribute("href")).toBe("https://designer.exemple.org/offres/14");
     expect(lien.getAttribute("target")).toBe("_blank");
 
@@ -199,11 +199,15 @@ describe("Reporting d'un projet de design", () => {
     rendre();
     fireEvent.click(await screen.findByText("Saisir le montant du devis"));
     fireEvent.change(screen.getByLabelText("Montant du devis, en euros HT"), { target: { value: "6 000" } });
-    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    const enregistrer = screen.getByRole("button", { name: "Enregistrer" });
+    enregistrer.focus();
+    fireEvent.click(enregistrer);
     await waitFor(() => expect(appels.some((a) => a.method === "PATCH")).toBe(true));
     expect(appels.find((a) => a.method === "PATCH")).toEqual({ method: "PATCH", url: "/api/v1/projects/7", body: { design_quote_euros: "6 000" }, hub: "2" });
     expect(await screen.findByText("Montant du devis enregistré.")).toBeTruthy();
     expect(await screen.findByText("Modifier le montant")).toBeTruthy();
+    // Le <details> s'est refermé sous le bouton : le focus revient au <summary>, jamais au <body>.
+    expect(screen.getByText("Modifier le montant")).toHaveFocus();
   });
 
   it("un montant illisible : l'explication de la v1, annoncée, et le focus au champ", async () => {
@@ -216,6 +220,11 @@ describe("Reporting d'un projet de design", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Ce montant ne se lit pas : un nombre jusqu'à 20 millions, par exemple 4 250 ou 4250,50.");
     expect(champ).toHaveFocus();
     expect(champ).toHaveAttribute("aria-invalid", "true");
+    // Un second refus redonne le focus au champ, qui porte déjà son message.
+    screen.getByRole("button", { name: "Enregistrer" }).focus();
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(champ).toHaveFocus());
+    expect(champ.getAttribute("aria-describedby")).toContain(screen.getByRole("alert").id);
     fireEvent.change(champ, { target: { value: "4 250" } });
     expect(screen.queryByRole("alert")).toBeNull();
   });

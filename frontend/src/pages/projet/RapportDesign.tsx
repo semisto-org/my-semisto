@@ -1,4 +1,4 @@
-import { type FormEvent, useId, useRef, useState } from "react";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { ApiError } from "../../api/client";
 import { type Repartition, type RapportDesign as Donnees, useChampsDuDesign, useRapportDesign } from "../../api/projectDesignReporting";
 
@@ -98,7 +98,7 @@ function Argent({ d }: { d: Donnees }) {
         </div>
       )}
 
-      <div className="grid grid-cols-1 overflow-hidden rounded-2xl border border-loam-200/70 bg-white md:grid-cols-3">
+      <div className="relative grid grid-cols-1 overflow-hidden rounded-2xl border border-loam-200/70 bg-white md:grid-cols-3">
         <Montant
           testid="reporting-design-quote"
           titre="Offre acceptée"
@@ -257,6 +257,7 @@ function OffreSousTitre({ d }: { d: Donnees }) {
             {" · "}
             <a href={o.url} target="_blank" rel="noopener" className={lien} data-testid="reporting-design-offer-link">
               Ouvrir l'offre
+              <span className="sr-only"> (nouvel onglet)</span>
             </a>
           </>
         )}
@@ -274,13 +275,28 @@ function OffreSousTitre({ d }: { d: Donnees }) {
 function SaisieDuDevis({ d }: { d: Donnees }) {
   const id = useId();
   const champ = useRef<HTMLInputElement>(null);
+  const boite = useRef<HTMLDetailsElement>(null);
+  const resume = useRef<HTMLElement>(null);
   const ecrire = useChampsDuDesign(d.projet);
   const initial =
     d.projet.devis_saisi_cents === null ? "" : new Intl.NumberFormat("fr-BE", { maximumFractionDigits: 2 }).format(d.projet.devis_saisi_cents / 100);
   const [valeur, setValeur] = useState(initial);
   const [erreur, setErreur] = useState<{ texte: string; n: number } | null>(null);
-  const [ouvert, setOuvert] = useState(false);
   const [fait, setFait] = useState("");
+  // Après l'enregistrement, le <details> (non contrôlé : un clic natif ne
+  // court jamais contre un rendu) se referme, et le focus, qui était sur
+  // « Enregistrer », revient au <summary> une fois le rendu fait, jamais au <body>.
+  const [refermeTour, setRefermeTour] = useState(0);
+  useEffect(() => {
+    if (refermeTour === 0 || !boite.current) return;
+    boite.current.open = false;
+    resume.current?.focus();
+  }, [refermeTour]);
+  // Une erreur (nouvelle à chaque refus) rend le focus au champ APRÈS le rendu :
+  // il porte alors aria-invalid et son message, que le lecteur d'écran annonce.
+  useEffect(() => {
+    if (erreur) champ.current?.focus();
+  }, [erreur]);
 
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
@@ -291,7 +307,7 @@ function SaisieDuDevis({ d }: { d: Donnees }) {
       {
         onSuccess: () => {
           setErreur(null);
-          setOuvert(false);
+          setRefermeTour((n) => n + 1);
           setFait(valeur.trim() ? "Montant du devis enregistré." : "Montant effacé : l'offre du Designer reprend la main.");
         },
         onError: (err) => {
@@ -302,7 +318,6 @@ function SaisieDuDevis({ d }: { d: Donnees }) {
                 : "Le montant n'a pas pu être enregistré. Réessaie dans un instant.",
             n: (x?.n ?? 0) + 1,
           }));
-          champ.current?.focus();
         },
       },
     );
@@ -310,8 +325,8 @@ function SaisieDuDevis({ d }: { d: Donnees }) {
 
   return (
     <>
-      <details open={ouvert} onToggle={(e) => setOuvert(e.currentTarget.open)} className="text-sm" data-testid="reporting-design-quote-edit">
-        <summary className={`inline-flex min-h-11 cursor-pointer items-center font-semibold text-feuille-700 hover:underline ${focus}`}>
+      <details ref={boite} className="text-sm" data-testid="reporting-design-quote-edit">
+        <summary ref={resume} className={`inline-flex min-h-11 cursor-pointer items-center font-semibold text-feuille-700 hover:underline ${focus}`}>
           {d.projet.devis_saisi_cents !== null ? "Modifier le montant" : "Saisir le montant du devis"}
         </summary>
         <form onSubmit={envoyer} noValidate className="mt-2 flex flex-col gap-2" data-testid="reporting-design-quote-form">
