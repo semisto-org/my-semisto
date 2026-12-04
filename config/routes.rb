@@ -2696,9 +2696,14 @@ end
       get "my/semos/entries", to: "semos_wallets#entries"
       # v2 : « Mes Semos » comme l'écran My Semisto, portefeuille global (MesSemos).
       # v2 : l'accueil de l'Espace Membre, et les deux gestes de son invitation à l'annuaire.
+      # v2 : les carnets de l'Espace Membre, la liseuse et le merci aux auteurs.
+      get "my/notebooks", to: "my_notebooks#index"
+      get "my/notebooks/:id", to: "my_notebooks#show", constraints: { id: /\d+/ }
+      post "my/notebooks/:id/thank", to: "my_notebooks#thank", constraints: { id: /\d+/ }
       get "my/member_home", to: "my_member_homes#show"
       post "my/member_home/directory_join", to: "my_member_homes#join_directory"
       post "my/member_home/directory_snooze", to: "my_member_homes#snooze_directory_invite"
+      get "my/herbarium", to: "my_herbaria#show"
       get "my/directory", to: "my_directory#index"
       get "my/directory/:id", to: "my_directory#show", constraints: { id: /\d+/ }
       # v2 : « Mon profil » et « Ma carte de membre », sur MA fiche membre.

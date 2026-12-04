@@ -1401,6 +1401,24 @@ class OpenapiGenerator
                      "nature (facturable|hors_forfait|benevole)}] newest first, suivi_du_temps (time tracking enabled).",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/notebooks" => { "get" => {
+        "summary" => "The member space notebooks (« Carnets », v1 /my/notebooks), for MY member record, all hubs: the published notebooks of the hubs I am enrolled in. " \
+                     "404 no_member without one; 403 not_a_member unless an association member (allowed while impersonating). Read only. notebooks {gerer (an admin of one of my hubs, never while impersonating), " \
+                     "atelier (proposals awaiting the editorial team, null unless I am in it), demandes_ouvertes, " \
+                     "carnets [{id, titre, auteurs or null, en_ligne, description_html, couverture (url or null)}] newest first, " \
+                     "propositions [{id, titre, etape, etat, etapes [4] or null, atteinte or null, mot or null, geste (v1 url or null)}]}."
+      } },
+      "/my/notebooks/{id}" => { "get" => {
+        "summary" => "One notebook for the reader (v1 /my/notebooks/:id). Opening it records a read (not while impersonating). 404 when it is a draft or outside my hubs. " \
+                     "notebook {id, titre, auteurs, en_ligne, description_html, couverture, document_url (the PDF bytes, for the reader only, session cookie), " \
+                     "merci {etat (sans_auteur|fait|sans_portefeuille|indisponible|ouvert), compte or null, texte, portefeuille, invite, bouton, confirmer, aide}}.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/notebooks/{id}/thank" => { "post" => {
+        "summary" => "Thank the authors (v1 « Remercier Patrick »): 0.1 Semos from my wallet, shared between them, once per notebook. Returns notebook and message. " \
+                     "Screen only (403 screen_only for a Bearer token: Semos leave the wallet). Same origin for a session. 403 impersonation_refused while impersonating; 422 refused when already thanked or nobody can receive Semos.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/member_home" => { "get" => {
         "summary" => "The member space home (« l'accueil vivant », v1 /my), as MySemisto::Home reads it for MY member record, all hubs. " \
                      "404 no_member without one. Read only. member_home {moment (matin|journee|soir|nuit), scene {date, salut, saison, prochain or null, " \
@@ -1417,6 +1435,14 @@ class OpenapiGenerator
       } },
       "/my/member_home/directory_snooze" => { "post" => {
         "summary" => "Silence the directory invitation for a month (v1 /my/directory/snooze). Returns member_home. Same origin for a session. 403 impersonation_refused while impersonating."
+      } },
+      "/my/herbarium" => { "get" => {
+        "summary" => "My herbarium (v1 /my/herbarium), as MySemisto::Herbarium reads it for MY member record, all hubs: one stamp per lived activity " \
+                     "(Academy activities I am registered to, Food Forest Heroes missions whose engagement was accepted), and the empty circles of what comes. " \
+                     "Association members only (403 not_a_member, except while impersonating); 404 no_member without a member record. " \
+                     "herbarium {vide, compteurs {cueillis, depuis (year) or null, a_cueillir}, a_cueillir [stamp] (soonest first), " \
+                     "annees [{annee, tampons [stamp]}] (newest first), activites (show « Voir mes activités »)}. " \
+                     "A stamp is {cle, pole (academy|heroes), titre, date, annee, plante, inclinaison, a_cueillir, lien or null}."
       } },
       "/my/directory" => { "get" => {
         "summary" => "The member directory (v1 /my/directory): members who opted in (visible_in_directory, with an email), all hubs, by name. " \

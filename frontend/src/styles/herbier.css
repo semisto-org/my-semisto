@@ -1,0 +1,5 @@
+/* « Mon herbier » de l'Espace Membre v2 : l'en-tête `mp-*` de la v1, repris
+   tel quel depuis son fichier ; les tampons `hb-*` et les sections `mh-*`
+   viennent avec espace-membre.css. */
+@import "./espace-membre.css";
+@import "../../../app/assets/tailwind/my_semisto_pages.css";

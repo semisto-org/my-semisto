@@ -6,6 +6,7 @@ import { makeQueryClient, routes } from "../../app/App";
 import type { Annuaire, CarteMembre, FicheMembre } from "../../api/directory";
 import { attendreFocus } from "../../test/attentes";
 import { repondreSommaireVide } from "../../test/sommaireVide";
+import { eprouverReessayer, stubEchecRetenu } from "../../test/echecRelance";
 
 const ME = (espace_membre: boolean) => ({
   me: {
@@ -247,5 +248,11 @@ describe("Annuaire de l'Espace Membre", () => {
     renderPage();
     await screen.findByTestId("annuaire");
     expect(screen.queryByRole("link", { name: "Espace membre" })).toBeNull();
+  });
+
+  it("un échec garde « Réessayer » monté pendant le nouvel essai, et le focus dessus", async () => {
+    const { relacher } = stubEchecRetenu(ME(true));
+    renderPage();
+    await eprouverReessayer({ alerte: "Impossible de charger l'annuaire.", chargement: "Chargement de l'annuaire…", relacher });
   });
 });
