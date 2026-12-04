@@ -2712,6 +2712,8 @@ end
       delete "my/missions/:id/vote", to: "my_missions#unvote"
       get "my/herbarium", to: "my_herbaria#show"
       # v2 : « Mes activités » (Academy, côté membre).
+      get "my/trainer", to: "my_trainer#index"
+      get "my/trainer/:id", to: "my_trainer#show", constraints: { id: /\d+/ }
       get "my/activities", to: "my_activities#index"
       get "my/activities/:id", to: "my_activities#show", constraints: { id: /\d+/ }
       post "my/activities/:id/sessions/:session_id/feedback", to: "my_activities#feedback", constraints: { id: /\d+/, session_id: /\d+/ }

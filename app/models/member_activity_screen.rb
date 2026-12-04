@@ -36,7 +36,7 @@ class MemberActivityScreen
   def rights = @rights ||= MySemisto::ActivityRights.for(member, activity)
 
   def as_json(*)
-    return { id: activity.id, trainer_space: "/my/trainer/#{activity.id}" } if rights.trainer_only?
+    return { id: activity.id, trainer_space: "/app/member/trainer/#{activity.id}" } if rights.trainer_only?
 
     total = dated.size
     pct = total.positive? ? (past_count * 100.0 / total).round : 0
@@ -241,6 +241,9 @@ class MemberActivityScreen
   # l'album de chaque session. En prise d'identité, on lit sans geste.
   def can_upload? = rights.can_upload? && !@impersonation
 
+  # L'Espace formateur (`TrainerActivityScreen`) lit ses documents et ses gestes ici.
+  public :document_json
+
   def trainer_tools
     return nil unless can_upload?
     {
@@ -253,6 +256,7 @@ class MemberActivityScreen
       end
     }
   end
+  public :trainer_tools
 
   # Le trombinoscope (ISC-275) : absent tant que l'activité ne le partage pas,
   # et toujours pour un jeton (défense en profondeur : il reste à l'écran).
