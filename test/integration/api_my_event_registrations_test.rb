@@ -44,6 +44,7 @@ class ApiMyEventRegistrationsTest < ActionDispatch::IntegrationTest
     assert e.dig("form", "can_toggle")
     assert_equal "Inscriptions ouvertes", e.dig("form", "status_label")
     assert_match %r{/events/#{@form.token}/register\z}, e.dig("form", "public_url")
+    assert_equal "/app/events/#{@event.id}/registration-form?hub=#{@hub.id}", e.dig("form", "edit_url")
     assert_equal [ "Alice Exemple", "Bruno Fictif" ], e["registrations"].map { _1["full_name"] }
     assert_equal [ { "field_id" => "f_repas01", "label" => "Repas", "text" => "Végé" } ], e["registrations"].first["answers"]
     assert_equal "0400 00 00 01", e["registrations"].first["phone"]

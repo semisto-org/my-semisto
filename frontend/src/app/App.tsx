@@ -111,6 +111,7 @@ import { ExperienceFil as AcademyExperienceFil } from "../pages/academy/Experien
 import { Agenda } from "../pages/Agenda";
 import { Meeting } from "../pages/meetings/Meeting";
 import { EventEdit, EventNew } from "../pages/events/Events";
+import { FormulaireInscription } from "../pages/events/FormulaireInscription";
 import { InscriptionsEvenement } from "../pages/events/Inscriptions";
 import { Meetings } from "../pages/meetings/Meetings";
 import { MeetingType } from "../pages/meetings/MeetingType";
@@ -200,6 +201,7 @@ import { Chatbots } from "../pages/chats/Chatbots";
 import { ModifierSondage, NouveauSondage } from "../pages/outils/FormulaireSondage";
 import { Shell } from "./Shell";
 import { PlaybookAccueil, PlaybookChapitre, PlaybookHistorique, PlaybookPage } from "../pages/playbook/Playbook";
+import { PlaybookChapitreModifier, PlaybookChapitreNouveau, PlaybookCorbeille, PlaybookPageModifier, PlaybookPageNouvelle } from "../pages/playbook/PlaybookEcrire";
 
 export const routes = [
   {
@@ -216,6 +218,7 @@ export const routes = [
       { path: "meetings/:id", element: <Meeting /> },
       { path: "events/new", element: <EventNew /> },
       { path: "events/:eventId/edit", element: <EventEdit /> },
+      { path: "events/:eventId/registration-form", element: <FormulaireInscription /> },
       { path: "events/:eventId/registrations", element: <InscriptionsEvenement /> },
       { path: "projets", element: <Projets /> },
       { path: "projets/nouveau", element: <NouveauProjet /> },
@@ -296,6 +299,11 @@ export const routes = [
       { path: "playbook/chapitres/:id", element: <PlaybookChapitre /> },
       { path: "playbook/pages/:id", element: <PlaybookPage /> },
       { path: "playbook/pages/:id/historique", element: <PlaybookHistorique /> },
+      { path: "playbook/corbeille", element: <PlaybookCorbeille /> },
+      { path: "playbook/chapitres/nouveau", element: <PlaybookChapitreNouveau /> },
+      { path: "playbook/chapitres/:id/modifier", element: <PlaybookChapitreModifier /> },
+      { path: "playbook/chapitres/:id/pages/nouvelle", element: <PlaybookPageNouvelle /> },
+      { path: "playbook/pages/:id/modifier", element: <PlaybookPageModifier /> },
       { path: "marketplace", element: <Marketplace /> },
       { path: "marketplace/new", element: <MarketplaceListingForm key="new" /> },
       { path: "marketplace/orders", element: <MarketplaceOrders /> },

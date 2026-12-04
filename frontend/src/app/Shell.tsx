@@ -18,6 +18,8 @@ const ENTRIES: Entry[] = [
   { label: "Mes tâches", icon: "taches", to: "/taches" },
   { label: "Mes notes", icon: "notes", to: "/notes" },
   { label: "Projets", icon: "projets", to: "/projets" },
+  // Le Playbook du hub : le manuel de l'équipe (v1 : « Playbook » dans la barre).
+  { label: "Playbook", icon: "playbook", to: "/playbook" },
   // « Outils d'équipe », ouverts à tout membre, comme l'entrée de la barre v1 :
   // elle reste allumée sur leurs sous-pages (les Sondages).
   { label: "Outils d'équipe", icon: "sondages", to: "/outils" },
@@ -83,7 +85,9 @@ export function Shell() {
     ...(me.data?.grants.includes("contacto") ? [CONTACTS] : []),
     ...(me.data?.superadmin ? [PRISE_IDENTITE] : []),
   ];
-  const entrees = [...ENTRIES.slice(0, 8), ...lentilles, ...ENTRIES.slice(8)];
+  // Les lentilles se rangent juste avant « Pour toi ».
+  const coupe = ENTRIES.findIndex((e) => e.label === "Pour toi");
+  const entrees = [...ENTRIES.slice(0, coupe), ...lentilles, ...ENTRIES.slice(coupe)];
 
   return (
     <div className="flex min-h-full">

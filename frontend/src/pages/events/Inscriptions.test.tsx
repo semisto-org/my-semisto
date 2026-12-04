@@ -26,7 +26,7 @@ const BASE: EventRegistrations = {
     status_label: "Inscriptions ouvertes",
     can_toggle: true,
     public_url: "http://localhost/events/jeton/register",
-    edit_url: "/schedule_entries/5/registration_form/edit",
+    edit_url: "/app/events/5/registration-form?hub=1",
     phone_shown: true,
     fields: [{ id: "f_repas01", label: "Repas" }],
   },
@@ -83,7 +83,7 @@ describe("Inscriptions d'un événement (v2)", () => {
     expect(calls.find((c) => c.url === "/api/v1/my/events/5/registrations")?.hub).toBe("1");
     expect(screen.getByTestId("event-registrations-state")).toHaveTextContent("Inscriptions ouvertes");
     expect(screen.getByTestId("event-registrations-public-link")).toHaveAttribute("href", "http://localhost/events/jeton/register");
-    expect(screen.getByRole("link", { name: "Configurer le formulaire" })).toHaveAttribute("href", "/schedule_entries/5/registration_form/edit");
+    expect(screen.getByRole("link", { name: "Configurer le formulaire" })).toHaveAttribute("href", "/events/5/registration-form?hub=1");
     const lignes = screen.getAllByTestId("check-in-row");
     expect(lignes).toHaveLength(2);
     expect(within(lignes[0]!).getByText("Végé")).toBeInTheDocument();

@@ -11,8 +11,9 @@ import type { FilDuRecording } from "./recordingThread";
 //   · GET  /my/playbook/pages/:id/history : ses versions ;
 //   · POST /my/playbook/pages/:id/read : « J'ai lu » sur une page clé.
 // Les libellés arrivent écrits (i18n de la v1) ; `corps_html` et
-// `description_html` sont rendus et assainis côté serveur. Les écrans
-// d'écriture restent en v1 : leurs adresses arrivent dans `v1`.
+// `description_html` sont rendus et assainis côté serveur, puis repassés par
+// `htmlPlaybook` avant d'être injectés. Écrire (chapitres, co-auteurs, pages,
+// ordre, corbeille) passe par app/controllers/api/v1/my_playbook_edition_controller.rb.
 
 export type Statut = { cle: "draft" | "review" | "published"; libelle: string };
 export type Personne = { id: number; nom: string; avatar_url: string | null };
@@ -20,15 +21,15 @@ export type LienPage = { id: number; titre: string; lien: string };
 
 export type Sommaire = {
   chapitres: { id: number; titre: string; lien: string; pages: (LienPage & { statut: Statut | null })[] }[];
-  v1: LiensGestion;
+  gestion: boolean;
 };
-export type LiensGestion = { nouveau_chapitre: string; corbeille: string } | null;
 
 export type AccueilPlaybook = {
   sommaire: Sommaire;
   a_lire: LienPage[];
   a_lire_titre: string | null;
-  v1: LiensGestion;
+  // Admin du hub : nouveau chapitre, corbeille.
+  gestion: boolean;
 };
 
 export type ChapitrePlaybook = {
@@ -38,7 +39,8 @@ export type ChapitrePlaybook = {
   description_html: string | null;
   coauteurs: Personne[];
   pages: (LienPage & { statut: Statut | null; cle: boolean; auteurs: string })[];
-  v1: { nouvelle_page: string | null; modifier: string | null };
+  // ecrire : nouvelle page et ordre des pages (admin ou co-auteur) ; modifier : le chapitre (admin).
+  gestes: { ecrire: boolean; modifier: boolean };
 };
 
 export type PagePlaybook = {
@@ -58,7 +60,9 @@ export type PagePlaybook = {
   invite_commentaire: string;
   hub_id: number;
   fil: FilDuRecording;
-  v1: { modifier: string | null };
+  // Commenter et suivre écrivent dans le QG : faux pour qui le lit sans pouvoir y écrire.
+  fil_ouvert: boolean;
+  gestes: { modifier: boolean };
 };
 
 export type HistoriquePlaybook = {
@@ -119,6 +123,193 @@ export function useJaiLu(id: number) {
     onSuccess: (r) => {
       client.setQueryData(playbookPageKey(id), r.playbook_page);
       void client.invalidateQueries({ queryKey: [...PLAYBOOK, "accueil"] });
+    },
+  });
+}
+
+// Écrire
+
+export type TexteRiche = { editable: boolean; source_html: string | null };
+export type Membre = { id: number; nom: string };
+export type StatutPossible = { cle: Statut["cle"]; libelle: string };
+
+export type EditionChapitre = {
+  id: number;
+  titre: string;
+  lien: string;
+  description: TexteRiche;
+  // Le formulaire v1 : il garde les pièces jointes, et sait en ajouter.
+  v1: string;
+  coauteurs: Membre[];
+  candidats: Membre[];
+  rang: { position: number; total: number };
+};
+
+export type NouvellePage = {
+  chapitre: { id: number; titre: string; lien: string };
+  statuts: StatutPossible[];
+  membres: Membre[];
+  auteurs: number[];
+};
+
+export type EditionPage = {
+  id: number;
+  titre: string;
+  lien: string;
+  chapitre: { id: number; titre: string; lien: string };
+  corps: TexteRiche;
+  v1: string;
+  statut: Statut["cle"];
+  page_cle: boolean;
+  revision_le: string | null;
+  auteurs: number[];
+  statuts: StatutPossible[];
+  membres: Membre[];
+};
+
+export type Corbeille = {
+  intro: string;
+  vide: string;
+  elements: { id: number; titre: string; genre: string; chapitre: string | null; supprime_le: string }[];
+};
+
+export type PageAEcrire = { title: string; body?: string; status: Statut["cle"]; key_page: boolean; review_on: string | null; author_ids: number[] };
+export type Sens = "up" | "down";
+
+const editionChapitreKey = (id: number) => ["playbook", "edition-chapitre", id] as const;
+const CORBEILLE = ["playbook", "corbeille"] as const;
+
+// Après une écriture, tout le Playbook se relit (sommaire, chapitres, pages).
+function useRelire() {
+  const client = useQueryClient();
+  return () => client.invalidateQueries({ queryKey: PLAYBOOK });
+}
+
+export function useEditionChapitre(id: number) {
+  return useQuery<EditionChapitre>({
+    queryKey: editionChapitreKey(id),
+    queryFn: ({ signal }) => api<{ playbook_chapter_edit: EditionChapitre }>(`/my/playbook/chapters/${id}/edit`, { signal }).then((r) => r.playbook_chapter_edit),
+    enabled: valide(id),
+  });
+}
+
+export function useCreerChapitre() {
+  const relire = useRelire();
+  return useMutation({
+    mutationFn: (c: { title: string; description: string }) =>
+      api<{ playbook_chapter: ChapitrePlaybook; notice: string }>("/my/playbook/chapters", { method: "POST", body: c }),
+    onSuccess: () => void relire(),
+  });
+}
+
+export function useModifierChapitre(id: number) {
+  const relire = useRelire();
+  return useMutation({
+    mutationFn: (c: { title: string; description?: string }) =>
+      api<{ playbook_chapter: ChapitrePlaybook; notice: string }>(`/my/playbook/chapters/${id}`, { method: "PATCH", body: c }),
+    onSuccess: () => void relire(),
+  });
+}
+
+// Ordre, co-auteurs : le formulaire revient à jour, le reste se relit.
+function useGesteDuChapitre<V>(id: number, appel: (v: V) => Promise<{ playbook_chapter_edit: EditionChapitre; notice: string }>) {
+  const client = useQueryClient();
+  const relire = useRelire();
+  return useMutation({
+    mutationFn: appel,
+    onSuccess: (r) => {
+      client.setQueryData(editionChapitreKey(id), r.playbook_chapter_edit);
+      void relire();
+    },
+  });
+}
+
+export const useDeplacerChapitre = (id: number) =>
+  useGesteDuChapitre(id, (sens: Sens) => api(`/my/playbook/chapters/${id}/move`, { method: "PATCH", body: { direction: sens } }));
+
+export const useAjouterCoauteur = (id: number) =>
+  useGesteDuChapitre(id, (userId: number) => api(`/my/playbook/chapters/${id}/coauthors`, { method: "POST", body: { user_id: userId } }));
+
+export const useRetirerCoauteur = (id: number) =>
+  useGesteDuChapitre(id, (userId: number) => api(`/my/playbook/chapters/${id}/coauthors/${userId}`, { method: "DELETE" }));
+
+// La corbeille : l'élément n'existe plus ensuite ; sa requête est retirée.
+function useSupprimer(chemin: string, cle: readonly unknown[]) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<{ notice: string; lien: string }>(chemin, { method: "DELETE" }),
+    onSuccess: () => {
+      client.removeQueries({ queryKey: cle });
+      void client.invalidateQueries({ queryKey: PLAYBOOK });
+    },
+  });
+}
+
+export const useSupprimerChapitre = (id: number) => useSupprimer(`/my/playbook/chapters/${id}`, [...PLAYBOOK, "chapitre", id]);
+export const useSupprimerPage = (id: number) => useSupprimer(`/my/playbook/pages/${id}`, playbookPageKey(id));
+
+export function useNouvellePage(chapitreId: number) {
+  return useQuery<NouvellePage>({
+    queryKey: ["playbook", "nouvelle-page", chapitreId],
+    queryFn: ({ signal }) => api<{ playbook_page_new: NouvellePage }>(`/my/playbook/chapters/${chapitreId}/pages/new`, { signal }).then((r) => r.playbook_page_new),
+    enabled: valide(chapitreId),
+  });
+}
+
+export function useEditionPage(id: number) {
+  return useQuery<EditionPage>({
+    queryKey: ["playbook", "edition-page", id],
+    queryFn: ({ signal }) => api<{ playbook_page_edit: EditionPage }>(`/my/playbook/pages/${id}/edit`, { signal }).then((r) => r.playbook_page_edit),
+    enabled: valide(id),
+    // Le formulaire part de la page telle qu'elle était à l'ouverture.
+    staleTime: Infinity,
+  });
+}
+
+export function useCreerPage(chapitreId: number) {
+  const relire = useRelire();
+  return useMutation({
+    mutationFn: (p: PageAEcrire) => api<{ lien: string; notice: string }>(`/my/playbook/chapters/${chapitreId}/pages`, { method: "POST", body: p }),
+    onSuccess: () => void relire(),
+  });
+}
+
+export function useModifierPage(id: number) {
+  const relire = useRelire();
+  return useMutation({
+    mutationFn: (p: PageAEcrire) => api<{ lien: string; notice: string }>(`/my/playbook/pages/${id}`, { method: "PATCH", body: p }),
+    onSuccess: () => void relire(),
+  });
+}
+
+// Monter ou descendre une page : le chapitre revient à jour.
+export function useDeplacerPage(chapitreId: number) {
+  const client = useQueryClient();
+  const relire = useRelire();
+  return useMutation({
+    mutationFn: (v: { id: number; sens: Sens }) =>
+      api<{ playbook_chapter: ChapitrePlaybook; notice: string }>(`/my/playbook/pages/${v.id}/move`, { method: "PATCH", body: { direction: v.sens } }),
+    onSuccess: (r) => {
+      client.setQueryData([...PLAYBOOK, "chapitre", chapitreId], r.playbook_chapter);
+      void relire();
+    },
+  });
+}
+
+export function useCorbeille() {
+  return useQuery<Corbeille>({
+    queryKey: CORBEILLE,
+    queryFn: ({ signal }) => api<{ playbook_trash: Corbeille }>("/my/playbook/trash", { signal }).then((r) => r.playbook_trash),
+  });
+}
+
+export function useRestaurer() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api<{ playbook_trash: Corbeille; notice: string }>(`/my/playbook/trash/${id}/restore`, { method: "POST" }),
+    onSuccess: (r) => {
+      client.setQueryData(CORBEILLE, r.playbook_trash);
+      void client.invalidateQueries({ queryKey: PLAYBOOK, predicate: (q) => q.queryKey[1] !== "corbeille" });
     },
   });
 }
