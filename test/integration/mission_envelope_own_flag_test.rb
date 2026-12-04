@@ -182,6 +182,79 @@ class MissionEnvelopeOwnFlagTest < ActionDispatch::IntegrationTest
     assert_equal 500, @mission.contributions.total_semos_cents
   end
 
+  # C — retirer l'enveloppe (nil) est un agrandissement à l'infini.
+  test "un admin retire l'enveloppe par l'API v2 : ses heures restent retenues, celles des autres partent" do
+    admin = members(:one_member)
+    @mission.update!(referent: members(:two_member))
+    flag = own_flag_for(admin)
+    token = ApiToken.create!(user: admin.user, hub: @hub, name: "cli")
+    patch "/api/v1/missions/#{@mission.id}", params: { hours_envelope: nil }, headers: { "Authorization" => "Bearer #{token.raw_token}" }, as: :json
+    assert_response :success
+    assert_nil @mission.reload.hours_envelope
+    assert_equal [ users(:one), 4 ], [ @mission.envelope_raised_by, @mission.envelope_before_raise ]
+    night!
+    assert_equal "pending", flag.reload.status
+    assert_equal 300, @mission.contributions.total_semos_cents
+  end
+
+  test "l'enveloppe retirée par quelqu'un d'autre libère les heures retenues, comme avant" do
+    flag = own_flag_for(members(:two_member))
+    token = ApiToken.create!(user: users(:one), hub: @hub, name: "cli")
+    patch "/api/v1/missions/#{@mission.id}", params: { hours_envelope: nil }, headers: { "Authorization" => "Bearer #{token.raw_token}" }, as: :json
+    assert_response :success
+    night!
+    assert_equal "lifted", flag.reload.status
+    assert_equal 500, @mission.contributions.total_semos_cents
+  end
+
+  # D — relier la mission à un autre projet ne lève rien.
+  test "un admin relie la mission à un autre projet : la ligne retenue le reste" do
+    flag = own_flag_for(members(:two_member))
+    sign_in_portal(members(:one_member))
+    post "/my/missions/#{@mission.id}/project", params: { create: "1" }
+    assert_not_equal @project.id, @mission.reload.project_id
+    night!
+    assert_equal "pending", flag.reload.status
+    assert_nil Semos::Emission.new(@hub, on: Date.current).send(:live_grants)[flag.timesheet_id]
+  end
+
+  # La durée changée (ponctuelle devenue un rôle) ne lève rien non plus.
+  test "une mission ponctuelle devenue un rôle : la ligne retenue le reste" do
+    @mission.update!(duration_kind: "one_off")
+    Semos::Wallet.activate!(members(:one_member), accepted_version: SemosCharter::VERSION)
+    sheet(users(:one), hours: 3, worked_on: Date.new(2026, 9, 30)) # septembre : le total compte, pas le mois
+    over = sheet(users(:one), hours: 2, worked_on: Date.new(2026, 10, 9))
+    night!
+    flag = SemosFlag.find_by!(timesheet_id: over.id)
+    assert_equal [ "mission_envelope", "pending" ], [ flag.kind, flag.status ]
+
+    token = ApiToken.create!(user: users(:one), hub: @hub, name: "cli")
+    patch "/api/v1/missions/#{@mission.id}", params: { duration_kind: "role" }, headers: { "Authorization" => "Bearer #{token.raw_token}" }, as: :json
+    assert_response :success
+    assert @mission.reload.role?
+    night!
+    assert_equal "pending", flag.reload.status
+  end
+
+  # F — pendant une prise d'identité, c'est le superadmin qui agrandit.
+  test "un superadmin qui emprunte l'identité d'un admin pour agrandir : SES heures restent retenues" do
+    superadmin = users(:one)
+    superadmin.update!(superadmin: true)
+    memberships(:two_wallonie).update!(role: "admin")
+    @mission.update!(referent: members(:two_member))
+    flag = own_flag_for(members(:one_member))
+
+    sign_in_as superadmin
+    post switch_hub_path(@hub)
+    post network_impersonations_path, params: { user_id: users(:two).id, hub_id: @hub.id }
+    patch "/api/v1/missions/#{@mission.id}", params: { hours_envelope: 10 }, headers: { "Origin" => "http://www.example.com" }, as: :json
+    assert_response :success
+    assert_equal [ 10, superadmin, 4 ], [ @mission.reload.hours_envelope, @mission.envelope_raised_by, @mission.envelope_before_raise ]
+    night!
+    assert_equal "pending", flag.reload.status
+    assert_equal 300, @mission.contributions.total_semos_cents
+  end
+
   # [mailer, méthode, arguments] des courriers mis en file.
   def mails
     enqueued_jobs.map { _1["arguments"] }.select { _1[0] != "MySemistoMailer" }.map { |a| [ a[0], a[1], a.dig(3, "args") ] }

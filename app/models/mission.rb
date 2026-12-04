@@ -154,10 +154,15 @@ class Mission < ApplicationRecord
   # toute la mission pour une mission ponctuelle.
   # L'enveloppe qui s'applique aux heures de `user_id` : pour la personne qui
   # l'a agrandie, celle d'avant (ou l'actuelle si elle est plus petite).
+  # nil : pas d'enveloppe, rien n'est retenu.
   def envelope_for(user_id)
-    return hours_envelope unless hours_envelope && envelope_before_raise && user_id && user_id == envelope_raised_by_id
-    [ hours_envelope, envelope_before_raise ].min
+    return hours_envelope unless envelope_before_raise && user_id && user_id == envelope_raised_by_id
+    hours_envelope ? [ hours_envelope, envelope_before_raise ].min : envelope_before_raise
   end
+
+  # Qui agit vraiment (revue de sécurité de #206) : le superadmin derrière une
+  # prise d'identité passe avant l'identité empruntée.
+  def self.envelope_actor = Current.impersonation&.superadmin || Current.user || Current.member&.user
 
   def envelope_period_for(date)
     role? ? date.beginning_of_month..date.end_of_month : nil
@@ -200,19 +205,24 @@ class Mission < ApplicationRecord
 
   private
 
-  # L'agrandissement est signé par qui agit : la session de l'app (API v2,
-  # écran) ou celle du portail (le référent depuis la mission). Le même qui
-  # agrandit encore garde l'enveloppe d'avant son PREMIER agrandissement ;
-  # revenir sous elle efface la trace.
+  # L'agrandissement est signé par qui agit VRAIMENT : pendant une prise
+  # d'identité, le superadmin derrière elle ; sinon la session de l'app (API
+  # v2, écran) ou celle du portail (le référent depuis la mission). Retirer
+  # l'enveloppe (nil) est un agrandissement à l'infini. Le même qui agrandit
+  # encore garde l'enveloppe d'avant son PREMIER agrandissement ; revenir à
+  # elle ou en dessous efface la trace. Un agrandissement par quelqu'un
+  # d'autre reprend la trace à son nom.
   def remember_envelope_raise
     before, after = hours_envelope_change_to_be_saved
-    if before.nil? || after.nil? || (envelope_before_raise && after <= envelope_before_raise)
+    if after && envelope_before_raise && after <= envelope_before_raise
       self.envelope_raised_by_id = nil
       self.envelope_before_raise = nil
       return
     end
-    return unless after > before
-    actor = Current.user || Current.member&.user
+    return if before.nil? # depuis « pas d'enveloppe » : ce n'est pas un agrandissement
+    return unless after.nil? || after > before
+
+    actor = self.class.envelope_actor
     return if actor && actor.id == envelope_raised_by_id
     self.envelope_raised_by_id = actor&.id
     self.envelope_before_raise = actor ? before : nil

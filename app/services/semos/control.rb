@@ -134,18 +134,25 @@ module Semos
     def beyond_envelopes
       ids = candidates.map(&:id).to_set
       buckets = candidates.filter_map { _1.recording&.bucket_id }.uniq
-      Mission.where(project_id: buckets).where.not(hours_envelope: nil).flat_map do |mission|
-        sheets = mission.contributions.sheets
-        sheets.group_by { |s| mission.envelope_period_for(s.worked_on)&.first }.flat_map do |_period, list|
-          used = 0
-          list.filter_map do |sheet|
-            used += sheet.hours
-            envelope = mission.envelope_for(sheet.user_id)
-            next unless used > envelope && ids.include?(sheet.id)
-            [ sheet, { mission: mission.title, envelope: hours_text(envelope),
-                       period: envelope_period_text(mission, sheet.worked_on) } ]
-          end
+      Mission.where(hub_id: hub.id, project_id: buckets).where("hours_envelope IS NOT NULL OR envelope_before_raise IS NOT NULL").flat_map do |mission|
+        envelope_usage(mission).filter_map do |sheet, used|
+          envelope = mission.envelope_for(sheet.user_id)
+          next unless envelope && used > envelope && ids.include?(sheet.id)
+          # `mission_id` et `limit` : de quoi décider plus tard si le signalement
+          # peut se lever (`envelope_liftable?`).
+          [ sheet, { mission: mission.title, envelope: hours_text(envelope), period: envelope_period_text(mission, sheet.worked_on),
+                     mission_id: mission.id, limit: envelope.to_s } ]
         end
+      end
+    end
+
+    # Chaque ligne de la mission, avec les heures cumulées de sa période
+    # jusqu'à elle comprise (dans l'ordre où elles ont été données).
+    def envelope_usage(mission)
+      @envelope_usage ||= {}
+      @envelope_usage[mission.id] ||= mission.contributions.sheets.group_by { |s| mission.envelope_period_for(s.worked_on)&.first }.flat_map do |_period, list|
+        used = 0
+        list.map { |sheet| [ sheet, used += sheet.hours ] }
       end
     end
 
@@ -168,18 +175,56 @@ module Semos
     # ligne repassée en « Facturable » ou mise à la corbeille). Ce qui reste dû
     # est crédité cette nuit.
     #
-    # Un dépassement d'enveloppe se lève de même quand une AUTRE personne a
-    # agrandi l'enveloppe. Celle qui l'a agrandie voit ses propres heures
-    # mesurées contre l'enveloppe d'avant (`Mission#envelope_for`) : son
-    # signalement tient, et une ligne retirée puis repointée est signalée à
-    # nouveau. Il ne se lève pour elle que si sa ligne rentre dans l'enveloppe
-    # d'avant (revue de sécurité de #206).
+    # Un dépassement d'enveloppe est plus strict (revue de sécurité de #206,
+    # `envelope_liftable?`) : seule sa ligne, ou l'agrandissement d'une AUTRE
+    # personne, le lève. Celle qui agrandit (ou retire) l'enveloppe voit ses
+    # propres heures mesurées contre l'enveloppe d'avant (`Mission#envelope_for`) :
+    # son signalement tient, et une ligne retirée puis repointée est signalée
+    # à nouveau.
     def lift!(found)
       keys = found.keys.to_set { |sheet, kind| [ sheet.id, kind ] }
-      SemosFlag.pending.where(hub_id: hub.id).where.not(timesheet_id: nil).to_a.count do |flag|
+      SemosFlag.pending.where(hub_id: hub.id).where.not(timesheet_id: nil).includes(:timesheet).to_a.count do |flag|
         next false if keys.include?([ flag.timesheet_id, flag.kind ])
+        next false if flag.kind == "mission_envelope" && !envelope_liftable?(flag)
         flag.update!(status: "lifted")
       end
+    end
+
+    # Un dépassement d'enveloppe ne se lève que pour deux raisons :
+    #   (a) sa ligne a changé : retirée, supprimée, passée en « Facturable »,
+    #       ou réduite jusqu'à rentrer dans l'enveloppe de la personne ;
+    #   (b) l'enveloppe de la personne a grandi, par l'agrandissement d'une
+    #       AUTRE personne, et la ligne y rentre.
+    # Rien d'autre au niveau de la mission ne la lève (projet relié ailleurs,
+    # durée changée, enveloppe retirée par la personne elle-même...) :
+    # quelqu'un d'autre la valide (`SemosFlag#clear!`).
+    def envelope_liftable?(flag)
+      sheet = flag.timesheet
+      return true if sheet.nil? || candidates.none? { _1.id == sheet.id }
+
+      mission = envelope_mission(flag, sheet)
+      used = mission && envelope_usage(mission).find { |s, _| s.id == sheet.id }&.last
+      return false if used.nil?
+
+      envelope = mission.envelope_for(sheet.user_id)
+      return false unless envelope.nil? || used <= envelope
+      at_flag = flag_limit(flag)
+      reduced = flag.hours.present? && sheet.hours < flag.hours
+      grown = envelope.nil? || (at_flag && envelope > at_flag)
+      reduced || grown
+    end
+
+    def envelope_mission(flag, sheet)
+      missions = Mission.where(hub_id: hub.id)
+      return missions.find_by(id: flag.data["mission_id"]) if flag.data["mission_id"]
+      missions.find_by(project_id: sheet.recording&.bucket_id)
+    end
+
+    # L'enveloppe de la personne au moment du signalement (« 4,5 » dans les
+    # signalements d'avant `limit`).
+    def flag_limit(flag)
+      raw = flag.data["limit"].presence || flag.data["envelope"].to_s.tr(",", ".").presence
+      raw&.to_d
     end
 
     # La chaîne se vérifie à nouveau (quelqu'un a remis la base d'aplomb) :
