@@ -192,6 +192,7 @@ import { SemosCharter } from "../pages/semos/SemosCharter";
 import { SemosGuide, SemosGuideChapter } from "../pages/semos/SemosGuide";
 import { SemosOutlet } from "../pages/semos/SemosOutlet";
 import { NouvelleDuMois } from "../pages/membre/NouvelleDuMois";
+import { FicheHub, NouveauHubPage, ReseauHubs } from "../pages/network/Reseau";
 import { Sondage } from "../pages/outils/Sondage";
 import { Sondages } from "../pages/outils/Sondages";
 import { ModifierSondage, NouveauSondage } from "../pages/outils/FormulaireSondage";
@@ -288,6 +289,9 @@ export const routes = [
       { path: "semos/guide/:chapter", element: <SemosGuideChapter /> },
       { path: "news/:id", element: <NouvelleDuMois /> },
       { path: "recherche", element: <Recherche /> },
+      { path: "network/hubs", element: <ReseauHubs /> },
+      { path: "network/hubs/new", element: <NouveauHubPage /> },
+      { path: "network/hubs/:id", element: <FicheHub key="fiche" /> },
       { path: "marketplace", element: <Marketplace /> },
       { path: "marketplace/new", element: <MarketplaceListingForm key="new" /> },
       { path: "marketplace/orders", element: <MarketplaceOrders /> },

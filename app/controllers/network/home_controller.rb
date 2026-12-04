@@ -7,6 +7,6 @@ class Network::HomeController < InterfaceController
   self.interface_key = "network"
 
   def index
-    redirect_to network_hubs_path
+    redirect_to "/app/network/hubs"
   end
 end

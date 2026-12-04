@@ -24,7 +24,7 @@ class NetworkNovaSkillsSystemTest < ApplicationSystemTestCase
     sign_in_as @user
 
     visit network_root_path
-    assert_current_path network_hubs_path
+    assert_current_path "/app/network/hubs"
     # La table des hubs doit être RENDUE avant le clic : cliquer une ancre
     # pendant que le document charge encore, et le navigateur avale la
     # navigation (vu une fois au premier démarrage à froid du banc).

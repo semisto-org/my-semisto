@@ -79,4 +79,28 @@ class ApiNetworkHubsTest < ActionDispatch::IntegrationTest
     assert spec.dig("components", "schemas", "Hub")
     assert spec.dig("components", "schemas", "HubStats")
   end
+
+  # Supprimer un hub est un geste d'écran : un jeton, même superadmin et scopé
+  # `network`, ne supprime jamais un hub. Créer et modifier restent des gestes
+  # d'API (ISC-237/238, prouvés plus haut).
+  test "a Bearer token never deletes a hub: 403 screen_only, the hub stays" do
+    hub, = Hub.provision!(name: "Semisto Jetable", admin_email: "jetable@exemple.org")
+    assert_no_difference "Hub.count" do
+      delete "/api/v1/hubs/#{hub.id}", headers: @auth
+    end
+    assert_response :forbidden
+    assert_equal "screen_only", JSON.parse(response.body).dig("error", "code")
+    assert Hub.exists?(hub.id)
+  end
+
+  test "the hubs list says whether the GitHub token is set and which repo, never the token" do
+    ENV["BUILDER_GITHUB_TOKEN"], avant = "ghp_jeton_de_test", ENV["BUILDER_GITHUB_TOKEN"]
+    get "/api/v1/hubs", headers: @auth
+    assert_response :success
+    body = JSON.parse(response.body)
+    assert_equal({ "configured" => true, "repo" => GithubClient.repo }, body["github"])
+    assert_no_match(/ghp_jeton_de_test/, response.body)
+  ensure
+    ENV["BUILDER_GITHUB_TOKEN"] = avant
+  end
 end
