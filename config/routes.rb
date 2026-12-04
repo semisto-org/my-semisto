@@ -2714,6 +2714,7 @@ end
       # v2 : « Mes activités » (Academy, côté membre).
       get "my/activities", to: "my_activities#index"
       get "my/activities/:id", to: "my_activities#show", constraints: { id: /\d+/ }
+      post "my/activities/:id/sessions/:session_id/feedback", to: "my_activities#feedback", constraints: { id: /\d+/, session_id: /\d+/ }
       get "my/directory", to: "my_directory#index"
       get "my/directory/:id", to: "my_directory#show", constraints: { id: /\d+/ }
       # v2 : « Mon profil » et « Ma carte de membre », sur MA fiche membre.
