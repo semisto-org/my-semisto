@@ -23,6 +23,12 @@ class MeetingPageResource
         when_label: HELPERS.schedule_entry_when(entry).presence,
         location: lieu(entry),
         video_url: (entry.meeting_url if entry.joinable?),
+        # « Obtenir un lien Google Meet » (v1 `_details`, ISC-821) : offert à
+        # quiconque voit l'événement (`can_create_meeting_link?`), tant qu'il n'a
+        # pas de lien, n'est ni annulé ni terminé. Jamais automatique : c'est un
+        # bouton. `available` dit si Google est branché (sinon le bouton se
+        # montre éteint, avec la raison).
+        meeting_link_offer: offre_visio(entry, viewer),
         notes_html: (entry.notes.to_s if entry.notes.present? && entry.notes.to_plain_text.strip.present?),
         cancelled: entry.cancelled? ? { reason: entry.cancellation_reason.presence, by: entry.cancelled_by&.display_name } : nil,
         meeting_mode: reunion,
@@ -85,6 +91,13 @@ class MeetingPageResource
       return "ended" if entry.meeting_ended?
 
       "upcoming"
+    end
+
+    def offre_visio(entry, viewer)
+      return nil unless entry.can_create_meeting_link?(viewer)
+      return nil if entry.cancelled? || entry.meeting_ended? || entry.meeting_url.present?
+
+      { available: GoogleMeet::Config.available? }
     end
 
     # Le lien visio est dérivé du lieu : il n'apparaît pas deux fois (v1 `_details`).

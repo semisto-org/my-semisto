@@ -131,6 +131,12 @@ export function refusal(error: unknown): string {
       return "Cette action n'a pas encore de tâche : la page vient d'être relue.";
     case "name_missing":
       return "Donne un nom à la nouvelle liste.";
+    case "meeting_link_exists":
+      return "Cette réunion a déjà un lien de visio : la page vient d'être relue.";
+    case "google_meet_unavailable":
+      return "La visio Google n'est pas encore branchée. Colle ton lien dans le champ Lieu en attendant.";
+    case "google_meet_error":
+      return "Google n'a pas pu créer la salle de visio. Réessaie dans un instant, ou colle ton lien dans le champ Lieu.";
     default:
       return "Le geste n'a pas pu aboutir. Réessaie dans un instant.";
   }
