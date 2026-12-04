@@ -2741,6 +2741,17 @@ end
       # v2 : « Envoyer des Semos ». L'envoi est un geste de l'écran (`require_screen!`).
       get "my/semos/transfer", to: "my_semos_transfers#show"
       post "my/semos/transfers", to: "my_semos_transfers#create"
+      # v2 : la charte et ses gestes, le guide, un débouché et l'achat. Accepter
+      # la charte et acheter sont des gestes de l'écran (`require_screen!`).
+      get "my/semos/charter", to: "my_semos_charter#show"
+      post "my/semos/activation", to: "my_semos_charter#activate"
+      post "my/semos/charter_acceptance", to: "my_semos_charter#accept"
+      get "my/semos/guide", to: "my_semos_guide#index"
+      get "my/semos/guide/:chapter", to: "my_semos_guide#show"
+      get "my/semos/outlets/:id", to: "my_semos_outlets#show"
+      post "my/semos/outlets/:id/purchases", to: "my_semos_outlets#buy"
+      # v2 : une nouvelle du mois en entier (v1 /my/news/:id).
+      get "my/news/:id", to: "my_news#show"
       # ISC-437 — paiements : lister, enregistrer, marquer payé, « qui n'a pas soldé ».
       resources :payments, only: %i[index show create] do
         member { post :mark_paid; post :refund; post :cancel }

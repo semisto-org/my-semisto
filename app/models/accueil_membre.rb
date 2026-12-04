@@ -190,7 +190,7 @@ class AccueilMembre
       par: t("accueils.membre.nouvelles.par", date: l(recording.created_at.to_date, format: "%-d %B %Y"), auteur: recording.creator&.display_name),
       corps_html: recording.recordable.body.to_s,
       longue: MySemisto::NouvellesDuMois.longue?(recording),
-      lien: "/my/news/#{recording.id}"
+      lien: "/app/news/#{recording.id}"
     }
   end
 

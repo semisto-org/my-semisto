@@ -1,0 +1,60 @@
+import { forwardRef } from "react";
+import type { SemosVoucher } from "../../api/mySemosOutlet";
+import { montant } from "../../lib/semos";
+
+// « Mes bons », d'après la v1 (app/views/my_semisto/semos_outlets/_redemptions) :
+// dans la marketplace filtrée sur « Proposé par Semisto », et sur la page d'un
+// débouché pour les bons de ce débouché. Le code se présente au pôle.
+
+const carte = "rounded-2xl border border-loam-900/10 bg-white p-5 shadow-sm";
+
+type Props = { vouchers: SemosVoucher[]; title?: string; highlight?: string | null };
+
+export const Vouchers = forwardRef<HTMLHeadingElement, Props>(function Vouchers({ vouchers, title = "Mes bons", highlight = null }, ref) {
+  return (
+    <section aria-labelledby="t-bons" className={`${carte} flex flex-col gap-2`} data-testid="semos-redemptions">
+      <h2 id="t-bons" ref={ref} tabIndex={-1} className="m-0 text-xl font-black text-brand-800 focus:outline-none">
+        {title}
+      </h2>
+      <p className="m-0 text-sm text-loam-600">
+        Présente le code au pôle quand tu viens chercher ce que tu as acheté. Un bon pas encore remis peut être annulé par le pôle, qui te rend tes Semos.
+      </p>
+      {vouchers.length === 0 ? (
+        <p className="m-0 text-sm text-loam-600">Tu n'as encore rien acheté en Semos.</p>
+      ) : (
+        <ul className="m-0 list-none p-0">
+          {vouchers.map((b) => (
+            <li
+              key={b.code}
+              className={`flex items-start gap-3 border-b border-loam-200/70 py-3 last:border-b-0 ${b.code === highlight ? "-mx-2 rounded-lg bg-feuille-50 px-2" : ""}`}
+              data-testid="semos-redemption"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="m-0 text-sm font-semibold text-loam-900 [overflow-wrap:anywhere]">
+                  {b.quantity} × {b.title}
+                </p>
+                <p className="m-0 mt-0.5 text-xs text-loam-600">
+                  {b.pole} · {b.date_text} · {montant(b.amount_cents)} Semos
+                </p>
+                {b.promo_codes.map((p) => (
+                  <p key={p.code} className="m-0 mt-1 text-xs text-loam-700" data-testid="semos-redemption-promo">
+                    {p.label} :{" "}
+                    <span className={`font-mono font-bold tracking-wider ${p.used ? "text-loam-500 line-through" : "text-loam-900"}`}>{p.code}</span>
+                    {p.used && <span className="text-loam-600"> (déjà utilisé)</span>}
+                  </p>
+                ))}
+              </div>
+              <div className="flex-none text-right">
+                <p className="m-0 font-mono text-sm font-bold tracking-widest text-loam-900" data-testid="semos-redemption-code">
+                  <span className="sr-only">Code du bon : </span>
+                  {b.code}
+                </p>
+                <p className={`m-0 mt-0.5 text-xs ${b.status === "pending" ? "font-bold text-brand-700" : "text-loam-600"}`}>{b.status_label}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+});
