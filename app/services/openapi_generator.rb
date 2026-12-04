@@ -1533,21 +1533,106 @@ class OpenapiGenerator
       } },
       "/my/playbook" => { "get" => {
         "summary" => "The Playbook of the current hub (v1 /playbook), as PlaybookVue reads it: 404 unless I am a reader (a member of the hub, and the hub has an HQ project). " \
-                     "Requires projecto. Read only. playbook {sommaire {chapitres [{id, titre, lien, pages [{id, titre, lien, statut {cle, libelle} or null}]}], v1}, " \
-                     "a_lire [{id, titre, lien}] (published key pages I have not read), a_lire_titre or null, v1 {nouveau_chapitre, corbeille} (hub admins only, else null)}. " \
+                     "Requires projecto. playbook {sommaire {chapitres [{id, titre, lien, pages [{id, titre, lien, statut {cle, libelle} or null}]}], gestion}, " \
+                     "a_lire [{id, titre, lien}] (published key pages I have not read), a_lire_titre or null, gestion (true for a hub admin: new chapter, trash)}. " \
                      "Draft and review pages appear only to those who may write them."
       } },
-      "/my/playbook/chapters/{id}" => { "get" => {
-        "summary" => "One chapter of the Playbook (v1 /playbook/chapters/{id}): playbook_chapter {sommaire, id, titre, description_html, coauteurs [{id, nom, avatar_url}], " \
-                     "pages [{id, titre, lien, statut, cle, auteurs}], v1 {nouvelle_page (admins and co-authors), modifier (admins)}}. 404 for another hub or a trashed chapter.",
+      "/my/playbook/chapters" => { "post" => {
+        "summary" => "Create a chapter, last (v1 PlaybookChaptersController#create; PlaybookChapter.compose!). Hub admins only (403 admins_only). " \
+                     "422 title_required. Returns 201 playbook_chapter and notice. Same origin for a session; 403 impersonation_refused while impersonating.",
+        "requestBody" => { "content" => { "application/json" => { "schema" => {
+          "type" => "object", "required" => %w[title], "properties" => { "title" => { "type" => "string" }, "description" => { "type" => "string", "description" => "HTML" } }
+        } } } }
+      } },
+      "/my/playbook/chapters/{id}" => {
+        "get" => {
+          "summary" => "One chapter of the Playbook (v1 /playbook/chapters/{id}): playbook_chapter {sommaire, id, titre, description_html, coauteurs [{id, nom, avatar_url}], " \
+                       "pages [{id, titre, lien, statut, cle, auteurs}], gestes {ecrire (admins and co-authors: new page, page order), modifier (admins)}}. 404 for another hub or a trashed chapter.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "patch" => {
+          "summary" => "Rename a chapter or change its description (v1 PlaybookChaptersController#update). Hub admins only. 422 title_required for an empty title. " \
+                       "Returns playbook_chapter and notice. 403 impersonation_refused while impersonating.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+          "requestBody" => { "content" => { "application/json" => { "schema" => {
+            "type" => "object", "properties" => { "title" => { "type" => "string" }, "description" => { "type" => "string", "description" => "HTML" } }
+          } } } }
+        },
+        "delete" => {
+          "summary" => "Put a chapter in the Playbook trash (v1 recordings#trash), always recoverable by an admin. Hub admins only. Returns notice and lien.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        }
+      },
+      "/my/playbook/chapters/{id}/edit" => { "get" => {
+        "summary" => "The chapter form (v1 /playbook/chapters/{id}/edit), hub admins only: playbook_chapter_edit {id, titre, lien, description {editable, source_html}, " \
+                     "v1 (the v1 form, when the description carries attachments the app editor cannot keep) or null, coauteurs [{id, nom}], candidats [{id, nom}], rang {position, total}}.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/playbook/pages/{id}" => { "get" => {
-        "summary" => "One page of the Playbook (v1 /playbook/pages/{id}); opening it counts a visit. 404 for a draft or review page I may not write. " \
-                     "playbook_page {sommaire, id, titre, chapitre {id, titre, lien}, auteurs, mis_a_jour, historique {libelle, lien} or null, statut, " \
-                     "revision {texte, echue} or null (writers only), corps_html (sanitized ActionText; a video link alone on its line becomes the player), " \
-                     "page_cle {lue, invite, lecteurs {titre, noms} (hub admins only)} or null, precedente, suivante, invite_commentaire, hub_id, fil (comments, boosts, subscribers, as every recording), v1 {modifier}}.",
+      "/my/playbook/chapters/{id}/move" => { "patch" => {
+        "summary" => "Move a chapter one step up or down (v1 PlaybookChaptersController#deplacer). Hub admins only. 422 invalid for another direction. Returns playbook_chapter_edit and notice.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "content" => { "application/json" => { "schema" => {
+          "type" => "object", "required" => %w[direction], "properties" => { "direction" => { "type" => "string", "enum" => %w[up down] } }
+        } } } }
+      } },
+      "/my/playbook/chapters/{id}/coauthors" => { "post" => {
+        "summary" => "Make a person of the hub team a co-author of the chapter (v1 PlaybookCoauthorsController#create). Hub admins only. 422 invalid for anyone else. " \
+                     "Returns playbook_chapter_edit and notice.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "content" => { "application/json" => { "schema" => {
+          "type" => "object", "required" => %w[user_id], "properties" => { "user_id" => { "type" => "integer" } }
+        } } } }
+      } },
+      "/my/playbook/chapters/{id}/coauthors/{user_id}" => { "delete" => {
+        "summary" => "Remove a co-author (v1 PlaybookCoauthorsController#destroy). Hub admins only. Returns playbook_chapter_edit and notice.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "user_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/playbook/chapters/{id}/pages/new" => { "get" => {
+        "summary" => "The new page form (v1 /playbook/chapters/{id}/pages/new): hub admins and co-authors of the chapter, 404 otherwise. " \
+                     "playbook_page_new {chapitre {id, titre, lien}, statuts [{cle, libelle}], membres [{id, nom}], auteurs [ids]}.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/playbook/chapters/{id}/pages" => { "post" => {
+        "summary" => "Write a page, last in the chapter (v1 PlaybookPagesController#create; PlaybookPage.compose!). Hub admins and co-authors, 404 otherwise. " \
+                     "Authors are bounded to the hub team (me when none). 422 title_required, or invalid (status, review_on). Returns 201 lien and notice. " \
+                     "403 impersonation_refused while impersonating.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "content" => { "application/json" => { "schema" => { "$ref" => "#/components/schemas/PlaybookPageInput" } } } }
+      } },
+      "/my/playbook/pages/{id}" => {
+        "get" => {
+          "summary" => "One page of the Playbook (v1 /playbook/pages/{id}); opening it counts a visit. 404 for a draft or review page I may not write. " \
+                       "playbook_page {sommaire, id, titre, chapitre {id, titre, lien}, auteurs, mis_a_jour, historique {libelle, lien} or null, statut, " \
+                       "revision {texte, echue} or null (writers only), corps_html (sanitized ActionText; a video link alone on its line becomes the player), " \
+                       "page_cle {lue, invite, lecteurs {titre, noms} (hub admins only)} or null, precedente, suivante, invite_commentaire, hub_id, " \
+                       "fil (comments, boosts, subscribers, as every recording), gestes {modifier}}.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "patch" => {
+          "summary" => "Change a page (v1 PlaybookPagesController#update; PlaybookPage#revise! keeps the previous version, the writer becomes an author). " \
+                       "Hub admins and co-authors of the chapter (403 forbidden). Only the fields sent change; author_ids replaces the authors. " \
+                       "422 title_required or invalid. Returns lien and notice. 403 impersonation_refused while impersonating.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+          "requestBody" => { "content" => { "application/json" => { "schema" => { "$ref" => "#/components/schemas/PlaybookPageInput" } } } }
+        },
+        "delete" => {
+          "summary" => "Put a page in the Playbook trash (v1 recordings#trash), always recoverable by an admin. Hub admins and co-authors. Returns notice and lien (the chapter).",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        }
+      },
+      "/my/playbook/pages/{id}/edit" => { "get" => {
+        "summary" => "The page form (v1 /playbook/pages/{id}/edit), hub admins and co-authors: playbook_page_edit {id, titre, lien, chapitre, corps {editable, source_html}, " \
+                     "v1 (the v1 form, when the body carries attachments the app editor cannot keep) or null, statut, page_cle, revision_le (ISO date) or null, " \
+                     "auteurs [ids], statuts, membres}.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/playbook/pages/{id}/move" => { "patch" => {
+        "summary" => "Move a page one step up or down in its chapter (v1 PlaybookPagesController#deplacer). Hub admins and co-authors. Returns playbook_chapter and notice.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "content" => { "application/json" => { "schema" => {
+          "type" => "object", "required" => %w[direction], "properties" => { "direction" => { "type" => "string", "enum" => %w[up down] } }
+        } } } }
       } },
       "/my/playbook/pages/{id}/history" => { "get" => {
         "summary" => "The version history of a page (v1 /playbook/pages/{id}/historique): playbook_history {sommaire, id, titre, lien, intro, vide, " \
@@ -1557,6 +1642,13 @@ class OpenapiGenerator
       "/my/playbook/pages/{id}/read" => { "post" => {
         "summary" => "« J'ai lu » on a published key page (v1 PlaybookPagesController#lu). 422 not_a_key_page otherwise. Returns playbook_page and notice. " \
                      "Same origin for a session. 403 impersonation_refused while impersonating.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/playbook/trash" => { "get" => {
+        "summary" => "The Playbook trash (v1 /playbook/trash), hub admins only: playbook_trash {intro, vide, elements [{id, titre, genre, chapitre or null, supprime_le}]}. Nothing is ever purged."
+      } },
+      "/my/playbook/trash/{id}/restore" => { "post" => {
+        "summary" => "Restore a trashed chapter or page (v1 recordings#restore). Hub admins only; 404 for anything else. Returns playbook_trash and notice.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/missions/journey" => { "get" => {
@@ -4779,6 +4871,18 @@ class OpenapiGenerator
 
   def core_schemas
     {
+      # Une page du Playbook à écrire (`/my/playbook/chapters/{id}/pages`, `/my/playbook/pages/{id}`).
+      "PlaybookPageInput" => {
+        "type" => "object",
+        "properties" => {
+          "title" => { "type" => "string" },
+          "body" => { "type" => "string", "description" => "HTML" },
+          "status" => { "type" => "string", "enum" => %w[draft review published] },
+          "key_page" => { "type" => "boolean" },
+          "review_on" => { "type" => "string", "format" => "date", "nullable" => true },
+          "author_ids" => { "type" => "array", "items" => { "type" => "integer" } }
+        }
+      },
       # #1063 — UNE PERSONNE, PARTOUT PAREIL. `name` est le NOM COMPLET, et le
       # reste : l'interface affiche désormais le prénom, l'API non. Les deux
       # moitiés sont exposées à côté pour qui veut composer autrement.

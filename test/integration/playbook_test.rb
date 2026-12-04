@@ -20,34 +20,42 @@ class PlaybookTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  test "l'équipe lit les pages publiées, jamais les brouillons" do
+  # 2026-12 — les écrans de lecture et d'écriture sont en React (`/app/playbook`,
+  # `ApiMyPlaybookTest`, `ApiMyPlaybookEditionTest`) : les adresses v1 y mènent.
+  test "les adresses v1 du Playbook mènent à l'app" do
     connecter @membre
-    get playbook_path
-    assert_response :success
-    assert_select "[data-testid=playbook-chapitre]", text: /Notre gouvernance/
-    assert_match "Prise de décision", response.body
-    assert_no_match "Rôles en chantier", response.body
-
-    get playbook_page_path(@publiee)
-    assert_response :success
-    assert_select "[data-testid=playbook-auteurs]", text: /#{@admin.display_name}/
-    assert_select "[data-testid=playbook-invite-commentaire]"
-    assert_select "[data-testid=playbook-modifier]", count: 0
-
-    get playbook_page_path(@brouillon)
-    assert_response :not_found
+    {
+      playbook_path => "/app/playbook",
+      playbook_corbeille_path => "/app/playbook/corbeille",
+      new_playbook_chapter_path => "/app/playbook/chapitres/nouveau",
+      playbook_chapter_path(@chapitre) => "/app/playbook/chapitres/#{@chapitre.id}",
+      new_playbook_chapter_playbook_page_path(@chapitre) => "/app/playbook/chapitres/#{@chapitre.id}/pages/nouvelle",
+      playbook_page_path(@publiee) => "/app/playbook/pages/#{@publiee.id}",
+      historique_playbook_page_path(@publiee) => "/app/playbook/pages/#{@publiee.id}/historique"
+    }.each do |v1, v2|
+      get v1
+      assert_redirected_to v2
+    end
   end
 
-  test "l'entrée Playbook est dans la barre du cadre" do
+  test "l'entrée Playbook de la barre du cadre mène à l'app" do
+    connecter @admin
+    get edit_playbook_page_path(@publiee)
+    assert_response :success
+    assert_select "a[href='/app/playbook']"
+  end
+
+  test "la porte /ouvrir d'une page (recherche, notification) mène à l'app" do
     connecter @membre
-    get playbook_path
-    assert_select "a[href='#{playbook_path}']"
+    get "/ouvrir/recording/#{@publiee.id}"
+    follow_redirect! while response.redirect? && !response.location.to_s.include?("/app/")
+    assert_equal "/app/playbook/pages/#{@publiee.id}", URI(response.location.to_s).path
   end
 
   test "un membre ne crée ni ne modifie rien sans être co-auteur" do
     connecter @membre
-    get new_playbook_chapter_playbook_page_path(@chapitre)
-    assert_response :not_found
+    get edit_playbook_page_path(@publiee)
+    assert_response :forbidden
     patch playbook_page_path(@publiee), params: { playbook_page: { title: "Pirate" } }
     assert_response :forbidden
     patch trash_recording_path(@publiee)
@@ -84,12 +92,8 @@ class PlaybookTest < ActionDispatch::IntegrationTest
     connecter @membre
     patch restore_recording_path(@publiee)
     assert_response :forbidden
-    get playbook_corbeille_path
-    assert_redirected_to playbook_path
 
     connecter @admin
-    get playbook_corbeille_path
-    assert_select "[data-testid=playbook-corbeille]", text: /Prise de décision/
     patch restore_recording_path(@publiee)
     assert_equal "active", @publiee.reload.status
   end
@@ -130,9 +134,10 @@ class PlaybookTest < ActionDispatch::IntegrationTest
     patch playbook_page_path(@publiee), params: { playbook_page: { title: "Prise de décision", body: "<p>Nous décidons par consentement éclairé.</p>" } }
     assert_equal 1, @publiee.recordable.versions.count
 
-    get historique_playbook_page_path(@publiee)
+    get "/api/v1/my/playbook/pages/#{@publiee.id}/history"
     assert_response :success
-    assert_select "[data-testid=playbook-historique] ins", text: /éclairé/
+    morceaux = JSON.parse(response.body).dig("playbook_history", "versions").sole["morceaux"]
+    assert(morceaux.any? { _1["genre"] == "ajoute" && _1["texte"].include?("éclairé") })
   end
 
   test "le diff mot à mot" do
@@ -144,13 +149,12 @@ class PlaybookTest < ActionDispatch::IntegrationTest
   test "une page clé demande « J'ai lu »" do
     @publiee.recordable.update!(key_page: true)
     connecter @membre
-    get playbook_path
-    assert_select "[data-testid=playbook-a-lire]", text: /Prise de décision/
+    a_lire = -> { get "/api/v1/my/playbook"; JSON.parse(response.body).dig("playbook", "a_lire").map { _1["titre"] } }
+    assert_equal [ "Prise de décision" ], a_lire.call
 
     post lu_playbook_page_path(@publiee)
     assert @publiee.recordable.read_by?(@membre)
-    get playbook_path
-    assert_select "[data-testid=playbook-a-lire]", count: 0
+    assert_equal [], a_lire.call
   end
 
   test "la date de révision rappelle les auteurs, une fois" do
@@ -166,7 +170,9 @@ class PlaybookTest < ActionDispatch::IntegrationTest
     autre.ensure_hq!(@admin)
     sign_in_as @admin
     post switch_hub_path(autre)
-    get playbook_page_path(@publiee)
+    get "/api/v1/my/playbook/pages/#{@publiee.id}"
+    assert_response :not_found
+    get edit_playbook_page_path(@publiee)
     assert_response :not_found
   end
 
@@ -213,9 +219,10 @@ class PlaybookTest < ActionDispatch::IntegrationTest
     @publiee.recordable.update!(body: '<p><a href="https://www.youtube.com/watch?v=dQw4w9WgXcQ">Notre film</a></p>' \
                                       '<p>Voir <a href="https://vimeo.com/123456789">cette vidéo</a> aussi.</p>')
     connecter @membre
-    get playbook_page_path(@publiee)
-    assert_select "iframe[src='https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ']"
-    assert_select "iframe[src*=vimeo]", count: 0
-    assert_select "a[href='https://vimeo.com/123456789']"
+    get "/api/v1/my/playbook/pages/#{@publiee.id}"
+    corps = Nokogiri::HTML5.fragment(JSON.parse(response.body).dig("playbook_page", "corps_html"))
+    assert corps.at_css("iframe[src='https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ']")
+    assert_nil corps.at_css("iframe[src*=vimeo]")
+    assert corps.at_css("a[href='https://vimeo.com/123456789']")
   end
 end

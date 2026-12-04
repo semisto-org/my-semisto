@@ -1,23 +1,26 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import {
   playbookPageKey,
   PLAYBOOK,
   useChapitrePlaybook,
+  useDeplacerPage,
   useHistoriquePlaybook,
   useJaiLu,
   usePagePlaybook,
   usePlaybook,
+  type ChapitrePlaybook,
   type PagePlaybook,
   type Personne,
   type Sommaire,
   type Statut,
 } from "../../api/playbook";
+import { htmlPlaybook } from "../../lib/htmlPlaybook";
 import { useAlertText, useAnnouncer } from "../../lib/announce";
 import { Avatar } from "../../ui/Avatar";
 import { Echec, echecInitial } from "../../ui/Echec";
-import { useFocusALArrivee } from "../projet/annonceDArrivee";
+import { useAnnonceDArrivee, useFocusALArrivee } from "../projet/annonceDArrivee";
 import { bouton, boutonSecondaire, focus } from "../projet/ecriture";
 import { Abonnes, Boosts, Commentaires, corpsRiche, type Cible } from "../projet/FilDuRecording";
 
@@ -26,16 +29,25 @@ import { Abonnes, Boosts, Commentaires, corpsRiche, type Cible } from "../projet
 // gauche, l'accueil et ses pages clés à lire, un chapitre et ses pages, une page
 // (corps, auteurs, « J'ai lu », page précédente et suivante, discussion) et
 // l'historique de ses versions. Écrire (chapitres, pages, co-auteurs, ordre,
-// corbeille) reste dans l'ancienne version : les liens y mènent.
+// corbeille) : PlaybookEcrire.tsx.
 
-const lienV1 = `inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-bold text-brand-700 underline ${focus}`;
-const surtitre = "m-0 text-xs font-bold uppercase tracking-wide text-loam-600";
-const titreH1 = "m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-loam-900 [overflow-wrap:anywhere] focus:outline-none";
-const carte = "rounded-2xl border border-loam-200/70 bg-white p-5 shadow-sm sm:p-7";
+// La phrase d'un refus du serveur (prise d'identité, droits), s'il en a une.
+export const messageDuRefus = (e: unknown) => (e instanceof ApiError ? (e.details as { error?: { message?: string } } | undefined)?.error?.message : undefined);
+
+const lienGestion = `inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-bold text-brand-700 underline ${focus}`;
+export const surtitre = "m-0 text-xs font-bold uppercase tracking-wide text-loam-600";
+export const titreH1 = "m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-loam-900 [overflow-wrap:anywhere] focus:outline-none";
+export const carte = "rounded-2xl border border-loam-200/70 bg-white p-5 shadow-sm sm:p-7";
 const corpsPlaybook = `${corpsRiche} [&_.playbook-video]:my-3 [&_.playbook-video_iframe]:aspect-video [&_.playbook-video_iframe]:h-auto [&_.playbook-video_iframe]:w-full [&_.playbook-video_iframe]:rounded-lg`;
 
+// Le HTML riche du serveur, repassé par la liste blanche de l'écran.
+export function HtmlPlaybook({ html, className }: { html: string; className?: string }) {
+  const propre = useMemo(() => htmlPlaybook(html), [html]);
+  return <div className={className ?? corpsPlaybook} dangerouslySetInnerHTML={{ __html: propre }} />;
+}
+
 // Un lien de l'API : l'écran v2 par le routeur, l'écran v1 par un rechargement.
-function Lien({ url, className, children, ...reste }: { url: string; className?: string; children: ReactNode } & Record<string, unknown>) {
+export function Lien({ url, className, children, ...reste }: { url: string; className?: string; children: ReactNode } & Record<string, unknown>) {
   if (url.startsWith("/app/"))
     return (
       <Link to={url.slice(4)} className={className} {...reste}>
@@ -49,7 +61,7 @@ function Lien({ url, className, children, ...reste }: { url: string; className?:
   );
 }
 
-function Pastille({ statut }: { statut: Statut }) {
+export function Pastille({ statut }: { statut: Statut }) {
   return (
     <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${statut.cle === "draft" ? "bg-loam-100 text-loam-700" : "bg-humus-100 text-humus-700"}`}>
       {statut.libelle}
@@ -108,14 +120,14 @@ function ColonneSommaire({ sommaire, courant }: { sommaire: Sommaire; courant: s
           ))}
         </ol>
       )}
-      {sommaire.v1 && (
+      {sommaire.gestion && (
         <p className="m-0 flex flex-wrap gap-1">
-          <a href={sommaire.v1.nouveau_chapitre} className={lienV1}>
+          <Link to="/playbook/chapitres/nouveau" className={lienGestion}>
             Nouveau chapitre
-          </a>
-          <a href={sommaire.v1.corbeille} className={lienV1}>
+          </Link>
+          <Link to="/playbook/corbeille" className={lienGestion}>
             Corbeille du Playbook
-          </a>
+          </Link>
         </p>
       )}
     </nav>
@@ -124,7 +136,7 @@ function ColonneSommaire({ sommaire, courant }: { sommaire: Sommaire; courant: s
 
 // Le cadre commun : le contenu d'abord (pour le lecteur d'écran et le mobile),
 // le sommaire à gauche sur grand écran.
-function Cadre({ sommaire, courant, children }: { sommaire?: Sommaire; courant: string; children: ReactNode }) {
+export function Cadre({ sommaire, courant, children }: { sommaire?: Sommaire; courant: string; children: ReactNode }) {
   return (
     <div className="grid max-w-[1100px] gap-8 pb-10 lg:grid-cols-[240px_minmax(0,1fr)]">
       <div className="flex min-w-0 flex-col gap-5 lg:order-2">{children}</div>
@@ -141,7 +153,7 @@ type Requete = { data: unknown; error: Error | null; errorUpdateCount: number; i
 
 // Ce qui s'affiche avant les données : introuvable (ou hors de portée), un
 // échec et son « Réessayer », ou le chargement. Rien quand les données sont là.
-function Attente({ requete, quoi, titre, introuvable, h1 }: { requete: Requete; quoi: string; titre: string; introuvable: string; h1: React.RefObject<HTMLHeadingElement | null> }) {
+export function Attente({ requete, quoi, titre, introuvable, h1 }: { requete: Requete; quoi: string; titre: string; introuvable: string; h1: React.RefObject<HTMLHeadingElement | null> }) {
   const perdu = requete.data === undefined && requete.error instanceof ApiError && [403, 404].includes(requete.error.status);
   useFocusALArrivee(perdu || echecInitial(requete) ? "attente" : null, h1);
   if (perdu)
@@ -174,7 +186,7 @@ function Attente({ requete, quoi, titre, introuvable, h1 }: { requete: Requete; 
   );
 }
 
-function Ariane({ children }: { children?: ReactNode }) {
+export function Ariane({ children }: { children?: ReactNode }) {
   return (
     <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
       <Link to="/playbook" className={`inline-flex min-h-11 items-center gap-1 font-bold text-brand-700 no-underline hover:underline ${focus}`}>
@@ -185,7 +197,7 @@ function Ariane({ children }: { children?: ReactNode }) {
   );
 }
 
-const numero = (brut: string | undefined) => {
+export const numero = (brut: string | undefined) => {
   const n = Number(brut);
   return Number.isInteger(n) && n > 0 ? n : 0;
 };
@@ -196,6 +208,9 @@ export function PlaybookAccueil() {
   const requete = usePlaybook();
   const h1 = useRef<HTMLHeadingElement>(null);
   const d = requete.data;
+  const [annonce, annoncer] = useAnnouncer();
+  // « Chapitre supprimé. » : dit à l'arrivée, focus au titre.
+  useAnnonceDArrivee(Boolean(d), h1, annoncer);
   useFocusALArrivee(d ? "accueil" : null, h1);
   if (!d)
     return (
@@ -205,6 +220,9 @@ export function PlaybookAccueil() {
     );
   return (
     <Cadre sommaire={d.sommaire} courant="/app/playbook">
+      <p role="status" className="sr-only">
+        {annonce}
+      </p>
       <header className="flex flex-col gap-2">
         <p className={surtitre}>Le manuel de Semisto</p>
         <h1 ref={h1} tabIndex={-1} className={titreH1}>
@@ -265,6 +283,8 @@ export function PlaybookChapitre() {
   const h1 = useRef<HTMLHeadingElement>(null);
   const d = requete.data;
   const courant = `/app/playbook/chapitres/${id}`;
+  const [annonce, annoncer] = useAnnouncer();
+  useAnnonceDArrivee(Boolean(d), h1, annoncer);
   useFocusALArrivee(d ? `chapitre-${d.id}` : null, h1);
   if (!id || !d)
     return (
@@ -282,29 +302,32 @@ export function PlaybookChapitre() {
   return (
     <Cadre sommaire={d.sommaire} courant={courant}>
       <Ariane />
+      <p role="status" className="sr-only">
+        {annonce}
+      </p>
       <header className="flex flex-col gap-3">
         <p className={surtitre}>Chapitre</p>
         <h1 ref={h1} tabIndex={-1} className={titreH1}>
           {d.titre}
         </h1>
-        {d.description_html && <div className={corpsPlaybook} dangerouslySetInnerHTML={{ __html: d.description_html }} />}
+        {d.description_html && <HtmlPlaybook html={d.description_html} />}
         {d.coauteurs.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 text-sm text-loam-700">
             <span>Co-auteurs du chapitre :</span>
             <Auteurs personnes={d.coauteurs} />
           </div>
         )}
-        {(d.v1.nouvelle_page || d.v1.modifier) && (
+        {(d.gestes.ecrire || d.gestes.modifier) && (
           <p className="m-0 flex flex-wrap gap-2">
-            {d.v1.nouvelle_page && (
-              <a href={d.v1.nouvelle_page} className={`${bouton} bg-brand-600 text-white`}>
+            {d.gestes.ecrire && (
+              <Link to={`/playbook/chapitres/${d.id}/pages/nouvelle`} className={`${bouton} bg-brand-600 text-white`}>
                 Nouvelle page
-              </a>
+              </Link>
             )}
-            {d.v1.modifier && (
-              <a href={d.v1.modifier} className={boutonSecondaire}>
+            {d.gestes.modifier && (
+              <Link to={`/playbook/chapitres/${d.id}/modifier`} className={boutonSecondaire}>
                 Modifier le chapitre
-              </a>
+              </Link>
             )}
           </p>
         )}
@@ -313,22 +336,109 @@ export function PlaybookChapitre() {
       {d.pages.length === 0 ? (
         <p className="m-0 text-loam-600">Aucune page pour l'instant.</p>
       ) : (
-        <ol className="m-0 flex list-none flex-col gap-3 p-0">
-          {d.pages.map((p) => (
-            <li key={p.id} className="rounded-xl border border-loam-200 bg-white px-4 py-2" data-testid="playbook-page">
+        <PagesDuChapitre chapitre={d} annoncer={annoncer} />
+      )}
+    </Cadre>
+  );
+}
+
+// Les pages du chapitre, dans leur ordre ; qui écrit ici les monte et les
+// descend d'un cran (v1 `playbook_chapters/show`). Après un geste, le focus
+// reste sur le bouton de la même page, ou passe à l'autre quand la page arrive
+// en haut ou en bas.
+function PagesDuChapitre({ chapitre, annoncer }: { chapitre: ChapitrePlaybook; annoncer: (t: string) => void }) {
+  const deplacer = useDeplacerPage(chapitre.id);
+  const liste = useRef<HTMLOListElement>(null);
+  const [apres, setApres] = useState<{ id: number; sens: "up" | "down"; n: number } | null>(null);
+  const [alerte, setAlerte, nAlerte] = useAlertText();
+  const alerteRef = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    if (!apres) return;
+    const voulu = liste.current?.querySelector<HTMLElement>(`[data-deplacer="${apres.id}-${apres.sens}"]`);
+    const autre = liste.current?.querySelector<HTMLElement>(`[data-deplacer="${apres.id}-${apres.sens === "up" ? "down" : "up"}"]`);
+    (voulu ?? autre)?.focus();
+  }, [apres, chapitre.pages]);
+  useEffect(() => {
+    if (nAlerte > 0) alerteRef.current?.focus();
+  }, [nAlerte]);
+
+  const bouger = (id: number, sens: "up" | "down") => {
+    if (deplacer.isPending) return;
+    setAlerte(null);
+    deplacer.mutate(
+      { id, sens },
+      {
+        onSuccess: (r) => {
+          annoncer(r.notice);
+          setApres((a) => ({ id, sens, n: (a?.n ?? 0) + 1 }));
+        },
+        onError: (err) => setAlerte(messageDuRefus(err) ?? "L'ordre n'a pas pu être enregistré. Réessaie."),
+      },
+    );
+  };
+  const n = chapitre.pages.length;
+  return (
+    <>
+      <ol ref={liste} className="m-0 flex list-none flex-col gap-3 p-0">
+        {chapitre.pages.map((p, i) => (
+          <li key={p.id} className="flex items-center gap-2 rounded-xl border border-loam-200 bg-white px-4 py-2" data-testid="playbook-page">
+            <div className="min-w-0 flex-1">
               <h2 className="m-0 flex flex-wrap items-center gap-2 text-base font-bold">
                 <Lien url={p.lien} className={`inline-flex min-h-11 items-center text-brand-700 underline ${focus}`}>
                   {p.titre}
                 </Lien>
-                {p.cle && <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-800">Page clé</span>}
-                {p.statut && <Pastille statut={p.statut} />}
+                {p.cle && (
+                  <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-800">
+                    <span className="sr-only"> · </span>Page clé
+                  </span>
+                )}
+                {p.statut && (
+                  <>
+                    <span className="sr-only"> · </span>
+                    <Pastille statut={p.statut} />
+                  </>
+                )}
               </h2>
               {p.auteurs && <p className="m-0 pb-1 text-sm text-loam-600">{p.auteurs}</p>}
-            </li>
-          ))}
-        </ol>
+            </div>
+            {chapitre.gestes.ecrire && n > 1 && (
+              <div className="flex flex-none gap-1">
+                {i > 0 && (
+                  <button
+                    type="button"
+                    data-deplacer={`${p.id}-up`}
+                    aria-label={`Monter « ${p.titre} »`}
+                    aria-disabled={deplacer.isPending || undefined}
+                    onClick={() => bouger(p.id, "up")}
+                    className={`inline-flex h-11 w-11 items-center justify-center rounded-lg text-loam-700 ring-1 ring-inset ring-loam-200 hover:bg-loam-50 ${focus}`}
+                  >
+                    <span aria-hidden="true">↑</span>
+                  </button>
+                )}
+                {i < n - 1 && (
+                  <button
+                    type="button"
+                    data-deplacer={`${p.id}-down`}
+                    aria-label={`Descendre « ${p.titre} »`}
+                    aria-disabled={deplacer.isPending || undefined}
+                    onClick={() => bouger(p.id, "down")}
+                    className={`inline-flex h-11 w-11 items-center justify-center rounded-lg text-loam-700 ring-1 ring-inset ring-loam-200 hover:bg-loam-50 ${focus}`}
+                  >
+                    <span aria-hidden="true">↓</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </li>
+        ))}
+      </ol>
+      {alerte && (
+        <p key={nAlerte} ref={alerteRef} tabIndex={-1} role="alert" className="m-0 text-sm font-bold text-red-700 focus:outline-none">
+          {alerte}
+        </p>
       )}
-    </Cadre>
+    </>
   );
 }
 
@@ -343,6 +453,8 @@ export function PlaybookPage() {
   // Le commentaire en cours vit ici : un rechargement raté ne l'efface pas.
   const [texte, setTexte] = useState("");
   const [annonce, annoncer] = useAnnouncer();
+  // « Page créée. », « Page enregistrée. » : dit à l'arrivée, focus au titre.
+  useAnnonceDArrivee(Boolean(d), h1, annoncer);
   useFocusALArrivee(d ? `page-${d.id}` : null, h1);
   if (!id || !d)
     return (
@@ -359,7 +471,7 @@ export function PlaybookPage() {
     );
   const cible: Cible = {
     ...d.fil,
-    projet: { hub_id: d.hub_id, writable: true },
+    projet: { hub_id: d.hub_id, writable: d.fil_ouvert },
     recordingId: d.id,
     genre: "page",
     cles: [playbookPageKey(d.id), PLAYBOOK],
@@ -396,17 +508,17 @@ export function PlaybookPage() {
             )}
           </div>
           {d.revision && <p className={`m-0 text-sm font-bold ${d.revision.echue ? "text-red-700" : "text-loam-700"}`}>{d.revision.texte}</p>}
-          {d.v1.modifier && (
+          {d.gestes.modifier && (
             <p className="m-0">
-              <a href={d.v1.modifier} className={boutonSecondaire}>
+              <Link to={`/playbook/pages/${d.id}/modifier`} className={boutonSecondaire}>
                 Modifier la page
-              </a>
+              </Link>
             </p>
           )}
         </header>
 
         {d.corps_html ? (
-          <div className={corpsPlaybook} dangerouslySetInnerHTML={{ __html: d.corps_html }} />
+          <HtmlPlaybook html={d.corps_html} />
         ) : (
           <p className="m-0 italic text-loam-600">Cette page n'a pas encore de contenu.</p>
         )}
