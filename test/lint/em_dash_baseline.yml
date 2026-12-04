@@ -259,7 +259,6 @@ app/views/cloud_links/edit.html.erb: 1
 app/views/cloud_links/new.html.erb: 5
 app/views/cloud_links/show.html.erb: 6
 app/views/conceptio/designs/index.html.erb: 20
-app/views/conceptio/interns/index.html.erb: 1
 app/views/conceptio/reporting/show.html.erb: 5
 app/views/conceptio/requests/index.html.erb: 6
 app/views/conceptio/settings/show.html.erb: 7
