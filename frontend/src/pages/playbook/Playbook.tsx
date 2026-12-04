@@ -31,6 +31,9 @@ import { Abonnes, Boosts, Commentaires, corpsRiche, type Cible } from "../projet
 // l'historique de ses versions. Écrire (chapitres, pages, co-auteurs, ordre,
 // corbeille) : PlaybookEcrire.tsx.
 
+// La phrase d'un refus du serveur (prise d'identité, droits), s'il en a une.
+export const messageDuRefus = (e: unknown) => (e instanceof ApiError ? (e.details as { error?: { message?: string } } | undefined)?.error?.message : undefined);
+
 const lienGestion = `inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-bold text-brand-700 underline ${focus}`;
 export const surtitre = "m-0 text-xs font-bold uppercase tracking-wide text-loam-600";
 export const titreH1 = "m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-loam-900 [overflow-wrap:anywhere] focus:outline-none";
@@ -370,7 +373,7 @@ function PagesDuChapitre({ chapitre, annoncer }: { chapitre: ChapitrePlaybook; a
           annoncer(r.notice);
           setApres((a) => ({ id, sens, n: (a?.n ?? 0) + 1 }));
         },
-        onError: () => setAlerte("L'ordre n'a pas pu être enregistré. Réessaie."),
+        onError: (err) => setAlerte(messageDuRefus(err) ?? "L'ordre n'a pas pu être enregistré. Réessaie."),
       },
     );
   };
@@ -385,8 +388,17 @@ function PagesDuChapitre({ chapitre, annoncer }: { chapitre: ChapitrePlaybook; a
                 <Lien url={p.lien} className={`inline-flex min-h-11 items-center text-brand-700 underline ${focus}`}>
                   {p.titre}
                 </Lien>
-                {p.cle && <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-800">Page clé</span>}
-                {p.statut && <Pastille statut={p.statut} />}
+                {p.cle && (
+                  <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-800">
+                    <span className="sr-only"> · </span>Page clé
+                  </span>
+                )}
+                {p.statut && (
+                  <>
+                    <span className="sr-only"> · </span>
+                    <Pastille statut={p.statut} />
+                  </>
+                )}
               </h2>
               {p.auteurs && <p className="m-0 pb-1 text-sm text-loam-600">{p.auteurs}</p>}
             </div>

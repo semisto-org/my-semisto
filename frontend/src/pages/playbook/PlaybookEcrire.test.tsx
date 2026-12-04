@@ -31,7 +31,7 @@ const MEMBRES = [{ id: 2, nom: "Léa Martin" }, { id: 3, nom: "Noé Lambert" }, 
 
 const EDITION_CHAPITRE: EditionChapitre = {
   id: 10, titre: "Notre gouvernance", lien: "/app/playbook/chapitres/10",
-  description: { editable: true, source_html: "<p>Comment nous décidons.</p>" }, v1: null,
+  description: { editable: true, source_html: "<p>Comment nous décidons.</p>" }, v1: "/playbook/chapters/10/edit",
   coauteurs: [{ id: 3, nom: "Noé Lambert" }], candidats: [{ id: 4, nom: "Iris Dubois" }],
   rang: { position: 1, total: 3 },
 };
@@ -46,7 +46,7 @@ const NOUVELLE: NouvellePage = { chapitre: { id: 10, titre: "Notre gouvernance",
 
 const EDITION_PAGE: EditionPage = {
   id: 12, titre: "Nos valeurs", lien: "/app/playbook/pages/12", chapitre: NOUVELLE.chapitre,
-  corps: { editable: true, source_html: "<p>Le vivant d'abord.</p>" }, v1: null,
+  corps: { editable: true, source_html: "<p>Le vivant d'abord.</p>" }, v1: "/playbook/pages/12/edit",
   statut: "published", page_cle: false, revision_le: null, auteurs: [2], statuts: STATUTS, membres: MEMBRES,
 };
 
@@ -159,6 +159,10 @@ describe("Écrire le Playbook", () => {
     renderPage("/playbook/chapitres/10/modifier");
     await attendreFocus("heading", { level: 1, name: "Modifier le chapitre" });
     const section = screen.getByTestId("playbook-coauteurs");
+    fireEvent.click(within(section).getByRole("button", { name: "Ajouter" }));
+    await waitFor(() => expect(within(section).getByRole("alert")).toHaveFocus());
+    expect(within(section).getByRole("alert")).toHaveTextContent("Choisis d'abord la personne à ajouter.");
+    expect(ecrits(appels)).toHaveLength(0);
     fireEvent.change(within(section).getByRole("combobox", { name: "Ajouter un co-auteur" }), { target: { value: "4" } });
     fireEvent.click(within(section).getByRole("button", { name: "Ajouter" }));
     await attendreFocus("heading", { level: 2, name: "Co-auteurs" });
@@ -246,6 +250,7 @@ describe("Écrire le Playbook", () => {
     });
     renderPage("/playbook/pages/12/modifier");
     await attendreFocus("heading", { level: 1, name: "Modifier la page" });
+    expect(screen.getByRole("link", { name: "Ajouter une image ou un document dans l'ancienne version" })).toHaveAttribute("href", "/playbook/pages/12/edit");
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(screen.getByLabelText("Date de révision")).toHaveFocus());
     expect(screen.getByLabelText("Date de révision")).toHaveAttribute("aria-invalid", "true");

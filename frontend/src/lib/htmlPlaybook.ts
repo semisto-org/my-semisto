@@ -17,8 +17,11 @@ const JETES = new Set(["SCRIPT", "STYLE", "OBJECT", "EMBED", "TEMPLATE", "NOSCRI
 const LECTEURS = [/^https:\/\/www\.youtube-nocookie\.com\/embed\/[\w-]{5,}$/, /^https:\/\/player\.vimeo\.com\/video\/\d{5,}$/];
 export const lecteurAdmis = (src: string) => LECTEURS.some((r) => r.test(src));
 
-const lienSur = (href: string) => /^(https?:|mailto:)/i.test(href) || (href.startsWith("/") && !href.startsWith("//"));
-const imageSure = (src: string) => /^https:/i.test(src) || (src.startsWith("/") && !src.startsWith("//"));
+// Un chemin du site, jamais « //hôte » ni « /\hôte » (que les navigateurs lisent
+// comme une adresse vers un autre site).
+const cheminDuSite = (url: string) => /^\/(?![/\\])/.test(url);
+const lienSur = (href: string) => /^(https?:|mailto:)/i.test(href) || cheminDuSite(href);
+const imageSure = (src: string) => /^https:/i.test(src) || cheminDuSite(src);
 
 function nettoyer(noeud: Node, doc: Document): Node[] {
   if (noeud.nodeType === Node.TEXT_NODE) return [doc.createTextNode(noeud.textContent ?? "")];

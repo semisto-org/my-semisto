@@ -7,7 +7,8 @@
 #
 # Un texte riche qui porte des pièces jointes (image, vidéo, document) ne se
 # reprend pas dans l'éditeur de l'app, qui ne sait pas les garder : il se
-# modifie dans l'écran v1, dont l'adresse arrive dans `v1`.
+# modifie dans l'écran v1, dont l'adresse arrive toujours dans `v1` : c'est
+# aussi là qu'on ajoute une image ou un document à un texte qui n'en a pas.
 class PlaybookEdition
   include FilDuRecording
   include ActionView::Helpers::TranslationHelper
@@ -31,7 +32,7 @@ class PlaybookEdition
       titre: recording.title,
       lien: "/app/playbook/chapitres/#{recording.id}",
       description: texte_riche(c.description),
-      v1: source_editable?(c.description) ? nil : CHEMINS.edit_playbook_chapter_path(recording),
+      v1: CHEMINS.edit_playbook_chapter_path(recording),
       coauteurs: coauteurs.map { personne(_1) },
       candidats: (membres - coauteurs).map { personne(_1) },
       rang: { position: rangs.index(recording.id).to_i + 1, total: rangs.size }
@@ -56,7 +57,7 @@ class PlaybookEdition
       lien: "/app/playbook/pages/#{recording.id}",
       chapitre: { id: chapitre.id, titre: chapitre.title, lien: "/app/playbook/chapitres/#{chapitre.id}" },
       corps: texte_riche(page.body),
-      v1: source_editable?(page.body) ? nil : CHEMINS.edit_playbook_page_path(recording),
+      v1: CHEMINS.edit_playbook_page_path(recording),
       statut: page.status,
       page_cle: page.key_page,
       revision_le: page.review_on&.iso8601,

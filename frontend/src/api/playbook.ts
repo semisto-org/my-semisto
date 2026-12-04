@@ -138,8 +138,8 @@ export type EditionChapitre = {
   titre: string;
   lien: string;
   description: TexteRiche;
-  // Le formulaire v1, quand la présentation porte des pièces jointes.
-  v1: string | null;
+  // Le formulaire v1 : il garde les pièces jointes, et sait en ajouter.
+  v1: string;
   coauteurs: Membre[];
   candidats: Membre[];
   rang: { position: number; total: number };
@@ -158,7 +158,7 @@ export type EditionPage = {
   lien: string;
   chapitre: { id: number; titre: string; lien: string };
   corps: TexteRiche;
-  v1: string | null;
+  v1: string;
   statut: Statut["cle"];
   page_cle: boolean;
   revision_le: string | null;

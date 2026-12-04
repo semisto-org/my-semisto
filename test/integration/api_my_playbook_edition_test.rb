@@ -56,7 +56,7 @@ class ApiMyPlaybookEditionTest < ActionDispatch::IntegrationTest
     assert_equal({ "position" => 2, "total" => 2 }, edit["rang"])
     assert edit["description"]["editable"]
     assert_match "Qui nous sommes", edit["description"]["source_html"]
-    assert_nil edit["v1"]
+    assert_equal "/playbook/chapters/#{id}/edit", edit["v1"], "toujours : c'est là qu'on ajoute une image"
 
     ecrire :patch, "/chapters/#{id}", { title: "L'essence", description: "<p>Notre raison d'être</p>" }
     assert_response :success

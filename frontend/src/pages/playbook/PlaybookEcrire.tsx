@@ -96,6 +96,13 @@ function TexteRiche({ ids, editeur, editable, initial, v1, libelle, aideTexte }:
     <div className="flex flex-col gap-1">
       <Corps ids={ids} editeur={editeur} initial={initial} libelle={libelle} />
       {aideTexte && <p className={aide}>{aideTexte}</p>}
+      {v1 && (
+        <p className="m-0">
+          <a href={v1} className={`inline-flex min-h-11 items-center text-sm font-bold text-brand-700 underline ${focus}`}>
+            Ajouter une image ou un document dans l'ancienne version
+          </a>
+        </p>
+      )}
     </div>
   );
 }
@@ -344,7 +351,9 @@ function Coauteurs({ d, annoncer }: { d: EditionChapitre; annoncer: (t: string) 
           className="flex flex-wrap items-end gap-2"
           onSubmit={(e) => {
             e.preventDefault();
-            if (occupe || !choix) return;
+            if (occupe) return;
+            // « Ajouter » sans personne choisie : le dire, plutôt qu'un bouton muet.
+            if (!choix) return setAlerte("Choisis d'abord la personne à ajouter.");
             setAlerte(null);
             ajouter.mutate(Number(choix), {
               onSuccess: (r) => {
@@ -639,7 +648,7 @@ function FormulairePage({
         initial={initial}
         v1={v1}
         libelle="Contenu"
-        aideTexte="Un lien YouTube ou Vimeo seul sur sa ligne devient la vidéo. Pour une image ou un document, enregistre la page puis ajoute-le dans l'ancienne version."
+        aideTexte="Un lien YouTube ou Vimeo seul sur sa ligne devient la vidéo. Pour une image ou un document, enregistre d'abord ton texte : l'ancienne version ne reprend que ce qui est enregistré."
       />
 
       <fieldset className="m-0 flex flex-col gap-4 rounded-xl border border-loam-200 p-4">

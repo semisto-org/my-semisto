@@ -30,5 +30,7 @@ describe("htmlPlaybook", () => {
       "<p>piège texte</p>",
     );
     expect(htmlPlaybook('<a href="//ailleurs.exemple.org">x</a>')).toBe("x");
+    expect(htmlPlaybook('<a href="/\\ailleurs.exemple.org">y</a><img src="/\\ailleurs.exemple.org/x.png"><img src="//ailleurs.exemple.org/x.png">')).toBe("y");
+    expect(htmlPlaybook('<a href="/app/playbook">z</a>')).toBe('<a href="/app/playbook">z</a>');
   });
 });
