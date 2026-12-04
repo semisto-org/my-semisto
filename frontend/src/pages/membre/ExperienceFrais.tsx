@@ -287,7 +287,7 @@ function Encoder({ f, annoncer }: { f: FraisExperience; annoncer: (t: string) =>
       <form className="mt-4 flex flex-col gap-3" onSubmit={envoyer} noValidate>
         <div>
           <label htmlFor={`${uid}-prevu`} className={etiquette}>
-            {form.planned_label} *
+            {form.planned_label} <span aria-hidden="true">*</span>
           </label>
           <select
             ref={champs.planned_cost}
@@ -345,7 +345,7 @@ function Encoder({ f, annoncer }: { f: FraisExperience; annoncer: (t: string) =>
           </div>
           <div>
             <label htmlFor={`${uid}-montant`} className={etiquette}>
-              {form.amount_label} *
+              {form.amount_label} <span aria-hidden="true">*</span>
             </label>
             <input
               ref={champs.amount}
@@ -363,7 +363,7 @@ function Encoder({ f, annoncer }: { f: FraisExperience; annoncer: (t: string) =>
         </div>
         <div>
           <label htmlFor={`${uid}-justificatif`} className={etiquette}>
-            {form.document_label} *
+            {form.document_label} <span aria-hidden="true">*</span>
           </label>
           <input
             ref={champs.document}
@@ -374,7 +374,7 @@ function Encoder({ f, annoncer }: { f: FraisExperience; annoncer: (t: string) =>
             onChange={(e) => setFichier(e.target.files?.[0] ?? null)}
             aria-invalid={invalides.includes("document") || undefined}
             aria-describedby={decrit("document")}
-            className={`mt-1.5 block w-full text-sm text-loam-700 ${focus}`}
+            className={`mt-1.5 block min-h-11 w-full rounded-lg text-sm text-loam-700 file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-lg file:border-0 file:bg-loam-100 file:px-4 file:font-semibold file:text-loam-800 ${focus}`}
           />
         </div>
         <p className="m-0 text-xs text-loam-600">{form.unplanned_hint}</p>
@@ -387,11 +387,9 @@ function Encoder({ f, annoncer }: { f: FraisExperience; annoncer: (t: string) =>
           <button ref={envoyerBouton} type="submit" aria-disabled={occupe || undefined} className={bouton}>
             {form.submit_label}
           </button>
-          {envoiFichier && (
-            <span role="status" className="text-sm text-loam-600">
-              Envoi du justificatif…
-            </span>
-          )}
+          <span role="status" className="text-sm text-loam-600" data-testid="experience-frais-envoi">
+            {envoiFichier ? "Envoi du justificatif…" : ""}
+          </span>
         </div>
       </form>
     </section>

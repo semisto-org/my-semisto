@@ -364,6 +364,40 @@ class ApiMyExperienceTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # Une session peut vivre dans un hub dont le formateur n'est pas membre (il y est
+  # invité par son contact, tous hubs) : le justificatif se réserve dans MON hub
+  # courant (le seul que `/direct_uploads` et `X-Hub-Id` m'ouvrent) et s'attache
+  # au frais, qui naît dans le hub de la session.
+  test "les frais d'une session dans un autre hub, dont je ne suis pas membre" do
+    autre = Hub.create!(name: "Les 4 Sources", slug: "quatre-sources")
+    autre.structures.create!(name: "Les 4 Sources ASBL", default: true)
+    assert_not @user.memberships.exists?(hub: autre)
+    type = autre.training_types.create!(name: "Semisto Experience", experience: true)
+    slot = autre.experience_slots.create!(training_type: type, date: Date.new(2027, 4, 10), start_time: "09:30", end_time: "15:30")
+    contact = autre.contacts.create!(kind: "person", first_name: "Julien", last_name: "Greffeur", email: @member.email)
+    trainer = ExperienceTrainer.for_contact!(hub: autre, contact: contact)
+    agreement = autre.experience_agreements.create!(body: "Art.")
+    proposal = autre.experience_proposals.new(experience_slot: slot, experience_trainer: trainer, title: "Les haies", summary: "Une journée.",
+                                              min_participants: 3, max_participants: 12, price_euros: "60", billing_name: "Julien", billing_number: "BE01",
+                                              planned_costs: [ { label: "Plants", amount_euros: "30" } ])
+    proposal.accept_agreement!(agreement)
+    proposal.save!
+    activity = proposal.select!(by: @user)
+    url = "/api/v1/my/experience/#{activity.id}/expenses"
+    origin = { "Origin" => "http://www.example.com" }
+
+    # Ce hub ne m'est pas ouvert par X-Hub-Id : l'écran n'y réserve rien.
+    post "/api/v1/direct_uploads", headers: origin.merge("X-Hub-Id" => autre.id.to_s), as: :json,
+         params: { filename: "t.pdf", byte_size: 4, checksum: OpenSSL::Digest::MD5.base64digest("%PDF"), content_type: "application/pdf" }
+    assert_equal "hub_required", body.dig("error", "code")
+
+    post url, headers: origin, as: :json, params: { planned_cost: "0", amount: "12", document: televerser }
+    assert_response :created, response.body
+    expense = Expense.last
+    assert_equal [ autre, activity, "Plants" ], [ expense.hub, expense.project, expense.name ]
+    assert expense.documents.attached?
+  end
+
   test "retirer un frais : tant qu'il est en traitement ; un frais traité est verrouillé ; en prise d'identité, refusé" do
     @proposal.planned_costs = [ { label: "Porte-greffes", amount_euros: "40" } ]
     @proposal.save!(validate: false)

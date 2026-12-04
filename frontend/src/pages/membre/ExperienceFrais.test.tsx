@@ -119,7 +119,9 @@ describe("Les frais d'une session", () => {
     });
     renderAt("/member/experience/7/expenses");
     const bloc = await screen.findByTestId("experience-encoder-frais");
-    const prevu = within(bloc).getByLabelText("Ce frais correspond à *");
+    // Le statut d'envoi est là dès le départ, vide : seul son texte change.
+    expect(within(bloc).getByTestId("experience-frais-envoi").textContent).toBe("");
+    const prevu = within(bloc).getByLabelText("Ce frais correspond à", { exact: false });
     fireEvent.click(within(bloc).getByRole("button", { name: "Encoder le frais" }));
     expect((await within(bloc).findByRole("alert")).textContent).toBe(
       "Dis à quel frais prévu il correspond, ou choisis « Un frais non prévu ». Indique le montant payé. Joins le justificatif (photo ou PDF).",
@@ -130,9 +132,9 @@ describe("Les frais d'une session", () => {
 
     fireEvent.change(prevu, { target: { value: "unplanned" } });
     fireEvent.change(within(bloc).getByLabelText("Libellé"), { target: { value: "Ficelle" } });
-    fireEvent.change(within(bloc).getByLabelText("Montant payé TVAC (€)" + " *"), { target: { value: "6" } });
+    fireEvent.change(within(bloc).getByLabelText("Montant payé TVAC (€)", { exact: false }), { target: { value: "6" } });
     const texte = new File(["x"], "note.txt", { type: "text/plain" });
-    const justificatif = within(bloc).getByLabelText("Justificatif (photo ou PDF) *");
+    const justificatif = within(bloc).getByLabelText("Justificatif (photo ou PDF)", { exact: false });
     fireEvent.change(justificatif, { target: { files: [texte] } });
     fireEvent.click(within(bloc).getByRole("button", { name: "Encoder le frais" }));
     await waitFor(() => expect(within(bloc).getByRole("alert").textContent).toBe("Le justificatif doit être une image ou un PDF de 15 Mo au plus."));
@@ -186,9 +188,9 @@ describe("Les frais d'une session", () => {
     stubFetch(FRAIS, { status: 422, json: { error: { code: "invalid_expense", message: phrase, fields: ["invoice_date"] } } });
     renderAt("/member/experience/7/expenses");
     const bloc = await screen.findByTestId("experience-encoder-frais");
-    fireEvent.change(within(bloc).getByLabelText("Ce frais correspond à *"), { target: { value: "0" } });
-    fireEvent.change(within(bloc).getByLabelText("Montant payé TVAC (€) *"), { target: { value: "6" } });
-    fireEvent.change(within(bloc).getByLabelText("Justificatif (photo ou PDF) *"), {
+    fireEvent.change(within(bloc).getByLabelText("Ce frais correspond à", { exact: false }), { target: { value: "0" } });
+    fireEvent.change(within(bloc).getByLabelText("Montant payé TVAC (€)", { exact: false }), { target: { value: "6" } });
+    fireEvent.change(within(bloc).getByLabelText("Justificatif (photo ou PDF)", { exact: false }), {
       target: { files: [new File(["%PDF"], "t.pdf", { type: "application/pdf" })] },
     });
     fireEvent.click(within(bloc).getByRole("button", { name: "Encoder le frais" }));
