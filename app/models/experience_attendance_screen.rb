@@ -54,7 +54,7 @@ class ExperienceAttendanceScreen
       participants: participants.map do |p|
         { id: p.id, name: p.contact&.nom_civil.to_s, present: entries.filter_map { |e| e.id if present.include?([ e.id, p.id ]) } }
       end,
-      count: !empty && opened.any? ? t("count", present: present.count { |eid, _| opened.include?(eid) }, total: participants.size * opened.size) : nil,
+      count: !empty && opened.any? ? t("count", count: present.count { |eid, _| opened.include?(eid) }, total: participants.size * opened.size) : nil,
       save_label: t("save")
     }
   end

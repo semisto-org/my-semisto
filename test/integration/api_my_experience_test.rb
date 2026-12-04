@@ -253,12 +253,34 @@ class ApiMyExperienceTest < ActionDispatch::IntegrationTest
     assert a.dig("entries", 0, "open")
     assert_nil a["not_yet"]
     assert_equal [ [ entry.id ], [] ], a["participants"].map { _1["present"] }
-    assert_equal "1 présences cochées sur 2.", a["count"]
+    assert_equal "1 présence cochée sur 2.", a["count"]
     assert Attendance.find_by(schedule_entry: entry, participant: lou).present
     assert_not Attendance.find_by(schedule_entry: entry, participant: zoe).present
 
+    put url, headers: origin, as: :json, params: { present: [ "#{entry.id}-#{lou.id}", "#{entry.id}-#{zoe.id}" ] }
+    assert_equal "2 présences cochées sur 2.", body.dig("experience_attendance", "count")
     put url, headers: origin, as: :json, params: { present: [] }
     assert_equal [ [], [] ], body.dig("experience_attendance", "participants").map { _1["present"] }
+  end
+
+  test "en prise d'identité, les présences se lisent mais ne se cochent pas au nom du formateur" do
+    lou = enroll("Lou", "lou@exemple.org").recordable
+    entry = Recording.active.find_by!(recordable_type: "ScheduleEntry", bucket_id: @activity.id).recordable
+    travel_to entry.starts_at + 1.hour
+    admin = User.create!(email_address: "admin.exemple@exemple.org", password: "password")
+    admin.update!(superadmin: true)
+    Membership.create!(user: admin, hub: @hub, role: "member")
+    sign_in_as admin
+    post switch_hub_path(@hub)
+    post network_impersonations_path, params: { user_id: @user.id, hub_id: @hub.id }
+
+    get "/api/v1/my/experience/#{@activity.id}/attendance"
+    assert_response :success
+    put "/api/v1/my/experience/#{@activity.id}/attendance", headers: { "Origin" => "http://www.example.com" }, as: :json,
+        params: { present: [ "#{entry.id}-#{lou.id}" ] }
+    assert_response :forbidden
+    assert_equal [ "impersonation_refused", I18n.t("my_semisto.experience.impersonation_refused") ], body["error"].values_at("code", "message")
+    assert_not Attendance.exists?(schedule_entry: entry)
   end
 
   test "pas formateur : 404 not_a_trainer ; la session d'un autre formateur : 404" do
