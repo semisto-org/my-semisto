@@ -166,12 +166,26 @@ module Semos
     # la personne a corrigé son pointage (heures réduites, doublon retiré,
     # ligne repassée en « Facturable » ou mise à la corbeille). Ce qui reste dû
     # est crédité cette nuit.
+    #
+    # SAUF un dépassement d'enveloppe que seule l'enveloppe a fait disparaître
+    # (2026-12-04, revue de sécurité de #206) : le référent ou un admin qui
+    # agrandit l'enveloppe ne libère pas pour autant les heures déjà retenues,
+    # les siennes comprises. Quelqu'un d'autre les valide (`SemosFlag#clear!`).
+    # Le signalement d'enveloppe ne se lève que si la personne a corrigé SA
+    # ligne : heures réduites, ligne passée en « Facturable », mise à la
+    # corbeille ou supprimée (elle n'est alors plus à créditer).
     def lift!(found)
       keys = found.keys.to_set { |sheet, kind| [ sheet.id, kind ] }
-      SemosFlag.pending.where(hub_id: hub.id).where.not(timesheet_id: nil).to_a.count do |flag|
+      SemosFlag.pending.where(hub_id: hub.id).where.not(timesheet_id: nil).includes(:timesheet).to_a.count do |flag|
         next false if keys.include?([ flag.timesheet_id, flag.kind ])
+        next false if flag.kind == "mission_envelope" && !line_corrected?(flag)
         flag.update!(status: "lifted")
       end
+    end
+
+    def line_corrected?(flag)
+      sheet = flag.timesheet
+      sheet.nil? || candidates.none? { _1.id == sheet.id } || (flag.hours && sheet.hours < flag.hours)
     end
 
     # La chaîne se vérifie à nouveau (quelqu'un a remis la base d'aplomb) :
