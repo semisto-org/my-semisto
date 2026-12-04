@@ -99,7 +99,7 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     menee = create_activity("Module greffe", Date.new(2026, 11, 20), Date.new(2026, 11, 20))
     menee.update!(facilitator_ids: [ Contact.pour_utilisateur!(@hub, @user).id ])
     a = lire
-    assert_equal "/my/trainer", a["trainer_space"]
+    assert_equal "/app/member/trainer", a["trainer_space"]
     assert_equal [], a["sections"]
 
     enroll(create_activity("Welcome Day", Date.new(2026, 11, 8), Date.new(2026, 11, 8)))
@@ -230,7 +230,7 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     assert_response :not_found
 
     autre.update!(facilitator_ids: [ Contact.pour_utilisateur!(@hub, @user).id ])
-    assert_equal({ "id" => autre.id, "trainer_space" => "/my/trainer/#{autre.id}" }, fiche(autre))
+    assert_equal({ "id" => autre.id, "trainer_space" => "/app/member/trainer/#{autre.id}" }, fiche(autre))
 
     @member.member_enrollments.destroy_all
     get "/api/v1/my/activities/#{autre.id}"

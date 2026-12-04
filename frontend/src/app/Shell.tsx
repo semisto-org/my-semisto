@@ -36,6 +36,9 @@ const CONTACTS: Entry = { label: "Contacts", icon: "contacts", to: "/contacts" }
 // « Espace membre » : comme l'interrupteur « Membre / Hub » du bas de la barre
 // v1, seulement pour qui a une porte sur le portail membre (`me.espace_membre`).
 const ESPACE_MEMBRE: Entry = { label: "Espace membre", icon: "espaceMembre", to: "/member" };
+// « Espace formateur » : l'entrée permanente du menu membre de la v1, pour qui
+// anime une activité Academy (`me.espace_formateur`).
+const ESPACE_FORMATEUR: Entry = { label: "Espace formateur", icon: "espaceFormateur", to: "/member/trainer" };
 
 // « Mon compte » : l'écran v2 « Compte et réglages ».
 const COMPTE: Entry = { label: "Mon compte", icon: "compte", to: "/account" };
@@ -121,6 +124,16 @@ export function Shell() {
             <Icon name={ESPACE_MEMBRE.icon} />
           </NavLink>
         )}
+        {me.data?.espace_membre && me.data.espace_formateur && (
+          <NavLink
+            to="/member/trainer"
+            className={({ isActive }) => `${itemClass} ${isActive ? actif : ""}`}
+            aria-label={ESPACE_FORMATEUR.label}
+            title={ESPACE_FORMATEUR.label}
+          >
+            <Icon name={ESPACE_FORMATEUR.icon} />
+          </NavLink>
+        )}
         {/* L'avatar mène à « Compte et réglages », comme le menu perso de la v1. */}
         {me.data && (
           <NavLink
@@ -160,7 +173,10 @@ export function Shell() {
           ) : null,
         )}
         <MenuPlus
-          entrees={[...entrees.filter((e) => !estPrimaire(e)), ...PERSONNELLES, ...(me.data?.espace_membre ? [ESPACE_MEMBRE] : []), COMPTE]}
+          entrees={[...entrees.filter((e) => !estPrimaire(e)), ...PERSONNELLES, ...(me.data?.espace_membre ? [ESPACE_MEMBRE] : []),
+            ...(me.data?.espace_membre && me.data.espace_formateur ? [ESPACE_FORMATEUR] : []),
+            COMPTE,
+          ]}
           actif={actif}
         />
       </nav>

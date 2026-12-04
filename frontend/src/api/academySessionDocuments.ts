@@ -56,7 +56,7 @@ export function useDepositDocuments(sessionId: number) {
   return useDocumentMutation(sessionId, async ({ files, sessionId: target, name, onProgress }: Deposit) => {
     const signedIds: string[] = [];
     for (const [i, file] of files.entries()) {
-      signedIds.push(await envoyerFichier(file, { hubId: null, progres: (f) => onProgress?.((i + f) / files.length) }));
+      signedIds.push(await envoyerFichier(file, { hubId: null, usage: "training_document", progres: (f) => onProgress?.((i + f) / files.length) }));
     }
     return api<{ count: number }>(`/my/academy/sessions/${sessionId}/documents`, {
       method: "POST",

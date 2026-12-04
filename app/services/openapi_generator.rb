@@ -1515,6 +1515,24 @@ class OpenapiGenerator
                      "annees [{annee, tampons [stamp]}] (newest first), activites (show « Voir mes activités »)}. " \
                      "A stamp is {cle, pole (academy|heroes), titre, date, annee, plante, inclinaison, a_cueillir, lien or null}."
       } },
+      "/my/trainer" => { "get" => {
+        "summary" => "My trainer space (v1 /my/trainer, MySemisto::TrainerController#index): the activities I lead (MySemisto::TrainerActivities, all hubs) " \
+                     "and the files the Academy team shares with trainers (MySemisto::TrainerResources, per hub I train in). Association members only " \
+                     "(403 not_a_member, except while impersonating); 404 no_member without a member record; 404 not_a_trainer when I lead nothing. " \
+                     "Requires projecto. Read only. trainer_space {resources [{hub, folders [{title or null, items [{id, name, kind (file|link), href}]}]}], " \
+                     "several_hubs, sections [{key (upcoming|past), label, count, activities [{id, name, type, status {key, label, color}, dates, sessions, " \
+                     "place, confirmed, href}]}] (empty sections left out)}. A file's href is its signed download link."
+      } },
+      "/my/trainer/{id}" => { "get" => {
+        "summary" => "One activity in my trainer space (v1 /my/trainer/{id}): an activity I lead, else 404 (never 403). Same member rules as /my/trainer. " \
+                     "Requires projecto. Read only. trainer_activity {id, name, type, status, experience_href (the Semisto Experience follow-up when a " \
+                     "proposal of mine was selected) or null, dates (when there is no session) or null, sessions [{id, line, title, cancelled, album_url, " \
+                     "album_input}], places, seats {confirmed, hint, capacity, awaiting}, general_documents [document], session_documents [{session_id, " \
+                     "label, documents}], documents_empty, trainer_tools {max_bytes, sessions} or null, cannot_upload (why not, when I am also registered) " \
+                     "or null}. Documents are those of /my/activities/{id}; the gestures (deposit, removal, album) go through /my/activities/{id}/documents " \
+                     "and /my/activities/{id}/sessions/{session_id}/album.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/activities" => { "get" => {
         "summary" => "My Academy activities, member side (v1 /my/academy), as MySemisto::AccessibleActivities reads them for MY member record, all hubs: " \
                      "activities I am registered to, that I lead, or that I was granted access to. Association members only (403 not_a_member, except " \
@@ -3238,7 +3256,8 @@ class OpenapiGenerator
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
         },
         "post" => {
-          "summary" => "« Ajouter des documents » from the session's « Documents » tab: files [signed_id] from POST /direct_uploads (reserved by the bearer for this hub), " \
+          "summary" => "« Ajouter des documents » from the session's « Documents » tab: files [signed_id] from POST /direct_uploads (reserved by the bearer for this hub; " \
+                       "reserve them with purpose training_document for the 200 MB cap; duplicate signed_id values count once, a file already attached elsewhere is 422 upload_already_used), " \
                        "session_id (a ScheduleEntry of this session, optional: general otherwise), name (optional: the file name otherwise). Same deposit as the v1 screen and the " \
                        "My Semisto portal (uploaded_by team). 201 {count, documents [{recording_id, name}]}. 403 read_only_project for a reader; 422 invalid_signed_id or " \
                        "upload_incomplete for a file, 422 deposit_refused {message} (no file, a session of another activity, a file over the limit).",
