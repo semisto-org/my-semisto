@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { useParams, useSearchParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import {
   telechargerCsv,
@@ -241,9 +241,9 @@ function Statut({ d, eventId, hubId, gestes, annoncer, lier, focaliser }: Commun
                 {form.enabled ? "Fermer les inscriptions" : "Rouvrir les inscriptions"}
               </button>
             )}
-            <a href={form.edit_url} className={clair} data-testid="event-registrations-configure">
+            <Link to={`/events/${eventId}/registration-form${hubId ? `?hub=${hubId}` : ""}`} className={clair} data-testid="event-registrations-configure">
               Configurer le formulaire
-            </a>
+            </Link>
           </div>
         </div>
       )}

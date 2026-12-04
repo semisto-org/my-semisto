@@ -29,6 +29,27 @@ class OpenapiGenerator
                                       "one per line for choice kinds; keep id to keep answers). 422 invalid.",
                          "parameters" => [ ID ] }
           },
+          # v2 : l'éditeur React du formulaire (`/app/events/{id}/registration-form`).
+          "/my/events/{id}/registration_form/editor" => {
+            "get" => { "summary" => "What the v2 registration form editor reads, as the v1 /schedule_entries/{id}/registration_form/edit " \
+                                    "screen ({id} = the ScheduleEntry recording; openable in the X-Hub-Id hub, calendar tool on, AND " \
+                                    "the bearer writes in its project, else 404). registration_form {event {id, title, url, hub_id, " \
+                                    "cancelled}, persisted (false: the defaults of a form not yet created), preview_url (the public " \
+                                    "page, null until created), title, description_html, phone_requirement, fields [{id, kind, label, " \
+                                    "help, required, options []}], submit_label, thank_you_title, thank_you_message_html, " \
+                                    "practical_info_html, enabled, kinds [{value, label, choice}], phone_requirements [{value, label}], " \
+                                    "max_fields, placeholders {title, submit_label, thank_you_title, thank_you_message, description, " \
+                                    "practical_info}}. Rich texts are sanitized.",
+                       "parameters" => [ ID ] },
+            "patch" => { "summary" => "Save the form (creates it when missing), as the v1 editor does: title, description (HTML), " \
+                                      "enabled, phone_requirement (#{EventRegistrationForm::PHONE_REQUIREMENTS.join('|')}), submit_label, " \
+                                      "thank_you_title, thank_you_message (HTML), practical_info (HTML), fields (array, REPLACES the " \
+                                      "custom fields in this order: {id?, kind (#{EventRegistrationForm::KINDS.join('|')}), label, help?, " \
+                                      "required?, options (array, or one per line) for choice kinds}; keep id to keep answers). Short " \
+                                      "texts are squished (200 chars). 422 invalid with fields [{index, attribute (label|options), " \
+                                      "message}] and messages; 403 impersonation_refused while impersonating. Answers the editor and a notice.",
+                         "parameters" => [ ID ] }
+          },
           "/event_registrations" => {
             "get" => { "summary" => "Registrations, oldest first, active only unless include_cancelled=true. Filter with " \
                                     "form_id or recording_id. answers maps each custom field label to a readable answer.",

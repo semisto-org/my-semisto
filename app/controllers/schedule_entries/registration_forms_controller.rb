@@ -10,7 +10,7 @@ module ScheduleEntries
     def create
       form = @entry.registration_form || @entry.create_registration_form!(enabled: true)
       form.update!(enabled: true) unless form.enabled?
-      redirect_to edit_schedule_entry_registration_form_path(@recording),
+      redirect_to helpers.event_registration_form_editor_path(@recording),
                   notice: t("flash.event_registration_forms.opened")
     end
 

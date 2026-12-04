@@ -111,6 +111,7 @@ import { ExperienceFil as AcademyExperienceFil } from "../pages/academy/Experien
 import { Agenda } from "../pages/Agenda";
 import { Meeting } from "../pages/meetings/Meeting";
 import { EventEdit, EventNew } from "../pages/events/Events";
+import { FormulaireInscription } from "../pages/events/FormulaireInscription";
 import { InscriptionsEvenement } from "../pages/events/Inscriptions";
 import { Meetings } from "../pages/meetings/Meetings";
 import { MeetingType } from "../pages/meetings/MeetingType";
@@ -215,6 +216,7 @@ export const routes = [
       { path: "meetings/:id", element: <Meeting /> },
       { path: "events/new", element: <EventNew /> },
       { path: "events/:eventId/edit", element: <EventEdit /> },
+      { path: "events/:eventId/registration-form", element: <FormulaireInscription /> },
       { path: "events/:eventId/registrations", element: <InscriptionsEvenement /> },
       { path: "projets", element: <Projets /> },
       { path: "projets/nouveau", element: <NouveauProjet /> },

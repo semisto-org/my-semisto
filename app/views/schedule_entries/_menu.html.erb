@@ -31,7 +31,7 @@
   <%# Seulement à qui écrit dans le projet : un lecteur ne voit pas les inscrit·es. %>
   <% inscriptions_permises = !lecture_seule?(recording) %>
   <% if inscriptions_permises && entry.registration_form %>
-    <%= link_to t("event_registration_forms.menu.configure"), edit_schedule_entry_registration_form_path(recording), role: "menuitem",
+    <%= link_to t("event_registration_forms.menu.configure"), event_registration_form_editor_path(recording), role: "menuitem",
           class: overflow_menu_item_class, data: { testid: "event-registration-configure" } %>
   <% elsif inscriptions_permises && !entry.cancelled? %>
     <%= button_to t("event_registration_forms.menu.open"), schedule_entry_registration_form_path(recording), method: :post,
