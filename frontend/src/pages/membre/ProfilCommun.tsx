@@ -143,30 +143,6 @@ export function refusMembre(code: string | null, reserve: string): ReactNode | n
   return null;
 }
 
-// Un échec de chargement : le message seul dans l'alerte, « Réessayer » à côté
-// et qui ne disparaît pas pendant le nouvel essai (comme « Tout »).
-export function Echec({ quoi, relire, enCours, essai }: { quoi: string; relire: () => Promise<unknown>; enCours: boolean; essai: number }) {
-  const bouton = useRef<HTMLButtonElement>(null);
-  return (
-    <div className="flex flex-wrap items-center gap-3" data-testid="profile-echec">
-      <p key={essai} role="alert" className="m-0">
-        Impossible de charger {quoi}.
-      </p>
-      <button
-        ref={bouton}
-        type="button"
-        onClick={() => {
-          if (!enCours) void relire().then(() => bouton.current?.focus());
-        }}
-        aria-disabled={enCours || undefined}
-        className={`${boutonPlein} rounded-full px-4`}
-      >
-        {enCours ? "Nouvel essai…" : "Réessayer"}
-      </button>
-    </div>
-  );
-}
-
 // Le message d'un refus du serveur, sinon la phrase de repli.
 export function messageDe(e: unknown, defaut: string): string {
   const m = e instanceof ApiError ? (e.details as { error?: { message?: unknown } }).error?.message : null;

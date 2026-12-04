@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from "react";
 import { ApiError } from "../../api/client";
+import { Echec, echecInitial } from "../../ui/Echec";
 import { envoyerFichier } from "../../api/envoiDirect";
 import {
   useDirectoryVisibility,
@@ -15,7 +16,7 @@ import { useAnnouncer } from "../../lib/announce";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
-import { Echec, EnteteProfil, Interrupteur, boutonClair, boutonPlein, champ, erreursDe, focus, messageDe, refusMembre } from "./ProfilCommun";
+import { EnteteProfil, Interrupteur, boutonClair, boutonPlein, champ, erreursDe, focus, messageDe, refusMembre } from "./ProfilCommun";
 
 // « Mon profil » de l'Espace Membre v2, d'après la v1 /my/profile
 // (`my_semisto/profile/show` et ses contrôleurs Stimulus) : la visibilité dans
@@ -34,7 +35,7 @@ export function MonProfil() {
   const requete = useMemberProfile();
   const h1 = useRef<HTMLHeadingElement>(null);
   const p = requete.data;
-  const echec = requete.errorUpdateCount > 0 && !p;
+  const echec = echecInitial(requete);
   useFocusALArrivee(p ? "mon-profil" : echec ? "mon-profil-echec" : null, h1);
   const code = requete.error instanceof ApiError ? requete.error.code : null;
 
@@ -45,7 +46,7 @@ export function MonProfil() {
       </div>
       {echec ? (
         (refusMembre(code, "Ton profil vit dans l'Espace Membre, réservé aux membres de l'association.") ?? (
-          <Echec quoi="ton profil" relire={() => requete.refetch()} enCours={requete.isFetching} essai={requete.errorUpdateCount} />
+          <Echec quoi="ton profil" requete={requete} testId="profile-echec" />
         ))
       ) : !p ? (
         <p role="status" className="m-0 text-loam-600">

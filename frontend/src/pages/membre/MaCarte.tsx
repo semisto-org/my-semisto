@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type PointerEvent } from "react";
 import { ApiError } from "../../api/client";
+import { Echec, echecInitial } from "../../ui/Echec";
 import { useMemberCard, useUpdateCard, type MemberCard } from "../../api/memberProfile";
 import { useAnnouncer } from "../../lib/announce";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 import { offrirCarte } from "./carteImage";
-import { Echec, EnteteProfil, erreursDe, messageDe, refusMembre } from "./ProfilCommun";
+import { EnteteProfil, erreursDe, messageDe, refusMembre } from "./ProfilCommun";
 import alisma from "../../../../app/assets/images/my_semisto/alisma.webp";
 import foretComestible from "../../../../app/assets/images/my_semisto/foret-comestible.webp";
 import oxalis from "../../../../app/assets/images/my_semisto/oxalis.webp";
@@ -24,7 +25,7 @@ export function MaCarte() {
   const requete = useMemberCard();
   const h1 = useRef<HTMLHeadingElement>(null);
   const c = requete.data;
-  const echec = requete.errorUpdateCount > 0 && !c;
+  const echec = echecInitial(requete);
   useFocusALArrivee(c ? "ma-carte" : echec ? "ma-carte-echec" : null, h1);
   const code = requete.error instanceof ApiError ? requete.error.code : null;
 
@@ -34,7 +35,7 @@ export function MaCarte() {
       <div>
         {echec ? (
           (refusMembre(code, "La carte de membre est réservée aux membres de l'association.") ?? (
-            <Echec quoi="ta carte" relire={() => requete.refetch()} enCours={requete.isFetching} essai={requete.errorUpdateCount} />
+            <Echec quoi="ta carte" requete={requete} testId="profile-echec" />
           ))
         ) : !c ? (
           <p role="status" className="m-0 text-loam-600">
