@@ -1,4 +1,4 @@
-# 2026-10-27 (Michael) — les stagiaires du Design Labs : la case sur la fiche
+# 2026-10-27 (Michael) : les stagiaires du Design Labs : la case sur la fiche
 # contact, la section « Stage » du profil My Semisto, l'onglet « Stagiaires »
 # de Design Labs et l'annonce de Nova dans #pole-bureau.
 fr:
@@ -38,6 +38,9 @@ fr:
       title: Stagiaires
       subtitle: Les personnes invitées à marquer leur intérêt pour un stage, et celles qui sont disponibles.
       map_title: Où sont-elles ?
+      unplaced:
+        one: "%{count} stagiaire pas encore placé·e sur la carte : sa commune n'est pas encore localisée."
+        other: "%{count} stagiaires pas encore placé·es sur la carte : leur commune n'est pas encore localisée."
       available_title: Disponibles pour un stage
       available_since: Disponible depuis le %{date}
       empty_title: Personne n'est disponible pour l'instant
