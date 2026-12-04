@@ -96,7 +96,7 @@ class AccueilMembre
     when :canopee then formateur? ? "/my/trainer" : "/app/member/notebooks"
     when :arbustes then "/app/member/missions"
     when :herbacees then "/app/member/herbarium"
-    else "/my/academy"
+    else "/app/member/activities"
     end
   end
 

@@ -187,6 +187,9 @@ describe("Accueil de l'Espace Membre", () => {
     renderPage();
     const billet = await screen.findByTestId("accueil-billet");
     expect(billet.getAttribute("href")).toBe("/my/academy/12");
+    // « Toutes mes activités » s'ouvre dans la v2.
+    const toutes = within(screen.getByTestId("accueil-attend")).getByRole("link", { name: "Toutes mes activités" });
+    expect(toutes.getAttribute("href")).toBe("/member/activities");
     expect(billet.querySelector(".mh-ticket__day")?.textContent).toBe("5");
     expect(billet.querySelector(".mh-ticket__month")?.textContent).toBe("nov");
     expect(billet.querySelector(".mh-ticket__weekday")?.textContent).toBe("jeudi");
