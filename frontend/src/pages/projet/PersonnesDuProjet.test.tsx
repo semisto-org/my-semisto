@@ -103,7 +103,9 @@ describe("Personnes du projet", () => {
     const julie = within(liste).getByText("Julie Durand").closest("li")!;
     expect(within(julie).getByText("Propriétaire")).toBeInTheDocument();
     expect(within(julie).getByText("Admin du projet")).toBeInTheDocument();
-    expect(within(julie).queryByRole("button")).not.toBeInTheDocument();
+    expect(within(julie).queryByRole("button", { name: /Retirer|Quitter/ })).not.toBeInTheDocument();
+    // Le nom ouvre la fiche de la personne (v1 person_cards).
+    expect(within(julie).getByRole("button", { name: "Julie Durand" })).toHaveAttribute("aria-haspopup", "dialog");
     expect(within(liste).queryByRole("combobox")).not.toBeInTheDocument();
     expect(within(liste).getByText("(toi)")).toBeInTheDocument();
     expect(within(liste).getByRole("button", { name: "Quitter ce projet" })).toBeInTheDocument();
@@ -232,7 +234,7 @@ describe("Personnes du projet", () => {
     const liste = await screen.findByRole("region", { name: "Membres du projet" });
     const julie = within(liste).getByText("Julie Durand").closest("li")!;
     expect(within(julie).queryByRole("combobox")).not.toBeInTheDocument();
-    expect(within(julie).queryByRole("button")).not.toBeInTheDocument();
+    expect(within(julie).queryByRole("button", { name: /Retirer|Quitter/ })).not.toBeInTheDocument();
     expect(within(julie).getByText("Admin du projet")).toBeInTheDocument();
     const lea = within(liste).getByText("Léa Martin").closest("li")!;
     expect(within(lea).queryByRole("combobox")).not.toBeInTheDocument();

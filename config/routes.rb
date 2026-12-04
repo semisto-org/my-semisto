@@ -2813,6 +2813,8 @@ end
       get "my/projects/:project_id/uploads/:id", to: "my_project_uploads#show"
       patch "my/projects/:project_id/uploads/:id", to: "my_project_uploads#update"
       post "my/projects/:project_id/uploads/:id/replace", to: "my_project_uploads#replace"
+      # v2: the person card (v1 people/:id/card), in the hub of X-Hub-Id.
+      get "people/:id/card", to: "person_cards#show"
       # v2: a project's « Transferts d'e-mails » and the reader of one forward.
       get "my/projects/:project_id/inboxes/:id", to: "my_project_inboxes#show"
       get "my/projects/:project_id/inbox_forwards/:id", to: "my_project_inboxes#forward"
