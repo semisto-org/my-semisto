@@ -100,7 +100,10 @@ function Contenu({ d }: { d: EspaceExperience }) {
       )}
 
       {d.empty && (
-        <p className="m-0 rounded-2xl border border-dashed border-loam-300 bg-white/50 px-6 py-10 text-center text-sm text-loam-600" data-testid="experience-vide">
+        <p
+          className="m-0 rounded-2xl border border-dashed border-loam-300 bg-white/50 px-6 py-10 text-center text-sm text-loam-600"
+          data-testid="experience-vide"
+        >
           {d.empty}
         </p>
       )}

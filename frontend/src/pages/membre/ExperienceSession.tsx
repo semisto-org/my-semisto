@@ -82,7 +82,7 @@ export function ExperienceSession() {
           {s.cancelled_notice}
         </p>
       )}
-      <div className="grid gap-5 lg:grid-cols-[1fr_20rem]">
+      <div className="grid items-start gap-5 lg:grid-cols-[1fr_20rem]">
         <Inscrits s={s} />
         <div className="flex flex-col gap-5">
           <section className={`${carte} p-6`} aria-labelledby="experience-apres" data-testid="experience-apres">
@@ -187,13 +187,17 @@ function Rentabilite({ p }: { p: NonNullable<SessionExperience["profitability"]>
           </thead>
           <tbody>
             {p.rows.map((r) => (
-              <tr key={r.key} className={`border-t border-loam-100 ${r.key === "now" ? "font-semibold text-loam-900" : ""}`} data-testid={`rentabilite-${r.key}`}>
+              <tr
+                key={r.key}
+                className={`border-t border-loam-100 ${r.key === "now" ? "font-semibold text-loam-900" : ""}`}
+                data-testid={`rentabilite-${r.key}`}
+              >
                 <th scope="row" className="py-2.5 pr-3 text-left font-[inherit] text-loam-700">
                   {r.label}
                 </th>
-                <td className="py-2.5 pr-3 text-right tabular-nums">{r.revenue}</td>
-                <td className="py-2.5 pr-3 text-right tabular-nums">{r.costs}</td>
-                <td className="py-2.5 text-right tabular-nums text-[#2D6A4F]">{r.share}</td>
+                <td className="py-2.5 pr-3 text-right tabular-nums whitespace-nowrap">{r.revenue}</td>
+                <td className="py-2.5 pr-3 text-right tabular-nums whitespace-nowrap">{r.costs}</td>
+                <td className="py-2.5 text-right tabular-nums whitespace-nowrap text-[#2D6A4F]">{r.share}</td>
               </tr>
             ))}
           </tbody>
@@ -231,7 +235,7 @@ function Decompte({ d }: { d: NonNullable<SessionExperience["statement"]> }) {
           </dl>
           {d.footnote && <p className="m-0 mt-2 text-xs text-loam-600">{d.footnote}</p>}
           {d.invoice && (
-            <div className="mt-4 rounded-xl bg-loam-50/60 p-4 text-sm text-loam-700" data-testid={`decompte-${d.invoice.key}`}>
+            <div className="mt-4 rounded-xl bg-loam-50/60 p-4 text-sm text-loam-700" data-testid={`decompte-facture-${d.invoice.key}`}>
               <p className="m-0 font-semibold text-loam-800">{d.invoice.title}</p>
               {d.invoice.lines.map((l) => (
                 <p key={l} className="m-0 mt-1 whitespace-pre-line">

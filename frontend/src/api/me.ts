@@ -17,6 +17,8 @@ export type Me = {
   espace_membre: boolean;
   // L'entrée « Espace formateur » (v1 `academy_trainer_only`) : j'anime une activité Academy.
   espace_formateur?: boolean;
+  // L'entrée « Semisto Experience » (v1 `trainer_only`) : formateur·rice Experience invité·e.
+  espace_experience?: boolean;
 };
 
 export const meQueryKey = ["me"] as const;

@@ -259,7 +259,7 @@ describe("Une activité dans l'Espace formateur", () => {
           documents_empty: true,
           trainer_tools: null,
           cannot_upload: "Tu es aussi inscrit·e : dépose depuis l'équipe Academy.",
-          experience_href: "/my/experience/3",
+          experience_href: "/app/member/experience/7",
         },
       },
     }));
@@ -267,7 +267,7 @@ describe("Une activité dans l'Espace formateur", () => {
     expect((await screen.findByTestId("formateur-sans-documents")).textContent).toBe("Aucun document disponible pour le moment.");
     expect(screen.queryByTestId("formateur-depot")).toBeNull();
     expect(screen.getByTestId("formateur-sans-depot").textContent).toBe("Tu es aussi inscrit·e : dépose depuis l'équipe Academy.");
-    expect(screen.getByTestId("formateur-experience").getAttribute("href")).toBe("/my/experience/3");
+    expect(screen.getByTestId("formateur-experience").getAttribute("href")).toBe("/member/experience/7");
   });
 
   it("une activité que je n'anime pas est introuvable", async () => {
