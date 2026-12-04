@@ -3256,7 +3256,8 @@ class OpenapiGenerator
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
         },
         "post" => {
-          "summary" => "« Ajouter des documents » from the session's « Documents » tab: files [signed_id] from POST /direct_uploads (reserved by the bearer for this hub), " \
+          "summary" => "« Ajouter des documents » from the session's « Documents » tab: files [signed_id] from POST /direct_uploads (reserved by the bearer for this hub; " \
+                       "reserve them with purpose training_document for the 200 MB cap; duplicate signed_id values count once, a file already attached elsewhere is 422 upload_already_used), " \
                        "session_id (a ScheduleEntry of this session, optional: general otherwise), name (optional: the file name otherwise). Same deposit as the v1 screen and the " \
                        "My Semisto portal (uploaded_by team). 201 {count, documents [{recording_id, name}]}. 403 read_only_project for a reader; 422 invalid_signed_id or " \
                        "upload_incomplete for a file, 422 deposit_refused {message} (no file, a session of another activity, a file over the limit).",

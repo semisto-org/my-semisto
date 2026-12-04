@@ -18,7 +18,7 @@ class AcademySessionDocumentsResource
                     reglages: "/app/academy/sessions/#{list.id}/reglages" },
           can_write: !read_only,
           total: documents.size,
-          max_bytes: [ TrainingDocument::MAX_FILE_BYTES, ApiDirectUpload::MAX_BYTES ].min,
+          max_bytes: ApiDirectUpload.max_bytes("training_document"),
           sessions: read_only ? [] : sessions.map { |rec| { id: rec.recordable_id, label: helpers.training_document_session_option(rec) } },
           groups: groups(documents, sessions)
         }
