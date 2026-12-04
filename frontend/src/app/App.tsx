@@ -112,6 +112,7 @@ import { Agenda } from "../pages/Agenda";
 import { Meeting } from "../pages/meetings/Meeting";
 import { EventEdit, EventNew } from "../pages/events/Events";
 import { FormulaireInscription } from "../pages/events/FormulaireInscription";
+import { InscriptionsEvenement } from "../pages/events/Inscriptions";
 import { Meetings } from "../pages/meetings/Meetings";
 import { MeetingType } from "../pages/meetings/MeetingType";
 import { Erreur } from "../pages/Erreur";
@@ -194,6 +195,8 @@ import { SemosOutlet } from "../pages/semos/SemosOutlet";
 import { NouvelleDuMois } from "../pages/membre/NouvelleDuMois";
 import { Sondage } from "../pages/outils/Sondage";
 import { Sondages } from "../pages/outils/Sondages";
+import { Outils } from "../pages/outils/Outils";
+import { Chatbots } from "../pages/chats/Chatbots";
 import { ModifierSondage, NouveauSondage } from "../pages/outils/FormulaireSondage";
 import { Shell } from "./Shell";
 
@@ -213,6 +216,7 @@ export const routes = [
       { path: "events/new", element: <EventNew /> },
       { path: "events/:eventId/edit", element: <EventEdit /> },
       { path: "events/:eventId/registration-form", element: <FormulaireInscription /> },
+      { path: "events/:eventId/registrations", element: <InscriptionsEvenement /> },
       { path: "projets", element: <Projets /> },
       { path: "projets/nouveau", element: <NouveauProjet /> },
       { path: "projets/:id", element: <AccueilDuProjet /> },
@@ -295,7 +299,9 @@ export const routes = [
       { path: "marketplace/semisto/:id", element: <SemosOutlet /> },
       { path: "marketplace/:id", element: <MarketplaceListing /> },
       { path: "marketplace/:id/edit", element: <MarketplaceListingForm key="edit" /> },
+      { path: "outils", element: <Outils /> },
       { path: "outils/sondages", element: <Sondages /> },
+      { path: "chats/:id/chatbots", element: <Chatbots /> },
       { path: "outils/sondages/nouveau", element: <NouveauSondage /> },
       { path: "outils/sondages/:id", element: <Sondage /> },
       { path: "outils/sondages/:id/modifier", element: <ModifierSondage /> },

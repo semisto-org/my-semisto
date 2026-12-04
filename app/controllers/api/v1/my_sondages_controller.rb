@@ -25,7 +25,7 @@ module Api
         render json: { sondages: {
           compte: I18n.t("polls.count", count: polls.size),
           sous_titre: I18n.t("polls.subtitle"),
-          actions: { nouveau: "/app/outils/sondages/nouveau", outils: team_tools_path },
+          actions: { nouveau: "/app/outils/sondages/nouveau", outils: "/app/outils" },
           sondages: polls.map { |p| resume(p, counts[p.id].to_i) }
         } }
       end
@@ -117,7 +117,7 @@ module Api
                      { titre_exemple: I18n.t("#{f}.title_placeholder_#{k}"), lignes: I18n.t("#{f}.items_#{k}"),
                        lignes_aide: I18n.t("#{f}.items_hint_#{k}"), ajouter: I18n.t("#{f}.add_#{k}") }
                    end),
-          liens: { retour: poll.persisted? ? "/app/outils/sondages/#{poll.id}" : "/app/outils/sondages", outils: team_tools_path }
+          liens: { retour: poll.persisted? ? "/app/outils/sondages/#{poll.id}" : "/app/outils/sondages", outils: "/app/outils" }
         }
       end
 
@@ -158,7 +158,7 @@ module Api
           echeance: echeance(poll),
           lien_public: public_poll_url(poll.token),
           gerable: manager?(poll),
-          liens: { modifier: "/app/outils/sondages/#{poll.id}/modifier", outils: team_tools_path },
+          liens: { modifier: "/app/outils/sondages/#{poll.id}/modifier", outils: "/app/outils" },
           suppression: { titre: I18n.t("polls.delete_heading", title: poll.title), impact: I18n.t("polls.delete_impact", count: responses.size) },
           dates: (tableau(poll, responses) if poll.dates?),
           questions: (questions(poll, responses) if poll.questions?),

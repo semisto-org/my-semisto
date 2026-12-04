@@ -128,7 +128,6 @@ class TraitUniqueLintTest < ActiveSupport::TestCase
     "app/views/campfires/files.html.erb"                            => 1,
     "app/views/card_columns/show.html.erb"                          => 2,
     "app/views/cards/show.html.erb"                                 => 1,
-    "app/views/chatbots/index.html.erb"                             => 2,
     "app/views/cloud_links/show.html.erb"                           => 1,
     "app/views/contacts/_detail.html.erb"                           => 1,
     "app/views/contacts/_list.html.erb"                             => 2,

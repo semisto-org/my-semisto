@@ -70,6 +70,14 @@ class ApiMyEventRegistrationFormsTest < ActionDispatch::IntegrationTest
     assert_equal %w[Végé Omni], form.fields.last["options"]
   end
 
+  test "deux champs envoyés avec le même id : le second en reçoit un neuf" do
+    ecrire(fields: [ { id: "f_double01", kind: "short_text", label: "Un" }, { id: "f_double01", kind: "short_text", label: "Deux" } ])
+    assert_response :success
+    ids = @event.recordable.reload.registration_form.fields.map { _1["id"] }
+    assert_equal "f_double01", ids.first
+    assert_equal 2, ids.uniq.size
+  end
+
   test "un bloc sans question, ou un choix sans option : 422 porté par le bloc, rien n'est enregistré" do
     ecrire(fields: [ { kind: "short_text", label: "Ok" }, { kind: "single_choice", label: "", options: [] } ])
     assert_response :unprocessable_content

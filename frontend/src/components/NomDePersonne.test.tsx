@@ -61,6 +61,16 @@ afterEach(() => {
 });
 
 describe("La fiche d'une personne", () => {
+  it("« activité » et « tâches » d'autrui mènent aux écrans React, dans le hub où on l'a croisée", async () => {
+    stub(CAMILLE);
+    const router = rendre();
+    fireEvent.click(screen.getByRole("button", { name: "Camille" }));
+    const fiche = await screen.findByRole("dialog", { name: "Camille Fichier" });
+    fireEvent.click(await within(fiche).findByRole("link", { name: "Les tâches de Camille" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/people/5/tasks"));
+    expect(router.state.location.search).toBe("?hub=3");
+  });
+
   it("le nom ouvre la fiche, lue dans le hub où on la rencontre ; le nom prend le focus ; Échap la ferme et rend le focus", async () => {
     const appels = stub(CAMILLE);
     rendre();
@@ -77,8 +87,8 @@ describe("La fiche d'une personne", () => {
     expect(within(fiche).getByText("14:05 le jeudi, heure locale")).toBeInTheDocument();
     expect(within(fiche).getByTestId("person-card-away-tag")).toHaveTextContent("Absent·e");
     expect(within(fiche).getByTestId("person-card-away")).toHaveTextContent("Absent·eDu 3 déc. au 10 déc.En formation");
-    expect(within(fiche).getByRole("link", { name: "Ce que Camille a fait récemment" })).toHaveAttribute("href", "/reports/activity?person_id=5");
-    expect(within(fiche).getByRole("link", { name: "Les tâches de Camille" })).toHaveAttribute("href", "/reports/assignments?person_id=5");
+    expect(within(fiche).getByRole("link", { name: "Ce que Camille a fait récemment" })).toHaveAttribute("href", "/people/5/activity?hub=3");
+    expect(within(fiche).getByRole("link", { name: "Les tâches de Camille" })).toHaveAttribute("href", "/people/5/tasks?hub=3");
     expect(within(fiche).getByRole("link", { name: "Les fichiers partagés par Camille" })).toHaveAttribute("href", "/everything/files?person=5");
     expect(within(fiche).queryByRole("link", { name: "Modifier mon profil" })).toBeNull();
 

@@ -49,7 +49,7 @@ class ApiMySondagesTest < ActionDispatch::IntegrationTest
 
     l = lire("sondages")["sondages"]
     assert_equal "2 sondages", l["compte"]
-    assert_equal({ "nouveau" => "/app/outils/sondages/nouveau", "outils" => "/team-tools" }, l["actions"])
+    assert_equal({ "nouveau" => "/app/outils/sondages/nouveau", "outils" => "/app/outils" }, l["actions"])
     assert_equal I18n.t("polls.subtitle"), l["sous_titre"]
     assert_equal [ neuf.id, vieux.id ], l["sondages"].map { |s| s["id"] }
     s = l["sondages"].first
