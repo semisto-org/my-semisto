@@ -23,6 +23,7 @@ const MEETING: MeetingPage = {
   when_label: "Mardi 1 décembre 2026, 9 h 00 à 11 h 00",
   location: "Salle du verger",
   video_url: "https://meet.exemple.org/abc",
+  meeting_link_offer: null,
   notes_html: null,
   cancelled: null,
   meeting_mode: true,

@@ -374,7 +374,8 @@ class OpenapiGenerator
       "/recordings/{id}/meeting_link" => {
         "post" => { "summary" => "Create a Google Meet space and put its link in the event's location (ScheduleEntry only). " \
                                  "Anyone who can see the event; 422 meeting_link_exists when a link is already there " \
-                                 "(pass force=true to replace it); 503 google_meet_unavailable (with a `missing` list) when the " \
+                                 "(force=true replaces it: organizers, the event's creator or a hub admin only, else 403 organizers_only); " \
+                                 "429 rate_limited beyond 10 links in 10 minutes per person; 503 google_meet_unavailable (with a `missing` list) when the " \
                                  "Google OAuth credentials are not configured yet; 502 google_meet_error when Google refuses. " \
                                  "No Google Calendar event is ever created by THIS gesture — pushing the event " \
                                  "to Google Calendar is a separate, opt-in gesture (/recordings/{id}/google_sync)." }
@@ -3464,7 +3465,7 @@ class OpenapiGenerator
       } },
       "/my/meetings/{id}" => { "get" => {
         "summary" => "A meeting page, as the v1 /schedule_entries/{id} screen reads it ({id} = the ScheduleEntry recording). Same guard (openable, 404 when the tool is off in the hub); no side effect. " \
-                     "meeting {id, title, url_v1 (the v1 screen, where the gestures still live), project {id, name, url}, when_label, location, video_url (only while joinable), notes_html, " \
+                     "meeting {id, title, url_v1 (the v1 screen, where the gestures still live), project {id, name, url}, when_label, location, video_url (only while joinable), meeting_link_offer ({available} when the viewer may get a Google Meet link: no link yet, not cancelled, not ended; null otherwise), notes_html, " \
                      "cancelled {reason, by} or null, meeting_mode, can_organize (organizer AND writes in the project: start, end, hold the agenda), owner_options [{id, name}] (empty unless can_organize), status (upcoming|running|ended, null outside meeting mode), type {id, name, url} or null, previous and next {id, title, date_label, url} " \
                      "(the neighbouring editions of the same type this reader can see), organizers, participants, attendees (names), " \
                      "agenda [{id, kind (point|pause), title, duration_minutes, owner, owner_id, state (current|covered|pause|pending), description_html, note_html}], " \

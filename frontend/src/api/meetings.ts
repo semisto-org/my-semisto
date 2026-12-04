@@ -117,6 +117,9 @@ export type MeetingPage = {
   when_label: string | null;
   location: string | null;
   video_url: string | null;
+  // « Obtenir un lien Google Meet » : offert tant que l'événement n'a pas de
+  // lien (ni annulé, ni terminé) ; `available` dit si Google est branché.
+  meeting_link_offer: { available: boolean } | null;
   notes_html: string | null;
   cancelled: { reason: string | null; by: string | null } | null;
   meeting_mode: boolean;
@@ -231,6 +234,9 @@ function useGesture<V, R = unknown>(meetingId: number, call: (v: V) => Promise<R
 export type PointFields = { kind: "point" | "pause"; title: string; owner_id: number | null; duration_minutes: number | null; description?: string };
 
 export const useStartMeeting = (id: number) => useGesture(id, () => api(`/recordings/${id}/meeting_start`, { method: "POST" }));
+// Le lien de visio est un GESTE, jamais automatique (v1 ISC-821) : Google crée
+// la salle et son adresse rejoint le champ Lieu.
+export const useCreateMeetingLink = (id: number) => useGesture(id, () => api(`/recordings/${id}/meeting_link`, { method: "POST" }));
 export const useEndMeeting = (id: number) => useGesture(id, () => api(`/recordings/${id}/meeting_end`, { method: "POST" }));
 export const useAddPoint = (id: number) =>
   useGesture(id, (f: PointFields) => api<{ agenda_item: { id: number } }>(`/recordings/${id}/agenda_items`, { method: "POST", body: f }));

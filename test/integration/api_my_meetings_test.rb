@@ -442,4 +442,20 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/meetings/#{@rec.id}"
     assert_response :not_found
   end
+
+  test "the Google Meet offer: to anyone who sees the event, only while it has no link and is neither cancelled nor ended" do
+    a_venir = reunion("Réunion d'équipe : décembre", 3.days.from_now, location: "Salle du verger")
+    assert_equal({ "available" => GoogleMeet::Config.available? }, lire(a_venir.id)["meeting_link_offer"],
+                 "a participant who is not an organizer is offered the button")
+
+    a_venir.recordable.update!(location: "Salle du verger · https://meet.google.com/abc-defg-hij")
+    assert_nil lire(a_venir.id)["meeting_link_offer"], "never a second link from the page"
+
+    a_venir.recordable.update!(location: "Salle du verger")
+    Current.set(user: @orga) { a_venir.recordable.cancel!(@orga) }
+    assert_nil lire(a_venir.id)["meeting_link_offer"], "a cancelled event offers no room"
+
+    @entry.update!(location: "Salle du verger", meeting_started_at: 2.days.ago.change(hour: 9), meeting_ended_at: 2.days.ago.change(hour: 11))
+    assert_nil lire["meeting_link_offer"], "nor does a meeting that has ended"
+  end
 end

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
-import { useEndMeeting, useMeeting, useStartMeeting, type MeetingPage } from "../../api/meetings";
+import { useCreateMeetingLink, useEndMeeting, useMeeting, useStartMeeting, type MeetingPage } from "../../api/meetings";
 import { RichText } from "../../components/RichText";
 import { bouton, carte, focus } from "../academy/CadreAcademy";
 import { Breadcrumb, LoadState, UsefulLinks, useFeedback, useRefocus, type Feedback } from "./Common";
@@ -106,16 +106,9 @@ function Page({ m }: { m: MeetingPage }) {
 
       <dl className={`${carte} m-0 grid gap-x-6 gap-y-3 p-5 sm:grid-cols-[max-content_1fr]`} data-testid="meeting-facts">
         {m.when_label && <Fact label="Quand">{m.when_label}</Fact>}
-        {(m.location || m.video_url) && (
+        {(m.location || m.video_url || m.meeting_link_offer) && (
           <Fact label="Lieu">
-            <span className="flex flex-wrap items-center gap-x-3">
-              {m.location}
-              {m.video_url && (
-                <a href={m.video_url} target="_blank" rel="noopener noreferrer" className={`${bouton} bg-brand-600 text-white`}>
-                  Rejoindre<span className="sr-only"> la visio (s'ouvre dans un nouvel onglet)</span>
-                </a>
-              )}
-            </span>
+            <Lieu m={m} feedback={feedback} />
           </Fact>
         )}
         {m.project && (
@@ -169,6 +162,55 @@ function Page({ m }: { m: MeetingPage }) {
       {m.meeting_mode && m.status === "ended" && <MeetingMinutes m={m} feedback={feedback} />}
       <MeetingComments m={m} feedback={feedback} />
     </>
+  );
+}
+
+// The place, the « Rejoindre » button, and, while the event has no video link,
+// « Obtenir un lien Google Meet » (v1 `_details`, ISC-821): open to anyone who
+// sees the event, never automatic. Once Google has made the room, its address
+// joins the place and the focus goes to « Rejoindre ». Google not connected
+// yet: the reason is said in words, and pasting a link in the place still works.
+function Lieu({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
+  const creer = useCreateMeetingLink(m.id);
+  const refocus = useRefocus();
+  const obtenir = () => {
+    if (creer.isPending) return;
+    feedback.clear();
+    creer.mutate(undefined, {
+      onSuccess: () => {
+        feedback.announce("Lien Google Meet créé et posé dans le lieu.");
+        refocus("meeting-join");
+      },
+      onError: feedback.fail,
+    });
+  };
+  const offre = !m.video_url ? m.meeting_link_offer : null;
+  return (
+    <span className="flex min-w-0 flex-col items-start gap-2">
+      {m.location && <span className="[overflow-wrap:anywhere]">{m.location}</span>}
+      {m.video_url && (
+        <a href={m.video_url} target="_blank" rel="noopener noreferrer" data-focus="meeting-join" className={`${bouton} bg-brand-600 text-white`}>
+          Rejoindre<span className="sr-only"> la visio (s'ouvre dans un nouvel onglet)</span>
+        </a>
+      )}
+      {offre?.available && (
+        <button
+          type="button"
+          data-focus="meeting-link"
+          aria-disabled={creer.isPending || undefined}
+          onClick={obtenir}
+          className={`${bouton} border-2 border-brand-600 bg-white text-brand-700 aria-disabled:cursor-wait aria-disabled:opacity-70`}
+          data-testid="meeting-link-create"
+        >
+          {creer.isPending ? "Création du lien…" : "Obtenir un lien Google Meet"}
+        </button>
+      )}
+      {offre && !offre.available && (
+        <span className="text-sm text-loam-600" data-testid="meeting-link-unavailable">
+          Visio Google pas encore branchée : colle ton lien de visio dans le champ Lieu, il s'affichera pareil.
+        </span>
+      )}
+    </span>
   );
 }
 

@@ -88,6 +88,17 @@ module GoogleMeet
     attr_reader :code
   end
 
+  # Le magasin du `rate_limit` de `POST /recordings/:id/meeting_link` : le cache
+  # de l'app (Solid Cache en production), qu'un test remplace par une mémoire
+  # (null_store en test).
+  module Cadence
+    class << self
+      attr_accessor :backend
+
+      def increment(...) = (backend || Rails.cache).increment(...)
+    end
+  end
+
   module_function
 
   # Un espace Meet neuf, au nom du compte Workspace autorisé. Retourne l'URL de
