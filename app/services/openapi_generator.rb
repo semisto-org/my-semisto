@@ -1333,6 +1333,18 @@ class OpenapiGenerator
                      "card columns with total). mis_en_avant (spotlighted recordings: id, title, type), membres (human members, by name).",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/projects/{project_id}/people" => { "get" => {
+        "summary" => "The « Personnes » screen of a project (v1 projects/people#show), resolved like the project home. projet {id, name, " \
+                     "hub_id, access, hq}; membres (humans, by name): id, name, role (admin|member, the project role), createur, moi, " \
+                     "admin_hub (hub admin, said apart from the project role), groupes (linked groups carrying the person), " \
+                     "retrait (null when removable by me, else not_allowed, owner (the creator, never offered to others), last_member, " \
+                     "last_project_admin or carried_by_groups); mes_notifications (my ProjectMembership#notify, null when not a member); " \
+                     "peut_ajouter (I write the project); admin_du_hub (invite by e-mail, " \
+                     "change roles, remove others); candidats [{id, name}] (hub people not in the project, when peut_ajouter); " \
+                     "admins_du_hub [{id, name}] (whom to ask, when I am not one). Gestures: POST /projects/{id}/people, " \
+                     "POST /projects/{id}/invitations, DELETE /projects/{id}/people/{user_id}, PATCH /my/hub/reglages/projets/{id}/members/{user_id}/role, PATCH /projects/{id}/notifications.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/projects/{project_id}/settings" => { "get" => {
         "summary" => "The « Réglages du projet » screen (v1 projects#edit and the ··· toggles), resolved like the project home. " \
                      "Project admins and hub admins only (Project#manageable_by?), 403 project_admins_only otherwise. projet {id, name, " \
