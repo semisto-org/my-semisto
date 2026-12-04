@@ -53,15 +53,26 @@ export function Missions() {
   const category = params.get("category") ?? "";
   const requete = useMissionsMembre(q, category);
   const h1 = useRef<HTMLHeadingElement>(null);
-  useFocusALArrivee(requete.data ? "missions-membre" : null, h1);
   const d = requete.data;
+  // Un premier chargement en échec garde aussi le focus sur la page (le titre).
+  useFocusALArrivee(d ? "missions-membre" : requete.errorUpdateCount > 0 ? "missions-membre-echec" : null, h1);
+  const champ = useRef<HTMLInputElement>(null);
+  // « Effacer » disparaît sous le doigt : le focus revient au champ de recherche.
+  const [rendreLeChamp, setRendreLeChamp] = useState(false);
+  useEffect(() => {
+    if (!rendreLeChamp || q) return;
+    setRendreLeChamp(false);
+    champ.current?.focus();
+  }, [rendreLeChamp, q]);
+  // Chaque recherche envoyée se redit, même quand elle ne change rien.
+  const [envois, setEnvois] = useState(0);
   const [annonce, annoncer] = useAnnouncer();
   const [saisie, setSaisie] = useState(q);
   useEffect(() => setSaisie(q), [q]);
 
   // Le compte des missions à pourvoir se redit quand la recherche ou le
   // chantier change (le titre de la section le porte aussi).
-  const filtre = `${q}|${category}`;
+  const filtre = `${q}|${category}|${envois}`;
   const dernier = useRef<string | null>(null);
   useEffect(() => {
     if (!d || requete.isPlaceholderData) return;
@@ -82,6 +93,7 @@ export function Missions() {
   const chercher = (e: FormEvent) => {
     e.preventDefault();
     naviguer({ q: saisie.trim().slice(0, 100) });
+    setEnvois((n) => n + 1);
   };
 
   if (requete.errorUpdateCount > 0 && !d) {
@@ -111,6 +123,7 @@ export function Missions() {
               </label>
               <input
                 id="missions-q"
+                ref={champ}
                 type="search"
                 value={saisie}
                 maxLength={100}
@@ -122,7 +135,10 @@ export function Missions() {
                 Chercher
               </button>
               {q && (
-                <button type="button" onClick={() => naviguer({ q: "" })} className={`${piluleClaire} ring-0`}>
+                <button type="button" onClick={() => {
+                    naviguer({ q: "" });
+                    setRendreLeChamp(true);
+                  }} className={`${piluleClaire} ring-0`}>
                   Effacer
                 </button>
               )}
@@ -516,7 +532,7 @@ function Idees({ idees, propose }: { idees: Idee[]; propose: string }) {
             <li key={idee.id} className={`${carte} flex min-w-0 items-center gap-3 px-4 py-3`} data-testid="mission-proposal">
               <Soutenir missionId={idee.id} soutien={idee.vote} titre={idee.title} />
               <div className="min-w-0 flex-1">
-                <Link to={`/member/missions/${idee.id}`} className={`font-bold text-loam-900 hover:text-brand-700 [overflow-wrap:anywhere] ${focus}`}>
+                <Link to={`/member/missions/${idee.id}`} className={`inline-flex min-h-11 max-w-full items-center font-bold text-loam-900 hover:text-brand-700 [overflow-wrap:anywhere] ${focus}`}>
                   {idee.title}
                 </Link>
                 <p className="m-0 text-xs text-loam-600">

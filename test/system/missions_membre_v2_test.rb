@@ -27,6 +27,18 @@ class MissionsMembreV2Test < ApplicationSystemTestCase
     assert_no_current_path hubs_path, wait: ATTENTE_SERVEUR
   end
 
+  # La frappe headless se perd par moments (voir `js_fill`) ; un champ React
+  # contrôlé ne lit pas une valeur posée par `value =` : on passe par le
+  # setter natif, puis l'événement `input` que React écoute.
+  def ecrire_dans_react(libelle, texte)
+    page.execute_script(<<~JS, find_field(libelle), texte)
+      const [champ, valeur] = arguments
+      const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(champ), "value").set
+      setter.call(champ, valeur)
+      champ.dispatchEvent(new Event("input", { bubbles: true }))
+    JS
+  end
+
   def deborde? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
 
   test "de la liste à la mission, lever la main avec un mot, puis la baisser" do
@@ -35,19 +47,33 @@ class MissionsMembreV2Test < ApplicationSystemTestCase
     en_mobile(largeur: 390, hauteur: 800) do
       visit "/app/member/missions"
       assert_selector "h1", text: "Food Forest Heroes", wait: ATTENTE_SERVEUR
-      within("[data-testid=missions-open]") { find("a", text: "Tenir la grainothèque").click }
+      # js_click partout : sous l'émulation mobile et une machine chargée, le
+      # clic natif de Selenium se perdait parfois (aucun pointerdown reçu par
+      # la page), comme au changement de hub.
+      within("[data-testid=missions-open]") { js_click("a", text: "Tenir la grainothèque") }
       assert_selector "h1", text: "Tenir la grainothèque", wait: ATTENTE_SERVEUR
       assert_selector "[data-testid=mission-outcome]", text: "Un inventaire par mois"
 
-      fill_in "Ton petit mot (facultatif)", with: "Libre le samedi"
-      click_button "Ça m'intéresse"
+      ecrire_dans_react("Ton petit mot (facultatif)", "Libre le samedi")
+      assert_field "Ton petit mot (facultatif)", with: "Libre le samedi"
+      js_click("button", text: "Ça m'intéresse")
       assert_selector "[data-testid=mission-interest-yours]", wait: ATTENTE_SERVEUR
       attendre_en_base!("la main levée n'a pas été enregistrée") { @mission.interests.find_by(member: @membre)&.note == "Libre le samedi" }
       assert_selector "[data-testid=mission-interest-item]", text: "Libre le samedi"
       screenshot_fullpage "mission-membre"
 
-      click_button "Je retire mon intérêt"
-      within("[data-testid=mission-interest-withdraw-confirm]") { click_button "Je retire mon intérêt" }
+      # « Annuler » rend le focus au bouton qui a ouvert la confirmation.
+      js_click("[data-testid=mission-interest-withdraw]")
+      within("[data-testid=mission-interest-withdraw-confirm]") { js_click("button", text: "Annuler") }
+      # `document.activeElement` plutôt que `:focus`, qui exige que la fenêtre
+      # headless ait elle-même le focus.
+      focus = -> { page.evaluate_script("document.activeElement && document.activeElement.dataset.testid") }
+      limite = Time.now + ATTENTE_SERVEUR
+      sleep 0.05 until focus.call == "mission-interest-withdraw" || Time.now > limite
+      assert_equal "mission-interest-withdraw", focus.call, "« Annuler » n'a pas rendu le focus au bouton"
+
+      js_click("[data-testid=mission-interest-withdraw]")
+      within("[data-testid=mission-interest-withdraw-confirm]") { js_click("button", text: "Je retire mon intérêt") }
       assert_no_selector "[data-testid=mission-interest-yours]", wait: ATTENTE_SERVEUR
       attendre_en_base!("l'intérêt n'a pas été retiré") { !@mission.interests.exists?(member: @membre) }
     end

@@ -123,6 +123,7 @@ describe("Missions de l'Espace Membre", () => {
     await waitFor(() => expect(router.state.location.search).toBe("?q=greffe&category=experience"));
     fireEvent.click(await screen.findByRole("button", { name: "Effacer" }));
     await waitFor(() => expect(router.state.location.search).toBe("?category=experience"));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("searchbox", { name: "Chercher une mission" })));
   });
 
   it("le « +1 » d'une idée est un bouton à bascule, et l'annonce le dit", async () => {
@@ -160,6 +161,7 @@ describe("Missions de l'Espace Membre", () => {
     stub(() => LISTE, { refus: "invalid" });
     renderPage("/member/missions");
     expect(await screen.findByRole("alert")).toHaveTextContent("Impossible de charger les missions.");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1, name: "Food Forest Heroes" })));
     expect(within(screen.getByRole("alert")).queryByRole("button")).toBeNull();
     expect(screen.getByRole("button", { name: "Réessayer" })).toBeInTheDocument();
   });

@@ -22,8 +22,11 @@ export function MissionMembre() {
   const { id = "" } = useParams();
   const requete = useMissionMembre(id);
   const h1 = useRef<HTMLHeadingElement>(null);
-  useFocusALArrivee(requete.data ? `mission-membre-${id}` : null, h1);
   const m = requete.data;
+  // Un premier chargement en échec garde aussi le focus sur la page : un titre
+  // « Mission » le reçoit, au-dessus du refus.
+  const echec = requete.errorUpdateCount > 0 && !m;
+  useFocusALArrivee(m ? `mission-membre-${id}` : echec ? `mission-membre-${id}-echec` : null, h1);
 
   const code = requete.error instanceof ApiError ? requete.error.code : null;
   if (requete.error instanceof ApiError && requete.error.status === 404 && code !== "no_member" && !m) return <Introuvable />;
@@ -41,8 +44,13 @@ export function MissionMembre() {
         )}
       </nav>
 
-      {requete.errorUpdateCount > 0 && !m ? (
-        (refusMembre(code) ?? <Echec quoi="cette mission" relire={() => requete.refetch()} enCours={requete.isFetching} essai={requete.errorUpdateCount} />)
+      {echec ? (
+        <>
+          <h1 ref={h1} tabIndex={-1} className={`m-0 text-[clamp(1.75rem,5vw,2.5rem)] leading-tight focus:outline-none ${serif}`}>
+            Mission
+          </h1>
+          {refusMembre(code) ?? <Echec quoi="cette mission" relire={() => requete.refetch()} enCours={requete.isFetching} essai={requete.errorUpdateCount} />}
+        </>
       ) : !m ? (
         <p role="status" className="m-0 text-loam-600">
           Chargement…
@@ -474,6 +482,14 @@ function Interet({ m, i }: { m: Mission; i: NonNullable<Mission["interest"]> }) 
   const [refus, setRefus] = useState<{ texte: string; n: number } | null>(null);
   const [confirmer, setConfirmer] = useState(false);
   const retirerRef = useRef<HTMLButtonElement>(null);
+  // « Annuler » (ou Échap) fait disparaître la confirmation : le focus revient
+  // au bouton « Je retire mon intérêt », une fois celui-ci remonté.
+  const rendreRetirer = useRef(false);
+  useEffect(() => {
+    if (confirmer || !rendreRetirer.current) return;
+    rendreRetirer.current = false;
+    retirerRef.current?.focus();
+  }, [confirmer]);
   const champRef = useRef<HTMLTextAreaElement>(null);
   const aideId = useId();
   const erreurId = useId();
@@ -547,7 +563,7 @@ function Interet({ m, i }: { m: Mission; i: NonNullable<Mission["interest"]> }) 
               onChange={(e) => setNote(e.target.value)}
               placeholder="Ex. J'adore accueillir des groupes et je suis libre le samedi."
               aria-invalid={trop || undefined}
-              aria-describedby={[i.mine ? null : aideId, trop || refus ? erreurId : null, `${aideId}-compte`].filter(Boolean).join(" ")}
+              aria-describedby={[i.mine ? null : aideId, refus ? erreurId : null, `${aideId}-compte`].filter(Boolean).join(" ")}
               className={`w-full rounded-xl border bg-white px-3 py-2 text-base text-loam-900 ${trop ? "border-danger-600" : "border-loam-200"} ${focus}`}
               data-testid="mission-interest-note"
             />
@@ -567,8 +583,8 @@ function Interet({ m, i }: { m: Mission; i: NonNullable<Mission["interest"]> }) 
                 envoi={geste.isPending}
                 onConfirmer={retirer}
                 onAnnuler={() => {
+                  rendreRetirer.current = true;
                   setConfirmer(false);
-                  retirerRef.current?.focus();
                 }}
                 testId="mission-interest-withdraw-confirm"
               />

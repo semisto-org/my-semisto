@@ -98,6 +98,9 @@ describe("Une mission de l'Espace Membre", () => {
     expect(screen.getByRole("button", { name: "Mettre à jour mon mot" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Je retire mon intérêt" }));
+    fireEvent.click(within(await screen.findByTestId("mission-interest-withdraw-confirm")).getByRole("button", { name: "Annuler" }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("mission-interest-withdraw")));
+    fireEvent.click(screen.getByRole("button", { name: "Je retire mon intérêt" }));
     const confirmation = await screen.findByTestId("mission-interest-withdraw-confirm");
     expect(confirmation).toHaveTextContent("Retirer ton intérêt pour cette mission ?");
     fireEvent.click(within(confirmation).getByRole("button", { name: "Je retire mon intérêt" }));
@@ -154,6 +157,7 @@ describe("Une mission de l'Espace Membre", () => {
     stub(BASE, { statut: 403 });
     renderPage("/member/missions/7");
     expect(await screen.findByTestId("missions-hors-asbl")).toHaveTextContent("réservées aux membres de l'association");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1, name: "Mission" })));
     expect(screen.queryByRole("button", { name: "Réessayer" })).toBeNull();
   });
 });
