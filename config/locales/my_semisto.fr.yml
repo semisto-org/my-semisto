@@ -574,6 +574,7 @@ fr:
         errors:
           invalid_option: Choix de covoiturage invalide.
           empty_message: Écris un message avant d'envoyer.
+          invalid_country: Choisis un pays de la liste.
         email:
           subject: "🚗 Covoiturage · %{activity}"
           heading: "Covoiturage · %{activity}"

@@ -1508,7 +1508,9 @@ class OpenapiGenerator
                      "Same member rules as /my/activities. Requires projecto. Read only. member_activity {id, trainer_space (a path when I only lead it: " \
                      "v1 sends me to the trainer space; nothing else is then given) or null, name, eyebrow, album_url, progress {label, percent} or null, " \
                      "registration {state, label, amounts} or null (registered only), featured session or null, sessions [session] (when more than one), " \
-                     "general_documents [document], documents_empty, participants [{name, email, phone}] or null (only when the activity shares its directory, and never to a Bearer token), " \
+                     "general_documents [document], documents_empty, carpooling {can_act, mine {place, status {key, label, color}, city, postal_code, country}, " \
+                     "options [{key, label, color}], countries [{code, label}], drivers and seekers {title, riders [{id, first_name, place, contactable}]}} or null " \
+                     "(registered only, until the activity is past; riders are anonymised: first name and departure place, never an address), participants [{name, email, phone}] or null (only when the activity shares its directory, and never to a Bearer token), " \
                      "whatsapp_url, v1_href}. Rich text (notes_html, meals_html, accommodation_html) is sanitized like ActionText. A session is {id, index, topic, dates, state, pill {key, label}, notes_html, practical, album_url, documents, feedback}; " \
                      "the featured session is {id, state, eyebrow, countdown, heading, dates, rdv, notes_html, practical, album_url, documents, feedback}. feedback is null " \
                      "(not registered, or a session not started yet), {state: open} or {state: done, rating, would_recommend, comment}. practical is " \
@@ -1529,6 +1531,36 @@ class OpenapiGenerator
             "rating" => { "type" => "integer", "minimum" => 1, "maximum" => 5 },
             "would_recommend" => { "type" => "boolean" },
             "comment" => { "type" => "string", "maxLength" => 5000 }
+          }
+        } } } }
+      } },
+      "/my/activities/{id}/carpooling" => { "patch" => {
+        "summary" => "My trip for the activity's carpooling (v1 MySemisto::CarpoolingController#update): registered members only (404 otherwise). " \
+                     "Writes carpooling (none|seeking|offering, 422 invalid_option otherwise), departure_city, departure_postal_code and departure_country " \
+                     "(BE, FR, LU, NL, DE, CH or empty; 422 invalid_country otherwise) on MY participant. 403 impersonation_refused while impersonating. " \
+                     "Same origin for a session. Returns member_activity (the sheet, read again) and notice.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "content" => { "application/json" => { "schema" => {
+          "type" => "object", "required" => %w[carpooling],
+          "properties" => {
+            "carpooling" => { "type" => "string", "enum" => %w[none seeking offering] },
+            "departure_city" => { "type" => "string", "maxLength" => 100 },
+            "departure_postal_code" => { "type" => "string", "maxLength" => 20 },
+            "departure_country" => { "type" => "string", "enum" => [ "", "BE", "FR", "LU", "NL", "DE", "CH" ] }
+          }
+        } } } }
+      } },
+      "/my/activities/{id}/carpooling/contact" => { "post" => {
+        "summary" => "Anonymous carpooling relay (v1 MySemisto::CarpoolingController#contact): sends my message by e-mail to another participant of the " \
+                     "activity, whose reply comes back to me; no address goes through the API. Registered members only. participant_id is a rider id " \
+                     "of the sheet's carpooling lists; 404 when it is not a participant of this activity, is me, or has no e-mail. 422 empty_message. " \
+                     "403 impersonation_refused while impersonating. Same origin for a session. Returns 202 with notice.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "content" => { "application/json" => { "schema" => {
+          "type" => "object", "required" => %w[participant_id message],
+          "properties" => {
+            "participant_id" => { "type" => "integer" },
+            "message" => { "type" => "string", "maxLength" => 5000 }
           }
         } } } }
       } },

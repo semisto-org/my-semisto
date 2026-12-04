@@ -73,6 +73,27 @@ export type SessionFrise = CorpsSession & {
   pill: { key: "cancelled" | "past" | "next" | "upcoming"; label: string };
 };
 
+export type StatutCovoiturage = "none" | "seeking" | "offering";
+
+export type Passager = { id: number; first_name: string; place: string; contactable: boolean };
+
+// Le covoiturage d'un·e inscrit·e (v1 `academy/_carpooling`) : mon trajet, et
+// les listes anonymisées des autres (prénom et lieu de départ, jamais d'adresse).
+export type Covoiturage = {
+  can_act: boolean;
+  mine: {
+    place: string;
+    status: { key: StatutCovoiturage; label: string; color: string };
+    city: string;
+    postal_code: string;
+    country: string;
+  };
+  options: { key: StatutCovoiturage; label: string; color: string }[];
+  countries: { code: string; label: string }[];
+  drivers: { title: string; riders: Passager[] };
+  seekers: { title: string; riders: Passager[] };
+};
+
 export type FicheActivite = {
   id: number;
   trainer_space: string | null;
@@ -85,6 +106,7 @@ export type FicheActivite = {
   sessions: SessionFrise[];
   general_documents: DocumentActivite[];
   documents_empty: boolean;
+  carpooling: Covoiturage | null;
   participants: { name: string; email: string | null; phone: string | null }[] | null;
   whatsapp_url: string;
   v1_href: string;
@@ -112,5 +134,27 @@ export function useDonnerAvis(activityId: number) {
         body: corps,
       }).then((r) => ({ fiche: r.member_activity, notice: r.notice })),
     onSuccess: ({ fiche }) => client.setQueryData(["my-activity", String(activityId)], fiche),
+  });
+}
+
+// PATCH /api/v1/my/activities/:id/carpooling : mon trajet ; la fiche relue revient.
+export type MonTrajet = { carpooling: StatutCovoiturage; departure_city: string; departure_postal_code: string; departure_country: string };
+
+export function useMonTrajet(activityId: number) {
+  const client = useQueryClient();
+  return useMutation<{ fiche: FicheActivite; notice: string }, Error, MonTrajet>({
+    mutationFn: (corps) =>
+      api<{ member_activity: FicheActivite; notice: string }>(`/my/activities/${activityId}/carpooling`, { method: "PATCH", body: corps }).then((r) => ({
+        fiche: r.member_activity,
+        notice: r.notice,
+      })),
+    onSuccess: ({ fiche }) => client.setQueryData(["my-activity", String(activityId)], fiche),
+  });
+}
+
+// POST /api/v1/my/activities/:id/carpooling/contact : le relais anonyme par e-mail.
+export function useContacterPassager(activityId: number) {
+  return useMutation<string, Error, { participant_id: number; message: string }>({
+    mutationFn: (corps) => api<{ notice: string }>(`/my/activities/${activityId}/carpooling/contact`, { method: "POST", body: corps }).then((r) => r.notice),
   });
 }

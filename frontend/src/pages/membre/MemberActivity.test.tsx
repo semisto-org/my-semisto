@@ -68,6 +68,7 @@ const FICHE: FicheActivite = {
   ],
   general_documents: [doc(1, "Programme")],
   documents_empty: false,
+  carpooling: null,
   participants: [{ name: "Camille Essai", email: "camille@exemple.org", phone: null }],
   whatsapp_url: "https://wa.me/0?text=Bonjour",
   v1_href: "/my/academy/7",
@@ -75,7 +76,7 @@ const FICHE: FicheActivite = {
 
 type Appel = { url: string; method: string; body: unknown };
 
-// Le banc d'un geste : la fiche, puis la réponse au POST de l'avis.
+// Le banc d'un geste : la fiche, puis la réponse à l'écriture (avis, trajet, relais).
 function stubAvis(fiche: FicheActivite, reponse: { status: number; json: unknown }) {
   const appels: Appel[] = [];
   vi.stubGlobal(
@@ -84,8 +85,8 @@ function stubAvis(fiche: FicheActivite, reponse: { status: number; json: unknown
       if (url.endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(ME), { status: 200 }));
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (init?.method === "POST") {
-        appels.push({ url, method: "POST", body: JSON.parse(String(init.body)) });
+      if (init?.method && init.method !== "GET") {
+        appels.push({ url, method: init.method, body: JSON.parse(String(init.body)) });
         return Promise.resolve(new Response(JSON.stringify(reponse.json), { status: reponse.status }));
       }
       return Promise.resolve(new Response(JSON.stringify({ member_activity: structuredClone(fiche) }), { status: 200 }));
@@ -224,6 +225,118 @@ describe("La fiche d'une activité", () => {
     expect((await within(form).findByRole("alert")).textContent).toBe("Tu as déjà laissé un avis pour cette session.");
   });
 
+  const COVOIT: NonNullable<FicheActivite["carpooling"]> = {
+    can_act: true,
+    mine: { place: "Non renseigné", status: { key: "none", label: "Pas de covoiturage", color: "#a89f92" }, city: "", postal_code: "", country: "BE" },
+    options: [
+      { key: "none", label: "Pas de covoiturage", color: "#a89f92" },
+      { key: "offering", label: "Je peux prendre des passagers", color: "#2D6A4F" },
+      { key: "seeking", label: "Je cherche un covoiturage", color: "#EF9B0D" },
+    ],
+    countries: [
+      { code: "BE", label: "Belgique" },
+      { code: "FR", label: "France" },
+    ],
+    drivers: { title: "Conducteur disponible (1)", riders: [{ id: 41, first_name: "Dominique", place: "Namur", contactable: true }] },
+    seekers: { title: "Cherche un covoiturage (1)", riders: [{ id: 42, first_name: "Sacha", place: "Non renseigné", contactable: false }] },
+  };
+
+  it("le covoiturage : mon trajet se modifie, la fiche relue revient, le focus rentre sur « Modifier »", async () => {
+    const avant = { ...FICHE, carpooling: COVOIT };
+    const apres = {
+      ...avant,
+      carpooling: {
+        ...COVOIT,
+        mine: { ...COVOIT.mine, place: "Liège (4000), France", status: COVOIT.options[2]!, city: "Liège", postal_code: "4000", country: "FR" },
+      },
+    };
+    const appels = stubAvis(avant, { status: 200, json: { member_activity: apres, notice: "Ton trajet a été mis à jour." } });
+    renderPage();
+    const section = await screen.findByTestId("activite-covoiturage");
+    expect(within(section).getByRole("heading", { level: 2, name: "Covoiturage" })).toBeTruthy();
+    expect(section.id).toBe("covoiturage");
+    expect(within(section).getByTestId("covoiturage-lieu").textContent).toBe("Non renseigné");
+    const modifier = within(section).getByRole("button", { name: "Modifier mon trajet" });
+    expect(modifier.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(modifier);
+    expect(modifier.getAttribute("aria-expanded")).toBe("true");
+    const form = within(section).getByRole("form", { name: "Mon trajet" });
+    fireEvent.change(within(form).getByLabelText("Ville de départ"), { target: { value: "Liège" } });
+    fireEvent.change(within(form).getByLabelText("Code postal"), { target: { value: "4000" } });
+    fireEvent.change(within(form).getByLabelText("Pays"), { target: { value: "FR" } });
+    fireEvent.click(within(within(form).getByRole("group", { name: "Ma situation" })).getByRole("radio", { name: "Je cherche un covoiturage" }));
+    fireEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+
+    await waitFor(() => expect(within(section).getByTestId("covoiturage-lieu").textContent).toBe("Liège (4000), France"));
+    expect(appels).toEqual([
+      {
+        url: expect.stringMatching(/\/my\/activities\/7\/carpooling$/),
+        method: "PATCH",
+        body: { carpooling: "seeking", departure_city: "Liège", departure_postal_code: "4000", departure_country: "FR" },
+      },
+    ]);
+    expect(within(section).queryByRole("form", { name: "Mon trajet" })).toBeNull();
+    expect(document.activeElement).toBe(modifier);
+    expect(within(section).getByTestId("covoiturage-statut").textContent).toBe("Je cherche un covoiturage");
+    await waitFor(() => expect(within(section).getByTestId("covoiturage-annonce").textContent).toBe("Ton trajet a été mis à jour."));
+  });
+
+  it("le covoiturage : les listes anonymisées et le relais par e-mail", async () => {
+    const appels = stubAvis({ ...FICHE, carpooling: COVOIT }, { status: 202, json: { notice: "Message envoyé" } });
+    renderPage();
+    const section = await screen.findByTestId("activite-covoiturage");
+    const conducteurs = within(section).getByTestId("covoiturage-conducteurs");
+    expect(within(conducteurs).getByRole("heading", { level: 3, name: "Conducteur disponible (1)" })).toBeTruthy();
+    const chercheurs = within(section).getByTestId("covoiturage-chercheurs");
+    expect(chercheurs.textContent).toContain("Sacha");
+    expect(within(chercheurs).queryByRole("button")).toBeNull();
+
+    const contacter = within(conducteurs).getByRole("button", { name: "Contacter Dominique" });
+    expect(contacter.className).toContain("min-h-11");
+    fireEvent.click(contacter);
+    const form = within(conducteurs).getByRole("form", { name: "Message à Dominique" });
+    fireEvent.click(within(form).getByRole("button", { name: "Envoyer" }));
+    expect((await within(form).findByRole("alert")).textContent).toBe("Écris un message avant d'envoyer.");
+    expect(appels).toHaveLength(0);
+    fireEvent.change(within(form).getByLabelText("Ton message à Dominique"), { target: { value: "Je passe par Namur" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Envoyer" }));
+
+    await waitFor(() => expect(within(section).getByTestId("covoiturage-annonce").textContent).toBe("Message envoyé"));
+    expect(appels).toEqual([
+      { url: expect.stringMatching(/\/my\/activities\/7\/carpooling\/contact$/), method: "POST", body: { participant_id: 41, message: "Je passe par Namur" } },
+    ]);
+    expect(within(conducteurs).queryByRole("form")).toBeNull();
+    expect(document.activeElement).toBe(contacter);
+  });
+
+  it("le covoiturage : un refus du serveur se dit ; en prise d'identité, aucun geste", async () => {
+    stubAvis({ ...FICHE, carpooling: COVOIT }, { status: 422, json: { error: { code: "invalid_country", message: "Choisis un pays de la liste." } } });
+    renderPage();
+    const section = await screen.findByTestId("activite-covoiturage");
+    fireEvent.click(within(section).getByRole("button", { name: "Modifier mon trajet" }));
+    const form = within(section).getByRole("form", { name: "Mon trajet" });
+    fireEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+    expect((await within(form).findByRole("alert")).textContent).toBe("Choisis un pays de la liste.");
+    cleanup();
+
+    const lecture = {
+      ...COVOIT,
+      can_act: false,
+      drivers: { ...COVOIT.drivers, riders: COVOIT.drivers.riders.map((r) => ({ ...r, contactable: false })) },
+    };
+    stub({ ...FICHE, carpooling: lecture });
+    renderPage();
+    const lue = await screen.findByTestId("activite-covoiturage");
+    expect(within(lue).queryByRole("button")).toBeNull();
+    expect(within(lue).getByTestId("covoiturage-lieu").textContent).toBe("Non renseigné");
+  });
+
+  it("le covoiturage : personne d'autre encore", async () => {
+    stub({ ...FICHE, carpooling: { ...COVOIT, drivers: { ...COVOIT.drivers, riders: [] }, seekers: { ...COVOIT.seekers, riders: [] } } });
+    renderPage();
+    expect((await screen.findByTestId("covoiturage-vide")).textContent).toBe("Aucun autre participant n'a encore renseigné ses infos de covoiturage.");
+  });
+
   it("sans session, sans document, sans inscription : rien que l'essentiel", async () => {
     stub({
       ...FICHE,
@@ -236,12 +349,14 @@ describe("La fiche d'une activité", () => {
       participants: null,
       album_url: null,
     });
+    // carpooling: null (non inscrit·e, ou activité passée) : pas de section.
     renderPage();
     expect((await screen.findByTestId("activite-sans-documents")).textContent).toBe("Aucun document disponible pour le moment.");
     expect(screen.queryByTestId("activite-vedette")).toBeNull();
     expect(screen.queryByTestId("activite-frise")).toBeNull();
     expect(screen.queryByTestId("activite-inscription")).toBeNull();
     expect(screen.queryByTestId("activite-participants")).toBeNull();
+    expect(screen.queryByTestId("activite-covoiturage")).toBeNull();
     expect(screen.queryByRole("progressbar")).toBeNull();
   });
 
