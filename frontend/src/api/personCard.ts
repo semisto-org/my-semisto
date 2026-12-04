@@ -8,6 +8,7 @@ export type FichePersonne = {
   id: number;
   name: string;
   display_name: string;
+  avatar_url: string | null;
   me: boolean;
   role: string | null;
   groups: string[];

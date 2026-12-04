@@ -10,6 +10,7 @@ const CAMILLE: FichePersonne = {
   id: 5,
   name: "Camille Fichier",
   display_name: "Camille",
+  avatar_url: null,
   me: false,
   role: "Membre",
   groups: ["Pépinière", "Design"],
@@ -74,6 +75,7 @@ describe("La fiche d'une personne", () => {
     expect(within(fiche).getByText("Membre")).toBeInTheDocument();
     expect(within(fiche).getByText("Pépinière · Design")).toBeInTheDocument();
     expect(within(fiche).getByText("14:05 le jeudi, heure locale")).toBeInTheDocument();
+    expect(within(fiche).getByTestId("person-card-away-tag")).toHaveTextContent("Absent·e");
     expect(within(fiche).getByTestId("person-card-away")).toHaveTextContent("Absent·eDu 3 déc. au 10 déc.En formation");
     expect(within(fiche).getByRole("link", { name: "Ce que Camille a fait récemment" })).toHaveAttribute("href", "/reports/activity?person_id=5");
     expect(within(fiche).getByRole("link", { name: "Les tâches de Camille" })).toHaveAttribute("href", "/reports/assignments?person_id=5");
@@ -84,6 +86,18 @@ describe("La fiche d'une personne", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(nom).toHaveFocus();
     expect(nom).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("l'avatar envoyé remplace les initiales ; le focus est posé une fois à l'ouverture, pas repris à l'arrivée de la fiche", async () => {
+    stub({ ...CAMILLE, avatar_url: "/rails/active_storage/representations/avatar.png" });
+    rendre();
+    fireEvent.click(screen.getByRole("button", { name: "Camille" }));
+    const fiche = screen.getByRole("dialog");
+    // La fiche n'est pas encore là : on part vers « Fermer » avant qu'elle arrive.
+    const fermer = within(fiche).getByRole("button", { name: "Fermer" });
+    fermer.focus();
+    expect(await within(fiche).findByTestId("person-card-avatar")).toHaveAttribute("src", "/rails/active_storage/representations/avatar.png");
+    expect(fermer).toHaveFocus();
   });
 
   it("« Envoyer un message » ouvre la conversation directe dans le hub de la fiche", async () => {
@@ -117,7 +131,7 @@ describe("La fiche d'une personne", () => {
     expect(within(fiche).getByRole("link", { name: "Mes tâches" })).toHaveAttribute("href", "/taches");
     expect(within(fiche).getByRole("link", { name: "Mes fichiers partagés" })).toHaveAttribute("href", "/everything/files?person=1");
     expect(within(fiche).getByRole("link", { name: "Modifier mon profil" })).toHaveAttribute("href", "/account");
-    expect(within(fiche).getByRole("link", { name: "Signaler une absence" })).toHaveAttribute("href", "/account/preferences");
+    expect(within(fiche).getByRole("link", { name: "Signaler une absence" })).toHaveAttribute("href", "/account/preferences#absence");
   });
 
   it("hors du hub : la fiche le dit ; « Fermer » et un clic ailleurs la ferment", async () => {

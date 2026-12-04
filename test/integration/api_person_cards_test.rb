@@ -37,6 +37,12 @@ class ApiPersonCardsTest < ActionDispatch::IntegrationTest
     assert_equal "Absent·e", c.dig("away", "title")
     assert_equal "En formation", c.dig("away", "message")
     assert_equal true, c["pingable"]
+    assert_nil c["avatar_url"]
+  end
+
+  test "l'avatar envoyé voyage, comme dans la fiche v1" do
+    @autre.avatar.attach(io: File.open(Rails.root.join("test/fixtures/files/avatar.png")), filename: "avatar.png", content_type: "image/png")
+    assert_match %r{\A/rails/active_storage/}, carte(@autre)["avatar_url"]
   end
 
   test "ma fiche : admin, pas de ping, pas d'heure locale sans fuseau, pas d'absence" do

@@ -1268,7 +1268,7 @@ class OpenapiGenerator
         } } } }
       } },
       "/people/{id}/card" => { "get" => {
-        "summary" => "The card of a member of the current hub (v1 people/:id/card): id, name, display_name, me, role (the hub " \
+        "summary" => "The card of a member of the current hub (v1 people/:id/card): id, name, display_name, avatar_url (null without an uploaded avatar), me, role (the hub " \
                      "role, translated), groups (the hub's), local_time (null without a time zone), away (null unless current or " \
                      "upcoming; else {current, title, dates, message}), pingable. 404 for someone outside the hub.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]

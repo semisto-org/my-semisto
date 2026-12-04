@@ -82,16 +82,19 @@ function Fiche({ id, name, hubId, panneau, fermer }: { id: number; name: string;
   const [refusPing, setRefusPing] = useState<string | null>(null);
 
   // Le panneau reste dans l'écran : décalé vers la gauche s'il dépasse à droite.
+  // Le décalage est un `left`, pas un `transform` : Chrome compte la boîte non
+  // transformée dans la largeur de la page, qui se mettait à défiler à 320 px.
   useLayoutEffect(() => {
     const r = boite.current?.getBoundingClientRect();
     if (!r) return;
     const depasse = r.right - (document.documentElement.clientWidth - MARGE);
     if (depasse > 0) setDecalage(-Math.min(depasse, Math.max(0, r.left - MARGE)));
   }, []);
-  // Ouvert, le focus va au titre de la fiche (le nom), pour qu'on l'entende.
+  // Ouvert, le focus va au titre de la fiche (le nom), une fois : un
+  // rafraîchissement de la fiche ne le reprend pas.
   useEffect(() => {
     titre.current?.focus();
-  }, [f]);
+  }, []);
 
   const pinger = () => {
     if (ouvrir.isPending) return;
@@ -115,12 +118,24 @@ function Fiche({ id, name, hubId, panneau, fermer }: { id: number; name: string;
       role="dialog"
       aria-labelledby={titreId}
       data-testid="person-card"
-      style={decalage ? { transform: `translateX(${decalage}px)` } : undefined}
+      style={decalage ? { left: `${decalage}px` } : undefined}
       className="absolute left-0 top-full z-50 mt-2 block w-[18.5rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl bg-brand-600 text-left text-white shadow-xl ring-1 ring-black/10"
     >
       <div className="flex flex-col items-center px-5 pb-4 pt-6 text-center">
-        <span aria-hidden="true">
-          <Avatar name={f?.name ?? name} size={96} />
+        <span aria-hidden="true" className="relative inline-block">
+          {f?.avatar_url ? (
+            <img src={f.avatar_url} alt="" className="h-24 w-24 rounded-full object-cover ring-2 ring-white/70" data-testid="person-card-avatar" />
+          ) : (
+            <Avatar name={f?.name ?? name} size={96} />
+          )}
+          {f?.away?.current && (
+            <span
+              className="absolute inset-x-0 bottom-3 mx-auto w-fit rounded bg-humus-300 px-2 text-xs font-extrabold uppercase tracking-wide text-loam-900"
+              data-testid="person-card-away-tag"
+            >
+              {f.away.title}
+            </span>
+          )}
         </span>
         {f?.role && <span className="mt-2 rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-bold text-brand-700">{f.role}</span>}
         <p ref={titre} id={titreId} tabIndex={-1} className="m-0 mt-3 text-xl font-bold leading-tight [overflow-wrap:anywhere] focus:outline-none">
@@ -201,7 +216,7 @@ function Fiche({ id, name, hubId, panneau, fermer }: { id: number; name: string;
                 </Link>
               </li>
               <li>
-                <Link to="/account/preferences" className={action}>
+                <Link to="/account/preferences#absence" className={action}>
                   {f.away ? "Modifier mon absence" : "Signaler une absence"}
                 </Link>
               </li>

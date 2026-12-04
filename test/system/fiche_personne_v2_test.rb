@@ -3,7 +3,8 @@ require "application_system_test_case"
 # v2, la fiche d'une personne dans un vrai navigateur : sur « Les personnes du
 # projet », le nom ouvre la fiche (rôle, heure locale, absence) ; Échap la
 # ferme et rend le focus au nom ; ouverte, elle ne fait déborder la page ni à
-# 1280, ni à 390, ni à 320 px.
+# 1280, ni à 390, ni à 320 px, y compris ouverte plus bas dans la liste,
+# page défilée ; le nom est une cible de 44 px.
 class FichePersonneV2Test < ApplicationSystemTestCase
   setup do
     @moi = users(:one)
@@ -15,6 +16,15 @@ class FichePersonneV2Test < ApplicationSystemTestCase
     Current.set(user: @moi, hub: @hub) do
       @projet = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @moi)
       [ @moi, @autre ].each { |u| @projet.project_memberships.find_or_create_by!(user: u) }
+    end
+    # Une liste assez longue pour que la dernière personne demande de défiler.
+    @dernier = nil
+    8.times do |i|
+      u = User.create!(email_address: "membre-fiche-#{i}@exemple.org", password: "secret123!",
+                       first_name: "Zoé#{i}", last_name: "Durand-Lavallée-Fictive")
+      Membership.find_or_create_by!(user: u, hub: @hub)
+      @projet.project_memberships.find_or_create_by!(user: u)
+      @dernier = u
     end
   end
 
@@ -51,6 +61,26 @@ class FichePersonneV2Test < ApplicationSystemTestCase
         assert_no_selector "[data-testid=person-card]", wait: ATTENTE_SERVEUR
         assert focus_sur_le_nom?, "le focus n'est pas revenu au nom"
       end
+    end
+  end
+
+  test "à 320 px, page défilée, la fiche de la dernière personne ne fait pas déborder ; le nom fait 44 px" do
+    sign_in_as @moi
+    bascule_sur_le_hub!
+    en_mobile(largeur: 320, hauteur: 640) do
+      visit "/app/projets/#{@projet.id}/personnes"
+      # La liste entière d'abord : un nom saisi pendant qu'elle se compose peut être remplacé sous le clic.
+      assert_selector "[data-testid=person-name]", count: 10, wait: ATTENTE_SERVEUR
+      nom = find("[data-testid=person-name]", text: "Zoé7")
+      hauteur = page.evaluate_script("document.querySelector('[data-testid=person-name]').getBoundingClientRect().height")
+      assert_operator hauteur, :>=, 44, "le nom n'est pas une cible de 44 px (#{hauteur})"
+      page.execute_script("arguments[0].scrollIntoView({ block: 'center' })", nom)
+      assert_operator page.evaluate_script("window.scrollY"), :>, 0, "la page n'a pas défilé"
+      nom.click
+      assert_selector "[data-testid=person-card]", text: @dernier.full_name, wait: ATTENTE_SERVEUR
+      etat = page.evaluate_script("(() => { const r = document.querySelector('[data-testid=person-card]').getBoundingClientRect(); return [r.left, r.right, document.documentElement.scrollWidth, document.documentElement.clientWidth].join(' ') })()")
+      assert_not deborde?, "la fiche ouverte fait déborder la page défilée à 320 px (#{etat})"
+      screenshot_fullpage "fiche-personne-320-defilee"
     end
   end
 end

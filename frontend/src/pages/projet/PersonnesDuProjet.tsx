@@ -228,7 +228,7 @@ function Membres({ d, annoncer }: Section) {
                     <Avatar name={m.name} size={36} />
                   </span>
                   <span className="min-w-0 flex-1 basis-40 font-bold text-loam-900 [overflow-wrap:anywhere]">
-                    <NomDePersonne id={m.id} name={m.name} hubId={d.projet.hub_id} className="text-loam-900" />
+                    <NomDePersonne id={m.id} name={m.name} hubId={d.projet.hub_id} className="inline-flex min-h-11 items-center text-loam-900" />
                     {m.moi && <span className="font-normal text-loam-600"> (toi)</span>}
                   </span>
                   <span className="flex flex-wrap gap-1.5">

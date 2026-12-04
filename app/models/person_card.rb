@@ -19,6 +19,7 @@ class PersonCard
       id: person.id,
       name: person.full_name,
       display_name: person.display_name,
+      avatar_url: avatar_url,
       me: me,
       role: membership && I18n.t("person_card.roles.#{membership.role}"),
       groups: person.groups.where(hub_id: hub.id).order(:name).pluck(:name),
@@ -29,6 +30,17 @@ class PersonCard
   end
 
   private
+
+  CHEMINS = Rails.application.routes.url_helpers
+
+  # L'avatar envoyé (comme `shared/_avatar` de la v1), sinon nil : l'écran
+  # retombe sur les initiales.
+  def avatar_url
+    return nil unless person.avatar.attached?
+    return CHEMINS.rails_blob_path(person.avatar, only_path: true) unless person.avatar.variable?
+
+    CHEMINS.rails_representation_path(person.avatar_variant, only_path: true)
+  end
 
   def local_time
     zone = ActiveSupport::TimeZone[person.timezone.to_s] if person.timezone.present?

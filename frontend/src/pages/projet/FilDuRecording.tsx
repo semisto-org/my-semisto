@@ -283,7 +283,7 @@ function Commentaire({ c, hubId }: { c: CommentaireDuRecording; hubId: number })
       <div className="min-w-0 flex-1">
         <div className="text-xs text-loam-600 [overflow-wrap:anywhere]">
           {c.auteur?.id ? (
-            <NomDePersonne id={c.auteur.id} name={auteur} hubId={hubId} className="text-loam-800" />
+            <NomDePersonne id={c.auteur.id} name={auteur} hubId={hubId} className="inline-flex min-h-11 items-center text-loam-800" />
           ) : (
             <span className="font-bold text-loam-800">{auteur}</span>
           )}{" "}
