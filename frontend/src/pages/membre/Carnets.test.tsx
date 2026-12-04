@@ -245,6 +245,13 @@ describe("Carnets de l'Espace Membre", () => {
     expect((await screen.findByTestId("carnet-thank-error")).textContent).toBe("Tu as déjà remercié les auteurs de ce carnet.");
   });
 
+  it("la liseuse de son propre carnet n'a pas de pied « Remercier »", async () => {
+    stub({ "/my/notebooks/7": { status: 200, body: { notebook: liseuse({ etat: "sans_auteur", compte: null }) } } });
+    renderPage("/member/notebooks/7");
+    await attendreFocus("heading", { level: 1, name: "La greffe pas à pas" });
+    expect(screen.queryByTestId("carnet-thanks")).toBeNull();
+  });
+
   it("un carnet hors de portée répond « introuvable »", async () => {
     stub({ "/my/notebooks/99": { status: 404, body: { error: { code: "not_found" } } } });
     renderPage("/member/notebooks/99");

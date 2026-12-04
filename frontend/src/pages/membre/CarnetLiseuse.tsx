@@ -225,7 +225,8 @@ function PiedMerci({ c }: { c: Liseuse }) {
     if (annonce && m.etat === "fait") fait.current?.focus();
   }, [annonce, m.etat]);
 
-  if (m.etat === "sans_auteur" && !m.compte) return null;
+  // Sans co-auteur à remercier, pas de pied du tout, compteur compris (comme la v1).
+  if (m.etat === "sans_auteur") return null;
   const motServeur = remercier.error instanceof ApiError ? (remercier.error.details.error as { message?: string } | undefined)?.message : undefined;
   const erreur = remercier.isError ? (motServeur ?? "Le merci n'a pas pu partir. Réessaie dans un instant.") : "";
 

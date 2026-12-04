@@ -36,7 +36,7 @@ export type Carnets = {
 };
 
 export type Merci =
-  | { etat: "sans_auteur"; compte: string | null }
+  | { etat: "sans_auteur"; compte: null }
   | { etat: "fait" | "indisponible"; compte: string | null; texte: string }
   | { etat: "sans_portefeuille"; compte: string | null; texte: string; portefeuille: string }
   | { etat: "ouvert"; compte: string | null; invite: string; bouton: string; confirmer: string; aide: string };

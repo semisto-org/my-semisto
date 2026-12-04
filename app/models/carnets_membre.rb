@@ -91,9 +91,11 @@ class CarnetsMembre
   #          fait, sans_portefeuille, indisponible, ouvert.
   def merci(carnet)
     autres = carnet.authors.reject { _1.id == member.id }
+    # Comme la v1 (`unless @thank_authors.nil?`) : sans co-auteur à remercier, pas de pied du tout, compteur compris.
+    return { etat: "sans_auteur", compte: nil } if autres.empty?
+
     nombre = carnet.thanks.count
     compte = nombre.positive? ? I18n.t("carnets.thanks.count", count: nombre) : nil
-    return { etat: "sans_auteur", compte: compte } if autres.empty?
 
     prenoms = ->(membres) { membres.map { CarnetThank.first_name(_1) }.to_sentence }
     fait = carnet.thanks.find_by(member: member)

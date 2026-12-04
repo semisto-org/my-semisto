@@ -140,8 +140,9 @@ class ApiMyNotebooksTest < ActionDispatch::IntegrationTest
     assert_equal avant, SemosAccount.wallet_of(@member).reload.balance_cents
   end
 
-  test "l'auteur qui lit son propre carnet n'a rien à remercier" do
+  test "l'auteur qui lit son propre carnet n'a rien à remercier, ni compteur à voir" do
     greffe = carnet!("La greffe pas à pas", authors: [ @member ])
+    CarnetThank.create!(carnet: greffe, member: @patrick, amount_cents: 10)
     assert_equal({ "etat" => "sans_auteur", "compte" => nil }, lire("/api/v1/my/notebooks/#{greffe.id}")["merci"])
   end
 
