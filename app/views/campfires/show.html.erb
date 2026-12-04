@@ -49,7 +49,7 @@
   </div>
   <%= link_to t("ui.chat_files_title"), files_campfire_path(@recording),
         class: overflow_menu_item_class, role: "menuitem", data: { testid: "chat-files-link" } %>
-  <%= link_to t("ui.chatbots"), campfire_chatbots_path(@recording),
+  <%= link_to t("ui.chatbots"), "/app/chats/#{@recording.id}/chatbots",
         class: overflow_menu_item_class, role: "menuitem", data: { testid: "chatbots-link" } %>
   <% if salon_supprimable?(@recording) %>
     <%= button_to t("messagerie.supprimer_canal"), campfire_path(@recording), method: :delete,

@@ -224,10 +224,11 @@ class CadreTest < ActionDispatch::IntegrationTest
     sign_in_as @equipier
     post switch_hub_path(@hub)
     get messagerie_path
-    assert_select "[data-testid=cadre] [data-testid=cadre-section-outils] a[data-testid=cadre-outils_equipe][href=?]", team_tools_path
+    # La page « Outils d'équipe » est en React : l'entrée y mène directement.
+    assert_select "[data-testid=cadre] [data-testid=cadre-section-outils] a[data-testid=cadre-outils_equipe][href=?]", "/app/outils"
     assert_select "[data-testid=cadre] a[data-testid=cadre-sondages]", 0
     get team_tools_path
-    assert_select "[data-testid=cadre] a[data-testid=cadre-outils_equipe][aria-current=page]"
+    assert_redirected_to "/app/outils"
     # Les Sondages sont en React : leur adresse v1 y mène.
     get polls_path
     assert_redirected_to "/app/outils/sondages"

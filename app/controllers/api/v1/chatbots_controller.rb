@@ -17,8 +17,15 @@ module Api
       before_action :set_campfire
       before_action :set_chatbot, only: %i[update regenerate destroy]
 
+      # L'écran (`/app/chats/:id/chatbots`, jeton de session) reçoit aussi ce
+      # qu'il affiche comme la v1 : le salon et son projet, et l'URL de webhook
+      # de chaque bot (la v1 la montrait, copiable, à quiconque gère les bots du
+      # salon). Un jeton Bearer garde la liste sans secret.
       def index
-        render json: { chatbots: @campfire.chatbots.order(:created_at).map { |bot| serialize(bot) } }
+        screen = @current_api_token.is_a?(SessionApiToken)
+        json = { chatbots: @campfire.chatbots.order(:created_at).map { |bot| serialize(bot, with_token: screen) } }
+        json[:campfire] = campfire_json if screen
+        render json: json
       end
 
       def create
@@ -48,7 +55,14 @@ module Api
       def set_campfire
         return if performed?
 
-        @campfire = visible_recordings.where(recordable_type: "Campfire").find(params[:recording_id]).recordable
+        @recording = visible_recordings.where(recordable_type: "Campfire").find(params[:recording_id])
+        @campfire = @recording.recordable
+      end
+
+      def campfire_json
+        project = @recording.bucket
+        { id: @recording.id, title: @recording.title, href: campfire_path(@recording),
+          project: { id: project.id, name: project.name, href: "/app/projets/#{project.id}" } }
       end
 
       def set_chatbot
@@ -59,7 +73,10 @@ module Api
 
       def serialize(bot, with_token: false)
         json = { id: bot.id, name: bot.name, service: bot.service, active: bot.active, created_at: bot.created_at }
-        json[:token] = bot.token if with_token
+        if with_token
+          json[:token] = bot.token
+          json[:webhook_url] = chatbot_lines_url(bot.token)
+        end
         json
       end
     end

@@ -311,8 +311,11 @@ class OpenapiGenerator
                           "parameters" => [ rec, id ] }
           },
           "/recordings/{recording_id}/chatbots" => {
-            "get" => { "summary" => "The chatbots of a Campfire (no secrets)", "parameters" => [ rec ] },
-            "post" => { "summary" => "Create a chatbot (name, service). The response carries its inbound-webhook `token` — a SECRET.",
+            "get" => { "summary" => "The chatbots of a Campfire: {chatbots [{id, name, service, active, created_at}]}, no secrets for a Bearer " \
+                                    "token. The screen (session) also gets each bot's token and webhook_url, as the v1 screen showed them to " \
+                                    "whoever manages the room's bots, and campfire {id, title, href, project {id, name, href}}.",
+                       "parameters" => [ rec ] },
+            "post" => { "summary" => "Create a chatbot (name, service). The response carries its inbound-webhook `token` and `webhook_url`, a SECRET.",
                         "parameters" => [ rec, body("name"), body("service") ] }
           },
           "/recordings/{recording_id}/chatbots/{id}" => {
@@ -320,7 +323,7 @@ class OpenapiGenerator
             "delete" => { "summary" => "Delete a chatbot. 204.", "parameters" => [ rec, id ] }
           },
           "/recordings/{recording_id}/chatbots/{id}/regenerate" => {
-            "post" => { "summary" => "Regenerate the chatbot's webhook token (the old one stops working). Returns the new SECRET.",
+            "post" => { "summary" => "Regenerate the chatbot's webhook token (the old one stops working). Returns the new SECRET (token, webhook_url).",
                         "parameters" => [ rec, id ] }
           }
         }
