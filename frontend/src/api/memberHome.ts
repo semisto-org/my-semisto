@@ -1,0 +1,106 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "./client";
+
+// GET /api/v1/my/member_home (app/models/accueil_membre.rb) : l'accueil de
+// l'Espace Membre, « l'accueil vivant » de la v1, pour MA fiche membre, tous
+// hubs (aucun X-Hub-Id). Les phrases qui dépendent des données arrivent déjà
+// écrites, dans les clés i18n de la v1. Montants en centi-Semos.
+
+export type Visage = {
+  id: number;
+  nom: string;
+  prenom: string;
+  initiales: string;
+  couleur: string;
+  avatar_url: string | null;
+  lien: string;
+};
+
+export type Strate = { cle: "canopee" | "arbustes" | "herbacees"; nom: string; detail: string; lien: string };
+
+export type Billet = {
+  activite_id: number;
+  nom: string;
+  jour: string | null;
+  heures: string | null;
+  lieu: string | null;
+  visages: Visage[];
+  autres: number;
+  inscrits: number;
+  compte_a_rebours: string | null;
+  lien: string;
+};
+
+export type Tampon = {
+  cle: string;
+  pole: "academy" | "heroes";
+  titre: string;
+  date: string;
+  annee: number;
+  plante: string;
+  inclinaison: number;
+  a_cueillir: boolean;
+  lien: string | null;
+};
+
+export type Quete =
+  | { etat: "gagnee" }
+  | {
+      etat: "en_cours";
+      faits: number;
+      total: number;
+      pas: { cle: string; titre: string; aide: string; fait: boolean; action: { libelle: string; lien: string } | null }[];
+    };
+
+export type AccueilMembre = {
+  moment: "matin" | "journee" | "soir" | "nuit";
+  scene: {
+    date: string;
+    salut: string;
+    saison: string;
+    prochain: string | null;
+    strates: Strate[];
+    heures_de_jour: number[];
+    mois: number;
+    etoiles: [number, number, number][];
+    racines: { principal: string; details: string[]; carte: boolean };
+  };
+  billets: Billet[];
+  sondages: { id: number; titre: string; jusqu_au: string | null; lien: string }[];
+  invitation_annuaire: boolean;
+  quete: Quete | null;
+  activites: boolean;
+  herbier: { vide: boolean; tampons: Tampon[] };
+  bocal:
+    | { ouvert: false }
+    | { ouvert: true; portefeuille: false }
+    | {
+        ouvert: true;
+        portefeuille: true;
+        solde_cents: number;
+        graines: [number, number, number, number][];
+        lignes: { libelle: string; montant_cents: number }[];
+      };
+  mercis: { de: Visage; a: Visage | null; note: string; mission: { id: number; titre: string; lien: string } }[];
+  nouvelles: { recording_id: number; titre: string; par: string; corps_html: string; longue: boolean; lien: string } | null;
+  nouveaux: (Visage & { ville: string | null })[];
+};
+
+const cle = ["member-home"] as const;
+
+export function useAccueilMembre() {
+  return useQuery<AccueilMembre>({
+    queryKey: cle,
+    queryFn: ({ signal }) => api<{ member_home: AccueilMembre }>("/my/member_home", { signal }).then((r) => r.member_home),
+  });
+}
+
+// « M'ajouter à l'annuaire » ou « Plus tard » : la réponse est l'accueil relu.
+export function useInvitationAnnuaire() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (geste: "join" | "snooze") =>
+      api<{ member_home: AccueilMembre }>(`/my/member_home/directory_${geste}`, { method: "POST" }).then((r) => r.member_home),
+    onSuccess: (accueil) => client.setQueryData(cle, accueil),
+  });
+}
