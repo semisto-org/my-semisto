@@ -182,7 +182,7 @@ export function MemberActivity() {
                 Infos pratiques
               </h2>
               <div className="mt-4">
-                <Pratique p={v.practical} />
+                <Pratique p={v.practical} niveau={3} />
               </div>
             </section>
           )}
@@ -236,23 +236,23 @@ export function MemberActivity() {
             {f.participants.map((p, i) => (
               <li
                 key={i}
-                className="flex flex-wrap gap-x-6 gap-y-1 border-b border-loam-100 px-4 py-3 text-sm last:border-0"
+                className="flex flex-wrap items-center gap-x-6 border-b border-loam-100 px-4 py-1 text-sm last:border-0"
                 data-testid="activite-participant"
               >
-                <span className="min-w-40 font-medium text-loam-800">{p.name}</span>
+                <span className="inline-flex min-h-11 min-w-40 items-center font-medium text-loam-800">{p.name}</span>
                 {p.email ? (
-                  <a href={`mailto:${p.email}`} className={`text-brand-700 underline [overflow-wrap:anywhere] ${focus}`}>
+                  <a href={`mailto:${p.email}`} className={`inline-flex min-h-11 items-center text-brand-700 underline [overflow-wrap:anywhere] ${focus}`}>
                     {p.email}
                   </a>
                 ) : (
-                  <span className="text-loam-500">Email non renseigné</span>
+                  <span className="inline-flex min-h-11 items-center text-loam-600">Email non renseigné</span>
                 )}
                 {p.phone ? (
-                  <a href={`tel:${p.phone}`} className={`text-brand-700 underline ${focus}`}>
+                  <a href={`tel:${p.phone}`} className={`inline-flex min-h-11 items-center text-brand-700 underline ${focus}`}>
                     {p.phone}
                   </a>
                 ) : (
-                  <span className="text-loam-500">Téléphone non renseigné</span>
+                  <span className="inline-flex min-h-11 items-center text-loam-600">Téléphone non renseigné</span>
                 )}
               </li>
             ))}
@@ -284,17 +284,19 @@ function Ligne({ s }: { s: SessionFrise }) {
           {s.index}
         </span>
         <span className="min-w-0 flex-1">
-          <span className={`block font-medium [overflow-wrap:anywhere] ${s.state === "cancelled" ? "text-loam-500 line-through" : "text-loam-800"}`}>
-            <span className="sr-only">Session {s.index} : </span>
+          {/* Le sujet est un titre sous « Toutes les sessions » : les notes de la ligne descendent en dessous. */}
+          <h3 className={`m-0 text-base font-medium [overflow-wrap:anywhere] ${s.state === "cancelled" ? "text-loam-500 line-through" : "text-loam-800"}`}>
+            {/* « Session N » se dit déjà quand le sujet manque (le libellé de repli du serveur). */}
+            {s.topic !== `Session ${s.index}` && <span className="sr-only">Session {s.index} : </span>}
             {s.topic}
-          </span>
+          </h3>
           <span className="block text-xs text-loam-600">{s.dates}</span>
         </span>
         <span className={`flex-none rounded-full px-2.5 py-1 text-xs font-medium ${PILULES[s.pill.key]}`}>{s.pill.label}</span>
       </summary>
       <div className="flex flex-col gap-4 border-t border-loam-100 p-4">
         {s.notes_html && <RichText html={s.notes_html} level={4} className="text-sm text-loam-700" />}
-        {s.practical && <Pratique p={s.practical} />}
+        {s.practical && <Pratique p={s.practical} niveau={4} />}
         <Album url={s.album_url} />
         <DocumentsSession documents={s.documents} />
       </div>
@@ -302,7 +304,9 @@ function Ligne({ s }: { s: SessionFrise }) {
   );
 }
 
-function Pratique({ p }: { p: InfosPratiques }) {
+// `niveau` : le niveau des titres écrits dans les repas et l'hébergement,
+// sous la section qui les porte (h2 « Infos pratiques », ou h3 d'une session).
+function Pratique({ p, niveau }: { p: InfosPratiques; niveau: number }) {
   const bloc = (titre: string, contenu: ReactNode) => (
     <div>
       <p className={etiquette}>{titre}</p>
@@ -323,8 +327,8 @@ function Pratique({ p }: { p: InfosPratiques }) {
             ))}
           </ul>,
         )}
-      {p.meals_html && bloc("Repas", <RichText html={p.meals_html} level={4} />)}
-      {p.accommodation_html && bloc("Hébergement", <RichText html={p.accommodation_html} level={4} />)}
+      {p.meals_html && bloc("Repas", <RichText html={p.meals_html} level={niveau} />)}
+      {p.accommodation_html && bloc("Hébergement", <RichText html={p.accommodation_html} level={niveau} />)}
       {p.packing.length > 0 &&
         bloc(
           "Dans ton sac",

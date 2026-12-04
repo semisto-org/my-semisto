@@ -1508,8 +1508,8 @@ class OpenapiGenerator
                      "Same member rules as /my/activities. Requires projecto. Read only. member_activity {id, trainer_space (a path when I only lead it: " \
                      "v1 sends me to the trainer space; nothing else is then given) or null, name, eyebrow, album_url, progress {label, percent} or null, " \
                      "registration {state, label, amounts} or null (registered only), featured session or null, sessions [session] (when more than one), " \
-                     "general_documents [document], documents_empty, participants [{name, email, phone}] or null (when the activity shares its directory), " \
-                     "whatsapp_url, v1_href}. A session is {id, index, topic, dates, state, pill {key, label}, notes_html, practical, album_url, documents}; " \
+                     "general_documents [document], documents_empty, participants [{name, email, phone}] or null (only when the activity shares its directory, and never to a Bearer token), " \
+                     "whatsapp_url, v1_href}. Rich text (notes_html, meals_html, accommodation_html) is sanitized like ActionText. A session is {id, index, topic, dates, state, pill {key, label}, notes_html, practical, album_url, documents}; " \
                      "the featured session is {state, eyebrow, countdown, heading, dates, rdv, notes_html, practical, album_url, documents}. practical is " \
                      "{locations [{name, address}], meals_html, accommodation_html, packing []} or null. A document is {id, name, meta, date, download_url}."
       } },

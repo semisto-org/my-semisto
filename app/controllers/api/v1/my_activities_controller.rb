@@ -24,7 +24,7 @@ module Api
         return render_error("not_a_member", :forbidden) unless impersonation? || member.asbl_member?
         activity = MySemisto::AccessibleActivities.for(member).find(params[:id].to_s[/\A\d+\z/])
         return render_not_found unless activity
-        render json: { member_activity: MemberActivityScreen.new(member, activity).as_json }
+        render json: { member_activity: MemberActivityScreen.new(member, activity, screen: @current_api_token.is_a?(SessionApiToken)).as_json }
       end
 
       private
