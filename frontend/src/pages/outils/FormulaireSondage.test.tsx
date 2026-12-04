@@ -32,7 +32,7 @@ const vierge = (x: Partial<Formulaire> = {}): Formulaire => ({
   id: null, sorte: null, sorte_libelle: null, titre: "", description: "", date_limite: null,
   lignes: [], invites: [], candidats: [{ id: 3, libelle: "Alice Dupont" }, { id: 4, libelle: "Bruno Leroy" }],
   avertissement: null, sortes: SORTES, textes: null,
-  liens: { retour: "/app/outils/sondages", outils: "/team-tools" },
+  liens: { retour: "/app/outils/sondages", outils: "/app/outils" },
   ...x,
 });
 
@@ -48,14 +48,14 @@ const edition = vierge({
   id: 7, sorte: "questions", sorte_libelle: "Réponses libres", textes: TEXTES_QUESTIONS, titre: "Ton avis",
   lignes: [{ id: 21, date: null, debut: "", fin: "", libelle: "Quel thème ?" }], invites: [4],
   avertissement: "Des personnes ont déjà répondu : une date ou une question retirée efface les réponses qui la concernent.",
-  liens: { retour: "/app/outils/sondages/7", outils: "/team-tools" },
+  liens: { retour: "/app/outils/sondages/7", outils: "/app/outils" },
 });
 
 const fiche = (x: Partial<Sondage> = {}): Sondage => ({
   id: 9, titre: "Journée de greffe", sorte: "dates", sorte_libelle: "Trouver une date", ouvert: true, etat_libelle: "Ouvert",
   description: "", reponses: 0, reponses_libelle: "Aucune réponse", echeance: null,
   lien_public: "http://localhost/poll/abc123", gerable: true,
-  liens: { modifier: "/app/outils/sondages/9/modifier", outils: "/team-tools" },
+  liens: { modifier: "/app/outils/sondages/9/modifier", outils: "/app/outils" },
   suppression: { titre: "Supprimer ?", impact: "" },
   dates: { colonnes: [], lignes: [] }, questions: null, invites: [],
   ...x,

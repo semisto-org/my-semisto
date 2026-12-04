@@ -19,8 +19,9 @@ const ENTRIES: Entry[] = [
   { label: "Projets", icon: "projets", to: "/projets" },
   // Le Playbook du hub : le manuel de l'équipe (v1 : « Playbook » dans la barre).
   { label: "Playbook", icon: "playbook", to: "/playbook" },
-  // Les Sondages des Outils d'équipe, ouverts à tout membre (v1 : « Outils d'équipe »).
-  { label: "Sondages", icon: "sondages", to: "/outils/sondages" },
+  // « Outils d'équipe », ouverts à tout membre, comme l'entrée de la barre v1 :
+  // elle reste allumée sur leurs sous-pages (les Sondages).
+  { label: "Outils d'équipe", icon: "sondages", to: "/outils" },
   { label: "Pour toi", icon: "cloche", to: "/notifications" },
 ];
 

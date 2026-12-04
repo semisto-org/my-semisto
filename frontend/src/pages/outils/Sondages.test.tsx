@@ -18,7 +18,7 @@ const me = {
 const LISTE: ListeSondages = {
   compte: "2 sondages",
   sous_titre: "Trouver une date ou recueillir des avis : un lien ouvert, auquel tout le monde peut répondre, avec ou sans compte.",
-  actions: { nouveau: "/app/outils/sondages/nouveau", outils: "/team-tools" },
+  actions: { nouveau: "/app/outils/sondages/nouveau", outils: "/app/outils" },
   sondages: [
     { id: 7, titre: "Journée de greffe", sorte: "dates", sorte_libelle: "Trouver une date", ouvert: true, etat_libelle: "Ouvert",
       lignes_libelle: "2 dates", jusqu_au: "jusqu'au 12 déc.", reponses: 2, reponses_libelle: "2 réponses", url: "/app/outils/sondages/7" },
@@ -31,7 +31,7 @@ const fiche = (x: Partial<Sondage> = {}): Sondage => ({
   id: 7, titre: "Journée de greffe", sorte: "dates", sorte_libelle: "Trouver une date", ouvert: true, etat_libelle: "Ouvert",
   description: "Au verger", reponses: 2, reponses_libelle: "2 réponses", echeance: "jusqu'au 12 décembre 2026",
   lien_public: "http://localhost/poll/abc123", gerable: true,
-  liens: { modifier: "/app/outils/sondages/7/modifier", outils: "/team-tools" },
+  liens: { modifier: "/app/outils/sondages/7/modifier", outils: "/app/outils" },
   suppression: { titre: "Supprimer « Journée de greffe » ?", impact: "Les 2 réponses reçues seront effacées, et le lien partagé ne mènera plus nulle part." },
   dates: {
     colonnes: [
@@ -105,7 +105,7 @@ describe("Outils d'équipe, Sondages", () => {
     const lignes = await screen.findAllByTestId("sondage");
     expect(lignes).toHaveLength(2);
     const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
-    expect(within(ariane).getByRole("link", { name: "Outils d'équipe" })).toHaveAttribute("href", "/team-tools");
+    expect(within(ariane).getByRole("link", { name: "Outils d'équipe" })).toHaveAttribute("href", "/outils");
     expect(within(ariane).getByText("Sondages")).toHaveAttribute("aria-current", "page");
     expect(screen.getByTestId("sondages-compte")).toHaveTextContent("2 sondages");
     expect(screen.getByTestId("nouveau-sondage")).toHaveAttribute("href", "/outils/sondages/nouveau");

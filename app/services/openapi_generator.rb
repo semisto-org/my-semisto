@@ -4025,10 +4025,15 @@ class OpenapiGenerator
                             { "name" => "exercice", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
         }
       },
+      "/my/outils" => { "get" => {
+        "summary" => "« Outils d'équipe » of the current hub (v1 /team-tools): one tile per tool any member uses without an app right. Any " \
+                     "member of the hub (scope projecto). Read only. outils {title, subtitle, tools [{key (polls), title, description, href, " \
+                     "badge (e.g. open polls) or null}]}."
+      } },
       "/my/sondages" => {
         "get" => {
           "summary" => "The polls of the current hub, as the v1 /team-tools/polls screen listed them. Any member of the hub (scope projecto). " \
-                       "compte (sentence), sous_titre, actions {nouveau (v2), outils (v1 url)}, sondages [{id, titre, sorte (dates|questions), sorte_libelle, ouvert, etat_libelle, " \
+                       "compte (sentence), sous_titre, actions {nouveau, outils}, sondages [{id, titre, sorte (dates|questions), sorte_libelle, ouvert, etat_libelle, " \
                        "lignes_libelle, jusqu_au (sentence while open with a deadline, or null), reponses, reponses_libelle, url (v2)}], latest created first."
         },
         "post" => {
