@@ -1,4 +1,14 @@
 class Payment < ApplicationRecord
+  # URL ABSOLUE de la page de paiement (`/pay/:token`) sur l'app principale,
+  # PAS sur l'hôte du portail où /pay est capté par le catch-all. Dérivée de
+  # l'hôte des e-mails, comme les liens des e-mails.
+  def self.page_url(token)
+    host = ActionMailer::Base.default_url_options[:host].to_s.presence || "localhost"
+    scheme = host.start_with?("localhost") ? "http" : "https"
+    port = ActionMailer::Base.default_url_options[:port]
+    "#{scheme}://#{host}#{port ? ":#{port}" : ''}/pay/#{token}"
+  end
+
   # `cancelled` : un lien de paiement retiré par la coordination (un encaissement
   # reçu autrement l'a rendu inutile). Il ne se paie plus (`payable?`).
   STATUSES = %w[pending paid refunded cancelled].freeze

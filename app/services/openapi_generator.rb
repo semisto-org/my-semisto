@@ -1553,6 +1553,23 @@ class OpenapiGenerator
         "summary" => "« Me déconnecter » (v1 DELETE /my/logout): signs out of the member portal and, outside impersonation, closes this " \
                      "browser's app session too. Answers {redirect} (the portal's login page). Screen only: 403 screen_only for a Bearer token."
       } },
+      "/my/membership" => { "get" => {
+        "summary" => "« Mon adhésion » (v1 /my/membership), the third tab of « Mon profil ». Requires projecto. Association members only " \
+                     "(403 not_a_member, except while impersonating); 404 no_member. member_membership {enrollments [{id, hub (named only when " \
+                     "there are several) or null, type (adherent|effectif), type_label, joined_on, effectif_since, fee (the fee's standing, in words), " \
+                     "pay {url, label} or null (the payment page of the pending fee; screen only: always null for a Bearer token), " \
+                     "effectif_request {pending (text) or null} or null (null for an effectif)}], assemblies [{id, date, title, documents, url}] " \
+                     "(the general assemblies of my effectif periods; url opens the portal page), can_request (false while impersonating)}."
+      } },
+      "/my/membership/full_member_request" => { "post" => {
+        "summary" => "Ask to become a full member (membre effectif), decided at the next general assembly: {enrollment_id, motivation (optional)}. " \
+                     "Sends the confirmation e-mail and alerts the hub's admins, as v1. Screen only (403 screen_only for a Bearer token); " \
+                     "403 impersonation_refused while impersonating; 404 not_found for an enrollment that is not mine; 422 already_effectif " \
+                     "or request_pending, with message. Answers {member_membership, notice}.",
+        "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "required" => [ "enrollment_id" ], "properties" => {
+          "enrollment_id" => { "type" => "integer" }, "motivation" => { "type" => "string" }
+        } } } } }
+      } },
       "/my/card" => {
         "get" => {
           "summary" => "« Ma carte de membre » (v1 /my/card). Requires projecto. Association members only (403 not_a_member, except while impersonating); " \
