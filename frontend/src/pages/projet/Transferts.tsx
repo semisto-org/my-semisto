@@ -12,10 +12,12 @@ import {
   type BoiteDuProjet,
   type TransfertDuProjet,
 } from "../../api/projectInbox";
+import { RichText } from "../../components/RichText";
 import { Avatar } from "../../ui/Avatar";
-import { useAnnonceDArrivee } from "./annonceDArrivee";
-import { bouton, boutonSecondaire, focus } from "./ecriture";
-import { Abonnes, Boosts, Commentaires, corpsRiche, dateEtHeure, type Annoncer, type Cible } from "./FilDuRecording";
+import { Echec, echecInitial } from "../../ui/Echec";
+import { useAnnonceDArrivee, useFocusALArrivee } from "./annonceDArrivee";
+import { boutonSecondaire, focus } from "./ecriture";
+import { Abonnes, Boosts, Commentaires, dateEtHeure, type Annoncer, type Cible } from "./FilDuRecording";
 
 // Les « Transferts d'e-mails » d'un projet, d'après la v1 (#47, ISC-21) :
 //   · la boîte (`inboxes/show`) : l'adresse de transfert du projet et son
@@ -34,16 +36,6 @@ function useAnnonce() {
   }, []);
   useEffect(() => () => window.clearTimeout(minuteur.current), []);
   return [annonce, annoncer] as const;
-}
-
-// Arriver sur la page pose le focus sur son titre dès qu'il est là, une fois.
-function useFocusDuTitre(pret: boolean, titre: React.RefObject<HTMLHeadingElement | null>) {
-  const pose = useRef(false);
-  useEffect(() => {
-    if (!pret || pose.current) return;
-    pose.current = true;
-    titre.current?.focus();
-  }, [pret, titre]);
 }
 
 const titreH1 = "m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-loam-900 [overflow-wrap:anywhere] focus:outline-none";
@@ -68,28 +60,10 @@ function Introuvable({ titre, h1, phrase, projetId }: { titre: React.RefObject<H
       </h1>
       <p className="m-0 text-loam-700">
         {phrase}{" "}
-        <Link to={projetId ? `/projets/${projetId}` : "/projets"} className={`font-bold text-brand-700 underline ${focus}`}>
+        <Link to={projetId ? `/projets/${projetId}` : "/projets"} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
           {projetId ? "Revenir au projet" : "Voir les projets"}
         </Link>
       </p>
-    </>
-  );
-}
-
-function Echec({ titre, h1, phrase, relire }: { titre: React.RefObject<HTMLHeadingElement | null>; h1: string; phrase: string; relire: () => Promise<unknown> }) {
-  return (
-    <>
-      <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-brand-600 focus:outline-none">
-        {h1}
-      </h1>
-      <div className="flex flex-wrap items-center gap-3">
-        <p role="alert" className="m-0">
-          {phrase}
-        </p>
-        <button type="button" onClick={() => void relire().finally(() => titre.current?.focus())} className={`${bouton} bg-brand-600 text-white`}>
-          Réessayer
-        </button>
-      </div>
     </>
   );
 }
@@ -109,7 +83,10 @@ export function BoiteDuProjetPage() {
   const [annonce, annoncer] = useAnnonce();
   useAnnonceDArrivee(Boolean(donnees), titre, annoncer);
   const introuvable = !valide || (!donnees && estIntrouvable(requete.error));
-  useFocusDuTitre(Boolean(donnees) || introuvable || requete.isError, titre);
+  const echec = !introuvable && echecInitial(requete);
+  // Le titre prend le focus à l'arrivée, et quand un nouvel essai réussit
+  // (le bouton « Réessayer » s'en va, le focus ne tombe pas sur la page).
+  useFocusALArrivee(donnees ? `boite-${donnees.inbox.id}` : introuvable ? "introuvable" : echec ? "echec" : null, titre);
 
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
@@ -121,8 +98,13 @@ export function BoiteDuProjetPage() {
         <Introuvable titre={titre} h1="Transferts introuvables" phrase="Cette boîte est introuvable, ou tu n'y as pas accès." projetId={valide ? projetId : null} />
       ) : donnees ? (
         <Boite donnees={donnees} titre={titre} annoncer={annoncer} />
-      ) : requete.isError && requete.errorUpdateCount > 0 ? (
-        <Echec titre={titre} h1="Transferts d'e-mails" phrase="Impossible de charger les e-mails transférés." relire={requete.refetch} />
+      ) : echec ? (
+        <>
+          <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-brand-600 focus:outline-none">
+            Transferts d'e-mails
+          </h1>
+          <Echec quoi="les e-mails transférés" requete={requete} testId="inbox-echec" />
+        </>
       ) : (
         <p role="status" className="text-loam-500">
           Chargement des e-mails transférés…
@@ -234,7 +216,8 @@ export function TransfertDuProjetPage() {
   const [texte, setTexte] = useState("");
   useAnnonceDArrivee(Boolean(donnees), titre, annoncer);
   const introuvable = !valide || (!donnees && estIntrouvable(requete.error));
-  useFocusDuTitre(Boolean(donnees) || introuvable || requete.isError, titre);
+  const echec = !introuvable && echecInitial(requete);
+  useFocusALArrivee(donnees ? `transfert-${donnees.forward.id}` : introuvable ? "introuvable" : echec ? "echec" : null, titre);
   const retour = donnees?.inbox ? lienDeLaBoite(projetId, donnees.inbox.id) : valide ? `/projets/${projetId}` : "/projets";
 
   return (
@@ -247,8 +230,13 @@ export function TransfertDuProjetPage() {
         <Introuvable titre={titre} h1="E-mail introuvable" phrase="Cet e-mail transféré est introuvable, ou tu n'y as pas accès." projetId={valide ? projetId : null} />
       ) : donnees ? (
         <Lecteur donnees={donnees} titre={titre} annoncer={annoncer} texte={texte} setTexte={setTexte} />
-      ) : requete.isError && requete.errorUpdateCount > 0 ? (
-        <Echec titre={titre} h1="E-mail transféré" phrase="Impossible de charger l'e-mail." relire={requete.refetch} />
+      ) : echec ? (
+        <>
+          <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-brand-600 focus:outline-none">
+            E-mail transféré
+          </h1>
+          <Echec quoi="l'e-mail" requete={requete} testId="forward-echec" />
+        </>
       ) : (
         <p role="status" className="text-loam-500">
           Chargement de l'e-mail…
@@ -298,7 +286,9 @@ function Lecteur({ donnees, titre, annoncer, texte, setTexte }: PropsLecteur) {
           </p>
         </div>
         {forward.body_html ? (
-          <div className={`${corpsRiche} mt-5`} data-testid="forward-body" dangerouslySetInnerHTML={{ __html: forward.body_html }} />
+          <div className="mt-5 overflow-x-auto">
+            <RichText html={forward.body_html} level={2} className="text-[15px] text-loam-800" data-testid="forward-body" />
+          </div>
         ) : (
           <p className="m-0 mt-5 text-loam-600">Cet e-mail n'a pas de texte.</p>
         )}

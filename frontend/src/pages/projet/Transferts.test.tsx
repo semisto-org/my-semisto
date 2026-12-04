@@ -66,8 +66,14 @@ const TRANSFERT: TransfertDuProjet = {
 
 type Appel = { url: string; method: string; body?: Record<string, unknown>; hub?: string };
 
-function stub({ boite = BOITE, transfert = TRANSFERT, statut = 200 }: { boite?: BoiteDuProjet; transfert?: TransfertDuProjet; statut?: number } = {}) {
+function stub({
+  boite = BOITE,
+  transfert = TRANSFERT,
+  statut = 200,
+  echecs = 0,
+}: { boite?: BoiteDuProjet; transfert?: TransfertDuProjet; statut?: number; echecs?: number } = {}) {
   const appels: Appel[] = [];
+  let restants = echecs;
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
@@ -81,7 +87,13 @@ function stub({ boite = BOITE, transfert = TRANSFERT, statut = 200 }: { boite?: 
       if (sommaire) return sommaire;
       if (statut !== 200) return json({ error: { code: "not_found" } }, statut);
       if (url.includes("/my/projects/7/inboxes/50")) return json({ project_inbox: boite });
-      if (url.includes("/my/projects/7/inbox_forwards/61")) return json({ project_inbox_forward: transfert });
+      if (url.includes("/my/projects/7/inbox_forwards/61")) {
+        if (restants > 0) {
+          restants -= 1;
+          return json({ error: { code: "invalid" } }, 422);
+        }
+        return json({ project_inbox_forward: transfert });
+      }
       if (method === "POST" && url.endsWith("/recordings/61/comments")) return json({ id: 99 }, 201);
       return json({ error: { code: "not_found" } }, 404);
     }),
@@ -176,6 +188,17 @@ describe("Les transferts d'e-mails d'un projet", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Ajouter un commentaire" }), { target: { value: "Vu." } });
     fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
     await waitFor(() => expect(appels.find((a) => a.method === "POST")?.body).toEqual({ body: "<p>Vu.</p>" }));
+  });
+
+  it("un échec de chargement : « Réessayer » garde le focus pendant l'essai, puis le titre le prend quand l'e-mail arrive", async () => {
+    stub({ echecs: 1 });
+    renderPage("/projets/7/forwards/61");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Impossible de charger l'e-mail.");
+    const reessayer = screen.getByRole("button", { name: "Réessayer" });
+    reessayer.focus();
+    fireEvent.click(reessayer);
+    const h1 = await screen.findByRole("heading", { level: 1, name: "Devis haie fruitière" });
+    await waitFor(() => expect(h1).toHaveFocus());
   });
 
   it("introuvable : le titre le dit et prend le focus", async () => {
