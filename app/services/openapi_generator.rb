@@ -1566,6 +1566,33 @@ class OpenapiGenerator
           "properties" => { "subject" => { "type" => "string" }, "body" => { "type" => "string" } }
         } } } }
       } },
+      "/my/experience/{id}/messages/{relay_id}" => {
+        "get" => {
+          "summary" => "The relay thread with ONE registrant of my Semisto Experience activity (v1 ExperienceController#conversation): 404 unless the " \
+                       "activity is mine and the relay belongs to it and is still open (registrant active, not cancelled). Same member rules as " \
+                       "/my/experience. Requires projecto. Read only. experience_conversation {id, activity_id, title, subtitle, back {label, href}, empty, " \
+                       "messages [{id, direction (to_participant|to_trainer), author, date, subject or null, body, attachments (sentence) or null}] " \
+                       "(the last 100, oldest first), form {title, hint, subject_label, body_label, send_label, no_email (sentence when the registrant " \
+                       "has no email) or null}}. No address ever appears.",
+          "parameters" => [
+            { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+            { "name" => "relay_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }
+          ]
+        },
+        "post" => {
+          "summary" => "Write to that registrant through the relay (v1 #write): they get an email without seeing my address. Screen only (403 " \
+                       "screen_only for a token); 403 impersonation_refused while impersonating; 30 per hour per person (429 rate_limited). 422 " \
+                       "no_email or invalid_message {message, fields}. Returns 201 {experience_conversation, notice}.",
+          "parameters" => [
+            { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+            { "name" => "relay_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }
+          ],
+          "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
+            "type" => "object", "required" => %w[body],
+            "properties" => { "subject" => { "type" => "string" }, "body" => { "type" => "string" } }
+          } } } }
+        }
+      },
       "/my/activities" => { "get" => {
         "summary" => "My Academy activities, member side (v1 /my/academy), as MySemisto::AccessibleActivities reads them for MY member record, all hubs: " \
                      "activities I am registered to, that I lead, or that I was granted access to. Association members only (403 not_a_member, except " \

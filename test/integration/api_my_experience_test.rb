@@ -75,7 +75,7 @@ class ApiMyExperienceTest < ActionDispatch::IntegrationTest
     s = body["experience_session"]
     assert_equal 1, s.dig("registrants", "people").size
     assert_match(/Lou/, s.dig("registrants", "people", 0, "name"))
-    assert_match "/my/experience/#{@activity.id}/messages/", s.dig("registrants", "people", 0, "href")
+    assert_match "/app/member/experience/#{@activity.id}/messages/", s.dig("registrants", "people", 0, "href")
     assert_no_match "lou@exemple.org", response.body
     assert_no_match "+32470000000", response.body
     assert_match(/Encore 2 inscriptions/, s.dig("registrants", "below_min"))
@@ -160,6 +160,68 @@ class ApiMyExperienceTest < ActionDispatch::IntegrationTest
     post "/api/v1/my/experience/#{@activity.id}/email", headers: { "Origin" => "http://www.example.com" }, as: :json, params: { subject: "S", body: "B" }
     assert_response :too_many_requests
     assert_equal "Trop d'emails envoyés en une heure : réessaie plus tard.", body.dig("error", "message")
+  end
+
+  test "le fil relais : les messages dans les deux sens, sans aucune adresse ; écrire part par le relais" do
+    enroll("Lou", "lou@exemple.org")
+    get "/api/v1/my/experience/#{@activity.id}"
+    relay_id = body.dig("experience_session", "registrants", "people", 0, "relay_id")
+    relay = ExperienceRelay.find(relay_id)
+    relay.experience_messages.create!(hub: @hub, direction: "to_trainer", subject: "Question", body: "Faut-il des gants ?", attachments_count: 1)
+
+    get "/api/v1/my/experience/#{@activity.id}/messages/#{relay_id}"
+    assert_response :success
+    c = body["experience_conversation"]
+    assert_match(/Lou/, c["title"])
+    assert_equal "/app/member/experience/#{@activity.id}", c.dig("back", "href")
+    m = c["messages"].sole
+    assert_equal [ "to_trainer", "Question", "Faut-il des gants ?" ], m.values_at("direction", "subject", "body")
+    assert_match(/Lou/, m["author"])
+    assert_equal "1 pièce jointe transmise par email", m["attachments"]
+    assert_nil c.dig("form", "no_email")
+    assert_no_match "lou@exemple.org", response.body
+    assert_no_match relay.address, response.body
+
+    assert_enqueued_emails 1 do
+      post "/api/v1/my/experience/#{@activity.id}/messages/#{relay_id}", headers: { "Origin" => "http://www.example.com" }, as: :json,
+           params: { subject: "", body: "Oui, des gants." }
+    end
+    assert_response :created
+    assert_match(/Message envoyé à Lou/, body["notice"])
+    assert_equal [ "to_trainer", "to_participant" ], body.dig("experience_conversation", "messages").map { _1["direction"] }
+    assert_equal "Toi", body.dig("experience_conversation", "messages", 1, "author")
+
+    post "/api/v1/my/experience/#{@activity.id}/messages/#{relay_id}", headers: { "Origin" => "http://www.example.com" }, as: :json,
+         params: { subject: "Gants\r\nBcc: autre@exemple.org", body: "Bis." }
+    assert_equal "Gants Bcc: autre@exemple.org", relay.experience_messages.order(:id).last.subject
+
+    post "/api/v1/my/experience/#{@activity.id}/messages/#{relay_id}", headers: { "Origin" => "http://www.example.com" }, as: :json, params: { body: " " }
+    assert_response :unprocessable_content
+    assert_equal "invalid_message", body.dig("error", "code")
+    assert_includes body.dig("error", "fields"), "body"
+  end
+
+  test "le fil : un inscrit sans e-mail, un relais d'une autre activité, un jeton" do
+    sans = enroll("Sam", nil)
+    get "/api/v1/my/experience/#{@activity.id}"
+    relay_id = body.dig("experience_session", "registrants", "people", 0, "relay_id")
+    get "/api/v1/my/experience/#{@activity.id}/messages/#{relay_id}"
+    assert_match(/pas d'adresse email/, body.dig("experience_conversation", "form", "no_email"))
+    assert_no_enqueued_emails do
+      post "/api/v1/my/experience/#{@activity.id}/messages/#{relay_id}", headers: { "Origin" => "http://www.example.com" }, as: :json, params: { body: "Bonjour" }
+    end
+    assert_equal "no_email", body.dig("error", "code")
+
+    get "/api/v1/my/experience/#{@activity.id}/messages/#{relay_id + 1000}"
+    assert_response :not_found
+    token = ApiToken.create!(user: @user, hub: @hub, name: "outil", scopes: %w[projecto])
+    post "/api/v1/my/experience/#{@activity.id}/messages/#{relay_id}", headers: { "Authorization" => "Bearer #{token.raw_token}" }, as: :json, params: { body: "x" }
+    assert_equal "screen_only", body.dig("error", "code")
+
+    # Un inscrit qui se désiste ferme son fil.
+    sans.recordable.update!(status: "cancelled")
+    get "/api/v1/my/experience/#{@activity.id}/messages/#{relay_id}"
+    assert_response :not_found
   end
 
   test "pas formateur : 404 not_a_trainer ; la session d'un autre formateur : 404" do

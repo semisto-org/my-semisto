@@ -140,7 +140,7 @@ function Inscrits({ s }: { s: SessionExperience }) {
         <ul className="m-0 mt-4 list-none p-0 text-sm text-loam-700">
           {r.people.map((p) => (
             <li key={p.relay_id} className="border-b border-loam-100 last:border-0" data-testid="experience-inscrit">
-              <a href={p.href} className={`group flex min-h-11 items-center justify-between gap-3 py-2 no-underline ${focus}`}>
+              <Link to={p.href.replace(/^\/app/, "")} className={`group flex min-h-11 items-center justify-between gap-3 py-2 no-underline ${focus}`}>
                 <span className="min-w-0">
                   <span className="font-medium text-loam-800 [overflow-wrap:anywhere] group-hover:text-[#B01A19]">{p.name}</span>
                   {p.messages && <span className="text-loam-600"> · {p.messages}</span>}
@@ -150,7 +150,7 @@ function Inscrits({ s }: { s: SessionExperience }) {
                   {p.write}
                   <span className="sr-only"> à {p.name}</span>
                 </span>
-              </a>
+              </Link>
             </li>
           ))}
         </ul>
@@ -169,7 +169,7 @@ function Rentabilite({ p }: { p: NonNullable<SessionExperience["profitability"]>
         {p.title}
       </h2>
       <p className="m-0 mt-1 text-sm text-loam-600">{p.hint}</p>
-      <div tabIndex={0} role="region" aria-labelledby="experience-rentabilite" className={`mt-4 overflow-x-auto rounded-lg ${focus}`}>
+      <div tabIndex={0} role="region" aria-label="Tableau de rentabilité, défilable" className={`mt-4 overflow-x-auto rounded-lg ${focus}`}>
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left text-xs uppercase tracking-[0.1em] text-loam-600">
