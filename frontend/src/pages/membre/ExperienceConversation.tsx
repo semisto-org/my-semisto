@@ -134,6 +134,7 @@ function Ecrire({ f }: { f: FilExperience }) {
 
   const envoyer = async (ev: FormEvent) => {
     ev.preventDefault();
+    if (ecrire.isPending) return;
     if (!corps.trim()) return refuser("Écris un message.", ["body"]);
     setInvalides([]);
     setErreur(null);
@@ -200,7 +201,7 @@ function Ecrire({ f }: { f: FilExperience }) {
             </p>
           )}
           <div>
-            <button ref={envoyerBouton} type="submit" disabled={ecrire.isPending} className={bouton}>
+            <button ref={envoyerBouton} type="submit" aria-disabled={ecrire.isPending || undefined} className={bouton}>
               {form.send_label}
             </button>
           </div>

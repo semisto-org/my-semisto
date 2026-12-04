@@ -175,7 +175,7 @@ describe("Une activité Semisto Experience", () => {
     expect(screen.getByRole("link", { name: "Présences" }).getAttribute("href")).toBe("/my/experience/7/presences");
     expect(screen.getByRole("link", { name: "Ouvrir la page de l'activité" }).getAttribute("href")).toBe("/member/trainer/7");
     // La zone qui défile se nomme et se joint au clavier.
-    const defilable = screen.getAllByRole("region", { name: "Rentabilité de ta session" }).find((r) => r.getAttribute("tabindex") === "0")!;
+    const defilable = screen.getByRole("region", { name: "Tableau de rentabilité, défilable" });
     expect(defilable).toBeTruthy();
     const table = within(defilable).getByRole("table");
     expect(within(table).getByRole("rowheader", { name: "Aujourd'hui, 1 inscrit" })).toBeTruthy();

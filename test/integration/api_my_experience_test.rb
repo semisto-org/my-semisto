@@ -191,6 +191,10 @@ class ApiMyExperienceTest < ActionDispatch::IntegrationTest
     assert_equal [ "to_trainer", "to_participant" ], body.dig("experience_conversation", "messages").map { _1["direction"] }
     assert_equal "Toi", body.dig("experience_conversation", "messages", 1, "author")
 
+    post "/api/v1/my/experience/#{@activity.id}/messages/#{relay_id}", headers: { "Origin" => "http://www.example.com" }, as: :json,
+         params: { subject: "Gants\r\nBcc: autre@exemple.org", body: "Bis." }
+    assert_equal "Gants Bcc: autre@exemple.org", relay.experience_messages.order(:id).last.subject
+
     post "/api/v1/my/experience/#{@activity.id}/messages/#{relay_id}", headers: { "Origin" => "http://www.example.com" }, as: :json, params: { body: " " }
     assert_response :unprocessable_content
     assert_equal "invalid_message", body.dig("error", "code")

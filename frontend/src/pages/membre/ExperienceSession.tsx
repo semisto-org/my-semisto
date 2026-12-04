@@ -169,7 +169,7 @@ function Rentabilite({ p }: { p: NonNullable<SessionExperience["profitability"]>
         {p.title}
       </h2>
       <p className="m-0 mt-1 text-sm text-loam-600">{p.hint}</p>
-      <div tabIndex={0} role="region" aria-labelledby="experience-rentabilite" className={`mt-4 overflow-x-auto rounded-lg ${focus}`}>
+      <div tabIndex={0} role="region" aria-label="Tableau de rentabilité, défilable" className={`mt-4 overflow-x-auto rounded-lg ${focus}`}>
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left text-xs uppercase tracking-[0.1em] text-loam-600">

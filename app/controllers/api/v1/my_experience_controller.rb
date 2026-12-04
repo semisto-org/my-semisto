@@ -70,7 +70,7 @@ module Api
         end
 
         message = @relay.experience_messages.new(hub: @relay.hub, direction: "to_participant",
-                                                 subject: params[:subject].to_s.strip.first(500), body: params[:body].to_s.strip)
+                                                 subject: params[:subject].to_s.squish.first(500), body: params[:body].to_s.strip)
         unless message.save
           return render_error("invalid_message", :unprocessable_content, message: message.errors.full_messages.to_sentence,
                                                                          fields: message.errors.attribute_names.map(&:to_s))
