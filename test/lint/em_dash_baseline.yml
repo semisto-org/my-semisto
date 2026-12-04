@@ -505,7 +505,6 @@ app/views/needle_updates/create.turbo_stream.erb: 1
 app/views/network/hubs/index.html.erb: 7
 app/views/network/hubs/new.html.erb: 1
 app/views/network/hubs/show.html.erb: 2
-app/views/network/impersonations/index.html.erb: 4
 app/views/network/nova_skills/_form.html.erb: 3
 app/views/network/nova_skills/edit.html.erb: 1
 app/views/network/nova_skills/index.html.erb: 3

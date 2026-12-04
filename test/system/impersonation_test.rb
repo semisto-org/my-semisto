@@ -20,19 +20,21 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
 
   test "la surface d'impersonation cherche, et ne liste rien avant qu'on cherche; screenshots" do
     sign_in_as @super
+    # v2 : l'adresse v1 mène à l'écran React (`/app/network/impersonations`).
     visit network_impersonations_path
+    assert_selector "[data-testid=prises-identite-recherche]"
 
     # L'écran nu ne propose PERSONNE : c'est le sens d'ISC-1232.
-    assert_selector "[data-testid=impersonation-search-input]"
-    assert_no_selector "[data-testid=impersonation-candidate]"
+    assert_field "Nom, prénom ou e-mail"
+    assert_no_selector "[data-testid=prise-identite-candidat]"
 
     chercher!("delv")
 
     # Une ligne par (personne, hub), rôle affiché, bouton « Entrer ».
-    assert_selector "[data-testid=impersonation-candidate]", count: 2
-    assert_selector "[data-testid=impersonation-role][data-role=member]"
-    assert_selector "[data-testid=impersonation-role][data-role=admin]"
-    assert_selector "[data-testid=impersonation-enter]", count: 2
+    assert_selector "[data-testid=prise-identite-candidat]", count: 2
+    assert_selector "[data-testid=prise-identite-role][data-role=member]"
+    assert_selector "[data-testid=prise-identite-role][data-role=admin]"
+    assert_selector "[data-testid=prise-identite-entrer]", count: 2
     assert_text "Camille Delvaux"
 
     # À 390 px, rien ne déborde — MESURÉ, pas regardé. La première capture
@@ -42,7 +44,7 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
       assert_equal 390, viewport, "le viewport doit vraiment faire 390 px, sinon la mesure ment"
       debord = page.evaluate_script(<<~JS)
         (() => {
-          const li = document.querySelector('[data-testid=impersonation-candidate]')
+          const li = document.querySelector('[data-testid=prise-identite-candidat]')
           return { ligne: li.scrollWidth - li.clientWidth,
                    document: document.documentElement.scrollWidth - document.documentElement.clientWidth }
         })()
@@ -52,6 +54,34 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
     end
 
     screenshot_fullpage("network-impersonation-recherche")
+  end
+
+  # v2 : le bandeau vit AUSSI dans l'app React. Sans lui, un superadmin entré
+  # dans la peau de quelqu'un ne voyait plus, sur /app, au nom de qui il agissait.
+  test "dans l'app, le bandeau dit pour qui l'on agit, se replie, et « Quitter » rend la session" do
+    sign_in_as @super
+    chercher!("camille.delvaux")
+    js_click "[data-testid=prise-identite-entrer]"
+    assert_selector "[data-testid=impersonation-banner]" # la racine v1, rechargée
+
+    visit "/app/outils/sondages"
+    within "[data-testid=prise-identite-bandeau]" do
+      assert_text "Tu agis en tant que #{@target.display_name}"
+      js_click :button, "Réduire"
+    end
+    assert_selector "[data-testid=prise-identite-languette]"
+    assert_no_selector "[data-testid=prise-identite-bandeau]"
+    # La v1 lit le même état de session : la languette, pas le bandeau complet.
+    visit root_path
+    assert_selector "[data-testid=impersonation-tab]"
+
+    visit "/app/outils/sondages"
+    js_click "[data-testid=prise-identite-languette]"
+    within("[data-testid=prise-identite-bandeau]") { js_click :button, "Quitter" }
+    assert_current_path "/app/network/impersonations"
+    assert_selector "[data-testid=prises-identite-recherche]"
+    assert_no_selector "[data-testid=prise-identite-bandeau]"
+    attendre_en_base!("session encore ouverte") { ImpersonationSession.open.none? }
   end
 
   # ── ISC-1363/1364 (#1321) — L'ÉDITEUR SOUS PRISE D'IDENTITÉ ─────────────────
@@ -181,11 +211,10 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
     # la surface superadmin et on clique « Entrer ». C'est ce que Michael a fait.
     def prendre_lidentite_de_gaetan!
       sign_in_as @super
-      visit network_impersonations_path
-      js_fill "q", "gaetan.impersonne"
-      js_submit "[data-testid=impersonation-search-submit]"
-      assert_selector "[data-testid=impersonation-enter]", count: 1
-      js_click "[data-testid=impersonation-enter]"
+      visit "/app/network/impersonations?q=gaetan.impersonne"
+      assert_selector "[data-testid=prise-identite-entrer]", count: 1
+      js_click "[data-testid=prise-identite-entrer]"
+      # Le serveur a basculé la session ; l'écran recharge la racine v1, bandeau compris.
       assert_selector "[data-testid=impersonation-banner]"
     end
 
@@ -271,8 +300,10 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
   # #696, et la recherche n'y était pour rien. On passe donc par les helpers
   # déterministes du dépôt, écrits pour ça : `js_fill` (qui VÉRIFIE la valeur
   # posée) puis `js_submit` (requestSubmit sur le form du bouton).
+  # v2 : la recherche vit dans l'adresse de l'écran React (`?q=`), le même
+  # chemin que le formulaire ; la saisie au clavier se perd sur ce banc.
   def chercher!(motif)
-    js_fill "q", motif
-    js_submit "[data-testid=impersonation-search-submit]"
+    visit "/app/network/impersonations?#{{ q: motif }.to_query}"
+    assert_selector "[data-testid=prises-identite-recherche]"
   end
 end

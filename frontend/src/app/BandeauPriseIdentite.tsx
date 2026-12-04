@@ -1,0 +1,104 @@
+import { useEffect, useRef, useState } from "react";
+import { ApiError } from "../api/client";
+import type { Me } from "../api/me";
+import { useBasculerBandeau, useQuitterPriseIdentite } from "../api/network";
+import { useAlertText } from "../lib/announce";
+
+// ISC-239/240 (#131) : LE BANDEAU PERMANENT DE LA PRISE D'IDENTITÉ, dans l'app
+// (v1 `shared/_impersonation_banner`). Tant qu'on agit au nom d'un autre, chaque
+// écran le dit : pour qui, dans quel hub, et « Quitter ». Comme en v1 (ISC-1364),
+// il se REPLIE en languette sans jamais disparaître, et l'état est celui de la
+// session, partagé avec les écrans v1. Quitter demande au serveur de rendre la
+// session d'origine, puis l'écran recharge l'adresse qu'il rend.
+
+const pastille =
+  "inline-flex min-h-11 flex-none items-center justify-center rounded-full px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-amber-900";
+
+export function BandeauPriseIdentite({ prise }: { prise: NonNullable<Me["impersonation"]> }) {
+  const quitter = useQuitterPriseIdentite();
+  const basculer = useBasculerBandeau();
+  const [erreur, setErreur, erreurN] = useAlertText();
+  const reduire = useRef<HTMLButtonElement>(null);
+  const languette = useRef<HTMLButtonElement>(null);
+  // Après une bascule, le focus suit le bouton qui remplace celui qu'on vient d'utiliser.
+  const [suivre, setSuivre] = useState(false);
+
+  useEffect(() => {
+    if (!suivre) return;
+    setSuivre(false);
+    (prise.collapsed ? languette : reduire).current?.focus();
+  }, [prise.collapsed, suivre]);
+
+  const sortir = () => {
+    if (quitter.isPending) return;
+    setErreur(null);
+    quitter.mutate(undefined, {
+      onSuccess: (r) => window.location.assign(r.redirect),
+      onError: (err) =>
+        // Plus de prise d'identité en cours (fermée ailleurs) : on recharge, il n'y a rien à quitter.
+        err instanceof ApiError && err.code === "not_impersonating" ? window.location.assign("/app") : setErreur("La sortie n'a pas abouti : réessaie."),
+    });
+  };
+
+  const replier = () => {
+    if (basculer.isPending) return;
+    basculer.mutate(undefined, { onSuccess: () => setSuivre(true) });
+  };
+
+  if (prise.collapsed) {
+    return (
+      <div className="fixed left-1/2 top-0 z-30 -translate-x-1/2 print:hidden">
+        <button
+          ref={languette}
+          type="button"
+          onClick={replier}
+          aria-disabled={basculer.isPending || undefined}
+          aria-label={`Rouvrir le bandeau de prise d'identité : tu agis en tant que ${prise.target_name}`}
+          className="flex min-h-11 max-w-[14rem] items-center gap-1.5 rounded-b-xl border border-t-0 border-amber-300 bg-amber-100 px-3 text-xs font-bold text-amber-900 focus-visible:outline-2 focus-visible:outline-amber-900"
+          data-testid="prise-identite-languette"
+        >
+          <span className="truncate">{prise.target_name}</span>
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="sticky top-0 z-20 -mx-4 -mt-6 mb-6 border-b border-amber-300 bg-amber-100 text-amber-900 md:mx-0 md:mt-0 md:rounded-b-2xl md:border-x print:hidden"
+      data-testid="prise-identite-bandeau"
+    >
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 text-sm">
+        <p role="status" className="m-0 min-w-0 flex-1">
+          Tu agis en tant que <strong>{prise.target_name}</strong> · <span className="font-medium">{prise.hub_name}</span>
+        </p>
+        <span className="flex flex-none items-center gap-2">
+          <button
+            ref={reduire}
+            type="button"
+            onClick={replier}
+            aria-disabled={basculer.isPending || undefined}
+            title="Réduire le bandeau en languette"
+            className={`${pastille} border border-amber-300 bg-amber-50 text-amber-900`}
+          >
+            Réduire
+          </button>
+          <button
+            type="button"
+            onClick={sortir}
+            aria-disabled={quitter.isPending || undefined}
+            className={`${pastille} bg-amber-900 text-amber-50 aria-disabled:cursor-wait`}
+            data-testid="prise-identite-quitter"
+          >
+            {quitter.isPending ? "Sortie…" : "Quitter"}
+          </button>
+        </span>
+      </div>
+      {erreur && (
+        <p key={erreurN} role="alert" className="m-0 px-4 pb-2 text-sm font-semibold text-red-800">
+          {erreur}
+        </p>
+      )}
+    </div>
+  );
+}

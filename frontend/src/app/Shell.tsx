@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { useMe } from "../api/me";
 import { Avatar } from "../ui/Avatar";
 import { Icon, type IconName } from "../ui/Icon";
+import { BandeauPriseIdentite } from "./BandeauPriseIdentite";
 import { AnnonceEcritEntree, EntreeMessagerie, PanneauMessagerie, useBarreMessagerie } from "../pages/messagerie/PanneauMessagerie";
 
 // Les écrans pas encore refaits en React ouvrent la v1 (rechargement complet) :
@@ -32,6 +33,8 @@ const FINANCES: Entry = { label: "Finances", icon: "finances", to: "/finances" }
 
 // Contacts, de même, à qui a la lentille `contacto` dans ce hub.
 const CONTACTS: Entry = { label: "Contacts", icon: "contacts", to: "/contacts" };
+// « Prendre l'identité » : aux seuls superadmins (v1 : le menu de saut).
+const PRISE_IDENTITE: Entry = { label: "Prendre l'identité", icon: "espaceMembre", to: "/network/impersonations" };
 
 // « Espace membre » : comme l'interrupteur « Membre / Hub » du bas de la barre
 // v1, seulement pour qui a une porte sur le portail membre (`me.espace_membre`).
@@ -77,6 +80,7 @@ export function Shell() {
     ...(me.data?.grants.includes("administratio") ? [ADMINISTRATIF] : []),
     ...(me.data?.grants.includes("financio") ? [FINANCES] : []),
     ...(me.data?.grants.includes("contacto") ? [CONTACTS] : []),
+    ...(me.data?.superadmin ? [PRISE_IDENTITE] : []),
   ];
   const entrees = [...ENTRIES.slice(0, 8), ...lentilles, ...ENTRIES.slice(8)];
 
@@ -160,6 +164,7 @@ export function Shell() {
       </nav>
 
       <main data-shell-fond="" id="contenu" tabIndex={-1} className={`w-full px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-6 md:pl-28 md:pr-10 ${barre.ouvert ? "lg:pr-[28.5rem]" : ""}`}>
+        {me.data?.impersonation && <BandeauPriseIdentite prise={me.data.impersonation} />}
         <MessageDeNavigation />
         <Outlet />
       </main>

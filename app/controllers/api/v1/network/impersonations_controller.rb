@@ -1,0 +1,108 @@
+module Api
+  module V1
+    module Network
+      # v2 : « Prendre l'identité d'un utilisateur » (v1 `/network/impersonations`,
+      # `Network::ImpersonationsController`), pour l'écran React
+      # `/app/network/impersonations`.
+      #
+      #   GET  /network/impersonations?q=  → sessions en cours, recherche, journal
+      #   POST /network/impersonations     → démarre (user_id, hub_id) → { redirect, message }
+      #
+      # Superadmin seulement, scope `network` (garde de `Network::BaseController`).
+      # Le démarrage est un geste de l'écran (403 `screen_only` pour un jeton
+      # Bearer) : il bascule les cookies de session de CE navigateur, par le même
+      # code serveur que la v1 (`ImpersonationGestures#start_impersonation!`). Les
+      # refus sont ceux de la v1, écrits une fois sur le modèle
+      # (`ImpersonationSession.refus`) ; l'empilement (#892) est un 409.
+      class ImpersonationsController < BaseController
+        include ImpersonationGestures
+
+        # ISC-1232 : on cherche, et on borne ce qu'on rend.
+        RESULTS_MAX = 50
+        JOURNAL_MAX = 50
+
+        before_action :require_screen!, only: :create
+
+        def index
+          query = params[:q].to_s.strip
+          found = query.present? ? search(query) : []
+          stale = ImpersonationSession.stale.pluck(:id).to_set
+          render json: {
+            impersonations: {
+              open: ImpersonationSession.open.recent.includes(:superadmin, :target_user, :hub).map { |imp|
+                session_json(imp).merge(stale: stale.include?(imp.id))
+              },
+              query: query,
+              results: found.first(RESULTS_MAX).map { |m| candidate_json(m) },
+              # Une ligne de plus que le plafond : c'est ce qui permet de DIRE que
+              # la recherche déborde, au lieu de laisser croire au compte.
+              truncated: found.size > RESULTS_MAX,
+              results_max: RESULTS_MAX,
+              journal: ImpersonationSession.closed.recent.includes(:superadmin, :target_user, :hub).limit(JOURNAL_MAX).map { |imp|
+                session_json(imp).merge(
+                  ended_at: imp.ended_at.iso8601,
+                  target_role: imp.target_role,
+                  target_role_label: imp.target_role.present? ? I18n.t("network.impersonation.role_#{imp.target_role}") : nil
+                )
+              }
+            }
+          }
+        end
+
+        def create
+          target = User.find(params.require(:user_id))
+          hub = Hub.find(params.require(:hub_id))
+          if (refus = ImpersonationSession.refus(superadmin: Current.user, target: target, hub: hub))
+            return render_error(refus.to_s, :unprocessable_content, message: I18n.t("network.impersonation.#{refus}"))
+          end
+
+          imp = start_impersonation!(target, hub)
+          render json: { redirect: "/", message: I18n.t("network.impersonation.started", name: imp.target_user.display_name) },
+                 status: :created
+        rescue ImpersonationGestures::ImpersonationEmpilee
+          render_error("already_impersonating", :conflict, message: I18n.t("network.impersonation.already_impersonating"))
+        end
+
+        private
+
+        # Une ligne par (personne, hub) : l'écran qu'on veut voir est celui d'UN
+        # hub précis. Même recherche que la v1 (`User.nom_ou_email_like`, #1063).
+        def search(pattern)
+          Membership.joins(:user, :hub)
+            .where(users: { kind: "human" })
+            .where.not(user_id: Current.user.id)
+            .merge(User.nom_ou_email_like("%#{pattern}%"))
+            .order("users.first_name", "users.last_name", "hubs.name")
+            .limit(RESULTS_MAX + 1)
+            .preload(:user, :hub)
+            .to_a
+        end
+
+        # Le NOM COMPLET (on vient de chercher « delv », c'est « Camille Delvaux »
+        # qu'on doit lire) ; l'e-mail ne se répète pas quand il EST le repli du nom.
+        def candidate_json(membership)
+          user = membership.user
+          {
+            user_id: user.id,
+            name: user.full_name,
+            display_name: user.display_name,
+            email: user.composed_name.present? ? user.email_address : nil,
+            hub: { id: membership.hub_id, name: membership.hub.name },
+            role: membership.role,
+            role_label: I18n.t("network.impersonation.role_#{membership.role}")
+          }
+        end
+
+        def session_json(imp)
+          {
+            id: imp.id,
+            superadmin: { id: imp.superadmin_id, name: imp.superadmin.display_name },
+            target: { id: imp.target_user_id, name: imp.target_user.display_name },
+            hub: { id: imp.hub_id, name: imp.hub.name },
+            started_at: imp.started_at.iso8601
+          }
+        end
+      end
+    end
+  end
+end

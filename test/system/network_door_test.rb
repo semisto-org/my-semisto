@@ -30,6 +30,7 @@ class NetworkDoorTest < ApplicationSystemTestCase
     # ── Le journal. ───────────────────────────────────────────────────────
     visit network_impersonations_path
     assert_text I18n.t("network.impersonation.title")
+    assert_selector "[data-testid=prises-identite-journal]" # l'écran React, chargé
     screenshot_responsive("impersonation-02-journal")
 
     # ── Le bandeau, pendant une session. ──────────────────────────────────
@@ -42,24 +43,11 @@ class NetworkDoorTest < ApplicationSystemTestCase
     #
     # #1241 — il faut CHERCHER avant d'avoir un bouton : la liste plate des
     # admins n'existe plus, l'écran nu ne propose personne.
-    js_fill "q", "Berger"
-    js_submit "[data-testid=impersonation-search-submit]"
-    assert_selector "[data-testid=impersonation-enter]", minimum: 1
-    first("[data-testid=impersonation-enter]").click
-    # Filet de SOUMISSION : le clic synthétique sur un `button_to` se perd sous
-    # selenium (même cause que le filet de révélation des menus •••, #696). On
-    # soumet alors le formulaire directement. Le filet ne peut pas masquer un
-    # échec : l'assertion qui suit exige le BANDEAU, pas l'écran de départ.
-    #
-    # #1350 — le filet REFAIT SA CAPTURE. Le bouton était trouvé avant le clic,
-    # puis réutilisé après une attente de vingt secondes : c'est la plus longue
-    # fenêtre de péremption du banc, et un seul geste part sous l'enveloppe.
-    unless has_selector?("[data-testid=impersonation-banner]", wait: ATTENTE_SERVEUR)
-      sur_le_noeud_vivant!("filet de soumission — entrer dans la peau") do
-        page.execute_script("arguments[0].closest('form').requestSubmit()",
-                            first("[data-testid=impersonation-enter]"))
-      end
-    end
+    visit "/app/network/impersonations?q=Berger"
+    assert_selector "[data-testid=prise-identite-entrer]", minimum: 1
+    # v2 : « Entrer » est un bouton de l'écran React ; le serveur bascule la
+    # session et l'écran recharge la racine v1, où vit le bandeau.
+    js_click "[data-testid=prise-identite-entrer]", match: :first
 
     assert_selector "[data-testid=impersonation-banner]", wait: 10
     within "[data-testid=impersonation-banner]" do
