@@ -374,7 +374,8 @@ class OpenapiGenerator
       "/recordings/{id}/meeting_link" => {
         "post" => { "summary" => "Create a Google Meet space and put its link in the event's location (ScheduleEntry only). " \
                                  "Anyone who can see the event; 422 meeting_link_exists when a link is already there " \
-                                 "(pass force=true to replace it); 503 google_meet_unavailable (with a `missing` list) when the " \
+                                 "(force=true replaces it: organizers, the event's creator or a hub admin only, else 403 organizers_only); " \
+                                 "429 rate_limited beyond 10 links in 10 minutes per person; 503 google_meet_unavailable (with a `missing` list) when the " \
                                  "Google OAuth credentials are not configured yet; 502 google_meet_error when Google refuses. " \
                                  "No Google Calendar event is ever created by THIS gesture — pushing the event " \
                                  "to Google Calendar is a separate, opt-in gesture (/recordings/{id}/google_sync)." }

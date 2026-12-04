@@ -6070,6 +6070,7 @@ fr:
     flash_cree: "Lien Google Meet créé et posé dans le lieu."
     erreur_organisateur: "Seuls les organisateurs obtiennent le lien de visio."
     erreur_deja: "Cette réunion a déjà un lien de visio."
+    erreur_cadence: "Trop de liens de visio demandés d'affilée. Réessaie dans quelques minutes."
     erreur_non_configure: "La visio Google n'est pas encore branchée. Colle ton lien dans le champ Lieu en attendant."
     erreur_google: "Google a refusé de créer la visio : %{detail}"
 
