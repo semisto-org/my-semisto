@@ -9,6 +9,15 @@ class CommuneGeocodeJob < ApplicationJob
   # Un seul job à la fois parle à Nominatim (avec MemberGeocodeJob).
   limits_concurrency key: ->(*) { "nominatim" }, group: "Nominatim", to: 1, duration: 3.hours
 
+  # Après l'enregistrement d'un profil (écran v1 et API v2) : enfile la passe si
+  # la ville a changé vers une commune encore sans point. Le seul point d'entrée
+  # des deux formulaires ; aucune requête n'est faite ici.
+  def self.after_profile_save(member)
+    return unless member.saved_change_to_city? && CommunePosition.unknown_city?(member.city)
+
+    set(wait: 2.seconds).perform_later
+  end
+
   def perform(pause: MemberGeocodeJob::PAUSE)
     CommunePosition.geocode_pending!(pause: pause)
   end

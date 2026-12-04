@@ -25,7 +25,7 @@ module MySemisto
       if @member.save
         # La carte de l'annuaire place chacun au point de sa COMMUNE : une
         # commune encore inconnue se géocode à part, au rythme de Nominatim.
-        CommuneGeocodeJob.set(wait: 2.seconds).perform_later if @member.saved_change_to_city? && CommunePosition.unknown_city?(@member.city)
+        CommuneGeocodeJob.after_profile_save(@member)
         # 2026-11-04 — la quête du Welcome Day : se présenter est l'un des pas.
         badge = WelcomeQuest.new(@member).award_if_complete!
         redirect_to my_semisto_profile_path, notice: t(badge&.previously_new_record? ? "missions.quest.badge_won" : "my_semisto.profile.saved")

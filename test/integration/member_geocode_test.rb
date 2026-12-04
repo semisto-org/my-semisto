@@ -7,18 +7,21 @@ class MemberGeocodeTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper
 
   # `answers` : la recherche libre d'un membre (son profil) ; `settlements` : la
-  # recherche d'une COMMUNE (`featureType=settlement`), avec le type de lieu que
-  # Nominatim donnerait.
+  # recherche d'une COMMUNE (`addressdetails=1`), avec le type de lieu que
+  # Nominatim donnerait. Parmi les lieux habités (`featureType=settlement`),
+  # seuls ceux-là sortent, comme chez Nominatim.
   class FakeTransport
+    LIEUX_HABITES = %w[city town village municipality hamlet].freeze
     attr_reader :queries, :settlement_queries
 
     def initialize(answers, settlements = {}) = (@answers = answers; @settlements = settlements; @queries = []; @settlement_queries = [])
 
     def get_json(params)
-      if params[:featureType]
+      if params[:addressdetails]
         @settlement_queries << params[:q]
-        lat, lng, type = @settlements[params[:q]]
-        return lat ? [ { "lat" => lat.to_s, "lon" => lng.to_s, "addresstype" => type } ] : []
+        lat, lng, type, address = @settlements[params[:q]]
+        return [] if lat.nil? || (params[:featureType] && !LIEUX_HABITES.include?(type))
+        return [ { "lat" => lat.to_s, "lon" => lng.to_s, "addresstype" => type, "address" => address || {} } ]
       end
       @queries << params[:q]
       hit = @answers[params[:q]]
@@ -114,7 +117,7 @@ class MemberGeocodeTest < ActionDispatch::IntegrationTest
     commune = CommunePosition.find_by(key: "gembloux")
     assert_equal "Gembloux", commune.name
     assert_in_delta 50.5614, commune.latitude.to_f, 0.0001
-    assert_equal [ "gembloux" ], @transport.settlement_queries, "la requête est la clé normalisée, pas l'orthographe saisie"
+    assert_equal [ "gembloux" ], @transport.settlement_queries.uniq, "la requête est la clé normalisée, pas l'orthographe saisie"
 
     assert_no_enqueued_jobs(only: CommuneGeocodeJob) do
       patch "/my/profile", params: { member: { city: "Rue du Bois 14, GEMBLOUX" } } # commune connue

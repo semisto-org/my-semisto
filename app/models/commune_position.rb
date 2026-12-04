@@ -33,7 +33,8 @@ class CommunePosition < ApplicationRecord
 
   # La commune d'une ville : son dernier morceau (« Les 4 Sources, Yvoir » →
   # « Yvoir »), en sautant un pays ou un code postal final (« Namur,
-  # Belgique », « Namur, 5000 ») et le code postal collé devant (« 5000 Namur »).
+  # Belgique », « Namur, 5000 ») et le code postal collé devant ou derrière
+  # (« 5000 Namur », « Namur 5000 »).
   # La seule définition ; `MySemistoHelper#my_semisto_commune` y renvoie.
   def self.commune_of(city)
     morceaux = city.to_s.split(",").map(&:strip).reject(&:blank?)
@@ -41,7 +42,7 @@ class CommunePosition < ApplicationRecord
     commune = morceaux.last
     return commune if commune.nil?
 
-    sans_code = commune.sub(/\A(?:[a-z]{1,2}[- ]?)?\d{4,5}\s+/i, "")
+    sans_code = commune.sub(/\A(?:[a-z]{1,2}[- ]?)?\d{4,5}\s+/i, "").sub(/\s+(?:[a-z]{1,2}[- ]?)?\d{4,5}\z/i, "")
     sans_code.presence || commune
   end
 

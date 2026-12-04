@@ -13,6 +13,8 @@ class CommunePositionTest < ActiveSupport::TestCase
       "Namur, Belgique" => "Namur",
       "Rue des Tilleuls 4, 5000 Namur, Belgium" => "Namur",
       "Namur, 5000" => "Namur",
+      "Namur 5000" => "Namur",
+      "Rue des Tilleuls 4, Namur B-5000" => "Namur",
       "5000 Namur" => "Namur",
       "Les 4 Sources, Yvoir" => "Yvoir",
       "Luxembourg" => "Luxembourg",
@@ -37,25 +39,63 @@ class CommunePositionTest < ActiveSupport::TestCase
     CityGeocoder.transport = nil
   end
 
+  # Un faux Nominatim : `lieux` donne, par requête, [lat, lng, type, adresse].
+  # Parmi les lieux habités (`featureType=settlement`), seuls ceux-là sortent.
+  def faux_nominatim(lieux)
+    requetes = []
+    transport = Object.new
+    transport.define_singleton_method(:requetes) { requetes }
+    transport.define_singleton_method(:get_json) do |params|
+      requetes << [ params[:q], params[:featureType] ]
+      lat, lng, type, adresse = lieux[params[:q]]
+      next [] if lat.nil? || (params[:featureType] && !%w[city town village municipality hamlet].include?(type))
+      [ { "lat" => lat.to_s, "lon" => lng.to_s, "addresstype" => type, "address" => adresse || {} } ]
+    end
+    CityGeocoder.transport = transport
+  end
+
+  test "un quartier est une commune : Louvain-la-Neuve (city_district) et un faubourg (suburb) ont un point" do
+    faux_nominatim("louvain-la-neuve" => [ 50.6681, 4.6118, "city_district" ], "salzinnes" => [ 50.4597, 4.8431, "suburb" ])
+    assert_equal [ BigDecimal("50.6681"), BigDecimal("4.6118") ], CityGeocoder.settlement("louvain-la-neuve")
+    assert_equal [ BigDecimal("50.4597"), BigDecimal("4.8431") ], CityGeocoder.settlement("salzinnes")
+  ensure
+    CityGeocoder.transport = nil
+  end
+
+  test "une rue ou une maison ne donne jamais son propre point : celui de sa commune, sinon rien" do
+    faux_nominatim(
+      "rue des tilleuls 4 namur" => [ 50.466912, 4.867531, "road", { "road" => "Rue des Tilleuls", "city" => "Namur" } ],
+      "namur" => [ 50.4628, 4.8682, "city" ],
+      "chemin perdu 9" => [ 50.611111, 5.522222, "house", { "road" => "Chemin perdu" } ]
+    )
+    assert_equal [ BigDecimal("50.4628"), BigDecimal("4.8682") ], CityGeocoder.settlement("rue des tilleuls 4 namur"), "le point de Namur, pas celui de la maison"
+    assert_nil CityGeocoder.settlement("chemin perdu 9"), "une maison sans commune connue : pas de point"
+  ensure
+    CityGeocoder.transport = nil
+  end
+
   test "une passe ne demande chaque commune qu'une fois, même introuvable, quel que soit le nombre de membres" do
     queries = []
     transport = Object.new
-    transport.define_singleton_method(:get_json) { |params| queries << params[:q]; [] }
+    transport.define_singleton_method(:get_json) { |params| queries << params[:q] if params[:featureType]; [] }
     CityGeocoder.transport = transport
     [ "Namur", "namur", "Rue X 1, Namur", "Namur, Belgique", "Yvoir" ].each_with_index do |ville, i|
       Member.create!(name: "Membre #{i}", email: "membre-#{i}@exemple.org", city: ville)
     end
     CommunePosition.geocode_pending!
+    # Une passe par clé : une seule recherche parmi les lieux habités (la recherche libre qui suit ne se compte pas).
     assert_equal 1, queries.count("namur")
     assert_equal 1, queries.count("yvoir")
   ensure
     CityGeocoder.transport = nil
   end
 
-  test "la migration de déploiement enfile la passe des communes, sans appel réseau" do
+  test "la migration de déploiement enfile la passe des communes en production seulement, sans appel réseau" do
     CityGeocoder.transport = Object.new.tap { |t| def t.get_json(_) = raise("appel réseau pendant la migration") }
-    assert_enqueued_with(job: CommuneGeocodeJob) do
-      ActiveRecord::Migration.suppress_messages { EnqueueCommuneGeocode.new.migrate(:up) }
+    migrer = -> { ActiveRecord::Migration.suppress_messages { EnqueueCommuneGeocode.new.migrate(:up) } }
+    assert_no_enqueued_jobs(only: CommuneGeocodeJob, &migrer)
+    stub_singleton(Rails, :env, -> { ActiveSupport::EnvironmentInquirer.new("production") }) do
+      assert_enqueued_with(job: CommuneGeocodeJob, &migrer)
     end
   ensure
     CityGeocoder.transport = nil
