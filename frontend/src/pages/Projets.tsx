@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { useEpingler, useMesProjets, type Projet, type VueProjets } from "../api/myProjects";
 import { ilYa } from "../lib/dates";
 import { Avatar } from "../ui/Avatar";
+import { useAnnonceDArrivee } from "./projet/annonceDArrivee";
 
 // La liste des projets v2, d'après la maquette : « Mes projets » par défaut
 // (ceux dont je fais partie), « Tous les projets » pour parcourir le reste en
@@ -50,6 +51,10 @@ export function Projets() {
 
   // Une annonce d'épingle cède la place dès que la recherche ou le filtre change.
   useEffect(() => setAnnonce(""), [resultat]);
+
+  // « … est à la corbeille. » : l'écran des réglages le laisse ; il est dit à
+  // l'arrivée, le focus posé sur le titre.
+  useAnnonceDArrivee(Boolean(donnees), titre, setAnnonce);
 
   // Après une épingle, la carte change de groupe : on rend le focus à son étoile,
   // une fois la liste rechargée (le projet porte alors l'épingle attendue).

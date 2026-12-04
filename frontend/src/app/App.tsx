@@ -123,6 +123,7 @@ import { MesTaches } from "../pages/MesTaches";
 import { PourToi } from "../pages/PourToi";
 import { NouveauProjet } from "../pages/NouveauProjet";
 import { Projets } from "../pages/Projets";
+import { ReglagesDuProjet } from "../pages/projet/ReglagesDuProjet";
 import { Taches as TachesDuProjet } from "../pages/projet/Taches";
 import { AccueilDuProjet } from "../pages/projet/AccueilDuProjet";
 import { Activite as ActiviteDuProjet } from "../pages/projet/Activite";
@@ -179,6 +180,7 @@ export const routes = [
       { path: "projets", element: <Projets /> },
       { path: "projets/nouveau", element: <NouveauProjet /> },
       { path: "projets/:id", element: <AccueilDuProjet /> },
+      { path: "projets/:id/reglages", element: <ReglagesDuProjet /> },
       { path: "projets/:id/taches", element: <TachesDuProjet /> },
       { path: "projets/:id/messages", element: <MessagesDuProjet /> },
       { path: "projets/:id/messages/nouveau", element: <NouveauMessage /> },

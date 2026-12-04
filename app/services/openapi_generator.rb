@@ -1326,10 +1326,21 @@ class OpenapiGenerator
         "summary" => "The home page of a project, resolved in the project's own hub (one of mine; 404 otherwise, and for " \
                      "anything not openable there: closed Academy session, trash, template, the Builder project). Requires projecto, " \
                      "checked before the lookup. projet {id, name, hub_id, kind, pole, description (plain text), archived, read_only, " \
-                     "access, demande_acces (v1's access-request mailto when read only, else null)}, outils (the v1 tabs only, in " \
+                     "access, demande_acces (v1's access-request mailto when read only, else null), gerer (Project#manageable_by?: " \
+                     "the settings screen is open)}, outils (the v1 tabs only, in " \
                      "order; no schedule nor chat): id, kind, name, description, racine (root recording id or null), " \
                      "url (external links, http/https only), apercu (latest messages, unfinished todo lists with faites/total, latest vault items, " \
                      "card columns with total). mis_en_avant (spotlighted recordings: id, title, type), membres (human members, by name).",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/projects/{project_id}/settings" => { "get" => {
+        "summary" => "The « Réglages du projet » screen (v1 projects#edit and the ··· toggles), resolved like the project home. " \
+                     "Project admins and hub admins only (Project#manageable_by?), 403 project_admins_only otherwise. projet {id, name, " \
+                     "hub_id, kind, access, hq (its access never changes), archived, description_editable (false when the description carries attachments), " \
+                     "description_html (the source the editor takes, or null)}, outils (the v1 tabs, Project#settings_tools: id, kind, " \
+                     "name, enabled), peut_archiver (never the HQ), peut_jeter (hub admin, never the HQ), corbeille_jours. Gestures: " \
+                     "PATCH /projects/{id} (name, description, access, status), PATCH /projects/{project_id}/tools/{id} (enabled), " \
+                     "POST /projects/{project_id}/trash, with the project's hub in X-Hub-Id.",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/projects/{project_id}/activity" => { "get" => {

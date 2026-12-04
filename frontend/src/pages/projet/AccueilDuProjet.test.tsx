@@ -23,7 +23,7 @@ const DONNEES: AccueilDuProjet = {
   projet: {
     id: 7, name: "Forêt comestible d'Erpent", hub_id: 1, kind: "Cercle",
     pole: { key: "heroes", label: "Food Forest Heroes", color: "#2f7d4f" },
-    description: "Plantation participative au printemps.", archived: false, read_only: false, access: "invite_only", demande_acces: null,
+    description: "Plantation participative au printemps.", archived: false, read_only: false, access: "invite_only", demande_acces: null, gerer: true,
   },
   outils: [
     outil(1, "message_board", "Messages", { apercu: [{ id: 101, title: "Plantation samedi", detail: "Julie" }] }),
@@ -88,6 +88,7 @@ describe("Accueil d'un projet", () => {
     expect(screen.getByText("Food Forest Heroes")).toBeInTheDocument();
     expect(within(titre.closest("header")!).getByRole("link", { name: "Projets" })).toHaveAttribute("href", "/projets");
     expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/projet/7");
+    expect(screen.getByRole("link", { name: "Réglages du projet" })).toHaveAttribute("href", "/projets/7/reglages");
     expect(screen.queryByText("Lecture seule")).not.toBeInTheDocument();
     expect(screen.queryByText("Archivé")).not.toBeInTheDocument();
 
@@ -147,7 +148,7 @@ describe("Accueil d'un projet", () => {
   it("lecture seule et archivé : pastilles et bandeau, rien à écrire", async () => {
     const donnees = structuredClone(DONNEES);
     donnees.projet = {
-      ...donnees.projet, read_only: true, archived: true, access: "all_access",
+      ...donnees.projet, read_only: true, archived: true, access: "all_access", gerer: false,
       demande_acces: "mailto:julie@exemple.org?subject=Acc%C3%A8s",
     };
     donnees.mis_en_avant = [];
@@ -156,6 +157,7 @@ describe("Accueil d'un projet", () => {
     await screen.findByRole("heading", { level: 1, name: "Forêt comestible d'Erpent" });
     expect(screen.getByText("Lecture seule")).toBeInTheDocument();
     expect(screen.getByText("Archivé")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Réglages du projet" })).not.toBeInTheDocument();
     expect(screen.getByText("Tu consultes ce projet en lecture seule")).toBeInTheDocument();
     expect(screen.getByText("Tout le hub")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Demander l'accès" })).toHaveAttribute("href", "mailto:julie@exemple.org?subject=Acc%C3%A8s");

@@ -2751,6 +2751,8 @@ end
       patch "my/projects/:project_id/folders/:id/move", to: "my_project_folders#move"
       # v2 : la page d'accueil d'un projet (en-tête, outils et aperçus, personnes).
       get "my/projects/:project_id/home", to: "my_project_homes#show"
+      # v2 : « Réglages du projet », pour ses admins et ceux du hub.
+      get "my/projects/:project_id/settings", to: "my_project_settings#show"
       # v2 : l'onglet « Activité » d'un projet, le fil v1 par tranches (curseur).
       get "my/projects/:project_id/activity", to: "my_project_activities#show"
       # v2 : l'onglet « Reporting » d'un projet, en lecture (heures, compta, Academy, temps passé).
