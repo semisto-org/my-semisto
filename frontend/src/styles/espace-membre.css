@@ -1,0 +1,54 @@
+/* L'Espace Membre v2 (refonte « forêt comestible ») : les classes `mh-*` et
+   `hb-*` de l'écran v1 sont reprises TELLES QUELLES, depuis leurs fichiers, pour
+   qu'une seule définition existe (cliquet de l'échelle : les couleurs vivent
+   là, jamais dans les vues). Elles sont non stratifiées, comme en v1. */
+@import "../../../app/assets/tailwind/my_semisto_home.css";
+@import "../../../app/assets/tailwind/my_semisto_herbarium.css";
+
+/* EB Garamond, la serif des grands titres de l'Espace Membre (licence OFL),
+   auto-hébergée comme en v1 (app/assets/stylesheets/eb_garamond.css). */
+@font-face {
+  font-family: "EB Garamond";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../../../app/assets/fonts/eb-garamond/eb-garamond-500.woff2") format("woff2");
+}
+
+:root {
+  --font-display: "EB Garamond", Georgia, "Times New Roman", serif;
+}
+
+/* v2 : des cibles d'au moins 44 px (WCAG 2.5.5) sur les liens et boutons
+   repris de la v1, sans changer leur dessin. */
+.mh-sol__card,
+.mh-more,
+.mh-jar__actions a,
+.mh-btn-ghost,
+.mh-btn-main {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+/* Le lien de mission d'un merci est posé en haut à droite : des bordures
+   transparentes portent sa cible à 44 px, la pastille garde son dessin. */
+.mh-thank__mission {
+  top: 2px;
+  min-height: 44px;
+  border-top: 12px solid transparent;
+  border-bottom: 12px solid transparent;
+  background-clip: padding-box;
+}
+.hb-stamp,
+.hb-strip {
+  position: relative;
+}
+
+/* v2 : contrastes (WCAG 1.4.3). La devise du pied passe en prune (au lieu de
+   prune adoucie, 2,98:1) ; « Racines » s'éclaircit sur le sol du matin. */
+.mh-foot__motto {
+  color: var(--mh-prune);
+}
+.mh-sol__label {
+  color: #f6ead2;
+}
