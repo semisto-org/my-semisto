@@ -26,11 +26,17 @@ export type JourMonActivite = {
   entrees: EntreeActivite[];
 };
 
-export type MonActivite = { jours: JourMonActivite[]; suite: Curseur | null };
+export type PersonneDuFil = { id: number; name: string; display_name: string; me: boolean };
 
-export function useMonActivite(q: string) {
+export type MonActivite = { jours: JourMonActivite[]; suite: Curseur | null; person?: PersonneDuFil };
+
+// Sans `personne` : mon activité (GET /my/activity). Avec : « Ce que X a fait
+// récemment » (GET /people/:id/activity), lu dans le hub où on l'a rencontrée.
+export type PersonneVisee = { id: number; hubId: number | null };
+
+export function useMonActivite(q: string, personne?: PersonneVisee) {
   return useInfiniteQuery<MonActivite>({
-    queryKey: ["my-activity", q],
+    queryKey: personne ? ["person-activity", personne.id, personne.hubId, q] : ["my-activity", q],
     initialPageParam: null,
     // Pendant qu'un nouveau filtre se charge, le fil précédent reste affiché.
     placeholderData: keepPreviousData,
@@ -43,6 +49,11 @@ export function useMonActivite(q: string) {
         params.set("after_day", curseur.after_day);
       }
       const query = params.toString();
+      if (personne) {
+        return api<{ person_activity: MonActivite }>(`/people/${personne.id}/activity${query ? `?${query}` : ""}`, { signal, hubId: personne.hubId }).then(
+          (r) => r.person_activity,
+        );
+      }
       return api<{ my_activity: MonActivite }>(`/my/activity${query ? `?${query}` : ""}`, { signal }).then((r) => r.my_activity);
     },
     getNextPageParam: (derniere) => derniere.suite ?? undefined,

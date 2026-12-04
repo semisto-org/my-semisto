@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import type { LienActivite } from "../api/projectActivity";
-import { useMonActivite, type EntreeActivite, type JourMonActivite } from "../api/myActivity";
+import { useMonActivite, type EntreeActivite, type JourMonActivite, type PersonneVisee } from "../api/myActivity";
+import { Echec, echecInitial } from "../ui/Echec";
 import { useFocusALArrivee } from "./projet/annonceDArrivee";
 
 // « Mon activité » (v2), d'après la v1 `/my/activity` (#742) : ce que J'AI fait
@@ -10,6 +11,11 @@ import { useFocusALArrivee } from "./projet/annonceDArrivee";
 // commentaire montre son extrait. Le fil se filtre en tapant (titre de
 // l'élément ou nom du projet), et « Voir plus » ramène la tranche suivante.
 // Lecture seulement.
+//
+// Le même fil sert « Ce que X a fait récemment » (`/people/:id/activity`, la v1
+// `/reports/activity?person_id=`) : ouvert depuis la fiche d'une personne, il
+// montre ce qu'elle a fait dans les projets que TU peux voir, dans le hub où tu
+// l'as croisée (`?hub=`).
 
 const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
 const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold ${focus}`;
@@ -17,35 +23,95 @@ const lienEntree = `flex min-h-11 min-w-0 flex-col justify-center rounded-lg px-
 
 const ATTENTE_FILTRE = 300;
 
-export function MonActivite() {
+// Les libellés selon que le fil est le mien ou celui de quelqu'un d'autre.
+function libelles(nom: string | null) {
+  if (nom === null) {
+    return {
+      titre: "Mon activité",
+      filtre: "Filtrer mon activité",
+      quoi: "ton activité",
+      aucun: (q: string) => `Rien dans ton activité ne correspond à « ${q} ».`,
+      vide: "Rien encore : ce que tu feras dans les projets de ce hub s'inscrira ici, jour par jour.",
+      section: "Mon activité, jour par jour",
+      suite: "Impossible de charger la suite de ton activité.",
+    };
+  }
+  return {
+    titre: `Ce que ${nom} a fait récemment`,
+    filtre: "Filtrer son activité",
+    quoi: "cette activité",
+    aucun: (q: string) => `Rien dans son activité ne correspond à « ${q} ».`,
+    vide: `Rien encore : ${nom} n'a rien fait dans les projets de ce hub que tu peux voir.`,
+    section: `Activité de ${nom}, jour par jour`,
+    suite: "Impossible de charger la suite de cette activité.",
+  };
+}
+
+// `/people/:id/activity?hub=` : l'activité d'une personne du hub.
+export function ActiviteDeLaPersonne() {
+  const id = Number(useParams().id);
+  const [params] = useSearchParams();
+  const hubId = Number(params.get("hub")) || null;
+  return <MonActivite key={`${id}-${hubId}`} personne={{ id, hubId }} />;
+}
+
+export function MonActivite({ personne }: { personne?: PersonneVisee } = {}) {
   const [params, setParams] = useSearchParams();
   const q = params.get("q") ?? "";
   const [saisie, setSaisie] = useState(q);
-  const requete = useMonActivite(q);
+  const requete = useMonActivite(q, personne);
   const h1 = useRef<HTMLHeadingElement>(null);
   const idFiltre = useId();
   useFocusALArrivee(requete.data ? "mon-activite" : null, h1);
 
-  // Le filtre part quand on cesse de taper, et vit dans l'adresse (partageable, rechargeable).
+  // Le filtre part quand on cesse de taper, et vit dans l'adresse (partageable,
+  // rechargeable) ; le reste de l'adresse (le hub) est gardé.
   useEffect(() => {
     const cherche = saisie.trim();
     if (cherche === q) return;
-    const t = window.setTimeout(() => setParams(cherche ? { q: cherche } : {}, { replace: true }), ATTENTE_FILTRE);
+    const t = window.setTimeout(
+      () =>
+        setParams(
+          (avant) => {
+            const apres = new URLSearchParams(avant);
+            if (cherche) apres.set("q", cherche);
+            else apres.delete("q");
+            return apres;
+          },
+          { replace: true },
+        ),
+      ATTENTE_FILTRE,
+    );
     return () => window.clearTimeout(t);
   }, [saisie, q, setParams]);
 
   const pages = requete.data?.pages ?? [];
   const jours = recoller(pages.flatMap((p) => p.jours));
   const entrees = jours.reduce((n, j) => n + j.entrees.length, 0);
+  const qui = pages[0]?.person;
+  // Tant que la personne n'est pas connue, le titre reste neutre.
+  const l = libelles(!personne || qui?.me ? null : (qui?.display_name ?? "cette personne"));
+  const titre = personne && !qui ? "Activité" : l.titre;
 
   return (
     <div className="flex min-w-0 max-w-3xl flex-col gap-5 pb-10">
-      <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
-        Mon activité
+      <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 [overflow-wrap:anywhere] focus:outline-none">
+        {titre}
       </h1>
+      {personne && qui && !qui.me && (
+        <p className="m-0">
+          <Link
+            to={`/people/${qui.id}/tasks${personne.hubId ? `?hub=${personne.hubId}` : ""}`}
+            className={`inline-flex min-h-11 items-center text-[15px] font-bold text-brand-700 ${focus}`}
+            data-testid="activite-personne-taches"
+          >
+            Voir les tâches de {qui.display_name}
+          </Link>
+        </p>
+      )}
       <form role="search" onSubmit={(e) => e.preventDefault()} className="flex min-w-0 flex-col gap-1">
         <label htmlFor={idFiltre} className="text-sm font-bold text-loam-800">
-          Filtrer mon activité
+          {l.filtre}
         </label>
         <input
           id={idFiltre}
@@ -62,22 +128,19 @@ export function MonActivite() {
         </p>
       </form>
 
-      {requete.isPending ? null : requete.isError && pages.length === 0 ? (
-        <div role="alert" className="flex flex-wrap items-center gap-3">
-          <p className="m-0">Impossible de charger ton activité.</p>
-          <button type="button" onClick={() => void requete.refetch()} className={`${bouton} bg-brand-600 text-white`}>
-            Réessayer
-          </button>
-        </div>
-      ) : jours.length === 0 && !requete.hasNextPage ? (
+      {echecInitial(requete) ? (
+        <Echec quoi={l.quoi} requete={requete} testId="mon-activite-echec" />
+      ) : requete.isPending ? null : jours.length === 0 && !requete.hasNextPage ? (
         <p className="m-0 rounded-2xl bg-white p-5 text-loam-700 ring-1 ring-inset ring-loam-900/10" data-testid="mon-activite-vide">
-          {q ? `Rien dans ton activité ne correspond à « ${q} ».` : "Rien encore : ce que tu feras dans les projets de ce hub s'inscrira ici, jour par jour."}
+          {q ? l.aucun(q) : l.vide}
         </p>
       ) : (
         <Fil
           // Un autre filtre, un autre fil : un focus en attente de la tranche précédente ne le suit pas.
           key={q}
           jours={jours}
+          section={l.section}
+          messageSuite={l.suite}
           suite={requete.hasNextPage}
           enCours={requete.isFetchingNextPage}
           echec={requete.isFetchNextPageError}
@@ -106,12 +169,16 @@ function recoller(jours: JourMonActivite[]): JourMonActivite[] {
 
 function Fil({
   jours,
+  section,
+  messageSuite,
   suite,
   enCours,
   echec,
   voirPlus,
 }: {
   jours: JourMonActivite[];
+  section: string;
+  messageSuite: string;
   suite: boolean;
   enCours: boolean;
   echec: boolean;
@@ -137,7 +204,7 @@ function Fil({
   }, [aFocaliser, jours.length]);
 
   return (
-    <section aria-label="Mon activité, jour par jour" className="flex min-w-0 flex-col gap-6">
+    <section aria-label={section} className="flex min-w-0 flex-col gap-6">
       <div ref={liste} className="flex min-w-0 flex-col gap-6">
         {jours.map((j) => (
           <Jour key={j.date} jour={j} />
@@ -145,7 +212,7 @@ function Fil({
       </div>
       {echec && !enCours && (
         <p key={echecs} role="alert" className="m-0 text-loam-700">
-          Impossible de charger la suite de ton activité.
+          {messageSuite}
         </p>
       )}
       {suite && (

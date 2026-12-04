@@ -17,8 +17,11 @@ class MonActivite
 
   # MES événements du hub, filtrés par `q` (titre de l'élément ou nom du projet),
   # du plus récent au plus ancien. Le curseur s'applique APRÈS (EventCursor).
-  def self.evenements(user, hub, q: nil)
-    scope = Event.visible_to(user, hub).where(actor_id: user.id)
+  # `actor` : ceux d'une autre personne du hub (le rapport « Ce que X a fait
+  # récemment », v1 `reports#person_activity`), lus avec MES droits : un projet
+  # où je n'entre pas n'en montre rien.
+  def self.evenements(user, hub, q: nil, actor: user)
+    scope = Event.visible_to(user, hub).where(actor_id: actor.id)
     scope = scope.where(ActivityDays::FILTER_SQL, q: "%#{Event.sanitize_sql_like(q)}%") if q.present?
     # `id` en second critère de tri : deux événements de la même microseconde
     # doivent avoir un ordre STABLE, sinon la frontière entre deux tranches en perd un.

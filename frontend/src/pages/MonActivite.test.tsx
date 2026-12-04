@@ -25,8 +25,11 @@ const jour = (date: string, entrees: EntreeActivite[], extra: Partial<JourMonAct
   ...extra,
 });
 
+const camille = { id: 7, name: "Camille Dubois", display_name: "Camille D.", me: false };
+
 function stub(reponse: (params: URLSearchParams) => MonActivite | null) {
   const appels: URLSearchParams[] = [];
+  const personnes: string[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string) => {
@@ -36,6 +39,13 @@ function stub(reponse: (params: URLSearchParams) => MonActivite | null) {
       }
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
+      if (url.startsWith("/api/v1/people/")) {
+        const params = new URLSearchParams(url.split("?")[1] ?? "");
+        appels.push(params);
+        personnes.push(url.split("?")[0] ?? url);
+        const r = reponse(params);
+        return r ? ok({ person_activity: { ...r, person: r.person ?? camille } }) : ok({ error: { code: "not_found" } }, 404);
+      }
       if (url.startsWith("/api/v1/my/activity")) {
         const params = new URLSearchParams(url.split("?")[1] ?? "");
         appels.push(params);
@@ -46,7 +56,7 @@ function stub(reponse: (params: URLSearchParams) => MonActivite | null) {
       return ok({});
     }),
   );
-  return { appels };
+  return { appels, personnes };
 }
 
 describe("Mon activité", () => {
@@ -136,7 +146,8 @@ describe("Mon activité", () => {
     const alerte = await screen.findByRole("alert");
     expect(alerte).toHaveTextContent("Impossible de charger ton activité.");
     echoue = false;
-    fireEvent.click(within(alerte).getByRole("button", { name: "Réessayer" }));
+    // L'alerte ne porte que la phrase ; « Réessayer » est à côté (ui/Echec).
+    fireEvent.click(within(screen.getByTestId("mon-activite-echec")).getByRole("button", { name: "Réessayer" }));
     expect(await screen.findByTestId("mon-activite-vide")).toHaveTextContent("Rien encore");
   });
 
@@ -179,5 +190,49 @@ describe("Mon activité", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "lundi 30 novembre" })).toBeInTheDocument();
     await new Promise((r) => setTimeout(r, 50));
     expect(filtre).toHaveFocus();
+  });
+});
+
+describe("Ce que X a fait récemment", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("lit le fil de la personne dans le hub de l'adresse, la nomme, et mène à ses tâches", async () => {
+    const { personnes } = stub(() => ({ jours: [jour("2026-12-03", [entree("e1", "a commenté « Commande BRF »")])], suite: null }));
+    renderPage("/people/7/activity?hub=3");
+    await attendreFocus("heading", { level: 1, name: "Ce que Camille D. a fait récemment" });
+    expect(personnes[0]).toBe("/api/v1/people/7/activity");
+    const fetchMock = vi.mocked(fetch);
+    const appel = fetchMock.mock.calls.find(([u]) => String(u).startsWith("/api/v1/people/7/activity"));
+    expect(new Headers((appel?.[1] as RequestInit | undefined)?.headers).get("X-Hub-Id")).toBe("3");
+    expect(screen.getByRole("region", { name: "Activité de Camille D., jour par jour" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Filtrer son activité")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Voir les tâches de Camille D." })).toHaveAttribute("href", "/people/7/tasks?hub=3");
+  });
+
+  it("le filtre garde le hub dans l'adresse ; un fil vide le dit à la troisième personne", async () => {
+    const { appels } = stub((p) => (p.get("q") ? { jours: [], suite: null } : { jours: [jour("2026-12-03", [entree("e1", "a créé « Plan »")])], suite: null }));
+    const router = renderPage("/people/7/activity?hub=3");
+    await screen.findByRole("heading", { level: 1, name: "Ce que Camille D. a fait récemment" });
+    fireEvent.change(screen.getByLabelText("Filtrer son activité"), { target: { value: "verger" } });
+    expect(await screen.findByTestId("mon-activite-vide")).toHaveTextContent("Rien dans son activité ne correspond à « verger ».");
+    expect(appels.at(-1)?.get("q")).toBe("verger");
+    expect(router.state.location.search).toContain("hub=3");
+  });
+
+  it("une personne hors du hub : l'échec le dit, sans titre nominatif", async () => {
+    stub(() => null);
+    renderPage("/people/99/activity");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Impossible de charger cette activité.");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Activité");
+  });
+
+  it("mon propre fil, ouvert par ma fiche, garde « Mon activité » et ne renvoie pas vers moi-même", async () => {
+    stub(() => ({ jours: [], suite: null, person: { id: 1, name: "Léa Martin", display_name: "Léa M.", me: true } }));
+    renderPage("/people/1/activity");
+    await screen.findByRole("heading", { level: 1, name: "Mon activité" });
+    expect(screen.queryByTestId("activite-personne-taches")).not.toBeInTheDocument();
   });
 });

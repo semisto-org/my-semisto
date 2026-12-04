@@ -2793,6 +2793,8 @@ end
       # v2: a project's « Transferts d'e-mails » and the reader of one forward.
       get "my/projects/:project_id/inboxes/:id", to: "my_project_inboxes#show"
       get "my/projects/:project_id/inbox_forwards/:id", to: "my_project_inboxes#forward"
+      # v2: « Ce que X a fait récemment », in the hub of X-Hub-Id.
+      get "people/:id/activity", to: "person_activities#show"
       get "my/projects/:project_id/cloud_links/new", to: "my_project_cloud_links#new"
       post "my/projects/:project_id/cloud_links", to: "my_project_cloud_links#create"
       get "my/projects/:project_id/cloud_links/:id", to: "my_project_cloud_links#show"
