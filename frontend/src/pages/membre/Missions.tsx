@@ -74,13 +74,15 @@ export function Missions() {
   // chantier change (le titre de la section le porte aussi).
   const filtre = `${q}|${category}|${envois}`;
   const dernier = useRef<string | null>(null);
+  // Pendant la relecture, les données sont encore celles de l'ancienne
+  // recherche : on attend la réponse plutôt que d'annoncer un compte périmé.
   useEffect(() => {
-    if (!d || requete.isPlaceholderData) return;
+    if (!d || requete.isPlaceholderData || requete.isFetching) return;
     if (dernier.current !== null && dernier.current !== filtre) {
       annoncer(`${d.open.length} mission${d.open.length > 1 ? "s" : ""} à pourvoir${d.q ? ` pour « ${d.q} »` : ""}${d.category ? `, ${d.categories.find((c) => c.key === d.category)?.label ?? ""}` : ""}.`);
     }
     dernier.current = filtre;
-  }, [d, filtre, requete.isPlaceholderData, annoncer]);
+  }, [d, filtre, requete.isPlaceholderData, requete.isFetching, annoncer]);
 
   const naviguer = (suivant: { q?: string; category?: string }) => {
     const p = new URLSearchParams();

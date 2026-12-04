@@ -121,6 +121,8 @@ describe("Missions de l'Espace Membre", () => {
     fireEvent.change(screen.getByRole("searchbox", { name: "Chercher une mission" }), { target: { value: "greffe" } });
     fireEvent.click(screen.getByRole("button", { name: "Chercher" }));
     await waitFor(() => expect(router.state.location.search).toBe("?q=greffe&category=experience"));
+    // Le compte annoncé est celui de la nouvelle recherche, pas celui d'avant.
+    await waitFor(() => expect(screen.getByTestId("missions-annonce")).toHaveTextContent("0 mission à pourvoir pour « greffe », Semisto Experience."));
     fireEvent.click(await screen.findByRole("button", { name: "Effacer" }));
     await waitFor(() => expect(router.state.location.search).toBe("?category=experience"));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("searchbox", { name: "Chercher une mission" })));
