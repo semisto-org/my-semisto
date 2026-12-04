@@ -1,0 +1,78 @@
+module Api
+  module V1
+    module Network
+      # ISC-621 (#778) : les SAVOIRS GLOBAUX de Nova et ses dépôts GitHub
+      # globaux (`hub_id` NULL), hérités par tous les hubs. L'écran est dans
+      # l'app (`/app/network/nova`), réservé aux superadmins.
+      #
+      #   GET    /network/nova_skills      → savoirs et dépôts du réseau
+      #   POST   /network/nova_skills      → ajoute un savoir global
+      #   PATCH  /network/nova_skills/:id  → le modifie (titre, usage, actif, corps)
+      #   DELETE /network/nova_skills/:id  → le retire de tous les hubs
+      #
+      # Les écritures sont des gestes d'ÉCRAN (`require_screen!`) : ce qu'on écrit
+      # ici part dans chaque conversation de Nova, dans tous les hubs ; aucun jeton
+      # ne le fait (la v1 le disait déjà : « écran et pas API »).
+      #
+      # L'isolation tient dans les deux sens, comme en v1 : `hub_id` et `kind`
+      # sont forcés (jamais lus des paramètres), et tout se cherche dans les
+      # lignes globales, si bien qu'un savoir de hub est un 404 ici.
+      class NovaSkillsController < BaseController
+        before_action :require_screen!, except: :index
+        before_action :set_skill, only: %i[update destroy]
+
+        def index
+          render json: { network_nova: {
+            skills: globaux.includes(:rich_text_body).order(:title).map { |s| skill_json(s) },
+            repos: NovaSkillRepo.where(hub_id: nil).order(:created_at).map { |r| NovaSkillReposController.repo_json(r) },
+            max_body: NovaSkill::MAX_BODY
+          } }
+        end
+
+        def create
+          skill = NovaSkill.create!(skill_params)
+          render json: { nova_skill: skill_json(skill) }, status: :created
+        end
+
+        def update
+          @skill.update!(skill_params)
+          render json: { nova_skill: skill_json(@skill) }
+        end
+
+        def destroy
+          @skill.destroy!
+          head :no_content
+        end
+
+        private
+
+        # Les savoirs globaux, et eux seuls (les gabarits de compte rendu sont
+        # l'affaire d'UNE équipe : un gabarit global ne servirait jamais).
+        def globaux = NovaSkill.where(hub_id: nil).savoirs
+
+        def set_skill = @skill = globaux.find(params[:id])
+
+        def skill_params
+          champs = params.permit(:title, :usage, :enabled, :body)
+          champs = champs.merge(params[:nova_skill].permit(:title, :usage, :enabled, :body)) if params[:nova_skill].respond_to?(:permit)
+          champs.merge(hub_id: nil, kind: NovaSkill::SAVOIR)
+        end
+
+        def skill_json(skill)
+          body = skill.body&.body
+          {
+            id: skill.id,
+            title: skill.title,
+            usage: skill.usage.presence,
+            enabled: skill.enabled,
+            updated_on: skill.updated_at.to_date.iso8601,
+            body_html: body ? body.to_html : "",
+            # Une pièce jointe dans le corps : l'écran de l'app ne sait pas la
+            # garder, il renvoie alors à l'édition de l'ancienne interface.
+            v1_edit_url: body && body.attachables.any? ? "/network/nova_skills/#{skill.id}/edit" : nil
+          }
+        end
+      end
+    end
+  end
+end

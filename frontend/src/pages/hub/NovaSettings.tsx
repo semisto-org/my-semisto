@@ -115,7 +115,7 @@ function EditButton({ skill, open }: { skill: Skill; open: OpenForm }) {
 }
 
 // Une question définitive, dans la page : focus à l'ouverture, Échap annule.
-function Confirm({ text, yes, pending, onYes, onNo, testId }: { text: string; yes: string; pending: boolean; onYes: () => void; onNo: () => void; testId: string }) {
+export function Confirm({ text, yes, pending, onYes, onNo, testId }: { text: string; yes: string; pending: boolean; onYes: () => void; onNo: () => void; testId: string }) {
   const ref = useRef<HTMLParagraphElement>(null);
   useEffect(() => ref.current?.focus(), []);
   return (

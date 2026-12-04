@@ -21,27 +21,22 @@ module Network
   # et l'écran du hub reste le seul endroit où le hub s'édite. Symétriquement,
   # rien de ce qu'un hub contient n'apparaît sur cette page.
   #
-  # Écran et pas API (cf. `ResourceRegistry`) : c'est de la configuration
-  # d'assistant, pas une ressource métier qu'on pilote de l'extérieur.
+  # v2 : la liste, l'ajout et les dépôts vivent dans l'app (`/app/network/nova`,
+  # API `Api::V1::Network::NovaSkillsController`, gestes d'écran seulement).
+  # Restent ici l'édition, la mise à jour et le retrait d'un savoir dont le corps
+  # porte une pièce jointe, que l'éditeur de l'app ne sait pas garder (l'app y
+  # renvoie, `v1_edit_url`).
   class NovaSkillsController < InterfaceController
     self.interface_key = "network"
 
     before_action :set_skill, only: %i[edit update destroy]
 
     def index
-      @skills = globaux.order(:title)
-      @repos = NovaSkillRepo.where(hub_id: nil).order(:created_at)
+      redirect_to "/app/network/nova"
     end
 
     def new
-      @skill = NovaSkill.new(enabled: true)
-    end
-
-    def create
-      @skill = NovaSkill.new(skill_params)
-      return render :new, status: :unprocessable_content unless @skill.save
-
-      redirect_to network_nova_skills_path, notice: t("flash.nova_skills.ajoute")
+      redirect_to "/app/network/nova"
     end
 
     def edit; end
@@ -49,12 +44,12 @@ module Network
     def update
       return render :edit, status: :unprocessable_content unless @skill.update(skill_params)
 
-      redirect_to network_nova_skills_path, notice: t("flash.nova_skills.enregistre")
+      redirect_to "/app/network/nova", notice: t("flash.nova_skills.enregistre")
     end
 
     def destroy
       @skill.destroy!
-      redirect_to network_nova_skills_path, notice: t("flash.nova_skills.retire")
+      redirect_to "/app/network/nova", notice: t("flash.nova_skills.retire")
     end
 
     private
