@@ -7,7 +7,8 @@ import { champ, erreurDeChamp, pilulePleine } from "./carnetsCommun";
 // Un sujet de carnet, à proposer (ProposerCarnet) ou à demander (SujetsDemandes),
 // d'après les formulaires v1 (carnet_proposals/new, carnet_requests/index) :
 // pour quel hub (quand le membre en a plusieurs), le sujet, son descriptif.
-// Un refus du serveur dit le champ fautif : le message le décrit et le focus y va.
+// Le premier hub est choisi d'avance, comme la v1. Un refus du serveur dit le
+// champ fautif : le message le décrit et le focus y va.
 
 type Corps = { hub_id: number | null; title: string; description: string };
 type Champ = "hub" | "title" | "description";
@@ -26,7 +27,7 @@ export function FormulaireSujet({
   testId: string;
 }) {
   const id = useId();
-  const [hub, setHub] = useState<number | null>(hubs.length === 1 ? (hubs[0]?.id ?? null) : null);
+  const [hub, setHub] = useState<number | null>(hubs[0]?.id ?? null);
   const [titre, setTitre] = useState("");
   const description = useRef("");
   const [erreurs, setErreurs] = useState<Partial<Record<Champ, string>>>({});
@@ -109,7 +110,6 @@ export function FormulaireSujet({
             aria-describedby={erreurs.hub ? `${id}-hub-erreur` : undefined}
             onChange={(e) => setHub(e.target.value ? Number(e.target.value) : null)}
           >
-            <option value="">Choisir un hub</option>
             {hubs.map((h) => (
               <option key={h.id} value={h.id}>
                 {h.nom}

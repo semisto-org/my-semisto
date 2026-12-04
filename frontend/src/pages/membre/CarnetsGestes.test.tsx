@@ -97,11 +97,9 @@ describe("Proposer un carnet", () => {
     renderPage("/member/notebooks/propose");
     const form = within(await screen.findByTestId("carnet-proposal-form"));
     const hub = form.getByRole("combobox", { name: "Pour" });
+    // Le premier hub est choisi d'avance, comme la v1.
+    expect(hub).toHaveValue("1");
     fireEvent.change(form.getByRole("textbox", { name: "Le sujet" }), { target: { value: "Les mares" } });
-    fireEvent.click(form.getByRole("button", { name: "Proposer ce sujet" }));
-    await waitFor(() => expect(hub).toHaveFocus());
-    expect(hub).toHaveAccessibleDescription("Choisis le hub de ce sujet.");
-
     fireEvent.change(hub, { target: { value: "2" } });
     fireEvent.click(form.getByRole("button", { name: "Proposer ce sujet" }));
     const sujet = form.getByRole("textbox", { name: "Le sujet" });
@@ -252,6 +250,22 @@ describe("Atelier des carnets", () => {
       "/api/v1/my/notebooks/workshop/21/publish",
       "/api/v1/my/notebooks/workshop/20/decline",
     ]);
+  });
+
+  it("arrivé par « Ouvrir l'atelier » (#carnet-21) : la carte se montre une fois les données là", async () => {
+    const vu: string[] = [];
+    const avant = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (this: Element) {
+      vu.push(this.id);
+    };
+    try {
+      stub((url) => (url.endsWith("/my/notebooks/workshop") ? { status: 200, body: { workshop: ATELIER } } : undefined));
+      renderPage("/member/notebooks/workshop#carnet-21");
+      await screen.findByTestId("workshop-publish");
+      await waitFor(() => expect(vu).toContain("carnet-21"));
+    } finally {
+      Element.prototype.scrollIntoView = avant;
+    }
   });
 
   it("hors de l'équipe éditoriale : l'atelier le dit", async () => {
