@@ -4,6 +4,7 @@ import { ApiError } from "../../api/client";
 import {
   useAjouterPersonnes,
   useChangerRole,
+  useMesNotifications,
   usePersonnesDuProjet,
   useRetirerPersonne,
   type MembreDuProjet,
@@ -17,6 +18,9 @@ import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { ChoixPersonnes } from "../academy/Reglages";
 import { aide, bouton, carte, champ, etiquette, focus, useAlerte } from "./ecriture";
 
+// « A, B et C », comme `to_sentence` en v1.
+export const enPhrase = (noms: string[]) => (noms.length < 2 ? (noms[0] ?? "") : `${noms.slice(0, -1).join(", ")} et ${noms.at(-1)}`);
+
 // « Les personnes du projet », d'après la v1 (projects/people et les gestes de
 // la page projet) et le modèle d'accès de #122 :
 //   · la liste : chaque personne, son rôle dans le projet (« Admin du projet »
@@ -24,7 +28,14 @@ import { aide, bouton, carte, champ, etiquette, focus, useAlerte } from "./ecrit
 //   · ajouter des personnes du hub : qui écrit le projet. L'admin du hub invite
 //     aussi par e-mail, et choisit le rôle dans le hub d'un nouveau compte ;
 //   · changer le rôle dans le projet et retirer quelqu'un d'autre : admin du
-//     hub. Se retirer : tout membre ;
+//     hub. Se retirer : tout membre. Le rôle montré et changé ici est celui du
+//     PROJET (modèle d'accès C0, #122) ; qui est admin du hub le porte en
+//     pastille à part, et ce rôle-là se change dans les réglages du hub ;
+//   · le·la propriétaire et soi-même n'ont pas de sélecteur de rôle, et le·la
+//     propriétaire n'est jamais proposé·e au retrait par un autre (v1) ;
+//   · mes notifications pour ce projet, coupées ou rallumées ici ;
+//   · les groupes du hub et la sourdine ou le ping par personne restent en v1,
+//     par un lien visible ;
 //   · ce que le serveur refuserait (dernière personne, dernier admin du projet,
 //     accès porté par un groupe) est dit d'avance, à la place du bouton ;
 //   · qui n'est pas admin du hub lit à qui demander.
@@ -55,14 +66,14 @@ const refus = (e: unknown, defaut: string) => {
   }
 };
 
-const MOTIFS: Record<Exclude<MotifRetrait, "not_allowed">, (moi: boolean, groupes?: string[]) => string> = {
+const MOTIFS: Record<Exclude<MotifRetrait, "not_allowed" | "owner">, (moi: boolean, groupes?: string[]) => string> = {
   last_member: (moi) =>
     moi
       ? "Tu es la dernière personne sur ce projet : invite quelqu'un avant de partir, sinon plus personne ne saura qu'il existe."
       : "Dernière personne du projet : elle reste.",
   last_project_admin: (moi) =>
     moi ? "Tu es le dernier admin de ce projet : nomme d'abord quelqu'un d'autre admin du projet." : "Dernier admin du projet : nomme d'abord quelqu'un d'autre.",
-  carried_by_groups: (_moi, groupes = []) => `Accès par ${groupes.length > 1 ? "les groupes" : "le groupe"} ${groupes.map((g) => `« ${g} »`).join(", ")}.`,
+  carried_by_groups: (_moi, groupes = []) => `Accès par ${groupes.length > 1 ? "les groupes" : "le groupe"} ${enPhrase(groupes.map((g) => `« ${g} »`))}.`,
 };
 
 export function PersonnesDuProjet() {
@@ -128,13 +139,19 @@ function Contenu({ d }: { d: Donnees }) {
         {ouvert ? "Tous les membres du hub y ont accès." : "Seules les personnes ci-dessous y ont accès."}
       </p>
       <Membres d={d} annoncer={annoncer} />
+      {d.mes_notifications !== null && <MesNotifications d={d} annoncer={annoncer} />}
       {d.peut_ajouter && <Ajouter d={d} annoncer={annoncer} />}
       {!d.admin_du_hub && d.admins_du_hub.length > 0 && (
         <p className="m-0 text-sm text-loam-700">
-          Seuls les admins du hub changent les rôles et retirent quelqu'un d'autre ici. Être propriétaire du projet n'y donne pas droit. Pour un
-          changement, demande à {d.admins_du_hub.map((a) => a.name).join(", ")}.
+          Seuls les admins du hub ajoutent ou retirent quelqu'un ici. Être propriétaire du projet n'y donne pas droit. Pour un changement, demande
+          à {enPhrase(d.admins_du_hub.map((a) => a.name))}.
         </p>
       )}
+      <p className="m-0">
+        <a href={`/projects/${d.projet.id}/people`} className={`inline-flex min-h-11 items-center text-sm text-loam-700 underline ${focus}`}>
+          Groupes et options avancées (ancienne version)
+        </a>
+      </p>
     </>
   );
 }
@@ -199,7 +216,10 @@ function Membres({ d, annoncer }: Section) {
         <ul className="m-0 flex list-none flex-col divide-y divide-loam-200 p-0">
           {d.membres.map((m) => {
             const peutRetirer = m.retrait === null;
-            const motif = m.retrait && m.retrait !== "not_allowed" && (m.moi || d.admin_du_hub) ? MOTIFS[m.retrait](m.moi, m.groupes) : null;
+            const motif =
+              m.retrait && m.retrait !== "not_allowed" && m.retrait !== "owner" && (m.moi || d.admin_du_hub) ? MOTIFS[m.retrait](m.moi, m.groupes) : null;
+            // Ni le·la propriétaire, ni soi-même : leur rôle se lit, il ne se change pas d'ici (v1).
+            const choixRole = d.admin_du_hub && !m.createur && !m.moi;
             return (
               <li key={m.id} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
                 <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
@@ -212,15 +232,16 @@ function Membres({ d, annoncer }: Section) {
                   </span>
                   <span className="flex flex-wrap gap-1.5">
                     {m.createur && <span className={`${pastille} bg-humus-100 text-humus-700`}>Propriétaire</span>}
-                    {!d.admin_du_hub && (
+                    {!choixRole && (
                       <span className={`${pastille} ${m.role === "admin" ? "bg-brand-50 text-brand-700" : "bg-loam-100 text-loam-700"}`}>{ROLES[m.role]}</span>
                     )}
+                    {m.admin_hub && <span className={`${pastille} bg-loam-800 text-white`}>Admin du hub</span>}
                   </span>
                 </div>
                 {m.groupes.length > 0 && <p className={aide}>{MOTIFS.carried_by_groups(m.moi, m.groupes)}</p>}
-                {(d.admin_du_hub || peutRetirer || motif) && (
+                {(choixRole || peutRetirer || motif) && (
                   <div className="flex flex-wrap items-center gap-2">
-                    {d.admin_du_hub && (
+                    {choixRole && (
                       <>
                         <label htmlFor={`${ids}-role-${m.id}`} className="sr-only">
                           Rôle de {m.name} dans le projet
@@ -272,6 +293,53 @@ function Membres({ d, annoncer }: Section) {
       {alerte && (
         <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-red-700">
           {alerte}
+        </p>
+      )}
+      {d.admin_du_hub && (
+        <p className={aide}>
+          Le rôle choisi ici est celui du projet.{" "}
+          <Link to="/hub/reglages/personnes" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+            Changer le rôle dans le hub
+          </Link>
+        </p>
+      )}
+    </section>
+  );
+}
+
+// Mes notifications pour ce projet, comme le bouton de la v1 sur ma ligne.
+function MesNotifications({ d, annoncer }: Section) {
+  const basculer = useMesNotifications(d.projet.id, d.projet.hub_id);
+  const actives = basculer.isPending && basculer.variables !== undefined ? basculer.variables : !!d.mes_notifications;
+  return (
+    <section aria-labelledby="mes-notifications-titre" className={`${carte} flex flex-col gap-2`}>
+      <h2 id="mes-notifications-titre" className={titreCarte}>
+        Tes notifications
+      </h2>
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          role="switch"
+          aria-checked={actives}
+          aria-describedby="mes-notifications-aide"
+          aria-disabled={basculer.isPending || undefined}
+          onClick={() => {
+            if (basculer.isPending) return;
+            basculer.mutate(!actives, {
+              onSuccess: (n) => annoncer(n ? "Notifications activées pour ce projet." : "Notifications désactivées pour ce projet."),
+            });
+          }}
+          className={`${bouton} ${actives ? "bg-brand-600 text-white" : "bg-white text-loam-800 ring-1 ring-inset ring-loam-300"}`}
+        >
+          {actives ? "Notifications activées" : "Notifications désactivées"}
+        </button>
+        <p id="mes-notifications-aide" className={aide}>
+          Activer ou couper les notifications de ce projet, sans le quitter.
+        </p>
+      </div>
+      {basculer.isError && (
+        <p key={basculer.submittedAt} role="alert" className="m-0 text-sm font-bold text-red-700">
+          Le réglage n'a pas pu être changé. Réessaie dans un instant.
         </p>
       )}
     </section>

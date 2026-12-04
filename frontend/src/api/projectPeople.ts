@@ -11,7 +11,7 @@ import { api } from "./client";
 //   · retirer ou se retirer : DELETE /projects/:id/people/:user_id.
 
 export type RoleProjet = "admin" | "member";
-export type MotifRetrait = "not_allowed" | "last_member" | "last_project_admin" | "carried_by_groups";
+export type MotifRetrait = "not_allowed" | "owner" | "last_member" | "last_project_admin" | "carried_by_groups";
 
 export type MembreDuProjet = {
   id: number;
@@ -19,6 +19,8 @@ export type MembreDuProjet = {
   role: RoleProjet;
   createur: boolean;
   moi: boolean;
+  // Admin du HUB, dit à part du rôle dans le projet.
+  admin_hub: boolean;
   groupes: string[];
   retrait: MotifRetrait | null;
 };
@@ -26,6 +28,8 @@ export type MembreDuProjet = {
 export type PersonnesDuProjet = {
   projet: { id: number; name: string; hub_id: number; access: "invite_only" | "all_access"; hq: boolean };
   membres: MembreDuProjet[];
+  // Mes notifications pour ce projet ; null quand je n'en suis pas membre.
+  mes_notifications: boolean | null;
   peut_ajouter: boolean;
   admin_du_hub: boolean;
   candidats: { id: number; name: string }[];
@@ -91,5 +95,15 @@ export function useRetirerPersonne(id: number, hubId: number) {
   return useMutation({
     mutationFn: (userId: number) => api(`/projects/${id}/people/${userId}`, { method: "DELETE", hubId }),
     onSuccess: relire,
+  });
+}
+
+// Couper ou rallumer MES notifications pour ce projet (PATCH /projects/:id/notifications).
+export function useMesNotifications(id: number, hubId: number) {
+  const relire = useRelire(id);
+  return useMutation({
+    mutationFn: (notify: boolean) =>
+      api<{ notify: boolean }>(`/projects/${id}/notifications`, { method: "PATCH", body: { notify }, hubId }).then((r) => r.notify),
+    onSettled: relire,
   });
 }

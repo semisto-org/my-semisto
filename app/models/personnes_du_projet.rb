@@ -11,6 +11,12 @@
 #     membre. Les gardes du modèle (dernier humain, dernier admin du projet,
 #     accès porté par un groupe) sont dites d'avance par personne, pour que
 #     l'écran ne propose pas un geste que le serveur refusera ;
+#   · le·la propriétaire (créateur du projet) n'est jamais proposé·e au retrait
+#     par un autre, comme en v1 (`projects/people#show`) ; il·elle peut se
+#     retirer soi-même ;
+#   · qui est admin du HUB est dit à part (`admin_hub`) : le rôle montré est
+#     celui du projet (C0, #122), le rôle hub se change dans les réglages du hub ;
+#   · mes notifications pour ce projet (`ProjectMembership#notify`) ;
 #   · qui n'est pas admin du hub lit à qui demander (#1283), sans Nova.
 # Nova n'est jamais listée : elle est membre de tout projet.
 class PersonnesDuProjet
@@ -26,6 +32,7 @@ class PersonnesDuProjet
     {
       projet: { id: projet.id, name: projet.name, hub_id: projet.hub_id, access: projet.access, hq: projet.hq? },
       membres: membres,
+      mes_notifications: adhesions.find { |a| a.user_id == user.id }&.notify,
       peut_ajouter: peut_ajouter?,
       admin_du_hub: admin_du_hub?,
       candidats: peut_ajouter? ? candidats : [],
@@ -44,12 +51,14 @@ class PersonnesDuProjet
   def membres
     lies = projet.project_groups.pluck(:group_id).to_set
     groupes = hub.groups.where(id: lies).preload(:users).to_a
+    admins_hub = hub.memberships.where(role: "admin").pluck(:user_id).to_set
     adhesions.map(&:user).select(&:human?).sort_by { |u| [ u.first_name.to_s, u.last_name.to_s ] }.map do |u|
       pm = adhesions.find { |a| a.user_id == u.id }
       porteurs = groupes.select { |g| g.users.any? { |m| m.id == u.id } }.map(&:name).sort
       moi = u.id == user.id
       {
         id: u.id, name: u.full_name, role: pm.role, createur: projet.creator_id == u.id, moi: moi,
+        admin_hub: admins_hub.include?(u.id),
         groupes: porteurs,
         # Pourquoi le retrait n'est pas possible, s'il ne l'est pas (nil sinon).
         retrait: motif_de_retrait(u, moi, porteurs)
@@ -59,6 +68,8 @@ class PersonnesDuProjet
 
   def motif_de_retrait(personne, moi, porteurs)
     return "not_allowed" unless moi || admin_du_hub?
+    # v1 : le·la propriétaire ne se voit jamais proposer « Retirer » par un autre.
+    return "owner" if !moi && projet.creator_id == personne.id
     return "last_member" if projet.last_human_member?(personne)
     return "last_project_admin" if projet.last_human_admin?(personne)
     return "carried_by_groups" if porteurs.any?

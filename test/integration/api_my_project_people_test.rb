@@ -116,12 +116,41 @@ class ApiMyProjectPeopleTest < ActionDispatch::IntegrationTest
   end
 
   test "le dernier admin humain du projet ne part pas, et l'écran le dit d'avance" do
-    admin_du_hub!
-    r = lire
-    assert_equal "last_project_admin", r["membres"].find { _1["id"] == @autre.id }["retrait"]
-    ecrire(:delete, "/projects/#{@projet.id}/people/#{@autre.id}")
+    @projet.project_memberships.find_by(user: @moi).update!(role: "admin")
+    @projet.project_memberships.find_by(user: @autre).update!(role: "member")
+    assert_equal "last_project_admin", lire["membres"].find { _1["id"] == @moi.id }["retrait"]
+    ecrire(:delete, "/projects/#{@projet.id}/people/#{@moi.id}")
     assert_response :unprocessable_content
     assert_equal "last_project_admin", JSON.parse(response.body).dig("error", "code")
+  end
+
+  # v1 (projects/people#show) : le·la propriétaire n'est jamais proposé·e au
+  # retrait par un autre, même par un admin du hub ; il·elle peut partir de soi.
+  test "le propriétaire : jamais proposé au retrait par un autre, libre de partir lui-même" do
+    admin_du_hub!
+    @projet.project_memberships.find_by(user: @moi).update!(role: "admin")
+    assert_equal "owner", lire["membres"].find { _1["id"] == @autre.id }["retrait"]
+
+    sign_in_as @autre
+    proprietaire = lire["membres"].find { _1["id"] == @autre.id }
+    assert proprietaire["createur"]
+    assert_nil proprietaire["retrait"], "il·elle se retire soi-même, comme en v1"
+  end
+
+  test "l'admin du hub est dit à part du rôle dans le projet" do
+    r = lire
+    admin = r["membres"].find { _1["id"] == @moi.id }
+    assert_equal [ "member", false ], [ admin["role"], admin["admin_hub"] ]
+    admin_du_hub!
+    moi = lire["membres"].find { _1["id"] == @moi.id }
+    assert_equal [ "member", true ], [ moi["role"], moi["admin_hub"] ]
+  end
+
+  test "mes notifications pour ce projet : lues, puis coupées par le geste de l'API" do
+    assert_equal true, lire["mes_notifications"]
+    ecrire(:patch, "/projects/#{@projet.id}/notifications", notify: false)
+    assert_response :success
+    assert_equal false, lire["mes_notifications"]
   end
 
   test "un accès porté par un groupe lié se nomme" do
