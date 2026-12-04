@@ -2687,6 +2687,10 @@ end
       get "my/semos", to: "semos_wallets#show"
       get "my/semos/entries", to: "semos_wallets#entries"
       # v2 : « Mes Semos » comme l'écran My Semisto, portefeuille global (MesSemos).
+      # v2 : l'accueil de l'Espace Membre, et les deux gestes de son invitation à l'annuaire.
+      get "my/member_home", to: "my_member_homes#show"
+      post "my/member_home/directory_join", to: "my_member_homes#join_directory"
+      post "my/member_home/directory_snooze", to: "my_member_homes#snooze_directory_invite"
       get "my/semos/wallet", to: "my_semos#show"
       get "my/semos/wallet/entries", to: "my_semos#entries"
       # v2 : « Envoyer des Semos ». L'envoi est un geste de l'écran (`require_screen!`).

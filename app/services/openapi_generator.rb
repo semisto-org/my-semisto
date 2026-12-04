@@ -1370,6 +1370,23 @@ class OpenapiGenerator
                      "nature (facturable|hors_forfait|benevole)}] newest first, suivi_du_temps (time tracking enabled).",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/member_home" => { "get" => {
+        "summary" => "The member space home (« l'accueil vivant », v1 /my), as MySemisto::Home reads it for MY member record, all hubs. " \
+                     "404 no_member without one. Read only. member_home {moment (matin|journee|soir|nuit), scene {date, salut, saison, prochain or null, " \
+                     "strates [{cle, nom, detail, lien}], heures_de_jour [12], mois, etoiles [[x, y, delay]], racines {principal, details [], carte}}, " \
+                     "billets [{activite_id, nom, jour, heures, lieu, visages [face], autres, inscrits, compte_a_rebours, lien}], " \
+                     "sondages [{id, titre, jusqu_au, lien}], invitation_annuaire, quete null or {etat: en_cours|gagnee, faits, total, pas [{cle, titre, aide, fait, action {libelle, lien} or null}]}, " \
+                     "activites, herbier {vide, tampons [{cle, pole, titre, date, annee, plante, inclinaison, a_cueillir, lien}]}, " \
+                     "bocal {ouvert, portefeuille, solde_cents, graines [[x, y, rotation, tint]], lignes [{libelle, montant_cents}]}, " \
+                     "mercis [{de face, a face or null (me), note, mission {id, titre, lien}}], nouvelles {recording_id, titre, par, corps_html, longue, lien} or null, " \
+                     "nouveaux [face + ville]}. A face is {id, nom, prenom, initiales, couleur, avatar_url, lien}; only directory-visible members appear."
+      } },
+      "/my/member_home/directory_join" => { "post" => {
+        "summary" => "Join the member directory (v1 /my/directory/join): my member record becomes visible_in_directory. Returns member_home. Same origin for a session."
+      } },
+      "/my/member_home/directory_snooze" => { "post" => {
+        "summary" => "Silence the directory invitation for a month (v1 /my/directory/snooze). Returns member_home. Same origin for a session."
+      } },
       "/my/activity" => { "get" => {
         "summary" => "« Mon activité », as the v1 screen reads it (#742): MY events in the current hub, project access honoured " \
                      "(Event.visible_to), slices of #{MonActivite::PAGE_LIMIT}, consecutive creations folded into a batch. " \
