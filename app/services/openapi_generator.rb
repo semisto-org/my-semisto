@@ -4660,6 +4660,24 @@ class OpenapiGenerator
         "put" => { "summary" => "Update a hub's identity/config (superadmin)" },
         "delete" => { "summary" => "Delete a hub (superadmin)" }
       },
+      # ISC-621 : les savoirs et dépôts GLOBAUX de Nova (v1 /network/nova_skills).
+      "/network/nova_skills" => {
+        "get" => { "summary" => "Global Nova knowledge for the v2 screen (as v1 /network/nova_skills): network_nova {skills [{id, title, usage, " \
+                                "enabled, updated_on, body_html, v1_edit_url (the v1 edit address when the body holds attachments, else null)}], " \
+                                "repos [{id, url, enabled, has_token (never the token)}], max_body}. Inherited by every hub. Superadmin, network scope." },
+        "post" => { "summary" => "Create a global Nova skill. Body: {nova_skill: {title, usage, enabled, body}}. 422 invalid. Screen session only " \
+                                 "(403 screen_only for a Bearer token), superadmin." }
+      },
+      "/network/nova_skills/{id}" => {
+        "patch" => { "summary" => "Update a global Nova skill (hub skills are 404). Screen session only, superadmin." },
+        "delete" => { "summary" => "Delete a global Nova skill, for every hub. Screen session only, superadmin." }
+      },
+      "/network/nova_skill_repos" => {
+        "post" => { "summary" => "Add a global skills repository. Body: {nova_skill_repo: {repo_url, access_token}}. Screen session only, superadmin." }
+      },
+      "/network/nova_skill_repos/{id}" => {
+        "delete" => { "summary" => "Remove a global skills repository (hub ones are 404). Screen session only, superadmin." }
+      },
       # Phase 7 — Planto : catalogue botanique global. Lecture ouverte (tout token
       # valide) ; écriture réservée au scope `planto`. Aucun DELETE (référentiel global).
       "/plant/genera" => {
