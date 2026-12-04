@@ -1,4 +1,4 @@
-# ISC-1549 — le projet de budget de l'année suivante, pré-rempli depuis le
+# ISC-1549 : le projet de budget de l'année suivante, pré-rempli depuis le
 # réalisé et exportable pour l'AG. L'écran « Coûts et budget » est en v2
 # (/app/finances/costs-and-budget) ; son lien d'export mène ici.
 require "csv"

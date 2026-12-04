@@ -1,4 +1,4 @@
-# ISC-1546 — « Signaler une dépense prévue » : la SEULE écriture de la lentille
+# ISC-1546 : « Signaler une dépense prévue » : la SEULE écriture de la lentille
 # Finances. Tout membre qui a le droit `financio` peut annoncer une dépense
 # qu'il s'apprête à engager ; elle entre aussitôt dans la projection de
 # trésorerie, et les personnes qui tiennent les comptes la retrouvent dans
@@ -7,7 +7,7 @@
 # Le montant se saisit TVA COMPRISE, parce que c'est ainsi qu'on pense une
 # dépense à venir (« ça coûtera 1 200 € ») : il est rangé à taux 0, et c'est
 # Administratif qui posera la vraie ventilation HT/TVA quand la facture
-# arrivera. Une dépense prévue ne compte jamais dans le résultat — seulement
+# arrivera. Une dépense prévue ne compte jamais dans le résultat, seulement
 # dans la trésorerie projetée.
 #
 # L'auteur peut la RETIRER tant qu'elle est encore « prévue » ; passée en
