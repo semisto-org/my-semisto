@@ -16,10 +16,14 @@ module RepriseDeBrouillon
   private
 
   def brouillon_repris(hub, kind, destination)
-    return nil if params[:draft_id].blank?
+    id = params[:draft_id]
+    return nil if id.blank?
+    # Un identifiant, jamais une liste ni un objet : `find` en rendrait un
+    # tableau, et la suite lèverait (500) au lieu d'un 404.
+    raise ActiveRecord::RecordNotFound unless id.is_a?(String) || id.is_a?(Integer)
 
-    draft = Current.user.drafts.where(hub: hub, kind: kind).find(params[:draft_id])
-    raise ActiveRecord::RecordNotFound unless draft.destination&.id == destination.id
+    draft = Current.user.drafts.where(hub: hub, kind: kind).find_by(id: id)
+    raise ActiveRecord::RecordNotFound unless draft && draft.destination&.id == destination.id
 
     draft
   end
@@ -30,6 +34,14 @@ module RepriseDeBrouillon
   def reprendre_brouillon(draft, hub, publie:)
     action = params[:commit_action].presence || "publish"
     return render_error("invalid", :unprocessable_content, field: "commit_action") unless %w[publish draft schedule].include?(action)
+
+    # Titre, corps et date sont du texte : une liste ou un objet est refusé
+    # sur son champ, comme une valeur invalide de l'écran.
+    %i[title body publish_at].each do |champ|
+      next if params[champ].nil? || params[champ].is_a?(String)
+
+      return render_error("invalid", :unprocessable_content, field: champ.to_s)
+    end
 
     if action == "schedule"
       publish_at = Draft.publish_time_in(hub, params[:publish_at])
@@ -46,6 +58,7 @@ module RepriseDeBrouillon
     draft.title = params[:title]
     draft.body = params[:body].to_s
     categorie = params.key?(:category_id) ? params[:category_id] : draft.message_category_id
+    categorie = nil unless categorie.nil? || categorie.is_a?(String) || categorie.is_a?(Integer)
     draft.apply_composer_choices(category_id: categorie, notify: params[:notify], notify_user_ids: params[:notify_user_ids])
     draft.save!
     return render(json: { draft: { id: draft.id, publish_at: draft.publish_at&.iso8601 } }) unless action == "publish"

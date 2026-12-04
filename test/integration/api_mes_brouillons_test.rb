@@ -111,4 +111,50 @@ class ApiMesBrouillonsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
     assert Draft.exists?(sien.id)
   end
+
+  # Paramètres forgés (#194, relecture sécurité) : jamais de 500.
+  test "draft_id en liste ou en objet : 404, jamais 500 ; un id inconnu aussi" do
+    mien = brouillon
+    [ [ mien.id ], [ mien.id, mien.id ], { "id" => mien.id } ].each do |forge|
+      get "/api/v1/my/projects/#{@projet.id}/messages/new", params: { board_id: @tableau.id, draft_id: forge }
+      assert_response :not_found, "GET draft_id=#{forge.inspect}"
+      assert_no_difference -> { Draft.count } do
+        assert_no_difference -> { Recording.count } do
+          ecrire("/my/projects/#{@projet.id}/messages", board_id: @tableau.id, draft_id: forge, commit_action: "publish", title: "X", body: "<p>x</p>")
+        end
+      end
+      assert_response :not_found, "POST draft_id=#{forge.inspect}"
+    end
+    get "/api/v1/my/projects/#{@projet.id}/messages/new", params: { board_id: @tableau.id, draft_id: "0" }
+    assert_response :not_found
+  end
+
+  test "notify_user_ids forgés : seuls les identifiants scalaires comptent" do
+    mien = brouillon
+    [ { "a" => 1 }, [ { "a" => 1 }, [ 2 ], @autre.id.to_s ] ].each do |forge|
+      ecrire("/my/projects/#{@projet.id}/messages", board_id: @tableau.id, draft_id: mien.id, commit_action: "draft",
+                                                    title: "T", body: "<p>x</p>", notify: "selected", notify_user_ids: forge)
+      assert_response :success, "notify_user_ids=#{forge.inspect}"
+    end
+    assert_equal [ @autre.id ], mien.reload.notify_user_ids
+  end
+
+  test "catégorie forgée en objet : ignorée, pas de 500" do
+    mien = brouillon
+    ecrire("/my/projects/#{@projet.id}/messages", board_id: @tableau.id, draft_id: mien.id, commit_action: "draft",
+                                                  title: "T", body: "<p>x</p>", category_id: { "id" => 1 })
+    assert_response :success
+    assert_nil mien.reload.message_category_id
+  end
+
+  test "titre, corps ou date qui ne sont pas du texte : 422 sur le champ, le brouillon ne bouge pas" do
+    mien = brouillon
+    { title: [ "a" ], body: { "x" => "y" }, publish_at: [ "2030-01-01T09:00" ] }.each do |champ, forge|
+      valides = { title: "T", body: "<p>x</p>", publish_at: 3.days.from_now.strftime("%Y-%m-%dT%H:%M") }
+      ecrire("/my/projects/#{@projet.id}/messages", board_id: @tableau.id, draft_id: mien.id, commit_action: "schedule", **valides, champ => forge)
+      assert_response :unprocessable_content, champ.to_s
+      assert_equal [ "invalid", champ.to_s ], corps.fetch("error").values_at("code", "field")
+    end
+    assert_equal [ "Compte rendu", false ], [ mien.reload.title, mien.scheduled? ]
+  end
 end
