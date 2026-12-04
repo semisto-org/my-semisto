@@ -118,82 +118,58 @@ class ChatbotsWebTest < ActionDispatch::IntegrationTest
     assert assert_select_badge, "badge chatbot rendu sur la ligne"
   end
 
-  # ── #247 — écran de gestion authentifié (index/create/update/regenerate/destroy) ──
-  test "GET /campfires/:id/chatbots renders the management screen (200, plus de 406)" do
+  # ── #247 — l'écran de gestion, en React depuis 2026-12 (`/app/chats/:id/chatbots`) ──
+  # Les gestes passent par l'API (`/api/v1/recordings/:id/chatbots`, couverte par
+  # api_parite_projets_test) ; l'écran reçoit en plus ce que la v1 affichait.
+  test "l'adresse v1 de l'écran mène à l'écran React ; le chat y renvoie" do
     sign_in_as @user
     post switch_hub_path(@hub)
 
     get campfire_chatbots_path(@campfire.recording)
-    assert_response :success
-    assert_select "[data-testid=chatbot-create-form]"
-    # la liste montre le chatbot existant + son URL de webhook copiable
-    assert_select "[data-testid=chatbot-row]"
-    assert_match chatbot_lines_url(@chatbot.token), response.body
-  end
-
-  test "the campfire page links to the chatbots management screen (#247)" do
-    sign_in_as @user
-    post switch_hub_path(@hub)
-
+    assert_redirected_to "/app/chats/#{@campfire.recording.id}/chatbots"
     get campfire_path(@campfire.recording)
+    assert_select "a[href=?][data-testid=chatbots-link]", "/app/chats/#{@campfire.recording.id}/chatbots"
+  end
+
+  test "qui ne fait que lire le projet ne se voit pas proposer « Chatbots »" do
+    autre = users(:two)
+    memberships(:one_wallonie).update_column(:role, "member") # un admin du hub écrit partout
+    salon = Current.set(user: autre, hub: @hub) do
+      fermé = Project.create!(hub: @hub, name: "Standard fermé", kind: "circle", creator: autre, access: "invite_only")
+      fermé.project_memberships.find_or_create_by!(user: autre)
+      fermé.install_tool!(kind: "campfire", name: "Chat fermé", creator: autre).root_recording
+    end
+    sign_in_as @user
+    post switch_hub_path(@hub)
+
+    get campfire_path(salon)
     assert_response :success
-    assert_select "a[href=?][data-testid=chatbots-link]", campfire_chatbots_path(@campfire.recording)
+    # La barre d'outils d'un lecteur n'a pas de menu du tout : l'entrée n'y est pas.
+    assert_select "[data-testid=pt-lecture-seule]"
+    assert_select "[data-testid=chatbots-link]", false
   end
 
-  test "creating a chatbot from the screen adds it and flashes FR (#247)" do
+  test "l'écran (session) reçoit le salon, son projet et l'URL de webhook de chaque bot ; un jeton, pas de secret" do
     sign_in_as @user
     post switch_hub_path(@hub)
 
-    assert_difference -> { @campfire.chatbots.count }, 1 do
-      post campfire_chatbots_path(@campfire.recording), params: { chatbot: { name: "Sentry", service: "sentry" } }
-    end
-    assert_redirected_to campfire_chatbots_path(@campfire.recording)
-    assert_equal I18n.t("flash.chatbots.created"), flash[:notice]
+    get "/api/v1/recordings/#{@campfire.recording.id}/chatbots"
+    assert_response :success
+    json = JSON.parse(response.body)
+    bot = json["chatbots"].sole
+    assert_equal [ "GitHub", true, chatbot_lines_url(@chatbot.token) ], bot.values_at("name", "active", "webhook_url")
+    assert_equal [ @campfire.recording.id, "Chat" ], json["campfire"].values_at("id", "title")
+    assert_equal [ "Cercle IT", "/app/projets/#{@project.id}" ], json.dig("campfire", "project").values_at("name", "href")
+
+    token = ApiToken.create!(user: @user, hub: @hub, name: "outil", scopes: %w[projecto])
+    get "/api/v1/recordings/#{@campfire.recording.id}/chatbots", headers: { "Authorization" => "Bearer #{token.raw_token}" }
+    json = JSON.parse(response.body)
+    assert_nil json["campfire"]
+    assert_not json["chatbots"].sole.key?("token")
+    assert_not json["chatbots"].sole.key?("webhook_url")
   end
 
-  test "renaming a chatbot updates its name without deactivating it (#247)" do
-    sign_in_as @user
-    post switch_hub_path(@hub)
-
-    assert @chatbot.active?
-    patch campfire_chatbot_path(@campfire.recording, @chatbot), params: { chatbot: { name: "GitLab" } }
-    assert_redirected_to campfire_chatbots_path(@campfire.recording)
-    @chatbot.reload
-    assert_equal "GitLab", @chatbot.name
-    assert @chatbot.active?, "un renommage ne doit jamais désactiver le chatbot"
-  end
-
-  test "toggling active off then on (#247)" do
-    sign_in_as @user
-    post switch_hub_path(@hub)
-
-    patch campfire_chatbot_path(@campfire.recording, @chatbot), params: { chatbot: { active: false } }
-    assert_not @chatbot.reload.active?
-    patch campfire_chatbot_path(@campfire.recording, @chatbot), params: { chatbot: { active: true } }
-    assert @chatbot.reload.active?
-  end
-
-  test "regenerating the token changes it and the webhook URL (#247)" do
-    sign_in_as @user
-    post switch_hub_path(@hub)
-
-    old = @chatbot.token
-    post regenerate_campfire_chatbot_path(@campfire.recording, @chatbot)
-    assert_redirected_to campfire_chatbots_path(@campfire.recording)
-    assert_not_equal old, @chatbot.reload.token
-  end
-
-  test "deleting a chatbot from the screen removes it (#247)" do
-    sign_in_as @user
-    post switch_hub_path(@hub)
-
-    assert_difference -> { @campfire.chatbots.count }, -1 do
-      delete campfire_chatbot_path(@campfire.recording, @chatbot)
-    end
-    assert_redirected_to campfire_chatbots_path(@campfire.recording)
-  end
-
-  test "hub isolation: chatbots screen of another hub's campfire is 404 (#247)" do
+  test "isolation : le salon d'un autre hub est introuvable, à l'écran comme par l'API" do
     sign_in_as @user
     post switch_hub_path(@hub)
 
@@ -201,7 +177,54 @@ class ChatbotsWebTest < ActionDispatch::IntegrationTest
     other_project = Project.create!(hub: other_hub, name: "Altre", kind: "circle", creator: @user)
     other_campfire = other_project.install_tool!(kind: "campfire", name: "Xat", creator: @user).root_recording
 
-    get campfire_chatbots_path(other_campfire)
+    get "/api/v1/recordings/#{other_campfire.id}/chatbots"
     assert_response :not_found
+  end
+
+  test "un salon à la corbeille : ses chatbots ne se gèrent plus (404) et son webhook ne poste plus" do
+    sign_in_as @user
+    post switch_hub_path(@hub)
+    @campfire.recording.trash!
+
+    get "/api/v1/recordings/#{@campfire.recording.id}/chatbots"
+    assert_response :not_found
+    post "/api/v1/recordings/#{@campfire.recording.id}/chatbots", params: { name: "Sentry", service: "sentry" }, as: :json,
+         headers: { "Origin" => "http://www.example.com" }
+    assert_response :not_found
+    assert_equal 1, @campfire.chatbots.count
+
+    assert_nil Chatbot.live(@chatbot.token)
+    assert_no_difference -> { CampfireLine.count } do
+      post chatbot_lines_path(@chatbot.token), params: { body: "dans la corbeille" }
+    end
+    assert_response :not_found
+  end
+
+  test "l'outil Chat coupé dans le hub : les chatbots de ses salons ne se gèrent plus (404)" do
+    sign_in_as @user
+    post switch_hub_path(@hub)
+    @hub.disable_tool!("campfire")
+
+    get "/api/v1/recordings/#{@campfire.recording.id}/chatbots"
+    assert_response :not_found
+    patch "/api/v1/recordings/#{@campfire.recording.id}/chatbots/#{@chatbot.id}", params: { active: false }, as: :json,
+          headers: { "Origin" => "http://www.example.com" }
+    assert_response :not_found
+    assert @chatbot.reload.active
+
+    @hub.enable_tool!("campfire")
+    get "/api/v1/recordings/#{@campfire.recording.id}/chatbots"
+    assert_response :success
+  end
+
+  test "un 422 nomme ses champs, pour que l'écran marque le champ fautif" do
+    sign_in_as @user
+    post switch_hub_path(@hub)
+    patch "/api/v1/recordings/#{@campfire.recording.id}/chatbots/#{@chatbot.id}", params: { name: "" }, as: :json,
+          headers: { "Origin" => "http://www.example.com" }
+    assert_response :unprocessable_content
+    assert_equal "invalid", response.parsed_body.dig("error", "code")
+    assert_equal [ "name" ], response.parsed_body.dig("error", "fields")
+    assert_equal "GitHub", @chatbot.reload.name
   end
 end

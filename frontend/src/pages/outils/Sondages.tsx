@@ -13,15 +13,21 @@ import { bouton, carte, focus } from "../academy/CadreAcademy";
 
 export const lienAriane = `inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`;
 
-// Le fil d'Ariane des Outils d'équipe : leur page est encore en v1.
+// Le fil d'Ariane des Outils d'équipe : leur page est dans l'app (`/app/outils`).
 export function Ariane({ outils, children }: { outils: string; children: ReactNode }) {
   return (
     <nav aria-label="Fil d'Ariane" className="text-sm text-loam-600">
       <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
         <li>
-          <a href={outils} className={lienAriane}>
-            Outils d'équipe
-          </a>
+          {outils.startsWith("/app") ? (
+            <Link to={versApp(outils)} className={lienAriane}>
+              Outils d'équipe
+            </Link>
+          ) : (
+            <a href={outils} className={lienAriane}>
+              Outils d'équipe
+            </a>
+          )}
         </li>
         <li aria-hidden="true">›</li>
         {children}
@@ -69,7 +75,7 @@ export function Sondages() {
 
   return (
     <div className="flex min-w-0 max-w-[1280px] flex-col gap-6">
-      <Ariane outils={d?.actions.outils ?? "/team-tools"}>
+      <Ariane outils={d?.actions.outils ?? "/app/outils"}>
         <li>
           <span aria-current="page">Sondages</span>
         </li>
