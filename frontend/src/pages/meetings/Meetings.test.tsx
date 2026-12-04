@@ -16,7 +16,7 @@ const ME = {
 };
 
 const MEETING: MeetingPage = {
-  event: { ics_url: "/schedule_entries/1/ical", google_sync: null, page: null, can_create_page: false, registrations: null },
+  event: { ics_url: "/schedule_entries/1/ical", google_sync: null, page: null, can_create_page: false, registrations: null, logistics: null, can_cancel: false, can_reinstate: false, can_resync_google: false },
   id: 40,
   title: "Réunion d'équipe : novembre",
   url_v1: "/schedule_entries/40",

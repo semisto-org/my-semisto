@@ -559,12 +559,20 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     assert_nil m.dig("event", "page")
     assert m.dig("event", "can_create_page")
     assert_equal({ "form" => false, "can_open" => true }, m.dig("event", "registrations"))
+    assert m.dig("event", "can_cancel"), "who writes in the project cancels (the rights of Modifier)"
+    refute m.dig("event", "can_reinstate")
+    refute m.dig("event", "can_resync_google"), "the hub does not sync with Google"
+    assert_nil m.dig("event", "logistics"), "logistics belong to Academy activities"
 
     form = @entry.create_registration_form!(enabled: true)
     form.registrations.create!(first_name: "Alex", last_name: "Exemple", email: "alex@exemple.org")
     page = Current.set(user: @orga) { @entry.create_page!(by: @orga) }
     m = lire
-    assert_equal({ "id" => page.id, "title" => page.title, "url" => "/app/projets/#{@project.id}/documents/document/#{page.id}" }, m.dig("event", "page"))
+    assert_equal({ "id" => page.id, "title" => page.title, "url" => "/app/projets/#{@project.id}/documents/document/#{page.id}", "excerpt" => nil }, m.dig("event", "page"))
+    Current.set(user: @orga) { page.recordable.update!(body: "<div>#{"Programme du chantier participatif. " * 8}</div>") }
+    extrait = lire.dig("event", "page", "excerpt")
+    assert_equal 140, extrait.length
+    assert extrait.start_with?("Programme du chantier participatif.")
     refute m.dig("event", "can_create_page")
     r = m.dig("event", "registrations")
     assert r["form"]
@@ -586,5 +594,32 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     e = lire(evenement.id)["event"]
     assert_nil e["registrations"], "a reader sees no registrations"
     refute e["can_create_page"]
+    refute e["can_cancel"], "a reader does not cancel"
+    refute e["can_resync_google"]
+  end
+
+  test "the event block: Academy logistics, reinstate once cancelled, Google resend to organisers only" do
+    @project.update_columns(kind: "academy")
+    Current.set(user: @orga) do
+      @entry.update!(meeting_point: "Parking du verger", accommodation_info: "<div>Gîte sur place</div>", packing_list: "Bottes\nGants")
+    end
+    l = lire.dig("event", "logistics")
+    assert_equal "Parking du verger", l["meeting_point"]
+    assert_includes l["accommodation_html"], "Gîte sur place"
+    assert_nil l["meals_html"]
+    assert_equal %w[Bottes Gants], l["packing_list"]
+    assert_equal [], l["facilitators"]
+
+    Current.set(user: @orga) { @entry.cancel!(@orga, reason: "Météo") }
+    e = lire["event"]
+    refute e["can_cancel"]
+    assert e["can_reinstate"]
+
+    Current.set(user: @orga) { @entry.reinstate!(@orga) }
+    GoogleCalendarSync.store!(@hub, true)
+    refute lire.dig("event", "can_resync_google"), "a participant who is not an organiser does not resend"
+    sign_in_as @orga
+    post switch_hub_path(@hub)
+    assert lire.dig("event", "can_resync_google")
   end
 end

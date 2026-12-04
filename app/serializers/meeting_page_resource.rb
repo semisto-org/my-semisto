@@ -89,7 +89,7 @@ class MeetingPageResource
         # comme en réunion) : le fichier .ics, l'état de la synchro Google, la
         # page de l'événement (l'ouvrir, ou la créer pour qui écrit au projet) et
         # les inscriptions publiques, à qui écrit au projet seulement (#226).
-        event: evenement(recording, entry, ecrit)
+        event: evenement(recording, entry, ecrit, viewer)
         # Le fil hérité de la spine (v1 `shared/comment_thread`), ouvert même sur
         # une réunion annulée (c'est là qu'on discute du report), fermé à qui ne
         # fait que lire le projet et sur un fil clos ; les boosts et les abonnés.
@@ -98,15 +98,43 @@ class MeetingPageResource
 
     private
 
-    def evenement(recording, entry, ecrit)
+    def evenement(recording, entry, ecrit, viewer)
       page = entry.page&.recording
       google = entry.google_sync_state
       {
         ics_url: URLS.ical_schedule_entry_path(recording),
         google_sync: (google == "off" ? nil : { state: google, label: I18n.t(GOOGLE_LIBELLES.fetch(google)), url: entry.google_sync_url }),
-        page: page && { id: page.id, title: page.title, url: "/app/projets/#{page.bucket_id}/documents/document/#{page.id}" },
+        # « Page : <titre> » et l'extrait de 140 caractères de la v1 `_details`.
+        page: page && { id: page.id, title: page.title, url: "/app/projets/#{page.bucket_id}/documents/document/#{page.id}", excerpt: extrait(page) },
         can_create_page: ecrit && page.nil?,
-        registrations: (inscriptions(recording, entry) if ecrit)
+        registrations: (inscriptions(recording, entry) if ecrit),
+        logistics: logistique(entry, recording.bucket),
+        # « Annuler l'événement… » / « Rétablir l'événement » (v1
+        # `_cancel_gesture`) : les droits de Modifier, rien sur un parent de
+        # série ; l'affordance suit la garde du modèle (ni en cours, ni terminé).
+        can_cancel: ecrit && !entry.cancelled? && !entry.series? && !entry.meeting_running? && !entry.meeting_ended?,
+        can_reinstate: ecrit && entry.cancelled?,
+        # « Renvoyer vers Google Agenda » (v1 `_menu`) : la bascule du hub
+        # allumée, aux organisateurs seulement.
+        can_resync_google: ecrit && GoogleCalendarSync.enabled?(entry.google_sync_hub) && entry.actionable_by?(viewer)
+      }
+    end
+
+    def extrait(page)
+      texte = page.recordable.try(:body)&.to_plain_text.to_s.strip
+      texte.presence && texte.truncate(140)
+    end
+
+    # La logistique d'une activité Academy (v1 `_details`), ailleurs rien.
+    def logistique(entry, project)
+      return nil unless project&.academy? && entry.logistics?
+
+      {
+        meeting_point: entry.meeting_point.presence,
+        accommodation_html: (entry.accommodation_info.to_s if entry.accommodation_info.body.present?),
+        meals_html: (entry.meals_info.to_s if entry.meals_info.body.present?),
+        packing_list: entry.packing_list,
+        facilitators: entry.facilitators.map(&:display_name)
       }
     end
 

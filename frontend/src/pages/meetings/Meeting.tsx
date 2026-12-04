@@ -4,7 +4,7 @@ import { useCreateMeetingLink, useEndMeeting, useMeetPresence, useMeeting, useSt
 import { RichText } from "../../components/RichText";
 import { bouton, carte, focus } from "../academy/CadreAcademy";
 import { Breadcrumb, CopierLeLien, LoadState, UsefulLinks, useFeedback, useRefocus, type Feedback } from "./Common";
-import { EventExtras } from "./EventExtras";
+import { EventExtras, EventLogistics } from "./EventExtras";
 import { MeetingAgenda } from "./MeetingAgenda";
 import { MeetingLastTime } from "./MeetingLastTime";
 import { MeetingMinutes } from "./MeetingMinutes";
@@ -104,7 +104,9 @@ function Page({ m }: { m: MeetingPage }) {
       </header>
 
       <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-loam-50 px-4 py-3 text-loam-700" data-testid="meeting-v1">
-        {m.meeting_mode ? "Pour importer des notes depuis Word ou décrire une tâche :" : "Pour pointer des heures ou passer en mode réunion :"}
+        {m.meeting_mode
+          ? "Pour importer des notes depuis Word, décrire une tâche, déplacer, copier ou archiver la réunion :"
+          : "Pour déplacer, copier ou archiver l'événement, pointer des heures ou passer en mode réunion :"}
         <a href={m.url_v1} className={`inline-flex min-h-11 items-center font-bold text-brand-700 ${lien}`}>
           Ouvrir l'écran complet
         </a>
@@ -128,6 +130,8 @@ function Page({ m }: { m: MeetingPage }) {
         <Fact label="Participants">{m.participants.length > 0 ? m.participants.join(", ") : "Personne n'est invité pour l'instant."}</Fact>
         {m.attendees.length > 0 && <Fact label="Présent·es">{m.attendees.join(", ")}</Fact>}
       </dl>
+
+      <EventLogistics m={m} />
 
       {(m.previous || m.next) && (
         <nav aria-label="Éditions voisines" className="flex flex-wrap justify-between gap-3 text-sm">

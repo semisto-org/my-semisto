@@ -3559,8 +3559,10 @@ class OpenapiGenerator
                      "boosts [{id, content, author, mine}], can_boost, proposals {items [{id, title, description, author, mine, postponed_from}], can_propose, closed_notice, can_decide, can_accept, " \
                      "postpone_to, postpone_unavailable, title_max, description_max} or null outside meeting mode, " \
                      "subscription {sentence, subscribers [{id, name}], subscribed, can_subscribe, candidates [{id, name, subscribed}] (who can see the meeting; empty unless can_subscribe)}, " \
-                     "event {ics_url, google_sync {state (synced|pending|failed), label, url} or null when the hub does not sync, page {id, title, url} or null, can_create_page (writes in the project, no page yet; POST /recordings/{id}/page), " \
-                     "registrations (only to who writes in the project, else null): {form: false, can_open} or {form: true, open, status_label, count, url}}. " \
+                     "event {ics_url, google_sync {state (synced|pending|failed), label, url} or null when the hub does not sync, page {id, title, url, excerpt (140 characters of plain text)} or null, can_create_page (writes in the project, no page yet; POST /recordings/{id}/page), " \
+                     "registrations (only to who writes in the project, else null): {form: false, can_open} or {form: true, open, status_label, count, url}, " \
+                     "logistics {meeting_point, accommodation_html, meals_html, packing_list, facilitators} or null outside an Academy project, " \
+                     "can_cancel and can_reinstate (writes in the project; POST and DELETE /recordings/{id}/cancel, never on a series), can_resync_google (hub sync on, organizer; POST /recordings/{id}/google_sync)}. " \
                      "Also read by the event page /app/events/{id}. Rich text is sanitized HTML (the ActionText render).",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
