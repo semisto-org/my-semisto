@@ -527,6 +527,8 @@ fr:
           invalid_rating: Donne une note de 1 à 5.
           recommend_required: Dis-nous si tu recommanderais cette session.
           duplicate: Tu as déjà laissé un avis pour cette session.
+      # v2 : un avis se donne en son nom propre, jamais pendant une prise d'identité.
+      impersonation_refused: "Tu regardes My Semisto à la place d'un membre : donne ton avis en ton nom propre."
 
       # ── Covoiturage (ISC-272/273/274) ───────────────────────────────────────
       carpooling:

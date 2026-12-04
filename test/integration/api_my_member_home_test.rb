@@ -102,7 +102,7 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
     assert_equal 2, billet["autres"]
     assert_equal 5, billet["inscrits"]
     assert_equal I18n.t("my_semisto.home.tickets.in_days", count: 4), billet["compte_a_rebours"]
-    assert_equal "/my/academy/#{activite.id}", billet["lien"]
+    assert_equal "/app/member/activities/#{activite.id}", billet["lien"]
   end
 
   test "un rendez-vous dans la semaine se dit aussi dans la scène" do

@@ -11,8 +11,7 @@ import pommier from "../../../../app/assets/images/my_semisto/pommier.webp";
 // « Mes activités » de l'Espace Membre v2, d'après l'écran My Semisto
 // (my_semisto/academy/index.html.erb et `_activity_card`) : les activités
 // Academy du membre, tous hubs, rangées En cours, À venir, Passées. Côté membre
-// on dit « activité », jamais « formation ». La fiche d'une activité s'ouvre
-// encore dans le portail v1 (le lien `href` de la carte).
+// on dit « activité », jamais « formation ». Chaque carte ouvre la fiche v2.
 
 const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600";
 
@@ -137,8 +136,8 @@ function Section({ s }: { s: SectionActivites }) {
 
 function Carte({ a }: { a: CarteActivite }) {
   return (
-    <a
-      href={a.href}
+    <Link
+      to={`/member/activities/${a.id}`}
       className={`group block rounded-2xl border border-loam-900/10 bg-white p-5 no-underline transition hover:-translate-y-0.5 hover:border-brand-600/25 hover:shadow-lg ${focus}`}
       data-testid="activite-carte"
     >
@@ -171,7 +170,7 @@ function Carte({ a }: { a: CarteActivite }) {
           <IconeMembre name="arrow_right" />
         </span>
       </div>
-    </a>
+    </Link>
   );
 }
 

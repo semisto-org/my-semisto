@@ -1296,6 +1296,23 @@ class OpenapiGenerator
           }
         } } } }
       } },
+      "/my/projects/{project_id}/inboxes/{id}" => { "get" => {
+        "summary" => "A project's « Transferts d'e-mails » (v1 inboxes#show), resolved like the other project tabs (404 when the " \
+                     "project cannot be opened, the inbox is trashed or its tool is switched off in the hub): project {id, name, " \
+                     "hub_id, archived, writable}, inbox {id, title, address}, forwards [{id, title, from, created_at, snippet, " \
+                     "forwarded_by, comments_count}], newest first.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/projects/{project_id}/inbox_forwards/{id}" => { "get" => {
+        "summary" => "One forwarded e-mail (v1 inbox_forwards#show), resolved like the inbox; opening it marks it read. project, " \
+                     "inbox {id, title}, forward {id, title, status, forwarded_by, from_name, from_email, created_at, body_html, " \
+                     "attachments [{id, name, size, url}]}, can_reply (I write to the project and the sender is known), " \
+                     "commentaires (each with nature internal|reply|inbound), commentaires_clos, boosts, abonnes, abonne. Comment " \
+                     "with POST /recordings/{id}/comments; kind \"reply\" answers the sender by e-mail.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/projects/{project_id}/cloud_links/{id}" => {
         "get" => {
           "summary" => "One cloud link of a project's vault (the v1 link page), resolved like the other project tabs (404 when the " \
@@ -1507,7 +1524,36 @@ class OpenapiGenerator
                      "while impersonating); 404 no_member without a member record. Requires projecto. Read only. member_activities {trainer_space " \
                      "(a path when I only lead activities and have no registration: v1 sends me to the trainer space; sections is then empty) or null, " \
                      "whatsapp_url, sections [{key (ongoing|upcoming|past), label, color, activities [card]}] (empty sections left out)}. " \
-                     "A card is {id, name, type or null, status {key, label, color}, dates, sessions (label) or null, documents (label) or null, album, href}."
+                     "A card is {id, name, type or null, status {key, label, color}, dates, sessions (label) or null, documents (label) or null, album, href (the v2 sheet)}."
+      } },
+      "/my/activities/{id}" => { "get" => {
+        "summary" => "One Academy activity, member side (v1 /my/academy/{id}): an activity of MySemisto::AccessibleActivities, else 404 (never 403). " \
+                     "Same member rules as /my/activities. Requires projecto. Read only. member_activity {id, trainer_space (a path when I only lead it: " \
+                     "v1 sends me to the trainer space; nothing else is then given) or null, name, eyebrow, album_url, progress {label, percent} or null, " \
+                     "registration {state, label, amounts} or null (registered only), featured session or null, sessions [session] (when more than one), " \
+                     "general_documents [document], documents_empty, participants [{name, email, phone}] or null (only when the activity shares its directory, and never to a Bearer token), " \
+                     "whatsapp_url, v1_href}. Rich text (notes_html, meals_html, accommodation_html) is sanitized like ActionText. A session is {id, index, topic, dates, state, pill {key, label}, notes_html, practical, album_url, documents, feedback}; " \
+                     "the featured session is {id, state, eyebrow, countdown, heading, dates, rdv, notes_html, practical, album_url, documents, feedback}. feedback is null " \
+                     "(not registered, or a session not started yet), {state: open} or {state: done, rating, would_recommend, comment}. practical is " \
+                     "{locations [{name, address}], meals_html, accommodation_html, packing []} or null. A document is {id, name, meta, date, download_url}."
+      } },
+      "/my/activities/{id}/sessions/{session_id}/feedback" => { "post" => {
+        "summary" => "My review of one session of the activity (v1 MySemisto::SessionFeedbacksController#create, rules of MySemisto::FeedbackSubmission): " \
+                     "registered members only (404 otherwise), on a session of this activity that has started. 422 invalid_session, future_session, " \
+                     "invalid_rating (1 to 5), recommend_required; 409 duplicate (one review per session, never edited). 403 impersonation_refused while " \
+                     "impersonating. Same origin for a session. Returns 201 with member_activity (the sheet, read again) and notice.",
+        "parameters" => [
+          { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+          { "name" => "session_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }
+        ],
+        "requestBody" => { "content" => { "application/json" => { "schema" => {
+          "type" => "object", "required" => %w[rating would_recommend],
+          "properties" => {
+            "rating" => { "type" => "integer", "minimum" => 1, "maximum" => 5 },
+            "would_recommend" => { "type" => "boolean" },
+            "comment" => { "type" => "string", "maxLength" => 5000 }
+          }
+        } } } }
       } },
       "/my/directory" => { "get" => {
         "summary" => "The member directory (v1 /my/directory): members who opted in (visible_in_directory, with an email), all hubs, by name. " \

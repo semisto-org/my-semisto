@@ -2713,6 +2713,8 @@ end
       get "my/herbarium", to: "my_herbaria#show"
       # v2 : « Mes activités » (Academy, côté membre).
       get "my/activities", to: "my_activities#index"
+      get "my/activities/:id", to: "my_activities#show", constraints: { id: /\d+/ }
+      post "my/activities/:id/sessions/:session_id/feedback", to: "my_activities#feedback", constraints: { id: /\d+/, session_id: /\d+/ }
       get "my/directory", to: "my_directory#index"
       get "my/directory/:id", to: "my_directory#show", constraints: { id: /\d+/ }
       # v2 : « Mon profil » et « Ma carte de membre », sur MA fiche membre.
@@ -2790,6 +2792,9 @@ end
       post "my/projects/:project_id/uploads/:id/replace", to: "my_project_uploads#replace"
       # v2: the person card (v1 people/:id/card), in the hub of X-Hub-Id.
       get "people/:id/card", to: "person_cards#show"
+      # v2: a project's « Transferts d'e-mails » and the reader of one forward.
+      get "my/projects/:project_id/inboxes/:id", to: "my_project_inboxes#show"
+      get "my/projects/:project_id/inbox_forwards/:id", to: "my_project_inboxes#forward"
       get "my/projects/:project_id/cloud_links/new", to: "my_project_cloud_links#new"
       post "my/projects/:project_id/cloud_links", to: "my_project_cloud_links#create"
       get "my/projects/:project_id/cloud_links/:id", to: "my_project_cloud_links#show"

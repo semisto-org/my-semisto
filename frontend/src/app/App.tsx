@@ -139,6 +139,7 @@ import { ModifierDossier, NouveauDossier } from "../pages/projet/DossierEcrire";
 import { EnvoyerFichiers } from "../pages/projet/EnvoyerFichiers";
 import { Fichier as FichierDuProjet } from "../pages/projet/Fichier";
 import { LienCloud } from "../pages/projet/LienCloud";
+import { BoiteDuProjetPage, TransfertDuProjetPage } from "../pages/projet/Transferts";
 import { NouveauLienCloud } from "../pages/projet/LienCloudEcrire";
 import { Messages as MessagesDuProjet } from "../pages/projet/Messages";
 import { Message as MessageDuProjet } from "../pages/projet/Message";
@@ -157,6 +158,7 @@ import { Missions } from "../pages/membre/Missions";
 import { MonAdhesion } from "../pages/membre/MonAdhesion";
 import { MonHerbier } from "../pages/membre/MonHerbier";
 import { MemberActivities } from "../pages/membre/MemberActivities";
+import { MemberActivity } from "../pages/membre/MemberActivity";
 import { Annuaire } from "../pages/membre/Annuaire";
 import { FicheMembre } from "../pages/membre/FicheMembre";
 import { MaCarte } from "../pages/membre/MaCarte";
@@ -215,6 +217,8 @@ export const routes = [
       { path: "projets/:id/documents/fichier/:uploadId", element: <FichierDuProjet /> },
       { path: "projets/:id/documents/fichiers/nouveau", element: <EnvoyerFichiers /> },
       { path: "projets/:id/documents/lien/:linkId", element: <LienCloud /> },
+      { path: "projets/:id/inboxes/:inboxId", element: <BoiteDuProjetPage /> },
+      { path: "projets/:id/forwards/:forwardId", element: <TransfertDuProjetPage /> },
       { path: "projets/:id/documents/liens/nouveau", element: <NouveauLienCloud /> },
       { path: "projets/:id/documents/dossiers/nouveau", element: <NouveauDossier /> },
       { path: "projets/:id/documents/dossier/:folderId/modifier", element: <ModifierDossier /> },
@@ -241,6 +245,7 @@ export const routes = [
       { path: "member/notebooks/:id", element: <CarnetLiseuse /> },
       { path: "member/herbarium", element: <MonHerbier /> },
       { path: "member/activities", element: <MemberActivities /> },
+      { path: "member/activities/:id", element: <MemberActivity /> },
       { path: "member/directory", element: <Annuaire />, children: [{ path: ":id", element: <FicheMembre /> }] },
       { path: "member/profile", element: <MonProfil /> },
       { path: "member/membership", element: <MonAdhesion /> },

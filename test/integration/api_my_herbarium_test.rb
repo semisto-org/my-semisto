@@ -67,19 +67,19 @@ class ApiMyHerbariumTest < ActionDispatch::IntegrationTest
     assert_equal [ 2026, 2025 ], h["annees"].map { _1["annee"] }
     annee = h["annees"].first["tampons"]
     assert_equal [ "Taille des petits fruits", "Chantier de plantation à Rhisnes" ], annee.map { _1["titre"] }
-    assert_equal "/my/academy/#{taille.id}", annee.first["lien"]
+    assert_equal "/app/member/activities/#{taille.id}", annee.first["lien"]
     assert_equal "academy", annee.first["pole"]
     assert_equal "25 octobre", annee.first["date"]
     assert_equal({ "pole" => "heroes", "lien" => "/my/missions/#{rhisnes.id}" }, annee.last.slice("pole", "lien"))
-    assert_equal "/my/academy/#{greffe.id}", h["annees"].last["tampons"].sole["lien"]
+    assert_equal "/app/member/activities/#{greffe.id}", h["annees"].last["tampons"].sole["lien"]
 
     a_cueillir = h["a_cueillir"]
     assert_equal [ "Welcome Day", "Récolte des noix" ], a_cueillir.map { _1["titre"] }
     assert a_cueillir.all? { _1["a_cueillir"] }
     assert_equal "à cueillir le 8 novembre", a_cueillir.first["date"]
     assert_equal "à cueillir le 20 janvier 2027", a_cueillir.last["date"], "l'année se dit quand ce n'est pas celle-ci"
-    assert_equal "/my/academy/#{welcome.id}", a_cueillir.first["lien"]
-    assert_equal "/my/academy/#{plus_tard.id}", a_cueillir.last["lien"]
+    assert_equal "/app/member/activities/#{welcome.id}", a_cueillir.first["lien"]
+    assert_equal "/app/member/activities/#{plus_tard.id}", a_cueillir.last["lien"]
     assert_includes MySemisto::Herbarium::PLANTS, annee.first["plante"]
     assert_includes (-5..5), annee.first["inclinaison"]
   end

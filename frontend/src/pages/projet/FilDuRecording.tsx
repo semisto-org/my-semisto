@@ -15,11 +15,11 @@ export type Cible = FilDuRecording & {
   recordingId: number;
   cles: readonly QueryKey[];
   // « Suivre ce message », « Suivre ce document », « Suivre ce fichier », « Suivre cette liste ».
-  genre: "message" | "document" | "fichier" | "lien" | "liste";
+  genre: "message" | "document" | "fichier" | "lien" | "liste" | "e-mail";
 };
 
 // « ce message », « cette liste ».
-const ceGenre = (genre: Cible["genre"]) => `${genre === "liste" ? "cette" : "ce"} ${genre}`;
+const ceGenre = (genre: Cible["genre"]) => `${genre === "liste" ? "cette" : genre === "e-mail" ? "cet" : "ce"} ${genre}`;
 
 const bouton = "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
 
@@ -134,9 +134,17 @@ export function Abonnes({ cible, annoncer }: { cible: Cible; annoncer: Annoncer 
   );
 }
 
-type PropsCommentaires = { cible: Cible; annoncer: Annoncer; texte: string; setTexte: (t: string) => void };
+type PropsCommentaires = {
+  cible: Cible;
+  annoncer: Annoncer;
+  texte: string;
+  setTexte: (t: string) => void;
+  // Sous un e-mail transféré dont l'expéditeur est connu : le commentaire peut
+  // aussi lui partir en réponse (v1 `inbox_forwards/_comment_kind_fields`).
+  reponseA?: string | null;
+};
 
-export function Commentaires({ cible, annoncer, texte, setTexte }: PropsCommentaires) {
+export function Commentaires({ cible, annoncer, texte, setTexte, reponseA }: PropsCommentaires) {
   const commenter = useCommenterRecording(cible.recordingId, cible.cles);
   const [erreur, setErreur] = useState<string | null>(null);
   // Change à chaque refus : la même phrase deux fois de suite est redite.
@@ -147,6 +155,7 @@ export function Commentaires({ cible, annoncer, texte, setTexte }: PropsCommenta
   const titre = useRef<HTMLHeadingElement>(null);
   const clos = useRef<HTMLParagraphElement>(null);
   const ecrire = cible.projet.writable;
+  const [nature, setNature] = useState<"internal" | "reply">("internal");
 
   // Le commentaire publié, une fois la page rechargée : le focus va sur lui.
   useEffect(() => {
@@ -167,11 +176,12 @@ export function Commentaires({ cible, annoncer, texte, setTexte }: PropsCommenta
     }
     setErreur(null);
     commenter.mutate(
-      { hubId: cible.projet.hub_id, texte },
+      { hubId: cible.projet.hub_id, texte, ...(reponseA ? { kind: nature } : {}) },
       {
         onSuccess: () => {
           setTexte("");
-          annoncer("Commentaire publié.");
+          annoncer(reponseA && nature === "reply" ? `Réponse envoyée à ${reponseA}.` : "Commentaire publié.");
+          setNature("internal");
           setFocusDernier(true);
         },
         onError: (err) => {
@@ -234,6 +244,19 @@ export function Commentaires({ cible, annoncer, texte, setTexte }: PropsCommenta
             Une ligne vide sépare les paragraphes ; les adresses web deviennent des liens. Pour citer quelqu'un, écris @ suivi de son identifiant (le début de
             son e-mail, avant le @), ou cite-le depuis l'ancienne version.
           </p>
+          {reponseA && (
+            <fieldset className="m-0 flex flex-col gap-1 border-0 p-0 text-[15px] text-loam-800">
+              <legend className="mb-1 p-0 text-sm font-bold text-loam-800">Ce commentaire</legend>
+              <label className="inline-flex min-h-11 items-center gap-2">
+                <input type="radio" name="nature-commentaire" value="internal" checked={nature === "internal"} onChange={() => setNature("internal")} className="h-5 w-5 accent-brand-600" />
+                Reste interne à l'équipe
+              </label>
+              <label className="inline-flex min-h-11 items-center gap-2 [overflow-wrap:anywhere]" data-testid="comment-kind-reply">
+                <input type="radio" name="nature-commentaire" value="reply" checked={nature === "reply"} onChange={() => setNature("reply")} className="h-5 w-5 flex-none accent-brand-600" />
+                <span className="min-w-0">Part aussi en réponse à {reponseA}</span>
+              </label>
+            </fieldset>
+          )}
           {erreur && (
             <p key={nErreur} id="erreur-commentaire" role="alert" className="m-0 text-sm font-bold text-red-700">
               {erreur}
@@ -241,7 +264,7 @@ export function Commentaires({ cible, annoncer, texte, setTexte }: PropsCommenta
           )}
           <div>
             <button type="submit" aria-disabled={commenter.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
-              {commenter.isPending ? "Publication…" : "Commenter"}
+              {commenter.isPending ? "Publication…" : reponseA && nature === "reply" ? "Envoyer la réponse" : "Commenter"}
             </button>
           </div>
         </form>
