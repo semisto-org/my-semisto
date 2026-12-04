@@ -280,13 +280,9 @@ class Member < ApplicationRecord
 
   # Pose latitude/longitude depuis la ville quand elles manquent. Sans effet si
   # la ville est vide, si la position est déjà là, ou si Nominatim ne trouve rien.
-  # Géocode aussi, une fois, la COMMUNE de la ville (`CommunePosition`), seule
-  # position que montre la carte de l'annuaire.
   def geocode_city
     # La ville a changé sans que la position suive : l'ancienne est fausse.
     self.latitude = self.longitude = nil if will_save_change_to_city? && !will_save_change_to_latitude?
-    # La carte de l'annuaire ne montre que la commune, géocodée sur son seul nom.
-    CommunePosition.ensure_for_city!(city)
     return if city.blank? || (latitude.present? && longitude.present?)
 
     coords = CityGeocoder.call(city)

@@ -9,29 +9,16 @@ class MemberGeocodeJob < ApplicationJob
 
   PAUSE = 1.1
 
+  # Un seul job à la fois parle à Nominatim (avec CommuneGeocodeJob).
+  limits_concurrency key: ->(*) { "nominatim" }, group: "Nominatim", to: 1, duration: 3.hours
+
   def perform(pause: PAUSE)
     Member.needing_geocode.find_each do |member|
       member.geocode_city
       member.update_columns(latitude: member.latitude, longitude: member.longitude) if member.latitude.present?
       sleep pause if pause.positive?
     end
-    geocode_communes(pause)
-  end
-
-  private
-
-  # 2026-12 — les communes de la carte de l'annuaire, géocodées sur leur seul
-  # nom : celles qu'on ne connaît pas encore, et celles que Nominatim n'avait
-  # pas trouvées. Une page vue ne géocode jamais ; c'est ici que ça se rattrape.
-  def geocode_communes(pause)
-    connues = CommunePosition.located.pluck(:key).to_set
-    Member.where.not(city: [ nil, "" ]).distinct.pluck(:city).each do |city|
-      key = CommunePosition.key_for_city(city)
-      next if key.nil? || connues.include?(key)
-
-      CommunePosition.ensure_for_city!(city)
-      connues << key
-      sleep pause if pause.positive?
-    end
+    # Puis les communes de la carte de l'annuaire, au même rythme.
+    CommunePosition.geocode_pending!(pause: pause)
   end
 end
