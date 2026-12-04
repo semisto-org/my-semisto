@@ -646,7 +646,9 @@ Rails.application.routes.draw do
   # réponses libres, répondus par lien ouvert `/poll/:token`) en sont la
   # première sous-page. Les anciens liens `/polls…` y mènent toujours.
   scope path: "team-tools" do
-    get "", to: "team_tools#index", as: :team_tools
+    # 2026-12 — la page « Outils d'équipe » est en React (`/app/outils`, API
+    # `/api/v1/my/outils`) : l'écran v1 est retiré, son adresse y mène.
+    get "", to: redirect("/app/outils"), as: :team_tools
     # 2026-12 — les Sondages sont en React (v2, `/app/outils/sondages`, API
     # `/api/v1/my/sondages`) : l'écran v1 est retiré, ses adresses y mènent.
     get "polls", to: redirect("/app/outils/sondages"), as: :polls
@@ -1157,10 +1159,10 @@ end
       # 🚀 Boost / un-boost a chat line (ISC-183/186). #1445 — masquer l'aperçu du lien.
       member { get :menu; post :boost; delete :remove_boost; delete :masquer_apercu, path: "hide_preview" }
     end
-    # Chatbot management (authenticated) — list/create/toggle/regenerate (#49).
-    resources :chatbots, only: [ :index, :create, :update, :destroy ] do
-      member { post :regenerate }
-    end
+    # Chatbot management (#49) : 2026-12, l'écran est en React
+    # (`/app/chats/:id/chatbots`, API `/api/v1/recordings/:id/chatbots`) ; l'écran
+    # v1 et ses gestes sont retirés, son adresse y mène.
+    get "chatbots", to: redirect("/app/chats/%{campfire_id}/chatbots"), as: :chatbots, constraints: { campfire_id: /\d+/ }
   end
 
   resources :inboxes, only: [ :show ]
@@ -2908,6 +2910,7 @@ end
       patch "my/administratif/echeancier/:id", to: "my_administratif_echeancier#update", constraints: { id: /\d+/ }
       delete "my/administratif/echeancier/:id", to: "my_administratif_echeancier#destroy", constraints: { id: /\d+/ }
       patch "my/administratif/tva/pieces/:sorte/:id", to: "my_administratif_tva#piece", constraints: { sorte: /depense|recette/, id: /\d+/ }
+      get "my/outils", to: "my_outils#index"
       get "my/sondages", to: "my_sondages#index"
       get "my/sondages/new", to: "my_sondages#new"
       post "my/sondages", to: "my_sondages#create"

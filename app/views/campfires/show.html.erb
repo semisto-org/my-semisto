@@ -49,8 +49,12 @@
   </div>
   <%= link_to t("ui.chat_files_title"), files_campfire_path(@recording),
         class: overflow_menu_item_class, role: "menuitem", data: { testid: "chat-files-link" } %>
-  <%= link_to t("ui.chatbots"), campfire_chatbots_path(@recording),
-        class: overflow_menu_item_class, role: "menuitem", data: { testid: "chatbots-link" } %>
+  <%# Gérer les chatbots est une écriture : qui ne fait que lire le projet (ou un
+      salon archivé) ne se voit pas proposer un écran qui lui répondrait 403. %>
+  <% unless lecture_seule?(@recording) %>
+    <%= link_to t("ui.chatbots"), "/app/chats/#{@recording.id}/chatbots",
+          class: overflow_menu_item_class, role: "menuitem", data: { testid: "chatbots-link" } %>
+  <% end %>
   <% if salon_supprimable?(@recording) %>
     <%= button_to t("messagerie.supprimer_canal"), campfire_path(@recording), method: :delete,
           form: { class: "block border-t border-loam-100", data: { turbo_confirm: t("messagerie.supprimer_canal_confirmation", nom: @recording.title) } },

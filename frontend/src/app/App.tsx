@@ -194,6 +194,8 @@ import { SemosOutlet } from "../pages/semos/SemosOutlet";
 import { NouvelleDuMois } from "../pages/membre/NouvelleDuMois";
 import { Sondage } from "../pages/outils/Sondage";
 import { Sondages } from "../pages/outils/Sondages";
+import { Outils } from "../pages/outils/Outils";
+import { Chatbots } from "../pages/chats/Chatbots";
 import { ModifierSondage, NouveauSondage } from "../pages/outils/FormulaireSondage";
 import { Shell } from "./Shell";
 
@@ -295,7 +297,9 @@ export const routes = [
       { path: "marketplace/semisto/:id", element: <SemosOutlet /> },
       { path: "marketplace/:id", element: <MarketplaceListing /> },
       { path: "marketplace/:id/edit", element: <MarketplaceListingForm key="edit" /> },
+      { path: "outils", element: <Outils /> },
       { path: "outils/sondages", element: <Sondages /> },
+      { path: "chats/:id/chatbots", element: <Chatbots /> },
       { path: "outils/sondages/nouveau", element: <NouveauSondage /> },
       { path: "outils/sondages/:id", element: <Sondage /> },
       { path: "outils/sondages/:id/modifier", element: <ModifierSondage /> },

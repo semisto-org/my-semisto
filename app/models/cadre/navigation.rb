@@ -167,10 +167,11 @@ module Cadre
     # 2026-10-27 — les Sondages, nés dans l'Academy, servent à toute l'équipe
     # (Michael) : une entrée d'« Outils » sans droit d'app à porter.
     # 2026-10-28 (Michael) — l'entrée mène à « Outils d'équipe », dont les
-    # Sondages sont une sous-page : elle reste allumée sur `/team-tools/…`.
+    # Sondages sont une sous-page. 2026-12 : la page et ses sous-pages sont en
+    # React (`/app/outils`) ; l'entrée y mène directement.
     def outils_equipe
       return [] unless equipe?
-      chemin = routes.team_tools_path
+      chemin = "/app/outils"
       [ Entree.new(:outils_equipe, "cadre.entrees.outils_equipe", chemin, COULEURS[:outils], :outils_equipe, [ chemin ]) ]
     end
 

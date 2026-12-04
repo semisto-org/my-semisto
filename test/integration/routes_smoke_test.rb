@@ -279,7 +279,8 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
       [ "questions#show",          question_path(@question) ],
 
       [ "campfires#show",          campfire_path(@campfire) ],
-      [ "chatbots#index",          campfire_chatbots_path(@campfire) ], # #247 — built + linked
+      # chatbots#index (#247) est en React depuis 2026-12 : `/campfires/:id/chatbots`
+      # mène à `/app/chats/:id/chatbots` (chatbots_web_test le garde).
 
       [ "inboxes#show",            inbox_path(@inbox) ],
       [ "inbox_forwards#show",     inbox_forward_path(@forward) ],

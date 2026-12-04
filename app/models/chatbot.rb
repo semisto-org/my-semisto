@@ -25,8 +25,11 @@ class Chatbot < ApplicationRecord
 
   # Resolve an *active* chatbot from an inbound URL token, or nil. Inactive and
   # unknown tokens both resolve to nil so the endpoint can answer a flat 404 —
-  # no leak of whether the token ever existed.
-  def self.live(token) = active.find_by(token: token)
+  # no leak of whether the token ever existed. A bot whose room is in the trash
+  # is not live either: a trashed room takes no new lines.
+  def self.live(token)
+    active.joins(campfire: :recording).where.not(recordings: { status: "trashed" }).find_by(token: token)
+  end
 
   # Post a line into THIS chatbot's campfire, authored by the chatbot (never a
   # User). Returns the created CampfireLine. The only write a token can perform.
