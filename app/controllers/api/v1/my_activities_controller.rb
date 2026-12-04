@@ -22,7 +22,7 @@ module Api
       before_action :require_screen!, only: :carpooling_contact
       rate_limit to: 10, within: 10.minutes, only: :carpooling_contact, store: MySemisto::CarpoolingParticipants::Cadence, name: "relais",
                  by: -> { Current.user&.id || request.remote_ip },
-                 with: -> { render_error("rate_limited", :too_many_requests) }
+                 with: -> { render_error("rate_limited", :too_many_requests, message: I18n.t("my_semisto.academy.carpooling.errors.rate_limited")) }
 
       def index
         screen = MemberActivitiesScreen.new(Current.user, impersonation: impersonation?)

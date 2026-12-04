@@ -1290,6 +1290,23 @@ class OpenapiGenerator
           }
         } } } }
       } },
+      "/my/projects/{project_id}/inboxes/{id}" => { "get" => {
+        "summary" => "A project's « Transferts d'e-mails » (v1 inboxes#show), resolved like the other project tabs (404 when the " \
+                     "project cannot be opened, the inbox is trashed or its tool is switched off in the hub): project {id, name, " \
+                     "hub_id, archived, writable}, inbox {id, title, address}, forwards [{id, title, from, created_at, snippet, " \
+                     "forwarded_by, comments_count}], newest first.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/projects/{project_id}/inbox_forwards/{id}" => { "get" => {
+        "summary" => "One forwarded e-mail (v1 inbox_forwards#show), resolved like the inbox; opening it marks it read. project, " \
+                     "inbox {id, title}, forward {id, title, status, forwarded_by, from_name, from_email, created_at, body_html, " \
+                     "attachments [{id, name, size, url}]}, can_reply (I write to the project and the sender is known), " \
+                     "commentaires (each with nature internal|reply|inbound), commentaires_clos, boosts, abonnes, abonne. Comment " \
+                     "with POST /recordings/{id}/comments; kind \"reply\" answers the sender by e-mail.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/projects/{project_id}/cloud_links/{id}" => {
         "get" => {
           "summary" => "One cloud link of a project's vault (the v1 link page), resolved like the other project tabs (404 when the " \

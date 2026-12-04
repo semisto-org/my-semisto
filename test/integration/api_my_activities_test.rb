@@ -438,6 +438,7 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     assert_no_enqueued_emails { contacter(a, participant_id: dominique.id, message: "Bonjour") }
     assert_response :too_many_requests
     assert_equal "rate_limited", body.dig("error", "code")
+    assert_equal "Trop de demandes en peu de temps (plafond anti-abus), rien n'est parti.", body.dig("error", "message")
   ensure
     MySemisto::CarpoolingParticipants::Cadence.backend = nil
   end
