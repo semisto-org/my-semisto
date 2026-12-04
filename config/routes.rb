@@ -2767,6 +2767,8 @@ end
       get "my/projects/:project_id/activity", to: "my_project_activities#show"
       # v2 : l'onglet « Reporting » d'un projet, en lecture (heures, compta, Academy, temps passé).
       get "my/projects/:project_id/reporting", to: "my_project_reportings#show"
+      # v2 : le reporting d'un projet de design (l'argent, puis le temps), en lecture.
+      get "my/projects/:project_id/reporting/design", to: "my_project_design_reportings#show"
       get "my/timesheets/report", to: "my_timesheets_reports#show"
       get "my/timesheets/export", to: "my_timesheets_reports#export"
       get "my/timesheets/form", to: "my_timesheets_reports#form"

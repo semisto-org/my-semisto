@@ -917,15 +917,25 @@ class Project < ApplicationRecord
   # Designer ou le devis My Semisto (`Financio::AcceptedBudget`).
   def design_quote_euros = design_quote_cents && design_quote_cents / 100.0
 
+  # Lu par `MontantSaisi`, comme tout montant tapé : « Infinity », « NaN » ou
+  # « 1e400 » ne se lisent pas (422), au lieu de lever une 500 au calcul.
   def design_quote_euros=(value)
     @design_quote_unreadable = false
-    cleaned = value.to_s.delete(" \u00a0\u202f€").tr(",", ".")
-    self.design_quote_cents = cleaned.blank? ? nil : (BigDecimal(cleaned) * 100).round
-  rescue ArgumentError
-    @design_quote_unreadable = true
+    if value.to_s.strip.empty?
+      self.design_quote_cents = nil
+    elsif (cents = MontantSaisi.cents(value))
+      self.design_quote_cents = cents
+    else
+      @design_quote_unreadable = true
+    end
   end
 
-  validates :design_quote_cents, numericality: { only_integer: true, greater_than_or_equal_to: 0 }, allow_nil: true
+  # La colonne est un int4 (2 147 483 647 cents) : au-delà, l'écriture lèverait
+  # une 500. Vingt millions d'euros HT, c'est déjà bien plus que tout devis.
+  DESIGN_QUOTE_MAX_CENTS = 2_000_000_000
+
+  validates :design_quote_cents, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: DESIGN_QUOTE_MAX_CENTS },
+                                 allow_nil: true
   validate { errors.add(:design_quote_euros, :invalid) if @design_quote_unreadable }
 
   before_create -> { self.design_phase ||= "reception" }, if: :design?

@@ -1396,6 +1396,20 @@ class OpenapiGenerator
           { "name" => "after_day", "in" => "query", "schema" => { "type" => "string", "format" => "date" } }
         ]
       } },
+      "/my/projects/{project_id}/reporting/design" => { "get" => {
+        "summary" => "The report of a DESIGN project, as the v1 Reporting tab shows it (Financio::ProjectReport, amounts excl. VAT). " \
+                     "Resolved in the project's own hub (one of mine) with v1's rule, readable_in_hub; 404 for any other kind of project, " \
+                     "trash, template, or a project not mine when my membership reads « Ses projets ». Requires projecto, checked before the " \
+                     "lookup. projet {id, name, hub_id, interne, peut_ecrire (the quote amount and « Projet interne » are written through " \
+                     "PATCH /projects/{id}, design_quote_euros and design_kind), devis_saisi_cents}, argent {offre {source (designer|terranova|manual), " \
+                     "cents, version, acceptee_le, url, heures_min, heures_max} or null, devis_cents, facture_cents, encaisse_cents, " \
+                     "recettes_rattachees, nombre_recettes, contribution_cents, contribution_taux, prestations_cents, alerte {niveau (watch|loss), " \
+                     "pourcentage, depenses_cents, devis_cents} or null, depenses_cents, depenses [{id, nom, fournisseur, date, note, montant_cents}], " \
+                     "marge_base_cents, marge_cents (null without quote nor linked revenue)}, temps {heures {facturable, hors_forfait, semos, total}, " \
+                     "part_prevue, par_heure_cents, taux_reference_cents, valeur_hors_forfait_cents, par_personne, par_phase, par_mois " \
+                     "[{label, facturable, hors_forfait, semos, total}] (month label AAAA-MM)}.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/notifications" => { "get" => { "summary" => "« Pour toi », all hubs merged: a_toi (mentions, comments, messages, assignments, check-ins, unread) and du_nouveau (other unread of the last 7 days), one line per thread, messaging, boosts, reminders and event created/updated left out." } },
       "/my/search" => {
         "get" => {

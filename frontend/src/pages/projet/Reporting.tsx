@@ -5,13 +5,14 @@ import { useReportingDuProjet, type NaturePointage, type PointageDuProjet, type 
 import { ouvrirProjet } from "../../lib/v1";
 import { Avatar } from "../../ui/Avatar";
 import { useFocusALArrivee } from "./annonceDArrivee";
+import { RapportDesign } from "./RapportDesign";
 
 // L'onglet « Reporting » d'un projet, d'après l'écran v1 (reporting/show) :
 // les quatre tuiles d'heures (le total, puis le facturable dans le forfait, le
 // hors forfait et le bénévole qui le composent), les recettes et dépenses de
 // la compta, la section Academy d'une session, puis « Temps passé ». Lecture
-// seulement : la saisie de temps reste sur l'écran v1, comme le rapport d'un
-// projet de design (offre, facturé, encaissé), qui viendra plus tard.
+// seulement, sauf pour un projet de design : son rapport (RapportDesign) écrit
+// le devis et le statut interne. La saisie de temps reste sur l'écran v1.
 
 const bouton = "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
 const pastille = "rounded-full px-2 py-0.5 text-xs font-bold";
@@ -171,18 +172,10 @@ function Rapport({ d }: { d: ReportingDuProjet }) {
           <p className="m-0 text-xs text-loam-500">Montants HT : ventilations par projet (Administratif).</p>
         </section>
       ) : (
-        d.projet.design && (
-          // Un projet de design a son propre rapport (offre, facturé, encaissé,
-          // dépenses ventilées) : la v1 tait les tuiles de compta, qui
-          // afficheraient un 0,00 € lu comme un fait.
-          <p className="m-0 rounded-xl border border-loam-200 bg-white px-4 py-3 text-loam-700" data-testid="reporting-design">
-            L'argent d'un projet de design (offre, facturé, encaissé, dépenses ventilées) se lit encore dans{" "}
-            <a href={v1} className={`${lienSouligne} text-brand-700`}>
-              l'ancienne version
-            </a>
-            .
-          </p>
-        )
+        // Un projet de design a son propre rapport (l'argent, puis le temps),
+        // comme en v1 (reporting/_design_finances) : les tuiles de compta y
+        // afficheraient un 0,00 € qui se lirait comme un fait.
+        d.projet.design && <RapportDesign projetId={d.projet.id} />
       )}
 
       {d.academy && <Academy a={d.academy} />}
