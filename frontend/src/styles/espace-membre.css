@@ -1,0 +1,20 @@
+/* L'Espace Membre v2 (refonte « forêt comestible ») : les classes `mh-*` et
+   `hb-*` de l'écran v1 sont reprises TELLES QUELLES, depuis leurs fichiers, pour
+   qu'une seule définition existe (cliquet de l'échelle : les couleurs vivent
+   là, jamais dans les vues). Elles sont non stratifiées, comme en v1. */
+@import "../../../app/assets/tailwind/my_semisto_home.css";
+@import "../../../app/assets/tailwind/my_semisto_herbarium.css";
+
+/* EB Garamond, la serif des grands titres de l'Espace Membre (licence OFL),
+   auto-hébergée comme en v1 (app/assets/stylesheets/eb_garamond.css). */
+@font-face {
+  font-family: "EB Garamond";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../../../app/assets/fonts/eb-garamond/eb-garamond-500.woff2") format("woff2");
+}
+
+:root {
+  --font-display: "EB Garamond", Georgia, "Times New Roman", serif;
+}
