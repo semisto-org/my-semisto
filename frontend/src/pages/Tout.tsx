@@ -181,6 +181,7 @@ function Ligne({ item }: { item: EverythingItem }) {
             {nom}
           </span>
           {item.excerpt && <span className="text-sm text-loam-700 [overflow-wrap:anywhere]">{item.excerpt}</span>}
+          <Details item={item} />
           <span className="text-sm text-loam-600 [overflow-wrap:anywhere]" data-testid="tout-provenance">
             {[item.title?.trim() ? item.type_label : null, item.project.name, item.holder, item.creator.name, date(item.created_at)].filter(Boolean).join(" · ")}
           </span>
@@ -188,6 +189,44 @@ function Ligne({ item }: { item: EverythingItem }) {
       </Lien>
     </li>
   );
+}
+
+const pastille = "inline-flex max-w-full items-center rounded-full px-2 py-0.5 text-xs font-semibold [overflow-wrap:anywhere]";
+const echeance = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
+
+// Ce que la ligne de l'outil montre, comme l'écran v1 : une tâche ses assignés,
+// son échéance, ses commentaires et ses sous-tâches ; un message sa catégorie et
+// ses commentaires.
+function Details({ item }: { item: EverythingItem }) {
+  const morceaux: ReactNode[] = [];
+  if (item.category) morceaux.push(<span key="cat" className={`${pastille} bg-brand-50 text-brand-700`}>{item.category}</span>);
+  const assignes = (item.assignees ?? []).map((a) => a.name).filter(Boolean);
+  if (assignes.length > 0)
+    morceaux.push(
+      <span key="ass" className={`${pastille} bg-loam-900/5 text-loam-700`} data-testid="tout-assignes">
+        {assignes.length > 2 ? `${assignes.slice(0, 2).join(", ")} +${assignes.length - 2}` : assignes.join(", ")}
+      </span>,
+    );
+  if (item.due_on)
+    morceaux.push(
+      <span key="due" className={`${pastille} bg-humus-50 text-humus-700`} data-testid="tout-echeance">
+        Échéance : {echeance(item.due_on)}
+      </span>,
+    );
+  if (item.subtasks && item.subtasks.total > 0)
+    morceaux.push(
+      <span key="st" className={`${pastille} bg-loam-900/5 text-loam-700`} data-testid="tout-sous-taches">
+        {item.subtasks.done}/{item.subtasks.total} sous-tâche{item.subtasks.total > 1 ? "s" : ""}
+      </span>,
+    );
+  if (item.comments_count)
+    morceaux.push(
+      <span key="com" className={`${pastille} bg-loam-900/5 text-loam-700`} data-testid="tout-commentaires">
+        {item.comments_count} commentaire{item.comments_count > 1 ? "s" : ""}
+      </span>,
+    );
+  if (morceaux.length === 0) return null;
+  return <span className="flex min-w-0 flex-wrap gap-1.5">{morceaux}</span>;
 }
 
 function Lien({ lien, className, children }: { lien: EverythingLink; className: string; children: ReactNode }) {

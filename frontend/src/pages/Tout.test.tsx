@@ -83,7 +83,7 @@ describe("Tout", () => {
   it("un écran : chaque ligne mène à l'élément, dit sa provenance et l'état d'une tâche", async () => {
     stub({
       "": [
-        item(7, { completed: true }),
+        item(7, { completed: true, assignees: [{ id: 3, name: "Noé Dubois" }], due_on: "2026-12-24", comments_count: 2, subtasks: { total: 3, done: 1 } }),
         item(8, { type: "Card", type_label: "Carte", title: "Réparer la serre", holder: "À faire", completed: false, lien: { v1: "/ouvrir/recording/8" } }),
       ],
     });
@@ -95,10 +95,22 @@ describe("Tout", () => {
     expect(tache).toHaveAttribute("href", "/projets/4/todos/7");
     expect(tache).toHaveTextContent("Terminée");
     expect(tache).toHaveTextContent("Tâche · Verger des Sources · Préparer le verger · Léa Martin · 2 décembre 2026");
+    expect(within(tache).getByTestId("tout-assignes")).toHaveTextContent("Noé Dubois");
+    expect(within(tache).getByTestId("tout-echeance")).toHaveTextContent("Échéance : 24 déc.");
+    expect(within(tache).getByTestId("tout-sous-taches")).toHaveTextContent("1/3 sous-tâches");
+    expect(within(tache).getByTestId("tout-commentaires")).toHaveTextContent("2 commentaires");
     const carte = within(liste).getByRole("link", { name: /Réparer la serre/ });
     expect(carte).toHaveAttribute("href", "/ouvrir/recording/8");
     expect(carte).toHaveTextContent("À faire");
     expect(screen.getByTestId("tout-compte")).toHaveTextContent("2 éléments");
+  });
+
+  it("un message dit sa catégorie et ses commentaires", async () => {
+    stub({ "": [item(5, { type: "Message", type_label: "Message", title: "Plantation", completed: null, category: "Annonce", comments_count: 1, lien: { app: "/projets/4/messages/5" } })] });
+    renderPage("/everything/messages");
+    const lien = await screen.findByRole("link", { name: /Plantation/ });
+    expect(lien).toHaveTextContent("Annonce");
+    expect(within(lien).getByTestId("tout-commentaires")).toHaveTextContent("1 commentaire");
   });
 
   it("un commentaire sans titre se nomme par son type et montre son extrait", async () => {

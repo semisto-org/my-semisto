@@ -1394,7 +1394,10 @@ class OpenapiGenerator
                      "anyone else is ignored). messages = Message + InboxForward, files = Document + Upload + CloudLink, " \
                      "tasks = Todo + Card, comments = Comment + Answer. Requires projecto. Read only. everything_screen {key, title, subtitle, " \
                      "limit, person_id, people [{id, name}], items [{id, type, type_label, title, project {id, name}, holder, creator {id, name}, " \
-                     "created_at, completed (tasks only), excerpt (messages and comments), lien {app|v1}}]}.",
+                     "created_at, completed (tasks only), excerpt (messages and comments), lien {app|v1}, and as the v1 row shows: " \
+                     "tasks and cards assignees [{id, name}], due_on, comments_count, subtasks {total, done} or null; " \
+                     "messages category, comments_count}]}. A to-do opens in the app only inside a project's todoset, " \
+                     "otherwise (a card's subtask, a retro action) in v1.",
         "parameters" => [
           { "name" => "screen", "in" => "path", "required" => true, "schema" => { "type" => "string", "enum" => LaTotale::KEYS } },
           { "name" => "person_id", "in" => "query", "schema" => { "type" => "integer" } }

@@ -20,6 +20,14 @@ export type EverythingItem = {
   completed: boolean | null;
   excerpt: string | null;
   lien: EverythingLink;
+  // Une tâche ou une carte.
+  assignees?: { id: number; name: string | null }[];
+  due_on?: string | null;
+  subtasks?: { total: number; done: number } | null;
+  // Une tâche, une carte ou un message.
+  comments_count?: number;
+  // Un message.
+  category?: string | null;
 };
 export type EverythingScreen = EverythingScreenInfo & {
   limit: number;
