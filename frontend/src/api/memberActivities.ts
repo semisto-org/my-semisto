@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, api } from "./client";
+import { envoyerFichier } from "./envoiDirect";
 
 // GET /api/v1/my/activities (app/models/member_activities_screen.rb) : « Mes
 // activités » de l'Espace Membre, ce que lit l'écran v1 /my/academy, pour MA
@@ -50,6 +51,8 @@ type CorpsSession = {
   notes_html: string | null;
   practical: InfosPratiques | null;
   album_url: string | null;
+  // Le lien tel qu'enregistré, pour le formulaire du formateur ; null sans `trainer_tools`.
+  album_input: string | null;
   documents: DocumentActivite[];
   feedback: AvisSession | null;
 };
@@ -94,6 +97,9 @@ export type Covoiturage = {
   seekers: { title: string; riders: Passager[] };
 };
 
+// Le formateur qui lit la fiche (formateur ET non inscrit) : dépôt, retrait, album.
+export type OutilsFormateur = { max_bytes: number; sessions: { id: number; label: string }[] };
+
 export type FicheActivite = {
   id: number;
   trainer_space: string | null;
@@ -107,6 +113,7 @@ export type FicheActivite = {
   general_documents: DocumentActivite[];
   documents_empty: boolean;
   carpooling: Covoiturage | null;
+  trainer_tools: OutilsFormateur | null;
   participants: { name: string; email: string | null; phone: string | null }[] | null;
   whatsapp_url: string;
   v1_href: string;
@@ -161,4 +168,38 @@ export function useContacterPassager(activityId: number) {
   return useMutation<string, Error, { participant_id: number; message: string }>({
     mutationFn: (corps) => api<{ notice: string }>(`/my/activities/${activityId}/carpooling/contact`, { method: "POST", body: corps }).then((r) => r.notice),
   });
+}
+
+// Les gestes du formateur (dépôt, retrait, album). Ils servent la fiche et
+// l'Espace formateur : `cle` est la requête à relire après le geste.
+export type Depot = { files: File[]; session_id: string; name: string; onProgress?: (fraction: number) => void };
+
+function useGesteFormateur<V, R>(cle: readonly unknown[], appel: (v: V) => Promise<R>) {
+  const client = useQueryClient();
+  return useMutation<R, Error, V>({
+    mutationFn: appel,
+    // Rendre la promesse garde le geste « en cours » jusqu'à la relecture.
+    onSuccess: () => client.invalidateQueries({ queryKey: cle }),
+  });
+}
+
+export function useDeposerDocuments(activityId: number, cle: readonly unknown[]) {
+  return useGesteFormateur(cle, async ({ files, session_id, name, onProgress }: Depot) => {
+    const signes: string[] = [];
+    for (const [i, f] of files.entries()) signes.push(await envoyerFichier(f, { hubId: null, progres: (x) => onProgress?.((i + x) / files.length) }));
+    return api<{ count: number; notice: string }>(`/my/activities/${activityId}/documents`, {
+      method: "POST",
+      body: { files: signes, session_id: session_id || null, name },
+    });
+  });
+}
+
+export function useRetirerDocument(activityId: number, cle: readonly unknown[]) {
+  return useGesteFormateur(cle, (documentId: number) => api<{ notice: string }>(`/my/activities/${activityId}/documents/${documentId}`, { method: "DELETE" }));
+}
+
+export function useAlbumSession(activityId: number, cle: readonly unknown[]) {
+  return useGesteFormateur(cle, ({ sessionId, url }: { sessionId: number; url: string }) =>
+    api<{ notice: string }>(`/my/activities/${activityId}/sessions/${sessionId}/album`, { method: "PATCH", body: { photo_album_url: url } }),
+  );
 }

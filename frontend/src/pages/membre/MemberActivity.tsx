@@ -8,6 +8,7 @@ import { Introuvable } from "../Introuvable";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 import { AvisSession } from "./AvisSession";
 import { Covoiturage } from "./Covoiturage";
+import { AlbumFormateur, DepotDocuments, GestesFormateur, RetraitDocument } from "./GestesFormateur";
 import { IconeMembre } from "./iconesMembre";
 import "../../styles/herbier.css";
 import pommier from "../../../../app/assets/images/my_semisto/pommier.webp";
@@ -17,7 +18,8 @@ import pommier from "../../../../app/assets/images/my_semisto/pommier.webp";
 // progression, mon inscription, la session vedette et ses infos pratiques, la
 // frise « Toutes les sessions », les documents, le covoiturage, le
 // trombinoscope partagé. Côté membre on dit « activité », jamais « formation ».
-// Le dépôt de documents s'ouvre encore dans la fiche du portail v1.
+// Un formateur qui lit la fiche sans y être inscrit y dépose et retire des
+// documents et pose l'album de chaque session (`trainer_tools`).
 
 const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600";
 const carte = "rounded-2xl border border-loam-900/10 bg-white";
@@ -90,191 +92,195 @@ export function MemberActivity() {
 
   const v = f.featured;
   return (
-    <div className="hb-page mx-auto flex max-w-5xl flex-col gap-5 pb-10" data-testid="fiche-activite">
-      {retour}
-      <section className="mp-hero !mt-0" data-testid="activite-entete">
-        <div className="mp-hero__text">
-          <p className="mh-eyebrow">{f.eyebrow}</p>
-          <h1 ref={titre} tabIndex={-1} className="mp-hero__title [overflow-wrap:anywhere] focus:outline-none">
-            {f.name}
-          </h1>
-          {(f.album_url || f.progress) && (
-            <div className="mp-hero__actions">
-              {f.album_url && (
-                <a href={f.album_url} target="_blank" rel="noopener" className="mh-btn-ghost link-plain" data-testid="activite-album">
-                  <IconeMembre name="images" />
-                  Album photos de l'activité<span className="sr-only"> (nouvel onglet)</span>
-                </a>
-              )}
-              {f.progress && (
-                <div className="w-full max-w-sm basis-full" data-testid="activite-progression">
-                  <div className="flex items-center justify-between text-xs font-medium text-loam-600">
-                    <span>{f.progress.label}</span>
-                    <span>{f.progress.percent} %</span>
+    <GestesFormateur activityId={f.id} outils={f.trainer_tools} cle={["my-activity", id]}>
+      <div className="hb-page mx-auto flex max-w-5xl flex-col gap-5 pb-10" data-testid="fiche-activite">
+        {retour}
+        <section className="mp-hero !mt-0" data-testid="activite-entete">
+          <div className="mp-hero__text">
+            <p className="mh-eyebrow">{f.eyebrow}</p>
+            <h1 ref={titre} tabIndex={-1} className="mp-hero__title [overflow-wrap:anywhere] focus:outline-none">
+              {f.name}
+            </h1>
+            {(f.album_url || f.progress) && (
+              <div className="mp-hero__actions">
+                {f.album_url && (
+                  <a href={f.album_url} target="_blank" rel="noopener" className="mh-btn-ghost link-plain" data-testid="activite-album">
+                    <IconeMembre name="images" />
+                    Album photos de l'activité<span className="sr-only"> (nouvel onglet)</span>
+                  </a>
+                )}
+                {f.progress && (
+                  <div className="w-full max-w-sm basis-full" data-testid="activite-progression">
+                    <div className="flex items-center justify-between text-xs font-medium text-loam-600">
+                      <span>{f.progress.label}</span>
+                      <span>{f.progress.percent} %</span>
+                    </div>
+                    <div
+                      className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-loam-900/10"
+                      role="progressbar"
+                      aria-label={f.progress.label}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={f.progress.percent}
+                    >
+                      <div className="h-full rounded-full bg-brand-600" style={{ width: `${f.progress.percent}%` }} />
+                    </div>
                   </div>
-                  <div
-                    className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-loam-900/10"
-                    role="progressbar"
-                    aria-label={f.progress.label}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={f.progress.percent}
-                  >
-                    <div className="h-full rounded-full bg-brand-600" style={{ width: `${f.progress.percent}%` }} />
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-        <img src={pommier} alt="" className="mp-hero__pic" width={210} height={262} />
-      </section>
-
-      {f.registration && (
-        <section className={`${carte} p-6`} aria-labelledby="activite-inscription" data-testid="activite-inscription">
-          <h2 id="activite-inscription" className={`m-0 text-lg ${serif}`}>
-            Mon inscription
-          </h2>
-          <div className="mt-3 flex flex-wrap items-center gap-3">
-            <span
-              className={`rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${TEINTES[f.registration.state] ?? "bg-loam-100 text-loam-600 ring-loam-200"}`}
-              data-testid="activite-paiement"
-            >
-              {f.registration.label}
-            </span>
-            {f.registration.amounts && <span className="text-sm tabular-nums text-loam-600">{f.registration.amounts}</span>}
-          </div>
-        </section>
-      )}
-
-      {v && (
-        <>
-          <section
-            className={`${carte} overflow-hidden border-l-4 p-6`}
-            style={{ borderLeftColor: v.state === "past" ? "#5B5781" : "#2D6A4F" }}
-            aria-labelledby="activite-vedette"
-            data-testid="activite-vedette"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p
-                className="m-0 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.13em]"
-                style={{ color: v.state === "past" ? "#5B5781" : "#2D6A4F" }}
-              >
-                <IconeMembre name="calendar_clock" size={15} />
-                {v.eyebrow}
-              </p>
-              {v.countdown && (
-                <span className="rounded-full bg-brand-600/10 px-3 py-1 text-xs font-semibold text-brand-700" data-testid="activite-compte-a-rebours">
-                  {v.countdown}
-                </span>
-              )}
-            </div>
-            <h2 id="activite-vedette" className={`m-0 mt-2 text-xl [overflow-wrap:anywhere] ${serif}`}>
-              {v.heading}
-            </h2>
-            {v.dates && <p className="m-0 mt-1 text-sm font-medium text-loam-700">{v.dates}</p>}
-            {v.rdv && <p className="m-0 mt-0.5 text-sm text-loam-600">{v.rdv}</p>}
-            {v.notes_html && <RichText html={v.notes_html} level={3} className="mt-3 text-sm text-loam-700" />}
-            <Album url={v.album_url} />
-            <DocumentsSession documents={v.documents} />
-            <AvisSession activityId={f.id} sessionId={v.id} avis={v.feedback} />
-          </section>
-          {v.practical && (
-            <section className={`${carte} p-6`} aria-labelledby="activite-pratique" data-testid="activite-pratique">
-              <h2 id="activite-pratique" className={`m-0 text-lg ${serif}`}>
-                Infos pratiques
-              </h2>
-              <div className="mt-4">
-                <Pratique p={v.practical} niveau={3} />
+                )}
               </div>
-            </section>
-          )}
-        </>
-      )}
-
-      {f.sessions.length > 0 && (
-        <section aria-labelledby="activite-frise" data-testid="activite-frise">
-          <h2 id="activite-frise" className="m-0 text-sm font-semibold uppercase tracking-[0.13em] text-loam-600">
-            Toutes les sessions <span className="text-loam-500">({f.sessions.length})</span>
-          </h2>
-          <ul className="m-0 mt-4 flex list-none flex-col gap-2.5 p-0">
-            {f.sessions.map((s) => (
-              <li key={s.id}>
-                <Ligne s={s} activityId={f.id} />
-              </li>
-            ))}
-          </ul>
+            )}
+          </div>
+          <img src={pommier} alt="" className="mp-hero__pic" width={210} height={262} />
         </section>
-      )}
 
-      <section aria-label="Documents" data-testid="activite-documents">
-        {f.general_documents.length > 0 && (
-          <details className={`${carte} overflow-hidden`} data-testid="activite-documents-generaux">
-            <summary className={`flex min-h-11 cursor-pointer items-center gap-2.5 p-4 text-sm font-semibold text-loam-700 ${focus}`}>
-              Documents généraux ({f.general_documents.length})
-            </summary>
-            <ul className="m-0 flex list-none flex-col gap-2 border-t border-loam-100 p-4">
-              {f.general_documents.map((d) => (
-                <Document key={d.id} d={d} />
+        {f.registration && (
+          <section className={`${carte} p-6`} aria-labelledby="activite-inscription" data-testid="activite-inscription">
+            <h2 id="activite-inscription" className={`m-0 text-lg ${serif}`}>
+              Mon inscription
+            </h2>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <span
+                className={`rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${TEINTES[f.registration.state] ?? "bg-loam-100 text-loam-600 ring-loam-200"}`}
+                data-testid="activite-paiement"
+              >
+                {f.registration.label}
+              </span>
+              {f.registration.amounts && <span className="text-sm tabular-nums text-loam-600">{f.registration.amounts}</span>}
+            </div>
+          </section>
+        )}
+
+        {v && (
+          <>
+            <section
+              className={`${carte} overflow-hidden border-l-4 p-6`}
+              style={{ borderLeftColor: v.state === "past" ? "#5B5781" : "#2D6A4F" }}
+              aria-labelledby="activite-vedette"
+              data-testid="activite-vedette"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p
+                  className="m-0 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.13em]"
+                  style={{ color: v.state === "past" ? "#5B5781" : "#2D6A4F" }}
+                >
+                  <IconeMembre name="calendar_clock" size={15} />
+                  {v.eyebrow}
+                </p>
+                {v.countdown && (
+                  <span className="rounded-full bg-brand-600/10 px-3 py-1 text-xs font-semibold text-brand-700" data-testid="activite-compte-a-rebours">
+                    {v.countdown}
+                  </span>
+                )}
+              </div>
+              <h2 id="activite-vedette" className={`m-0 mt-2 text-xl [overflow-wrap:anywhere] ${serif}`}>
+                {v.heading}
+              </h2>
+              {v.dates && <p className="m-0 mt-1 text-sm font-medium text-loam-700">{v.dates}</p>}
+              {v.rdv && <p className="m-0 mt-0.5 text-sm text-loam-600">{v.rdv}</p>}
+              {v.notes_html && <RichText html={v.notes_html} level={3} className="mt-3 text-sm text-loam-700" />}
+              <Album url={v.album_url} />
+              <AlbumFormateur sessionId={v.id} valeur={v.album_input} />
+              <DocumentsSession documents={v.documents} />
+              <AvisSession activityId={f.id} sessionId={v.id} avis={v.feedback} />
+            </section>
+            {v.practical && (
+              <section className={`${carte} p-6`} aria-labelledby="activite-pratique" data-testid="activite-pratique">
+                <h2 id="activite-pratique" className={`m-0 text-lg ${serif}`}>
+                  Infos pratiques
+                </h2>
+                <div className="mt-4">
+                  <Pratique p={v.practical} niveau={3} />
+                </div>
+              </section>
+            )}
+          </>
+        )}
+
+        {f.sessions.length > 0 && (
+          <section aria-labelledby="activite-frise" data-testid="activite-frise">
+            <h2 id="activite-frise" className="m-0 text-sm font-semibold uppercase tracking-[0.13em] text-loam-600">
+              Toutes les sessions <span className="text-loam-500">({f.sessions.length})</span>
+            </h2>
+            <ul className="m-0 mt-4 flex list-none flex-col gap-2.5 p-0">
+              {f.sessions.map((s) => (
+                <li key={s.id}>
+                  <Ligne s={s} activityId={f.id} />
+                </li>
               ))}
             </ul>
-          </details>
+          </section>
         )}
-        {f.documents_empty && (
-          <p
-            className="m-0 rounded-2xl border border-dashed border-loam-300 bg-white/50 px-6 py-8 text-center text-sm text-loam-600"
-            data-testid="activite-sans-documents"
-          >
-            Aucun document disponible pour le moment.
-          </p>
-        )}
-      </section>
 
-      {f.carpooling && <Covoiturage activityId={f.id} c={f.carpooling} />}
-
-      {f.participants && (
-        <section aria-labelledby="activite-participants" data-testid="activite-participants">
-          <h2 id="activite-participants" className="m-0 text-sm font-semibold uppercase tracking-[0.13em] text-loam-600">
-            {f.participants.length === 1 ? "Participant" : "Participants"} ({f.participants.length})
-          </h2>
-          <ul className={`m-0 mt-4 flex list-none flex-col p-0 ${carte}`}>
-            {f.participants.map((p, i) => (
-              <li
-                key={i}
-                className="flex flex-wrap items-center gap-x-6 border-b border-loam-100 px-4 py-1 text-sm last:border-0"
-                data-testid="activite-participant"
-              >
-                <span className="inline-flex min-h-11 min-w-40 items-center font-medium text-loam-800">{p.name}</span>
-                {p.email ? (
-                  <a href={`mailto:${p.email}`} className={`inline-flex min-h-11 items-center text-brand-700 underline [overflow-wrap:anywhere] ${focus}`}>
-                    {p.email}
-                  </a>
-                ) : (
-                  <span className="inline-flex min-h-11 items-center text-loam-600">Email non renseigné</span>
-                )}
-                {p.phone ? (
-                  <a href={`tel:${p.phone}`} className={`inline-flex min-h-11 items-center text-brand-700 underline ${focus}`}>
-                    {p.phone}
-                  </a>
-                ) : (
-                  <span className="inline-flex min-h-11 items-center text-loam-600">Téléphone non renseigné</span>
-                )}
-              </li>
-            ))}
-          </ul>
+        <section aria-label="Documents" className="flex flex-col gap-4" data-testid="activite-documents">
+          {f.general_documents.length > 0 && (
+            <details className={`${carte} overflow-hidden`} data-testid="activite-documents-generaux">
+              <summary className={`flex min-h-11 cursor-pointer items-center gap-2.5 p-4 text-sm font-semibold text-loam-700 ${focus}`}>
+                Documents généraux ({f.general_documents.length})
+              </summary>
+              <ul className="m-0 flex list-none flex-col gap-2 border-t border-loam-100 p-4">
+                {f.general_documents.map((d) => (
+                  <Document key={d.id} d={d} />
+                ))}
+              </ul>
+            </details>
+          )}
+          {f.documents_empty && !f.trainer_tools && (
+            <p
+              className="m-0 rounded-2xl border border-dashed border-loam-300 bg-white/50 px-6 py-8 text-center text-sm text-loam-600"
+              data-testid="activite-sans-documents"
+            >
+              Aucun document disponible pour le moment.
+            </p>
+          )}
+          <DepotDocuments />
         </section>
-      )}
 
-      <p className="m-0 flex flex-wrap gap-2">
-        <a href={f.v1_href} className="mh-btn-ghost link-plain" data-testid="activite-v1">
-          Les dépôts : la fiche complète
-        </a>
-        <a href={f.whatsapp_url} target="_blank" rel="noopener" className="mh-btn-ghost link-plain" data-testid="activite-whatsapp">
-          <IconeMembre name="message_circle" className="text-[#25D366]" />
-          Une question ?<span className="sr-only"> (WhatsApp, nouvel onglet)</span>
-        </a>
-      </p>
-    </div>
+        {f.carpooling && <Covoiturage activityId={f.id} c={f.carpooling} />}
+
+        {f.participants && (
+          <section aria-labelledby="activite-participants" data-testid="activite-participants">
+            <h2 id="activite-participants" className="m-0 text-sm font-semibold uppercase tracking-[0.13em] text-loam-600">
+              {f.participants.length === 1 ? "Participant" : "Participants"} ({f.participants.length})
+            </h2>
+            <ul className={`m-0 mt-4 flex list-none flex-col p-0 ${carte}`}>
+              {f.participants.map((p, i) => (
+                <li
+                  key={i}
+                  className="flex flex-wrap items-center gap-x-6 border-b border-loam-100 px-4 py-1 text-sm last:border-0"
+                  data-testid="activite-participant"
+                >
+                  <span className="inline-flex min-h-11 min-w-40 items-center font-medium text-loam-800">{p.name}</span>
+                  {p.email ? (
+                    <a href={`mailto:${p.email}`} className={`inline-flex min-h-11 items-center text-brand-700 underline [overflow-wrap:anywhere] ${focus}`}>
+                      {p.email}
+                    </a>
+                  ) : (
+                    <span className="inline-flex min-h-11 items-center text-loam-600">Email non renseigné</span>
+                  )}
+                  {p.phone ? (
+                    <a href={`tel:${p.phone}`} className={`inline-flex min-h-11 items-center text-brand-700 underline ${focus}`}>
+                      {p.phone}
+                    </a>
+                  ) : (
+                    <span className="inline-flex min-h-11 items-center text-loam-600">Téléphone non renseigné</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <p className="m-0 flex flex-wrap gap-2">
+          <a href={f.v1_href} className="mh-btn-ghost link-plain" data-testid="activite-v1">
+            Les dépôts : la fiche complète
+          </a>
+          <a href={f.whatsapp_url} target="_blank" rel="noopener" className="mh-btn-ghost link-plain" data-testid="activite-whatsapp">
+            <IconeMembre name="message_circle" className="text-[#25D366]" />
+            Une question ?<span className="sr-only"> (WhatsApp, nouvel onglet)</span>
+          </a>
+        </p>
+      </div>
+    </GestesFormateur>
   );
 }
 
@@ -303,6 +309,7 @@ function Ligne({ s, activityId }: { s: SessionFrise; activityId: number }) {
         {s.notes_html && <RichText html={s.notes_html} level={4} className="text-sm text-loam-700" />}
         {s.practical && <Pratique p={s.practical} niveau={4} />}
         <Album url={s.album_url} />
+        <AlbumFormateur sessionId={s.id} valeur={s.album_input} />
         <DocumentsSession documents={s.documents} />
         <AvisSession activityId={activityId} sessionId={s.id} avis={s.feedback} />
       </div>
@@ -380,7 +387,7 @@ function DocumentsSession({ documents }: { documents: DocumentActivite[] }) {
 
 function Document({ d }: { d: DocumentActivite }) {
   return (
-    <li className="flex items-center gap-3 rounded-lg border border-loam-100 bg-white px-3 py-2.5" data-testid="document">
+    <li className="flex flex-wrap items-center gap-3 rounded-lg border border-loam-100 bg-white px-3 py-2.5" data-testid="document">
       <span className="flex h-9 w-9 flex-none items-center justify-center rounded-lg bg-[#5B5781]/10 text-[#5B5781]">
         <IconeMembre name="file_text" size={18} />
       </span>
@@ -398,6 +405,7 @@ function Document({ d }: { d: DocumentActivite }) {
           Télécharger
         </a>
       )}
+      <RetraitDocument documentId={d.id} nom={d.name} />
     </li>
   );
 }

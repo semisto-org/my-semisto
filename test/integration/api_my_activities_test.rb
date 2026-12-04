@@ -444,8 +444,11 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
 
   # ── Les gestes du formateur (dépôt, retrait, album : `can_upload?`) ──
 
+  # Réservé comme le fait l'écran : pour MOI, dans mon hub courant (`POST /direct_uploads` sans X-Hub-Id).
   def televerser(nom = "programme.txt", octets = "Programme fictif")
-    blob = ApiDirectUpload.reserve!(user: @user, hub: @hub, filename: nom, byte_size: octets.bytesize,
+    get "/api/v1/me"
+    hub = Hub.find(body.dig("me", "current_hub", "id"))
+    blob = ApiDirectUpload.reserve!(user: @user, hub: hub, filename: nom, byte_size: octets.bytesize,
                                     checksum: OpenSSL::Digest::MD5.base64digest(octets), content_type: "text/plain")
     blob.upload(StringIO.new(octets))
     blob.signed_id
@@ -465,13 +468,13 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
 
     f = fiche(a)
     assert_nil f["trainer_space"]
-    assert_equal TrainingDocument::MAX_FILE_BYTES, f.dig("trainer_tools", "max_bytes")
+    assert_equal 100.megabytes, f.dig("trainer_tools", "max_bytes")
     assert_equal [ "Les outils · 8 nov. 2026", "La coupe · 9 nov. 2026" ], f.dig("trainer_tools", "sessions").map { _1["label"] }
     assert_equal [ "", "" ], f["sessions"].map { _1["album_input"] }
 
     assert_enqueued_jobs 1, only: SlackNotificationJob do
       post "/api/v1/my/activities/#{a.id}/documents", params: { files: [ televerser ], session_id: j1.id, name: "Programme" }, headers: ORIGINE, as: :json
-    end
+      end
     assert_response :created
     assert_equal({ "count" => 1, "notice" => "1 document ajouté." }, body)
     doc = TrainingDocument.sole
@@ -491,7 +494,7 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     delete "/api/v1/my/activities/#{a.id}/documents/#{doc.recording.id}", headers: ORIGINE
     assert_response :success
     assert_equal "Document supprimé.", body["notice"]
-    assert doc.recording.reload.trashed?
+    assert_equal "trashed", doc.recording.reload.status
     assert_empty fiche(a)["sessions"].first["documents"]
 
     patch "/api/v1/my/activities/#{a.id}/sessions/#{j1.id}/album", params: { photo_album_url: " https://photos.exemple.org/album " }, headers: ORIGINE, as: :json
