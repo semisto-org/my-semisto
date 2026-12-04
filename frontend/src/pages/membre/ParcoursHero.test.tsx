@@ -118,7 +118,7 @@ describe("Mon parcours de Hero", () => {
     expect(appels.find((a) => a.method === "PATCH")?.body).toEqual({ week_intention: "Trier les graines", heroes_weekly_email: true });
   });
 
-  it("ma semaine refusée (prise d'identité) : l'alerte dit le message et prend le focus", async () => {
+  it("ma semaine refusée (prise d'identité) : le champ est marqué, l'alerte le décrit, il prend le focus à chaque refus", async () => {
     stub((url, method) => {
       if (url.endsWith("/my/missions/week") && method === "PATCH")
         return { status: 403, body: { error: { code: "impersonation_refused", message: "Tu regardes My Semisto à la place d'un membre : fais ce geste en ton nom propre." } } };
@@ -129,7 +129,15 @@ describe("Mon parcours de Hero", () => {
     fireEvent.click(semaine.getByRole("button", { name: "Enregistrer" }));
     const alerte = await semaine.findByRole("alert");
     expect(alerte).toHaveTextContent("fais ce geste en ton nom propre");
-    await waitFor(() => expect(alerte).toHaveFocus());
+    const champ = semaine.getByRole("textbox", { name: "Mon intention pour la semaine" });
+    await waitFor(() => expect(champ).toHaveFocus());
+    expect(champ).toHaveAttribute("aria-invalid", "true");
+    expect(champ).toHaveAccessibleDescription(/fais ce geste en ton nom propre/);
+
+    // Un second refus : le focus revient au champ.
+    champ.blur();
+    fireEvent.click(semaine.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(champ).toHaveFocus());
   });
 
   it("sans mission : le lien vers les missions à pourvoir ; « Réessayer » reste monté pendant le nouvel essai", async () => {

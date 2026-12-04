@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ApiError } from "../../api/client";
 import { useMaSemaine, useParcours, type Parcours } from "../../api/memberMissions";
@@ -220,7 +220,12 @@ function MaSemaine({ semaine }: { semaine: Parcours["semaine"] }) {
   const [email, setEmail] = useState(semaine.email_du_lundi);
   const [annonce, annoncer] = useAnnouncer();
   const [alerte, setAlerte, cleAlerte] = useAlertText();
-  const alerteRef = useRef<HTMLParagraphElement>(null);
+  const champ = useRef<HTMLTextAreaElement>(null);
+  // Un refus : le champ est marqué, l'alerte le décrit, et il prend le focus une
+  // fois l'alerte rendue (un effet, jamais une frame qui passerait avant le rendu).
+  useEffect(() => {
+    if (alerte) champ.current?.focus();
+  }, [alerte, cleAlerte]);
 
   return (
     <section id="semaine" className={carte} aria-labelledby={`${id}-titre`} data-testid="journey-week">
@@ -243,14 +248,13 @@ function MaSemaine({ semaine }: { semaine: Parcours["semaine"] }) {
               onError: (err) => {
                 const message = err instanceof ApiError ? (err.details as { error?: { message?: string } }).error?.message : undefined;
                 setAlerte(message ?? "L'enregistrement n'a pas abouti. Réessaie.");
-                requestAnimationFrame(() => alerteRef.current?.focus());
               },
             },
           );
         }}
       >
         {alerte && (
-          <p key={cleAlerte} ref={alerteRef} tabIndex={-1} role="alert" className="m-0 rounded-xl bg-danger-50 px-4 py-3 text-sm font-semibold text-danger-700 focus:outline-none">
+          <p key={cleAlerte} id={`${id}-alerte`} role="alert" className="m-0 rounded-xl bg-danger-50 px-4 py-3 text-sm font-semibold text-danger-700">
             {alerte}
           </p>
         )}
@@ -258,11 +262,13 @@ function MaSemaine({ semaine }: { semaine: Parcours["semaine"] }) {
           Mon intention pour la semaine
         </label>
         <textarea
+          ref={champ}
           id={`${id}-intention`}
           rows={2}
           maxLength={500}
           value={intention}
-          aria-describedby={`${id}-aide`}
+          aria-invalid={alerte ? true : undefined}
+          aria-describedby={alerte ? `${id}-aide ${id}-alerte` : `${id}-aide`}
           placeholder="Ex. Trier les graines de courges et écrire les étiquettes."
           onChange={(e) => setIntention(e.target.value)}
           className="block w-full rounded-xl border border-loam-200 bg-white px-3 py-2 text-loam-900 focus-visible:outline-2 focus-visible:outline-brand-600"
