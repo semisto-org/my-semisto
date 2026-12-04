@@ -124,7 +124,7 @@ class AccueilMembre
         autres: ticket.others,
         inscrits: ticket.faces.size + ticket.others,
         compte_a_rebours: my_semisto_home_countdown(ticket),
-        lien: "/my/academy/#{activite.id}"
+        lien: "/app/member/activities/#{activite.id}"
       }
     end
   end

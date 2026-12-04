@@ -157,6 +157,7 @@ import { Missions } from "../pages/membre/Missions";
 import { MonAdhesion } from "../pages/membre/MonAdhesion";
 import { MonHerbier } from "../pages/membre/MonHerbier";
 import { MemberActivities } from "../pages/membre/MemberActivities";
+import { MemberActivity } from "../pages/membre/MemberActivity";
 import { Annuaire } from "../pages/membre/Annuaire";
 import { FicheMembre } from "../pages/membre/FicheMembre";
 import { MaCarte } from "../pages/membre/MaCarte";
@@ -241,6 +242,7 @@ export const routes = [
       { path: "member/notebooks/:id", element: <CarnetLiseuse /> },
       { path: "member/herbarium", element: <MonHerbier /> },
       { path: "member/activities", element: <MemberActivities /> },
+      { path: "member/activities/:id", element: <MemberActivity /> },
       { path: "member/directory", element: <Annuaire />, children: [{ path: ":id", element: <FicheMembre /> }] },
       { path: "member/profile", element: <MonProfil /> },
       { path: "member/membership", element: <MonAdhesion /> },

@@ -7,7 +7,6 @@
 # Passées) ; les compteurs de sessions, de documents et d'album sont ceux de la
 # v1. Un formateur sans inscription n'a rien à faire ici : la v1 l'envoie sur
 # l'Espace formateur, l'écran React aussi (`trainer_space`).
-# La fiche d'une activité n'est pas encore portée : la carte mène au portail v1.
 class MemberActivitiesScreen
   include MySemistoHelper
 
@@ -76,7 +75,7 @@ class MemberActivitiesScreen
       sessions: session_count.positive? ? t("my_semisto.academy.sessions_count", count: session_count) : nil,
       documents: document_count.positive? ? t("my_semisto.academy.documents.count", count: document_count) : nil,
       album: album,
-      href: "/my/academy/#{activity.id}"
+      href: "/app/member/activities/#{activity.id}"
     }
   end
 end

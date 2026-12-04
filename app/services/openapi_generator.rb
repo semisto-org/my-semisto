@@ -1501,7 +1501,17 @@ class OpenapiGenerator
                      "while impersonating); 404 no_member without a member record. Requires projecto. Read only. member_activities {trainer_space " \
                      "(a path when I only lead activities and have no registration: v1 sends me to the trainer space; sections is then empty) or null, " \
                      "whatsapp_url, sections [{key (ongoing|upcoming|past), label, color, activities [card]}] (empty sections left out)}. " \
-                     "A card is {id, name, type or null, status {key, label, color}, dates, sessions (label) or null, documents (label) or null, album, href}."
+                     "A card is {id, name, type or null, status {key, label, color}, dates, sessions (label) or null, documents (label) or null, album, href (the v2 sheet)}."
+      } },
+      "/my/activities/{id}" => { "get" => {
+        "summary" => "One Academy activity, member side (v1 /my/academy/{id}): an activity of MySemisto::AccessibleActivities, else 404 (never 403). " \
+                     "Same member rules as /my/activities. Requires projecto. Read only. member_activity {id, trainer_space (a path when I only lead it: " \
+                     "v1 sends me to the trainer space; nothing else is then given) or null, name, eyebrow, album_url, progress {label, percent} or null, " \
+                     "registration {state, label, amounts} or null (registered only), featured session or null, sessions [session] (when more than one), " \
+                     "general_documents [document], documents_empty, participants [{name, email, phone}] or null (only when the activity shares its directory, and never to a Bearer token), " \
+                     "whatsapp_url, v1_href}. Rich text (notes_html, meals_html, accommodation_html) is sanitized like ActionText. A session is {id, index, topic, dates, state, pill {key, label}, notes_html, practical, album_url, documents}; " \
+                     "the featured session is {state, eyebrow, countdown, heading, dates, rdv, notes_html, practical, album_url, documents}. practical is " \
+                     "{locations [{name, address}], meals_html, accommodation_html, packing []} or null. A document is {id, name, meta, date, download_url}."
       } },
       "/my/directory" => { "get" => {
         "summary" => "The member directory (v1 /my/directory): members who opted in (visible_in_directory, with an email), all hubs, by name. " \

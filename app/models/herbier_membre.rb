@@ -22,8 +22,14 @@ class HerbierMembre
       plante: stamp.plant,
       inclinaison: stamp.tilt,
       a_cueillir: stamp.to_collect,
-      lien: stamp.href && "/my#{stamp.href}"
+      lien: lien(stamp.href)
     }
+  end
+
+  # La fiche d'une activité est portée en v2 ; le reste mène encore au portail v1.
+  def self.lien(href)
+    return nil unless href
+    href.start_with?("/academy/") ? href.sub(%r{\A/academy/}, "/app/member/activities/") : "/my#{href}"
   end
 
   attr_reader :member
