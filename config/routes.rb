@@ -3145,6 +3145,9 @@ end
       # v2 : ce que lit le composer d'événement (`/app/events/new`, `/app/events/:id/edit`).
       get "my/events/new", to: "my_events#new"
       get "my/events/:id/edit", to: "my_events#edit", constraints: { id: /\d+/ }
+      # v2 : l'éditeur du formulaire d'inscription publique (`/app/events/:id/registration-form`).
+      get "my/events/:id/registration_form/editor", to: "my_event_registration_forms#show", constraints: { id: /\d+/ }
+      patch "my/events/:id/registration_form/editor", to: "my_event_registration_forms#update", constraints: { id: /\d+/ }
       get "my/academy/sessions/:id/tasks", to: "my_academy_session_tasks#show"
       post "my/academy/sessions/:id/tasks", to: "my_academy_session_tasks#create"
       post "my/academy/sessions/:id/tasks/seed", to: "my_academy_session_tasks#seed"
