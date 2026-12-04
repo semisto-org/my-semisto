@@ -2699,6 +2699,7 @@ end
       get "my/member_home", to: "my_member_homes#show"
       post "my/member_home/directory_join", to: "my_member_homes#join_directory"
       post "my/member_home/directory_snooze", to: "my_member_homes#snooze_directory_invite"
+      get "my/herbarium", to: "my_herbaria#show"
       get "my/semos/wallet", to: "my_semos#show"
       get "my/semos/wallet/entries", to: "my_semos#entries"
       # v2 : « Envoyer des Semos ». L'envoi est un geste de l'écran (`require_screen!`).

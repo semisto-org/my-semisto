@@ -42,7 +42,7 @@ const ACCUEIL: AccueilMembre = {
     strates: [
       { cle: "canopee", nom: "Canopée", detail: "Transmettre ce que tu sais", lien: "/my/notebooks" },
       { cle: "arbustes", nom: "Arbustes", detail: "1 mission vécue", lien: "/my/missions" },
-      { cle: "herbacees", nom: "Herbacées", detail: "2 activités vécues", lien: "/my/herbarium" },
+      { cle: "herbacees", nom: "Herbacées", detail: "2 activités vécues", lien: "/app/member/herbarium" },
     ],
     heures_de_jour: [8.4, 10.0, 11.9, 13.8, 15.5, 16.4, 16.0, 14.5, 12.6, 10.6, 8.9, 7.9],
     mois: 11,
@@ -168,7 +168,7 @@ describe("Accueil de l'Espace Membre", () => {
     expect(scene.dataset.moment).toBe("matin");
     expect(screen.getByTestId("accueil-saison").textContent).toBe(`${ACCUEIL.scene.saison} Demain, on se retrouve pour Welcome Day.`);
     const herbacees = screen.getByTestId("accueil-strate-herbacees");
-    expect(within(herbacees).getByRole("link").getAttribute("href")).toBe("/my/herbarium");
+    expect(within(herbacees).getByRole("link").getAttribute("href")).toBe("/app/member/herbarium");
     expect(within(herbacees).getByRole("link").textContent).toBe("Herbacées2 activités vécues");
     expect(screen.getAllByRole("link", { name: /Canopée/ })).toHaveLength(2);
     const mois = screen.getByRole("list", { name: "La longueur des jours, mois par mois" });
@@ -211,7 +211,7 @@ describe("Accueil de l'Espace Membre", () => {
 
     expect(screen.getByTestId("herbier-tampon").getAttribute("href")).toBe("/my/academy/1");
     expect(screen.getByTestId("herbier-a-cueillir").textContent).toContain("à cueillir le 5 novembre");
-    expect(screen.getByRole("link", { name: "Ouvrir mon herbier" }).getAttribute("href")).toBe("/my/herbarium");
+    expect(screen.getByRole("link", { name: "Ouvrir mon herbier" }).getAttribute("href")).toBe("/member/herbarium");
 
     const bocal = screen.getByTestId("semos-wallet-card");
     expect(within(bocal).getByRole("link", { name: "12,5 Semos, ouvrir mon portefeuille" }).getAttribute("href")).toBe("/semos");
