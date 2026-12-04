@@ -79,7 +79,10 @@ describe("La charte des Semos", () => {
     const post = appels.find((a) => a.method === "POST");
     expect(post?.url).toMatch(/\/my\/semos\/activation$/);
     expect(post?.body).toEqual({ charter_version: 1, confirm: true });
-    expect(router.state.location.state).toEqual({ message: "Ton portefeuille Semos est ouvert. Bienvenue !" });
+    // Le message voyage dans l'état de navigation, que la Shell (`MessageDeNavigation`)
+    // lit puis efface aussitôt : on vérifie ce qu'elle affiche et annonce, pas l'état
+    // de passage, qui peut déjà être vidé quand le chemin a changé.
+    await waitFor(() => expect(screen.getByTestId("message-navigation")).toHaveTextContent("Ton portefeuille Semos est ouvert. Bienvenue !"));
   });
 
   it("une nouvelle version : le dire, et accepter part vers l'accord de la nouvelle version", async () => {
