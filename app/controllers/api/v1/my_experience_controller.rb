@@ -108,7 +108,7 @@ module Api
         unplanned = planned == "unplanned"
         attrs = params.permit(:name, :supplier, :invoice_date).to_h.symbolize_keys
         attrs[:name] = attrs[:name].to_s.squish.first(120).presence
-        attrs[:supplier] = attrs[:supplier].to_s.squish.first(120).presence
+        attrs[:supplier] = attrs[:supplier].to_s.squish.first(120) # colonne NOT NULL : vide, jamais nil
         expense = Expense.build_experience(proposal: @proposal, attributes: attrs.merge(amount_excl_vat_euros: params[:amount].to_s), unplanned: unplanned)
         label = (@proposal.planned_costs[planned.to_i]&.dig("label") if planned.match?(/\A\d+\z/))
         expense.name = label if expense.name.blank?

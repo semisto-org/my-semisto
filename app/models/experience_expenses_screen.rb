@@ -17,7 +17,7 @@ class ExperienceExpensesScreen
   def self.removable?(expense) = expense.status == "processing" && expense.reconciled_transactions.none?
 
   def as_json(*)
-    expenses = self.class.expenses_of(@proposal).includes(:reconciled_transactions).order(:created_at).to_a
+    expenses = self.class.expenses_of(@proposal).includes(:reconciled_transactions).order(:created_at, :id).to_a
     planned = @proposal.planned_costs
     {
       activity_id: @activity.id,

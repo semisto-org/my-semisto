@@ -9,7 +9,7 @@ fr:
         experience_unplanned: "Frais non prévu"
   my_semisto:
     experience:
-      impersonation_refused: "Tu regardes My Semisto à la place d'un membre : écris aux inscrits ou coche les présences en ton nom propre."
+      impersonation_refused: "Tu regardes My Semisto à la place d'un membre : écris aux inscrits, coche les présences ou encode tes frais en ton nom propre."
       after:
         title: "Après l'activité"
         body: "Coche les présences et encode tes frais avec leurs justificatifs : ils servent au décompte."
