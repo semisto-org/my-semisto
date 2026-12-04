@@ -179,7 +179,7 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
 
     Current.set(user: @orga) { @entry.update!(meeting_ended_at: 1.minute.ago) }
     g = lire["minutes_gestures"]
-    assert_equal({ "source" => "", "by_hand" => false, "can_request" => true, "can_share" => false }, g)
+    assert_equal({ "source" => "", "by_hand" => false, "can_request" => true, "can_share" => false, "public_link" => nil }, g)
 
     Current.set(user: @orga) { @entry.write_minutes_by_hand!(@orga, "<p>Ce qui a été <strong>décidé</strong></p>") }
     m = lire
@@ -441,5 +441,114 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     @hub.update!(disabled_tools: [ "schedule" ])
     get "/api/v1/my/meetings/#{@rec.id}"
     assert_response :not_found
+  end
+
+  test "the Google Meet offer: to anyone who sees the event, only while it has no link and is neither cancelled nor ended" do
+    a_venir = reunion("Réunion d'équipe : décembre", 3.days.from_now, location: "Salle du verger")
+    assert_equal({ "available" => GoogleMeet::Config.available? }, lire(a_venir.id)["meeting_link_offer"],
+                 "a participant who is not an organizer is offered the button")
+
+    a_venir.recordable.update!(location: "Salle du verger · https://meet.google.com/abc-defg-hij")
+    assert_nil lire(a_venir.id)["meeting_link_offer"], "never a second link from the page"
+
+    a_venir.recordable.update!(location: "Salle du verger")
+    Current.set(user: @orga) { a_venir.recordable.cancel!(@orga) }
+    assert_nil lire(a_venir.id)["meeting_link_offer"], "a cancelled event offers no room"
+
+    @entry.update!(location: "Salle du verger", meeting_started_at: 2.days.ago.change(hour: 9), meeting_ended_at: 2.days.ago.change(hour: 11))
+    assert_nil lire["meeting_link_offer"], "nor does a meeting that has ended"
+  end
+
+  test "the compte rendu's public link: offered once there are minutes, to whoever writes in the project" do
+    @entry.update!(location: "Salle du verger", meeting_started_at: 2.days.ago.change(hour: 9), meeting_ended_at: 2.days.ago.change(hour: 11))
+    assert_nil lire.dig("minutes_gestures", "public_link"), "nothing to share before the minutes"
+
+    @entry.update!(minutes: "<div>Décisions : on garde l'enveloppe.</div>")
+    assert_equal({ "link" => nil }, lire.dig("minutes_gestures", "public_link"))
+
+    origine = { "Origin" => "http://www.example.com" }
+    post "/api/v1/recordings/#{@rec.id}/public_link", headers: origine, as: :json
+    assert_response :created
+    lien = lire.dig("minutes_gestures", "public_link", "link")
+    assert_equal true, lien["active"]
+    assert_equal "/public/#{@rec.reload.public_link.token}", lien["path"]
+
+    patch "/api/v1/recordings/#{@rec.id}/public_link", params: { active: false }, headers: origine, as: :json
+    assert_response :success
+    assert_equal false, lire.dig("minutes_gestures", "public_link", "link", "active")
+  end
+
+  test "the public link API refuses what the screen does not offer: a read-only reader, an event without minutes" do
+    origine = { "Origin" => "http://www.example.com" }
+    @entry.update!(meeting_started_at: 2.days.ago.change(hour: 9), meeting_ended_at: 2.days.ago.change(hour: 11))
+    post "/api/v1/recordings/#{@rec.id}/public_link", headers: origine, as: :json
+    assert_response :unprocessable_content
+    assert_equal "not_shareable", JSON.parse(response.body).dig("error", "code")
+
+    @entry.update!(minutes: "<div>Décisions.</div>")
+    @project.project_memberships.find_by!(user: @membre).destroy!
+    post "/api/v1/recordings/#{@rec.id}/public_link", headers: origine, as: :json
+    assert_response :not_found, "a reader who no longer writes in the project does not reach it"
+    assert_nil @rec.reload.public_link
+  end
+
+  test "re-activating a public link checks again that there is something to show (422 not_shareable)" do
+    origine = { "Origin" => "http://www.example.com" }
+    @entry.update!(minutes: "<div>Décisions.</div>", meeting_started_at: 2.days.ago.change(hour: 9), meeting_ended_at: 2.days.ago.change(hour: 11))
+    post "/api/v1/recordings/#{@rec.id}/public_link", headers: origine, as: :json
+    assert_response :created
+    patch "/api/v1/recordings/#{@rec.id}/public_link", params: { active: false }, headers: origine, as: :json
+    assert_response :success
+
+    @entry.reload.update!(minutes: "")
+    patch "/api/v1/recordings/#{@rec.id}/public_link", params: { active: true }, headers: origine, as: :json
+    assert_response :unprocessable_content
+    assert_equal "not_shareable", JSON.parse(response.body).dig("error", "code")
+    assert_not @rec.reload.public_link.active
+  end
+
+  test "during an impersonation, a public link is neither created nor re-activated (403 impersonation_refused)" do
+    origine = { "Origin" => "http://www.example.com" }
+    @entry.update!(minutes: "<div>Décisions.</div>", meeting_started_at: 2.days.ago.change(hour: 9), meeting_ended_at: 2.days.ago.change(hour: 11))
+    lien = PublicLink.publish!(@rec, creator: @membre, include_comments: false)
+    lien.deactivate!
+
+    @orga.update!(superadmin: true)
+    sign_in_as @orga
+    post switch_hub_path(@hub)
+    post network_impersonations_path, params: { user_id: @membre.id, hub_id: @hub.id }
+    assert_equal @membre, ImpersonationSession.order(:id).last.target_user
+
+    lien.destroy!
+    post "/api/v1/recordings/#{@rec.id}/public_link", headers: origine, as: :json
+    assert_response :forbidden
+    assert_equal "impersonation_refused", JSON.parse(response.body).dig("error", "code")
+    assert_equal I18n.t("public_links.impersonation_refused"), JSON.parse(response.body).dig("error", "message")
+    assert_nil @rec.reload.public_link
+
+    PublicLink.publish!(@rec, creator: @membre, include_comments: false).deactivate!
+    patch "/api/v1/recordings/#{@rec.id}/public_link", params: { active: true }, headers: origine, as: :json
+    assert_response :forbidden
+    assert_equal "impersonation_refused", JSON.parse(response.body).dig("error", "code")
+    assert_not @rec.reload.public_link.active
+  end
+
+  test "« N en ligne »: read from Google only inside the window of a meeting with a Google Meet link" do
+    meet = "https://meet.google.com/abc-defg-hij"
+    en_cours = reunion("Réunion d'équipe : décembre", Time.current, location: "Salle · #{meet}")
+    en_cours.recordable.update!(starts_at: 10.minutes.ago, ends_at: 50.minutes.from_now)
+    stub_singleton(GoogleMeet::Config, :available?, -> { true }) do
+      stub_singleton(GoogleMeet, :presents, ->(url) { url == meet ? 3 : nil }) do
+        assert_equal true, lire(en_cours.id)["meet_presence"]
+        get "/api/v1/my/meetings/#{en_cours.id}/meet_presence"
+        assert_response :success
+        assert_equal({ "count" => 3 }, JSON.parse(response.body)["meet_presence"])
+
+        plus_tard = reunion("Réunion d'équipe : janvier", 20.days.from_now, location: "Salle · #{meet}")
+        assert_equal false, lire(plus_tard.id)["meet_presence"]
+        get "/api/v1/my/meetings/#{plus_tard.id}/meet_presence"
+        assert_equal({ "count" => nil }, JSON.parse(response.body)["meet_presence"], "no reading at Google outside the window")
+      end
+    end
   end
 end

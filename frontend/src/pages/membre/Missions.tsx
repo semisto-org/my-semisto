@@ -250,9 +250,9 @@ function Liens({ d }: { d: MissionsMembre }) {
   return (
     <ul className="m-0 flex list-none flex-wrap gap-2 p-0" data-testid="missions-liens">
       <li>
-        <a href={d.links.journey} className={piluleClaire}>
+        <Link to={d.links.journey.replace(/^\/app/, "")} className={piluleClaire}>
           Mon parcours
-        </a>
+        </Link>
       </li>
       <li>
         <a href={d.links.propose} className={piluleClaire} data-testid="mission-propose">
@@ -360,9 +360,9 @@ function QueteDeSemeur({ quete, journey }: { quete: Quete; journey: string }) {
             Badge Semeur gagné
           </h2>
           <p className="m-0 text-sm text-loam-700">Tu as fait tes premiers pas chez les Food Forest Heroes. La suite{NBSP}: une mission qui te parle.</p>
-          <a href={journey} className={`inline-flex min-h-11 items-center text-sm font-bold text-brand-700 hover:underline ${focus}`}>
+          <Link to={journey.replace(/^\/app/, "")} className={`inline-flex min-h-11 items-center text-sm font-bold text-brand-700 hover:underline ${focus}`}>
             Mon parcours
-          </a>
+          </Link>
         </div>
       </section>
     );

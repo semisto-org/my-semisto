@@ -9,6 +9,7 @@ fr:
         experience_unplanned: "Frais non prévu"
   my_semisto:
     experience:
+      impersonation_refused: "Tu regardes My Semisto à la place d'un membre : écris aux inscrits, coche les présences ou encode tes frais en ton nom propre."
       after:
         title: "Après l'activité"
         body: "Coche les présences et encode tes frais avec leurs justificatifs : ils servent au décompte."
@@ -16,7 +17,9 @@ fr:
         title: "Présences"
         empty: "Pas encore d'inscrit ou de séance : les présences se cochent le jour de l'activité."
         not_yet: "Les présences se cochent à partir du jour de l'activité."
-        count: "%{present} présences cochées sur %{total}."
+        count:
+          one: "%{count} présence cochée sur %{total}."
+          other: "%{count} présences cochées sur %{total}."
         save: "Enregistrer les présences"
         saved: "Présences enregistrées."
       expenses:
@@ -45,6 +48,8 @@ fr:
         destroyed: "Frais retiré."
         locked: "Ce frais est déjà traité par la comptabilité : écris à formations@semisto.org pour le modifier."
         amount_required: "Indique le montant payé."
+        amount_too_high: "Ce montant dépasse 100 000 € : vérifie-le."
+        date_invalid: "La date doit être une date réelle, entre 2000 et l'an prochain."
         document_required: "Joins le justificatif (photo ou PDF)."
         document_invalid: "Le justificatif doit être une image ou un PDF de 15 Mo au plus."
         planned_required: "Dis à quel frais prévu il correspond, ou choisis « Un frais non prévu »."

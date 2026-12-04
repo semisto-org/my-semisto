@@ -370,9 +370,9 @@ function Quete({ d }: { d: Donnees }) {
       <section className="mt-6 rounded-2xl border border-loam-900/10 bg-white p-5" data-testid="welcome-quest-done">
         <p className="m-0 font-[family-name:var(--font-display)] text-xl text-brand-800">Badge Semeur gagné</p>
         <p className="m-0 text-sm text-loam-600">Tu as fait tes premiers pas chez les Food Forest Heroes. La suite : une mission qui te parle.</p>
-        <a href="/my/missions/journey" className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 hover:underline">
+        <Link to="/member/missions/journey" className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 hover:underline">
           Mon parcours
-        </a>
+        </Link>
       </section>
     );
   return (

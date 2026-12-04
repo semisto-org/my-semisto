@@ -64,8 +64,8 @@ const SESSION: SessionExperience = {
     title: "Après l'activité",
     body: "Coche les présences et encode tes frais.",
     links: [
-      { key: "attendance", label: "Présences", href: "/my/experience/7/presences" },
-      { key: "expenses", label: "Frais", href: "/my/experience/7/expenses" },
+      { key: "attendance", label: "Présences", href: "/app/member/experience/7/presences" },
+      { key: "expenses", label: "Frais", href: "/app/member/experience/7/expenses" },
     ],
   },
   documents: { title: "Documents", body: "Dépose tes supports.", label: "Ouvrir la page de l'activité", href: "/app/member/trainer/7" },
@@ -172,7 +172,8 @@ describe("Une activité Semisto Experience", () => {
     expect(lien.textContent).toBe("Lou INSCRITE · 2 messagesÉcrire à Lou INSCRITE");
     expect(lien.getAttribute("href")).toBe("/member/experience/7/messages/5");
     expect(screen.getByTestId("experience-sous-minimum").textContent).toBe("Encore 2 inscriptions pour atteindre le minimum.");
-    expect(screen.getByRole("link", { name: "Présences" }).getAttribute("href")).toBe("/my/experience/7/presences");
+    expect(screen.getByRole("link", { name: "Présences" }).getAttribute("href")).toBe("/member/experience/7/presences");
+    expect(screen.getByRole("link", { name: "Frais" }).getAttribute("href")).toBe("/member/experience/7/expenses");
     expect(screen.getByRole("link", { name: "Ouvrir la page de l'activité" }).getAttribute("href")).toBe("/member/trainer/7");
     // La zone qui défile se nomme et se joint au clavier.
     const defilable = screen.getByRole("region", { name: "Tableau de rentabilité, défilable" });

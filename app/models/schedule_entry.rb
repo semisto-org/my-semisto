@@ -595,6 +595,10 @@ class ScheduleEntry < ApplicationRecord
     raise NotOrganizerError, "il faut être une personne pour obtenir un lien de visio" unless can_create_meeting_link?(user)
     ancien = meeting_url
     raise MeetingLinkError, "un lien de visio est déjà là" if ancien.present? && !force
+    # REMPLACER une salle qui existe change la porte de tout le monde : c'est
+    # un geste d'organisation, pas d'accès. Organisateurs, créateur·ice de
+    # l'événement ou admin du hub seulement.
+    raise NotOrganizerError, "seuls les organisateurs remplacent le lien de visio" if ancien.present? && !can_replace_meeting_link?(user)
 
     url = GoogleMeet.creer_espace!
     # Remplacer plutôt qu'ajouter quand on refait le lien à dessein : deux
@@ -620,6 +624,19 @@ class ScheduleEntry < ApplicationRecord
   # pas de salle à la place de quelqu'un.
   def can_create_meeting_link?(user)
     user.present? && !user.ai?
+  end
+
+  # `force=true` (remplacer le lien existant) : les organisateurs désignés, la
+  # personne qui a créé l'événement, ou un·e admin du hub.
+  def can_replace_meeting_link?(user)
+    return false if user.blank? || user.ai?
+    return true if organized_by?(user)
+
+    rec = recording or return false
+    return true if rec.creator_id == user.id
+
+    hub = rec.bucket&.hub
+    hub.present? && Membership.exists?(user_id: user.id, hub_id: hub.id, role: "admin")
   end
 
   # ── Ordre du jour (ISC-811, T2 Réunions) ────────────────────────────────────

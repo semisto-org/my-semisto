@@ -36,8 +36,8 @@ class ExperienceSessionScreen
       after: {
         title: t("after.title"), body: t("after.body"),
         links: [
-          { key: "attendance", label: t("attendance.title"), href: "/my/experience/#{activity.id}/presences" },
-          { key: "expenses", label: t("expenses.title"), href: "/my/experience/#{activity.id}/expenses" }
+          { key: "attendance", label: t("attendance.title"), href: "/app/member/experience/#{activity.id}/presences" },
+          { key: "expenses", label: t("expenses.title"), href: "/app/member/experience/#{activity.id}/expenses" }
         ]
       },
       documents: { title: t("documents.title"), body: t("documents.body"), label: t("documents.open"), href: "/app/member/trainer/#{activity.id}" },
