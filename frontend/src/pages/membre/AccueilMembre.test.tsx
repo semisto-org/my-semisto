@@ -179,7 +179,7 @@ describe("Accueil de l'Espace Membre", () => {
     const racines = screen.getByTestId("accueil-racines");
     expect(racines.textContent).toContain("Membre depuis mars 2019");
     expect(racines.textContent).toContain("Membre effectif · Yvoir");
-    expect(within(racines).getByRole("link", { name: "Ma carte de membre" }).getAttribute("href")).toBe("/my/card");
+    expect(within(racines).getByRole("link", { name: "Ma carte de membre" }).getAttribute("href")).toBe("/member/card");
   });
 
   it("un billet : la souche, les heures et le lieu, les visages, les autres et le compte à rebours", async () => {
@@ -268,7 +268,7 @@ describe("Accueil de l'Espace Membre", () => {
     expect(appels.filter((a) => a.method === "POST").map((a) => a.url)).toEqual(["/api/v1/my/member_home/directory_join"]);
     const retour = await screen.findByTestId("directory-invite-done");
     expect(retour.textContent).toContain("Tu apparais maintenant dans l'annuaire.");
-    expect(within(retour).getByRole("link", { name: "Compléter ma fiche" }).getAttribute("href")).toBe("/my/profile");
+    expect(within(retour).getByRole("link", { name: "Compléter ma fiche" }).getAttribute("href")).toBe("/member/profile");
     await waitFor(() => expect(document.activeElement).toBe(retour));
   });
 

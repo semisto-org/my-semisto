@@ -1507,6 +1507,71 @@ class OpenapiGenerator
                      "activites [{id, nom, dates, couleur}] (Academy activities the member took part in), semos (I can send them Semos). 404 when not in the directory.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/profile" => {
+        "get" => {
+          "summary" => "« Mon profil » (v1 /my/profile): MY member record. Requires projecto. 404 no_member without one; 403 not_a_member when it does not open " \
+                       "the member portal (no membership, garden or internship invitation), except while impersonating. member_profile {id, name, first_name, " \
+                       "last_name, email, phone, city, located, linkedin_url, bio_html (bold and italic only), expertise [], avatar {url, initials, color}, " \
+                       "visible_in_directory, asbl_member, internship {available, status, location_missing} or null (invited people only), " \
+                       "heroes {shown, status} or null (association members only)}."
+        },
+        "patch" => {
+          "summary" => "Update my profile, as the v1 form: first_name, last_name, bio (HTML, reduced to bold and italic), email, phone, city " \
+                       "(geocoded on save), linkedin_url, expertise [string], avatar (the signed_id of MY direct upload: PNG, JPEG, WebP or GIF, 5 MB at most). " \
+                       "Absent keys are left alone. Answers {member_profile, notice, badge_won (true when this save completed the welcome quest)}; 422 invalid with message and fields {field: [message]}. " \
+                       "Changing email (the portal login) is screen only: 403 screen_only for a Bearer token, and nothing is saved. " \
+                       "Allowed while impersonating, as in v1. Same origin required with the session cookie.",
+          "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "properties" => {
+            "first_name" => { "type" => "string" }, "last_name" => { "type" => "string" }, "bio" => { "type" => "string" },
+            "email" => { "type" => "string" }, "phone" => { "type" => "string" }, "city" => { "type" => "string" },
+            "linkedin_url" => { "type" => "string" }, "expertise" => { "type" => "array", "items" => { "type" => "string" } },
+            "avatar" => { "type" => "string" }
+          } } } } }
+        }
+      },
+      "/my/profile/avatar" => { "delete" => {
+        "summary" => "Remove my profile photo (initials show instead). Answers {member_profile, notice}."
+      } },
+      "/my/profile/visibility" => { "patch" => {
+        "summary" => "Show me in the member directory, or not: {visible_in_directory: boolean}. Answers {member_profile, notice}.",
+        "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "required" => [ "visible_in_directory" ],
+                                                                               "properties" => { "visible_in_directory" => { "type" => "boolean" } } } } } }
+      } },
+      "/my/profile/internship" => { "patch" => {
+        "summary" => "Available for a Design Labs internship, or not: {available: boolean}. Only for a person a hub invited (403 not_invited); " \
+                     "the model requires a location (422 invalid with its message). Answers {member_profile, notice}.",
+        "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "required" => [ "available" ],
+                                                                               "properties" => { "available" => { "type" => "boolean" } } } } } }
+      } },
+      "/my/profile/heroes" => { "patch" => {
+        "summary" => "Show my first name in « Qui a semé » (Food Forest Heroes), or count without it: {shown: boolean}. " \
+                     "Association members only (403 not_a_member). Answers {member_profile, notice}.",
+        "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "required" => [ "shown" ],
+                                                                               "properties" => { "shown" => { "type" => "boolean" } } } } } }
+      } },
+      "/my/session" => { "delete" => {
+        "summary" => "« Me déconnecter » (v1 DELETE /my/logout): signs out of the member portal and, outside impersonation, closes this " \
+                     "browser's app session too. Answers {redirect} (the portal's login page). Screen only: 403 screen_only for a Bearer token."
+      } },
+      "/my/card" => {
+        "get" => {
+          "summary" => "« Ma carte de membre » (v1 /my/card). Requires projecto. Association members only (403 not_a_member, except while impersonating); " \
+                       "404 no_member. member_card {name, initials, color, avatar_url, plant, fruit, phrase, show_stamps, show_semos, status, since, number, " \
+                       "hubs [], valid, semos (only when my Semos wallet is open) or null, qr_svg (to my directory record, only when I am in the directory) or null, " \
+                       "stamps [{pole, label}], choices {plants [{key, label}], fruits [{key, label}], phrase_max}, can_edit}."
+        },
+        "patch" => {
+          "summary" => "Make the card mine: card_plant, card_fruit, card_phrase (#{MySemisto::MemberCard::PHRASE_MAX} characters at most), " \
+                       "card_show_stamps, card_show_semos (booleans). Answers {member_card, notice}; 422 invalid with fields; " \
+                       "403 impersonation_refused while impersonating, as in v1.",
+          "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "properties" => {
+            "card_plant" => { "type" => "string", "enum" => MySemisto::MemberCard::PLANTS },
+            "card_fruit" => { "type" => "string", "enum" => MySemisto::MemberCard::FRUITS },
+            "card_phrase" => { "type" => "string" },
+            "card_show_stamps" => { "type" => "boolean" }, "card_show_semos" => { "type" => "boolean" }
+          } } } } }
+        }
+      },
       "/my/activity" => { "get" => {
         "summary" => "« Mon activité », as the v1 screen reads it (#742): MY events in the current hub, project access honoured " \
                      "(Event.visible_to), slices of #{MonActivite::PAGE_LIMIT}, consecutive creations folded into a batch. " \

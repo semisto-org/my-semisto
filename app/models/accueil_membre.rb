@@ -138,7 +138,7 @@ class AccueilMembre
   # La quête du Welcome Day, pour un membre de l'association : en cours, ou
   # gagnée depuis moins de quatorze jours (`missions/_quest`).
   def quete
-    WelcomeQuest.new(member).summary(liens: { "profile" => "/my/profile", "interest" => "/app/member/missions" }, now: @now)
+    WelcomeQuest.new(member).summary(liens: { "profile" => "/app/member/profile", "interest" => "/app/member/missions" }, now: @now)
   end
 
 
