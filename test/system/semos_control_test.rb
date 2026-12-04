@@ -59,8 +59,22 @@ class SemosControlSystemTest < ApplicationSystemTestCase
     screenshot_fullpage "financio-semos-decisions"
   end
 
+  # Le serveur vit au 16 octobre 2026 (travel_to), le navigateur à la vraie
+  # date. Le cookie du portail expire 30 jours après la connexion : posé sous
+  # travel_to, il expirait le 15 novembre 2026, et Chrome le jetait dès qu'on
+  # dépassait cette date. On se connecte donc à la vraie date, puis on revient
+  # au jour du décor pour lire l'écran.
+  def se_connecter_au_portail(member)
+    jour_du_decor = Time.current
+    travel_back
+    visit my_semisto_verify_path(token: MySemisto::Token.login_link(member))
+    assert_no_current_path %r{/login}
+  ensure
+    travel_to jour_du_decor
+  end
+
   test "« Mes Semos » dit ce qui attend une relecture" do
-    visit my_semisto_verify_path(token: MySemisto::Token.login_link(@member))
+    se_connecter_au_portail @member
     visit my_semisto_semos_path
     assert_selector "[data-testid=semos-held]", text: "17 Semos attendent une relecture"
     freeze_animations
