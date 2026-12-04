@@ -1412,6 +1412,57 @@ class OpenapiGenerator
                      "mercis [{de face, a {prenom} or null (me), note, mission {id, titre, lien}}], nouvelles {recording_id, titre, par, corps_html, longue, lien} or null, " \
                      "nouveaux [face + ville]}. A face is {id, nom, prenom, initiales, couleur, avatar_url, lien (null unless the member is in the directory)}."
       } },
+      "/my/missions" => { "get" => {
+        "summary" => "« Food Forest Heroes », the volunteer missions of the member space, as v1 /my/missions reads them for MY member record: " \
+                     "missions of my hubs (Mission.hub_ids_for), searchable (q) and filtered by chantier (category). 404 no_member, 403 not_asbl_member " \
+                     "(unless impersonating). Requires projecto. Read only. member_missions {admin, q, category, categories [{key, label}], " \
+                     "links {journey, propose, positioning, welcome, new (admin only, else null)}, quest null or {etat, faits, total, pas}, " \
+                     "for_you null (when searching or filtering) or {complete, missions [card]}, open/filled/completed/archived (admin only) [card], " \
+                     "proposals [{id, title, by, category, vote {count, label, voted, can_vote}}], week {heroes_of_month [{hub_id, title, open, vote_call, " \
+                     "vote_href, winners []}], challenge {title, text, percent}, feed [{kind, before, mission {id, title}, after, quote, date}]}}. " \
+                     "A card is {id, title, category {key, label} or null, status {key, label}, first_step, duration, location, remote, places, " \
+                     "interested (open missions only), cover {url, alt} or null, crest_url}.",
+        "parameters" => [
+          { "name" => "q", "in" => "query", "schema" => { "type" => "string", "maxLength" => 100 } },
+          { "name" => "category", "in" => "query", "schema" => { "type" => "string", "enum" => Mission::CATEGORIES } }
+        ]
+      } },
+      "/my/missions/{id}" => { "get" => {
+        "summary" => "One mission, as v1 /my/missions/{id} shows it: a mission of my hubs that members may see (open, filled, completed, proposed), " \
+                     "or any status for an admin of its hub; 404 otherwise. member_mission {id, title, admin, member_visible, status, category, first_step, " \
+                     "v1_href, accomplished, assignment (my live assignment: state pending|active, engagement_href, manage_href, kit lines), photos [{url, caption, alt}], " \
+                     "description_html, outcomes [{title, achieved}], indicators [{name, value, unit, percent}], updates {can_post, post_href, items}, " \
+                     "details {duration, location, remote, places, envelope}, referent, proposal {by, vote, decision_note, can_decide} or null, crest_url, " \
+                     "team {places, manage_href, heroes, thanks_count, thanks, past} or null, sown or null, interest {open, can_act, mine {note} or null, items} or null}. " \
+                     "Writing news, thanks, the engagement and every admin gesture stay in v1 (the *_href links).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/missions/{id}/interest" => {
+        "post" => {
+          "summary" => "« Ça m'intéresse » (v1 MissionsController#interest): raise my hand on an OPEN mission, with an optional note (500 chars max, " \
+                       "visible to the hub's members), or change it. 422 mission_closed otherwise. May award the « Semeur » badge of the welcome quest. " \
+                       "Returns member_mission and notice. Same origin for a session. 403 impersonation_refused while impersonating.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+          "requestBody" => { "content" => { "application/json" => { "schema" => {
+            "type" => "object", "properties" => { "note" => { "type" => "string", "maxLength" => 500 } }
+          } } } }
+        },
+        "delete" => {
+          "summary" => "Withdraw my interest (v1 MissionsController#withdraw_interest). Returns member_mission and notice. 403 impersonation_refused while impersonating.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        }
+      },
+      "/my/missions/{id}/vote" => {
+        "post" => {
+          "summary" => "Support (« +1 ») a proposed mission idea (v1 MissionProposalsController#vote). Never one's own idea (422 invalid); " \
+                       "422 not_a_proposal once decided. Returns member_mission and notice. 403 impersonation_refused while impersonating.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "delete" => {
+          "summary" => "Withdraw my « +1 » (v1 MissionProposalsController#unvote). Returns member_mission and notice. 403 impersonation_refused while impersonating.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        }
+      },
       "/my/member_home/directory_join" => { "post" => {
         "summary" => "Join the member directory (v1 /my/directory/join): my member record becomes visible_in_directory. Returns member_home. Same origin for a session. 403 impersonation_refused while impersonating."
       } },

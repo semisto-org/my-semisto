@@ -1,0 +1,243 @@
+require "test_helper"
+
+# v2, les missions des Food Forest Heroes dans l'Espace Membre
+# (GET /api/v1/my/missions, /my/missions/:id, et les gestes du membre). Ce que
+# ce banc gèle, d'après la v1 (`MissionsTest`, `MissionProposalsTest`) :
+# - la liste : à pourvoir, en cours, accomplies, les idées et leurs « +1 » ;
+#   les archivées et les liens d'admin pour l'admin du hub seulement ;
+#   recherche et chantier ; « Pour toi » tu pendant une recherche ;
+# - l'isolation : ni la mission d'un autre hub, ni une archivée pour un membre ;
+# - « Ça m'intéresse » et son mot (une mission à pourvoir seulement), le
+#   retrait ; le « +1 » d'une idée, jamais la sienne ;
+# - même origine pour écrire ; en prise d'identité, les gestes sont refusés ;
+# - sans fiche : 404 ; sans adhésion : 403 ; sans session : 401 ; sans projecto : 403.
+# Personnes fictives.
+class ApiMyMissionsTest < ActionDispatch::IntegrationTest
+  ORIGINE = { "Origin" => "http://www.example.com" }.freeze
+
+  setup do
+    @hub = hubs(:wallonie)
+    @admin_user = users(:one)   # membre one_member, admin de Wallonie
+    @user = users(:two)         # membre two_member, simple membre
+    @member = @user.member
+    unless @member.asbl_member?
+      MemberEnrollment.create!(member: @member, hub: @hub, structure: structures(:semisto_asbl), status: "active", joined_on: 1.year.ago.to_date)
+    end
+    @open = mission!(title: "Tenir la grainothèque", first_step: true)
+    @open.outcomes.create!(title: "Un inventaire par mois")
+    @open.interests.create!(member: @admin_user.member, note: "Je connais la grainothèque")
+    @filled = mission!(title: "Accueillir Semisto Experience", status: "filled", category: "experience")
+    @completed = mission!(title: "Planter la haie du verger", status: "completed")
+    @archived = mission!(title: "Ancienne mission", status: "archived")
+    @idee = mission!(title: "Un atelier de greffe", status: "proposed", created_by: @admin_user.member, proposed_at: 1.day.ago)
+  end
+
+  def mission!(**attrs)
+    Mission.create!({ hub: @hub, title: "Mission", places: 2, category: "nursery_school", duration_kind: "role",
+                      hours_envelope: 4, location: "Jardins d'ici" }.merge(attrs))
+  end
+
+  def json = JSON.parse(response.body)
+
+  def lire(params = {}, user: @user)
+    sign_in_as user
+    get "/api/v1/my/missions", params: params
+    assert_response :success
+    json["member_missions"]
+  end
+
+  def titres(cartes) = cartes.map { _1["title"] }
+
+  test "un membre lit la liste : sections, cartes, idées ; ni archives ni liens d'admin" do
+    d = lire
+    assert_not d["admin"]
+    assert_equal [ "Tenir la grainothèque" ], titres(d["open"])
+    assert_equal [ "Accueillir Semisto Experience" ], titres(d["filled"])
+    assert_equal [ "Planter la haie du verger" ], titres(d["completed"])
+    assert_equal [], d["archived"]
+    assert_nil d["links"]["new"]
+    assert_nil d["links"]["welcome"]
+    assert_equal "/my/missions/propose", d["links"]["propose"]
+
+    carte = d["open"].first
+    assert_equal({ "key" => "nursery_school", "label" => "Pépinière-école" }, carte["category"])
+    assert_equal "À pourvoir", carte["status"]["label"]
+    assert carte["first_step"]
+    assert_equal "2 places", carte["places"]
+    assert_equal "1 personne intéressée", carte["interested"]
+    assert_equal I18n.t("missions.location.on_site_at", location: "Jardins d'ici"), carte["location"]
+    assert_nil d["filled"].first["interested"]
+
+    idee = d["proposals"].sole
+    assert_equal "Un atelier de greffe", idee["title"]
+    assert_equal({ "count" => 0, "label" => idee["vote"]["label"], "voted" => false, "can_vote" => true }, idee["vote"])
+    assert_equal "en_cours", d["quest"]["etat"]
+    assert_equal({ "complete" => false, "missions" => [] }, d["for_you"])
+    assert_equal %w[challenge feed heroes_of_month], d["week"].keys.sort
+  end
+
+  test "l'admin du hub voit les archivées et ses liens ; recherche et chantier filtrent, « Pour toi » se tait" do
+    d = lire(user: @admin_user)
+    assert d["admin"]
+    assert_equal [ "Ancienne mission" ], titres(d["archived"])
+    assert_equal "/my/missions/new", d["links"]["new"]
+
+    d = lire({ category: "experience" })
+    assert_equal "experience", d["category"]
+    assert_equal [], titres(d["open"])
+    assert_equal [ "Accueillir Semisto Experience" ], titres(d["filled"])
+    assert_nil d["for_you"]
+
+    d = lire({ q: "grainothèque" })
+    assert_equal [ "Tenir la grainothèque" ], titres(d["open"])
+    assert_equal [], titres(d["filled"])
+
+    d = lire({ category: "inconnu", q: [ "x" ] })
+    assert_nil d["category"]
+    assert_equal "", d["q"]
+  end
+
+  test "l'isolation : pas de mission d'un autre hub ; une archivée se lit par l'admin seul" do
+    ailleurs = Hub.create!(name: "Hub lointain", slug: "lointain-#{SecureRandom.hex(3)}")
+    loin = mission!(hub: ailleurs, title: "Mission lointaine")
+    assert_not_includes titres(lire["open"]), "Mission lointaine"
+
+    get "/api/v1/my/missions/#{loin.id}"
+    assert_response :not_found
+    get "/api/v1/my/missions/#{@archived.id}"
+    assert_response :not_found
+    get "/api/v1/my/missions/abc"
+    assert_response :not_found
+
+    sign_in_as @admin_user
+    get "/api/v1/my/missions/#{@archived.id}"
+    assert_response :success
+    assert_not json["member_mission"]["member_visible"]
+    assert json["member_mission"]["admin"]
+  end
+
+  test "une mission : détails, résultats, référent, et les mains levées" do
+    @open.update!(referent: @admin_user.member, description: "<p>Accueillir les <strong>graines</strong>.</p>")
+    sign_in_as @user
+    get "/api/v1/my/missions/#{@open.id}"
+    assert_response :success
+    m = json["member_mission"]
+    assert_equal "Tenir la grainothèque", m["title"]
+    assert_match "<strong>graines</strong>", m["description_html"]
+    assert_equal [ { "title" => "Un inventaire par mois", "achieved" => false } ], m["outcomes"]
+    assert_equal "4 h par mois", m["details"]["envelope"]
+    assert_equal @admin_user.member.display_name, m["referent"]["name"]
+    assert_equal "/my/missions/#{@open.id}", m["v1_href"]
+    assert_nil m["assignment"]
+    assert m["interest"]["open"]
+    assert_nil m["interest"]["mine"]
+    assert_equal [ "Je connais la grainothèque" ], m["interest"]["items"].map { _1["note"] }
+    assert_nil m["proposal"]
+  end
+
+  test "« Ça m'intéresse » avec un mot, le changer, le retirer ; même origine exigée ; fermé sur une mission pourvue" do
+    sign_in_as @user
+    post "/api/v1/my/missions/#{@open.id}/interest", params: { note: "Libre le samedi" }, as: :json
+    assert_response :forbidden
+
+    post "/api/v1/my/missions/#{@open.id}/interest", params: { note: "Libre le samedi" }, headers: ORIGINE, as: :json
+    assert_response :success
+    assert_equal "Libre le samedi", json["member_mission"]["interest"]["mine"]["note"]
+    assert json["notice"].present?
+    assert_equal "Libre le samedi", @open.interest_of(@member).note
+
+    post "/api/v1/my/missions/#{@open.id}/interest", params: { note: "Et le dimanche" }, headers: ORIGINE, as: :json
+    assert_equal 1, @open.interests.where(member: @member).count
+    assert_equal "Et le dimanche", @open.reload.interest_of(@member).note
+
+    post "/api/v1/my/missions/#{@open.id}/interest", params: { note: "x" * 501 }, headers: ORIGINE, as: :json
+    assert_response :unprocessable_content
+    post "/api/v1/my/missions/#{@open.id}/interest", params: { note: [ "x" ] }, headers: ORIGINE, as: :json
+    assert_response :unprocessable_content
+
+    delete "/api/v1/my/missions/#{@open.id}/interest", headers: ORIGINE
+    assert_response :success
+    assert_nil json["member_mission"]["interest"]["mine"]
+    assert_not @open.interests.exists?(member: @member)
+
+    post "/api/v1/my/missions/#{@filled.id}/interest", headers: ORIGINE, as: :json
+    assert_response :unprocessable_content
+    assert_equal "mission_closed", json.dig("error", "code")
+    assert_not @filled.interests.exists?(member: @member)
+  end
+
+  test "le « +1 » d'une idée, le retirer ; jamais sur sa propre idée ni une mission décidée" do
+    sign_in_as @user
+    post "/api/v1/my/missions/#{@idee.id}/vote", headers: ORIGINE
+    assert_response :success
+    assert json["member_mission"]["proposal"]["vote"]["voted"]
+    assert_equal 1, @idee.votes.count
+
+    delete "/api/v1/my/missions/#{@idee.id}/vote", headers: ORIGINE
+    assert_response :success
+    assert_equal 0, @idee.votes.count
+
+    post "/api/v1/my/missions/#{@open.id}/vote", headers: ORIGINE
+    assert_response :unprocessable_content
+    assert_equal "not_a_proposal", json.dig("error", "code")
+
+    sign_in_as @admin_user
+    get "/api/v1/my/missions/#{@idee.id}"
+    assert_not json["member_mission"]["proposal"]["vote"]["can_vote"]
+    post "/api/v1/my/missions/#{@idee.id}/vote", headers: ORIGINE
+    assert_response :unprocessable_content
+    assert_equal 0, @idee.votes.count
+  end
+
+  test "en prise d'identité : on lit comme le membre, les gestes sont refusés" do
+    @admin_user.update!(superadmin: true)
+    sign_in_as @admin_user
+    post switch_hub_path(@hub)
+    post network_impersonations_path, params: { user_id: @user.id, hub_id: @hub.id }
+    assert_equal @user, ImpersonationSession.order(:id).last.target_user
+
+    get "/api/v1/my/missions"
+    assert_response :success
+    assert_nil json["member_missions"]["quest"]
+    get "/api/v1/my/missions/#{@open.id}"
+    assert_not json["member_mission"]["interest"]["can_act"]
+
+    [ [ :post, "interest" ], [ :delete, "interest" ], [ :post, "vote" ], [ :delete, "vote" ] ].each do |verbe, geste|
+      cible = geste == "vote" ? @idee : @open
+      send(verbe, "/api/v1/my/missions/#{cible.id}/#{geste}", headers: ORIGINE)
+      assert_response :forbidden
+      assert_equal "impersonation_refused", json.dig("error", "code")
+    end
+    assert_not @open.interests.exists?(member: @member)
+    assert_equal 0, @idee.votes.count
+  end
+
+  test "sans fiche : 404 ; sans adhésion : 403 ; sans session : 401 ; un jeton sans projecto : 403" do
+    sans = User.create!(full_name: "Noa Inconnue", email_address: "noa@exemple.org", password: "password123noa")
+    @hub.memberships.create!(user: sans, role: "member")
+    sans.update_columns(member_id: nil)
+    sign_in_as sans
+    get "/api/v1/my/missions"
+    assert_response :not_found
+    assert_equal "no_member", json.dig("error", "code")
+
+    porteur = User.create!(full_name: "Lou Porteur", email_address: "lou@exemple.org", password: "password123lou")
+    @hub.memberships.create!(user: porteur, role: "member")
+    hors = Member.create!(name: "Lou Porteur", email: "lou.porteur@exemple.org")
+    porteur.update_columns(member_id: hors.id)
+    assert_not hors.asbl_member?
+    sign_in_as porteur
+    get "/api/v1/my/missions"
+    assert_response :forbidden
+    assert_equal "not_asbl_member", json.dig("error", "code")
+
+    reset!
+    get "/api/v1/my/missions"
+    assert_response :unauthorized
+
+    jeton = ApiToken.create!(user: @user, name: "planto-#{SecureRandom.hex(3)}", scopes: %w[planto])
+    get "/api/v1/my/missions", headers: { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s }
+    assert_response :forbidden
+    assert_equal "insufficient_scope", json.dig("error", "code")
+  end
+end

@@ -28,6 +28,30 @@ class WelcomeQuest
   def badge = member.member_badges.find_by(key: BADGE)
   def started? = done_count.positive?
 
+  # v2 : ce que montrent l'accueil de l'Espace Membre et la page des missions
+  # (`missions/_quest`) : la quête en cours, ou gagnée depuis moins de quatorze
+  # jours ; rien au-delà. `liens` mène chaque pas à faire vers son écran.
+  def summary(liens:, now: Time.current)
+    return nil unless member.asbl_member?
+    return { etat: "gagnee" } if badge && badge.awarded_at > 14.days.ago(now)
+    return nil if badge
+
+    {
+      etat: "en_cours",
+      faits: done_count,
+      total: STEPS.size,
+      pas: STEPS.map do |pas|
+        {
+          cle: pas,
+          titre: I18n.t("missions.quest.steps.#{pas}.title"),
+          aide: I18n.t("missions.quest.steps.#{pas}.hint"),
+          fait: done?(pas),
+          action: (liens[pas] && { libelle: I18n.t("missions.quest.steps.#{pas}.cta"), lien: liens[pas] })
+        }
+      end
+    }
+  end
+
   # Appelé après chaque pas : le badge tombe dès que les trois sont faits.
   def award_if_complete!(by: nil)
     return nil unless complete?

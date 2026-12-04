@@ -68,7 +68,7 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
     assert_includes scene["saison"], "forêt comestible"
     assert_nil scene["prochain"]
     assert_equal %w[canopee arbustes herbacees], scene["strates"].map { _1["cle"] }
-    assert_equal [ "/my/notebooks", "/my/missions", "/my/herbarium" ], scene["strates"].map { _1["lien"] }
+    assert_equal [ "/my/notebooks", "/app/member/missions", "/my/herbarium" ], scene["strates"].map { _1["lien"] }
     assert_equal I18n.t("my_semisto.home.strates.herbacees.next"), scene["strates"].last["detail"]
     assert_equal 12, scene["heures_de_jour"].size
     assert_equal 11, scene["mois"]
@@ -122,7 +122,7 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
     assert_equal "Léa", merci["de"]["prenom"]
     assert_nil merci["a"], "un merci qui m'est adressé dit « toi »"
     assert_equal "Ta soupe nous a sauvé la matinée.", merci["note"]
-    assert_equal "/my/missions/#{mission.id}", merci["mission"]["lien"]
+    assert_equal "/app/member/missions/#{mission.id}", merci["mission"]["lien"]
     noms = d["nouveaux"].map { _1["nom"] }
     assert_includes noms, "Léa"
     assert_empty noms & %w[Ancien Discret]
