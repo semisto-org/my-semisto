@@ -3,7 +3,7 @@
 # et la page du pointage (`schedule_entries/registrations#index`, `_check_in_row`) :
 # - l'état du formulaire (ouvert, fermé et pourquoi), le lien public, la bascule
 #   « Fermer / Rouvrir » (absente quand l'événement est annulé ou passé, comme en v1) ;
-# - les inscriptions actives (nom, e-mail, téléphone si le formulaire le demande,
+# - les inscriptions actives (nom, e-mail, téléphone saisi comme au pointage v1,
 #   réponses aux champs personnalisés, date, présence pointée), et les désinscriptions ;
 # - les compteurs du pointage, les adresses de « Copier les e-mails » et le
 #   message de remerciement prérempli.
@@ -71,7 +71,9 @@ class EventRegistrationsScreen
       id: reg.id,
       full_name: reg.full_name,
       email: reg.email,
-      phone: @form.phone_shown? ? reg.phone : nil,
+      # Le téléphone saisi reste montré même si le formulaire ne le demande plus,
+      # comme la ligne de pointage v1.
+      phone: reg.phone,
       answers: @form.fields.map { |f| { field_id: f["id"], label: f["label"], text: reg.answer_text(f) } },
       registered_label: I18n.l(reg.created_at.in_time_zone, format: "%-d %b, %Hh%M"),
       attendance: reg.attendance,

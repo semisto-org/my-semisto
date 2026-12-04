@@ -4,13 +4,13 @@ module Api
     # (`EventRegistrationsScreen`), jumeau de l'écran v1
     # `ScheduleEntries::RegistrationsController` et de la bascule de
     # `ScheduleEntries::RegistrationFormsController` :
-    #   show       — la liste, les compteurs, le lien public, les e-mails ;
-    #   export     — le CSV (`EventRegistrationsCsv`), le même que la v1 ;
-    #   attendance — pointer présent·e, excusé·e ou absent·e (valeur VOULUE) ;
-    #   destroy    — désinscrire (`cancel!`, la trace reste) ;
-    #   thank      — le remerciement aux présent·es et excusé·es, une fois ;
-    #   open_form  — ouvrir les inscriptions (crée le formulaire au besoin) ;
-    #   toggle     — fermer ou rouvrir le formulaire (`enabled`, valeur VOULUE).
+    #   show : la liste, les compteurs, le lien public, les e-mails ;
+    #   export : le CSV (`EventRegistrationsCsv`), le même que la v1 ;
+    #   attendance : pointer présent·e, excusé·e ou absent·e (valeur VOULUE) ;
+    #   destroy : désinscrire (`cancel!`, la trace reste) ;
+    #   thank : le remerciement aux présent·es et excusé·es, une fois ;
+    #   open_form : ouvrir les inscriptions (crée le formulaire au besoin) ;
+    #   toggle : fermer ou rouvrir le formulaire (`enabled`, valeur VOULUE).
     #
     # Même garde que la v1 : l'événement doit s'ouvrir dans le hub courant
     # (`openable_recordings`, X-Hub-Id), l'outil Calendrier allumé, ET la

@@ -53,10 +53,11 @@ class ApiMyEventRegistrationsTest < ActionDispatch::IntegrationTest
     assert_equal "Merci : Chantier participatif", e.dig("thanks", "default_subject")
   end
 
-  test "le téléphone n'est pas rendu quand le formulaire ne le demande pas" do
+  test "le téléphone saisi reste montré quand le formulaire ne le demande plus (comme le pointage v1)" do
     @form.update!(phone_requirement: "hidden")
     get chemin("/registrations")
-    assert_nil json.dig("event_registrations", "registrations", 0, "phone")
+    assert_equal "0400 00 00 01", json.dig("event_registrations", "registrations", 0, "phone")
+    assert_nil json.dig("event_registrations", "registrations", 1, "phone")
   end
 
   test "sans formulaire : can_open, puis l'ouvrir ; pas sur un événement annulé" do

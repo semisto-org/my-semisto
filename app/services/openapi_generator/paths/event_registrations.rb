@@ -42,7 +42,7 @@ class OpenapiGenerator
                                     "{event {id, title, url (v1), hub_id, cancelled}, form (null before registrations are opened) {enabled, open, " \
                                     "closed_reason (disabled|cancelled|over or null), status_label, can_toggle (false once cancelled or over), " \
                                     "public_url, edit_url, phone_shown, fields [{id, label}]}, can_open, impersonation, registrations [{id, " \
-                                    "full_name, email, phone (null when the form hides it), answers [{field_id, label, text}], registered_label, " \
+                                    "full_name, email, phone (as recorded, even when the form no longer asks for it), answers [{field_id, label, text}], registered_label, " \
                                     "attendance (present|excused|absent), checked_in_label}] (active, by last name), cancelled [{id, full_name, " \
                                     "email, cancelled_label}], counts {total, present, excused, to_thank}, emails (comma-separated, ready to " \
                                     "paste), thanks {default_subject, default_body}}. Every gesture below answers with the same screen.",
