@@ -1447,6 +1447,21 @@ class OpenapiGenerator
                      "mercis [{de face, a {prenom} or null (me), note, mission {id, titre, lien}}], nouvelles {recording_id, titre, par, corps_html, longue, lien} or null, " \
                      "nouveaux [face + ville]}. A face is {id, nom, prenom, initiales, couleur, avatar_url, lien (null unless the member is in the directory)}."
       } },
+      "/my/missions/journey" => { "get" => {
+        "summary" => "My Food Forest Hero journey (« Mon parcours », v1 /my/missions/journey), for MY member record: private, never shown in the directory. " \
+                     "Opening it awards the badges I have earned (not while impersonating), like v1. 404 no_member; 403 not_a_member unless an association member " \
+                     "(allowed while impersonating). member_journey {niveau {cle or null, nom, texte}, niveaux [{cle, nom, atteint}], prochain (text or null), " \
+                     "compteur {nombre, libelle, aide} (months I sowed, never goes down), semaine {intention or null (this week only), email_du_lundi}, " \
+                     "mercis {total, lignes [{texte, note or null}]} (last 20), badges {gagnes, total, liste [{cle, nom, comment, gagne, le or null}]}, " \
+                     "ecussons [{mission_id, titre, alt, image}], missions [{id, titre, periode}] newest first, prive}."
+      } },
+      "/my/missions/week" => { "patch" => {
+        "summary" => "« Ma semaine »: my private intention for the week (week_intention, up to 500 characters; empty clears it) and the Monday email " \
+                     "(heroes_weekly_email, boolean). Only the fields sent change. Returns member_journey and notice. 403 impersonation_refused while impersonating; " \
+                     "422 invalid when week_intention is not a string.",
+        "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "properties" => {
+          "week_intention" => { "type" => "string", "nullable" => true }, "heroes_weekly_email" => { "type" => "boolean" } } } } } }
+      } },
       "/my/missions" => { "get" => {
         "summary" => "« Food Forest Heroes », the volunteer missions of the member space, as v1 /my/missions reads them for MY member record: " \
                      "missions of my hubs (Mission.hub_ids_for), searchable (q) and filtered by chantier (category). 404 no_member, 403 not_a_member " \
