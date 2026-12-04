@@ -118,6 +118,12 @@ class ApiMyExperienceTest < ActionDispatch::IntegrationTest
     assert_equal "Email envoyé aux 2 inscrits, avec copie à formations@semisto.org.", body["notice"]
     assert_equal [ "Infos pratiques" ], body.dig("experience_session", "email", "history").map { _1["subject"] }
     assert_equal 2, @activity.experience_broadcasts.last.recipients_count
+
+    # L'objet est un en-tête : les retours à la ligne ne passent pas.
+    post "/api/v1/my/experience/#{@activity.id}/email", headers: { "Origin" => "http://www.example.com" }, as: :json,
+         params: { subject: "Infos\r\nBcc: autre@exemple.org\n  pratiques", body: "Bottes." }
+    assert_response :created
+    assert_equal "Infos Bcc: autre@exemple.org pratiques", @activity.experience_broadcasts.order(:id).last.subject
   end
 
   test "sans inscrit·e rien ne part ; sans objet, refusé avec le champ ; un jeton ne peut pas écrire" do

@@ -174,7 +174,10 @@ describe("Une activité Semisto Experience", () => {
     expect(screen.getByTestId("experience-sous-minimum").textContent).toBe("Encore 2 inscriptions pour atteindre le minimum.");
     expect(screen.getByRole("link", { name: "Présences" }).getAttribute("href")).toBe("/my/experience/7/presences");
     expect(screen.getByRole("link", { name: "Ouvrir la page de l'activité" }).getAttribute("href")).toBe("/member/trainer/7");
-    const table = within(screen.getByTestId("experience-rentabilite")).getByRole("table");
+    // La zone qui défile se nomme et se joint au clavier.
+    const defilable = screen.getAllByRole("region", { name: "Rentabilité de ta session" }).find((r) => r.getAttribute("tabindex") === "0")!;
+    expect(defilable).toBeTruthy();
+    const table = within(defilable).getByRole("table");
     expect(within(table).getByRole("rowheader", { name: "Aujourd'hui, 1 inscrit" })).toBeTruthy();
     expect(
       within(table)
@@ -201,6 +204,10 @@ describe("Une activité Semisto Experience", () => {
     expect((await within(bloc).findByRole("alert")).textContent).toBe("Écris un objet.");
     expect(document.activeElement).toBe(objet);
     expect(objet.getAttribute("aria-invalid")).toBe("true");
+    // Les deux champs sont vides, la phrase ne parle que de l'objet : lui seul la porte.
+    const erreurId = within(bloc).getByRole("alert").id;
+    expect(objet.getAttribute("aria-describedby")).toBe(erreurId);
+    expect(within(bloc).getByLabelText("Message").getAttribute("aria-describedby")).toBeNull();
     expect(appels).toHaveLength(0);
 
     fireEvent.change(objet, { target: { value: "Infos pratiques" } });
@@ -216,6 +223,8 @@ describe("Une activité Semisto Experience", () => {
     ]);
     expect(within(screen.getByTestId("experience-historique")).getByText("Infos pratiques")).toBeTruthy();
     expect((within(bloc).getByLabelText("Objet") as HTMLInputElement).value).toBe("");
+    // Le bouton n'a jamais été désactivé pendant l'envoi : le focus lui revient, pas au corps de la page.
+    await waitFor(() => expect(document.activeElement).toBe(within(bloc).getByRole("button", { name: "Envoyer à 1 inscrit" })));
   });
 
   it("un refus du serveur se dit avec sa phrase, sur le champ nommé", async () => {

@@ -36,8 +36,9 @@ module Api
       # L'e-mail groupé aux inscrit·es (`ExperienceController#email`) : un e-mail
       # par fil relais (aucun ne voit l'adresse des autres), copie à la coordination.
       def email
+        # L'objet part dans un en-tête d'e-mail : une seule ligne, jamais de CR/LF.
         broadcast = @activity.experience_broadcasts.new(hub: @activity.hub, experience_trainer: @proposal.experience_trainer,
-                                                        subject: params[:subject].to_s.strip.first(500), body: params[:body].to_s.strip)
+                                                        subject: params[:subject].to_s.squish.first(500), body: params[:body].to_s.strip)
         relays = ExperienceBroadcast.recipients(@activity).filter_map { |p| ExperienceRelay.for_participant(p) }
                                     .select { |r| r.participant_email.present? }.uniq(&:participant_email)
         if relays.empty?
