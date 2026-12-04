@@ -31,9 +31,11 @@ class ApiAcademySessionDocumentsTest < ActionDispatch::IntegrationTest
     Recording.compose!(bucket: @activity, creator: @admin, recordable: document, title: nom)
   end
 
-  def envoi_signe(nom = "plan.pdf", par: @member, hub: @hub)
+  def envoi_signe(nom = "plan.pdf", par: @member, hub: @hub, purpose: nil)
+    owner = { "user_id" => par.id, "hub_id" => hub.id }
+    owner["purpose"] = purpose if purpose
     ActiveStorage::Blob.create_and_upload!(io: StringIO.new("%PDF-1.4 plan"), filename: nom, content_type: "application/pdf",
-                                           metadata: { "api_upload" => { "user_id" => par.id, "hub_id" => hub.id } }).signed_id
+                                           metadata: { "api_upload" => owner }).signed_id
   end
 
   def connecte!(user)
@@ -107,6 +109,27 @@ class ApiAcademySessionDocumentsTest < ActionDispatch::IntegrationTest
     post "/api/v1/my/academy/sessions/#{@list.id}/documents", headers: ORIGIN, as: :json, params: { files: [] }
     assert_equal "Choisis au moins un fichier.", corps.dig("error", "message")
     assert_equal 0, TrainingDocument.count
+  end
+
+  test "a training_document upload is accepted up to 200 MB; duplicates count once, a file already attached is refused" do
+    connecte!(@member)
+    assert_equal 200.megabytes, lire["max_bytes"]
+    signe = envoi_signe("cours.pdf", purpose: "training_document")
+    assert_difference -> { TrainingDocument.count }, 1 do
+      post "/api/v1/my/academy/sessions/#{@list.id}/documents", headers: ORIGIN, as: :json, params: { files: [ signe, signe ] }
+    end
+    assert_response :created
+    assert_equal 1, corps["count"]
+
+    assert_no_difference -> { TrainingDocument.count } do
+      post "/api/v1/my/academy/sessions/#{@list.id}/documents", headers: ORIGIN, as: :json, params: { files: [ signe ] }
+    end
+    assert_response :unprocessable_content
+    assert_equal "upload_already_used", corps.dig("error", "code")
+
+    post "/api/v1/my/academy/sessions/#{@list.id}/documents", headers: ORIGIN, as: :json,
+         params: { files: [ envoi_signe("avatar.pdf", purpose: "autre_usage") ] }
+    assert_equal "invalid_signed_id", corps.dig("error", "code")
   end
 
   test "who only reads the session sees the documents but cannot deposit" do

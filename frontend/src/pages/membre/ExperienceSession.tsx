@@ -1,0 +1,444 @@
+import { useId, useRef, useState, type FormEvent } from "react";
+import { Link, useParams } from "react-router";
+import { ApiError } from "../../api/client";
+import { useEcrireAuxInscrits, useSessionExperience, type SessionExperience } from "../../api/memberExperience";
+import { useAlertText, useAnnouncer } from "../../lib/announce";
+import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
+import { Echec, echecInitial } from "../../ui/Echec";
+import { Introuvable } from "../Introuvable";
+import { useFocusALArrivee } from "../projet/annonceDArrivee";
+import { IconeMembre } from "./iconesMembre";
+import "../../styles/herbier.css";
+
+// Une activité Semisto Experience v2, d'après l'écran My Semisto
+// (my_semisto/experience/show) : mes inscrit·es (leurs noms seulement, chacun
+// ouvre le fil relais), la jauge, l'après-activité, les documents (dans
+// l'Espace formateur), la rentabilité avant le jour J ou mon décompte à partir
+// du jour J, les avis anonymes, et l'e-mail groupé avec son historique.
+
+const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600";
+const carte = "rounded-2xl border border-loam-900/10 bg-white";
+const serif = "font-[family-name:var(--font-display)] font-medium text-brand-800";
+const bouton = `inline-flex min-h-11 items-center rounded-lg bg-brand-700 px-4 text-sm font-semibold text-white no-underline hover:bg-brand-800 ${focus}`;
+const champ = `mt-1.5 block min-h-11 w-full rounded-lg border border-loam-300 bg-white px-3 py-2 text-sm text-loam-800 ${focus}`;
+
+export function ExperienceSession() {
+  const { id } = useParams();
+  const requete = useSessionExperience(id);
+  const titre = useRef<HTMLHeadingElement>(null);
+  const s = requete.data;
+  const refus = requete.error instanceof ApiError ? requete.error : null;
+  useFocusALArrivee(s ? `experience-${id}` : refus?.status === 403 ? "reserve" : requete.isError ? "erreur" : null, titre);
+
+  if (refus?.status === 404 && refus.code !== "no_member" && !s) return <Introuvable />;
+
+  const retour = (
+    <nav aria-label="Fil d'Ariane" className="text-sm">
+      <Link to="/member/experience" className={`inline-flex min-h-11 items-center font-semibold text-loam-700 no-underline hover:text-[#B01A19] ${focus}`}>
+        ← Semisto Experience
+      </Link>
+    </nav>
+  );
+
+  if (!s)
+    return (
+      <div className="hb-page mx-auto flex max-w-5xl flex-col gap-4 pb-10">
+        {retour}
+        <h1 ref={titre} tabIndex={-1} className={`m-0 text-3xl focus:outline-none ${serif}`}>
+          Activité
+        </h1>
+        {refus?.status === 404 ? (
+          <p className={`m-0 p-5 text-loam-700 ${carte}`}>Ton compte n'a pas de fiche membre : l'Espace Membre n'a rien à te montrer.</p>
+        ) : refus?.status === 403 ? (
+          <p className={`m-0 p-5 text-loam-700 ${carte}`} data-testid="experience-reserve">
+            Semisto Experience est réservé aux membres de l'association.
+          </p>
+        ) : echecInitial(requete) ? (
+          <Echec quoi="cette activité" requete={requete} testId="experience-session-echec" />
+        ) : (
+          <p role="status" className="m-0 text-loam-600">
+            Chargement de l'activité…
+          </p>
+        )}
+      </div>
+    );
+
+  return (
+    <div className="hb-page mx-auto flex max-w-5xl flex-col gap-5 pb-10" data-testid="experience-session">
+      {retour}
+      <header className="flex items-start gap-3">
+        <span aria-hidden="true" className="flex h-12 w-12 flex-none items-center justify-center rounded-xl bg-[#B01A19]/10 text-[#B01A19]">
+          <IconeMembre name="sprout" size={24} />
+        </span>
+        <div className="min-w-0">
+          <h1 ref={titre} tabIndex={-1} className={`m-0 text-3xl [overflow-wrap:anywhere] focus:outline-none ${serif}`}>
+            {s.name}
+          </h1>
+          <p className="m-0 mt-1 text-sm text-loam-600">{s.subtitle}</p>
+        </div>
+      </header>
+      {s.cancelled_notice && (
+        <p className={`m-0 p-5 text-sm text-[#B01A19] ${carte}`} data-testid="experience-annulee">
+          {s.cancelled_notice}
+        </p>
+      )}
+      <div className="grid items-start gap-5 lg:grid-cols-[1fr_20rem]">
+        <Inscrits s={s} />
+        <div className="flex flex-col gap-5">
+          <section className={`${carte} p-6`} aria-labelledby="experience-apres" data-testid="experience-apres">
+            <h2 id="experience-apres" className={`m-0 text-xl ${serif}`}>
+              {s.after.title}
+            </h2>
+            <p className="m-0 mt-2 text-sm text-loam-600">{s.after.body}</p>
+            <ul className="m-0 mt-4 flex list-none flex-wrap gap-2 p-0">
+              {s.after.links.map((l) => (
+                <li key={l.key}>
+                  {l.href.startsWith("/app/") ? (
+                    <Link to={l.href.replace(/^\/app/, "")} className={bouton}>
+                      {l.label}
+                    </Link>
+                  ) : (
+                    <a href={l.href} className={bouton}>
+                      {l.label}
+                    </a>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+          <section className={`${carte} p-6`} aria-labelledby="experience-documents" data-testid="experience-documents">
+            <h2 id="experience-documents" className={`m-0 text-xl ${serif}`}>
+              {s.documents.title}
+            </h2>
+            <p className="m-0 mt-2 text-sm text-loam-600">{s.documents.body}</p>
+            <Link to={s.documents.href.replace(/^\/app/, "")} className={`mt-4 ${bouton}`}>
+              {s.documents.label}
+            </Link>
+          </section>
+        </div>
+      </div>
+      {s.profitability && <Rentabilite p={s.profitability} />}
+      {s.statement && <Decompte d={s.statement} />}
+      {s.feedbacks && <Avis f={s.feedbacks} />}
+      <EmailGroupe s={s} />
+    </div>
+  );
+}
+
+function Inscrits({ s }: { s: SessionExperience }) {
+  const r = s.registrants;
+  return (
+    <section className={`${carte} p-6`} aria-labelledby="experience-inscrits" data-testid="experience-inscrits">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="experience-inscrits" className={`m-0 text-xl ${serif}`}>
+          {r.title}
+        </h2>
+        <span className="text-sm text-loam-600" data-testid="experience-jauge">
+          {r.gauge}
+        </span>
+      </div>
+      {r.below_min && (
+        <p className="m-0 mt-2 text-sm text-[#B01A19]" data-testid="experience-sous-minimum">
+          {r.below_min}
+        </p>
+      )}
+      {r.people.length > 0 ? (
+        <ul className="m-0 mt-4 list-none p-0 text-sm text-loam-700">
+          {r.people.map((p) => (
+            <li key={p.relay_id} className="border-b border-loam-100 last:border-0" data-testid="experience-inscrit">
+              <Link to={p.href.replace(/^\/app/, "")} className={`group flex min-h-11 items-center justify-between gap-3 py-2 no-underline ${focus}`}>
+                <span className="min-w-0">
+                  <span className="font-medium text-loam-800 [overflow-wrap:anywhere] group-hover:text-[#B01A19]">{p.name}</span>
+                  {p.messages && <span className="text-loam-600"> · {p.messages}</span>}
+                  {p.replied && <span className="text-[#B01A19]"> · {p.replied}</span>}
+                </span>
+                <span className="flex-none text-xs font-semibold text-[#B01A19]">
+                  {p.write}
+                  <span className="sr-only"> à {p.name}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="m-0 mt-4 text-sm text-loam-600">{r.none}</p>
+      )}
+      <p className="m-0 mt-4 text-xs text-loam-600">{r.privacy}</p>
+    </section>
+  );
+}
+
+function Rentabilite({ p }: { p: NonNullable<SessionExperience["profitability"]> }) {
+  return (
+    <section className={`${carte} p-6`} aria-labelledby="experience-rentabilite" data-testid="experience-rentabilite">
+      <h2 id="experience-rentabilite" className={`m-0 text-xl ${serif}`}>
+        {p.title}
+      </h2>
+      <p className="m-0 mt-1 text-sm text-loam-600">{p.hint}</p>
+      <div tabIndex={0} role="region" aria-label="Tableau de rentabilité, défilable" className={`mt-4 overflow-x-auto rounded-lg ${focus}`}>
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-left text-xs uppercase tracking-[0.1em] text-loam-600">
+              <td className="py-2 pr-3" />
+              <th scope="col" className="py-2 pr-3 text-right font-semibold">
+                {p.headers.revenue}
+              </th>
+              <th scope="col" className="py-2 pr-3 text-right font-semibold">
+                {p.headers.costs}
+              </th>
+              <th scope="col" className="py-2 text-right font-semibold">
+                {p.headers.share}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {p.rows.map((r) => (
+              <tr
+                key={r.key}
+                className={`border-t border-loam-100 ${r.key === "now" ? "font-semibold text-loam-900" : ""}`}
+                data-testid={`rentabilite-${r.key}`}
+              >
+                <th scope="row" className="py-2.5 pr-3 text-left font-[inherit] text-loam-700">
+                  {r.label}
+                </th>
+                <td className="py-2.5 pr-3 text-right tabular-nums whitespace-nowrap">{r.revenue}</td>
+                <td className="py-2.5 pr-3 text-right tabular-nums whitespace-nowrap">{r.costs}</td>
+                <td className="py-2.5 text-right tabular-nums whitespace-nowrap text-[#2D6A4F]">{r.share}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="m-0 mt-3 text-xs text-loam-600">{p.note}</p>
+    </section>
+  );
+}
+
+function Decompte({ d }: { d: NonNullable<SessionExperience["statement"]> }) {
+  return (
+    <section className={`${carte} p-6`} aria-labelledby="experience-decompte" data-testid="experience-decompte">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="experience-decompte" className={`m-0 text-xl ${serif}`}>
+          {d.title}
+        </h2>
+        <span className="text-sm text-loam-600">{d.status}</span>
+      </div>
+      {d.figures ? (
+        <>
+          <dl className="m-0 mt-3 rounded-xl border border-loam-200/70 text-sm">
+            {d.figures.map((f) => (
+              <div
+                key={f.key}
+                className={`flex items-baseline justify-between gap-4 border-b border-loam-100 px-4 py-2.5 last:border-0 ${
+                  f.key === "invoice" ? "bg-loam-50/60 font-semibold" : f.key === "net" ? "font-semibold text-loam-900" : ""
+                }`}
+                data-testid={`decompte-${f.key}`}
+              >
+                <dt className="text-loam-700">{f.label}</dt>
+                <dd className="m-0 tabular-nums text-loam-900">{f.amount}</dd>
+              </div>
+            ))}
+          </dl>
+          {d.footnote && <p className="m-0 mt-2 text-xs text-loam-600">{d.footnote}</p>}
+          {d.invoice && (
+            <div className="mt-4 rounded-xl bg-loam-50/60 p-4 text-sm text-loam-700" data-testid={`decompte-facture-${d.invoice.key}`}>
+              <p className="m-0 font-semibold text-loam-800">{d.invoice.title}</p>
+              {d.invoice.lines.map((l) => (
+                <p key={l} className="m-0 mt-1 whitespace-pre-line">
+                  {l}
+                </p>
+              ))}
+              {d.invoice.hint && <p className="m-0 mt-2 text-xs text-loam-600">{d.invoice.hint}</p>}
+            </div>
+          )}
+        </>
+      ) : (
+        <p className="m-0 mt-2 text-sm text-loam-600">{d.no_rule}</p>
+      )}
+    </section>
+  );
+}
+
+function Avis({ f }: { f: NonNullable<SessionExperience["feedbacks"]> }) {
+  return (
+    <section className={`${carte} p-6`} aria-labelledby="experience-avis" data-testid="experience-avis">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="experience-avis" className={`m-0 text-xl ${serif}`}>
+          {f.title}
+        </h2>
+        <span className="text-sm text-loam-600">{f.summary}</span>
+      </div>
+      <ul className="m-0 mt-4 list-none p-0 text-sm">
+        {f.items.map((a) => (
+          <li key={a.id} className="border-b border-loam-100 py-2.5 last:border-0" data-testid="experience-un-avis">
+            <span aria-hidden="true">
+              <span className="text-[#B01A19]">{"★".repeat(a.rating)}</span>
+              <span className="text-loam-300">{"★".repeat(Math.max(f.max - a.rating, 0))}</span>
+            </span>
+            <span className="sr-only">
+              {a.rating} sur {f.max}
+            </span>
+            {a.comment && <p className="m-0 mt-1 whitespace-pre-line text-loam-700">{a.comment}</p>}
+          </li>
+        ))}
+      </ul>
+      <p className="m-0 mt-3 text-xs text-loam-600">{f.privacy}</p>
+    </section>
+  );
+}
+
+function messageDe(err: unknown) {
+  const e = err instanceof ApiError ? (err.details.error as { message?: unknown; fields?: unknown } | undefined) : undefined;
+  return {
+    message: typeof e?.message === "string" ? e.message : "L'e-mail n'est pas parti : réessaie dans un instant.",
+    champs: Array.isArray(e?.fields) ? (e.fields as string[]) : [],
+  };
+}
+
+// « Écrire aux inscrits » : l'objet et le message, puis une confirmation dans
+// la page (la v1 demandait `turbo_confirm`) ; l'envoi rend la session relue.
+function EmailGroupe({ s }: { s: SessionExperience }) {
+  const id = useParams().id;
+  const e = s.email;
+  const uid = useId();
+  const objet = useRef<HTMLInputElement>(null);
+  const message = useRef<HTMLTextAreaElement>(null);
+  const envoyerBouton = useRef<HTMLButtonElement>(null);
+  const [sujet, setSujet] = useState("");
+  const [corps, setCorps] = useState("");
+  const [confirmer, setConfirmer] = useState(false);
+  const [invalides, setInvalides] = useState<string[]>([]);
+  const [erreur, setErreur, erreurN] = useAlertText();
+  const [annonce, annoncer] = useAnnouncer();
+  const ecrire = useEcrireAuxInscrits(id);
+
+  const refuser = (texte: string, champs: string[]) => {
+    setInvalides(champs);
+    setErreur(texte);
+    (champs.includes("subject") ? objet : champs.includes("body") ? message : envoyerBouton).current?.focus();
+  };
+
+  const demander = (ev: FormEvent) => {
+    ev.preventDefault();
+    if (ecrire.isPending) return;
+    const vides = [!sujet.trim() && "subject", !corps.trim() && "body"].filter(Boolean) as string[];
+    if (vides.length) return refuser(vides[0] === "subject" ? "Écris un objet." : "Écris un message.", vides);
+    setInvalides([]);
+    setErreur(null);
+    setConfirmer(true);
+  };
+
+  const envoyer = async () => {
+    try {
+      const r = await ecrire.mutateAsync({ subject: sujet.trim(), body: corps.trim() });
+      setConfirmer(false);
+      setSujet("");
+      setCorps("");
+      annoncer(r.notice);
+      envoyerBouton.current?.focus();
+    } catch (err) {
+      setConfirmer(false);
+      const { message: texte, champs } = messageDe(err);
+      refuser(texte, champs);
+    }
+  };
+
+  // Le message d'erreur parle d'UN champ (le premier refusé) : lui seul le porte en description.
+  const decrit = (champ: string) => (invalides[0] === champ && erreur ? `${uid}-erreur` : undefined);
+
+  return (
+    <section className={`${carte} p-6`} aria-labelledby="experience-email" data-testid="experience-email">
+      <h2 id="experience-email" className={`m-0 text-xl ${serif}`}>
+        {e.title}
+      </h2>
+      <p className="m-0 mt-1 text-sm text-loam-600">{e.hint}</p>
+      <form className="mt-4 flex flex-col gap-3" onSubmit={demander} noValidate>
+        <div>
+          <label htmlFor={`${uid}-objet`} className="text-sm font-medium text-loam-700">
+            {e.subject_label}
+          </label>
+          <input
+            ref={objet}
+            id={`${uid}-objet`}
+            value={sujet}
+            onChange={(v) => setSujet(v.target.value)}
+            maxLength={160}
+            required
+            aria-invalid={invalides.includes("subject") || undefined}
+            aria-describedby={decrit("subject")}
+            className={champ}
+          />
+        </div>
+        <div>
+          <label htmlFor={`${uid}-message`} className="text-sm font-medium text-loam-700">
+            {e.body_label}
+          </label>
+          <textarea
+            ref={message}
+            id={`${uid}-message`}
+            value={corps}
+            onChange={(v) => setCorps(v.target.value)}
+            rows={7}
+            required
+            aria-invalid={invalides.includes("body") || undefined}
+            aria-describedby={decrit("body")}
+            className={champ}
+          />
+        </div>
+        {erreur && (
+          <p key={erreurN} id={`${uid}-erreur`} role="alert" className="m-0 text-sm font-semibold text-red-700">
+            {erreur}
+          </p>
+        )}
+        <div>
+          <button
+            ref={envoyerBouton}
+            type="submit"
+            disabled={!e.can_send}
+            aria-disabled={ecrire.isPending || undefined}
+            aria-expanded={confirmer}
+            className={`${bouton} disabled:cursor-not-allowed disabled:opacity-50`}
+          >
+            {e.send_label}
+          </button>
+          {confirmer && (
+            <ConfirmationEnLigne
+              texte={e.confirm}
+              libelle={e.send_label}
+              envoi={ecrire.isPending}
+              onConfirmer={() => void envoyer()}
+              onAnnuler={() => {
+                setConfirmer(false);
+                envoyerBouton.current?.focus();
+              }}
+              testId="experience-email-confirmation"
+            />
+          )}
+        </div>
+      </form>
+      <p role="status" className="sr-only" data-testid="experience-annonce">
+        {annonce}
+      </p>
+      {e.history.length > 0 && (
+        <>
+          <h3 className="m-0 mt-6 text-xs font-semibold uppercase tracking-[0.13em] text-loam-600">{e.history_title}</h3>
+          <ul className="m-0 mt-2 list-none p-0 text-sm" data-testid="experience-historique">
+            {e.history.map((b) => (
+              <li key={b.id} className="border-b border-loam-100 py-1 last:border-0">
+                <details>
+                  <summary className={`flex min-h-11 cursor-pointer items-center ${focus}`}>
+                    <span>
+                      <span className="font-medium text-loam-800">{b.subject}</span>
+                      <span className="text-loam-600"> · {b.meta}</span>
+                    </span>
+                  </summary>
+                  <p className="m-0 mt-1 mb-2 whitespace-pre-line text-loam-700">{b.body}</p>
+                </details>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}

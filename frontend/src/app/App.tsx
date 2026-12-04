@@ -79,7 +79,8 @@ import { ExperienceFormateurs as AcademyExperienceFormateurs } from "../pages/ac
 import { ExperienceRepartition as AcademyExperienceRepartition } from "../pages/academy/ExperienceRepartition";
 import { CongesScolaires } from "../pages/CongesScolaires";
 import { MesHeures } from "../pages/MesHeures";
-import { MonActivite } from "../pages/MonActivite";
+import { ActiviteDeLaPersonne, MonActivite } from "../pages/MonActivite";
+import { TachesDeLaPersonne } from "../pages/TachesDeLaPersonne";
 import { Signets } from "../pages/Signets";
 import { Tout, ToutEcran } from "../pages/Tout";
 import { MesBoosts } from "../pages/MesBoosts";
@@ -153,12 +154,21 @@ import { MesSemos } from "../pages/semos/MesSemos";
 import { AccueilMembre } from "../pages/membre/AccueilMembre";
 import { Carnets } from "../pages/membre/Carnets";
 import { CarnetLiseuse } from "../pages/membre/CarnetLiseuse";
+import { AtelierCarnets } from "../pages/membre/AtelierCarnets";
+import { ProposerCarnet } from "../pages/membre/ProposerCarnet";
+import { SujetsDemandes } from "../pages/membre/SujetsDemandes";
 import { MissionMembre } from "../pages/membre/MissionMembre";
 import { Missions } from "../pages/membre/Missions";
 import { MonAdhesion } from "../pages/membre/MonAdhesion";
 import { MonHerbier } from "../pages/membre/MonHerbier";
 import { MemberActivities } from "../pages/membre/MemberActivities";
 import { MemberActivity } from "../pages/membre/MemberActivity";
+import { EspaceFormateur } from "../pages/membre/EspaceFormateur";
+import { ActiviteFormateur } from "../pages/membre/ActiviteFormateur";
+import { Experience } from "../pages/membre/Experience";
+import { ExperienceSession } from "../pages/membre/ExperienceSession";
+import { ExperienceConversation } from "../pages/membre/ExperienceConversation";
+import { ExperiencePresences } from "../pages/membre/ExperiencePresences";
 import { Annuaire } from "../pages/membre/Annuaire";
 import { FicheMembre } from "../pages/membre/FicheMembre";
 import { MaCarte } from "../pages/membre/MaCarte";
@@ -175,6 +185,10 @@ import { Kilometres as FinancesKilometres } from "../pages/finances/Kilometres";
 import { Methode as FinancesMethode } from "../pages/finances/Methode";
 import { Tresorerie as FinancesTresorerie } from "../pages/finances/Tresorerie";
 import { SendSemos } from "../pages/semos/SendSemos";
+import { SemosCharter } from "../pages/semos/SemosCharter";
+import { SemosGuide, SemosGuideChapter } from "../pages/semos/SemosGuide";
+import { SemosOutlet } from "../pages/semos/SemosOutlet";
+import { NouvelleDuMois } from "../pages/membre/NouvelleDuMois";
 import { Sondage } from "../pages/outils/Sondage";
 import { Sondages } from "../pages/outils/Sondages";
 import { ModifierSondage, NouveauSondage } from "../pages/outils/FormulaireSondage";
@@ -227,6 +241,8 @@ export const routes = [
       { path: "notifications", element: <PourToi /> },
       { path: "my/timesheets", element: <MesHeures /> },
       { path: "my/activity", element: <MonActivite /> },
+      { path: "people/:id/activity", element: <ActiviteDeLaPersonne /> },
+      { path: "people/:id/tasks", element: <TachesDeLaPersonne /> },
       { path: "bookmarks", element: <Signets /> },
       { path: "everything", element: <Tout /> },
       { path: "everything/:screen", element: <ToutEcran /> },
@@ -242,21 +258,35 @@ export const routes = [
       { path: "member/missions", element: <Missions /> },
       { path: "member/missions/:id", element: <MissionMembre /> },
       { path: "member/notebooks", element: <Carnets /> },
+      { path: "member/notebooks/propose", element: <ProposerCarnet /> },
+      { path: "member/notebooks/requests", element: <SujetsDemandes /> },
+      { path: "member/notebooks/workshop", element: <AtelierCarnets /> },
       { path: "member/notebooks/:id", element: <CarnetLiseuse /> },
       { path: "member/herbarium", element: <MonHerbier /> },
       { path: "member/activities", element: <MemberActivities /> },
       { path: "member/activities/:id", element: <MemberActivity /> },
+      { path: "member/trainer", element: <EspaceFormateur /> },
+      { path: "member/trainer/:id", element: <ActiviteFormateur /> },
+      { path: "member/experience", element: <Experience /> },
+      { path: "member/experience/:id", element: <ExperienceSession /> },
+      { path: "member/experience/:id/messages/:relayId", element: <ExperienceConversation /> },
+      { path: "member/experience/:id/presences", element: <ExperiencePresences /> },
       { path: "member/directory", element: <Annuaire />, children: [{ path: ":id", element: <FicheMembre /> }] },
       { path: "member/profile", element: <MonProfil /> },
       { path: "member/membership", element: <MonAdhesion /> },
       { path: "member/card", element: <MaCarte /> },
       { path: "semos", element: <MesSemos /> },
       { path: "semos/send", element: <SendSemos /> },
+      { path: "semos/charter", element: <SemosCharter /> },
+      { path: "semos/guide", element: <SemosGuide /> },
+      { path: "semos/guide/:chapter", element: <SemosGuideChapter /> },
+      { path: "news/:id", element: <NouvelleDuMois /> },
       { path: "recherche", element: <Recherche /> },
       { path: "marketplace", element: <Marketplace /> },
       { path: "marketplace/new", element: <MarketplaceListingForm key="new" /> },
       { path: "marketplace/orders", element: <MarketplaceOrders /> },
       { path: "marketplace/orders/:id", element: <MarketplaceOrder /> },
+      { path: "marketplace/semisto/:id", element: <SemosOutlet /> },
       { path: "marketplace/:id", element: <MarketplaceListing /> },
       { path: "marketplace/:id/edit", element: <MarketplaceListingForm key="edit" /> },
       { path: "outils/sondages", element: <Sondages /> },

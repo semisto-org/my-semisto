@@ -263,7 +263,7 @@ class HubReglagesVue
     {
       candidates: member_candidates,
       open_requests: hub.carnet_requests.unresolved.count,
-      proposals: proposals.map { |c| notebook(c).merge(stage_label: I18n.t("carnets.workshop.stage.#{c.stage}"), workshop_url: "/my/notebooks/workshop#carnet-#{c.id}") },
+      proposals: proposals.map { |c| notebook(c).merge(stage_label: I18n.t("carnets.workshop.stage.#{c.stage}"), workshop_url: "/app/member/notebooks/workshop#carnet-#{c.id}") },
       carnets: carnets.map { |c| notebook(c).merge(stats_label: notebook_stats_label(stats[c.id], c)) },
       declined: declined.map { |c| notebook(c).merge(decline_note: c.decline_note.to_s) }
     }

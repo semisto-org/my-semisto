@@ -941,6 +941,8 @@ class OpenapiGenerator
                                                      "published listings (unvalidated ones included, flagged validated=false; archived and withdrawn ones never), " \
                                                      "newest first, with v1's price, stock and place labels and a photo; « Proposé par Semisto » outlets on sale " \
                                                      "(debouches) unless a kind filter is set; moderation { a_relire } only for a moderator of one of these hubs. " \
+                                                     "With filter=semisto, semos {wallet {status, balance_cents, spendable_cents} or null, vouchers [the bearer's last 30 vouchers, " \
+                                                     "as /my/semos/outlets/{id} lists them]}; semos is null otherwise. " \
                                                      "kind (product|service|rental), filter=semisto (outlets only) or filter=mine (the bearer's own listings in every status, " \
                                                      "with status; no outlets) and q (every word, accents ignored). " \
                                                      "Requires the projecto scope. Every hub the bearer is an ASBL member of is merged; X-Hub-Id does not narrow it. " \
@@ -1271,6 +1273,24 @@ class OpenapiGenerator
           "type" => "object", "required" => [ "signed_id" ], "properties" => { "signed_id" => { "type" => "string" } }
         } } } }
       } },
+      "/people/{id}/activity" => { "get" => {
+        "summary" => "What a member of the current hub did recently (v1 reports#person_activity), read with my rights " \
+                     "(Event.visible_to), in the shape of /my/activity: jours, suite (cursor), plus person {id, name, " \
+                     "display_name, me} and days. days is the period (default 30, 1..365; the screen offers 7, 30, 90). q filters by item title or project name; cursor_at, cursor_id, after_day continue. " \
+                     "404 for someone outside the hub or not human (an agent such as Nova), like v1 hub_people.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
+                          { "name" => "days", "in" => "query", "required" => false, "schema" => { "type" => "integer" } },
+                          { "name" => "cursor_at", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
+                          { "name" => "cursor_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } },
+                          { "name" => "after_day", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
+      } },
+      "/people/{id}/card" => { "get" => {
+        "summary" => "The card of a member of the current hub (v1 people/:id/card): id, name, display_name, avatar_url (null without an uploaded avatar), me, role (the hub " \
+                     "role, translated), groups (the hub's), local_time (null without a time zone), away (null unless current or " \
+                     "upcoming; else {current, title, dates, message}), pingable. 404 for someone outside the hub.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/projects/{project_id}/cloud_links/new" => { "get" => {
         "summary" => "The « Lien cloud » form of a folder (v1 cloud_links#new), resolved like the other project tabs: project " \
                      "{id, name, hub_id}, vault {id, title} (the folder; default: the first vault's root), subscribers and people (who " \
@@ -1425,9 +1445,10 @@ class OpenapiGenerator
       "/my/notebooks" => { "get" => {
         "summary" => "The member space notebooks (« Carnets », v1 /my/notebooks), for MY member record, all hubs: the published notebooks of the hubs I am enrolled in. " \
                      "404 no_member without one; 403 not_a_member unless an association member (allowed while impersonating). Read only. notebooks {gerer (an admin of one of my hubs, never while impersonating), " \
-                     "atelier (proposals awaiting the editorial team, null unless I am in it), demandes_ouvertes, " \
+                     "atelier (proposals awaiting the editorial team, null unless I am in it), demandes_ouvertes, hubs [{id, nom}] (the association hubs I can propose in), " \
                      "carnets [{id, titre, auteurs or null, en_ligne, description_html, couverture (url or null)}] newest first, " \
-                     "propositions [{id, titre, etape, etat, etapes [4] or null, atteinte or null, mot or null, geste (v1 url or null)}]}."
+                     "propositions [{id, titre, etape, etat, etapes [4] or null, atteinte or null, mot or null, retirer (withdrawable), " \
+                     "envoi {bouton, aide, accept} or null (the manuscript can be sent)}]}."
       } },
       "/my/notebooks/{id}" => { "get" => {
         "summary" => "One notebook for the reader (v1 /my/notebooks/:id). Opening it records a read (not while impersonating). 404 when it is a draft or outside my hubs. " \
@@ -1439,6 +1460,65 @@ class OpenapiGenerator
         "summary" => "Thank the authors (v1 « Remercier Patrick »): 0.1 Semos from my wallet, shared between them, once per notebook. Returns notebook and message. " \
                      "Screen only (403 screen_only for a Bearer token: Semos leave the wallet). Same origin for a session. 403 impersonation_refused while impersonating; 422 refused when already thanked or nobody can receive Semos.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/notebooks/proposals" => { "post" => {
+        "summary" => "Propose a notebook topic (v1 /my/notebooks/propose): title and description (rich text, HTML), in hub_id, one of my association hubs " \
+                     "(optional when I have only one). The reviewers are emailed. 201 with notebooks (the refreshed list), proposal_id and message. " \
+                     "422 invalid {message, fields {attribute: message}}; 403 impersonation_refused while impersonating.",
+        "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "properties" => {
+          "hub_id" => { "type" => "integer" }, "title" => { "type" => "string" }, "description" => { "type" => "string" } } } } } }
+      } },
+      "/my/notebooks/proposals/{id}/manuscript" => { "patch" => {
+        "summary" => "Send (or resend) the manuscript of one of MY proposals, once its topic is approved: manuscript is the signed_id of a direct upload " \
+                     "reserved by me for the request hub (POST /direct_uploads). A new version replaces the previous one; the reviewers are emailed. " \
+                     "Returns notebooks and message. 422 manuscript_missing, invalid (wrong file type), invalid_signed_id or upload_incomplete; " \
+                     "409 wrong_stage; 404 when the proposal is not mine; 403 impersonation_refused.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "properties" => { "manuscript" => { "type" => "string" } } } } } }
+      } },
+      "/my/notebooks/proposals/{id}" => { "delete" => {
+        "summary" => "Withdraw one of MY proposals (deleted, with its manuscript) while it has not reached the design step. Returns notebooks and message. " \
+                     "409 not_withdrawable; 404 when not mine; 403 impersonation_refused.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/notebooks/requests" => {
+        "get" => {
+          "summary" => "Requested notebook topics (v1 /my/notebooks/requests), in the hubs I am enrolled in. requests {hubs [{id, nom}], " \
+                       "ouvertes [{id, titre, demandee, description_html, votes, vote (mine), retirer (I can withdraw it)}] most voted first, " \
+                       "realisees [{id, titre, carnet {id, titre} or null}] (the last 20 fulfilled)}. 404 no_member; 403 not_a_member."
+        },
+        "post" => {
+          "summary" => "Request a notebook topic: title, description (HTML), hub_id (one of my association hubs, optional when I have one). My vote is cast. " \
+                       "201 with requests, request_id and message. 422 invalid {message, fields}; 403 impersonation_refused.",
+          "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "properties" => {
+            "hub_id" => { "type" => "integer" }, "title" => { "type" => "string" }, "description" => { "type" => "string" } } } } } }
+        }
+      },
+      "/my/notebooks/requests/{id}" => { "delete" => {
+        "summary" => "Withdraw MY open request while nobody else voted for it. Returns requests and message. 409 cannot_withdraw; 404 outside my hubs; 403 impersonation_refused.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/notebooks/requests/{id}/vote" => {
+        "post" => { "summary" => "Vote for an open request (no effect on a resolved one). Returns requests. 404 outside my hubs; 403 impersonation_refused.",
+                    "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] },
+        "delete" => { "summary" => "Remove my vote from an open request. Returns requests. 404 outside my hubs; 403 impersonation_refused.",
+                      "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] }
+      },
+      "/my/notebooks/workshop" => { "get" => {
+        "summary" => "The notebooks workshop (v1 /my/notebooks/workshop), for the editorial team of my hubs (reviewers, designer, hub admins); 403 not_in_team otherwise. " \
+                     "workshop {groupes {review, design, author} of [{id, titre, etape, etat, propose, auteur {email, telephone} or null, description_html, " \
+                     "manuscrit (file download with version) or null, dernier_mot, gestes [approve_topic|approve_manuscript|request_changes|decline|publish] (those my role allows), " \
+                     "attente or null}], issues [{id, titre, etape, etat, en_ligne}] (the last 10 published or declined)}."
+      } },
+      "/my/notebooks/workshop/{id}/{step}" => { "patch" => {
+        "summary" => "A workshop gesture. step: approve_topic, request_changes, approve_manuscript, decline (reviewers, with an optional note emailed to the author), " \
+                     "publish (designer, with pdf: the signed_id of a direct upload reserved by me for the request hub; required unless a PDF is already attached). " \
+                     "Returns workshop and message. 403 not_your_role, not_in_team or impersonation_refused; 409 wrong_stage; 422 unknown_step, pdf_required, invalid, invalid_signed_id.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "step", "in" => "path", "required" => true, "schema" => { "type" => "string",
+                            "enum" => %w[approve_topic request_changes approve_manuscript decline publish] } } ],
+        "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "properties" => {
+          "note" => { "type" => "string" }, "pdf" => { "type" => "string" } } } } } }
       } },
       "/my/member_home" => { "get" => {
         "summary" => "The member space home (« l'accueil vivant », v1 /my), as MySemisto::Home reads it for MY member record, all hubs. " \
@@ -1516,6 +1596,103 @@ class OpenapiGenerator
                      "annees [{annee, tampons [stamp]}] (newest first), activites (show « Voir mes activités »)}. " \
                      "A stamp is {cle, pole (academy|heroes), titre, date, annee, plante, inclinaison, a_cueillir, lien or null}."
       } },
+      "/my/trainer" => { "get" => {
+        "summary" => "My trainer space (v1 /my/trainer, MySemisto::TrainerController#index): the activities I lead (MySemisto::TrainerActivities, all hubs) " \
+                     "and the files the Academy team shares with trainers (MySemisto::TrainerResources, per hub I train in). Association members only " \
+                     "(403 not_a_member, except while impersonating); 404 no_member without a member record; 404 not_a_trainer when I lead nothing. " \
+                     "Requires projecto. Read only. trainer_space {resources [{hub, folders [{title or null, items [{id, name, kind (file|link), href}]}]}], " \
+                     "several_hubs, sections [{key (upcoming|past), label, count, activities [{id, name, type, status {key, label, color}, dates, sessions, " \
+                     "place, confirmed, href}]}] (empty sections left out)}. A file's href is its signed download link."
+      } },
+      "/my/trainer/{id}" => { "get" => {
+        "summary" => "One activity in my trainer space (v1 /my/trainer/{id}): an activity I lead, else 404 (never 403). Same member rules as /my/trainer. " \
+                     "Requires projecto. Read only. trainer_activity {id, name, type, status, experience_href (/app/member/experience/{id}, when a " \
+                     "proposal of mine was selected) or null, dates (when there is no session) or null, sessions [{id, line, title, cancelled, album_url, " \
+                     "album_input}], places, seats {confirmed, hint, capacity, awaiting}, general_documents [document], session_documents [{session_id, " \
+                     "label, documents}], documents_empty, trainer_tools {max_bytes, sessions} or null, cannot_upload (why not, when I am also registered) " \
+                     "or null}. Documents are those of /my/activities/{id}; the gestures (deposit, removal, album) go through /my/activities/{id}/documents " \
+                     "and /my/activities/{id}/sessions/{session_id}/album.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/experience" => { "get" => {
+        "summary" => "Semisto Experience, member side (v1 /my/experience): the activities where a proposal of mine (an ExperienceTrainer of my " \
+                     "contacts, member_id or email, all hubs) was selected, upcoming then past, my proposals under review, and my link to propose on " \
+                     "another date. Association members only (403 not_a_member, except while impersonating); 404 no_member without a member record; " \
+                     "404 not_a_trainer when I am no Experience trainer. Requires projecto. Read only. experience {subtitle, sections [{key (upcoming|past), " \
+                     "label, sessions [{id, name, cancelled (label) or null, date, place or null, registered (upcoming only) or null, href}]}] (empty " \
+                     "sections left out), pending_label, pending [{id, title, date, status}], empty (sentence when there is nothing) or null, propose [{label, href}]}."
+      } },
+      "/my/experience/{id}" => { "get" => {
+        "summary" => "One Semisto Experience activity of mine (v1 /my/experience/{id}): {id} is the activity; 404 unless my proposal is the selected " \
+                     "one (never 403). Same member rules as /my/experience. Requires projecto. Read only. experience_session {id, name, subtitle, " \
+                     "cancelled_notice or null, registrants {title, gauge, below_min or null, people [{relay_id, name, messages or null, replied or null, " \
+                     "write, href}] (names only, never contact details), none, privacy}, after {title, body, links [{key, label, href}]}, documents " \
+                     "{title, body, label, href}, profitability (before the day, not cancelled) {title, hint, headers, rows [{key (now|min|max), label, " \
+                     "revenue, costs, share}], note} or null, statement (from the day, or once cancelled) {title, status, no_rule or null, figures " \
+                     "[{key, label, amount}] or null, footnote, invoice {key (invoice|volunteer), title, lines, hint}} or null, feedbacks {title, summary, " \
+                     "max, items [{id, rating, comment}], privacy} (anonymous) or null, email {title, hint, subject_label, body_label, send_label, " \
+                     "confirm, can_send, history_title, history [{id, subject, meta, body}]}}. Amounts are written, in euros.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/experience/{id}/email" => { "post" => {
+        "summary" => "« Écrire aux inscrits » (v1 ExperienceController#email): one email per registrant through their relay (nobody sees the " \
+                     "others' addresses), copy to the coordination. Screen only (403 screen_only for a token); 403 impersonation_refused while " \
+                     "impersonating; 10 per hour per person (429 rate_limited with its message). 422 nobody (no registrant with an email) or " \
+                     "invalid_email {message, fields}. Returns 201 {experience_session, notice}.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
+          "type" => "object", "required" => %w[subject body],
+          "properties" => { "subject" => { "type" => "string" }, "body" => { "type" => "string" } }
+        } } } }
+      } },
+      "/my/experience/{id}/messages/{relay_id}" => {
+        "get" => {
+          "summary" => "The relay thread with ONE registrant of my Semisto Experience activity (v1 ExperienceController#conversation): 404 unless the " \
+                       "activity is mine and the relay belongs to it and is still open (registrant active, not cancelled). Same member rules as " \
+                       "/my/experience. Requires projecto. Read only. experience_conversation {id, activity_id, title, subtitle, back {label, href}, empty, " \
+                       "messages [{id, direction (to_participant|to_trainer), author, date, subject or null, body, attachments (sentence) or null}] " \
+                       "(the last 100, oldest first), form {title, hint, subject_label, body_label, send_label, no_email (sentence when the registrant " \
+                       "has no email) or null}}. No address ever appears.",
+          "parameters" => [
+            { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+            { "name" => "relay_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }
+          ]
+        },
+        "post" => {
+          "summary" => "Write to that registrant through the relay (v1 #write): they get an email without seeing my address. Screen only (403 " \
+                       "screen_only for a token); 403 impersonation_refused while impersonating; 30 per hour per person (429 rate_limited). 422 " \
+                       "no_email or invalid_message {message, fields}. Returns 201 {experience_conversation, notice}.",
+          "parameters" => [
+            { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+            { "name" => "relay_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }
+          ],
+          "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
+            "type" => "object", "required" => %w[body],
+            "properties" => { "subject" => { "type" => "string" }, "body" => { "type" => "string" } }
+          } } } }
+        }
+      },
+      "/my/experience/{id}/attendance" => {
+        "get" => {
+          "summary" => "Attendance of my Semisto Experience activity (v1 ExperienceController#attendance): one column per session day, one row per " \
+                       "active registrant (names only). 404 unless the activity is mine. Same member rules as /my/experience. Requires projecto. " \
+                       "experience_attendance {activity_id, title, subtitle, back {label, href}, empty (sentence) or null, not_yet (sentence when no " \
+                       "day has come) or null, people_label, entries [{id, label, long_label or null, open}], participants [{id, name, present " \
+                       "[entry ids]}], count (sentence) or null, save_label}. A day opens for ticking from its date.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "put" => {
+          "summary" => "Save the attendance (v1 #save_attendance): present lists the ticked boxes as \"entryId-participantId\"; every open day " \
+                       "is rewritten from it (unticked means absent), days still to come are left as they are. 403 impersonation_refused while " \
+                       "impersonating. Returns 200 " \
+                       "{experience_attendance, notice}.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+          "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
+            "type" => "object", "required" => %w[present],
+            "properties" => { "present" => { "type" => "array", "items" => { "type" => "string" } } }
+          } } } }
+        }
+      },
       "/my/activities" => { "get" => {
         "summary" => "My Academy activities, member side (v1 /my/academy), as MySemisto::AccessibleActivities reads them for MY member record, all hubs: " \
                      "activities I am registered to, that I lead, or that I was granted access to. Association members only (403 not_a_member, except " \
@@ -1684,6 +1861,12 @@ class OpenapiGenerator
       "/my/session" => { "delete" => {
         "summary" => "« Me déconnecter » (v1 DELETE /my/logout): signs out of the member portal and, outside impersonation, closes this " \
                      "browser's app session too. Answers {redirect} (the portal's login page). Screen only: 403 screen_only for a Bearer token."
+      } },
+      "/my/news/{id}" => { "get" => {
+        "summary" => "A « Nouvelle du mois » in full (v1 /my/news/{id}): id, title, published_on, byline (date and author, as the screen " \
+                     "writes it), body_html. Only the monthly news of the headquarters of the hubs the bearer is a member of, 404 not_found " \
+                     "otherwise. Requires projecto. Read only.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/membership" => { "get" => {
         "summary" => "« Mon adhésion » (v1 /my/membership), the third tab of « Mon profil ». Requires projecto. Association members only " \
@@ -3239,7 +3422,8 @@ class OpenapiGenerator
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
         },
         "post" => {
-          "summary" => "« Ajouter des documents » from the session's « Documents » tab: files [signed_id] from POST /direct_uploads (reserved by the bearer for this hub), " \
+          "summary" => "« Ajouter des documents » from the session's « Documents » tab: files [signed_id] from POST /direct_uploads (reserved by the bearer for this hub; " \
+                       "reserve them with purpose training_document for the 200 MB cap; duplicate signed_id values count once, a file already attached elsewhere is 422 upload_already_used), " \
                        "session_id (a ScheduleEntry of this session, optional: general otherwise), name (optional: the file name otherwise). Same deposit as the v1 screen and the " \
                        "My Semisto portal (uploaded_by team). 201 {count, documents [{recording_id, name}]}. 403 read_only_project for a reader; 422 invalid_signed_id or " \
                        "upload_incomplete for a file, 422 deposit_refused {message} (no file, a session of another activity, a file over the limit).",
@@ -4048,7 +4232,9 @@ class OpenapiGenerator
       "/reports/upcoming" => { "get" => { "summary" => "Dated open work inside the horizon (within_days, default 14)" } },
       "/reports/overdue" => { "get" => { "summary" => "Late work grouped by lateness (today, this_week, last_week, older)" } },
       "/reports/unassigned" => { "get" => { "summary" => "Open work with nobody on it" } },
-      "/reports/assignments" => { "get" => { "summary" => "Someone's open work (person_id, defaults to the bearer)" } },
+      "/reports/assignments" => { "get" => { "summary" => "Someone's open work (person_id, defaults to the bearer): person {id, name, display_name, me}, " \
+                                                       "items [{id, kind todo|card, title, due_on, project {id, name}, assignees [{id, name, display_name}]}]. " \
+                                                       "404 person_not_found outside the hub." } },
       "/reports/throughput" => { "get" => { "summary" => "Added vs completed per day (days 7..365, kind all|todo|card)" } },
       # ISC-438 — l'adhésion ASBL (admin du hub) : la campagne 2027 passera par ici, plus par des scripts runner.
       "/asbl/fees" => { "get" => { "summary" => "Membership fees (filters: status pending|paid, member_enrollment_id)" } },

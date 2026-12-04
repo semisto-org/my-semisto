@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useNavigate } from "react-router";
 import { ApiError } from "../../api/client";
 import { useFicheActivite, type DocumentActivite, type InfosPratiques, type SessionFrise } from "../../api/memberActivities";
 import { RichText } from "../../components/RichText";
@@ -45,12 +45,14 @@ export function MemberActivity() {
   const { id } = useParams();
   const requete = useFicheActivite(id);
   const titre = useRef<HTMLHeadingElement>(null);
+  const navigate = useNavigate();
   const f = requete.data;
   const refus = requete.error instanceof ApiError ? requete.error : null;
   // Comme la v1, une activité que j'anime sans y être inscrit·e s'ouvre dans l'Espace formateur.
   useEffect(() => {
-    if (f?.trainer_space) window.location.replace(f.trainer_space);
-  }, [f?.trainer_space]);
+    // L'Espace formateur est un écran React : on y va sans recharger, sans laisser cette page dans l'historique.
+    if (f?.trainer_space) navigate(f.trainer_space.replace(/^\/app/, ""), { replace: true });
+  }, [f?.trainer_space, navigate]);
   useFocusALArrivee(f && !f.trainer_space ? `activite-${id}` : refus?.status === 403 ? "reserve" : requete.isError ? "erreur" : null, titre);
 
   if (refus?.status === 404 && refus.code !== "no_member" && !f) return <Introuvable />;
@@ -386,7 +388,7 @@ function DocumentsSession({ documents }: { documents: DocumentActivite[] }) {
   );
 }
 
-function Document({ d }: { d: DocumentActivite }) {
+export function Document({ d }: { d: DocumentActivite }) {
   return (
     <li className="flex flex-wrap items-center gap-3 rounded-lg border border-loam-100 bg-white px-3 py-2.5" data-testid="document">
       <span className="flex h-9 w-9 flex-none items-center justify-center rounded-lg bg-[#5B5781]/10 text-[#5B5781]">

@@ -542,12 +542,10 @@ describe("La fiche d'une activité", () => {
   });
 
   it("une activité que j'anime sans y être inscrit·e s'ouvre dans l'Espace formateur, comme en v1", async () => {
-    const remplace = vi.fn();
-    vi.stubGlobal("location", { ...window.location, replace: remplace });
-    stub({ id: 7, trainer_space: "/my/trainer/7" });
-    renderPage();
-    await waitFor(() => expect(remplace).toHaveBeenCalledWith("/my/trainer/7"));
-    expect(screen.getByTestId("activite-formateur").textContent).toBe("Ouverture de ton Espace formateur…");
+    stub({ id: 7, trainer_space: "/app/member/trainer/7" });
+    const router = renderPage();
+    await waitFor(() => expect(router.state.location.pathname).toBe("/member/trainer/7"));
+    expect(router.state.historyAction).toBe("REPLACE");
   });
 
   it("une activité qui ne m'est pas accessible est introuvable", async () => {

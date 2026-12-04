@@ -27,7 +27,7 @@ class MemberActivitiesScreen
 
   def as_json(*)
     trainer_only = MySemisto::TrainerActivities.for(member).any? && !accessible.beyond_training_any?
-    return { trainer_space: "/my/trainer", sections: [], whatsapp_url: whatsapp_url } if trainer_only
+    return { trainer_space: "/app/member/trainer", sections: [], whatsapp_url: whatsapp_url } if trainer_only
 
     activities = accessible.all
     ids = activities.map(&:id)

@@ -78,6 +78,7 @@ function renderPage() {
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
+  return router;
 }
 
 describe("Mes activités", () => {
@@ -121,14 +122,11 @@ describe("Mes activités", () => {
     expect((await screen.findByTestId("activites-vide")).textContent).toBe("Aucune activité pour le momentTes activités Academy apparaîtront ici.");
   });
 
-  it("le formateur sans inscription part sur son Espace formateur, comme en v1", async () => {
-    const remplace = vi.fn();
-    vi.stubGlobal("location", { ...window.location, replace: remplace });
-    stub({ trainer_space: "/my/trainer", whatsapp_url: "https://wa.me/0", sections: [] });
-    renderPage();
-    await waitFor(() => expect(remplace).toHaveBeenCalledWith("/my/trainer"));
-    expect(screen.getByTestId("activites-formateur").textContent).toBe("Ouverture de ton Espace formateur…");
-    expect(screen.queryByTestId("activites-herbier")).toBeNull();
+  it("le formateur sans inscription part sur son Espace formateur, comme en v1, sans garder la page dans l'historique", async () => {
+    stub({ trainer_space: "/app/member/trainer", whatsapp_url: "https://wa.me/0", sections: [] });
+    const router = renderPage();
+    await waitFor(() => expect(router.state.location.pathname).toBe("/member/trainer"));
+    expect(router.state.historyAction).toBe("REPLACE");
   });
 
   it("réservé aux membres de l'association", async () => {

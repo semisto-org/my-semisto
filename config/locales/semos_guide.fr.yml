@@ -87,8 +87,8 @@ fr:
           title: "Pourquoi les Semos"
           summary: "Reconnaître le temps donné et faire circuler l'entraide autour des plantes."
           paragraphs:
-            - "Semisto vit en grande partie du temps que ses membres donnent : chantiers de plantation, coups de main en pépinière, organisation de formations, accueil. Ce temps-là n'apparaissait nulle part. Les Semos le rendent visible et lui donnent une suite."
-            - "Une heure donnée vaut 1 Semos. Ces Semos se dépensent ensuite auprès des pôles de Semisto (plants, places de formation, visites) ou entre membres, pour des services liés aux plantes."
+            - "Semisto vit en grande partie du temps que ses membres donnent : chantiers de plantation, coups de main en pépinière, organisation d'activités, accueil. Ce temps-là n'apparaissait nulle part. Les Semos le rendent visible et lui donnent une suite."
+            - "Une heure donnée vaut 1 Semos. Ces Semos se dépensent ensuite auprès des pôles de Semisto (plants, places d'activité, visites) ou entre membres, pour des services liés aux plantes."
             - "Les Semos ne sont ni un salaire, ni un bon d'achat, ni une dette. Ils ne se convertissent jamais en euros. Ils servent à ce que le temps donné revienne, sous une autre forme, à celles et ceux qui le donnent."
             - "Ils sont faits pour circuler, pas pour s'accumuler : c'est la raison de la fonte (chapitre 4)."
         earn:
@@ -113,7 +113,7 @@ fr:
           title: "Comment on les dépense"
           summary: "Auprès des pôles et entre membres, à prix et plafonds publiés."
           paragraphs:
-            - "Auprès des pôles : plants de la pépinière-école, places de formation, visites de jardins-forêts. Chaque pôle publie ici ses prix en Semos et ses plafonds, et ce tableau se met à jour de lui-même. Tu achètes dans la marketplace, sous « Proposé par Semisto » : tu confirmes, tes Semos partent tout de suite, et tu reçois un bon à présenter au pôle."
+            - "Auprès des pôles : plants de la pépinière-école, places d'activité, visites de jardins-forêts. Chaque pôle publie ici ses prix en Semos et ses plafonds, et ce tableau se met à jour de lui-même. Tu achètes dans la marketplace, sous « Proposé par Semisto » : tu confirmes, tes Semos partent tout de suite, et tu reçois un bon à présenter au pôle."
             - text: "Entre membres, pour des services liés aux plantes : 1 heure de service = 1 Semos. Tu envoies depuis « Envoyer des Semos », ou depuis la fiche d'un membre dans l'annuaire, en disant pour quoi tu paies. Un transfert est immédiat et définitif : on te demande de confirmer avant d'envoyer, et la personne est prévenue par email."
               soon: transfers
             - "Les Semos que reçoit un pôle sont honorés puis détruits en fin de mois : un pôle ne les accumule pas et ne les redépense pas."
@@ -153,7 +153,7 @@ fr:
           title: "Le pilotage"
           summary: "Un seul indicateur : les Semos absorbés rapportés aux Semos créés."
           paragraphs:
-            - "Un groupe de pilotage suit chaque mois un seul indicateur : les Semos absorbés par les débouchés (plants, formations, visites), rapportés aux Semos créés par le temps donné. L'objectif est de rester au-dessus de 0,8."
+            - "Un groupe de pilotage suit chaque mois un seul indicateur : les Semos absorbés par les débouchés (plants, activités, visites), rapportés aux Semos créés par le temps donné. L'objectif est de rester au-dessus de 0,8."
             - "Si les débouchés n'absorbent pas assez, ce n'est pas la fonte qu'on augmente : on ouvre un débouché de plus (ateliers, semences, journées de chantier « invité »)."
             - "Le groupe de pilotage peut changer les paramètres et les prix. Chaque changement est daté et expliqué dans le journal des changements (chapitre 9). Un changement de la charte demande un nouvel accord de chacun·e."
             - "Le pot commun reçoit %{invoice_fee} de chaque facture encaissée (%{supplies_fee} sur les ventes de la pépinière-école), la nuit qui suit le paiement. Il compte aujourd'hui %{pot_balance} Semos. Il sert la rétribution que décide le groupe de pilotage, jamais des heures déjà créditées par le pointage."
@@ -173,7 +173,7 @@ fr:
             - q: "Comment le pot commun reçoit-il des Semos ?"
               a: "Quand un·e client·e paie une facture de Semisto, %{invoice_fee} de son montant hors TVA (%{supplies_fee} sur les ventes de la pépinière-école) crée des Semos dans le pot commun de l'association, la nuit suivante. Ces Semos-là ne vont pas sur le compte de la personne qui a travaillé sur le projet : ils servent au collectif."
             - q: "Pourquoi mes Semos fondent-ils ?"
-              a: "Pour qu'ils circulent. Un solde positif perd %{demurrage} par mois. Si tu prévois une grosse dépense (une formation, des arbres), tu peux la faire dès que tu as le solde, ou même un peu avant grâce au découvert."
+              a: "Pour qu'ils circulent. Un solde positif perd %{demurrage} par mois. Si tu prévois une grosse dépense (une activité, des arbres), tu peux la faire dès que tu as le solde, ou même un peu avant grâce au découvert."
             - q: "Qui voit mon solde ?"
               a: "Toi seul·e. Le collectif ne voit que des totaux. La charte prévoit que tu puisses un jour choisir de rendre ton solde visible ; par défaut, il ne l'est pas."
             - q: "Je me suis trompé·e en déclarant mes heures. Que se passe-t-il ?"
