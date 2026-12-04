@@ -127,6 +127,19 @@ class ApiMyNotebooksTest < ActionDispatch::IntegrationTest
     assert_equal "Tu as déjà remercié les auteurs de ce carnet.", body.dig("error", "message")
   end
 
+  test "le merci est un geste de l'écran : un jeton Bearer reçoit 403 screen_only, rien ne part" do
+    semos!
+    greffe = carnet!("La greffe pas à pas")
+    jeton = ApiToken.create!(user: @user, name: "projecto-#{SecureRandom.hex(3)}", scopes: %w[projecto])
+    avant = SemosAccount.wallet_of(@member).balance_cents
+    assert_no_difference -> { CarnetThank.count } do
+      post "/api/v1/my/notebooks/#{greffe.id}/thank", headers: { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s }
+    end
+    assert_response :forbidden
+    assert_equal "screen_only", body.dig("error", "code")
+    assert_equal avant, SemosAccount.wallet_of(@member).reload.balance_cents
+  end
+
   test "l'auteur qui lit son propre carnet n'a rien à remercier" do
     greffe = carnet!("La greffe pas à pas", authors: [ @member ])
     assert_equal({ "etat" => "sans_auteur", "compte" => nil }, lire("/api/v1/my/notebooks/#{greffe.id}")["merci"])

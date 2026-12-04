@@ -9,10 +9,13 @@ module Api
     #
     # Ouvrir la liseuse compte une lecture, comme la v1 (pas en prise
     # d'identité). Le merci (0,1 Semos vers les auteurs, `CarnetThank`) est
-    # refusé en prise d'identité (403 `impersonation_refused`), et quand il
+    # réservé à l'écran (403 `screen_only` pour un jeton Bearer), refusé en
+    # prise d'identité (403 `impersonation_refused`), et quand il
     # n'est pas possible (déjà fait, aucun auteur joignable) : 422 `refused`.
     class MyNotebooksController < BaseController
       before_action -> { require_scope!(:projecto) }
+      # Le merci fait sortir des Semos : un geste de l'écran seulement, jamais d'un jeton.
+      before_action :require_screen!, only: :thank
       before_action :load_carnets
       before_action :load_carnet, only: %i[show thank]
 

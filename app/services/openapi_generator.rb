@@ -1416,7 +1416,7 @@ class OpenapiGenerator
       } },
       "/my/notebooks/{id}/thank" => { "post" => {
         "summary" => "Thank the authors (v1 « Remercier Patrick »): 0.1 Semos from my wallet, shared between them, once per notebook. Returns notebook and message. " \
-                     "Same origin for a session. 403 impersonation_refused while impersonating; 422 refused when already thanked or nobody can receive Semos.",
+                     "Screen only (403 screen_only for a Bearer token: Semos leave the wallet). Same origin for a session. 403 impersonation_refused while impersonating; 422 refused when already thanked or nobody can receive Semos.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/member_home" => { "get" => {
