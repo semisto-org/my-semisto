@@ -82,6 +82,7 @@ import { MesHeures } from "../pages/MesHeures";
 import { MonActivite } from "../pages/MonActivite";
 import { Signets } from "../pages/Signets";
 import { Tout, ToutEcran } from "../pages/Tout";
+import { MesBoosts } from "../pages/MesBoosts";
 import { JetonsApi as CompteJetons, MotDePasse as CompteMotDePasse } from "../pages/compte/CompteSecurite";
 import { Langue as CompteLangue, Notifications as CompteNotifications, Preferences as ComptePreferences, Profil as CompteProfil } from "../pages/compte/Compte";
 import { Personnes as HubReglagesPersonnes } from "../pages/hub/Personnes";
@@ -210,6 +211,7 @@ export const routes = [
       { path: "bookmarks", element: <Signets /> },
       { path: "everything", element: <Tout /> },
       { path: "everything/:screen", element: <ToutEcran /> },
+      { path: "boosts", element: <MesBoosts /> },
       { path: "account", element: <CompteProfil /> },
       { path: "account/password", element: <CompteMotDePasse /> },
       { path: "account/language", element: <CompteLangue /> },

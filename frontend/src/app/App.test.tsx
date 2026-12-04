@@ -87,6 +87,7 @@ describe("App", () => {
         "Tout",
         "Signets",
         "Mon activité",
+        "Mes boosts",
         "Mon compte",
       ]);
       expect(within(feuille).getByRole("link", { name: "Signets" })).toHaveAttribute("href", "/bookmarks");
@@ -137,6 +138,7 @@ describe("App", () => {
         ["Tout", "/everything"],
         ["Signets", "/bookmarks"],
         ["Mon activité", "/my/activity"],
+        ["Mes boosts", "/boosts"],
         ["Mon compte", "/account"],
       ] as const) {
         fireEvent.click(plus);

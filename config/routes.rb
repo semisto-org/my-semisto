@@ -2764,6 +2764,9 @@ end
       # v2 : « Tout », le lanceur de la v1 « La totale » et ses quatre écrans.
       get "my/everything", to: "my_everything#index"
       get "my/everything/:screen", to: "my_everything#show", constraints: { screen: /messages|files|tasks|comments/ }
+      # v2 : « Mes boosts », ceux qu'on m'a donnés, et l'avis « toutes les 3 h ».
+      get "my/boosts", to: "my_boosts#show"
+      patch "my/boosts/notifications", to: "my_boosts#notifications"
       # v2 : « Pour toi », les notifications tous hubs.
       get "my/notifications", to: "my_notifications#index"
       # v2 : la recherche, tous hubs (même portée que l'écran v1, hub par hub).

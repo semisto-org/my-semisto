@@ -9,16 +9,6 @@ module Api
     class MyEverythingController < BaseController
       before_action -> { require_scope!(:projecto) }
 
-      # Les messages et les docs, fichiers, tâches qui ont leur page React s'y
-      # ouvrent ; le reste dans la v1, par la porte /ouvrir.
-      APP_PATHS = {
-        "Message" => "messages",
-        "Document" => "documents/document",
-        "Upload" => "documents/fichier",
-        "CloudLink" => "documents/lien",
-        "Todo" => "todos"
-      }.freeze
-
       # Les types dont l'extrait du corps se montre sous le titre.
       EXCERPT_TYPES = %w[Message InboxForward Comment Answer].freeze
 
@@ -86,8 +76,8 @@ module Api
       # Un commentaire mène à ce qu'il commente.
       def lien(recording)
         cible = recording.recordable_type.in?(%w[Comment Answer]) && recording.parent ? recording.parent : recording
-        segment = APP_PATHS[cible.recordable_type]
-        segment ? { app: "/projets/#{cible.bucket_id}/#{segment}/#{cible.id}" } : { v1: "/ouvrir/recording/#{cible.id}" }
+        app = LienV2.app_path(cible)
+        app ? { app: app } : { v1: "/ouvrir/recording/#{cible.id}" }
       end
 
       def type_label(recording)
