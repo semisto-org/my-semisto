@@ -83,23 +83,27 @@ function Contenu({ d }: { d: Donnees }) {
           d.resources.map((r) => (
             <div key={r.hub}>
               {d.several_hubs && <h3 className="m-0 mt-4 text-xs font-semibold uppercase tracking-wide text-loam-600">{r.hub}</h3>}
-              {r.folders.map((f, i) => (
-                <div key={f.title ?? `racine-${i}`}>
-                  {f.title &&
-                    (d.several_hubs ? (
-                      <h4 className="m-0 mt-4 text-xs font-semibold text-loam-600">{f.title}</h4>
-                    ) : (
-                      <h3 className="m-0 mt-4 text-xs font-semibold text-loam-600">{f.title}</h3>
-                    ))}
-                  <ul className="m-0 mt-2 grid list-none gap-2 p-0 sm:grid-cols-2">
-                    {f.items.map((item, j) => (
-                      <li key={item.id}>
-                        <Ressource r={item} couleur={COULEURS[j % COULEURS.length]!} />
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
+              {r.folders
+                .filter((f) => f.items.some((item) => item.href))
+                .map((f, i) => (
+                  <div key={f.title ?? `racine-${i}`}>
+                    {f.title &&
+                      (d.several_hubs ? (
+                        <h4 className="m-0 mt-4 text-xs font-semibold text-loam-600">{f.title}</h4>
+                      ) : (
+                        <h3 className="m-0 mt-4 text-xs font-semibold text-loam-600">{f.title}</h3>
+                      ))}
+                    <ul className="m-0 mt-2 grid list-none gap-2 p-0 sm:grid-cols-2">
+                      {f.items
+                        .filter((item) => item.href)
+                        .map((item, j) => (
+                          <li key={item.id}>
+                            <Ressource r={item} couleur={COULEURS[j % COULEURS.length]!} />
+                          </li>
+                        ))}
+                    </ul>
+                  </div>
+                ))}
             </div>
           ))
         )}
@@ -134,10 +138,9 @@ function Contenu({ d }: { d: Donnees }) {
 
 function Ressource({ r, couleur }: { r: RessourceFormateur; couleur: string }) {
   const fichier = r.kind === "file";
-  if (!r.href) return null;
   return (
     <a
-      href={r.href}
+      href={r.href ?? undefined}
       target={fichier ? undefined : "_blank"}
       rel={fichier ? undefined : "noopener"}
       className={`group flex min-h-11 items-center gap-3 rounded-lg border border-loam-200 bg-white px-3 py-2.5 no-underline transition hover:border-[#B01A19]/30 ${focus}`}

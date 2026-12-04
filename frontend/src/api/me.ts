@@ -15,6 +15,8 @@ export type Me = {
   grants: string[];
   // Une porte sur l'Espace Membre (l'interrupteur « Membre / Hub » de la v1).
   espace_membre: boolean;
+  // L'entrée « Espace formateur » (v1 `academy_trainer_only`) : j'anime une activité Academy.
+  espace_formateur?: boolean;
 };
 
 export const meQueryKey = ["me"] as const;
