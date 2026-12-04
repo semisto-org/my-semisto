@@ -161,9 +161,9 @@
 @media (max-width: 1023px) {
   .mh-scene .mh-scene__inner { padding-bottom: 1.5rem; min-height: 0; }
   .mh-scene .mh-sol { position: relative; height: auto; padding-bottom: 18px; }
-  .mh-scene .mh-sol svg { right: 0; left: 0; margin: 0 auto; width: 100%; opacity: .14; }
+  .mh-scene .mh-sol > svg { right: 0; left: 0; margin: 0 auto; width: 100%; opacity: .14; }
 }
-.mh-sol svg { position: absolute; right: 16%; top: 0; width: 520px; height: 84px; opacity: .4; pointer-events: none; }
+.mh-sol > svg { position: absolute; right: 16%; top: 0; width: 520px; height: 84px; opacity: .4; pointer-events: none; }
 .mh-sol__text { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 18px 1.25rem 0; font-size: 0.875rem; }
 @media (min-width: 1024px) { .mh-sol__text { padding: 24px 3rem 0; } }
 .mh-sol__label { font-size: 0.75rem; letter-spacing: .14em; text-transform: uppercase; color: #e2c999; font-weight: 700; }
