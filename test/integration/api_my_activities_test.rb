@@ -204,6 +204,24 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     assert_equal [], f["sessions"]
     assert f["documents_empty"]
     assert_equal [ "Camille Essai" ], f["participants"].map { _1["name"] }
+
+    # Défense en profondeur : les coordonnées des autres ne sortent jamais vers un jeton.
+    jeton = ApiToken.create!(user: @user, name: "projecto-#{SecureRandom.hex(3)}", scopes: %w[projecto])
+    get "/api/v1/my/activities/#{a.id}", headers: { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s }
+    assert_response :success
+    assert_nil body.dig("member_activity", "participants")
+  end
+
+  test "la fiche : le texte riche sort assaini" do
+    a = enroll(create_activity("Taille", Date.new(2026, 11, 1), Date.new(2026, 11, 1)))
+    e = add_session(a, "Les outils", Time.zone.local(2026, 11, 6, 9)).recordable
+    e.update!(notes: %(<p>Bonjour</p><script>alert(1)</script><a href="javascript:alert(2)">x</a><img src="x" onerror="alert(3)">),
+              meals_info: %(<p onclick="alert(4)">Repas</p>))
+    v = fiche(a)["featured"]
+    assert_includes v["notes_html"], "Bonjour"
+    assert_no_match(/<script|javascript:|onerror/, v["notes_html"])
+    assert_includes v.dig("practical", "meals_html"), "Repas"
+    assert_not_includes v.dig("practical", "meals_html"), "onclick"
   end
 
   test "la fiche : une activité d'un autre est introuvable ; le formateur seul est renvoyé vers sa page" do

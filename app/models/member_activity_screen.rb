@@ -21,10 +21,14 @@ class MemberActivityScreen
 
   attr_reader :member, :activity
 
-  def initialize(member, activity, impersonation: false, now: Time.current)
+  # `screen` : la requête vient de l'écran (cookie de session). Le
+  # trombinoscope (e-mails et téléphones d'autres personnes) ne sort que là,
+  # jamais vers un jeton Bearer.
+  def initialize(member, activity, impersonation: false, screen: true, now: Time.current)
     @member = member
     @activity = activity
     @impersonation = impersonation
+    @screen = screen
     @now = now
   end
 
@@ -151,7 +155,8 @@ class MemberActivityScreen
 
   def fallback(index) = t("my_semisto.academy.featured.session_fallback", n: index)
 
-  def rich(text) = text&.body.present? ? text.body.to_html : nil
+  # Le texte riche passé au même assainisseur qu'ActionText, jamais brut.
+  def rich(text) = text&.body.present? ? H.sanitize_action_text_content(text.body).to_s : nil
 
   # `_practical_infos` : le lieu de l'activité et celui de la session, les
   # repas, l'hébergement, le sac. Rien du tout quand aucun bloc n'est rempli.
@@ -191,9 +196,10 @@ class MemberActivityScreen
     }
   end
 
-  # Le trombinoscope (ISC-275) : absent tant que l'activité ne le partage pas.
+  # Le trombinoscope (ISC-275) : absent tant que l'activité ne le partage pas,
+  # et toujours pour un jeton (défense en profondeur : il reste à l'écran).
   def participants
-    return nil unless activity.share_participant_directory
+    return nil unless @screen && activity.share_participant_directory
     MySemisto::ActivityParticipants.for(activity).map { |p| { name: p.name, email: p.email, phone: p.phone } }
   end
 end

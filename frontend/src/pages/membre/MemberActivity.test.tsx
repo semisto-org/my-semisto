@@ -64,7 +64,7 @@ const FICHE: FicheActivite = {
       pill: { key: "next", label: "Prochaine" },
       documents: [doc(2, "Fiche taille")],
     },
-    { ...corps, id: 3, index: 3, topic: "Récolter", dates: "20 nov. 2026", state: "cancelled", pill: { key: "cancelled", label: "Annulée" } },
+    { ...corps, id: 3, index: 3, topic: "Session 3", dates: "20 nov. 2026", state: "cancelled", pill: { key: "cancelled", label: "Annulée" } },
   ],
   general_documents: [doc(1, "Programme")],
   documents_empty: false,
@@ -154,7 +154,13 @@ describe("La fiche d'une activité", () => {
     expect(lignes.map((l) => l.querySelector("summary")?.textContent)).toEqual([
       "1Session 1 : Les outils1 nov. 2026Passée",
       "2Session 2 : Tailler les groseilliers6 nov. 2026Prochaine",
-      "3Session 3 : Récolter20 nov. 2026Annulée",
+      "3Session 320 nov. 2026Annulée",
+    ]);
+    // Le sujet de chaque ligne est un titre de niveau 3 ; le libellé de repli ne se répète pas.
+    expect(lignes.map((l) => l.querySelector("summary h3")?.textContent)).toEqual([
+      "Session 1 : Les outils",
+      "Session 2 : Tailler les groseilliers",
+      "Session 3",
     ]);
     // Repliée, la ligne garde ses documents pour qui la déplie.
     expect(within(lignes[1]!).getByRole("link", { name: "Télécharger Fiche taille", hidden: true })).toBeTruthy();
@@ -164,6 +170,8 @@ describe("La fiche d'une activité", () => {
     const participant = screen.getByTestId("activite-participant");
     expect(within(participant).getByRole("link", { name: "camille@exemple.org" }).getAttribute("href")).toBe("mailto:camille@exemple.org");
     expect(participant.textContent).toContain("Téléphone non renseigné");
+    // Des cibles de 44 px sur téléphone.
+    expect(within(participant).getByRole("link", { name: "camille@exemple.org" }).className).toContain("min-h-11");
 
     expect(screen.getByTestId("activite-v1").getAttribute("href")).toBe("/my/academy/7");
     expect(document.body.textContent).not.toMatch(/formation/i);
@@ -249,7 +257,8 @@ describe("La fiche d'une activité", () => {
   it("une activité qui ne m'est pas accessible est introuvable", async () => {
     stub(404);
     renderPage();
-    expect(await screen.findByRole("heading", { level: 1, name: /introuvable/i })).toBeTruthy();
+    await attendreFocus("heading", { level: 1, name: "Page introuvable" });
+    expect(screen.getByRole("link", { name: "Retour à l'accueil" }).className).toContain("min-h-11");
   });
 
   it("un échec garde « Réessayer » monté pendant le nouvel essai, et le focus dessus", async () => {

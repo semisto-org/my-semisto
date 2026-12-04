@@ -21,7 +21,7 @@ module Api
       end
 
       def show
-        render json: { member_activity: MemberActivityScreen.new(@member, @activity, impersonation: impersonation?).as_json }
+        render json: { member_activity: screen_for(@activity).as_json }
       end
 
       # L'avis d'un·e inscrit·e sur une session commencée (`SessionFeedbacksController#create`) :
@@ -37,10 +37,14 @@ module Api
           code = { unprocessable_entity: :unprocessable_content }.fetch(result.status, result.status)
           return render_error(feedback_error_code(result.message), code, message: result.message)
         end
-        render json: { member_activity: MemberActivityScreen.new(@member, @activity, impersonation: impersonation?).as_json, notice: result.message }, status: :created
+        render json: { member_activity: screen_for(@activity).as_json, notice: result.message }, status: :created
       end
 
       private
+
+      def screen_for(activity)
+        MemberActivityScreen.new(@member, activity, impersonation: impersonation?, screen: @current_api_token.is_a?(SessionApiToken))
+      end
 
       def load_activity
         member = Current.user.member
