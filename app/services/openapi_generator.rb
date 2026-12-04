@@ -65,7 +65,7 @@ class OpenapiGenerator
         "get" => {
           "summary" => "Identity of the token bearer: hubs and role per hub, interface grants, " \
                        "and the token's effective scopes (carried ∩ bearer's real rights). " \
-                       "`name` is the FULL name (« Prénom Nom »); `first_name` and `last_name` sit beside it."
+                       "`name` is the FULL name (« Prénom Nom »); `first_name` and `last_name` sit beside it. `espace_membre`: the person has a way into the member space (association member, garden holder or invited intern), like the v1 « Membre / Hub » switch."
         }
       },
       "/recordings" => {
@@ -1426,6 +1426,18 @@ class OpenapiGenerator
                      "annees [{annee, tampons [stamp]}] (newest first), activites (show « Voir mes activités »)}. " \
                      "A stamp is {cle, pole (academy|heroes), titre, date, annee, plante, inclinaison, a_cueillir, lien or null}."
       } },
+      "/my/directory" => { "get" => {
+        "summary" => "The member directory (v1 /my/directory): members who opted in (visible_in_directory, with an email), all hubs, by name. " \
+                     "Association members only (403 not_a_member, except while impersonating); 404 no_member without a member record. " \
+                     "directory {stats {membres, communes}, invitation_annuaire, moi {id, commune, position [lat, lng] or null}, " \
+                     "populaires [{libelle, nombre, cle}] (the ten most carried skills), membres [card]}. A card is {id, nom, lettre (A-Z or #), ville, " \
+                     "commune (the last part of the city: the map shows the commune, never the address), bio (plain text), competences [], couleur, initiales, avatar_url, position [lat, lng] or null}."
+      } },
+      "/my/directory/{id}" => { "get" => {
+        "summary" => "A member's directory record (v1 /my/directory/:id): the card plus bio_html, email, telephone, tel, linkedin, " \
+                     "activites [{id, nom, dates, couleur}] (Academy activities the member took part in), semos (I can send them Semos). 404 when not in the directory.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/activity" => { "get" => {
         "summary" => "« Mon activité », as the v1 screen reads it (#742): MY events in the current hub, project access honoured " \
                      "(Event.visible_to), slices of #{MonActivite::PAGE_LIMIT}, consecutive creations folded into a batch. " \
@@ -1438,6 +1450,25 @@ class OpenapiGenerator
           { "name" => "cursor_at", "in" => "query", "schema" => { "type" => "string", "format" => "date-time" } },
           { "name" => "cursor_id", "in" => "query", "schema" => { "type" => "integer" } },
           { "name" => "after_day", "in" => "query", "schema" => { "type" => "string", "format" => "date" } }
+        ]
+      } },
+      "/my/everything" => { "get" => {
+        "summary" => "« Tout », the launcher of the v1 « La totale » (#772): the four screens (messages, files, tasks, comments) " \
+                     "with their title and subtitle. Requires projecto. Read only. everything {screens [{key, title, subtitle}]}."
+      } },
+      "/my/everything/{screen}" => { "get" => {
+        "summary" => "One « Tout » screen, as the v1 /everything/{screen} reads it: up to #{LaTotale::PER_GROUP_LIMIT} items of the current hub " \
+                     "visible to me (Recording.visible_to), newest first, optionally only one person's (person_id, a person of the hub; " \
+                     "anyone else is ignored). messages = Message + InboxForward, files = Document + Upload + CloudLink, " \
+                     "tasks = Todo + Card, comments = Comment + Answer. Requires projecto. Read only. everything_screen {key, title, subtitle, " \
+                     "limit, person_id, people [{id, name}], items [{id, type, type_label, title, project {id, name}, holder, creator {id, name}, " \
+                     "created_at, completed (tasks only), excerpt (messages and comments), lien {app|v1}, and as the v1 row shows: " \
+                     "tasks and cards assignees [{id, name}], due_on, comments_count, subtasks {total, done} or null; " \
+                     "messages category, comments_count}]}. A to-do opens in the app only inside a project's todoset, " \
+                     "otherwise (a card's subtask, a retro action) in v1.",
+        "parameters" => [
+          { "name" => "screen", "in" => "path", "required" => true, "schema" => { "type" => "string", "enum" => LaTotale::KEYS } },
+          { "name" => "person_id", "in" => "query", "schema" => { "type" => "integer" } }
         ]
       } },
       "/my/projects/{project_id}/reporting/design" => { "get" => {

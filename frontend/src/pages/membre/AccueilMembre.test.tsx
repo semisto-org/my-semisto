@@ -28,7 +28,7 @@ const visage = (id: number, nom: string, extra: Partial<Visage> = {}): Visage =>
   initiales: nom.slice(0, 2).toUpperCase(),
   couleur: "#5b5781",
   avatar_url: null,
-  lien: `/my/directory/${id}`,
+  lien: `/app/member/directory/${id}`,
   ...extra,
 });
 

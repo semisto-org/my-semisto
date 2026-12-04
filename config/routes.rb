@@ -2700,6 +2700,8 @@ end
       post "my/member_home/directory_join", to: "my_member_homes#join_directory"
       post "my/member_home/directory_snooze", to: "my_member_homes#snooze_directory_invite"
       get "my/herbarium", to: "my_herbaria#show"
+      get "my/directory", to: "my_directory#index"
+      get "my/directory/:id", to: "my_directory#show", constraints: { id: /\d+/ }
       get "my/semos/wallet", to: "my_semos#show"
       get "my/semos/wallet/entries", to: "my_semos#entries"
       # v2 : « Envoyer des Semos ». L'envoi est un geste de l'écran (`require_screen!`).
@@ -2785,6 +2787,10 @@ end
       get "my/timesheets/export", to: "my_timesheets_reports#export"
       get "my/timesheets/form", to: "my_timesheets_reports#form"
       get "my/activity", to: "my_activity#show"
+      # v2 : « Tout », le lanceur de la v1 « La totale » et ses quatre écrans.
+      get "my/everything", to: "my_everything#index"
+      # Un écran inconnu répond un 404 JSON (le contrôleur), pas la page HTML du routeur.
+      get "my/everything/:screen", to: "my_everything#show"
       # v2 : « Pour toi », les notifications tous hubs.
       get "my/notifications", to: "my_notifications#index"
       # v2 : la recherche, tous hubs (même portée que l'écran v1, hub par hub).

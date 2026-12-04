@@ -127,7 +127,7 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
     assert_includes noms, "Léa"
     assert_empty noms & %w[Ancien Discret]
     assert_equal "Namur", d["nouveaux"].find { _1["nom"] == "Léa" }["ville"]
-    assert_equal "/my/directory/#{lea.id}", d["nouveaux"].find { _1["nom"] == "Léa" }["lien"]
+    assert_equal "/app/member/directory/#{lea.id}", d["nouveaux"].find { _1["nom"] == "Léa" }["lien"]
   end
 
   test "un merci entre deux autres membres : du destinataire, seulement son prénom, même hors de l'annuaire" do
@@ -139,7 +139,7 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
     MissionThank.create!(mission: mission, from_member: lea, to_member: discret, note: "Merci pour les greffons.")
     merci = lire["mercis"].sole
     assert_equal({ "prenom" => "Sacha" }, merci["a"], "ni nom complet, ni photo, ni lien vers une fiche absente de l'annuaire")
-    assert_equal "/my/directory/#{lea.id}", merci["de"]["lien"]
+    assert_equal "/app/member/directory/#{lea.id}", merci["de"]["lien"]
 
     discret.update!(visible_in_directory: false)
     lea.update!(visible_in_directory: false)

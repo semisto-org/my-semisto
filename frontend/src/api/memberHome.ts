@@ -98,7 +98,8 @@ export function useAccueilMembre() {
   });
 }
 
-// « M'ajouter à l'annuaire » ou « Plus tard » : la réponse est l'accueil relu.
+// « M'ajouter à l'annuaire » ou « Plus tard » (depuis l'accueil ou l'annuaire) :
+// la réponse est l'accueil relu.
 export function useInvitationAnnuaire(onFait?: (geste: "join" | "snooze") => void) {
   const client = useQueryClient();
   return useMutation({
@@ -107,6 +108,8 @@ export function useInvitationAnnuaire(onFait?: (geste: "join" | "snooze") => voi
     onSuccess: (accueil, geste) => {
       onFait?.(geste);
       client.setQueryData(cle, accueil);
+      // L'annuaire, lui, se relit : m'y voilà, ou son invitation se tait.
+      void client.invalidateQueries({ queryKey: ["my-directory"] });
     },
   });
 }
