@@ -97,7 +97,14 @@ fr:
       page_creee: Page créée.
       page_modifiee: Page enregistrée.
       lu: Merci, c'est noté.
+      chapitre_supprime: Chapitre supprimé. Un admin peut le récupérer depuis la corbeille du Playbook.
+      page_supprimee: Page supprimée. Un admin peut la récupérer depuis la corbeille du Playbook.
+      restaure: "« %{titre} » est restauré."
+      deplace: Ordre enregistré.
+      coauteur_inconnu: Choisis une personne de l'équipe du hub.
+      date_illisible: Donne la date de révision au format jour, mois, année.
     impersonation_refused: "Tu regardes My Semisto à la place de quelqu'un : confirme ta lecture en ton nom propre."
+    impersonation_refused_ecriture: "Tu regardes My Semisto à la place de quelqu'un : écris le Playbook en ton nom propre."
   search:
     types:
       playbook_chapter: Chapitre du Playbook

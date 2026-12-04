@@ -60,7 +60,8 @@ class EventRegistrationsScreen
       status_label: reason ? I18n.t("event_registrations.section.closed.#{reason}") : I18n.t("event_registrations.section.open"),
       can_toggle: !reason.in?(%i[cancelled over]),
       public_url: @public_url.call(@form.token),
-      edit_url: URLS.edit_schedule_entry_registration_form_path(@recording),
+      # L'éditeur React (`/app/events/:id/registration-form`), dans le hub de l'événement.
+      edit_url: "/app/events/#{@recording.id}/registration-form?hub=#{@recording.bucket.hub_id}",
       phone_shown: @form.phone_shown?,
       fields: @form.fields.map { |f| { id: f["id"], label: f["label"] } }
     }

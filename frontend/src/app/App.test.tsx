@@ -80,6 +80,7 @@ describe("App", () => {
         "Recherche",
         "Agenda",
         "Mes notes",
+        "Playbook",
         "Outils d'équipe",
         "Academy",
         "Contacts",

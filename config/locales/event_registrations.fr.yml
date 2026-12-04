@@ -85,6 +85,10 @@ fr:
       practical_info_placeholder: "Quoi apporter, comment se garer, le repas…"
       enabled: "Inscriptions ouvertes au public"
       save: "Enregistrer"
+      label_missing: "Écris la question de ce champ."
+      options_missing: "Ajoute au moins une option, une par ligne."
+      fields_invalid: "Le formulaire n'est pas enregistré : corrige les champs signalés."
+      impersonation_refused: "En prise d'identité, le formulaire se lit mais ne s'enregistre pas au nom de la personne."
 
   event_registrations:
     answer_yes: "Oui"
