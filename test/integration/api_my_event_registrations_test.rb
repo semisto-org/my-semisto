@@ -207,6 +207,32 @@ class ApiMyEventRegistrationsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "un membre du hub qui ne fait que LIRE le projet (invite_only) : 404 sur la page, l'export et chaque geste" do
+    lecteur = users(:two)
+    assert lecteur.memberships.exists?(hub: @hub)
+    refute @projet.writable_by?(lecteur)
+    assert Recording.openable_by(lecteur, @hub).exists?(@event.id), "le banc suppose un projet lisible"
+    sign_in_as lecteur
+    post switch_hub_path(@hub)
+    get chemin("/registrations")
+    assert_response :not_found
+    get chemin("/registrations/export")
+    assert_response :not_found
+    ecrire(:patch, "/registrations/#{@alice.id}/attendance", { status: "present" })
+    assert_response :not_found
+    ecrire(:delete, "/registrations/#{@alice.id}")
+    assert_response :not_found
+    ecrire(:post, "/registrations/thank", { subject: "Merci", body: "Texte" })
+    assert_response :not_found
+    ecrire(:patch, "/registration_form", { enabled: false })
+    assert_response :not_found
+    ecrire(:post, "/registration_form")
+    assert_response :not_found
+    refute @alice.reload.checked_in?
+    refute @alice.cancelled?
+    assert @form.reload.enabled?
+  end
+
   test "un jeton sans projecto est refusé" do
     jeton = ApiToken.create!(user: @moi, hub: @hub, name: "fin", scopes: [ "financio" ])
     get chemin("/registrations"), headers: { "Authorization" => "Bearer #{jeton.raw_token}" }

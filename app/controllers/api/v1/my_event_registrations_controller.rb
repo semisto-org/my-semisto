@@ -12,8 +12,9 @@ module Api
     #   open_form  — ouvrir les inscriptions (crée le formulaire au besoin) ;
     #   toggle     — fermer ou rouvrir le formulaire (`enabled`, valeur VOULUE).
     #
-    # Même garde que la v1 : l'événement doit s'OUVRIR dans le hub courant
-    # (`openable_recordings`, X-Hub-Id), l'outil Calendrier allumé ; sinon 404.
+    # Même garde que la v1 : l'événement doit s'ouvrir dans le hub courant
+    # (`openable_recordings`, X-Hub-Id), l'outil Calendrier allumé, ET la
+    # personne doit écrire dans son projet (un lecteur seul : 404).
     # En prise d'identité, la page se lit mais aucun geste ne se fait au nom de
     # la personne (403 `impersonation_refused`). Le remerciement envoie des
     # e-mails : geste de l'écran seulement (403 `screen_only` pour un jeton),
@@ -101,6 +102,9 @@ module Api
 
         @recording = openable_recordings.where(recordable_type: "ScheduleEntry").find(params[:id].to_s[/\A\d+\z/])
         raise ActiveRecord::RecordNotFound if Tool.disabled_kinds_for(Current.hub).include?(@recording.tool_kind)
+        # Les inscrit·es (e-mails, téléphones, réponses) et leurs gestes sont à
+        # qui ÉCRIT dans le projet ; un simple lecteur (ISC-1071) reçoit 404.
+        raise ActiveRecord::RecordNotFound unless @recording.bucket.writable_by?(Current.user)
       end
 
       def load_form

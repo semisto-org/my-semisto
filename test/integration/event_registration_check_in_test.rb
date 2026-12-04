@@ -128,4 +128,52 @@ class EventRegistrationCheckInTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=event-registrations-check-in][href=?]", "/app/events/#{@recording.id}/registrations?hub=#{@recording.bucket.hub_id}", 1
     assert_select "[data-testid=event-registrations-csv]", 1
   end
+
+  test "un membre du hub qui ne fait que LIRE le projet : ni la section, ni le menu, et 404 sur chaque porte" do
+    @project.update!(access: "invite_only")
+    lecteur = users(:two)
+    refute @project.writable_by?(lecteur)
+    sign_in_as lecteur
+    post switch_hub_path(@hub)
+    get schedule_entry_path(@recording)
+    assert_response :success
+    assert_select "[data-testid=event-registrations]", 0
+    assert_select "[data-testid=event-registration-configure]", 0
+    assert_no_match "marie@example.org", response.body
+
+    get schedule_entry_registrations_path(@recording)
+    assert_response :not_found
+    get schedule_entry_registrations_path(@recording, format: :csv)
+    assert_response :not_found
+    patch check_in_schedule_entry_registration_path(@recording, @marie, status: "present")
+    assert_response :not_found
+    delete schedule_entry_registration_path(@recording, @marie)
+    assert_response :not_found
+    post thank_schedule_entry_registrations_path(@recording), params: { subject: "Merci", body: "Texte" }
+    assert_response :not_found
+    get edit_schedule_entry_registration_form_path(@recording)
+    assert_response :not_found
+    patch schedule_entry_registration_form_path(@recording, enabled: false)
+    assert_response :not_found
+    post schedule_entry_registration_form_path(@recording)
+    assert_response :not_found
+    refute @marie.reload.checked_in?
+    refute @marie.cancelled?
+    assert @form.reload.enabled?
+  end
+
+  test "le CSV neutralise les formules, garde les téléphones « +32 … »" do
+    @form.update!(phone_requirement: "optional")
+    @form.registrations.create!(first_name: "=HYPERLINK(1)", last_name: "+SUM(A1)", email: "formule@example.org",
+                                phone: "+32 470 12 34 56", answers: { "f_repas123" => "Végé" })
+    reg = @form.registrations.create!(first_name: "-2+3", last_name: "@cmd", email: "tab@example.org", phone: "+32 2 123 45 67")
+    reg.update_columns(answers: { "f_repas123" => "\t=1+1" })
+    get schedule_entry_registrations_path(@recording, format: :csv)
+    lignes = CSV.parse(response.body.delete_prefix("\uFEFF"), col_sep: ";")
+    formule = lignes.find { _1[2] == "formule@example.org" }
+    assert_equal [ "'=HYPERLINK(1)", "'+SUM(A1)" ], formule[0, 2]
+    assert_equal "+32 470 12 34 56", formule[3]
+    tab = lignes.find { _1[2] == "tab@example.org" }
+    assert_equal [ "'-2+3", "'@cmd", "+32 2 123 45 67", "'\t=1+1" ], tab.values_at(0, 1, 3, 4)
+  end
 end

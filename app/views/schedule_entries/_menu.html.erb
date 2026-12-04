@@ -28,10 +28,12 @@
 
   <%# 2026-11-27 (Michael) — l'inscription publique (chantiers participatifs,
       journées bénévoles) : l'ouvrir, puis la configurer. %>
-  <% if entry.registration_form %>
+  <%# Seulement à qui écrit dans le projet : un lecteur ne voit pas les inscrit·es. %>
+  <% inscriptions_permises = recording.bucket.writable_by?(Current.user) %>
+  <% if inscriptions_permises && entry.registration_form %>
     <%= link_to t("event_registration_forms.menu.configure"), edit_schedule_entry_registration_form_path(recording), role: "menuitem",
           class: overflow_menu_item_class, data: { testid: "event-registration-configure" } %>
-  <% elsif !entry.cancelled? %>
+  <% elsif inscriptions_permises && !entry.cancelled? %>
     <%= button_to t("event_registration_forms.menu.open"), schedule_entry_registration_form_path(recording), method: :post,
           role: "menuitem", class: overflow_menu_item_class,
           form: { class: "block", data: { testid: "event-registration-open-form" } },

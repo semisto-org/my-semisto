@@ -482,7 +482,7 @@
       événements — réunion ou non, organisateur ou non. %>
   <%# 2026-11-27 (Michael) — l'INSCRIPTION PUBLIQUE, rendue seulement quand un
       formulaire a été ouvert (menu ··· « Ouvrir les inscriptions publiques »). %>
-  <% if (registration_form = @entry.registration_form) %>
+  <% if (registration_form = @entry.registration_form) && @recording.bucket.writable_by?(Current.user) %>
     <%= render "schedule_entries/registrations/section", form: registration_form, recording: @recording %>
   <% end %>
 
