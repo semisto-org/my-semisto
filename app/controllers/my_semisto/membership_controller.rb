@@ -27,6 +27,12 @@ module MySemisto
     # à la prochaine AG. Email de confirmation au demandeur + notification aux admins
     # du hub. Jamais deux demandes en attente.
     def request_effectif
+      # Une candidature à l'AG est un geste de la personne : pas en prise
+      # d'identité (comme l'API v2).
+      if impersonating?
+        return redirect_to my_semisto_membership_path, alert: t("my_semisto.membership.impersonation_refused")
+      end
+
       enrollment = current_member.member_enrollments.associatives.find(params[:enrollment_id])
       _request, notice = EffectifRequest.submit!(enrollment, motivation: params[:motivation])
       redirect_to my_semisto_membership_path, notice: notice

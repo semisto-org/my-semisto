@@ -126,6 +126,28 @@ class MySemistoMembershipTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "en prise d'identité, la demande « devenir effectif » est refusée, comme en v2" do
+    admin = users(:one)
+    InterfaceGrant.create!(user: admin, interface: "contacto", hub: @hub)
+    contact = @hub.contacts.create!(kind: "person", first_name: "Alix", last_name: "Adhérente", email: @member.email, member: @member)
+    sign_in_as admin
+    post switch_hub_path(@hub)
+    post impersonate_contacto_contact_path(contact)
+    token = Rack::Utils.parse_query(URI(response.location).query)["token"]
+    get "/my/auth/verify", params: { token: token }
+    get "/my/membership"
+    assert_response :success
+
+    assert_no_difference -> { EffectifRequest.count } do
+      assert_no_enqueued_emails do
+        post "/my/membership/full-member-request", params: { enrollment_id: @enrollment.id, motivation: "À sa place." }
+      end
+    end
+    assert_redirected_to "/my/membership"
+    follow_redirect!
+    assert_match I18n.t("my_semisto.membership.impersonation_refused"), CGI.unescapeHTML(response.body)
+  end
+
   test "l'enrollment d'un autre membre est introuvable" do
     autre = MemberEnrollment.create!(member: Member.create!(email: "autre@example.com", name: "Autre", locale: "fr"),
       hub: @hub, status: "active", joined_on: Date.current)

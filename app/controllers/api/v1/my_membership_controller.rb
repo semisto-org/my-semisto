@@ -25,7 +25,9 @@ module Api
       end
 
       def full_member_request
-        return render_error("impersonation_refused", :forbidden) if Current.impersonation.present?
+        if Current.impersonation.present?
+          return render_error("impersonation_refused", :forbidden, message: I18n.t("my_semisto.membership.impersonation_refused"))
+        end
         motivation = params[:motivation]
         return render_error("invalid", :unprocessable_content) unless motivation.nil? || motivation.is_a?(String)
 
@@ -35,7 +37,7 @@ module Api
         _request, notice = EffectifRequest.submit!(enrollment, motivation: motivation)
         render json: { member_membership: screen, notice: notice }
       rescue EffectifRequest::Refused => e
-        render_error(e.code, :unprocessable_content, message: e.message)
+        render_error(e.code, :unprocessable_content, message: e.message, **(e.field ? { fields: { e.field => [ e.message ] } } : {}))
       end
 
       private

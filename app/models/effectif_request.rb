@@ -3,24 +3,28 @@
 # décision epic n°6). Patron référentiel hub-scopé (PAS un recordable, hors API).
 class EffectifRequest < ApplicationRecord
   STATUSES = %w[pending accepted declined].freeze
+  MOTIVATION_MAX = 2000
 
   belongs_to :hub
   belongs_to :member_enrollment
   scope_regime :hub # ISC-204
 
   validates :status, inclusion: { in: STATUSES }
+  validates :motivation, length: { maximum: MOTIVATION_MAX }
   # Jamais deux demandes en attente pour la même adhésion (règle epic).
   validates :member_enrollment_id, uniqueness: { conditions: -> { where(status: "pending") }, if: :pending? }
 
   scope :pending, -> { where(status: "pending") }
 
   # Une demande refusée avant d'être enregistrée : `code` dit pourquoi
-  # (`already_effectif`, `request_pending`), `message` le dit à la personne.
+  # (`already_effectif`, `request_pending`, `invalid`), `message` le dit à la
+  # personne, `field` nomme le champ fautif quand il y en a un.
   class Refused < StandardError
-    attr_reader :code
+    attr_reader :code, :field
 
-    def initialize(code, message)
+    def initialize(code, message, field: nil)
       @code = code
+      @field = field
       super(message)
     end
   end
@@ -35,7 +39,12 @@ class EffectifRequest < ApplicationRecord
       raise Refused.new("request_pending", I18n.t("my_semisto.membership.request_already_pending"))
     end
 
-    request = enrollment.effectif_requests.create!(hub: enrollment.hub, motivation: motivation.to_s.strip.presence)
+    motivation = motivation.to_s.strip.presence
+    if motivation && motivation.length > MOTIVATION_MAX
+      raise Refused.new("invalid", I18n.t("my_semisto.membership.motivation_too_long", max: MOTIVATION_MAX), field: "motivation")
+    end
+
+    request = enrollment.effectif_requests.create!(hub: enrollment.hub, motivation: motivation)
     MembershipMailer.effectif_request_confirmation(request).deliver_later
     enrollment.hub.memberships.where(role: "admin").includes(:user).find_each do |membership|
       MembershipMailer.effectif_request_admin_alert(request, membership.user).deliver_later

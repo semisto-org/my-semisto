@@ -106,6 +106,18 @@ class ApiMyMembershipTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
   end
 
+  test "une motivation de plus de 2000 caractères est refusée au champ, rien n'est enregistré" do
+    assert_no_difference -> { EffectifRequest.count } do
+      demander enrollment_id: @enrollment.id, motivation: "x" * (EffectifRequest::MOTIVATION_MAX + 1)
+    end
+    assert_response :unprocessable_content
+    assert_equal "invalid", body.dig("error", "code")
+    assert_equal [ I18n.t("my_semisto.membership.motivation_too_long", max: 2000) ], body.dig("error", "fields", "motivation")
+
+    demander enrollment_id: @enrollment.id, motivation: "x" * EffectifRequest::MOTIVATION_MAX
+    assert_response :success
+  end
+
   test "un effectif : statut, effectif depuis, pas de demande ; les AG de ses périodes seulement" do
     couverte = @hub.general_assemblies.create!(held_on: Date.new(2026, 9, 12), title: "AG couverte")
     @hub.general_assemblies.create!(held_on: Date.new(2025, 6, 14), title: "AG hors période")
@@ -144,6 +156,7 @@ class ApiMyMembershipTest < ActionDispatch::IntegrationTest
     demander enrollment_id: cible.member.member_enrollments.sole.id
     assert_response :forbidden
     assert_equal "impersonation_refused", body.dig("error", "code")
+    assert_equal I18n.t("my_semisto.membership.impersonation_refused"), body.dig("error", "message")
 
     reset!
     sans = User.create!(full_name: "Noa Inconnue", email_address: "noa@exemple.org", password: "password123noa")

@@ -1565,7 +1565,8 @@ class OpenapiGenerator
         "summary" => "Ask to become a full member (membre effectif), decided at the next general assembly: {enrollment_id, motivation (optional)}. " \
                      "Sends the confirmation e-mail and alerts the hub's admins, as v1. Screen only (403 screen_only for a Bearer token); " \
                      "403 impersonation_refused while impersonating; 404 not_found for an enrollment that is not mine; 422 already_effectif " \
-                     "or request_pending, with message. Answers {member_membership, notice}.",
+                     "or request_pending, with message; 422 invalid with fields.motivation beyond #{EffectifRequest::MOTIVATION_MAX} characters. " \
+                     "Answers {member_membership, notice}.",
         "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "required" => [ "enrollment_id" ], "properties" => {
           "enrollment_id" => { "type" => "integer" }, "motivation" => { "type" => "string" }
         } } } } }

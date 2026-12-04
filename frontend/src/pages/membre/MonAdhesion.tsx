@@ -1,10 +1,10 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { ApiError } from "../../api/client";
-import { useFullMemberRequest, useMemberMembership, type Adhesion, type Assemblee } from "../../api/memberMembership";
+import { MOTIVATION_MAX, useFullMemberRequest, useMemberMembership, type Adhesion, type Assemblee } from "../../api/memberMembership";
 import { useAnnouncer } from "../../lib/announce";
 import { Echec, echecInitial } from "../../ui/Echec";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
-import { Avis, EnteteProfil, boutonPlein, champ, focus, messageDe, refusMembre } from "./ProfilCommun";
+import { Avis, EnteteProfil, boutonPlein, champ, erreursDe, focus, messageDe, refusMembre } from "./ProfilCommun";
 
 // « Mon adhésion », le troisième onglet de « Mon profil » (Espace Membre v2),
 // d'après la v1 /my/membership (`my_semisto/membership/show`) : pour chaque
@@ -37,7 +37,7 @@ export function MonAdhesion() {
         <>
           <p className="m-0 text-sm text-loam-600">Ton adhésion à Semisto et les Assemblées Générales de l'association.</p>
           {m.enrollments.map((e) => (
-            <CarteAdhesion key={e.id} e={e} peutDemander={m.can_request} />
+            <CarteAdhesion key={e.id} e={e} peutDemander={m.can_request} plusieurs={m.enrollments.length > 1} />
           ))}
           {m.assemblies.length > 0 && <Assemblees liste={m.assemblies} />}
         </>
@@ -59,7 +59,7 @@ function Pastille({ children, ton }: { children: string; ton: "vert" | "prune" }
   );
 }
 
-function CarteAdhesion({ e, peutDemander }: { e: Adhesion; peutDemander: boolean }) {
+function CarteAdhesion({ e, peutDemander, plusieurs }: { e: Adhesion; peutDemander: boolean; plusieurs: boolean }) {
   const titre = useId();
   return (
     <section className={carte} aria-labelledby={titre} data-testid="membership-card">
@@ -73,7 +73,7 @@ function CarteAdhesion({ e, peutDemander }: { e: Adhesion; peutDemander: boolean
         </span>
         <div className="min-w-0">
           <h2 id={titre} className="m-0 font-display text-xl text-[#1B4332]">
-            Mon adhésion
+            Mon adhésion{plusieurs && e.hub ? ` · ${e.hub}` : ""}
           </h2>
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
             <Pastille ton={e.type === "effectif" ? "vert" : "prune"}>{e.type_label}</Pastille>
@@ -122,13 +122,28 @@ function DevenirEffectif({ e, demande, peutDemander }: { e: Adhesion; demande: {
   const [motivation, setMotivation] = useState("");
   const [annonce, annoncer] = useAnnouncer();
   const [refus, setRefus] = useState<{ texte: string; n: number } | null>(null);
+  // Le refus de la motivation est porté par son champ, qui prend le focus.
+  const [erreurMotivation, setErreurMotivation] = useState<{ texte: string; n: number } | null>(null);
   const bouton = useRef<HTMLButtonElement>(null);
+  const champMotivation = useRef<HTMLTextAreaElement>(null);
+  const enAttente = useRef<HTMLParagraphElement>(null);
+  const [rendreAttente, setRendreAttente] = useState(0);
   const id = useId();
 
   // Un refus prend le focus de son bouton, pour qu'on l'entende et qu'on puisse réessayer.
   useEffect(() => {
     if (refus) bouton.current?.focus();
   }, [refus]);
+  useEffect(() => {
+    if (erreurMotivation) champMotivation.current?.focus();
+  }, [erreurMotivation]);
+  // Demande envoyée, ou qui existait déjà : le formulaire laisse place à la
+  // demande en attente, qui reçoit le focus (sinon il tomberait sur la page).
+  useEffect(() => {
+    if (!demande.pending || !rendreAttente) return;
+    setRendreAttente(0);
+    enAttente.current?.focus();
+  }, [demande.pending, rendreAttente]);
 
   const demander = (ev: FormEvent) => {
     ev.preventDefault();
@@ -137,8 +152,27 @@ function DevenirEffectif({ e, demande, peutDemander }: { e: Adhesion; demande: {
     envoyer.mutate(
       { enrollment_id: e.id, motivation },
       {
-        onSuccess: (r) => annoncer(r.notice),
-        onError: (x) => setRefus((v) => ({ texte: messageDe(x, "Ta demande n'a pas pu être envoyée. Réessaie dans un instant."), n: (v?.n ?? 0) + 1 })),
+        onSuccess: (r) => {
+          setErreurMotivation(null);
+          setRendreAttente((n) => n + 1);
+          annoncer(r.notice);
+        },
+        onError: (x) => {
+          const texte = messageDe(x, "Ta demande n'a pas pu être envoyée. Réessaie dans un instant.");
+          const champMotif = erreursDe(x).motivation;
+          const code = x instanceof ApiError ? x.code : null;
+          if (champMotif) {
+            setErreurMotivation((v) => ({ texte: champMotif, n: (v?.n ?? 0) + 1 }));
+            annoncer(`Ta demande n'est pas envoyée : ${champMotif.charAt(0).toLowerCase()}${champMotif.slice(1)}`);
+          } else if (code === "request_pending" || code === "already_effectif") {
+            // L'adhésion se relit (le crochet s'en charge) : l'avis le dit, hors du formulaire qui s'en va.
+            setRendreAttente((n) => n + 1);
+            annoncer(texte);
+          } else {
+            setErreurMotivation(null);
+            setRefus((v) => ({ texte, n: (v?.n ?? 0) + 1 }));
+          }
+        },
       },
     );
   };
@@ -151,7 +185,7 @@ function DevenirEffectif({ e, demande, peutDemander }: { e: Adhesion; demande: {
         sont invitées à le devenir.
       </p>
       {demande.pending ? (
-        <p className="m-0 mt-3 flex items-start gap-1.5 text-sm font-medium text-[#2D6A4F]" data-testid="effectif-pending">
+        <p ref={enAttente} tabIndex={-1} className="m-0 mt-3 flex items-start gap-1.5 text-sm font-medium text-[#2D6A4F] focus:outline-none" data-testid="effectif-pending">
           <svg aria-hidden="true" className="mt-0.5 flex-none" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
             <circle cx="12" cy="12" r="9" />
             <path d="M12 7v5l3 2" />
@@ -165,13 +199,26 @@ function DevenirEffectif({ e, demande, peutDemander }: { e: Adhesion; demande: {
               Ta motivation (facultatif)
             </label>
             <textarea
+              ref={champMotivation}
               id={`${id}-motivation`}
               rows={2}
               value={motivation}
+              maxLength={MOTIVATION_MAX}
               onChange={(ev) => setMotivation(ev.target.value)}
               placeholder="Un mot pour l'AG : pourquoi as-tu envie de t'impliquer ?"
-              className={`${champ} border-loam-900/15`}
+              aria-describedby={erreurMotivation ? `${id}-compte ${id}-erreur` : `${id}-compte`}
+              aria-invalid={erreurMotivation ? true : undefined}
+              className={`${champ} ${erreurMotivation ? "border-danger-700" : "border-loam-900/15"}`}
+              data-testid="effectif-motivation"
             />
+            <p id={`${id}-compte`} className="m-0 mt-1.5 text-xs text-loam-600">
+              {motivation.length} / {MOTIVATION_MAX} caractères
+            </p>
+            {erreurMotivation && (
+              <p id={`${id}-erreur`} className="m-0 mt-1.5 text-sm font-semibold text-danger-700" data-testid="effectif-motivation-erreur">
+                {erreurMotivation.texte}
+              </p>
+            )}
           </div>
           {refus && (
             <p key={refus.n} role="alert" className="m-0 text-sm font-semibold text-danger-700" data-testid="effectif-request-error">
