@@ -5,7 +5,7 @@ require "test_helper"
 # - le fil est celui de la personne, dans le hub de X-Hub-Id, lu avec MES
 #   droits : un projet sur invitation où je n'entre pas n'en montre rien ;
 # - mêmes journées, phrases, filtre `q` et curseur que « Mon activité » ;
-# - une personne d'un autre hub : 404.
+# - une personne d'un autre hub, ou qui n'est pas humaine (v1 `hub_people`) : 404.
 class ApiPersonActivitiesTest < ActionDispatch::IntegrationTest
   setup do
     travel_to Time.zone.now.change(hour: 12)
@@ -72,6 +72,13 @@ class ApiPersonActivitiesTest < ActionDispatch::IntegrationTest
     etranger = User.create!(email_address: "ailleurs-activite@exemple.org", password: "secret123!", first_name: "Ailleurs")
     Membership.create!(user: etranger, hub: hubs(:catalunya))
     get "/api/v1/people/#{etranger.id}/activity", headers: { "X-Hub-Id" => @hub.id.to_s }
+    assert_response :not_found
+  end
+
+  test "comme la v1 (hub_people), seules les personnes humaines du hub : un agent répond 404" do
+    nova = User.create!(email_address: "nova-activite@exemple.org", full_name: "Nova", kind: "ai", password: SecureRandom.hex(16))
+    Membership.create!(user: nova, hub: @hub)
+    get "/api/v1/people/#{nova.id}/activity", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :not_found
   end
 end

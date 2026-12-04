@@ -1271,7 +1271,7 @@ class OpenapiGenerator
         "summary" => "What a member of the current hub did recently (v1 reports#person_activity), read with my rights " \
                      "(Event.visible_to), in the shape of /my/activity: jours, suite (cursor), plus person {id, name, " \
                      "display_name, me}. q filters by item title or project name; cursor_at, cursor_id, after_day continue. " \
-                     "404 for someone outside the hub.",
+                     "404 for someone outside the hub or not human (an agent such as Nova), like v1 hub_people.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
                           { "name" => "cursor_at", "in" => "query", "required" => false, "schema" => { "type" => "string" } },

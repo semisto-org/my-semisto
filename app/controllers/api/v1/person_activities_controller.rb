@@ -13,7 +13,7 @@ module Api
       before_action -> { require_scope!(:projecto) }
 
       def show
-        person = Current.hub.users.find(params[:id])
+        person = Current.hub.users.where(kind: "human").find(params[:id])
         q = params[:q].to_s.strip
         evenements = after_event_cursor(MonActivite.evenements(Current.user, Current.hub, q: q, actor: person))
                        .limit(MonActivite::PAGE_LIMIT).to_a
