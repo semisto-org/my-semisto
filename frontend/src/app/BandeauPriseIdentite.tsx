@@ -20,14 +20,19 @@ export function BandeauPriseIdentite({ prise }: { prise: NonNullable<Me["imperso
   const [erreur, setErreur, erreurN] = useAlertText();
   const reduire = useRef<HTMLButtonElement>(null);
   const languette = useRef<HTMLButtonElement>(null);
-  // Après une bascule, le focus suit le bouton qui remplace celui qu'on vient d'utiliser.
-  const [suivre, setSuivre] = useState(false);
+  // Après une bascule, le focus suit le bouton qui remplace celui qu'on vient
+  // d'utiliser. On attend l'état que le serveur a rendu (`collapsed`) : la
+  // relecture de /me arrive aux composants par le notifyManager de TanStack,
+  // en différé, si bien que le rappel de la mutation peut passer AVANT le
+  // rendu replié. Poser le focus à ce moment-là le donnait à « Réduire »,
+  // aussitôt démonté, et le focus tombait sur BODY.
+  const [attendu, setAttendu] = useState<boolean | null>(null);
 
   useEffect(() => {
-    if (!suivre) return;
-    setSuivre(false);
+    if (attendu === null || prise.collapsed !== attendu) return;
+    setAttendu(null);
     (prise.collapsed ? languette : reduire).current?.focus();
-  }, [prise.collapsed, suivre]);
+  }, [prise.collapsed, attendu]);
 
   const sortir = () => {
     if (quitter.isPending) return;
@@ -43,7 +48,7 @@ export function BandeauPriseIdentite({ prise }: { prise: NonNullable<Me["imperso
   const replier = () => {
     if (basculer.isPending) return;
     setErreur(null);
-    basculer.mutate(undefined, { onSuccess: () => setSuivre(true) });
+    basculer.mutate(undefined, { onSuccess: (r) => setAttendu(r.collapsed) });
   };
 
   if (prise.collapsed) {
