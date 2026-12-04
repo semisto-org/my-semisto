@@ -71,12 +71,13 @@ class FichePersonneV2Test < ApplicationSystemTestCase
       visit "/app/projets/#{@projet.id}/personnes"
       # La liste entière d'abord : un nom saisi pendant qu'elle se compose peut être remplacé sous le clic.
       assert_selector "[data-testid=person-name]", count: 10, wait: ATTENTE_SERVEUR
-      nom = find("[data-testid=person-name]", text: "Zoé7")
       hauteur = page.evaluate_script("document.querySelector('[data-testid=person-name]').getBoundingClientRect().height")
       assert_operator hauteur, :>=, 44, "le nom n'est pas une cible de 44 px (#{hauteur})"
-      page.execute_script("arguments[0].scrollIntoView({ block: 'center' })", nom)
+      sur_le_noeud_vivant!("amener la dernière personne au milieu de l'écran") do
+        page.execute_script("arguments[0].scrollIntoView({ block: 'center' })", find("[data-testid=person-name]", text: "Zoé7"))
+      end
       assert_operator page.evaluate_script("window.scrollY"), :>, 0, "la page n'a pas défilé"
-      nom.click
+      js_click("[data-testid=person-name]", text: "Zoé7")
       assert_selector "[data-testid=person-card]", text: @dernier.full_name, wait: ATTENTE_SERVEUR
       etat = page.evaluate_script("(() => { const r = document.querySelector('[data-testid=person-card]').getBoundingClientRect(); return [r.left, r.right, document.documentElement.scrollWidth, document.documentElement.clientWidth].join(' ') })()")
       assert_not deborde?, "la fiche ouverte fait déborder la page défilée à 320 px (#{etat})"
