@@ -39,7 +39,7 @@ const ESPACE_MEMBRE: Entry = { label: "Espace membre", icon: "espaceMembre", to:
 
 // « Mon compte » : l'écran v2 « Compte et réglages ».
 const COMPTE: Entry = { label: "Mon compte", icon: "compte", to: "/account" };
-// « Tout », mes signets et mon activité du hub : en v1, deux tiroirs de la barre du bas
+// « Tout », mes signets, mon activité et mes boosts du hub : en v1, deux tiroirs de la barre du bas
 // et le menu « Mon compte » ; ici, la feuille « Plus », à côté du compte.
 const PERSONNELLES: Entry[] = [
   // « Tout » : le lanceur de la v1 « La totale » (messages, fichiers, tâches,
@@ -48,6 +48,8 @@ const PERSONNELLES: Entry[] = [
   { label: "Signets", icon: "signets", to: "/bookmarks" },
   { label: "Mes brouillons", icon: "brouillons", to: "/brouillons" },
   { label: "Mon activité", icon: "activite", to: "/my/activity" },
+  // « Mes boosts » : ceux qu'on m'a donnés (en v1, le menu « Mon compte »).
+  { label: "Mes boosts", icon: "boosts", to: "/boosts" },
 ];
 
 // La barre mobile garde quatre entrées et « Plus » : cinq cibles de 44 px

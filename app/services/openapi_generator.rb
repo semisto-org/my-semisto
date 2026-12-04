@@ -1463,6 +1463,19 @@ class OpenapiGenerator
           { "name" => "person_id", "in" => "query", "schema" => { "type" => "integer" } }
         ]
       } },
+      "/my/boosts" => { "get" => {
+        "summary" => "« Mes boosts », as the v1 /boosts reads it (ISC-188, #1040): the boosts OTHERS gave on what I created in the " \
+                     "current hub (my visible recordings, my chat lines, my ping messages), newest day first, one card per boosted item. " \
+                     "Requires projecto. Read only. my_boosts {notify (the « every 3 hours » setting), days [{date, label, cards [{key, " \
+                     "type_label, title, excerpt, lien {app|v1} or null (trashed), boosts [{id, content, booster {id, name}, created_at}]}]}]}."
+      } },
+      "/my/boosts/notifications" => { "patch" => {
+        "summary" => "Turns the « notify me of new boosts every 3 hours » setting on or off (ISC-189). Never real time: at most one " \
+                     "notice per 3-hour window. Requires projecto. my_boosts_notifications {enabled}.",
+        "requestBody" => { "content" => { "application/json" => { "schema" => {
+          "type" => "object", "required" => [ "enabled" ], "properties" => { "enabled" => { "type" => "boolean" } }
+        } } } }
+      } },
       "/my/projects/{project_id}/reporting/design" => { "get" => {
         "summary" => "The report of a DESIGN project, as the v1 Reporting tab shows it (Financio::ProjectReport, amounts excl. VAT). " \
                      "Resolved in the project's own hub (one of mine) with v1's rule, readable_in_hub; 404 for any other kind of project, " \

@@ -180,6 +180,7 @@ describe("Tout", () => {
     expect(bouton).toBeInTheDocument();
     expect(document.activeElement).toBe(bouton);
     expect(screen.getByRole("alert")).toHaveTextContent("Impossible de charger cette liste.");
+    expect(within(screen.getByRole("alert")).queryByRole("button")).toBeNull();
   });
 
   it("le fil d'Ariane « Tout » est une cible d'au moins 44 px dans les deux sens", async () => {
