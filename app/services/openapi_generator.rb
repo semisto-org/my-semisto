@@ -65,7 +65,7 @@ class OpenapiGenerator
         "get" => {
           "summary" => "Identity of the token bearer: hubs and role per hub, interface grants, " \
                        "and the token's effective scopes (carried ∩ bearer's real rights). " \
-                       "`name` is the FULL name (« Prénom Nom »); `first_name` and `last_name` sit beside it."
+                       "`name` is the FULL name (« Prénom Nom »); `first_name` and `last_name` sit beside it. `espace_membre`: the person has a way into the member space (association member, garden holder or invited intern), like the v1 « Membre / Hub » switch."
         }
       },
       "/recordings" => {
@@ -1436,6 +1436,18 @@ class OpenapiGenerator
       "/my/member_home/directory_snooze" => { "post" => {
         "summary" => "Silence the directory invitation for a month (v1 /my/directory/snooze). Returns member_home. Same origin for a session. 403 impersonation_refused while impersonating."
       } },
+      "/my/directory" => { "get" => {
+        "summary" => "The member directory (v1 /my/directory): members who opted in (visible_in_directory, with an email), all hubs, by name. " \
+                     "Association members only (403 not_a_member, except while impersonating); 404 no_member without a member record. " \
+                     "directory {stats {membres, communes}, invitation_annuaire, moi {id, commune, position [lat, lng] or null}, " \
+                     "populaires [{libelle, nombre, cle}] (the ten most carried skills), membres [card]}. A card is {id, nom, lettre (A-Z or #), ville, " \
+                     "commune (the last part of the city: the map shows the commune, never the address), bio (plain text), competences [], couleur, initiales, avatar_url, position [lat, lng] or null}."
+      } },
+      "/my/directory/{id}" => { "get" => {
+        "summary" => "A member's directory record (v1 /my/directory/:id): the card plus bio_html, email, telephone, tel, linkedin, " \
+                     "activites [{id, nom, dates, couleur}] (Academy activities the member took part in), semos (I can send them Semos). 404 when not in the directory.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/activity" => { "get" => {
         "summary" => "« Mon activité », as the v1 screen reads it (#742): MY events in the current hub, project access honoured " \
                      "(Event.visible_to), slices of #{MonActivite::PAGE_LIMIT}, consecutive creations folded into a batch. " \
@@ -1468,6 +1480,19 @@ class OpenapiGenerator
           { "name" => "screen", "in" => "path", "required" => true, "schema" => { "type" => "string", "enum" => LaTotale::KEYS } },
           { "name" => "person_id", "in" => "query", "schema" => { "type" => "integer" } }
         ]
+      } },
+      "/my/boosts" => { "get" => {
+        "summary" => "« Mes boosts », as the v1 /boosts reads it (ISC-188, #1040): the boosts OTHERS gave on what I created in the " \
+                     "current hub (my visible recordings, my chat lines, my ping messages), newest day first, one card per boosted item. " \
+                     "Requires projecto. Read only. my_boosts {notify (the « every 3 hours » setting), days [{date, label, cards [{key, " \
+                     "type_label, title, excerpt, lien {app|v1} or null (trashed), boosts [{id, content, booster {id, name}, created_at}]}]}]}."
+      } },
+      "/my/boosts/notifications" => { "patch" => {
+        "summary" => "Turns the « notify me of new boosts every 3 hours » setting on or off (ISC-189). Never real time: at most one " \
+                     "notice per 3-hour window. Requires projecto. my_boosts_notifications {enabled}.",
+        "requestBody" => { "content" => { "application/json" => { "schema" => {
+          "type" => "object", "required" => [ "enabled" ], "properties" => { "enabled" => { "type" => "boolean" } }
+        } } } }
       } },
       "/my/projects/{project_id}/reporting/design" => { "get" => {
         "summary" => "The report of a DESIGN project, as the v1 Reporting tab shows it (Financio::ProjectReport, amounts excl. VAT). " \

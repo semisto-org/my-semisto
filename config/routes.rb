@@ -2703,6 +2703,8 @@ end
       get "my/member_home", to: "my_member_homes#show"
       post "my/member_home/directory_join", to: "my_member_homes#join_directory"
       post "my/member_home/directory_snooze", to: "my_member_homes#snooze_directory_invite"
+      get "my/directory", to: "my_directory#index"
+      get "my/directory/:id", to: "my_directory#show", constraints: { id: /\d+/ }
       get "my/semos/wallet", to: "my_semos#show"
       get "my/semos/wallet/entries", to: "my_semos#entries"
       # v2 : « Envoyer des Semos ». L'envoi est un geste de l'écran (`require_screen!`).
@@ -2792,6 +2794,9 @@ end
       get "my/everything", to: "my_everything#index"
       # Un écran inconnu répond un 404 JSON (le contrôleur), pas la page HTML du routeur.
       get "my/everything/:screen", to: "my_everything#show"
+      # v2 : « Mes boosts », ceux qu'on m'a donnés, et l'avis « toutes les 3 h ».
+      get "my/boosts", to: "my_boosts#show"
+      patch "my/boosts/notifications", to: "my_boosts#notifications"
       # v2 : « Pour toi », les notifications tous hubs.
       get "my/notifications", to: "my_notifications#index"
       # v2 : la recherche, tous hubs (même portée que l'écran v1, hub par hub).

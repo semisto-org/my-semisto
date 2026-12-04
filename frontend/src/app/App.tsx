@@ -82,6 +82,7 @@ import { MesHeures } from "../pages/MesHeures";
 import { MonActivite } from "../pages/MonActivite";
 import { Signets } from "../pages/Signets";
 import { Tout, ToutEcran } from "../pages/Tout";
+import { MesBoosts } from "../pages/MesBoosts";
 import { JetonsApi as CompteJetons, MotDePasse as CompteMotDePasse } from "../pages/compte/CompteSecurite";
 import { Langue as CompteLangue, Notifications as CompteNotifications, Preferences as ComptePreferences, Profil as CompteProfil } from "../pages/compte/Compte";
 import { Personnes as HubReglagesPersonnes } from "../pages/hub/Personnes";
@@ -151,6 +152,8 @@ import { MesSemos } from "../pages/semos/MesSemos";
 import { AccueilMembre } from "../pages/membre/AccueilMembre";
 import { Carnets } from "../pages/membre/Carnets";
 import { CarnetLiseuse } from "../pages/membre/CarnetLiseuse";
+import { Annuaire } from "../pages/membre/Annuaire";
+import { FicheMembre } from "../pages/membre/FicheMembre";
 import { EnBref as FinancesEnBref } from "../pages/finances/EnBref";
 import { NouvelleDepensePrevue } from "../pages/finances/NouvelleDepensePrevue";
 import { Pieces as FinancesPieces } from "../pages/finances/Pieces";
@@ -216,6 +219,7 @@ export const routes = [
       { path: "bookmarks", element: <Signets /> },
       { path: "everything", element: <Tout /> },
       { path: "everything/:screen", element: <ToutEcran /> },
+      { path: "boosts", element: <MesBoosts /> },
       { path: "brouillons", element: <MesBrouillons /> },
       { path: "account", element: <CompteProfil /> },
       { path: "account/password", element: <CompteMotDePasse /> },
@@ -226,6 +230,7 @@ export const routes = [
       { path: "member", element: <AccueilMembre /> },
       { path: "member/notebooks", element: <Carnets /> },
       { path: "member/notebooks/:id", element: <CarnetLiseuse /> },
+      { path: "member/directory", element: <Annuaire />, children: [{ path: ":id", element: <FicheMembre /> }] },
       { path: "semos", element: <MesSemos /> },
       { path: "semos/send", element: <SendSemos /> },
       { path: "recherche", element: <Recherche /> },

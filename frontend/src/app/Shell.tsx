@@ -33,9 +33,13 @@ const FINANCES: Entry = { label: "Finances", icon: "finances", to: "/finances" }
 // Contacts, de même, à qui a la lentille `contacto` dans ce hub.
 const CONTACTS: Entry = { label: "Contacts", icon: "contacts", to: "/contacts" };
 
+// « Espace membre » : comme l'interrupteur « Membre / Hub » du bas de la barre
+// v1, seulement pour qui a une porte sur le portail membre (`me.espace_membre`).
+const ESPACE_MEMBRE: Entry = { label: "Espace membre", icon: "espaceMembre", to: "/member" };
+
 // « Mon compte » : l'écran v2 « Compte et réglages ».
 const COMPTE: Entry = { label: "Mon compte", icon: "compte", to: "/account" };
-// « Tout », mes signets et mon activité du hub : en v1, deux tiroirs de la barre du bas
+// « Tout », mes signets, mon activité et mes boosts du hub : en v1, deux tiroirs de la barre du bas
 // et le menu « Mon compte » ; ici, la feuille « Plus », à côté du compte.
 const PERSONNELLES: Entry[] = [
   // « Tout » : le lanceur de la v1 « La totale » (messages, fichiers, tâches,
@@ -44,6 +48,8 @@ const PERSONNELLES: Entry[] = [
   { label: "Signets", icon: "signets", to: "/bookmarks" },
   { label: "Mes brouillons", icon: "brouillons", to: "/brouillons" },
   { label: "Mon activité", icon: "activite", to: "/my/activity" },
+  // « Mes boosts » : ceux qu'on m'a donnés (en v1, le menu « Mon compte »).
+  { label: "Mes boosts", icon: "boosts", to: "/boosts" },
 ];
 
 // La barre mobile garde quatre entrées et « Plus » : cinq cibles de 44 px
@@ -104,9 +110,25 @@ export function Shell() {
             </a>
           ),
         )}
+        {/* L'Espace membre, en bas comme l'interrupteur de la v1, juste au-dessus de l'avatar. */}
+        {me.data?.espace_membre && (
+          <NavLink
+            to="/member"
+            className={({ isActive }) => `${itemClass} mt-auto ${isActive ? actif : ""}`}
+            aria-label={ESPACE_MEMBRE.label}
+            title={ESPACE_MEMBRE.label}
+          >
+            <Icon name={ESPACE_MEMBRE.icon} />
+          </NavLink>
+        )}
         {/* L'avatar mène à « Compte et réglages », comme le menu perso de la v1. */}
         {me.data && (
-          <NavLink to="/account" className={({ isActive }) => `${itemClass} mt-auto ${isActive ? actif : ""}`} aria-label="Compte et réglages" title="Compte et réglages">
+          <NavLink
+            to="/account"
+            className={({ isActive }) => `${itemClass} ${me.data.espace_membre ? "" : "mt-auto"} ${isActive ? actif : ""}`}
+            aria-label="Compte et réglages"
+            title="Compte et réglages"
+          >
             <Avatar name={me.data.name} />
           </NavLink>
         )}
@@ -137,7 +159,10 @@ export function Shell() {
             </NavLink>
           ) : null,
         )}
-        <MenuPlus entrees={[...entrees.filter((e) => !estPrimaire(e)), ...PERSONNELLES, COMPTE]} actif={actif} />
+        <MenuPlus
+          entrees={[...entrees.filter((e) => !estPrimaire(e)), ...PERSONNELLES, ...(me.data?.espace_membre ? [ESPACE_MEMBRE] : []), COMPTE]}
+          actif={actif}
+        />
       </nav>
 
       <AnnonceEcritEntree barre={barre} />

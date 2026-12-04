@@ -236,7 +236,7 @@ class AccueilMembre
       couleur: my_semisto_avatar_color(m),
       avatar_url: m.avatar_image.attached? ? Rails.application.routes.url_helpers.rails_blob_path(m.avatar_image, only_path: true) : nil,
       # La fiche n'existe que pour un membre de l'annuaire (la v1 répond 404).
-      lien: m.visible_in_directory? ? "/my/directory/#{m.id}" : nil
+      lien: m.visible_in_directory? ? "/app/member/directory/#{m.id}" : nil
     }
   end
 end
