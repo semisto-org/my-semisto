@@ -8,9 +8,10 @@ import { attendreFocus } from "../../test/attentes";
 import { repondreSommaireVide } from "../../test/sommaireVide";
 
 // PDF.js n'a rien à dessiner dans jsdom : la liseuse est éprouvée par la sonde Playwright.
+const pdf = vi.hoisted(() => ({ ouvrir: () => new Promise<never>(() => {}) as Promise<unknown> }));
 vi.mock("../../../../vendor/javascript/pdfjs.js", () => ({
   GlobalWorkerOptions: { workerSrc: "" },
-  getDocument: () => ({ promise: new Promise(() => {}) }),
+  getDocument: () => ({ promise: pdf.ouvrir() }),
 }));
 vi.mock("../../../../vendor/javascript/pdfjs.worker.js?url", () => ({ default: "/worker.js" }));
 
@@ -123,6 +124,17 @@ describe("Carnets de l'Espace Membre", () => {
     expect(p.getByTestId("my-proposal-note").textContent).toBe("Le mot du comité : « Ajoute des photos. »");
     expect(p.getByTestId("my-proposal-steps").querySelector("[aria-current=step]")?.textContent).toBe("Document·");
     expect(p.getByRole("link", { name: /^Ouvrir ma proposition\s*« Les champignons »$/ }).getAttribute("href")).toBe("/my/notebooks#proposition-9");
+  });
+
+  it("un titre d'un seul long mot passe à la ligne au lieu de déborder", async () => {
+    const long = "Agroforesterietransfrontalièreetsylvopastoralismedesforêtscomestibles";
+    stub({ "/my/notebooks": { status: 200, body: { notebooks: { ...CARNETS, carnets: [{ ...CARNETS.carnets[1]!, titre: long }], propositions: [] } } } });
+    renderPage("/member/notebooks");
+    const lien = await screen.findByRole("link", { name: long });
+    expect(lien.className).toContain("min-w-0");
+    expect(lien.className).toContain("max-w-full");
+    expect(lien.firstElementChild?.className).toContain("[overflow-wrap:anywhere]");
+    expect(screen.getByTestId("carnet-title").className).toContain("[overflow-wrap:anywhere]");
   });
 
   it("aucun carnet en ligne : la liste le dit ; un admin voit « Gérer les carnets »", async () => {
@@ -250,6 +262,23 @@ describe("Carnets de l'Espace Membre", () => {
     renderPage("/member/notebooks/7");
     await attendreFocus("heading", { level: 1, name: "La greffe pas à pas" });
     expect(screen.queryByTestId("carnet-thanks")).toBeNull();
+  });
+
+  it("un PDF qui ne s'ouvre pas se dit, avec « Réessayer » qui relance l'ouverture", async () => {
+    const tentatives: number[] = [];
+    pdf.ouvrir = () => {
+      tentatives.push(1);
+      return Promise.reject(new Error("réseau"));
+    };
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    stub({ "/my/notebooks/7": { status: 200, body: { notebook: liseuse({ etat: "sans_auteur", compte: null }) } } });
+    renderPage("/member/notebooks/7");
+    fireEvent.click(await screen.findByTestId("carnet-reader-retry"));
+    await waitFor(() => expect(tentatives.length).toBe(2));
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Pages du carnet" }).getAttribute("tabindex")).toBe("0");
+    expect(screen.getByRole("button", { name: "Agrandir les pages" })).toBeTruthy();
+    pdf.ouvrir = () => new Promise<never>(() => {});
   });
 
   it("un carnet hors de portée répond « introuvable »", async () => {

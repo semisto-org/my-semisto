@@ -150,11 +150,14 @@ function CarteDeCarnet({ c }: { c: CarteCarnet }) {
         </Link>
         <div className="min-w-0">
           <h2
-            className="m-0 break-words text-xl font-medium leading-snug text-[var(--mh-prune-ink)] [font-family:var(--font-display)]"
+            className="m-0 break-words text-xl font-medium leading-snug [overflow-wrap:anywhere] text-[var(--mh-prune-ink)] [font-family:var(--font-display)]"
             data-testid="carnet-title"
           >
-            <Link to={lien} className="inline-flex min-h-11 items-center hover:underline focus-visible:outline-2 focus-visible:outline-brand-600">
-              {c.titre}
+            <Link
+              to={lien}
+              className="inline-flex min-h-11 min-w-0 max-w-full items-center hover:underline focus-visible:outline-2 focus-visible:outline-brand-600"
+            >
+              <span className="min-w-0 [overflow-wrap:anywhere]">{c.titre}</span>
             </Link>
           </h2>
           {c.auteurs && (
@@ -179,7 +182,7 @@ function CarteDeCarnet({ c }: { c: CarteCarnet }) {
 function PropositionDuMembre({ p }: { p: Proposition }) {
   return (
     <li className="min-w-0 rounded-2xl border border-loam-900/10 bg-white p-5" data-testid="my-proposal" data-stage={p.etape}>
-      <p className="m-0 break-words font-semibold text-loam-800">{p.titre}</p>
+      <p className="m-0 break-words font-semibold text-loam-800 [overflow-wrap:anywhere]">{p.titre}</p>
       <p className="m-0 mt-0.5 text-sm text-loam-600" data-testid="my-proposal-state">
         {p.etat}
       </p>

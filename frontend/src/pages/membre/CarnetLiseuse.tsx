@@ -77,7 +77,7 @@ export function CarnetLiseuse() {
         <h1
           ref={titre}
           tabIndex={-1}
-          className="m-0 break-words text-3xl font-medium text-[var(--mh-prune-ink)] [font-family:var(--font-display)] focus:outline-none"
+          className="m-0 break-words text-3xl font-medium [overflow-wrap:anywhere] text-[var(--mh-prune-ink)] [font-family:var(--font-display)] focus:outline-none"
           data-testid="carnet-reader-title"
         >
           {c.titre}
@@ -93,11 +93,14 @@ export function CarnetLiseuse() {
 
 function PagesDuCarnet({ url, titre }: { url: string; titre: string }) {
   const pages = useRef<HTMLDivElement>(null);
+  const observateur = useRef<IntersectionObserver | null>(null);
   const [doc, setDoc] = useState<Document | null>(null);
   const [etat, setEtat] = useState<"ouverture" | "pret" | "erreur">("ouverture");
+  const [essai, setEssai] = useState(0);
   const [zoom, setZoom] = useState(1);
+  const zoomCourant = useRef(zoom);
 
-  // Le document, une fois : PDF.js et son worker à la première ouverture.
+  // Le document : PDF.js et son worker à la première ouverture, puis à chaque « Réessayer ».
   useEffect(() => {
     let vivant = true;
     let ouvert: Document | null = null;
@@ -121,7 +124,7 @@ function PagesDuCarnet({ url, titre }: { url: string; titre: string }) {
       vivant = false;
       void ouvert?.destroy();
     };
-  }, [url]);
+  }, [url, essai]);
 
   // Une place par page, à la bonne taille, puis le dessin à l'approche de l'écran.
   useEffect(() => {
@@ -129,9 +132,6 @@ function PagesDuCarnet({ url, titre }: { url: string; titre: string }) {
     if (!doc || !boite) return;
     let vivant = true;
     boite.replaceChildren();
-    const observateur = new IntersectionObserver((entrees) => entrees.filter((e) => e.isIntersecting).forEach((e) => void dessiner(e.target as HTMLElement)), {
-      rootMargin: "800px 0px",
-    });
     const dessiner = async (place: HTMLElement) => {
       if (place.dataset.drawn) return;
       place.dataset.drawn = "1";
@@ -146,31 +146,64 @@ function PagesDuCarnet({ url, titre }: { url: string; titre: string }) {
       const ctx = toile.getContext("2d");
       if (ctx) await page.render({ canvasContext: ctx, viewport: vue }).promise;
     };
+    const obs = new IntersectionObserver((entrees) => entrees.filter((e) => e.isIntersecting).forEach((e) => void dessiner(e.target as HTMLElement)), {
+      rootMargin: "800px 0px",
+    });
+    observateur.current = obs;
     void (async () => {
       const largeur = boite.clientWidth || 800;
       for (let n = 1; n <= doc.numPages; n++) {
         const page = await doc.getPage(n);
         if (!vivant) return;
         const base = page.getViewport({ scale: 1 });
-        const ajuste = Math.min(largeur / base.width, 1.6) * zoom;
         const place = document.createElement("div");
         place.className = "carnet-page";
         place.dataset.page = String(n);
-        place.dataset.scale = String(ajuste);
+        place.dataset.largeur = String(base.width);
+        place.dataset.ajuste = String(Math.min(largeur / base.width, 1.6));
         place.style.aspectRatio = `${base.width} / ${base.height}`;
-        place.style.width = `${base.width * ajuste}px`;
-        place.style.maxWidth = zoom <= 1 ? "100%" : "none";
+        poser(place, zoomCourant.current);
         place.setAttribute("role", "img");
         place.setAttribute("aria-label", `Page ${n} sur ${doc.numPages}`);
         boite.appendChild(place);
-        observateur.observe(place);
+        obs.observe(place);
       }
     })();
     return () => {
       vivant = false;
-      observateur.disconnect();
+      obs.disconnect();
+      observateur.current = null;
     };
-  }, [doc, zoom]);
+  }, [doc]);
+
+  // Le zoom ne reconstruit rien : les pages changent de taille, leurs dessins
+  // sont refaits à l'approche, et la page qui était au milieu de l'écran y reste.
+  useEffect(() => {
+    if (zoomCourant.current === zoom) return;
+    zoomCourant.current = zoom;
+    const boite = pages.current;
+    const obs = observateur.current;
+    if (!boite || !obs) return;
+    const places = [...boite.querySelectorAll<HTMLElement>(".carnet-page")];
+    if (!places.length) return;
+    const milieu = window.innerHeight / 2;
+    const ancre =
+      places.find((p) => {
+        const r = p.getBoundingClientRect();
+        return r.top <= milieu && r.bottom >= milieu;
+      }) ?? places.reduce((a, b) => (Math.abs(b.getBoundingClientRect().top - milieu) < Math.abs(a.getBoundingClientRect().top - milieu) ? b : a));
+    const avant = ancre.getBoundingClientRect();
+    const fraction = Math.min(1, Math.max(0, (milieu - avant.top) / (avant.height || 1)));
+    places.forEach((p) => {
+      poser(p, zoom);
+      p.querySelector("canvas")?.remove();
+      delete p.dataset.drawn;
+      obs.unobserve(p);
+      obs.observe(p);
+    });
+    const apres = ancre.getBoundingClientRect();
+    window.scrollBy(0, apres.top + fraction * apres.height - milieu);
+  }, [zoom]);
 
   const changer = (pas: number) => setZoom((z) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z + pas)));
 
@@ -180,7 +213,7 @@ function PagesDuCarnet({ url, titre }: { url: string; titre: string }) {
         <button
           type="button"
           className={rond}
-          aria-label="Réduire"
+          aria-label="Réduire les pages"
           aria-disabled={zoom <= ZOOM_MIN || undefined}
           onClick={() => changer(-PAS)}
           data-testid="carnet-zoom-out"
@@ -193,7 +226,7 @@ function PagesDuCarnet({ url, titre }: { url: string; titre: string }) {
         <button
           type="button"
           className={rond}
-          aria-label="Agrandir"
+          aria-label="Agrandir les pages"
           aria-disabled={zoom >= ZOOM_MAX || undefined}
           onClick={() => changer(PAS)}
           data-testid="carnet-zoom-in"
@@ -201,14 +234,46 @@ function PagesDuCarnet({ url, titre }: { url: string; titre: string }) {
           +
         </button>
       </div>
-      {etat !== "pret" && (
-        <p className="py-10 text-center text-sm text-loam-600" role={etat === "erreur" ? "alert" : "status"} data-testid="carnet-reader-status">
-          {etat === "erreur" ? "Le carnet n'a pas pu s'ouvrir. Recharge la page ; si ça persiste, préviens l'équipe." : "Ouverture du carnet…"}
+      {etat === "ouverture" && (
+        <p className="py-10 text-center text-sm text-loam-600" role="status" data-testid="carnet-reader-status">
+          Ouverture du carnet…
         </p>
       )}
-      <div ref={pages} className="carnet-pages flex flex-col gap-4 overflow-x-auto pb-10" data-testid="carnet-pages" />
+      {etat === "erreur" && (
+        <div role="alert" className="flex flex-col items-center gap-3 py-10 text-center text-sm text-loam-700" data-testid="carnet-reader-status">
+          <p className="m-0">Le carnet n'a pas pu s'ouvrir. Réessaie ; si ça persiste, préviens l'équipe.</p>
+          <button
+            type="button"
+            onClick={() => {
+              setEtat("ouverture");
+              setEssai((n) => n + 1);
+            }}
+            className="inline-flex min-h-11 items-center rounded-full bg-brand-600 px-4 font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+            data-testid="carnet-reader-retry"
+          >
+            Réessayer
+          </button>
+        </div>
+      )}
+      {/* Les pages défilent aussi au clavier (flèches) quand elles débordent, agrandies. */}
+      <div
+        ref={pages}
+        tabIndex={0}
+        role="group"
+        aria-label="Pages du carnet"
+        className="carnet-pages flex flex-col gap-4 overflow-x-auto pb-10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-600"
+        data-testid="carnet-pages"
+      />
     </section>
   );
+}
+
+// La taille d'une page au zoom donné : ajustée à la largeur de la liseuse, puis agrandie.
+function poser(place: HTMLElement, zoom: number) {
+  const echelle = Number(place.dataset.ajuste) * zoom;
+  place.dataset.scale = String(echelle);
+  place.style.width = `${Number(place.dataset.largeur) * echelle}px`;
+  place.style.maxWidth = zoom <= 1 ? "100%" : "none";
 }
 
 // « Remercier Patrick » : 0,1 Semos vers les auteurs, une fois par lecteur.
