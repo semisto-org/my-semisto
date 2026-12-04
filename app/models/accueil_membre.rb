@@ -93,7 +93,7 @@ class AccueilMembre
   # Comme `my_semisto_home_strate_path` : ce qui fait pousser chaque strate.
   def lien_strate(strate)
     case strate.key
-    when :canopee then formateur? ? "/my/trainer" : "/my/notebooks"
+    when :canopee then formateur? ? "/my/trainer" : "/app/member/notebooks"
     when :arbustes then "/my/missions"
     when :herbacees then "/app/member/herbarium"
     else "/my/academy"

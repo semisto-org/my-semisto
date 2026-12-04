@@ -68,7 +68,7 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
     assert_includes scene["saison"], "forêt comestible"
     assert_nil scene["prochain"]
     assert_equal %w[canopee arbustes herbacees], scene["strates"].map { _1["cle"] }
-    assert_equal [ "/my/notebooks", "/my/missions", "/app/member/herbarium" ], scene["strates"].map { _1["lien"] }
+    assert_equal [ "/app/member/notebooks", "/my/missions", "/app/member/herbarium" ], scene["strates"].map { _1["lien"] }
     assert_equal I18n.t("my_semisto.home.strates.herbacees.next"), scene["strates"].last["detail"]
     assert_equal 12, scene["heures_de_jour"].size
     assert_equal 11, scene["mois"]

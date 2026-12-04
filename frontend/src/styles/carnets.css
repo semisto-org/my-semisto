@@ -1,0 +1,27 @@
+/* Les carnets de l'Espace Membre v2 : l'en-tête `mp-*` et les sections `mh-*`
+   de la v1 (refonte « forêt comestible »), repris tels quels. */
+@import "./espace-membre.css";
+@import "../../../app/assets/tailwind/my_semisto_pages.css";
+
+/* La liseuse, comme la v1 (my_semisto.css) : une feuille blanche par page, le
+   canvas dessiné par PDF.js la remplit. Agrandie, la page défile dans la
+   liseuse sans être rognée à gauche (safe center). */
+.carnet-pages {
+  align-items: safe center;
+}
+.carnet-page {
+  flex: none;
+  background: white;
+  box-shadow:
+    0 1px 3px rgb(0 0 0 / 0.08),
+    0 8px 24px rgb(0 0 0 / 0.06);
+  border-radius: 4px;
+  overflow: hidden;
+  user-select: none;
+}
+.carnet-page canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
