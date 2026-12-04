@@ -44,6 +44,11 @@ export type Inscription = {
     echeance_en_retard: boolean;
     paye_cents: number;
     du_cents: number;
+    // Le lien de paiement encore ouvert hors échéancier : à annuler quand
+    // l'argent arrive autrement, sinon la personne peut payer deux fois.
+    lien_ouvert: { id: number; montant_cents: number } | null;
+    // Encaissé au-delà du dû (un lien annulé payé quand même) : à rembourser.
+    trop_percu_cents: number;
   };
   echeancier: { echeances: Echeance[]; reste_cents: number; total_cents: number } | null;
 };
@@ -145,6 +150,16 @@ export function useEncaisser(listeId: number) {
       });
       return r.payment;
     },
+    onSettled: relire,
+  });
+}
+
+// Annuler un lien de paiement encore ouvert (POST /payments/:id/cancel) : sa
+// page publique et Stripe le refusent ensuite.
+export function useAnnulerLien(listeId: number) {
+  const relire = useRelire(listeId);
+  return useMutation({
+    mutationFn: (paymentId: number) => api(`/payments/${paymentId}/cancel`, { method: "POST" }),
     onSettled: relire,
   });
 }

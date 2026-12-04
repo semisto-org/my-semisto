@@ -23,7 +23,7 @@ const ME = {
 const inscrit = (id: number, nom: string, x: Partial<Inscription> = {}, p: Partial<Inscription["paiement"]> = {}): Inscription => ({
   id, participant_id: id + 1000, nom, fiche: `/participants/${id}/edit`, statut: "registered", statut_libelle: "Inscrit",
   email: null, telephone: null, covoiturage: null, photos: false, tarif: null, promo: null, question: null, reponse: null,
-  paiement: { etat: "unpaid", libelle: "Rien reçu", attente_jours: null, place_liberee: false, echeance_en_retard: false, paye_cents: 0, du_cents: 30000, ...p },
+  paiement: { etat: "unpaid", libelle: "Rien reçu", attente_jours: null, place_liberee: false, echeance_en_retard: false, paye_cents: 0, du_cents: 30000, lien_ouvert: null, trop_percu_cents: 0, ...p },
   echeancier: null,
   ...x,
 });
@@ -357,6 +357,67 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     // Un seul appel : le serveur enregistre et marque payé dans la même transaction.
     expect(ecritures).toEqual([{ methode: "POST", url: "/payments", corps: { participant_id: 1102, amount_cents: 25050, kind: "deposit", status: "paid" } }]);
     expect(await screen.findByText(/encaissés pour Bruno EXEMPLE\./)).toBeInTheDocument();
+  });
+
+  it("un lien de paiement encore ouvert : encaisser à la main le signale, « Annuler le lien » le retire après confirmation", async () => {
+    const page: PageSession = {
+      ...PAGE,
+      inscriptions: [PAGE.inscriptions[0]!, { ...PAGE.inscriptions[1]!, paiement: { ...PAGE.inscriptions[1]!.paiement, lien_ouvert: { id: 88, montant_cents: 100500 } } }],
+    };
+    stub(200, page);
+    reponseEcriture = (e) => (e.url === "/payments" ? [{ payment: { id: 77 } }, 201] : [{ payment: { id: 88, status: "cancelled" } }, 200]);
+    renderPage();
+    const bruno = within(await screen.findByTestId("inscriptions")).getAllByTestId("inscrit")[1]!;
+    fireEvent.click(within(bruno).getByRole("button", { name: "Encaisser pour Bruno EXEMPLE" }));
+    const panneau = within(bruno).getByTestId("encaisser");
+    const avertissement = within(panneau).getByTestId("lien-ouvert");
+    expect(avertissement).toHaveTextContent("Un lien de paiement est encore ouvert");
+    expect(avertissement).toHaveTextContent(/1\s?005\s?€ payables en ligne/);
+
+    fireEvent.click(within(panneau).getByRole("button", { name: "Enregistrer le paiement" }));
+    expect(await screen.findByText(/encaissés pour Bruno EXEMPLE\. Un lien de paiement est encore ouvert\./)).toBeInTheDocument();
+    // Rien n'est annulé tout seul.
+    expect(ecritures.map((e) => e.url)).toEqual(["/payments"]);
+
+    fireEvent.click(within(avertissement).getByRole("button", { name: "Annuler le lien" }));
+    const question = within(avertissement).getByRole("group", { name: /Annuler le lien de paiement de 1\s?005\s?€ pour Bruno EXEMPLE \?/ });
+    await waitFor(() => expect(within(question).getByRole("button", { name: "Annuler le lien" })).toHaveFocus());
+    fireEvent.click(within(question).getByRole("button", { name: "Garder le lien" }));
+    await waitFor(() => expect(within(avertissement).getByRole("button", { name: "Annuler le lien" })).toHaveFocus());
+    expect(ecritures).toHaveLength(1);
+
+    fireEvent.click(within(avertissement).getByRole("button", { name: "Annuler le lien" }));
+    fireEvent.click(within(avertissement).getByRole("group").querySelector("button")!);
+    await waitFor(() => expect(ecritures.at(-1)).toEqual({ methode: "POST", url: "/payments/88/cancel", corps: null }));
+    expect(await screen.findByText("Lien de paiement annulé pour Bruno EXEMPLE.")).toBeInTheDocument();
+  });
+
+  it("un trop-perçu (lien annulé payé quand même) se signale sur la ligne, à rembourser", async () => {
+    const page: PageSession = {
+      ...PAGE,
+      inscriptions: [PAGE.inscriptions[0]!, { ...PAGE.inscriptions[1]!, paiement: { ...PAGE.inscriptions[1]!.paiement, etat: "settled", paye_cents: 60000, du_cents: 30000, trop_percu_cents: 30000 } }],
+    };
+    stub(200, page);
+    renderPage();
+    const lignes = within(await screen.findByTestId("inscriptions")).getAllByTestId("inscrit");
+    expect(within(lignes[1]!).getByTestId("trop-percu")).toHaveTextContent(/Trop-perçu de 300\s?€ à rembourser/);
+    expect(within(lignes[0]!).queryByTestId("trop-percu")).toBeNull();
+  });
+
+  it("un lien qui ne s'annule pas (virement en route) : le refus se dit en français", async () => {
+    const page: PageSession = {
+      ...PAGE,
+      inscriptions: [PAGE.inscriptions[0]!, { ...PAGE.inscriptions[1]!, paiement: { ...PAGE.inscriptions[1]!.paiement, lien_ouvert: { id: 88, montant_cents: 100500 } } }],
+    };
+    stub(200, page);
+    reponseEcriture = () => [{ error: { code: "transfer_in_flight" } }, 422];
+    renderPage();
+    const bruno = within(await screen.findByTestId("inscriptions")).getAllByTestId("inscrit")[1]!;
+    fireEvent.click(within(bruno).getByRole("button", { name: "Encaisser pour Bruno EXEMPLE" }));
+    const avertissement = within(bruno).getByTestId("lien-ouvert");
+    fireEvent.click(within(avertissement).getByRole("button", { name: "Annuler le lien" }));
+    fireEvent.click(within(avertissement).getByRole("group").querySelector("button")!);
+    expect(await within(avertissement).findByRole("alert")).toHaveTextContent("La personne a déjà lancé un virement par ce lien");
   });
 
   it("encaisser : « Déjà reçu » décoché laisse le paiement en attente ; un montant vide est refusé sur place", async () => {

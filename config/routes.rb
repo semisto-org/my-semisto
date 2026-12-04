@@ -2694,7 +2694,7 @@ end
       post "my/semos/transfers", to: "my_semos_transfers#create"
       # ISC-437 — paiements : lister, enregistrer, marquer payé, « qui n'a pas soldé ».
       resources :payments, only: %i[index show create] do
-        member { post :mark_paid; post :refund }
+        member { post :mark_paid; post :refund; post :cancel }
         collection { get :outstanding; get :plans }
       end
       # ISC-408 — les pings : MES conversations, poster, répondre, archiver.

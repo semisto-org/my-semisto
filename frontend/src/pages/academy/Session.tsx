@@ -2,7 +2,17 @@ import { createContext, useContext, useEffect, useId, useRef, useState, type For
 import { Link, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { lireMontantPositif } from "../../lib/montantSaisi";
-import { useChangerStatut, useEncaisser, useInscrire, usePageSession, useRelancerAcompte, type Inscription, type PageSession } from "../../api/academySession";
+import {
+  useAnnulerLien,
+  useChangerStatut,
+  useEncaisser,
+  useInscrire,
+  usePageSession,
+  useRelancerAcompte,
+  type Inscription,
+  type PageSession,
+} from "../../api/academySession";
+import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { EnteteSession, Lien, euros } from "./EnteteSession";
 import { PaymentPlan } from "./PaymentPlan";
 
@@ -416,7 +426,7 @@ function Ligne({ l }: { l: Inscription }) {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <div className="flex min-w-0 grow basis-56 flex-col">
           <div className="flex min-w-0 flex-wrap items-center gap-x-1">
-            <Lien url={l.fiche} data-nom className={`inline-flex min-h-11 min-w-0 items-center break-words font-bold text-encre no-underline hover:text-brand-700 hover:underline ${focus}`}>
+            <Lien url={l.fiche} data-nom className={`inline-flex min-h-11 min-w-0 items-center break-words [overflow-wrap:anywhere] font-bold text-encre no-underline hover:text-brand-700 hover:underline ${focus}`}>
               {l.nom}
             </Lien>
             {l.email && (
@@ -471,6 +481,11 @@ function Ligne({ l }: { l: Inscription }) {
             <span className={`${pastille} ${PAIEMENT[p.etat] ?? PAIEMENT.unpaid}`} data-testid="etat-paiement">
               {p.libelle}
               {p.attente_jours !== null && <span className="ml-1 font-normal">{" "}{attente(p.attente_jours)}</span>}
+            </span>
+          )}
+          {p.trop_percu_cents > 0 && (
+            <span className="text-xs font-semibold text-danger-700" data-testid="trop-percu">
+              Trop-perçu de {euros(p.trop_percu_cents)} à rembourser
             </span>
           )}
           {p.place_liberee && (
@@ -612,6 +627,13 @@ function messageErreur(e: unknown): string {
     if (e.code === "already_paid") return "Cette échéance est déjà payée.";
     if (e.code === "nothing_to_remind") return "Rien à relancer : l'acompte est reçu, ou il n'y a pas d'adresse e-mail.";
     if (e.code === "deposit_reminder_already_today") return "Une relance est déjà partie aujourd'hui pour cette inscription.";
+    if (e.code === "pending_payment_exists") return "Un lien de paiement est déjà ouvert : annule-le avant d'en créer un autre.";
+    if (e.code === "payment_plan_exists") return "Cette inscription a un échéancier : chaque échéance a déjà son lien de paiement.";
+    if (e.code === "transfer_in_flight") return "La personne a déjà lancé un virement par ce lien : les fonds peuvent encore arriver, le lien reste ouvert.";
+    if (e.code === "stripe_unreachable") return "Stripe ne répond pas : le lien n'a pas été annulé. Réessaie dans un instant.";
+    if (e.code === "installment_payment") return "Ce lien porte une échéance : gère-le depuis l'échéancier.";
+    if (e.code === "not_pending") return "Ce lien n'est plus en attente : il a déjà été payé ou annulé.";
+    if (e.code === "checkout_in_progress") return "La personne vient d'ouvrir ce lien pour payer : il n'a pas été annulé. Réessaie dans un instant.";
     if (e.status === 404) return "Cette inscription est introuvable, ou tu n'y as pas accès.";
     const messages = (e.details.error as { messages?: string[] } | undefined)?.messages;
     if (messages?.length) return messages.join(" ");
@@ -805,6 +827,74 @@ function ChoixStatut({ l, gestes }: { l: Inscription; gestes: Gestes }) {
   );
 }
 
+// Un lien de paiement encore ouvert, à côté de l'encaissement à la main : si
+// l'argent arrive autrement, la personne pourrait aussi régler le lien. Il ne
+// s'annule jamais tout seul (un virement peut être en route) : le geste est
+// explicite, confirmé sur place.
+function LienOuvert({ l, lien, gestes }: { l: Inscription; lien: { id: number; montant_cents: number }; gestes: Gestes }) {
+  const annuler = useAnnulerLien(gestes.listeId);
+  const [confirmer, setConfirmer] = useState(false);
+  const bouton_ = useRef<HTMLButtonElement>(null);
+  const [nRetours, setNRetours] = useState(0);
+  // Le focus revient au bouton quand la confirmation se replie sans annuler.
+  useEffect(() => {
+    if (nRetours > 0) bouton_.current?.focus();
+  }, [nRetours]);
+
+  return (
+    <div className="flex flex-col gap-1 rounded-xl border border-humus-200 bg-humus-50 p-3" data-testid="lien-ouvert">
+      <p className="m-0 text-sm font-bold text-loam-800">Un lien de paiement est encore ouvert</p>
+      <p className="m-0 text-xs text-loam-700">
+        {euros(lien.montant_cents)} payables en ligne. Si l'argent est arrivé autrement, annule le lien : sinon {l.nom} peut payer deux fois.
+      </p>
+      {confirmer ? (
+        <ConfirmationEnLigne
+          texte={`Annuler le lien de paiement de ${euros(lien.montant_cents)} pour ${l.nom} ? Il ne pourra plus être payé.`}
+          libelle="Annuler le lien"
+          envoi={annuler.isPending}
+          danger
+          libelleRetour="Garder le lien"
+          nommeeParLaQuestion
+          onConfirmer={() => {
+            if (annuler.isPending) return;
+            const avant = gestes.page;
+            const depuis = document.activeElement;
+            annuler.mutate(lien.id, {
+              onSuccess: () => {
+                setConfirmer(false);
+                gestes.annoncer(`Lien de paiement annulé pour ${l.nom}.`);
+                gestes.viser({ inscription: l.id, quoi: "encaisser" }, avant, depuis);
+              },
+            });
+          }}
+          onAnnuler={() => {
+            setConfirmer(false);
+            setNRetours((n) => n + 1);
+          }}
+        />
+      ) : (
+        <button
+          ref={bouton_}
+          type="button"
+          onClick={() => {
+            annuler.reset();
+            setConfirmer(true);
+          }}
+          className={`${bouton} self-start border border-loam-900/15 bg-white text-sm text-danger-700`}
+        >
+          Annuler le lien
+        </button>
+      )}
+      {annuler.isError && (
+        // Une clé par envoi : un second refus identique se remonte et s'annonce.
+        <p key={annuler.submittedAt} role="alert" className="m-0 text-sm font-semibold text-danger-700">
+          {messageErreur(annuler.error)}
+        </p>
+      )}
+    </div>
+  );
+}
+
 // « Encaisser » de la v1 : un paiement déjà reçu (virement, liquide), ou en
 // attente ; la relance de l'acompte ; et l'échéancier (`PaymentPlan`).
 function Encaisser({ id, l, gestes }: { id: string; l: Inscription; gestes: Gestes }) {
@@ -835,7 +925,10 @@ function Encaisser({ id, l, gestes }: { id: string; l: Inscription; gestes: Gest
       { participantId: l.participant_id, montantCents: cents, genre, recu },
       {
         onSuccess: () => {
-          gestes.annoncer(`${euros(cents)} ${recu ? "encaissés" : "en attente"} pour ${l.nom}.`);
+          // Un lien encore ouvert ferait payer deux fois : l'annonce le dit, et le
+          // panneau offre de l'annuler juste en dessous.
+          const ouvert = recu && l.paiement.lien_ouvert ? " Un lien de paiement est encore ouvert." : "";
+          gestes.annoncer(`${euros(cents)} ${recu ? "encaissés" : "en attente"} pour ${l.nom}.${ouvert}`);
           gestes.viser({ inscription: l.id, quoi: "encaisser" }, avant, depuis);
         },
       },
@@ -893,6 +986,7 @@ function Encaisser({ id, l, gestes }: { id: string; l: Inscription; gestes: Gest
       </form>
 
       <div className="flex flex-col gap-4">
+        {l.paiement.lien_ouvert && <LienOuvert l={l} lien={l.paiement.lien_ouvert} gestes={gestes} />}
         {l.paiement.attente_jours !== null && (
           <div className="flex flex-col gap-1" data-testid="relance">
             <p className="m-0 text-sm font-bold text-loam-700">Relancer l'acompte</p>

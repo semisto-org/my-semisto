@@ -3720,10 +3720,11 @@ class OpenapiGenerator
       # ISC-437 — paiements et échéanciers : « qui n'a pas soldé » sans ouvrir un écran.
       "/payments" => {
         "get" => { "summary" => "Payments of the participants in projects you can open and edit (scope projecto; filters: status, participant_id)" },
-        "post" => { "summary" => "Record a payment (participant_id, amount_cents > 0, kind deposit|balance|full), pending by default; status=paid records a payment already received in one step (Payment#mark_paid!, like the v1 « Encaisser » form). 422 invalid_status for another status" }
+        "post" => { "summary" => "Record a payment (participant_id, amount_cents > 0, kind deposit|balance|full), pending by default; status=paid records a payment already received in one step (Payment#mark_paid!, like the v1 « Encaisser » form). 422 invalid_status for another status. A pending one is a payment link: 422 pending_payment_exists when a link is already open, 422 payment_plan_exists when the registration has a payment plan" }
       },
       "/payments/{id}" => { "get" => { "summary" => "Show a payment" } },
-      "/payments/{id}/mark_paid" => { "post" => { "summary" => "Mark paid via Payment#mark_paid! — the same gesture as the Stripe webhook" } },
+      "/payments/{id}/mark_paid" => { "post" => { "summary" => "Mark paid via Payment#mark_paid!, the same gesture as the Stripe webhook. 422 cancelled_payment for a cancelled link. Read under a row lock; a refunded payment is never marked paid again (no-op)" } },
+      "/payments/{id}/cancel" => { "post" => { "summary" => "Cancel an open payment link (Payment#cancel!): its public page and Stripe Checkout refuse it afterwards. 422 not_pending, installment_payment (manage it from the payment plan), transfer_in_flight (a bank transfer was started through it), stripe_unreachable, checkout_in_progress (the payer opened a new Checkout session meanwhile)" } },
       "/payments/{id}/refund" => { "post" => { "summary" => "Refund in full via Payment#refund! — issued at Stripe when the payment went through it; `manual=true` records a refund made from the bank. 422 not_refundable otherwise (a Stripe refusal reads as a generic message, Stripe's own stays in the log). Screen session only: a Bearer token gets 403 screen_only." } },
       "/payments/outstanding" => { "get" => { "summary" => "Who has not settled: expected vs paid per participant (filter: participant_list_id)" } },
       "/payments/plans" => { "get" => { "summary" => "Payment plans with their installments and outstanding (filter: participant_id)" } },

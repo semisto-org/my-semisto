@@ -35,7 +35,16 @@ module Api
         recu = params[:status].to_s == "paid"
         return render_error("invalid_status", :unprocessable_content) unless params[:status].blank? || %w[pending paid].include?(params[:status].to_s)
 
-        payment = Payment.transaction do
+        # Un paiement « en attente » est un lien de paiement de plus : la garde
+        # du solde (`Participant#balance_payment_blocker`) vaut ici aussi, SOUS
+        # le verrou du participant, comme `create_balance_payment!` : deux appels
+        # simultanés se suivent, le second voit le lien du premier.
+        payment = participant.with_lock do
+          participant.payments.reset
+          if !recu && (blocker = participant.balance_payment_blocker)
+            next render_error(blocker.to_s, :unprocessable_content, message: I18n.t("academio.payments.errors.#{blocker}"))
+          end
+
           Payment.create!(
             participant: participant,
             kind: params[:kind].presence || "full",
@@ -44,13 +53,32 @@ module Api
             status: "pending"
           ).tap { |p| p.mark_paid! if recu }
         end
+        return if performed?
+
         render json: { payment: serialize(payment.reload) }, status: :created
       end
 
       def mark_paid
         payment = find_payment
-        payment.mark_paid!
+        # Un lien annulé ne se marque pas payé à la main : l'encaissement qui l'a
+        # remplacé est déjà compté. Seul le webhook Stripe l'encaisse encore, si un
+        # virement arrive malgré tout (l'argent reçu ne se perd jamais).
+        # Relu sous verrou par `mark_paid!(by_hand: true)` : une annulation au
+        # même instant ne se fait pas réécrire en encaissement.
+        payment.mark_paid!(by_hand: true)
         render json: { payment: serialize(payment.reload) }
+      rescue Payment::CancelledPayment
+        render_error("cancelled_payment", :unprocessable_content, message: I18n.t("academio.payments.errors.cancelled_payment"))
+      end
+
+      # Annuler un lien de paiement encore ouvert (`Payment#cancel!`) : sa page
+      # publique et Stripe Checkout le refusent ensuite. Un refus dit pourquoi.
+      def cancel
+        payment = find_payment
+        payment.cancel!
+        render json: { payment: serialize(payment.reload) }
+      rescue Payment::NotCancellable => e
+        render_error(e.code.to_s, :unprocessable_content, message: e.message)
       end
 
       # Rembourser — le geste du modèle (`Payment#refund!`) : émis chez Stripe quand le

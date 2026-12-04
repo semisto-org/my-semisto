@@ -175,10 +175,31 @@ class AcademySessionResource
         place_liberee: pa.awaiting_deposit? && !pa.seat_held?,
         echeance_en_retard: pa.payment_plan&.overdue? ? true : false,
         paye_cents: pa.paid_cents,
-        du_cents: pa.expected_cents
+        du_cents: pa.expected_cents,
+        lien_ouvert: lien_ouvert(pa),
+        trop_percu_cents: trop_percu_cents(pa, etat)
       },
       echeancier: echeancier(pa.payment_plan)
     }
+  end
+
+  # Le lien de paiement encore payable hors échéancier (`Payment#cancel!` le
+  # retire) : un encaissement saisi à la main pendant qu'il est ouvert ferait
+  # payer deux fois si la personne le règle aussi. Les échéances gardent les leurs.
+  def self.lien_ouvert(pa)
+    des_echeances = pa.payment_plan ? pa.payment_plan.payment_installments.filter_map(&:payment_id) : []
+    pay = pa.payments.select { |p| p.payable? && !des_echeances.include?(p.id) }.max_by(&:created_at)
+    pay && { id: pay.id, montant_cents: pay.amount_cents }
+  end
+
+  # Ce qui a été encaissé au-delà du dû, à rembourser : typiquement un lien
+  # annulé que la personne a payé quand même (le webhook l'encaisse, l'argent
+  # reçu ne se perd jamais). Nul quand rien ne dépasse ; une inscription
+  # annulée a déjà son état « à rembourser » (`refund_due`).
+  def self.trop_percu_cents(pa, etat)
+    return 0 unless etat == :settled
+
+    [ pa.paid_cents - pa.expected_cents, 0 ].max
   end
 
   # La règle de `AcademioHelper#participant_payment_state`, dans le même ordre.

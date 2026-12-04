@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } 
 import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import {
+  useCancelPaymentLink,
   useCreatePayment,
   useRefundPayment,
   useRegistration,
@@ -456,10 +457,35 @@ function Paiements({ fiche, ecrit, annoncer }: Section) {
   );
 }
 
+// Les refus nommés du lien de paiement (créer, annuler), dits en français.
+const REFUS_LIEN: Record<string, string> = {
+  pending_payment_exists: "Un lien de paiement est déjà ouvert : envoie-le, ou annule-le avant d'en créer un autre.",
+  payment_plan_exists: "Cette inscription a un échéancier : chaque échéance a déjà son lien de paiement.",
+  transfer_in_flight: "La personne a déjà lancé un virement par ce lien : les fonds peuvent encore arriver, le lien reste ouvert.",
+  stripe_unreachable: "Stripe ne répond pas : le lien n'a pas été annulé. Réessaie dans un instant.",
+  installment_payment: "Ce lien porte une échéance : gère-le depuis l'échéancier de la session.",
+  not_pending: "Ce lien n'est plus en attente : il a déjà été payé ou annulé.",
+  checkout_in_progress: "La personne vient d'ouvrir ce lien pour payer : il n'a pas été annulé. Réessaie dans un instant.",
+};
+const messageLien = (x: unknown, defaut: string) => REFUS_LIEN[codeDe(x) ?? ""] ?? messageCommun(x, defaut);
+
 // ── Le lien de paiement du solde ─────────────────────────────────────────────
 function LienPaiement({ fiche, ecrit, annoncer }: Section) {
   const creer = useCreatePayment(fiche.session.id, fiche.id);
   const envoyer = useSendPaymentLink(fiche.session.id, fiche.id);
+  const annulerLien = useCancelPaymentLink(fiche.session.id, fiche.id);
+  const [confirmerAnnulation, setConfirmerAnnulation] = useState(false);
+  const boutonAnnuler = useRef<HTMLButtonElement>(null);
+  const [nRetours, setNRetours] = useState(0);
+  // Le focus revient au bouton quand la confirmation se replie sans annuler.
+  useEffect(() => {
+    if (nRetours > 0) boutonAnnuler.current?.focus();
+  }, [nRetours]);
+  // Le lien annulé disparaît avec son bouton : le focus va au titre de la carte.
+  const [nAnnules, setNAnnules] = useState(0);
+  useEffect(() => {
+    if (nAnnules > 0) document.getElementById("lien-titre")?.focus();
+  }, [nAnnules]);
   const refus = useRefus("lien-refus");
   const enAttente = fiche.pending_payment;
   const lien = useRef<HTMLInputElement>(null);
@@ -529,6 +555,45 @@ function LienPaiement({ fiche, ecrit, annoncer }: Section) {
               </button>
             </div>
           )}
+          {ecrit && enAttente.cancellable && (
+            <div className="flex flex-col gap-1">
+              <p className="m-0 text-sm text-loam-700">L'argent est arrivé autrement ? Annule le lien, sinon la personne peut payer deux fois.</p>
+              {confirmerAnnulation ? (
+                <ConfirmationEnLigne
+                  texte={`Annuler le lien de paiement de ${euros(enAttente.amount_cents)} ? Il ne pourra plus être payé.`}
+                  libelle="Annuler le lien"
+                  envoi={annulerLien.isPending}
+                  danger
+                  nommeeParLaQuestion
+                  libelleRetour="Garder le lien"
+                  onConfirmer={() => {
+                    if (annulerLien.isPending) return;
+                    refus.poser(null);
+                    annoncer("");
+                    annulerLien.mutate(enAttente.id, {
+                      onSuccess: () => {
+                        setConfirmerAnnulation(false);
+                        setNAnnules((n) => n + 1);
+                        annoncer("Lien de paiement annulé.");
+                      },
+                      onError: (x) => {
+                        setConfirmerAnnulation(false);
+                        refus.poser(messageLien(x, "Le lien n'a pas été annulé. Réessaie dans un instant."));
+                      },
+                    });
+                  }}
+                  onAnnuler={() => {
+                    setConfirmerAnnulation(false);
+                    setNRetours((n) => n + 1);
+                  }}
+                />
+              ) : (
+                <button ref={boutonAnnuler} type="button" onClick={() => setConfirmerAnnulation(true)} className={`${secondaire} self-start`}>
+                  Annuler le lien
+                </button>
+              )}
+            </div>
+          )}
         </>
       ) : (
         <>
@@ -548,7 +613,7 @@ function LienPaiement({ fiche, ecrit, annoncer }: Section) {
                       setViserLien(true);
                     },
                     onError: (x) =>
-                      refus.poser(codeDe(x) === "nothing_due" ? "Rien à régler : l'inscription est à jour." : messageCommun(x, "Le lien n'a pas été créé. Réessaie dans un instant.")),
+                      refus.poser(codeDe(x) === "nothing_due" ? "Rien à régler : l'inscription est à jour." : messageLien(x, "Le lien n'a pas été créé. Réessaie dans un instant.")),
                   });
                 }}
                 className={secondaire}

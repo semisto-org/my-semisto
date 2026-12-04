@@ -435,7 +435,7 @@ class OpenapiGenerator
                         "parameters" => [ id_param("participant_id", RECORDING_ID), id_param("id", "Installment id.") ] }
           },
           "/participants/{id}/create_payment" => {
-            "post" => { "summary" => "Create a pending payment for the amount still due (expected − paid) — Participant#create_balance_payment!. 422 nothing_due.",
+            "post" => { "summary" => "Create a pending payment for the amount still due (expected − paid), Participant#create_balance_payment!. 422 nothing_due; 422 pending_payment_exists when a payment link is already open, 422 payment_plan_exists when the registration has a payment plan (its installments carry their own links).",
                         "parameters" => [ participant ] }
           },
           "/participants/{id}/send_payment_link" => {

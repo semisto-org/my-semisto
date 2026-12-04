@@ -232,13 +232,44 @@ class Participant < ApplicationRecord
   end
   private_class_method :person_for_registration
 
-  # Paylink — un Payment en attente pour le montant restant dû (dû − déjà payé),
-  # dont on enverra ou copiera le lien. nil quand rien n'est dû.
-  def create_balance_payment!
-    outstanding = expected_cents - paid_cents
-    return nil unless outstanding.positive?
+  # Un lien de paiement de plus ferait payer deux fois : le « dû moins payé » ne
+  # compte pas l'attente, si bien que deux liens ouverts (deux onglets, un appel
+  # d'API) ou un lien à côté des échéances d'un échéancier s'encaissent tous les
+  # deux. Le refus porte un code nommé, que l'écran et l'API disent tels quels.
+  class BalancePaymentRefused < StandardError
+    attr_reader :code
 
-    payments.create!(amount_cents: outstanding, status: "pending", kind: "balance")
+    def initialize(code)
+      @code = code
+      super(I18n.t("academio.payments.errors.#{code}"))
+    end
+  end
+
+  # Ce qui empêche d'ouvrir un nouveau lien de paiement, ou nil.
+  # - un échéancier : ses échéances portent déjà leurs paiements en attente ;
+  # - un paiement en attente encore payable : son lien est déjà ouvert.
+  def balance_payment_blocker
+    return :payment_plan_exists if payment_plan
+    return :pending_payment_exists if payments.any? { |pmt| pmt.payable? }
+
+    nil
+  end
+
+  # Paylink — un Payment en attente pour le montant restant dû (dû − déjà payé),
+  # dont on enverra ou copiera le lien. nil quand rien n'est dû ; refusé
+  # (`BalancePaymentRefused`) quand un lien ou un échéancier existe déjà. Le verrou
+  # sur l'inscription sérialise deux clics simultanés.
+  def create_balance_payment!
+    with_lock do
+      payments.reset
+      outstanding = expected_cents - paid_cents
+      next nil unless outstanding.positive?
+
+      blocker = balance_payment_blocker
+      raise BalancePaymentRefused, blocker if blocker
+
+      payments.create!(amount_cents: outstanding, status: "pending", kind: "balance")
+    end
   end
 
   # Paylink — envoie par e-mail au contact le lien du Payment en attente le plus

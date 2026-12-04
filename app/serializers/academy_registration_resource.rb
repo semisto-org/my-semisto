@@ -106,7 +106,9 @@ class AcademyRegistrationResource
     # Le paiement en attente le plus récent et son lien public, comme la v1.
     def pending(participant, base_url)
       p = participant.payments.where(status: "pending").order(:created_at, :id).last
-      p && { id: p.id, amount_cents: p.amount_cents, url: "#{base_url}#{CHEMINS.public_payment_path(p.pay_token)}" }
+      # `cancellable` : un lien d'échéance se gère dans l'échéancier, pas ici.
+      p && { id: p.id, amount_cents: p.amount_cents, url: "#{base_url}#{CHEMINS.public_payment_path(p.pay_token)}",
+             cancellable: p.payment_installment.nil? }
     end
   end
 end

@@ -34,6 +34,8 @@ class ParticipantsController < ApplicationController
     else
       redirect_to edit_participant_path(recording), alert: t("flash.participants.nothing_due")
     end
+  rescue Participant::BalancePaymentRefused => e
+    redirect_to edit_participant_path(recording), alert: e.message
   end
 
   # Paylink — envoie par e-mail au contact le lien de paiement du Payment en attente.

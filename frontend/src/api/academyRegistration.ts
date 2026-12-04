@@ -56,7 +56,7 @@ export type Registration = {
   };
   money: { expected_cents: number; paid_cents: number };
   payments: RegistrationPayment[];
-  pending_payment: { id: number; amount_cents: number; url: string } | null;
+  pending_payment: { id: number; amount_cents: number; url: string; cancellable: boolean } | null;
   emails: {
     journal_url: string | null;
     can_resend: boolean;
@@ -120,6 +120,15 @@ export function useCreatePayment(sessionId: number, registrationId: number) {
   const relire = useRelire(sessionId, registrationId);
   return useMutation({
     mutationFn: () => api(`/participants/${registrationId}/create_payment`, { method: "POST" }),
+    onSettled: relire,
+  });
+}
+
+// Annuler le lien encore ouvert (POST /payments/:id/cancel).
+export function useCancelPaymentLink(sessionId: number, registrationId: number) {
+  const relire = useRelire(sessionId, registrationId);
+  return useMutation({
+    mutationFn: (paymentId: number) => api(`/payments/${paymentId}/cancel`, { method: "POST" }),
     onSettled: relire,
   });
 }

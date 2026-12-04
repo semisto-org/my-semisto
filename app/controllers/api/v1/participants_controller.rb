@@ -35,6 +35,8 @@ module Api
         return render_error("nothing_due", :unprocessable_content) unless payment
 
         render json: { payment: serialize_payment(payment) }, status: :created
+      rescue Participant::BalancePaymentRefused => e
+        render_error(e.code.to_s, :unprocessable_content, message: e.message)
       end
 
       def send_payment_link
