@@ -5,7 +5,7 @@ module Api
     # et `#show`. Un jeton doit porter `projecto`, comme l'accueil membre.
     #
     # Comme la v1 (`require_asbl_member!`) : sans fiche membre, 404 `no_member` ;
-    # une fiche qui n'adhère pas à l'association, 403 `not_asbl_member` (la v1
+    # une fiche qui n'adhère pas à l'association, 403 `not_a_member` (la v1
     # l'envoie sur ses designs), sauf en prise d'identité, qui lit comme le membre.
     #
     # Les gestes du membre sont ceux de la v1 : « Ça m'intéresse » et son mot
@@ -68,7 +68,7 @@ module Api
         return if performed?
         member = Current.user.member
         return render_error("no_member", :not_found) unless member
-        return render_error("not_asbl_member", :forbidden) unless impersonation? || member.asbl_member?
+        return render_error("not_a_member", :forbidden) unless impersonation? || member.asbl_member?
         @missions = MissionsMembre.new(member, impersonation: impersonation?)
       end
 

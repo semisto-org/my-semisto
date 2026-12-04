@@ -68,7 +68,7 @@ function stub(donnees: (q: string, cat: string) => MissionsMembre, { refus = nul
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
       if (url.startsWith("/api/v1/my/missions?") || url === "/api/v1/my/missions") {
-        if (refus) return ok({ error: { code: refus } }, refus === "not_asbl_member" ? 403 : 422);
+        if (refus) return ok({ error: { code: refus } }, refus === "not_a_member" ? 403 : 422);
         const p = new URLSearchParams(url.split("?")[1] ?? "");
         return ok({ member_missions: donnees(p.get("q") ?? "", p.get("category") ?? "") });
       }
@@ -151,7 +151,7 @@ describe("Missions de l'Espace Membre", () => {
   });
 
   it("hors de l'association : la page le dit et mène aux designs", async () => {
-    stub(() => LISTE, { refus: "not_asbl_member" });
+    stub(() => LISTE, { refus: "not_a_member" });
     renderPage("/member/missions");
     expect(await screen.findByTestId("missions-hors-asbl")).toHaveTextContent("réservées aux membres de l'association");
   });

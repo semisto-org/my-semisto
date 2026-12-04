@@ -229,7 +229,7 @@ class ApiMyMissionsTest < ActionDispatch::IntegrationTest
     sign_in_as porteur
     get "/api/v1/my/missions"
     assert_response :forbidden
-    assert_equal "not_asbl_member", json.dig("error", "code")
+    assert_equal "not_a_member", json.dig("error", "code")
 
     reset!
     get "/api/v1/my/missions"

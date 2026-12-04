@@ -88,16 +88,7 @@ export function Missions() {
     const code = requete.error instanceof ApiError ? requete.error.code : null;
     return (
       <Cadre h1={h1}>
-        {code === "not_asbl_member" ? (
-          <p className="m-0 text-loam-700" data-testid="missions-hors-asbl">
-            Les missions sont réservées aux membres de l'association.{" "}
-            <a href="/my/designs" className="font-bold text-brand-700 underline">
-              Voir mes designs
-            </a>
-          </p>
-        ) : (
-          <Echec quoi="les missions" relire={() => requete.refetch()} enCours={requete.isFetching} essai={requete.errorUpdateCount} />
-        )}
+        {refusMembre(code) ?? <Echec quoi="les missions" relire={() => requete.refetch()} enCours={requete.isFetching} essai={requete.errorUpdateCount} />}
       </Cadre>
     );
   }
@@ -195,6 +186,28 @@ export function Missions() {
       )}
     </Cadre>
   );
+}
+
+// The refusals the member space shares (#198): no member record (404
+// `no_member`), or not a member of the association (403 `not_a_member`, the v1
+// sends them to their designs). Anything else is a failure to retry.
+export function refusMembre(code: string | null): ReactNode | null {
+  if (code === "not_a_member")
+    return (
+      <p className="m-0 rounded-2xl border border-loam-900/10 bg-white p-5 text-loam-700" data-testid="missions-hors-asbl">
+        Les missions sont réservées aux membres de l'association.{" "}
+        <a href="/my/designs" className="font-bold text-brand-700 underline">
+          Voir mes designs
+        </a>
+      </p>
+    );
+  if (code === "no_member")
+    return (
+      <p className="m-0 rounded-2xl border border-loam-900/10 bg-white p-5 text-loam-700" data-testid="missions-sans-fiche">
+        Ton compte n'a pas de fiche membre : l'Espace Membre n'a rien à te montrer.
+      </p>
+    );
+  return null;
 }
 
 function Cadre({ h1, liens, children }: { h1: React.RefObject<HTMLHeadingElement | null>; liens?: ReactNode; children: ReactNode }) {

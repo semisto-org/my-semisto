@@ -47,7 +47,7 @@ function stub(mission: Mission, { refusGeste = false, statut = 200 } = {}) {
       }
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (url === "/api/v1/my/missions/7" && method === "GET") return statut === 200 ? ok({ member_mission: courante }) : ok({ error: { code: "not_found" } }, statut);
+      if (url === "/api/v1/my/missions/7" && method === "GET") return statut === 200 ? ok({ member_mission: courante }) : ok({ error: { code: statut === 403 ? "not_a_member" : "not_found" } }, statut);
       if (url === "/api/v1/my/missions/7/interest") {
         if (refusGeste) return ok({ error: { code: "mission_closed", message: "Cette mission n'est plus à pourvoir." } }, 422);
         if (method === "POST") {
@@ -148,5 +148,12 @@ describe("Une mission de l'Espace Membre", () => {
     stub(BASE, { statut: 404 });
     renderPage("/member/missions/7");
     expect(await screen.findByRole("heading", { level: 1 })).not.toHaveTextContent("Tenir la grainothèque");
+  });
+
+  it("hors de l'association, la mission le dit et mène aux designs, sans « Réessayer »", async () => {
+    stub(BASE, { statut: 403 });
+    renderPage("/member/missions/7");
+    expect(await screen.findByTestId("missions-hors-asbl")).toHaveTextContent("réservées aux membres de l'association");
+    expect(screen.queryByRole("button", { name: "Réessayer" })).toBeNull();
   });
 });

@@ -1414,7 +1414,7 @@ class OpenapiGenerator
       } },
       "/my/missions" => { "get" => {
         "summary" => "« Food Forest Heroes », the volunteer missions of the member space, as v1 /my/missions reads them for MY member record: " \
-                     "missions of my hubs (Mission.hub_ids_for), searchable (q) and filtered by chantier (category). 404 no_member, 403 not_asbl_member " \
+                     "missions of my hubs (Mission.hub_ids_for), searchable (q) and filtered by chantier (category). 404 no_member, 403 not_a_member " \
                      "(unless impersonating). Requires projecto. Read only. member_missions {admin, q, category, categories [{key, label}], " \
                      "links {journey, propose, positioning, welcome, new (admin only, else null)}, quest null or {etat, faits, total, pas}, " \
                      "for_you null (when searching or filtering) or {complete, missions [card]}, open/filled/completed/archived (admin only) [card], " \

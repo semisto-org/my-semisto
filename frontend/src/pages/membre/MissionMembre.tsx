@@ -7,7 +7,7 @@ import { useAnnouncer } from "../../lib/announce";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { Introuvable } from "../Introuvable";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
-import { Barre, Echec, NBSP, Pastille, STATUTS, Soutenir, carte, focus, messageDe, piluleClaire, piluleFoncee, serif } from "./Missions";
+import { Barre, Echec, NBSP, refusMembre, Pastille, STATUTS, Soutenir, carte, focus, messageDe, piluleClaire, piluleFoncee, serif } from "./Missions";
 import "../../styles/espace-membre.css";
 
 // Une mission des Food Forest Heroes (v2), d'après la v1 /my/missions/:id
@@ -25,7 +25,8 @@ export function MissionMembre() {
   useFocusALArrivee(requete.data ? `mission-membre-${id}` : null, h1);
   const m = requete.data;
 
-  if (requete.error instanceof ApiError && requete.error.status === 404 && !m) return <Introuvable />;
+  const code = requete.error instanceof ApiError ? requete.error.code : null;
+  if (requete.error instanceof ApiError && requete.error.status === 404 && code !== "no_member" && !m) return <Introuvable />;
 
   return (
     <div className="flex min-w-0 max-w-5xl flex-col gap-5" data-testid="mission-membre">
@@ -41,7 +42,7 @@ export function MissionMembre() {
       </nav>
 
       {requete.errorUpdateCount > 0 && !m ? (
-        <Echec quoi="cette mission" relire={() => requete.refetch()} enCours={requete.isFetching} essai={requete.errorUpdateCount} />
+        (refusMembre(code) ?? <Echec quoi="cette mission" relire={() => requete.refetch()} enCours={requete.isFetching} essai={requete.errorUpdateCount} />)
       ) : !m ? (
         <p role="status" className="m-0 text-loam-600">
           Chargement…
