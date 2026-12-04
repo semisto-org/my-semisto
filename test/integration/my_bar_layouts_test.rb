@@ -54,6 +54,9 @@ class MyBarLayoutsTest < ActionDispatch::IntegrationTest
   # Une lentille dont la racine mène à l'app React (v2) se mesure sur un écran
   # v1 encore servi : la barre est celle des écrans Rails.
   ECRANS_V1 = { "administratio" => "/administratio/overview", "contacto" => "/contacto/contacts" }.freeze
+  # Une lentille entièrement en v2 (`Interface::SPA_SHELLS`, Finances depuis F8)
+  # n'a plus d'écran Rails : la My Bar y est celle de l'app React.
+  LENTILLES_RAILS = (Interface::SHELLS - Interface::SPA_SHELLS).freeze
 
   def ouvrir_lentille(key)
     get ECRANS_V1.fetch(key) { Interface.path(key) }
@@ -71,7 +74,7 @@ class MyBarLayoutsTest < ActionDispatch::IntegrationTest
     manquantes = []
     doublons = []
 
-    Interface::SHELLS.each do |key|
+    LENTILLES_RAILS.each do |key|
       ouvrir_lentille key
       barres = css_select("footer.tn-my-bar").size
       manquantes << key if barres.zero?
@@ -94,7 +97,7 @@ class MyBarLayoutsTest < ActionDispatch::IntegrationTest
     sign_in_partout
     infirmes = Hash.new { |h, k| h[k] = [] }
 
-    Interface::SHELLS.each do |key|
+    LENTILLES_RAILS.each do |key|
       ouvrir_lentille key
       infirmes[key] << "popup Mes tâches" if css_select("turbo-frame#my-tasks-popup").empty?
       infirmes[key] << "calque spotlight" if css_select("#tn-spotlight-flight").empty?

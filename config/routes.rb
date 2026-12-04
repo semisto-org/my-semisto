@@ -1738,15 +1738,15 @@ end
   # racine (root ci-dessous), INCHANGÉ. Contenu métier = phases 6-9.
   # ISC-1509/1510 (Phase 16) — Finances, la face LECTURE des finances, pour les
   # membres actifs à qui l'admin donne le droit `financio`. Tout y est en GET,
-  # sauf « signaler une dépense prévue » (création et retrait par son auteur) :
-  # `test/integration/financio_routes_test.rb` échoue sur tout autre verbe.
+  # sauf la relecture des Semos : `test/integration/financio_routes_test.rb`
+  # échoue sur tout autre verbe.
   #
   # v2 (F8) : les écrans sont en React sous /app/finances ; leurs adresses v1
   # y mènent, avec la même requête (structure, période, filtres), et gardent
   # leur nom de route (Financio::Screen et Calculs construisent leurs liens
   # avec, puis les traduisent en v2). Restent en Rails : l'export CSV du
-  # budget, la création et le retrait d'une dépense prévue, la relecture des
-  # Semos.
+  # budget et la relecture des Semos. Une dépense prévue se signale et se
+  # retire par l'API (/api/v1/financio/planned_expenses).
   finances_v2 = ->(path) { redirect { |_params, req| [ path, req.query_string.presence ].compact.join("?") } }
   namespace :financio do
     root to: finances_v2.("/app/finances")
@@ -1764,7 +1764,6 @@ end
     patch "semos/flags/:id/reject", to: "semos_flags#reject", as: :reject_semos_flag
     get "decide", to: finances_v2.("/app/finances/decide"), as: :decide
     get "planned-expenses/new", to: finances_v2.("/app/finances/planned-expenses/new"), as: nil
-    resources :planned_expenses, only: %i[create destroy], path: "planned-expenses"
     get "costs-and-budget", to: finances_v2.("/app/finances/costs-and-budget"), as: :unit_costs
     get "budget", to: "unit_costs#budget", as: :budget, defaults: { format: :csv }
     get "methodology", to: finances_v2.("/app/finances/method"), as: :method

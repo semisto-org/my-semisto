@@ -325,35 +325,4 @@ class FinancioScreensTest < ActionDispatch::IntegrationTest
     patch hub_settings_finances_path, params: { financio: { safety_months: "9" } }
     assert_equal 3.0, Financio::Settings.safety_months(@hub.reload)
   end
-
-  test "signaler puis retirer une dépense prévue" do
-    assert_difference -> { @hub.expenses.where(status: "planned").count }, +1 do
-      post financio_planned_expenses_path, params: { expense: { name: "Brochure", amount_excl_vat_euros: "900", payment_date: Date.current + 20,
-                                                                structure_id: @world[:structure].id } }
-    end
-    assert_redirected_to financio_treasury_path(structure_id: @world[:structure].id)
-    expense = @hub.expenses.find_by!(name: "Brochure")
-    assert_equal "planned", expense.status
-    assert_equal @user, expense.requested_by
-    assert_includes finances("treasury").dig("planned", "items").map { _1["name"] }, "Brochure"
-
-    assert_difference -> { @hub.expenses.count }, -1 do
-      delete financio_planned_expense_path(expense)
-    end
-  end
-
-  test "une dépense prévue refusée ramène au formulaire v2, avec ce qui manque" do
-    assert_no_difference -> { @hub.expenses.count } do
-      post financio_planned_expenses_path, params: { expense: { name: "", amount_excl_vat_euros: "", structure_id: @world[:structure].id } }
-    end
-    assert_redirected_to "/app/finances/planned-expenses/new?structure_id=#{@world[:structure].id}"
-    assert flash[:alert].present?
-  end
-
-  test "on ne retire pas la dépense prévue d'un autre" do
-    other = @world[:planned]
-    assert_no_difference -> { @hub.expenses.count } do
-      delete financio_planned_expense_path(other)
-    end
-  end
 end
