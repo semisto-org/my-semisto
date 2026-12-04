@@ -1,5 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
-import { api } from "./client";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ApiError, api } from "./client";
 
 // GET /api/v1/my/activities (app/models/member_activities_screen.rb) : « Mes
 // activités » de l'Espace Membre, ce que lit l'écran v1 /my/academy, pour MA
@@ -42,9 +42,20 @@ export type InfosPratiques = {
   packing: string[];
 };
 
-type CorpsSession = { notes_html: string | null; practical: InfosPratiques | null; album_url: string | null; documents: DocumentActivite[] };
+// Mon avis sur une session (ISC-270) : rien (pas inscrit·e, ou session pas
+// encore commencée), le formulaire, ou l'avis donné, qui ne se modifie plus.
+export type AvisSession = { state: "open" } | { state: "done"; rating: number; would_recommend: boolean | null; comment: string | null };
+
+type CorpsSession = {
+  notes_html: string | null;
+  practical: InfosPratiques | null;
+  album_url: string | null;
+  documents: DocumentActivite[];
+  feedback: AvisSession | null;
+};
 
 export type SessionVedette = CorpsSession & {
+  id: number;
   state: "past" | "ongoing" | "upcoming" | "undated" | "cancelled";
   eyebrow: string;
   countdown: string | null;
@@ -85,5 +96,25 @@ export function useFicheActivite(id: string | undefined) {
     enabled: !!id,
     queryFn: ({ signal }) =>
       api<{ member_activity: FicheActivite }>(`/my/activities/${encodeURIComponent(id ?? "")}`, { signal }).then((r) => r.member_activity),
+  });
+}
+
+// POST /api/v1/my/activities/:id/sessions/:session_id/feedback : la fiche relue
+// revient avec la réponse ; un refus porte son code et sa phrase (`message`).
+export type NouvelAvis = { sessionId: number; rating: number; would_recommend: boolean; comment: string };
+
+export function useDonnerAvis(activityId: number) {
+  const client = useQueryClient();
+  return useMutation<{ fiche: FicheActivite; notice: string }, Error, NouvelAvis>({
+    mutationFn: ({ sessionId, ...corps }) =>
+      api<{ member_activity: FicheActivite; notice: string }>(`/my/activities/${activityId}/sessions/${sessionId}/feedback`, {
+        method: "POST",
+        body: corps,
+      }).then((r) => ({ fiche: r.member_activity, notice: r.notice })),
+    onSuccess: ({ fiche }) => client.setQueryData(["my-activity", String(activityId)], fiche),
+    // Un avis déjà donné (409, depuis un autre onglet) : la fiche relue montre l'avis rendu.
+    onError: (err) => {
+      if (err instanceof ApiError && err.status === 409) void client.invalidateQueries({ queryKey: ["my-activity", String(activityId)] });
+    },
   });
 }

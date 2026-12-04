@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
@@ -23,7 +23,7 @@ const ME = {
 };
 
 const doc = (id: number, name: string) => ({ id, name, meta: "Texte · 1 Ko", date: "4 nov. 2026", download_url: `/rails/active_storage/blobs/${id}/x.txt` });
-const corps = { notes_html: null, practical: null, album_url: null, documents: [] };
+const corps = { notes_html: null, practical: null, album_url: null, documents: [], feedback: null };
 
 const FICHE: FicheActivite = {
   id: 7,
@@ -34,6 +34,8 @@ const FICHE: FicheActivite = {
   progress: { label: "1 / 3 sessions passées", percent: 33 },
   registration: { state: "partial", label: "Acompte reçu", amounts: "50,00 € réglés sur 120,00 €" },
   featured: {
+    id: 2,
+    feedback: null,
     state: "upcoming",
     eyebrow: "Prochaine session",
     countdown: "Dans 2 jours",
@@ -70,6 +72,28 @@ const FICHE: FicheActivite = {
   whatsapp_url: "https://wa.me/0?text=Bonjour",
   v1_href: "/my/academy/7",
 };
+
+type Appel = { url: string; method: string; body: unknown };
+
+// Le banc d'un geste : la fiche, puis la réponse au POST de l'avis.
+function stubAvis(fiche: FicheActivite, reponse: { status: number; json: unknown }, relue?: FicheActivite) {
+  const appels: Appel[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+      if (url.endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(ME), { status: 200 }));
+      const sommaire = repondreSommaireVide(url);
+      if (sommaire) return sommaire;
+      if (init?.method === "POST") {
+        appels.push({ url, method: "POST", body: JSON.parse(String(init.body)) });
+        return Promise.resolve(new Response(JSON.stringify(reponse.json), { status: reponse.status }));
+      }
+      const lue = relue && appels.length > 0 ? relue : fiche;
+      return Promise.resolve(new Response(JSON.stringify({ member_activity: structuredClone(lue) }), { status: 200 }));
+    }),
+  );
+  return appels;
+}
 
 function stub(reponse: Partial<FicheActivite> | number, code = "not_found") {
   vi.stubGlobal(
@@ -152,6 +176,80 @@ describe("La fiche d'une activité", () => {
 
     expect(screen.getByTestId("activite-v1").getAttribute("href")).toBe("/my/academy/7");
     expect(document.body.textContent).not.toMatch(/formation/i);
+  });
+
+  it("mon avis : la note et la recommandation sont requises, l'envoi, puis l'avis rendu prend le focus", async () => {
+    const ouverte = { ...FICHE, sessions: [], featured: { ...FICHE.featured!, state: "past" as const, feedback: { state: "open" as const } } };
+    const donne = {
+      ...ouverte,
+      featured: { ...ouverte.featured, feedback: { state: "done" as const, rating: 4, would_recommend: false, comment: "Trop court" } },
+    };
+    const appels = stubAvis(ouverte, { status: 201, json: { member_activity: donne, notice: "Merci, ton avis a bien été enregistré." } });
+    renderPage();
+    const form = await screen.findByTestId("avis-formulaire");
+    const envoyer = within(form).getByRole("button", { name: "Envoyer mon avis" });
+    fireEvent.click(envoyer);
+    const alerte = await within(form).findByRole("alert");
+    expect(alerte.textContent).toBe("Donne une note de 1 à 5.");
+    const etoile1 = within(form).getByRole("radio", { name: "1 étoile" });
+    expect(document.activeElement).toBe(etoile1);
+    for (const r of within(within(form).getByRole("group", { name: "Note globale" })).getAllByRole("radio")) {
+      expect(r.getAttribute("aria-invalid")).toBe("true");
+      expect(r.getAttribute("aria-describedby")).toBe(alerte.id);
+    }
+    fireEvent.click(within(within(form).getByRole("group", { name: "Note globale" })).getByRole("radio", { name: "4 étoiles" }));
+    fireEvent.click(envoyer);
+    const alerte2 = await within(form).findByRole("alert");
+    expect(alerte2.textContent).toBe("Dis-nous si tu recommanderais cette session.");
+    expect(document.activeElement).toBe(within(form).getByRole("radio", { name: "Oui" }));
+    expect(within(form).getByRole("radio", { name: "Non" }).getAttribute("aria-describedby")).toBe(alerte2.id);
+    expect(within(form).getByRole("radio", { name: "4 étoiles" }).hasAttribute("aria-invalid")).toBe(false);
+    fireEvent.click(within(within(form).getByRole("group", { name: "Recommanderais-tu cette session ?" })).getByRole("radio", { name: "Non" }));
+    fireEvent.change(within(form).getByLabelText("Un commentaire ? (facultatif)"), { target: { value: "Trop court" } });
+    expect(appels).toHaveLength(0);
+    fireEvent.click(envoyer);
+
+    const merci = await screen.findByTestId("avis-donne");
+    await waitFor(() => expect(document.activeElement).toBe(merci));
+    expect(appels).toEqual([
+      {
+        url: expect.stringMatching(/\/my\/activities\/7\/sessions\/2\/feedback$/),
+        method: "POST",
+        body: { rating: 4, would_recommend: false, comment: "Trop court" },
+      },
+    ]);
+    expect(within(merci).getByRole("img", { name: "4 sur 5" })).toBeTruthy();
+    expect(merci.textContent).toContain("Ne recommande pas");
+    expect(merci.textContent).toContain("« Trop court »");
+    await waitFor(() => expect(within(merci).getByRole("status").textContent).toBe("Merci, ton avis a bien été enregistré."));
+    expect(screen.queryByTestId("avis-formulaire")).toBeNull();
+  });
+
+  it("mon avis : un refus du serveur se dit avec sa phrase", async () => {
+    const ouverte = { ...FICHE, sessions: [], featured: { ...FICHE.featured!, state: "past" as const, feedback: { state: "open" as const } } };
+    stubAvis(ouverte, { status: 422, json: { error: { code: "future_session", message: "Cette session n'a pas encore eu lieu." } } });
+    renderPage();
+    const form = await screen.findByTestId("avis-formulaire");
+    fireEvent.click(within(form).getByRole("radio", { name: "5 étoiles" }));
+    fireEvent.click(within(form).getByRole("radio", { name: "Oui" }));
+    fireEvent.click(within(form).getByRole("button", { name: "Envoyer mon avis" }));
+    expect((await within(form).findByRole("alert")).textContent).toBe("Cette session n'a pas encore eu lieu.");
+  });
+
+  it("mon avis : déjà donné ailleurs (409), la fiche relue montre l'avis rendu et dit pourquoi", async () => {
+    const ouverte = { ...FICHE, sessions: [], featured: { ...FICHE.featured!, state: "past" as const, feedback: { state: "open" as const } } };
+    const donne = { ...ouverte, featured: { ...ouverte.featured, feedback: { state: "done" as const, rating: 3, would_recommend: true, comment: null } } };
+    stubAvis(ouverte, { status: 409, json: { error: { code: "duplicate", message: "Tu as déjà laissé un avis pour cette session." } } }, donne);
+    renderPage();
+    const form = await screen.findByTestId("avis-formulaire");
+    fireEvent.click(within(form).getByRole("radio", { name: "5 étoiles" }));
+    fireEvent.click(within(form).getByRole("radio", { name: "Oui" }));
+    fireEvent.click(within(form).getByRole("button", { name: "Envoyer mon avis" }));
+    const merci = await screen.findByTestId("avis-donne");
+    await waitFor(() => expect(document.activeElement).toBe(merci));
+    expect(within(merci).getByRole("img", { name: "3 sur 5" })).toBeTruthy();
+    await waitFor(() => expect(within(merci).getByRole("status").textContent).toBe("Tu as déjà laissé un avis pour cette session."));
+    expect(screen.queryByTestId("avis-formulaire")).toBeNull();
   });
 
   it("sans session, sans document, sans inscription : rien que l'essentiel", async () => {

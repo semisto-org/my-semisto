@@ -6,6 +6,7 @@ import { RichText } from "../../components/RichText";
 import { Echec, echecInitial } from "../../ui/Echec";
 import { Introuvable } from "../Introuvable";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
+import { AvisSession } from "./AvisSession";
 import { IconeMembre } from "./iconesMembre";
 import "../../styles/herbier.css";
 import pommier from "../../../../app/assets/images/my_semisto/pommier.webp";
@@ -175,6 +176,7 @@ export function MemberActivity() {
             {v.notes_html && <RichText html={v.notes_html} level={3} className="mt-3 text-sm text-loam-700" />}
             <Album url={v.album_url} />
             <DocumentsSession documents={v.documents} />
+            <AvisSession activityId={f.id} sessionId={v.id} avis={v.feedback} />
           </section>
           {v.practical && (
             <section className={`${carte} p-6`} aria-labelledby="activite-pratique" data-testid="activite-pratique">
@@ -197,7 +199,7 @@ export function MemberActivity() {
           <ul className="m-0 mt-4 flex list-none flex-col gap-2.5 p-0">
             {f.sessions.map((s) => (
               <li key={s.id}>
-                <Ligne s={s} />
+                <Ligne s={s} activityId={f.id} />
               </li>
             ))}
           </ul>
@@ -262,7 +264,7 @@ export function MemberActivity() {
 
       <p className="m-0 flex flex-wrap gap-2">
         <a href={f.v1_href} className="mh-btn-ghost link-plain" data-testid="activite-v1">
-          Mon avis, le covoiturage et les dépôts : la fiche complète
+          Le covoiturage et les dépôts : la fiche complète
         </a>
         <a href={f.whatsapp_url} target="_blank" rel="noopener" className="mh-btn-ghost link-plain" data-testid="activite-whatsapp">
           <IconeMembre name="message_circle" className="text-[#25D366]" />
@@ -273,7 +275,7 @@ export function MemberActivity() {
   );
 }
 
-function Ligne({ s }: { s: SessionFrise }) {
+function Ligne({ s, activityId }: { s: SessionFrise; activityId: number }) {
   return (
     <details className={`${carte} overflow-hidden`} data-testid="activite-session">
       <summary className={`flex min-h-11 cursor-pointer items-center gap-3 p-4 ${focus}`}>
@@ -299,6 +301,7 @@ function Ligne({ s }: { s: SessionFrise }) {
         {s.practical && <Pratique p={s.practical} niveau={4} />}
         <Album url={s.album_url} />
         <DocumentsSession documents={s.documents} />
+        <AvisSession activityId={activityId} sessionId={s.id} avis={s.feedback} />
       </div>
     </details>
   );

@@ -9,8 +9,9 @@
 # Un formateur sans inscription n'a rien à faire ici : la v1 l'envoie sur sa
 # page de l'Espace formateur, l'écran React aussi (`trainer_space`).
 #
-# Les gestes de la fiche (avis, covoiturage, dépôt de documents, album) ne
-# sont pas encore portés : `v1_href` mène à la fiche du portail.
+# L'avis sur une session se donne ici (`feedback`, ISC-270). Les autres gestes
+# (covoiturage, dépôt de documents, album) ne sont pas encore portés :
+# `v1_href` mène à la fiche du portail.
 class MemberActivityScreen
   include MySemistoHelper
 
@@ -23,9 +24,10 @@ class MemberActivityScreen
   # `screen` : la requête vient de l'écran (cookie de session). Le
   # trombinoscope (e-mails et téléphones d'autres personnes) ne sort que là,
   # jamais vers un jeton Bearer.
-  def initialize(member, activity, screen: true, now: Time.current)
+  def initialize(member, activity, impersonation: false, screen: true, now: Time.current)
     @member = member
     @activity = activity
+    @impersonation = impersonation
     @screen = screen
     @now = now
   end
@@ -83,6 +85,7 @@ class MemberActivityScreen
     index = sessions.index(featured).to_i + 1
     rdv = my_semisto_session_rdv(entry)
     {
+      id: entry.id,
       state: state.to_s,
       eyebrow: my_semisto_featured_eyebrow(state),
       countdown: my_semisto_session_countdown(entry, @now),
@@ -119,8 +122,35 @@ class MemberActivityScreen
       notes_html: rich(entry.notes),
       practical: practical(entry),
       album_url: H.lien_web(entry.photo_album_url),
-      documents: (documents_by_session[entry.id] || []).map { document_json(_1) }
+      documents: (documents_by_session[entry.id] || []).map { document_json(_1) },
+      feedback: feedback(entry)
     }
+  end
+
+  # `_session_feedback` (ISC-270) : pour un·e inscrit·e, l'avis déjà donné (non
+  # modifiable), ou le formulaire sur une session commencée ; rien sinon.
+  def feedback(entry)
+    return nil unless rights.registered?
+    if (mine = my_feedbacks[entry.id])
+      return { state: "done", rating: mine.rating, would_recommend: mine.would_recommend, comment: mine.comment.presence }
+    end
+    # En prise d'identité, on lit comme le membre, sans formulaire : le geste serait refusé.
+    return nil if @impersonation
+    %i[past ongoing].include?(my_semisto_session_state(entry, @now)) ? { state: "open" } : nil
+  end
+
+  def my_feedbacks
+    @my_feedbacks ||=
+      if (contact = participant&.contact)
+        SessionFeedback.where(schedule_entry_id: sessions.map { _1.recordable.id }, contact_id: contact.id).index_by(&:schedule_entry_id)
+      else
+        {}
+      end
+  end
+
+  def participant
+    return @participant if defined?(@participant)
+    @participant = rights.registered? ? MySemisto::MemberParticipant.for(member, activity) : nil
   end
 
   def fallback(index) = t("my_semisto.academy.featured.session_fallback", n: index)
@@ -156,8 +186,6 @@ class MemberActivityScreen
 
   # `_my_registration` (#1076) : l'état de paiement, dit comme l'écran de coordination.
   def registration
-    return nil unless rights.registered?
-    participant = MySemisto::MemberParticipant.for(member, activity)
     return nil unless participant
     _classes, label, state = H.participant_payment_state(participant)
     label = t("my_semisto.academy.registration.free") if state == :free
