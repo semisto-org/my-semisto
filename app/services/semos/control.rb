@@ -138,10 +138,11 @@ module Semos
         envelope_usage(mission).filter_map do |sheet, used|
           envelope = mission.envelope_for(sheet.user_id)
           next unless envelope && used > envelope && ids.include?(sheet.id)
-          # `mission_id` et `limit` : de quoi décider plus tard si le signalement
-          # peut se lever (`envelope_liftable?`).
+          # `mission_id`, `limit` et `excess` (de combien la ligne dépasse) : de
+          # quoi décider plus tard si le signalement peut se lever
+          # (`envelope_liftable?`).
           [ sheet, { mission: mission.title, envelope: hours_text(envelope), period: envelope_period_text(mission, sheet.worked_on),
-                     mission_id: mission.id, limit: envelope.to_s } ]
+                     mission_id: mission.id, limit: envelope.to_s, excess: [ used - envelope, sheet.hours ].min.to_s } ]
         end
       end
     end
@@ -192,47 +193,31 @@ module Semos
 
     # Un dépassement d'enveloppe ne se lève que pour deux raisons :
     #   (a) sa ligne a changé : retirée, supprimée, passée en « Facturable »,
-    #       ou réduite jusqu'à rentrer dans l'enveloppe de la personne ;
+    #       ou réduite d'au moins le dépassement constaté au signalement
+    #       (`data.excess`). Ce calcul ne dépend de rien au niveau de la
+    #       mission (durée, période, projet) : seulement de la ligne ;
     #   (b) l'enveloppe de la personne a grandi, par l'agrandissement d'une
     #       AUTRE personne, et la ligne y rentre.
-    # Rien d'autre au niveau de la mission ne la lève (projet relié ailleurs,
-    # durée changée, enveloppe retirée par la personne elle-même...) :
-    # quelqu'un d'autre la valide (`SemosFlag#clear!`).
+    # Rien d'autre ne le lève : quelqu'un d'autre le valide (`SemosFlag#clear!`).
+    #
+    # Un signalement d'avant `mission_id` (posé avant le déploiement de #206)
+    # ne se lève que si sa ligne quitte les lignes à créditer (retirée,
+    # supprimée, facturable) ; sinon un « Ok » à la main.
     def envelope_liftable?(flag)
       sheet = flag.timesheet
       return true if sheet.nil? || candidates.none? { _1.id == sheet.id }
+      return false if flag.data["mission_id"].nil?
 
-      mission = envelope_mission(flag, sheet)
+      excess = flag.data["excess"].presence&.to_d
+      return true if excess && flag.hours && sheet.hours <= flag.hours - excess
+
+      mission = Mission.where(hub_id: hub.id).find_by(id: flag.data["mission_id"])
       used = mission && envelope_usage(mission).find { |s, _| s.id == sheet.id }&.last
       return false if used.nil?
-
-      at_flag = flag_limit(flag)
-      reduced = flag.hours.present? && sheet.hours < flag.hours
       envelope = mission.envelope_for(sheet.user_id)
-      # Un signalement d'avant `mission_id` retrouve sa mission par le projet,
-      # qui n'est pas unique (une seconde mission sans enveloppe sur le même
-      # projet) : il ne se lève jamais parce que l'enveloppe a grandi, et une
-      # ligne réduite doit rentrer dans l'enveloppe du signalement elle-même.
-      if flag.data["mission_id"].nil?
-        limit = [ envelope, at_flag ].compact.min
-        return reduced && at_flag.present? && used <= limit
-      end
-      return false unless envelope.nil? || used <= envelope
+      at_flag = flag.data["limit"].presence&.to_d
       grown = envelope.nil? || (at_flag && envelope > at_flag)
-      reduced || grown
-    end
-
-    def envelope_mission(flag, sheet)
-      missions = Mission.where(hub_id: hub.id)
-      return missions.find_by(id: flag.data["mission_id"]) if flag.data["mission_id"]
-      missions.find_by(project_id: sheet.recording&.bucket_id)
-    end
-
-    # L'enveloppe de la personne au moment du signalement (« 4,5 » dans les
-    # signalements d'avant `limit`).
-    def flag_limit(flag)
-      raw = flag.data["limit"].presence || flag.data["envelope"].to_s.tr(",", ".").presence
-      raw&.to_d
+      grown && (envelope.nil? || used <= envelope)
     end
 
     # La chaîne se vérifie à nouveau (quelqu'un a remis la base d'aplomb) :

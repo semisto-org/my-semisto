@@ -259,7 +259,7 @@ class MissionEnvelopeOwnFlagTest < ActionDispatch::IntegrationTest
   # Une seconde mission sans enveloppe sur le même projet ne doit pas le lever.
   test "signalement ancien : une seconde mission sans enveloppe sur le projet ne le lève pas" do
     flag = own_flag_for(members(:one_member))
-    flag.update!(data: flag.data.except("mission_id", "limit")) # comme avant #206
+    flag.update!(data: flag.data.except("mission_id", "limit", "excess")) # comme avant #206
     Mission.create!(hub: @hub, title: "Autre mission", places: 1, duration_kind: "role", project: @project)
     sign_in_portal(members(:one_member))
     post "/my/missions/#{@mission.id}/project", params: { create: "1" }
@@ -267,15 +267,53 @@ class MissionEnvelopeOwnFlagTest < ActionDispatch::IntegrationTest
     assert_equal "pending", flag.reload.status
     assert_nil Semos::Emission.new(@hub, on: Date.current).send(:live_grants)[flag.timesheet_id]
 
-    # une retouche cosmétique ne le lève pas non plus ; une vraie correction, si
+    # une retouche cosmétique ne le lève pas non plus
     flag.timesheet.update!(hours: 1.99)
     night!
     assert_equal "pending", flag.reload.status
   end
 
-  test "signalement ancien : une ligne vraiment corrigée se lève toujours" do
+  test "signalement ancien : seule la ligne qui quitte les lignes à créditer le lève ; sinon un ok à la main" do
     flag = own_flag_for(members(:two_member))
-    flag.update!(data: flag.data.except("mission_id", "limit"))
+    flag.update!(data: flag.data.except("mission_id", "limit", "excess"))
+    flag.timesheet.update!(hours: 1)
+    night!
+    assert_equal "pending", flag.reload.status
+    flag.timesheet.update!(billable: true)
+    night!
+    assert_equal "lifted", flag.reload.status
+  end
+
+  # P — une mission ponctuelle devenue un rôle, puis 0,01 h de moins : la
+  # réduction se mesure au dépassement constaté au signalement, pas à la
+  # période d'aujourd'hui.
+  [ [ "récent", false ], [ "ancien", true ] ].each do |label, legacy|
+    test "signalement #{label} : ponctuelle devenue un rôle puis 0,01 h de moins, la ligne reste retenue" do
+      @mission.update!(duration_kind: "one_off")
+      Semos::Wallet.activate!(members(:one_member), accepted_version: SemosCharter::VERSION)
+      sheet(users(:one), hours: 3, worked_on: Date.new(2026, 9, 30))
+      over = sheet(users(:one), hours: 2, worked_on: Date.new(2026, 10, 9))
+      night!
+      flag = SemosFlag.find_by!(timesheet_id: over.id)
+      assert_equal "1.0", flag.data["excess"] unless legacy
+      flag.update!(data: flag.data.except("mission_id", "limit", "excess")) if legacy
+
+      token = ApiToken.create!(user: users(:one), hub: @hub, name: "cli")
+      patch "/api/v1/missions/#{@mission.id}", params: { duration_kind: "role" }, headers: { "Authorization" => "Bearer #{token.raw_token}" }, as: :json
+      assert_response :success
+      over.update!(hours: 1.99)
+      night!
+      assert_equal "pending", flag.reload.status
+      assert_nil Semos::Emission.new(@hub, on: Date.current).send(:live_grants)[over.id]
+    end
+  end
+
+  test "signalement récent : réduite d'au moins le dépassement, la ligne se lève" do
+    flag = own_flag_for(members(:two_member))
+    assert_equal "1.0", flag.data["excess"]
+    flag.timesheet.update!(hours: 1.5)
+    night!
+    assert_equal "pending", flag.reload.status
     flag.timesheet.update!(hours: 1)
     night!
     assert_equal "lifted", flag.reload.status
