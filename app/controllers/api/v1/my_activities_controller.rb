@@ -17,6 +17,12 @@ module Api
       before_action :load_activity, only: [ :show, *GESTES ]
       before_action :refuse_impersonation!, only: GESTES
       before_action :require_upload!, only: %i[create_documents destroy_document album]
+      # Un e-mail part vers une autre personne : un geste de l'écran, jamais d'un
+      # jeton, et 10 messages par 10 minutes et par personne.
+      before_action :require_screen!, only: :carpooling_contact
+      rate_limit to: 10, within: 10.minutes, only: :carpooling_contact, store: MySemisto::CarpoolingParticipants::Cadence, name: "relais",
+                 by: -> { Current.user&.id || request.remote_ip },
+                 with: -> { render_error("rate_limited", :too_many_requests) }
 
       def index
         screen = MemberActivitiesScreen.new(Current.user, impersonation: impersonation?)
@@ -68,10 +74,12 @@ module Api
 
       # Le relais ANONYME vers un autre participant (`CarpoolingController#contact`,
       # ISC-274) : l'e-mail part vers la cible, la réponse revient à l'expéditeur ;
-      # aucune adresse ne passe par l'API. Cible hors activité, ou sans e-mail : 404.
+      # aucune adresse ne passe par l'API. Seul un participant LISTÉ (propose ou
+      # cherche) est une cible ; tout autre (hors activité, sans covoiturage, moi,
+      # sans e-mail) : le même 404.
       def carpooling_contact
         sender = my_participant or return render_not_found
-        target = MySemisto::CarpoolingParticipants.find_target(@activity, params[:participant_id].to_s[/\A\d+\z/])
+        target = MySemisto::CarpoolingParticipants.find_listed_target(@activity, params[:participant_id].to_s[/\A\d+\z/])
         return render_not_found if target.nil? || target.id == sender.id || target.contact&.email.blank?
         message = params[:message].is_a?(String) ? params[:message].strip : ""
         if message.empty?

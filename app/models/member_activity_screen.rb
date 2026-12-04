@@ -216,7 +216,9 @@ class MemberActivityScreen
         status: { key: status, label: t("my_semisto.academy.carpooling.status.#{status}"), color: my_semisto_carpool_color(status) },
         city: participant.departure_city.to_s,
         postal_code: participant.departure_postal_code.to_s,
-        country: participant.departure_country.presence || "BE"
+        # Un pays saisi ailleurs (fiche admin, inscription publique, reprise) hors
+        # des 6 servis retombe sur la Belgique, comme le `select` de la v1.
+        country: MySemistoHelper::MY_SEMISTO_CARPOOL_COUNTRIES.include?(participant.departure_country) ? participant.departure_country : "BE"
       },
       options: Participant::CARPOOLINGS.map { { key: _1, label: t("my_semisto.academy.carpooling.status.#{_1}"), color: my_semisto_carpool_color(_1) } },
       countries: MySemistoHelper::MY_SEMISTO_CARPOOL_COUNTRIES.map { { code: _1, label: t("my_semisto.academy.carpooling.countries.#{_1}") } },

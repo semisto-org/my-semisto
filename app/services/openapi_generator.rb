@@ -1553,9 +1553,10 @@ class OpenapiGenerator
       } },
       "/my/activities/{id}/carpooling/contact" => { "post" => {
         "summary" => "Anonymous carpooling relay (v1 MySemisto::CarpoolingController#contact): sends my message by e-mail to another participant of the " \
-                     "activity, whose reply comes back to me; no address goes through the API. Registered members only. participant_id is a rider id " \
-                     "of the sheet's carpooling lists; 404 when it is not a participant of this activity, is me, or has no e-mail. 422 empty_message. " \
-                     "403 impersonation_refused while impersonating. Same origin for a session. Returns 202 with notice.",
+                     "activity, whose reply comes back to me; no address goes through the API. Registered members only, from the screen only " \
+                     "(403 screen_only for a Bearer token). participant_id is a rider id of the sheet's carpooling lists (offering or seeking); any " \
+                     "other target (not listed, another activity, me, no e-mail) is the same 404. 422 empty_message. 429 rate_limited beyond 10 " \
+                     "messages in 10 minutes. 403 impersonation_refused while impersonating. Same origin. Returns 202 with notice.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
         "requestBody" => { "content" => { "application/json" => { "schema" => {
           "type" => "object", "required" => %w[participant_id message],
