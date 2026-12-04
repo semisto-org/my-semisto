@@ -1,0 +1,77 @@
+module Api
+  module V1
+    # v2 : Semisto Experience dans l'Espace Membre (`ExperienceSpaceScreen`,
+    # `ExperienceSessionScreen`), ce que rend `MySemisto::ExperienceController`
+    # (`index`, `show`, `email`). Pour MA fiche membre, tous hubs (aucun
+    # X-Hub-Id). Sans fiche membre : 404 `no_member` ; pas membre de
+    # l'association : 403 `not_a_member`, sauf en prise d'identité ; pas
+    # formateur Experience : 404 `not_a_trainer` ; une activité dont je ne suis
+    # pas le formateur retenu : 404, jamais 403. Un jeton doit porter `projecto`.
+    #
+    # L'e-mail groupé part vers d'autres personnes : un geste de l'écran
+    # (403 `screen_only` pour un jeton), refusé en prise d'identité, et 10 par
+    # heure et par personne, comme la v1.
+    class MyExperienceController < BaseController
+      before_action -> { require_scope!(:projecto) }
+      before_action :load_space
+      before_action :load_session, only: %i[show email]
+      before_action :require_screen!, only: :email
+      before_action :refuse_impersonation!, only: :email
+      rate_limit to: 10, within: 1.hour, only: :email, store: MySemisto::CarpoolingParticipants::Cadence, name: "experience-email",
+                 by: -> { Current.user&.id || request.remote_ip },
+                 with: -> { render_error("rate_limited", :too_many_requests, message: I18n.t("my_semisto.experience.email.too_many")) }
+
+      def index
+        render json: { experience: @space.as_json }
+      end
+
+      def show
+        render json: { experience_session: ExperienceSessionScreen.new(@proposal).as_json }
+      end
+
+      # L'e-mail groupé aux inscrit·es (`ExperienceController#email`) : un e-mail
+      # par fil relais (aucun ne voit l'adresse des autres), copie à la coordination.
+      def email
+        broadcast = @activity.experience_broadcasts.new(hub: @activity.hub, experience_trainer: @proposal.experience_trainer,
+                                                        subject: params[:subject].to_s.strip.first(500), body: params[:body].to_s.strip)
+        relays = ExperienceBroadcast.recipients(@activity).filter_map { |p| ExperienceRelay.for_participant(p) }
+                                    .select { |r| r.participant_email.present? }.uniq(&:participant_email)
+        if relays.empty?
+          return render_error("nobody", :unprocessable_content, message: I18n.t("my_semisto.experience.email.nobody"))
+        end
+
+        broadcast.recipients_count = relays.size
+        unless broadcast.save
+          return render_error("invalid_email", :unprocessable_content, message: broadcast.errors.full_messages.to_sentence,
+                                                                       fields: broadcast.errors.attribute_names.map(&:to_s))
+        end
+
+        relays.each { |relay| ExperienceMailer.broadcast(broadcast, relay).deliver_later }
+        ExperienceMailer.broadcast(broadcast).deliver_later
+        render json: { experience_session: ExperienceSessionScreen.new(@proposal).as_json,
+                       notice: I18n.t("my_semisto.experience.email.sent", count: relays.size) }, status: :created
+      end
+
+      private
+
+      def impersonation? = Current.impersonation.present?
+
+      def refuse_impersonation!
+        return if performed? || !impersonation?
+        render_error("impersonation_refused", :forbidden, message: I18n.t("my_semisto.academy.impersonation_refused"))
+      end
+
+      def load_space
+        @space = ExperienceSpaceScreen.new(Current.user, impersonation: impersonation?)
+        return render_error("no_member", :not_found) if @space.not_found?
+        return render_error("not_a_member", :forbidden) unless @space.allowed?
+        render_error("not_a_trainer", :not_found) unless @space.trainer?
+      end
+
+      def load_session
+        @proposal = @space.session_for(params[:id]) or return render_not_found
+        @activity = @proposal.project
+      end
+    end
+  end
+end
