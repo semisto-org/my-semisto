@@ -1332,6 +1332,16 @@ class OpenapiGenerator
                      "card columns with total). mis_en_avant (spotlighted recordings: id, title, type), membres (human members, by name).",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/projects/{project_id}/people" => { "get" => {
+        "summary" => "The « Personnes » screen of a project (v1 projects/people#show), resolved like the project home. projet {id, name, " \
+                     "hub_id, access, hq}; membres (humans, by name): id, name, role (admin|member, the project role), createur, moi, " \
+                     "groupes (linked groups carrying the person), retrait (null when removable by me, else not_allowed, last_member, " \
+                     "last_project_admin or carried_by_groups); peut_ajouter (I write the project); admin_du_hub (invite by e-mail, " \
+                     "change roles, remove others); candidats [{id, name}] (hub people not in the project, when peut_ajouter); " \
+                     "admins_du_hub [{id, name}] (whom to ask, when I am not one). Gestures: POST /projects/{id}/people, " \
+                     "POST /projects/{id}/invitations, DELETE /projects/{id}/people/{user_id}, PATCH /my/hub/reglages/projets/{id}/members/{user_id}/role.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/projects/{project_id}/activity" => { "get" => {
         "summary" => "The activity feed of a project, as the v1 project Activity tab reads it (same engine: Event.visible_to bounded " \
                      "to the project, slices of #{::ActivityController::PAGE_LIMIT} events, days with silence, folds and timesheet summary). " \
