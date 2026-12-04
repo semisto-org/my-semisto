@@ -1531,6 +1531,34 @@ class OpenapiGenerator
                      "mercis [{de face, a {prenom} or null (me), note, mission {id, titre, lien}}], nouvelles {recording_id, titre, par, corps_html, longue, lien} or null, " \
                      "nouveaux [face + ville]}. A face is {id, nom, prenom, initiales, couleur, avatar_url, lien (null unless the member is in the directory)}."
       } },
+      "/my/playbook" => { "get" => {
+        "summary" => "The Playbook of the current hub (v1 /playbook), as PlaybookVue reads it: 404 unless I am a reader (a member of the hub, and the hub has an HQ project). " \
+                     "Requires projecto. Read only. playbook {sommaire {chapitres [{id, titre, lien, pages [{id, titre, lien, statut {cle, libelle} or null}]}], v1}, " \
+                     "a_lire [{id, titre, lien}] (published key pages I have not read), a_lire_titre or null, v1 {nouveau_chapitre, corbeille} (hub admins only, else null)}. " \
+                     "Draft and review pages appear only to those who may write them."
+      } },
+      "/my/playbook/chapters/{id}" => { "get" => {
+        "summary" => "One chapter of the Playbook (v1 /playbook/chapters/{id}): playbook_chapter {sommaire, id, titre, description_html, coauteurs [{id, nom, avatar_url}], " \
+                     "pages [{id, titre, lien, statut, cle, auteurs}], v1 {nouvelle_page (admins and co-authors), modifier (admins)}}. 404 for another hub or a trashed chapter.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/playbook/pages/{id}" => { "get" => {
+        "summary" => "One page of the Playbook (v1 /playbook/pages/{id}); opening it counts a visit. 404 for a draft or review page I may not write. " \
+                     "playbook_page {sommaire, id, titre, chapitre {id, titre, lien}, auteurs, mis_a_jour, historique {libelle, lien} or null, statut, " \
+                     "revision {texte, echue} or null (writers only), corps_html (sanitized ActionText; a video link alone on its line becomes the player), " \
+                     "page_cle {lue, invite, lecteurs {titre, noms} (hub admins only)} or null, precedente, suivante, invite_commentaire, hub_id, fil (comments, boosts, subscribers, as every recording), v1 {modifier}}.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/playbook/pages/{id}/history" => { "get" => {
+        "summary" => "The version history of a page (v1 /playbook/pages/{id}/historique): playbook_history {sommaire, id, titre, lien, intro, vide, " \
+                     "versions [{auteur, libelle, titre {avant, apres} or null, morceaux [{genre: egal|retire|ajoute, texte}]}]}.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/playbook/pages/{id}/read" => { "post" => {
+        "summary" => "« J'ai lu » on a published key page (v1 PlaybookPagesController#lu). 422 not_a_key_page otherwise. Returns playbook_page and notice. " \
+                     "Same origin for a session. 403 impersonation_refused while impersonating.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/missions/journey" => { "get" => {
         "summary" => "My Food Forest Hero journey (« Mon parcours », v1 /my/missions/journey), for MY member record: private, never shown in the directory. " \
                      "Opening it awards the badges I have earned (not while impersonating), like v1. 404 no_member; 403 not_a_member unless an association member " \
@@ -3905,10 +3933,15 @@ class OpenapiGenerator
                             { "name" => "exercice", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
         }
       },
+      "/my/outils" => { "get" => {
+        "summary" => "« Outils d'équipe » of the current hub (v1 /team-tools): one tile per tool any member uses without an app right. Any " \
+                     "member of the hub (scope projecto). Read only. outils {title, subtitle, tools [{key (polls), title, description, href, " \
+                     "badge (e.g. open polls) or null}]}."
+      } },
       "/my/sondages" => {
         "get" => {
           "summary" => "The polls of the current hub, as the v1 /team-tools/polls screen listed them. Any member of the hub (scope projecto). " \
-                       "compte (sentence), sous_titre, actions {nouveau (v2), outils (v1 url)}, sondages [{id, titre, sorte (dates|questions), sorte_libelle, ouvert, etat_libelle, " \
+                       "compte (sentence), sous_titre, actions {nouveau, outils}, sondages [{id, titre, sorte (dates|questions), sorte_libelle, ouvert, etat_libelle, " \
                        "lignes_libelle, jusqu_au (sentence while open with a deadline, or null), reponses, reponses_libelle, url (v2)}], latest created first."
         },
         "post" => {

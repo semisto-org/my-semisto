@@ -70,7 +70,7 @@ describe("App", () => {
       expect(within(barre).getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/", "/messagerie", "/taches", "/projets"]);
       const plus = within(barre).getByRole("button", { name: "Plus" });
       expect(plus).toHaveAttribute("aria-expanded", "false");
-      expect(within(barre).queryByRole("link", { name: "Sondages" })).toBeNull();
+      expect(within(barre).queryByRole("link", { name: "Outils d'équipe" })).toBeNull();
 
       fireEvent.click(plus);
       expect(plus).toHaveAttribute("aria-expanded", "true");
@@ -80,7 +80,7 @@ describe("App", () => {
         "Recherche",
         "Agenda",
         "Mes notes",
-        "Sondages",
+        "Outils d'équipe",
         "Academy",
         "Contacts",
         "Pour toi",
@@ -116,18 +116,18 @@ describe("App", () => {
       fireEvent.click(plus);
       const feuille = within(barre).getByRole("dialog", { name: "Plus de destinations" });
       for (const nom of ["Academy", "Administratif", "Contacts"]) expect(within(feuille).queryByRole("link", { name: nom })).toBeNull();
-      const sondages = within(feuille).getByRole("link", { name: "Sondages" });
-      sondages.focus();
-      fireEvent.click(sondages);
-      await waitFor(() => expect(router.state.location.pathname).toBe("/outils/sondages"));
+      const outils = within(feuille).getByRole("link", { name: "Outils d'équipe" });
+      outils.focus();
+      fireEvent.click(outils);
+      await waitFor(() => expect(router.state.location.pathname).toBe("/outils"));
       await waitFor(() => expect(within(barre).queryByRole("dialog")).toBeNull());
       // Le lien suivi a disparu avec la feuille : le focus va à la page, jamais à BODY.
       await waitFor(() => expect(document.getElementById("contenu")!.contains(document.activeElement)).toBe(true));
       expect(plus.className).toContain("bg-white/15");
-      expect(plus).toHaveAccessibleName("Plus (page en cours : Sondages)");
+      expect(plus).toHaveAccessibleName("Plus (page en cours : Outils d'équipe)");
 
       fireEvent.click(plus);
-      expect(within(within(barre).getByRole("dialog")).getByRole("link", { name: "Sondages" })).toHaveAttribute("aria-current", "page");
+      expect(within(within(barre).getByRole("dialog")).getByRole("link", { name: "Outils d'équipe" })).toHaveAttribute("aria-current", "page");
     });
 
     it("« Mon compte », les signets et mon activité s'ouvrent dans l'app, sans recharger ; une section du compte marque « Plus »", async () => {

@@ -17,6 +17,9 @@ module EventRegistrationsHelper
   end
 
   # Le libellé d'un type de champ, dans l'éditeur.
+  # v2 : l'éditeur du formulaire vit dans l'écran React, dans le hub de l'événement.
+  def event_registration_form_editor_path(recording) = "/app/events/#{recording.id}/registration-form?hub=#{recording.bucket.hub_id}"
+
   def event_registration_kind_label(kind) = t("event_registration_forms.kinds.#{kind}")
 
   # Les options d'un champ à choix, une par ligne, pour le textarea de l'éditeur.

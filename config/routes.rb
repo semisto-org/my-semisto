@@ -646,7 +646,9 @@ Rails.application.routes.draw do
   # réponses libres, répondus par lien ouvert `/poll/:token`) en sont la
   # première sous-page. Les anciens liens `/polls…` y mènent toujours.
   scope path: "team-tools" do
-    get "", to: "team_tools#index", as: :team_tools
+    # 2026-12 — la page « Outils d'équipe » est en React (`/app/outils`, API
+    # `/api/v1/my/outils`) : l'écran v1 est retiré, son adresse y mène.
+    get "", to: redirect("/app/outils"), as: :team_tools
     # 2026-12 — les Sondages sont en React (v2, `/app/outils/sondages`, API
     # `/api/v1/my/sondages`) : l'écran v1 est retiré, ses adresses y mènent.
     get "polls", to: redirect("/app/outils/sondages"), as: :polls
@@ -1157,10 +1159,10 @@ end
       # 🚀 Boost / un-boost a chat line (ISC-183/186). #1445 — masquer l'aperçu du lien.
       member { get :menu; post :boost; delete :remove_boost; delete :masquer_apercu, path: "hide_preview" }
     end
-    # Chatbot management (authenticated) — list/create/toggle/regenerate (#49).
-    resources :chatbots, only: [ :index, :create, :update, :destroy ] do
-      member { post :regenerate }
-    end
+    # Chatbot management (#49) : 2026-12, l'écran est en React
+    # (`/app/chats/:id/chatbots`, API `/api/v1/recordings/:id/chatbots`) ; l'écran
+    # v1 et ses gestes sont retirés, son adresse y mène.
+    get "chatbots", to: redirect("/app/chats/%{campfire_id}/chatbots"), as: :chatbots, constraints: { campfire_id: /\d+/ }
   end
 
   resources :inboxes, only: [ :show ]
@@ -2714,6 +2716,12 @@ end
       get "my/member_home", to: "my_member_homes#show"
       post "my/member_home/directory_join", to: "my_member_homes#join_directory"
       post "my/member_home/directory_snooze", to: "my_member_homes#snooze_directory_invite"
+      # v2 : le Playbook du hub (lecture, et le « J'ai lu » d'une page clé).
+      get "my/playbook", to: "my_playbook#index"
+      get "my/playbook/chapters/:id", to: "my_playbook#chapter", constraints: { id: /\d+/ }
+      get "my/playbook/pages/:id", to: "my_playbook#page", constraints: { id: /\d+/ }
+      get "my/playbook/pages/:id/history", to: "my_playbook#history", constraints: { id: /\d+/ }
+      post "my/playbook/pages/:id/read", to: "my_playbook#read", constraints: { id: /\d+/ }
       # v2 : les missions des Food Forest Heroes (Espace Membre, lot 5).
       get "my/missions", to: "my_missions#index"
       get "my/missions/journey", to: "my_missions#journey"
@@ -2908,6 +2916,7 @@ end
       patch "my/administratif/echeancier/:id", to: "my_administratif_echeancier#update", constraints: { id: /\d+/ }
       delete "my/administratif/echeancier/:id", to: "my_administratif_echeancier#destroy", constraints: { id: /\d+/ }
       patch "my/administratif/tva/pieces/:sorte/:id", to: "my_administratif_tva#piece", constraints: { sorte: /depense|recette/, id: /\d+/ }
+      get "my/outils", to: "my_outils#index"
       get "my/sondages", to: "my_sondages#index"
       get "my/sondages/new", to: "my_sondages#new"
       post "my/sondages", to: "my_sondages#create"
@@ -3153,6 +3162,9 @@ end
       delete "my/events/:id/registrations/:registration_id", to: "my_event_registrations#destroy", constraints: { id: /\d+/, registration_id: /\d+/ }
       post "my/events/:id/registration_form", to: "my_event_registrations#open_form", constraints: { id: /\d+/ }
       patch "my/events/:id/registration_form", to: "my_event_registrations#toggle", constraints: { id: /\d+/ }
+      # v2 : l'éditeur du formulaire d'inscription publique (`/app/events/:id/registration-form`).
+      get "my/events/:id/registration_form/editor", to: "my_event_registration_forms#show", constraints: { id: /\d+/ }
+      patch "my/events/:id/registration_form/editor", to: "my_event_registration_forms#update", constraints: { id: /\d+/ }
       get "my/academy/sessions/:id/tasks", to: "my_academy_session_tasks#show"
       post "my/academy/sessions/:id/tasks", to: "my_academy_session_tasks#create"
       post "my/academy/sessions/:id/tasks/seed", to: "my_academy_session_tasks#seed"

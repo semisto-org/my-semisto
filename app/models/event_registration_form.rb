@@ -69,7 +69,13 @@ class EventRegistrationForm < ApplicationRecord
   def assign_fields(raw)
     entrees = raw.respond_to?(:to_unsafe_h) ? raw.to_unsafe_h : raw.to_h
     liste = entrees.values.sort_by { |f| f["position"].to_i }
-    self.fields = liste.filter_map { |f| normalize_field(f) }
+    # Un id déjà pris dans la même liste en reçoit un neuf : deux champs qui
+    # partageraient un id mêleraient leurs réponses.
+    vus = Set.new
+    self.fields = liste.filter_map { |f| normalize_field(f) }.each do |champ|
+      champ["id"] = self.class.new_field_id while vus.include?(champ["id"])
+      vus << champ["id"]
+    end
   end
 
   def self.new_field_id = "f_#{SecureRandom.alphanumeric(8).downcase}"

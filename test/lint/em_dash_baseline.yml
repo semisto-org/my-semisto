@@ -253,7 +253,6 @@ app/views/card_tables/show.html.erb: 22
 app/views/cards/_form.html.erb: 4
 app/views/cards/new.html.erb: 1
 app/views/cards/show.html.erb: 9
-app/views/chatbots/index.html.erb: 2
 app/views/cloud_links/_form_fields.html.erb: 2
 app/views/cloud_links/edit.html.erb: 1
 app/views/cloud_links/new.html.erb: 5
@@ -972,7 +971,7 @@ app/services/openapi_generator.rb: 140
 app/services/openapi_generator/paths/academy.rb: 23
 app/services/openapi_generator/paths/administratio.rb: 18
 app/services/openapi_generator/paths/contenu.rb: 4
-app/services/openapi_generator/paths/projets.rb: 14
+app/services/openapi_generator/paths/projets.rb: 13
 app/services/openapi_generator/paths/reglages.rb: 4
 app/services/openapi_generator/paths/reunions.rb: 7
 app/services/plant_detection.rb: 2

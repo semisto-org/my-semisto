@@ -97,6 +97,7 @@ fr:
       page_creee: Page créée.
       page_modifiee: Page enregistrée.
       lu: Merci, c'est noté.
+    impersonation_refused: "Tu regardes My Semisto à la place de quelqu'un : confirme ta lecture en ton nom propre."
   search:
     types:
       playbook_chapter: Chapitre du Playbook

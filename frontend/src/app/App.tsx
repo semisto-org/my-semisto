@@ -111,6 +111,7 @@ import { ExperienceFil as AcademyExperienceFil } from "../pages/academy/Experien
 import { Agenda } from "../pages/Agenda";
 import { Meeting } from "../pages/meetings/Meeting";
 import { EventEdit, EventNew } from "../pages/events/Events";
+import { FormulaireInscription } from "../pages/events/FormulaireInscription";
 import { InscriptionsEvenement } from "../pages/events/Inscriptions";
 import { Meetings } from "../pages/meetings/Meetings";
 import { MeetingType } from "../pages/meetings/MeetingType";
@@ -195,8 +196,11 @@ import { NouvelleDuMois } from "../pages/membre/NouvelleDuMois";
 import { FicheHub, NouveauHubPage, ReseauHubs } from "../pages/network/Reseau";
 import { Sondage } from "../pages/outils/Sondage";
 import { Sondages } from "../pages/outils/Sondages";
+import { Outils } from "../pages/outils/Outils";
+import { Chatbots } from "../pages/chats/Chatbots";
 import { ModifierSondage, NouveauSondage } from "../pages/outils/FormulaireSondage";
 import { Shell } from "./Shell";
+import { PlaybookAccueil, PlaybookChapitre, PlaybookHistorique, PlaybookPage } from "../pages/playbook/Playbook";
 
 export const routes = [
   {
@@ -213,6 +217,7 @@ export const routes = [
       { path: "meetings/:id", element: <Meeting /> },
       { path: "events/new", element: <EventNew /> },
       { path: "events/:eventId/edit", element: <EventEdit /> },
+      { path: "events/:eventId/registration-form", element: <FormulaireInscription /> },
       { path: "events/:eventId/registrations", element: <InscriptionsEvenement /> },
       { path: "projets", element: <Projets /> },
       { path: "projets/nouveau", element: <NouveauProjet /> },
@@ -292,6 +297,10 @@ export const routes = [
       { path: "network/hubs", element: <ReseauHubs /> },
       { path: "network/hubs/new", element: <NouveauHubPage /> },
       { path: "network/hubs/:id", element: <FicheHub key="fiche" /> },
+      { path: "playbook", element: <PlaybookAccueil /> },
+      { path: "playbook/chapitres/:id", element: <PlaybookChapitre /> },
+      { path: "playbook/pages/:id", element: <PlaybookPage /> },
+      { path: "playbook/pages/:id/historique", element: <PlaybookHistorique /> },
       { path: "marketplace", element: <Marketplace /> },
       { path: "marketplace/new", element: <MarketplaceListingForm key="new" /> },
       { path: "marketplace/orders", element: <MarketplaceOrders /> },
@@ -299,7 +308,9 @@ export const routes = [
       { path: "marketplace/semisto/:id", element: <SemosOutlet /> },
       { path: "marketplace/:id", element: <MarketplaceListing /> },
       { path: "marketplace/:id/edit", element: <MarketplaceListingForm key="edit" /> },
+      { path: "outils", element: <Outils /> },
       { path: "outils/sondages", element: <Sondages /> },
+      { path: "chats/:id/chatbots", element: <Chatbots /> },
       { path: "outils/sondages/nouveau", element: <NouveauSondage /> },
       { path: "outils/sondages/:id", element: <Sondage /> },
       { path: "outils/sondages/:id/modifier", element: <ModifierSondage /> },
