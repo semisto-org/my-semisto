@@ -135,7 +135,7 @@ export function Bloc({ titre, intro, testId, children, id }: { titre: string; in
   return (
     <section id={id} aria-labelledby={idTitre} className={`${carte} flex min-w-0 flex-col gap-4 p-5 sm:p-6`} data-testid={testId}>
       <div className="flex flex-col gap-1">
-        <h3 id={idTitre} className={titreSection}>
+        <h3 id={idTitre} tabIndex={id ? -1 : undefined} className={`${titreSection} focus:outline-none`}>
           {titre}
         </h3>
         {intro && <p className={aide}>{intro}</p>}
@@ -538,6 +538,16 @@ function Absence({ a }: { a: Account }) {
   const focusApres = useFocusApres();
   const id = useId();
   const erreur = useErreurChamp();
+  // Arrivée par « Signaler une absence » (la fiche d'une personne) : l'adresse
+  // porte #absence ; le bloc vient au-dessous du format de l'heure, on l'amène
+  // et son titre prend le focus.
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash !== "#absence") return;
+    const titre = document.querySelector<HTMLElement>("#absence h3");
+    titre?.scrollIntoView?.({ block: "start" });
+    titre?.focus({ preventScroll: true });
+  }, [hash]);
   const du = `${id}-du`;
   const au = `${id}-au`;
   // Ce que le serveur refuserait, dit sur le bon champ avant l'envoi ; son alerte reste le repli.
