@@ -233,7 +233,7 @@ function Relecture({ flags }: { flags: NonNullable<FinancesSemos["flags"]> }) {
                   // Personne ne relit ses propres heures : pas de geste, la raison
                   // à la place (rien qui prenne le focus pour rien).
                   <p className="mb-0 mt-3 text-sm font-medium text-loam-700" data-testid="finances-semos-flag-own">
-                    {L.own}
+                    {f.alone ? L.own_alone : L.own}
                   </p>
                 ) : (
                   <div className="mt-3 flex flex-wrap gap-3">

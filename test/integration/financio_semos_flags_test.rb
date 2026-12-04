@@ -245,4 +245,23 @@ class FinancioSemosFlagsTest < ActionDispatch::IntegrationTest
     assert_equal [ @reviewer.to_global_id.to_s ], destinataires
     assert_equal "pending", flag.status
   end
+  test "si la personne est seule au groupe de pilotage, le courrier va aux admins du hub, sans elle" do
+    InterfaceGrant.where(user: @reviewer).delete_all
+    financio_grant!(users(:one))
+    memberships(:two_wallonie).update!(role: "admin")
+    SemosFlag.delete_all
+    clear_enqueued_jobs
+    Semos::Control.run!(on: Date.current)
+    destinataires = enqueued_jobs.map { _1["arguments"] }.select { _1[0..1] == %w[SemosMailer flags_to_review] }
+                                 .map { _1.dig(3, "args", 0, "user", "_aj_globalid") }
+    assert_equal [ @reviewer.to_global_id.to_s ], destinataires
+
+    # à l'écran, la personne seule lit quoi faire
+    sign_in_as users(:one)
+    post switch_hub_path(@hub)
+    get "/api/v1/my/finances/semos", as: :json
+    flags = JSON.parse(response.body).dig("finances_semos", "flags")
+    assert_equal [ true, true ], flags["to_review"].sole.values_at("own", "alone")
+    assert_match "Demande à un admin du hub de confier le droit Finances à une autre personne.", flags.dig("labels", "own_alone")
+  end
 end

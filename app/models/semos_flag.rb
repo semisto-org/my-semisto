@@ -83,6 +83,26 @@ class SemosFlag < ApplicationRecord
     raise OwnFlag if own_for?(user)
   end
 
+  # Les personnes dont c'est la ligne (le signalement et la ligne d'heures).
+  def owner_ids = [ user_id, timesheet&.user_id ].compact.uniq
+
+  # Qui relit, sauf la personne : le groupe de pilotage (droit Finances du hub).
+  def other_finance_reviewers = SemosFlag.finance_reviewers(hub).where.not(id: owner_ids).to_a
+
+  # À défaut de groupe de pilotage, les admins du hub : ils peuvent valider
+  # depuis une mission, ou confier le droit Finances à quelqu'un d'autre.
+  def other_hub_admins = SemosFlag.hub_admins(hub).where.not(id: owner_ids).to_a
+
+  # Le groupe de pilotage du hub : qui a le droit Finances, avec une adresse.
+  def self.finance_reviewers(hub)
+    User.where(id: InterfaceGrant.where(interface: "financio", hub_id: [ hub.id, nil ]).select(:user_id))
+        .where.not(email_address: [ nil, "" ])
+  end
+
+  def self.hub_admins(hub)
+    User.where(id: Membership.where(hub_id: hub.id, role: "admin").select(:user_id)).where.not(email_address: [ nil, "" ])
+  end
+
   def clear!(by:)
     ensure_reviewable_by!(by)
     update!(status: "cleared", reviewed_by: by, reviewed_at: Time.current, review_note: nil)

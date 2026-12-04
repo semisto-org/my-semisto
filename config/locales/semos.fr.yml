@@ -39,7 +39,7 @@ fr:
       errors:
         not_pending: "ce signalement a déjà été traité"
         note_required: "dis en un mot pourquoi tu écartes cette ligne : la personne le lira"
-        own_flag: "tu ne peux pas valider ni écarter tes propres heures : une autre personne doit le faire"
+        own_flag: "tu ne peux ni valider ni écarter tes propres heures : une autre personne doit le faire."
       mailer:
         to_review:
           subject:

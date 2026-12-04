@@ -6,6 +6,8 @@ require "test_helper"
 # après coup laisse ses heures retenues : quelqu'un d'autre dit ok. Une
 # personne qui corrige SA ligne la voit toujours levée la nuit suivante.
 class MissionEnvelopeOwnFlagTest < ActionDispatch::IntegrationTest
+  include ActionMailer::TestHelper
+
   setup do
     MySemisto::AuthThrottle.reset!
     travel_to Time.zone.local(2026, 10, 16, 2, 50)
@@ -103,5 +105,42 @@ class MissionEnvelopeOwnFlagTest < ActionDispatch::IntegrationTest
     night!
     assert_equal "lifted", flag.reload.status
     assert_equal 400, @mission.contributions.total_semos_cents
+  end
+  # [mailer, méthode, arguments] des courriers mis en file.
+  def mails
+    enqueued_jobs.map { _1["arguments"] }.select { _1[0] != "MySemistoMailer" }.map { |a| [ a[0], a[1], a.dig(3, "args") ] }
+  end
+
+  def gid(user) = user.to_global_id.to_s
+
+  test "les heures du référent au-delà de l'enveloppe vont au groupe de pilotage, pas au référent" do
+    referent = members(:two_member)
+    @mission.update!(referent: referent)
+    InterfaceGrant.find_or_create_by!(user: users(:one), interface: "financio", hub: @hub)
+    Semos::Wallet.activate!(referent, accepted_version: SemosCharter::VERSION)
+    sheet(referent.user, hours: 3, worked_on: Date.new(2026, 10, 2))
+    sheet(referent.user, hours: 2, worked_on: Date.new(2026, 10, 9))
+    clear_enqueued_jobs
+    Semos::Control.run!(on: Date.current)
+    flag = SemosFlag.sole
+    assert_equal [ [ "SemosMailer", "flags_to_review", gid(users(:one)), [ flag.id ] ] ],
+                 mails.map { |m, k, args| [ m, k, args[0].dig("user", "_aj_globalid"), args[0]["flag_ids"] ] }
+  end
+
+  test "sans groupe de pilotage, les heures du référent vont aux admins du hub, sans lui" do
+    referent = members(:two_member)
+    @mission.update!(referent: referent)
+    Semos::Wallet.activate!(referent, accepted_version: SemosCharter::VERSION)
+    sheet(referent.user, hours: 3, worked_on: Date.new(2026, 10, 2))
+    sheet(referent.user, hours: 2, worked_on: Date.new(2026, 10, 9))
+    clear_enqueued_jobs
+    Semos::Control.run!(on: Date.current)
+    flag = SemosFlag.sole
+    sent = mails.sole
+    assert_equal [ "MissionMailer", "envelope_to_review" ], sent[0..1]
+    assert_equal [ flag.id ], sent[2][1]
+    assert_equal [ users(:one).email_address ], sent[2][2]["to"]
+    mail = MissionMailer.envelope_to_review(@mission, [ flag.id ], to: [ users(:one).email_address ])
+    assert_equal [ users(:one).email_address ], mail.to
   end
 end

@@ -35,10 +35,11 @@ const PAGE: FinancesSemos = {
       title: "À relire", hint: "Ce que le contrôle de la nuit a retenu.", empty: "Rien à relire.", clear: "Valider", reject: "Écarter",
       note_label: "Un mot pour la personne", note_placeholder: "Elle le reçoit par email.", reject_submit: "Écarter la ligne", reviewed_title: "Déjà relues",
       own: "Ce sont tes heures : une autre personne du groupe de pilotage les valide ou les écarte.",
+      own_alone: "Ce sont tes heures, et personne d'autre n'a le droit Finances. Demande à un admin du hub de confier le droit Finances à une autre personne.",
     },
     cleared: "Ligne validée : elle sera créditée la nuit prochaine.", rejected: "Ligne écartée : la personne reçoit ton mot.",
     note_required: "Écris un mot pour la personne.",
-    to_review: [{ id: 7, user: "Tom Exemple", line: "12 h, 4 nov.", reason: "Plus de 10 h en un jour.", own: false }],
+    to_review: [{ id: 7, user: "Tom Exemple", line: "12 h, 4 nov.", reason: "Plus de 10 h en un jour.", own: false, alone: false }],
     reviewed: [{ id: 3, user: "Zoé Exemple", line: "2 h, 1 nov.", cleared: true, decision: "Validée le 2 nov." }],
   },
   months: {
@@ -162,7 +163,7 @@ describe("Finances, Les Semos", () => {
       flags: {
         ...PAGE.flags!,
         to_review: [
-          { id: 8, user: "Léa Martin", line: "13 h, 5 nov.", reason: "Plus de 12 h en un jour.", own: true },
+          { id: 8, user: "Léa Martin", line: "13 h, 5 nov.", reason: "Plus de 12 h en un jour.", own: true, alone: false },
           ...PAGE.flags!.to_review,
         ],
       },
@@ -181,16 +182,27 @@ describe("Finances, Les Semos", () => {
     expect(calls.some((c) => c.url.includes("/flags/8/"))).toBe(false);
   });
 
+  it("one's own line and nobody else holds the Finances right: says what to do", async () => {
+    stub({
+      ...PAGE,
+      flags: { ...PAGE.flags!, to_review: [{ id: 8, user: "Léa Martin", line: "13 h, 5 nov.", reason: "Plus de 12 h en un jour.", own: true, alone: true }] },
+    });
+    renderPage();
+    const ligne = await screen.findByTestId("finances-semos-flag");
+    expect(within(ligne).getByTestId("finances-semos-flag-own")).toHaveTextContent("Demande à un admin du hub de confier le droit Finances à une autre personne.");
+    expect(within(ligne).queryByRole("button")).toBeNull();
+  });
+
   it("the server refuses one's own line (403 own_flag): the refusal is said and takes the focus, not the body", async () => {
     stub(PAGE, () =>
-      new Response(JSON.stringify({ error: { code: "own_flag", message: "Tu ne peux pas valider ni écarter tes propres heures : une autre personne doit le faire." } }), {
+      new Response(JSON.stringify({ error: { code: "own_flag", message: "Tu ne peux ni valider ni écarter tes propres heures : une autre personne doit le faire." } }), {
         status: 403,
       }),
     );
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: /^Valider\s*: Tom Exemple/ }));
     const alerte = await screen.findByRole("alert");
-    expect(alerte).toHaveTextContent("Tu ne peux pas valider ni écarter tes propres heures");
+    expect(alerte).toHaveTextContent("Tu ne peux ni valider ni écarter tes propres heures");
     await waitFor(() => expect(alerte).toHaveFocus());
     expect(document.activeElement).not.toBe(document.body);
   });

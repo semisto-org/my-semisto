@@ -208,12 +208,41 @@ module Semos
         MySemistoMailer.semos_flagged(member: member, flag_ids: list.map(&:id)).deliver_later
       end
       envelope, others = flags.partition { _1.kind == "mission_envelope" }
-      # Personne ne relit ses propres heures : on ne les lui demande pas.
-      reviewers.each do |reviewer|
-        theirs = others.reject { _1.own_for?(reviewer) }
-        SemosMailer.flags_to_review(user: reviewer, hub: hub, flag_ids: theirs.map(&:id)).deliver_later if theirs.any?
+      to_finance = Hash.new { |h, k| h[k] = [] }
+      to_admins = Hash.new { |h, k| h[k] = [] }
+      others.each { |flag| route(flag, to_finance, to_admins) }
+      envelope_missions(envelope).each do |mission, list|
+        referent = mission.referent
+        list.each do |flag|
+          if referent&.email.present? && !flag.owner_ids.include?(referent.user&.id)
+            to_admins[[ mission, [ referent.email ] ]] << flag # le référent, comme avant
+          elsif referent.nil? && (admins = flag.other_hub_admins).any?
+            to_admins[[ mission, admins.map(&:email_address) ]] << flag
+          else
+            route(flag, to_finance, to_admins, mission: mission)
+          end
+        end
       end
-      envelope_missions(envelope).each { |mission, list| MissionMailer.envelope_to_review(mission, list.map(&:id)).deliver_later }
+      to_finance.each { |reviewer, list| SemosMailer.flags_to_review(user: reviewer, hub: hub, flag_ids: list.map(&:id)).deliver_later }
+      to_admins.each do |(mission, emails), list|
+        if mission
+          MissionMailer.envelope_to_review(mission, list.map(&:id), to: emails).deliver_later
+        else
+          User.where(email_address: emails).each { SemosMailer.flags_to_review(user: _1, hub: hub, flag_ids: list.map(&:id)).deliver_later }
+        end
+      end
+    end
+
+    # Personne ne relit ses propres heures : on ne les lui demande pas. Le
+    # signalement va au groupe de pilotage sans la personne ; s'il n'y a
+    # personne d'autre, aux admins du hub sans elle (depuis la mission pour
+    # un dépassement d'enveloppe, où ils peuvent dire ok).
+    def route(flag, to_finance, to_admins, mission: nil)
+      if (finance = flag.other_finance_reviewers).any?
+        finance.each { to_finance[_1] << flag }
+      elsif (admins = flag.other_hub_admins).any?
+        to_admins[[ mission, admins.map(&:email_address).sort ]] << flag
+      end
     end
 
     def envelope_period_text(mission, date)
@@ -225,12 +254,6 @@ module Semos
       return {} if flags.empty?
       by_project = flags.group_by { _1.timesheet&.recording&.bucket_id }
       Mission.where(project_id: by_project.keys.compact).to_h { [ _1, by_project[_1.project_id] ] }
-    end
-
-    # Le groupe de pilotage : qui a le droit Finances dans ce hub.
-    def reviewers
-      User.where(id: InterfaceGrant.where(interface: "financio", hub_id: [ hub.id, nil ]).select(:user_id))
-          .where.not(email_address: [ nil, "" ])
     end
 
     def hours_text(hours) = ActiveSupport::NumberHelper.number_to_rounded(hours, precision: 2, strip_insignificant_zeros: true, separator: ",")

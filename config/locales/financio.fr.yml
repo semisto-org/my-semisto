@@ -387,6 +387,7 @@ fr:
           reject_submit: "Écarter la ligne"
           reviewed_title: "Dernières décisions"
           own: "Ce sont tes heures : une autre personne du groupe de pilotage les valide ou les écarte."
+          own_alone: "Ce sont tes heures, et personne d'autre n'a le droit Finances. Demande à un admin du hub de confier le droit Finances à une autre personne."
           decision:
             cleared: "validée par %{by} le %{date}"
             rejected: "écartée par %{by} le %{date}"

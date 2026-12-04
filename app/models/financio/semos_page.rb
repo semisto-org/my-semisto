@@ -12,7 +12,8 @@ module Financio
 
     # `viewer` : la personne qui regarde. Ses propres lignes retenues restent
     # dans la liste (elle voit ce qui attend) mais sans geste : `own` le dit,
-    # quelqu'un d'autre décide (`SemosFlag#own_for?`).
+    # quelqu'un d'autre décide (`SemosFlag#own_for?`). `alone` : personne
+    # d'autre n'a le droit Finances, la phrase dit alors quoi faire.
     def initialize(viewer: Current.user, **)
       super(**)
       @viewer = viewer
@@ -52,10 +53,11 @@ module Financio
 
     def flags_json
       someone = t("#{M}.flags.someone")
-      labels = %w[title hint empty clear reject note_label note_placeholder reject_submit reviewed_title own].index_with { t("#{M}.flags.#{_1}") }
+      labels = %w[title hint empty clear reject note_label note_placeholder reject_submit reviewed_title own own_alone].index_with { t("#{M}.flags.#{_1}") }
       { labels: labels, cleared: t("financio.semos.flags.cleared"), rejected: t("financio.semos.flags.rejected"),
         note_required: t("semos.flags.errors.note_required").upcase_first,
-        to_review: @board.flags_to_review.map { |f| { id: f.id, user: f.user&.full_name || someone, line: f.line_label, reason: f.reason, own: f.own_for?(@viewer) } },
+        to_review: @board.flags_to_review.map { |f| { id: f.id, user: f.user&.full_name || someone, line: f.line_label, reason: f.reason, own: f.own_for?(@viewer),
+                                                       alone: f.own_for?(@viewer) && f.other_finance_reviewers.empty? } },
         reviewed: @board.flags_reviewed.map do |f|
           { id: f.id, user: f.user&.full_name || someone, line: f.line_label, cleared: f.status == "cleared",
             decision: t("#{M}.flags.decision.#{f.status}", by: f.reviewed_by&.display_name || "–", date: ::Semos.date(f.reviewed_at.to_date)) }

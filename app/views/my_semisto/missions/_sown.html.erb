@@ -58,10 +58,10 @@
         <p class="text-sm font-semibold text-amber-900"><%= t("missions.hours.to_review", count: flags.size) %></p>
         <ul class="mt-2 space-y-2">
           <% flags.each do |flag| %>
-            <li class="flex items-center gap-2 text-sm text-amber-900" data-testid="mission-flag">
-              <span class="min-w-0 flex-1"><%= flag.timesheet&.user&.member&.display_name %> · <%= flag.line_label %></span>
+            <li class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-amber-900" data-testid="mission-flag">
+              <span class="min-w-[8rem] flex-1"><%= flag.timesheet&.user&.member&.display_name %> · <%= flag.line_label %></span>
               <% if flag.own_for?(current_member.user) %>
-                <span class="text-xs text-amber-900" data-testid="mission-flag-own"><%= t("missions.hours.own_flag") %></span>
+                <span class="basis-full text-xs text-amber-900 sm:basis-auto" data-testid="mission-flag-own"><%= t("missions.hours.own_flag") %></span>
               <% else %>
                 <%= button_to t("missions.hours.ok"), my_semisto_path("/missions/#{mission.id}/flags/#{flag.id}/clear"), method: :post,
                       class: "rounded-full bg-brand-600 px-3 py-1 text-xs font-semibold text-white hover:bg-brand-700", data: { testid: "mission-flag-ok" } %>
