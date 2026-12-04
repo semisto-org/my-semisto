@@ -127,8 +127,13 @@ describe("Prendre l'identité d'un utilisateur", () => {
     await waitFor(() => expect(router.state.location.search).toBe("?q=delv"));
     const ligne = await screen.findByTestId("prise-identite-candidat");
     expect(ligne.textContent).toContain("Camille Delvaux");
-    expect(ligne.textContent).toContain("camille@exemple.org · Semisto Wallonie");
+    expect(ligne.textContent).toContain("camille@exemple.org");
+    expect(within(ligne).getByTestId("prise-identite-hub").textContent).toBe("Semisto Wallonie");
     expect(within(ligne).getByTestId("prise-identite-role").textContent).toBe("Membre");
+    await waitFor(() => expect(screen.getByTestId("prises-identite-annonce").textContent).toBe("1 personne trouvée."));
+    // La même recherche une seconde fois redit le compte (la région est vidée, puis remplie).
+    fireEvent.click(screen.getByRole("button", { name: "Chercher" }));
+    await waitFor(() => expect(screen.getByTestId("prises-identite-annonce").textContent).toBe(""));
     await waitFor(() => expect(screen.getByTestId("prises-identite-annonce").textContent).toBe("1 personne trouvée."));
 
     fireEvent.click(within(ligne).getByRole("button", { name: "Entrer en tant que Camille, dans Semisto Wallonie" }));
@@ -168,6 +173,19 @@ describe("Prendre l'identité d'un utilisateur", () => {
     expect(screen.queryByRole("link", { name: "Prendre l'identité" })).toBeNull();
   });
 
+  it("le message laissé par le serveur (« Tu as repris ton identité… ») s'affiche une fois à l'arrivée", async () => {
+    stub();
+    const meta = document.createElement("meta");
+    meta.name = "flash-notice";
+    meta.content = "Tu as repris ton identité (fin de la prise d'identité de Camille).";
+    document.head.appendChild(meta);
+    renderPage("/network/impersonations");
+    await waitFor(() =>
+      expect(screen.getByTestId("message-navigation").textContent).toBe("Tu as repris ton identité (fin de la prise d'identité de Camille)."),
+    );
+    expect(document.querySelector('meta[name="flash-notice"]')).toBeNull();
+  });
+
   it("un superadmin trouve l'entrée dans la navigation", async () => {
     stub();
     renderPage("/");
@@ -183,6 +201,7 @@ describe("Le bandeau de prise d'identité", () => {
     });
     renderPage("/nulle-part");
     const bandeau = await screen.findByTestId("prise-identite-bandeau");
+    expect(screen.getByRole("complementary", { name: "Prise d'identité" })).toBe(bandeau);
     expect(within(bandeau).getByRole("status").textContent).toBe("Tu agis en tant que Camille · Semisto Wallonie");
     fireEvent.click(within(bandeau).getByRole("button", { name: "Quitter" }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith("/app/network/impersonations"));
@@ -202,6 +221,7 @@ describe("Le bandeau de prise d'identité", () => {
     const languette = await screen.findByTestId("prise-identite-languette");
     expect(languette).toHaveAccessibleName("Rouvrir le bandeau de prise d'identité : tu agis en tant que Camille");
     await waitFor(() => expect(document.activeElement).toBe(languette));
+    expect(languette.closest("aside")).toHaveAccessibleName("Prise d'identité");
     expect(appels.map((a) => [a.method, a.url.replace(/.*\/api\/v1/, "")])).toEqual([["PATCH", "/impersonation/banner"]]);
   });
 });

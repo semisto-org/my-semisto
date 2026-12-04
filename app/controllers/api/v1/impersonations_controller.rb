@@ -22,12 +22,17 @@ module Api
 
       def destroy
         name = Current.impersonation.target_user.display_name
-        if stop_impersonation!
-          render json: { redirect: "/app/network/impersonations", message: I18n.t("network.impersonation.ended", name: name) }
-        else
-          # Session superadmin d'origine introuvable : nettoyé et déconnecté.
-          render json: { redirect: "/session/new", message: I18n.t("network.impersonation.ended_logged_out") }
-        end
+        redirect, message =
+          if stop_impersonation!
+            [ "/app/network/impersonations", I18n.t("network.impersonation.ended", name: name) ]
+          else
+            # Session superadmin d'origine introuvable : nettoyé et déconnecté.
+            [ "/session/new", I18n.t("network.impersonation.ended_logged_out") ]
+          end
+        # Le message de la v1 suit l'écran rechargé : flash pour une page v1,
+        # repris par `SpaController` pour une page de l'app.
+        request.flash[:notice] = message
+        render json: { redirect: redirect, message: message }
       end
 
       # ISC-1364 (#1321) : le même état de session que la v1 : la page suivante,

@@ -13,9 +13,22 @@ class SpaController < ApplicationController
   def show
     if html_path.exist?
       response.headers["Cache-Control"] = "no-cache"
-      render html: html_path.read.html_safe, layout: false
+      render html: avec_flash(html_path.read).html_safe, layout: false
     else
       render plain: "L'app web n'est pas construite : lance `npm run build` dans frontend/.", status: :service_unavailable
     end
+  end
+
+  private
+
+  # Le message qu'un geste serveur laisse à la page suivante (le flash de la v1,
+  # par exemple « Tu as repris ton identité… » après une prise d'identité),
+  # quand cette page est une page de l'app : React le lit une fois, l'affiche
+  # et l'annonce (`MessageDeNavigation`). Lire le flash ici le consomme, comme
+  # le ferait une page v1.
+  def avec_flash(html)
+    notice = flash[:notice].presence
+    return html unless notice.is_a?(String)
+    html.sub("</head>", %(<meta name="flash-notice" content="#{ERB::Util.html_escape(notice)}"></head>))
   end
 end

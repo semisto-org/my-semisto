@@ -4625,7 +4625,7 @@ class OpenapiGenerator
       },
       # v2 : « Prendre l'identité d'un utilisateur » (v1 /network/impersonations).
       "/network/impersonations" => {
-        "get" => { "summary" => "Superadmin impersonation (network scope): open sessions [{id, superadmin {id, name}, target {id, name}, hub {id, name}, " \
+        "get" => { "summary" => "Superadmin impersonation (network scope, screen only: 403 screen_only for a Bearer token, since it lists members of every hub): open sessions [{id, superadmin {id, name}, target {id, name}, hub {id, name}, " \
                                 "started_at, stale (open for more than 24 h)}], query, results (one row per person AND hub, matched on first name, " \
                                 "last name or e-mail, never oneself nor a non-human account: [{user_id, name, display_name, email (null when it is " \
                                 "the name), hub, role, role_label}]), truncated, results_max (50), and the journal of closed sessions (50 latest, " \

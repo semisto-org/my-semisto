@@ -67,10 +67,22 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
     visit "/app/outils/sondages"
     within "[data-testid=prise-identite-bandeau]" do
       assert_text "Tu agis en tant que #{@target.display_name}"
-      js_click :button, "Réduire"
     end
+    # Au téléphone, le bandeau reste dans le flux : collant, il prendrait une
+    # grande part de l'écran et cacherait l'élément qui reçoit le focus.
+    en_mobile do
+      assert_equal "static", page.evaluate_script(
+        "getComputedStyle(document.querySelector('[data-testid=prise-identite-bandeau]')).position"
+      )
+    end
+    within("[data-testid=prise-identite-bandeau]") { js_click :button, "Réduire" }
     assert_selector "[data-testid=prise-identite-languette]"
     assert_no_selector "[data-testid=prise-identite-bandeau]"
+    # Repliée, la languette garde sa place dans le flux : elle ne recouvre
+    # jamais le titre de la page, ni au bureau ni au téléphone.
+    assert_languette_au_dessus_du_titre "1280 px"
+    en_mobile { assert_languette_au_dessus_du_titre "390 px" }
+    en_mobile(largeur: 320) { assert_languette_au_dessus_du_titre "320 px" }
     # La v1 lit le même état de session : la languette, pas le bandeau complet.
     visit root_path
     assert_selector "[data-testid=impersonation-tab]"
@@ -82,6 +94,18 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
     assert_selector "[data-testid=prises-identite-recherche]"
     assert_no_selector "[data-testid=prise-identite-bandeau]"
     attendre_en_base!("session encore ouverte") { ImpersonationSession.open.none? }
+  end
+
+  def assert_languette_au_dessus_du_titre(contexte)
+    assert_selector "h1"
+    ecart = page.evaluate_script(<<~JS)
+      (() => {
+        const l = document.querySelector('[data-testid=prise-identite-languette]').getBoundingClientRect()
+        const h = document.querySelector('main h1').getBoundingClientRect()
+        return h.top - l.bottom
+      })()
+    JS
+    assert_operator ecart, :>=, 0, "la languette recouvre le titre (#{contexte})"
   end
 
   # ── ISC-1363/1364 (#1321) — L'ÉDITEUR SOUS PRISE D'IDENTITÉ ─────────────────

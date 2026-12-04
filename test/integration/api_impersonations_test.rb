@@ -4,7 +4,8 @@ require "test_helper"
 # (`/app/network/impersonations`) et son bandeau.
 #
 # Ce que ce banc gèle :
-# - le journal et la recherche sont réservés aux superadmins (scope `network`) ;
+# - le journal et la recherche sont réservés aux superadmins, à l'écran seulement
+#   (ils listent les membres de tous les hubs : aucun jeton Bearer) ;
 # - démarrer, quitter et replier le bandeau sont des gestes de l'ÉCRAN : un jeton
 #   Bearer reçoit 403 `screen_only` et rien ne bouge (l'invariant « jamais une
 #   prise d'identité par jeton d'API » tient) ;
@@ -42,6 +43,7 @@ class ApiImpersonationsTest < ActionDispatch::IntegrationTest
     assert_response :created
     assert_equal "/", corps["redirect"]
     assert_equal I18n.t("network.impersonation.started", name: @cible.display_name), corps["message"]
+    assert_equal corps["message"], flash[:notice]
     imp = ImpersonationSession.order(:id).last
     assert_equal [ @superadmin, @cible, @hub ], [ imp.superadmin, imp.target_user, imp.hub ]
 
@@ -121,6 +123,7 @@ class ApiImpersonationsTest < ActionDispatch::IntegrationTest
     assert_equal "/app/network/impersonations", corps["redirect"]
     assert_equal I18n.t("network.impersonation.ended", name: @cible.display_name), corps["message"]
     assert_not imp.reload.open?
+    assert_equal corps["message"], flash[:notice]
 
     get "/api/v1/me"
     assert_equal @superadmin.id, corps.dig("me", "id")
@@ -161,10 +164,40 @@ class ApiImpersonationsTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
-  test "le journal se lit aussi par jeton network, la recherche bornée" do
+  test "le journal et la recherche sont de l'écran : un jeton network reçoit 403, l'écran une recherche bornée" do
     get "/api/v1/network/impersonations", params: { q: @cible.email_address }, headers: jeton
+    assert_response :forbidden
+    assert_equal "screen_only", corps.dig("error", "code")
+    assert_nil corps["impersonations"]
+
+    sign_in_as @superadmin
+    get "/api/v1/network/impersonations", params: { q: @cible.email_address }
     assert_response :success
     assert_equal [ @cible.id ], corps.dig("impersonations", "results").map { |r| r["user_id"] }.uniq
     assert_equal 50, corps.dig("impersonations", "results_max")
+  end
+
+  # Le message de la v1 suit l'écran que le geste recharge : la page de l'app
+  # le reçoit une fois (méta lue par `MessageDeNavigation`), échappé.
+  test "le message de sortie passe à la page de l'app rechargée, une seule fois" do
+    html_avant = SpaController.html_path
+    SpaController.html_path = file_fixture("spa.html")
+    @cible.update!(first_name: %(Noé <b>"x"</b>), last_name: "Dupont")
+    sign_in_as @superadmin
+    demarrer
+    delete "/api/v1/impersonation", as: :json, headers: ecran
+    message, cible = corps.values_at("message", "redirect")
+
+    get cible
+    assert_response :success
+    meta = Nokogiri::HTML(response.body).at_css('meta[name="flash-notice"]')
+    assert meta, "la page de l'app reçoit le message de sortie"
+    assert_equal message, meta["content"]
+    assert_not_includes response.body, "<b>", "le message est échappé"
+
+    get cible
+    assert_not_includes response.body, "flash-notice", "le message ne se redit pas"
+  ensure
+    SpaController.html_path = html_avant
   end
 end

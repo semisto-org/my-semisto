@@ -89,7 +89,7 @@ export function Shell() {
       <a
         data-shell-fond=""
         href="#contenu"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-20 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-40 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2"
       >
         Aller au contenu
       </a>
@@ -359,6 +359,15 @@ export function MessageDeNavigation() {
       naviguer({ pathname: location.pathname, search: location.search, hash: location.hash }, { replace: true, state: null });
     }
   }, [recu, location.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Le message laissé par le serveur à cette page (flash de la v1, après un
+  // geste qui recharge l'écran : prendre ou rendre une identité) : lu une fois
+  // au démarrage, puis retiré du document.
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="flash-notice"]');
+    const texte = meta?.getAttribute("content");
+    meta?.remove();
+    if (texte) setMessage({ texte, chemin: location.pathname });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Quitter la page efface le message : y revenir ne le remontre ni ne le redit.
   useEffect(() => {
     setMessage((m) => (m && m.chemin !== location.pathname ? null : m));

@@ -116,6 +116,13 @@ function EnCours({ sessions }: { sessions: SessionOuverte[] }) {
   );
 }
 
+function compte(r: { results: Candidat[]; truncated: boolean; results_max: number }) {
+  const n = r.results.length;
+  if (n === 0) return "Aucune personne ne correspond.";
+  if (r.truncated) return `Plus de ${r.results_max} personnes : affine la recherche.`;
+  return `${n} ${n === 1 ? "personne trouvée" : "personnes trouvées"}.`;
+}
+
 function Recherche({
   q,
   chercher,
@@ -141,20 +148,16 @@ function Recherche({
   useEffect(() => {
     if (!resultats || attendu.current !== q) return;
     attendu.current = null;
-    const n = resultats.results.length;
-    annoncer(
-      n === 0
-        ? "Aucune personne ne correspond."
-        : resultats.truncated
-          ? `Plus de ${resultats.results_max} personnes : affine la recherche.`
-          : `${n} ${n === 1 ? "personne trouvée" : "personnes trouvées"}.`,
-    );
+    annoncer(compte(resultats));
   }, [resultats, q, annoncer]);
 
   const envoyer = (ev: FormEvent) => {
     ev.preventDefault();
     const motif = saisie.trim();
     setErreur(null);
+    // La même recherche une seconde fois ne change pas l'adresse : rien ne
+    // repart, mais le compte se redit.
+    if (motif && motif === q && resultats) return annoncer(compte(resultats));
     attendu.current = motif || null;
     chercher(motif);
   };
@@ -235,8 +238,8 @@ function Recherche({
                     <li key={cle} className="flex flex-col gap-2 px-4 py-3 text-sm sm:flex-row sm:items-center sm:gap-3" data-testid="prise-identite-candidat">
                       <span className="min-w-0 flex-1">
                         <span className="block font-semibold text-loam-900">{c.name}</span>
-                        <span className="block truncate text-xs text-loam-600">
-                          {c.email ? `${c.email} · ` : ""}
+                        {c.email && <span className="block text-xs text-loam-600 [overflow-wrap:anywhere]">{c.email}</span>}
+                        <span className="block text-xs font-semibold text-loam-700" data-testid="prise-identite-hub">
                           {c.hub.name}
                         </span>
                       </span>

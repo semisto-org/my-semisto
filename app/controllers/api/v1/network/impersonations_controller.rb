@@ -21,7 +21,9 @@ module Api
         RESULTS_MAX = 50
         JOURNAL_MAX = 50
 
-        before_action :require_screen!, only: :create
+        # Tout est geste d'écran ici, lecture comprise : le journal et la recherche
+        # listent les membres de tous les hubs, aucun jeton Bearer n'y accède.
+        before_action :require_screen!
 
         def index
           query = params[:q].to_s.strip
@@ -57,8 +59,10 @@ module Api
           end
 
           imp = start_impersonation!(target, hub)
-          render json: { redirect: "/", message: I18n.t("network.impersonation.started", name: imp.target_user.display_name) },
-                 status: :created
+          message = I18n.t("network.impersonation.started", name: imp.target_user.display_name)
+          # La page rechargée le dit, comme en v1 (flash ; repris par l'app s'il le faut).
+          request.flash[:notice] = message
+          render json: { redirect: "/", message: message }, status: :created
         rescue ImpersonationGestures::ImpersonationEmpilee
           render_error("already_impersonating", :conflict, message: I18n.t("network.impersonation.already_impersonating"))
         end

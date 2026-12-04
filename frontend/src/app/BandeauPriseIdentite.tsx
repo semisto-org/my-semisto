@@ -42,12 +42,15 @@ export function BandeauPriseIdentite({ prise }: { prise: NonNullable<Me["imperso
 
   const replier = () => {
     if (basculer.isPending) return;
+    setErreur(null);
     basculer.mutate(undefined, { onSuccess: () => setSuivre(true) });
   };
 
   if (prise.collapsed) {
     return (
-      <div className="fixed left-1/2 top-0 z-30 -translate-x-1/2 print:hidden">
+      // Dans le flux, au-dessus du contenu : la languette réserve sa hauteur et ne
+      // recouvre jamais le titre de la page.
+      <aside aria-label="Prise d'identité" className="-mt-6 mb-4 flex justify-center md:mt-0 print:hidden">
         <button
           ref={languette}
           type="button"
@@ -59,13 +62,16 @@ export function BandeauPriseIdentite({ prise }: { prise: NonNullable<Me["imperso
         >
           <span className="truncate">{prise.target_name}</span>
         </button>
-      </div>
+      </aside>
     );
   }
 
   return (
-    <div
-      className="sticky top-0 z-20 -mx-4 -mt-6 mb-6 border-b border-amber-300 bg-amber-100 text-amber-900 md:mx-0 md:mt-0 md:rounded-b-2xl md:border-x print:hidden"
+    // Collant à partir de la tablette seulement : sur un téléphone, il prendrait
+    // une grande part de l'écran et cacherait l'élément qui reçoit le focus.
+    <aside
+      aria-label="Prise d'identité"
+      className="static -mx-4 -mt-6 mb-6 border-b border-amber-300 bg-amber-100 text-amber-900 md:sticky md:top-0 md:z-20 md:mx-0 md:mt-0 md:rounded-b-2xl md:border-x print:hidden"
       data-testid="prise-identite-bandeau"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 text-sm">
@@ -99,6 +105,6 @@ export function BandeauPriseIdentite({ prise }: { prise: NonNullable<Me["imperso
           {erreur}
         </p>
       )}
-    </div>
+    </aside>
   );
 }
