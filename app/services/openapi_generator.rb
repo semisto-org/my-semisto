@@ -374,7 +374,8 @@ class OpenapiGenerator
       "/recordings/{id}/meeting_link" => {
         "post" => { "summary" => "Create a Google Meet space and put its link in the event's location (ScheduleEntry only). " \
                                  "Anyone who can see the event; 422 meeting_link_exists when a link is already there " \
-                                 "(pass force=true to replace it); 503 google_meet_unavailable (with a `missing` list) when the " \
+                                 "(force=true replaces it: organizers, the event's creator or a hub admin only, else 403 organizers_only); " \
+                                 "429 rate_limited beyond 10 links in 10 minutes per person; 503 google_meet_unavailable (with a `missing` list) when the " \
                                  "Google OAuth credentials are not configured yet; 502 google_meet_error when Google refuses. " \
                                  "No Google Calendar event is ever created by THIS gesture — pushing the event " \
                                  "to Google Calendar is a separate, opt-in gesture (/recordings/{id}/google_sync)." }
@@ -1272,6 +1273,18 @@ class OpenapiGenerator
           "type" => "object", "required" => [ "signed_id" ], "properties" => { "signed_id" => { "type" => "string" } }
         } } } }
       } },
+      "/people/{id}/activity" => { "get" => {
+        "summary" => "What a member of the current hub did recently (v1 reports#person_activity), read with my rights " \
+                     "(Event.visible_to), in the shape of /my/activity: jours, suite (cursor), plus person {id, name, " \
+                     "display_name, me} and days. days is the period (default 30, 1..365; the screen offers 7, 30, 90). q filters by item title or project name; cursor_at, cursor_id, after_day continue. " \
+                     "404 for someone outside the hub or not human (an agent such as Nova), like v1 hub_people.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
+                          { "name" => "days", "in" => "query", "required" => false, "schema" => { "type" => "integer" } },
+                          { "name" => "cursor_at", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
+                          { "name" => "cursor_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } },
+                          { "name" => "after_day", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
+      } },
       "/people/{id}/card" => { "get" => {
         "summary" => "The card of a member of the current hub (v1 people/:id/card): id, name, display_name, avatar_url (null without an uploaded avatar), me, role (the hub " \
                      "role, translated), groups (the hub's), local_time (null without a time zone), away (null unless current or " \
@@ -1546,6 +1559,21 @@ class OpenapiGenerator
                      "Same origin for a session. 403 impersonation_refused while impersonating.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/missions/journey" => { "get" => {
+        "summary" => "My Food Forest Hero journey (« Mon parcours », v1 /my/missions/journey), for MY member record: private, never shown in the directory. " \
+                     "Opening it awards the badges I have earned (not while impersonating), like v1. 404 no_member; 403 not_a_member unless an association member " \
+                     "(allowed while impersonating). member_journey {niveau {cle or null, nom, texte}, niveaux [{cle, nom, atteint}], prochain (text or null), " \
+                     "compteur {nombre, libelle, aide} (months I sowed, never goes down), semaine {intention or null (this week only), email_du_lundi}, " \
+                     "mercis {total, lignes [{texte, note or null}]} (last 20), badges {gagnes, total, liste [{cle, nom, comment, gagne, le or null}]}, " \
+                     "ecussons [{mission_id, titre, alt, image}], missions [{id, titre, periode}] newest first, prive}."
+      } },
+      "/my/missions/week" => { "patch" => {
+        "summary" => "« Ma semaine »: my private intention for the week (week_intention, up to 500 characters; empty clears it) and the Monday email " \
+                     "(heroes_weekly_email, boolean). Only the fields sent change. Returns member_journey and notice. 403 impersonation_refused while impersonating; " \
+                     "422 invalid when week_intention is not a string.",
+        "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "properties" => {
+          "week_intention" => { "type" => "string", "nullable" => true }, "heroes_weekly_email" => { "type" => "boolean" } } } } } }
+      } },
       "/my/missions" => { "get" => {
         "summary" => "« Food Forest Heroes », the volunteer missions of the member space, as v1 /my/missions reads them for MY member record: " \
                      "missions of my hubs (Mission.hub_ids_for), searchable (q) and filtered by chantier (category). 404 no_member, 403 not_a_member " \
@@ -1687,6 +1715,64 @@ class OpenapiGenerator
           } } } }
         }
       },
+      "/my/experience/{id}/attendance" => {
+        "get" => {
+          "summary" => "Attendance of my Semisto Experience activity (v1 ExperienceController#attendance): one column per session day, one row per " \
+                       "active registrant (names only). 404 unless the activity is mine. Same member rules as /my/experience. Requires projecto. " \
+                       "experience_attendance {activity_id, title, subtitle, back {label, href}, empty (sentence) or null, not_yet (sentence when no " \
+                       "day has come) or null, people_label, entries [{id, label, long_label or null, open}], participants [{id, name, present " \
+                       "[entry ids]}], count (sentence) or null, save_label}. A day opens for ticking from its date.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "put" => {
+          "summary" => "Save the attendance (v1 #save_attendance): present lists the ticked boxes as \"entryId-participantId\"; every open day " \
+                       "is rewritten from it (unticked means absent), days still to come are left as they are. 403 impersonation_refused while " \
+                       "impersonating. Returns 200 " \
+                       "{experience_attendance, notice}.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+          "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
+            "type" => "object", "required" => %w[present],
+            "properties" => { "present" => { "type" => "array", "items" => { "type" => "string" } } }
+          } } } }
+        }
+      },
+      "/my/experience/{id}/expenses" => {
+        "get" => {
+          "summary" => "My expenses for my Semisto Experience activity (v1 ExperienceController#expenses). 404 unless the activity is mine. Same member " \
+                       "rules as /my/experience. Requires projecto. experience_expenses {activity_id, title, subtitle, back {label, href}, mine_title, " \
+                       "total, none, items [{id, name, unplanned (label) or null, meta, amount, can_destroy}], destroy_label, destroy_confirm, " \
+                       "planned_title, planned [label], cap_hint, form {title, planned_label, choose, options [{value, label}], name_label, " \
+                       "name_placeholder, supplier_label, date_label, date_default, amount_label, document_label, unplanned_hint, submit_label}}. " \
+                       "Amounts are written, in euros.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "post" => {
+          "summary" => "Record an expense with its receipt (v1 #create_expense): planned_cost is the index of a planned cost of my proposal or " \
+                       "\"unplanned\" (the coordination is then told by email); amount is what I paid, in euros; document is the signed_id of a " \
+                       "POST /direct_uploads (an image or a PDF, 15 MB at most, not attached elsewhere). Screen only (403 screen_only for a " \
+                       "token); 403 impersonation_refused while impersonating. 422 invalid_expense {message, fields (planned_cost, amount: " \
+                       "missing or above 100 000 €, invoice_date: before 2000 or more than a year ahead, document, or the expense's own)}. Returns 201 " \
+                       "{experience_expenses, notice}.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+          "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
+            "type" => "object", "required" => %w[planned_cost amount document],
+            "properties" => {
+              "planned_cost" => { "type" => "string" }, "name" => { "type" => "string" }, "supplier" => { "type" => "string" },
+              "invoice_date" => { "type" => "string", "format" => "date" }, "amount" => { "type" => "string" }, "document" => { "type" => "string" }
+            }
+          } } } }
+        }
+      },
+      "/my/experience/{id}/expenses/{expense_id}" => { "delete" => {
+        "summary" => "Remove one of my expenses (v1 #destroy_expense) while accounting has not processed it (status processing, no reconciled " \
+                     "transaction); 422 locked otherwise; 404 for an expense that is not mine for this activity. Screen only (403 screen_only " \
+                     "for a token). 403 impersonation_refused while " \
+                     "impersonating. The finance journal keeps the record. Returns 200 {experience_expenses, notice}.",
+        "parameters" => [
+          { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+          { "name" => "expense_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }
+        ]
+      } },
       "/my/activities" => { "get" => {
         "summary" => "My Academy activities, member side (v1 /my/academy), as MySemisto::AccessibleActivities reads them for MY member record, all hubs: " \
                      "activities I am registered to, that I lead, or that I was granted access to. Association members only (403 not_a_member, except " \
@@ -3459,13 +3545,13 @@ class OpenapiGenerator
       } },
       "/my/meetings/{id}" => { "get" => {
         "summary" => "A meeting page, as the v1 /schedule_entries/{id} screen reads it ({id} = the ScheduleEntry recording). Same guard (openable, 404 when the tool is off in the hub); no side effect. " \
-                     "meeting {id, title, url_v1 (the v1 screen, where the gestures still live), project {id, name, url}, when_label, location, video_url (only while joinable), notes_html, " \
+                     "meeting {id, title, url_v1 (the v1 screen, where the gestures still live), project {id, name, url}, when_label, location, video_url (only while joinable), meeting_link_offer ({available} when the viewer may get a Google Meet link: no link yet, not cancelled, not ended; null otherwise), meet_presence (true while the « N en ligne » count is worth reading: a Google Meet link, Google connected, inside the meeting's window), notes_html, " \
                      "cancelled {reason, by} or null, meeting_mode, can_organize (organizer AND writes in the project: start, end, hold the agenda), owner_options [{id, name}] (empty unless can_organize), status (upcoming|running|ended, null outside meeting mode), type {id, name, url} or null, previous and next {id, title, date_label, url} " \
                      "(the neighbouring editions of the same type this reader can see), organizers, participants, attendees (names), " \
                      "agenda [{id, kind (point|pause), title, duration_minutes, owner, owner_id, state (current|covered|pause|pending), description_html, note_html}], " \
                      "meeting_notes [{id, author, html, updated_label}] (only those with content), actions [{id, body, assignees, state (outstanding|todo_open|todo_done|done_inline), carried, " \
                      "todo {location, url (null when this reader cannot open its project)} or null}], minutes {html, by_nova, retouched, template, edited_by, edited_at, nova_stamp, edit_stamp}, null until the meeting has ended, " \
-                     "can_write, people, my_note, task_targets, minutes_gestures, creator (hidden while running), recurrence_label, ended_times, type_links [{id, label, url, internal}], " \
+                     "can_write, people, my_note, task_targets, minutes_gestures {source, by_hand, can_request, can_share, public_link ({link: null or {active, path}} once there are minutes to share; null otherwise)}, creator (hidden while running), recurrence_label, ended_times, type_links [{id, label, url, internal}], " \
                      "last_time (the « La dernière fois » recap: previous {id, label, url}, summary_paragraphs, minutes, total, tallies_title, tallies [{owner_id, owner, total, settled, outstanding, percent, count_label, open_label, actions}], " \
                      "outstanding [{id, body, owner, carried}], can_carry) or null, transcript ({present: false} or its state, voices and links) or null, " \
                      "comments [{id, author, created_at (ISO 8601 with milliseconds), created_label, body_html, voice_note, boosts [{id, content, author, mine}], can_boost, can_edit, can_trash, " \
@@ -3474,6 +3560,12 @@ class OpenapiGenerator
                      "postpone_to, postpone_unavailable, title_max, description_max} or null outside meeting mode, " \
                      "subscription {sentence, subscribers [{id, name}], subscribed, can_subscribe, candidates [{id, name, subscribed}] (who can see the meeting; empty unless can_subscribe)}}. " \
                      "Rich text is sanitized HTML (the ActionText render).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/meetings/{id}/meet_presence" => { "get" => {
+        "summary" => "« N en ligne » next to « Rejoindre » (v1 meet_presences#count): meet_presence {count}, the number of people in the Google Meet " \
+                     "right now; null outside the meeting's window, without Google connected, or when Google does not answer (never an invented 0). " \
+                     "Same guard as the meeting page.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       # v2 : l'onglet « Bilan » d'une session.
@@ -4220,7 +4312,9 @@ class OpenapiGenerator
       "/reports/upcoming" => { "get" => { "summary" => "Dated open work inside the horizon (within_days, default 14)" } },
       "/reports/overdue" => { "get" => { "summary" => "Late work grouped by lateness (today, this_week, last_week, older)" } },
       "/reports/unassigned" => { "get" => { "summary" => "Open work with nobody on it" } },
-      "/reports/assignments" => { "get" => { "summary" => "Someone's open work (person_id, defaults to the bearer)" } },
+      "/reports/assignments" => { "get" => { "summary" => "Someone's open work (person_id, defaults to the bearer): person {id, name, display_name, me}, " \
+                                                       "items [{id, kind todo|card, title, due_on, project {id, name}, assignees [{id, name, display_name}]}]. " \
+                                                       "404 person_not_found outside the hub." } },
       "/reports/throughput" => { "get" => { "summary" => "Added vs completed per day (days 7..365, kind all|todo|card)" } },
       # ISC-438 — l'adhésion ASBL (admin du hub) : la campagne 2027 passera par ici, plus par des scripts runner.
       "/asbl/fees" => { "get" => { "summary" => "Membership fees (filters: status pending|paid, member_enrollment_id)" } },

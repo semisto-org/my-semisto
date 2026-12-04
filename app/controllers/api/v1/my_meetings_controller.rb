@@ -14,10 +14,25 @@ module Api
       before_action -> { require_scope!(:projecto) }
 
       def show
+        render json: { meeting: MeetingPageResource.call(reunion, viewer: Current.user) }
+      end
+
+      # « N en ligne » (v1 `meet_presences#count`) : le nombre de personnes dans
+      # la visio Google Meet, null hors du créneau, sans Google branché, ou quand
+      # Google ne répond pas. Jamais un « 0 » inventé. Même garde que la page.
+      def meet_presence
+        entry = reunion.recordable
+        count = GoogleMeet.presents(entry.meeting_url) if entry.joinable? && entry.meet_presence_window?
+        render json: { meet_presence: { count: count } }
+      end
+
+      private
+
+      def reunion
         recording = openable_recordings.where(recordable_type: "ScheduleEntry").find(params[:id])
         raise ActiveRecord::RecordNotFound if Tool.disabled_kinds_for(Current.hub).include?(recording.tool_kind)
 
-        render json: { meeting: MeetingPageResource.call(recording, viewer: Current.user) }
+        recording
       end
     end
   end

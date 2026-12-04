@@ -93,9 +93,15 @@ export function ExperienceSession() {
             <ul className="m-0 mt-4 flex list-none flex-wrap gap-2 p-0">
               {s.after.links.map((l) => (
                 <li key={l.key}>
-                  <a href={l.href} className={bouton}>
-                    {l.label}
-                  </a>
+                  {l.href.startsWith("/app/") ? (
+                    <Link to={l.href.replace(/^\/app/, "")} className={bouton}>
+                      {l.label}
+                    </Link>
+                  ) : (
+                    <a href={l.href} className={bouton}>
+                      {l.label}
+                    </a>
+                  )}
                 </li>
               ))}
             </ul>

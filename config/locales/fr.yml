@@ -4609,6 +4609,8 @@ fr:
     unavailable_body: "Le partage a été retiré, ou le contenu n'existe plus. Demande un nouveau lien à la personne qui te l'a envoyé."
     send_to_someone: "Envoyer à quelqu'un"
     # 2026-11-27 — le compte rendu d'un événement, passé à quelqu'un d'extérieur.
+    # #224 : un lien public ouvre la chose au dehors, jamais à la place de quelqu'un.
+    impersonation_refused: "Pendant une prise d'identité, on n'ouvre ni ne rouvre de lien public : fais-le en ton nom propre."
     minutes_label: "Lien public du compte rendu"
     minutes_hint: "La personne qui reçoit ce lien lit le compte rendu, sans compte. Rien d'autre de la réunion."
     minutes:
@@ -6070,6 +6072,7 @@ fr:
     flash_cree: "Lien Google Meet créé et posé dans le lieu."
     erreur_organisateur: "Seuls les organisateurs obtiennent le lien de visio."
     erreur_deja: "Cette réunion a déjà un lien de visio."
+    erreur_cadence: "Trop de liens de visio demandés d'affilée. Réessaie dans quelques minutes."
     erreur_non_configure: "La visio Google n'est pas encore branchée. Colle ton lien dans le champ Lieu en attendant."
     erreur_google: "Google a refusé de créer la visio : %{detail}"
 

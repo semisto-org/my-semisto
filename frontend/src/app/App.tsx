@@ -79,7 +79,8 @@ import { ExperienceFormateurs as AcademyExperienceFormateurs } from "../pages/ac
 import { ExperienceRepartition as AcademyExperienceRepartition } from "../pages/academy/ExperienceRepartition";
 import { CongesScolaires } from "../pages/CongesScolaires";
 import { MesHeures } from "../pages/MesHeures";
-import { MonActivite } from "../pages/MonActivite";
+import { ActiviteDeLaPersonne, MonActivite } from "../pages/MonActivite";
+import { TachesDeLaPersonne } from "../pages/TachesDeLaPersonne";
 import { Signets } from "../pages/Signets";
 import { Tout, ToutEcran } from "../pages/Tout";
 import { MesBoosts } from "../pages/MesBoosts";
@@ -158,6 +159,7 @@ import { ProposerCarnet } from "../pages/membre/ProposerCarnet";
 import { SujetsDemandes } from "../pages/membre/SujetsDemandes";
 import { MissionMembre } from "../pages/membre/MissionMembre";
 import { Missions } from "../pages/membre/Missions";
+import { ParcoursHero } from "../pages/membre/ParcoursHero";
 import { MonAdhesion } from "../pages/membre/MonAdhesion";
 import { MonHerbier } from "../pages/membre/MonHerbier";
 import { MemberActivities } from "../pages/membre/MemberActivities";
@@ -167,6 +169,8 @@ import { ActiviteFormateur } from "../pages/membre/ActiviteFormateur";
 import { Experience } from "../pages/membre/Experience";
 import { ExperienceSession } from "../pages/membre/ExperienceSession";
 import { ExperienceConversation } from "../pages/membre/ExperienceConversation";
+import { ExperiencePresences } from "../pages/membre/ExperiencePresences";
+import { ExperienceFrais } from "../pages/membre/ExperienceFrais";
 import { Annuaire } from "../pages/membre/Annuaire";
 import { FicheMembre } from "../pages/membre/FicheMembre";
 import { MaCarte } from "../pages/membre/MaCarte";
@@ -240,6 +244,8 @@ export const routes = [
       { path: "notifications", element: <PourToi /> },
       { path: "my/timesheets", element: <MesHeures /> },
       { path: "my/activity", element: <MonActivite /> },
+      { path: "people/:id/activity", element: <ActiviteDeLaPersonne /> },
+      { path: "people/:id/tasks", element: <TachesDeLaPersonne /> },
       { path: "bookmarks", element: <Signets /> },
       { path: "everything", element: <Tout /> },
       { path: "everything/:screen", element: <ToutEcran /> },
@@ -253,6 +259,7 @@ export const routes = [
       { path: "account/api_tokens", element: <CompteJetons /> },
       { path: "member", element: <AccueilMembre /> },
       { path: "member/missions", element: <Missions /> },
+      { path: "member/missions/journey", element: <ParcoursHero /> },
       { path: "member/missions/:id", element: <MissionMembre /> },
       { path: "member/notebooks", element: <Carnets /> },
       { path: "member/notebooks/propose", element: <ProposerCarnet /> },
@@ -267,6 +274,8 @@ export const routes = [
       { path: "member/experience", element: <Experience /> },
       { path: "member/experience/:id", element: <ExperienceSession /> },
       { path: "member/experience/:id/messages/:relayId", element: <ExperienceConversation /> },
+      { path: "member/experience/:id/presences", element: <ExperiencePresences /> },
+      { path: "member/experience/:id/expenses", element: <ExperienceFrais /> },
       { path: "member/directory", element: <Annuaire />, children: [{ path: ":id", element: <FicheMembre /> }] },
       { path: "member/profile", element: <MonProfil /> },
       { path: "member/membership", element: <MonAdhesion /> },

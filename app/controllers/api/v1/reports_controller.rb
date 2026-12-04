@@ -32,7 +32,8 @@ module Api
         person = params[:person_id].present? ? people.find_by(id: params[:person_id]) : Current.user
         return render_error("person_not_found", :not_found) if person.nil?
 
-        render json: { person: { id: person.id, name: person.full_name },
+        render json: { person: { id: person.id, name: person.full_name, display_name: person.display_name,
+                                 me: person.id == Current.user.id },
                        items: work_query.assigned_to(person).map { |i| item_json(i) } }
       end
 
@@ -55,7 +56,7 @@ module Api
           title: item.title,
           due_on: item.due_on,
           project: { id: item.project.id, name: item.project.name },
-          assignees: item.assignees.map { |u| { id: u.id, name: u.full_name } }
+          assignees: item.assignees.map { |u| { id: u.id, name: u.full_name, display_name: u.display_name } }
         }
       end
     end

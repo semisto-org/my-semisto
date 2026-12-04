@@ -224,6 +224,223 @@ class ApiMyExperienceTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "les présences : une colonne par séance, ouverte le jour venu ; enregistrer réécrit les séances ouvertes seulement" do
+    lou = enroll("Lou", "lou@exemple.org").recordable
+    zoe = enroll("Zoé", "zoe@exemple.org").recordable
+    entry = Recording.active.find_by!(recordable_type: "ScheduleEntry", bucket_id: @activity.id).recordable
+    url = "/api/v1/my/experience/#{@activity.id}/attendance"
+    origin = { "Origin" => "http://www.example.com" }
+
+    get url
+    assert_response :success
+    a = body["experience_attendance"]
+    assert_equal "/app/member/experience/#{@activity.id}", a.dig("back", "href")
+    assert_equal [ [ entry.id, false ] ], a["entries"].map { _1.values_at("id", "open") }
+    assert_equal [ "Lou Inscrite", "Zoé Inscrite" ], a["participants"].map { _1["name"] }
+    assert_match(/à partir du jour/, a["not_yet"])
+    assert_nil a["count"]
+    assert_no_match "lou@exemple.org", response.body
+    # Avant le jour, rien ne s'écrit.
+    put url, headers: origin, as: :json, params: { present: [ "#{entry.id}-#{lou.id}" ] }
+    assert_response :success
+    assert_not Attendance.exists?(schedule_entry: entry)
+
+    travel_to entry.starts_at + 1.hour
+    put url, headers: origin, as: :json, params: { present: [ "#{entry.id}-#{lou.id}", "#{entry.id + 99}-#{zoe.id}" ] }
+    assert_response :success
+    assert_equal "Présences enregistrées.", body["notice"]
+    a = body["experience_attendance"]
+    assert a.dig("entries", 0, "open")
+    assert_nil a["not_yet"]
+    assert_equal [ [ entry.id ], [] ], a["participants"].map { _1["present"] }
+    assert_equal "1 présence cochée sur 2.", a["count"]
+    assert Attendance.find_by(schedule_entry: entry, participant: lou).present
+    assert_not Attendance.find_by(schedule_entry: entry, participant: zoe).present
+
+    put url, headers: origin, as: :json, params: { present: [ "#{entry.id}-#{lou.id}", "#{entry.id}-#{zoe.id}" ] }
+    assert_equal "2 présences cochées sur 2.", body.dig("experience_attendance", "count")
+    put url, headers: origin, as: :json, params: { present: [] }
+    assert_equal [ [], [] ], body.dig("experience_attendance", "participants").map { _1["present"] }
+  end
+
+  test "en prise d'identité, les présences se lisent mais ne se cochent pas au nom du formateur" do
+    lou = enroll("Lou", "lou@exemple.org").recordable
+    entry = Recording.active.find_by!(recordable_type: "ScheduleEntry", bucket_id: @activity.id).recordable
+    travel_to entry.starts_at + 1.hour
+    admin = User.create!(email_address: "admin.exemple@exemple.org", password: "password")
+    admin.update!(superadmin: true)
+    Membership.create!(user: admin, hub: @hub, role: "member")
+    sign_in_as admin
+    post switch_hub_path(@hub)
+    post network_impersonations_path, params: { user_id: @user.id, hub_id: @hub.id }
+
+    get "/api/v1/my/experience/#{@activity.id}/attendance"
+    assert_response :success
+    put "/api/v1/my/experience/#{@activity.id}/attendance", headers: { "Origin" => "http://www.example.com" }, as: :json,
+        params: { present: [ "#{entry.id}-#{lou.id}" ] }
+    assert_response :forbidden
+    assert_equal [ "impersonation_refused", I18n.t("my_semisto.experience.impersonation_refused") ], body["error"].values_at("code", "message")
+    assert_not Attendance.exists?(schedule_entry: entry)
+  end
+
+  # Réservé comme le fait l'écran : pour MOI, dans mon hub courant (`POST /direct_uploads` sans X-Hub-Id).
+  def televerser(nom = "ticket.pdf", octets = "%PDF-1.4 fictif", type = "application/pdf")
+    get "/api/v1/me"
+    hub = Hub.find(body.dig("me", "current_hub", "id"))
+    blob = ApiDirectUpload.reserve!(user: @user, hub: hub, filename: nom, byte_size: octets.bytesize,
+                                    checksum: OpenSSL::Digest::MD5.base64digest(octets), content_type: type)
+    blob.upload(StringIO.new(octets))
+    blob.signed_id
+  end
+
+  test "les frais : un frais prévu, un frais non prévu qui prévient la coordination, et les refus nommés" do
+    @proposal.planned_costs = [ { label: "Porte-greffes", amount_euros: "40" } ]
+    @proposal.save!(validate: false)
+    url = "/api/v1/my/experience/#{@activity.id}/expenses"
+    origin = { "Origin" => "http://www.example.com" }
+
+    get url
+    assert_response :success
+    f = body["experience_expenses"]
+    assert_equal "/app/member/experience/#{@activity.id}", f.dig("back", "href")
+    assert_equal [], f["items"]
+    assert_equal [ "0", "unplanned" ], f.dig("form", "options").map { _1["value"] }
+    assert_match(/Porte-greffes/, f.dig("form", "options", 0, "label"))
+    assert_equal "2027-03-13", f.dig("form", "date_default")
+
+    assert_no_enqueued_emails do
+      post url, headers: origin, as: :json, params: { planned_cost: "0", name: "", supplier: "Pépinière X", invoice_date: "2026-10-05",
+                                                      amount: "38,50", document: televerser }
+    end
+    assert_response :created
+    assert_match(/Frais encodé/, body["notice"])
+    expense = Expense.last
+    assert_equal [ "Porte-greffes", 3850, "processing", "reimbursement" ], [ expense.name, expense.total_incl_vat_cents, expense.status, expense.payment_type ]
+    assert_equal @trainer.contact, expense.beneficiary_contact
+    assert expense.documents.attached?
+    item = body.dig("experience_expenses", "items").sole
+    assert_equal [ "Porte-greffes", nil, true ], item.values_at("name", "unplanned", "can_destroy")
+    assert_match(/Pépinière X · 5 octobre 2026 · en traitement/, item["meta"])
+
+    assert_enqueued_emails 1 do
+      post url, headers: origin, as: :json, params: { planned_cost: "unplanned", name: "Ficelle", amount: "6", document: televerser("ficelle.jpg", "jpeg", "image/jpeg") }
+    end
+    assert Expense.last.experience_unplanned?
+    assert_equal "non prévu", body.dig("experience_expenses", "items", 1, "unplanned")
+
+    assert_no_difference -> { Expense.count } do
+      post url, headers: origin, as: :json, params: { planned_cost: "", amount: "" }
+    end
+    assert_response :unprocessable_content
+    assert_equal [ "invalid_expense", %w[planned_cost amount document] ], [ body.dig("error", "code"), body.dig("error", "fields") ]
+    # Un justificatif qui n'est ni une image ni un PDF, ou déjà attaché ailleurs : refusé.
+    post url, headers: origin, as: :json, params: { planned_cost: "0", amount: "5", document: televerser("note.txt", "texte", "text/plain") }
+    assert_equal %w[document], body.dig("error", "fields")
+    post url, headers: origin, as: :json, params: { planned_cost: "0", amount: "5", document: expense.documents.first.blob.signed_id }
+    assert_equal %w[document], body.dig("error", "fields")
+    # Les garde-fous d'un geste d'argent : un montant hors de proportion, une date hors de propos.
+    assert_no_difference -> { Expense.count } do
+      post url, headers: origin, as: :json, params: { planned_cost: "0", amount: "100 000,01", document: televerser }
+      assert_equal [ "invalid_expense", %w[amount] ], [ body.dig("error", "code"), body.dig("error", "fields") ]
+      assert_match(/100 000 €/, body.dig("error", "message"))
+      [ "1999-12-31", (Date.current + 366).iso8601, "2026-02-30", "demain" ].each do |date|
+        post url, headers: origin, as: :json, params: { planned_cost: "0", amount: "5", invoice_date: date, document: televerser }
+        assert_equal %w[invoice_date], body.dig("error", "fields"), date
+      end
+    end
+    post url, headers: origin, as: :json, params: { planned_cost: "0", amount: "100 000", invoice_date: (Date.current + 300).iso8601, document: televerser }
+    assert_response :created
+
+    # Un geste d'argent est un geste de l'écran : un jeton reçoit 403 screen_only, à l'encodage comme au retrait.
+    token = ApiToken.create!(user: @user, hub: @hub, name: "outil", scopes: %w[projecto])
+    bearer = { "Authorization" => "Bearer #{token.raw_token}" }
+    assert_no_difference -> { Expense.count } do
+      post url, headers: bearer, as: :json, params: { planned_cost: "0", amount: "5", document: televerser }
+      assert_response :forbidden
+      assert_equal "screen_only", body.dig("error", "code")
+      delete "#{url}/#{expense.id}", headers: bearer
+      assert_response :forbidden
+      assert_equal "screen_only", body.dig("error", "code")
+    end
+  end
+
+  # Une session peut vivre dans un hub dont le formateur n'est pas membre (il y est
+  # invité par son contact, tous hubs) : le justificatif se réserve dans MON hub
+  # courant (le seul que `/direct_uploads` et `X-Hub-Id` m'ouvrent) et s'attache
+  # au frais, qui naît dans le hub de la session.
+  test "les frais d'une session dans un autre hub, dont je ne suis pas membre" do
+    autre = Hub.create!(name: "Les 4 Sources", slug: "quatre-sources")
+    autre.structures.create!(name: "Les 4 Sources ASBL", default: true)
+    assert_not @user.memberships.exists?(hub: autre)
+    type = autre.training_types.create!(name: "Semisto Experience", experience: true)
+    slot = autre.experience_slots.create!(training_type: type, date: Date.new(2027, 4, 10), start_time: "09:30", end_time: "15:30")
+    contact = autre.contacts.create!(kind: "person", first_name: "Julien", last_name: "Greffeur", email: @member.email)
+    trainer = ExperienceTrainer.for_contact!(hub: autre, contact: contact)
+    agreement = autre.experience_agreements.create!(body: "Art.")
+    proposal = autre.experience_proposals.new(experience_slot: slot, experience_trainer: trainer, title: "Les haies", summary: "Une journée.",
+                                              min_participants: 3, max_participants: 12, price_euros: "60", billing_name: "Julien", billing_number: "BE01",
+                                              planned_costs: [ { label: "Plants", amount_euros: "30" } ])
+    proposal.accept_agreement!(agreement)
+    proposal.save!
+    activity = proposal.select!(by: @user)
+    url = "/api/v1/my/experience/#{activity.id}/expenses"
+    origin = { "Origin" => "http://www.example.com" }
+
+    # Ce hub ne m'est pas ouvert par X-Hub-Id : l'écran n'y réserve rien.
+    post "/api/v1/direct_uploads", headers: origin.merge("X-Hub-Id" => autre.id.to_s), as: :json,
+         params: { filename: "t.pdf", byte_size: 4, checksum: OpenSSL::Digest::MD5.base64digest("%PDF"), content_type: "application/pdf" }
+    assert_equal "hub_required", body.dig("error", "code")
+
+    post url, headers: origin, as: :json, params: { planned_cost: "0", amount: "12", document: televerser }
+    assert_response :created, response.body
+    expense = Expense.last
+    assert_equal [ autre, activity, "Plants" ], [ expense.hub, expense.project, expense.name ]
+    assert expense.documents.attached?
+  end
+
+  test "retirer un frais : tant qu'il est en traitement ; un frais traité est verrouillé ; en prise d'identité, refusé" do
+    @proposal.planned_costs = [ { label: "Porte-greffes", amount_euros: "40" } ]
+    @proposal.save!(validate: false)
+    url = "/api/v1/my/experience/#{@activity.id}/expenses"
+    origin = { "Origin" => "http://www.example.com" }
+    post url, headers: origin, as: :json, params: { planned_cost: "0", amount: "10", document: televerser }
+    first = Expense.last
+    post url, headers: origin, as: :json, params: { planned_cost: "0", amount: "12", document: televerser }
+    second = Expense.last
+
+    delete "#{url}/#{first.id}", headers: origin
+    assert_response :success
+    assert_equal "Frais retiré.", body["notice"]
+    assert_not Expense.exists?(first.id)
+    assert_equal [ second.id ], body.dig("experience_expenses", "items").map { _1["id"] }
+
+    second.update!(status: "paid")
+    delete "#{url}/#{second.id}", headers: origin
+    assert_response :unprocessable_content
+    assert_equal "locked", body.dig("error", "code")
+    assert_equal false, (get(url) && body.dig("experience_expenses", "items", 0, "can_destroy"))
+
+    # Un frais qui n'est pas le mien pour cette activité : introuvable.
+    other = Expense.build_experience(proposal: @proposal, attributes: { name: "Autre", supplier: "", amount_excl_vat_euros: "3" }, unplanned: true)
+    other.experience_trainer = nil
+    other.save!(validate: false)
+    delete "#{url}/#{other.id}", headers: origin
+    assert_response :not_found
+
+    second.update!(status: "processing")
+    admin = User.create!(email_address: "admin.exemple@exemple.org", password: "password")
+    admin.update!(superadmin: true)
+    Membership.create!(user: admin, hub: @hub, role: "member")
+    sign_in_as admin
+    post switch_hub_path(@hub)
+    post network_impersonations_path, params: { user_id: @user.id, hub_id: @hub.id }
+    delete "#{url}/#{second.id}", headers: origin
+    assert_equal "impersonation_refused", body.dig("error", "code")
+    post url, headers: origin, as: :json, params: { planned_cost: "0", amount: "1", document: "x" }
+    assert_equal "impersonation_refused", body.dig("error", "code")
+    assert Expense.exists?(second.id)
+  end
+
   test "pas formateur : 404 not_a_trainer ; la session d'un autre formateur : 404" do
     other_contact = @hub.contacts.create!(kind: "person", first_name: "Anne", email: "anne@exemple.org")
     other_trainer = ExperienceTrainer.for_contact!(hub: @hub, contact: other_contact)
@@ -232,6 +449,8 @@ class ApiMyExperienceTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/experience/#{other.id}"
     assert_response :not_found
     post "/api/v1/my/experience/#{other.id}/email", headers: { "Origin" => "http://www.example.com" }, as: :json, params: { subject: "x", body: "y" }
+    assert_response :not_found
+    put "/api/v1/my/experience/#{other.id}/attendance", headers: { "Origin" => "http://www.example.com" }, as: :json, params: { present: [] }
     assert_response :not_found
 
     @trainer.contact.update_columns(email: "autre@exemple.org", member_id: nil)
