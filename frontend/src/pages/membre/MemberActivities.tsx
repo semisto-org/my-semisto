@@ -1,0 +1,151 @@
+import { useRef } from "react";
+import { Link } from "react-router";
+import { ApiError } from "../../api/client";
+import { useMesActivites, type CarteActivite, type SectionActivites } from "../../api/memberActivities";
+import { Echec, echecInitial } from "../../ui/Echec";
+import { useFocusALArrivee } from "../projet/annonceDArrivee";
+import "../../styles/herbier.css";
+import pommier from "../../../../app/assets/images/my_semisto/pommier.webp";
+
+// « Mes activités » de l'Espace Membre v2, d'après l'écran My Semisto
+// (my_semisto/academy/index.html.erb et `_activity_card`) : les activités
+// Academy du membre, tous hubs, rangées En cours, À venir, Passées. Côté membre
+// on dit « activité », jamais « formation ». La fiche d'une activité s'ouvre
+// encore dans le portail v1 (le lien `href` de la carte).
+
+const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600";
+
+export function MemberActivities() {
+  const requete = useMesActivites();
+  const titre = useRef<HTMLHeadingElement>(null);
+  const d = requete.data;
+  const refus = requete.error instanceof ApiError ? requete.error : null;
+  useFocusALArrivee(d ? "activites" : refus?.status === 404 ? "sans-fiche" : refus?.status === 403 ? "reserve" : requete.isError ? "erreur" : null, titre);
+
+  const entete = (
+    <section className="mp-hero" data-testid="activites-entete">
+      <div className="mp-hero__text">
+        <p className="mh-eyebrow">Semisto Academy</p>
+        <h1 ref={titre} tabIndex={-1} className="mp-hero__title focus:outline-none">
+          Mes activités
+        </h1>
+        <p className="mp-hero__lead">Des ressources mises à ta disposition par l'équipe et les participants</p>
+        {d && !d.trainer_space && (
+          <div className="mp-hero__actions">
+            <Link to="/member/herbarium" className="mh-btn-ghost link-plain" data-testid="activites-herbier">
+              Mon herbier
+            </Link>
+            <a href={d.whatsapp_url} target="_blank" rel="noopener" className="mh-btn-ghost link-plain" data-testid="activites-whatsapp">
+              Une question ?<span className="sr-only"> (WhatsApp, nouvel onglet)</span>
+            </a>
+          </div>
+        )}
+      </div>
+      <img src={pommier} alt="" className="mp-hero__pic" width={210} height={262} />
+    </section>
+  );
+
+  if (!d)
+    return (
+      <div className="hb-page mx-auto max-w-5xl pb-10">
+        {entete}
+        <div className="mh-section">
+          {refus?.status === 404 ? (
+            <p className="m-0 rounded-2xl border border-loam-900/10 bg-white p-5 text-loam-700">
+              Ton compte n'a pas de fiche membre : l'Espace Membre n'a rien à te montrer.
+            </p>
+          ) : refus?.status === 403 ? (
+            <p className="m-0 rounded-2xl border border-loam-900/10 bg-white p-5 text-loam-700" data-testid="activites-reserve">
+              Les activités sont réservées aux membres de l'association.{" "}
+              <a href="/my/designs" className="font-semibold text-brand-700 underline">
+                Voir mes designs
+              </a>
+            </p>
+          ) : echecInitial(requete) ? (
+            <Echec quoi="tes activités" requete={requete} testId="activites-echec" />
+          ) : (
+            <p role="status" className="m-0 text-loam-600">
+              Chargement de tes activités…
+            </p>
+          )}
+        </div>
+      </div>
+    );
+
+  return (
+    <div className="hb-page mx-auto max-w-5xl pb-10" data-testid="mes-activites">
+      {entete}
+      {d.trainer_space ? (
+        <div className="mh-section">
+          <p className="m-0 rounded-2xl border border-loam-900/10 bg-white p-5 text-loam-700" data-testid="activites-formateur">
+            Tu n'es inscrit·e à aucune activité : celles que tu animes vivent dans ton Espace formateur.{" "}
+            <a href={d.trainer_space} className={`font-semibold text-brand-700 underline ${focus}`}>
+              Ouvrir mon Espace formateur
+            </a>
+          </p>
+        </div>
+      ) : d.sections.length === 0 ? (
+        <div className="mh-section">
+          <div className="rounded-2xl border border-dashed border-loam-300 bg-white/50 px-6 py-16 text-center" data-testid="activites-vide">
+            <p className="m-0 font-[family-name:var(--font-display)] text-lg text-brand-800">Aucune activité pour le moment</p>
+            <p className="m-0 mt-1 text-sm text-loam-500">Tes activités Academy apparaîtront ici.</p>
+          </div>
+        </div>
+      ) : (
+        d.sections.map((s) => <Section key={s.key} s={s} />)
+      )}
+    </div>
+  );
+}
+
+function Section({ s }: { s: SectionActivites }) {
+  const id = `activites-${s.key}`;
+  return (
+    <section className="mh-section" aria-labelledby={id} data-testid={`activites-section-${s.key}`}>
+      <h2 id={id} className="m-0 flex items-center gap-2.5 text-sm font-semibold uppercase tracking-[0.13em]">
+        <span aria-hidden="true" className="inline-flex h-2.5 w-2.5 rounded-full" style={{ background: s.color }} />
+        <span style={{ color: s.color }}>{s.label}</span>
+        <span className="text-loam-500">({s.activities.length})</span>
+      </h2>
+      <ul className="m-0 mt-4 grid list-none gap-4 p-0">
+        {s.activities.map((a) => (
+          <li key={a.id}>
+            <Carte a={a} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Carte({ a }: { a: CarteActivite }) {
+  return (
+    <a
+      href={a.href}
+      className={`group block rounded-2xl border border-loam-900/10 bg-white p-5 no-underline transition hover:-translate-y-0.5 hover:border-brand-600/25 hover:shadow-lg ${focus}`}
+      data-testid="activite-carte"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="m-0 font-[family-name:var(--font-display)] text-lg font-medium text-brand-800 [overflow-wrap:anywhere] group-hover:text-[#B01A19]">
+            {a.name}
+          </h3>
+          {a.type && <p className="m-0 mt-0.5 text-xs font-medium uppercase tracking-wide text-loam-500">{a.type}</p>}
+        </div>
+        <span className="inline-flex flex-none items-center gap-1.5 rounded-full bg-loam-100/70 px-2.5 py-1 text-xs font-medium text-loam-700">
+          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full" style={{ background: a.status.color }} />
+          {a.status.label}
+        </span>
+      </div>
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-loam-600">
+        <span>{a.dates}</span>
+        {a.sessions && <span>{a.sessions}</span>}
+        {a.documents && <span data-testid="activite-documents">{a.documents}</span>}
+        {a.album && <span data-testid="activite-album">Photos</span>}
+        <span aria-hidden="true" className="ml-auto text-brand-600 transition-transform group-hover:translate-x-0.5">
+          →
+        </span>
+      </div>
+    </a>
+  );
+}

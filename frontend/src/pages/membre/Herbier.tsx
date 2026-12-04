@@ -21,7 +21,7 @@ export function HerbierVide({ activites }: { activites: boolean }) {
         <b>Ton herbier attend son premier tampon</b> Vis une activité ou engage-toi dans une mission Food Forest Heroes, le tampon se posera ici le jour venu.
         <div className="hb-empty__actions">
           {activites && (
-            <a href="/my/academy" className="mh-btn-ghost link-plain">
+            <a href="/app/member/activities" className="mh-btn-ghost link-plain">
               Voir mes activités
             </a>
           )}

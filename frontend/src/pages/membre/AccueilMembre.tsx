@@ -264,9 +264,9 @@ function Attend({ d }: { d: Donnees }) {
           <p className="mh-sub">Tes prochains rendez-vous dans la forêt comestible.</p>
         </div>
         {d.activites && (
-          <a href="/my/academy" className="mh-more">
+          <Link to="/member/activities" className="mh-more">
             Toutes mes activités
-          </a>
+          </Link>
         )}
       </div>
 

@@ -1495,6 +1495,14 @@ class OpenapiGenerator
                      "annees [{annee, tampons [stamp]}] (newest first), activites (show « Voir mes activités »)}. " \
                      "A stamp is {cle, pole (academy|heroes), titre, date, annee, plante, inclinaison, a_cueillir, lien or null}."
       } },
+      "/my/activities" => { "get" => {
+        "summary" => "My Academy activities, member side (v1 /my/academy), as MySemisto::AccessibleActivities reads them for MY member record, all hubs: " \
+                     "activities I am registered to, that I lead, or that I was granted access to. Association members only (403 not_a_member, except " \
+                     "while impersonating); 404 no_member without a member record. Requires projecto. Read only. member_activities {trainer_space " \
+                     "(a path when I only lead activities and have no registration: v1 sends me to the trainer space; sections is then empty) or null, " \
+                     "whatsapp_url, sections [{key (ongoing|upcoming|past), label, color, activities [card]}] (empty sections left out)}. " \
+                     "A card is {id, name, type or null, status {key, label, color}, dates, sessions (label) or null, documents (label) or null, album, href}."
+      } },
       "/my/directory" => { "get" => {
         "summary" => "The member directory (v1 /my/directory): members who opted in (visible_in_directory, with an email), all hubs, by name. " \
                      "Association members only (403 not_a_member, except while impersonating); 404 no_member without a member record. " \
