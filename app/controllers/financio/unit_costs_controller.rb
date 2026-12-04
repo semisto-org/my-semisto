@@ -1,13 +1,9 @@
-# ISC-1547 → ISC-1549 — « Coûts et budget » : ce que coûte vraiment une
-# formation par participant·e, un m² de design, et le projet de budget de
-# l'année suivante, pré-rempli depuis le réalisé et exportable pour l'AG.
+# ISC-1549 : le projet de budget de l'année suivante, pré-rempli depuis le
+# réalisé et exportable pour l'AG. L'écran « Coûts et budget » est en v2
+# (/app/finances/costs-and-budget) ; son lien d'export mène ici.
 require "csv"
 
 class Financio::UnitCostsController < Financio::BaseController
-  def show
-    @unit_costs = Financio::UnitCosts.new(@scope)
-  end
-
   # Le projet de budget en CSV (séparateur « ; », montants en euros avec une
   # virgule : ce qu'un tableur belge ouvre sans question).
   def budget
