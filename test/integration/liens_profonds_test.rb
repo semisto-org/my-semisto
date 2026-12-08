@@ -35,6 +35,9 @@ class LiensProfondsTest < ActionDispatch::IntegrationTest
       @elements["ScheduleEntry"] = composer.(racine.("schedule"), ScheduleEntry.new(starts_at: 3.days.from_now.change(hour: 9)), "Chantier collectif")
       @elements["RetrospectiveBoard"] = racine.("retrospective")
       @elements["Retrospective"] = Retrospective.start!(@elements["RetrospectiveBoard"], creator: @moi, title: "Rétro", kind: "end_of_project")
+      @elements["CardTable"] = racine.("card_table")
+      @elements["CardColumn"] = @elements["CardTable"].children.first
+      @elements["Card"] = composer.(@elements["CardColumn"], Card.new, "Poser les piquets")
       @elements["Questionnaire"] = racine.("questionnaire")
       @elements["Question"] = composer.(@elements["Questionnaire"], Question.new(frequency: "weekly"), "Ça va ?")
     end
@@ -62,6 +65,9 @@ class LiensProfondsTest < ActionDispatch::IntegrationTest
       "ScheduleEntry" => "/app/events/#{@elements['ScheduleEntry'].id}",
       "Retrospective" => "/app/projets/#{p}/retrospectives/#{@elements['Retrospective'].id}",
       "RetrospectiveBoard" => "/app/projets/#{p}/retrospectives",
+      "CardTable" => "/app/projets/#{p}/tableaux/#{@elements['CardTable'].id}",
+      "CardColumn" => "/app/projets/#{p}/colonnes/#{@elements['CardColumn'].id}",
+      "Card" => "/app/projets/#{p}/cartes/#{@elements['Card'].id}",
       "Questionnaire" => "/app/projets/#{p}",
       "Question" => "/app/projets/#{p}"
     }
@@ -80,9 +86,9 @@ class LiensProfondsTest < ActionDispatch::IntegrationTest
   end
 
   test "un type sans écran React garde sa page v1, par la même porte" do
-    cartes = Current.set(user: @moi, hub: @hub) { @projet.install_tool!(kind: "card_table", creator: @moi).root_recording }
-    get "/ouvrir/recording/#{cartes.id}"
-    assert_redirected_to "/card_tables/#{cartes.id}"
+    salon = Current.set(user: @moi, hub: @hub) { @projet.install_tool!(kind: "campfire", creator: @moi).root_recording }
+    get "/ouvrir/recording/#{salon.id}"
+    assert_redirected_to "/campfires/#{salon.id}"
   end
 
   test "les e-mails mènent à l'écran React, en URL absolue ; sans écran React, à la v1" do
@@ -92,8 +98,8 @@ class LiensProfondsTest < ActionDispatch::IntegrationTest
     todo = @elements["Todo"]
     assert_equal "http://example.org/app/projets/#{@projet.id}/todos/#{todo.id}", vue.everything_item_url(todo)
 
-    cartes = Current.set(user: @moi, hub: @hub) { @projet.install_tool!(kind: "card_table", creator: @moi).root_recording }
-    assert_equal "http://example.org/card_tables/#{cartes.id}", vue.everything_item_url(cartes)
+    salon = Current.set(user: @moi, hub: @hub) { @projet.install_tool!(kind: "campfire", creator: @moi).root_recording }
+    assert_equal "http://example.org/campfires/#{salon.id}", vue.everything_item_url(salon)
   end
 
   test "chaque type de la table donne un lien d'e-mail absolu vers /app" do

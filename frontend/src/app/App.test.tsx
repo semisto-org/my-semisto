@@ -89,6 +89,7 @@ describe("App", () => {
         "Signets",
         "Mes brouillons",
         "Mon activité",
+        "Activité du hub",
         "Mes boosts",
         "Mon compte",
       ]);

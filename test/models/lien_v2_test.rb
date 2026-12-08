@@ -40,7 +40,10 @@ class LienV2Test < ActiveSupport::TestCase
       "PlaybookChapter" => recording("PlaybookChapter", id: 40),
       "PlaybookPage" => recording("PlaybookPage", id: 41),
       "Questionnaire" => recording("Questionnaire", id: 50),
-      "Question" => recording("Question", id: 51)
+      "Question" => recording("Question", id: 51),
+      "CardTable" => recording("CardTable", id: 60),
+      "CardColumn" => recording("CardColumn", id: 61, parent: recording("CardTable", id: 60)),
+      "Card" => recording("Card", id: 62, parent: recording("CardColumn", id: 61))
     }
   end
 
@@ -95,7 +98,9 @@ class LienV2Test < ActiveSupport::TestCase
       "RetroNote" => "/projets/7/retrospectives/30?step=kiss",
       "Inbox" => "/projets/7/inboxes/17", "InboxForward" => "/projets/7/forwards/18",
       "PlaybookChapter" => "/playbook/chapitres/40", "PlaybookPage" => "/playbook/pages/41",
-      "Questionnaire" => "/projets/7", "Question" => "/projets/7"
+      "Questionnaire" => "/projets/7", "Question" => "/projets/7",
+      "CardTable" => "/projets/7/tableaux/60", "CardColumn" => "/projets/7/colonnes/61",
+      "Card" => "/projets/7/cartes/62"
     }
     exemplaires.each { |type, recording| assert_equal attendus.fetch(type), LienV2.app_path(recording), type }
   end
