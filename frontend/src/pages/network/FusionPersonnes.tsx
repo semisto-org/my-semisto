@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { ApiError } from "../../api/client";
 import { useApercuFusion, useFusionner, useRechercheFusion, type PersonneFusionnable, type RecapFusion } from "../../api/network";
@@ -36,11 +36,27 @@ function phraseDe(err: unknown) {
     const e = err.details.error as { message?: unknown; messages?: unknown } | undefined;
     if (typeof e?.message === "string") return e.message;
     if (Array.isArray(e?.messages) && typeof e.messages[0] === "string") return e.messages[0];
-    if (err.code === "same_person" || err.status === 422) return "Choisis deux personnes différentes.";
+    if (err.code === "same_person") return "Choisis deux personnes différentes.";
     if (err.status === 404) return "Une de ces personnes n'existe plus. Relance la recherche.";
     if (err.status === 403) return "Seuls les superadmins fusionnent des personnes, et pas pendant une prise d'identité.";
   }
   return "La fusion n'a pas pu se faire : réessaie dans un instant.";
+}
+
+// Un refus (403) se dit au niveau de la page : réservé aux superadmins, ou
+// geste refusé pendant une prise d'identité (comme PrisesIdentite).
+const estRefus = (err: unknown): err is ApiError => err instanceof ApiError && err.status === 403 && err.code !== "same_person";
+
+function phraseRefus(err: ApiError) {
+  const m = (err.details.error as { message?: unknown } | undefined)?.message;
+  if (typeof m === "string") return m;
+  if (err.code === "impersonation_refused") return "Pendant une prise d'identité, on ne fusionne pas de comptes.";
+  return "Cette page est réservée aux superadmins.";
+}
+
+function phraseRecherche(err: unknown) {
+  const m = err instanceof ApiError ? (err.details.error as { message?: unknown } | undefined)?.message : undefined;
+  return typeof m === "string" ? m : "La recherche n'a pas abouti : réessaie dans un instant.";
 }
 
 const hubsDe = (p: PersonneFusionnable) => (p.hubs.length ? p.hubs.map((h) => h.name).join(", ") : "aucun hub");
@@ -52,6 +68,7 @@ function Choix({
   autre,
   onChoisir,
   onChanger,
+  onRefus,
   testId,
 }: {
   etiquette: string;
@@ -60,6 +77,7 @@ function Choix({
   autre: PersonneFusionnable | null;
   onChoisir: (p: PersonneFusionnable) => void;
   onChanger: () => void;
+  onRefus: (err: ApiError) => void;
   testId: string;
 }) {
   const uid = useId();
@@ -67,7 +85,22 @@ function Choix({
   const [motif, setMotif] = useState("");
   const requete = useRechercheFusion(motif);
   const champRef = useRef<HTMLInputElement>(null);
+  const changerRef = useRef<HTMLButtonElement>(null);
+  const focusApres = useRef<"changer" | "champ" | null>(null);
   const [annonce, annoncer] = useAnnouncer();
+  const refus = estRefus(requete.error) ? requete.error : null;
+
+  useEffect(() => {
+    if (refus) onRefus(refus);
+  }, [refus, onRefus]);
+
+  // Le bouton cliqué (« Choisir » ou « Changer ») est démonté : le focus passe
+  // au bouton « Changer » de la personne choisie, ou au champ de recherche.
+  useEffect(() => {
+    if (focusApres.current === "changer" && choisie) changerRef.current?.focus();
+    else if (focusApres.current === "champ" && !choisie) champRef.current?.focus();
+    focusApres.current = null;
+  }, [choisie]);
 
   const chercher = (ev: FormEvent) => {
     ev.preventDefault();
@@ -90,7 +123,14 @@ function Choix({
             {choisie.email && <span className="block text-xs text-loam-600 [overflow-wrap:anywhere]">{choisie.email}</span>}
             <span className="block text-xs text-loam-700">{hubsDe(choisie)}</span>
           </span>
-          <button type="button" onClick={onChanger} aria-label={`Changer la personne : ${choisie.name}`} className={`${bouton} border border-loam-300 bg-white text-loam-800`}>
+          <button
+            ref={changerRef}
+            type="button"
+            onClick={() => {
+              focusApres.current = "champ";
+              onChanger();
+            }}
+            aria-label={`Changer la personne : ${choisie.name}`} className={`${bouton} border border-loam-300 bg-white text-loam-800`}>
             Changer
           </button>
         </div>
@@ -116,7 +156,12 @@ function Choix({
               </button>
             </div>
           </form>
-          {motif && !resultats && <p className="m-0 text-sm text-loam-600">Recherche…</p>}
+          {requete.isError && !refus && (
+            <p role="alert" className="m-0 text-sm font-semibold text-red-700" data-testid={`${testId}-erreur`}>
+              {phraseRecherche(requete.error)}
+            </p>
+          )}
+          {motif && !resultats && !requete.isError && <p className="m-0 text-sm text-loam-600">Recherche…</p>}
           {resultats && resultats.results.length === 0 && (
             <p className="m-0 text-sm text-loam-600" data-testid={`${testId}-aucun`}>
               Aucune personne ne correspond.
@@ -136,7 +181,10 @@ function Choix({
                     <button
                       type="button"
                       disabled={autre?.id === p.id}
-                      onClick={() => onChoisir(p)}
+                      onClick={() => {
+                        focusApres.current = "changer";
+                        onChoisir(p);
+                      }}
                       aria-label={`Choisir ${p.name}`}
                       className={`${bouton} bg-brand-600 text-sm text-white disabled:cursor-not-allowed disabled:opacity-50`}
                     >
@@ -162,7 +210,8 @@ export function FusionPersonnes() {
   const [confirmer, setConfirmer] = useState(false);
   const [fait, setFait] = useState<string | null>(null);
   const [erreur, setErreur, erreurN] = useAlertText();
-  const [annonce, annoncer] = useAnnouncer();
+  const [tour, setTour] = useState(0);
+  const [refusRecherche, setRefusRecherche] = useState<ApiError | null>(null);
   const apercu = useApercuFusion(gardee?.id ?? null, absorbee?.id ?? null);
   const fusionner = useFusionner();
   const titre = useRef<HTMLHeadingElement>(null);
@@ -170,7 +219,7 @@ export function FusionPersonnes() {
   const declencheur = useRef<HTMLButtonElement>(null);
   useFocusALArrivee("fusion-personnes", titre);
 
-  const refuse = apercu.error instanceof ApiError && apercu.error.status === 403 && apercu.error.code !== "same_person";
+  const refus = estRefus(apercu.error) ? apercu.error : refusRecherche;
   const d = apercu.data;
 
   const demander = () => {
@@ -190,10 +239,11 @@ export function FusionPersonnes() {
       {
         onSuccess: (r) => {
           setFait(r.message);
-          annoncer(r.message);
           setConfirmer(false);
           setGardee(null);
           setAbsorbee(null);
+          setTour((n) => n + 1);
+          setRefusRecherche(null);
           window.setTimeout(() => titre.current?.focus(), 0);
         },
         onError: (err) => {
@@ -236,6 +286,7 @@ export function FusionPersonnes() {
       )}
 
       <Choix
+        key={`gardee-${tour}`}
         testId="fusion-gardee"
         etiquette="Personne conservée"
         aide="Son compte reste : il reçoit tout l'historique de l'autre."
@@ -243,8 +294,10 @@ export function FusionPersonnes() {
         autre={absorbee}
         onChoisir={(p) => reinitialiser(() => setGardee(p))}
         onChanger={() => reinitialiser(() => setGardee(null))}
+        onRefus={setRefusRecherche}
       />
       <Choix
+        key={`absorbee-${tour}`}
         testId="fusion-absorbee"
         etiquette="Personne absorbée"
         aide="Son compte disparaît : tout ce qu'elle a fait passe à la personne conservée."
@@ -252,6 +305,7 @@ export function FusionPersonnes() {
         autre={gardee}
         onChoisir={(p) => reinitialiser(() => setAbsorbee(p))}
         onChanger={() => reinitialiser(() => setAbsorbee(null))}
+        onRefus={setRefusRecherche}
       />
 
       {erreur && (
@@ -260,9 +314,9 @@ export function FusionPersonnes() {
         </p>
       )}
 
-      {refuse ? (
+      {refus ? (
         <p role="alert" className="m-0 text-loam-800" data-testid="fusion-refus">
-          Seuls les superadmins fusionnent des personnes, et pas pendant une prise d'identité.
+          {phraseRefus(refus)}
         </p>
       ) : apercu.isError ? (
         <p role="alert" className="m-0 text-sm font-semibold text-red-700" data-testid="fusion-apercu-erreur">
@@ -334,9 +388,6 @@ export function FusionPersonnes() {
           )}
         </section>
       ) : null}
-      <p role="status" className="sr-only" data-testid="fusion-annonce">
-        {annonce}
-      </p>
     </div>
   );
 }

@@ -112,10 +112,12 @@ export function useApercuFusion(survivorId: number | null, absorbedId: number | 
 }
 
 export function useFusionner() {
-  // Pas d'invalidation : l'écran repart à zéro, et relancer le récapitulatif
-  // d'un compte qui n'existe plus ne dirait que 404.
+  const client = useQueryClient();
+  // Le compte absorbé n'existe plus : les recherches et récapitulatifs en cache
+  // le listeraient encore (et un clic dessus ne dirait que 404). On les jette.
   return useMutation({
     mutationFn: (v: { survivor_id: number; absorbed_id: number }) =>
       api<{ merged: true; message: string }>("/network/people_merges", { method: "POST", body: { ...v, confirmed: true } }),
+    onSuccess: () => client.removeQueries({ queryKey: ["network", "people_merges"] }),
   });
 }

@@ -43,8 +43,12 @@ const RECAP = {
 
 type Appel = { url: string; method: string; body: Record<string, unknown> | null };
 
+let recherches: string[] = [];
+let echecRecherche: { status: number; json: unknown } | null = null;
+
 function stub(ecrire: { status: number; json: unknown } = { status: 200, json: { merged: true, message: "Comptes fusionnés : Camille porte maintenant tout l'historique de Doublon." } }) {
   const appels: Appel[] = [];
+  recherches = [];
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init?: RequestInit) => {
@@ -58,6 +62,8 @@ function stub(ecrire: { status: number; json: unknown } = { status: 200, json: {
         return Promise.resolve(new Response(JSON.stringify(ecrire.json), { status: ecrire.status }));
       }
       const q = new URL(url, "http://x").searchParams.get("q") ?? "";
+      recherches.push(q);
+      if (echecRecherche) return Promise.resolve(new Response(JSON.stringify(echecRecherche.json), { status: echecRecherche.status }));
       const results = q.includes("gagn") ? [CAMILLE] : q.includes("doublon") ? [DOUBLON] : [];
       return Promise.resolve(new Response(JSON.stringify({ people_merges: { query: q, results, truncated: false, results_max: 50 } }), { status: 200 }));
     }),
@@ -83,6 +89,7 @@ async function choisir(testId: string, motif: string, nom: string) {
 
 afterEach(() => {
   cleanup();
+  echecRecherche = null;
   vi.unstubAllGlobals();
 });
 
@@ -154,5 +161,83 @@ describe("Fusionner des personnes", () => {
     const alerte = await screen.findByTestId("fusion-erreur");
     expect(alerte.textContent).toContain("on ne fusionne pas de comptes");
     await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("fusion-demander")));
+  });
+
+  it("une recherche en échec le dit (alerte) au lieu de rester sur « Recherche… »", async () => {
+    stub();
+    echecRecherche = { status: 500, json: {} };
+    renderPage();
+    const bloc = await screen.findByTestId("fusion-gardee");
+    fireEvent.change(within(bloc).getByLabelText("Nom, prénom ou e-mail"), { target: { value: "gagn" } });
+    fireEvent.click(within(bloc).getByRole("button", { name: "Chercher" }));
+    const alerte = await within(bloc).findByRole("alert");
+    expect(alerte.textContent).toContain("La recherche n'a pas abouti");
+    expect(within(bloc).queryByText("Recherche…")).toBeNull();
+  });
+
+  it("un 403 de la recherche est dit au niveau de la page, avec le message de la prise d'identité", async () => {
+    stub();
+    echecRecherche = { status: 403, json: { error: { code: "impersonation_refused" } } };
+    renderPage();
+    const bloc = await screen.findByTestId("fusion-gardee");
+    fireEvent.change(within(bloc).getByLabelText("Nom, prénom ou e-mail"), { target: { value: "gagn" } });
+    fireEvent.click(within(bloc).getByRole("button", { name: "Chercher" }));
+    const refus = await screen.findByTestId("fusion-refus");
+    expect(refus.textContent).toContain("Pendant une prise d'identité");
+    expect(within(bloc).queryByText("Recherche…")).toBeNull();
+  });
+
+  it("un 403 sans code particulier dit que la page est réservée aux superadmins", async () => {
+    stub();
+    echecRecherche = { status: 403, json: { error: { code: "forbidden" } } };
+    renderPage();
+    const bloc = await screen.findByTestId("fusion-gardee");
+    fireEvent.change(within(bloc).getByLabelText("Nom, prénom ou e-mail"), { target: { value: "gagn" } });
+    fireEvent.click(within(bloc).getByRole("button", { name: "Chercher" }));
+    expect((await screen.findByTestId("fusion-refus")).textContent).toContain("réservée aux superadmins");
+  });
+
+  it("le focus ne tombe pas sur BODY : « Choisir » mène à « Changer », « Changer » au champ de recherche", async () => {
+    stub();
+    renderPage();
+    await choisir("fusion-gardee", "gagn", "Camille Gagnante");
+    const bloc = screen.getByTestId("fusion-gardee");
+    const changer = within(bloc).getByRole("button", { name: "Changer la personne : Camille Gagnante" });
+    await waitFor(() => expect(document.activeElement).toBe(changer));
+    fireEvent.click(changer);
+    const champ = await within(bloc).findByLabelText("Nom, prénom ou e-mail");
+    await waitFor(() => expect(document.activeElement).toBe(champ));
+  });
+
+  it("après une fusion, les recherches en cache sont jetées et les deux choix repartent à zéro", async () => {
+    stub();
+    renderPage();
+    await choisir("fusion-gardee", "gagn", "Camille Gagnante");
+    await choisir("fusion-absorbee", "doublon", "Camille Doublon");
+    fireEvent.click(await screen.findByTestId("fusion-demander"));
+    fireEvent.click(await screen.findByTestId("fusion-valider"));
+    await waitFor(() => expect(screen.getByTestId("fusion-faite")).toBeTruthy());
+    // Les deux blocs ont retrouvé leur champ de recherche, sans personne choisie.
+    expect(screen.queryByTestId("fusion-gardee-choisie")).toBeNull();
+    expect(screen.queryByTestId("fusion-absorbee-choisie")).toBeNull();
+    // Une même recherche repart au serveur : plus de compte absorbé en cache.
+    const avant = recherches.filter((q) => q === "doublon").length;
+    const bloc = screen.getByTestId("fusion-absorbee");
+    fireEvent.change(within(bloc).getByLabelText("Nom, prénom ou e-mail"), { target: { value: "doublon" } });
+    fireEvent.click(within(bloc).getByRole("button", { name: "Chercher" }));
+    await within(bloc).findByRole("button", { name: "Choisir Camille Doublon" });
+    expect(recherches.filter((q) => q === "doublon").length).toBe(avant + 1);
+  });
+
+  it("le succès n'est annoncé qu'une fois (une seule région de statut le porte)", async () => {
+    stub();
+    renderPage();
+    await choisir("fusion-gardee", "gagn", "Camille Gagnante");
+    await choisir("fusion-absorbee", "doublon", "Camille Doublon");
+    fireEvent.click(await screen.findByTestId("fusion-demander"));
+    fireEvent.click(await screen.findByTestId("fusion-valider"));
+    await waitFor(() => expect(screen.getByTestId("fusion-faite")).toBeTruthy());
+    await new Promise((r) => setTimeout(r, 120));
+    expect(screen.getAllByText(/Comptes fusionnés/)).toHaveLength(1);
   });
 });
