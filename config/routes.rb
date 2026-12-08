@@ -2806,6 +2806,7 @@ end
       delete "my/session", to: "my_session#destroy"
       get "my/membership", to: "my_membership#show"
       post "my/membership/full_member_request", to: "my_membership#full_member_request"
+      get "my/assemblies/:id", to: "my_assemblies#show"
       get "my/card", to: "my_member_card#show"
       patch "my/card", to: "my_member_card#update"
       get "my/semos/wallet", to: "my_semos#show"
