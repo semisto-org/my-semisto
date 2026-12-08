@@ -195,6 +195,9 @@ import { SemosCharter } from "../pages/semos/SemosCharter";
 import { SemosGuide, SemosGuideChapter } from "../pages/semos/SemosGuide";
 import { SemosOutlet } from "../pages/semos/SemosOutlet";
 import { NouvelleDuMois } from "../pages/membre/NouvelleDuMois";
+import { NovaReseau } from "../pages/network/NovaReseau";
+import { PrisesIdentite } from "../pages/network/PrisesIdentite";
+import { FicheHub, NouveauHubPage, ReseauHubs } from "../pages/network/Reseau";
 import { Sondage } from "../pages/outils/Sondage";
 import { Sondages } from "../pages/outils/Sondages";
 import { Outils } from "../pages/outils/Outils";
@@ -220,6 +223,7 @@ export const routes = [
       { path: "events/new", element: <EventNew /> },
       { path: "events/:eventId/edit", element: <EventEdit /> },
       { path: "events/:eventId/registration-form", element: <FormulaireInscription /> },
+      { path: "events/:id", element: <Meeting /> },
       { path: "events/:eventId/registrations", element: <InscriptionsEvenement /> },
       { path: "projets", element: <Projets /> },
       { path: "projets/nouveau", element: <NouveauProjet /> },
@@ -298,10 +302,14 @@ export const routes = [
       { path: "semos/guide/:chapter", element: <SemosGuideChapter /> },
       { path: "news/:id", element: <NouvelleDuMois /> },
       { path: "recherche", element: <Recherche /> },
+      { path: "network/hubs", element: <ReseauHubs /> },
+      { path: "network/hubs/new", element: <NouveauHubPage /> },
+      { path: "network/hubs/:id", element: <FicheHub key="fiche" /> },
       { path: "playbook", element: <PlaybookAccueil /> },
       { path: "playbook/chapitres/:id", element: <PlaybookChapitre /> },
       { path: "playbook/pages/:id", element: <PlaybookPage /> },
       { path: "playbook/pages/:id/historique", element: <PlaybookHistorique /> },
+      { path: "network/nova", element: <NovaReseau /> },
       { path: "playbook/corbeille", element: <PlaybookCorbeille /> },
       { path: "playbook/chapitres/nouveau", element: <PlaybookChapitreNouveau /> },
       { path: "playbook/chapitres/:id/modifier", element: <PlaybookChapitreModifier /> },
@@ -316,6 +324,7 @@ export const routes = [
       { path: "marketplace/:id/edit", element: <MarketplaceListingForm key="edit" /> },
       { path: "outils", element: <Outils /> },
       { path: "outils/sondages", element: <Sondages /> },
+      { path: "network/impersonations", element: <PrisesIdentite /> },
       { path: "chats/:id/chatbots", element: <Chatbots /> },
       { path: "outils/sondages/nouveau", element: <NouveauSondage /> },
       { path: "outils/sondages/:id", element: <Sondage /> },

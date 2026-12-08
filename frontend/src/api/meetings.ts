@@ -109,6 +109,28 @@ export type TranscriptLine = { speaker: string; speaker_name: string; text: stri
 
 export type MeetingNote = { id: number; author: string; mine: boolean; html: string; updated_label: string };
 
+// La fiche d'un événement (v1 `_details` et `_menu`) : le .ics, la synchro
+// Google, la page de l'événement, et les inscriptions publiques (null à qui ne
+// fait que lire le projet).
+export type MeetingEvent = {
+  ics_url: string;
+  google_sync: { state: string; label: string; url: string | null } | null;
+  page: { id: number; title: string; url: string; excerpt: string | null } | null;
+  can_create_page: boolean;
+  registrations: { form: false; can_open: boolean } | { form: true; open: boolean; status_label: string; count: number; url: string } | null;
+  // La logistique d'une activité Academy (v1 `_details`), null ailleurs.
+  logistics: {
+    meeting_point: string | null;
+    accommodation_html: string | null;
+    meals_html: string | null;
+    packing_list: string[];
+    facilitators: string[];
+  } | null;
+  can_cancel: boolean;
+  can_reinstate: boolean;
+  can_resync_google: boolean;
+};
+
 export type MeetingPage = {
   id: number;
   title: string;
@@ -174,6 +196,7 @@ export type MeetingPage = {
   boosts: { id: number; content: string; author: string | null; mine: boolean }[];
   can_boost: boolean;
   proposals: MeetingProposals | null;
+  event: MeetingEvent;
   subscription: SubscriptionData;
 };
 
@@ -357,3 +380,15 @@ export const useRemoveProposal = (id: number) => useGesture(id, (pid: number) =>
 export const useAcceptProposal = (id: number) => useGesture(id, (pid: number) => api(`${proposals(id)}/${pid}/accept`, { method: "POST" }));
 export const usePostponeProposal = (id: number) =>
   useGesture(id, (pid: number) => api<{ postponed_to: { title: string | null } }>(`${proposals(id)}/${pid}/postpone`, { method: "POST" }));
+
+// La page de l'événement (v1 `pages#new`) : un document enfant, créé une fois.
+export const useCreateEventPage = (id: number) =>
+  useGesture(id, () => api<{ recording: { id: number } }>(`/recordings/${id}/page`, { method: "POST" }).then((r) => r.recording));
+
+// « Ouvrir les inscriptions publiques » (v1 `_menu`) : la porte de #226.
+export const useCancelEvent = (id: number) =>
+  useGesture(id, (reason: string) => api(`/recordings/${id}/cancel`, { method: "POST", body: { reason } }));
+export const useReinstateEvent = (id: number) => useGesture(id, () => api(`/recordings/${id}/cancel`, { method: "DELETE" }));
+export const useResyncGoogle = (id: number) => useGesture(id, () => api(`/recordings/${id}/google_sync`, { method: "POST" }));
+export const useOpenRegistrations = (id: number) =>
+  useGesture(id, () => api(`/my/events/${id}/registration_form`, { method: "POST" }));

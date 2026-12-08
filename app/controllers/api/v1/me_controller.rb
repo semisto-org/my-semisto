@@ -35,6 +35,11 @@ module Api
             # L'entrée « Semisto Experience » (v1 `trainer_only`) : formateur·rice Experience invité·e.
             espace_experience: espace_membre_ouvert?(user.member) && ExperienceTrainer.for_member(user.member).exists?,
             grants: InterfaceGrant.where(user: user).where(hub: [ Current.hub, nil ]).pluck(:interface).sort,
+            # v2 : l'entrée « Prendre l'identité » de l'app (v1 : menu de saut, superadmins seuls).
+            superadmin: user.superadmin?,
+            # ISC-239 : le bandeau permanent de l'app : pour QUI l'on agit, dans quel
+            # hub, et s'il est replié (même état de session que la v1, ISC-1364).
+            impersonation: impersonation_json,
             token: {
               name: current_api_token.name,
               hub_id: current_api_token.hub_id,
@@ -46,6 +51,16 @@ module Api
       end
 
       private
+
+      def impersonation_json
+        imp = Current.impersonation
+        return nil unless imp
+        {
+          target_name: imp.target_user.display_name,
+          hub_name: imp.hub.name,
+          collapsed: request.session[:impersonation_banner_collapsed].present?
+        }
+      end
 
       def espace_formateur?(member)
         espace_membre_ouvert?(member) && MySemisto::TrainerActivities.for(member).any?

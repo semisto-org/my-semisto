@@ -127,7 +127,7 @@ class OuvrirController < ApplicationController
   # Une tâche ouvre sa liste, la ligne en édition, comme « Mes tâches » v1 ;
   # une rétrospective, l'étape demandée par l'écran v2 (`?step=`, seulement
   # une étape qu'elle a : `RetrospectivesController#show` lit le même
-  # paramètre) ; le reste, sa page ou à défaut son projet, comme la page « Tout ».
+  # paramètre) ; un événement, sa fiche React ; le reste, sa page ou à défaut son projet, comme la page « Tout ».
   def destination(recording)
     geste = GESTES_DU_COFFRE[params[:geste].to_s]
     if geste && recording.recordable_type == "Vault" && recording.bucket&.writable_by?(Current.user)
@@ -136,6 +136,10 @@ class OuvrirController < ApplicationController
       helpers.retrospective_path(recording, step: step)
     elsif recording.recordable_type.in?(%w[Todo Card])
       helpers.my_task_open_path(recording)
+    elsif recording.recordable_type == "ScheduleEntry"
+      # La fiche d'un événement (ou d'une réunion) est en React ; le hub vient
+      # d'être posé dans la session, que l'écran lit.
+      "/app/events/#{recording.id}"
     else
       helpers.everything_item_path(recording)
     end

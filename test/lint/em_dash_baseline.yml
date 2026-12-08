@@ -501,14 +501,8 @@ app/views/my_timesheets/_tray_form.html.erb: 43
 app/views/my_timesheets/index.html.erb: 3
 app/views/my_timesheets/tray.html.erb: 3
 app/views/needle_updates/create.turbo_stream.erb: 1
-app/views/network/hubs/index.html.erb: 7
-app/views/network/hubs/new.html.erb: 1
-app/views/network/hubs/show.html.erb: 2
-app/views/network/impersonations/index.html.erb: 4
 app/views/network/nova_skills/_form.html.erb: 3
 app/views/network/nova_skills/edit.html.erb: 1
-app/views/network/nova_skills/index.html.erb: 3
-app/views/network/nova_skills/new.html.erb: 1
 app/views/notes/_pad.html.erb: 3
 app/views/notes/_pad_toolbar.html.erb: 7
 app/views/notes/show.html.erb: 1
@@ -970,7 +964,7 @@ app/services/nova_files.rb: 3
 app/services/nova_seed_skills.rb: 7
 app/services/nova_tools.rb: 11
 app/services/nova_triage_prompt.rb: 2
-app/services/openapi_generator.rb: 140
+app/services/openapi_generator.rb: 139
 app/services/openapi_generator/paths/academy.rb: 23
 app/services/openapi_generator/paths/administratio.rb: 18
 app/services/openapi_generator/paths/contenu.rb: 4

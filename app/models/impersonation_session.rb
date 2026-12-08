@@ -29,6 +29,18 @@ class ImpersonationSession < ApplicationRecord
 
   validates :started_at, presence: true
 
+  # #1241 : les trois refus d'une prise d'identité, en un seul endroit pour
+  # l'écran v1 et l'API de l'app : pas soi-même, pas un compte non humain (Nova,
+  # comptes IA), pas de cible sans adhésion dans le hub choisi (sinon une session
+  # naîtrait dans un hub où la personne n'a rien à voir). Rend la clé du refus
+  # (`:not_self`, `:not_human`, `:not_member`), ou nil quand rien ne s'y oppose.
+  # L'empilement (#892) se refuse plus loin, dans `ImpersonationGestures`.
+  def self.refus(superadmin:, target:, hub:)
+    return :not_self if target.id == superadmin.id
+    return :not_human unless target.human?
+    :not_member unless hub.memberships.exists?(user_id: target.id)
+  end
+
   # ISC-1234 (#1241) — le rôle de la cible est figé À L'ENTRÉE, au MODÈLE.
   #
   # Au modèle et non dans le contrôleur : la création d'une ligne de journal est

@@ -11,6 +11,7 @@ import {
   type Repo,
   type Skill,
 } from "../../api/hubSettings";
+import { ApiError } from "../../api/client";
 import { EditeurRiche } from "../messagerie/EditeurRiche";
 import { assainir } from "../messagerie/riche";
 import { bouton, CadreReglages, carte, champ, etiquette, focus, lienDiscret, useAdminDuHub, useFocusApres, useRefus } from "./CadreReglages";
@@ -115,7 +116,7 @@ function EditButton({ skill, open }: { skill: Skill; open: OpenForm }) {
 }
 
 // Une question définitive, dans la page : focus à l'ouverture, Échap annule.
-function Confirm({ text, yes, pending, onYes, onNo, testId }: { text: string; yes: string; pending: boolean; onYes: () => void; onNo: () => void; testId: string }) {
+export function Confirm({ text, yes, pending, onYes, onNo, testId }: { text: string; yes: string; pending: boolean; onYes: () => void; onNo: () => void; testId: string }) {
   const ref = useRef<HTMLParagraphElement>(null);
   useEffect(() => ref.current?.focus(), []);
   return (
@@ -508,7 +509,8 @@ function Repos({ d, announce, focusAfter }: { d: NovaData; announce: Announce; f
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (add.isPending) return;
-    if (!/^https:\/\/\S+$/.test(url.trim())) return refusal.poser("Indique l'adresse https du dépôt.", "repo-url");
+    if (!/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/?$/.test(url.trim()))
+      return refusal.poser("Indique l'adresse GitHub du dépôt, sous la forme https://github.com/organisation/depot.", "repo-url");
     refusal.poser(null);
     add.mutate(
       { repo_url: url.trim(), access_token: token },
@@ -518,7 +520,12 @@ function Repos({ d, announce, focusAfter }: { d: NovaData; announce: Announce; f
           setUrl("");
           setToken("");
         },
-        onError: (x) => announce(errorReason(x, "Le dépôt n'a pas été ajouté. Réessaie."), true),
+        onError: (x) => {
+          const raison = errorReason(x, "Le dépôt n'a pas été ajouté. Réessaie.");
+          // Un refus de validation (422) parle de l'adresse : il se lit sur le champ.
+          if (x instanceof ApiError && x.status === 422) refusal.poser(raison, "repo-url");
+          else announce(raison, true);
+        },
       },
     );
   };

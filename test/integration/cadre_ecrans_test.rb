@@ -104,7 +104,9 @@ class CadreEcransTest < ActionDispatch::IntegrationTest
 
   test "dans le cadre, la Gestion (Contacts, Réseau) replie l'en-tête" do
     %w[contacto].each { |i| InterfaceGrant.find_or_create_by!(user: @michael, interface: i, hub: @hub) }
-    [ contacto_contacts_path, network_root_path ].each do |chemin|
+    # Réseau : la liste des savoirs est en React ; l'édition d'un savoir reste un écran v1.
+    savoir = NovaSkill.create!(hub: nil, title: "Savoir de sonde", body: "<p>Un savoir.</p>")
+    [ contacto_contacts_path, edit_network_nova_skill_path(savoir) ].each do |chemin|
       get chemin
       follow_redirect! if response.redirect?
       assert_response :success, chemin

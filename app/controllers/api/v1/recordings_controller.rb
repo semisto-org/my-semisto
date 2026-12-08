@@ -16,6 +16,16 @@ module Api
                  by: -> { Current.user&.id || request.remote_ip },
                  with: -> { render_error("rate_limited", :too_many_requests, message: I18n.t("meeting_link.erreur_cadence")) }
 
+      # Chaque poussée renvoie les invitations à tous les invités : même cadence
+      # que le lien de visio, même magasin.
+      rate_limit to: 10, within: 10.minutes, only: :google_sync, store: GoogleMeet::Cadence, name: "google_sync",
+                 by: -> { Current.user&.id || request.remote_ip },
+                 with: -> { render_error("rate_limited", :too_many_requests, message: I18n.t("meeting_link.erreur_cadence_google")) }
+
+      # Annuler, rétablir et pousser vers Google préviennent des gens : jamais
+      # au nom d'un membre qu'on regarde en prise d'identité.
+      before_action :refuse_impersonation!, only: %i[cancel uncancel google_sync]
+
       BUILDERS = {
         "MessageBoard" => ->(_p) { MessageBoard.new },
         "Message" => ->(p) { Message.new(category: p[:category]) },
@@ -736,6 +746,9 @@ module Api
         unless recording.recordable.is_a?(ScheduleEntry)
           return render_error("not_a_schedule_entry", :unprocessable_content, type: recording.recordable_type)
         end
+        # Même garde que le lien de visio : la poussée renvoie les invitations
+        # à tous les invités, donc réservée aux organisateurs.
+        return render_error("organizers_only", :forbidden) unless recording.recordable.actionable_by?(Current.user)
 
         GoogleCalendar.pousser!(recording.recordable)
         render json: RecordingResource.new(recording.reload).serialize
@@ -822,6 +835,12 @@ module Api
       end
 
       private
+
+      def refuse_impersonation!
+        return if performed? || Current.impersonation.nil?
+
+        render_error("impersonation_refused", :forbidden, message: I18n.t("meeting_link.erreur_impersonation"))
+      end
 
       # #1160 — LE TRONC COMMUN DES TROIS GESTES DU DEVIS : la porte, puis le
       # droit d'écrire. Les deux questions dans l'ordre de la règle de refus du

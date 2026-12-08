@@ -36,6 +36,21 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "un événement d'un autre de mes hubs : le hub passe dans la session, puis sa fiche React s'ouvre" do
+    ailleurs = hubs(:catalunya)
+    evenement = Current.set(user: @moi, hub: ailleurs) do
+      projet = Project.create!(hub: ailleurs, name: "Verger agenda", kind: "circle", creator: @moi, access: "invite_only")
+      projet.project_memberships.create!(user: @moi)
+      agenda = projet.install_tool!(kind: "schedule", name: "Agenda", creator: @moi).root_recording
+      Recording.compose!(bucket: projet, creator: @moi, parent: agenda, title: "Chantier",
+                         recordable: ScheduleEntry.new(starts_at: 3.days.from_now.change(hour: 9)))
+    end
+
+    get "/ouvrir/recording/#{evenement.id}"
+    assert_redirected_to "/app/events/#{evenement.id}"
+    assert_equal ailleurs.id, session[:hub_id]
+  end
+
   test "un projet : redirige vers sa page v1" do
     projet, = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi ], titre: "Tailler")
     get "/ouvrir/projet/#{projet.id}"

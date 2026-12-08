@@ -421,9 +421,9 @@ export function EventForm({
             {meetingTypesAdmin ? (
               <>
                 Les types de réunion se gèrent dans les réglages du hub.{" "}
-                <a href="/hub_settings/meeting_types" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+                <Link to="/hub/reglages/types-reunion" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
                   Gérer les types
-                </a>
+                </Link>
               </>
             ) : (
               "Un type manque ? Les types de réunion se gèrent par les admins du hub."

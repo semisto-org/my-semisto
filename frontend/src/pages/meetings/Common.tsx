@@ -143,6 +143,12 @@ export function refusal(error: unknown): string {
       return "Trop de demandes d'affilée. Réessaie dans quelques minutes.";
     case "google_meet_error":
       return "Google n'a pas pu créer la salle de visio. Réessaie dans un instant, ou colle ton lien dans le champ Lieu.";
+    case "google_sync_disabled":
+      return "La synchronisation Google Agenda est coupée pour ce hub : elle se rallume dans les réglages du hub.";
+    case "google_not_configured":
+      return "Google Agenda n'est pas encore branché sur ce serveur.";
+    case "google_calendar_error":
+      return "Google Agenda n'a pas répondu. Réessaie dans un instant.";
     default:
       return "Le geste n'a pas pu aboutir. Réessaie dans un instant.";
   }

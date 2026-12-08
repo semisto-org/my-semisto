@@ -30,12 +30,12 @@ class NetworkAccessTest < ActionDispatch::IntegrationTest
       "le refus ne doit plus emprunter le message des admins de hub"
   end
 
-  test "un superadmin atteint le journal d'impersonation" do
+  test "un superadmin atteint le journal d'impersonation (dans l'app)" do
     sign_in_as @superadmin
     post switch_hub_path(@hub)
 
     get network_impersonations_path
-    assert_response :success
+    assert_redirected_to "/app/network/impersonations"
   end
 
   # ── La porte d'entrée ───────────────────────────────────────────────────

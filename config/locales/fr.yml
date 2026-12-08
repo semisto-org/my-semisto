@@ -3487,9 +3487,9 @@ fr:
       start_heading: "Chercher une personne"
       search_label: "Nom, prénom ou e-mail"
       search_submit: "Chercher"
-      search_hint: "La liste de tous les membres de tous les hubs ne tiendrait pas à l'écran : tapez une partie du nom, du prénom ou de l'adresse e-mail."
+      search_hint: "La liste de tous les membres de tous les hubs ne tiendrait pas à l'écran : tape une partie du nom, du prénom ou de l'adresse e-mail."
       results_heading: "Résultats"
-      truncated: "Plus de %{count} personnes correspondent : affinez la recherche."
+      truncated: "Plus de %{count} personnes correspondent : affine la recherche."
       no_results: "Aucune personne ne correspond à cette recherche."
       role_admin: "Admin"
       role_member: "Membre"
@@ -3499,17 +3499,17 @@ fr:
       stale: "Ouverte depuis plus de 24 h"
       enter_as: "Entrer en tant que %{name}"
       quit: "Quitter"
-      banner_html: "Vous agissez en tant que %{name} · %{hub}"
+      banner_html: "Tu agis en tant que %{name} · %{hub}"
       # ISC-1364 (#1321) — le bandeau se REPLIE en languette, il ne disparaît
       # jamais : on ne doit jamais oublier qu'on agit au nom d'un autre.
       collapse: "Réduire"
       collapse_title: "Réduire le bandeau en languette"
       expand: "Rouvrir le bandeau de prise d'identité"
-      tab_title: "Vous agissez en tant que %{name}, cliquez pour rouvrir le bandeau"
-      started: "Vous agissez maintenant en tant que %{name}."
-      ended: "Vous avez repris votre identité (fin de l'impersonation de %{name})."
-      ended_logged_out: "Fin de l'impersonation. Reconnectez-vous."
-      not_self: "Vous ne pouvez pas vous impersonner vous-même."
+      tab_title: "Tu agis en tant que %{name}, clique pour rouvrir le bandeau"
+      started: "Tu agis maintenant en tant que %{name}."
+      ended: "Tu as repris ton identité (fin de la prise d'identité de %{name})."
+      ended_logged_out: "Fin de la prise d'identité. Reconnecte-toi."
+      not_self: "Tu ne peux pas prendre ta propre identité."
       # #1241 — les deux refus qui remplacent l'ancien « pas administratrice » :
       # l'adhésion au hub choisi (le rôle ne compte plus, le LIEN si) et le fait
       # d'être un compte humain (Nova et les comptes IA ne sont l'écran de personne).
@@ -3517,7 +3517,7 @@ fr:
       not_human: "On ne prend pas l'identité d'un compte non humain."
       # #892 — on n'empile pas : une impersonation dans une impersonation rendrait
       # le journal illisible et la sortie ambiguë.
-      already_impersonating: "Sortez de l'impersonation en cours avant d'en démarrer une autre."
+      already_impersonating: "Sors de la prise d'identité en cours avant d'en démarrer une autre."
       # #892 — le raccourci direct vers le journal, depuis le menu de saut.
       jump_link: "Impersonation"
       empty_journal: "Aucune impersonation enregistrée."
@@ -3529,6 +3529,8 @@ fr:
       new_hint: "Un hub clé-en-main : projet HQ, pôles par défaut et un admin invité par email."
       create_button: "Créer le hub"
       created: "Hub « %{name} » créé. L'admin initial a reçu son invitation."
+      admin_email_required: "Indique l'e-mail de l'admin initial."
+      not_destroyable: "Ce hub ne se supprime pas : un élément rattaché (%{what}) le retient."
       manage_hubs: "Gérer les hubs"
       back: "← Tous les hubs"
       slug_hint: "Laisser vide pour le dériver automatiquement du nom."
@@ -6073,6 +6075,8 @@ fr:
     erreur_organisateur: "Seuls les organisateurs obtiennent le lien de visio."
     erreur_deja: "Cette réunion a déjà un lien de visio."
     erreur_cadence: "Trop de liens de visio demandés d'affilée. Réessaie dans quelques minutes."
+    erreur_cadence_google: "Trop de poussées vers Google Agenda d'affilée. Réessaie dans quelques minutes."
+    erreur_impersonation: "Pendant une prise d'identité, on n'annule, ne rétablit ni ne pousse un événement : fais-le en ton nom propre."
     erreur_non_configure: "La visio Google n'est pas encore branchée. Colle ton lien dans le champ Lieu en attendant."
     erreur_google: "Google a refusé de créer la visio : %{detail}"
 
