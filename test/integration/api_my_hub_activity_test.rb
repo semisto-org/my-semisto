@@ -17,6 +17,7 @@ class ApiMyHubActivityTest < ActionDispatch::IntegrationTest
     @hub = hubs(:wallonie)
     memberships(:one_wallonie).update_column(:role, "member") # un admin du hub voit tout
     sign_in_as @moi
+    post switch_hub_path(@hub)
   end
 
   def projet(nom, membres: [ @moi ], hub: @hub, createur: @autre, access: "invite_only")
