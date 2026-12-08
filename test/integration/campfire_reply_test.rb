@@ -34,8 +34,9 @@ class CampfireReplyTest < ActionDispatch::IntegrationTest
   end
 
   test "« Répondre » du menu vise le message dans la Messagerie React" do
-    get messagerie_salon_path(@recording)
-    assert_select "a[data-testid=campfire-line-reply][href=?]", Messagerie::Liens.salon(@recording, message: @origine.id)
+    get menu_campfire_campfire_line_path(@recording, @origine)
+    attendu = Messagerie::Liens.salon(@recording, message: @origine.id)
+    assert_select "a[data-testid=campfire-line-reply][href=?]", attendu
   end
 
   # Le cœur du critère : être visé par une réponse prévient, même sans suivre le

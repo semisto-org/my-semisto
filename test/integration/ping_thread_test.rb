@@ -60,7 +60,8 @@ class PingThreadTest < ActionDispatch::IntegrationTest
 
   test "« Répondre » du menu vise le message dans la Messagerie React" do
     get messagerie_ping_path(@conv)
-    assert_select "a[data-testid=ping-reply][href=?]", Messagerie::Liens.direct(@conv, message: @origine.id)
+    attendu = Messagerie::Liens.direct(@conv, message: @origine.id)
+    assert_select "a[data-testid=ping-reply][href=?]", attendu
   end
 
   test "l'en-tête d'un message direct ne propose plus « Voir tous les fichiers »" do
