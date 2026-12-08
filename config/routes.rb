@@ -3306,6 +3306,8 @@ end
       end
       # ISC-39 — les rapports de travail, miroir des écrans /reports.
       scope :reports, controller: :reports do
+        get :overview
+        get :timesheets
         get :upcoming
         get :overdue
         get :unassigned
