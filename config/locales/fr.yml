@@ -105,6 +105,10 @@ fr:
         title: "Sur cet appareil"
         hint: "Les notifications arrivent sur chaque appareil où tu les as activées, même quand My Semisto est fermé."
         enable: "Activer sur cet appareil"
+        disable: "Désactiver sur cet appareil"
+        test: "Envoyer une notification d'essai"
+        test_title: "Notification d'essai"
+        test_body: "Si tu lis ceci, les notifications arrivent bien sur cet appareil."
         states:
           checking: "Vérification…"
           active: "Notifications activées sur cet appareil."
