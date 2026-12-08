@@ -66,7 +66,7 @@ class ApiMyProjectHillChartTest < ActionDispatch::IntegrationTest
     assert_equal 55, colline["listes"].first["position"]
     assert_match(/\A#/, colline["listes"].first["couleur"])
     assert_equal [ 55, 10 ], colline["instantanes"].map { _1["points"].first["position"] }
-    assert_equal "Début", Nokogiri::HTML5.fragment(colline["instantanes"].last["note_html"]).text
+    assert_equal "Début", Nokogiri::HTML5.fragment(colline["instantanes"].last["note_html"]).text.strip
     assert_equal @autre.display_name, colline["instantanes"].first.dig("auteur", "name")
     assert_includes colline["personnes"].map { _1["id"] }, @moi.id
   end
@@ -96,12 +96,12 @@ class ApiMyProjectHillChartTest < ActionDispatch::IntegrationTest
 
   test "ne prévenir personne, ou des personnes précises du projet seulement" do
     etranger = User.create!(email_address: "etranger.exemple@exemple.org", password: "password")
-    assert_no_difference -> { Notification.where(user: @autre).count } do
+    assert_no_difference -> { Notification.where(recipient: @autre, kind: "hill_chart").count } do
       ecrire :post, chemin("hill_chart/updates"), { positions: {}, notify: "none" }
     end
     assert_response :created
-    assert_difference -> { Notification.where(user: @autre).count }, 1 do
-      assert_no_difference -> { Notification.where(user: etranger).count } do
+    assert_difference -> { Notification.where(recipient: @autre, kind: "hill_chart").count }, 1 do
+      assert_no_difference -> { Notification.where(recipient: etranger, kind: "hill_chart").count } do
         ecrire :post, chemin("hill_chart/updates"), { positions: {}, notify: "selected", notify_user_ids: [ @autre.id, etranger.id ] }
       end
     end
