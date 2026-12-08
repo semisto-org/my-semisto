@@ -47,6 +47,76 @@ class ActiviteDuProjet
              .pluck(:id).to_set
   end
 
+  def self.aides = ApplicationController.helpers
+
+  # L'encart de pointage d'une journée (`TimesheetDaySummary::Jour`), ou nil.
+  def self.pointage(p)
+    return nil unless p
+
+    {
+      total: p.total.to_f, total_label: aides.hours_label(p.total),
+      lignes: p.lignes.map do |l|
+        { id: l.user.id, name: l.user.display_name, first_name: aides.dash_first_name(l.user),
+          heures: l.hours.to_f, heures_label: aides.hours_label(l.hours) }
+      end
+    }
+  end
+
+  # Le pôle d'un projet pour la pastille (clé, libellé, couleur), ou nil.
+  def self.pole(pole)
+    return nil unless pole&.enabled?
+
+    { key: pole.canonical_key.presence || "pole-#{pole.id}", label: pole.label,
+      color: aides.pole_color_of(pole) }
+  end
+
+  # Les lignes d'une journée (gestes, replis, objets touchés), à partir des
+  # blocs de `ActivityDays#wrap_up`. Partagé avec le fil du hub (`ActiviteDuHub`),
+  # qui les rend par projet : une seule mise en forme pour les deux écrans.
+  def self.lignes(evenements, blocs, a_la_corbeille)
+    par_cible = evenements.select { |e| e.target_type == "Recording" }.group_by(&:target_id)
+
+    blocs.flat_map do |bloc|
+      gestes = Array(bloc[:others]).map do |e|
+        { genre: "geste", id: "e#{e.id}", acteur: e.actor&.display_name, texte: texte(aides.activity_summary(e)) }
+      end
+      replis = Array(bloc[:folds]).reject { |r| a_la_corbeille.include?(r[:recording].id) }.map do |r|
+        { genre: "repli", id: "r#{r[:recording].id}", recording_id: r[:recording].id,
+          texte: I18n.t("activity.folded.#{r[:kind]}"),
+          acteurs: aides.activity_group_actors(r[:events]),
+          lien: lien(r[:recording]) }
+      end
+      objets = Array(bloc[:targets]).reject { |c| a_la_corbeille.include?(c.id) }.map do |cible|
+        siens = par_cible[cible.id] || []
+        { genre: "objet", id: "o#{cible.id}", recording_id: cible.id,
+          titre: cible.title.presence,
+          type: aides.recordable_label(cible.recordable_type),
+          resume: siens.any? ? aides.activity_group_label(siens) : nil,
+          acteurs: siens.any? ? aides.activity_group_actors(siens) : nil,
+          lien: lien(cible) }
+      end
+      gestes + replis + objets
+    end
+  end
+
+  # Un message s'ouvre dans sa page React ; le reste dans la v1, par la porte
+  # /ouvrir (qui pose le hub de l'élément dans la session).
+  def self.lien(recording)
+    if recording.recordable_type == "Message"
+      { app: "/projets/#{recording.bucket_id}/messages/#{recording.id}" }
+    else
+      { v1: "/ouvrir/recording/#{recording.id}" }
+    end
+  end
+
+  # `activity_summary` rend un fragment HTML (le titre en italique) : le texte
+  # seul voyage, entités décodées, et React l'échappe à l'affichage. `squish`
+  # remplace aussi les espaces insécables : on les remet dans les guillemets,
+  # pour qu'un « ne reste jamais seul en fin de ligne à 320 px.
+  def self.texte(html)
+    Nokogiri::HTML5.fragment(html.to_s).text.squish.gsub("« ", "«\u00A0").gsub(" »", "\u00A0»")
+  end
+
   attr_reader :user, :projet, :hub
 
   # `jours` : la sortie de `ActivityDays#build_days` ; `suite` : celle de
@@ -109,66 +179,11 @@ class ActiviteDuProjet
     }
   end
 
-  def pointage(p)
-    return nil unless p
-
-    {
-      total: p.total.to_f, total_label: aides.hours_label(p.total),
-      lignes: p.lignes.map do |l|
-        { id: l.user.id, name: l.user.display_name, first_name: aides.dash_first_name(l.user),
-          heures: l.hours.to_f, heures_label: aides.hours_label(l.hours) }
-      end
-    }
-  end
+  def pointage(p) = self.class.pointage(p)
 
   def lignes(evenements, blocs, a_la_corbeille)
-    par_cible = evenements.select { |e| e.target_type == "Recording" }.group_by(&:target_id)
-
-    blocs.flat_map do |bloc|
-      gestes = Array(bloc[:others]).map do |e|
-        { genre: "geste", id: "e#{e.id}", acteur: e.actor&.display_name, texte: texte(aides.activity_summary(e)) }
-      end
-      replis = Array(bloc[:folds]).reject { |r| a_la_corbeille.include?(r[:recording].id) }.map do |r|
-        { genre: "repli", id: "r#{r[:recording].id}", recording_id: r[:recording].id,
-          texte: I18n.t("activity.folded.#{r[:kind]}"),
-          acteurs: aides.activity_group_actors(r[:events]),
-          lien: lien(r[:recording]) }
-      end
-      objets = Array(bloc[:targets]).reject { |c| a_la_corbeille.include?(c.id) }.map do |cible|
-        siens = par_cible[cible.id] || []
-        { genre: "objet", id: "o#{cible.id}", recording_id: cible.id,
-          titre: cible.title.presence,
-          type: aides.recordable_label(cible.recordable_type),
-          resume: siens.any? ? aides.activity_group_label(siens) : nil,
-          acteurs: siens.any? ? aides.activity_group_actors(siens) : nil,
-          lien: lien(cible) }
-      end
-      gestes + replis + objets
-    end
+    self.class.lignes(evenements, blocs, a_la_corbeille)
   end
 
-  # Un message s'ouvre dans sa page React ; le reste dans la v1, par la porte
-  # /ouvrir (qui pose le hub de l'élément dans la session).
-  def lien(recording)
-    if recording.recordable_type == "Message"
-      { app: "/projets/#{projet.id}/messages/#{recording.id}" }
-    else
-      { v1: "/ouvrir/recording/#{recording.id}" }
-    end
-  end
-
-  # `activity_summary` rend un fragment HTML (le titre en italique) : le texte
-  # seul voyage, entités décodées, et React l'échappe à l'affichage. `squish`
-  # remplace aussi les espaces insécables : on les remet dans les guillemets,
-  # pour qu'un « ne reste jamais seul en fin de ligne à 320 px.
-  def texte(html)
-    Nokogiri::HTML5.fragment(html.to_s).text.squish.gsub("« ", "«\u00A0").gsub(" »", "\u00A0»")
-  end
-
-  def pole(pole)
-    return nil unless pole&.enabled?
-
-    { key: pole.canonical_key.presence || "pole-#{pole.id}", label: pole.label,
-      color: aides.pole_color_of(pole) }
-  end
+  def pole(pole) = self.class.pole(pole)
 end

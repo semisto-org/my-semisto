@@ -34,7 +34,7 @@ const BASE: CollineDuProjet = {
 
 type Appel = { url: string; method: string; hub: string | null; body: any };
 
-function stub(options: { donnees?: CollineDuProjet; modeles?: Modeles; statut?: number; echecEcriture?: string } = {}) {
+function stub(options: { donnees?: CollineDuProjet; modeles?: Modeles; statut?: number; echecEcriture?: string; hubCourant?: number } = {}) {
   const appels: Appel[] = [];
   const etat = structuredClone(options.donnees ?? BASE);
   vi.stubGlobal(
@@ -45,7 +45,7 @@ function stub(options: { donnees?: CollineDuProjet; modeles?: Modeles; statut?: 
       const body = init.body ? JSON.parse(String(init.body)) : undefined;
       appels.push({ url, method, hub: headers["X-Hub-Id"] ?? null, body });
       const repondre = (corps: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(corps), { status: s }));
-      if (url.endsWith("/me")) return repondre(ME);
+      if (url.endsWith("/me")) return repondre(options.hubCourant ? { me: { ...ME.me, current_hub: { id: options.hubCourant, name: "Hub du projet" } } } : ME);
       if (options.statut && options.statut !== 200) return repondre({ error: { code: "not_found" } }, options.statut);
       if (method !== "GET" && options.echecEcriture) return repondre({ error: { code: options.echecEcriture } }, 403);
       if (url.endsWith("/hill_chart/updates")) {
@@ -253,11 +253,19 @@ describe("Utiliser un modèle de liste", () => {
     expect(envoi.hub).toBe("2");
   });
 
-  it("sans modèle : l'état vide, avec le lien des réglages pour un admin", async () => {
+  it("sans modèle : l'état vide, avec le lien des réglages pour un admin du hub du projet", async () => {
+    stub({ modeles: { ...MODELES, todolist_templates: [] }, hubCourant: 2 });
+    renderPage("/projets/7/taches/modeles");
+    expect(await screen.findByTestId("template-copy-blank")).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: /Créer un modèle/ })).toHaveAttribute("href", "/hub_settings/todolist_templates");
+  });
+
+  it("sans modèle, depuis un autre hub que celui du projet : aucun lien, une phrase", async () => {
     stub({ modeles: { ...MODELES, todolist_templates: [] } });
     renderPage("/projets/7/taches/modeles");
     expect(await screen.findByTestId("template-copy-blank")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Créer un modèle/ })).toHaveAttribute("href", "/hub_settings/todolist_templates?hub=2");
+    expect(await screen.findByText(/après être passé sur ce hub/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Créer un modèle/ })).toBeNull();
   });
 
   it("en lecture seule : rien à déposer", async () => {

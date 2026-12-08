@@ -105,7 +105,7 @@ describe("Accueil d'un projet", () => {
     expect(within(nav).getAllByRole("link").map((l) => l.textContent).slice(0, 2)).toEqual(["Accueil du projet", "Activité"]);
   });
 
-  it("les cartes d'outil : onglets React pour Messages, Tâches, Documents, Rétrospectives ; la v1 pour le reste", async () => {
+  it("les cartes d'outil : onglets React pour Messages, Tâches, Documents, Tableau de cartes, Rétrospectives ; la v1 pour le reste", async () => {
     stub();
     renderPage("/projets/7");
     const outils = await screen.findByRole("region", { name: "Outils" });
@@ -114,7 +114,7 @@ describe("Accueil d'un projet", () => {
     expect(lien("Annonces")).toHaveAttribute("href", "/projets/7/messages?tableau=60");
     expect(lien("Tâches")).toHaveAttribute("href", "/projets/7/taches");
     expect(lien("Docs et fichiers")).toHaveAttribute("href", "/projets/7/documents");
-    expect(lien("Suivi")).toHaveAttribute("href", "/ouvrir/recording/40");
+    expect(lien("Suivi")).toHaveAttribute("href", "/projets/7/tableaux/40");
     expect(lien("Questions")).toHaveAttribute("href", "/ouvrir/recording/80");
     expect(lien("Reporting")).toHaveAttribute("href", "/projets/7/reporting");
     expect(lien("Rétrospectives")).toHaveAttribute("href", "/projets/7/retrospectives");

@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ApiError } from "../api/client";
-import { useDeprogrammerBrouillon, useMesBrouillons, usePublierBrouillon, useSupprimerBrouillon, type MonBrouillon } from "../api/myDrafts";
+import { useDeprogrammerBrouillon, useMesBrouillons, usePartagerBrouillon, usePublierBrouillon, useSupprimerBrouillon, type MonBrouillon } from "../api/myDrafts";
 import { useAlertText, useAnnouncer } from "../lib/announce";
 import { dateLongue, heure, jourDe } from "../lib/dates";
 import { ConfirmationEnLigne } from "../ui/ConfirmationEnLigne";
@@ -15,7 +15,8 @@ import { useFocusALArrivee } from "./projet/annonceDArrivee";
 // ne relit pas : pièce jointe, filet, tableau…). Comme en v1, chaque ligne se
 // continue, se publie (`Draft#publish!`) ou se supprime ; un brouillon
 // programmé se déprogramme (il reste alors un brouillon). Le partage pour
-// relecture et la page « Nouveau brouillon » restent en v1.
+// relecture se demande ici (le lien se copie, il s'ouvre en React). Seule la
+// page « Nouveau brouillon » (sans destination) reste en v1.
 
 const sansAccents = (t: string) =>
   t
@@ -39,9 +40,11 @@ export function MesBrouillons() {
   const supprimer = useSupprimerBrouillon();
   const deprogrammer = useDeprogrammerBrouillon();
   const publier = usePublierBrouillon();
+  const partager = usePartagerBrouillon();
   const [texte, setTexte] = useState("");
   const [annonce, annoncer] = useAnnouncer();
   const [refus, setRefus, refusKey] = useAlertText();
+  const [lienACopier, setLienACopier] = useState<string | null>(null);
   const [aSupprimer, setASupprimer] = useState<number | null>(null);
   const h1 = useRef<HTMLHeadingElement>(null);
   const [cible, setCible] = useState<{ id: string; n: number } | null>(null);
@@ -72,6 +75,7 @@ export function MesBrouillons() {
   const lien = (b: MonBrouillon) => `brouillon-${b.id}`;
   const idSupprimer = (b: MonBrouillon) => `brouillon-${b.id}-supprimer`;
   const idPublier = (b: MonBrouillon) => `brouillon-${b.id}-publier`;
+  const idPartager = (b: MonBrouillon) => `brouillon-${b.id}-partager`;
 
   // La ligne va disparaître : le focus ira au brouillon voisin, sinon au
   // filtre (affiché à partir de deux brouillons), sinon au titre.
@@ -112,6 +116,46 @@ export function MesBrouillons() {
                   : "Le brouillon n'a pas pu être publié. Réessaie dans un instant.",
           );
           focaliser(idPublier(b));
+        },
+      },
+    );
+  };
+
+  const adresse = (chemin: string) => `${window.location.origin}${chemin}`;
+
+  // « Partager pour relecture » : le lien naît sur ce geste (le même est
+  // redonné ensuite), puis se copie. Le focus reste sur le bouton, devenu
+  // « Copier le lien ».
+  const copier = async (b: MonBrouillon, chemin: string) => {
+    try {
+      await navigator.clipboard.writeText(adresse(chemin));
+      setRefus(null);
+      setLienACopier(null);
+      annoncer(`Le lien de relecture de « ${nom(b)} » est copié.`);
+    } catch {
+      annoncer("");
+      setLienACopier(adresse(chemin));
+      setRefus("Le lien n'a pas pu être copié : sélectionne-le dans le champ ci-dessous.");
+    }
+    focaliser(idPartager(b));
+  };
+  const partagerBrouillon = (b: MonBrouillon) => {
+    if (partager.isPending) return;
+    partager.mutate(
+      { id: b.id, hubId: b.hub_id },
+      {
+        onSuccess: (r) => {
+          setRefus(null);
+          void copier(b, new URL(r.url).pathname + new URL(r.url).search);
+        },
+        onError: (x) => {
+          annoncer("");
+          setRefus(
+            x instanceof ApiError && x.status === 404
+              ? "Ce brouillon n'existe plus."
+              : "Le lien de relecture n'a pas pu être créé. Réessaie dans un instant.",
+          );
+          focaliser(idPartager(b));
         },
       },
     );
@@ -180,6 +224,16 @@ export function MesBrouillons() {
         <p key={refusKey} role="alert" className="m-0 font-bold text-danger-700">
           {refus}
         </p>
+      )}
+      {lienACopier && (
+        <input
+          readOnly
+          value={lienACopier}
+          aria-label="Lien de relecture à copier"
+          onFocus={(e) => e.currentTarget.select()}
+          className="min-h-11 w-full max-w-xl rounded-lg border border-loam-300 bg-white px-3 text-sm text-loam-900"
+          data-testid="lien-a-copier"
+        />
       )}
 
       {requete.isPending ? (
@@ -256,6 +310,11 @@ export function MesBrouillons() {
                     {b.scheduled && b.publish_at && (
                       <p className="m-0 px-2 text-sm font-bold text-lichen-700">Publication programmée {quand(b.publish_at)}</p>
                     )}
+                    {b.share_url && (
+                      <p className="m-0 break-all px-2 text-sm text-loam-600" data-testid="brouillon-lien">
+                        Lien de relecture : {adresse(b.share_url)}
+                      </p>
+                    )}
                     {aSupprimer === b.id ? (
                       <ConfirmationEnLigne
                         texte={`Supprimer « ${nom(b)} » ? Ce brouillon disparaît pour de bon.`}
@@ -304,14 +363,16 @@ export function MesBrouillons() {
                         >
                           Supprimer
                         </button>
-                        {/* Le partage pour relecture vit dans l'éditeur v1 du brouillon, qui s'ouvre dans son hub. */}
-                        <a
-                          href={`/ouvrir/brouillon/${b.id}`}
-                          aria-label={`Partager pour relecture « ${nom(b)} » (ancienne version)`}
+                        <button
+                          id={idPartager(b)}
+                          type="button"
+                          onClick={() => (b.share_url ? void copier(b, b.share_url) : partagerBrouillon(b))}
+                          aria-disabled={partager.isPending || undefined}
+                          aria-label={`${b.share_url ? "Copier le lien de relecture de" : "Partager pour relecture"} « ${nom(b)} »`}
                           className={secondaire}
                         >
-                          Partager pour relecture
-                        </a>
+                          {b.share_url ? "Copier le lien de relecture" : "Partager pour relecture"}
+                        </button>
                       </div>
                     )}
                   </li>
@@ -323,7 +384,7 @@ export function MesBrouillons() {
       )}
       <p className="m-0 text-sm text-loam-600">
         Un brouillon sans destination s'écrit dans{" "}
-        <a href="/drafts" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+        <a href="/drafts?ancienne=1" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
           Nouveau brouillon (ancienne version)
         </a>
       </p>

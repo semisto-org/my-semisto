@@ -32,6 +32,24 @@ module Api
           render json: { drafts: drafts.map { |d| self.class.draft_json(d) } }
         end
 
+        # GET /drafts/shared/{token} : le brouillon donné à relire, en LECTURE SEULE
+        # (`drafts#show` de l'écran). Deux verrous : le jeton (QUEL brouillon) et
+        # l'accès à son projet de destination (QUI lit), dans le hub de la requête.
+        # Un seul refus rendu, 404 : « jeton inconnu » et « pas ton projet » ne se
+        # distinguent pas.
+        def shared
+          draft = Draft.shared_with(params[:token])
+          destination = draft&.destination
+          raise ActiveRecord::RecordNotFound unless destination && visible_recordings.exists?(id: destination.id)
+
+          render json: { draft: { id: draft.id, kind: draft.kind, title: draft.title.presence,
+                                  body_html: draft.body.to_s,
+                                  author: draft.user.display_name,
+                                  destination: { id: destination.id, title: destination.title,
+                                                 project_id: destination.bucket_id, project: destination.bucket.name },
+                                  updated_at: draft.updated_at&.iso8601 } }
+        end
+
         # POST /drafts — un brouillon de MESSAGE (le bouton « Enregistrer le
         # brouillon » du composeur de tableau). `message_board_id` le rattache ;
         # `publish_at` le programme. Les brouillons de DOCUMENT naissent par
@@ -88,7 +106,7 @@ module Api
         def share
           token = @draft.share!
           render json: { draft: self.class.draft_json(@draft),
-                         url: request.base_url + Rails.application.routes.url_helpers.shared_draft_path(token) }
+                         url: request.base_url + @draft.share_path }
         end
 
         private

@@ -12,6 +12,8 @@
 # - l'accès (`invite_only` / `all_access`) ;
 # - les outils : les onglets de la v1 (`Project#settings_tools`), chacun
 #   affiché ou masqué ;
+# - les dates, la veille de Nova, le pôle ; l'ajout d'un outil (messages,
+#   tâches, documents, lien externe), le nom, l'ordre et le retrait d'un lien ;
 # - archiver, désarchiver (jamais le QG) et jeter (admin du hub seulement,
 #   jamais le QG), avec le délai de la corbeille.
 class ReglagesDuProjet
@@ -32,16 +34,43 @@ class ReglagesDuProjet
         hq: projet.hq?,
         archived: projet.status == "archived",
         description_editable: description_editable?,
-        description_html: (description_html if description_editable?)
+        description_html: (description_html if description_editable?),
+        starts_on: projet.starts_on&.iso8601,
+        ends_on: projet.ends_on&.iso8601,
+        nova_watch: projet.nova_watch,
+        pole_id: projet.pole_id
       },
-      outils: projet.settings_tools(hub).map { |t| { id: t.id, kind: t.kind, name: t.display_name, enabled: t.enabled } },
+      poles: hub.poles.where(enabled: true).order(:position).map { |po| { id: po.id, label: po.label } },
+      outils: outils,
+      ajoutables: ajoutables(outils),
       peut_archiver: !(projet.hq? || projet.builder?),
       peut_jeter: admin_du_hub? && !(projet.hq? || projet.builder?),
       corbeille_jours: TrashPurgeJob::RETENTION.in_days.to_i
     }
   end
 
+  # Un projet v2 se limite aux messages, aux tâches, aux documents, à la
+  # rétrospective (gardée en v2, décision de Michael du 2026-11-30) et aux liens
+  # externes : seuls ces outils s'ajoutent depuis l'écran (les autres restent
+  # dans l'ancienne version).
+  OUTILS_AJOUTABLES = %w[message_board todoset vault retrospective external_link].freeze
+
   private
+
+  def outils
+    @outils ||= projet.settings_tools(hub).map do |t|
+      { id: t.id, kind: t.kind, name: t.display_name, enabled: t.enabled,
+        custom_name: t.name.to_s, default_name: t.default_name,
+        url: (t.url if t.url_kind?), removable: t.url_kind? }
+    end
+  end
+
+  # Un outil unique ne s'ajoute qu'une fois ; les liens externes, à volonté.
+  def ajoutables(poses)
+    permis = projet.dock_installable_kinds(hub) & OUTILS_AJOUTABLES
+    permis.reject { |k| k != "external_link" && poses.any? { |o| o[:kind] == k } }
+          .map { |k| { kind: k, label: I18n.t("ui.tool_#{k}", default: k.titleize), url_required: Tool::URL_KINDS.include?(k) } }
+  end
 
   # La description passe par l'éditeur de l'écran seulement s'il sait la
   # relire (`EditeurRiche`) ; sinon elle se modifie dans l'ancienne version.

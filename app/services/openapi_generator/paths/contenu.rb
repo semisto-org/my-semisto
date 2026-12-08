@@ -131,6 +131,10 @@ class OpenapiGenerator
                          query("title"), query("body"), query("message_board_id", "integer"),
                          query("message_category_id", "integer"), query("publish_at"), *notify_params)
           },
+          "/drafts/shared/{token}" => {
+            "get" => op("Read a draft shared for review (read-only; 404 unless the token matches and the reader sees the destination project)",
+                        path("token"))
+          },
           "/drafts/{id}" => {
             "patch" => op("Edit one of my drafts (present keys only; empty publish_at unschedules)",
                           path("id"), query("title"), query("body"), query("message_category_id", "integer"),

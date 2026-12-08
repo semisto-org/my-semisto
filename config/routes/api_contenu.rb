@@ -32,6 +32,7 @@ delete "message_boards/:message_board_id/categories/:category_id", to: "contenu/
 
 # ── Brouillons ─────────────────────────────────────────────────────────────────
 get    "drafts",                to: "contenu/drafts#index"
+get    "drafts/shared/:token",  to: "contenu/drafts#shared"
 post   "drafts",                to: "contenu/drafts#create"
 patch  "drafts/:id",            to: "contenu/drafts#update"
 delete "drafts/:id",            to: "contenu/drafts#destroy"

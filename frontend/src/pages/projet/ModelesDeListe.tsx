@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../api/client";
+import { useMe } from "../../api/me";
 import { useModelesDeListe, useUtiliserModele, type ModeleDeListe } from "../../api/projectHillChart";
 import { jourDe } from "../../lib/dates";
 import { bouton, carte, champ, etiquette, focus } from "./ecriture";
@@ -18,6 +19,7 @@ export function ModelesDeListe() {
   const requete = useModelesDeListe(valide ? id : "");
   const utiliser = useUtiliserModele(id);
   const navigate = useNavigate();
+  const me = useMe();
   const titre = useRef<HTMLHeadingElement>(null);
   const [ancrage, setAncrage] = useState(() => jourDe(new Date()));
   const [erreur, setErreur] = useState("");
@@ -87,11 +89,16 @@ export function ModelesDeListe() {
           <p className="m-0 max-w-xl text-loam-700">
             Tu refais souvent les mêmes tâches ? Un modèle de liste les range une fois pour toutes, et tu le déposes dans n'importe quel projet.
           </p>
-          {donnees.can_manage && (
-            <a href={`/hub_settings/todolist_templates?hub=${donnees.projet.hub_id}`} className={`inline-flex min-h-11 items-center self-start font-bold text-brand-700 underline ${focus}`}>
-              Créer un modèle dans les réglages du hub
-            </a>
-          )}
+          {donnees.can_manage &&
+            (me.data?.current_hub.id === donnees.projet.hub_id ? (
+              <a href="/hub_settings/todolist_templates" className={`inline-flex min-h-11 items-center self-start font-bold text-brand-700 underline ${focus}`}>
+                Créer un modèle dans les réglages du hub
+              </a>
+            ) : (
+              <p className="m-0 max-w-xl text-sm text-loam-600">
+                Les modèles se créent dans les réglages du hub du projet, après être passé sur ce hub.
+              </p>
+            ))}
         </div>
       ) : (
         <>
