@@ -6,6 +6,8 @@ require "test_helper"
 #   un « Membre », ou un membre du hub sur un projet ouvert à tous, 403 ;
 # - nom, description, accès, archiver et désarchiver par PATCH /projects/:id ;
 # - les onglets s'affichent ou se masquent par PATCH /projects/:id/tools/:tool_id ;
+# - les dates, le pôle et la veille de Nova par PATCH /projects/:id ; les outils
+#   se nomment, se réordonnent (PATCH …/tools/reorder), s'ajoutent et se retirent ;
 # - jeter : admin du hub seulement, jamais le QG ;
 # - un projet d'un hub dont je ne suis pas membre : 404.
 class ApiMyProjectSettingsTest < ActionDispatch::IntegrationTest
@@ -131,6 +133,85 @@ class ApiMyProjectSettingsTest < ActionDispatch::IntegrationTest
 
     ecrire(:patch, "/projects/#{@projet.id}/tools/#{outil.id}", enabled: true)
     assert outil.reload.enabled
+  end
+
+  test "les réglages disent les dates, le pôle, la veille de Nova, les outils ajoutables" do
+    pole = @hub.poles.create!(label: "Jardin", canonical_key: "garden", position: 0, enabled: true)
+    @hub.poles.create!(label: "Éteint", canonical_key: "off", position: 1, enabled: false)
+    @projet.update!(starts_on: "2026-03-01", pole: pole, nova_watch: true)
+    r = lire(@projet)["project_settings"]
+    assert_equal "2026-03-01", r.dig("projet", "starts_on")
+    assert_nil r.dig("projet", "ends_on")
+    assert_equal pole.id, r.dig("projet", "pole_id")
+    assert r.dig("projet", "nova_watch")
+    assert_equal [ [ pole.id, "Jardin" ] ], r["poles"].map { [ _1["id"], _1["label"] ] }
+    # Messages, tâches et documents sont posés : seul le lien externe s'ajoute encore.
+    assert_equal %w[external_link], r["ajoutables"].map { _1["kind"] }
+    assert r["ajoutables"].first["url_required"]
+    vault = r["outils"].find { _1["kind"] == "vault" }
+    assert_equal "Docs et fichiers", vault["default_name"]
+    assert_equal "", vault["custom_name"]
+    assert_not vault["removable"]
+  end
+
+  test "dates, pôle et veille de Nova : un champ date vidé efface la date" do
+    pole = @hub.poles.create!(label: "Jardin", canonical_key: "garden", position: 0, enabled: true)
+    ecrire(:patch, "/projects/#{@projet.id}", starts_on: "2026-03-01", ends_on: "2026-09-30", pole_id: pole.id, nova_watch: true)
+    assert_response :success
+    @projet.reload
+    assert_equal Date.new(2026, 3, 1), @projet.starts_on
+    assert_equal Date.new(2026, 9, 30), @projet.ends_on
+    assert_equal pole, @projet.pole
+    assert @projet.nova_watch
+
+    ecrire(:patch, "/projects/#{@projet.id}", ends_on: "", pole_id: nil)
+    assert_response :success
+    @projet.reload
+    assert_nil @projet.ends_on
+    assert_nil @projet.pole_id
+  end
+
+  test "un Membre du projet ne change ni les dates ni les outils" do
+    membre = projet("Haie", role: "member")
+    ecrire(:patch, "/projects/#{membre.id}", starts_on: "2026-03-01")
+    assert_response :forbidden
+    ecrire(:post, "/projects/#{membre.id}/tools", kind: "external_link", url: "https://exemple.org")
+    assert_response :forbidden
+    assert_nil membre.reload.starts_on
+  end
+
+  test "renommer, réordonner, ajouter puis retirer un lien externe" do
+    messages = @projet.tools.find_by!(kind: "message_board")
+    docs = @projet.tools.find_by!(kind: "vault")
+    ecrire(:patch, "/projects/#{@projet.id}/tools/#{messages.id}", name: "Discussions")
+    assert_response :success
+    outils = lire(@projet)["project_settings"]["outils"]
+    assert_equal "Discussions", outils.find { _1["id"] == messages.id }["name"]
+    assert_equal "Discussions", outils.find { _1["id"] == messages.id }["custom_name"]
+
+    ecrire(:patch, "/projects/#{@projet.id}/tools/#{messages.id}", name: "")
+    assert_equal "", lire(@projet)["project_settings"]["outils"].find { _1["id"] == messages.id }["custom_name"]
+
+    ordre = lire(@projet)["project_settings"]["outils"].map { _1["id"] }
+    voulu = [ docs.id ] + (ordre - [ docs.id ])
+    ecrire(:patch, "/projects/#{@projet.id}/tools/reorder", order: voulu.each_with_index.map { |id, i| { id: id, column: 0, position: i } })
+    assert_response :no_content
+    assert_equal voulu, lire(@projet)["project_settings"]["outils"].map { _1["id"] }
+
+    ecrire(:post, "/projects/#{@projet.id}/tools", kind: "external_link")
+    assert_response :unprocessable_content
+    assert_equal "url_required", JSON.parse(response.body).dig("error", "code")
+
+    ecrire(:post, "/projects/#{@projet.id}/tools", kind: "external_link", name: "Plan du site", url: "https://exemple.org/plan")
+    assert_response :created
+    lien = lire(@projet)["project_settings"]["outils"].find { _1["kind"] == "external_link" }
+    assert_equal "Plan du site", lien["name"]
+    assert_equal "https://exemple.org/plan", lien["url"]
+    assert lien["removable"]
+
+    ecrire(:delete, "/projects/#{@projet.id}/tools/#{lien["id"]}")
+    assert_response :no_content
+    assert_nil lire(@projet)["project_settings"]["outils"].find { _1["kind"] == "external_link" }
   end
 
   test "l'accueil dit si les réglages s'ouvrent" do

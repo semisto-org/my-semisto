@@ -2,7 +2,6 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import {
-  useAfficherOutil,
   useJeterProjet,
   useModifierProjet,
   useReglagesDuProjet,
@@ -10,6 +9,8 @@ import {
   type ReglagesDuProjet as Donnees,
 } from "../../api/projectSettings";
 import { useAnnouncer } from "../../lib/announce";
+import { Onglets } from "./ReglagesOnglets";
+import { ListeCherchable } from "../../ui/ListeCherchable";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { type EditeurHandle } from "../messagerie/EditeurRiche";
 import { texteDe } from "../messagerie/riche";
@@ -20,8 +21,8 @@ import { aide, bouton, boutonSecondaire, carte, champ, Corps, etiquette, focus, 
 // menu ··· (l'accès, archiver ou désarchiver, la corbeille). Réservé aux admins
 // du projet et du hub (`Project#manageable_by?`) ; la corbeille aux seuls
 // admins du hub, jamais pour le QG. L'ordre et le nom des onglets, l'ajout d'un
-// outil, la veille de Nova, le pôle, l'image et les dates restent dans
-// l'ancienne version, le temps de leur écran.
+// outil, la veille de Nova, le pôle et les dates sont ici ; l'image du projet
+// et les réglages propres à chaque outil restent dans l'ancienne version.
 
 const erreurDeChamp = "m-0 text-sm font-bold text-red-700";
 const titreCarte = "m-0 text-lg font-black text-brand-800";
@@ -128,6 +129,12 @@ function NomEtDescription({ r, annoncer }: Section) {
   // pas relire (un simple renommage ne doit rien abîmer).
   const descriptionTouchee = useRef(false);
   const [nom, setNom] = useState(r.projet.name);
+  const [debut, setDebut] = useState(r.projet.starts_on ?? "");
+  const [fin, setFin] = useState(r.projet.ends_on ?? "");
+  const [pole, setPole] = useState(r.projet.pole_id ? String(r.projet.pole_id) : "");
+  const [veille, setVeille] = useState(r.projet.nova_watch);
+  const [erreurFin, setErreurFin] = useState<string | null>(null);
+  const champFin = useRef<HTMLInputElement>(null);
   const [erreurNom, setErreurNom] = useState<string | null>(null);
   const [nErreurs, setNErreurs] = useState(0);
   const [alerte, setAlerte, nAlerte] = useAlerte();
@@ -135,7 +142,8 @@ function NomEtDescription({ r, annoncer }: Section) {
 
   // Le focus va au champ refusé, une fois par tentative.
   useEffect(() => {
-    if (nErreurs > 0) champNom.current?.focus();
+    if (nErreurs > 0) (erreurNom ? champNom : champFin).current?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nErreurs]);
 
   const envoyer = () => {
@@ -147,7 +155,18 @@ function NomEtDescription({ r, annoncer }: Section) {
       return;
     }
     setErreurNom(null);
+    if (debut && fin && fin < debut) {
+      setErreurFin("La fin du projet ne peut pas précéder son début.");
+      setNErreurs((n) => n + 1);
+      return;
+    }
+    setErreurFin(null);
     const champs: ChampsProjet = { name: nom.trim() };
+    // Seuls les réglages touchés partent ; une date vidée efface la date.
+    if (debut !== (r.projet.starts_on ?? "")) champs.starts_on = debut;
+    if (fin !== (r.projet.ends_on ?? "")) champs.ends_on = fin;
+    if (pole !== (r.projet.pole_id ? String(r.projet.pole_id) : "")) champs.pole_id = pole ? Number(pole) : null;
+    if (veille !== r.projet.nova_watch) champs.nova_watch = veille;
     const avecDescription = r.projet.description_editable && descriptionTouchee.current;
     if (avecDescription) {
       const html = editeur.current?.html() ?? "";
@@ -156,7 +175,7 @@ function NomEtDescription({ r, annoncer }: Section) {
     modifier.mutate(champs, {
       onSuccess: () => {
         if (avecDescription) descriptionTouchee.current = false;
-        annoncer(avecDescription ? "Nom et description enregistrés." : "Nom enregistré.");
+        annoncer(avecDescription ? "Réglages et description enregistrés." : "Réglages enregistrés.");
       },
       onError: (e) => setAlerte(refus(e, "Les changements n'ont pas pu être enregistrés. Ta saisie est gardée.")),
     });
@@ -165,7 +184,7 @@ function NomEtDescription({ r, annoncer }: Section) {
   return (
     <section aria-labelledby={`${ids}-titre`} className={`${carte} flex flex-col gap-5`}>
       <h2 id={`${ids}-titre`} className={titreCarte}>
-        Nom et description
+        Nom, description et dates
       </h2>
       <form
         noValidate
@@ -216,6 +235,53 @@ function NomEtDescription({ r, annoncer }: Section) {
             </p>
           </div>
         )}
+        {r.poles.length > 0 && (
+          <ListeCherchable
+            etiquette="Pôle"
+            etiquetteVisible={etiquette}
+            options={[{ valeur: "", libelle: "Aucun pôle" }, ...r.poles.map((p) => ({ valeur: String(p.id), libelle: p.label }))]}
+            valeur={pole}
+            onChoisir={setPole}
+          />
+        )}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-1">
+            <label htmlFor={`${ids}-debut`} className={etiquette}>
+              Début du projet
+            </label>
+            <input id={`${ids}-debut`} type="date" value={debut} onChange={(e) => setDebut(e.target.value)} className={champ} />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label htmlFor={`${ids}-fin`} className={etiquette}>
+              Fin du projet
+            </label>
+            <input
+              ref={champFin}
+              id={`${ids}-fin`}
+              type="date"
+              value={fin}
+              onChange={(e) => setFin(e.target.value)}
+              aria-invalid={erreurFin ? true : undefined}
+              aria-describedby={`${ids}-fin-aide${erreurFin ? ` ${ids}-fin-erreur` : ""}`}
+              className={champ}
+            />
+            <p id={`${ids}-fin-aide`} className={aide}>
+              La fin du projet devient un jalon du calendrier. Vide le champ pour retirer une date.
+            </p>
+            {erreurFin && (
+              <p key={nErreurs} id={`${ids}-fin-erreur`} role="alert" className={erreurDeChamp}>
+                {erreurFin}
+              </p>
+            )}
+          </div>
+        </div>
+        <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-loam-900/15 px-3 py-2 text-[15px] text-loam-800">
+          <input type="checkbox" checked={veille} onChange={(e) => setVeille(e.target.checked)} className="mt-1 h-5 w-5 flex-none accent-brand-600" />
+          <span>
+            <strong>Veille de Nova</strong>
+            <span className="block text-sm text-loam-700">Chaque lundi, Nova relit le projet et ne parle que si quelque chose coince. Elle reste en lecture seule.</span>
+          </span>
+        </label>
         {alerte && (
           <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-red-700">
             {alerte}
@@ -271,72 +337,6 @@ function Acces({ r, annoncer }: Section) {
           </button>
         </div>
       )}
-      {alerte && (
-        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-red-700">
-          {alerte}
-        </p>
-      )}
-    </section>
-  );
-}
-
-function Onglets({ r, annoncer }: Section) {
-  const ids = useId();
-  const afficher = useAfficherOutil(r.projet.id, r.projet.hub_id);
-  const [alerte, setAlerte, nAlerte] = useAlerte();
-  const [enCours, setEnCours] = useState<number | null>(null);
-
-  const basculer = (outil: Donnees["outils"][number]) => {
-    if (afficher.isPending) return;
-    setAlerte(null);
-    setEnCours(outil.id);
-    afficher.mutate(
-      { outilId: outil.id, enabled: !outil.enabled },
-      {
-        onSuccess: () => annoncer(outil.enabled ? `${outil.name} masqué.` : `${outil.name} affiché.`),
-        onError: (e) => setAlerte(refus(e, `${outil.name} n'a pas pu être ${outil.enabled ? "masqué" : "affiché"}.`)),
-        onSettled: () => setEnCours(null),
-      },
-    );
-  };
-
-  return (
-    <section aria-labelledby={`${ids}-titre`} className={`${carte} flex flex-col gap-3`}>
-      <h2 id={`${ids}-titre`} className={titreCarte}>
-        Onglets
-      </h2>
-      <p id={`${ids}-aide`} className="m-0 text-sm text-loam-700">
-        Masque les outils dont tu ne te sers pas. Un outil masqué garde tout son contenu.
-      </p>
-      {r.outils.length === 0 ? (
-        <p className="m-0 text-loam-700">Ce projet n'a encore aucun outil.</p>
-      ) : (
-        <ul className="m-0 flex list-none flex-col gap-2 p-0" aria-describedby={`${ids}-aide`}>
-          {r.outils.map((o) => (
-            <li key={o.id}>
-              <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-loam-900/15 bg-white px-3 text-[15px] text-loam-800 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-600">
-                <input
-                  type="checkbox"
-                  checked={o.enabled}
-                  aria-disabled={afficher.isPending || undefined}
-                  onChange={() => basculer(o)}
-                  className="h-5 w-5 flex-none accent-brand-600"
-                />
-                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-                  Afficher <strong>{o.name}</strong>
-                </span>
-                {enCours === o.id && <span className="flex-none text-xs text-loam-600">Enregistrement…</span>}
-              </label>
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className={aide}>L'ordre et le nom des onglets, l'ajout d'un outil, la veille de Nova, le pôle, l'image et les dates se règlent encore dans l'ancienne version.</p>
-      <p className="m-0">
-        <a href={`/projects/${r.projet.id}/edit`} className={lienDiscret}>
-          Ouvrir ces réglages dans l'ancienne version
-        </a>
-      </p>
       {alerte && (
         <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-red-700">
           {alerte}
