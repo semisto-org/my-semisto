@@ -2058,6 +2058,13 @@ class OpenapiGenerator
                      "effectif_request {pending (text) or null} or null (null for an effectif)}], assemblies [{id, date, title, documents, url}] " \
                      "(the general assemblies of my effectif periods; url opens the portal page), can_request (false while impersonating)}."
       } },
+      "/my/assemblies/{id}" => { "get" => {
+        "summary" => "A general assembly of the Espace Membre (v1 /my/assemblies/:id). Requires projecto. Association members only " \
+                     "(403 not_a_member, except while impersonating); 404 no_member. Read only: no registration, proxy or vote here, so no screen-only gesture. " \
+                     "404 not_found for an assembly outside my effectif periods or another hub's. member_assembly {id, date, held_on (ISO), upcoming, " \
+                     "title or null, notes (agenda) or null, documents [{id, filename, content_type, byte_size, download_url}]}.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/membership/full_member_request" => { "post" => {
         "summary" => "Ask to become a full member (membre effectif), decided at the next general assembly: {enrollment_id, motivation (optional)}. " \
                      "Sends the confirmation e-mail and alerts the hub's admins, as v1. Screen only (403 screen_only for a Bearer token); " \
