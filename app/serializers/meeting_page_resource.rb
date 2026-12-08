@@ -262,7 +262,7 @@ class MeetingPageResource
     # tâche, sans le paragraphe d'origine) et les sous-tâches vivantes.
     def detail_tache(action, todo)
       {
-        description_html: travail(ActionText::Content.new(action.todo_description_html)),
+        description_html: HELPERS.sanitize_action_text_content(ActionText::Content.new(action.todo_description_html)).to_s,
         subtasks: todo.children.where(recordable_type: "Todo").active.order(:position, :id).includes(:recordable).map do |s|
           { id: s.id, title: s.title, completed: s.recordable.completed? }
         end
