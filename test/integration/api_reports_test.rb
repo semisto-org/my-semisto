@@ -129,7 +129,7 @@ class ApiReportsTest < ActionDispatch::IntegrationTest
     assert_in_delta 5.0, ligne["hours"], 0.001
   end
 
-  test "overview does not name an invite-only project I am not in" do
+  test "overview lists exactly the projects readable by me, same set as Project.readable_in_hub" do
     autre = users(:two)
     Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle", creator: autre, access: "invite_only")
       .project_memberships.create!(user: autre)

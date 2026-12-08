@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import { useAVenir, useEnRetard, useNonAssignes, useSynthese } from "../../api/rapports";
 import { Echec, echecInitial } from "../../ui/Echec";
 import { heures } from "../../ui/RatioHeures";
-import { carte, CadreRapport, ListeTravail } from "./commun";
+import { carte, CadreRapport, enEchec, ListeTravail } from "./commun";
 
 // Les rapports du hub (v2), d'après la v1 `/reports` : la synthèse (heures par
 // projet), puis un écran par rapport. Lecture seule, avec MES droits.
@@ -48,8 +48,8 @@ export function Rapports() {
 export function RapportAVenir() {
   const requete = useAVenir(14);
   return (
-    <CadreRapport titre="À venir" intro="Le travail ouvert qui arrive à échéance dans les 14 prochains jours, aujourd'hui compris." pret={!!requete.data} cle="a-venir">
-      {echecInitial(requete) ? (
+    <CadreRapport titre="À venir" intro="Le travail ouvert qui arrive à échéance dans les 14 prochains jours, aujourd'hui compris." pret={!!requete.data} cle="a-venir" occupe={requete.isPlaceholderData}>
+      {enEchec(requete) ? (
         <Echec quoi="ce rapport" requete={requete} testId="rapports-echec" />
       ) : !requete.data ? null : (
         <ListeTravail items={requete.data.items} vide="Rien n'arrive à échéance dans les 14 prochains jours." nom="Travail à venir" />

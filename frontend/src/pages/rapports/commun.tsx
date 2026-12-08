@@ -1,11 +1,12 @@
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Link, NavLink } from "react-router";
 import type { TravailAssigne } from "../../api/personTasks";
+import { useAnnouncer } from "../../lib/announce";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 
 // Le cadre commun des rapports du hub (la barre `reports/_nav` de la v1) : un
 // titre qui prend le focus à l'arrivée, la barre des rapports, puis le contenu.
-// Les rapports pas encore refaits (Lineup, Finances, activité et tâches d'une
+// Les rapports pas encore refaits (Frise, Finances, activité et tâches d'une
 // personne) ouvrent la v1 par un rechargement complet, comme le reste de l'app.
 
 export const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
@@ -20,10 +21,10 @@ const ONGLETS: [string, string][] = [
   ["/rapports/retards", "En retard"],
   ["/rapports/non-assignes", "Non assignés"],
   ["/rapports/debit", "Débit"],
-  ["/rapports/timesheets", "Timesheets"],
+  ["/rapports/timesheets", "Feuilles de temps"],
 ];
 const EN_V1: [string, string][] = [
-  ["/reports/lineup", "Lineup"],
+  ["/reports/lineup", "Frise"],
   ["/reports/finance", "Finances"],
   ["/reports/assignments", "Tâches d'une personne"],
   ["/reports/activity", "Activité d'une personne"],
@@ -31,11 +32,28 @@ const EN_V1: [string, string][] = [
 
 const pastille = `inline-flex min-h-11 items-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
 
-export function CadreRapport({ titre, intro, pret, cle, children }: { titre: string; intro: string; pret: boolean; cle: string; children: ReactNode }) {
+// Un échec : pas seulement le premier chargement. Après un changement de filtre
+// (keepPreviousData), un échec ne doit jamais laisser les anciens chiffres sans
+// un mot ; `isError` le couvre aussi quand des données précèdent l'échec.
+export const enEchec = (requete: { isError: boolean; errorUpdateCount: number; data: unknown }) => requete.isError || (requete.errorUpdateCount > 0 && requete.data === undefined);
+
+export function CadreRapport({ titre, intro, pret, cle, occupe = false, children }: { titre: string; intro: string; pret: boolean; cle: string; occupe?: boolean; children: ReactNode }) {
   const h1 = useRef<HTMLHeadingElement>(null);
   useFocusALArrivee(pret ? cle : null, h1);
+  // Pendant qu'un nouveau filtre charge, les anciens chiffres restent affichés :
+  // on le dit (aria-busy) et on l'annonce, puis on annonce l'arrivée.
+  const [annonce, annoncer] = useAnnouncer();
+  const etait = useRef(false);
+  useEffect(() => {
+    if (occupe) annoncer("Mise à jour du rapport…");
+    else if (etait.current) annoncer("Rapport mis à jour.");
+    etait.current = occupe;
+  }, [occupe, annoncer]);
   return (
-    <div className="flex min-w-0 max-w-4xl flex-col gap-5 pb-10">
+    <div className="flex min-w-0 max-w-4xl flex-col gap-5 pb-10" aria-busy={occupe || undefined}>
+      <p role="status" className="sr-only" data-testid="rapport-annonce">
+        {annonce}
+      </p>
       <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
         {titre}
       </h1>

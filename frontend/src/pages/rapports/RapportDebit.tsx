@@ -1,7 +1,7 @@
 import { useSearchParams } from "react-router";
 import { useDebit } from "../../api/rapports";
-import { Echec, echecInitial } from "../../ui/Echec";
-import { carte, CadreRapport, dateLongue, saisie } from "./commun";
+import { Echec } from "../../ui/Echec";
+import { carte, CadreRapport, dateLongue, enEchec, saisie } from "./commun";
 
 // « Débit » (v1 `reports/throughput`) : le travail créé et le travail terminé,
 // jour par jour. C'est leur écart qui informe. Les barres sont en CSS, avec la
@@ -22,7 +22,7 @@ export function RapportDebit() {
   const changer = (cle: string, valeur: string) => setParams((p) => { const n = new URLSearchParams(p); n.set(cle, valeur); return n; }, { replace: true });
 
   return (
-    <CadreRapport titre="Débit" intro="Le travail créé et le travail terminé : on en crée plus qu'on n'en termine, ou l'inverse ?" pret={!!d} cle="debit">
+    <CadreRapport titre="Débit" intro="Le travail créé et le travail terminé : on en crée plus qu'on n'en termine, ou l'inverse ?" pret={!!d} cle="debit" occupe={requete.isPlaceholderData}>
       <div className="flex flex-wrap gap-3">
         <label className="flex flex-col gap-1 text-sm font-bold text-loam-800">
           Type de travail
@@ -37,21 +37,21 @@ export function RapportDebit() {
           </select>
         </label>
       </div>
-      {echecInitial(requete) ? (
+      {enEchec(requete) ? (
         <Echec quoi="ce rapport" requete={requete} testId="rapports-echec" />
       ) : !d ? null : (
         <>
           <dl className="m-0 grid gap-4 sm:grid-cols-2">
             <div className={`${carte} p-5`}>
-              <dd className="m-0 text-3xl font-black text-loam-900" data-testid="debit-crees">{ajouts}</dd>
               <dt className="text-sm text-loam-600">Créés</dt>
+              <dd className="m-0 text-3xl font-black text-loam-900" data-testid="debit-crees">{ajouts}</dd>
             </div>
             <div className={`${carte} p-5`}>
-              <dd className="m-0 text-3xl font-black text-brand-700" data-testid="debit-termines">{termines}</dd>
               <dt className="text-sm text-loam-600">Terminés</dt>
+              <dd className="m-0 text-3xl font-black text-brand-700" data-testid="debit-termines">{termines}</dd>
             </div>
           </dl>
-          <div className={`${carte} p-5`}>
+          <div className={`${carte} overflow-x-auto p-5`}>
             <div className="flex h-36 items-end gap-1" role="img" aria-label={`${ajouts} créés et ${termines} terminés sur ${d.days} jours. Le détail jour par jour est dans le tableau ci-dessous.`} data-testid="debit-graphique">
               {d.series.map((p) => (
                 <div key={p.date} className="flex min-w-[8px] flex-1 flex-col justify-end gap-0.5" title={`${dateLongue(p.date)} : ${p.added} créés, ${p.completed} terminés`}>

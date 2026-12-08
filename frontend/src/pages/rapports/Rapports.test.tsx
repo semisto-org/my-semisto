@@ -52,7 +52,7 @@ describe("Rapports du hub", () => {
     expect(within(lignes[0]!).getByRole("link", { name: "Jardin des Tilleuls" })).toHaveAttribute("href", "/projets/4/reporting");
     const nav = screen.getByTestId("rapports-nav");
     expect(within(nav).getByRole("link", { name: "À venir" })).toHaveAttribute("href", "/rapports/a-venir");
-    expect(within(nav).getByRole("link", { name: "Lineup" })).toHaveAttribute("href", "/reports/lineup");
+    expect(within(nav).getByRole("link", { name: "Frise" })).toHaveAttribute("href", "/reports/lineup");
     expect(within(nav).getByRole("link", { name: "Finances" })).toHaveAttribute("href", "/reports/finance");
     expect(within(nav).getByRole("link", { name: "Synthèse" })).toHaveAttribute("aria-current", "page");
   });
@@ -100,6 +100,23 @@ describe("Rapports du hub", () => {
     await waitFor(() => expect(urls.at(-1)).toBe("/api/v1/reports/throughput?days=90&kind=todo"));
   });
 
+  it("débit : un échec après un changement de filtre remplace les anciens chiffres", async () => {
+    const serie = { days: 7, kind: "all", series: [{ date: "2026-12-01", added: 2, completed: 1 }] };
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => {
+      const ok = (b: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(b), { status: s }));
+      if (url.endsWith("/me")) return ok({ me: { id: 1, name: "L", first_name: "L", last_name: "M", email: "l@exemple.org", kind: "member", current_hub: { id: 1, name: "H" }, hubs: [], grants: [], apercu_rapports: true } });
+      const sommaire = repondreSommaireVide(url);
+      if (sommaire) return sommaire;
+      return url.includes("days=90") ? ok({ error: { code: "boom" } }, 500) : ok(serie);
+    }));
+    renderPage("/rapports/debit?days=7");
+    await attendreFocus("heading", { level: 1, name: "Débit" });
+    expect(screen.getByTestId("debit-crees")).toHaveTextContent("2");
+    fireEvent.change(screen.getByLabelText("Période"), { target: { value: "90" } });
+    expect(await screen.findByTestId("rapports-echec", {}, { timeout: 8000 })).toHaveTextContent("Impossible de charger ce rapport");
+    expect(screen.queryByTestId("debit-crees")).not.toBeInTheDocument();
+  }, 15000);
+
   it("timesheets : ratio, tableaux, et « Afficher » pose les filtres dans l'adresse", async () => {
     const { urls } = stub({
       "/reports/timesheets": {
@@ -112,7 +129,7 @@ describe("Rapports du hub", () => {
       },
     });
     const router = renderPage("/rapports/timesheets");
-    await attendreFocus("heading", { level: 1, name: "Timesheets" });
+    await attendreFocus("heading", { level: 1, name: "Feuilles de temps" });
     expect(screen.getByTestId("ratio-part")).toHaveTextContent("75 % facturé");
     expect(within(screen.getByTestId("timesheets-par-personne")).getByTestId("timesheets-ligne")).toHaveTextContent("Camille D.");
     expect(within(screen.getByTestId("timesheets-par-projet")).getByRole("rowheader", { name: "Jardin des Tilleuls" })).toBeInTheDocument();

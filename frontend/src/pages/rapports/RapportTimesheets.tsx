@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import { useRapportTimesheets, type LigneTimesheets } from "../../api/rapports";
-import { Echec, echecInitial } from "../../ui/Echec";
+import { Echec } from "../../ui/Echec";
 import { ListeCherchable } from "../../ui/ListeCherchable";
 import { heures, RatioHeures } from "../../ui/RatioHeures";
-import { bouton, carte, CadreRapport, saisie } from "./commun";
+import { bouton, carte, CadreRapport, enEchec, saisie } from "./commun";
 
-// « Timesheets » (v1 `reports/timesheets`) : les heures par personne et par
+// « Feuilles de temps » (v1 `reports/timesheets`) : les heures par personne et par
 // projet sur une plage, avec la coupe facturable / hors forfait / bénévole. Les
 // filtres vivent dans l'adresse ; « Afficher » les applique, comme en v1.
 
@@ -33,8 +33,8 @@ export function RapportTimesheets() {
   };
 
   return (
-    <CadreRapport titre="Timesheets" intro="Les heures par personne et par projet, avec la part facturée, hors forfait et bénévole." pret={!!d} cle="timesheets">
-      {echecInitial(requete) ? (
+    <CadreRapport titre="Feuilles de temps" intro="Les heures par personne et par projet, avec la part facturée, hors forfait et bénévole." pret={!!d} cle="timesheets" occupe={requete.isPlaceholderData}>
+      {enEchec(requete) ? (
         <Echec quoi="ce rapport" requete={requete} testId="rapports-echec" />
       ) : !d || !form ? null : (
         <>

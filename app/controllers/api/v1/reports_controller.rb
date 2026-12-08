@@ -54,7 +54,7 @@ module Api
       def overview
         projets = Project.readable_in_hub(Current.user, Current.hub).active.order(:name).to_a
         heures = Hash.new(0.0)
-        Recording.visible_to(Current.user, Current.hub).active.hors_demo
+        Recording.visible_to(Current.user, Current.hub).hors_demo
                  .where(recordable_type: "Timesheet").preload(:recordable).each do |r|
           heures[r.bucket_id] += r.recordable.hours.to_f
         end
