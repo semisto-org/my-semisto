@@ -70,7 +70,7 @@ class InterfaceShellsTest < ActionDispatch::IntegrationTest
     @user.update!(superadmin: true)
     sign_in_wallonie
     get network_root_path
-    assert_redirected_to network_hubs_path
+    assert_redirected_to "/app/network/hubs"
   end
 
   # --- En-tête façon Basecamp (2026-08-17) -----------------------------------

@@ -240,7 +240,9 @@ class ShellVisualParityTest < ActionDispatch::IntegrationTest
   # au lieu de le faire rougir.
   # Une lentille dont la racine mène à l'app React (v2) se mesure sur un écran
   # v1 encore servi : la liste des Contacts est en React, la fiche reste en v1.
-  ECRANS_V1 = { "contacto" => "/contacto/contacts" }.freeze
+  # Réseau : la table des hubs est en React (/network → /app/network/hubs) ; les
+  # savoirs de Nova du réseau restent un écran v1.
+  ECRANS_V1 = { "contacto" => "/contacto/contacts", "network" => "/network/nova_skills" }.freeze
   def ecran_v1(key) = ECRANS_V1.fetch(key) { Interface.path(key) }
 
   def atteindre(path)
