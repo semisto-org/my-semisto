@@ -2858,6 +2858,11 @@ end
       get "my/projects/:project_id/todos/:id/destinations", to: "my_project_todos#destinations"
       # v2: the page of one to-do list.
       get "my/projects/:project_id/todolists/:id", to: "my_project_todolists#show"
+      # v2: the card table of a project (v1 card_tables#show, card_columns#show, cards#show).
+      get "my/projects/:project_id/card_tables/:id", to: "my_project_card_tables#show"
+      get "my/projects/:project_id/card_columns/:id", to: "my_project_card_tables#column"
+      post "my/projects/:project_id/card_columns/:id/collapse", to: "my_project_card_tables#collapse"
+      get "my/projects/:project_id/cards/:id", to: "my_project_card_tables#card"
       # v2: the documents of a project's « Docs & fichiers » vaults.
       get "my/projects/:project_id/documents/new", to: "my_project_documents#new"
       post "my/projects/:project_id/documents", to: "my_project_documents#create"
