@@ -70,7 +70,7 @@ class RichTextareasTest < ActionDispatch::IntegrationTest
 
   test "brouillon vide : refus gracieux, pas de 500" do
     post drafts_path, params: { draft: { title: "Sans corps", body: "" } }
-    assert_redirected_to drafts_path
+    assert_redirected_to drafts_path(ancienne: 1)
     assert_equal 0, Draft.where(title: "Sans corps").count
   end
 
