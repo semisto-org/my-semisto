@@ -41,6 +41,7 @@ class FicheEvenementV2Test < ApplicationSystemTestCase
     visit "/ouvrir/recording/#{@event.id}"
     assert_selector "h1", text: "Chantier participatif", wait: ATTENTE_SERVEUR
     js_click("[data-testid=event-cancel-open]")
+    find("[data-testid=event-cancel-reason]").click
     find("[data-testid=event-cancel-reason]").fill_in(with: "Météo")
     js_click("[data-testid=event-cancel-confirm]")
     assert_selector "[data-testid=meeting-cancelled]", text: "Cette réunion est annulée.", wait: ATTENTE_SERVEUR

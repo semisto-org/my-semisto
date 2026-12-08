@@ -6075,6 +6075,8 @@ fr:
     erreur_organisateur: "Seuls les organisateurs obtiennent le lien de visio."
     erreur_deja: "Cette réunion a déjà un lien de visio."
     erreur_cadence: "Trop de liens de visio demandés d'affilée. Réessaie dans quelques minutes."
+    erreur_cadence_google: "Trop de poussées vers Google Agenda d'affilée. Réessaie dans quelques minutes."
+    erreur_impersonation: "Pendant une prise d'identité, on n'annule, ne rétablit ni ne pousse un événement : fais-le en ton nom propre."
     erreur_non_configure: "La visio Google n'est pas encore branchée. Colle ton lien dans le champ Lieu en attendant."
     erreur_google: "Google a refusé de créer la visio : %{detail}"
 

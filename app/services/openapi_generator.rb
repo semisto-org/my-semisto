@@ -387,6 +387,8 @@ class OpenapiGenerator
       "/recordings/{id}/google_sync" => {
         "post" => { "summary" => "Push (create or update) the event in the Google Calendar of google@semisto.org and " \
                                  "invite organizers + participants (ScheduleEntry only — 422 not_a_schedule_entry otherwise). " \
+                                 "ORGANIZERS only (403 organizers_only); 403 impersonation_refused while impersonating; " \
+                                 "429 rate_limited beyond 10 pushes per 10 minutes per user. " \
                                  "IDEMPOTENT: `event.google_event_id` makes a second push an update, never a duplicate. " \
                                  "409 google_sync_disabled when the hub toggle is off (off by default); " \
                                  "422 google_not_configured (with a `missing` list) when the Google OAuth credentials are absent; " \
