@@ -29,7 +29,7 @@ class ApiMyHubActivityTest < ActionDispatch::IntegrationTest
     end
   end
 
-  def message(projet, titre, il_y_a:, acteur: @autre)
+  def poster(projet, titre, il_y_a:, acteur: @autre)
     Current.set(user: acteur, hub: projet.hub) do
       racine = Recording.find_by!(bucket: projet, recordable_type: "MessageBoard")
       r = Recording.compose!(bucket: projet, creator: acteur, parent: racine, recordable: Message.new, title: titre)
@@ -50,9 +50,9 @@ class ApiMyHubActivityTest < ActionDispatch::IntegrationTest
   test "le fil traverse les projets, rangés par projet dans la journée, avec le silence" do
     a = projet("Verger des Sources")
     b = projet("Haie vive")
-    message(a, "Plan de plantation", il_y_a: 1.hour)
-    message(b, "Choix des essences", il_y_a: 2.hours)
-    message(a, "Vieux message", il_y_a: 4.days)
+    poster(a, "Plan de plantation", il_y_a: 1.hour)
+    poster(b, "Choix des essences", il_y_a: 2.hours)
+    poster(a, "Vieux message", il_y_a: 4.days)
 
     corps = lire
     jours = corps["jours"]
@@ -81,8 +81,8 @@ class ApiMyHubActivityTest < ActionDispatch::IntegrationTest
   test "filtre par projet, par personne et par texte" do
     a = projet("Verger des Sources")
     b = projet("Haie vive")
-    message(a, "Plan de plantation", il_y_a: 1.hour, acteur: @autre)
-    message(b, "Choix des essences", il_y_a: 2.hours, acteur: @moi)
+    poster(a, "Plan de plantation", il_y_a: 1.hour, acteur: @autre)
+    poster(b, "Choix des essences", il_y_a: 2.hours, acteur: @moi)
 
     assert_equal [ "Plan de plantation" ], titres(lire(project_id: a.id))
     assert_equal [ a.id ], lire(project_id: a.id)["filtres"].values_at("project_id")
@@ -95,7 +95,7 @@ class ApiMyHubActivityTest < ActionDispatch::IntegrationTest
 
   test "une personne d'un autre hub est ignorée, pas honorée" do
     a = projet("Verger")
-    message(a, "Ici", il_y_a: 1.hour)
+    poster(a, "Ici", il_y_a: 1.hour)
     etranger = User.create!(full_name: "Camille Etrangere", email_address: "camille.etrangere@exemple.org", password: "secret-123456")
     corps = lire(person_id: etranger.id)
     assert_nil corps["filtres"]["person_id"]
@@ -104,8 +104,8 @@ class ApiMyHubActivityTest < ActionDispatch::IntegrationTest
 
   test "un projet sur invitation dont je ne suis pas ne se lit jamais, même filtré dessus" do
     ferme = projet("Standard fermé", membres: [])
-    message(ferme, "Secret de famille", il_y_a: 1.hour)
-    message(projet("Ouvert", access: "all_access"), "Public", il_y_a: 2.hours)
+    poster(ferme, "Secret de famille", il_y_a: 1.hour)
+    poster(projet("Ouvert", access: "all_access"), "Public", il_y_a: 2.hours)
     assert_equal [ "Public" ], titres(lire)
     assert_empty titres(lire(project_id: ferme.id))
     assert_not_includes response.body, "Secret de famille"
@@ -115,15 +115,15 @@ class ApiMyHubActivityTest < ActionDispatch::IntegrationTest
   test "un projet d'un autre hub ne s'y lit pas" do
     ailleurs = hubs(:catalunya)
     p = projet("Huerta", hub: ailleurs)
-    message(p, "Autre hub", il_y_a: 1.hour)
+    poster(p, "Autre hub", il_y_a: 1.hour)
     assert_not_includes titres(lire), "Autre hub"
     assert_not_includes titres(lire(project_id: p.id)), "Autre hub"
   end
 
   test "un élément à la corbeille ne remonte pas" do
     p = projet("Verger")
-    message(p, "Visible", il_y_a: 1.hour)
-    message(p, "Jeté", il_y_a: 2.hours).update_columns(status: "trashed")
+    poster(p, "Visible", il_y_a: 1.hour)
+    poster(p, "Jeté", il_y_a: 2.hours).update_columns(status: "trashed")
     assert_equal [ "Visible" ], titres(lire)
     assert_not_includes response.body, "Jeté"
   end
@@ -131,7 +131,7 @@ class ApiMyHubActivityTest < ActionDispatch::IntegrationTest
   test "la tranche suivante reprend au curseur, sans doublon ni trou, filtres repassés" do
     p = projet("Verger")
     limite = ActivityController::PAGE_LIMIT
-    tous = (1..limite + 4).map { |i| message(p, "Message #{i}", il_y_a: (i * 5).minutes) }
+    tous = (1..limite + 4).map { |i| poster(p, "Message #{i}", il_y_a: (i * 5).minutes) }
 
     premiere = lire(project_id: p.id)
     suite = premiere["suite"]
@@ -147,7 +147,7 @@ class ApiMyHubActivityTest < ActionDispatch::IntegrationTest
   end
 
   test "un curseur illisible est ignoré, pas une erreur 500" do
-    message(projet("Verger"), "Visible", il_y_a: 1.hour)
+    poster(projet("Verger"), "Visible", il_y_a: 1.hour)
     get "/api/v1/my/hub/activity", params: { cursor_at: [ "x" ], cursor_id: [ "y" ], after_day: [ "z" ] }
     assert_response :success
   end
