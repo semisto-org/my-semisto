@@ -96,7 +96,7 @@ module Api
 
       def propose
         attrs = params.permit(*Mission::PROPOSAL_ATTRIBUTES).to_h
-        return render_error("invalid", :unprocessable_content) unless attrs.values.all? { _1.is_a?(String) }
+        return render_error("invalid", :unprocessable_content) unless attrs.values.all? { _1.nil? || _1.is_a?(String) }
 
         mission = ecrire.proposer(attrs, hub_id: params[:hub_id])
         if mission.errors.any?
@@ -115,7 +115,7 @@ module Api
       # n'est écrit. `hero_alerts` ne change que s'il est envoyé.
       def update_positioning
         champs = params.permit(:path, :time, :duration, *HeroProfile::TEXTS, chantiers: []).to_h
-        unless champs.except("chantiers").values.all? { _1.is_a?(String) }
+        unless champs.except("chantiers").values.all? { _1.nil? || _1.is_a?(String) }
           return render_error("invalid", :unprocessable_content)
         end
         alertes = params.key?(:hero_alerts) ? ActiveModel::Type::Boolean.new.cast(params[:hero_alerts]) == true : nil

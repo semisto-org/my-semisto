@@ -147,6 +147,26 @@ describe("Proposer une mission", () => {
     expect(ecrits(appels)[0]!.body).toEqual({ title: "Atelier de greffe", description: "", category: "kids", duration_kind: "role" });
   });
 
+  it("une idée sans chantier part avec category null ; avec plusieurs hubs, le hub se choisit dans une liste cherchable", async () => {
+    const appels = stub((url, method) => {
+      if (url.endsWith("/my/missions/proposal"))
+        return { status: 200, body: { member_mission_proposal: { ...FORMULAIRE, hubs: [{ id: 1, nom: "Semisto Wallonie" }, { id: 2, nom: "Semisto Bruxelles" }] } } };
+      if (url.endsWith("/my/missions/proposals") && method === "POST")
+        return { status: 201, body: { id: 9, lien: "/app/member/missions/9", notice: "Merci !" } };
+      return undefined;
+    });
+    const router = renderPage("/member/missions/propose");
+    await attendreFocus("heading", { level: 1, name: "Proposer une mission" });
+    const hub = screen.getByRole("combobox", { name: "Hub" });
+    expect(hub).toHaveValue("Semisto Wallonie");
+    fireEvent.change(hub, { target: { value: "bruxelles" } });
+    fireEvent.click(screen.getByRole("option", { name: "Semisto Bruxelles" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Titre" }), { target: { value: "Idée libre" } });
+    fireEvent.click(screen.getByRole("button", { name: "Proposer" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/member/missions/9"));
+    expect(ecrits(appels)[0]!.body).toEqual({ title: "Idée libre", description: "", category: null, duration_kind: "one_off", hub_id: 2 });
+  });
+
   it("un refus du serveur sur un champ y met le focus ; en prise d'identité, l'écran le dit", async () => {
     stub((url, method) => {
       if (url.endsWith("/my/missions/proposal")) return { status: 200, body: { member_mission_proposal: FORMULAIRE } };
@@ -216,6 +236,20 @@ describe("Mon positionnement", () => {
       message: "Bonjour",
       hero_alerts: true,
     });
+  });
+
+  it("enregistré tel quel, une durée non répondue part en null", async () => {
+    const appels = stub((url, method) => {
+      if (url.endsWith("/my/missions/positioning") && method === "PATCH")
+        return { status: 200, body: { member_positioning: POSITIONNEMENT, notice: "Merci !", lien: "/app/member/missions" } };
+      if (url.endsWith("/my/missions/positioning")) return { status: 200, body: { member_positioning: POSITIONNEMENT } };
+      return undefined;
+    });
+    const router = renderPage("/member/missions/positioning");
+    await attendreFocus("heading", { level: 1, name: "Mon positionnement" });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer mon positionnement" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/member/missions"));
+    expect(ecrits(appels)[0]!.body).toMatchObject({ path: "practicing", duration: null });
   });
 
   it("en prise d'identité, il se lit sans s'écrire", async () => {

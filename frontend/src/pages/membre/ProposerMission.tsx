@@ -6,6 +6,7 @@ import { useAlertText } from "../../lib/announce";
 import { Echec, echecInitial, type RequeteRelancable } from "../../ui/Echec";
 import type { EditeurHandle } from "../messagerie/EditeurRiche";
 import { texteDe } from "../messagerie/riche";
+import { ListeCherchable } from "../../ui/ListeCherchable";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 import { champ, Corps, etiquette } from "../projet/ecriture";
 
@@ -144,18 +145,14 @@ function Formulaire({ d }: { d: FormulaireIdee }) {
         </p>
       )}
       {d.hubs.length > 1 && (
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`${ids}-hub`} className={etiquette}>
-            Hub
-          </label>
-          <select id={`${ids}-hub`} value={hub} onChange={(e) => setHub(Number(e.target.value))} className={champ}>
-            {d.hubs.map((h) => (
-              <option key={h.id} value={h.id}>
-                {h.nom}
-              </option>
-            ))}
-          </select>
-        </div>
+        <ListeCherchable
+          etiquette="Hub"
+          etiquetteVisible={etiquette}
+          options={d.hubs.map((h) => ({ valeur: String(h.id), libelle: h.nom }))}
+          valeur={String(hub)}
+          onChoisir={(v) => setHub(Number(v))}
+          testId="proposal-hub"
+        />
       )}
       <div className="flex flex-col gap-1">
         <label htmlFor={`${ids}-titre`} className={etiquette}>

@@ -64,6 +64,14 @@ class ApiMyMissionsWritingTest < ActionDispatch::IntegrationTest
     assert_equal I18n.t("missions.proposals.created"), json["notice"]
   end
 
+  test "proposer sans chantier (category nil, comme l'envoie l'écran) : 201" do
+    assert_difference -> { Mission.count }, 1 do
+      post "/api/v1/my/missions/proposals", headers: ORIGINE, as: :json, params: { title: "Idée libre", category: nil, duration_kind: "one_off" }
+    end
+    assert_response :created
+    assert_nil Mission.find(json["id"]).category
+  end
+
   test "proposer sans titre, ou avec un chantier inconnu : 422 avec le champ, rien n'est créé" do
     assert_no_difference -> { Mission.count } do
       post "/api/v1/my/missions/proposals", headers: ORIGINE, as: :json, params: { title: " ", duration_kind: "one_off" }
@@ -83,6 +91,13 @@ class ApiMyMissionsWritingTest < ActionDispatch::IntegrationTest
       post "/api/v1/my/missions/proposals", as: :json, params: { title: "Sans origine", duration_kind: "one_off" }
     end
     assert_response :forbidden
+  end
+
+  test "se positionner sans avoir tout répondu (path, time, duration nil) : 200" do
+    patch "/api/v1/my/missions/positioning", headers: ORIGINE, as: :json, params: { path: nil, time: nil, duration: nil, chantiers: %w[kids] }
+    assert_response :success
+    p = json["member_positioning"]
+    assert_equal [ nil, nil, nil, %w[kids] ], p.values_at("path", "time", "duration", "chantiers")
   end
 
   test "se positionner : relu tel quel ; au-delà de trois chantiers, rien n'est écrit" do
