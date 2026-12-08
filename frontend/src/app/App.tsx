@@ -165,6 +165,7 @@ import { ParcoursHero } from "../pages/membre/ParcoursHero";
 import { Positionnement } from "../pages/membre/Positionnement";
 import { ProposerMission } from "../pages/membre/ProposerMission";
 import { MonAdhesion } from "../pages/membre/MonAdhesion";
+import { AssembleeMembre } from "../pages/membre/AssembleeMembre";
 import { MonHerbier } from "../pages/membre/MonHerbier";
 import { MemberActivities } from "../pages/membre/MemberActivities";
 import { MemberActivity } from "../pages/membre/MemberActivity";
@@ -294,6 +295,7 @@ export const routes = [
       { path: "member/directory", element: <Annuaire />, children: [{ path: ":id", element: <FicheMembre /> }] },
       { path: "member/profile", element: <MonProfil /> },
       { path: "member/membership", element: <MonAdhesion /> },
+      { path: "member/assemblies/:id", element: <AssembleeMembre /> },
       { path: "member/card", element: <MaCarte /> },
       { path: "semos", element: <MesSemos /> },
       { path: "semos/send", element: <SendSemos /> },

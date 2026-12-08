@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { Link } from "react-router";
 import { ApiError } from "../../api/client";
 import { MOTIVATION_MAX, useFullMemberRequest, useMemberMembership, type Adhesion, type Assemblee } from "../../api/memberMembership";
 import { useAnnouncer } from "../../lib/announce";
@@ -296,7 +297,7 @@ function Assemblees({ liste }: { liste: Assemblee[] }) {
       <ul className="m-0 mt-4 list-none divide-y divide-loam-900/10 p-0">
         {liste.map((a) => (
           <li key={a.id} data-testid="assembly-item">
-            <a href={a.url} className={`-mx-2 flex min-h-11 items-center gap-3 rounded-xl px-2 py-3 no-underline hover:bg-[#2D6A4F]/[0.04] ${focus}`} data-testid="assembly-link">
+            <Link to={`/member/assemblies/${a.id}`} className={`-mx-2 flex min-h-11 items-center gap-3 rounded-xl px-2 py-3 no-underline hover:bg-[#2D6A4F]/[0.04] ${focus}`} data-testid="assembly-link">
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-medium text-[#1B4332] [overflow-wrap:anywhere]">
                   {a.date}
@@ -313,7 +314,7 @@ function Assemblees({ liste }: { liste: Assemblee[] }) {
               <svg aria-hidden="true" className="flex-none text-loam-400" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <path d="m9 6 6 6-6 6" />
               </svg>
-            </a>
+            </Link>
           </li>
         ))}
       </ul>
