@@ -1120,6 +1120,46 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/projects/{project_id}/hill_chart" => { "get" => {
+        "summary" => "The Hill Chart of a project's To-dos tool (v1 hill_charts), resolved like the Tasks tab (404 when the project cannot be opened " \
+                     "or has no To-dos tool). Requires projecto. date, projet {id, name, hub_id, archived, read_only}, todoset {id, title}, " \
+                     "listes [{id, title, suivie, position 0..100, couleur}] (ordinary active lists, tracked or not), instantanes (newest first) " \
+                     "[{id, created_at, auteur, note_html, commentaires, points [{liste_id, title, couleur, position}]}], abonnes (notified by default), " \
+                     "personnes (who can be picked to be notified).",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/projects/{project_id}/hill_chart/updates" => { "post" => {
+        "summary" => "« Save this update » (v1 hill_charts#create, HillChartSnapshot.record!): positions { \"<liste_id>\": 0..100 } for the tracked lists, " \
+                     "note (HTML), notify (subscribers by default, selected, none) and notify_user_ids. Answers the hill chart, as GET. " \
+                     "403 read_only_project, 403 impersonation_refused.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
+          "type" => "object",
+          "properties" => { "positions" => { "type" => "object" }, "note" => { "type" => "string" },
+                            "notify" => { "type" => "string", "enum" => %w[subscribers selected none] },
+                            "notify_user_ids" => { "type" => "array", "items" => { "type" => "integer" } } }
+        } } } }
+      } },
+      "/my/projects/{project_id}/hill_chart/lists/{id}/tracking" => {
+        "post" => { "summary" => "Track a list on the hill (v1 todolists#track_on_hill). Answers the hill chart. 403 read_only_project, 403 impersonation_refused.",
+                    "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }, { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] },
+        "delete" => { "summary" => "Stop tracking a list on the hill (v1 todolists#untrack_on_hill). Answers the hill chart.",
+                      "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }, { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] }
+      },
+      "/my/projects/{project_id}/todolist_templates" => { "get" => {
+        "summary" => "The to-do list templates of the project's hub (v1 todolist_template_copies#new): projet {id, name, hub_id}, todoset {id, title}, todolist_templates [{id, name, tasks, items [{title, offset}] (first five)}], " \
+                     "can_manage (hub admin: may create templates in the hub settings), read_only.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/projects/{project_id}/template_copies" => { "post" => {
+        "summary" => "Use a template (v1 todolist_template_copies#create, TodolistTemplate#instantiate!): template_id and anchor (YYYY-MM-DD, today when unreadable) " \
+                     "drop a list with its tasks into the project's To-dos tool. Answers liste {id, title, tasks}. 403 read_only_project, 403 impersonation_refused, 404.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
+          "type" => "object", "required" => %w[template_id],
+          "properties" => { "template_id" => { "type" => "integer" }, "anchor" => { "type" => "string" } }
+        } } } }
+      } },
       "/my/projects/{project_id}/todos/{id}" => { "get" => {
         "summary" => "One to-do of a project (the v1 to-do page), resolved like the Tasks tab (404 when the project cannot be " \
                      "opened, or when the to-do is trashed, under a trashed list or parent, or outside the project's visible To-dos " \
