@@ -407,15 +407,13 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
     assert_nil draft.reload.share_token
   end
 
-  test "un document partagé s'ouvre aussi, et pointe vers son coffre" do
+  test "un document partagé renvoie lui aussi vers la page de relecture React" do
     vault = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
     draft = Draft.create!(hub: @hub, user: @user, kind: "document", vault_recording: vault,
                           title: "Doc à relire", body: "<div>corps du doc</div>")
     draft.share!
 
     get shared_draft_path(draft.share_token)
-    assert_response :success
-    assert_select "[data-testid=draft-shared-title]", "Doc à relire"
-    assert_select "a[href=?]", vault_path(vault)
+    assert_redirected_to "/app/brouillons/partage/#{draft.share_token}?hub=#{@hub.id}"
   end
 end

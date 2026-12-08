@@ -284,7 +284,6 @@ app/views/documents/show.html.erb: 3
 app/views/drafts/_continue_writing.html.erb: 2
 app/views/drafts/edit.html.erb: 4
 app/views/drafts/index.html.erb: 5
-app/views/drafts/show.html.erb: 2
 app/views/everything/_generic_row.html.erb: 2
 app/views/everything/_provenance.html.erb: 2
 app/views/everything/index.html.erb: 2
