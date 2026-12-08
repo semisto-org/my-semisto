@@ -106,9 +106,9 @@ export function ReseauHubs() {
             <Link to="/network/nova" className={`inline-flex min-h-11 items-center ${lien}`} data-testid="network-nova-skills-link">
               Savoirs de Nova
             </Link>
-            <a href="/network/impersonations" className={`inline-flex min-h-11 items-center ${lien}`} data-testid="network-impersonations-link">
+            <Link to="/network/impersonations" className={`inline-flex min-h-11 items-center ${lien}`} data-testid="network-impersonations-link">
               Prendre l'identité d'un utilisateur
-            </a>
+            </Link>
           </p>
 
           {/* ISC-1173 : si le jeton GitHub est posé et sur quel dépôt il pointe, jamais sa valeur. */}
@@ -216,7 +216,8 @@ export function FicheHub() {
         <>
           <dl className="m-0 flex flex-wrap gap-x-6 gap-y-1 text-sm text-loam-700">
             <div>
-              <dt className="inline font-semibold text-loam-600">Langue :</dt> <dd className="inline">{LANGUES.find((l) => l.valeur === hub.default_locale)?.libelle ?? hub.default_locale}</dd>
+              <dt className="inline font-semibold text-loam-600">Langue :</dt>{" "}
+              <dd className="inline">{LANGUES.find((l) => l.valeur === hub.default_locale)?.libelle ?? hub.default_locale}</dd>
             </div>
             <div>
               <dt className="inline font-semibold text-loam-600">Pays :</dt> <dd className="inline">{hub.country || "non renseigné"}</dd>
@@ -236,9 +237,9 @@ export function FicheHub() {
           </ul>
 
           <p className="m-0">
-            <a href="/network/impersonations" className={`inline-flex min-h-11 items-center ${lien}`} data-testid="hub-impersonate-link">
+            <Link to="/network/impersonations" className={`inline-flex min-h-11 items-center ${lien}`} data-testid="hub-impersonate-link">
               Prendre l'identité d'un utilisateur
-            </a>
+            </Link>
           </p>
           <p className="m-0 text-xs text-loam-600">Cette interface n'affiche que des agrégats : jamais le contenu d'un hub.</p>
         </>

@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { useMe } from "../api/me";
 import { Avatar } from "../ui/Avatar";
 import { Icon, type IconName } from "../ui/Icon";
+import { BandeauPriseIdentite } from "./BandeauPriseIdentite";
 import { AnnonceEcritEntree, EntreeMessagerie, PanneauMessagerie, useBarreMessagerie } from "../pages/messagerie/PanneauMessagerie";
 
 // Les écrans pas encore refaits en React ouvrent la v1 (rechargement complet) :
@@ -35,6 +36,8 @@ const FINANCES: Entry = { label: "Finances", icon: "finances", to: "/finances" }
 
 // Contacts, de même, à qui a la lentille `contacto` dans ce hub.
 const CONTACTS: Entry = { label: "Contacts", icon: "contacts", to: "/contacts" };
+// « Prendre l'identité » : aux seuls superadmins (v1 : le menu de saut).
+const PRISE_IDENTITE: Entry = { label: "Prendre l'identité", icon: "espaceMembre", to: "/network/impersonations" };
 
 // « Espace membre » : comme l'interrupteur « Membre / Hub » du bas de la barre
 // v1, seulement pour qui a une porte sur le portail membre (`me.espace_membre`).
@@ -80,6 +83,7 @@ export function Shell() {
     ...(me.data?.grants.includes("administratio") ? [ADMINISTRATIF] : []),
     ...(me.data?.grants.includes("financio") ? [FINANCES] : []),
     ...(me.data?.grants.includes("contacto") ? [CONTACTS] : []),
+    ...(me.data?.superadmin ? [PRISE_IDENTITE] : []),
   ];
   // Les lentilles se rangent juste avant « Pour toi ».
   const coupe = ENTRIES.findIndex((e) => e.label === "Pour toi");
@@ -90,7 +94,7 @@ export function Shell() {
       <a
         data-shell-fond=""
         href="#contenu"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-20 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-40 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2"
       >
         Aller au contenu
       </a>
@@ -165,6 +169,7 @@ export function Shell() {
       </nav>
 
       <main data-shell-fond="" id="contenu" tabIndex={-1} className={`w-full px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-6 md:pl-28 md:pr-10 ${barre.ouvert ? "lg:pr-[28.5rem]" : ""}`}>
+        {me.data?.impersonation && <BandeauPriseIdentite prise={me.data.impersonation} />}
         <MessageDeNavigation />
         <Outlet />
       </main>
@@ -359,6 +364,15 @@ export function MessageDeNavigation() {
       naviguer({ pathname: location.pathname, search: location.search, hash: location.hash }, { replace: true, state: null });
     }
   }, [recu, location.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Le message laissé par le serveur à cette page (flash de la v1, après un
+  // geste qui recharge l'écran : prendre ou rendre une identité) : lu une fois
+  // au démarrage, puis retiré du document.
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="flash-notice"]');
+    const texte = meta?.getAttribute("content");
+    meta?.remove();
+    if (texte) setMessage({ texte, chemin: location.pathname });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Quitter la page efface le message : y revenir ne le remontre ni ne le redit.
   useEffect(() => {
     setMessage((m) => (m && m.chemin !== location.pathname ? null : m));

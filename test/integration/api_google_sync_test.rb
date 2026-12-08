@@ -88,6 +88,58 @@ class ApiGoogleSyncTest < ActionDispatch::IntegrationTest
     assert_equal "google_calendar_error", JSON.parse(response.body).dig("error", "code")
   end
 
+  test "un membre du hub qui n'organise pas : 403 organizers_only, et rien n'est poussé" do
+    GoogleCalendarSync.store!(@hub, true)
+    @entry.designate_organizers!([ @organisateur.id ])
+    appels = 0
+    pousse = ->(*) { appels += 1 }
+    stub_singleton(GoogleCalendar, :pousser!, pousse) do
+      post "/api/v1/recordings/#{@recording.id}/google_sync", headers: auth(users(:two))
+    end
+    assert_response :forbidden
+    assert_equal "organizers_only", JSON.parse(response.body).dig("error", "code")
+    assert_equal 0, appels, "aucune invitation ne doit repartir"
+  end
+
+  test "au-delà de 10 poussées en 10 minutes par personne : 429 nommé, en français" do
+    GoogleMeet::Cadence.backend = ActiveSupport::Cache::MemoryStore.new
+    GoogleCalendarSync.store!(@hub, true)
+    stub_singleton(GoogleCalendar, :pousser!, ->(*, **) { true }) do
+      10.times do
+        post "/api/v1/recordings/#{@recording.id}/google_sync", headers: auth
+        assert_response :success
+      end
+      post "/api/v1/recordings/#{@recording.id}/google_sync", headers: auth
+    end
+    assert_response :too_many_requests
+    corps = JSON.parse(response.body)
+    assert_equal "rate_limited", corps.dig("error", "code")
+    assert_equal "Trop de poussées vers Google Agenda d'affilée. Réessaie dans quelques minutes.", corps.dig("error", "message")
+  ensure
+    GoogleMeet::Cadence.backend = nil
+  end
+
+  test "en prise d'identité : annuler, rétablir et pousser vers Google sont refusés" do
+    GoogleCalendarSync.store!(@hub, true)
+    superadmin = users(:two)
+    superadmin.update!(superadmin: true)
+    sign_in_as superadmin
+    post switch_hub_path(@hub)
+    post network_impersonations_path, params: { user_id: @organisateur.id, hub_id: @hub.id }
+    assert_equal @organisateur, ImpersonationSession.order(:id).last.target_user
+
+    appels = 0
+    stub_singleton(GoogleCalendar, :pousser!, ->(*) { appels += 1 }) do
+      [ [ :post, "google_sync" ], [ :post, "cancel" ], [ :delete, "cancel" ] ].each do |verbe, geste|
+        send(verbe, "/api/v1/recordings/#{@recording.id}/#{geste}", headers: { "Origin" => "http://www.example.com" })
+        assert_response :forbidden, "#{verbe} #{geste}"
+        assert_equal "impersonation_refused", JSON.parse(response.body).dig("error", "code"), "#{verbe} #{geste}"
+      end
+    end
+    assert_equal 0, appels
+    assert_not @entry.reload.cancelled?
+  end
+
   # ── LE CAS NOMINAL ──────────────────────────────────────────────────────────
 
   test "200 nominal : le push part, et le recording sérialisé porte l'état" do

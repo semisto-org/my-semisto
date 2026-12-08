@@ -3342,6 +3342,15 @@ end
         resources :nova_skills, only: %i[index create update destroy]
         resources :nova_skill_repos, only: %i[create destroy]
       end
+      # v2 : « Prendre l'identité d'un utilisateur » dans l'app (v1 /network/impersonations) :
+      # le journal, la recherche et le démarrage, superadmin + scope `network`.
+      namespace :network do
+        resources :impersonations, only: %i[index create]
+      end
+      # La sortie et le repli du bandeau, HORS garde superadmin comme en v1 : la
+      # personne impersonée doit pouvoir sortir depuis n'importe quel écran.
+      resource :impersonation, only: :destroy
+      patch "impersonation/banner", to: "impersonations#banner", as: :impersonation_banner
       # Phase 7 — catalogue botanique GLOBAL (Planto), lecture ouverte. Hors
       # isolation par hub (donnée globale). `species` est incomptable → chemins
       # /plant/species et /plant/species/:id.

@@ -194,6 +194,7 @@ import { SemosGuide, SemosGuideChapter } from "../pages/semos/SemosGuide";
 import { SemosOutlet } from "../pages/semos/SemosOutlet";
 import { NouvelleDuMois } from "../pages/membre/NouvelleDuMois";
 import { NovaReseau } from "../pages/network/NovaReseau";
+import { PrisesIdentite } from "../pages/network/PrisesIdentite";
 import { FicheHub, NouveauHubPage, ReseauHubs } from "../pages/network/Reseau";
 import { Sondage } from "../pages/outils/Sondage";
 import { Sondages } from "../pages/outils/Sondages";
@@ -220,6 +221,7 @@ export const routes = [
       { path: "events/new", element: <EventNew /> },
       { path: "events/:eventId/edit", element: <EventEdit /> },
       { path: "events/:eventId/registration-form", element: <FormulaireInscription /> },
+      { path: "events/:id", element: <Meeting /> },
       { path: "events/:eventId/registrations", element: <InscriptionsEvenement /> },
       { path: "projets", element: <Projets /> },
       { path: "projets/nouveau", element: <NouveauProjet /> },
@@ -318,6 +320,7 @@ export const routes = [
       { path: "marketplace/:id/edit", element: <MarketplaceListingForm key="edit" /> },
       { path: "outils", element: <Outils /> },
       { path: "outils/sondages", element: <Sondages /> },
+      { path: "network/impersonations", element: <PrisesIdentite /> },
       { path: "chats/:id/chatbots", element: <Chatbots /> },
       { path: "outils/sondages/nouveau", element: <NouveauSondage /> },
       { path: "outils/sondages/:id", element: <Sondage /> },

@@ -152,3 +152,9 @@ body {
 @media (width < 48rem) {
   html { scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
 }
+
+/* WCAG 2.4.11 : à partir de md, le bandeau de prise d'identité colle en haut
+   de l'écran ; l'élément qui reçoit le focus ne passe jamais dessous. */
+@media (width >= 48rem) {
+  html:has([data-testid="prise-identite-bandeau"]) { scroll-padding-top: 5rem; }
+}

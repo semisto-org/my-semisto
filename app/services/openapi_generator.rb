@@ -68,7 +68,8 @@ class OpenapiGenerator
         "get" => {
           "summary" => "Identity of the token bearer: hubs and role per hub, interface grants, " \
                        "and the token's effective scopes (carried ∩ bearer's real rights). " \
-                       "`name` is the FULL name (« Prénom Nom »); `first_name` and `last_name` sit beside it. `espace_membre`: the person has a way into the member space (association member, garden holder or invited intern), like the v1 « Membre / Hub » switch."
+                       "`name` is the FULL name (« Prénom Nom »); `first_name` and `last_name` sit beside it. `espace_membre`: the person has a way into the member space (association member, garden holder or invited intern), like the v1 « Membre / Hub » switch. " \
+                       "`superadmin`: the bearer is a superadmin. `impersonation`: {target_name, hub_name, collapsed} while the screen session impersonates someone, else null."
         }
       },
       "/recordings" => {
@@ -387,6 +388,8 @@ class OpenapiGenerator
       "/recordings/{id}/google_sync" => {
         "post" => { "summary" => "Push (create or update) the event in the Google Calendar of google@semisto.org and " \
                                  "invite organizers + participants (ScheduleEntry only — 422 not_a_schedule_entry otherwise). " \
+                                 "ORGANIZERS only (403 organizers_only); 403 impersonation_refused while impersonating; " \
+                                 "429 rate_limited beyond 10 pushes per 10 minutes per user. " \
                                  "IDEMPOTENT: `event.google_event_id` makes a second push an update, never a duplicate. " \
                                  "409 google_sync_disabled when the hub toggle is off (off by default); " \
                                  "422 google_not_configured (with a `missing` list) when the Google OAuth credentials are absent; " \
@@ -3650,8 +3653,12 @@ class OpenapiGenerator
                      "bookmarked, notified (names)}] (what the comment's ••• menu reads; its gestures are PATCH/DELETE /recordings/{comment id}, /boost and /bookmark), comments_closed, can_comment, thread_separators [{label, at}], " \
                      "boosts [{id, content, author, mine}], can_boost, proposals {items [{id, title, description, author, mine, postponed_from}], can_propose, closed_notice, can_decide, can_accept, " \
                      "postpone_to, postpone_unavailable, title_max, description_max} or null outside meeting mode, " \
-                     "subscription {sentence, subscribers [{id, name}], subscribed, can_subscribe, candidates [{id, name, subscribed}] (who can see the meeting; empty unless can_subscribe)}}. " \
-                     "Rich text is sanitized HTML (the ActionText render).",
+                     "subscription {sentence, subscribers [{id, name}], subscribed, can_subscribe, candidates [{id, name, subscribed}] (who can see the meeting; empty unless can_subscribe)}, " \
+                     "event {ics_url, google_sync {state (synced|pending|failed), label, url} or null when the hub does not sync, page {id, title, url, excerpt (140 characters of plain text)} or null, can_create_page (writes in the project, no page yet; POST /recordings/{id}/page), " \
+                     "registrations (only to who writes in the project, else null): {form: false, can_open} or {form: true, open, status_label, count, url}, " \
+                     "logistics {meeting_point, accommodation_html, meals_html, packing_list, facilitators} or null outside an Academy project, " \
+                     "can_cancel and can_reinstate (writes in the project; POST and DELETE /recordings/{id}/cancel, never on a series), can_resync_google (hub sync on, organizer; POST /recordings/{id}/google_sync)}. " \
+                     "Also read by the event page /app/events/{id}. Rich text is sanitized HTML (the ActionText render).",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/meetings/{id}/meet_presence" => { "get" => {
@@ -4748,6 +4755,27 @@ class OpenapiGenerator
                                 "Builder's GitHub token is set and which repo it points to, never the token itself." },
         "post" => { "summary" => "Provision a new hub: HQ project, default poles, initial admin invited by e-mail (superadmin). 422 invalid " \
                                  "{messages, fields} naming the form fields at fault (admin_email when blank or refused)." }
+      },
+      # v2 : « Prendre l'identité d'un utilisateur » (v1 /network/impersonations).
+      "/network/impersonations" => {
+        "get" => { "summary" => "Superadmin impersonation (network scope, screen only: 403 screen_only for a Bearer token, since it lists members of every hub): open sessions [{id, superadmin {id, name}, target {id, name}, hub {id, name}, " \
+                                "started_at, stale (open for more than 24 h)}], query, results (one row per person AND hub, matched on first name, " \
+                                "last name or e-mail, never oneself nor a non-human account: [{user_id, name, display_name, email (null when it is " \
+                                "the name), hub, role, role_label}]), truncated, results_max (50), and the journal of closed sessions (50 latest, " \
+                                "with ended_at and the target's frozen role).",
+                   "parameters" => [ { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ] },
+        "post" => { "summary" => "Start impersonating user_id in hub_id (superadmin). Screen only: 403 screen_only for a Bearer token; it " \
+                                 "switches THIS browser's session cookies, as v1 does. 422 not_self, not_human or not_member {message}; 409 " \
+                                 "already_impersonating. Answers 201 {redirect, message}." }
+      },
+      "/impersonation" => {
+        "delete" => { "summary" => "Stop the current impersonation and restore the superadmin's session (outside the superadmin guard: the " \
+                                   "impersonated person can leave from any screen). Screen only (403 screen_only); 409 not_impersonating. " \
+                                   "Answers {redirect, message}." }
+      },
+      "/impersonation/banner" => {
+        "patch" => { "summary" => "Collapse or expand the impersonation banner (the same session state as v1). Screen only; 409 " \
+                                  "not_impersonating. Answers {collapsed}." }
       },
       "/hubs/{id}" => {
         "get" => { "summary" => "Show a hub with aggregate stats (superadmin)" },
