@@ -501,7 +501,6 @@ app/views/my_timesheets/_tray_form.html.erb: 43
 app/views/my_timesheets/index.html.erb: 3
 app/views/my_timesheets/tray.html.erb: 3
 app/views/needle_updates/create.turbo_stream.erb: 1
-app/views/network/impersonations/index.html.erb: 4
 app/views/network/nova_skills/_form.html.erb: 3
 app/views/network/nova_skills/edit.html.erb: 1
 app/views/network/nova_skills/index.html.erb: 3
