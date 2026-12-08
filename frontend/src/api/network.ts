@@ -65,3 +65,57 @@ export function useBasculerBandeau() {
     onSuccess: () => client.invalidateQueries({ queryKey: meQueryKey }),
   });
 }
+
+// « Fusionner des personnes » (v1 /adminland/people_merges, #549), superadmins
+// seulement, geste d'écran, refusé pendant une prise d'identité. DÉFINITIF : le
+// récapitulatif chiffré (`dry_run`) précède toujours la fusion, qui exige
+// `confirmed`.
+export type PersonneFusionnable = {
+  id: number;
+  name: string;
+  display_name: string;
+  email: string | null;
+  hubs: { id: number; name: string }[];
+};
+export type RechercheFusion = { query: string; results: PersonneFusionnable[]; truncated: boolean; results_max: number };
+export type RecapFusion = {
+  recordings: number;
+  events: number;
+  comments: number;
+  boosts: number;
+  subscriptions: number;
+  assignments: number;
+  timesheet_hours: number;
+  enrollments: number;
+  double_paid_hubs: string[];
+};
+export type ApercuFusion = { preview: RecapFusion; survivor: PersonneFusionnable; absorbed: PersonneFusionnable & { alias_email: string } };
+
+export function useRechercheFusion(q: string) {
+  return useQuery<RechercheFusion>({
+    queryKey: ["network", "people_merges", "search", q],
+    queryFn: ({ signal }) => api<{ people_merges: RechercheFusion }>(`/network/people_merges?q=${encodeURIComponent(q)}`, { signal }).then((r) => r.people_merges),
+    enabled: q.length >= 2,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useApercuFusion(survivorId: number | null, absorbedId: number | null) {
+  return useQuery<ApercuFusion>({
+    queryKey: ["network", "people_merges", "preview", survivorId, absorbedId],
+    queryFn: ({ signal }) =>
+      api<ApercuFusion>("/network/people_merges", { method: "POST", body: { survivor_id: survivorId, absorbed_id: absorbedId, dry_run: true }, signal }),
+    enabled: survivorId !== null && absorbedId !== null && survivorId !== absorbedId,
+    gcTime: 0,
+    retry: false,
+  });
+}
+
+export function useFusionner() {
+  // Pas d'invalidation : l'écran repart à zéro, et relancer le récapitulatif
+  // d'un compte qui n'existe plus ne dirait que 404.
+  return useMutation({
+    mutationFn: (v: { survivor_id: number; absorbed_id: number }) =>
+      api<{ merged: true; message: string }>("/network/people_merges", { method: "POST", body: { ...v, confirmed: true } }),
+  });
+}
