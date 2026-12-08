@@ -315,7 +315,12 @@ function Depots({ d, annoncer }: { d: Donnees; annoncer: Annoncer }) {
           setUrl("");
           setJeton("");
         },
-        onError: (x) => annoncer(errorReason(x, "Le dépôt n'a pas été ajouté. Réessaie."), true),
+        onError: (x) => {
+          const raison = errorReason(x, "Le dépôt n'a pas été ajouté. Réessaie.");
+          // Un refus de validation (422) parle de l'adresse : il se lit sur le champ.
+          if (x instanceof ApiError && x.status === 422) refus.poser(raison, "network-nova-repo-url");
+          else annoncer(raison, true);
+        },
       },
     );
   };

@@ -10,6 +10,10 @@ class NovaSkillRepo < ApplicationRecord
   # sortant (jamais une adresse libre).
   REPO_URL_FORMAT = %r{\Ahttps://github\.com/[\w.-]+/[\w.-]+/?\z}
 
+  # L'adresse se range sans espaces autour : le doublon et la valeur stockée
+  # parlent ainsi de la même chaîne.
+  before_validation { self.repo_url = repo_url.strip if repo_url.is_a?(String) }
+
   validates :repo_url, presence: true
   validate :repo_url_github, if: -> { repo_url.present? }
   validate :repo_unique_in_scope, if: -> { repo_url.present? }

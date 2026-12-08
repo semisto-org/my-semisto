@@ -176,6 +176,10 @@ describe("Les savoirs de Nova du réseau", () => {
       fireEvent.change(url, { target: { value: "https://github.com/semisto/nova-skills" } });
       fireEvent.click(within(screen.getByRole("form", { name: "Ajouter un dépôt global" })).getByRole("button", { name: "Ajouter" }));
       await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Ce dépôt est déjà enregistré."));
+      // Le refus du serveur est attaché au champ : décrit, invalide, focalisé.
+      expect(url).toHaveAttribute("aria-invalid", "true");
+      expect(url).toHaveAccessibleDescription("Ce dépôt est déjà enregistré.");
+      expect(url).toHaveFocus();
       cleanup();
       vi.unstubAllGlobals();
     }

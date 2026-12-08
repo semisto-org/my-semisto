@@ -292,6 +292,14 @@ class NetworkNovaSkillsTest < ActionDispatch::IntegrationTest
     assert_response :created
   end
 
+  test "l'adresse se range sans espaces autour : la valeur stockée est celle que le doublon compare" do
+    repo = NovaSkillRepo.create!(hub: nil, repo_url: "  https://github.com/semisto/nova-skills \n")
+    assert_equal "https://github.com/semisto/nova-skills", repo.reload.repo_url
+    doublon = NovaSkillRepo.new(hub: nil, repo_url: " https://github.com/semisto/nova-skills/ ")
+    assert_not doublon.valid?
+    assert_includes doublon.errors[:base], "Ce dépôt est déjà enregistré."
+  end
+
   test "le même dépôt ne s'enregistre pas deux fois : « Ce dépôt est déjà enregistré. »" do
     connecter_superadmin
     NovaSkillRepo.create!(hub: nil, repo_url: "https://github.com/semisto/nova-skills")
