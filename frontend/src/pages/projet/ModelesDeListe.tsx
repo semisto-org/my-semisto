@@ -88,7 +88,7 @@ export function ModelesDeListe() {
             Tu refais souvent les mêmes tâches ? Un modèle de liste les range une fois pour toutes, et tu le déposes dans n'importe quel projet.
           </p>
           {donnees.can_manage && (
-            <a href="/hub_settings/todolist_templates" className={`inline-flex min-h-11 items-center self-start font-bold text-brand-700 underline ${focus}`}>
+            <a href={`/hub_settings/todolist_templates?hub=${donnees.projet.hub_id}`} className={`inline-flex min-h-11 items-center self-start font-bold text-brand-700 underline ${focus}`}>
               Créer un modèle dans les réglages du hub
             </a>
           )}
@@ -128,7 +128,7 @@ export function ModelesDeListe() {
                   type="button"
                   onClick={() => poser(m)}
                   aria-disabled={utiliser.isPending || undefined}
-                  aria-label={`Utiliser le modèle ${m.name}`}
+                  aria-label={`Utiliser ce modèle : ${m.name}`}
                   className={`${bouton} mt-3 self-start bg-brand-600 text-white aria-disabled:opacity-60`}
                 >
                   {utiliser.isPending && choisi === m.id ? "Dépose…" : "Utiliser ce modèle"}

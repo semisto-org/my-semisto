@@ -215,7 +215,7 @@ function Page({ donnees, projetId, titre, annoncer }: { donnees: CollineDuProjet
                 Cela fait un moment que la colline n'a pas été mise à jour.
               </p>
             )}
-            <Colline points={instantane ? depuisInstantane(instantane.points) : enPoints(suivies)} />
+            <Colline points={rang === 0 || !instantane ? enPoints(suivies) : depuisInstantane(instantane.points)} />
             <div className="flex flex-wrap items-center gap-3">
               {!lecture && (
                 <button ref={boutonMaj} type="button" onClick={() => setComposer(true)} className={boutonSecondaire}>
@@ -223,17 +223,17 @@ function Page({ donnees, projetId, titre, annoncer }: { donnees: CollineDuProjet
                 </button>
               )}
               <p className="m-0 min-w-0 flex-1 text-center text-xs text-loam-600" data-testid="hill-statut">
-                {dernier ? `Mis à jour ${ilYa(dernier.created_at)}` : "Pas encore de mise à jour"}
+                {instantane ? `Mis à jour ${ilYa(instantane.created_at)}` : "Pas encore de mise à jour"}
               </p>
               {instantanes.length > 0 && (
                 <div className="inline-flex items-center text-sm text-loam-700" data-testid="hill-pager-nav">
-                  <button type="button" aria-label="Mise à jour plus récente" disabled={rang === 0} onClick={() => setRang(rang - 1)} className={`inline-flex min-h-11 min-w-11 items-center justify-center disabled:opacity-40 ${focus}`}>
+                  <button type="button" aria-label="Mise à jour plus récente" aria-disabled={rang === 0 || undefined} onClick={() => rang > 0 && setRang(rang - 1)} className={`inline-flex min-h-11 min-w-11 items-center justify-center aria-disabled:opacity-40 ${focus}`}>
                     ‹
                   </button>
                   <span aria-live="polite">
                     {rang + 1}/{instantanes.length}
                   </span>
-                  <button type="button" aria-label="Mise à jour plus ancienne" disabled={rang >= instantanes.length - 1} onClick={() => setRang(rang + 1)} className={`inline-flex min-h-11 min-w-11 items-center justify-center disabled:opacity-40 ${focus}`}>
+                  <button type="button" aria-label="Mise à jour plus ancienne" aria-disabled={rang >= instantanes.length - 1 || undefined} onClick={() => rang < instantanes.length - 1 && setRang(rang + 1)} className={`inline-flex min-h-11 min-w-11 items-center justify-center aria-disabled:opacity-40 ${focus}`}>
                     ›
                   </button>
                 </div>
@@ -259,6 +259,8 @@ function Composeur({ donnees, projetId, onFini }: { donnees: CollineDuProjet; pr
   const editeur = useRef<EditeurHandle>(null);
   const enregistrer = useEnregistrerMiseAJour(projetId);
   const ids = "colline-maj";
+  const consigne = useRef<HTMLParagraphElement>(null);
+  useEffect(() => consigne.current?.focus(), []);
   const regler = (id: number, p: number) => setPositions((x) => ({ ...x, [id]: Math.min(100, Math.max(0, p)) }));
 
   const envoyer = () => {
@@ -281,7 +283,7 @@ function Composeur({ donnees, projetId, onFini }: { donnees: CollineDuProjet; pr
 
   return (
     <div className="flex flex-col gap-4" data-testid="hill-composer">
-      <p className="m-0 text-sm text-loam-700">Glisse les points sur la colline, ou règle chaque position avec le curseur.</p>
+      <p ref={consigne} tabIndex={-1} className="m-0 text-sm text-loam-700 focus:outline-none">Glisse les points sur la colline, ou règle chaque position avec le curseur.</p>
       <div className="touch-none select-none">
         <Colline points={suivies.map((l) => ({ id: l.id, position: positions[l.id] ?? l.position, label: l.title, couleur: l.couleur }))} onDeplacer={regler} />
       </div>

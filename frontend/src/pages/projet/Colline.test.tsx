@@ -151,6 +151,40 @@ describe("Hill Chart d'un projet", () => {
     expect(appels.some((a) => a.method === "POST")).toBe(false);
   });
 
+  it("la colline montre l'état courant des listes suivies, pas le dernier instantané", async () => {
+    stub();
+    renderPage();
+    await screen.findByTestId("hill-pager-nav");
+    expect(within(screen.getByRole("region", { name: "La colline" })).getAllByTestId("hill-dot")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Suivre la liste Été" }));
+    await waitFor(() => expect(within(screen.getByRole("region", { name: "La colline" })).getAllByTestId("hill-dot")).toHaveLength(2));
+    fireEvent.click(screen.getByRole("button", { name: "Ne plus suivre la liste Été" }));
+    await waitFor(() => expect(within(screen.getByRole("region", { name: "La colline" })).getAllByTestId("hill-dot")).toHaveLength(1));
+  });
+
+  it("le composeur prend le focus, et le pager garde le sien en bout de course", async () => {
+    stub();
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Mettre à jour" }));
+    await screen.findByTestId("hill-composer");
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body));
+    expect(screen.getByTestId("hill-composer").contains(document.activeElement)).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
+    const plusAncienne = await screen.findByRole("button", { name: "Mise à jour plus ancienne" });
+    const plusRecente = screen.getByRole("button", { name: "Mise à jour plus récente" });
+    expect(plusRecente).toHaveAttribute("aria-disabled", "true");
+    expect(plusRecente).not.toBeDisabled();
+    plusAncienne.focus();
+    fireEvent.click(plusAncienne);
+    expect(screen.getByTestId("hill-pager-nav")).toHaveTextContent("2/2");
+    expect(plusAncienne).toHaveAttribute("aria-disabled", "true");
+    expect(plusAncienne).not.toBeDisabled();
+    expect(document.activeElement).toBe(plusAncienne);
+    fireEvent.click(plusAncienne);
+    expect(screen.getByTestId("hill-pager-nav")).toHaveTextContent("2/2");
+    expect(screen.getByTestId("hill-statut")).toHaveTextContent("Mis à jour");
+  });
+
   it("suit et ne suit plus une liste", async () => {
     const appels = stub();
     renderPage();
@@ -212,7 +246,7 @@ describe("Utiliser un modèle de liste", () => {
     expect(await screen.findByText("7 tâches")).toBeInTheDocument();
     expect(screen.getByText("J-7")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Date d'ancrage"), { target: { value: "2027-03-15" } });
-    fireEvent.click(screen.getByRole("button", { name: "Utiliser le modèle Plantation" }));
+    fireEvent.click(screen.getByRole("button", { name: "Utiliser ce modèle : Plantation" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/taches"));
     const envoi = appels.find((a) => a.url.endsWith("/template_copies"))!;
     expect(envoi.body).toEqual({ template_id: 5, anchor: "2027-03-15" });
@@ -223,13 +257,13 @@ describe("Utiliser un modèle de liste", () => {
     stub({ modeles: { ...MODELES, todolist_templates: [] } });
     renderPage("/projets/7/taches/modeles");
     expect(await screen.findByTestId("template-copy-blank")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Créer un modèle/ })).toHaveAttribute("href", "/hub_settings/todolist_templates");
+    expect(screen.getByRole("link", { name: /Créer un modèle/ })).toHaveAttribute("href", "/hub_settings/todolist_templates?hub=2");
   });
 
   it("en lecture seule : rien à déposer", async () => {
     stub({ modeles: { ...MODELES, read_only: true } });
     renderPage("/projets/7/taches/modeles");
     expect(await screen.findByText("Tu lis ce projet sans pouvoir y écrire.")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Utiliser le modèle/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Utiliser ce modèle/ })).toBeNull();
   });
 });
