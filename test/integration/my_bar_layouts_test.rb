@@ -55,7 +55,7 @@ class MyBarLayoutsTest < ActionDispatch::IntegrationTest
   # v1 encore servi : la barre est celle des écrans Rails.
   # Réseau : la table des hubs et la liste des savoirs de Nova sont en React ;
   # l'édition d'un savoir global reste un écran v1 (voir `ecran_v1`).
-  ECRANS_V1 = { "administratio" => "/administratio/overview", "contacto" => "/contacto/contacts" }.freeze
+  ECRANS_V1 = { "administratio" => "/administratio/cash", "contacto" => "/contacto/contacts" }.freeze
 
   def ecran_v1(key)
     return edit_network_nova_skill_path(NovaSkill.create!(hub: nil, title: "Savoir de sonde", body: "<p>Un savoir.</p>")) if key == "network"

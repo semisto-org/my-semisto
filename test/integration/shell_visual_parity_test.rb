@@ -175,7 +175,7 @@ class ShellVisualParityTest < ActionDispatch::IntegrationTest
     COQUILLES_PROPRES.each do |key|
       # La racine d'Administratif mène à l'accueil React (v2) ; la barre se lit
       # sur un écran v1 encore servi.
-      atteindre key == "administratio" ? "/administratio/overview" : Interface.path(key)
+      atteindre key == "administratio" ? "/administratio/cash" : Interface.path(key)
       assert response.successful?, key
       assert_select "[data-testid=administratio-barre] [aria-current=page]", minimum: 1
       assert_select "[data-testid=perma-toolbar]", 0

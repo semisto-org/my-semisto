@@ -27,6 +27,8 @@ class EmptyStateRegistryTest < ActionDispatch::IntegrationTest
   #   plan        — son état « sans fond de plan » est une zone de DÉPÔT de
   #                 fichier, une affordance d'upload, pas un état vide (hors
   #                 périmètre de l'issue #582) ;
+  #   questionnaire : Check-ins, outil caché : son adresse v1 redirige vers le
+  #                 projet en React (décision 2026-12-04) ;
   #   external_link / reporting — pas d'écran de recording racine ;
   #   schedule    — son écran racine n'est JAMAIS vide au sens du DOM, et c'est
   #                 une décision mesurée, pas un oubli. Depuis #590 (§12) la vue
@@ -46,7 +48,6 @@ class EmptyStateRegistryTest < ActionDispatch::IntegrationTest
     "message_board"    => "tableau de messages sans message",
     "todoset"          => "to-dos sans liste",
     "vault"            => "docs et fichiers sans document",
-    "questionnaire"    => "check-ins sans question",
     "inbox"            => "transferts d'e-mails sans e-mail",
     "campfire"         => "chat sans message",
     "palette"          => "palette sans plante",

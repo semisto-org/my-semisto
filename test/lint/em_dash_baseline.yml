@@ -128,8 +128,6 @@ app/views/administratio/mileage_claims/edit.html.erb: 2
 app/views/administratio/mileage_claims/index.html.erb: 3
 app/views/administratio/mileage_claims/pay.html.erb: 1
 app/views/administratio/mileage_claims/show.html.erb: 2
-app/views/administratio/overview/_outstanding.html.erb: 1
-app/views/administratio/overview/show.html.erb: 3
 app/views/administratio/peppol_invoices/index.html.erb: 4
 app/views/administratio/products/_rangee.html.erb: 1
 app/views/administratio/products/edit.html.erb: 1
