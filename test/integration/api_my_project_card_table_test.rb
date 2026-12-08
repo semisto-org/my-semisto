@@ -106,7 +106,7 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
     # Triage ne se replie pas.
     write :post, "/api/v1/my/projects/#{@project.id}/card_columns/#{triage.id}/collapse"
     assert_response :forbidden
-    assert_equal "column_locked", JSON.parse(response.body)["code"]
+    assert_equal "column_locked", JSON.parse(response.body).dig("error", "code")
   end
 
   test "the column page lists cards with their author and the thread" do
