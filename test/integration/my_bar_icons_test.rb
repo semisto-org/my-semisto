@@ -61,7 +61,7 @@ class MyBarIconsTest < ActionDispatch::IntegrationTest
 
   test "« Brouillons » n'est plus une icône de la barre, mais reste dans le menu avatar" do
     assert_select "[data-testid=my-bar-link-drafts]", 0
-    assert_select "details a[href=?]", drafts_path, text: /#{I18n.t("my_bar.my_drafts")}/, count: 1
+    assert_select "details a[href=?]", "/app/brouillons", text: /#{I18n.t("my_bar.my_drafts")}/, count: 1
   end
 
   # #771 — le bouton Pings passe le même examen que les autres. Depuis le

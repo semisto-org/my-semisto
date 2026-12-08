@@ -15,6 +15,8 @@ export type MonBrouillon = {
   scheduled: boolean;
   updated_at: string;
   shared: boolean;
+  // L'adresse de relecture (page React), seulement une fois le lien demandé.
+  share_url: string | null;
   destination: { project_id: number | null; project: string | null; place: string } | null;
   // true : le composeur v2 de son genre le rouvre ; sinon l'éditeur v1.
   v2: boolean;
@@ -31,7 +33,7 @@ export function useMesBrouillons() {
   });
 }
 
-function useGeste<V>(appel: (v: V) => Promise<unknown>) {
+function useGeste<V, R = unknown>(appel: (v: V) => Promise<R>) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: appel,
@@ -53,4 +55,32 @@ export function useDeprogrammerBrouillon() {
 // Refus : needs_destination, destination_gone, 404 quand le brouillon a disparu.
 export function usePublierBrouillon() {
   return useGeste((b: { id: number; hubId: number }) => api(`/drafts/${b.id}/publish`, { method: "POST", hubId: b.hubId }));
+}
+
+// Donner à relire : le jeton naît sur ce geste, le même lien est redonné ensuite.
+export function usePartagerBrouillon() {
+  return useGeste((b: { id: number; hubId: number }) =>
+    api<{ url: string }>(`/drafts/${b.id}/share`, { method: "POST", hubId: b.hubId }),
+  );
+}
+
+// Un brouillon donné à relire, lu par son jeton (lecture seule). 404 : jeton
+// inconnu ou projet de destination que je ne vois pas, sans distinction.
+export type BrouillonPartage = {
+  id: number;
+  kind: "message" | "document";
+  title: string | null;
+  body_html: string;
+  author: string;
+  destination: { id: number; title: string; project_id: number; project: string };
+  updated_at: string;
+};
+
+export function useBrouillonPartage(jeton: string, hubId: number | null) {
+  return useQuery({
+    queryKey: ["brouillon-partage", jeton, hubId],
+    retry: false,
+    queryFn: ({ signal }) =>
+      api<{ draft: BrouillonPartage }>(`/drafts/shared/${encodeURIComponent(jeton)}`, { signal, hubId }).then((r) => r.draft),
+  });
 }
