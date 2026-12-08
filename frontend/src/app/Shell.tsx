@@ -61,6 +61,8 @@ const PERSONNELLES: Entry[] = [
   { label: "Signets", icon: "signets", to: "/bookmarks" },
   { label: "Mes brouillons", icon: "brouillons", to: "/brouillons" },
   { label: "Mon activité", icon: "activite", to: "/my/activity" },
+  // Le fil du hub (v1 : « Activité » de la barre) : tout ce qui bouge dans les projets lisibles.
+  { label: "Activité du hub", icon: "activite", to: "/activity" },
   // « Mes boosts » : ceux qu'on m'a donnés (en v1, le menu « Mon compte »).
   { label: "Mes boosts", icon: "boosts", to: "/boosts" },
 ];

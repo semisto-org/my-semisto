@@ -40,7 +40,7 @@ class MesBrouillons
       id: draft.id, kind: draft.kind, title: draft.title.presence, hub_id: draft.hub_id,
       extrait: draft.body.to_plain_text.to_s.squish.truncate(EXTRAIT_MAX).presence,
       publish_at: draft.publish_at&.iso8601, scheduled: draft.scheduled?, updated_at: draft.updated_at&.iso8601,
-      shared: draft.shared?,
+      shared: draft.shared?, share_url: draft.share_path,
       destination: cible && { project_id: projet&.id, project: projet&.name, place: cible.title },
       v2: v2 ? true : false,
       url: v2 ? url_v2(draft, projet, cible) : "/ouvrir/brouillon/#{draft.id}"

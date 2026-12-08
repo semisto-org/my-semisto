@@ -211,7 +211,7 @@ class MyBarLayoutsTest < ActionDispatch::IntegrationTest
     sign_in_partout
     ouvrir_lentille "planto"
 
-    assert_select "details a[href=?]", drafts_path
+    assert_select "details a[href=?]", "/app/brouillons"
     assert_select "[data-testid=tray-toggle-tasks]" do |elements|
       # « Mes tâches » est un lien vers la popup, pas un `<details>` : son href
       # doit rester la route globale.

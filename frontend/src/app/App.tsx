@@ -79,6 +79,7 @@ import { ExperienceFormateurs as AcademyExperienceFormateurs } from "../pages/ac
 import { ExperienceRepartition as AcademyExperienceRepartition } from "../pages/academy/ExperienceRepartition";
 import { CongesScolaires } from "../pages/CongesScolaires";
 import { MesHeures } from "../pages/MesHeures";
+import { ActiviteDuHub } from "../pages/ActiviteDuHub";
 import { ActiviteDeLaPersonne, MonActivite } from "../pages/MonActivite";
 import { TachesDeLaPersonne } from "../pages/TachesDeLaPersonne";
 import { Signets } from "../pages/Signets";
@@ -128,6 +129,7 @@ import { MarketplaceOrders } from "../pages/marketplace/MarketplaceOrders";
 import { Messagerie } from "../pages/messagerie/Messagerie";
 import { MesNotes } from "../pages/MesNotes";
 import { MesTaches } from "../pages/MesTaches";
+import { BrouillonPartage } from "../pages/BrouillonPartage";
 import { MesBrouillons } from "../pages/MesBrouillons";
 import { PourToi } from "../pages/PourToi";
 import { NouveauProjet } from "../pages/NouveauProjet";
@@ -152,6 +154,10 @@ import { Message as MessageDuProjet } from "../pages/projet/Message";
 import { ModifierMessage, NouveauMessage } from "../pages/projet/MessageEcrire";
 import { TodoDetail } from "../pages/projet/TodoDetail";
 import { TodolistPage } from "../pages/projet/TodolistPage";
+import { TableauDeCartes } from "../pages/projet/TableauDeCartes";
+import { CarteEcrire } from "../pages/projet/CarteEcrire";
+import { ColonneDeCartes } from "../pages/projet/ColonneDeCartes";
+import { Carte as CarteDuProjet } from "../pages/projet/Carte";
 import { NewRetrospective, Retrospectives } from "../pages/projet/Retrospectives";
 import { Retrospective } from "../pages/projet/Retrospective";
 import { Recherche } from "../pages/Recherche";
@@ -166,6 +172,7 @@ import { MissionMembre } from "../pages/membre/MissionMembre";
 import { Missions } from "../pages/membre/Missions";
 import { ParcoursHero } from "../pages/membre/ParcoursHero";
 import { MonAdhesion } from "../pages/membre/MonAdhesion";
+import { AssembleeMembre } from "../pages/membre/AssembleeMembre";
 import { MonHerbier } from "../pages/membre/MonHerbier";
 import { MemberActivities } from "../pages/membre/MemberActivities";
 import { MemberActivity } from "../pages/membre/MemberActivity";
@@ -238,6 +245,10 @@ export const routes = [
       { path: "projets/:id/messages/:messageId/modifier", element: <ModifierMessage /> },
       { path: "projets/:id/todos/:todoId", element: <TodoDetail /> },
       { path: "projets/:id/todolists/:todolistId", element: <TodolistPage /> },
+      { path: "projets/:id/tableaux/:tableId", element: <TableauDeCartes /> },
+      { path: "projets/:id/tableaux/:tableId/cartes/nouvelle", element: <CarteEcrire /> },
+      { path: "projets/:id/colonnes/:colonneId", element: <ColonneDeCartes /> },
+      { path: "projets/:id/cartes/:carteId", element: <CarteDuProjet /> },
       { path: "projets/:id/retrospectives", element: <Retrospectives /> },
       { path: "projets/:id/retrospectives/new", element: <NewRetrospective /> },
       { path: "projets/:id/retrospectives/:retroId", element: <Retrospective /> },
@@ -257,6 +268,7 @@ export const routes = [
       { path: "projets/:id/reporting", element: <ReportingDuProjet /> },
       { path: "notifications", element: <PourToi /> },
       { path: "my/timesheets", element: <MesHeures /> },
+      { path: "activity", element: <ActiviteDuHub /> },
       { path: "my/activity", element: <MonActivite /> },
       { path: "people/:id/activity", element: <ActiviteDeLaPersonne /> },
       { path: "people/:id/tasks", element: <TachesDeLaPersonne /> },
@@ -271,6 +283,7 @@ export const routes = [
       { path: "everything/:screen", element: <ToutEcran /> },
       { path: "boosts", element: <MesBoosts /> },
       { path: "brouillons", element: <MesBrouillons /> },
+      { path: "brouillons/partage/:jeton", element: <BrouillonPartage /> },
       { path: "account", element: <CompteProfil /> },
       { path: "account/password", element: <CompteMotDePasse /> },
       { path: "account/language", element: <CompteLangue /> },
@@ -299,6 +312,7 @@ export const routes = [
       { path: "member/directory", element: <Annuaire />, children: [{ path: ":id", element: <FicheMembre /> }] },
       { path: "member/profile", element: <MonProfil /> },
       { path: "member/membership", element: <MonAdhesion /> },
+      { path: "member/assemblies/:id", element: <AssembleeMembre /> },
       { path: "member/card", element: <MaCarte /> },
       { path: "semos", element: <MesSemos /> },
       { path: "semos/send", element: <SendSemos /> },

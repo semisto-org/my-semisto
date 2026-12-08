@@ -158,7 +158,7 @@ describe("Mon adhésion (Espace Membre v2)", () => {
     renderPage("/member/membership");
     expect(await screen.findByTestId("effectif-since")).toHaveTextContent("1 août 2026");
     expect(screen.queryByRole("button", { name: "Devenir membre effectif" })).toBeNull();
-    expect(screen.getByRole("link", { name: /12 septembre 2026 · AG d'automne/ })).toHaveAttribute("href", "/my/assemblies/3");
+    expect(screen.getByRole("link", { name: /12 septembre 2026 · AG d'automne/ })).toHaveAttribute("href", "/member/assemblies/3");
     cleanup();
     stub({ ...BASE, can_request: false });
     renderPage("/member/membership");
