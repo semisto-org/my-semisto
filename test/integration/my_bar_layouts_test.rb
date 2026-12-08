@@ -53,16 +53,21 @@ class MyBarLayoutsTest < ActionDispatch::IntegrationTest
   # atterrissent sur leur premier écran : /conceptio → /conceptio/designs).
   # Une lentille dont la racine mène à l'app React (v2) se mesure sur un écran
   # v1 encore servi : la barre est celle des écrans Rails.
-  # Réseau : la table des hubs est en React ; les savoirs de Nova du réseau
-  # restent un écran v1.
-  ECRANS_V1 = { "administratio" => "/administratio/overview", "contacto" => "/contacto/contacts",
-                "network" => "/network/nova_skills" }.freeze
+  # Réseau : la table des hubs et la liste des savoirs de Nova sont en React ;
+  # l'édition d'un savoir global reste un écran v1 (voir `ecran_v1`).
+  ECRANS_V1 = { "administratio" => "/administratio/overview", "contacto" => "/contacto/contacts" }.freeze
+
+  def ecran_v1(key)
+    return edit_network_nova_skill_path(NovaSkill.create!(hub: nil, title: "Savoir de sonde", body: "<p>Un savoir.</p>")) if key == "network"
+
+    ECRANS_V1.fetch(key) { Interface.path(key) }
+  end
   # Une lentille entièrement en v2 (`Interface::SPA_SHELLS`, Finances depuis F8)
   # n'a plus d'écran Rails : la My Bar y est celle de l'app React.
   LENTILLES_RAILS = (Interface::SHELLS - Interface::SPA_SHELLS).freeze
 
   def ouvrir_lentille(key)
-    get ECRANS_V1.fetch(key) { Interface.path(key) }
+    get ecran_v1(key)
     follow_redirect! while response.redirect?
     assert_response :success, "#{key} : écran racine inatteignable"
     return if key == "projecto"

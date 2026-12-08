@@ -68,16 +68,13 @@ class NetworkNovaSkillsTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
-  test "un jeton Bearer lit les savoirs du réseau mais n'y écrit jamais : 403 screen_only" do
+  test "un jeton Bearer ne lit ni n'écrit les savoirs du réseau : 403 screen_only" do
     global = NovaSkill.create!(hub: nil, title: "Comment fonctionne Terranova", body: "<p>Un savoir.</p>")
     repo = NovaSkillRepo.create!(hub: nil, repo_url: "https://github.com/semisto/nova-skills")
     auth = jeton
 
-    get "/api/v1/network/nova_skills", headers: auth
-    assert_response :success
-    assert_equal [ global.id ], corps.dig("network_nova", "skills").map { |s| s["id"] }
-
     ecritures = [
+      -> { get "/api/v1/network/nova_skills", headers: auth },
       -> { post "/api/v1/network/nova_skills", params: { nova_skill: { title: "Par jeton", body: "<p>x</p>" } }, headers: auth },
       -> { patch "/api/v1/network/nova_skills/#{global.id}", params: { nova_skill: { title: "Par jeton" } }, headers: auth },
       -> { delete "/api/v1/network/nova_skills/#{global.id}", headers: auth },
@@ -277,5 +274,41 @@ class NetworkNovaSkillsTest < ActionDispatch::IntegrationTest
     get network_root_path
     assert_redirected_to "/app/network/hubs"
     assert_includes File.read(Rails.root.join("frontend/src/pages/network/Reseau.tsx")), %(to="/network/nova")
+  end
+
+  # --- Dépôts : adresse GitHub exigée, un dépôt une fois ; corps assaini -----
+
+  test "un dépôt exige une adresse GitHub : 422 avec la raison, rien n'est écrit" do
+    connecter_superadmin
+    assert_no_difference "NovaSkillRepo.count" do
+      [ "https://exemple.org/semisto/nova", "http://github.com/semisto/nova", "https://github.com/semisto", "https://github.com/a/b/c", "javascript:alert(1)" ].each do |url|
+        post "/api/v1/network/nova_skill_repos", params: { nova_skill_repo: { repo_url: url } }, headers: ecran, as: :json
+        assert_response :unprocessable_content, url
+        assert_equal "invalid", corps.dig("error", "code")
+        assert_match(/adresse GitHub/, corps.dig("error", "messages").join(" "))
+      end
+    end
+    post "/api/v1/network/nova_skill_repos", params: { nova_skill_repo: { repo_url: "https://github.com/semisto/nova/" } }, headers: ecran, as: :json
+    assert_response :created
+  end
+
+  test "le même dépôt ne s'enregistre pas deux fois : « Ce dépôt est déjà enregistré. »" do
+    connecter_superadmin
+    NovaSkillRepo.create!(hub: nil, repo_url: "https://github.com/semisto/nova-skills")
+    assert_no_difference "NovaSkillRepo.count" do
+      post "/api/v1/network/nova_skill_repos", params: { nova_skill_repo: { repo_url: "https://github.com/Semisto/nova-skills/" } }, headers: ecran, as: :json
+    end
+    assert_response :unprocessable_content
+    assert_equal [ "Ce dépôt est déjà enregistré." ], corps.dig("error", "messages")
+  end
+
+  test "le corps d'un savoir sort assaini : pas de script, pas de gestionnaire d'événement" do
+    connecter_superadmin
+    NovaSkill.create!(hub: nil, title: "Savoir piégé", body: %(<div>Bonjour<script>alert(1)</script><a href="javascript:alert(2)" onclick="x()">lien</a></div>))
+    get "/api/v1/network/nova_skills", headers: ecran
+    assert_response :success
+    html = corps.dig("network_nova", "skills").first["body_html"]
+    assert_includes html, "Bonjour"
+    assert_no_match(/<script|onclick|javascript:/i, html)
   end
 end

@@ -10,15 +10,17 @@ module Api
       #   PATCH  /network/nova_skills/:id  → le modifie (titre, usage, actif, corps)
       #   DELETE /network/nova_skills/:id  → le retire de tous les hubs
       #
-      # Les écritures sont des gestes d'ÉCRAN (`require_screen!`) : ce qu'on écrit
-      # ici part dans chaque conversation de Nova, dans tous les hubs ; aucun jeton
-      # ne le fait (la v1 le disait déjà : « écran et pas API »).
+      # Tout est un geste d'ÉCRAN (`require_screen!`), la lecture comprise : ce qu'on
+      # écrit ici part dans chaque conversation de Nova, dans tous les hubs ; aucun
+      # jeton ne le lit ni ne l'écrit (la v1 le disait déjà : « écran et pas API »).
       #
       # L'isolation tient dans les deux sens, comme en v1 : `hub_id` et `kind`
       # sont forcés (jamais lus des paramètres), et tout se cherche dans les
       # lignes globales, si bien qu'un savoir de hub est un 404 ici.
       class NovaSkillsController < BaseController
-        before_action :require_screen!, except: :index
+        # Lire aussi est un geste d'écran : ce que le réseau dit à Nova (corps des
+        # savoirs, dépôts) ne sort pas par un jeton.
+        before_action :require_screen!
         before_action :set_skill, only: %i[update destroy]
 
         def index
@@ -66,7 +68,7 @@ module Api
             usage: skill.usage.presence,
             enabled: skill.enabled,
             updated_on: skill.updated_at.to_date.iso8601,
-            body_html: body ? body.to_html : "",
+            body_html: body ? ActionController::Base.helpers.sanitize(body.to_html) : "",
             # Une pièce jointe dans le corps : l'écran de l'app ne sait pas la
             # garder, il renvoie alors à l'édition de l'ancienne interface.
             v1_edit_url: body && body.attachables.any? ? "/network/nova_skills/#{skill.id}/edit" : nil

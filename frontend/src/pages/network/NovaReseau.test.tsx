@@ -165,6 +165,32 @@ describe("Les savoirs de Nova du réseau", () => {
     ]);
   });
 
+  it("un dépôt refusé par le serveur : la raison du refus est dite, pas le repli", async () => {
+    for (const json of [
+      { error: { code: "invalid", messages: ["Ce dépôt est déjà enregistré."] } },
+      { error: { code: "repo_already_registered", message: "Ce dépôt est déjà enregistré." } },
+    ]) {
+      stub({ ecrire: { status: 422, json } });
+      renderPage();
+      const url = await screen.findByLabelText("Adresse du dépôt");
+      fireEvent.change(url, { target: { value: "https://github.com/semisto/nova-skills" } });
+      fireEvent.click(within(screen.getByRole("form", { name: "Ajouter un dépôt global" })).getByRole("button", { name: "Ajouter" }));
+      await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Ce dépôt est déjà enregistré."));
+      cleanup();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("une adresse qui n'est pas celle d'un dépôt GitHub est refusée avant l'envoi", async () => {
+    const appels = stub({ ecrire: { status: 201, json: { nova_skill_repo: { id: 6 } } } });
+    renderPage();
+    const url = await screen.findByLabelText("Adresse du dépôt");
+    fireEvent.change(url, { target: { value: "https://exemple.org/semisto/nova" } });
+    fireEvent.click(within(screen.getByRole("form", { name: "Ajouter un dépôt global" })).getByRole("button", { name: "Ajouter" }));
+    await waitFor(() => expect(url.getAttribute("aria-invalid")).toBe("true"));
+    expect(appels).toHaveLength(0);
+  });
+
   it("à qui n'est pas superadmin, la page le dit, sans « Réessayer » ; un échec garde « Réessayer »", async () => {
     stub({ lire: { status: 403, json: { error: { code: "forbidden" } } } });
     renderPage();

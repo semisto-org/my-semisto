@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Link } from "react-router";
 import { ApiError } from "../../api/client";
 import {
   useAjouterDepotReseau,
@@ -50,9 +51,9 @@ export function NovaReseau() {
         <nav aria-label="Fil d'Ariane" className="text-sm text-loam-600">
           <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
             <li className="flex items-center gap-x-2">
-              <a href="/network/hubs" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+              <Link to="/network/hubs" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
                 Réseau des hubs
-              </a>
+              </Link>
               <span aria-hidden="true">›</span>
             </li>
             <li>
@@ -303,7 +304,8 @@ function Depots({ d, annoncer }: { d: Donnees; annoncer: Annoncer }) {
   const soumettre = (e: FormEvent) => {
     e.preventDefault();
     if (ajouter.isPending) return;
-    if (!/^https:\/\/\S+$/.test(url.trim())) return refus.poser("Indique l'adresse https du dépôt.", "network-nova-repo-url");
+    if (!/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/?$/.test(url.trim()))
+      return refus.poser("Indique l'adresse GitHub du dépôt, sous la forme https://github.com/organisation/depot.", "network-nova-repo-url");
     refus.poser(null);
     ajouter.mutate(
       { repo_url: url.trim(), access_token: jeton },

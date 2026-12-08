@@ -64,14 +64,23 @@ class BuilderNovaTest < ActionDispatch::IntegrationTest
     @user.update!(superadmin: true)
     connecter!
 
+    # La liste vit dans l'app (/app/network/nova) : la v1 y renvoie, et c'est
+    # l'API de l'écran qui sert le savoir de ton.
     get network_nova_skills_path
+    assert_redirected_to "/app/network/nova"
+    get "/api/v1/network/nova_skills", headers: { "Origin" => "http://www.example.com" }
+    assert_response :success
+    assert_includes response.body, NovaBuilderVoice::SKILL_TITLE
+
+    # L'édition reste en v1 : le formulaire porte le savoir de ton.
+    get edit_network_nova_skill_path(skill)
     assert_response :success
     assert_includes response.body, NovaBuilderVoice::SKILL_TITLE
 
     patch network_nova_skill_path(skill), params: { nova_skill: {
       title: NovaBuilderVoice::SKILL_TITLE, usage: skill.usage, enabled: "1",
       body: "<div>Parle comme une jardinière pressée.</div>" } }
-    assert_redirected_to network_nova_skills_path
+    assert_redirected_to "/app/network/nova"
     assert_includes NovaBuilderVoice.prompt, "jardinière pressée"
   end
 end
