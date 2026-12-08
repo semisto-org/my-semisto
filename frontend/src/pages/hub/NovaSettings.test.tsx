@@ -124,7 +124,7 @@ describe("Réglages du hub : Nova", () => {
     const url = screen.getByLabelText("Adresse du dépôt");
     await waitFor(() => expect(url).toHaveFocus());
     expect(url).toHaveAttribute("aria-invalid", "true");
-    expect(url).toHaveAccessibleDescription("Indique l'adresse https du dépôt.");
+    expect(url).toHaveAccessibleDescription("Indique l'adresse GitHub du dépôt, sous la forme https://github.com/organisation/depot.");
     expect(screen.queryByTestId("settings-refusal")).toBeNull();
     expect(writes(calls)).toHaveLength(0);
     fireEvent.change(screen.getByLabelText("Adresse du dépôt"), { target: { value: "https://github.com/exemple/savoirs" } });
@@ -134,6 +134,24 @@ describe("Réglages du hub : Nova", () => {
     expect(writes(calls)).toEqual([
       { url: "/api/v1/hub_settings/nova_skill_repos", method: "POST", body: { nova_skill_repo: { repo_url: "https://github.com/exemple/savoirs", access_token: "jeton-essai" } } },
     ]);
+  });
+
+  it("une adresse hors GitHub est refusée sans appel ; un 422 du serveur se lit sur le champ", async () => {
+    const { calls } = stub({
+      responses: { "POST /api/v1/hub_settings/nova_skill_repos": [{ error: { code: "repo_already_registered", message: "Ce dépôt est déjà enregistré." } }, 422] },
+    });
+    renderPage("/hub/settings/nova");
+    const url = await screen.findByLabelText("Adresse du dépôt");
+    fireEvent.change(url, { target: { value: "https://exemple.org/semisto/nova" } });
+    fireEvent.click(screen.getByTestId("repo-add"));
+    await waitFor(() => expect(url).toHaveAttribute("aria-invalid", "true"));
+    expect(writes(calls)).toHaveLength(0);
+
+    fireEvent.change(url, { target: { value: "https://github.com/exemple/savoirs" } });
+    fireEvent.click(screen.getByTestId("repo-add"));
+    await waitFor(() => expect(url).toHaveAccessibleDescription("Ce dépôt est déjà enregistré."));
+    expect(url).toHaveAttribute("aria-invalid", "true");
+    expect(url).toHaveFocus();
   });
 
   it("retirer un dépôt : la ligne disparaît, le retrait est annoncé et le focus va à « Dépôts de savoirs »", async () => {

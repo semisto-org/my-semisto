@@ -84,7 +84,7 @@ describe("Le réseau des hubs", () => {
     expect(within(ligne).getByTestId("stat-storage").textContent).toBe("5 Mo");
     expect(screen.getByTestId("github-state").textContent).toBe("GitHub : non configuré");
     expect(screen.getByTestId("github-repo").textContent).toBe("semisto-org/exemple");
-    expect(screen.getByRole("link", { name: "Savoirs de Nova" }).getAttribute("href")).toBe("/network/nova_skills");
+    expect(screen.getByRole("link", { name: "Savoirs de Nova" }).getAttribute("href")).toBe("/network/nova");
     expect(screen.getByRole("link", { name: "Prendre l'identité d'un utilisateur" }).getAttribute("href")).toBe("/network/impersonations");
     expect(screen.getByRole("link", { name: "Nouveau hub" }).getAttribute("href")).toBe("/network/hubs/new");
     // La table défile seule sur un téléphone : sa région se nomme et prend le focus clavier.

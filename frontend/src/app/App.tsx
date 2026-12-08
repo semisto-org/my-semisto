@@ -193,6 +193,7 @@ import { SemosCharter } from "../pages/semos/SemosCharter";
 import { SemosGuide, SemosGuideChapter } from "../pages/semos/SemosGuide";
 import { SemosOutlet } from "../pages/semos/SemosOutlet";
 import { NouvelleDuMois } from "../pages/membre/NouvelleDuMois";
+import { NovaReseau } from "../pages/network/NovaReseau";
 import { PrisesIdentite } from "../pages/network/PrisesIdentite";
 import { FicheHub, NouveauHubPage, ReseauHubs } from "../pages/network/Reseau";
 import { Sondage } from "../pages/outils/Sondage";
@@ -304,6 +305,7 @@ export const routes = [
       { path: "playbook/chapitres/:id", element: <PlaybookChapitre /> },
       { path: "playbook/pages/:id", element: <PlaybookPage /> },
       { path: "playbook/pages/:id/historique", element: <PlaybookHistorique /> },
+      { path: "network/nova", element: <NovaReseau /> },
       { path: "playbook/corbeille", element: <PlaybookCorbeille /> },
       { path: "playbook/chapitres/nouveau", element: <PlaybookChapitreNouveau /> },
       { path: "playbook/chapitres/:id/modifier", element: <PlaybookChapitreModifier /> },

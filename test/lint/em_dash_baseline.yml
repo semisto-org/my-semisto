@@ -503,8 +503,6 @@ app/views/my_timesheets/tray.html.erb: 3
 app/views/needle_updates/create.turbo_stream.erb: 1
 app/views/network/nova_skills/_form.html.erb: 3
 app/views/network/nova_skills/edit.html.erb: 1
-app/views/network/nova_skills/index.html.erb: 3
-app/views/network/nova_skills/new.html.erb: 1
 app/views/notes/_pad.html.erb: 3
 app/views/notes/_pad_toolbar.html.erb: 7
 app/views/notes/show.html.erb: 1

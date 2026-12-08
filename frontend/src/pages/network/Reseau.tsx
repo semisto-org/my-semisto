@@ -103,9 +103,9 @@ export function ReseauHubs() {
       ) : d ? (
         <>
           <p className="m-0 flex flex-wrap gap-x-6 gap-y-1">
-            <a href="/network/nova_skills" className={`inline-flex min-h-11 items-center ${lien}`} data-testid="network-nova-skills-link">
+            <Link to="/network/nova" className={`inline-flex min-h-11 items-center ${lien}`} data-testid="network-nova-skills-link">
               Savoirs de Nova
-            </a>
+            </Link>
             <Link to="/network/impersonations" className={`inline-flex min-h-11 items-center ${lien}`} data-testid="network-impersonations-link">
               Prendre l'identité d'un utilisateur
             </Link>

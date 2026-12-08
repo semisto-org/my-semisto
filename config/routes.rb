@@ -2405,10 +2405,9 @@ end
     # de hub, mais aucune route de l'application ne permettait d'y écrire : la
     # seule façon de créer une ligne globale était la console. C'est ici que le
     # trou se bouche, dans la zone superadmin — la garde vient d'InterfaceController.
-    resources :nova_skills, except: %i[show]
-    # Les dépôts GitHub globaux vivent sur LA MÊME PAGE (`network/nova_skills#index`) :
-    # deux écrans pour deux tables de configuration du même sujet seraient du bruit.
-    resources :nova_skill_repos, only: %i[create destroy]
+    # v2 : liste, ajout et dépôts dans l'app (`/app/network/nova`) ; l'édition
+    # v1 reste pour un corps qui porte une pièce jointe.
+    resources :nova_skills, only: %i[index new edit update destroy]
   end
 
   # ── LE SERVEUR MCP (Claude & co.) ─────────────────────────────────────────
@@ -3337,6 +3336,12 @@ end
       # ISC-237/238 — API réseau superadmin : cross-hub, scope `network` requis, hors
       # isolation par hub. CRUD hubs + stats agrégées (jamais le contenu, ISC-241).
       resources :hubs, only: %i[index show create update destroy], module: :network
+      # ISC-621 : les savoirs et dépôts GLOBAUX de Nova (`/app/network/nova`),
+      # superadmin ; les écritures sont des gestes d'écran.
+      scope "network", module: :network, as: :network do
+        resources :nova_skills, only: %i[index create update destroy]
+        resources :nova_skill_repos, only: %i[create destroy]
+      end
       # v2 : « Prendre l'identité d'un utilisateur » dans l'app (v1 /network/impersonations) :
       # le journal, la recherche et le démarrage, superadmin + scope `network`.
       namespace :network do

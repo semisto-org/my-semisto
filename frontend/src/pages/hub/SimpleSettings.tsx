@@ -22,11 +22,12 @@ const HOURLY_RATE_MAX_CENTS = 100_000;
 // Agenda. Chaque écran lit GET /my/hub/settings/simple et écrit par la route
 // `/hub_settings/…` que la v1 appelle. Admins du hub.
 
-// Le message du modèle (422 `invalid` avec `messages`), sinon le repli.
+// Le message du modèle (422 `invalid` avec `messages`, ou un `message` seul), sinon le repli.
 export function errorReason(error: unknown, fallback: string) {
   if (error instanceof ApiError) {
-    const m = (error.details as { error?: { messages?: string[] } }).error?.messages;
-    if (m && m.length > 0) return m.join(" ");
+    const e = (error.details as { error?: { messages?: string[]; message?: string } }).error;
+    if (e?.messages && e.messages.length > 0) return e.messages.join(" ");
+    if (typeof e?.message === "string" && e.message.length > 0) return e.message;
   }
   return fallback;
 }
