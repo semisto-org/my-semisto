@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../api/client";
-import { useSaveMyNote, type MeetingPage } from "../../api/meetings";
+import { useImportWord, useSaveMyNote, type MeetingPage, type WordMode } from "../../api/meetings";
 import { RichText } from "../../components/RichText";
 import { useAlertText } from "../../lib/announce";
 import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
@@ -65,6 +65,41 @@ function MyNote({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
   const timer = useRef<number | undefined>(undefined);
   const [etat, setEtat] = useState<Etat>("repos");
   const [erreur, setErreur, cle] = useAlertText();
+  const importer = useImportWord(m.id);
+  const [mode, setMode] = useState<WordMode>("append");
+  const [version, setVersion] = useState(0);
+  const [avertissements, setAvertissements] = useState<string[]>([]);
+  const fichier = useRef<HTMLInputElement>(null);
+
+  // « Importer depuis Word » (v1 `meeting_notes#import`): the .docx joins my note,
+  // after what is written or in its place. What I typed and not yet saved is
+  // saved first, so that « à la suite » appends to the page as I see it.
+  const importerWord = async (file: File) => {
+    window.clearTimeout(timer.current);
+    setErreur(null);
+    setAvertissements([]);
+    try {
+      if (courant.current !== envoye.current) {
+        await save.mutateAsync(corps(courant.current));
+        envoye.current = courant.current;
+      }
+      const r = await importer.mutateAsync({ file, mode });
+      const html = r.meeting_note.body_html ?? "";
+      initial.current = html;
+      envoye.current = html;
+      courant.current = html;
+      setVersion((v) => v + 1);
+      setEtat("enregistre");
+      setAvertissements(r.warnings ?? []);
+      feedback.announce(mode === "replace" ? "Le document Word remplace tes notes." : "Le document Word est ajouté à la suite de tes notes.");
+      fichier.current?.focus();
+    } catch (e) {
+      setErreur(refusal(e));
+      fichier.current?.focus();
+    } finally {
+      if (fichier.current) fichier.current.value = "";
+    }
+  };
 
   // Leaving the page with unsaved typing: the last words still leave.
   useEffect(
@@ -128,6 +163,7 @@ function MyNote({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
       </h3>
       <div className="min-w-0 rounded-lg border border-loam-300 bg-white">
         <EditeurRiche
+          key={version}
           ref={editeur}
           id="my-note"
           label="Mes notes"
@@ -143,6 +179,45 @@ function MyNote({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
           }}
         />
       </div>
+      <fieldset className="m-0 flex min-w-0 flex-col gap-2 rounded-lg border border-loam-200 px-3 py-2" data-testid="meeting-note-import">
+        <legend className="px-1 text-sm font-bold text-loam-700">Importer depuis Word</legend>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-loam-800">
+          <label className="inline-flex min-h-11 items-center gap-2">
+            <input type="radio" name="word-mode" checked={mode === "append"} onChange={() => setMode("append")} className="h-4 w-4 accent-brand-600" />À la suite de mes notes
+          </label>
+          <label className="inline-flex min-h-11 items-center gap-2">
+            <input type="radio" name="word-mode" checked={mode === "replace"} onChange={() => setMode("replace")} className="h-4 w-4 accent-brand-600" />
+            Remplacer mes notes
+          </label>
+        </div>
+        <label className="flex min-w-0 flex-col gap-1 text-sm font-bold text-loam-700">
+          Document Word (.docx)
+          <input
+            ref={fichier}
+            type="file"
+            accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            disabled={importer.isPending}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void importerWord(f);
+            }}
+            className="min-h-11 w-full min-w-0 text-sm font-normal text-loam-800"
+            data-testid="meeting-note-import-file"
+          />
+        </label>
+        {importer.isPending && (
+          <p role="status" className="m-0 text-sm text-loam-600">
+            Import en cours…
+          </p>
+        )}
+        {avertissements.length > 0 && (
+          <ul className="m-0 list-disc pl-5 text-sm text-humus-700" data-testid="meeting-note-import-warnings">
+            {avertissements.map((w) => (
+              <li key={w}>{w}</li>
+            ))}
+          </ul>
+        )}
+      </fieldset>
       {erreur && (
         <p id="my-note-error" key={cle} role="alert" className="m-0 text-sm font-bold text-danger-700" data-testid="meeting-note-error">
           {erreur}

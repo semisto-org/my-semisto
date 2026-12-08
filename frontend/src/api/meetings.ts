@@ -42,6 +42,9 @@ export type AgendaPoint = {
   state: "current" | "covered" | "pause" | "pending";
   description_html: string | null;
   note_html: string | null;
+  // La note du point se réécrit pour quiconque écrit au projet, sauf sur une pause.
+  can_note?: boolean;
+  note_source?: string | null;
 };
 
 export type MeetingAction = {
@@ -53,6 +56,8 @@ export type MeetingAction = {
   state: "outstanding" | "todo_open" | "todo_done" | "done_inline";
   carried: boolean;
   todo: { location: string | null; list_id: number | null; url: string | null } | null;
+  // Le détail de la tâche née : sa description et ses sous-tâches (null sans tâche).
+  detail?: { description_html: string; subtasks: { id: number; title: string; completed: boolean }[] } | null;
   no_access: string | null;
 };
 
@@ -150,6 +155,7 @@ export type MeetingPage = {
   meeting_mode: boolean;
   can_organize: boolean;
   can_write: boolean;
+  next_edition?: { hub_id: number; project_id: number } | null;
   owner_options: Person[];
   people: Person[];
   status: "upcoming" | "running" | "ended" | null;
@@ -392,3 +398,32 @@ export const useReinstateEvent = (id: number) => useGesture(id, () => api(`/reco
 export const useResyncGoogle = (id: number) => useGesture(id, () => api(`/recordings/${id}/google_sync`, { method: "POST" }));
 export const useOpenRegistrations = (id: number) =>
   useGesture(id, () => api(`/my/events/${id}/registration_form`, { method: "POST" }));
+
+// Le point courant : « Passer à ce point » et « Terminer ce point » (organisateurs,
+// réunion en cours ; la garde reste au modèle).
+export const useMoveToPoint = (id: number) =>
+  useGesture(id, (pointId: number) => api(`/recordings/${id}/current_agenda_item`, { method: "PATCH", body: { agenda_item_id: pointId } }));
+export const useFinishPoint = (id: number) => useGesture(id, () => api(`/recordings/${id}/current_agenda_item/finish`, { method: "POST" }));
+// La note partagée d'un point : une réécriture, la chaîne vide la vide.
+export const useSavePointNote = (id: number) =>
+  useGesture(id, ({ pointId, html }: { pointId: number; html: string }) =>
+    api(`/recordings/${id}/agenda_items/${pointId}/note`, { method: "PUT", body: { body_html: html } }),
+  );
+
+// Le détail d'une tâche née d'une action : description, sous-tâches.
+export const useSaveTaskDescription = (id: number) =>
+  useGesture(id, ({ actionId, html }: { actionId: number; html: string }) => api(`${actions(id)}/${actionId}/description`, { method: "PATCH", body: { description: html } }));
+export const useAddSubtask = (id: number) =>
+  useGesture(id, ({ actionId, title }: { actionId: number; title: string }) => api(`${actions(id)}/${actionId}/subtasks`, { method: "POST", body: { title } }));
+export const useToggleSubtask = (id: number) =>
+  useGesture(id, ({ actionId, subtaskId }: { actionId: number; subtaskId: number }) => api(`${actions(id)}/${actionId}/subtasks/${subtaskId}`, { method: "PATCH", body: {} }));
+
+// Importer un .docx comme MA note : à la suite de ce qui est écrit, ou en remplaçant.
+export type WordMode = "append" | "replace";
+export const useImportWord = (id: number) =>
+  useGesture(id, ({ file, mode }: { file: File; mode: WordMode }) => {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("mode", mode);
+    return api<{ meeting_note: { body_html: string | null }; warnings?: string[] }>(`/recordings/${id}/meeting_notes/import`, { method: "POST", body: form });
+  });

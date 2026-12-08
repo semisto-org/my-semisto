@@ -24,7 +24,8 @@ module Api
       def new
         hub = Current.hub
         cibles = Project.calendar_targets_for(Current.user, hub).includes(:pole).order(:name).to_a
-        demandee = params[:target_project_id].to_s
+        precedente = edition_precedente(hub)
+        demandee = (precedente ? precedente.bucket_id : params[:target_project_id]).to_s
         cible = cibles.any? { |p| p.id.to_s == demandee } ? demandee : "hub"
         debut = start_for(params[:date])
 
@@ -38,6 +39,10 @@ module Api
           ends: date_et_heure(debut + 1.hour),
           people: personnes(cibles.flat_map(&:members).uniq),
           recurrences: recurrences,
+          # « Planifier la prochaine » (v1 `next_editions#new`) : le type, le
+          # titre, les organisateurs et les participants de l'édition donnée ; la
+          # date reste VIDE (décision Michael), c'est au composer de la demander.
+          prefill: (prochaine(precedente) if precedente),
           **types_de_reunion(hub)
         } }
       end
@@ -79,6 +84,28 @@ module Api
       end
 
       private
+
+      # L'édition TERMINÉE, d'un type, non annulée, que ce lecteur voit et où il
+      # écrit : la même condition que la v1 (`next_editions#new`), sinon rien.
+      def edition_precedente(hub)
+        return nil if params[:next_from].blank?
+
+        rec = Recording.visible_to(Current.user, hub).where(recordable_type: "ScheduleEntry").find_by(id: params[:next_from])
+        entry = rec&.recordable
+        return nil unless entry&.meeting_type && entry.meeting_ended? && !entry.cancelled? && rec.bucket.writable_by?(Current.user)
+
+        rec
+      end
+
+      def prochaine(rec)
+        entry = rec.recordable
+        {
+          title: entry.meeting_type.name,
+          meeting_type_id: entry.meeting_type_id,
+          organizer_ids: entry.organizer_ids,
+          participant_ids: entry.participant_ids
+        }
+      end
 
       # Le hub où la personne voit cet événement : celui de son projet d'abord.
       # Un événement jeté, d'un hub qui n'est pas le sien, ou dont l'outil

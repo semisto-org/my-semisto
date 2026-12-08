@@ -50,7 +50,11 @@ class MeetingPageResource
         organizers: entry.organizers.map(&:display_name),
         participants: entry.participants.map(&:display_name),
         attendees: entry.attended_users.map(&:display_name),
-        agenda: reunion ? ordre_du_jour(entry) : [],
+        agenda: reunion ? ordre_du_jour(entry, tient) : [],
+        # « Planifier la prochaine » (v1 `next_editions#new`) : offert à qui écrit
+        # au projet sur une réunion TERMINÉE d'un type, non annulée. Le composer
+        # (`/app/events/new?next_from=`) se préremplit de cette édition, date vide.
+        next_edition: (prochaine_edition(recording, entry) if tient),
         # Le sélecteur de porteur offre ce que l'écran v1 offre : les personnes du projet.
         owner_options: organise ? project.people_candidates.map { |u| { id: u.id, name: u.display_name } } : [],
         # Les personnes à qui confier une tâche : les humains du hub (`assign!`).
@@ -184,7 +188,13 @@ class MeetingPageResource
       { id: rec.id, title: rec.title, date_label: date(autre.starts_at), url: "/app/meetings/#{rec.id}" }
     end
 
-    def ordre_du_jour(entry)
+    def prochaine_edition(recording, entry)
+      return nil unless entry.meeting_type && entry.meeting_ended? && !entry.cancelled?
+
+      { hub_id: recording.bucket.hub_id, project_id: recording.bucket_id }
+    end
+
+    def ordre_du_jour(entry, tient)
       entry.agenda_items.includes(:owner, :rich_text_description, note: :rich_text_body).map do |item|
         {
           id: item.id,
@@ -195,7 +205,12 @@ class MeetingPageResource
           owner_id: item.owner_id,
           state: item.state.to_s,
           description_html: (item.rich_text_description.to_s if item.description?),
-          note_html: (item.note.body.to_s if item.note?)
+          note_html: (item.note.body.to_s if item.note?),
+          # La note du point se réécrit dans l'éditeur par `PUT …/note` : ouverte à
+          # quiconque écrit au projet (aucune garde de rôle, ISC-1064), jamais sur
+          # une pause. Le HTML de travail, assaini, préremplit l'éditeur.
+          can_note: tient && !item.pause?,
+          note_source: (travail(item.note.body) if tient && !item.pause?)
         }
       end
     end
@@ -236,9 +251,21 @@ class MeetingPageResource
         added_by: a.created_by&.display_name,
         state: a.state.to_s,
         carried: a.carried_from_id.present?,
+        detail: (detail_tache(a, todo) if todo),
         todo: todo && { location: a.todo_location, list_id: todo.parent_id, url: (ouvrable ? "/app/projets/#{todo.bucket_id}/todos/#{todo.id}" : nil) },
         # ISC-1058 : un fait, pas un refus. L'assigné ne pourra pas ouvrir la tâche.
         no_access: (sans_acces(a, todo) if todo)
+      }
+    end
+
+    # La modale de détail de la v1 (ISC-1056) : la description (notes de la
+    # tâche, sans le paragraphe d'origine) et les sous-tâches vivantes.
+    def detail_tache(action, todo)
+      {
+        description_html: travail(ActionText::Content.new(action.todo_description_html)),
+        subtasks: todo.children.where(recordable_type: "Todo").active.order(:position, :id).includes(:recordable).map do |s|
+          { id: s.id, title: s.title, completed: s.recordable.completed? }
+        end
       }
     end
 

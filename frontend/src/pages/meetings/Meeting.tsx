@@ -21,8 +21,9 @@ import { MeetingTranscript } from "./MeetingTranscript";
 // transcript (read only) and the minutes (once the meeting has ended). Its organizers start and end the meeting and hold the
 // agenda here; whoever writes in the project keeps their notes and triages the
 // tasks, and, once it has ended, writes the minutes or asks Nova for them. The
-// remaining gestures (Word import, a task's description and subtasks) still
-// live on the v1 screen, which the page links to.
+// remaining gestures (moving, copying or archiving the meeting, the group's
+// hours, the voices of the transcript, the projection wall) still live on the v1
+// screen, which the page links to.
 
 const STATUS: Record<string, { label: string; className: string }> = {
   upcoming: { label: "À venir", className: "bg-loam-100 text-loam-700" },
@@ -100,12 +101,23 @@ function Page({ m }: { m: MeetingPage }) {
             </Link>
           </div>
         )}
+        {m.next_edition && (
+          <div>
+            <Link
+              to={`/events/new?hub=${m.next_edition.hub_id}&target_project_id=${m.next_edition.project_id}&next_from=${m.id}`}
+              className={`${bouton} border-2 border-brand-600 bg-white text-brand-700`}
+              data-testid="meeting-next-edition"
+            >
+              Planifier la prochaine
+            </Link>
+          </div>
+        )}
         {m.can_organize && m.meeting_mode && !m.cancelled && <MeetingState m={m} feedback={feedback} />}
       </header>
 
       <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-loam-50 px-4 py-3 text-loam-700" data-testid="meeting-v1">
         {m.meeting_mode
-          ? "Pour importer des notes depuis Word, décrire une tâche, déplacer, copier ou archiver la réunion :"
+          ? "Pour déplacer, copier ou archiver la réunion, pointer les heures du groupe, attribuer les voix du transcript ou la projeter :"
           : "Pour déplacer, copier ou archiver l'événement, pointer des heures ou passer en mode réunion :"}
         <a href={m.url_v1} className={`inline-flex min-h-11 items-center font-bold text-brand-700 ${lien}`}>
           Ouvrir l'écran complet

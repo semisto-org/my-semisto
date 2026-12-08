@@ -622,4 +622,34 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     assert lire.dig("event", "can_resync_google")
   end
+
+  test "the page carries a task's detail, a point's note source and the next edition offer" do
+    Current.set(user: @orga) do
+      point = @entry.agenda_items.create!(title: "Budget", position: 0)
+      pause = @entry.agenda_items.create!(kind: "pause", duration_minutes: 10, position: 1)
+      AgendaNote.write!(agenda_item: point, user: @orga, html: "<div>À garder</div>")
+      bureau = Project.create!(hub: @hub, name: "Bureau", kind: "circle", creator: @orga, access: "all_access")
+      bureau.project_memberships.create!(user: @orga)
+      todoset = bureau.install_tool!(kind: "todoset", name: "To-dos", creator: @orga).root_recording
+      liste = Recording.compose!(bucket: bureau, creator: @orga, parent: todoset, recordable: Todolist.new, title: "Suivis")
+      a = @entry.meeting_actions.create!(body: "Relancer la commune", created_by: @orga)
+      a.promote!(by: @orga, todolist_recording_id: liste.id)
+      a.write_todo_description!("<div>Appeler <strong>lundi</strong></div>")
+      a.add_todo_subtask!("Trouver le numéro", by: @orga)
+    end
+    m = lire
+    point, pause = m["agenda"]
+    assert point["can_note"]
+    assert_includes point["note_source"], "À garder"
+    refute pause["can_note"], "a pause has no note"
+    assert_nil pause["note_source"]
+    assert_nil m["next_edition"], "the meeting has not ended"
+    a = m["actions"].sole
+    assert_includes a.dig("detail", "description_html"), "<strong>lundi</strong>"
+    assert_equal [ "Trouver le numéro" ], a.dig("detail", "subtasks").map { |s| s["title"] }
+    assert_equal false, a.dig("detail", "subtasks").first["completed"]
+
+    @entry.update_columns(meeting_started_at: 2.days.ago, meeting_ended_at: 2.days.ago + 1.hour)
+    assert_equal({ "hub_id" => @hub.id, "project_id" => @project.id }, lire["next_edition"])
+  end
 end

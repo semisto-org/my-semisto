@@ -27,6 +27,8 @@ export type EventComposerNew = ComposerCommon & {
   starts: DateTime;
   ends: DateTime;
   recurrences: { value: string; label: string }[];
+  // « Planifier la prochaine » : le type et les personnes de l'édition terminée, la date reste à choisir.
+  prefill?: { title: string; meeting_type_id: number; organizer_ids: number[]; participant_ids: number[] } | null;
 };
 
 export type EventComposerEdit = ComposerCommon & {
@@ -72,12 +74,13 @@ export type EventFields = {
 
 export const eventsKey = ["events"] as const;
 
-export function useEventComposerNew(hubId: number | null, date: string | null, target: string | null) {
+export function useEventComposerNew(hubId: number | null, date: string | null, target: string | null, nextFrom: string | null = null) {
   const params = new URLSearchParams();
   if (date) params.set("date", date);
   if (target) params.set("target_project_id", target);
+  if (nextFrom) params.set("next_from", nextFrom);
   return useQuery({
-    queryKey: [...eventsKey, "new", hubId, date, target],
+    queryKey: [...eventsKey, "new", hubId, date, target, nextFrom],
     queryFn: ({ signal }) => api<{ composer: EventComposerNew }>(`/my/events/new?${params}`, { signal, hubId }).then((r) => r.composer),
     retry: false,
   });
