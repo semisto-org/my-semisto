@@ -93,5 +93,4 @@ class PingSidebarFacesTest < ActionDispatch::IntegrationTest
   end
 
   # ── #869 (B) — la bande de participants du panneau ouvert ──────────────────
-
 end

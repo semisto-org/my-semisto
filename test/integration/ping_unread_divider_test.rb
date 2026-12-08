@@ -72,5 +72,4 @@ class PingUnreadDividerTest < ActionDispatch::IntegrationTest
   # ── Stabilité : rouvrir ne rejoue pas le trait ──────────────────────────────
 
   # ── Le temps réel ne déplace pas le trait ──────────────────────────────────
-
 end
