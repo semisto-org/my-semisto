@@ -1120,6 +1120,37 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/projects/{project_id}/card_tables/{id}" => { "get" => {
+        "summary" => "The card table of a project (the v1 card table page), resolved like the Tasks tab (404 when the project cannot be " \
+                     "opened, or the table is not the root of the project's card table tool). Requires projecto, checked in the project's hub. " \
+                     "projet {id, name, hub_id, archived, read_only, writable}, tableau {id, title}, colonnes [{id, kind, name, title, color, " \
+                     "on_hold_enabled, renamable, removable, holdable, collapsible, collapsed (mine), guetteurs, guette, cartes [{id, title, " \
+                     "due_on, on_hold, completed_at, sous_taches {total, done} or null, assignees}]}], archivees, couleurs, personnes (empty " \
+                     "when read only). Gestures stay on POST /card_tables/{id}/columns, PATCH /card_columns/{id}, POST /card_columns/{id}/cards, " \
+                     "PATCH /recordings/{id}/column and the spine, with the project's hub in X-Hub-Id.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/projects/{project_id}/card_columns/{id}" => { "get" => {
+        "summary" => "One column of the card table (the v1 column page, used by Not now and Done), with its cards, author, and the thread " \
+                     "(commentaires, boosts, abonnes, abonne). Same resolution and errors as the card table.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/projects/{project_id}/card_columns/{id}/collapse" => { "post" => {
+        "summary" => "Collapse or expand MY view of a work column (a personal screen state). 403 read_only_project or column_locked.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/projects/{project_id}/cards/{id}" => { "get" => {
+        "summary" => "One card (the v1 card page): carte {id, title, due_on, on_hold, done, completed_at, auteur, assignees, content_html " \
+                     "(rendered by ActionText, sanitized), content_editable, content_source_html}, colonne, destinations (columns and On hold " \
+                     "zones to move to), position, sous_taches, evenements (dated moves), the thread, personnes (empty when read only). " \
+                     "Gestures stay on PATCH /cards/{id}, PATCH /recordings/{id}/column, /recordings/{id}/subtasks, PATCH /todos/{id}, " \
+                     "/comments, /subscription and DELETE /recordings/{id}.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/projects/{project_id}/todos/{id}" => { "get" => {
         "summary" => "One to-do of a project (the v1 to-do page), resolved like the Tasks tab (404 when the project cannot be " \
                      "opened, or when the to-do is trashed, under a trashed list or parent, or outside the project's visible To-dos " \

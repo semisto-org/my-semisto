@@ -149,6 +149,10 @@ import { Message as MessageDuProjet } from "../pages/projet/Message";
 import { ModifierMessage, NouveauMessage } from "../pages/projet/MessageEcrire";
 import { TodoDetail } from "../pages/projet/TodoDetail";
 import { TodolistPage } from "../pages/projet/TodolistPage";
+import { TableauDeCartes } from "../pages/projet/TableauDeCartes";
+import { CarteEcrire } from "../pages/projet/CarteEcrire";
+import { ColonneDeCartes } from "../pages/projet/ColonneDeCartes";
+import { Carte as CarteDuProjet } from "../pages/projet/Carte";
 import { NewRetrospective, Retrospectives } from "../pages/projet/Retrospectives";
 import { Retrospective } from "../pages/projet/Retrospective";
 import { Recherche } from "../pages/Recherche";
@@ -235,6 +239,10 @@ export const routes = [
       { path: "projets/:id/messages/:messageId/modifier", element: <ModifierMessage /> },
       { path: "projets/:id/todos/:todoId", element: <TodoDetail /> },
       { path: "projets/:id/todolists/:todolistId", element: <TodolistPage /> },
+      { path: "projets/:id/tableaux/:tableId", element: <TableauDeCartes /> },
+      { path: "projets/:id/tableaux/:tableId/cartes/nouvelle", element: <CarteEcrire /> },
+      { path: "projets/:id/colonnes/:colonneId", element: <ColonneDeCartes /> },
+      { path: "projets/:id/cartes/:carteId", element: <CarteDuProjet /> },
       { path: "projets/:id/retrospectives", element: <Retrospectives /> },
       { path: "projets/:id/retrospectives/new", element: <NewRetrospective /> },
       { path: "projets/:id/retrospectives/:retroId", element: <Retrospective /> },

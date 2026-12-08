@@ -1,0 +1,161 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useParams } from "react-router";
+import { ApiError } from "../../api/client";
+import { colonneKey, tableauKey, usePageDeColonne, type CarteResume } from "../../api/projectCardTable";
+import { useAnnouncer } from "../../lib/announce";
+import { Echec, echecInitial } from "../../ui/Echec";
+import { Abonnes, Boosts, Commentaires, type Cible } from "./FilDuRecording";
+import { Assignes, champ, echeanceCourte, enRetard, etiquette, focus, principal, sansAccents } from "./cartes";
+import { FUSEAU } from "../../lib/dates";
+
+// La page d'une colonne (v1 card_columns/show), celle de Pas maintenant et de
+// Terminé : ses cartes en lignes larges, un filtre, « Suivre cette colonne »,
+// puis la discussion. Dans Terminé, les cartes sont groupées par jour
+// d'achèvement, la plus récente d'abord.
+
+const jour = (iso: string) => new Intl.DateTimeFormat("fr-BE", { weekday: "long", day: "numeric", month: "long", timeZone: FUSEAU }).format(new Date(iso));
+
+export function ColonneDeCartes() {
+  const { id = "", colonneId = "" } = useParams();
+  const valide = [id, colonneId].every((n) => /^[1-9]\d*$/.test(n));
+  const requete = usePageDeColonne(valide ? id : "", valide ? colonneId : "");
+  const donnees = requete.data;
+  const titre = useRef<HTMLHeadingElement>(null);
+  const [annonce, annoncer] = useAnnouncer();
+  const [texte, setTexte] = useState("");
+  const [filtre, setFiltre] = useState("");
+  const introuvable = !valide || (!donnees && requete.error instanceof ApiError && [403, 404].includes(requete.error.status));
+  const pose = useRef(false);
+  useEffect(() => {
+    if (pose.current || !(donnees || introuvable)) return;
+    pose.current = true;
+    titre.current?.focus();
+  }, [donnees, introuvable]);
+
+  const f = sansAccents(filtre.trim());
+  const cartes = useMemo(() => (donnees?.colonne.cartes ?? []).filter((c) => !f || sansAccents(c.title).includes(f)), [donnees, f]);
+
+  return (
+    <div className="flex max-w-[860px] flex-col gap-5 pb-10">
+      <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
+        <Link to={donnees ? `/projets/${id}/tableaux/${donnees.tableau.id}` : `/projets/${id}`} className={`inline-flex min-h-11 items-center gap-1 font-bold text-brand-700 no-underline hover:underline ${focus}`}>
+          <span aria-hidden="true">←</span>
+          {donnees ? donnees.tableau.title : "Projet"}
+        </Link>
+        {donnees && <span className="text-loam-700">{donnees.projet.name}</span>}
+      </nav>
+      <p role="status" className="sr-only">
+        {annonce}
+      </p>
+      {introuvable ? (
+        <>
+          <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-brand-600 focus:outline-none">
+            Colonne introuvable
+          </h1>
+          <p className="m-0 text-loam-700">Cette colonne est introuvable, ou tu n'y as pas accès.</p>
+        </>
+      ) : donnees ? (
+        <>
+          <h1 ref={titre} tabIndex={-1} className={`m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black focus:outline-none ${donnees.colonne.kind === "done" ? "text-feuille-700" : "text-brand-800"}`}>
+            {donnees.colonne.name}
+          </h1>
+          <div className="flex flex-wrap items-end gap-3">
+            {donnees.projet.writable && donnees.colonne.kind !== "done" && (
+              <Link to={`/projets/${id}/tableaux/${donnees.tableau.id}/cartes/nouvelle?colonne=${donnees.colonne.id}`} className={principal}>
+                Ajouter une carte
+              </Link>
+            )}
+            <div className="flex flex-col gap-1">
+              <label htmlFor="filtre-colonne" className={etiquette}>
+                Filtrer les cartes
+              </label>
+              <input id="filtre-colonne" type="search" value={filtre} onChange={(e) => setFiltre(e.target.value)} className={`${champ} w-64`} />
+            </div>
+          </div>
+          <section aria-labelledby="cartes-de-la-colonne" className="overflow-hidden rounded-xl border border-loam-200 bg-loam-50/60">
+            <h2 id="cartes-de-la-colonne" className="m-0 border-b border-loam-200 px-4 py-2 text-xs font-bold uppercase tracking-[0.12em] text-loam-700">
+              {cartes.length} carte{cartes.length > 1 ? "s" : ""}
+            </h2>
+            {cartes.length === 0 ? (
+              <p className="m-0 px-4 py-10 text-center text-loam-700">{filtre ? "Aucune carte ne correspond." : "Rien ici, pour l'instant."}</p>
+            ) : donnees.colonne.kind === "done" ? (
+              groupes(cartes).map(([date, liste]) => (
+                <div key={date}>
+                  <h3 className="m-0 border-b border-loam-100 bg-loam-50 px-4 py-1.5 text-center text-xs font-semibold uppercase tracking-[0.12em] text-loam-700">{jour(date)}</h3>
+                  <Lignes projetId={id} cartes={liste} date={donnees.date} termine />
+                </div>
+              ))
+            ) : (
+              <Lignes projetId={id} cartes={cartes} date={donnees.date} termine={false} />
+            )}
+          </section>
+          <Fil donnees={donnees} projetId={id} annoncer={annoncer} texte={texte} setTexte={setTexte} />
+        </>
+      ) : echecInitial(requete) ? (
+        <Echec quoi="la colonne" requete={requete} />
+      ) : (
+        <p role="status" className="text-loam-500">
+          Chargement de la colonne…
+        </p>
+      )}
+    </div>
+  );
+}
+
+// Terminé : par jour d'achèvement, du plus récent au plus ancien.
+function groupes(cartes: CarteResume[]): [string, CarteResume[]][] {
+  const tri = [...cartes].sort((a, b) => (b.completed_at ?? "").localeCompare(a.completed_at ?? ""));
+  const par = new Map<string, CarteResume[]>();
+  for (const c of tri) {
+    const cle = c.completed_at ?? "";
+    const j = cle ? new Intl.DateTimeFormat("sv-SE", { timeZone: FUSEAU }).format(new Date(cle)) : "";
+    par.set(j, [...(par.get(j) ?? []), c]);
+  }
+  return [...par.entries()].map(([j, l]) => [j ? `${j}T12:00:00Z` : "", l]);
+}
+
+function Lignes({ projetId, cartes, date, termine }: { projetId: string; cartes: CarteResume[]; date: string; termine: boolean }) {
+  return (
+    <ul className="m-0 list-none divide-y divide-loam-100 p-0">
+      {cartes.map((c) => (
+        <li key={c.id} className="flex flex-wrap items-center gap-3 px-4 py-1">
+          <div className="min-w-0 flex-1">
+            <Link to={`/projets/${projetId}/cartes/${c.id}`} className={`inline-flex min-h-11 items-center text-[15px] [overflow-wrap:anywhere] ${termine ? "text-loam-700" : "text-brand-800"} hover:underline ${focus}`}>
+              {c.title}
+            </Link>
+            <p className="m-0 text-xs text-loam-700">
+              {c.auteur ? `Ajoutée par ${c.auteur.name}` : ""}
+              {c.due_on && (
+                <>
+                  {c.auteur ? " · " : ""}
+                  <span className={!termine && enRetard(c.due_on, date) ? "font-bold text-red-700" : ""}>
+                    <span className="sr-only">échéance le </span>
+                    <time dateTime={c.due_on}>{echeanceCourte(c.due_on)}</time>
+                  </span>
+                </>
+              )}
+            </p>
+          </div>
+          <Assignes personnes={c.assignees} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Fil({ donnees, projetId, annoncer, texte, setTexte }: { donnees: NonNullable<ReturnType<typeof usePageDeColonne>["data"]>; projetId: string; annoncer: (t: string) => void; texte: string; setTexte: (t: string) => void }) {
+  const cible: Cible = {
+    ...donnees,
+    genre: "colonne",
+    recordingId: donnees.colonne.id,
+    cles: [colonneKey(projetId, donnees.colonne.id), tableauKey(projetId, donnees.tableau.id)],
+  };
+  return (
+    <section aria-label="Discussion de la colonne" className="flex flex-col gap-4">
+      <Boosts boosts={donnees.boosts} />
+      <Abonnes cible={cible} annoncer={annoncer} />
+      <Commentaires cible={cible} annoncer={annoncer} texte={texte} setTexte={setTexte} />
+    </section>
+  );
+}
+
