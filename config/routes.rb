@@ -1172,7 +1172,7 @@ end
   get "campfires/:id/files", to: redirect { |params, _req| Messagerie::Liens.salon(params[:id]) },
                              as: nil, constraints: { id: /\d+/ }
   resources :campfires, only: [ :destroy ] do
-    # #1262 (ISC-1320) — la re-pose du marqueur « lu » pendant que la Messagerie
+    # #1262 (ISC-1320): la re-pose du marqueur « lu » pendant que la Messagerie
     # v1 est ouverte et visible. PATCH : un geste qui mute ne se met pas derrière
     # un lien, donc hors de portée du préchargement de Turbo (#872).
     patch :read, on: :member
@@ -1368,7 +1368,7 @@ end
   end
   # "Shhh…" global silence toggle (ISC-197).
   resource :notifications_silence, only: [ :create, :destroy ]
-  # #771 — l'écran plein `/pings` est RETIRÉ (décision Michael, 2026-08-20), puis
+  # #771, l'écran plein `/pings` est RETIRÉ (décision Michael, 2026-08-20), puis
   # 2026-12 la page d'une conversation, ses fichiers et la réponse rapide de la
   # barre latérale : la Messagerie les remplace. Toutes ces adresses REDIRIGENT
   # (favori, lien collé dans un message ou un e-mail). `POST /pings` (créer une

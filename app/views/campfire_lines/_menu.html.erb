@@ -57,7 +57,7 @@
           class: overflow_menu_item_class, role: "menuitem", data: { testid: "campfire-line-thread", turbo_prefetch: false } %>
   <% end %>
   <% if ecriture %>
-  <%= link_to t("ui.chat_reply"), campfire_path(campfire, reply_to: line.id, anchor: "composer"),
+  <%= link_to t("ui.chat_reply"), Messagerie::Liens.salon(campfire, message: line.id),
         class: overflow_menu_item_class, role: "menuitem", data: { testid: "campfire-line-reply" } %>
   <% end %>
   <%= render "shared/copy_link_item", url: root_url.chomp("/") + Messagerie::Liens.salon(campfire, message: line.id), testid: "campfire-line-copy-link" %>

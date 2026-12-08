@@ -5,7 +5,6 @@
     <div class="min-w-0 flex-1 flex-col <%= @fil ? "hidden md:flex" : "flex" %>">
       <%= render "messagerie/entete", titre: nom,
             sous_titre: (@conversation.participants.map(&:display_name).join(" · ") if @conversation.group?),
-            lien: [ t("ui.ping_see_files"), Messagerie::Liens.direct(@conversation) ],
             recherche: messagerie_ping_recherche_path(@conversation),
             sourdine: [ @messagerie.directs.find { |d| d.conversation == @conversation }&.sourdine, messagerie_ping_sourdine_path(@conversation) ] %>
       <div class="flex min-h-0 flex-1 flex-col px-3 pb-3" data-controller="messagerie-fil">

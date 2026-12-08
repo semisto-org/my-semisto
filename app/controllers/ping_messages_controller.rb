@@ -84,7 +84,7 @@ class PingMessagesController < ApplicationController
 
   private
 
-  # #867 — un message vide ne produit plus un 422 muet : on revient à la
+  # #867: un message vide ne produit plus un 422 muet : on revient à la
   # conversation, avec le message d'erreur en français (par l'i18n) dans le flash.
   def render_echec(conversation, message)
     flash.now[:alert] = message.errors.full_messages.to_sentence.presence ||

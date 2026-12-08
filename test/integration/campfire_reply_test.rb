@@ -33,6 +33,11 @@ class CampfireReplyTest < ActionDispatch::IntegrationTest
     assert_select "a[data-testid=campfire-reply-quote][href=?]", "##{ActionView::RecordIdentifier.dom_id(@origine)}"
   end
 
+  test "« Répondre » du menu vise le message dans la Messagerie React" do
+    get messagerie_salon_path(@recording)
+    assert_select "a[data-testid=campfire-line-reply][href=?]", Messagerie::Liens.salon(@recording, message: @origine.id)
+  end
+
   # Le cœur du critère : être visé par une réponse prévient, même sans suivre le
   # salon. Sans ça, on répond à quelqu'un qui ne le saura jamais.
   test "répondre notifie l'auteur d'origine même s'il ne suit pas le salon" do

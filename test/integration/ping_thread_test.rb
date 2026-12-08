@@ -58,6 +58,16 @@ class PingThreadTest < ActionDispatch::IntegrationTest
     assert_equal @origine.id, @conv.ping_messages.order(:created_at).last.reply_to_id
   end
 
+  test "« Répondre » du menu vise le message dans la Messagerie React" do
+    get messagerie_ping_path(@conv)
+    assert_select "a[data-testid=ping-reply][href=?]", Messagerie::Liens.direct(@conv, message: @origine.id)
+  end
+
+  test "l'en-tête d'un message direct ne propose plus « Voir tous les fichiers »" do
+    get messagerie_ping_path(@conv)
+    assert_select "[data-testid=messagerie-lien-outil]", count: 0
+  end
+
   test "un message SANS réponse ne porte pas de citation" do
     simple = poste(@autre, "Message tout seul")
     assert_nil simple.reply_to

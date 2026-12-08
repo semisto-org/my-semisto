@@ -1,4 +1,4 @@
-# 4399 em dashes left, file by file (no_em_dash_lint_test.rb).
+# 4398 em dashes left, file by file (no_em_dash_lint_test.rb).
 app/views/academio/_header.html.erb: 1
 app/views/academio/_nav.html.erb: 12
 app/views/academio/activities/_frise.html.erb: 1
@@ -543,7 +543,7 @@ app/views/person_cards/_card.html.erb: 1
 app/views/ping_messages/_compact.html.erb: 8
 app/views/ping_messages/_message.html.erb: 16
 app/views/ping_messages/_reply_quote.html.erb: 6
-app/views/pings/_composer.html.erb: 2
+app/views/pings/_composer.html.erb: 1
 app/views/pings/_conversation_face.html.erb: 3
 app/views/pings/_room.html.erb: 7
 app/views/pings/_unread_divider.html.erb: 4
