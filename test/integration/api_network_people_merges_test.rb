@@ -21,7 +21,7 @@ class ApiNetworkPeopleMergesTest < ActionDispatch::IntegrationTest
   def corps = response.parsed_body
   def ecran = { "Origin" => "http://www.example.com" }
 
-  def fusionner(extra = {}, headers: ecran)
+  def fusionner(headers: ecran, **extra)
     post PATH, params: { survivor_id: @survivor.id, absorbed_id: @absorbed.id }.merge(extra), as: :json, headers: headers
   end
 
@@ -102,7 +102,7 @@ class ApiNetworkPeopleMergesTest < ActionDispatch::IntegrationTest
 
   test "un jeton Bearer, même superadmin et scopé réseau, n'a aucune prise (403 screen_only)" do
     assert_no_difference -> { User.count } do
-      fusionner({ confirmed: true }, headers: jeton)
+      fusionner(confirmed: true, headers: jeton)
     end
     assert_response :forbidden
     assert_equal "screen_only", corps.dig("error", "code")
@@ -128,7 +128,7 @@ class ApiNetworkPeopleMergesTest < ActionDispatch::IntegrationTest
   test "une autre origine est refusée" do
     sign_in_as @superadmin
     assert_no_difference -> { User.count } do
-      fusionner({ confirmed: true }, headers: { "Origin" => "https://pirate.example" })
+      fusionner(confirmed: true, headers: { "Origin" => "https://pirate.example" })
     end
     assert_response :forbidden
   end
