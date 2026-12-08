@@ -193,12 +193,14 @@ describe("The detail of a task", () => {
 
 describe("The Word import", () => {
   it("sends the file with its mode, replaces the editor's text and shows the warnings", async () => {
-    const calls = serve({ status: "ended" });
+    const calls = serve({ status: "ended", my_note: { id: 1, html: "<p>Déjà des notes</p>", updated_label: "hier" } });
     renderPage();
     const zone = within(await screen.findByTestId("meeting-note-import"));
     fireEvent.click(zone.getByRole("radio", { name: "Remplacer mes notes" }));
     const fichier = new File(["x"], "notes.docx", { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
     fireEvent.change(zone.getByTestId("meeting-note-import-file"), { target: { files: [fichier] } });
+    expect(calls.find((c) => c.path === "/recordings/40/meeting_notes/import")).toBeUndefined();
+    press(zone.getByRole("button", { name: "Importer" }));
     await waitFor(() => expect(said()).toHaveTextContent("Le document Word remplace tes notes."));
     const envoi = calls.find((c) => c.path === "/recordings/40/meeting_notes/import")!;
     const form = envoi.body as FormData;
@@ -213,15 +215,41 @@ describe("The Word import", () => {
     renderPage();
     const zone = within(await screen.findByTestId("meeting-note-import"));
     fireEvent.change(zone.getByTestId("meeting-note-import-file"), { target: { files: [new File(["x"], "a.pdf")] } });
+    press(zone.getByRole("button", { name: "Importer" }));
     expect(await screen.findByTestId("meeting-note-error")).toHaveTextContent("Ce fichier n'est pas un document Word (.docx).");
+    const champ = zone.getByTestId("meeting-note-import-file");
+    expect(champ).toHaveAttribute("aria-invalid", "true");
+    expect(champ).toHaveAttribute("aria-describedby", "my-note-error");
+    expect(champ).not.toBeDisabled();
+    await waitFor(() => expect(document.activeElement).toBe(champ));
+  });
+
+  it("asks for a file when none is chosen, and offers append or replace only once the note has words", async () => {
+    const calls = serve();
+    renderPage();
+    const zone = within(await screen.findByTestId("meeting-note-import"));
+    expect(zone.queryByRole("radio")).not.toBeInTheDocument();
+    press(zone.getByRole("button", { name: "Importer" }));
+    expect(await screen.findByTestId("meeting-note-error")).toHaveTextContent("Choisis d'abord un document Word (.docx).");
+    expect(zone.getByTestId("meeting-note-import-file")).toHaveFocus();
+    expect(calls.some((c) => c.path.endsWith("/import"))).toBe(false);
   });
 });
 
 describe("Planifier la prochaine", () => {
   it("is a link to the composer, filled from this edition, on an ended meeting", async () => {
-    serve({ status: "ended", next_edition: { hub_id: 1, project_id: 11 } });
+    serve({ status: "ended", next_edition: { hub_id: 1, project_id: 11, hint: "Le type « Réunion d'équipe », le lieu et les personnes repartent avec toi : à toi de choisir la date.", known: null } });
     renderPage();
     expect(await screen.findByRole("link", { name: "Planifier la prochaine" })).toHaveAttribute("href", "/events/new?hub=1&target_project_id=11&next_from=40");
+    expect(screen.getByTestId("meeting-next-edition-hint")).toHaveTextContent("à toi de choisir la date");
+  });
+
+  it("names the next edition, with its link and no button, when it already exists", async () => {
+    serve({ status: "ended", next_edition: { hub_id: 1, project_id: 11, hint: "x", known: { date_label: "lundi 14 décembre 2026", url: "/app/meetings/41" } } });
+    renderPage();
+    expect(await screen.findByTestId("meeting-next-edition-known")).toHaveTextContent("Prochaine édition déjà planifiée : lundi 14 décembre 2026");
+    expect(screen.getByRole("link", { name: "lundi 14 décembre 2026" })).toHaveAttribute("href", "/meetings/41");
+    expect(screen.queryByRole("link", { name: "Planifier la prochaine" })).not.toBeInTheDocument();
   });
 
   it("is not offered while the meeting is not over", async () => {
@@ -229,5 +257,52 @@ describe("Planifier la prochaine", () => {
     renderPage();
     await screen.findByRole("heading", { level: 1 });
     expect(screen.queryByRole("link", { name: "Planifier la prochaine" })).not.toBeInTheDocument();
+  });
+});
+
+describe("Reading a meeting", () => {
+  it("a reader opens the detail of a task, read only: description and subtasks with their state", async () => {
+    serve({
+      can_write: false,
+      actions: [action({ detail: { description_html: "<p>Appeler lundi</p>", subtasks: [{ id: 31, title: "Trouver le numéro", completed: true }, { id: 32, title: "Appeler", completed: false }] } })],
+    });
+    renderPage();
+    press(await screen.findByRole("button", { name: /Description et sous-tâches/ }));
+    const detail = within(await screen.findByTestId("task-detail-readonly"));
+    expect(detail.getByText("Appeler lundi")).toBeInTheDocument();
+    expect(detail.getByTestId("task-subtasks-readonly")).toHaveTextContent("Trouver le numéro (faite)");
+    expect(detail.getByTestId("task-subtasks-readonly")).toHaveTextContent("Appeler (à faire)");
+    expect(detail.queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(detail.queryByRole("textbox")).not.toBeInTheDocument();
+    fireEvent.keyDown(detail.getByRole("button", { name: "Fermer le détail" }), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByTestId("task-detail-readonly")).not.toBeInTheDocument());
+  });
+
+  it("the note of a point closes on Escape", async () => {
+    serve({ can_organize: false });
+    renderPage();
+    press(await screen.findByRole("button", { name: /Modifier la note du point.*Verger/ }));
+    const editeur = await screen.findByRole("textbox", { name: "Note du point « Verger »" });
+    fireEvent.keyDown(editeur, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByTestId("point-note-editor")).not.toBeInTheDocument());
+  });
+
+  it("a subtask checkbox stays operable while a tick is in flight, the second gesture is ignored", async () => {
+    const calls = serve();
+    renderPage();
+    press(await screen.findByRole("button", { name: /Description et sous-tâches/ }));
+    const case1 = within(await screen.findByTestId("task-detail")).getByRole("checkbox", { name: "Trouver le numéro" });
+    fireEvent.click(case1);
+    expect(case1).not.toBeDisabled();
+    await waitFor(() => expect(said()).toHaveTextContent("« Trouver le numéro » est faite."));
+    expect(calls.filter((c) => c.path.endsWith("/subtasks/31")).length).toBe(1);
+  });
+
+  it("an organizer regenerates the summary of a meeting that has minutes", async () => {
+    const calls = serve({ status: "ended", can_regenerate_summary: true, minutes: { html: "<p>Décidé</p>", by_nova: false, retouched: false, nova_stamp: null, edit_stamp: null, template: null, edited_by: null, edited_at: null } as MeetingPage["minutes"] });
+    renderPage();
+    press(await screen.findByRole("button", { name: "Regénérer le résumé" }));
+    await waitFor(() => expect(said()).toHaveTextContent("Nova reprend le résumé de cette réunion"));
+    expect(calls.at(-1)).toEqual({ method: "POST", path: "/recordings/40/recap_summary", body: undefined });
   });
 });

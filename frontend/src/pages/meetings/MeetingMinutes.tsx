@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "../../api/client";
-import { useAskNova, useCreateMinutesLink, useShareMinutes, useToggleMinutesLink, useWriteMinutes, type MeetingPage } from "../../api/meetings";
+import { useAskNova, useCreateMinutesLink, useRegenerateSummary, useShareMinutes, useToggleMinutesLink, useWriteMinutes, type MeetingPage } from "../../api/meetings";
 import { RichText } from "../../components/RichText";
 import { useAlertText } from "../../lib/announce";
 import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
@@ -59,12 +59,13 @@ export function MeetingMinutes({ m, feedback: page }: { m: MeetingPage; feedback
   const write = useWriteMinutes(m.id);
   const ask = useAskNova(m.id);
   const share = useShareMinutes(m.id);
+  const regenerer = useRegenerateSummary(m.id);
   const [edition, setEdition] = useState(false);
   const [confirmer, setConfirmer] = useState(false);
   const [attente, setAttente] = useState<string | null>(null);
   const [erreur, setErreur, cle] = useAlertText();
   const editeur = useRef<EditeurHandle>(null);
-  const occupe = write.isPending || ask.isPending || share.isPending;
+  const occupe = write.isPending || ask.isPending || share.isPending || regenerer.isPending;
   const html = m.minutes?.html ?? null;
 
   // While Nova writes, reread the page; its text arriving ends the wait.
@@ -143,6 +144,22 @@ export function MeetingMinutes({ m, feedback: page }: { m: MeetingPage; feedback
     });
   };
 
+  const resumer = () => {
+    if (occupe) return;
+    regenerer.mutate(undefined, {
+      onSuccess: () => {
+        feedback.announce("Nova reprend le résumé de cette réunion : il apparaîtra sur la prochaine édition.");
+        refocus("minutes-summary");
+      },
+      onError: (e) => {
+        const code = e instanceof ApiError ? e.code : null;
+        feedback.refuse(
+          code === "organizers_only" ? "Seuls les organisateurs peuvent regénérer le résumé." : code === "no_minutes" ? "Il n'y a pas de compte rendu à résumer." : refusal(e),
+        );
+      },
+    });
+  };
+
   // The signature of the v1 card: Nova's badge with its date and template,
   // then the last human hand (« Retouché par … le … à … »), or « Écrit par …
   // le … à … » for minutes written by hand.
@@ -157,6 +174,11 @@ export function MeetingMinutes({ m, feedback: page }: { m: MeetingPage; feedback
         <h2 id="meeting-minutes" className="m-0 text-xl font-extrabold text-loam-800">
           Compte rendu
         </h2>
+        {m.can_regenerate_summary && m.minutes && (
+          <button type="button" data-focus="minutes-summary" aria-disabled={occupe || undefined} onClick={resumer} className={neutre}>
+            Regénérer le résumé
+          </button>
+        )}
         {g?.can_share && (
           <button type="button" data-focus="minutes-share" aria-disabled={occupe || undefined} onClick={partager} className={neutre}>
             Partager le compte rendu

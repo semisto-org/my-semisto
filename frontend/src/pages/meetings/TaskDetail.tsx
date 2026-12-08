@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useAddSubtask, useSaveTaskDescription, useToggleSubtask, type MeetingAction, type MeetingPage } from "../../api/meetings";
 import { useAlertText } from "../../lib/announce";
+import { RichText } from "../../components/RichText";
 import { bouton, focus } from "../academy/CadreAcademy";
 import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
 import { refusal, type Feedback } from "./Common";
@@ -124,13 +125,14 @@ export function TaskDetail({ m, a, feedback, onClose }: { m: MeetingPage; a: Mee
                   <input
                     type="checkbox"
                     checked={s.completed}
-                    disabled={cocher.isPending}
-                    onChange={() =>
+                    aria-disabled={cocher.isPending || undefined}
+                    onChange={() => {
+                      if (cocher.isPending) return;
                       cocher.mutate(
                         { actionId: a.id, subtaskId: s.id },
                         { onSuccess: () => feedback.announce(s.completed ? `« ${s.title} » est rouverte.` : `« ${s.title} » est faite.`), onError: feedback.fail },
-                      )
-                    }
+                      );
+                    }}
                     className={`h-5 w-5 flex-none accent-brand-600 ${focus}`}
                   />
                   <span className={`min-w-0 break-words ${s.completed ? "text-loam-600 line-through" : "text-loam-900"}`}>{s.title}</span>
@@ -164,6 +166,58 @@ export function TaskDetail({ m, a, feedback, onClose }: { m: MeetingPage; a: Mee
         )}
       </div>
 
+      <div>
+        <button type="button" data-focus={`${a.id}-detail-close`} onClick={onClose} className={`${bouton} border border-loam-900/15 bg-white text-loam-700`}>
+          Fermer le détail
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// The same detail for whoever only reads the meeting (v1 opens it to every
+// reader): the description and the subtasks with their state, nothing to write.
+export function TaskDetailLecture({ a, onClose }: { a: MeetingAction; onClose: () => void }) {
+  const detail = a.detail;
+  const id = `task-${a.id}-detail`;
+  if (!detail) return null;
+  const vide = !detail.description_html.replace(/<[^>]*>/g, "").trim();
+  return (
+    <div
+      role="group"
+      aria-labelledby={`${id}-titre`}
+      className="flex flex-col gap-3 rounded-xl bg-loam-50 px-4 py-4"
+      data-testid="task-detail-readonly"
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          onClose();
+        }
+      }}
+    >
+      <h3 id={`${id}-titre`} className="m-0 text-base font-extrabold text-loam-900">
+        Détail de la tâche : {a.body}
+      </h3>
+      {a.todo?.location && <p className="m-0 text-sm text-loam-700">Dans {a.todo.location}.</p>}
+      <div className="flex flex-col gap-1">
+        <h4 className="m-0 text-sm font-bold text-loam-700">Description</h4>
+        {vide ? <p className="m-0 text-sm italic text-loam-600">Pas de description.</p> : <RichText html={detail.description_html} level={5} />}
+      </div>
+      <div className="flex flex-col gap-1">
+        <h4 className="m-0 text-sm font-bold text-loam-700">Sous-tâches</h4>
+        {detail.subtasks.length === 0 ? (
+          <p className="m-0 text-sm italic text-loam-600">Pas de sous-tâche.</p>
+        ) : (
+          <ul className="m-0 flex list-none flex-col gap-1 p-0" data-testid="task-subtasks-readonly">
+            {detail.subtasks.map((s) => (
+              <li key={s.id} className={`min-w-0 break-words ${s.completed ? "text-loam-600 line-through" : "text-loam-900"}`}>
+                {s.title}
+                <span className="sr-only">{s.completed ? " (faite)" : " (à faire)"}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
       <div>
         <button type="button" data-focus={`${a.id}-detail-close`} onClick={onClose} className={`${bouton} border border-loam-900/15 bg-white text-loam-700`}>
           Fermer le détail

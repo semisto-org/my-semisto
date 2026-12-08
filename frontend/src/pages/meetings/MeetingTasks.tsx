@@ -6,7 +6,7 @@ import { useAlertText } from "../../lib/announce";
 import { ListeCherchable } from "../../ui/ListeCherchable";
 import { bouton, carte, focus } from "../academy/CadreAcademy";
 import { useRefocus, type Feedback } from "./Common";
-import { TaskDetail } from "./TaskDetail";
+import { TaskDetail, TaskDetailLecture } from "./TaskDetail";
 
 // The tasks of a meeting, after the v1 `meeting_actions/_section`: each action
 // with its assignees and where its task lives, then, for whoever writes in the
@@ -98,6 +98,7 @@ export function MeetingTasks({ m, feedback }: { m: MeetingPage; feedback: Feedba
                 <>
                   <Facts a={a} />
                   {m.can_write && mode?.id === a.id && mode.kind === "detail" && <TaskDetail m={m} a={a} feedback={feedback} onClose={() => fermer(a, "detail")} />}
+                  {!m.can_write && mode?.id === a.id && mode.kind === "detail" && <TaskDetailLecture a={a} onClose={() => fermer(a, "detail")} />}
                   {m.can_write && mode?.id === a.id && mode.kind === "file" && <FileForm m={m} a={a} feedback={feedback} onDone={() => fermer(a, "file")} />}
                   {m.can_write && mode?.id === a.id && mode.kind === "remove" && (
                     <div
@@ -130,6 +131,13 @@ export function MeetingTasks({ m, feedback }: { m: MeetingPage; feedback: Feedba
                           Non, la garder
                         </button>
                       </div>
+                    </div>
+                  )}
+                  {!m.can_write && a.detail && mode?.id !== a.id && (
+                    <div>
+                      <button type="button" data-focus={`${a.id}-detail`} onClick={() => setMode({ id: a.id, kind: "detail" })} className={petit}>
+                        Description et sous-tâches <span className="sr-only">« {a.body} »</span>
+                      </button>
                     </div>
                   )}
                   {m.can_write && mode?.id !== a.id && (

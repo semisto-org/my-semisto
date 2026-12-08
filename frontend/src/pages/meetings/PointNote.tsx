@@ -41,7 +41,16 @@ export function PointNote({ m, point, feedback, onClose }: { m: MeetingPage; poi
   };
 
   return (
-    <div className="mt-3 flex flex-col gap-2" data-testid="point-note-editor">
+    <div
+      className="mt-3 flex flex-col gap-2"
+      data-testid="point-note-editor"
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          onClose();
+        }
+      }}
+    >
       <h4 id={`${id}-label`} className="m-0 text-xs font-bold uppercase tracking-[0.1em] text-loam-600">
         Note du point
       </h4>

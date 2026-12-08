@@ -155,7 +155,13 @@ export type MeetingPage = {
   meeting_mode: boolean;
   can_organize: boolean;
   can_write: boolean;
-  next_edition?: { hub_id: number; project_id: number } | null;
+  next_edition?: {
+    hub_id: number;
+    project_id: number;
+    hint: string;
+    // The next edition already exists: named, not planned twice.
+    known: { date_label: string; url: string } | null;
+  } | null;
   owner_options: Person[];
   people: Person[];
   status: "upcoming" | "running" | "ended" | null;
@@ -180,6 +186,8 @@ export type MeetingPage = {
     nova_stamp: string | null;
     edit_stamp: string | null;
   } | null;
+  // « Regénérer le résumé » that the next edition's « La dernière fois » tells.
+  can_regenerate_summary?: boolean;
   minutes_gestures: {
     source: string;
     by_hand: boolean;
@@ -290,6 +298,7 @@ export const useStartMeeting = (id: number) => useGesture(id, () => api(`/record
 // la salle et son adresse rejoint le champ Lieu.
 export const useCreateMeetingLink = (id: number) => useGesture(id, () => api(`/recordings/${id}/meeting_link`, { method: "POST" }));
 // Le lien public du compte rendu : l'obtenir, puis le désactiver ou le réactiver.
+export const useRegenerateSummary = (id: number) => useGesture(id, () => api(`/recordings/${id}/recap_summary`, { method: "POST" }));
 export const useCreateMinutesLink = (id: number) => useGesture(id, () => api(`/recordings/${id}/public_link`, { method: "POST" }));
 export const useToggleMinutesLink = (id: number) => useGesture(id, (active: boolean) => api(`/recordings/${id}/public_link`, { method: "PATCH", body: { active } }));
 export const useEndMeeting = (id: number) => useGesture(id, () => api(`/recordings/${id}/meeting_end`, { method: "POST" }));

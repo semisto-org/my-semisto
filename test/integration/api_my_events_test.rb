@@ -88,6 +88,11 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     assert_equal [ @moi.id ], c.dig("prefill", "organizer_ids")
     assert_equal [ @moi.id, @collegue.id ].sort, c.dig("prefill", "participant_ids").sort
     assert_equal @projet.id.to_s, c["target"], "the next edition goes to the same calendar"
+    assert_equal false, c.dig("prefill", "all_day")
+
+    entry.update_columns(all_day: true)
+    get "/api/v1/my/events/new", params: { next_from: rec.id }
+    assert_equal true, response.parsed_body.dig("composer", "prefill", "all_day"), "an all-day edition is followed by an all-day edition"
 
     get "/api/v1/my/events/new"
     assert_nil response.parsed_body.dig("composer", "prefill")

@@ -123,7 +123,7 @@ function Nouveau({ c, changerDeHub }: { c: EventComposerNew; changerDeHub: (id: 
         // The next edition's date is left empty on purpose: the composer asks for it.
         starts: c.prefill ? { date: "", time: c.starts.time } : c.starts,
         ends: c.prefill ? { date: "", time: c.ends.time } : c.ends,
-        allDay: false,
+        allDay: c.prefill?.all_day ?? false,
         meetingMode: true,
         meetingTypeId: c.prefill?.meeting_type_id ?? null,
         organizerIds: c.prefill?.organizer_ids ?? [],

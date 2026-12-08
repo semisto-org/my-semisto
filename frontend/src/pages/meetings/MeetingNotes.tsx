@@ -17,6 +17,9 @@ const DELAI = 1200;
 // An emptied note still has to travel: the API requires a body.
 const corps = (html: string) => (html.trim() ? html : "<p></p>");
 
+// Does this note hold words (tags and blanks aside)?
+const avecTexte = (html: string) => html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim().length > 0;
+
 type Etat = "repos" | "modifie" | "envoi" | "enregistre";
 
 export function MeetingNotes({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
@@ -70,6 +73,10 @@ function MyNote({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
   const [version, setVersion] = useState(0);
   const [avertissements, setAvertissements] = useState<string[]>([]);
   const fichier = useRef<HTMLInputElement>(null);
+  const [choisi, setChoisi] = useState<File | null>(null);
+  const [erreurImport, setErreurImport] = useState(false);
+  // As in v1, « à la suite / remplacer » only means something once the note has words.
+  const [contenu, setContenu] = useState(avecTexte(initial.current));
 
   // « Importer depuis Word » (v1 `meeting_notes#import`): the .docx joins my note,
   // after what is written or in its place. What I typed and not yet saved is
@@ -77,6 +84,7 @@ function MyNote({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
   const importerWord = async (file: File) => {
     window.clearTimeout(timer.current);
     setErreur(null);
+    setErreurImport(false);
     setAvertissements([]);
     try {
       if (courant.current !== envoye.current) {
@@ -89,16 +97,31 @@ function MyNote({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
       envoye.current = html;
       courant.current = html;
       setVersion((v) => v + 1);
+      setContenu(avecTexte(html));
       setEtat("enregistre");
       setAvertissements(r.warnings ?? []);
       feedback.announce(mode === "replace" ? "Le document Word remplace tes notes." : "Le document Word est ajouté à la suite de tes notes.");
       fichier.current?.focus();
     } catch (e) {
       setErreur(refusal(e));
+      setErreurImport(true);
       fichier.current?.focus();
     } finally {
       if (fichier.current) fichier.current.value = "";
+      setChoisi(null);
     }
+  };
+
+  // The « Importer » button validates the choice; with no file chosen, the field says so.
+  const lancerImport = () => {
+    if (importer.isPending) return;
+    if (!choisi) {
+      setErreur("Choisis d'abord un document Word (.docx).");
+      setErreurImport(true);
+      fichier.current?.focus();
+      return;
+    }
+    void importerWord(choisi);
   };
 
   // Leaving the page with unsaved typing: the last words still leave.
@@ -173,6 +196,7 @@ function MyNote({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
           describedBy={erreur ? "my-note-status my-note-error" : "my-note-status"}
           onChange={(html) => {
             courant.current = html;
+            setContenu(avecTexte(html));
             setEtat("modifie");
             window.clearTimeout(timer.current);
             timer.current = window.setTimeout(() => envoyer(false), DELAI);
@@ -181,30 +205,47 @@ function MyNote({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
       </div>
       <fieldset className="m-0 flex min-w-0 flex-col gap-2 rounded-lg border border-loam-200 px-3 py-2" data-testid="meeting-note-import">
         <legend className="px-1 text-sm font-bold text-loam-700">Importer depuis Word</legend>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-loam-800">
-          <label className="inline-flex min-h-11 items-center gap-2">
-            <input type="radio" name="word-mode" checked={mode === "append"} onChange={() => setMode("append")} className="h-4 w-4 accent-brand-600" />À la suite de mes notes
-          </label>
-          <label className="inline-flex min-h-11 items-center gap-2">
-            <input type="radio" name="word-mode" checked={mode === "replace"} onChange={() => setMode("replace")} className="h-4 w-4 accent-brand-600" />
-            Remplacer mes notes
-          </label>
-        </div>
+        {contenu && (
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-loam-800">
+            <label className="inline-flex min-h-11 items-center gap-2">
+              <input type="radio" name="word-mode" checked={mode === "append"} onChange={() => setMode("append")} className="h-4 w-4 accent-brand-600" />À la suite de mes notes
+            </label>
+            <label className="inline-flex min-h-11 items-center gap-2">
+              <input type="radio" name="word-mode" checked={mode === "replace"} onChange={() => setMode("replace")} className="h-4 w-4 accent-brand-600" />
+              Remplacer mes notes
+            </label>
+          </div>
+        )}
         <label className="flex min-w-0 flex-col gap-1 text-sm font-bold text-loam-700">
           Document Word (.docx)
           <input
             ref={fichier}
             type="file"
             accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-            disabled={importer.isPending}
+            aria-disabled={importer.isPending || undefined}
+            aria-invalid={erreur && erreurImport ? true : undefined}
+            aria-describedby={erreur && erreurImport ? "my-note-error" : undefined}
             onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) void importerWord(f);
+              if (importer.isPending) return;
+              setChoisi(e.target.files?.[0] ?? null);
+              if (erreurImport) {
+                setErreur(null);
+                setErreurImport(false);
+              }
             }}
             className="min-h-11 w-full min-w-0 text-sm font-normal text-loam-800"
             data-testid="meeting-note-import-file"
           />
         </label>
+        <button
+          type="button"
+          aria-disabled={importer.isPending || undefined}
+          onClick={lancerImport}
+          className={`${bouton} self-start border border-loam-900/15 bg-white text-loam-800 aria-disabled:cursor-wait aria-disabled:opacity-70`}
+          data-testid="meeting-note-import-submit"
+        >
+          Importer
+        </button>
         {importer.isPending && (
           <p role="status" className="m-0 text-sm text-loam-600">
             Import en cours…

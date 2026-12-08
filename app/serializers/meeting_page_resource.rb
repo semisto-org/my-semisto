@@ -54,7 +54,7 @@ class MeetingPageResource
         # « Planifier la prochaine » (v1 `next_editions#new`) : offert à qui écrit
         # au projet sur une réunion TERMINÉE d'un type, non annulée. Le composer
         # (`/app/events/new?next_from=`) se préremplit de cette édition, date vide.
-        next_edition: (prochaine_edition(recording, entry) if tient),
+        next_edition: (prochaine_edition(recording, entry, viewer) if tient),
         # Le sélecteur de porteur offre ce que l'écran v1 offre : les personnes du projet.
         owner_options: organise ? project.people_candidates.map { |u| { id: u.id, name: u.display_name } } : [],
         # Les personnes à qui confier une tâche : les humains du hub (`assign!`).
@@ -70,6 +70,10 @@ class MeetingPageResource
         # participants (organisateurs, sur un compte rendu de Nova). Les gardes
         # restent au modèle ; ceci n'est que l'affordance.
         minutes_gestures: (gestes_compte_rendu(recording, viewer) if reunion && ecrit && entry.meeting_ended?),
+        # « Regénérer le résumé » (v1 `_menu`) : une surface de réunion, pour les
+        # organisateurs, quand un compte rendu existe (la garde est celle de
+        # `POST /recordings/:id/recap_summary`).
+        can_regenerate_summary: (reunion && entry.minutes? && entry.actionable_by?(viewer) ? true : false),
         # La ligne sous le titre (v1 `show`) : « Ajouté par », masqué pendant la
         # réunion, la récurrence, et l'heure de fin d'une réunion terminée.
         creator: (recording.creator&.display_name unless entry.meeting_running?),
@@ -188,10 +192,20 @@ class MeetingPageResource
       { id: rec.id, title: rec.title, date_label: date(autre.starts_at), url: "/app/meetings/#{rec.id}" }
     end
 
-    def prochaine_edition(recording, entry)
-      return nil unless entry.meeting_type && entry.meeting_ended? && !entry.cancelled?
+    # Comme la v1 (`show.html.erb`, ISC-1450) : réservé au mode réunion ; si la
+    # prochaine édition (visible de ce lecteur, après celle-ci) existe, on la
+    # nomme (`known`) au lieu de proposer d'en planifier une autre.
+    def prochaine_edition(recording, entry, viewer)
+      return nil unless entry.meeting_mode? && entry.meeting_type && entry.meeting_ended? && !entry.cancelled?
 
-      { hub_id: recording.bucket.hub_id, project_id: recording.bucket_id }
+      suivante = entry.next_meeting(viewer)
+      connue = suivante if suivante&.starts_at && entry.starts_at && suivante.starts_at > entry.starts_at
+      {
+        hub_id: recording.bucket.hub_id,
+        project_id: recording.bucket_id,
+        hint: I18n.t("meeting_next.hint", type: entry.meeting_type.name),
+        known: (connue&.recording && { date_label: I18n.l(connue.starts_at.to_date, format: :long_with_weekday), url: "/app/meetings/#{connue.recording.id}" })
+      }
     end
 
     def ordre_du_jour(entry, tient)

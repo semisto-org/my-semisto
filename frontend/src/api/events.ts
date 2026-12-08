@@ -28,7 +28,7 @@ export type EventComposerNew = ComposerCommon & {
   ends: DateTime;
   recurrences: { value: string; label: string }[];
   // « Planifier la prochaine » : le type et les personnes de l'édition terminée, la date reste à choisir.
-  prefill?: { title: string; meeting_type_id: number; organizer_ids: number[]; participant_ids: number[] } | null;
+  prefill?: { title: string; meeting_type_id: number; all_day?: boolean; organizer_ids: number[]; participant_ids: number[] } | null;
 };
 
 export type EventComposerEdit = ComposerCommon & {

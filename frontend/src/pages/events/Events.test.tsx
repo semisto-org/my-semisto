@@ -215,6 +215,12 @@ describe("Ajouter l'événement", () => {
     expect(screen.getByLabelText("Date de début")).toHaveFocus();
   });
 
+  it("« Planifier la prochaine » keeps the all-day choice of the previous edition", async () => {
+    serve({ nouveau: { ...NEW, target: "11", prefill: { title: "Journée", meeting_type_id: 5, all_day: true, organizer_ids: [], participant_ids: [] } } });
+    renderAt("/events/new?hub=1&target_project_id=11&next_from=40");
+    expect(await screen.findByTestId("event-all-day")).toBeChecked();
+  });
+
   it("« Répéter » opens its section on the menu, the custom settings follow the choice, the cross gives it up", async () => {
     const calls = serve();
     renderAt("/events/new");

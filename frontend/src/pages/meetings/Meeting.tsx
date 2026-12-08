@@ -101,8 +101,19 @@ function Page({ m }: { m: MeetingPage }) {
             </Link>
           </div>
         )}
-        {m.next_edition && (
-          <div>
+        {m.next_edition?.known && (
+          <p className="m-0 text-sm text-loam-700" data-testid="meeting-next-edition-known">
+            Prochaine édition déjà planifiée :{" "}
+            <Link to={m.next_edition.known.url.replace(/^\/app/, "")} className={`inline-flex min-h-11 items-center font-bold text-brand-700 ${lien}`} data-testid="meeting-next-edition-existing">
+              {m.next_edition.known.date_label}
+            </Link>
+          </p>
+        )}
+        {m.next_edition && !m.next_edition.known && (
+          <div className="flex flex-col items-start gap-2">
+            <p className="m-0 text-sm text-loam-700" data-testid="meeting-next-edition-hint">
+              {m.next_edition.hint}
+            </p>
             <Link
               to={`/events/new?hub=${m.next_edition.hub_id}&target_project_id=${m.next_edition.project_id}&next_from=${m.id}`}
               className={`${bouton} border-2 border-brand-600 bg-white text-brand-700`}
@@ -117,7 +128,7 @@ function Page({ m }: { m: MeetingPage }) {
 
       <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-loam-50 px-4 py-3 text-loam-700" data-testid="meeting-v1">
         {m.meeting_mode
-          ? "Pour déplacer, copier ou archiver la réunion, pointer les heures du groupe, attribuer les voix du transcript ou la projeter :"
+          ? "Pour déplacer, copier, archiver ou supprimer la réunion, la quitter du mode réunion, régler l'horloge du point courant, pointer les heures du groupe, attribuer les voix du transcript ou la projeter :"
           : "Pour déplacer, copier ou archiver l'événement, pointer des heures ou passer en mode réunion :"}
         <a href={m.url_v1} className={`inline-flex min-h-11 items-center font-bold text-brand-700 ${lien}`}>
           Ouvrir l'écran complet
