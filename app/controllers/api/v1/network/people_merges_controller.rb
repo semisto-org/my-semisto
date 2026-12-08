@@ -64,12 +64,23 @@ module Api
 
         private
 
-        # Avant le contrôle de rôle : la personne dont on a pris l'identité n'est
-        # pas superadmin, mais le refus doit dire la vraie raison.
+        # Avant le contrôle de portée ET de rôle : la personne dont on a pris
+        # l'identité n'a ni le scope `network` ni le rôle superadmin, mais le
+        # refus doit dire la vraie raison.
+        def require_scope!(scope)
+          return if performed?
+          return refuser_prise_identite if Current.impersonation
+          super
+        end
+
         def require_superadmin!
           return if performed?
-          return render_error("impersonation_refused", :forbidden, message: I18n.t("network.people_merges.impersonation_refused")) if Current.impersonation
+          return refuser_prise_identite if Current.impersonation
           super
+        end
+
+        def refuser_prise_identite
+          render_error("impersonation_refused", :forbidden, message: I18n.t("network.people_merges.impersonation_refused"))
         end
 
         def search(pattern)
