@@ -16,7 +16,7 @@ class DraftShareLinkTest < ApplicationSystemTestCase
 
   test "demander le lien depuis la liste, puis relire le brouillon" do
     sign_in_as @user
-    visit drafts_path
+    visit drafts_path(ancienne: 1)
 
     assert_selector "[data-testid=draft-share]"
     assert_no_selector "[data-testid=draft-copy-link]"
@@ -27,10 +27,8 @@ class DraftShareLinkTest < ApplicationSystemTestCase
     assert_no_selector "[data-testid=draft-share]"
     screenshot_fullpage("789-drafts-index-copy-link")
 
+    # La relecture se lit en React : l'ancienne adresse y renvoie.
     visit shared_draft_path(@draft.reload.share_token)
-    assert_selector "[data-testid=draft-shared-badge]"
-    assert_text "Rotation des cultures 2027"
-    assert_text "sarrasin"
-    screenshot_fullpage("789-draft-shared-read-only")
+    assert_current_path %r{\A/app/brouillons/partage/#{Regexp.escape(@draft.share_token)}}, url: false
   end
 end

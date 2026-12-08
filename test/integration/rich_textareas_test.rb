@@ -50,14 +50,14 @@ class RichTextareasTest < ActionDispatch::IntegrationTest
   end
 
   test "brouillon : quick-compose en éditeur riche, aperçu en texte brut, publication fidèle" do
-    get drafts_path
+    get drafts_path(ancienne: 1)
     assert_select "lexxy-editor", minimum: 1
 
     post drafts_path, params: { draft: { title: "Récolte", body: "<div>Pommes <strong>tardives</strong></div>" } }
     draft = Draft.order(:created_at).last
     assert_equal "Pommes tardives", draft.body.to_plain_text
 
-    get drafts_path
+    get drafts_path(ancienne: 1)
     assert_no_match "&lt;strong&gt;", response.body # aperçu to_plain_text
 
     board_project = @hub.projects.create!(name: "Verger", kind: "circle", creator: @user)

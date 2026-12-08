@@ -16,7 +16,7 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
   test "supprimer un brouillon confirme, et le texte annonce le définitif" do
     Draft.create!(hub: @hub, user: @user, kind: "message", title: "À jeter", body: "<div>x</div>")
 
-    get drafts_path
+    get drafts_path(ancienne: 1)
     form = css_select("[data-testid=draft-delete]").first.ancestors("form").first
     assert form, "le bouton Supprimer vit dans un formulaire"
     assert_equal I18n.t("ui.draft_delete_confirm"), form["data-turbo-confirm"],
@@ -91,7 +91,7 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
     }
     draft = Draft.order(:created_at).last
 
-    get drafts_path
+    get drafts_path(ancienne: 1)
     assert_response :success
     assert_match "Brouillon doc", response.body
 
@@ -149,7 +149,7 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
   test "la liste ne redemande plus le tableau d'un brouillon qui connaît le sien" do
     post drafts_path(message_board_id: @board.id), params: { message: { title: "Situé", body: "<div>x</div>" } }
 
-    get drafts_path
+    get drafts_path(ancienne: 1)
     assert_response :success
     assert_select "select[name=message_board_id]", 0,
       "la destination est connue : la redemander, c'est risquer de la contredire"
@@ -160,7 +160,7 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
   test "un brouillon sans destination (avant #787) se voit encore redemander son tableau" do
     Draft.create!(hub: @hub, user: @user, kind: "message", title: "Orphelin", body: "<div>x</div>")
 
-    get drafts_path
+    get drafts_path(ancienne: 1)
     assert_select "select[name=message_board_id]", 1
   end
 
@@ -295,7 +295,7 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
                           title: "À relire", body: "<div>x</div>")
     assert_nil draft.share_token, "un brouillon jamais donné à relire ne porte rien à deviner"
 
-    get drafts_path
+    get drafts_path(ancienne: 1)
     assert_select "[data-testid=draft-share]"
     assert_select "[data-testid=draft-copy-link]", 0
   end
@@ -308,7 +308,7 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
     assert_redirected_to drafts_path
     assert draft.reload.share_token.present?
 
-    get drafts_path
+    get drafts_path(ancienne: 1)
     assert_select "[data-testid=draft-copy-link]"
     assert_select "[data-testid=draft-share]", 0
   end
@@ -337,15 +337,12 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
 
     get shared_draft_path(draft.share_token)
-    assert_response :success
-    assert_select "[data-testid=draft-shared-title]", "Annonce à relire"
-    assert_match "Le corps qu'on donne à relire", response.body
-    assert_select "[data-testid=draft-shared-badge]"
-    # Lecture SEULE : l'écran du brouillon ne porte ni formulaire ni champ — les
-    # seuls formulaires de la page sont ceux du shell (recherche, session).
-    assert_select "article form", 0
-    assert_select "article input", 0
-    assert_select "article lexxy-editor", 0
+    assert_redirected_to "/app/brouillons/partage/#{draft.share_token}?hub=#{@hub.id}"
+  end
+
+  test "la liste v1 renvoie vers la liste React, et garde le message du geste" do
+    get drafts_path
+    assert_redirected_to "/app/brouillons"
   end
 
   test "un membre du hub SANS accès au projet reçoit un 404" do
