@@ -22,6 +22,10 @@ class NetworkNovaSkillsSystemTest < ApplicationSystemTestCase
     sign_in_as @user
 
     visit network_root_path
+    assert_current_path "/app/network/hubs"
+    # La table des hubs doit être RENDUE avant le clic : cliquer pendant que le
+    # document charge encore, et le navigateur avale la navigation.
+    assert_selector "[data-testid=network-hubs] [data-testid=hub-row]", minimum: 1, wait: ATTENTE_SERVEUR
     assert_selector "[data-testid=network-nova-skills-link]", wait: ATTENTE_SERVEUR
     js_click("[data-testid=network-nova-skills-link]")
 

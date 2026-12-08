@@ -53,7 +53,10 @@ class MyBarLayoutsTest < ActionDispatch::IntegrationTest
   # atterrissent sur leur premier écran : /conceptio → /conceptio/designs).
   # Une lentille dont la racine mène à l'app React (v2) se mesure sur un écran
   # v1 encore servi : la barre est celle des écrans Rails.
-  ECRANS_V1 = { "administratio" => "/administratio/overview", "contacto" => "/contacto/contacts" }.freeze
+  # Réseau : la table des hubs est en React ; les savoirs de Nova du réseau
+  # restent un écran v1.
+  ECRANS_V1 = { "administratio" => "/administratio/overview", "contacto" => "/contacto/contacts",
+                "network" => "/network/nova_skills" }.freeze
   # Une lentille entièrement en v2 (`Interface::SPA_SHELLS`, Finances depuis F8)
   # n'a plus d'écran Rails : la My Bar y est celle de l'app React.
   LENTILLES_RAILS = (Interface::SHELLS - Interface::SPA_SHELLS).freeze
