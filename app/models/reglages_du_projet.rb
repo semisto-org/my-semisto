@@ -49,10 +49,11 @@ class ReglagesDuProjet
     }
   end
 
-  # Un projet v2 se limite aux messages, aux tâches, aux documents et aux liens
+  # Un projet v2 se limite aux messages, aux tâches, aux documents, à la
+  # rétrospective (gardée en v2, décision de Michael du 2026-11-30) et aux liens
   # externes : seuls ces outils s'ajoutent depuis l'écran (les autres restent
   # dans l'ancienne version).
-  OUTILS_AJOUTABLES = %w[message_board todoset vault external_link].freeze
+  OUTILS_AJOUTABLES = %w[message_board todoset vault retrospective external_link].freeze
 
   private
 

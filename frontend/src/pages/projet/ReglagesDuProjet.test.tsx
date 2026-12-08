@@ -322,6 +322,36 @@ describe("Réglages du projet", () => {
     expect(appels.some((a) => a.method === "DELETE" && a.url.endsWith("/tools/99"))).toBe(true);
   });
 
+  it("annuler le retrait d'un lien externe (bouton ou Échap) rend le focus à « Retirer … »", async () => {
+    stub({
+      reglages: REGLAGES({
+        outils: [
+          { id: 71, kind: "message_board", name: "Tableau de messages", enabled: true, custom_name: "", default_name: "Tableau de messages", url: null, removable: false },
+          { id: 98, kind: "external_link", name: "Plan du site", enabled: true, custom_name: "Plan du site", default_name: "https://exemple.org/plan", url: "https://exemple.org/plan", removable: true },
+        ],
+      }),
+    });
+    renderPage();
+    const onglets = await screen.findByRole("region", { name: "Onglets" });
+    fireEvent.click(await within(onglets).findByRole("button", { name: "Retirer Plan du site" }));
+    fireEvent.click(within(onglets).getByRole("button", { name: "Annuler" }));
+    const retirer = await within(onglets).findByRole("button", { name: "Retirer Plan du site" });
+    await attendreFocus("button", { name: "Retirer Plan du site" });
+
+    fireEvent.click(retirer);
+    fireEvent.keyDown(await within(onglets).findByRole("button", { name: "Annuler" }), { key: "Escape" });
+    await attendreFocus("button", { name: "Retirer Plan du site" });
+  });
+
+  it("ajouter le dernier outil ajoutable rend le focus au titre « Onglets »", async () => {
+    stub({ reglages: REGLAGES({ ajoutables: [{ kind: "retrospective", label: "Rétrospective", url_required: false }] }) });
+    renderPage();
+    const onglets = await screen.findByRole("region", { name: "Onglets" });
+    fireEvent.click(within(onglets).getByRole("button", { name: "Ajouter" }));
+    await waitFor(() => expect(statut()).toHaveTextContent("Rétrospective ajouté."));
+    expect(within(onglets).getByRole("heading", { name: "Onglets" })).toHaveFocus();
+  });
+
   it("un refus du serveur se dit en alerte, en français", async () => {
     stub({ ecriture: [{ error: { code: "project_admins_only" } }, 403] });
     renderPage();

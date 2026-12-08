@@ -14,7 +14,7 @@ import { aide, bouton, boutonSecondaire, carte, champ, etiquette, focus, useAler
 
 // Les onglets du projet, d'après la v1 (`projects/edit`) : afficher ou masquer,
 // renommer, réordonner (boutons Monter et Descendre, sans glisser-déposer),
-// ajouter un outil (messages, tâches, documents, lien externe) et retirer un
+// ajouter un outil (messages, tâches, documents, rétrospective, lien externe) et retirer un
 // lien externe. Les réglages propres à un outil (description, options) restent
 // dans l'ancienne version.
 
@@ -54,6 +54,16 @@ export function Onglets({ r, annoncer }: Section) {
   const [enCours, setEnCours] = useState<number | null>(null);
   const [noms, setNoms] = useState<Record<number, string>>({});
   const [aRetirer, setARetirer] = useState<number | null>(null);
+  // Annuler la confirmation (bouton ou Échap) rend le focus au bouton « Retirer ».
+  const boutonsRetirer = useRef(new Map<number, HTMLButtonElement>());
+  const [rendreFocusA, setRendreFocusA] = useState<{ id: number; n: number } | null>(null);
+  useEffect(() => {
+    if (rendreFocusA) boutonsRetirer.current.get(rendreFocusA.id)?.focus();
+  }, [rendreFocusA]);
+  const annulerRetrait = (id: number) => {
+    setARetirer(null);
+    setRendreFocusA((x) => ({ id, n: (x?.n ?? 0) + 1 }));
+  };
   // Le focus suit le geste : un bouton Monter ou Descendre garde le sien
   // (l'élément ne change pas, il est clé par id) ; un retrait le rend au titre.
   const nom = (o: Outil) => noms[o.id] ?? o.custom_name;
@@ -108,6 +118,7 @@ export function Onglets({ r, annoncer }: Section) {
     retirer.mutate(outil.id, {
       onSuccess: () => {
         setARetirer(null);
+        setRendreFocusA(null);
         annoncer(`${outil.name} retiré.`);
         titre.current?.focus();
       },
@@ -183,12 +194,20 @@ export function Onglets({ r, annoncer }: Section) {
                       danger
                       envoi={retirer.isPending}
                       onConfirmer={() => retirerLien(o)}
-                      onAnnuler={() => setARetirer(null)}
+                      onAnnuler={() => annulerRetrait(o.id)}
                       nommeeParLaQuestion
                     />
                   ) : (
                     <div>
-                      <button type="button" onClick={() => setARetirer(o.id)} className={`${bouton} text-red-800 underline`}>
+                      <button
+                        type="button"
+                        ref={(el) => {
+                          if (el) boutonsRetirer.current.set(o.id, el);
+                          else boutonsRetirer.current.delete(o.id);
+                        }}
+                        onClick={() => setARetirer(o.id)}
+                        className={`${bouton} text-red-800 underline`}
+                      >
                         {`Retirer ${o.name}`}
                       </button>
                     </div>
@@ -203,8 +222,8 @@ export function Onglets({ r, annoncer }: Section) {
           </div>
         </form>
       )}
-      {r.ajoutables.length > 0 && <AjouterUnOutil r={r} annoncer={annoncer} />}
-      <p className={aide}>Les réglages propres à chaque outil, et l'image du projet se règlent encore dans l'ancienne version.</p>
+      {r.ajoutables.length > 0 && <AjouterUnOutil r={r} annoncer={annoncer} rendreAuTitre={() => titre.current?.focus()} />}
+      <p className={aide}>Les réglages propres à chaque outil, l'image du projet et l'ajout des autres outils se font encore dans l'ancienne version.</p>
       <p className="m-0">
         <a href={`/projects/${r.projet.id}/edit`} className={`inline-flex min-h-11 items-center px-2 text-sm text-loam-600 underline ${focus}`}>
           Ouvrir ces réglages dans l'ancienne version
@@ -219,7 +238,7 @@ export function Onglets({ r, annoncer }: Section) {
   );
 }
 
-function AjouterUnOutil({ r, annoncer }: Section) {
+function AjouterUnOutil({ r, annoncer, rendreAuTitre }: Section & { rendreAuTitre: () => void }) {
   const ids = useId();
   const ajouter = useAjouterOutil(r.projet.id, r.projet.hub_id);
   const champUrl = useRef<HTMLInputElement>(null);
@@ -257,6 +276,9 @@ function AjouterUnOutil({ r, annoncer }: Section) {
           setNom("");
           setUrl("");
           annoncer(`${choisi.label} ajouté.`);
+          // Le dernier outil ajoutable vient d'être posé : le formulaire disparaît
+          // avec son bouton, le focus revient au titre « Onglets ».
+          if (choisi.kind !== "external_link" && r.ajoutables.length === 1) rendreAuTitre();
         },
         onError: (err) => setAlerte(refus(err, `${choisi.label} n'a pas pu être ajouté.`)),
       },

@@ -145,9 +145,10 @@ class ApiMyProjectSettingsTest < ActionDispatch::IntegrationTest
     assert_equal pole.id, r.dig("projet", "pole_id")
     assert r.dig("projet", "nova_watch")
     assert_equal [ [ pole.id, "Jardin" ] ], r["poles"].map { [ _1["id"], _1["label"] ] }
-    # Messages, tâches et documents sont posés : seul le lien externe s'ajoute encore.
-    assert_equal %w[external_link], r["ajoutables"].map { _1["kind"] }
-    assert r["ajoutables"].first["url_required"]
+    # Messages, tâches et documents sont posés : restent la rétrospective et le lien externe.
+    assert_equal %w[external_link retrospective], r["ajoutables"].map { _1["kind"] }.sort
+    assert r["ajoutables"].find { _1["kind"] == "external_link" }["url_required"]
+    assert_not r["ajoutables"].find { _1["kind"] == "retrospective" }["url_required"]
     vault = r["outils"].find { _1["kind"] == "vault" }
     assert_equal "Docs et fichiers", vault["default_name"]
     assert_equal "", vault["custom_name"]
@@ -212,6 +213,14 @@ class ApiMyProjectSettingsTest < ActionDispatch::IntegrationTest
     ecrire(:delete, "/projects/#{@projet.id}/tools/#{lien["id"]}")
     assert_response :no_content
     assert_nil lire(@projet)["project_settings"]["outils"].find { _1["kind"] == "external_link" }
+  end
+
+  test "la rétrospective s'ajoute depuis l'écran, une seule fois, puis sort des outils ajoutables" do
+    ecrire(:post, "/projects/#{@projet.id}/tools", kind: "retrospective")
+    assert_response :created
+    r = lire(@projet)["project_settings"]
+    assert_equal 1, r["outils"].count { _1["kind"] == "retrospective" }
+    assert_not_includes r["ajoutables"].map { _1["kind"] }, "retrospective"
   end
 
   test "l'accueil dit si les réglages s'ouvrent" do
