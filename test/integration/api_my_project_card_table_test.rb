@@ -122,8 +122,21 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
     assert_equal [ "Une idée" ], page.dig("colonne", "cartes").map { _1["title"] }
     assert_equal @other.display_name, page.dig("colonne", "cartes").first.dig("auteur", "name")
     assert page.dig("colonne", "cartes").first["completed_at"]
+    assert page.dig("colonne", "cartes").first["termine_le"]
     assert_includes page["commentaires"].first["body_html"], "Bravo"
     assert_equal @table.id, page.dig("tableau", "id")
+  end
+
+  test "the column page gives termine_le even when completed_at is null" do
+    c = card(triage, "Sans date")
+    backstage { c.recordable.move_to!(done, actor: @other) }
+    backstage { c.recordable.update_columns(completed_at: nil) }
+
+    get "/api/v1/my/projects/#{@project.id}/card_columns/#{done.id}"
+    assert_response :success
+    carte = JSON.parse(response.body).dig("project_card_column", "colonne", "cartes").first
+    assert_nil carte["completed_at"]
+    assert carte["termine_le"].present?
   end
 
   test "the card page: fields, notes rendered and sanitized, destinations, subtasks, dated moves, thread" do

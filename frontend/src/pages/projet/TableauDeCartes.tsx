@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import {
   lireDestination,
@@ -53,10 +53,14 @@ import {
 type Zone = "actives" | "attente";
 
 // Où insérer la carte dans l'ordre de la colonne (cartes en attente comprises).
-function positionPour(colonne: Colonne, carteId: number, zone: Zone, i: number): number {
+// `i` est l'index parmi les cartes VISIBLES de la zone : sous filtre, il est
+// retraduit en position dans la liste non filtrée.
+function positionPour(colonne: Colonne, carteId: number, zone: Zone, i: number, filtre = ""): number {
   const toutes = colonne.cartes.filter((c) => c.id !== carteId);
   const dansLaZone = toutes.filter((c) => c.on_hold === (zone === "attente"));
-  if (i < dansLaZone.length) return toutes.indexOf(dansLaZone[i]!);
+  const visibles = filtre === "" ? dansLaZone : dansLaZone.filter((c) => sansAccents(c.title).includes(filtre));
+  if (i < visibles.length) return toutes.indexOf(visibles[i]!);
+  if (visibles.length > 0) return toutes.indexOf(visibles[visibles.length - 1]!) + 1;
   if (dansLaZone.length > 0) return toutes.indexOf(dansLaZone[dansLaZone.length - 1]!) + 1;
   return zone === "attente" ? toutes.length : 0;
 }
@@ -75,7 +79,9 @@ type Ctx = {
   setColonneGlissee: (id: number | null) => void;
   deplacerColonne: (id: number, avant: number | null) => void;
   filtre: string;
-  focusCarte: (id: number) => void;
+  focusCarte: (id: number, colonneId?: number) => void;
+  // Le focus de page : le premier des sélecteurs qui existe, sinon le titre.
+  focusPage: (...selecteurs: string[]) => void;
 };
 
 export function TableauDeCartes() {
@@ -135,7 +141,18 @@ export function TableauDeCartes() {
 function Page({ donnees, projetId, titre, annoncer }: { donnees: Tableau; projetId: string; titre: React.RefObject<HTMLHeadingElement | null>; annoncer: (t: string) => void }) {
   const writable = donnees.projet.writable;
   const hubId = donnees.projet.hub_id;
-  const [filtre, setFiltre] = useState("");
+  const [params, setParams] = useSearchParams();
+  const filtre = params.get("filter") ?? "";
+  const setFiltre = (v: string) =>
+    setParams(
+      (p) => {
+        const n = new URLSearchParams(p);
+        if (v) n.set("filter", v);
+        else n.delete("filter");
+        return n;
+      },
+      { replace: true },
+    );
   const [erreur, setErreur] = useState<string | null>(null);
   const [nErreur, setNErreur] = useState(0);
   const [glisse, setGlisse] = useState<number | null>(null);
@@ -161,7 +178,25 @@ function Page({ donnees, projetId, titre, annoncer }: { donnees: Tableau; projet
     colonneGlissee,
     setColonneGlissee,
     filtre: sansAccents(filtre.trim()),
-    focusCarte: (id) => apres(() => document.querySelector<HTMLElement>(`[data-carte-lien="${id}"]`)),
+    // Une carte qui sort du tableau visible (Terminé, Pas maintenant, colonne repliée,
+    // hors filtre) n'a plus de lien : le focus va au rail ou à la colonne de destination, sinon au titre.
+    focusCarte: (id, colonneId) =>
+      apres(() => {
+        const q = (sel: string) => document.querySelector<HTMLElement>(sel);
+        return (
+          q(`[data-carte-lien="${id}"]`) ??
+          (colonneId !== undefined ? (q(`[data-colonne-lien="${colonneId}"]`) ?? q(`[data-bascule-colonne="${colonneId}"]`)) : null) ??
+          titre.current
+        );
+      }),
+    focusPage: (...selecteurs) =>
+      apres(() => {
+        for (const sel of selecteurs) {
+          const el = document.querySelector<HTMLElement>(sel);
+          if (el) return el;
+        }
+        return titre.current;
+      }),
     deplacer: (carte, cible, vers) => {
       dire(null);
       deplacer.mutate(
@@ -169,7 +204,7 @@ function Page({ donnees, projetId, titre, annoncer }: { donnees: Tableau; projet
         {
           onSuccess: () => {
             annoncer(`Carte « ${carte.title} » déplacée vers « ${vers} ».`);
-            ctx.focusCarte(carte.id);
+            ctx.focusCarte(carte.id, cible.colonneId);
           },
           onError: (e) => {
             const t = refus(e, "La carte n'a pas pu être déplacée. Réessaie.");
@@ -299,6 +334,7 @@ function Rail({ ctx, colonne }: { ctx: Ctx; colonne: Colonne }) {
       to={`/projets/${ctx.projetId}/colonnes/${colonne.id}`}
       style={surface(colonne, "to left")}
       data-testid={`rail-${colonne.kind}`}
+      data-colonne-lien={colonne.id}
       onDragOver={(e) => {
         if (ctx.glisse === null) return;
         e.preventDefault();
@@ -370,7 +406,7 @@ function AjouterColonne({ ctx }: { ctx: Ctx }) {
   if (!ouvert) {
     return (
       <div className="shrink-0 pt-1">
-        <button ref={bouton_} type="button" onClick={() => setOuvert(true)} className={`${secondaire} border-dashed`}>
+        <button ref={bouton_} type="button" data-ajouter-colonne onClick={() => setOuvert(true)} className={`${secondaire} border-dashed`}>
           Ajouter une colonne
         </button>
       </div>
@@ -444,7 +480,7 @@ function ColonneVue({ ctx, colonne, horizontale = false, rang }: { ctx: Ctx; col
     const carte = ctx.donnees.colonnes.flatMap((c) => c.cartes).find((c) => c.id === id);
     if (!carte) return;
     const i = indexDeDepot(zoneEl, y, id);
-    ctx.deplacer(carte, { colonneId: colonne.id, enAttente: zone === "attente", position: positionPour(colonne, id, zone, i) }, zone === "attente" ? `${colonne.name} : en attente` : colonne.name);
+    ctx.deplacer(carte, { colonneId: colonne.id, enAttente: zone === "attente", position: positionPour(colonne, id, zone, i, ctx.filtre) }, zone === "attente" ? `${colonne.name} : en attente` : colonne.name);
   };
 
   const zoneProps = (zone: Zone) => ({
@@ -770,6 +806,7 @@ function MenuColonne({ ctx, colonne, rang }: { ctx: Ctx; colonne: Colonne; rang?
   const [mode, setMode] = useState<null | "renommer" | "jeter" | "archiver">(null);
   const [titre, setTitre] = useState(colonne.title);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [erreurNom, setErreurNom] = useState<string | null>(null);
   const declencheur = useRef<HTMLButtonElement>(null);
   const idMenu = useId();
   const regler = useRegler(ctx.projetId);
@@ -786,6 +823,7 @@ function MenuColonne({ ctx, colonne, rang }: { ctx: Ctx; colonne: Colonne; rang?
     setOuvert(false);
     setMode(null);
     setErreur(null);
+    setErreurNom(null);
     apres(() => declencheur.current);
   };
   const reglerEtDire = (reglages: Parameters<typeof regler.mutate>[0]["reglages"], dit: string, apresOk?: () => void) => {
@@ -802,6 +840,14 @@ function MenuColonne({ ctx, colonne, rang }: { ctx: Ctx; colonne: Colonne; rang?
         onError: (e) => setErreur(refus(e, "Le réglage n'a pas été enregistré. Réessaie.")),
       },
     );
+  };
+
+  // La colonne disparaît avec son menu : le focus va au menu de la colonne de
+  // travail précédente, sinon à « Ajouter une colonne », sinon au titre.
+  const apresRetrait = () => {
+    const travail = ctx.donnees.colonnes.filter((c) => c.kind === "normal");
+    const avant = travail[travail.findIndex((c) => c.id === colonne.id) - 1];
+    ctx.focusPage(...(avant ? [`[data-menu-colonne="${avant.id}"]`] : []), "[data-ajouter-colonne]");
   };
 
   const item = `flex min-h-11 w-full items-center rounded px-2 text-left text-sm text-loam-800 hover:bg-loam-50 ${focus}`;
@@ -842,7 +888,12 @@ function MenuColonne({ ctx, colonne, rang }: { ctx: Ctx; colonne: Colonne; rang?
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (!titre.trim()) return setErreur("Le nom ne peut pas être vide.");
+                  if (!titre.trim()) {
+                    setErreurNom("Le nom ne peut pas être vide.");
+                    champTitre.current?.focus();
+                    return;
+                  }
+                  setErreurNom(null);
                   reglerEtDire({ title: titre.trim() }, `Colonne renommée en « ${titre.trim()} ».`);
                 }}
                 className="flex flex-col gap-2 px-2 py-1"
@@ -851,18 +902,31 @@ function MenuColonne({ ctx, colonne, rang }: { ctx: Ctx; colonne: Colonne; rang?
                 <label htmlFor={`${idMenu}-nom`} className={etiquette}>
                   Nom de la colonne
                 </label>
-                <input id={`${idMenu}-nom`} ref={champTitre} value={titre} onChange={(e) => setTitre(e.target.value)} className={champ} />
+                <input
+                  id={`${idMenu}-nom`}
+                  ref={champTitre}
+                  value={titre}
+                  onChange={(e) => setTitre(e.target.value)}
+                  aria-invalid={erreurNom ? true : undefined}
+                  aria-describedby={erreurNom ? `${idMenu}-nom-erreur` : undefined}
+                  className={champ}
+                />
+                {erreurNom && (
+                  <p id={`${idMenu}-nom-erreur`} role="alert" className="m-0 text-sm font-bold text-red-700">
+                    {erreurNom}
+                  </p>
+                )}
                 <div className="flex gap-2">
                   <button type="submit" className={principal}>
                     Enregistrer
                   </button>
-                  <button type="button" onClick={() => setMode(null)} className={secondaire}>
+                  <button type="button" onClick={() => (setErreurNom(null), setMode(null))} className={secondaire}>
                     Annuler
                   </button>
                 </div>
               </form>
             ) : (
-              <button type="button" onClick={() => (setTitre(colonne.title), setMode("renommer"))} className={item}>
+              <button type="button" onClick={() => (setTitre(colonne.title), setErreurNom(null), setMode("renommer"))} className={item}>
                 Renommer
               </button>
             ))}
@@ -954,7 +1018,10 @@ function MenuColonne({ ctx, colonne, rang }: { ctx: Ctx; colonne: Colonne; rang?
                     archiver.mutate(
                       { hubId: ctx.hubId, id: colonne.id },
                       {
-                        onSuccess: () => ctx.annoncer(`Colonne « ${colonne.name} » archivée avec ses cartes.`),
+                        onSuccess: () => {
+                          ctx.annoncer(`Colonne « ${colonne.name} » archivée avec ses cartes.`);
+                          apresRetrait();
+                        },
                         onError: (e) => setErreur(refus(e, "La colonne n'a pas pu être archivée.")),
                       },
                     )
@@ -976,7 +1043,10 @@ function MenuColonne({ ctx, colonne, rang }: { ctx: Ctx; colonne: Colonne; rang?
                     jeter.mutate(
                       { hubId: ctx.hubId, id: colonne.id },
                       {
-                        onSuccess: () => ctx.annoncer(`Colonne « ${colonne.name} » mise à la corbeille.`),
+                        onSuccess: () => {
+                          ctx.annoncer(`Colonne « ${colonne.name} » mise à la corbeille.`);
+                          apresRetrait();
+                        },
                         onError: (e) => setErreur(refus(e, "La colonne n'a pas pu être mise à la corbeille.")),
                       },
                     )

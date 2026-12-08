@@ -66,7 +66,13 @@ class TableauDeCartesDuProjet
       projet: projet_json,
       tableau: { id: table.id, title: table.title },
       colonne: colonne_json(col, repliees: Set.new, guetteurs: guetteurs).merge(
-        cartes: cartes.map { |r| carte_resume(r, sous_taches).merge(auteur: personne(r.creator)) }
+        cartes: cartes.map do |r|
+          carte_resume(r, sous_taches).merge(
+            auteur: personne(r.creator),
+            # Le jour d'achèvement : une carte sans completed_at retombe sur sa dernière mise à jour.
+            termine_le: (r.recordable.completed_at || r.updated_at).iso8601
+          )
+        end
       ),
       **fil(col, user)
     }

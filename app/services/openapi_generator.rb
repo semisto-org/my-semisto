@@ -1132,8 +1132,8 @@ class OpenapiGenerator
                           { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/projects/{project_id}/card_columns/{id}" => { "get" => {
-        "summary" => "One column of the card table (the v1 column page, used by Not now and Done), with its cards, author, and the thread " \
-                     "(commentaires, boosts, abonnes, abonne). Same resolution and errors as the card table.",
+        "summary" => "One column of the card table (the v1 column page, used by Not now and Done), with its cards (each with auteur and termine_le, the completion day, " \
+                     "falling back on the last update when completed_at is null), and the thread (commentaires, boosts, abonnes, abonne). Same resolution and errors as the card table.",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },

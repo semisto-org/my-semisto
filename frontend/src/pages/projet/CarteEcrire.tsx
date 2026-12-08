@@ -18,16 +18,16 @@ type LigneSousTache = { cle: number; title: string; due_on: string; assignees: n
 export function CarteEcrire() {
   const { id = "", tableId = "" } = useParams();
   const [params] = useSearchParams();
-  const requete = useTableauDeCartes(id, tableId);
+  const valide = [id, tableId].every((n) => /^[1-9]\d*$/.test(n));
+  const requete = useTableauDeCartes(valide ? id : "", valide ? tableId : "");
   const donnees = requete.data;
   const titreH1 = useRef<HTMLHeadingElement>(null);
   const [annonce, annoncer] = useAnnouncer();
 
+  const introuvable = !valide || (!donnees && requete.error instanceof ApiError && [403, 404].includes(requete.error.status));
   useEffect(() => {
-    if (donnees) titreH1.current?.focus();
-  }, [donnees?.tableau.id]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const introuvable = !donnees && requete.error instanceof ApiError && [403, 404].includes(requete.error.status);
+    if (donnees || introuvable) titreH1.current?.focus();
+  }, [donnees?.tableau.id, introuvable]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="flex max-w-[760px] flex-col gap-5 pb-10">
       <nav aria-label="Fil d'Ariane">

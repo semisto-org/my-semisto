@@ -16,6 +16,7 @@ import {
   type PageDeCarte,
 } from "../../api/projectCardTable";
 import { useAlertText, useAnnouncer } from "../../lib/announce";
+import { useRefus } from "../hub/CadreReglages";
 import { ouvrirRecording } from "../../lib/v1";
 import { Avatar } from "../../ui/Avatar";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
@@ -23,6 +24,7 @@ import { Echec, echecInitial } from "../../ui/Echec";
 import { ChoixPersonnes } from "../academy/Reglages";
 import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
 import { texteDe } from "../messagerie/riche";
+import { useArchiverRecording } from "../../api/recordingThread";
 import { useAnnonceDArrivee } from "./annonceDArrivee";
 import { Abonnes, Boosts, Commentaires, corpsRiche, dateEtHeure, type Cible } from "./FilDuRecording";
 import { champ, discret, echeanceLongue, etiquette, focus, principal, refus, secondaire, useFocusApres } from "./cartes";
@@ -142,6 +144,7 @@ function Contenu({ ctx }: { ctx: Ctx }) {
         <Abonnes cible={cible} annoncer={ctx.annoncer} />
       </article>
 
+      {ctx.writable && <Archiver ctx={ctx} cles={cible.cles} />}
       {ctx.writable && <Corbeille ctx={ctx} />}
       <p className="m-0 flex justify-end">
         <a href={ouvrirRecording(carte.id)} className={discret}>
@@ -311,7 +314,8 @@ function Assignation({ ctx }: { ctx: Ctx }) {
   const { carte, personnes } = ctx.page;
   const [edition, setEdition] = useState(false);
   const [choisis, setChoisis] = useState<number[]>([]);
-  const [erreur, setErreur, cle] = useAlertText();
+  const id = useId();
+  const refus_ = useRefus(`${id}-erreur`);
   const apres = useFocusApres();
   const declencheur = useRef<HTMLButtonElement>(null);
   const zone = useRef<HTMLDivElement>(null);
@@ -326,7 +330,7 @@ function Assignation({ ctx }: { ctx: Ctx }) {
   }, [edition]);
   const fermer = () => {
     setEdition(false);
-    setErreur(null);
+    refus_.poser(null);
     apres(() => declencheur.current ?? ctx.titre.current);
   };
   return (
@@ -347,15 +351,19 @@ function Assignation({ ctx }: { ctx: Ctx }) {
       )}
       {ctx.writable &&
         (edition ? (
-          <div ref={zone} className="flex w-full flex-col gap-2 rounded-xl border border-loam-200 bg-loam-50/50 p-3">
+          <div
+            ref={zone}
+            id={`${id}-zone`}
+            role="group"
+            aria-label="Personnes à assigner"
+            tabIndex={-1}
+            {...refus_.marque(`${id}-zone`)}
+            className="flex w-full flex-col gap-2 rounded-xl border border-loam-200 bg-loam-50/50 p-3 focus:outline-none"
+          >
             <ChoixPersonnes titre="Assigner" aideTexte="Les personnes du projet. Chacune retrouve la carte dans « Mes tâches »." proposables={offerts} choisis={choisis} onChange={setChoisis} />
-            {erreur && (
-              <p key={cle} role="alert" className="m-0 text-sm font-bold text-red-700">
-                {erreur}
-              </p>
-            )}
+            {refus_.message}
             <div className="flex flex-wrap gap-2">
-              <button type="button" aria-disabled={enCours || undefined} onClick={() => !enCours && enregistrer({ assignee_ids: choisis }, "Assignation enregistrée.", fermer, setErreur)} className={principal}>
+              <button type="button" aria-disabled={enCours || undefined} onClick={() => !enCours && enregistrer({ assignee_ids: choisis }, "Assignation enregistrée.", fermer, (t) => refus_.poser(t, `${id}-zone`))} className={principal}>
                 {enCours ? "Enregistrement…" : "Enregistrer"}
               </button>
               <button type="button" onClick={fermer} className={secondaire}>
@@ -382,7 +390,8 @@ function Echeance({ ctx }: { ctx: Ctx }) {
   const { carte } = ctx.page;
   const [edition, setEdition] = useState(false);
   const [valeur, setValeur] = useState(carte.due_on ?? "");
-  const [erreur, setErreur, cle] = useAlertText();
+  const id = useId();
+  const refus_ = useRefus(`${id}-erreur`);
   const apres = useFocusApres();
   const declencheur = useRef<HTMLButtonElement>(null);
   const champRef = useRef<HTMLInputElement>(null);
@@ -392,12 +401,12 @@ function Echeance({ ctx }: { ctx: Ctx }) {
   }, [edition]);
   const fermer = () => {
     setEdition(false);
-    setErreur(null);
+    refus_.poser(null);
     apres(() => declencheur.current ?? ctx.titre.current);
   };
   const envoyer = (due: string) => {
     if (enCours) return;
-    enregistrer({ due_on: due }, due ? `Échéance : ${echeanceLongue(due)}.` : "Échéance retirée.", fermer, setErreur);
+    enregistrer({ due_on: due }, due ? `Échéance : ${echeanceLongue(due)}.` : "Échéance retirée.", fermer, (t) => refus_.poser(t, `${id}-champ`));
   };
   return (
     <Rangee terme="Échéance">
@@ -412,7 +421,7 @@ function Echeance({ ctx }: { ctx: Ctx }) {
           >
             <label className="flex flex-col gap-1">
               <span className={etiquette}>Date d'échéance</span>
-              <input ref={champRef} type="date" value={valeur} onChange={(e) => setValeur(e.target.value)} className={`${champ} w-auto`} />
+              <input id={`${id}-champ`} ref={champRef} type="date" {...refus_.marque(`${id}-champ`)} value={valeur} onChange={(e) => setValeur(e.target.value)} className={`${champ} w-auto`} />
             </label>
             <button type="submit" aria-disabled={enCours || undefined} className={principal}>
               Enregistrer
@@ -425,11 +434,7 @@ function Echeance({ ctx }: { ctx: Ctx }) {
             <button type="button" onClick={fermer} className={secondaire}>
               Annuler
             </button>
-            {erreur && (
-              <p key={cle} role="alert" className="m-0 basis-full text-sm font-bold text-red-700">
-                {erreur}
-              </p>
-            )}
+            {refus_.message}
           </form>
         ) : (
           <button ref={declencheur} type="button" onClick={() => (setValeur(carte.due_on ?? ""), setEdition(true))} className={discret}>
@@ -677,6 +682,43 @@ function Historique({ ctx }: { ctx: Ctx }) {
         ))}
       </ul>
     </section>
+  );
+}
+
+// Archiver ou restaurer la carte, comme le menu ••• de la v1. Les autres gestes de
+// ce menu (déplacer ou copier vers un autre projet, mettre en avant, fermer les
+// commentaires, lien public, historique des modifications) restent à l'ancienne version.
+function Archiver({ ctx, cles }: { ctx: Ctx; cles: Cible["cles"] }) {
+  const { carte } = ctx.page;
+  const archive = carte.status === "archived";
+  const archiver = useArchiverRecording(carte.id, cles);
+  const [erreur, setErreur, cle] = useAlertText();
+  return (
+    <div className="flex flex-col items-start gap-2">
+      <button
+        type="button"
+        aria-disabled={archiver.isPending || undefined}
+        onClick={() => {
+          if (archiver.isPending) return;
+          setErreur(null);
+          archiver.mutate(
+            { hubId: ctx.hubId, archiver: !archive },
+            {
+              onSuccess: () => ctx.annoncer(archive ? "Carte restaurée." : "Carte archivée."),
+              onError: (e) => setErreur(refus(e, archive ? "La carte n'a pas pu être restaurée." : "La carte n'a pas pu être archivée.")),
+            },
+          );
+        }}
+        className={discret}
+      >
+        {archive ? "Restaurer la carte" : "Archiver la carte"}
+      </button>
+      {erreur && (
+        <p key={cle} role="alert" className="m-0 text-sm font-bold text-red-700">
+          {erreur}
+        </p>
+      )}
+    </div>
   );
 }
 

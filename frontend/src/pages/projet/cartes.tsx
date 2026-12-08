@@ -111,7 +111,16 @@ export function useFocusApres() {
   const [n, setN] = useState(0);
   const cible = useRef<() => HTMLElement | null | undefined>(() => null);
   useEffect(() => {
-    if (n) cible.current()?.focus();
+    if (!n) return;
+    cible.current()?.focus();
+    // Le rechargement du serveur peut arriver après ce rendu : le nœud focalisé
+    // est alors remplacé et le focus tombe sur BODY. Un second passage, la cible
+    // relue sur l'écran à jour, le rattrape.
+    const t = window.setTimeout(() => {
+      const a = document.activeElement;
+      if (!a || a === document.body) cible.current()?.focus();
+    }, 80);
+    return () => window.clearTimeout(t);
   }, [n]);
   return (get: () => HTMLElement | null | undefined) => {
     cible.current = get;

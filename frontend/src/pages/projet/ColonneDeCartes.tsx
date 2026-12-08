@@ -13,7 +13,14 @@ import { FUSEAU } from "../../lib/dates";
 // puis la discussion. Dans Terminé, les cartes sont groupées par jour
 // d'achèvement, la plus récente d'abord.
 
-const jour = (iso: string) => new Intl.DateTimeFormat("fr-BE", { weekday: "long", day: "numeric", month: "long", timeZone: FUSEAU }).format(new Date(iso));
+// Une date illisible ne doit jamais faire planter la page (RangeError de Intl).
+const jour = (iso: string) => {
+  const d = new Date(iso);
+  if (!iso || Number.isNaN(d.getTime())) return "Date inconnue";
+  return new Intl.DateTimeFormat("fr-BE", { weekday: "long", day: "numeric", month: "long", timeZone: FUSEAU }).format(d);
+};
+
+const finDe = (c: CarteResume) => c.termine_le ?? c.completed_at ?? "";
 
 export function ColonneDeCartes() {
   const { id = "", colonneId = "" } = useParams();
@@ -104,11 +111,12 @@ export function ColonneDeCartes() {
 
 // Terminé : par jour d'achèvement, du plus récent au plus ancien.
 function groupes(cartes: CarteResume[]): [string, CarteResume[]][] {
-  const tri = [...cartes].sort((a, b) => (b.completed_at ?? "").localeCompare(a.completed_at ?? ""));
+  const tri = [...cartes].sort((a, b) => finDe(b).localeCompare(finDe(a)));
   const par = new Map<string, CarteResume[]>();
   for (const c of tri) {
-    const cle = c.completed_at ?? "";
-    const j = cle ? new Intl.DateTimeFormat("sv-SE", { timeZone: FUSEAU }).format(new Date(cle)) : "";
+    const cle = finDe(c);
+    const d = new Date(cle);
+    const j = cle && !Number.isNaN(d.getTime()) ? new Intl.DateTimeFormat("sv-SE", { timeZone: FUSEAU }).format(d) : "";
     par.set(j, [...(par.get(j) ?? []), c]);
   }
   return [...par.entries()].map(([j, l]) => [j ? `${j}T12:00:00Z` : "", l]);

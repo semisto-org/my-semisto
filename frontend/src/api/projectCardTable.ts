@@ -27,6 +27,8 @@ export type CarteResume = {
   sous_taches: { total: number; done: number } | null;
   assignees: Personne[];
   auteur?: Personne | null;
+  // Page de colonne seulement : le jour d'achèvement (completed_at, sinon la dernière mise à jour).
+  termine_le?: string;
 };
 
 export type KindDeColonne = "triage" | "normal" | "not_now" | "done";
