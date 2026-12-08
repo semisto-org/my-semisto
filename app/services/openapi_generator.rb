@@ -4509,6 +4509,8 @@ class OpenapiGenerator
                                  "linked back to the message) and mark it done. Idempotent. 201 + { saved_message, personal_reminder }." }
       },
       # ISC-39 — les rapports de travail, miroir des écrans /reports (même visibilité).
+      "/reports/overview" => { "get" => { "summary" => "Hub synthesis (v1 reports#index): total_hours and hours per readable active project, as visible to the bearer" } },
+      "/reports/timesheets" => { "get" => { "summary" => "Timesheets by person and by project over a range (from, to, person_id, project_id; default last 30 days), with the billable / volunteer split and its ratio. Same query as v1 reports#timesheets, visible_to the bearer" } },
       "/reports/upcoming" => { "get" => { "summary" => "Dated open work inside the horizon (within_days, default 14)" } },
       "/reports/overdue" => { "get" => { "summary" => "Late work grouped by lateness (today, this_week, last_week, older)" } },
       "/reports/unassigned" => { "get" => { "summary" => "Open work with nobody on it" } },
