@@ -21,12 +21,12 @@ class CampfireReplyTest < ActionDispatch::IntegrationTest
   end
 
   test "le ··· d'une ligne propose Répondre, et le composer prend le bandeau" do
-    get campfire_path(@recording)
+    get messagerie_salon_path(@recording)
     assert_response :success
     assert_select "[data-testid=campfire-line-reply]"
     assert_select "[data-testid=campfire-replying-to]", 0, "sans reply_to, aucun bandeau"
 
-    get campfire_path(@recording, reply_to: @origine.id)
+    get messagerie_salon_path(@recording, reply_to: @origine.id)
     assert_response :success
     assert_select "[data-testid=campfire-replying-to]" do
       # #1063 — le chat est une surface d'interface : le PRÉNOM.
@@ -41,7 +41,7 @@ class CampfireReplyTest < ActionDispatch::IntegrationTest
     ligne = @campfire.lines.order(:created_at).last
     assert_equal @origine, ligne.reply_to
 
-    get campfire_path(@recording)
+    get messagerie_salon_path(@recording)
     assert_select "[data-testid=campfire-reply-quote]" do
       assert_select "*", text: /Maïlys/ # #1063 — prénom, comme partout dans l'interface
     end
@@ -93,7 +93,7 @@ class CampfireReplyTest < ActionDispatch::IntegrationTest
                               filename: "avatar.png", content_type: "image/png")
     fichier.save!
 
-    get campfire_path(@recording, reply_to: fichier.id)
+    get messagerie_salon_path(@recording, reply_to: fichier.id)
     assert_response :success
     assert_select "[data-testid=campfire-replying-to]" do
       assert_select "*", text: /avatar\.png/

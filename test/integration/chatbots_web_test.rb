@@ -106,7 +106,7 @@ class ChatbotsWebTest < ActionDispatch::IntegrationTest
 
     sign_in_as @user
     post switch_hub_path(@hub)
-    get campfire_path(@campfire.recording)
+    get messagerie_salon_path(@campfire.recording)
 
     assert_response :success
     assert_match "GitHub", response.body, "le nom du chatbot apparaît, pas un User"
@@ -127,7 +127,7 @@ class ChatbotsWebTest < ActionDispatch::IntegrationTest
 
     get campfire_chatbots_path(@campfire.recording)
     assert_redirected_to "/app/chats/#{@campfire.recording.id}/chatbots"
-    get campfire_path(@campfire.recording)
+    get messagerie_salon_path(@campfire.recording)
     assert_select "a[href=?][data-testid=chatbots-link]", "/app/chats/#{@campfire.recording.id}/chatbots"
   end
 
@@ -142,7 +142,7 @@ class ChatbotsWebTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     post switch_hub_path(@hub)
 
-    get campfire_path(salon)
+    get messagerie_salon_path(salon)
     assert_response :success
     # La barre d'outils d'un lecteur n'a pas de menu du tout : l'entrée n'y est pas.
     assert_select "[data-testid=pt-lecture-seule]"

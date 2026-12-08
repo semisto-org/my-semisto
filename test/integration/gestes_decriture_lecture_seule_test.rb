@@ -75,7 +75,7 @@ class GestesDecritureLectureSeuleTest < ActionDispatch::IntegrationTest
     "card_table" => :card_table_path,
     "vault" => :vault_path,
     "questionnaire" => :questionnaire_path,
-    "campfire" => :campfire_path,
+    "campfire" => :messagerie_salon_path,
     "inbox" => :inbox_path,
     "participant_list" => :participant_list_path,
     "palette" => :palette_path,

@@ -10,13 +10,13 @@
 <% end %>
 <% file.pings.each do |ligne| %>  - <%= ligne.conversation.title_for(@user) %> · <%= t("mailers.digest.waiting_ping_count", count: ligne.count) %> · <%= t("mailers.digest.waiting_since", duree: time_ago_in_words(ligne.at)) %>
     <%= ligne.author&.display_name %> : <%= ligne.excerpt.presence || t("mailers.digest.waiting_file") %>
-    <%= ping_url(ligne.conversation) %>
+    <%= root_url.chomp("/") + Messagerie::Liens.direct(ligne.conversation) %>
 <% end %>
 <% if file.pings_extra.positive? %>  <%= t("mailers.digest.waiting_more_pings", count: file.pings_extra) %>
 <% end %>
 <% file.chats.each do |ligne| %>  - <%= ligne.project.name %> (<%= t("mailers.digest.waiting_chat") %>) · <%= t("mailers.digest.waiting_ping_count", count: ligne.count) %> · <%= t("mailers.digest.waiting_since", duree: time_ago_in_words(ligne.at)) %>
     <%= ligne.author&.display_name %> : <%= ligne.excerpt.presence || t("mailers.digest.waiting_file") %>
-    <%= campfire_url(ligne.recording) %>
+    <%= root_url.chomp("/") + Messagerie::Liens.salon(ligne.recording) %>
 <% end %>
 <% if file.chats_extra.positive? %>  <%= t("mailers.digest.waiting_more_chats", count: file.chats_extra) %>
 <% end %>

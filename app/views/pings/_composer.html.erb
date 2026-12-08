@@ -1,13 +1,10 @@
-<%# « Pinguer quelqu'un » — leur « + » de la sidebar (art. 1074) : on choisit,
-    « Pinguer ! », et la conversation s'ouvre DANS la sidebar (le formulaire vise
-    le frame de conversation). Filtre client au fil de la frappe : quarante
-    membres ne se parcourent pas, ils se cherchent. %>
+<%# « Écrire à… » — le « + » des Messages directs de la Messagerie v1 : on choisit,
+    on valide, et la conversation s'ouvre en page (`_top`). Filtre client au fil
+    de la frappe : quarante membres ne se parcourent pas, ils se cherchent.
+    2026-12 : plus de variante « barre latérale », la barre n'a plus de pings. %>
 <%= turbo_frame_tag "ping_composer" do %>
-  <%# La Messagerie (2026-10-05) rend le même sélecteur : la conversation créée
-      s'y ouvre en page (`_top`) au lieu du cadre de la barre latérale. %>
-  <% depuis_messagerie = local_assigns[:depuis_messagerie] %>
-  <%= form_with url: pings_path(from: depuis_messagerie ? "messagerie" : "sidebar"), method: :post,
-        data: { turbo_frame: depuis_messagerie ? "_top" : "ping_quick_reply", controller: "list-filter", testid: "ping-composer-form" },
+  <%= form_with url: pings_path(from: "messagerie"), method: :post,
+        data: { turbo_frame: "_top", controller: "list-filter", testid: "ping-composer-form" },
         class: "space-y-2 px-4 pb-3" do %>
     <input type="search" class="input-sm w-full" placeholder="<%= t("ui.ping_pick_filter") %>"
            autocomplete="off" data-action="input->list-filter#filter" data-testid="ping-composer-filter"

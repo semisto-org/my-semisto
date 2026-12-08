@@ -67,7 +67,7 @@ class MessagingDeleteChannelTest < ActionDispatch::IntegrationTest
     # Le canal ne s'ouvre plus, et on n'y écrit plus.
     get messagerie_salon_path(@mien)
     assert_response :not_found
-    get campfire_path(@mien)
+    get messagerie_salon_path(@mien)
     assert_response :not_found
 
     # Il attend dans la corbeille du projet, d'où il se restaure.
@@ -76,10 +76,10 @@ class MessagingDeleteChannelTest < ActionDispatch::IntegrationTest
   end
 
   test "le ··· du salon propose aussi le geste à son créateur" do
-    get campfire_path(@mien)
+    get messagerie_salon_path(@mien)
     assert_select "form[action='#{campfire_path(@mien)}'] button[data-testid='chat-delete']", text: "Supprimer le canal"
 
-    get campfire_path(@sien)
+    get messagerie_salon_path(@sien)
     assert_select "[data-testid='chat-delete']", count: 0
   end
 end

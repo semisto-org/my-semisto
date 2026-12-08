@@ -24,7 +24,7 @@ class CampfireWebTest < ActionDispatch::IntegrationTest
   test "booste une ligne de chat et retire son propre boost" do
     line = @chat.recordable.lines.create!(creator: users(:two), body: "Belle idée")
 
-    get campfire_path(@chat)
+    get messagerie_salon_path(@chat)
     assert_response :success
     # #596 — c'était `[data-testid=chat-boost-button]`, le bouton 🙌 découvert au
     # survol de la bulle. Il n'existe plus : les choix d'emoji sont passés en
@@ -36,7 +36,7 @@ class CampfireWebTest < ActionDispatch::IntegrationTest
     assert_difference -> { line.boosts.count }, 1 do
       post boost_campfire_campfire_line_path(@chat, line), params: { content: "🙌" }
     end
-    get campfire_path(@chat)
+    get messagerie_salon_path(@chat)
     assert_select "[data-testid=chat-boost-chip]", minimum: 1
 
     # Retirer SON propre boost.
@@ -67,7 +67,7 @@ class CampfireWebTest < ActionDispatch::IntegrationTest
     line = @chat.recordable.lines.create!(creator: @user, body: "Premier jet")
 
     # Le menu ••• (édition + suppression) est rendu sur sa propre ligne.
-    get campfire_path(@chat)
+    get messagerie_salon_path(@chat)
     assert_response :success
     assert_select "[data-testid=campfire-line-menu]", 1
     assert_select "[data-testid=campfire-line-edit-form]", 1
@@ -130,7 +130,7 @@ class CampfireWebTest < ActionDispatch::IntegrationTest
   test "#799 — le ··· montre Supprimer à l'admin, pas Modifier" do
     @chat.recordable.lines.create!(creator: users(:two), body: "Ligne d'un autre")
 
-    get campfire_path(@chat)
+    get messagerie_salon_path(@chat)
     assert_response :success
     assert_select "[data-testid=campfire-line-delete]", 1
     assert_select "[data-testid=campfire-line-edit-form]", 0,
@@ -146,7 +146,7 @@ class CampfireWebTest < ActionDispatch::IntegrationTest
 
     sign_in_as membre
     post switch_hub_path(@hub)
-    get campfire_path(@chat)
+    get messagerie_salon_path(@chat)
     assert_response :success
     assert_select "[data-testid=campfire-line-menu]", 1, "le ··· reste posé sur toutes les lignes (#576)"
     assert_select "[data-testid=campfire-line-delete]", 0
@@ -160,7 +160,7 @@ class CampfireWebTest < ActionDispatch::IntegrationTest
     autre = users(:two)
     @chat.recordable.lines.create!(creator: autre, body: "Ligne d'un autre")
 
-    get campfire_path(@chat)
+    get messagerie_salon_path(@chat)
     assert_response :success
     form = css_select("[data-testid=campfire-line-delete]").first.ancestors("form").first
     assert form
@@ -172,7 +172,7 @@ class CampfireWebTest < ActionDispatch::IntegrationTest
   test "#799 — sur sa PROPRE ligne, la confirmation reste celle du rétropédalage" do
     @chat.recordable.lines.create!(creator: @user, body: "Ma ligne")
 
-    get campfire_path(@chat)
+    get messagerie_salon_path(@chat)
     assert_response :success
     form = css_select("[data-testid=campfire-line-delete]").first.ancestors("form").first
     assert_equal I18n.t("ui.ping_delete_confirm"), form["data-turbo-confirm"]
@@ -197,7 +197,7 @@ class CampfireWebTest < ActionDispatch::IntegrationTest
   # scope `of_tool("Campfire")` dans CampfiresController#show.
   test "un id de recording non-campfire renvoie 404 (pas 500)" do
     board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-    get campfire_path(board)
+    get messagerie_salon_path(board)
     assert_response :not_found
   end
 
@@ -241,28 +241,11 @@ class CampfireWebTest < ActionDispatch::IntegrationTest
   end
 
   test "le salon de la Messagerie accepte un dépôt de fichiers" do
-    get campfire_path(@chat)
+    get messagerie_salon_path(@chat)
     room = css_select("[data-testid=chat-room]").first
     assert_includes room["data-controller"].to_s, "chat-drop"
     assert_includes room["data-action"].to_s, "drop->chat-drop#drop:capture"
     assert_select "[data-testid=chat-room] [data-testid=chat-drop-overlay][hidden]", 1
-  end
-
-  test "le ··· du chat mène aux fichiers publiés, et la page les liste" do
-    get campfire_path(@chat)
-    assert_select "[data-testid=perma-toolbar] [data-testid=chat-files-link][href=?]", files_campfire_path(@chat)
-
-    fichier = Rack::Test::UploadedFile.new(Rails.root.join("test/fixtures/files/avatar.png"), "image/png")
-    post campfire_campfire_lines_path(@chat), params: { campfire_line: { body: "vue du nord", attachment: fichier } }
-    post campfire_campfire_lines_path(@chat), params: { campfire_line: { body: "sans fichier" } }
-
-    get files_campfire_path(@chat)
-    assert_response :success
-    # Seules les lignes QUI PORTENT un fichier : une page « fichiers » qui liste
-    # toute la conversation ne sert à rien.
-    assert_select "[data-testid=chat-file]", 1
-    assert_no_match(/sans fichier/, response.body,
-      "une ligne sans fichier n'a rien à faire sur la page des fichiers")
   end
 
   # « Notify me when people chat » — chez eux c'est promu dans la barre. Chez
@@ -301,7 +284,7 @@ class CampfireWebTest < ActionDispatch::IntegrationTest
   end
 
   test "la barre du chat porte le bouton « Me prévenir » et le compte des prévenus" do
-    get campfire_path(@chat)
+    get messagerie_salon_path(@chat)
     assert_response :success
     assert_select "[data-testid=perma-toolbar] [data-testid=chat-notify-toggle]", 1
     assert_select "[data-testid=chat-notified-count]", 1

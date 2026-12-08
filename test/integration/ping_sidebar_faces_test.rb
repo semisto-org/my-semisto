@@ -94,34 +94,4 @@ class PingSidebarFacesTest < ActionDispatch::IntegrationTest
 
   # ── #869 (B) — la bande de participants du panneau ouvert ──────────────────
 
-  test "le panneau ouvert montre les participants HUMAINS entre l'en-tête et le fil" do
-    conv = groupe_avec_nova
-    get quick_reply_ping_path(conv)
-    assert_response :success
-
-    assert_select "[data-testid=sidebar-chat-participants]", 1
-    assert_select "[data-testid=sidebar-chat-participant]", 3, "trois humains, Nova exclue"
-    assert_select "[data-testid=sidebar-chat-participants][data-participant-id=?]", @nova.id.to_s, 0
-
-    # La bande vient AVANT le fil : c'est ce que demande le retour de Michael.
-    corps = response.body
-    assert_operator corps.index("sidebar-chat-participants"), :<, corps.index("sidebar-chat-lines")
-    # Et APRÈS l'en-tête (le bouton retour en est le premier élément).
-    assert_operator corps.index("sidebar-chat-back"), :<, corps.index("sidebar-chat-participants")
-  end
-
-  test "le fil du panneau est blanc, distinct du fond de la sidebar" do
-    conv = groupe_avec_nova
-    get quick_reply_ping_path(conv)
-    classes = css_select("[data-testid=sidebar-chat-lines]").first["class"].to_s
-    assert_includes classes, "bg-white"
-  end
-
-  test "l'en-tête du panneau n'élit pas non plus un participant au hasard" do
-    conv = groupe_avec_nova
-    get quick_reply_ping_path(conv)
-    entete = css_select("header").first.to_s
-    assert_no_match(/title="Nova"/, entete)
-    assert_match(/data-testid="ping-face-stack"/, entete)
-  end
 end

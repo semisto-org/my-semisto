@@ -60,7 +60,7 @@
   <%= link_to t("ui.chat_reply"), campfire_path(campfire, reply_to: line.id, anchor: "composer"),
         class: overflow_menu_item_class, role: "menuitem", data: { testid: "campfire-line-reply" } %>
   <% end %>
-  <%= render "shared/copy_link_item", url: campfire_url(campfire, anchor: dom_id(line)), testid: "campfire-line-copy-link" %>
+  <%= render "shared/copy_link_item", url: root_url.chomp("/") + Messagerie::Liens.salon(campfire, message: line.id), testid: "campfire-line-copy-link" %>
   <%# 2026-11-04 — « Garder de côté » : une marque à soi, permise même en
       lecture seule (elle n'écrit rien dans le salon). %>
   <%= garder_de_cote_item(line, testid: "campfire-line-save") %>

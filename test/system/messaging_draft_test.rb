@@ -23,27 +23,27 @@ class MessagingDraftTest < ApplicationSystemTestCase
   def champ_texte = find("#{CHAMP} [contenteditable]", visible: :all).text
 
   test "le message en cours revient quand on rouvre la conversation, et s'efface à l'envoi" do
-    visit ping_path(@conversation)
+    visit messagerie_ping_path(@conversation)
     saisir_dans_lediteur!(CHAMP, "je vérifie la date et je reviens")
 
     # On quitte la Messagerie pour aller voir autre chose…
     visit root_path
     # … puis on revient : le brouillon est là, et « Envoyer » est actif.
-    visit ping_path(@conversation)
+    visit messagerie_ping_path(@conversation)
     editeur_pret!(CHAMP)
     assert patienter_jusqua(ATTENTE_SERVEUR) { champ_texte.include?("je vérifie la date et je reviens") },
            "le brouillon devait revenir dans le champ"
     assert_selector "[data-testid=ping-send]:not([disabled])"
 
     # L'envoi efface le brouillon : on revient, le champ est vide.
-    visit ping_path(@conversation)
+    visit messagerie_ping_path(@conversation)
     editeur_pret!(CHAMP)
     assert patienter_jusqua(ATTENTE_SERVEUR) { champ_texte.include?("je vérifie la date et je reviens") }
     find("[data-testid=ping-send]").click
     assert_selector "[data-testid=ping-message]", text: "je vérifie la date et je reviens"
 
     visit root_path
-    visit ping_path(@conversation)
+    visit messagerie_ping_path(@conversation)
     editeur_pret!(CHAMP)
     assert_equal "", champ_texte.strip
     assert_equal 1, @conversation.ping_messages.count

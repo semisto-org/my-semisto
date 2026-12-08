@@ -29,7 +29,7 @@ class ChatVisualParityTest < ActionDispatch::IntegrationTest
   test "la liste est ancrée au bas par column-reverse" do
     dire("Bonjour")
 
-    get campfire_path(@recording)
+    get messagerie_salon_path(@recording)
     assert_response :success
 
     liste = css_select("#campfire_lines").first
@@ -45,7 +45,7 @@ class ChatVisualParityTest < ActionDispatch::IntegrationTest
   # est entrée dans le panneau, ce nombre est devenu faux sans que rien ne le
   # dise. La hauteur se DÉRIVE maintenant de la mise en page, comme chez eux.
   test "le salon tient la hauteur sans nombre calé à la main" do
-    get campfire_path(@recording)
+    get messagerie_salon_path(@recording)
 
     salon = css_select("[data-testid=chat-room]").first["class"].to_s
     assert_includes salon, "flex-1", "le salon absorbe la hauteur restante"
@@ -67,7 +67,7 @@ class ChatVisualParityTest < ActionDispatch::IntegrationTest
     dire("Le premier", 2.hours.ago)
     dire("Le dernier", 1.minute.ago)
 
-    get campfire_path(@recording)
+    get messagerie_salon_path(@recording)
     corps = response.body
 
     assert corps.index("Le dernier") < corps.index("Le premier"),
@@ -80,7 +80,7 @@ class ChatVisualParityTest < ActionDispatch::IntegrationTest
     dire("Hier", 1.day.ago.change(hour: 16))
     dire("Aujourd'hui", Time.current.change(hour: 9))
 
-    get campfire_path(@recording)
+    get messagerie_salon_path(@recording)
     assert_select "[data-testid=chat-day-divider]", 2
 
     corps = response.body
@@ -95,7 +95,7 @@ class ChatVisualParityTest < ActionDispatch::IntegrationTest
   # où l'on est. Un grand titre en plus du fil d'Ariane, c'est deux mécanismes
   # pour le même travail.
   test "aucun titre ne double le fil d'Ariane" do
-    get campfire_path(@recording)
+    get messagerie_salon_path(@recording)
 
     assert_select "h1", 0
     assert_select "[data-testid=perma-toolbar]", 1
@@ -107,7 +107,7 @@ class ChatVisualParityTest < ActionDispatch::IntegrationTest
   # Chez nous il n'en portait qu'une : sur le seul écran sans H1, rien ne disait
   # dans quel outil on se trouvait.
   test "le fil d'Ariane porte le projet PUIS le nom de l'outil" do
-    get campfire_path(@recording)
+    get messagerie_salon_path(@recording)
 
     miettes = css_select("[data-testid=perma-toolbar] nav a, [data-testid=perma-toolbar] nav span")
                 .map { |n| n.text.strip }.reject(&:empty?).reject { |t| t == "›" }
@@ -122,7 +122,7 @@ class ChatVisualParityTest < ActionDispatch::IntegrationTest
   test "un salon renommé porte son nom dans le fil" do
     @recording.update!(title: "Le perchoir")
 
-    get campfire_path(@recording)
+    get messagerie_salon_path(@recording)
 
     miettes = css_select("[data-testid=perma-toolbar] nav a, [data-testid=perma-toolbar] nav span")
                 .map { |n| n.text.strip }.reject(&:empty?).reject { |t| t == "›" }
@@ -134,7 +134,7 @@ class ChatVisualParityTest < ActionDispatch::IntegrationTest
   test "chaque message est dans une bulle bornée" do
     dire("Court")
 
-    get campfire_path(@recording)
+    get messagerie_salon_path(@recording)
     bulle = css_select("[data-testid=campfire-line-bubble]").first
     assert bulle, "un message sans bulle flotte sur le blanc"
 
@@ -150,7 +150,7 @@ class ChatVisualParityTest < ActionDispatch::IntegrationTest
     ligne = dire("Une nouvelle")
     Boost.create!(boostable: ligne, booster: @user, content: "🙌")
 
-    get campfire_path(@recording)
+    get messagerie_salon_path(@recording)
     assert_select "[data-testid=chat-boost-chip]", 1
     # L'avatar est rendu à la taille demandée (h-7 = 28 px dans une pastille de
     # 32, comme chez eux). Sans lui, on ne sait qui a réagi qu'en survolant.
@@ -170,7 +170,7 @@ class ChatVisualParityTest < ActionDispatch::IntegrationTest
   test "la bulle n'offre plus d'ajouter une réaction" do
     ligne = dire("Une nouvelle")
 
-    get campfire_path(@recording)
+    get messagerie_salon_path(@recording)
     assert_select "[data-testid=chat-boost-button]", 0,
       "le bouton de survol postait un 🙌 en dur : le geste est passé dans le menu ···"
     assert_select "##{ancre(ligne)} [data-testid=campfire-line-bubble] form[action=?]",
@@ -186,7 +186,7 @@ class ChatVisualParityTest < ActionDispatch::IntegrationTest
     boostee = dire("Celle-là a plu")
     Boost.create!(boostable: boostee, booster: @user, content: "👏")
 
-    get campfire_path(@recording)
+    get messagerie_salon_path(@recording)
 
     assert_select "##{ancre(muette)} [data-testid=chat-boosts]", 0,
       "sans réaction, la rangée ne doit rien laisser — ni conteneur vide, ni marge de survol"
@@ -202,7 +202,7 @@ class ChatVisualParityTest < ActionDispatch::IntegrationTest
   test "le menu s'ouvre sur la grille des 8 emoji du registre" do
     ligne = dire("Réagissez")
 
-    get campfire_path(@recording)
+    get messagerie_salon_path(@recording)
 
     assert_select "##{ancre(ligne)} [data-testid=chat-boost-menu-emoji]", 8,
       "leur grille fait 8 emoji sur 2 rangées de 4"
@@ -228,7 +228,7 @@ class ChatVisualParityTest < ActionDispatch::IntegrationTest
   test "un filet sépare la grille des actions, qui gardent leur ordre" do
     sienne = dire("À moi")
 
-    get campfire_path(@recording)
+    get messagerie_salon_path(@recording)
 
     panneau = css_select("##{ancre(sienne)} [data-testid=campfire-line-menu] [role=menu]").first
     apres_la_grille = panneau.element_children.drop(1)
@@ -248,7 +248,7 @@ class ChatVisualParityTest < ActionDispatch::IntegrationTest
     sienne = dire("À moi")
     autre = dire("Pas à moi", Time.current, auteur: users(:two))
 
-    get campfire_path(@recording)
+    get messagerie_salon_path(@recording)
 
     assert_select "##{ancre(autre)} [data-testid=chat-boost-menu-emoji]", 8
     assert_select "##{ancre(sienne)} [data-testid=chat-boost-menu-emoji]", 8
@@ -283,7 +283,7 @@ class ChatVisualParityTest < ActionDispatch::IntegrationTest
   # rien n'empêcherait une passe de parité future de remettre `sm:hidden` en
   # invoquant le relevé Basecamp — ce qui est exactement ce qu'il faut empêcher.
   test "le composer aligne des contrôles pairs, avec un bouton Envoyer à TOUTE largeur" do
-    get campfire_path(@recording)
+    get messagerie_salon_path(@recording)
 
     envoi = css_select("input[type=submit]").find { |e| e["class"].to_s.include?("h-8") }
     assert envoi, "le composer doit porter un bouton d'envoi"
@@ -300,7 +300,7 @@ class ChatVisualParityTest < ActionDispatch::IntegrationTest
   # icônes flottent par-dessus. Chez nous il partageait une rangée avec cinq
   # contrôles et n'en gardait qu'un tiers.
   test "le champ occupe toute la largeur du composer" do
-    get campfire_path(@recording)
+    get messagerie_salon_path(@recording)
 
     champ = css_select("[data-testid=chat-composer-field]").first
     assert_includes champ["class"].to_s, "w-full"
@@ -309,7 +309,7 @@ class ChatVisualParityTest < ActionDispatch::IntegrationTest
   # L'état vide fait quatre choses chez eux : dire à quoi sert l'outil, nommer
   # l'action suivante, montrer le champ, et pré-remplir le premier message.
   test "l'état vide explique, nomme l'action et pré-remplit" do
-    get campfire_path(@recording)
+    get messagerie_salon_path(@recording)
 
     # Par `assert_select` et non `assert_match` sur le corps : l'apostrophe de
     # « c'est » sort échappée en `&#39;`, une comparaison de chaîne brute échoue
@@ -330,7 +330,7 @@ class ChatVisualParityTest < ActionDispatch::IntegrationTest
   test "dès qu'il y a un message, l'aide disparaît et le champ est vide" do
     dire("Déjà dit")
 
-    get campfire_path(@recording)
+    get messagerie_salon_path(@recording)
     assert_select "[data-testid=chat-empty]", 0
     assert_nil css_select("[data-testid=chat-composer-field]").first["value"],
       "un champ pré-rempli hors état vide ferait envoyer « Salut ! » à chaque message"
@@ -351,7 +351,7 @@ class ChatVisualParityTest < ActionDispatch::IntegrationTest
     sienne = dire("À moi")
     autre = dire("Pas à moi", Time.current, auteur: users(:two))
 
-    get campfire_path(@recording)
+    get messagerie_salon_path(@recording)
     assert_response :success
 
     # Les DEUX lignes le portent — c'est le compte qui fait la parité, pas la
@@ -388,7 +388,7 @@ class ChatVisualParityTest < ActionDispatch::IntegrationTest
     sign_in_as membre
     post switch_hub_path(@hub)
 
-    get campfire_path(@recording)
+    get messagerie_salon_path(@recording)
     assert_response :success
     assert_select "##{ancre(ligne)} [data-testid=campfire-line-copy-link]", 1
     assert_select "##{ancre(ligne)} [data-testid=campfire-line-edit-form]", 0
@@ -401,7 +401,7 @@ class ChatVisualParityTest < ActionDispatch::IntegrationTest
     sienne = dire("À moi")
     dire("Pas à moi", Time.current, auteur: users(:two))
 
-    get campfire_path(@recording)
+    get messagerie_salon_path(@recording)
 
     # #597 — le formulaire d'édition porte le même éditeur riche que le composer.
     assert_select "##{ancre(sienne)} [data-testid=campfire-line-edit-form] lexxy-editor[name=?]",
@@ -422,7 +422,7 @@ class ChatVisualParityTest < ActionDispatch::IntegrationTest
       "la prémisse du test : le lecteur est bien admin du hub"
     autre = dire("Pas à moi", Time.current, auteur: users(:two))
 
-    get campfire_path(@recording)
+    get messagerie_salon_path(@recording)
     assert_select "##{ancre(autre)} [data-testid=campfire-line-menu]", 1
     assert_select "##{ancre(autre)} [data-testid=campfire-line-delete]", 1
     assert_select "##{ancre(autre)} [data-testid=campfire-line-edit-form]", 0,
@@ -439,13 +439,13 @@ class ChatVisualParityTest < ActionDispatch::IntegrationTest
   test "chaque ligne porte son ancre, et le lien copié la vise" do
     ligne = dire("Cible")
 
-    get campfire_path(@recording)
+    get messagerie_salon_path(@recording)
 
     assert_select "##{ancre(ligne)}[data-testid=campfire-line]", 1,
       "sans id sur la ligne, le lien copié ramène en haut du salon et rien de plus"
 
     source = css_select("##{ancre(ligne)} [data-testid=campfire-line-copy-link] input[type=hidden]").first
-    assert_equal campfire_url(@recording, anchor: ancre(ligne)), source["value"],
+    assert_equal root_url.chomp("/") + Messagerie::Liens.salon(@recording, message: ligne.id), source["value"],
       "le lien doit porter l'ancre de LA ligne, pas l'URL nue du salon"
 
     # Le fil câble le mécanisme qui amène la ligne à l'écran et la signale : le
@@ -464,7 +464,7 @@ class ChatVisualParityTest < ActionDispatch::IntegrationTest
   test "le ··· fait 25 px et vit hors de la bulle, dans la gouttière" do
     dire("Un message")
 
-    get campfire_path(@recording)
+    get messagerie_salon_path(@recording)
 
     resume = css_select("[data-testid=campfire-line-menu] summary").first
     classes = resume["class"].to_s

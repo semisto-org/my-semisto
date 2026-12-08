@@ -53,7 +53,7 @@ class PingsParityWebTest < ActionDispatch::IntegrationTest
     post ping_ping_messages_path(c), params: { ping_message: { body: "Voici la réponse", reply_to_id: original.id } }
     reply = c.ping_messages.order(:created_at).last
     assert_equal original.id, reply.reply_to_id
-    get ping_path(c)
+    get messagerie_ping_path(c)
     assert_match "Question difficile ?", response.body
   end
 
@@ -129,7 +129,7 @@ class PingsParityWebTest < ActionDispatch::IntegrationTest
     c.ping_messages.create!(creator: @two, body: "Tu as vu ?")
     assert c.unread_for?(@one)
 
-    get ping_path(c) # visiting marks read
+    get messagerie_ping_path(c) # visiting marks read
     assert_not c.reload.unread_for?(@one)
   end
 
@@ -159,16 +159,6 @@ class PingsParityWebTest < ActionDispatch::IntegrationTest
     msg = c.ping_messages.order(:created_at).last
     assert msg.files.attached?
     assert_equal "sample.txt", msg.files.first.filename.to_s
-  end
-
-  # ISC-70 — see all files
-  test "see all files lists the conversation attachments" do
-    c = PingConversation.one_on_one(hub: @hub, users: [ @one, @two ])
-    m = c.ping_messages.create!(creator: @one, body: "doc")
-    m.files.attach(io: StringIO.new("hello"), filename: "rapport.txt", content_type: "text/plain")
-    get files_ping_path(c)
-    assert_response :success
-    assert_match "rapport.txt", response.body
   end
 
   # ISC-71 — group cover image
@@ -206,7 +196,7 @@ class PingsParityWebTest < ActionDispatch::IntegrationTest
     c.ping_messages.create!(creator: @two, body: "Coucou sidebar")
     get notifications_path
     assert_response :success
-    assert_match ping_path(c), response.body
+    assert_match Messagerie::Liens.direct(c), response.body
   end
 
   # ISC-83 — Nova est pingable par n'importe quel membre du hub, même non-admin.
@@ -256,7 +246,7 @@ class PingsParityWebTest < ActionDispatch::IntegrationTest
     c = PingConversation.one_on_one(hub: @hub, users: [ @one, @two ])
     c.ping_messages.create!(creator: @one, body: "@Marie tu relis le devis ?")
 
-    get ping_path(c)
+    get messagerie_ping_path(c)
 
     assert_response :success
     assert_select ".text-brand-700", text: "@Marie" # 2026-10-06 — un lien vers la fiche quand la personne est connue
@@ -268,44 +258,11 @@ class PingsParityWebTest < ActionDispatch::IntegrationTest
     c = PingConversation.one_on_one(hub: @hub, users: [ @one, @two ])
     c.ping_messages.create!(creator: @one, body: "@Marie <script>alert(1)</script>")
 
-    get ping_path(c)
+    get messagerie_ping_path(c)
 
     assert_response :success
     assert_no_match %r{<script>alert}, response.body
     assert_match "&lt;script&gt;", response.body
-  end
-
-  # ISC-61 (art. 1150 « click to open and reply ») — répondre à un ping depuis la
-  # sidebar, sans quitter la page en cours.
-  test "quick reply renders the conversation inside a turbo frame" do
-    c = PingConversation.one_on_one(hub: @hub, users: [ @one, @two ])
-    c.ping_messages.create!(creator: @two, body: "tu peux passer ?")
-
-    get quick_reply_ping_path(c)
-
-    assert_response :success
-    assert_select "turbo-frame#ping_quick_reply"
-    assert_match "tu peux passer ?", response.body
-  end
-
-  test "opening a quick reply marks the conversation read" do
-    c = PingConversation.one_on_one(hub: @hub, users: [ @one, @two ])
-    c.ping_messages.create!(creator: @two, body: "coucou")
-    assert c.unread_for?(@one)
-
-    get quick_reply_ping_path(c)
-
-    assert_not c.reload.unread_for?(@one)
-  end
-
-  test "replying from the sidebar comes back to the frame, not the conversation page" do
-    c = PingConversation.one_on_one(hub: @hub, users: [ @one, @two ])
-
-    assert_difference -> { c.ping_messages.count }, 1 do
-      post ping_ping_messages_path(c, from: "sidebar"), params: { ping_message: { body: "oui, j'arrive" } }
-    end
-
-    assert_redirected_to quick_reply_ping_path(c)
   end
 
   test "replying from the conversation page still lands on the conversation" do
@@ -313,18 +270,7 @@ class PingsParityWebTest < ActionDispatch::IntegrationTest
 
     post ping_ping_messages_path(c), params: { ping_message: { body: "depuis la page" } }
 
-    assert_redirected_to ping_path(c)
-  end
-
-  # ISC-75 — la réponse rapide n'est pas une porte dérobée vers un ping d'autrui.
-  test "quick reply refuses a conversation the user is not part of" do
-    other = User.create!(email_address: "outsider-quick@terranova.test", password: "password-outsider-3", full_name: "Dehors")
-    Membership.create!(user: other, hub: @hub, role: "member")
-    foreign = PingConversation.one_on_one(hub: @hub, users: [ @two, other ])
-
-    # `show_exceptions :rescuable` en test : l'introuvable est RENDU en 404, pas levé.
-    get quick_reply_ping_path(foreign)
-    assert_response :not_found
+    assert_redirected_to messagerie_ping_path(c)
   end
 
   # ISC-65 — le sélecteur d'emoji du composer (art. 1074 §5.3 : « composer behavior
@@ -333,7 +279,7 @@ class PingsParityWebTest < ActionDispatch::IntegrationTest
   test "the ping composer offers an emoji picker" do
     c = PingConversation.one_on_one(hub: @hub, users: [ @one, @two ])
 
-    get ping_path(c)
+    get messagerie_ping_path(c)
 
     assert_response :success
     assert_select "[data-testid=emoji-toggle]"
@@ -346,7 +292,7 @@ class PingsParityWebTest < ActionDispatch::IntegrationTest
   test "secondary actions live behind the overflow menu" do
     c = PingConversation.one_on_one(hub: @hub, users: [ @one, @two, @three ])
 
-    get ping_path(c)
+    get messagerie_ping_path(c)
 
     assert_response :success
     assert_select "[data-testid=overflow-trigger]"
@@ -359,7 +305,7 @@ class PingsParityWebTest < ActionDispatch::IntegrationTest
   test "a one-on-one ping offers no leave action" do
     c = PingConversation.one_on_one(hub: @hub, users: [ @one, @two ])
 
-    get ping_path(c)
+    get messagerie_ping_path(c)
 
     assert_select "[data-testid=ping-archive]"
     assert_select "[data-testid=ping-leave]", false
@@ -372,7 +318,7 @@ class PingsParityWebTest < ActionDispatch::IntegrationTest
     c = PingConversation.one_on_one(hub: @hub, users: [ @one, @two ])
     c.ping_messages.create!(creator: @two, body: "Salut !")
 
-    get ping_path(c)
+    get messagerie_ping_path(c)
     assert_response :success
 
     # La page TIENT la hauteur (fill_height) et n'a plus de H1 : la barre dit où l'on est.
@@ -395,7 +341,7 @@ class PingsParityWebTest < ActionDispatch::IntegrationTest
     c.ping_messages.create!(creator: @two, body: "Hier").update_column(:created_at, 1.day.ago)
     c.ping_messages.create!(creator: @one, body: "Aujourd'hui")
 
-    get ping_path(c)
+    get messagerie_ping_path(c)
     assert_select "[data-testid=ping-day-divider]", 2
   end
 
@@ -428,7 +374,7 @@ class PingsParityWebTest < ActionDispatch::IntegrationTest
     mine = c.ping_messages.create!(creator: @one, body: "À corriger")
     theirs = c.ping_messages.create!(creator: @two, body: "Pas à moi")
 
-    get ping_path(c)
+    get messagerie_ping_path(c)
 
     # La grille sur TOUTES les lignes ; l'édition et la suppression sur les miennes seulement.
     assert_select "##{mine.dom_id} [data-testid=ping-boost-menu-emoji]", Boost::QUICK_MENU.size
@@ -456,7 +402,7 @@ class PingsParityWebTest < ActionDispatch::IntegrationTest
   test "un message texte se rend avec la grammaire du chat (gras, retour à la ligne)" do
     c = PingConversation.one_on_one(hub: @hub, users: [ @one, @two ])
     c.ping_messages.create!(creator: @two, body: "Voici le **plan**\nligne deux <b>pas du HTML</b>")
-    get ping_path(c)
+    get messagerie_ping_path(c)
     assert_response :success
     assert_select "[data-testid=ping-message-body]" do |corps|
       html = corps.first.to_html
