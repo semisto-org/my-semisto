@@ -103,6 +103,31 @@ describe("Modifier un timesheet", () => {
     expect(ecritures[0]).toMatchObject({ url: "/api/v1/recordings/31", method: "DELETE" });
   });
 
+  it("annuler la suppression (bouton ou Échap) rend le focus à « Supprimer ces heures »", async () => {
+    const ecritures = stub(ligne());
+    renderPage("/timesheets/31/edit");
+    const ouvrir = await screen.findByTestId("timesheet-delete");
+    fireEvent.click(ouvrir);
+    expect(ouvrir).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(await screen.findByRole("button", { name: "Annuler" }));
+    expect(ouvrir).toHaveFocus();
+    expect(ouvrir).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(ouvrir);
+    fireEvent.keyDown(await screen.findByRole("button", { name: "Supprimer" }), { key: "Escape" });
+    expect(ouvrir).toHaveFocus();
+    expect(ecritures).toHaveLength(0);
+  });
+
+  it("une suppression qui échoue met le focus sur l'alerte", async () => {
+    stub(ligne(), (a) => (a.method === "DELETE" ? [500, { error: { code: "boom" } }] : undefined));
+    renderPage("/timesheets/31/edit");
+    fireEvent.click(await screen.findByTestId("timesheet-delete"));
+    fireEvent.click(await screen.findByRole("button", { name: "Supprimer" }));
+    const alerte = await screen.findByRole("alert");
+    expect(alerte).toHaveTextContent("n'ont pas pu être supprimées");
+    await waitFor(() => expect(alerte).toHaveFocus());
+  });
+
   it("une ligne qui n'est pas à moi est dite introuvable", async () => {
     stub(null);
     renderPage("/timesheets/31/edit");

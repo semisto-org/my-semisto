@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../../api/client";
 import { useDeposerAbonnement, useEssaiPush, useEtatPush, useRetirerAbonnement } from "../../api/pushAppareil";
 import { abonnement, demanderPermission, installee, permission, probleme, seDesabonner } from "../../lib/pushNavigateur";
@@ -35,6 +35,15 @@ export function AppareilPush({ canalActif }: { canalActif: boolean }) {
   const [etat, setEtat] = useState<Etat>("checking");
   const [occupe, setOccupe] = useState(false);
   const [message, annoncer, alertRef] = useAnnouncement();
+  // Un geste (activer, désactiver, permission refusée) fait disparaître le bouton
+  // cliqué : le focus passe alors à l'état, qui dit ce qui vient de se passer.
+  const etatRef = useRef<HTMLParagraphElement>(null);
+  const [geste, setGeste] = useState(0);
+  useEffect(() => {
+    if (geste === 0) return;
+    const actif = document.activeElement;
+    if (!actif || actif === document.body) etatRef.current?.focus();
+  }, [geste]);
 
   // L'état se lit une fois l'état serveur connu, puis après chaque geste.
   const lire = async (renvoyer: boolean) => {
@@ -64,6 +73,7 @@ export function AppareilPush({ canalActif }: { canalActif: boolean }) {
       annoncer("L'activation a échoué. Réessaie dans un instant.", true);
     } finally {
       setOccupe(false);
+      setGeste((n) => n + 1);
     }
   };
 
@@ -76,9 +86,12 @@ export function AppareilPush({ canalActif }: { canalActif: boolean }) {
       setEtat("inactive");
       annoncer("Notifications désactivées sur cet appareil.");
     } catch {
+      // Le navigateur est peut-être déjà désabonné alors que le serveur a refusé : on relit.
+      await lire(false);
       annoncer("La désactivation a échoué. Réessaie dans un instant.", true);
     } finally {
       setOccupe(false);
+      setGeste((n) => n + 1);
     }
   };
 
@@ -124,7 +137,7 @@ export function AppareilPush({ canalActif }: { canalActif: boolean }) {
     <div className="flex min-w-0 flex-col gap-4">
       <Announcement message={message} alertRef={alertRef} />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p role="status" className="m-0 font-bold text-loam-800" data-testid="appareil-etat" data-etat={etat}>
+        <p ref={etatRef} tabIndex={-1} role="status" className="m-0 font-bold text-loam-800 focus:outline-none" data-testid="appareil-etat" data-etat={etat}>
           {TEXTES[etat]}
         </p>
         <div className="flex flex-wrap gap-2">

@@ -79,6 +79,11 @@ function Formulaire({ l, retour }: { l: TimesheetLine; retour: string }) {
   const [general, setGeneral] = useState<{ texte: string; n: number } | null>(null);
   const [suppression, setSuppression] = useState(false);
   const supprimer = useRef<HTMLButtonElement>(null);
+  const alerte = useRef<HTMLParagraphElement>(null);
+  // Une erreur générale reçoit le focus : après un échec de suppression, il ne reste pas sur BODY.
+  useEffect(() => {
+    if (general) alerte.current?.focus();
+  }, [general?.n]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (erreur) document.getElementById(erreur.champ)?.focus();
   }, [erreur?.n]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -191,7 +196,7 @@ function Formulaire({ l, retour }: { l: TimesheetLine; retour: string }) {
         <div className="sm:col-span-2">{champ("description", "Notes", <input id={ids.description} type="text" value={v.description} onChange={(e) => changer("description", e.target.value)} {...decrit(ids.description)} className={saisie} />)}</div>
         <div className="sm:col-span-2">{champ("phase", "Phase", <input id={ids.phase} type="text" value={v.phase} onChange={(e) => changer("phase", e.target.value)} {...decrit(ids.phase)} className={saisie} />)}</div>
         {general && (
-          <p key={general.n} role="alert" className="m-0 text-sm font-bold text-danger-700 sm:col-span-2">
+          <p key={general.n} ref={alerte} tabIndex={-1} role="alert" className="m-0 text-sm font-bold text-danger-700 focus:outline-none sm:col-span-2">
             {general.texte}
           </p>
         )}
@@ -217,32 +222,33 @@ function Formulaire({ l, retour }: { l: TimesheetLine; retour: string }) {
 
       <div className="flex flex-col gap-2 border-t border-loam-900/10 pt-4">
         {l.trashable ? (
-          suppression ? (
-            <ConfirmationEnLigne
-              texte="Supprimer ces heures ? Elles iront à la corbeille."
-              libelle="Supprimer"
-              danger
-              envoi={jeter.isPending}
-              nommeeParLaQuestion
-              onConfirmer={() =>
-                jeter.mutate(l.id, {
-                  onSuccess: () => void navigate(retour),
-                  onError: (e) => {
-                    setSuppression(false);
-                    setGeneral((g) => ({ texte: e instanceof ApiError && e.status === 404 ? "Cette ligne n'existe plus." : "Ces heures n'ont pas pu être supprimées. Réessaie dans un instant.", n: (g?.n ?? 0) + 1 }));
-                  },
-                })
-              }
-              onAnnuler={() => {
-                setSuppression(false);
-                supprimer.current?.focus();
-              }}
-            />
-          ) : (
-            <button ref={supprimer} type="button" onClick={() => setSuppression(true)} className={`${secondaire} w-fit`} data-testid="timesheet-delete">
+          <>
+            <button ref={supprimer} type="button" aria-expanded={suppression} onClick={() => setSuppression((o) => !o)} className={`${secondaire} w-fit`} data-testid="timesheet-delete">
               Supprimer ces heures
             </button>
-          )
+            {suppression && (
+              <ConfirmationEnLigne
+                texte="Supprimer ces heures ? Elles iront à la corbeille."
+                libelle="Supprimer"
+                danger
+                envoi={jeter.isPending}
+                nommeeParLaQuestion
+                onConfirmer={() =>
+                  jeter.mutate(l.id, {
+                    onSuccess: () => void navigate(retour),
+                    onError: (e) => {
+                      setSuppression(false);
+                      setGeneral((g) => ({ texte: e instanceof ApiError && e.status === 404 ? "Cette ligne n'existe plus." : "Ces heures n'ont pas pu être supprimées. Réessaie dans un instant.", n: (g?.n ?? 0) + 1 }));
+                    },
+                  })
+                }
+                onAnnuler={() => {
+                  setSuppression(false);
+                  supprimer.current?.focus();
+                }}
+              />
+            )}
+          </>
         ) : (
           <p className="m-0 text-sm text-loam-600" data-testid="timesheet-delete-locked">
             Ces heures sont reprises dans une note de frais : elles ne peuvent plus être supprimées.

@@ -69,8 +69,10 @@ describe("Notifications : sur cet appareil", () => {
     renderPage("/account/notifications");
     expect(await screen.findByTestId("appareil-etat")).toHaveTextContent("pas encore activées");
     expect(screen.getByTestId("appareil-installer")).toBeInTheDocument();
+    screen.getByTestId("appareil-activer").focus();
     fireEvent.click(screen.getByTestId("appareil-activer"));
     await waitFor(() => expect(screen.getByTestId("appareil-etat")).toHaveAttribute("data-etat", "active"));
+    await waitFor(() => expect(screen.getByTestId("appareil-etat")).toHaveFocus());
     expect(ecritures).toEqual([{ url: "/api/v1/account/push_subscriptions", method: "POST", body: { subscription: SUB.toJSON() } }]);
     expect(nav.abonnement).toHaveBeenCalledWith("CLE");
     expect(within(screen.getByTestId("compte-appareil")).getByTestId("settings-announcement")).toHaveTextContent("Notifications activées sur cet appareil.");
@@ -91,8 +93,10 @@ describe("Notifications : sur cet appareil", () => {
     await waitFor(() => expect(ecritures.some((e) => e.url.endsWith("/test"))).toBe(true));
     await waitFor(() => expect(within(screen.getByTestId("compte-appareil")).getByTestId("settings-announcement")).toHaveTextContent("Notification d'essai envoyée"));
 
+    screen.getByTestId("appareil-desactiver").focus();
     fireEvent.click(screen.getByTestId("appareil-desactiver"));
     await waitFor(() => expect(screen.getByTestId("appareil-etat")).toHaveAttribute("data-etat", "inactive"));
+    await waitFor(() => expect(screen.getByTestId("appareil-etat")).toHaveFocus());
     expect(ecritures.at(-1)).toEqual({ url: "/api/v1/account/push_subscriptions", method: "DELETE", body: { endpoint: SUB.endpoint } });
   });
 
@@ -131,5 +135,37 @@ describe("Notifications : sur cet appareil", () => {
     renderPage("/account/notifications");
     await waitFor(() => expect(screen.getByTestId("appareil-etat")).toHaveAttribute("data-etat", "active"));
     expect(await screen.findByTestId("appareil-canal-coupe")).toHaveTextContent("rien ne sera envoyé");
+  });
+
+  it("permission refusée au geste : le bouton disparaît, le focus va à l'état", async () => {
+    nav.demanderPermission.mockImplementation(async () => {
+      nav.permission.mockReturnValue("denied");
+      return "denied";
+    });
+    serveur({});
+    renderPage("/account/notifications");
+    const activer = await screen.findByTestId("appareil-activer");
+    activer.focus();
+    fireEvent.click(activer);
+    await waitFor(() => expect(screen.getByTestId("appareil-etat")).toHaveAttribute("data-etat", "denied"));
+    await waitFor(() => expect(screen.getByTestId("appareil-etat")).toHaveFocus());
+  });
+
+  it("le DELETE serveur échoue après le désabonnement du navigateur : l'état est relu", async () => {
+    nav.permission.mockReturnValue("granted");
+    nav.abonnement.mockResolvedValue(SUB);
+    nav.seDesabonner.mockImplementation(async () => {
+      nav.abonnement.mockResolvedValue(null);
+      return SUB.endpoint;
+    });
+    serveur({ devices: 1 }, (a) => (a.method === "DELETE" ? [500, { error: { code: "boom" } }] : undefined));
+    renderPage("/account/notifications");
+    await waitFor(() => expect(screen.getByTestId("appareil-etat")).toHaveAttribute("data-etat", "active"));
+    screen.getByTestId("appareil-desactiver").focus();
+    fireEvent.click(screen.getByTestId("appareil-desactiver"));
+    await waitFor(() => expect(screen.getByTestId("appareil-etat")).toHaveAttribute("data-etat", "inactive"));
+    const refus = await screen.findByTestId("settings-refusal");
+    expect(refus).toHaveTextContent("La désactivation a échoué");
+    await waitFor(() => expect(refus).toHaveFocus());
   });
 });
