@@ -9,7 +9,7 @@ import type { PoleProjet } from "./myProjects";
 
 export type FiltresActiviteHub = { project_id: number | null; person_id: number | null; q: string };
 
-export type ProjetDuJour = { id: number; name: string; pole: PoleProjet | null; lignes: LigneActivite[] };
+export type ProjetDuJour = { id: number; name: string; pole: PoleProjet | null; starred: boolean; lignes: LigneActivite[] };
 
 export type JourDuHub = {
   date: string; // AAAA-MM-JJ

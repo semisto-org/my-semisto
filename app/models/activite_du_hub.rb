@@ -55,7 +55,7 @@ class ActiviteDuHub
       lignes = ActiviteDuProjet.lignes(evenements, [ bloc ], a_la_corbeille)
       next if projet.nil? || lignes.empty?
 
-      { id: projet.id, name: projet.name, pole: ActiviteDuProjet.pole(projet.pole), lignes: lignes }
+      { id: projet.id, name: projet.name, pole: ActiviteDuProjet.pole(projet.pole), starred: bloc[:starred] == true, lignes: lignes }
     end
     # Les personnes actives se comptent sur ce qui reste visible (corbeille exclue).
     visibles = groupes.empty? ? [] : evenements.reject { |e| e.target_type == "Recording" && a_la_corbeille.include?(e.target_id) }

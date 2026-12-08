@@ -2101,7 +2101,7 @@ class OpenapiGenerator
                      "ignored), q (item title, project name or actor name). Requires projecto. Read only. " \
                      "filtres {project_id, person_id, q} (as applied), projets [{id, name, pole}] and personnes [{id, name}] (the choices of the two filters: " \
                      "the projects I can read, the members of the hub), jours [{date, suite, silence, actifs, personnes, pointage, " \
-                     "projets [{id, name, pole, lignes [as the project tab: genre, id, texte|titre, type, resume, acteur|acteurs, recording_id, lien {app|v1}]}]}] " \
+                     "projets [{id, name, pole, starred (the project is starred by the reader, as the v1 star on the project pill), lignes [as the project tab: genre, id, texte|titre, type, resume, acteur|acteurs, recording_id, lien {app|v1}]}]}] " \
                      "(trashed items left out), suite {cursor_at, cursor_id, after_day} or null: pass them back, with the same filters, for the next slice.",
         "parameters" => [
           { "name" => "project_id", "in" => "query", "schema" => { "type" => "integer" } },

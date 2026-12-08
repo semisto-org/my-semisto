@@ -30,7 +30,7 @@ export function ActiviteDuHub() {
   // Le texte se tape librement ; l'URL (donc la requête) le suit après une
   // courte pause, pour ne pas interroger le serveur à chaque lettre.
   const [saisie, setSaisie] = useState(q);
-  useEffect(() => setSaisie(q), [q]);
+  useEffect(() => setSaisie((s) => (s.trim() === q.trim() ? s : q)), [q]);
   useEffect(() => {
     if (saisie.trim() === q.trim()) return;
     const t = window.setTimeout(() => regler("q", saisie.trim() || null), 350);
@@ -39,10 +39,15 @@ export function ActiviteDuHub() {
   }, [saisie]);
 
   const regler = (cle: string, valeur: string | null) => {
-    const suivant = new URLSearchParams(params);
-    if (valeur) suivant.set(cle, valeur);
-    else suivant.delete(cle);
-    setParams(suivant, { replace: true });
+    setParams(
+      (prev) => {
+        const suivant = new URLSearchParams(prev);
+        if (valeur) suivant.set(cle, valeur);
+        else suivant.delete(cle);
+        return suivant;
+      },
+      { replace: true },
+    );
   };
 
   const pages = requete.data?.pages ?? [];

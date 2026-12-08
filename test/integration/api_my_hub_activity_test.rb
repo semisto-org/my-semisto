@@ -153,6 +153,28 @@ class ApiMyHubActivityTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "un filtre non scalaire (project_id[]=1) est ignoré, pas une erreur 500" do
+    a = projet("Verger")
+    poster(a, "Ici", il_y_a: 1.hour)
+    get "/api/v1/my/hub/activity", params: { project_id: [ a.id ], person_id: { "x" => "1" } }
+    assert_response :success
+    corps = JSON.parse(response.body)["hub_activity"]
+    assert_nil corps["filtres"]["project_id"]
+    assert_nil corps["filtres"]["person_id"]
+    assert_equal [ "Ici" ], titres(corps)
+  end
+
+  test "chaque projet du jour dit s'il est étoilé par moi" do
+    a = projet("Verger des Sources")
+    b = projet("Haie vive")
+    poster(a, "Plan", il_y_a: 1.hour)
+    poster(b, "Choix", il_y_a: 2.hours)
+    a.project_memberships.find_by!(user: @moi).update!(starred: true)
+    groupes = lire["jours"].first["projets"]
+    assert_equal true, groupes.find { _1["id"] == a.id }["starred"]
+    assert_equal false, groupes.find { _1["id"] == b.id }["starred"]
+  end
+
   test "un jeton sans projecto : 403" do
     reset!
     jeton = ApiToken.create!(user: @moi, hub: @hub, name: "test", scopes: %w[network]).raw_token

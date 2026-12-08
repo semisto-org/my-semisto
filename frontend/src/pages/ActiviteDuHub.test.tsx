@@ -38,11 +38,11 @@ const PAGE_1: Donnees = {
       pointage: { total: 5.5, total_label: "5,5 h", lignes: [{ id: 2, name: "Julie Dupont", first_name: "Julie", heures: 5.5, heures_label: "5,5 h" }] },
       projets: [
         {
-          id: 7, name: "Forêt comestible d'Erpent", pole: POLE,
+          id: 7, name: "Forêt comestible d'Erpent", pole: POLE, starred: true,
           lignes: [{ genre: "objet", id: "o10", recording_id: 10, titre: "Plantation samedi", type: "Message", resume: "1 ajout", acteurs: "Julie Dupont", lien: { app: "/projets/7/messages/10" } }],
         },
         {
-          id: 8, name: "Haie vive", pole: null,
+          id: 8, name: "Haie vive", pole: null, starred: false,
           lignes: [{ genre: "objet", id: "o11", recording_id: 11, titre: "Choix des essences", type: "Tâche", resume: "1 tâche terminée", acteurs: "Tom Lambert", lien: { v1: "/ouvrir/recording/11" } }],
         },
       ],
@@ -57,11 +57,11 @@ const PAGE_2: Donnees = {
   jours: [
     {
       date: "2026-12-02", suite: true, silence: 0, actifs: 1, personnes: [], pointage: null,
-      projets: [{ id: 8, name: "Haie vive", pole: null, lignes: [{ genre: "objet", id: "o12", recording_id: 12, titre: "Achat des plants", type: "Tâche", resume: "1 ajout", acteurs: "Tom Lambert", lien: { v1: "/ouvrir/recording/12" } }] }],
+      projets: [{ id: 8, name: "Haie vive", pole: null, starred: false, lignes: [{ genre: "objet", id: "o12", recording_id: 12, titre: "Achat des plants", type: "Tâche", resume: "1 ajout", acteurs: "Tom Lambert", lien: { v1: "/ouvrir/recording/12" } }] }],
     },
     {
       date: "2026-11-20", suite: false, silence: 11, actifs: 1, personnes: [{ id: 3, name: "Tom Lambert" }], pointage: null,
-      projets: [{ id: 8, name: "Haie vive", pole: null, lignes: [{ genre: "geste", id: "e5", acteur: "Tom Lambert", texte: "a renommé le projet" }] }],
+      projets: [{ id: 8, name: "Haie vive", pole: null, starred: false, lignes: [{ genre: "geste", id: "e5", acteur: "Tom Lambert", texte: "a renommé le projet" }] }],
     },
   ],
   suite: null,
@@ -94,6 +94,11 @@ function renderPage(entree = "/activity") {
     </QueryClientProvider>,
   );
   return router;
+}
+
+function renderPageStub() {
+  stub(() => PAGE_1);
+  return renderPage();
 }
 
 describe("Activité du hub", () => {
@@ -154,6 +159,28 @@ describe("Activité du hub", () => {
     fireEvent.click(screen.getByRole("button", { name: "Effacer les filtres" }));
     await waitFor(() => expect(router.state.location.search).toBe(""));
     expect(screen.queryByRole("button", { name: "Effacer les filtres" })).toBeNull();
+  });
+
+  it("le nom du projet est un lien vers le projet, avec l'étoile lue à voix haute si le projet est étoilé", async () => {
+    stub(() => PAGE_1);
+    renderPage();
+    await screen.findByRole("heading", { level: 2, name: /2 décembre 2026/ });
+    const erpent = screen.getByRole("region", { name: "Forêt comestible d'Erpent" });
+    const lien = within(erpent).getByRole("link", { name: /Forêt comestible d'Erpent/ });
+    expect(lien.getAttribute("href")).toBe("/projets/7");
+    expect(within(lien).getByText("Projet étoilé")).toBeTruthy();
+    const haie = screen.getByRole("region", { name: "Haie vive" });
+    expect(within(haie).getByRole("link", { name: "Haie vive" }).getAttribute("href")).toBe("/projets/8");
+    expect(within(haie).queryByText("Projet étoilé")).toBeNull();
+  });
+
+  it("l'espace final tapé dans « Filtrer… » survit à la mise à jour de l'URL", async () => {
+    const router = renderPageStub();
+    await screen.findByRole("heading", { level: 2, name: /2 décembre 2026/ });
+    const champ = screen.getByRole("searchbox", { name: "Filtrer…" }) as HTMLInputElement;
+    fireEvent.change(champ, { target: { value: "plan " } });
+    await waitFor(() => expect(router.state.location.search).toBe("?q=plan"));
+    expect(champ.value).toBe("plan ");
   });
 
   it("un lien avec filtres rouvre le fil filtré", async () => {

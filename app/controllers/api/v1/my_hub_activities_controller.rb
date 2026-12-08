@@ -22,8 +22,9 @@ module Api
         hub = Current.hub
         projets = ActiviteDuHub.projets_filtrables(Current.user, hub)
         personnes = hub.users.par_nom.to_a
-        project_id = params[:project_id].presence
-        person_id = params[:person_id].presence
+        # Un filtre n'est pris que s'il est scalaire : `project_id[]=1` serait un tableau.
+        project_id = scalaire(:project_id)
+        person_id = scalaire(:person_id)
         person_id = nil unless person_id && personnes.any? { |u| u.id.to_s == person_id.to_s }
         q = params[:q].to_s.strip
 
@@ -36,6 +37,13 @@ module Api
                                 projets: projets, personnes: personnes,
                                 filtres: { project_id: project_id&.to_i, person_id: person_id&.to_i, q: q })
         render json: { hub_activity: vue.as_json }
+      end
+
+      private
+
+      def scalaire(cle)
+        valeur = params[cle]
+        valeur.is_a?(String) || valeur.is_a?(Integer) ? valeur.to_s.presence : nil
       end
     end
   end

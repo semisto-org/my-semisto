@@ -171,9 +171,17 @@ function Jour({ jour }: { jour: JourDuFil }) {
         ) : (
           jour.projets.map((p) => (
             <section key={p.id} aria-label={p.name} className="flex flex-col gap-1">
-              <h3 className="m-0 flex items-center gap-2 text-sm font-bold text-loam-800 [overflow-wrap:anywhere]">
-                <span aria-hidden="true" className="h-2.5 w-2.5 flex-none rounded-full" style={{ background: p.pole?.color ?? "#5b5781" }} />
-                {p.name}
+              <h3 className="m-0 text-sm font-bold text-loam-800 [overflow-wrap:anywhere]">
+                <Link to={`/projets/${p.id}`} className="inline-flex min-h-11 items-center gap-2 text-loam-800 no-underline hover:underline focus-visible:outline-2 focus-visible:outline-brand-600">
+                  <span aria-hidden="true" className="h-2.5 w-2.5 flex-none rounded-full" style={{ background: p.pole?.color ?? "#5b5781" }} />
+                  {p.starred && (
+                    <>
+                      <span aria-hidden="true" className="flex-none text-humus-500">★</span>
+                      <span className="sr-only">Projet étoilé</span>
+                    </>
+                  )}
+                  {p.name}
+                </Link>
               </h3>
               <Lignes lignes={p.lignes} />
             </section>
