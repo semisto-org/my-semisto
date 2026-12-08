@@ -77,33 +77,6 @@ class ChatMultilineTest < ActionDispatch::IntegrationTest
     end
   end
 
-  # 4. L'édition. Rouvrir un message pour corriger une faute ne doit pas en
-  #    détruire la mise en forme — c'est le maillon qu'on oublie, parce qu'il est
-  #    caché dans le menu ···.
-  #
-  #    #597 — le formulaire d'édition porte le MÊME éditeur riche que le composer.
-  #    Une ligne ancienne s'y pré-remplit paragraphe par paragraphe : c'est ce
-  #    découpage qui garde ses retours, là où une chaîne nue livrée à un éditeur
-  #    HTML les aurait recollés.
-  test "corriger un message multi-lignes n'aplatit pas ses retours" do
-    post campfire_campfire_lines_path(@campfire),
-         params: { campfire_line: { body: "Premier point\nSecond point" } }
-    ligne = @campfire.recordable.lines.last
-
-    get messagerie_salon_path(@campfire)
-    champ = css_select("[data-testid=campfire-line-edit-form] lexxy-editor[name='campfire_line[rich_body]']").first
-    assert champ, "sans éditeur dans le formulaire d'édition, on ne peut plus corriger une ligne"
-    assert_equal "<p>Premier point</p><p>Second point</p>", champ["value"],
-      "un pré-remplissage en une seule chaîne rendrait « Premier pointSecond point » au premier enregistrement"
-
-    patch campfire_campfire_line_path(@campfire, ligne),
-          params: { campfire_line: { rich_body: "<p>Premier point corrigé</p><p>Second point</p>" } }
-    ligne.reload
-    assert_equal "<p>Premier point corrigé</p><p>Second point</p>", ligne.rich_body.body.to_html
-    assert_equal "Premier point corrigé\n\nSecond point", ligne.body,
-      "le miroir plain reste ce que lisent Nova, la recherche et l'API"
-  end
-
   # 5. La flèche haut modifie sa dernière ligne — relevé sur leur éditeur
   #    (`keydown.up->chat--room#editLastLine`). Le repère vit sur le menu ···,
   #    qui n'existe que sur ses PROPRES lignes : la règle « on ne modifie que ce

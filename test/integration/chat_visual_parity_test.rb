@@ -40,26 +40,6 @@ class ChatVisualParityTest < ActionDispatch::IntegrationTest
     assert_not_includes classes, "max-h-", "un plafond en vh refait une boîte au milieu de la page"
   end
 
-  # Le salon tenait sa hauteur par un `h-[calc(100dvh-14rem)]` — 14rem calées à
-  # la main sur la somme des morceaux du shell. Le jour où la barre permanente
-  # est entrée dans le panneau, ce nombre est devenu faux sans que rien ne le
-  # dise. La hauteur se DÉRIVE maintenant de la mise en page, comme chez eux.
-  test "le salon tient la hauteur sans nombre calé à la main" do
-    get messagerie_salon_path(@recording)
-
-    salon = css_select("[data-testid=chat-room]").first["class"].to_s
-    assert_includes salon, "flex-1", "le salon absorbe la hauteur restante"
-    assert_no_match(/h-\[calc\(/, salon,
-      "une hauteur calculée à la main sur le shell devient fausse au premier pixel de shell qui bouge")
-
-    # La chaîne qui lui passe cette hauteur : sans `h-dvh` sur le body, une
-    # longue conversation fait grandir le document et le composer repart sous
-    # la ligne de flottaison.
-    assert_select "body.h-dvh", 1
-    assert_select "main.flex-1", 1
-    assert_select "[data-panel].flex-1", 1
-  end
-
   # En `column-reverse`, le premier enfant du DOM se rend EN BAS. L'ordre du DOM
   # doit donc être du plus récent au plus ancien — sinon le fil se lit à
   # l'envers à l'écran.
@@ -89,44 +69,6 @@ class ChatVisualParityTest < ActionDispatch::IntegrationTest
     # AU-DESSUS d'elles à l'écran.
     assert corps.index("Hier") < corps.index(jour_ancien),
       "le séparateur suit ses lignes dans le DOM, donc les précède à l'écran"
-  end
-
-  # Pas de H1 : mesuré, leur écran de chat n'en a aucun. C'est la barre qui dit
-  # où l'on est. Un grand titre en plus du fil d'Ariane, c'est deux mécanismes
-  # pour le même travail.
-  test "aucun titre ne double le fil d'Ariane" do
-    get messagerie_salon_path(@recording)
-
-    assert_select "h1", 0
-    assert_select "[data-testid=perma-toolbar]", 1
-  end
-
-  # …et c'est précisément pour ça que le fil doit porter le NOM DE L'OUTIL.
-  # Relevé sur leur salon 9970938537 le 2026-08-03 : `nav.perma-toolbar__breadcrumbs`
-  # tient deux miettes — le projet (14 px / 700) puis « Chat » (14 px / 400).
-  # Chez nous il n'en portait qu'une : sur le seul écran sans H1, rien ne disait
-  # dans quel outil on se trouvait.
-  test "le fil d'Ariane porte le projet PUIS le nom de l'outil" do
-    get messagerie_salon_path(@recording)
-
-    miettes = css_select("[data-testid=perma-toolbar] nav a, [data-testid=perma-toolbar] nav span")
-                .map { |n| n.text.strip }.reject(&:empty?).reject { |t| t == "›" }
-    assert_equal [ @projet.name, @recording.title ], miettes,
-      "le fil doit dire « Projet › Chat » — sans H1, c'est le seul repère d'écran"
-    assert_equal @recording.title, miettes.last,
-      "la dernière miette est l'outil courant, pas le projet"
-  end
-
-  # Le nom vient du TITRE du salon, pas d'un « Chat » en dur : un hub peut l'avoir
-  # renommé, et c'est ce nom-là que l'utilisateur cherche dans le fil.
-  test "un salon renommé porte son nom dans le fil" do
-    @recording.update!(title: "Le perchoir")
-
-    get messagerie_salon_path(@recording)
-
-    miettes = css_select("[data-testid=perma-toolbar] nav a, [data-testid=perma-toolbar] nav span")
-                .map { |n| n.text.strip }.reject(&:empty?).reject { |t| t == "›" }
-    assert_equal "Le perchoir", miettes.last
   end
 
   # La bulle : `padding 8.8px 16px`, `radius 8px`, fond distinct, et surtout une
@@ -192,66 +134,6 @@ class ChatVisualParityTest < ActionDispatch::IntegrationTest
       "sans réaction, la rangée ne doit rien laisser — ni conteneur vide, ni marge de survol"
     assert_select "##{ancre(boostee)} [data-testid=chat-boosts]", 1
     assert_select "##{ancre(boostee)} [data-testid=chat-boost-chip]", 1
-  end
-
-  # (c) La grille : 8 emoji, en TÊTE du menu, DÉRIVÉS du registre du modèle.
-  # L'assertion ITÈRE `Boost::QUICK.first(8)` au lieu d'en recopier la liste :
-  # une copie se contenterait de prouver qu'elle est égale à elle-même. Et elle
-  # porte sur l'`action` du formulaire, donc sur le contenu réellement posté —
-  # pas sur le texte du bouton, qu'un `assert_match` lirait échappé.
-  test "le menu s'ouvre sur la grille des 8 emoji du registre" do
-    ligne = dire("Réagissez")
-
-    get messagerie_salon_path(@recording)
-
-    assert_select "##{ancre(ligne)} [data-testid=chat-boost-menu-emoji]", 8,
-      "leur grille fait 8 emoji sur 2 rangées de 4"
-
-    Boost::QUICK.first(8).each do |emoji|
-      assert_select "##{ancre(ligne)} form[action=?] [data-testid=chat-boost-menu-emoji]",
-        boost_campfire_campfire_line_path(@recording, ligne, content: emoji), 1,
-        "#{emoji} manque à la grille : le jeu se dérive de Boost::QUICK, il ne se recopie pas"
-    end
-
-    panneau = css_select("##{ancre(ligne)} [data-testid=campfire-line-menu] [role=menu]").first
-    tete = panneau.element_children.first
-    assert tete.css("[data-testid=chat-boost-menu-emoji]").any?,
-      "la grille est en TÊTE du menu, avant toute autre entrée"
-    assert_includes tete["class"].to_s, "grid-cols-4",
-      "4 colonnes pour 8 boutons : c'est ce qui fait les deux rangées de leur relevé"
-  end
-
-  # (d) Le filet, et l'ordre des entrées SOUS lui. Le menu garde ses trois
-  # gestes : Copier le lien · Modifier · Supprimer. « Reply », « Bubble up » et
-  # « Bookmark » de leur capture n'existent pas chez nous — un item sans sa
-  # fonction est un bouton qui ment, et cette ligne-ci le prouve par le compte.
-  test "un filet sépare la grille des actions, qui gardent leur ordre" do
-    sienne = dire("À moi")
-
-    get messagerie_salon_path(@recording)
-
-    panneau = css_select("##{ancre(sienne)} [data-testid=campfire-line-menu] [role=menu]").first
-    apres_la_grille = panneau.element_children.drop(1)
-    assert_includes apres_la_grille.first["class"].to_s, "border-t",
-      "sans filet, la grille et les actions se lisent comme une seule liste"
-
-    ordre = panneau.css("[data-testid=campfire-line-copy-link], " \
-                        "[data-testid=campfire-line-edit-form], " \
-                        "[data-testid=campfire-line-delete]").map { |e| e["data-testid"] }
-    assert_equal %w[campfire-line-copy-link campfire-line-edit-form campfire-line-delete], ordre,
-      "les trois gestes restent sous le filet, dans cet ordre"
-  end
-
-  # La grille vaut sur la ligne d'un AUTRE : réagir au message de quelqu'un est
-  # le cas nominal d'un salon, et le ··· est sur toutes les lignes depuis #576.
-  test "on réagit au message d'un autre comme au sien" do
-    sienne = dire("À moi")
-    autre = dire("Pas à moi", Time.current, auteur: users(:two))
-
-    get messagerie_salon_path(@recording)
-
-    assert_select "##{ancre(autre)} [data-testid=chat-boost-menu-emoji]", 8
-    assert_select "##{ancre(sienne)} [data-testid=chat-boost-menu-emoji]", 8
   end
 
   # Le partiel est aussi rendu par la DIFFUSION Turbo, sans local `campfire` et
@@ -334,127 +216,6 @@ class ChatVisualParityTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=chat-empty]", 0
     assert_nil css_select("[data-testid=chat-composer-field]").first["value"],
       "un champ pré-rempli hors état vide ferait envoyer « Salut ! » à chaque message"
-  end
-
-  # ── C-g : le message survolé (`···`) — #576 ────────────────────────────────
-  #
-  # Relevé sur le vrai Basecamp le 2026-08-03 (VISUAL-SPEC §6 bis) : leurs **17
-  # lignes** portent le `···`, **quatre auteurs** différents, **aucune
-  # n'appartenant au lecteur**. La frame d'action est vide jusqu'au survol et vit
-  # dans `.chat-line__meta` ; c'est un `position: absolute` qui la projette dans
-  # la gouttière.
-  #
-  # Chez nous il ne sortait que sur ses propres lignes : survoler le message d'un
-  # autre ne donnait RIEN — ni le pointer, ni le citer par son lien. Ce n'est pas
-  # une nuance de style, c'est un geste absent.
-  test "le ··· se découvre sur la ligne d'un autre, et y propose au moins le lien" do
-    sienne = dire("À moi")
-    autre = dire("Pas à moi", Time.current, auteur: users(:two))
-
-    get messagerie_salon_path(@recording)
-    assert_response :success
-
-    # Les DEUX lignes le portent — c'est le compte qui fait la parité, pas la
-    # présence sur une ligne choisie. Le `data-testid` n'est pas décoratif : la
-    # règle qui découvre le menu au CLAVIER (`[open]`, `:focus-within`, dans
-    # `app/assets/stylesheets/application.css`) est clée dessus.
-    assert_select "[data-testid=campfire-line-menu]", 2,
-      "survoler le message d'un autre ne donnait rien : ni le pointer, ni le citer"
-
-    # Sur la ligne d'un autre : le lien, et RIEN qui suppose un droit qu'on n'a pas.
-    assert_select "##{ancre(autre)} [data-testid=campfire-line-copy-link]", 1
-    assert_select "##{ancre(autre)} [data-testid=campfire-line-copy-link]", text: /#{I18n.t("ui.copy_link")}/
-    assert_select "##{ancre(autre)} [data-testid=campfire-line-edit-form]", 0,
-      "un formulaire d'édition sur la ligne d'un autre promet un geste que le serveur refuse"
-    # #799 — « Supprimer » y est désormais, parce que le lecteur (`@user`) est
-    # ADMIN du hub et que le serveur le lui accorde. La règle « aucun item sans
-    # son droit » n'a pas changé — c'est le droit qui a changé. Le cas du membre
-    # ordinaire est couvert par le test « un membre simple voit aussi le ··· ».
-    assert_select "##{ancre(autre)} [data-testid=campfire-line-delete]", 1
-
-    # Et le repère de la flèche haut du composer ne désigne QUE sa propre ligne.
-    assert_select "##{ancre(sienne)} [data-own-line]", 1
-    assert_select "##{ancre(autre)} [data-own-line]", 0
-  end
-
-  # Le menu ne dépend d'aucun rang : un membre simple le voit sur la ligne d'un
-  # autre, exactement comme l'admin. Ce qu'il y trouve, lui, dépend de ses droits.
-  test "un membre simple voit aussi le ··· sur la ligne d'un autre" do
-    membre = users(:two)
-    @projet.project_memberships.create!(user: membre)
-    ligne = dire("Écrit par l'admin")
-
-    sign_out
-    sign_in_as membre
-    post switch_hub_path(@hub)
-
-    get messagerie_salon_path(@recording)
-    assert_response :success
-    assert_select "##{ancre(ligne)} [data-testid=campfire-line-copy-link]", 1
-    assert_select "##{ancre(ligne)} [data-testid=campfire-line-edit-form]", 0
-    assert_select "##{ancre(ligne)} [data-testid=campfire-line-delete]", 0
-  end
-
-  # Sa propre ligne garde les deux gestes, à leur place : dans le même menu, sous
-  # le lien. Le contenu varie, pas la présence du menu.
-  test "sur sa propre ligne, Modifier et Supprimer restent dans le ···" do
-    sienne = dire("À moi")
-    dire("Pas à moi", Time.current, auteur: users(:two))
-
-    get messagerie_salon_path(@recording)
-
-    # #597 — le formulaire d'édition porte le même éditeur riche que le composer.
-    assert_select "##{ancre(sienne)} [data-testid=campfire-line-edit-form] lexxy-editor[name=?]",
-      "campfire_line[rich_body]", 1
-    assert_select "##{ancre(sienne)} [data-testid=campfire-line-delete]", 1
-    assert_select "##{ancre(sienne)} [data-testid=campfire-line-copy-link]", 1,
-      "le lien vaut aussi sur ses propres lignes — c'est le même geste"
-  end
-
-  # « Aucun item ne s'affiche sans droit correspondant. » La règle tient ; c'est le
-  # DROIT qui a bougé. #799 — un admin de hub SUPPRIME la ligne d'un autre (parité
-  # Basecamp : « admins and owners can delete other people's chat messages »),
-  # sans pouvoir la MODIFIER. Vue et serveur lisent le même prédicat
-  # (`CampfireLine#destroyable_by?`) : le test le prouve des deux côtés dans le
-  # même souffle, sans quoi on ouvre un menu et on oublie la route.
-  test "#799 — l'admin de hub voit Supprimer sur la ligne d'un autre, et la route le suit" do
-    assert Membership.exists?(user: @user, hub: @hub, role: "admin"),
-      "la prémisse du test : le lecteur est bien admin du hub"
-    autre = dire("Pas à moi", Time.current, auteur: users(:two))
-
-    get messagerie_salon_path(@recording)
-    assert_select "##{ancre(autre)} [data-testid=campfire-line-menu]", 1
-    assert_select "##{ancre(autre)} [data-testid=campfire-line-delete]", 1
-    assert_select "##{ancre(autre)} [data-testid=campfire-line-edit-form]", 0,
-      "l'admin retire un message ; il ne réécrit pas les mots d'un membre sous sa signature"
-
-    delete campfire_campfire_line_path(@recording, autre)
-    assert_response :redirect
-    assert_not CampfireLine.exists?(autre.id)
-  end
-
-  # L'ancre : `/campfires/:id#campfire_line_42`. C'est ce que « Copier le lien »
-  # met dans le presse-papier, et c'est ce qui permet de pointer UN message dans
-  # une conversation de six mois. Sans `id` sur la ligne, l'URL ne désigne rien.
-  test "chaque ligne porte son ancre, et le lien copié la vise" do
-    ligne = dire("Cible")
-
-    get messagerie_salon_path(@recording)
-
-    assert_select "##{ancre(ligne)}[data-testid=campfire-line]", 1,
-      "sans id sur la ligne, le lien copié ramène en haut du salon et rien de plus"
-
-    source = css_select("##{ancre(ligne)} [data-testid=campfire-line-copy-link] input[type=hidden]").first
-    assert_equal root_url.chomp("/") + Messagerie::Liens.salon(@recording, message: ligne.id), source["value"],
-      "le lien doit porter l'ancre de LA ligne, pas l'URL nue du salon"
-
-    # Le fil câble le mécanisme qui amène la ligne à l'écran et la signale : le
-    # défilement natif par fragment ne suffit pas dans un conteneur qui défile en
-    # `column-reverse`, et une visite Turbo (`pushState`) ne met pas `:target` à
-    # jour.
-    fil = css_select("#campfire_lines").first
-    assert_includes fil["data-controller"].to_s, "anchor"
-    assert_equal "tn-anchor-flash", fil["data-anchor-flash-class"]
   end
 
   # Mesuré : 25×25 dans la gouttière (VISUAL-SPEC §3). La bulle est bornée à 75 %

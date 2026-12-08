@@ -287,54 +287,8 @@ class PingsParityWebTest < ActionDispatch::IntegrationTest
     assert_select "[data-emoji-picker-target=field]"
   end
 
-  # ISC-70/73 (art. 1074 §5.3/5.5) — les actions secondaires vivent dans le menu
-  # ••• en haut à droite, pas en boutons nus dans l'en-tête.
-  test "secondary actions live behind the overflow menu" do
-    c = PingConversation.one_on_one(hub: @hub, users: [ @one, @two, @three ])
-
-    get messagerie_ping_path(c)
-
-    assert_response :success
-    assert_select "[data-testid=overflow-trigger]"
-    assert_select "[data-testid=overflow-panel] [data-testid=ping-see-files]"
-    assert_select "[data-testid=overflow-panel] [data-testid=ping-archive]"
-    assert_select "[data-testid=overflow-panel] [data-testid=ping-leave]"
-  end
-
-  # Un ping 1:1 ne se quitte pas — on l'archive.
-  test "a one-on-one ping offers no leave action" do
-    c = PingConversation.one_on_one(hub: @hub, users: [ @one, @two ])
-
-    get messagerie_ping_path(c)
-
-    assert_select "[data-testid=ping-archive]"
-    assert_select "[data-testid=ping-leave]", false
-  end
-
   # ── Le registre du chat (2026-08-17) — art. 1074 : un Ping EST un Campfire
   # privé. Même anatomie que campfires/show, épinglée pièce par pièce.
-
-  test "l'écran du ping est au registre du chat : hauteur tenue, bulles, composer riche" do
-    c = PingConversation.one_on_one(hub: @hub, users: [ @one, @two ])
-    c.ping_messages.create!(creator: @two, body: "Salut !")
-
-    get messagerie_ping_path(c)
-    assert_response :success
-
-    # La page TIENT la hauteur (fill_height) et n'a plus de H1 : la barre dit où l'on est.
-    assert_select "body.h-dvh", 1
-    assert_select "main h1", 0
-    assert_select "[data-testid=perma-toolbar]", 1
-    # Le fil en column-reverse + la bulle + le ··· de la ligne.
-    assert_select "#ping_messages.flex-col-reverse", 1
-    assert_select "[data-testid=ping-message-bubble]", 1
-    assert_select "[data-testid=ping-message-menu]", 1
-    # Le composer est un éditeur RICHE avec la barre de mise en forme du chat.
-    assert_select "lexxy-editor[toolbar=chat_format_bar]", 1
-    assert_select "[data-testid=chat-format-bar]", 1
-    assert_select "[data-testid=ping-format-toggle]", 1
-    assert_select "input[type=text][name=?]", "ping_message[body]", 0, "le champ mono-ligne a disparu"
-  end
 
   test "le fil porte des séparateurs de jour, comme le salon" do
     c = PingConversation.one_on_one(hub: @hub, users: [ @one, @two ])

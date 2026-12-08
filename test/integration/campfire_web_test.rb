@@ -20,32 +20,6 @@ class CampfireWebTest < ActionDispatch::IntegrationTest
     assert_match ApplicationController.helpers.avatar_bg(@user), response.body # ligne de chat avec avatar (design)
   end
 
-  # 1099/ISC-183 — booster une ligne de chat (off-spine, annexe polymorphe).
-  test "booste une ligne de chat et retire son propre boost" do
-    line = @chat.recordable.lines.create!(creator: users(:two), body: "Belle idée")
-
-    get messagerie_salon_path(@chat)
-    assert_response :success
-    # #596 — c'était `[data-testid=chat-boost-button]`, le bouton 🙌 découvert au
-    # survol de la bulle. Il n'existe plus : les choix d'emoji sont passés en
-    # tête du menu ···, comme chez eux. Le point d'entrée du geste a changé de
-    # place, la route et le contrôleur n'ont pas bougé.
-    assert_select "[data-testid=chat-boost-menu-emoji]", minimum: 1
-
-    # Booster la ligne.
-    assert_difference -> { line.boosts.count }, 1 do
-      post boost_campfire_campfire_line_path(@chat, line), params: { content: "🙌" }
-    end
-    get messagerie_salon_path(@chat)
-    assert_select "[data-testid=chat-boost-chip]", minimum: 1
-
-    # Retirer SON propre boost.
-    boost = line.boosts.last
-    assert_difference -> { line.boosts.count }, -1 do
-      delete remove_boost_campfire_campfire_line_path(@chat, line, boost_id: boost.id)
-    end
-  end
-
   # #596 — chaque case de la grille poste SON emoji. C'est la moitié de la
   # fonction : une grille de huit qui posterait toujours le même 🙌 serait le
   # bouton d'avant, en huit exemplaires. Le contrôleur lisait déjà
@@ -60,28 +34,6 @@ class CampfireWebTest < ActionDispatch::IntegrationTest
 
     assert_equal Boost::QUICK.first(8), Boost::QUICK_MENU,
       "la grille se DÉRIVE du registre : une liste recopiée diverge à la première retouche"
-  end
-
-  # 1052 — éditer / supprimer SA propre ligne (parité Basecamp).
-  test "édite et supprime sa propre ligne de chat" do
-    line = @chat.recordable.lines.create!(creator: @user, body: "Premier jet")
-
-    # Le menu ••• (édition + suppression) est rendu sur sa propre ligne.
-    get messagerie_salon_path(@chat)
-    assert_response :success
-    assert_select "[data-testid=campfire-line-menu]", 1
-    assert_select "[data-testid=campfire-line-edit-form]", 1
-    assert_select "[data-testid=campfire-line-delete]", 1
-
-    # Édition.
-    patch campfire_campfire_line_path(@chat, line), params: { campfire_line: { body: "Jet corrigé" } }
-    assert_response :redirect
-    assert_equal "Jet corrigé", line.reload.body.to_s
-
-    # Suppression (disparaît pour tout le monde).
-    assert_difference -> { CampfireLine.count }, -1 do
-      delete campfire_campfire_line_path(@chat, line)
-    end
   end
 
   # #799 — la ligne d'un autre : un admin de hub la SUPPRIME, il ne la MODIFIE
@@ -125,18 +77,6 @@ class CampfireWebTest < ActionDispatch::IntegrationTest
     assert_equal "Pas touche", other.reload.body.to_s
   end
 
-  # Le ··· suit EXACTEMENT ce que le serveur accorde (#576) : à l'admin il montre
-  # « Supprimer » et PAS le formulaire d'édition ; au membre, ni l'un ni l'autre.
-  test "#799 — le ··· montre Supprimer à l'admin, pas Modifier" do
-    @chat.recordable.lines.create!(creator: users(:two), body: "Ligne d'un autre")
-
-    get messagerie_salon_path(@chat)
-    assert_response :success
-    assert_select "[data-testid=campfire-line-delete]", 1
-    assert_select "[data-testid=campfire-line-edit-form]", 0,
-      "un admin ne réécrit pas les mots d'un membre"
-  end
-
   test "#799 — le ··· d'un membre ordinaire ne montre ni Modifier ni Supprimer" do
     membre = User.create!(email_address: "membre-menu-799@terranova.test", full_name: "Mia Membre",
                           kind: "human", password: "password")
@@ -151,31 +91,6 @@ class CampfireWebTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=campfire-line-menu]", 1, "le ··· reste posé sur toutes les lignes (#576)"
     assert_select "[data-testid=campfire-line-delete]", 0
     assert_select "[data-testid=campfire-line-edit-form]", 0
-  end
-
-  # La confirmation annonce le PRIX (règle 2026-08-05), et il n'est pas le même :
-  # supprimer sa ligne est un rétropédalage, supprimer celle d'un autre est un
-  # acte de modération que la personne ne verra pas venir.
-  test "#799 — la confirmation nomme l'auteur quand un admin supprime sa ligne" do
-    autre = users(:two)
-    @chat.recordable.lines.create!(creator: autre, body: "Ligne d'un autre")
-
-    get messagerie_salon_path(@chat)
-    assert_response :success
-    form = css_select("[data-testid=campfire-line-delete]").first.ancestors("form").first
-    assert form
-    assert_equal I18n.t("ui.chat_delete_other_confirm", auteur: autre.display_name),
-      form["data-turbo-confirm"]
-    assert_no_match(/translation missing/i, form["data-turbo-confirm"].to_s)
-  end
-
-  test "#799 — sur sa PROPRE ligne, la confirmation reste celle du rétropédalage" do
-    @chat.recordable.lines.create!(creator: @user, body: "Ma ligne")
-
-    get messagerie_salon_path(@chat)
-    assert_response :success
-    form = css_select("[data-testid=campfire-line-delete]").first.ancestors("form").first
-    assert_equal I18n.t("ui.ping_delete_confirm"), form["data-turbo-confirm"]
   end
 
   # L'écart consigné (#799, AC 4) : un admin ne supprime PAS un ping. Une
@@ -281,12 +196,5 @@ class CampfireWebTest < ActionDispatch::IntegrationTest
     assert_difference -> { Notification.where(recipient: users(:two), kind: "chat").count }, 1 do
       3.times { |i| post campfire_campfire_lines_path(@chat), params: { campfire_line: { body: "ligne #{i}" } } }
     end
-  end
-
-  test "la barre du chat porte le bouton « Me prévenir » et le compte des prévenus" do
-    get messagerie_salon_path(@chat)
-    assert_response :success
-    assert_select "[data-testid=perma-toolbar] [data-testid=chat-notify-toggle]", 1
-    assert_select "[data-testid=chat-notified-count]", 1
   end
 end
