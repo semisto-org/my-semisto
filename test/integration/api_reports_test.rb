@@ -129,6 +129,18 @@ class ApiReportsTest < ActionDispatch::IntegrationTest
     assert_in_delta 5.0, ligne["hours"], 0.001
   end
 
+  test "overview counts the hours of archived recordings, like v1" do
+    add_heures(3)
+    archive = add_heures(2)
+    archive.update_column(:status, "archived")
+
+    get "/api/v1/reports/overview", headers: @auth
+    assert_response :success
+    body = JSON.parse(response.body)
+    assert_in_delta 5.0, body["total_hours"], 0.001
+    assert_in_delta 5.0, body["projects"].find { |p| p["id"] == @project.id }["hours"], 0.001
+  end
+
   test "overview lists exactly the projects readable by me, same set as Project.readable_in_hub" do
     autre = users(:two)
     Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle", creator: autre, access: "invite_only")

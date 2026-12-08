@@ -140,6 +140,62 @@ describe("Rapports du hub", () => {
     await waitFor(() => expect(urls.at(-1)).toBe("/api/v1/reports/timesheets?from=2026-01-01&to=2026-12-08"));
   });
 
+  it("timesheets : un échec après « Afficher » garde le formulaire monté et le focus sur le bouton", async () => {
+    const rapport = {
+      from: "2026-11-08", to: "2026-12-08", person_id: null, project_id: null,
+      people: [{ id: 7, display_name: "Camille D." }],
+      projects: [{ id: 4, name: "Jardin des Tilleuls" }],
+      ratio,
+      by_person: [{ id: 7, label: "Camille D.", hours: 4, within_package_hours: 3, beyond_package_hours: 0, volunteer_hours: 1 }],
+      by_project: [],
+    };
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => {
+      const ok = (b: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(b), { status: s }));
+      if (url.endsWith("/me")) return ok({ me: { id: 1, name: "L", first_name: "L", last_name: "M", email: "l@exemple.org", kind: "member", current_hub: { id: 1, name: "H" }, hubs: [], grants: [], apercu_rapports: true } });
+      const sommaire = repondreSommaireVide(url);
+      if (sommaire) return sommaire;
+      return url.includes("from=2026-01-01") ? ok({ error: { code: "boom" } }, 500) : ok(rapport);
+    }));
+    renderPage("/rapports/timesheets");
+    await attendreFocus("heading", { level: 1, name: "Feuilles de temps" });
+    fireEvent.change(screen.getByLabelText("Du"), { target: { value: "2026-01-01" } });
+    const afficher = screen.getByRole("button", { name: "Afficher" });
+    afficher.focus();
+    fireEvent.click(afficher);
+    expect(await screen.findByTestId("rapports-echec", {}, { timeout: 8000 })).toHaveTextContent("Impossible de charger ce rapport");
+    expect(screen.queryByTestId("timesheets-ratio")).not.toBeInTheDocument();
+    expect(screen.getByRole("form", { name: "Filtres du rapport" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Du")).toHaveValue("2026-01-01");
+    expect(screen.getByRole("button", { name: "Afficher" })).toBe(afficher);
+    expect(afficher).toHaveFocus();
+  }, 15000);
+
+  it("débit : « Réessayer » reste monté et focalisé pendant la relance", async () => {
+    const serie = { days: 7, kind: "all", series: [{ date: "2026-12-01", added: 2, completed: 1 }] };
+    let essais90 = 0;
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => {
+      const ok = (b: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(b), { status: s }));
+      if (url.endsWith("/me")) return ok({ me: { id: 1, name: "L", first_name: "L", last_name: "M", email: "l@exemple.org", kind: "member", current_hub: { id: 1, name: "H" }, hubs: [], grants: [], apercu_rapports: true } });
+      const sommaire = repondreSommaireVide(url);
+      if (sommaire) return sommaire;
+      if (!url.includes("days=90")) return ok(serie);
+      essais90 += 1;
+      // Les essais automatiques échouent ; la relance manuelle ne répond jamais.
+      return essais90 <= 4 ? ok({ error: { code: "boom" } }, 500) : new Promise<Response>(() => {});
+    }));
+    renderPage("/rapports/debit?days=7");
+    await attendreFocus("heading", { level: 1, name: "Débit" });
+    fireEvent.change(screen.getByLabelText("Période"), { target: { value: "90" } });
+    expect(await screen.findByTestId("rapports-echec", {}, { timeout: 8000 })).toHaveTextContent("Impossible de charger ce rapport");
+    const reessayer = screen.getByRole("button", { name: "Réessayer" });
+    reessayer.focus();
+    fireEvent.click(reessayer);
+    await waitFor(() => expect(reessayer).toHaveTextContent("Nouvel essai…"));
+    expect(reessayer).toBeInTheDocument();
+    expect(reessayer).toHaveFocus();
+    expect(screen.queryByTestId("debit-crees")).not.toBeInTheDocument();
+  }, 20000);
+
   it("un échec de chargement se dit et se relance", async () => {
     vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => {
       if (url.endsWith("/me")) return Promise.resolve(new Response(JSON.stringify({ me: { id: 1, name: "L", first_name: "L", last_name: "M", email: "l@exemple.org", kind: "member", current_hub: { id: 1, name: "H" }, hubs: [], grants: [] } })));

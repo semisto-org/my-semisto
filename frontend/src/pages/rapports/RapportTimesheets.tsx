@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import { useRapportTimesheets, type LigneTimesheets } from "../../api/rapports";
 import { Echec } from "../../ui/Echec";
@@ -14,7 +14,11 @@ export function RapportTimesheets() {
   const [params, setParams] = useSearchParams();
   const filtres = { from: params.get("from") ?? undefined, to: params.get("to") ?? undefined, person_id: params.get("person_id") ?? undefined, project_id: params.get("project_id") ?? undefined };
   const requete = useRapportTimesheets(filtres);
-  const d = requete.data;
+  // La dernière réponse reçue : un échec après « Afficher » garde le formulaire
+  // monté (le focus reste sur le bouton) avec les personnes et projets connus.
+  const derniere = useRef(requete.data);
+  if (requete.data) derniere.current = requete.data;
+  const d = requete.data ?? derniere.current;
   // Le brouillon du formulaire, repris des valeurs que le serveur a retenues.
   const [brouillon, setBrouillon] = useState<{ cle: string; from: string; to: string; person: string; project: string } | null>(null);
   const cle = d ? `${d.from}|${d.to}|${d.person_id}|${d.project_id}` : "";
@@ -33,10 +37,10 @@ export function RapportTimesheets() {
   };
 
   return (
-    <CadreRapport titre="Feuilles de temps" intro="Les heures par personne et par projet, avec la part facturée, hors forfait et bénévole." pret={!!d} cle="timesheets" occupe={requete.isPlaceholderData}>
-      {enEchec(requete) ? (
-        <Echec quoi="ce rapport" requete={requete} testId="rapports-echec" />
-      ) : !d || !form ? null : (
+    <CadreRapport titre="Feuilles de temps" intro="Les heures par personne et par projet, avec la part facturée, hors forfait et bénévole." pret={!!requete.data} cle="timesheets" occupe={requete.isPlaceholderData}>
+      {!d || !form ? (
+        enEchec(requete) ? <Echec quoi="ce rapport" requete={requete} testId="rapports-echec" /> : null
+      ) : (
         <>
           <form onSubmit={afficher} className="flex flex-wrap items-end gap-3" aria-label="Filtres du rapport">
             <label className="flex flex-col gap-1 text-sm font-bold text-loam-800">
@@ -67,9 +71,15 @@ export function RapportTimesheets() {
               Afficher
             </button>
           </form>
-          <RatioHeures r={d.ratio} titre="Facturé et bénévole" testId="timesheets-ratio" />
-          <Tableau titre="Par personne" lignes={d.by_person} testId="timesheets-par-personne" />
-          <Tableau titre="Par projet" lignes={d.by_project} testId="timesheets-par-projet" />
+          {enEchec(requete) ? (
+            <Echec quoi="ce rapport" requete={requete} testId="rapports-echec" />
+          ) : (
+            <>
+              <RatioHeures r={d.ratio} titre="Facturé et bénévole" testId="timesheets-ratio" />
+              <Tableau titre="Par personne" lignes={d.by_person} testId="timesheets-par-personne" />
+              <Tableau titre="Par projet" lignes={d.by_project} testId="timesheets-par-projet" />
+            </>
+          )}
         </>
       )}
     </CadreRapport>

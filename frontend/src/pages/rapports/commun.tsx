@@ -35,7 +35,12 @@ const pastille = `inline-flex min-h-11 items-center rounded-full px-4 text-[15px
 // Un échec : pas seulement le premier chargement. Après un changement de filtre
 // (keepPreviousData), un échec ne doit jamais laisser les anciens chiffres sans
 // un mot ; `isError` le couvre aussi quand des données précèdent l'échec.
-export const enEchec = (requete: { isError: boolean; errorUpdateCount: number; data: unknown }) => requete.isError || (requete.errorUpdateCount > 0 && requete.data === undefined);
+// Pendant la relance (« Réessayer »), TanStack repasse la requête en « pending »
+// et keepPreviousData réaffiche les anciennes données : `isError` retombe à
+// false. On garde alors l'échec monté tant que la relance court, sinon le bouton
+// disparaît sous le doigt et le focus tombe sur BODY.
+export const enEchec = (requete: { isError: boolean; errorUpdateCount: number; data: unknown; isPlaceholderData: boolean; isFetching: boolean }) =>
+  requete.isError || (requete.errorUpdateCount > 0 && (requete.data === undefined || requete.isPlaceholderData) && requete.isFetching);
 
 export function CadreRapport({ titre, intro, pret, cle, occupe = false, children }: { titre: string; intro: string; pret: boolean; cle: string; occupe?: boolean; children: ReactNode }) {
   const h1 = useRef<HTMLHeadingElement>(null);
