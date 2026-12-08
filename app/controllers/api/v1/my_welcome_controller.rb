@@ -23,7 +23,7 @@ module Api
         vitrine = projets.max_by { |p| p.tools.count { |t| t.shown?(Current.hub) } } || Current.hub.hq_project
 
         render json: { my_welcome: {
-          person: { id: user.id, name: user.full_name, first_name: user.first_name.presence },
+          person: { id: user.id, name: user.full_name, first_name: user.display_name.to_s.split(/[\s@]+/).first.presence },
           projects: projets.map { |p| projet(p) },
           nova: nova(projets.size),
           tools: outils(vitrine),

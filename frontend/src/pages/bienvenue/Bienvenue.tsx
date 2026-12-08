@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef, type KeyboardEvent } from "react";
+import { createPortal } from "react-dom";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useMyWelcome, type MyWelcome } from "../../api/myWelcome";
@@ -20,6 +21,12 @@ type Etape = (typeof ETAPES)[number];
 const DEJA_FAITES = 2;
 const TOTAL = DEJA_FAITES + ETAPES.length;
 const NOMS: Record<Etape, string> = { projets: "Tes projets", nova: "Nova", outils: "Les outils", reunions: "Les réunions" };
+
+// Le fond doux d'un pôle : sa couleur à 12 %, comme `pole_soft_bg` de la v1.
+function fondDoux(hex: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return `rgba(${r},${g},${b},0.12)`;
+}
 
 const carte = "rounded-2xl bg-white px-4 py-3";
 const sousTitre = "mt-6 text-xs font-bold uppercase tracking-wide text-loam-500";
@@ -68,7 +75,7 @@ export function Bienvenue() {
           <Echec quoi="ta visite" requete={requete} testId="bienvenue-echec" />
         </>
       ) : (
-        <>
+        <Fragment key={etape}>
           {etape !== "projets" && (
             <p className="m-0 mb-1.5 text-sm font-bold text-feuille-700">
               Découverte {position} sur {ETAPES.length - 1}
@@ -89,7 +96,7 @@ export function Bienvenue() {
               Passer
             </button>
           </div>
-        </>
+        </Fragment>
       )}
     </div>
   );
@@ -121,7 +128,12 @@ function Contenu({ etape, w, prenom, titre }: { etape: Etape; w: MyWelcome; pren
                   <span aria-hidden="true" className="h-2.5 w-2.5 flex-none rounded-full" style={{ backgroundColor: p.pole?.color ?? "#5b5781" }} />
                   <span className="min-w-0 font-bold text-brand-900 [overflow-wrap:anywhere]">{p.name}</span>
                 </span>
-                <span className="mt-2 inline-block rounded-full bg-loam-100 px-2.5 py-0.5 text-xs font-bold text-loam-700">{p.pole?.label ?? "Sans pôle"}</span>
+                <span
+                  className={`mt-2 inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${p.pole ? "" : "bg-loam-100 text-loam-700"}`}
+                  style={p.pole ? { color: p.pole.color, background: fondDoux(p.pole.color) } : undefined}
+                >
+                  {p.pole?.label ?? "Sans pôle"}
+                </span>
               </li>
             ))}
           </ul>
@@ -244,6 +256,9 @@ function Contenu({ etape, w, prenom, titre }: { etape: Etape; w: MyWelcome; pren
   );
 }
 
+// Le titre de l'accueil : la fête y rend le focus à sa fermeture.
+export const TITRE_ACCUEIL = "accueil-titre";
+
 // L'arrivée est une fête, une seule fois : la visite laisse `fete` dans l'état
 // de navigation de l'accueil, effacé dès qu'on la ferme (un rechargement ou un
 // retour arrière ne la rejoue pas). Pas de confettis ici : la fête est une
@@ -252,20 +267,44 @@ export function FeteDArrivee() {
   const location = useLocation();
   const navigate = useNavigate();
   const ouverte = (location.state as { fete?: unknown } | null)?.fete === true;
+  const boite = useRef<HTMLDivElement>(null);
   const bouton = useRef<HTMLButtonElement>(null);
-  const fermer = () => navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+  // Fermée, la modale rend le focus au titre de l'accueil (repli : la zone
+  // principale), jamais à BODY.
+  const fermer = () => {
+    navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+    const cible = document.getElementById(TITRE_ACCUEIL) ?? document.querySelector<HTMLElement>("main");
+    cible?.focus();
+  };
   useEffect(() => {
     if (ouverte) bouton.current?.focus();
   }, [ouverte]);
   if (!ouverte) return null;
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-loam-900/50 p-4"
-      onKeyDown={(e) => {
-        if (e.key === "Escape") fermer();
-      }}
-    >
-      <div role="dialog" aria-modal="true" aria-labelledby="fete-titre" data-testid="bienvenue-fete" className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-xl">
+
+  const clavier = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      fermer();
+    } else if (e.key === "Tab" && boite.current) {
+      // Le focus reste dans la boîte (aria-modal ne l'enferme pas seul).
+      const pris = [...boite.current.querySelectorAll<HTMLElement>('button, input, textarea, select, a[href], [tabindex]:not([tabindex="-1"])')];
+      const premier = pris[0];
+      const dernier = pris[pris.length - 1];
+      const actif = document.activeElement as HTMLElement | null;
+      const dehors = !actif || !pris.includes(actif);
+      if (e.shiftKey && (dehors || actif === premier)) {
+        e.preventDefault();
+        dernier?.focus();
+      } else if (!e.shiftKey && (dehors || actif === dernier)) {
+        e.preventDefault();
+        premier?.focus();
+      }
+    }
+  };
+
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-loam-900/50 p-4" onKeyDown={clavier}>
+      <div ref={boite} role="dialog" aria-modal="true" aria-labelledby="fete-titre" data-testid="bienvenue-fete" className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-xl">
         <h2 id="fete-titre" className="m-0 text-2xl font-semibold tracking-tight text-loam-900">
           Bienvenue !
         </h2>
@@ -274,6 +313,7 @@ export function FeteDArrivee() {
           Commencer
         </button>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

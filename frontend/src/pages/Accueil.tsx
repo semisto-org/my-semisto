@@ -1,11 +1,11 @@
-import type { ReactNode } from "react";
+import { type ReactNode } from "react";
 import { Link } from "react-router";
 import { useHome, type Home, type HomeTask } from "../api/home";
 import { useMe } from "../api/me";
 import { dateLongue, echeance, ecartEnJours, heure, ilYa, jourCourt, semos } from "../lib/dates";
 import { ouvrirMention, ouvrirRecording } from "../lib/v1";
 import { Avatar } from "../ui/Avatar";
-import { FeteDArrivee } from "./bienvenue/Bienvenue";
+import { FeteDArrivee, TITRE_ACCUEIL } from "./bienvenue/Bienvenue";
 
 // L'accueil unique de My Semisto (décision 2026-11-30) : une page pour tout le
 // monde, qui s'adapte à ce que la personne fait. Cinq blocs, « agir,
@@ -61,7 +61,7 @@ function AccueilCorps() {
   return (
     <div className="flex max-w-[1120px] flex-col gap-10 pb-10">
       <header>
-        <h1 className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600">
+        <h1 id={TITRE_ACCUEIL} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
           {prenom ? `Bonjour ${prenom}` : "Bonjour"}
         </h1>
         <p className="mt-1.5 text-[15px] text-loam-500">{dateLongue(h.date)}</p>

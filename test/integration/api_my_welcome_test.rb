@@ -53,6 +53,19 @@ class ApiMyWelcomeTest < ActionDispatch::IntegrationTest
     assert w["tools"].key?("items")
   end
 
+  test "la salutation est le premier mot du nom affiché, comme la v1" do
+    WelcomeScreen.store!(@hub, true)
+    sign_in_as @elle
+    get "/api/v1/my/welcome"
+    assert_equal "Léa", body.dig("my_welcome", "person", "first_name")
+
+    double = membre("jean.pierre@exemple.org", "Jean Pierre Exemple")
+    double.update!(first_name: "Jean Pierre")
+    sign_in_as double
+    get "/api/v1/my/welcome"
+    assert_equal "Jean", body.dig("my_welcome", "person", "first_name")
+  end
+
   test "un autre hub n'allume rien pour moi" do
     WelcomeScreen.store!(hubs(:catalunya), true)
     sign_in_as @elle

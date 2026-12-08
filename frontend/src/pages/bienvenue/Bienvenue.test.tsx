@@ -59,6 +59,8 @@ describe("La visite d'accueil", () => {
     stubVisite();
     renderPage();
     await attendreFocus("heading", { level: 1, name: "Tes projets, Léa" });
+    // Le focus est sur « Suivant » avant le clic : il doit passer au titre suivant.
+    screen.getByTestId("bienvenue-suivant").focus();
     fireEvent.click(screen.getByTestId("bienvenue-suivant"));
     await attendreFocus("heading", { level: 1, name: "Nova, ta coéquipière" });
     expect(screen.getByText("Reconnaître un noyer")).toBeInTheDocument();
@@ -73,6 +75,14 @@ describe("La visite d'accueil", () => {
     expect(await screen.findByRole("dialog", { name: "Bienvenue !" })).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("bienvenue-fete-fermer"));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("la pastille de pôle prend la couleur du pôle et son fond doux", async () => {
+    stubVisite();
+    renderPage();
+    await attendreFocus("heading", { level: 1, name: "Tes projets, Léa" });
+    const pastille = screen.getByText("Academy");
+    expect(pastille).toHaveStyle({ color: "rgb(176, 26, 25)", background: "rgba(176,26,25,0.12)" });
   });
 
   it("« Passer » arrive au même endroit, dès le premier écran", async () => {

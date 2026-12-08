@@ -101,7 +101,7 @@ class WelcomeController < ApplicationController
     end
   end
 
-  # ISC-922/923 — les anciennes adresses de la visite (projets, trois
+  # ISC-922/923 : les anciennes adresses de la visite (projets, trois
   # découvertes) mènent à l'écran React, qui les porte toutes.
   def projects = redirect_to(VISITE)
   def discover = redirect_to(VISITE)
