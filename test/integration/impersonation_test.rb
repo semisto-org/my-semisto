@@ -163,7 +163,7 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
 
     # De retour en superadmin : /network est de nouveau accessible (redirige vers les hubs).
     get network_root_path
-    assert_redirected_to network_hubs_path
+    assert_redirected_to "/app/network/hubs"
     # Et plus de bandeau.
     get root_path
     assert_select "[data-testid=impersonation-banner]", false

@@ -91,17 +91,17 @@ class BuilderGithubTest < ActionDispatch::IntegrationTest
   test "Réseau dit « configuré » ou « non configuré », et NE MONTRE JAMAIS le jeton" do
     connecter(superadmin)
 
+    # v2 : l'écran (`/app/network/hubs`) lit cet état dans `GET /api/v1/hubs`.
     avec_github_configure(token: "jeton-tres-secret", repo: "semisto-org/terranova-2026") do
-      get network_hubs_path
+      get "/api/v1/hubs"
       assert_response :success
-      assert_select "[data-testid=github-state]", text: I18n.t("network.github.configured")
-      assert_select "[data-testid=github-repo]", text: "semisto-org/terranova-2026"
+      assert_equal({ "configured" => true, "repo" => "semisto-org/terranova-2026" }, response.parsed_body["github"])
       refute_includes response.body, "jeton-tres-secret"
     end
 
     ancien = ENV.delete("BUILDER_GITHUB_TOKEN")
-    get network_hubs_path
-    assert_select "[data-testid=github-state]", text: I18n.t("network.github.not_configured")
+    get "/api/v1/hubs"
+    assert_equal false, response.parsed_body.dig("github", "configured")
   ensure
     ENV["BUILDER_GITHUB_TOKEN"] = ancien if ancien
   end
