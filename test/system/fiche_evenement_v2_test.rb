@@ -36,6 +36,23 @@ class FicheEvenementV2Test < ApplicationSystemTestCase
     assert @event.recordable.reload.page?, "la page de l'événement existe"
   end
 
+  test "annuler l'événement avec un motif, puis le rétablir" do
+    sign_in_as @moi
+    visit "/ouvrir/recording/#{@event.id}"
+    assert_selector "h1", text: "Chantier participatif", wait: ATTENTE_SERVEUR
+    js_click("[data-testid=event-cancel-open]")
+    find("[data-testid=event-cancel-reason]").fill_in(with: "Météo")
+    js_click("[data-testid=event-cancel-confirm]")
+    assert_selector "[data-testid=meeting-cancelled]", text: "Cet événement est annulé.", wait: ATTENTE_SERVEUR
+    attendre_en_base!("l'événement n'a pas été annulé") { @event.recordable.reload.cancelled? }
+    assert_equal "Météo", @event.recordable.cancellation_reason
+
+    js_click("[data-testid=event-reinstate]")
+    within("[data-testid=event-reinstate-confirm]") { click_button "Rétablir l'événement" }
+    assert_no_selector "[data-testid=meeting-cancelled]", wait: ATTENTE_SERVEUR
+    attendre_en_base!("l'événement n'a pas été rétabli") { !@event.recordable.reload.cancelled? }
+  end
+
   test "la fiche ne déborde pas, à 1280, 390 et 320 px" do
     @event.recordable.create_registration_form!(enabled: true)
     sign_in_as @moi
