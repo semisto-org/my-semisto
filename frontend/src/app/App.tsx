@@ -80,6 +80,7 @@ import { ExperienceRepartition as AcademyExperienceRepartition } from "../pages/
 import { CongesScolaires } from "../pages/CongesScolaires";
 import { MesHeures } from "../pages/MesHeures";
 import { ModifierTimesheet } from "../pages/ModifierTimesheet";
+import { ActiviteDuHub } from "../pages/ActiviteDuHub";
 import { ActiviteDeLaPersonne, MonActivite } from "../pages/MonActivite";
 import { TachesDeLaPersonne } from "../pages/TachesDeLaPersonne";
 import { Signets } from "../pages/Signets";
@@ -151,6 +152,10 @@ import { Message as MessageDuProjet } from "../pages/projet/Message";
 import { ModifierMessage, NouveauMessage } from "../pages/projet/MessageEcrire";
 import { TodoDetail } from "../pages/projet/TodoDetail";
 import { TodolistPage } from "../pages/projet/TodolistPage";
+import { TableauDeCartes } from "../pages/projet/TableauDeCartes";
+import { CarteEcrire } from "../pages/projet/CarteEcrire";
+import { ColonneDeCartes } from "../pages/projet/ColonneDeCartes";
+import { Carte as CarteDuProjet } from "../pages/projet/Carte";
 import { NewRetrospective, Retrospectives } from "../pages/projet/Retrospectives";
 import { Retrospective } from "../pages/projet/Retrospective";
 import { Recherche } from "../pages/Recherche";
@@ -238,6 +243,10 @@ export const routes = [
       { path: "projets/:id/messages/:messageId/modifier", element: <ModifierMessage /> },
       { path: "projets/:id/todos/:todoId", element: <TodoDetail /> },
       { path: "projets/:id/todolists/:todolistId", element: <TodolistPage /> },
+      { path: "projets/:id/tableaux/:tableId", element: <TableauDeCartes /> },
+      { path: "projets/:id/tableaux/:tableId/cartes/nouvelle", element: <CarteEcrire /> },
+      { path: "projets/:id/colonnes/:colonneId", element: <ColonneDeCartes /> },
+      { path: "projets/:id/cartes/:carteId", element: <CarteDuProjet /> },
       { path: "projets/:id/retrospectives", element: <Retrospectives /> },
       { path: "projets/:id/retrospectives/new", element: <NewRetrospective /> },
       { path: "projets/:id/retrospectives/:retroId", element: <Retrospective /> },
@@ -258,6 +267,7 @@ export const routes = [
       { path: "notifications", element: <PourToi /> },
       { path: "my/timesheets", element: <MesHeures /> },
       { path: "timesheets/:id/edit", element: <ModifierTimesheet /> },
+      { path: "activity", element: <ActiviteDuHub /> },
       { path: "my/activity", element: <MonActivite /> },
       { path: "people/:id/activity", element: <ActiviteDeLaPersonne /> },
       { path: "people/:id/tasks", element: <TachesDeLaPersonne /> },

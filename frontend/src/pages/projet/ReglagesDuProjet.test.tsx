@@ -18,11 +18,14 @@ const ME = {
 const REGLAGES = (extra: Partial<ReglagesDuProjet> = {}, projet: Partial<ReglagesDuProjet["projet"]> = {}): ReglagesDuProjet => ({
   projet: {
     id: 7, name: "Verger des Sources", hub_id: 2, kind: "Standard", access: "invite_only", hq: false, archived: false,
-    description_editable: true, description_html: "<p>Un verger <strong>haute tige</strong>.</p>", ...projet,
+    description_editable: true, description_html: "<p>Un verger <strong>haute tige</strong>.</p>",
+    starts_on: null, ends_on: null, nova_watch: false, pole_id: null, ...projet,
   },
+  poles: [],
+  ajoutables: [],
   outils: [
-    { id: 71, kind: "message_board", name: "Tableau de messages", enabled: true },
-    { id: 72, kind: "vault", name: "Docs et fichiers", enabled: false },
+    { id: 71, kind: "message_board", name: "Tableau de messages", enabled: true, custom_name: "", default_name: "Tableau de messages", url: null, removable: false },
+    { id: 72, kind: "vault", name: "Docs et fichiers", enabled: false, custom_name: "", default_name: "Docs et fichiers", url: null, removable: false },
   ],
   peut_archiver: true,
   peut_jeter: false,
@@ -50,9 +53,23 @@ function stub(etat: { reglages?: ReglagesDuProjet; refus?: [unknown, number]; ec
         r = { ...r, projet: { ...r.projet, ...(body.access ? { access: body.access } : {}), ...(body.status ? { archived: body.status === "archived" } : {}), ...(body.name ? { name: body.name } : {}) } };
         return json({ project: { id: 7 } });
       }
+      if (method === "PATCH" && url.endsWith("/projects/7/tools/reorder")) {
+        const ordre = (body.order as { id: number }[]).map((x) => x.id);
+        r = { ...r, outils: ordre.map((id) => r.outils.find((o) => o.id === id)!) };
+        return Promise.resolve(new Response(null, { status: 204 }));
+      }
+      if (method === "POST" && url.endsWith("/projects/7/tools")) {
+        r = { ...r, outils: [...r.outils, { id: 99, kind: body.kind, name: body.name ?? body.url, enabled: true, custom_name: body.name ?? "", default_name: body.url, url: body.url, removable: true }] };
+        return json({ tool: { id: 99 } }, 201);
+      }
+      if (method === "DELETE" && /\/projects\/7\/tools\/\d+$/.test(url)) {
+        const outilId = Number(url.match(/tools\/(\d+)$/)?.[1]);
+        r = { ...r, outils: r.outils.filter((o) => o.id !== outilId) };
+        return Promise.resolve(new Response(null, { status: 204 }));
+      }
       if (method === "PATCH" && /\/projects\/7\/tools\/(\d+)$/.test(url)) {
         const outilId = Number(url.match(/tools\/(\d+)$/)?.[1]);
-        r = { ...r, outils: r.outils.map((o) => (o.id === outilId ? { ...o, enabled: body.enabled } : o)) };
+        r = { ...r, outils: r.outils.map((o) => (o.id === outilId ? { ...o, ...(body.enabled === undefined ? { custom_name: body.name, name: body.name || o.default_name } : { enabled: body.enabled }) } : o)) };
         return json({ tool: { id: outilId } });
       }
       if (method === "POST" && url.endsWith("/projects/7/trash")) return Promise.resolve(new Response(null, { status: 204 }));
@@ -98,7 +115,7 @@ describe("Réglages du projet", () => {
     expect(patch.hub).toBe("2");
     expect(patch.body).toMatchObject({ name: "Verger du Nord" });
     expect(String((patch.body as { description: string }).description)).toContain("haute tige");
-    await waitFor(() => expect(statut()).toHaveTextContent("Nom et description enregistrés."));
+    await waitFor(() => expect(statut()).toHaveTextContent("Réglages et description enregistrés."));
   });
 
   it("sans nom : l'erreur est sur le champ, et rien ne part", async () => {
@@ -121,7 +138,7 @@ describe("Réglages du projet", () => {
     fireEvent.change(nom, { target: { value: "Verger du Nord" } });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(appels.find((a) => a.method === "PATCH")?.body).toEqual({ name: "Verger du Nord" }));
-    await waitFor(() => expect(statut()).toHaveTextContent("Nom enregistré."));
+    await waitFor(() => expect(statut()).toHaveTextContent("Réglages enregistrés."));
   });
 
   it("une description à pièces jointes ne s'édite pas ici : seul le nom part", async () => {
@@ -131,7 +148,7 @@ describe("Réglages du projet", () => {
     expect(screen.getByText(/La description porte des pièces jointes ou une mise en forme/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(appels.find((a) => a.method === "PATCH")?.body).toEqual({ name: "Verger des Sources" }));
-    await waitFor(() => expect(statut()).toHaveTextContent("Nom enregistré."));
+    await waitFor(() => expect(statut()).toHaveTextContent("Réglages enregistrés."));
   });
 
   it("l'accès bascule, le bouton garde le focus et dit le nouvel état", async () => {
@@ -217,6 +234,122 @@ describe("Réglages du projet", () => {
     renderPage();
     expect(await screen.findByText(/Seuls les admins du projet, ou du hub, ouvrent ses réglages./)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Revenir au projet" })).toHaveAttribute("href", "/projets/7");
+  });
+
+  it("les dates, le pôle et la veille de Nova partent avec le nom ; une date vidée efface la date", async () => {
+    const appels = stub({
+      reglages: REGLAGES({ poles: [{ id: 3, label: "Jardin" }, { id: 4, label: "Académie" }] }, { starts_on: "2026-03-01", ends_on: "2026-09-30" }),
+    });
+    renderPage();
+    const debut = await screen.findByLabelText("Début du projet");
+    expect(debut).toHaveValue("2026-03-01");
+    fireEvent.change(screen.getByLabelText("Fin du projet"), { target: { value: "" } });
+    fireEvent.change(debut, { target: { value: "2026-04-01" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: /Veille de Nova/ }));
+    const pole = screen.getByRole("combobox", { name: "Pôle" });
+    fireEvent.focus(pole);
+    fireEvent.change(pole, { target: { value: "Acad" } });
+    fireEvent.click(await screen.findByRole("option", { name: "Académie" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(appels.find((a) => a.method === "PATCH")).toBeDefined());
+    expect(appels.find((a) => a.method === "PATCH")!.body).toEqual({
+      name: "Verger des Sources", starts_on: "2026-04-01", ends_on: "", pole_id: 4, nova_watch: true,
+    });
+  });
+
+  it("une fin avant le début : l'erreur est sur le champ, et rien ne part", async () => {
+    const appels = stub();
+    renderPage();
+    fireEvent.change(await screen.findByLabelText("Début du projet"), { target: { value: "2026-05-01" } });
+    const fin = screen.getByLabelText("Fin du projet");
+    fireEvent.change(fin, { target: { value: "2026-04-01" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    expect(await screen.findByText("La fin du projet ne peut pas précéder son début.")).toBeInTheDocument();
+    await waitFor(() => expect(fin).toHaveFocus());
+    expect(fin).toHaveAttribute("aria-invalid", "true");
+    expect(appels.some((a) => a.method === "PATCH")).toBe(false);
+  });
+
+  it("un onglet monte d'un cran, annoncé, et garde le focus sur son bouton", async () => {
+    const appels = stub();
+    renderPage();
+    const onglets = await screen.findByRole("region", { name: "Onglets" });
+    const descendre = within(onglets).getByRole("button", { name: "Descendre Tableau de messages" });
+    descendre.focus();
+    fireEvent.click(descendre);
+    await waitFor(() => expect(statut()).toHaveTextContent("Tableau de messages est en position 2 sur 2."));
+    const put = appels.find((a) => a.url.endsWith("/tools/reorder"))!;
+    expect(put.method).toBe("PATCH");
+    expect(put.hub).toBe("2");
+    expect(put.body).toEqual({ order: [{ id: 72, column: 0, position: 0 }, { id: 71, column: 0, position: 1 }] });
+    await waitFor(() => expect(within(onglets).getAllByRole("textbox", { name: /Nom de l'onglet/ })[0]).toHaveAccessibleName("Nom de l'onglet Docs et fichiers"));
+    expect(within(onglets).getByRole("button", { name: "Descendre Tableau de messages" })).toHaveFocus();
+  });
+
+  it("un onglet se renomme : seuls les noms changés partent", async () => {
+    const appels = stub();
+    renderPage();
+    const onglets = await screen.findByRole("region", { name: "Onglets" });
+    fireEvent.change(within(onglets).getByRole("textbox", { name: "Nom de l'onglet Docs et fichiers" }), { target: { value: "Dossiers" } });
+    fireEvent.click(within(onglets).getByRole("button", { name: "Enregistrer les noms" }));
+    await waitFor(() => expect(statut()).toHaveTextContent("Nom de l'onglet enregistré."));
+    const patchs = appels.filter((a) => a.method === "PATCH" && /tools\/\d+$/.test(a.url));
+    expect(patchs).toHaveLength(1);
+    expect(patchs[0]!.url).toMatch(/tools\/72$/);
+    expect(patchs[0]!.body).toEqual({ name: "Dossiers" });
+  });
+
+  it("ajouter un lien externe : l'adresse manquante est signalée sur le champ, puis le lien s'ajoute et se retire", async () => {
+    const appels = stub({ reglages: REGLAGES({ ajoutables: [{ kind: "external_link", label: "Lien externe", url_required: true }] }) });
+    renderPage();
+    const onglets = await screen.findByRole("region", { name: "Onglets" });
+    fireEvent.click(within(onglets).getByRole("button", { name: "Ajouter" }));
+    const url = within(onglets).getByLabelText("Adresse du lien");
+    expect(await within(onglets).findByText("Colle l'adresse du lien.")).toBeInTheDocument();
+    await waitFor(() => expect(url).toHaveFocus());
+    expect(url).toHaveAttribute("aria-invalid", "true");
+    expect(appels.some((a) => a.method === "POST")).toBe(false);
+
+    fireEvent.change(within(onglets).getByLabelText("Nom (facultatif)"), { target: { value: "Plan du site" } });
+    fireEvent.change(url, { target: { value: "https://exemple.org/plan" } });
+    fireEvent.click(within(onglets).getByRole("button", { name: "Ajouter" }));
+    await waitFor(() => expect(statut()).toHaveTextContent("Lien externe ajouté."));
+    expect(appels.find((a) => a.method === "POST")!.body).toEqual({ kind: "external_link", name: "Plan du site", url: "https://exemple.org/plan" });
+
+    fireEvent.click(await within(onglets).findByRole("button", { name: "Retirer Plan du site" }));
+    fireEvent.click(within(onglets).getByRole("button", { name: "Retirer" }));
+    await waitFor(() => expect(statut()).toHaveTextContent("Plan du site retiré."));
+    expect(appels.some((a) => a.method === "DELETE" && a.url.endsWith("/tools/99"))).toBe(true);
+  });
+
+  it("annuler le retrait d'un lien externe (bouton ou Échap) rend le focus à « Retirer … »", async () => {
+    stub({
+      reglages: REGLAGES({
+        outils: [
+          { id: 71, kind: "message_board", name: "Tableau de messages", enabled: true, custom_name: "", default_name: "Tableau de messages", url: null, removable: false },
+          { id: 98, kind: "external_link", name: "Plan du site", enabled: true, custom_name: "Plan du site", default_name: "https://exemple.org/plan", url: "https://exemple.org/plan", removable: true },
+        ],
+      }),
+    });
+    renderPage();
+    const onglets = await screen.findByRole("region", { name: "Onglets" });
+    fireEvent.click(await within(onglets).findByRole("button", { name: "Retirer Plan du site" }));
+    fireEvent.click(within(onglets).getByRole("button", { name: "Annuler" }));
+    const retirer = await within(onglets).findByRole("button", { name: "Retirer Plan du site" });
+    await attendreFocus("button", { name: "Retirer Plan du site" });
+
+    fireEvent.click(retirer);
+    fireEvent.keyDown(await within(onglets).findByRole("button", { name: "Annuler" }), { key: "Escape" });
+    await attendreFocus("button", { name: "Retirer Plan du site" });
+  });
+
+  it("ajouter le dernier outil ajoutable rend le focus au titre « Onglets »", async () => {
+    stub({ reglages: REGLAGES({ ajoutables: [{ kind: "retrospective", label: "Rétrospective", url_required: false }] }) });
+    renderPage();
+    const onglets = await screen.findByRole("region", { name: "Onglets" });
+    fireEvent.click(within(onglets).getByRole("button", { name: "Ajouter" }));
+    await waitFor(() => expect(statut()).toHaveTextContent("Rétrospective ajouté."));
+    expect(within(onglets).getByRole("heading", { name: "Onglets" })).toHaveFocus();
   });
 
   it("un refus du serveur se dit en alerte, en français", async () => {
