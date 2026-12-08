@@ -22,7 +22,9 @@ export function BrouillonPartage() {
   useFocusALArrivee(requete.data || requete.isError ? `partage-${jeton}` : null, h1);
 
   const brouillon = requete.data;
-  const introuvable = requete.error instanceof ApiError && requete.error.status === 404;
+  const introuvable =
+    requete.error instanceof ApiError &&
+    (requete.error.status === 404 || (requete.error.status === 422 && requete.error.code === "hub_required"));
 
   if (introuvable) {
     return (
@@ -50,9 +52,17 @@ export function BrouillonPartage() {
 
   return (
     <article className="flex min-w-0 max-w-3xl flex-col gap-3">
-      <Link to="/brouillons" className={`inline-flex min-h-11 items-center gap-1 text-sm font-bold text-brand-700 no-underline hover:underline ${focus}`}>
+      <Link
+        to={
+          brouillon.kind === "document"
+            ? `/projets/${brouillon.destination.project_id}/documents/${brouillon.destination.id}`
+            : `/projets/${brouillon.destination.project_id}/messages`
+        }
+        className={`inline-flex min-h-11 items-center gap-1 text-sm font-bold text-brand-700 no-underline hover:underline ${focus}`}
+        data-testid="partage-destination"
+      >
         <span aria-hidden="true">←</span>
-        Mes brouillons
+        {brouillon.destination.title}
       </Link>
       <p className="m-0 inline-flex w-fit items-center rounded-full bg-lichen-100 px-2.5 py-0.5 text-xs font-bold uppercase text-lichen-800" data-testid="partage-badge">
         Brouillon, pas encore publié

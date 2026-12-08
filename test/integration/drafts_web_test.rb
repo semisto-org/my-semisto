@@ -345,6 +345,18 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/brouillons"
   end
 
+  test "un refus d'enregistrement garde son alerte jusqu'à l'écran affiché" do
+    assert_no_difference -> { Draft.count } do
+      post drafts_path, params: { draft: { title: "Vide", body: "" } }
+    end
+    assert_redirected_to drafts_path(ancienne: 1)
+    follow_redirect!
+    assert_response :success
+    attendu = Draft.new(user: @user, hub: @hub, kind: "message", title: "Vide", body: "").tap(&:valid?).errors.full_messages.to_sentence
+    assert attendu.present?
+    assert_includes response.body, CGI.escapeHTML(attendu)
+  end
+
   test "un membre du hub SANS accès au projet reçoit un 404" do
     draft = Draft.create!(hub: @hub, user: @user, kind: "message", message_board_recording: @board,
                           title: "Confidentiel", body: "<div>x</div>")

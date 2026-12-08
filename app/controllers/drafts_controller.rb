@@ -37,7 +37,7 @@ class DraftsController < ApplicationController
     if draft.save
       redirect_to drafts_path, notice: t("flash.drafts.saved")
     else
-      redirect_to drafts_path, alert: draft.errors.full_messages.to_sentence
+      redirect_to drafts_path(ancienne: 1), alert: draft.errors.full_messages.to_sentence
     end
   end
 
@@ -137,7 +137,7 @@ class DraftsController < ApplicationController
     # Brouillon d'avant #787 : pas de destination enregistrée, on accepte encore
     # celle que le `select` de la liste envoie.
     adopt_legacy_board if @draft.homeless?
-    return redirect_to(drafts_path, alert: t("flash.drafts.needs_destination")) if @draft.homeless?
+    return redirect_to(drafts_path(ancienne: 1), alert: t("flash.drafts.needs_destination")) if @draft.homeless?
 
     # La destination doit rester visible pour MOI : la garde de `publish!` regarde
     # l'accès au projet, celle-ci la porte du recording (isolation de hub incluse).
@@ -146,7 +146,7 @@ class DraftsController < ApplicationController
     recording = @draft.publish!
     # `publish!` rend `nil` quand l'auteur a perdu l'accès au projet entre-temps :
     # le brouillon est désarmé, pas détruit — le contenu appartient à son auteur.
-    return redirect_to(drafts_path, alert: t("flash.drafts.destination_gone")) if recording.nil?
+    return redirect_to(drafts_path(ancienne: 1), alert: t("flash.drafts.destination_gone")) if recording.nil?
 
     redirect_to recording_redirect_path(recording), notice: t("flash.drafts.published")
   end

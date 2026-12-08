@@ -44,6 +44,7 @@ export function MesBrouillons() {
   const [texte, setTexte] = useState("");
   const [annonce, annoncer] = useAnnouncer();
   const [refus, setRefus, refusKey] = useAlertText();
+  const [lienACopier, setLienACopier] = useState<string | null>(null);
   const [aSupprimer, setASupprimer] = useState<number | null>(null);
   const h1 = useRef<HTMLHeadingElement>(null);
   const [cible, setCible] = useState<{ id: string; n: number } | null>(null);
@@ -129,9 +130,11 @@ export function MesBrouillons() {
     try {
       await navigator.clipboard.writeText(adresse(chemin));
       setRefus(null);
+      setLienACopier(null);
       annoncer(`Le lien de relecture de « ${nom(b)} » est copié.`);
     } catch {
       annoncer("");
+      setLienACopier(adresse(chemin));
       setRefus("Le lien n'a pas pu être copié : sélectionne-le dans le champ ci-dessous.");
     }
     focaliser(idPartager(b));
@@ -221,6 +224,16 @@ export function MesBrouillons() {
         <p key={refusKey} role="alert" className="m-0 font-bold text-danger-700">
           {refus}
         </p>
+      )}
+      {lienACopier && (
+        <input
+          readOnly
+          value={lienACopier}
+          aria-label="Lien de relecture à copier"
+          onFocus={(e) => e.currentTarget.select()}
+          className="min-h-11 w-full max-w-xl rounded-lg border border-loam-300 bg-white px-3 text-sm text-loam-900"
+          data-testid="lien-a-copier"
+        />
       )}
 
       {requete.isPending ? (
