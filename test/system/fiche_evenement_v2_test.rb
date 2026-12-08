@@ -43,7 +43,7 @@ class FicheEvenementV2Test < ApplicationSystemTestCase
     js_click("[data-testid=event-cancel-open]")
     find("[data-testid=event-cancel-reason]").fill_in(with: "Météo")
     js_click("[data-testid=event-cancel-confirm]")
-    assert_selector "[data-testid=meeting-cancelled]", text: "Cet événement est annulé.", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=meeting-cancelled]", text: "Cette réunion est annulée.", wait: ATTENTE_SERVEUR
     attendre_en_base!("l'événement n'a pas été annulé") { @event.recordable.reload.cancelled? }
     assert_equal "Météo", @event.recordable.cancellation_reason
 
