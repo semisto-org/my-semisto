@@ -2101,6 +2101,24 @@ class OpenapiGenerator
           { "name" => "after_day", "in" => "query", "schema" => { "type" => "string", "format" => "date" } }
         ]
       } },
+      "/my/hub/activity" => { "get" => {
+        "summary" => "The hub activity feed, as the v1 Activity screen reads it (feed and page): same engine as the project tab " \
+                     "(Event.visible_to: the current hub, project access honoured; slices of #{::ActivityController::PAGE_LIMIT} events, " \
+                     "days with silence, folds and timesheet summary). Filters: project_id, person_id (a member of the hub, anyone else is " \
+                     "ignored), q (item title, project name or actor name). Requires projecto. Read only. " \
+                     "filtres {project_id, person_id, q} (as applied), projets [{id, name, pole}] and personnes [{id, name}] (the choices of the two filters: " \
+                     "the projects I can read, the members of the hub), jours [{date, suite, silence, actifs, personnes, pointage, " \
+                     "projets [{id, name, pole, starred (the project is starred by the reader, as the v1 star on the project pill), lignes [as the project tab: genre, id, texte|titre, type, resume, acteur|acteurs, recording_id, lien {app|v1}]}]}] " \
+                     "(trashed items left out), suite {cursor_at, cursor_id, after_day} or null: pass them back, with the same filters, for the next slice.",
+        "parameters" => [
+          { "name" => "project_id", "in" => "query", "schema" => { "type" => "integer" } },
+          { "name" => "person_id", "in" => "query", "schema" => { "type" => "integer" } },
+          { "name" => "q", "in" => "query", "schema" => { "type" => "string" } },
+          { "name" => "cursor_at", "in" => "query", "schema" => { "type" => "string", "format" => "date-time" } },
+          { "name" => "cursor_id", "in" => "query", "schema" => { "type" => "integer" } },
+          { "name" => "after_day", "in" => "query", "schema" => { "type" => "string", "format" => "date" } }
+        ]
+      } },
       "/my/everything" => { "get" => {
         "summary" => "« Tout », the launcher of the v1 « La totale » (#772): the four screens (messages, files, tasks, comments) " \
                      "with their title and subtitle. Requires projecto. Read only. everything {screens [{key, title, subtitle}]}."

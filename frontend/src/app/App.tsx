@@ -79,6 +79,7 @@ import { ExperienceFormateurs as AcademyExperienceFormateurs } from "../pages/ac
 import { ExperienceRepartition as AcademyExperienceRepartition } from "../pages/academy/ExperienceRepartition";
 import { CongesScolaires } from "../pages/CongesScolaires";
 import { MesHeures } from "../pages/MesHeures";
+import { ActiviteDuHub } from "../pages/ActiviteDuHub";
 import { ActiviteDeLaPersonne, MonActivite } from "../pages/MonActivite";
 import { TachesDeLaPersonne } from "../pages/TachesDeLaPersonne";
 import { Signets } from "../pages/Signets";
@@ -256,6 +257,7 @@ export const routes = [
       { path: "projets/:id/reporting", element: <ReportingDuProjet /> },
       { path: "notifications", element: <PourToi /> },
       { path: "my/timesheets", element: <MesHeures /> },
+      { path: "activity", element: <ActiviteDuHub /> },
       { path: "my/activity", element: <MonActivite /> },
       { path: "people/:id/activity", element: <ActiviteDeLaPersonne /> },
       { path: "people/:id/tasks", element: <TachesDeLaPersonne /> },
