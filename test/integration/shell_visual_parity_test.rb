@@ -19,7 +19,9 @@ class ShellVisualParityTest < ActionDispatch::IntegrationTest
   # Designer) n'ont pas d'écran — ils sortent de l'app ; `reporting` a son
   # propre espace.
   # Le Calendrier n'a plus d'écran : il renvoie au calendrier du hub (2026-10-29).
-  TOOLS_WITH_SCREEN = (Tool::KINDS - Tool::URL_KINDS - %w[reporting] - Tool::OFF_TAB_KINDS).freeze
+  # Les check-ins (outil caché, 2026-12-04) n'ont plus d'écran v1 : leurs adresses
+  # redirigent vers le projet en React.
+  TOOLS_WITH_SCREEN = (Tool::KINDS - Tool::URL_KINDS - %w[reporting questionnaire] - Tool::OFF_TAB_KINDS).freeze
 
   setup do
     @user = users(:one)

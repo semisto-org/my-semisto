@@ -111,6 +111,7 @@ class LiensProfondsTest < ActionDispatch::IntegrationTest
   end
 
   test "les adresses v1 d'un check-in mènent au projet en React" do
+    post switch_hub_path(@hub)
     get questionnaire_path(@elements["Questionnaire"])
     assert_redirected_to "/app/projets/#{@projet.id}"
     get question_path(@elements["Question"])

@@ -13,7 +13,10 @@ class LienV2Test < ActiveSupport::TestCase
   PROJET = Project.new(id: 7, name: "Verger")
 
   def recording(type, id:, parent: nil, recordable: nil)
-    Recording.new(id: id, bucket: PROJET, recordable_type: type, parent: parent, recordable: recordable)
+    # `recordable: nil` remettrait `recordable_type` à nil : on ne le passe qu'avec un objet.
+    attributs = { id: id, bucket: PROJET, recordable_type: type, parent: parent }
+    attributs[:recordable] = recordable if recordable
+    Recording.new(attributs)
   end
 
   # Un exemplaire en mémoire de chaque type de la table.
