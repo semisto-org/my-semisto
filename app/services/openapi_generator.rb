@@ -2043,6 +2043,13 @@ class OpenapiGenerator
                      "otherwise. Requires projecto. Read only.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/welcome" => { "get" => {
+        "summary" => "The welcome tour of a newcomer (v1 /welcome/projects and /welcome/tour/{step}), read from the bearer's current hub: " \
+                     "person {id, name, first_name}, projects [{id, name, pole {label, color} or null}] (the ones open to the bearer), " \
+                     "nova {name, projects_count, skills [titles]}, tools {project {id, name} or null, items [{id, kind, name}]} (the dock of " \
+                     "the bearer's richest project, with the hub's own names), meeting_types [{id, name}]. 404 not_found while the hub's welcome " \
+                     "screen is off. Requires projecto. Read only."
+      } },
       "/my/membership" => { "get" => {
         "summary" => "« Mon adhésion » (v1 /my/membership), the third tab of « Mon profil ». Requires projecto. Association members only " \
                      "(403 not_a_member, except while impersonating); 404 no_member. member_membership {enrollments [{id, hub (named only when " \

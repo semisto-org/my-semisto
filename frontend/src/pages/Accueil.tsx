@@ -5,6 +5,7 @@ import { useMe } from "../api/me";
 import { dateLongue, echeance, ecartEnJours, heure, ilYa, jourCourt, semos } from "../lib/dates";
 import { ouvrirMention, ouvrirRecording } from "../lib/v1";
 import { Avatar } from "../ui/Avatar";
+import { FeteDArrivee } from "./bienvenue/Bienvenue";
 
 // L'accueil unique de My Semisto (décision 2026-11-30) : une page pour tout le
 // monde, qui s'adapte à ce que la personne fait. Cinq blocs, « agir,
@@ -22,7 +23,18 @@ const ligne =
 const discret = "m-0 text-sm text-loam-500";
 const lienFort = "mt-1 inline-flex min-h-11 items-center text-[15px] font-bold text-brand-600 underline-offset-2 hover:underline";
 
+// La fête d'arrivée (fin de la visite d'accueil) passe avant le chargement : elle
+// ne dépend d'aucune donnée.
 export function Accueil() {
+  return (
+    <>
+      <FeteDArrivee />
+      <AccueilCorps />
+    </>
+  );
+}
+
+function AccueilCorps() {
   const me = useMe();
   const home = useHome();
 

@@ -360,7 +360,6 @@ Rails.application.routes.draw do
   post "welcome/password",    to: "welcome#create_password", as: :welcome_create_password
   get  "welcome/projects",    to: "welcome#projects",        as: :welcome_projects
   get  "welcome/tour/:step",  to: "welcome#discover",        as: :welcome_discover
-  post "welcome/finish",      to: "welcome#finish",          as: :welcome_finish
 
   # #131 — SORTIE d'impersonation, joignable depuis n'importe quelle page (le
   # bandeau permanent poste ici). Hors garde superadmin : l'impersoné peut sortir.
@@ -2810,6 +2809,8 @@ end
       post "my/semos/outlets/:id/purchases", to: "my_semos_outlets#buy"
       # v2 : une nouvelle du mois en entier (v1 /my/news/:id).
       get "my/news/:id", to: "my_news#show"
+      # v2 : la visite d'accueil d'une nouvelle personne (v1 /welcome/projects et /welcome/tour/:step).
+      get "my/welcome", to: "my_welcome#show"
       # ISC-437 — paiements : lister, enregistrer, marquer payé, « qui n'a pas soldé ».
       resources :payments, only: %i[index show create] do
         member { post :mark_paid; post :refund; post :cancel }
