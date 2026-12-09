@@ -102,7 +102,7 @@ class GoogleCalendarWebTest < ActionDispatch::IntegrationTest
   test "un membre non admin n'atteint pas la bascule" do
     connecter(@autre)
     get hub_settings_google_calendar_path
-    assert_response :redirect
+    assert_redirected_to root_path
   end
 
   private

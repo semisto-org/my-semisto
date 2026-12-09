@@ -15,8 +15,8 @@ class HubReglagesVue
     @lecteur = lecteur
   end
 
-  # La navigation de réglages à gauche (maquette HubReglages), par groupes. Les
-  # écrans déjà refaits sont des adresses `/app/…` ; les autres s'ouvrent en v1.
+  # La navigation de réglages à gauche (maquette HubReglages), par groupes. Tous
+  # les écrans sont refaits : chaque entrée est une adresse `/app/…`.
   def cadre
     {
       hub: { id: hub.id, nom: hub.name },

@@ -208,7 +208,7 @@ class HubExportTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
 
     get hub_settings_exports_path
-    assert_response :redirect
+    assert_redirected_to root_path
 
     assert_no_difference -> { HubExport.count } do
       post hub_settings_exports_path

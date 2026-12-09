@@ -128,7 +128,7 @@ class EmailDeliveriesTest < ActionDispatch::IntegrationTest
   test "un simple membre n'a pas accès à l'écran" do
     sign_in_as(@membre)
     get hub_settings_email_deliveries_path
-    assert_response :redirect
+    assert_redirected_to root_path
   end
 
   test "isolation : un email vers une personne d'un AUTRE hub est invisible" do

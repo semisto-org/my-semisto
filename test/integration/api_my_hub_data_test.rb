@@ -74,6 +74,8 @@ class ApiMyHubDataTest < ActionDispatch::IntegrationTest
     assert_response :accepted
     id = body_json.dig("export", "id")
     assert_equal "pending", body_json.dig("export", "status")
+    assert_nil body_json.dig("export", "recordings"), "pas de compteur tant que l'export n'est pas prêt"
+    assert_nil body_json.dig("export", "files")
     assert_equal @admin.display_name, body_json.dig("export", "requested_by")
 
     assert_no_difference -> { HubExport.count } do
@@ -87,6 +89,8 @@ class ApiMyHubDataTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "ready", body_json.dig("export", "status")
     assert body_json.dig("export", "downloadable")
+    assert_equal HubExport.find(id).recordings_count, body_json.dig("export", "recordings")
+    assert_kind_of Integer, body_json.dig("export", "files")
 
     elsewhere = @autre_hub.hub_exports.create!(requester: @admin)
     get "#{BASE}/exports/#{elsewhere.id}"
@@ -106,6 +110,11 @@ class ApiMyHubDataTest < ActionDispatch::IntegrationTest
 
   test "télécharger : un lien signé de 5 minutes, à cette personne, pour cet export ; l'archive est un zip" do
     export = ready_export!
+    get "#{BASE}/exports"
+    prete = body_json.dig("hub_settings_exports", "exports").find { |e| e["id"] == export.id }
+    assert_operator prete["recordings"], :>, 0
+    assert_equal export.recordings_count, prete["recordings"]
+    assert_kind_of Integer, prete["files"]
     url = download_link(export)
     assert_equal 300, body_json["expires_in"]
     assert_match %r{\Ahttp://www\.example\.com/api/v1/my/hub/reglages/exports/#{export.id}/archive\?token=}, url
@@ -238,6 +247,9 @@ class ApiMyHubDataTest < ActionDispatch::IntegrationTest
     assert_equal [ "sent" ], body_json.dig("hub_settings_emails", "emails").map { |l| l["status"] }
     get "#{BASE}/emails", params: { status: "failed" }
     assert_equal [ "failed" ], body_json.dig("hub_settings_emails", "emails").map { |l| l["status"] }
+    get "#{BASE}/emails", params: { q: @membre.email_address[0, 4] }
+    assert_equal 2, body_json.dig("hub_settings_emails", "emails").size
+    assert_not_includes response.body, "inconnu@exemple.org"
     get "#{BASE}/emails", params: { q: "personne-absente" }
     assert_equal [], body_json.dig("hub_settings_emails", "emails")
   end
