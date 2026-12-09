@@ -156,6 +156,8 @@ class MySemistoAuthTest < ActionDispatch::IntegrationTest
                  .generate({ member_id: @member.id }, purpose: :member_impersonation, expires_in: 5.minutes)
     get "/my/auth/verify", params: { token: token }
     assert_redirected_to "/my"
+    get "/my"
+    assert_response :success # la prise d'identité reste sur la page v1 du membre
   end
 
   test "open-redirect targets fall back to the portal root" do

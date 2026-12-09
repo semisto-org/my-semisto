@@ -561,6 +561,9 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
   # désormais vers l'écran React : l'avis d'un·e autre inscrit·e ne sort jamais dans MA fiche.
   test "l'avis d'un autre inscrit n'apparaît jamais dans ma fiche" do
     a = enroll(create_activity("Partagée", Date.new(2026, 11, 1), Date.new(2026, 11, 20)))
+    # B n'est pas dans l'équipe du projet : l'activité est ouverte à tout le hub, sinon l'écriture
+    # de son avis est refusée (403 `read_only_project`) avant même la règle qu'on mesure ici.
+    a.update!(access: "all_access")
     passee = add_session(a, "Les outils", Time.zone.local(2026, 11, 1, 9)).recordable
     autre_user = users(:two)
     enroll(a, member: autre_user.member)

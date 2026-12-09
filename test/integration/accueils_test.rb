@@ -69,14 +69,20 @@ class AccueilsTest < ActionDispatch::IntegrationTest
   # « My Semisto » y mènent.
   test "le logo de la barre mène à l'accueil de My Semisto et s'y allume" do
     entrer
-    # Une page v1 du portail encore servie : l'accueil lui-même renvoie vers l'app React.
-    get "/my/from-app", params: { retour: "/my/profile" }
-    follow_redirect!
-    assert_response :success
-    assert_select "[data-testid=cadre] [data-testid=cadre-accueil][href=?]", "/my"
-    assert_select "[data-testid=cadre] .my-nav-item[data-testid=cadre-accueil]", 0
-    assert_select "[data-testid=accueil-bascule]", 0
-    get "/my/profile"
+    # L'accueil renvoie vers l'app React, sauf en prise d'identité : la page v1 du
+    # membre, avec son cadre (que l'adresse dédiée ne porte pas), reste servie à
+    # l'adresse exacte « /my ».
+    sur_l_adresse_de_l_app do
+      get "/my/auth/verify", params: { token: MySemisto::Token.generate_impersonation_token(@moi.member) }
+      follow_redirect!
+      assert_response :success
+      assert_select "[data-testid=cadre] [data-testid=cadre-accueil][href=?][aria-current=page]", "/my"
+      assert_select "[data-testid=cadre] .my-nav-item[data-testid=cadre-accueil]", 0
+      assert_select "[data-testid=accueil-bascule]", 0
+      # Une racine ne s'allume qu'à son adresse exacte : sur une sous-page, elle s'éteint.
+      get "/my/profile"
+      assert_select "[data-testid=cadre] [data-testid=cadre-accueil][aria-current]", 0
+    end
     assert_select "[data-testid=accueil-defaut]", 0
   end
 
@@ -150,28 +156,35 @@ class AccueilsTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  # Le bloc « nouvelles » de l'accueil n'est dessiné que dans le cadre de l'app, que
+  # l'adresse dédiée ne porte pas : la règle (laquelle, tronquée ou non) se mesure sur
+  # l'accueil que lit l'écran React (`AccueilMembre#nouvelles`, GET /api/v1/my/member_home).
+  def nouvelles_de_l_accueil
+    entrer
+    get "/api/v1/my/member_home"
+    assert_response :success
+    JSON.parse(response.body).dig("member_home", "nouvelles")
+  end
+
   test "l'accueil membre montre la dernière nouvelle du mois du fil du QG" do
     nouvelle("Septembre au verger", "<p>La récolte des noix.</p>", il_y_a: 30)
     nouvelle("Octobre en forêt", "<p>Les plantations commencent.</p>", il_y_a: 1)
     nouvelle("Ordre du jour du CA", "<p>Interne.</p>", categorie: "Annonce")
-    accueil_membre
-    assert_select "[data-testid=accueil-nouvelles]", 1
-    assert_select "[data-testid=accueil-nouvelles] h2", "Octobre en forêt"
-    assert_select "[data-testid=accueil-nouvelles]", text: /Les plantations commencent/
+    derniere = nouvelles_de_l_accueil
+    assert_equal "Octobre en forêt", derniere["titre"]
+    assert_match(/Les plantations commencent/, derniere["corps_html"])
   end
 
   test "une nouvelle mise à la corbeille quitte l'accueil, la précédente revient" do
     nouvelle("Septembre au verger", "<p>La récolte des noix.</p>", il_y_a: 30)
     octobre = nouvelle("Octobre en forêt", "<p>Les plantations commencent.</p>", il_y_a: 1)
     octobre.update!(status: "trashed")
-    accueil_membre
-    assert_select "[data-testid=accueil-nouvelles] h2", "Septembre au verger"
+    assert_equal "Septembre au verger", nouvelles_de_l_accueil["titre"]
   end
 
   test "pas de nouvelle sans la catégorie" do
     nouvelle("Ordre du jour du CA", "<p>Interne.</p>", categorie: "Annonce")
-    accueil_membre
-    assert_select "[data-testid=accueil-nouvelles]", 0
+    assert_nil nouvelles_de_l_accueil
   end
 
   test "seuls les QG des hubs où l'on est membre comptent" do
@@ -182,10 +195,11 @@ class AccueilsTest < ActionDispatch::IntegrationTest
 
   test "une nouvelle longue est coupée sur l'accueil, avec « Lire la suite » vers la page entière" do
     longue = nouvelle("Octobre en forêt", "<p>#{"Les plantations commencent au verger. " * 40}</p><p>Fin du message.</p>")
-    accueil_membre
-    assert_select "[data-testid=accueil-nouvelles-corps].max-h-60"
-    assert_select "[data-testid=accueil-nouvelles-suite][href=?]", "/news/#{longue.id}", text: /Lire la suite/
+    derniere = nouvelles_de_l_accueil
+    assert derniere["longue"], "une nouvelle longue est coupée sur l'accueil"
+    assert_equal "/app/news/#{longue.id}", derniere["lien"], "« Lire la suite » mène à la page entière"
 
+    accueil_membre
     get "/my/news/#{longue.id}"
     assert_response :success
     assert_select "[data-testid=nouvelle] h1", "Octobre en forêt"
@@ -195,9 +209,7 @@ class AccueilsTest < ActionDispatch::IntegrationTest
 
   test "une nouvelle courte se lit entière, sans « Lire la suite »" do
     nouvelle("Octobre en forêt", "<p>Les plantations commencent.</p>")
-    accueil_membre
-    assert_select "[data-testid=accueil-nouvelles-corps].max-h-60", 0
-    assert_select "[data-testid=accueil-nouvelles-suite]", 0
+    assert_not nouvelles_de_l_accueil["longue"], "une nouvelle courte se lit entière"
   end
 
   test "la page d'une nouvelle est fermée à qui n'est pas membre de son hub" do

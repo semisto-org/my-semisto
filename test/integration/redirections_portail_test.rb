@@ -9,7 +9,7 @@ require "test_helper"
 #     compte vers la connexion, un id d'un autre hub reste un 404 ;
 #   · ce qui doit rester en v1 y reste (envoi de fichier, écriture, page que l'écran
 #     renvoie lui-même vers la v1, hôte dédié) ;
-#   · la prise d'identité lit, comme en React.
+#   · la prise d'identité d'un admin connecté reste sur la page v1 du membre.
 #
 # Les pages v1 restent servies sur l'hôte dédié : leur rendu est prouvé par les
 # bancs qui incluent `PortailSurHoteDedie`.
@@ -39,6 +39,20 @@ class RedirectionsPortailTest < ActionDispatch::IntegrationTest
 
   def activite_du_hub(hub, nom)
     Project.create!(hub: hub, name: nom, kind: "academy", creator: @createur, academy_status: "confirmed")
+  end
+
+  # La personne est inscrite à l'activité : elle y a accès (jamais un 404).
+  def inscrire(activite, membre = @membre)
+    liste = activite.participant_list_root(creator: @createur)
+    contact = Contact.find_or_create_by!(hub: activite.hub, member: membre) do |c|
+      c.kind = "person"
+      c.first_name = "Camille"
+      c.last_name = "Portail"
+      c.email = membre.email
+    end
+    Recording.compose!(bucket: activite, creator: @createur, parent: liste,
+                       recordable: Participant.new(contact: contact, status: "registered"), title: "Camille")
+    activite
   end
 
   def annonce_du_hub(hub, membre)
@@ -118,16 +132,22 @@ class RedirectionsPortailTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "un membre hors de l'ASBL garde le refus, jamais l'écran React" do
-    sans_adhesion = Member.create!(email: "sans.adhesion@exemple.org", name: "Sans Adhésion", locale: "fr", portal_enabled: true)
-    entrer_par_le_portail(sans_adhesion)
+  test "un porteur de jardin hors de l'ASBL garde le refus vers son jardin, jamais l'écran React" do
+    porteur = Member.for_email!("jean.porteur@exemple.org", name: "Jean Porteur")
+    contact = @hub.contacts.create!(kind: "person", first_name: "Jean", last_name: "Porteur", email: porteur.email, member: porteur)
+    jardin = Project.create!(hub: @hub, name: "Les Griants", kind: "design", creator: @createur, access: "all_access")
+    ProjectHolder.create!(project: jardin, contact: contact, primary: true)
+    assert porteur.design_holder?
+    assert_not porteur.asbl_member?
+
+    entrer_par_le_portail(porteur)
     get "/my/directory"
-    assert_no_match %r{/app/member}, response.location.to_s
+    assert_redirected_to "/my/designs"
   end
 
   test "la fiche d'une activité du hub renvoie vers son écran, celle d'un autre hub ou inconnue reste un 404" do
     entrer_par_le_portail
-    mienne = activite_du_hub(@hub, "Greffer ses fruitiers")
+    mienne = inscrire(activite_du_hub(@hub, "Greffer ses fruitiers"))
     etrangere = activite_du_hub(@autre_hub, "Activité du Pays catalan")
     get "/my/academy/#{mienne.id}"
     assert_redirected_to "/app/member/activities/#{mienne.id}"
@@ -141,6 +161,8 @@ class RedirectionsPortailTest < ActionDispatch::IntegrationTest
     entrer_par_le_portail
     vendeur = members(:two_member)
     MemberEnrollment.find_or_create_by!(member: vendeur, hub: @hub) { |e| e.status = "active"; e.structure = structures(:semisto_asbl) }
+    # Une annonce se publie dans un hub où le vendeur adhère.
+    MemberEnrollment.find_or_create_by!(member: vendeur, hub: @autre_hub) { |e| e.status = "active" }
     ici = annonce_du_hub(@hub, vendeur)
     la_bas = annonce_du_hub(@autre_hub, vendeur)
     get "/my/marketplace/#{ici.id}"
@@ -152,10 +174,9 @@ class RedirectionsPortailTest < ActionDispatch::IntegrationTest
   test "la marketplace filtrée par moyen de paiement ou validation reste servie : l'écran React n'a pas ces filtres" do
     entrer_par_le_portail
     get "/my/marketplace?pay=donation"
-    assert_response :redirect
+    assert_response :success
     get "/my/marketplace?validated=1"
-    assert_response :redirect
-    assert_no_match %r{/app/marketplace}, response.location
+    assert_response :success
   end
 
   test "une écriture du portail ne se redirige jamais" do
@@ -164,10 +185,15 @@ class RedirectionsPortailTest < ActionDispatch::IntegrationTest
     assert_no_match %r{/app/}, response.location.to_s
   end
 
-  test "la prise d'identité lit comme en React : elle est renvoyée vers l'écran" do
+  # Un admin connecté à l'équipe qui prend l'identité d'un membre garde SA session
+  # d'équipe, que l'app préfère à celle du portail : l'écran React s'ouvrirait sur son
+  # espace à lui, sans bandeau. La page v1 du membre, elle, porte le bandeau et refuse
+  # les gestes en son nom : elle reste servie.
+  test "la prise d'identité d'un admin connecté reste sur la page v1 du membre, jamais l'écran React" do
+    sign_in_as users(:one)
     entrer_par_prise_d_identite
     get "/my/directory"
-    assert_redirected_to "/app/member/directory"
+    assert_response :success
   end
 
   test "sur l'hôte dédié, /app n'existe pas : les pages restent servies, rien n'y est redirigé" do

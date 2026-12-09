@@ -33,8 +33,8 @@ module MySemisto
 
       # Un formateur qui lit la fiche sans y être inscrit y dépose des documents : un
       # envoi de fichier, que la session du portail ne peut pas faire. Sa fiche reste
-      # en v1 (en prise d'identité, l'écran React n'offre aucun geste : il redirige).
-      deposant = rights.can_upload? && !impersonating?
+      # en v1.
+      deposant = rights.can_upload?
       return if !deposant && redirige_vers_react(id: activity.id)
 
       load_fiche(activity)

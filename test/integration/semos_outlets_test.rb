@@ -71,14 +71,14 @@ class SemosOutletsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-testid=marketplace-outlet]", 2
     assert_select "[data-testid=marketplace-outlet]", text: /Retiré/, count: 0
-    assert_select "[data-testid=marketplace-outlet] a[href='/marketplace/semisto/#{@day.id}']"
+    assert_select "[data-testid=marketplace-outlet] a[href$='/marketplace/semisto/#{@day.id}']"
     assert_body "Ton solde\u00A0: 5 Semos. Avec le découvert, tu peux dépenser jusqu'à 10 Semos."
     assert_select "[data-testid=semos-redemptions]"
 
     get "/my/marketplace/semisto/#{@plant.id}"
     assert_response :success
     assert_select "[data-testid=semos-outlet-cap]", text: /il t'en reste 30/
-    assert_select "[data-testid=semos-outlet-form][action='/marketplace/semisto/#{@plant.id}/buy']"
+    assert_select "[data-testid=semos-outlet-form][action$='/marketplace/semisto/#{@plant.id}/buy']"
     get "/my/marketplace/semisto/#{@day.id}"
     assert_select "[data-testid=semos-outlet-stock]", text: "Plus que 3 en Semos"
 

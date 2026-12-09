@@ -106,9 +106,12 @@ module MySemisto
     # Les pages du portail dont l'écran React existe y renvoient (`RedirectionReact`,
     # `redirige_vers_react`), sauf sur l'adresse dédiée du portail : l'app (/app)
     # n'y est pas servie, une redirection mènerait à une adresse qui n'existe pas.
-    # La personne entre dans l'app par sa session du portail (`SpaController`) ; la
-    # prise d'identité, elle, y est en lecture seule (`MemberApiToken`).
-    def redirection_react_possible? = !on_dedicated_host?
+    # La personne entre dans l'app par sa session du portail (`SpaController`).
+    # Pas pendant une prise d'identité : un admin déjà connecté à l'équipe y garderait
+    # SA session (`SpaController#require_spa_session` préfère celle de l'équipe) et
+    # l'écran React s'ouvrirait sur son espace à lui, sans bandeau, ses gestes en son
+    # nom. La page v1 du membre, elle, porte le bandeau et refuse les gestes.
+    def redirection_react_possible? = !on_dedicated_host? && !impersonating?
 
     # Locale du portail : choix du membre → défaut app. Indépendant du tenancy hub.
     def switch_member_locale(&action)

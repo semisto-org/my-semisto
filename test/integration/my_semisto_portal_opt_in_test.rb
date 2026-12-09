@@ -74,7 +74,7 @@ class MySemistoPortalOptInTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/my"
 
     get "/my"
-    assert_redirected_to "/app/member", "l'impersonation échappe au gate adhésion (outil d'admin)"
+    assert_response :success, "l'impersonation échappe au gate adhésion (outil d'admin) : la page v1 du membre, avec son bandeau"
   end
 
   # ── Promotion admin sur la fiche contact (ex-toggle) ────────────────────────

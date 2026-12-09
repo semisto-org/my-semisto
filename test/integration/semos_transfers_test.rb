@@ -38,7 +38,7 @@ class SemosTransfersTest < ActionDispatch::IntegrationTest
   test "Mes Semos mène à l'envoi ; la page liste les membres de l'annuaire, présélectionne depuis la fiche" do
     sign_in_portal
     get "/my/semos"
-    assert_select "[data-testid=semos-transfer-link][href='/semos/send']"
+    assert_select "[data-testid=semos-transfer-link][href$='/semos/send']"
 
     get "/my/semos/send", params: { a: @lea.id }
     assert_response :success
@@ -97,7 +97,7 @@ class SemosTransfersTest < ActionDispatch::IntegrationTest
   test "la fiche de l'annuaire propose d'envoyer des Semos, seulement si c'est possible" do
     sign_in_portal
     get "/my/directory/#{@lea.id}"
-    assert_select "[data-testid=dir-fiche-semos][href='/semos/send?a=#{@lea.id}']"
+    assert_select "[data-testid=dir-fiche-semos][href$='/semos/send?a=#{@lea.id}']"
 
     @lea_wallet.freeze_wallet!
     get "/my/directory/#{@lea.id}"

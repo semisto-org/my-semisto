@@ -137,14 +137,14 @@ class CadreTest < ActionDispatch::IntegrationTest
 
   test "dans My Semisto, la barre de l'espace membre" do
     sign_in_as @michael
-    # Une page v1 du portail encore servie : l'accueil et l'annuaire renvoient vers l'app React.
-    get "/my/from-app", params: { retour: "/my/profile" }
+    # L'accueil et l'annuaire renvoient vers l'app React, sauf en prise d'identité : la
+    # page v1 du membre, avec son cadre, reste servie à l'adresse exacte « /my ».
+    get "/my/auth/verify", params: { token: MySemisto::Token.generate_impersonation_token(@michael.member) }
     follow_redirect!
     assert_response :success
     assert_select "[data-testid=cadre]"
     assert_select "[data-testid=cadre] [data-testid=cadre-titre]", text: "My Semisto"
-    # L'accueil s'allume sur « /my » seul : voir « une racine ne s'allume qu'à son adresse exacte ».
-    assert_select "[data-testid=cadre] [data-testid=cadre-accueil][href=?]", "/my"
+    assert_select "[data-testid=cadre] [data-testid=cadre-accueil][href=?][aria-current=page]", "/my"
     assert_select "[data-testid=cadre] [data-testid=cadre-section-espace]"
     assert_select "[data-testid=cadre] [data-testid=cadre-directory][href=?]", "/my/directory"
     %w[travail tableaux outils gestion].each do |cle|

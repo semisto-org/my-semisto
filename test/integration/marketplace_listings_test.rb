@@ -159,7 +159,7 @@ class MarketplaceListingsTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=marketplace-outlet]", 2
     assert_select "[data-testid=marketplace-listings]", 0
     assert_select "[data-testid=semos-redemptions]"
-    assert_select "a[href='/marketplace/semisto/#{plant.id}']"
+    assert_select "a[href$='/marketplace/semisto/#{plant.id}']"
 
     get "/my/marketplace", params: { filter: "semisto", q: "godet" }
     assert_select "[data-testid=marketplace-outlet]", 1

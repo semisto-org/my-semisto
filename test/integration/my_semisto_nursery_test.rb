@@ -654,27 +654,34 @@ class MySemistoNurseryTest < ActionDispatch::IntegrationTest
                   I18n.t("my_semisto.nav.aria"), count: 0
   end
 
+  # Le cadre de l'app (donc le bloc identité) n'est pas porté par l'adresse dédiée du
+  # portail : on le lit sur l'adresse de l'app, sur des pages v1 qu'elle sert encore
+  # (l'accueil, lui, renvoie vers l'écran React).
   test "the identity block is present on both shells and links to the profile" do
-    sign_in_portal
-    get "/my"
-    assert_response :success
-    # Deux blocs identité : un dans la sidebar desktop, un dans le panneau mobile.
-    # Refonte, étape 8 — ce membre a un compte Terranova : ce sont ceux du cadre,
-    # dans sa barre et dans son tiroir.
-    assert_select "[data-testid=cadre-identity]", count: 2
-    assert_select "[data-testid=cadre-identity][href$='/profile']", count: 2
-    # Nom du membre porté par le bloc identité.
-    assert_select "[data-testid=cadre-identity] .my-identity-name", text: @member.name
+    sur_l_adresse_de_l_app do
+      sign_in_portal
+      get "/my/nursery"
+      assert_response :success
+      # Deux blocs identité : un dans la sidebar desktop, un dans le panneau mobile.
+      # Refonte, étape 8 : ce membre a un compte Terranova : ce sont ceux du cadre,
+      # dans sa barre et dans son tiroir.
+      assert_select "[data-testid=cadre-identity]", count: 2
+      assert_select "[data-testid=cadre-identity][href$='/profile']", count: 2
+      # Nom du membre porté par le bloc identité.
+      assert_select "[data-testid=cadre-identity] .my-identity-name", text: @member.name
+    end
   end
 
   test "the identity block carries aria-current on the profile page" do
-    sign_in_portal
-    get "/my/profile"
-    assert_response :success
-    # Actif sur /profile : aria-current=page + classe d'état.
-    assert_select "[data-testid=cadre-identity][aria-current=page].is-active", count: 2
-    # Ailleurs, jamais actif.
-    get "/my"
-    assert_select "[data-testid=cadre-identity][aria-current=page]", count: 0
+    sur_l_adresse_de_l_app do
+      sign_in_portal
+      get "/my/profile"
+      assert_response :success
+      # Actif sur /profile : aria-current=page + classe d'état.
+      assert_select "[data-testid=cadre-identity][aria-current=page].is-active", count: 2
+      # Ailleurs, jamais actif.
+      get "/my/nursery"
+      assert_select "[data-testid=cadre-identity][aria-current=page]", count: 0
+    end
   end
 end
