@@ -20,7 +20,6 @@ class MeetingTypeLinksDisplayTest < ActionDispatch::IntegrationTest
   end
 
   test "sans lien, la section n'existe pas — ni sur la page, ni dans la modale, ni sur la page du type" do
-
     get schedule_entry_path(@recording), headers: { "Turbo-Frame" => "modal" }
     assert_select "[data-testid=meeting-type-links-section]", count: 0
 
@@ -32,7 +31,6 @@ class MeetingTypeLinksDisplayTest < ActionDispatch::IntegrationTest
     @type.links.create!(label: "Dossier partagé", url: "https://drive.google.com/drive/abc")
     @type.links.create!(label: "Projet Design Lab", url: "/projects/#{@project.id}")
     @type.links.create!(label: "Sur notre hôte", url: "https://www.example.com/projects/#{@project.id}")
-
 
     get schedule_entry_path(@recording), headers: { "Turbo-Frame" => "modal" }
     assert_select "[data-testid=meeting-type-links-section] [data-testid=meeting-type-link]", count: 3

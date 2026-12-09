@@ -29,11 +29,9 @@ class EventRegistrationsTest < ActionDispatch::IntegrationTest
   end
 
   test "le ··· propose d'ouvrir les inscriptions, puis de configurer le formulaire" do
-
     form = open_form!
     assert form.enabled?
     assert_redirected_to "/app/events/#{@recording.id}/registration-form?hub=#{@recording.bucket.hub_id}"
-
   end
 
   test "l'éditeur enregistre titre, champs personnalisés dans l'ordre, et remerciement" do

@@ -96,7 +96,6 @@ class ModeReunionWebTest < ActionDispatch::IntegrationTest
     connecte(@organisateur)
     @entry.start_meeting!(@organisateur)
 
-
     patch meeting_mode_schedule_entry_path(@recording, enabled: false)
     assert_redirected_to schedule_entry_path(@recording)
     assert_equal I18n.t("flash.schedule_entries.meeting_mode_running"), flash[:alert]

@@ -80,7 +80,6 @@ class MeetingActionsWebTest < ActionDispatch::IntegrationTest
     projet, _liste = projet_cible(membres: [ @lecteur ])
     connecter @lecteur
 
-
     post schedule_entry_meeting_actions_path(@recording),
          params: { meeting_action: { body: "Commander les tuteurs", target_project_id: projet.id } },
          as: :turbo_stream
@@ -110,7 +109,6 @@ class MeetingActionsWebTest < ActionDispatch::IntegrationTest
     @entry.end_meeting!(@orga)
     connecter @orga
 
-
     get edit_schedule_entry_meeting_action_path(@recording, action)
     assert_select "[data-testid=meeting-action-edit-assignees] [data-testid=meeting-action-edit-assignee-field]"
 
@@ -122,7 +120,6 @@ class MeetingActionsWebTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal [ @lecteur.id, @orga.id ].sort, action.reload.todo_recording.recordable.assignee_ids.sort
     assert_equal @lecteur, action.owner
-
 
     # Le champ caché seul : on retire tout le monde.
     patch schedule_entry_meeting_action_path(@recording, action),

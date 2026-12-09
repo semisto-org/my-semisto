@@ -121,7 +121,6 @@ class TranscriptVoiceCandidatesWebTest < ActionDispatch::IntegrationTest
     sign_in_as etranger
     post switch_hub_path(@ailleurs)
 
-
     post contact_schedule_entry_transcript_path(@recording),
          params: { speaker_id: @transcript.speakers.third.id, full_name: "Coralie Haddadi" }
     assert_response :not_found

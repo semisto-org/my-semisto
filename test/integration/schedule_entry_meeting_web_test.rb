@@ -43,7 +43,6 @@ class ScheduleEntryMeetingWebTest < ActionDispatch::IntegrationTest
     }
     entry = Recording.where(recordable_type: "ScheduleEntry").order(:id).last.recordable
     assert_equal type, entry.meeting_type
-
   end
 
   # ── Statut manuel (ISC-818/D9/D14) ───────────────────────────────────────────

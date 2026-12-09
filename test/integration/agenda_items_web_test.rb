@@ -168,7 +168,6 @@ class AgendaItemsWebTest < ActionDispatch::IntegrationTest
     assert_response :success
     item = @entry.agenda_items.reload.last
     assert item.description?
-
   end
 
   test "un point ajouté SANS rien écrire ne porte aucun descriptif — ni en base, ni à l'écran" do
@@ -182,7 +181,6 @@ class AgendaItemsWebTest < ActionDispatch::IntegrationTest
     item = @entry.agenda_items.reload.last
     assert_not item.description?
     assert_equal 0, ActionText::RichText.where(record_type: "AgendaItem", record_id: item.id).count
-
   end
 
   test "corriger puis VIDER le descriptif : l'écriture diffuse, l'effacement le retire" do
@@ -202,7 +200,6 @@ class AgendaItemsWebTest < ActionDispatch::IntegrationTest
     patch schedule_entry_agenda_item_path(@recording, item),
           params: { agenda_item: { description: "<div><br></div>" } }
     assert_not item.reload.description?
-
   end
 
   test "le formulaire d'édition porte le descriptif — déplié s'il existe, jamais sur une pause" do

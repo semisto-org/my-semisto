@@ -207,7 +207,6 @@ class MeetingLoopWebTest < ActionDispatch::IntegrationTest
     @juin.reload
     assert @juin.meeting_ended?
     assert_empty @juin.attended_users.to_a
-
   end
 
   test "un POST forgé par un non-organisateur est refusé" do

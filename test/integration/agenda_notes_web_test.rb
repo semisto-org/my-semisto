@@ -134,8 +134,6 @@ class AgendaNotesWebTest < ActionDispatch::IntegrationTest
     assert_nil @budget.reload.note
   end
 
-  # ── L'extrait et la pastille, dans la liste ─────────────────────────────────
-
 # ── ISC-1445 — le PANNEAU de la colonne de notes ────────────────────────────
 
 test "le panneau rend l'éditeur du point demandé, les puces de tous les points, et le rappel du point en cours" do

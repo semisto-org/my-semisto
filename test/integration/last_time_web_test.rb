@@ -96,7 +96,6 @@ class LastTimeWebTest < ActionDispatch::IntegrationTest
     assert_match "last_time_body_schedule_entry_#{@septembre.id}", response.body
     assert_match "meeting_actions_stream_schedule_entry_#{@septembre.id}", response.body
     assert_match ERB::Util.html_escape(source.body), response.body
-
   end
 
   test "« Tout reprendre » ramène toutes les ouvertes, et rien d'autre" do

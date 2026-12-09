@@ -358,7 +358,6 @@ class ScheduleEntryGroupTimesheetsTest < ActionDispatch::IntegrationTest
   test "ISC-1449 — après un premier pointage, le bouton dit « Corriger » et la modale est prégarnie" do
     premier_pointage!
 
-
     get new_schedule_entry_group_timesheet_path(@recording)
     assert_response :success
     assert_select "[data-testid=group-timesheets-modal][data-mode=correction]"

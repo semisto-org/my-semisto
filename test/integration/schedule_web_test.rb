@@ -264,11 +264,9 @@ class ScheduleWebTest < ActionDispatch::IntegrationTest
     rec = Recording.compose!(bucket: @project, creator: @user, parent: @schedule,
                              recordable: entry, title: "Atelier")
 
-
     assert_difference -> { Recording.where(recordable_type: "Comment").count }, 1 do
       post schedule_entry_comments_path(rec), params: { comment: { body: "On se retrouve au verger." } }
     end
-
   end
 
   # ── Le choix d'affichage se souvient (ISC-163) ─────────────────────────────

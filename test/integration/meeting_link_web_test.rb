@@ -47,7 +47,6 @@ class MeetingLinkWebTest < ActionDispatch::IntegrationTest
                    lieu: "Salle du bas · #{MEET}")
     connecter @orga
 
-
     hier.start_meeting!(@orga)
     hier.end_meeting!(@orga)
     assert_equal MEET, hier.reload.meeting_url
