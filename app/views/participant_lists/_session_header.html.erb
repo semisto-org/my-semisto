@@ -77,7 +77,7 @@
 <%# Les onglets. Seuls les onglets défilent sur téléphone ; « Réglages », un
     lien simple, reste au bout de la rangée.
     v2 (2026-12) — un onglet dont l'écran existe dans l'app React y mène
-    (Aperçu, Inscrit·es, Workflow, Présences, Réglages, Jour J) ; les autres
+    (Aperçu, Inscrit·es, Workflow, Présences, Réglages, Jour J, Documents) ; les autres
     restent en v1 jusqu'à leur écran React, comme `AcademySessionResource.onglets`. %>
 <% tabs = [ [ :overview,   academy_session_v2_path(list, "apercu"), t("academio.session.tabs.overview"), nil, "tab-overview" ],
             [ :inscrits,   academy_session_v2_path(list), t("academio.session.tabs.inscrits"), nil, "tab-inscrits" ],
@@ -85,7 +85,7 @@
             [ :workflow,   academy_session_v2_path(list, "workflow"), t("academio.workflow.session.tab"), nil, "tab-workflow" ],
             [ :attendance, academy_session_v2_path(list, "presences"), t("training.attendance.link"), nil, "open-attendance" ],
             [ :feedbacks,  participant_list_session_feedbacks_path(list), t("training.feedbacks.link"), nil, "open-feedbacks" ],
-            [ :documents,  participant_list_documents_path(list), t("training.documents.link"), header.documents_count, "open-documents" ],
+            [ :documents,  academy_session_v2_path(list, "documents"), t("training.documents.link"), header.documents_count, "open-documents" ],
             [ :emails,     participant_list_emails_path(list), t("training.emails.link"), header.emails_count, "open-emails" ] ] %>
 <% answers = header.answers_count %>
 <% tabs << [ :answers, participant_list_answers_path(list), t("training.answers.link"), answers, "open-answers" ] if answers %>

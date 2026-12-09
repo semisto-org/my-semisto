@@ -45,7 +45,13 @@ class OuvrirController < ApplicationController
     session[:hub_id] = hub.id
     # La carte « Rapports » de l'accueil v2 : l'outil n'a pas de racine, il
     # vit sous le projet (`ProjectsHelper#tool_destination`). Même garde.
-    redirect_to params[:vers] == "rapports" ? project_reporting_path(projet) : project_path(projet)
+    # L'accueil du projet et ses Rapports existent en React (`/app/projets/:id`,
+    # `/app/projets/:id/reporting`). Une session Academy garde sa page v1.
+    if projet.kind == "academy"
+      redirect_to params[:vers] == "rapports" ? project_reporting_path(projet) : project_path(projet)
+    else
+      redirect_to params[:vers] == "rapports" ? "/app/projets/#{projet.id}/reporting" : "/app/projets/#{projet.id}"
+    end
   end
 
   # « Nouveau message » de l'onglet Messages v2 : l'écran de rédaction v1 du
@@ -91,7 +97,7 @@ class OuvrirController < ApplicationController
     recording = notification.recording
     hub = recording && hub_qui_montre(recording)
     session[:hub_id] = (hub || hub_membre(notification.hub_id)).id
-    redirect_to hub ? helpers.everything_item_path(recording) : notifications_path
+    redirect_to hub ? (LienV2.app_url_path(recording) || helpers.everything_item_path(recording)) : notifications_path
   end
 
   # Le hub d'où la personne voit ce recording : celui de son projet d'abord,
@@ -127,19 +133,22 @@ class OuvrirController < ApplicationController
   # Une tâche ouvre sa liste, la ligne en édition, comme « Mes tâches » v1 ;
   # une rétrospective, l'étape demandée par l'écran v2 (`?step=`, seulement
   # une étape qu'elle a : `RetrospectivesController#show` lit le même
-  # paramètre) ; un événement, sa fiche React ; le reste, sa page ou à défaut son projet, comme la page « Tout ».
+  # paramètre) ; tout type dont l'écran React existe (`LienV2`), cet écran ;
+  # le reste, sa page v1 ou à défaut son projet, comme la page « Tout ».
   def destination(recording)
     geste = GESTES_DU_COFFRE[params[:geste].to_s]
     if geste && recording.recordable_type == "Vault" && recording.bucket&.writable_by?(Current.user)
       geste.call(helpers, recording)
     elsif recording.recordable_type == "Retrospective" && (step = params[:step].to_s.presence_in(recording.recordable.steps))
-      helpers.retrospective_path(recording, step: step)
+      # La rétro React lit la même étape demandée (`?step=`).
+      chemin = LienV2.app_url_path(recording)
+      "#{chemin}#{chemin.include?('?') ? '&' : '?'}#{{ step: step }.to_query}"
+    elsif (react = LienV2.app_url_path(recording))
+      # L'écran React existe (table `LienV2::CHEMINS`) : on y va. Le hub vient
+      # d'être posé dans la session, que l'écran lit.
+      react
     elsif recording.recordable_type.in?(%w[Todo Card])
       helpers.my_task_open_path(recording)
-    elsif recording.recordable_type == "ScheduleEntry"
-      # La fiche d'un événement (ou d'une réunion) est en React ; le hub vient
-      # d'être posé dans la session, que l'écran lit.
-      "/app/events/#{recording.id}"
     else
       helpers.everything_item_path(recording)
     end

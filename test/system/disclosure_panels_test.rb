@@ -52,8 +52,6 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
     app/views/schedule_entries/timesheets/_section.html.erb
     app/views/schedule_entries/transcripts/_section.html.erb
     app/views/todosets/_new_list_form.html.erb
-    app/views/training_documents/_document.html.erb
-    app/views/training_documents/index.html.erb
     app/views/trainings/edit.html.erb
   ].freeze
 
@@ -86,7 +84,9 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
   # (ajout + nouvelle liste), l'ajout rapide de « Mes tâches », l'échéancier
   # d'un inscrit (`_payment_plan`), la fiche « L'essentiel » d'une session
   # (`overviews/show` + un par champ) et ses tâches : 31.
-  NOMBRE_DE_PANNEAUX = 31
+  # 2026-12 : la sous-page « Documents » d'une session est en React (son dépôt
+  # et son renommage replié partent avec `training_documents/`) : 29.
+  NOMBRE_DE_PANNEAUX = 29
 
   # Le déclencheur de chaque panneau — c'est par lui qu'on le nomme au DOM, et la
   # liste dit ce que le balayage doit avoir rencontré.
@@ -97,7 +97,6 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
     agenda-add-toggle
     agenda-description-toggle
     collect-toggle
-    document-rename
     enroll-toggle
     event-timesheets-toggle
     last-time-toggle
@@ -108,7 +107,6 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
     meeting-notes-section-toggle
     meeting-notes-toggle
     meeting-transcript-toggle
-    new-document
     new-experience-slot
     new-experience-trainer
     new-idea
@@ -191,11 +189,6 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
     # Les tâches de la session : leur outil installé, l'écran offre l'ajout.
     Academio::SessionTasks.todoset!(@activity, creator: @user)
 
-    # ── Un document de formation : la sous-page en porte un + un par ligne.
-    doc = TrainingDocument.new(name: "Plan d'accès", uploaded_by: "team", uploaded_at: Time.current)
-    doc.file.attach(io: File.open(file_fixture("sample.txt")), filename: "sample.txt", content_type: "text/plain")
-    Recording.compose!(bucket: @activity, creator: @user, recordable: doc, title: doc.name)
-
     # ── Un projet ordinaire : les to-dos et l'événement (ODJ, notes, actions).
     @projet = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @user)
     @projet.project_memberships.create!(user: @user)
@@ -273,7 +266,6 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
       [ "participant_lists#show — inscription + 1 ligne + son échéancier",
         participant_list_path(@list), 3 ],
       [ "trainings#edit — autres tarifs + section packs + 1 pack", edit_project_training_path(@activity), 3 ],
-      [ "training_documents#index — dépôt + 1 ligne", participant_list_documents_path(@list), 2 ],
       [ "todosets#show — nouvelle liste", todoset_path(@todoset), 1 ],
       [ "academio/experience_slots — nouveau créneau", academio_experience_slots_path, 1 ],
       [ "academio/experience_trainers — nouvel animateur", academio_experience_trainers_path, 1 ],

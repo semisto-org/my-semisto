@@ -186,6 +186,32 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
+  test "modifier la fiche de facturation ne passe que par l'écran : un jeton, même administratio, est refusé (403 screen_only)" do
+    token = ApiToken.create!(user: @user, hub: @hub, name: "admin", scopes: %w[administratio])
+    bearer = { "Authorization" => "Bearer #{token.raw_token}" }
+    patch "#{URL}/#{@brico.id}", params: { contact: { city: "Namur" } }, as: :json, headers: bearer
+    assert_response :forbidden
+    assert_equal "screen_only", response.parsed_body.dig("error", "code")
+    assert_equal "Liège", @brico.reload.city
+  end
+
+  test "modifier la fiche de facturation est refusé pendant une prise d'identité (403 impersonation_refused), la lecture reste" do
+    superadmin = users(:two)
+    superadmin.update!(superadmin: true)
+    @hub.memberships.find_or_create_by!(user: superadmin) { |m| m.role = "admin" }
+    sign_in_as superadmin
+    post switch_hub_path(@hub)
+    post network_impersonations_path, params: { user_id: @user.id, hub_id: @hub.id }
+    assert ImpersonationSession.order(:id).last
+
+    get "#{URL}/#{@brico.id}"
+    assert_response :success
+    patch "#{URL}/#{@brico.id}", params: { contact: { city: "Namur" } }, as: :json, headers: MEME_ORIGINE
+    assert_response :forbidden
+    assert_equal "impersonation_refused", response.parsed_body.dig("error", "code")
+    assert_equal "Liège", @brico.reload.city
+  end
+
   test "l'OpenAPI décrit le répertoire et la fiche" do
     get "/api/v1/openapi.json"
     paths = JSON.parse(response.body)["paths"]

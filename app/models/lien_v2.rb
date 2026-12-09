@@ -1,31 +1,130 @@
 # Où ouvrir un élément depuis l'app web v2 : sa page React quand elle existe,
 # sinon `nil`, et l'appelant garde son chemin v1. Écrit une fois, lu par
-# « Tout » (et bientôt « Mes boosts »).
+# « Tout », « Mes boosts », la porte /ouvrir (donc la Recherche, les
+# notifications, « Pour toi ») et les e-mails (`EverythingHelper#everything_item_url`).
 #
-# Une tâche n'a sa page React (`ProjectTodoPage`) que si elle vit dans le
-# todoset d'un projet : la sous-tâche d'une carte, l'action d'une rétro ou une
-# tâche hors projet y répondraient 404. La règle est celle de « Mes tâches »
-# (`MesTaches`, `in_todoset`).
+# Ajouter un type : une ligne dans `CHEMINS`, et la table « type -> v1 -> v2 »
+# se met à jour toute seule (`LienV2.table`, balayée par
+# `test/models/lien_v2_test.rb`). Un type sans écran React n'y figure pas : il
+# garde sa page v1.
+#
+# Un chemin est relatif à la base de l'app (`/app`) : `app_path` le rend tel
+# quel (c'est ce que lit React Router), `app_url_path` le préfixe pour une
+# redirection ou un lien d'e-mail.
 module LienV2
-  APP_PATHS = {
-    "Message" => "messages",
-    "Document" => "documents/document",
-    "Upload" => "documents/fichier",
-    "CloudLink" => "documents/lien",
-    "Todo" => "todos"
+  BASE = "/app".freeze
+
+  # Une tâche n'a sa page React que si elle vit dans LE todoset que les pages
+  # React savent lire : celui de `TachesDuProjet#todoset` (le premier outil
+  # Tâches activé et offert par le hub). La sous-tâche d'une carte, l'action
+  # d'une rétro, une tâche d'un second todoset ou d'un outil éteint y
+  # répondraient 404 : elles gardent leur lien v1. Une liste ordinaire de même :
+  # la liste système des tâches libres n'a pas de page.
+  #
+  # Messages, documents, cartes et boîtes suivent la même règle côté outil : un
+  # outil éteint (ou masqué par le hub) n'a pas d'onglet React, le lien retombe
+  # sur la v1 (`outil_affiche?`).
+  #
+  # Les rétrospectives : `Retrospectives` ne cherche que dans `?board=` ou le
+  # premier tableau, d'où le tableau dans le chemin.
+  CHEMINS = {
+    "Message"            => ->(r) { "/projets/#{r.bucket_id}/messages/#{r.id}" if outil_affiche?(r) },
+    # Le tableau voulu : l'onglet Messages lit `?tableau=` (le premier sinon).
+    # Un message, lui, trouve son tableau tout seul.
+    "MessageBoard"       => ->(r) { "/projets/#{r.bucket_id}/messages?tableau=#{r.id}" if outil_affiche?(r) },
+    "Document"           => ->(r) { "/projets/#{r.bucket_id}/documents/document/#{r.id}" if outil_affiche?(r) },
+    "Upload"             => ->(r) { "/projets/#{r.bucket_id}/documents/fichier/#{r.id}" if outil_affiche?(r) },
+    "CloudLink"          => ->(r) { "/projets/#{r.bucket_id}/documents/lien/#{r.id}" if outil_affiche?(r) },
+    "Vault"              => ->(r) { "/projets/#{r.bucket_id}/documents/#{r.id}" if outil_affiche?(r) },
+    "Todo"               => ->(r) { "/projets/#{r.bucket_id}/todos/#{r.id}" if todoset_lisible?(r.ancestor_todoset) },
+    "Todolist"           => ->(r) { "/projets/#{r.bucket_id}/todolists/#{r.id}" if todoset_lisible?(r.ancestor_todoset) && !r.recordable.loose? },
+    "Todoset"            => ->(r) { "/projets/#{r.bucket_id}/taches" if todoset_lisible?(r) },
+    "CardTable"          => ->(r) { "/projets/#{r.bucket_id}/tableaux/#{r.id}" if outil_affiche?(r) },
+    "CardColumn"         => ->(r) { "/projets/#{r.bucket_id}/colonnes/#{r.id}" if outil_affiche?(r) },
+    "Card"               => ->(r) { "/projets/#{r.bucket_id}/cartes/#{r.id}" if outil_affiche?(r) },
+    "ScheduleEntry"      => ->(r) { "/events/#{r.id}" },
+    "Retrospective"      => ->(r) { "/projets/#{r.bucket_id}/retrospectives/#{r.id}?board=#{r.parent_id}" },
+    "RetrospectiveBoard" => ->(r) { "/projets/#{r.bucket_id}/retrospectives?board=#{r.id}" },
+    # Un post-it vit sur une étape de sa rétro : le lien ouvre cette étape.
+    "RetroNote"          => ->(r) { "/projets/#{r.bucket_id}/retrospectives/#{r.parent_id}?#{{ board: r.parent.parent_id, step: r.recordable.step }.to_query}" if r.parent&.recordable_type == "Retrospective" },
+    "Campfire"           => ->(r) { "/messagerie/canal/#{r.id}" },
+    "Inbox"              => ->(r) { "/projets/#{r.bucket_id}/inboxes/#{r.id}" if outil_affiche?(r) },
+    "InboxForward"       => ->(r) { "/projets/#{r.bucket_id}/forwards/#{r.id}" if outil_affiche?(r) },
+    "PlaybookChapter"    => ->(r) { "/playbook/chapitres/#{r.id}" },
+    "PlaybookPage"       => ->(r) { "/playbook/pages/#{r.id}" },
+    # Check-ins (outil caché, décision 2026-12-04) : pas d'écran React, la v1
+    # redirige vers le projet. Le lien y mène directement.
+    "Questionnaire"      => ->(r) { "/projets/#{r.bucket_id}" },
+    "Question"           => ->(r) { "/projets/#{r.bucket_id}" }
   }.freeze
 
+  # Les types à page v1 dédiée (`EverythingHelper::DEEP_LINKED_TYPES`) qui n'ont
+  # PAS encore d'écran React, avec la raison. Ils gardent leur lien v1. Sans
+  # cette table, « pas encore » et « oublié » seraient indiscernables : le test
+  # `LiensProfondsTest` exige que chaque type soit dans l'une des deux tables.
+  SANS_ECRAN = {
+    "BuilderRequest"    => "demande du Terranova Builder : lentille Builder, hors périmètre",
+    "Concept"           => "Design (scène Concept) : hors périmètre de la v2",
+    "HillChartSnapshot" => "Hill Chart : écran React à venir (audit n° 4)",
+    "Palette"           => "Design (palette) : hors périmètre de la v2",
+    "ParticipantList"   => "Academy (liste de participants) : ses écrans React sont clés par la session, pas par le recording",
+    "Quote"             => "Design (devis) : hors périmètre de la v2",
+    "Schedule"          => "l'agenda d'un projet n'a pas d'écran à lui : le calendrier du hub (v1) le remplace"
+  }.freeze
+
+  # Le chemin React (relatif à `/app`) de cet élément, ou nil.
   def self.app_path(recording)
+    return nil unless recording.respond_to?(:recordable_type)
     # 2026-12 : le chat d'un projet n'a plus d'écran à lui, sa conversation est
     # un canal de la Messagerie (`/app/messagerie/canal/:id`, id du recording).
     return "/messagerie/canal/#{recording.id}" if recording.recordable_type == "Campfire"
 
-    segment = APP_PATHS[recording.recordable_type]
-    return nil unless segment
-    return nil if recording.recordable_type == "Todo" && !in_todoset?(recording)
+    construire = CHEMINS[recording.recordable_type]
+    return nil unless construire && recording.bucket.is_a?(Project)
 
-    "/projets/#{recording.bucket_id}/#{segment}/#{recording.id}"
+    construire.call(recording)
   end
 
-  def self.in_todoset?(recording) = recording.bucket.is_a?(Project) && recording.ancestor_todoset.present?
+  # Le même, depuis la racine du site : ce que lit une redirection ou un e-mail.
+  def self.app_url_path(recording)
+    chemin = app_path(recording)
+    chemin && "#{BASE}#{chemin}"
+  end
+
+  # Pour la PR et le balayage de test : type -> chemin v1 (helper de route) ->
+  # modèle de chemin React, un exemple par type.
+  def self.table(recordings_par_type = {})
+    CHEMINS.keys.index_with do |type|
+      {
+        v1: EverythingHelper::DEEP_LINKED_TYPES[type],
+        v2: recordings_par_type[type] && app_url_path(recordings_par_type[type])
+      }
+    end
+  end
+
+  # Ce que les liens savent d'un projet, calculé une fois par requête (mémo dans
+  # `Current`, remis à zéro à chaque requête) : « Tout » et les fils d'activité
+  # passent des dizaines de lignes d'un même projet par ici.
+  Contexte = Struct.new(:todoset_id, :racines_affichees) do
+    def affiche?(racine_id) = racines_affichees.include?(racine_id)
+  end
+
+  def self.contexte(projet)
+    Current.liens_v2 ||= {}
+    Current.liens_v2[projet.id] ||= begin
+      cache = Tool.hidden_kinds_for(projet.hub)
+      racines = projet.tools.where(enabled: true).where.not(kind: cache).pluck(:root_recording_id).compact
+      Contexte.new(TachesDuProjet.new(nil, projet).todoset&.id, racines.to_set)
+    end
+  end
+
+  # Le todoset est-il celui que les pages React de tâches lisent ?
+  def self.todoset_lisible?(todoset)
+    todoset.present? && todoset.id == contexte(todoset.bucket).todoset_id
+  end
+
+  # L'outil de cet élément est-il affiché (activé, offert par le hub) ?
+  def self.outil_affiche?(recording)
+    contexte(recording.bucket).affiche?(recording.root_recording.id)
+  end
 end

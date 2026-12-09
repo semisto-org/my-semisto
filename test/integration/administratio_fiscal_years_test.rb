@@ -164,8 +164,10 @@ class AdministratioFiscalYearsTest < ActionDispatch::IntegrationTest
     assert_redirected_to administratio_fiscal_year_path(y2025, anchor: "approbation")
     assert_equal [ assembly.id, true ], [ y2025.approved_by_assembly_id, y2025.discharge_granted ]
 
-    get administratio_governance_path
-    assert_select "[data-testid=governance-accounts-year][data-stage=to_file]", text: /2025/
+    get "/api/v1/my/administratif/gouvernance", params: { structure_id: @structure.id }
+    assert_response :success
+    comptes = response.parsed_body.dig("administratif_gouvernance", "comptes")
+    assert comptes.any? { |c| c["etape"] == "to_file" && c["titre"].include?("2025") }, "la gouvernance suit l'approbation : à déposer"
 
     patch approbation_administratio_fiscal_year_path(y2025), params: { approval: { approved_by_assembly_id: assembly.id, discharge_granted: "1", filed_on: "2026-05-01" } }
     follow_redirect!

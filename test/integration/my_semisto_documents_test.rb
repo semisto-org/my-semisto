@@ -381,9 +381,13 @@ class MySemistoDocumentsTest < ActionDispatch::IntegrationTest
 
     sign_in_as @user
     post switch_hub_path(@wallonie)
+    # v2 : la sous-page interne est en React, lue par l'API de l'écran.
     get participant_list_documents_path(list)
+    assert_redirected_to "/app/academy/sessions/#{list.id}/documents"
+    get "/api/v1/my/academy/sessions/#{list.id}/documents"
     assert_response :success
-    assert_select "[data-testid=document-name]", text: "Fiche du formateur"
-    assert_select "[data-testid=document-origin]", text: I18n.t("training.documents.uploaded_by.trainer")
+    document = response.parsed_body.dig("academy_session_documents", "groups").flat_map { |g| g["documents"] }.find { |d| d["name"] == "Fiche du formateur" }
+    assert_equal "trainer", document["origin"]
+    assert_equal I18n.t("training.documents.uploaded_by.trainer"), document["origin_label"]
   end
 end

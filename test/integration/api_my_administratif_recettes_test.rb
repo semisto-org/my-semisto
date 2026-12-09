@@ -134,7 +134,7 @@ class ApiMyAdministratifRecettesTest < ActionDispatch::IntegrationTest
     f = response.parsed_body["recette"]
     assert_equal [ "Design jardin", 100_000, "Atelier Vert", 10_000 ], [ f["libelle"], f["ttc_cents"], f.dig("client", "nom"), f["contribution_cents"] ]
     assert_nil f["facture"]
-    assert_equal "/administratio/invoices/new?revenue_id=#{piece.id}", f["emettre_facture"]
+    assert_equal "/app/administratif/factures?piece=nouvelle&recette=#{piece.id}", f["emettre_facture"]
     assert_not f["peppol"]
 
     facture = @hub.sales_invoices.create!(structure: @asbl, title: "Design jardin", revenue: piece, contact: client)
@@ -143,11 +143,11 @@ class ApiMyAdministratifRecettesTest < ActionDispatch::IntegrationTest
     get "#{URL}/#{piece.id}"
     f = response.parsed_body["recette"]
     assert_equal facture.label, f.dig("facture", "libelle")
-    assert_equal "/administratio/invoices/#{facture.id}", f.dig("facture", "url")
+    assert_equal "/app/administratif/factures?piece=#{facture.id}", f.dig("facture", "url")
     assert_equal [ "Peppol", "Livrée" ], [ f.dig("facture", "envoi", "canal"), f.dig("facture", "envoi", "statut", "libelle") ]
     assert_nil f["emettre_facture"]
     assert f["peppol"]
-    assert_equal "/administratio/invoices/new?duplicate=#{facture.id}", f.dig("liens", "dupliquer_facture")
+    assert_equal "/app/administratif/factures?piece=nouvelle&dupliquer=#{facture.id}", f.dig("liens", "dupliquer_facture")
     # Facturée, elle ne se supprime pas (la facture ne s'efface jamais).
     assert_equal [ false, "facturee" ], f["suppression"].values_at("possible", "refus")
 
