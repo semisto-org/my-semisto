@@ -97,7 +97,7 @@ describe("Marketplace", () => {
     expect(screen.queryByText("Semisto Wallonie")).not.toBeInTheDocument();
   });
 
-  it("publier et les échanges en v2, la modération dans la v1 ; « Modération » seulement pour qui modère", async () => {
+  it("publier, les échanges et la modération en v2 ; « Modération » seulement pour qui modère", async () => {
     stub();
     renderPage("/marketplace");
     await screen.findByRole("region", { name: "Annonces des membres" });
@@ -109,7 +109,7 @@ describe("Marketplace", () => {
 
     stub(() => ({ ...structuredClone(TOUT), moderation: { a_relire: 2 } }));
     renderPage("/marketplace");
-    expect(await screen.findByRole("link", { name: "Modération (2 à relire)" })).toHaveAttribute("href", "/my/marketplace/review");
+    expect(await screen.findByRole("link", { name: "Modération (2 à relire)" })).toHaveAttribute("href", "/marketplace/review");
   });
 
   it("les filtres et la recherche vont dans l'URL et à l'API", async () => {
