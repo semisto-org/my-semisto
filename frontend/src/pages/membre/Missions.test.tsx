@@ -29,7 +29,7 @@ const LISTE: MissionsMembre = {
     { key: "experience", label: "Semisto Experience" },
     { key: "nursery_school", label: "Pépinière-école" },
   ],
-  links: { journey: "/app/member/missions/journey", propose: "/my/missions/propose", positioning: "/my/missions/positioning", welcome: null, new: null },
+  links: { journey: "/app/member/missions/journey", propose: "/app/member/missions/propose", positioning: "/app/member/missions/positioning", welcome: null, new: null },
   quest: {
     etat: "en_cours",
     faits: 1,
@@ -98,7 +98,7 @@ describe("Missions de l'Espace Membre", () => {
     expect(within(screen.getByTestId("missions-filled")).getByTestId("mission-status")).toHaveTextContent("Pourvue");
     expect(screen.queryByTestId("missions-archived")).toBeNull();
     expect(screen.queryByTestId("mission-new")).toBeNull();
-    expect(screen.getByRole("link", { name: "Proposer une mission" })).toHaveAttribute("href", "/my/missions/propose");
+    expect(screen.getByRole("link", { name: "Proposer une mission" })).toHaveAttribute("href", "/member/missions/propose");
     expect(within(screen.getByTestId("quest-step-interest")).getByRole("link", { name: "Voir les missions" })).toHaveAttribute("href", "#missions-open");
     expect(screen.getByTestId("positioning-invite")).toHaveTextContent("Trouve ta mission");
     expect(screen.getByTestId("hero-month-winner")).toHaveTextContent("Noé Dubois");

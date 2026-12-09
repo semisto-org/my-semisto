@@ -255,9 +255,9 @@ function Liens({ d }: { d: MissionsMembre }) {
         </Link>
       </li>
       <li>
-        <a href={d.links.propose} className={piluleClaire} data-testid="mission-propose">
+        <Link to={d.links.propose.replace(/^\/app/, "")} className={piluleClaire} data-testid="mission-propose">
           Proposer une mission
-        </a>
+        </Link>
       </li>
       {d.links.welcome && (
         <li>
@@ -418,9 +418,9 @@ function PourToi({ pourToi, positioning }: { pourToi: NonNullable<MissionsMembre
           </h2>
           <p className="m-0 text-sm text-loam-700">Réponds à quelques questions{NBSP}: on te montre les missions qui te correspondent.</p>
         </div>
-        <a href={positioning} className={piluleFoncee} data-testid="positioning-invite-cta">
+        <Link to={positioning.replace(/^\/app/, "")} className={piluleFoncee} data-testid="positioning-invite-cta">
           Faire mon positionnement
-        </a>
+        </Link>
       </section>
     );
   }
@@ -431,9 +431,9 @@ function PourToi({ pourToi, positioning }: { pourToi: NonNullable<MissionsMembre
           Pour toi
         </h2>
         <span className="text-sm text-loam-600">D'après ton positionnement.</span>
-        <a href={positioning} className={`ml-auto inline-flex min-h-11 items-center text-sm font-semibold text-loam-700 hover:text-brand-700 hover:underline ${focus}`} data-testid="positioning-edit">
+        <Link to={positioning.replace(/^\/app/, "")} className={`ml-auto inline-flex min-h-11 items-center text-sm font-semibold text-loam-700 hover:text-brand-700 hover:underline ${focus}`} data-testid="positioning-edit">
           Modifier <span className="sr-only">mon positionnement</span>
-        </a>
+        </Link>
       </div>
       {pourToi.missions.length > 0 ? (
         <Grille missions={pourToi.missions} />
@@ -524,9 +524,9 @@ function Idees({ idees, propose }: { idees: Idee[]; propose: string }) {
       {idees.length === 0 ? (
         <p className="m-0 text-sm text-loam-600">
           Pas encore d'idée.{" "}
-          <a href={propose} className="font-bold text-brand-700 underline">
+          <Link to={propose.replace(/^\/app/, "")} className="font-bold text-brand-700 underline">
             Propose la première{NBSP}!
-          </a>
+          </Link>
         </p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
