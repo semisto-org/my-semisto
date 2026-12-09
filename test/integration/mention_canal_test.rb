@@ -56,15 +56,6 @@ class MentionCanalTest < ActionDispatch::IntegrationTest
     assert_equal 1, Notification.where(recipient: @moi).count
   end
 
-  test "le corps riche surligne @canal" do
-    sign_in_as @moi
-    post switch_hub_path(@hub)
-    campfire.lines.create!(creator: @autre, rich_body: "<p>Bonjour @canal !</p>")
-
-    get messagerie_salon_path(@salon)
-    assert_select "[data-testid=mention-canal]", text: "@canal"
-  end
-
   test "le typeahead d'un salon propose @canal en tête" do
     sign_in_as @moi
     post switch_hub_path(@hub)

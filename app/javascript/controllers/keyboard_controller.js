@@ -35,15 +35,6 @@ export default class extends Controller {
     // c'est un vrai raccourci global (ISC-173 ; leur tableau donne les deux).
     if ((e.metaKey || e.ctrlKey) && !e.altKey && ["j", "k"].includes(e.key.toLowerCase())) {
       e.preventDefault()
-      // Dans la Messagerie (2026-10-05), ⌘K est l'« Aller à… » de Slack : il
-      // place le curseur dans la recherche des canaux et des personnes. ⌘J
-      // garde le menu de saut global.
-      const allerA = e.key.toLowerCase() === "k" && document.querySelector("[data-messagerie-target='recherche']")
-      if (allerA) {
-        allerA.focus()
-        allerA.select()
-        return
-      }
       document.dispatchEvent(new CustomEvent("jump-menu:open"))
       return
     }

@@ -41,23 +41,6 @@
       <% if ENV["SENTRY_RELEASE"].present? %><meta name="sentry-release" content="<%= ENV["SENTRY_RELEASE"] %>"><% end %>
     <% end %>
     <%= javascript_importmap_tags %>
-    <%# La Messagerie en panneau (2026-10-07) — le filet. Une page de la
-        Messagerie chargée EN ENTIER dans le cadre sans en porter le repère
-        (rechargement forcé par Turbo quand les feuilles changent, F5 dans le
-        cadre) arriverait avec tout son chrome, My Bar comprise, dans le
-        panneau : elle se recharge aussitôt avec `panneau=1`. %>
-    <% if Current.user && controller_path == "messagerie" && !dans_panneau_messagerie? %>
-      <%= javascript_tag(<<~JS, nonce: true)
-            try {
-              if (window.self !== window.top && window.frameElement && window.frameElement.closest("#messagerie-panneau")) {
-                const u = new URL(window.location.href)
-                u.searchParams.set("panneau", "1")
-                window.location.replace(u)
-              }
-            } catch (e) {}
-          JS
-      %>
-    <% end %>
   </head>
 
   <%# `fill_height` : un écran qui doit TENIR la hauteur (le chat, dont le
@@ -82,16 +65,11 @@
       une déclaration `!important` d'auteur bat un style en ligne ordinaire, donc
       la teinte ne part pas à l'imprimante. Vérifié, pas supposé (voir le test). %>
   <% teinte_de_fond = Current.user&.background_tint_color %>
-  <%# La Messagerie en panneau (2026-10-07) : rendue DANS le cadre que la My Bar
-      ouvre par-dessus la page, elle n'a pas de chrome à elle — l'en-tête, la My
-      Bar et la barre latérale sont déjà ceux de la page du dessous. `chrome`
-      dit si ce document les porte. %>
-  <% panneau = dans_panneau_messagerie? %>
-  <% chrome = Current.user && !panneau %>
+  <% chrome = Current.user %>
   <% cadre = chrome && cadre_actif? %>
   <body class="min-h-screen <%= cadre ? "bg-white" : "bg-canvas" %> text-loam-700 antialiased <%= "flex h-dvh flex-col overflow-hidden" if content_for?(:fill_height) %> <%= "tn-avec-cadre" if cadre %>"
         <%= tag.attributes(style: "background-color: #{teinte_de_fond}", data: { testid: "tinted-body" }) if teinte_de_fond %>
-        data-controller="keyboard<%= " messagerie-dans-panneau" if panneau %><%= " cadre-tiroir" if cadre %>"
+        data-controller="keyboard<%= " cadre-tiroir" if cadre %>"
         data-keyboard-me-value="<%= Current.user&.id %>"
         <%# ISC-1141 (#1182) — la route et la lentille de la page COURANTE, pour
             la modale de capture : le formulaire arrive dans un Turbo Frame et ne
@@ -120,7 +98,7 @@
         bord (Michael : « full width, full height ») : ni marge ni réserve fixe
         en bas — `.tn-plein-ecran` réserve la hauteur MESURÉE de la My Bar. %>
     <% plein_ecran = content_for?(:pleine_largeur) %>
-    <main class="mx-auto w-full <%= plein_ecran ? "#{"tn-plein-ecran" unless panneau} max-w-none" : "max-w-6xl px-4 py-8" %> <%= "pb-24" if chrome && !plein_ecran %> <%= "flex min-h-0 flex-1 flex-col" if content_for?(:fill_height) %>">
+    <main class="mx-auto w-full <%= plein_ecran ? "tn-plein-ecran max-w-none" : "max-w-6xl px-4 py-8" %> <%= "pb-24" if chrome && !plein_ecran %> <%= "flex min-h-0 flex-1 flex-col" if content_for?(:fill_height) %>">
       <%# Le message MONTE en entrant (skill transitions-dev #22, cf. docs/
           design-motion.md) : `.t-toast` pose l'état de départ (invisible,
           translaté), `toast_controller` ajoute `.is-open` une frame après

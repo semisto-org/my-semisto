@@ -65,12 +65,12 @@ class MyBarIconsTest < ActionDispatch::IntegrationTest
   end
 
   # #771 — le bouton Pings passe le même examen que les autres. Depuis le
-  # 2026-10-05 il redevient un LIEN : il mène à la Messagerie.
+  # 2026-10-05 il redevient un LIEN : il mène à la Messagerie de l'app React (2026-12).
   test "le bouton Pings est une icône nommée en FR qui mène à la Messagerie" do
     OUVREURS.each do |testid, cle_i18n|
       bouton = css_select("[data-testid=#{testid}]").sole
       assert_equal "a", bouton.name, "#{testid} : un lien vers la Messagerie"
-      assert_equal messagerie_path(nouveau: 1), bouton["href"], "avec `nouveau=1` : un seul endroit non lu y mène tout droit"
+      assert_equal Messagerie::Liens.accueil, bouton["href"], "la Messagerie de l'app React"
       assert_equal 1, bouton.css("svg").size, "#{testid} : une icône"
       assert_equal bouton.css(".tn-my-bar-libelle").text.strip, bouton.text.strip,
         "#{testid} : aucun texte hors du libellé large (redesign PR 5)"

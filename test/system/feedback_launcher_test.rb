@@ -21,7 +21,7 @@ class FeedbackLauncherSystemTest < ApplicationSystemTestCase
     assert_selector "[data-testid=cadre-feedback]", wait: ATTENTE_SERVEUR
     js_click "[data-testid=cadre-feedback]"
 
-    assert_current_path %r{\A/messaging/pings/\d+\z}, wait: ATTENTE_SERVEUR
+    assert_current_path %r{\A/app/messagerie/direct/\d+\z}, wait: ATTENTE_SERVEUR
     conversation = PingConversation.order(:id).last
     assert_equal [ @michael, @user ].map(&:id).sort, conversation.participants.map(&:id).sort
   end

@@ -61,9 +61,8 @@ class HomeALireSystemTest < ApplicationSystemTestCase
 
     js_click("[data-testid=a-lire-ping]")
 
-    # Depuis le 2026-10-05, la conversation s'ouvre dans la Messagerie.
-    assert_selector "[data-testid=messagerie-panneau] [data-testid=ping-room]", text: "Tu as vu le devis ?", wait: ATTENTE_SERVEUR
-    assert_equal messagerie_ping_path(@conversation), URI.parse(page.current_url).path
+    # La conversation s'ouvre dans la Messagerie React.
+    assert_current_path Messagerie::Liens.direct(@conversation), wait: ATTENTE_SERVEUR
 
     # Et au rechargement, elle ne revient pas.
     visit root_path
@@ -81,7 +80,7 @@ class HomeALireSystemTest < ApplicationSystemTestCase
     assert_selector "[data-testid=a-lire-campfire-count]", text: "2 nouveaux"
 
     js_click("[data-testid=a-lire-campfire]")
-    assert_selector "[data-testid=chat-room]", wait: ATTENTE_SERVEUR
+    assert_current_path Messagerie::Liens.salon(@chat), wait: ATTENTE_SERVEUR
 
     visit root_path
     assert_no_selector "[data-testid=a-lire-campfire]"
@@ -138,10 +137,5 @@ class HomeALireSystemTest < ApplicationSystemTestCase
     assert_selector "[data-testid=a-lire-campfire]"
 
     screenshot_responsive("1263-accueil-a-lire")
-
-    # La conversation ouverte DEPUIS une ligne — dans la Messagerie.
-    js_click("[data-testid=a-lire-ping]")
-    assert_selector "[data-testid=ping-room]", text: "Tu as vu le devis ?", wait: ATTENTE_SERVEUR
-    screenshot_responsive("1263-messagerie-depuis-la-file")
   end
 end

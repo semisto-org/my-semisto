@@ -123,6 +123,14 @@ class ApiMyMessagingGestionTest < ActionDispatch::IntegrationTest
     assert_not_includes json.dig("messagerie", "directs").map { _1["id"] }, a_moi.id
   end
 
+  test "ajouter quelqu'un sans le nommer est refusé, et personne n'entre dans la conversation" do
+    a_moi = PingConversation.one_on_one(hub: @hub, users: [ @moi, @proche ])
+    assert_no_difference -> { a_moi.reload.participants.count } do
+      ecrire(:post, "/api/v1/pings/#{a_moi.id}/members", user_id: "")
+    end
+    assert_includes [ 400, 403, 404, 422 ], response.status
+  end
+
   test "isolation des hubs : ma conversation d'un autre hub ne s'ouvre ni ne se gère depuis celui-ci" do
     catalunya = hubs(:catalunya)
     Membership.create!(user: @moi, hub: catalunya, role: "member")

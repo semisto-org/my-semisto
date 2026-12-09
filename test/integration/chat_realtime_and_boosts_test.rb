@@ -1,12 +1,8 @@
 require "test_helper"
 
-# #797 — le salon devient « streamy » comme celui de Basecamp : une correction
-# ou une suppression disparaît pour tout le monde sans rechargement, un boost
-# apparaît en direct. Et booster PRÉVIENT l'auteur — jusqu'ici on réagissait à
+# #797 : booster PRÉVIENT l'auteur, jusqu'ici on réagissait à
 # un message que son auteur ne voyait jamais.
 class ChatRealtimeAndBoostsTest < ActionDispatch::IntegrationTest
-  include ActionCable::TestHelper
-
   setup do
     @auteur = users(:one)
     @autre = users(:two)
@@ -25,64 +21,28 @@ class ChatRealtimeAndBoostsTest < ActionDispatch::IntegrationTest
     @auteur.enable_boost_notifications!
   end
 
-  def flux = Turbo::StreamsChannel.send(:stream_name_from, @campfire)
-
-  test "corriger une ligne la rediffuse" do
-    assert_broadcasts flux, 1 do
-      patch campfire_campfire_line_path(@recording, @ligne), params: { campfire_line: { body: "On enfourne à 10h" } }
-    end
-  end
-
-  test "supprimer une ligne la retire chez tout le monde" do
-    assert_broadcasts flux, 1 do
-      delete campfire_campfire_line_path(@recording, @ligne)
-    end
-    assert_not CampfireLine.exists?(@ligne.id)
-  end
-
-  test "booster rediffuse la ligne, et débooster aussi" do
-    sign_in_as @autre
-    post switch_hub_path(@hub)
-
-    assert_broadcasts flux, 1 do
-      post boost_campfire_campfire_line_path(@recording, @ligne, content: "🙌")
-    end
-    boost = @ligne.boosts.last
-
-    assert_broadcasts flux, 1 do
-      delete remove_boost_campfire_campfire_line_path(@recording, @ligne, boost_id: boost.id)
-    end
-    assert_not Boost.exists?(boost.id)
-  end
-
   test "booster une ligne de chat prévient son auteur, coalescé 3 h" do
-    sign_in_as @autre
-    post switch_hub_path(@hub)
-
     assert_difference -> { Notification.where(recipient: @auteur, kind: "boost").count }, 1 do
-      post boost_campfire_campfire_line_path(@recording, @ligne, content: "🙌")
+      @ligne.boost!(booster: @autre, content: "🙌")
     end
 
     # Un second boost dans la fenêtre ne redérange pas.
     autre_ligne = @campfire.lines.create!(creator: @auteur, body: "et le pain ?")
     assert_no_difference -> { Notification.where(recipient: @auteur, kind: "boost").count } do
-      post boost_campfire_campfire_line_path(@recording, autre_ligne, content: "👏")
+      autre_ligne.boost!(booster: @autre, content: "👏")
     end
   end
 
   test "les notifications de boost restent opt-in, comme sur la spine" do
     @auteur.disable_boost_notifications!
-    sign_in_as @autre
-    post switch_hub_path(@hub)
-
     assert_no_difference -> { Notification.where(recipient: @auteur, kind: "boost").count } do
-      post boost_campfire_campfire_line_path(@recording, @ligne, content: "🙌")
+      @ligne.boost!(booster: @autre, content: "🙌")
     end
   end
 
   test "se booster soi-même ne se notifie pas" do
     assert_no_difference -> { Notification.where(recipient: @auteur, kind: "boost").count } do
-      post boost_campfire_campfire_line_path(@recording, @ligne, content: "🙌")
+      @ligne.boost!(booster: @auteur, content: "🙌")
     end
   end
 

@@ -1,4 +1,4 @@
-# 4385 em dashes left, file by file (no_em_dash_lint_test.rb).
+# 4165 em dashes left, file by file (no_em_dash_lint_test.rb).
 app/views/academio/_header.html.erb: 1
 app/views/academio/_nav.html.erb: 12
 app/views/academio/activities/_frise.html.erb: 1
@@ -231,11 +231,6 @@ app/views/calendar/_mini_month.html.erb: 3
 app/views/calendar/_person_filter.html.erb: 1
 app/views/calendar/_upcoming.html.erb: 3
 app/views/calendar/index.html.erb: 14
-app/views/campfire_lines/_line.html.erb: 25
-app/views/campfire_lines/_menu.html.erb: 13
-app/views/campfires/_archive.html.erb: 1
-app/views/campfires/_format_bar.html.erb: 4
-app/views/campfires/_room.html.erb: 21
 app/views/card_columns/_card_row.html.erb: 2
 app/views/card_columns/_form.html.erb: 1
 app/views/card_columns/new.html.erb: 1
@@ -336,7 +331,7 @@ app/views/inbox_forwards/show.html.erb: 3
 app/views/inboxes/show.html.erb: 1
 app/views/invitation_mailer/invite.html.erb: 1
 app/views/invitation_mailer/invite.text.erb: 1
-app/views/layouts/application.html.erb: 29
+app/views/layouts/application.html.erb: 27
 app/views/layouts/editor.html.erb: 3
 app/views/layouts/interface.html.erb: 23
 app/views/layouts/mailer.html.erb: 2
@@ -360,19 +355,10 @@ app/views/mentions/_prompt.html.erb: 4
 app/views/mentions/index.html.erb: 2
 app/views/message_boards/show.html.erb: 15
 app/views/message_categories/index.html.erb: 1
-app/views/messagerie/_composer_fil.html.erb: 1
-app/views/messagerie/_entete.html.erb: 4
-app/views/messagerie/_panneau_fil.html.erb: 1
-app/views/messagerie/_resultats.html.erb: 1
-app/views/messagerie/_sommaire.html.erb: 8
-app/views/messagerie/ping.html.erb: 1
-app/views/messagerie/recherche.html.erb: 1
-app/views/messagerie/salon.html.erb: 1
 app/views/messages/_row.html.erb: 4
 app/views/messages/edit.html.erb: 4
 app/views/messages/new.html.erb: 8
 app/views/messages/show.html.erb: 7
-app/views/messaging_channels/new.html.erb: 1
 app/views/my_activity/_timeline.html.erb: 12
 app/views/my_activity/index.html.erb: 3
 app/views/my_activity/page.html.erb: 1
@@ -535,13 +521,7 @@ app/views/participants/_emails.html.erb: 2
 app/views/participants/_form_answers.html.erb: 3
 app/views/participants/edit.html.erb: 6
 app/views/person_cards/_card.html.erb: 1
-app/views/ping_messages/_compact.html.erb: 8
-app/views/ping_messages/_message.html.erb: 16
-app/views/ping_messages/_reply_quote.html.erb: 6
-app/views/pings/_composer.html.erb: 1
 app/views/pings/_conversation_face.html.erb: 3
-app/views/pings/_room.html.erb: 7
-app/views/pings/_unread_divider.html.erb: 4
 app/views/planto/_gel.html.erb: 1
 app/views/planto/common_names/create.turbo_stream.erb: 1
 app/views/planto/common_names/destroy.turbo_stream.erb: 1
@@ -772,7 +752,6 @@ app/views/shared/_calendar_cell_item.html.erb: 28
 app/views/shared/_calendar_hub_chip.html.erb: 5
 app/views/shared/_calendar_month_picker.html.erb: 8
 app/views/shared/_calendar_view_toggle.html.erb: 1
-app/views/shared/_chat_file.html.erb: 1
 app/views/shared/_comment_line.html.erb: 20
 app/views/shared/_comment_menu.html.erb: 9
 app/views/shared/_comment_thread.html.erb: 18
@@ -795,12 +774,9 @@ app/views/shared/_keyboard_help.html.erb: 5
 app/views/shared/_lecture_broadcast.turbo_stream.erb: 3
 app/views/shared/_lecture_seule_chip.html.erb: 3
 app/views/shared/_lightbox.html.erb: 2
-app/views/shared/_ligne_en_attente.html.erb: 1
-app/views/shared/_link_preview.html.erb: 1
-app/views/shared/_link_preview_google.html.erb: 1
 app/views/shared/_list_filter.html.erb: 9
 app/views/shared/_modal_frame.html.erb: 2
-app/views/shared/_my_bar.html.erb: 45
+app/views/shared/_my_bar.html.erb: 40
 app/views/shared/_my_bar_pings.html.erb: 13
 app/views/shared/_my_bar_pings_activite.html.erb: 1
 app/views/shared/_my_bar_tray.html.erb: 17

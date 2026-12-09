@@ -172,17 +172,10 @@ class ApiMyMessagingRicheTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_not_includes CampfireLine.find(id).rich_body.body.to_html, "javascript"
 
-    post campfire_campfire_lines_path(@salon), params: { campfire_line: { rich_body: "<p>Par la v1</p>#{PIEGE}" } }
-    ligne = CampfireLine.where(campfire: @salon.recordable).order(:id).last
-    assert_equal "Par la v1", ligne.body
-    assert_not_includes ligne.rich_body.body.to_html, "javascript"
-
     conv = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
     post "/api/v1/my/messaging/pings/#{conv.id}/messages", params: { rich_body: "<p>En direct</p>#{PIEGE}" }, headers: ORIGINE, as: :json
     assert_response :created
     assert_not_includes PingMessage.find(json.dig("message", "id")).rich_body.body.to_html, "javascript"
-    post ping_ping_messages_path(conv), params: { ping_message: { rich_body: "<p>Ping v1</p>#{PIEGE}" } }
-    assert_not_includes PingMessage.where(ping_conversation: conv).order(:id).last.rich_body.body.to_html, "javascript"
   end
 
   test "une pièce de contenu qui en cache une autre est retirée ; un filet seul reste" do
@@ -191,27 +184,10 @@ class ApiMyMessagingRicheTest < ActionDispatch::IntegrationTest
     assert_response :created
     assert_not_includes CampfireLine.find(json.dig("message", "id")).rich_body.body.to_html, "javascript"
 
-    post campfire_campfire_lines_path(@salon), params: { campfire_line: { rich_body: "<p>Gigogne v1</p>#{gigogne}" } }
-    assert_response :redirect
-    assert_not_includes CampfireLine.where(campfire: @salon.recordable).order(:id).last.rich_body.body.to_html, "javascript"
-    get messagerie_salon_path(@salon)
-    assert_response :success
 
     filet = '<action-text-attachment content-type="text/html" content="&lt;hr&gt;"></action-text-attachment>'
     ecrire(rich_body: "<p>Avec un filet</p>#{filet}")
     assert_includes CampfireLine.find(json.dig("message", "id")).rich_body.body.to_html, 'content="&lt;hr&gt;"'
-  end
-
-  test "une ligne gigogne déjà en base n'empêche ni l'écran v1 ni son formulaire de modification" do
-    ecrire(rich_body: "<p>Ancienne</p>")
-    ligne = CampfireLine.find(json.dig("message", "id"))
-    gigogne = '<action-text-attachment content-type="text/html" content="&lt;action-text-attachment url=&quot;javascript:alert(7)&quot; content-type=&quot;image/png&quot;&gt;&lt;/action-text-attachment&gt;"></action-text-attachment>'
-    ActionText::RichText.where(record: ligne).update_all(body: "<div><p>Ancienne</p>#{gigogne}</div>")
-    get messagerie_salon_path(@salon)
-    assert_response :success
-    assert_includes response.body, "Ancienne"
-    get "/api/v1/my/messaging/channels/#{@salon.id}"
-    assert_response :success
   end
 
   test "une image d'adresse web et une pièce dont le sgid se résout restent" do
@@ -224,7 +200,7 @@ class ApiMyMessagingRicheTest < ActionDispatch::IntegrationTest
     assert_includes CampfireLine.find(json.dig("message", "id")).rich_body.body.to_html, sgid
   end
 
-  test "une ligne déjà piégée en base ne rend pas le salon illisible, ni l'API ni l'écran v1" do
+  test "une ligne déjà piégée en base ne rend pas le salon illisible, dans l'API" do
     ecrire(rich_body: "<p>Piégée</p>")
     ligne = CampfireLine.find(json.dig("message", "id"))
     ActionText::RichText.where(record: ligne).update_all(body: "<div class=\"trix-content\"><p>Piégée</p>#{PIEGE}</div>")
@@ -236,14 +212,8 @@ class ApiMyMessagingRicheTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/messaging/channels/#{@salon.id}"
     assert_response :success
     assert(json["messages"].any? { _1["corps_html"].to_s.include?("Piégée") })
-    get messagerie_salon_path(@salon)
-    assert_response :success
-    assert_includes response.body, "Piégée"
-
     get "/api/v1/my/messaging/pings/#{conv.id}"
     assert_response :success
-    get messagerie_ping_path(conv)
-    assert_response :success
-    assert_includes response.body, "Ping piégé"
+    assert(json["messages"].any? { _1["corps_html"].to_s.include?("Ping piégé") })
   end
 end

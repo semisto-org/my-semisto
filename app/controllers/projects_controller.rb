@@ -458,7 +458,7 @@ class ProjectsController < ApplicationController
   def canal_a_rouvrir(project)
     id = params[:canal].presence
     salon = id && Recording.where(bucket_id: project.id, recordable_type: "Campfire").find_by(id: id)
-    salon && messagerie_salon_path(salon)
+    salon && Messagerie::Liens.salon(salon)
   end
 
   # ISC-1075 — « bien classés, bien organisés, éventuellement par dossier ».
