@@ -98,6 +98,14 @@ function useRelire() {
     ]);
 }
 
+// La fiche d'un événement ou d'une réunion porte aussi des lignes d'heures :
+// une modification ou une corbeille s'y relit.
+function useRelireAvecFiches() {
+  const client = useQueryClient();
+  const relire = useRelire();
+  return () => Promise.all([relire(), client.invalidateQueries({ queryKey: ["meetings", "page"] })]);
+}
+
 export function useCreateTimesheet() {
   const relire = useRelire();
   return useMutation({
@@ -107,7 +115,7 @@ export function useCreateTimesheet() {
 }
 
 export function useUpdateTimesheet() {
-  const relire = useRelire();
+  const relire = useRelireAvecFiches();
   return useMutation({
     mutationFn: ({ id, champs }: { id: number; champs: TimesheetFields }) => api(`/timesheets/${id}`, { method: "PATCH", body: champs }),
     onSuccess: relire,
@@ -115,7 +123,7 @@ export function useUpdateTimesheet() {
 }
 
 export function useTrashTimesheet() {
-  const relire = useRelire();
+  const relire = useRelireAvecFiches();
   return useMutation({
     mutationFn: (id: number) => api(`/recordings/${id}`, { method: "DELETE" }),
     // Une ligne déjà partie (404) se relit aussi : la liste la perd.

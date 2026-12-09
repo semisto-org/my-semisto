@@ -36,6 +36,13 @@ module Api
         render json: { hub_nova_settings: frame.merge(view.nova) }
       end
 
+      # La consommation de Nova du hub courant (v1 : Adminland, « Nova :
+      # consommation de tokens »), sur une plage `start_date`/`end_date`.
+      def nova_usage
+        report = NovaUsageReport.new(hub: current_hub, start_date: params[:start_date], end_date: params[:end_date])
+        render json: { hub_nova_usage: frame.merge(report.as_json) }
+      end
+
       def api_tokens
         render json: { hub_api_tokens: frame.merge(view.api_tokens) }
       end

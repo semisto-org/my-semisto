@@ -8,17 +8,20 @@ class ActivityController < ApplicationController
   include EventCursor
 
   before_action :require_hub
-  before_action :load_filter_choices
+  before_action :load_filter_choices, except: :index
 
   # 2026-10-28 (Michael) — L'ESSENTIEL, lecture par défaut. « Quelqu'un qui
   # revient de vacances après 2 semaines » : ce qui a été publié, ce qui a eu
   # lieu, ce qui a été terminé, les heures prestées. Le reste (créations de
   # tâches, déplacements, réglages) vit dans le fil complet (`feed`).
+  #
+  # v2 : l'essentiel est refait en React (`/app/activity`, API
+  # `GET /api/v1/my/hub/essentiel`, `EssentielDeLaPeriode`). Cette adresse, encore
+  # dans des signets, des e-mails et la barre v1, y redirige en gardant la période
+  # et les filtres projet et personne.
   def index
-    @project_id = @projects.detect { |p| p.id.to_s == params[:project_id].to_s }&.id
-    @person = @people.detect { |u| u.id.to_s == params[:person_id].to_s }
-    @digest = Reports::ActivityDigest.new(user: Current.user, hub: current_hub, period: params[:period],
-                                          project: @project_id, person: @person&.id)
+    suite = params.permit(:period, :project_id, :person_id).to_h.compact_blank
+    redirect_to [ "/app/activity", suite.to_query.presence ].compact.join("?")
   end
 
   # Le FIL COMPLET — l'ancienne lecture par défaut, intacte derrière « Voir tout le fil ».

@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import {
   useCollineDuProjet,
+  lienDeLInstantane,
   useEnregistrerMiseAJour,
   useSuivreListe,
   type CollineDuProjet,
@@ -12,7 +13,6 @@ import {
   type PointColline,
 } from "../../api/projectHillChart";
 import { ilYa, jourDe } from "../../lib/dates";
-import { ouvrirRecording } from "../../lib/v1";
 import { type EditeurHandle } from "../messagerie/EditeurRiche";
 import { corpsRiche } from "./FilDuRecording";
 import { ChoixNotification, Corps, bouton, boutonSecondaire, carte, focus } from "./ecriture";
@@ -245,7 +245,7 @@ function Page({ donnees, projetId, titre, annoncer }: { donnees: CollineDuProjet
       </section>
 
       <Reglages donnees={donnees} projetId={projetId} annoncer={annoncer} />
-      <Historique instantanes={instantanes} />
+      <Historique instantanes={instantanes} projetId={projetId} />
     </>
   );
 }
@@ -392,7 +392,7 @@ const jourEnClair = (iso: string) => {
 };
 const heureCourte = (iso: string) => new Intl.DateTimeFormat("fr-BE", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Brussels" }).format(new Date(iso));
 
-function Historique({ instantanes }: { instantanes: Instantane[] }) {
+function Historique({ instantanes, projetId }: { instantanes: Instantane[]; projetId: string }) {
   const jours = new Map<string, Instantane[]>();
   for (const s of instantanes) jours.set(jourDe(s.created_at), [...(jours.get(jourDe(s.created_at)) ?? []), s]);
   return (
@@ -416,9 +416,9 @@ function Historique({ instantanes }: { instantanes: Instantane[] }) {
                 {s.points.length > 0 && <Colline points={depuisInstantane(s.points)} compact />}
                 {s.note_html && <div className={corpsRiche} dangerouslySetInnerHTML={{ __html: s.note_html }} />}
                 <p className="m-0 text-sm">
-                  <a href={ouvrirRecording(s.id)} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+                  <Link to={lienDeLInstantane(projetId, s.id)} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
                     Discuter{s.commentaires > 0 ? ` (${s.commentaires} ${s.commentaires > 1 ? "commentaires" : "commentaire"})` : ""}
-                  </a>
+                  </Link>
                 </p>
               </article>
             ))}

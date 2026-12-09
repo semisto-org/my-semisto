@@ -23,7 +23,7 @@ class ApiMyHubSettingsTest < ActionDispatch::IntegrationTest
     jeton = ApiToken.create!(user: @admin, hub: @hub, name: "outil (essai)")
     sign_in_as @membre
     post switch_hub_path(@hub)
-    %w[simple nova api_tokens].each do |ecran|
+    %w[simple nova nova_usage api_tokens].each do |ecran|
       get "#{BASE}/#{ecran}"
       assert_response :forbidden, ecran
     end
@@ -159,6 +159,58 @@ class ApiMyHubSettingsTest < ActionDispatch::IntegrationTest
     assert_equal true, n["repos"].first["has_token"]
     assert_not_includes response.body, "secret-essai"
     assert_includes n["meeting_types"].map { |t| t["name"] }, "Semisto Day (essai)"
+  end
+
+  def evenement_nova(hub:, project: nil, created_at: Time.current, input: 1000, output: 500, web_search: 0, task: nil, user: @admin)
+    NovaUsageEvent.create!(hub: hub, project: project, user: user, model: NovaBrain::MODEL, task: task,
+                           input_tokens: input, output_tokens: output, turns: 1, web_search_requests: web_search,
+                           cost_usd: NovaPricing.cost_usd(model: NovaBrain::MODEL, input_tokens: input, output_tokens: output,
+                                                          web_search_requests: web_search),
+                           created_at: created_at)
+  end
+
+  test "nova_usage : la consommation du hub courant, ventilée, jamais celle d'un autre hub" do
+    ici = Project.create!(hub: @hub, name: "Forêt comestible d'Yvoir (essai)", kind: "circle", creator: @admin)
+    ailleurs = Project.create!(hub: @autre_hub, name: "Bosc Català (essai)", kind: "circle", creator: @admin)
+    evenement_nova(hub: @hub, project: ici, web_search: 7, task: "drafting")
+    evenement_nova(hub: @hub, project: ici, created_at: 2.days.ago)
+    evenement_nova(hub: @autre_hub, project: ailleurs)
+
+    get "#{BASE}/nova_usage"
+    assert_response :success
+    u = corps["hub_nova_usage"]
+    assert_equal 2, u["total"]["count"]
+    assert_equal 3000, u["total"]["total_tokens"]
+    assert_equal 7, u["total"]["web_search"]
+    assert_equal [ "Forêt comestible d'Yvoir (essai)" ], u["by_project"].map { |r| r["label"] }
+    assert_equal 7, u["by_project"].first["web_search"]
+    assert_equal [ "Rédaction d'issue" ], u["by_task"].map { |r| r["label"] }
+    assert_equal [ @admin.display_name ], u["by_user"].map { |r| r["label"] }
+    assert_equal 30, u["by_day"].size
+    assert_equal 1500, u["peak_tokens"]
+    assert_not_includes response.body, "Bosc Català"
+  end
+
+  test "nova_usage : la plage de dates filtre, s'inverse si besoin et se plafonne" do
+    recent = Project.create!(hub: @hub, name: "Chantier récent (essai)", kind: "circle", creator: @admin)
+    vieux = Project.create!(hub: @hub, name: "Vieux chantier (essai)", kind: "circle", creator: @admin)
+    evenement_nova(hub: @hub, project: recent, created_at: 2.days.ago)
+    evenement_nova(hub: @hub, project: vieux, created_at: 90.days.ago)
+
+    get "#{BASE}/nova_usage", params: { start_date: 7.days.ago.to_date.iso8601, end_date: Date.current.iso8601 }
+    u = corps["hub_nova_usage"]
+    assert_equal [ "Chantier récent (essai)" ], u["by_project"].map { |r| r["label"] }
+    assert_equal 8, u["by_day"].size
+
+    get "#{BASE}/nova_usage", params: { start_date: Date.current.iso8601, end_date: 7.days.ago.to_date.iso8601 }
+    assert_equal 8, corps["hub_nova_usage"]["by_day"].size, "une plage à l'envers se remet à l'endroit"
+
+    get "#{BASE}/nova_usage", params: { start_date: "2001-01-01", end_date: Date.current.iso8601 }
+    assert_equal NovaUsageReport::MAX_JOURS, corps["hub_nova_usage"]["by_day"].size
+
+    get "#{BASE}/nova_usage", params: { start_date: "pas une date" }
+    assert_response :success
+    assert_equal 30, corps["hub_nova_usage"]["by_day"].size
   end
 
   test "api_tokens : ceux du hub seulement, sans secret ; la révocation marche, dans le hub seulement" do
