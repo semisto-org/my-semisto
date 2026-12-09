@@ -8,8 +8,8 @@ require "test_helper"
 # produite par aucun écran interne.
 #
 # Trois choses se prouvent ici :
-#   • la page LIT — groupée « Généraux » puis par séance, avec l'origine du
-#     dépôt et le compte sur la porte de l'outil ;
+#   • la page LIT — depuis le 2026-12, en React (l'adresse v1 y mène) ; le
+#     compte reste sur la porte de l'outil ;
 #   • elle ÉCRIT — dépôt multi-fichiers via le cœur PARTAGÉ avec le portail,
 #     renommage, retrait à la CORBEILLE (jamais une destruction) ;
 #   • son accès est l'APPARTENANCE AU PROJET — un membre sans le grant
@@ -64,59 +64,22 @@ class TrainingDocumentsWebTest < ActionDispatch::IntegrationTest
     end
   end
 
-  # ── ISC-850 — la lecture ───────────────────────────────────────────────────
-  test "la sous-page liste les documents groupés : généraux d'abord, puis par séance" do
-    general = add_document(@activity, name: "Plan d'accès", uploaded_at: 2.days.ago)
-    de_seance = add_document(@activity, name: "Support week-end 1", schedule_entry: @session.recordable)
-
+  # ── v2 — la lecture est en React ──────────────────────────────────────────
+  # La sous-page (généraux d'abord, puis une section par séance, l'origine du
+  # dépôt, la corbeille) se lit par `GET /api/v1/my/academy/sessions/:id/documents`
+  # (api_academy_session_documents_test.rb) ; l'adresse v1 y mène.
+  test "l'adresse v1 de la sous-page mène à l'écran React de la session" do
+    add_document(@activity, name: "Plan d'accès")
     get index_path
-    assert_response :success
-
-    # 2026-10-28 — une session Academy n'a plus de barre : l'espace Academy est
-    # distinct de « Projets », aucun fil ne remonte au projet.
-    assert_select "[data-testid=perma-toolbar]", count: 0
-    assert_select "h1", text: I18n.t("training.documents.title")
-
-    assert_select "[data-testid=documents-general] [data-testid=document-name]", text: general.name
-    assert_select "[data-testid=documents-session] [data-testid=document-name]", text: de_seance.name
-    # L'ORDRE : les généraux avant la première séance.
-    assert_operator response.body.index("data-testid=\"documents-general\""), :<,
-                    response.body.index("data-testid=\"documents-session\"")
-    assert_select "[data-testid=documents-count]", text: /2 documents/
+    assert_redirected_to "/app/academy/sessions/#{@list.id}/documents"
   end
 
-  test "chaque ligne dit sa taille, sa date et QUI a déposé — équipe ou formateur" do
-    add_document(@activity, name: "Support équipe", uploaded_by: "team")
-    add_document(@activity, name: "Support formateur", uploaded_by: "trainer")
-
-    get index_path
-    assert_response :success
-    origines = css_select("[data-testid=document-origin]").map { |n| n.text.strip }
-    assert_includes origines, I18n.t("training.documents.uploaded_by.team")
-    assert_includes origines, I18n.t("training.documents.uploaded_by.trainer")
-    assert_select "[data-testid=document-date]", 2
-    assert_select "[data-testid=document-download]", 2
-  end
-
-  test "une séance mise à la corbeille n'emporte pas ses documents hors de l'écran" do
-    doc = add_document(@activity, name: "Support orphelin", schedule_entry: @session.recordable)
-    @session.trash!
-
-    get index_path
-    assert_response :success
-    # Toujours actif, donc toujours servi au portail : il doit rester VISIBLE
-    # ici, et il retombe dans « Généraux » faute de séance à nommer.
-    assert_select "[data-testid=documents-general] [data-testid=document-name]", text: doc.name
-    assert_select "[data-testid=documents-session]", false
-    assert_select "[data-testid=documents-count]", text: /1 document/
-  end
-
-  test "sans document, l'état vide porte le geste de dépôt" do
-    get index_path
-    assert_response :success
-    assert_select "[data-testid=empty-state]"
-    assert_select "[data-testid=empty-action]", text: I18n.t("training.documents.add")
-    assert_match I18n.t("training.documents.empty_heading"), response.body
+  test "le message d'un dépôt suit jusqu'à l'écran React" do
+    post index_path, params: { files: [ txt ] }
+    assert_redirected_to index_path
+    follow_redirect!
+    assert_redirected_to "/app/academy/sessions/#{@list.id}/documents"
+    assert_equal I18n.t("training.documents.added", count: 1), flash[:notice]
   end
 
   # ── ISC-851 — la porte de l'outil et son compte ────────────────────────────
@@ -126,7 +89,7 @@ class TrainingDocumentsWebTest < ActionDispatch::IntegrationTest
 
     get participant_list_path(@list)
     assert_response :success
-    assert_select "a[data-testid=open-documents][href=?]", index_path
+    assert_select "a[data-testid=open-documents][href=?]", "/app/academy/sessions/#{@list.id}/documents"
     assert_select "[data-testid=documents-door-count]", text: "2"
   end
 
@@ -247,18 +210,10 @@ class TrainingDocumentsWebTest < ActionDispatch::IntegrationTest
     assert_equal "trashed", doc.recording.reload.status
     assert doc.recording.trashed_at.present?
 
-    get index_path
-    assert_select "[data-testid=document-name]", false, "un document en corbeille ne se liste plus"
+    assert_not_includes TrainingDocuments.for(@activity).map(&:id), doc.id, "un document en corbeille ne se liste plus"
 
     doc.recording.restore!
-    get index_path
-    assert_select "[data-testid=document-name]", text: "À retirer"
-  end
-
-  test "la confirmation de retrait NOMME le document qui part" do
-    add_document(@activity, name: "Plan d'accès")
-    get index_path
-    assert_select "form[data-turbo-confirm=?]", I18n.t("training.documents.remove_confirm", name: "Plan d'accès")
+    assert_includes TrainingDocuments.for(@activity).map(&:id), doc.id
   end
 
   test "un document d'une AUTRE formation est introuvable depuis cette sous-page" do
@@ -279,7 +234,7 @@ class TrainingDocumentsWebTest < ActionDispatch::IntegrationTest
     assert_empty InterfaceGrant.where(user: @user, hub: @hub, interface: "academio")
 
     get index_path
-    assert_response :success
+    assert_response :redirect
 
     assert_difference -> { TrainingDocument.count }, 1 do
       post index_path, params: { files: [ txt ] }

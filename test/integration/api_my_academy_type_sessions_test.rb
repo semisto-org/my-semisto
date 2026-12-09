@@ -64,7 +64,7 @@ class ApiMyAcademyTypeSessionsTest < ActionDispatch::IntegrationTest
     assert_equal 1, t["etapes"]
     assert_equal({ "catalogue" => "/app/academy/types", "fiche" => "/app/academy/types/#{@type.id}",
                    "workflow" => "/app/academy/types/#{@type.id}/workflow",
-                   "modele_couts" => "/academio/types/#{@type.id}/edit?retour=activite#price-calculator",
+                   "modele_couts" => "/app/academy/types/#{@type.id}/couts",
                    "organiser" => "/app/academy/nouvelle?type=#{@type.id}" }, p["liens"])
     assert_nil p.dig("modele_couts", "prix_cents"), "sans modèle de coûts, pas de prix (v1)"
     assert_equal "/app/academy/types", p["sous_onglets"].find { |o| o["cle"] == "types" }["url"]

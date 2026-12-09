@@ -13,62 +13,67 @@ class AdministratioGovernanceTest < ActionDispatch::IntegrationTest
     Membership.find_by!(user: @user, hub: @hub).update!(role: "admin")
   end
 
-  test "un admin inscrit un mandat, le voit avec ses alertes, puis le clôt" do
+  # v2 : l'écran Gouvernance est en React (`/app/administratif/gouvernance`, lu par
+  # `/api/v1/my/administratif/gouvernance`, vérifié dans api_my_administratif_gouvernance_test.rb).
+  # Les adresses v1 y mènent, avec la structure ; le registre PDF reste un fichier du serveur.
+  test "l'adresse v1 de la gouvernance mène à l'écran React, avec la structure" do
     get administratio_governance_path
-    assert_response :success
-    assert_select "[data-testid=governance-board-empty]"
-    assert_select "[data-testid=governance-ubo][data-status=never]"
+    assert_redirected_to "/app/administratif/gouvernance?structure_id=#{@structure.id}"
 
+    get administratio_governance_path(structure_id: @structure.id)
+    assert_redirected_to "/app/administratif/gouvernance?structure_id=#{@structure.id}"
+  end
+
+  test "inscrire ou corriger un mandat ouvre le tiroir de l'écran React ; un admin seulement" do
     get new_administratio_board_mandate_path(structure_id: @structure.id)
-    assert_response :success
+    assert_redirected_to "/app/administratif/gouvernance?piece=nouveau&structure_id=#{@structure.id}"
+
+    mandate = @hub.board_mandates.create!(structure: @structure, full_name: "Maëlle Trésorière", role: "tresorier", starts_on: 2.months.ago.to_date)
+    get edit_administratio_board_mandate_path(mandate)
+    assert_redirected_to "/app/administratif/gouvernance?piece=#{mandate.id}&structure_id=#{@structure.id}"
+
+    Membership.find_by!(user: @user, hub: @hub).update_column(:role, "member")
+    get new_administratio_board_mandate_path(structure_id: @structure.id)
+    assert_redirected_to "/app/administratif/gouvernance?structure_id=#{@structure.id}"
+    assert_equal I18n.t("flash.tenancy.admins_only"), flash[:alert]
+  end
+
+  test "les formulaires v1 déjà ouverts écrivent encore, et reviennent à l'écran React" do
     post administratio_board_mandates_path, params: { board_mandate: {
       structure_id: @structure.id, full_name: "Maëlle Trésorière", role: "tresorier", starts_on: 2.months.ago.to_date, ends_on: 1.month.from_now.to_date } }
     mandate = @hub.board_mandates.last
-    assert_redirected_to administratio_governance_path(structure_id: @structure.id)
-    follow_redirect!
-    assert_select "[data-testid=board-mandate]", text: /Maëlle Trésorière/
-    assert_select "[data-testid=mandate-alert][data-alert=to_publish]"
-    assert_select "[data-testid=mandate-alert][data-alert=expiring]"
-    assert_select "[data-testid=governance-ubo][data-status=never]"
+    assert_redirected_to "/app/administratif/gouvernance?structure_id=#{@structure.id}"
 
     patch administratio_board_mandate_path(mandate), params: { board_mandate: { ended_on: Date.current } }
-    follow_redirect!
-    assert_select "[data-testid=governance-past-mandates]", text: /Maëlle Trésorière/
+    assert_equal Date.current, mandate.reload.ended_on
+
+    patch administratio_board_mandate_path(mandate), params: { board_mandate: { full_name: "" } }
+    assert_redirected_to "/app/administratif/gouvernance?piece=#{mandate.id}&structure_id=#{@structure.id}"
+    assert_predicate flash[:alert], :present?, "le refus se lit sur l'écran React"
 
     post confirm_ubo_administratio_governance_path(structure_id: @structure.id), params: { confirmed_on: Date.current }
     assert_equal Date.current, @structure.reload.ubo_confirmed_on
-    follow_redirect!
-    assert_select "[data-testid=governance-ubo][data-status=ok]"
+    assert_redirected_to "/app/administratif/gouvernance?structure_id=#{@structure.id}"
 
     delete administratio_board_mandate_path(mandate)
     assert_not BoardMandate.exists?(mandate.id)
   end
 
-  test "un membre non admin lit la gouvernance sans pouvoir l'écrire" do
+  test "un membre non admin n'écrit ni mandat ni confirmation UBO" do
     Membership.find_by!(user: @user, hub: @hub).update_column(:role, "member")
-    get administratio_governance_path
-    assert_response :success
-    assert_select "[data-testid=board-mandate-new]", count: 0
-    assert_select "[data-testid=ubo-confirm-form]", count: 0
     post administratio_board_mandates_path, params: { board_mandate: { full_name: "X", starts_on: Date.current } }
     assert_equal 0, @hub.board_mandates.count
     post confirm_ubo_administratio_governance_path
     assert_nil @structure.reload.ubo_confirmed_on
   end
 
-  test "le registre des membres : domicile manquant, sortie datée, PDF" do
+  test "le registre des membres : domicile saisi sur sa fiche, sortie datée, PDF" do
     enrollment = MemberEnrollment.enroll!(hub: @hub, email: "zoe@example.org", name: "Zoé Effective", membership_type: "effectif")
-    get administratio_governance_path
-    assert_select "[data-testid=register-missing-address]", text: /Zoé Effective/
-    assert_select "[data-testid=register-pdf]", text: "Registre des membres (PDF)"
-
     get edit_registry_administratio_member_path(enrollment)
     assert_response :success
     patch update_registry_administratio_member_path(enrollment),
           params: { member_enrollment: { address: "Rue des Sources 4\n5530 Yvoir", left_on: "", leave_reason: "" } }
     assert_equal "Rue des Sources 4\n5530 Yvoir", enrollment.member.reload.address
-    get administratio_governance_path
-    assert_select "[data-testid=register-missing-address]", count: 0
 
     patch update_registry_administratio_member_path(enrollment), params: { member_enrollment: { left_on: Date.current, leave_reason: "" } }
     assert_response :unprocessable_content

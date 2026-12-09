@@ -3157,6 +3157,8 @@ end
       get "my/academy/types/:id", to: "my_academy_types#show"
       get "my/academy/types/:id/workflow", to: "my_academy_types#workflow"
       get "my/academy/types/:id/sessions", to: "my_academy_types#sessions"
+      # v2 : le modèle de coûts d'un type (le calculateur de `academio/types/:id/edit`).
+      get "my/academy/types/:id/couts", to: "my_academy_types#couts"
       # v2 : l'onglet « Annuaire » de l'Academy (lentille `academio`) :
       # participant·es, formateur·rices, lieux et Réseau Academy.
       get "my/academy/annuaire/participants", to: "my_academy_annuaire#participants"
