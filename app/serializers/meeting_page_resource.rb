@@ -286,7 +286,7 @@ class MeetingPageResource
           # quiconque écrit au projet (aucune garde de rôle, ISC-1064), jamais sur
           # une pause. Le HTML de travail, assaini, préremplit l'éditeur.
           can_note: tient && !item.pause?,
-          note_source: (travail(item.note.body) if tient && !item.pause?)
+          note_source: (travail(item.note&.body) if tient && !item.pause?)
         }
       end
     end
