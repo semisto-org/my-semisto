@@ -90,6 +90,7 @@ import { TachesDeLaPersonne } from "../pages/TachesDeLaPersonne";
 import { Signets } from "../pages/Signets";
 import { Tout, ToutEcran } from "../pages/Tout";
 import { Rapports, RapportAVenir, RapportEnRetard, RapportNonAssignes } from "../pages/rapports/Rapports";
+import { RapportActivitePersonne, RapportTachesPersonne } from "../pages/rapports/RapportsParPersonne";
 import { RapportDebit } from "../pages/rapports/RapportDebit";
 import { RapportTimesheets } from "../pages/rapports/RapportTimesheets";
 import { RapportFrise } from "../pages/rapports/RapportFrise";
@@ -104,6 +105,7 @@ import { Groupes as HubReglagesGroupes } from "../pages/hub/Groupes";
 import { FinancesSettings, GoogleCalendarSettings, LanguageSettings, TaxSettings, WelcomeScreenSettings } from "../pages/hub/SimpleSettings";
 import { NovaSettings } from "../pages/hub/NovaSettings";
 import { NovaUsage } from "../pages/hub/NovaUsage";
+import { Adminland } from "../pages/hub/Adminland";
 import { ApiTokens } from "../pages/hub/ApiTokens";
 import { SettingsHome } from "../pages/hub/SettingsHome";
 import { ReassignWork } from "../pages/hub/ReassignWork";
@@ -141,6 +143,7 @@ import { MesTaches } from "../pages/MesTaches";
 import { BrouillonPartage } from "../pages/BrouillonPartage";
 import { MesBrouillons } from "../pages/MesBrouillons";
 import { PourToi } from "../pages/PourToi";
+import { HistoriqueNotifications } from "../pages/HistoriqueNotifications";
 import { NouveauProjet } from "../pages/NouveauProjet";
 import { Projets } from "../pages/Projets";
 import { PersonnesDuProjet } from "../pages/projet/PersonnesDuProjet";
@@ -293,6 +296,7 @@ export const routes = [
       { path: "projets/:id/activite/fil", element: <ActiviteDuProjet /> },
       { path: "projets/:id/reporting", element: <ReportingDuProjet /> },
       { path: "notifications", element: <PourToi /> },
+      { path: "notifications/historique", element: <HistoriqueNotifications /> },
       { path: "my/timesheets", element: <MesHeures /> },
       { path: "timesheets/:id/edit", element: <ModifierTimesheet /> },
       { path: "activity", element: <Essentiel /> },
@@ -306,6 +310,8 @@ export const routes = [
       { path: "rapports/a-venir", element: <RapportAVenir /> },
       { path: "rapports/retards", element: <RapportEnRetard /> },
       { path: "rapports/non-assignes", element: <RapportNonAssignes /> },
+      { path: "rapports/taches", element: <RapportTachesPersonne /> },
+      { path: "rapports/activite", element: <RapportActivitePersonne /> },
       { path: "rapports/debit", element: <RapportDebit /> },
       { path: "rapports/timesheets", element: <RapportTimesheets /> },
       { path: "rapports/frise", element: <RapportFrise /> },
@@ -494,6 +500,7 @@ export const routes = [
       { path: "hub/settings/google-calendar", element: <GoogleCalendarSettings /> },
       { path: "hub/settings/nova", element: <NovaSettings /> },
       { path: "hub/settings/nova-usage", element: <NovaUsage /> },
+      { path: "hub/settings/adminland", element: <Adminland /> },
       { path: "hub/settings/api-tokens", element: <ApiTokens /> },
       { path: "hub/settings/reassign", element: <ReassignWork /> },
       { path: "hub/reglages/exports", element: <HubExports /> },

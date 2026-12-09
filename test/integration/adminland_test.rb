@@ -5,8 +5,10 @@ class AdminlandTest < ActionDispatch::IntegrationTest
     sign_in_as users(:one) # admin of Wallonie
     post switch_hub_path(hubs(:wallonie))
 
+    # Le tableau de bord est en React : l'adresse v1 y mène (ses chiffres et ses
+    # droits sont prouvés par `api_my_hub_settings_test`).
     get adminland_root_path
-    assert_response :success
+    assert_redirected_to "/app/hub/settings/adminland"
     # Le CRM (contacts) a migré vers Contacto — plus de création de contact ici
     # (couverture : contacto_contacts_test). Décision Michael 2026-07-03.
   end
@@ -48,12 +50,14 @@ class AdminlandTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "a non-admin member is redirected away from Adminland" do
+  # Le refus d'un simple membre vit à l'API du tableau de bord (403), que l'écran
+  # React lit : `api_my_hub_settings_test` (« adminland : un membre non admin »).
+  test "a non-admin member gets a 403 from the Adminland dashboard API" do
     sign_in_as users(:two) # member of Wallonie
     post switch_hub_path(hubs(:wallonie))
 
-    get adminland_root_path
-    assert_redirected_to root_path
+    get "/api/v1/my/hub/settings/adminland"
+    assert_response :forbidden
   end
 
   # ISC-371 — l'émission a quitté cette page pour le compte personnel : ce qui
@@ -119,16 +123,16 @@ class AdminlandTest < ActionDispatch::IntegrationTest
     assert_nil hubs(:wallonie).memberships.find_by(user: users(:two))
   end
 
-  # 1132 — section « Administrateurs » dédiée sur le dashboard Adminland.
-  test "le dashboard Adminland affiche une section Administrateurs avec les admins" do
+  # 1132 : section « Administrateurs » dédiée sur le dashboard Adminland (React :
+  # l'API rend la liste, l'écran l'affiche).
+  test "le dashboard Adminland liste les administrateurs du hub" do
     sign_in_as users(:one) # admin de Wallonie
     post switch_hub_path(hubs(:wallonie))
 
-    get adminland_root_path
+    get "/api/v1/my/hub/settings/adminland"
     assert_response :success
-    assert_select "[data-testid=adminland-admins]", 1
-    # users(:one) est admin → présent dans la section ; au moins une pastille admin.
-    assert_select "[data-testid=adminland-admin]", { minimum: 1 }
-    assert_match users(:one).display_name, response.body
+    admins = JSON.parse(response.body).dig("hub_adminland", "admins")
+    assert_includes admins.map { |a| a["id"] }, users(:one).id
+    assert_includes admins.map { |a| a["display_name"] }, users(:one).display_name
   end
 end

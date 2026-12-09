@@ -1330,7 +1330,10 @@ end
   resources :subscriptions, only: [ :create, :destroy ]
   resources :public_links, only: [ :create, :update ] # ISC-16/156 — Get a public link (spine)
   resources :push_subscriptions, only: [ :create ]
-  resources :notifications, only: [ :index, :update ] do
+  # L'historique est en React (`/app/notifications/historique`, API
+  # `/api/v1/my/notifications/history`) ; l'adresse redirige, le nom de route reste.
+  get "notifications", to: redirect("/app/notifications/historique"), as: :notifications
+  resources :notifications, only: [ :update ] do
     collection { post :read_all }
     # Vitesse (2026-10-19) — le CORPS du panneau des notifications, chargé à
     # l'ouverture par un frame paresseux au lieu d'être rendu, caché, sur
@@ -1376,9 +1379,15 @@ end
   get "reports/upcoming", to: "reports#upcoming", as: :upcoming_report
   get "reports/overdue", to: "reports#overdue", as: :overdue_report
   get "reports/unassigned", to: "reports#unassigned", as: :unassigned_report
-  get "reports/assignments", to: "reports#person_assignments", as: :person_assignments_report
-  get "reports/activity", to: "reports#person_activity", as: :person_activity_report
-  get "reports/activity/page", to: "reports#person_activity_page", as: :person_activity_report_page # #802
+  # Les deux rapports « par personne » sont en React (`/app/rapports/taches` et
+  # `/app/rapports/activite`) ; les adresses redirigent avec leur `person_id` (et la
+  # période), les noms de route restent (la fiche d'une personne s'en sert).
+  get "reports/assignments", as: :person_assignments_report,
+                             to: redirect { |_p, req| [ "/app/rapports/taches", req.params.slice("person_id").to_query.presence ].compact.join("?") }
+  get "reports/activity", as: :person_activity_report,
+                          to: redirect { |_p, req| [ "/app/rapports/activite", req.params.slice("person_id", "days").to_query.presence ].compact.join("?") }
+  get "reports/activity/page", as: :person_activity_report_page, # #802
+                               to: redirect { |_p, req| [ "/app/rapports/activite", req.params.slice("person_id", "days").to_query.presence ].compact.join("?") }
   get "reports/throughput", to: "reports#throughput", as: :throughput_report
   # v2 : la Frise et le rapport Finances vivent en React ; leurs anciennes adresses
   # (favoris, liens d'e-mail) y mènent, avec leurs filtres.
@@ -1610,7 +1619,10 @@ end
   # de droit multi-hubs fera l'objet d'une décision séparée (#875 ne l'invente
   # pas).
   namespace :adminland do
-    get "/", to: "dashboard#index", as: :root
+    # Le tableau de bord est en React (`/app/hub/settings/adminland`, API
+    # `/api/v1/my/hub/settings/adminland`, admins du hub) ; l'adresse redirige, le
+    # nom de route reste (le fil d'Ariane des écrans v1 qui restent s'en sert).
+    get "/", to: redirect("/app/hub/settings/adminland"), as: :root
 
     # ISC-105→116: la conso de tokens de Nova est en React
     # (`/app/hub/settings/nova-usage`) ; l'adresse d'Adminland redirige, avec sa
@@ -2948,6 +2960,8 @@ end
       patch "my/boosts/notifications", to: "my_boosts#notifications"
       # v2 : « Pour toi », les notifications tous hubs.
       get "my/notifications", to: "my_notifications#index"
+      # v2 : l'historique des notifications du hub (v1 `/notifications`).
+      get "my/notifications/history", to: "my_notifications#history"
       # v2 : la recherche, tous hubs (même portée que l'écran v1, hub par hub).
       get "my/search", to: "my_search#index"
       # v2 : l'écran « Marketplace », tous mes hubs d'adhésion (annonces et « Proposé par Semisto »).
@@ -3128,6 +3142,8 @@ end
       get "my/hub/settings/simple", to: "my_hub_settings#simple"
       get "my/hub/settings/nova", to: "my_hub_settings#nova"
       get "my/hub/settings/nova_usage", to: "my_hub_settings#nova_usage"
+      # v2 : le tableau de bord Adminland (v1 `/adminland`), admins du hub.
+      get "my/hub/settings/adminland", to: "my_hub_settings#adminland"
       get "my/hub/settings/api_tokens", to: "my_hub_settings#api_tokens"
       delete "my/hub/settings/api_tokens/:id", to: "my_hub_settings#revoke_api_token", constraints: { id: /\d+/ }
       get "my/hub/settings/reassign", to: "my_hub_settings#reassign"
@@ -3378,6 +3394,7 @@ end
         get :overdue
         get :unassigned
         get :assignments
+        get :people
         get :throughput
         get :lineup
         get :finance

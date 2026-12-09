@@ -245,4 +245,37 @@ class ApiMyHubSettingsTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     assert_nil jeton.reload.revoked_at
   end
+
+  # --- Adminland (v1 `/adminland`, tableau de bord) ----------------------------
+
+  test "adminland : les chiffres du hub, ses administrateurs par nom, le hub courant seulement" do
+    Membership.find_or_create_by!(user: @membre, hub: @hub) { |m| m.role = "member" }
+    Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @admin)
+    Project.create!(hub: @autre_hub, name: "Projet catalan", kind: "circle", creator: @admin)
+
+    get "#{BASE}/adminland"
+    assert_response :success
+    a = corps["hub_adminland"]
+    assert_equal @hub.id, a["hub"]["id"]
+    assert_equal @hub.memberships.count, a["members_count"]
+    assert_equal @hub.projects.count, a["projects_count"], "les projets d'un autre hub ne comptent pas"
+    assert_includes a["admins"].map { |x| x["id"] }, @admin.id
+    assert_not_includes a["admins"].map { |x| x["id"] }, @membre.id
+    assert_equal a["admins"].map { |x| x["display_name"] }.sort, a["admins"].map { |x| x["display_name"] }
+    assert_equal @admin.superadmin?, a["superadmin"]
+    assert a["navigation"].is_a?(Array)
+  end
+
+  test "adminland : un membre non admin, 403" do
+    sign_in_as @membre
+    post switch_hub_path(@hub)
+    get "#{BASE}/adminland"
+    assert_response :forbidden
+  end
+
+  test "adminland : sans session, 401" do
+    delete session_path
+    get "#{BASE}/adminland"
+    assert_response :unauthorized
+  end
 end

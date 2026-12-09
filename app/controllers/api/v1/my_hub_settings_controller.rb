@@ -43,6 +43,19 @@ module Api
         render json: { hub_nova_usage: frame.merge(report.as_json) }
       end
 
+      # Adminland (v1 `adminland/dashboard#index`) : les chiffres du hub courant,
+      # ses administrateurs, et si la personne est superadmin (la porte vers le
+      # réseau des hubs). Admins du hub, comme `require_admin` de la v1.
+      def adminland
+        admins = current_hub.memberships.where(role: "admin").includes(:user).map(&:user).sort_by(&:display_name)
+        render json: { hub_adminland: frame.merge(
+          members_count: current_hub.memberships.count,
+          projects_count: current_hub.projects.count,
+          admins: admins.map { |u| { id: u.id, display_name: u.display_name } },
+          superadmin: Current.user.superadmin?
+        ) }
+      end
+
       def api_tokens
         render json: { hub_api_tokens: frame.merge(view.api_tokens) }
       end

@@ -123,17 +123,17 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
 
   test "en peau de simple membre, le superadmin perd AUSSI les écrans réservés aux admins du hub" do
     sign_in_superadmin
-    # Avant : le superadmin est admin de Wallonie, Adminland lui est ouverte.
-    get adminland_root_path
+    # Avant : le superadmin est admin de Wallonie, Adminland lui est ouverte
+    # (le tableau de bord est en React : sa lecture est l'API des réglages).
+    get "/api/v1/my/hub/settings/adminland"
     assert_response :success
 
     start_impersonation
 
-    # Après : la garde d'Adminland (`require_admin`) s'applique à la CIBLE, qui
+    # Après : la garde d'Adminland (`require_api_admin!`) s'applique à la CIBLE, qui
     # n'est qu'un simple membre. Aucun pouvoir ne transite par l'impersonation.
-    get adminland_root_path
-    assert_redirected_to root_path
-    assert_equal I18n.t("flash.tenancy.admins_only"), flash[:alert]
+    get "/api/v1/my/hub/settings/adminland"
+    assert_response :forbidden
   end
 
   test "le bandeau d'un simple membre impersoné est joignable depuis TOUTE page" do

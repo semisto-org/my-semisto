@@ -44,3 +44,52 @@ export function useMarquerLu() {
       Promise.all([client.invalidateQueries({ queryKey: base }), client.invalidateQueries({ queryKey: homeQueryKey })]),
   });
 }
+
+// L'historique du hub courant (v1 `notifications#index`) : `nouveautes` (non
+// lues) et `precedentes` (lues), 100 lignes au plus chacune, une par
+// notification. `groupe` est la clé du projet (« none » sans projet), celle que
+// « Tout marquer lu » d'un groupe renvoie au serveur.
+export type LigneHistorique = LigneNotif & { id: number; lue: boolean; groupe: string; arretable: boolean };
+export type HistoriqueNotifications = { hub: { id: number; name: string }; nouveautes: LigneHistorique[]; precedentes: LigneHistorique[] };
+
+const HISTORIQUE = ["my-notifications-history"] as const;
+
+export function useHistoriqueNotifications() {
+  return useQuery<HistoriqueNotifications>({
+    queryKey: HISTORIQUE,
+    queryFn: ({ signal }) => api<{ notifications_history: HistoriqueNotifications }>("/my/notifications/history", { signal }).then((r) => r.notifications_history),
+  });
+}
+
+export type GesteHistorique =
+  | { geste: "lue"; id: number }
+  | { geste: "non_lue"; id: number }
+  | { geste: "tout"; groupe?: string }
+  | { geste: "arreter"; recording_id: number };
+
+// Les gestes de la v1 : marquer lue / non lue, « Tout marquer lu » (du hub, ou d'un
+// projet), « Arrêter les notifications » d'un fil. Les mêmes routes que l'API
+// des jetons (`/notifications/:id/read`, `/read_all`, `/recordings/:id/subscription`).
+export function useGesteHistorique() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (g: GesteHistorique) => {
+      switch (g.geste) {
+        case "lue":
+          return api(`/notifications/${g.id}/read`, { method: "POST", body: {} });
+        case "non_lue":
+          return api(`/notifications/${g.id}/read`, { method: "POST", body: { read: "0" } });
+        case "tout":
+          return api("/notifications/read_all", { method: "POST", body: g.groupe ? { group: g.groupe } : {} });
+        case "arreter":
+          return api(`/recordings/${g.recording_id}/subscription`, { method: "DELETE" });
+      }
+    },
+    onSettled: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: HISTORIQUE }),
+        client.invalidateQueries({ queryKey: base }),
+        client.invalidateQueries({ queryKey: homeQueryKey }),
+      ]),
+  });
+}
