@@ -15,12 +15,8 @@ class Administratio::ProductsController < Administratio::BaseController
   before_action :set_product, only: %i[edit update destroy champ]
 
   def index
-    scope = current_hub.shop_products.ordered
-    @count = scope.count
-    @products = scope.to_a
-    @stock_total = @products.sum(&:stock_quantity)
-    @value_total = @products.sum { |p| p.price_cents.to_i * [ p.stock_quantity.to_i, 0 ].max }
-    @piece = current_hub.shop_products.find_by(id: params[:piece]) if params[:piece].present?
+    # La liste est en React (`/app/administratif/produits`) ; le produit ouvert est un produit du hub.
+    redirige_vers_react(piece: current_hub.shop_products.find_by(id: params[:piece])&.id)
   end
 
   def new

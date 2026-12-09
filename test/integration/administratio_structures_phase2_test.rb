@@ -16,17 +16,15 @@ class AdministratioStructuresPhase2Test < ActionDispatch::IntegrationTest
   # ── Sélecteurs visibles seulement si le hub tient plusieurs structures ───
   test "le sélecteur de structure n'apparaît pas dans un hub mono-structure" do
     @yggdrasil.destroy! # il ne reste que la structure par défaut
-    [ administratio_general_assemblies_path, administratio_members_path,
-      administratio_caisse_path ].each do |path|
+    [ administratio_members_path, administratio_caisse_path ].each do |path|
       get path
       assert_response :success
       assert_select "details[data-testid=administratio-structure]", false, "pas de sélecteur attendu sur #{path}"
     end
   end
 
-  test "le sélecteur de structure apparaît sur les trois écrans quand il y a plusieurs structures" do
-    [ administratio_general_assemblies_path, administratio_members_path,
-      administratio_caisse_path ].each do |path|
+  test "le sélecteur de structure apparaît sur les écrans servis quand il y a plusieurs structures" do
+    [ administratio_members_path, administratio_caisse_path ].each do |path|
       get path
       assert_response :success
       assert_select "details[data-testid=administratio-structure]", true, "sélecteur attendu sur #{path}"
@@ -34,21 +32,6 @@ class AdministratioStructuresPhase2Test < ActionDispatch::IntegrationTest
   end
 
   # ── AG ───────────────────────────────────────────────────────────────────
-  test "la liste des AG filtre par structure et badge celles qui ne sont pas la structure par défaut" do
-    @hub.general_assemblies.create!(held_on: Date.current + 10.days, title: "AG Semisto", structure: @default)
-    @hub.general_assemblies.create!(held_on: Date.current + 20.days, title: "AG Yggdrasil", structure: @yggdrasil)
-
-    get administratio_general_assemblies_path
-    assert_match "AG Semisto", response.body
-    assert_match "AG Yggdrasil", response.body
-    assert_select "[data-testid=structure-badge]", text: @yggdrasil.name # badge sur la non-défaut…
-    assert_select "[data-testid=structure-badge]", { count: 1 }          # …et seulement elle
-
-    get administratio_general_assemblies_path(structure_id: @yggdrasil.id)
-    assert_match "AG Yggdrasil", response.body
-    assert_no_match(/AG Semisto/, response.body)
-  end
-
   test "créer une AG dans une structure choisie" do
     assert_difference -> { @hub.general_assemblies.count }, 1 do
       post administratio_general_assemblies_path, params: {

@@ -1,6 +1,7 @@
 require "application_system_test_case"
 
-# Comptoir (8.3b) — rendu + captures PR (produits + saisie de vente), desktop + mobile.
+# Comptoir (8.3b), rendu + captures PR (saisie de vente), desktop + mobile. Les listes de
+# produits et de ventes sont en React (règles prouvées dans `api_my_administratif_comptoir_test.rb`).
 class AdministratioComptoirTest < ApplicationSystemTestCase
   setup do
     @user = users(:one)
@@ -13,15 +14,6 @@ class AdministratioComptoirTest < ApplicationSystemTestCase
       items_attributes: [ { shop_product_id: @hub.shop_products.first.id, quantity: 2 } ])
   end
 
-  test "la liste des produits rend le tableau (capture)" do
-    sign_in_as @user
-    visit administratio_products_path
-    assert_selector "[data-testid=products-table]"
-    assert_selector "[data-testid=administratio-tab-products][aria-current=page]"
-    assert_text "Pommier"
-    screenshot_responsive("administratio-comptoir-produits")
-  end
-
   test "la saisie de vente rapide calcule le total live (capture)" do
     sign_in_as @user
     visit new_administratio_sale_path
@@ -29,13 +21,5 @@ class AdministratioComptoirTest < ApplicationSystemTestCase
     fill_in "sale[items_attributes][0][quantity]", with: "3"
     assert_selector "[data-testid=sale-total]", text: "€"
     screenshot_responsive("administratio-comptoir-vente")
-  end
-
-  test "la liste des ventes rend le total encaissé" do
-    sign_in_as @user
-    visit administratio_sales_path
-    assert_selector "[data-testid=sales-table]"
-    assert_selector "[data-testid=administratio-tab-sales][aria-current=page]"
-    assert_text "Marché de Yvoir"
   end
 end

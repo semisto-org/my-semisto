@@ -17,11 +17,9 @@ class Administratio::SalesController < Administratio::BaseController
   before_action :set_contacts, only: %i[new create edit update]
 
   def index
-    ventes = par_exercice(current_hub.shop_sales, :sold_at) # 2026-10-22 — l'exercice de la barre
-    @sales = ventes.recent.includes(:items, :contact)
-    @count = ventes.count
-    @total_cents = ventes.sum(:total_cents)
-    @piece = current_hub.shop_sales.find_by(id: params[:piece]) if params[:piece].present?
+    # La liste est en React (`/app/administratif/ventes`) : l'exercice est retenu par la
+    # session (concern `Exercice`), la vente ouverte est une vente du hub.
+    redirige_vers_react(piece: current_hub.shop_sales.find_by(id: params[:piece])&.id)
   end
 
   # La date, le moyen de paiement ou la note, depuis sa cellule. Mêmes règles que
@@ -48,7 +46,10 @@ class Administratio::SalesController < Administratio::BaseController
     render turbo_stream: flux, status: (erreur ? :unprocessable_entity : :ok)
   end
 
+  # La fiche d'une vente est le tiroir React (`/app/administratif/ventes?piece=`) ; le
+  # panneau (Turbo Frame) reste servi.
   def show
+    return redirige_vers_react(id: @sale.id) unless turbo_frame_request?
     load_revenues
   end
 

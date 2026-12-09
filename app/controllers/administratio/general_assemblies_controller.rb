@@ -8,13 +8,10 @@ class Administratio::GeneralAssembliesController < Administratio::BaseController
   before_action :set_structure_filter, only: %i[new create edit update]
 
   def index
-    # #405 — chaque structure tient sa propre AG : filtre optionnel, et la liste
-    # porte le badge de la structure dès que le hub en compte plusieurs.
+    # La liste est en React (`/app/administratif/assemblees`) : chaque structure tient sa
+    # propre AG, le filtre est celui du hub (une structure d'ailleurs ne s'emporte pas).
     set_structure_filter
-    @next_assembly = GeneralAssembly.next_for(current_hub, structure: @filter_structure)
-    scope = current_hub.general_assemblies.reverse_chronological
-    scope = scope.where(structure_id: @filter_structure.id) if @filter_structure
-    @assemblies = scope.where.not(id: @next_assembly&.id).includes(:structure).with_attached_documents
+    redirige_vers_react(structure_id: @filter_structure&.id)
   end
 
   def new

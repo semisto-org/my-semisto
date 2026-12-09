@@ -10,7 +10,9 @@ class Administratio::MembershipFeeRatesController < Administratio::BaseControlle
   before_action :require_hub_admin!, only: %i[new create destroy]
 
   def index
-    @rates = current_hub.membership_fee_rates.includes(:structure).order(valid_from: :desc, membership_type: :asc)
+    # Le barème est en React (`/app/administratif/membres/bareme`) : lisible par la
+    # lentille, ses gestes (ajouter, retirer) sont ceux de l'API.
+    redirige_vers_react
   end
 
   def new

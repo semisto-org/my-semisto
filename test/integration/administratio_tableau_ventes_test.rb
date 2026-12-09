@@ -21,14 +21,9 @@ class AdministratioTableauVentesTest < ActionDispatch::IntegrationTest
                             items_attributes: [ { shop_product_id: @product.id, quantity: qty } ])
   end
 
-  test "toutes les ventes, total en pied, colonnes retenues pour la personne" do
-    30.times { vente }
-    get administratio_sales_path
-    assert_select "[data-testid=sale-row]", 30
-    assert_select "[data-testid=pagination]", 0
-    assert_select "[data-testid=sales-footer-total]", text: "1 200,00 €"
-    assert_select "[data-testid=sales-footer-label]", text: /30 ventes/
-
+  # La liste (toutes les ventes, total en pied) est en React : ses règles sont prouvées dans
+  # `api_my_administratif_comptoir_test.rb`. Ici, le choix des colonnes, partagé par les deux écrans.
+  test "les colonnes d'un tableau se retiennent par personne" do
     patch administratio_table_columns_path("sales"), params: { order: %w[total date articles], hidden: %w[articles buyer] }, as: :json
     assert_response :no_content
     assert_equal %w[buyer], @user.reload.view_preference("administratio:columns:sales")["hidden"]
@@ -70,13 +65,11 @@ class AdministratioTableauVentesTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
   end
 
-  test "exercice clôturé : la vente est figée dans le tableau et refusée d'ici" do
+  test "exercice clôturé : la correction en ligne est refusée" do
     sale = vente(sold_at: Date.new(2025, 6, 1))
     year = @hub.fiscal_years.create!(structure: structures(:semisto_asbl), starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31))
     year.update_columns(status: "closed")
     skip "la vente ne relève pas de la structure clôturée" unless sale.reload.fiscal_locked?
-    get administratio_sales_path(exercice: 2025)
-    assert_select "[data-testid=sale-cell-payment_method][title]"
     patch champ_administratio_sale_path(sale), params: { field: "payment_method", value: "cash" }, headers: STREAM
     assert_response :unprocessable_entity
     assert_equal "bank_card", sale.reload.payment_method

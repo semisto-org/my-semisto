@@ -78,7 +78,7 @@ class AdministratioExerciceTest < ActionDispatch::IntegrationTest
   end
 
   test "un écran sans date le dit" do
-    get administratio_products_path
+    get administratio_members_path
     assert_select "[data-testid=administratio-exercice]", text: /Non filtré ici/
   end
 

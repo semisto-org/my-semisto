@@ -1,6 +1,6 @@
 require "test_helper"
 
-# Epic #355 (P2) — barème des cotisations : liste, ajout d'une période (montant en
+# Epic #355 (P2), barème des cotisations : ajout d'une période (montant en
 # euros → cents), garde de suppression (période commencée = intouchable), isolation hub.
 class AdministratioMembershipFeeRatesTest < ActionDispatch::IntegrationTest
   setup do
@@ -9,14 +9,6 @@ class AdministratioMembershipFeeRatesTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     post switch_hub_path(@hub)
     InterfaceGrant.create!(user: @user, interface: "administratio", hub: @hub)
-  end
-
-  test "la liste rend les périodes tarifaires du hub" do
-    @hub.membership_fee_rates.create!(membership_type: "adherent", amount_cents: 2000, valid_from: Date.new(2026, 1, 1))
-    get administratio_membership_fee_rates_path
-    assert_response :success
-    assert_select "h1", text: I18n.t("administratio.membership_fee_rates.title")
-    assert_select "[data-testid=rate-row]", count: @hub.membership_fee_rates.count
   end
 
   test "ajouter une période future convertit les euros en cents" do

@@ -15,23 +15,12 @@ class Administratio::PeppolInvoicesController < Administratio::BaseController
 
   before_action :set_invoice, only: %i[convert attach ignore restore]
 
+  # La boîte est en React (`/app/administratif/peppol`) : mêmes vues, mêmes gestes. La
+  # facture ouverte est une facture à traiter DU HUB ; une autre ne s'emporte pas.
   def index
-    @vue = params[:vue].presence_in(VUES) || "a_traiter"
-    invoices = current_hub.billit_invoices.cost
-    @count_pending = invoices.pending.count
-    @count_processed = invoices.processed.count
-
-    if @vue == "traitees"
-      @rows = paginate(invoices.processed.order(processed_at: :desc, id: :desc).includes(:expense, :processed_by))
-    else
-      @file = invoices.pending.recent.with_attached_document.to_a
-      @selected = @file.detect { |i| i.id.to_s == params[:facture].to_s } || @file.first
-      if @selected
-        @propositions = @selected.propositions
-        @query = params[:q].to_s.strip.presence
-        @resultats = @selected.search_candidates(@query)
-      end
-    end
+    vue = params[:vue].presence_in(VUES)
+    facture = current_hub.billit_invoices.cost.pending.find_by(id: params[:facture])&.id unless vue == "traitees"
+    redirige_vers_react(vue: (vue if vue == "traitees"), facture: facture)
   end
 
   # « Récupérer les factures Peppol » — relève la boîte Recommand maintenant
