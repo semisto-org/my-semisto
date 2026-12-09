@@ -109,7 +109,11 @@ class MeetingPageResource
         # réunion derrière nous. La modale se prégarnit de ce bloc ; l'envoi
         # passe par `POST` (premier pointage) ou `PATCH` (correction) sur
         # `/recordings/:id/timesheets`.
-        group_timesheet: (feuilles_du_groupe(recording, entry, viewer) if ecrit)
+        group_timesheet: (feuilles_du_groupe(recording, entry, viewer) if ecrit),
+        # « Heures pointées » (v1 `timesheets/_section` et, après la réunion,
+        # `_participants_stream`, ISC-1457→1459) : en LECTURE, pour tout lecteur
+        # de la fiche, comme à l'écran.
+        timesheets: heures_pointees(entry, viewer)
         # Le fil hérité de la spine (v1 `shared/comment_thread`), ouvert même sur
         # une réunion annulée (c'est là qu'on discute du report), fermé à qui ne
         # fait que lire le projet et sur un fil clos ; les boosts et les abonnés.
@@ -184,6 +188,72 @@ class MeetingPageResource
             beyond_package: ligne ? ligne.beyond_package? : false
           }
         end
+      }
+    end
+
+    # Deux ensembles, JAMAIS mélangés : les lignes RATTACHÉES (un fait, le seul
+    # ensemble que le total additionne) et les PRÉSUMÉES (même projet, même
+    # jour, rattachées à rien : une hypothèse). Réunion TERMINÉE : les
+    # rattachées vivent sur la ligne de chaque personne (`people`), la section
+    # ne garde que les présumées. Les lignes viennent de `Recording.visible_to`
+    # du projet déjà ouvert : rien ne sort de ce projet. Même règle de rendu que
+    # la v1 : la section se tait sur un événement à venir qui ne porte rien.
+    def heures_pointees(entry, viewer)
+      apres = entry.meeting_ended?
+      rattachees = entry.timesheets_rattaches.to_a
+      presumees = entry.timesheets_presumes.to_a
+      visible = apres ? presumees.any? : (rattachees.any? || presumees.any? || entry.meeting_past?)
+      return nil unless visible || (apres && rattachees.any?)
+
+      {
+        section: visible,
+        linked_in_participants: apres,
+        linked: (apres ? [] : rattachees.map { |t| ligne_d_heures(t, viewer, entry) }),
+        presumed: presumees.map { |t| ligne_d_heures(t, viewer, entry) },
+        count: rattachees.size,
+        hours_label: HELPERS.hours_label(rattachees.sum(&:hours)),
+        total_label: (I18n.t("event_timesheets.compte", count: rattachees.size, hours: HELPERS.hours_label(rattachees.sum(&:hours))) if rattachees.any?),
+        presumed_hint: (I18n.t("event_timesheets.presumees_aide", count: presumees.size) if presumees.any?),
+        delete_hint: I18n.t("event_timesheets.suppression_aide"),
+        people: (apres ? personnes_et_heures(entry, rattachees, viewer) : [])
+      }
+    end
+
+    # La ligne de chaque personne après la réunion (v1 `_participants_stream`) :
+    # invités, puis ceux « aussi là » (vus pendant, ou qui ont pointé sans être
+    # de la liste).
+    def personnes_et_heures(entry, rattachees, viewer)
+      par_personne = rattachees.group_by(&:user_id)
+      invites = (entry.organizers.to_a + entry.participants.to_a).uniq
+      vus = entry.attended_users.pluck(:id)
+      aussi_la = User.where(id: (vus + par_personne.keys).uniq - invites.map(&:id)).par_nom.to_a
+      (invites.map { |u| [ u, true ] } + aussi_la.map { |u| [ u, false ] }).map do |u, invite|
+        {
+          user_id: u.id,
+          name: u.display_name,
+          invited: invite,
+          attended: vus.include?(u.id),
+          timesheets: (par_personne[u.id] || []).map { |t| ligne_d_heures(t, viewer, entry) }
+        }
+      end
+    end
+
+    def ligne_d_heures(sheet, viewer, entry)
+      {
+        id: sheet.recording.id,
+        user_id: sheet.user_id,
+        who: sheet.user.display_name,
+        date_label: I18n.l(sheet.worked_on, format: :long_day),
+        worked_on: sheet.worked_on.iso8601,
+        on_event_day: sheet.worked_on == entry.starts_at.to_date,
+        note: sheet.description.presence,
+        hours: sheet.hours.to_f,
+        hours_label: HELPERS.hours_label(sheet.hours),
+        nature: sheet.billable? ? (sheet.beyond_package? ? "beyond_package" : "billable") : "volunteer",
+        nature_label: sheet.billable? ? (sheet.beyond_package? ? I18n.t("ui.facturable_hors_forfait") : I18n.t("ui.facturable")) : I18n.t("ui.benevole"),
+        kilometers: sheet.kilometers.to_i,
+        kilometers_label: (I18n.t("ui.n_kilometres", count: sheet.kilometers) if sheet.kilometers.to_i.positive?),
+        mine: sheet.user_id == viewer.id
       }
     end
 
