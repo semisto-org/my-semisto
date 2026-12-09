@@ -565,6 +565,7 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     # de son avis est refusée (403 `read_only_project`) avant même la règle qu'on mesure ici.
     a.update!(access: "all_access")
     passee = add_session(a, "Les outils", Time.zone.local(2026, 11, 1, 9)).recordable
+    add_session(a, "Récolter", Time.zone.local(2026, 11, 20, 10)) # la fiche ne liste les sessions qu'à partir de deux
     autre_user = users(:two)
     enroll(a, member: autre_user.member)
 
@@ -575,6 +576,6 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     f = fiche(a)
     assert_not_includes response.body, "SECRET-DE-B"
-    assert_equal [ { "state" => "open" } ], f["sessions"].map { _1["feedback"] }, "mon avis reste à donner : celui de B n'est pas le mien"
+    assert_equal [ { "state" => "open" }, nil ], f["sessions"].map { _1["feedback"] }, "mon avis reste à donner : celui de B n'est pas le mien"
   end
 end
