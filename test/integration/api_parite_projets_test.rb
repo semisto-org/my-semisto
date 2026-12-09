@@ -103,12 +103,16 @@ class ApiPariteProjetsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "PATCH /projects/{id} écrit access et les dates, et trace le renommage" do
-    patch "/api/v1/projects/#{@projet.id}", params: { name: "Pépinière du Sud", access: "all_access",
+  test "PATCH /projects/{id} écrit les dates et trace le renommage ; access est un geste de l'écran" do
+    patch "/api/v1/projects/#{@projet.id}", params: { access: "all_access" }, headers: @auth
+    assert_response :forbidden
+    assert_equal "screen_only", code
+    assert_not_equal "all_access", @projet.reload.access
+
+    patch "/api/v1/projects/#{@projet.id}", params: { name: "Pépinière du Sud",
                                                       starts_on: "2026-11-01", ends_on: "" }, headers: @auth
     assert_response :success
     @projet.reload
-    assert_equal "all_access", @projet.access
     assert_equal Date.new(2026, 11, 1), @projet.starts_on
     assert_nil @projet.ends_on
     assert Event.exists?(bucket: @projet, action: "project_renamed"), "le renommage laisse sa trace"

@@ -25,6 +25,10 @@ module Api
       # Annuler, rétablir et pousser vers Google préviennent des gens : jamais
       # au nom d'un membre qu'on regarde en prise d'identité.
       before_action :refuse_impersonation!, only: %i[cancel uncancel google_sync]
+      # Une pièce jointe de notes qui n'est pas celle de la personne : refus nommé.
+      rescue_from ApiDirectUpload::Refused do |e|
+        render_error(e.code, :unprocessable_content, field: "notes")
+      end
 
       BUILDERS = {
         "MessageBoard" => ->(_p) { MessageBoard.new },
@@ -55,7 +59,7 @@ module Api
         "Vault" => ->(_p) { Vault.new },
         "Document" => ->(_p) { Document.new },
         "Upload" => ->(p) { Upload.new(caption: p[:caption]) },
-        "CloudLink" => ->(p) { CloudLink.new(url: p[:url], service: p[:service], notes: p[:notes]) },
+        "CloudLink" => ->(p) { CloudLink.new(url: p[:url], service: p[:service], notes: p[:notes].nil? ? nil : CorpsRicheAvecPieces.resoudre(p[:notes].to_s, user: Current.user, hub: Current.hub)) },
         "Schedule" => ->(_p) { Schedule.new },
         # ISC-1261 (#1255) — `meeting_mode` s'écrit dès la création. La clé
         # ABSENTE laisse le défaut de la colonne (`true`) : un import ou un

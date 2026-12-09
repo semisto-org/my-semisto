@@ -1,8 +1,17 @@
 import { useQueryClient, type QueryKey } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ApiError } from "../../api/client";
 import { envoyerFichier } from "../../api/envoiDirect";
-import { useCommenterRecording, useSuivreRecording, type CommentaireDuRecording, type FilDuRecording, type LecteursDuRecording } from "../../api/recordingThread";
+import {
+  useBoosterRecording,
+  useClorreCommentaires,
+  useCommenterRecording,
+  useRetirerBoost,
+  useSuivreRecording,
+  type CommentaireDuRecording,
+  type FilDuRecording,
+  type LecteursDuRecording,
+} from "../../api/recordingThread";
 import { CommentCard } from "../../components/CommentCard";
 import { FUSEAU } from "../../lib/dates";
 import { NomDePersonne } from "../../components/NomDePersonne";
@@ -11,16 +20,19 @@ import { NomDePersonne } from "../../components/NomDePersonne";
 // « Suivre », le fil de commentaires et son composeur. Les gestes passent par
 // la spine, dans le hub du projet ; `cles` dit quelles requêtes recharger.
 
-export type Cible = FilDuRecording & {
+// Ce qu'il faut pour un geste sur le fil d'un élément (booster, clore les commentaires).
+export type CibleDuFil = {
   projet: { hub_id: number; writable: boolean };
   recordingId: number;
   cles: readonly QueryKey[];
   // « Suivre ce message », « Suivre ce document », « Suivre ce fichier », « Suivre cette liste », « Suivre cette page ».
-  genre: "message" | "document" | "fichier" | "lien" | "liste" | "e-mail" | "page" | "carte" | "colonne" | "instantané";
+  genre: "message" | "document" | "fichier" | "lien" | "liste" | "e-mail" | "page" | "carte" | "colonne" | "instantané" | "tâche";
 };
 
+export type Cible = FilDuRecording & CibleDuFil;
+
 // « ce message », « cette liste ».
-const ceGenre = (genre: Cible["genre"]) => `${genre === "liste" || genre === "page" || genre === "carte" || genre === "colonne" ? "cette" : genre === "e-mail" || genre === "instantané" ? "cet" : "ce"} ${genre}`;
+const ceGenre = (genre: CibleDuFil["genre"]) => `${genre === "liste" || genre === "page" || genre === "carte" || genre === "colonne" || genre === "tâche" ? "cette" : genre === "e-mail" || genre === "instantané" ? "cet" : "ce"} ${genre}`;
 
 const bouton = "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
 
@@ -53,17 +65,236 @@ const refus = (e: unknown, defaut: string) =>
 
 export type Annoncer = (t: string) => void;
 
-export function Boosts({ boosts }: { boosts: FilDuRecording["boosts"] }) {
-  if (boosts.length === 0) return null;
+// Les réactions rapides de la v1 (`Boost::QUICK`) et la longueur maximale d'un boost.
+const RAPIDES = ["🙌", "👍", "👏", "👋", "❤️", "😂", "😊", "🎉", "💪", "🔥"];
+const BOOST_MAX = 16;
+
+const refusBoost = (e: unknown) =>
+  e instanceof ApiError && e.code === "read_only_project"
+    ? "Tu lis ce projet sans pouvoir y écrire."
+    : e instanceof ApiError && e.code === "boost_not_found"
+      ? "Ce boost n'est plus là : la page vient d'être relue."
+      : e instanceof ApiError && e.status === 422
+        ? `Un boost tient en ${BOOST_MAX} caractères au plus.`
+        : "Le boost n'a pas pu être enregistré.";
+
+// Les boosts d'un élément : les pastilles (avec le geste de retirer SON boost) et
+// « Booster » (quelques emojis, ou un mot court), pour qui écrit dans le projet,
+// comme la barre de boosts de la v1. Sans `cible`, les boosts se lisent seulement.
+// Clore le fil d'un élément (il reste lisible, plus personne n'y ajoute) ou le
+// rouvrir, pour qui écrit dans le projet, comme le menu ••• de la v1.
+export function CloreLesCommentaires({ cible, clos, annoncer }: { cible: CibleDuFil; clos: boolean; annoncer: Annoncer }) {
+  const clore = useClorreCommentaires(cible.recordingId, cible.cles);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [nErreur, setNErreur] = useState(0);
+  const basculer = () => {
+    if (clore.isPending) return;
+    setErreur(null);
+    const voulu = !clos;
+    clore.mutate(
+      { hubId: cible.projet.hub_id, clore: voulu },
+      {
+        onSuccess: () => annoncer(voulu ? "Commentaires clos : plus personne ne peut commenter." : "Commentaires rouverts."),
+        onError: (e) => {
+          setErreur(
+            e instanceof ApiError && e.code === "read_only_project"
+              ? "Tu lis ce projet sans pouvoir y écrire."
+              : voulu
+                ? "Les commentaires n'ont pas pu être clos."
+                : "Les commentaires n'ont pas pu être rouverts.",
+          );
+          setNErreur((n) => n + 1);
+        },
+      },
+    );
+  };
   return (
-    <ul aria-label="Boosts" className="m-0 mt-5 flex list-none flex-wrap gap-2 p-0">
-      {boosts.map((b) => (
-        <li key={b.id} className="inline-flex items-center gap-1 rounded-full bg-loam-50 px-2.5 py-1 text-sm ring-1 ring-inset ring-loam-200">
-          <span>{b.content}</span>
-          <span className="text-xs text-loam-700 [overflow-wrap:anywhere]">{b.auteur?.name ?? "Quelqu'un"}</span>
-        </li>
-      ))}
-    </ul>
+    <>
+      <button
+        type="button"
+        aria-disabled={clore.isPending || undefined}
+        onClick={basculer}
+        className={`${bouton} bg-white text-loam-800 ring-1 ring-inset ring-loam-300 aria-disabled:opacity-60`}
+      >
+        {clos ? "Rouvrir les commentaires" : "Clore les commentaires"}
+      </button>
+      {erreur && (
+        <p key={nErreur} role="alert" className="m-0 basis-full text-sm font-bold text-red-700">
+          {erreur}
+        </p>
+      )}
+    </>
+  );
+}
+
+export function Boosts({ boosts, cible, annoncer }: { boosts: FilDuRecording["boosts"]; cible?: CibleDuFil; annoncer?: Annoncer }) {
+  const ecrire = Boolean(cible?.projet.writable && annoncer);
+  const poser = useBoosterRecording(cible?.recordingId ?? 0, cible?.cles ?? []);
+  const retirer = useRetirerBoost(cible?.recordingId ?? 0, cible?.cles ?? []);
+  const ids = useId();
+  const [ouvert, setOuvert] = useState(false);
+  const [texte, setTexte] = useState("");
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [nErreur, setNErreur] = useState(0);
+  const ouvrir = useRef<HTMLButtonElement>(null);
+  const champ = useRef<HTMLInputElement>(null);
+  const premier = useRef<HTMLButtonElement>(null);
+  const occupe = poser.isPending || retirer.isPending;
+  if (boosts.length === 0 && !ecrire) return null;
+
+  const dire = (t: string) => {
+    setErreur(t);
+    setNErreur((n) => n + 1);
+  };
+  const fermer = () => {
+    setOuvert(false);
+    setTexte("");
+    setErreur(null);
+    window.setTimeout(() => ouvrir.current?.focus());
+  };
+  const booster = (contenu: string) => {
+    if (occupe || !cible || !annoncer) return;
+    const c = contenu.trim();
+    if (!c) {
+      dire("Écris ton boost, ou choisis un emoji.");
+      champ.current?.focus();
+      return;
+    }
+    setErreur(null);
+    poser.mutate(
+      { hubId: cible.projet.hub_id, content: c },
+      {
+        onSuccess: () => {
+          annoncer(`Ton boost ${c} est posé.`);
+          fermer();
+        },
+        onError: (e) => dire(refusBoost(e)),
+      },
+    );
+  };
+  const enlever = (id: number, contenu: string) => {
+    if (occupe || !cible || !annoncer) return;
+    retirer.mutate(
+      { hubId: cible.projet.hub_id, boostId: id },
+      {
+        onSuccess: () => {
+          annoncer(`Ton boost ${contenu} est retiré.`);
+          // La pastille a disparu : le focus va au bouton « Booster » (ou, composeur ouvert, à son premier emoji).
+          window.setTimeout(() => (ouvrir.current ?? premier.current)?.focus());
+        },
+        onError: (e) => dire(refusBoost(e)),
+      },
+    );
+  };
+
+  return (
+    <div className="mt-5 flex flex-col gap-2" data-testid="boosts">
+      <div className="flex flex-wrap items-center gap-2">
+        {boosts.length > 0 && (
+          <ul aria-label="Boosts" className="m-0 flex list-none flex-wrap gap-2 p-0">
+            {boosts.map((b) => (
+              <li key={b.id} className="inline-flex items-center gap-1 rounded-full bg-loam-50 px-2.5 py-1 text-sm ring-1 ring-inset ring-loam-200">
+                <span>{b.content}</span>
+                <span className="text-xs text-loam-700 [overflow-wrap:anywhere]">
+                  <span className="sr-only">Boost de </span>
+                  {b.auteur?.name ?? "Quelqu'un"}
+                </span>
+                {ecrire && b.mine && (
+                  <button
+                    type="button"
+                    aria-disabled={occupe || undefined}
+                    onClick={() => enlever(b.id, b.content)}
+                    className="-my-1 -mr-2.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-loam-600 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-brand-600"
+                  >
+                    <span aria-hidden="true">✕</span>
+                    <span className="sr-only">Retirer ton boost {b.content}</span>
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {ecrire && !ouvert && (
+          <button
+            ref={ouvrir}
+            type="button"
+            onClick={() => {
+              setOuvert(true);
+              window.setTimeout(() => premier.current?.focus());
+            }}
+            className={`${bouton} gap-1 bg-white text-loam-800 ring-1 ring-inset ring-loam-300`}
+          >
+            <span aria-hidden="true">🚀</span>Booster
+          </button>
+        )}
+      </div>
+      {ecrire && ouvert && (
+        <form
+          role="group"
+          aria-label={`Booster ${cible ? ceGenre(cible.genre) : "cet élément"}`}
+          noValidate
+          className="flex flex-col gap-2 rounded-xl bg-loam-50 px-4 py-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            booster(texte);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              e.preventDefault();
+              fermer();
+            }
+          }}
+        >
+          <div className="flex flex-wrap gap-1">
+            {RAPIDES.map((emoji, i) => (
+              <button
+                key={emoji}
+                ref={i === 0 ? premier : undefined}
+                type="button"
+                aria-disabled={occupe || undefined}
+                onClick={() => booster(emoji)}
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-xl ring-1 ring-inset ring-loam-200 hover:bg-humus-50 focus-visible:outline-2 focus-visible:outline-brand-600"
+              >
+                <span aria-hidden="true">{emoji}</span>
+                <span className="sr-only">Booster avec {emoji}</span>
+              </button>
+            ))}
+          </div>
+          <label htmlFor={`${ids}-texte`} className="text-sm font-bold text-loam-700">
+            Ou écris un boost court
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <input
+              ref={champ}
+              id={`${ids}-texte`}
+              value={texte}
+              maxLength={BOOST_MAX}
+              onChange={(e) => {
+                setTexte(e.target.value);
+                if (erreur) setErreur(null);
+              }}
+              aria-invalid={erreur ? true : undefined}
+              aria-describedby={erreur ? `${ids}-aide ${ids}-erreur` : `${ids}-aide`}
+              className="min-h-11 w-40 min-w-0 rounded-lg border border-loam-300 bg-white px-3 focus-visible:outline-2 focus-visible:outline-brand-600"
+            />
+            <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+              {poser.isPending ? "Envoi…" : "Booster"}
+            </button>
+            <button type="button" onClick={fermer} className={`${bouton} bg-white text-loam-700 ring-1 ring-inset ring-loam-300`}>
+              Annuler
+            </button>
+          </div>
+          <p id={`${ids}-aide`} className="m-0 text-xs text-loam-600">
+            {BOOST_MAX} caractères au plus.
+          </p>
+        </form>
+      )}
+      {erreur && (
+        <p key={nErreur} id={`${ids}-erreur`} role="alert" className="m-0 text-sm font-bold text-red-700">
+          {erreur}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -204,9 +435,12 @@ export function Commentaires({ cible, annoncer, texte, setTexte, reponseA }: Pro
 
   return (
     <section aria-labelledby="t-commentaires" className="flex flex-col gap-3">
-      <h2 ref={titre} id="t-commentaires" tabIndex={-1} className="m-0 text-lg font-bold text-loam-900 focus:outline-none">
-        Commentaires
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 ref={titre} id="t-commentaires" tabIndex={-1} className="m-0 text-lg font-bold text-loam-900 focus:outline-none">
+          Commentaires
+        </h2>
+        {ecrire && <CloreLesCommentaires cible={cible} clos={cible.commentaires_clos} annoncer={annoncer} />}
+      </div>
       {cible.commentaires.length === 0 ? (
         <p className="m-0 text-loam-600">Aucun commentaire.</p>
       ) : (

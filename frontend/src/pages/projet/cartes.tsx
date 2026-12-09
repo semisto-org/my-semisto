@@ -100,6 +100,7 @@ export function refus(e: unknown, defaut: string) {
     if (e.code === "column_locked") return "Cette colonne ne peut pas être réglée ainsi.";
     if (e.code === "column_not_empty") return "Vide la colonne avant de la mettre à la corbeille.";
     if (e.code === "column_of_same_table_required") return "Cette carte ne peut pas aller dans cette colonne.";
+    if (e.code === "invalid_signed_id" || e.code === "upload_incomplete") return "Un fichier joint n'est pas arrivé en entier. Retire-le puis joins-le de nouveau.";
     if (e.status === 404) return "Cet élément n'existe plus, ou tu n'y as plus accès.";
   }
   return defaut;

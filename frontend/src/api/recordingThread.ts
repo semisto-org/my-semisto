@@ -35,7 +35,7 @@ export type LecteursDuRecording = {
 export type FilDuRecording = {
   commentaires: CommentaireDuRecording[];
   commentaires_clos: boolean;
-  boosts: { id: number; content: string; auteur: Personne | null }[];
+  boosts: { id: number; content: string; auteur: Personne | null; mine?: boolean }[];
   abonnes: Personne[];
   abonne: boolean;
 };
@@ -65,6 +65,26 @@ export function useCommenterRecording(recordingId: number, cles: readonly QueryK
 export function useSuivreRecording(recordingId: number, cles: readonly QueryKey[]) {
   return useGesteDuFil(cles, (s: { hubId: number; suivre: boolean }) =>
     api(`/recordings/${recordingId}/subscription`, { method: s.suivre ? "POST" : "DELETE", hubId: s.hubId }),
+  );
+}
+
+// Booster (un emoji ou quelques mots), retirer SON boost, clore ou rouvrir les
+// commentaires : les gestes de la spine, dans le hub du projet.
+export function useBoosterRecording(recordingId: number, cles: readonly QueryKey[]) {
+  return useGesteDuFil(cles, (b: { hubId: number; content: string }) =>
+    api(`/recordings/${recordingId}/boost`, { method: "POST", body: { content: b.content }, hubId: b.hubId }),
+  );
+}
+
+export function useRetirerBoost(recordingId: number, cles: readonly QueryKey[]) {
+  return useGesteDuFil(cles, (b: { hubId: number; boostId: number }) =>
+    api(`/recordings/${recordingId}/boost`, { method: "DELETE", body: { boost_id: b.boostId }, hubId: b.hubId }),
+  );
+}
+
+export function useClorreCommentaires(recordingId: number, cles: readonly QueryKey[]) {
+  return useGesteDuFil(cles, (c: { hubId: number; clore: boolean }) =>
+    api(`/recordings/${recordingId}/${c.clore ? "close_comments" : "reopen_comments"}`, { method: "POST", hubId: c.hubId }),
   );
 }
 

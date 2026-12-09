@@ -68,10 +68,6 @@ class DeleteConfirmationCoverageTest < ActiveSupport::TestCase
     # `/builder/tags` — et elle, elle passe par la modale à décompte serveur.
     "app/views/builder/requests/_tags.html.erb → builder_request_tag_path" =>
       "détacher une étiquette d'une demande : le mot reste, la demande reste, et on la repose d'un clic",
-    # #743 — le geste a DÉMÉNAGÉ avec le bloc « Membres » : de la page projet vers
-    # les lignes de « Qui participe ». Même geste, même raison, nouvelle clé.
-    "app/views/projects/people/show.html.erb → mute_path" =>
-      "réactiver SES notifications de quelqu'un : un réglage personnel, reposable d'un clic",
     "app/views/questions/show.html.erb → question_optout_path" =>
       "reprendre un check-in qu'on avait quitté : un réglage personnel",
     "app/views/shared/_boost_bar.html.erb → boost_path" =>
@@ -158,7 +154,6 @@ class DeleteConfirmationCoverageTest < ActiveSupport::TestCase
       "app/views/drafts/index.html.erb" => "ui.draft_delete_confirm",
       # #874 — l'écran des groupes a quitté Adminland pour les Paramètres du hub.
       "app/views/hub_settings/groups/index.html.erb" => "ui.group_remove_member_confirm",
-      "app/views/projects/people/show.html.erb" => "ui.pp_remove_confirm",
       "app/views/my_semisto/palettes/show.html.erb" => "my_semisto.database.entry_remove_confirm"
     }.each do |vue, cle|
       src = Rails.root.join(vue).read

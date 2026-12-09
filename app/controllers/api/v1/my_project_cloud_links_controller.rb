@@ -34,11 +34,13 @@ module Api
           end
 
           recording = CloudLink.post!(composer.vault, creator: Current.user, url: UrlWeb.normaliser(params[:url]), service: service_param,
-                                                      notes: params[:notes].to_s, title: params[:title].to_s.strip,
+                                                      notes: CorpsRicheAvecPieces.resoudre(params[:notes].to_s, user: Current.user, hub: hub), title: params[:title].to_s.strip,
                                                       notify: params[:notify], notify_user_ids: params[:notify_user_ids])
           render json: { cloud_link: { id: recording.id } }, status: :created
         rescue DocumentComposer::NotWritable
           render_read_only_project
+        rescue ApiDirectUpload::Refused => e
+          render_error(e.code, :unprocessable_content, field: "notes")
         rescue ActiveRecord::RecordInvalid
           render_error("url_invalid", :unprocessable_content, field: "url")
         end
@@ -54,8 +56,11 @@ module Api
       end
 
       # Edit (`cloud_links#update`, `CloudLink#revise!`): url, service, title,
-      # notes. Absent keys keep their value. Notes that carry attachments cannot
-      # be rewritten from here (422 notes_not_editable).
+      # notes. Absent keys keep their value. The notes keep their attached files,
+      # take new ones (a direct upload, `<action-text-attachment signed-id>`) and
+      # drop the ones the editor removed (422 invalid_signed_id / upload_incomplete
+      # for a file that is not the bearer's in this hub). Notes with a non-file
+      # attachment (v1 editor content) stay in v1: 422 notes_not_editable.
       def update
         in_project_hub do |project, hub|
           page = LienCloudDuProjet.new(Current.user, project, hub, params[:id])
@@ -66,12 +71,16 @@ module Api
           next render_error("notes_not_editable", :unprocessable_content) if params.key?(:notes) && !page.notes_editable?
 
           link = page.lien.recordable
-          link.revise!(actor: Current.user,
-                       url: params.key?(:url) ? params[:url] : link.url,
+          revision = { url: params.key?(:url) ? params[:url] : link.url,
                        service: params.key?(:service) ? service_param : link.service,
-                       notes: params.key?(:notes) ? params[:notes].to_s : link.notes&.to_trix_html,
-                       title: params.key?(:title) ? params[:title] : page.lien.title)
+                       title: params.key?(:title) ? params[:title] : page.lien.title }
+          if params.key?(:notes)
+            revision[:notes] = CorpsRicheAvecPieces.resoudre(params[:notes].to_s, user: Current.user, hub: hub, existants: CorpsRicheAvecPieces.sgids_de(link.notes))
+          end
+          link.revise!(actor: Current.user, **revision)
           render json: { project_cloud_link: LienCloudDuProjet.new(Current.user, project, hub, page.lien.id).as_json }
+        rescue ApiDirectUpload::Refused => e
+          render_error(e.code, :unprocessable_content, field: "notes")
         rescue ActiveRecord::RecordInvalid
           render_error("url_invalid", :unprocessable_content, field: "url")
         end

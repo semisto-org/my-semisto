@@ -12,7 +12,7 @@ module FilDuRecording
       commentaires: commentaires_de(recording, user),
       commentaires_clos: recording.comments_closed?,
       boosts: recording.boosts.includes(:booster).order(:created_at).map do |b|
-        { id: b.id, content: b.content, auteur: personne(b.booster) }
+        { id: b.id, content: b.content, auteur: personne(b.booster), mine: b.removable_by?(user) }
       end,
       abonnes: recording.subscriptions.includes(:user).order(:created_at).filter_map { |s| personne(s.user) },
       abonne: recording.subscribed?(user)

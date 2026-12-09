@@ -52,12 +52,12 @@ class LienCloudDuProjet
         notes_html: html(link.notes, "h1" => "h2")
       },
       **fil(lien, user),
-      edit: (writable ? { notes_editable: notes_editable?, notes_source_html: (source_html(link.notes) if notes_editable?), services: self.class.services } : nil)
+      edit: (writable ? { notes_editable: notes_editable?, notes_source_html: (source_html_avec_pieces(link.notes) if notes_editable?), services: self.class.services } : nil)
     }
   end
 
   # La même règle garde le PATCH (`my_project_cloud_links#update`).
-  def notes_editable? = source_editable?(lien.recordable.notes)
+  def notes_editable? = source_editable_avec_pieces?(lien.recordable.notes)
 
   private
 

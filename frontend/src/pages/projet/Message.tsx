@@ -24,8 +24,8 @@ import { Abonnes, Boosts, Commentaires, Lecteurs, corpsRiche, dateEtHeure, type 
 // archive ou met à la corbeille, comme le menu ••• de la v1. Déplacer, copier, mettre en
 // avant, lien public et historique viennent de `GestesDeLElement` (partagé) ;
 // « Vu par » se lit ici ; chaque commentaire a son menu ••• (modifier, réagir, signet, lien,
-// corbeille). Booster le message, clore les commentaires et les notes vocales
-// restent dans l'ancienne version.
+// corbeille). Booster et clore les commentaires viennent du fil ; les notes vocales restent dans
+// l'ancienne version (lien toujours présent, avec ce qu'on y trouve).
 
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
@@ -184,7 +184,7 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
         )}
         {message.note_vocale && <p className="m-0 mt-3 text-sm text-loam-700">Ce message porte une note vocale : écoute-la dans l'ancienne version.</p>}
 
-        <Boosts boosts={donnees.boosts} />
+        <Boosts boosts={donnees.boosts} cible={cible} annoncer={annoncer} />
 
         <Abonnes cible={cible} annoncer={annoncer} />
 
@@ -197,7 +197,7 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
 
       <p className="m-0 flex justify-end">
         <a href={ouvrirRecording(message.id)} className={lienDiscret}>
-          Ouvrir dans l'ancienne version
+          Ouvrir dans l'ancienne version : modifier ou retirer un commentaire, y réagir, notes vocales, qui l'a lu, références
         </a>
       </p>
 

@@ -25,9 +25,9 @@ import { Abonnes, Boosts, Commentaires, corpsRiche, dateEtHeure, type Annoncer, 
 // projet où l'on écrit, tout le monde peut le modifier (un document se corrige
 // à plusieurs, comme en v1), l'archiver ou le mettre à la corbeille. Déplacer,
 // copier, mettre en avant, lien public et historique viennent de
-// `GestesDeLElement` (partagé) ; chaque commentaire a son menu ••• (modifier,
-// réagir, signet, lien, corbeille). Booster, clore les commentaires et les
-// notes vocales restent dans l'ancienne version.
+// `GestesDeLElement` (partagé) ; booster et clore les commentaires viennent du fil,
+// et chaque commentaire a son menu ••• (modifier, réagir, signet, lien, corbeille) ;
+// les notes vocales restent dans l'ancienne version (le lien n'apparaît que s'il y en a une).
 
 export function Document() {
   const { id, documentId } = useParams();
@@ -178,7 +178,7 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
         )}
         {doc.note_vocale && <p className="m-0 mt-3 text-sm text-loam-700">Ce document porte une note vocale : écoute-la dans l'ancienne version.</p>}
 
-        <Boosts boosts={donnees.boosts} />
+        <Boosts boosts={donnees.boosts} cible={cible} annoncer={annoncer} />
 
         <Abonnes cible={cible} annoncer={annoncer} />
       </article>
@@ -191,7 +191,7 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
 
       <p className="m-0 flex justify-end">
         <a href={ouvrirRecording(doc.id)} className={lienDiscret}>
-          Ouvrir dans l'ancienne version
+          Ouvrir dans l'ancienne version : modifier ou retirer un commentaire, y réagir, notes vocales, références
         </a>
       </p>
 

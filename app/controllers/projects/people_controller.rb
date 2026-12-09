@@ -14,45 +14,14 @@ module Projects
     before_action :set_project
     before_action :require_manage!, only: [ :create, :role ]
 
+    # v2 : l'écran « Personnes » est refait en React (`/app/projets/:id/personnes`,
+    # API `GET /api/v1/my/projects/:id/people`). La liste, les rôles, l'ajout, le
+    # retrait, les notifications, la bascule d'accès, les groupes (créer, lier,
+    # délier), la sourdine et le message à une personne y vivent. La garde de
+    # visibilité (`set_project`) passe AVANT : un projet fermé ou d'un autre hub
+    # reste un 404, jamais une redirection qui confirmerait son existence.
     def show
-      @members = @project.members.par_nom
-      @memberships_by_user = current_hub.memberships.where(user_id: @members.map(&:id)).index_by(&:user_id)
-      @project_memberships_by_user = @project.project_memberships.index_by(&:user_id)
-      @current_pm = @project_memberships_by_user[Current.user.id]
-      @candidates = current_hub.users.where.not(id: @project.member_ids).par_nom
-      @groups = current_hub.groups.order(:name).preload(:users)
-      @can_manage = current_membership&.admin?
-
-      # #1283 — QUAND LE GESTE N'EST PAS LÀ, L'ÉCRAN DIT POURQUOI. La page se
-      # rendait SANS UN MOT pour qui n'est pas admin du hub : ni boîte
-      # d'invitation, ni bouton « retirer », ni motif — juste une liste de noms.
-      # Le retour #1283 montre exactement l'erreur que ce silence fabrique : la
-      # personne a cherché la cause du côté de la PROPRIÉTÉ du projet (« je ne
-      # suis pas -encore- propriétaire »), alors que la couronne 👑 ne donne
-      # aucun droit ici — c'est le rôle HUB qui décide, et il ne se lit nulle
-      # part sur cet écran. On nomme donc la règle ET les personnes à qui
-      # demander, puisque c'est le seul geste qui reste à sa portée.
-      #
-      # Nova est écartée : elle est membre de tout projet et ne répond pas à une
-      # demande d'invitation.
-      @hub_admins = @can_manage ? [] : hub_admins
-
-      # #1021 (ISC-860/862) — de quoi rendre la grille ACTIONNABLE et le retrait
-      # HONNÊTE. Trois lectures, aucune règle : la règle vit dans `ProjectGroup`
-      # et `GroupMembership` (l'écran n'en est qu'une porte parmi l'API et
-      # l'import).
-      @groupes_lies = @project.project_groups.pluck(:group_id).to_set
-      derivees = @project.project_memberships.derivees.pluck(:user_id).to_set
-      # « combien de ses membres sont ici PAR ce groupe » : les dérivées, pas les
-      # invitées en propre — même quand le groupe les apporte aussi.
-      @derives_par_groupe = @groups.to_h { |g| [ g.id, g.users.count { |u| derivees.include?(u.id) } ] }
-      # …et l'inverse : qui, dans la liste des membres, tient son accès d'un
-      # groupe lié. C'est ce que le bouton « retirer » doit NOMMER.
-      @porteurs_par_user = Hash.new { |h, k| h[k] = [] }
-      @groups.each do |g|
-        next unless @groupes_lies.include?(g.id)
-        g.users.each { |u| @porteurs_par_user[u.id] << g }
-      end
+      redirect_to "/app/projets/#{@project.id}/personnes"
     end
 
     # Inviter dans l'aventure — un LOT de personnes en un geste (#780). Chaque
@@ -103,16 +72,6 @@ module Projects
     end
 
     private
-
-    # #1283 — les personnes qui PEUVENT, dans ce hub. Même définition que la
-    # garde `require_manage!` (la Membership hub de rôle « admin ») : une
-    # seconde façon de dire qui décide finirait par diverger de celle qui refuse.
-    def hub_admins
-      current_hub.users
-                 .where.not(kind: "ai")
-                 .where(id: current_hub.memberships.where(role: "admin").select(:user_id))
-                 .par_nom
-    end
 
     def invitee_params
       ids = Array(params[:user_ids]).map(&:to_s).reject(&:blank?).uniq

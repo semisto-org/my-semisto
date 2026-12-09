@@ -27,83 +27,16 @@ class ProjectPeopleWebTest < ActionDispatch::IntegrationTest
 
   # --- Rendu de l'écran « Personnes » ----------------------------------------
 
-  test "le projet a un écran Personnes qui liste les membres avec rôle et couronne" do
+  # L'écran est en React : la v1 y redirige, et son contenu (liste, couronne,
+  # gestes réservés aux admins, phrase « à qui demander » #1283, groupes,
+  # bannière d'accès) est couvert par api_my_project_people_test et par
+  # PersonnesDuProjet.test.tsx.
+  test "l'écran Personnes de la v1 redirige vers l'écran React" do
     sign_in_as @admin
     post switch_hub_path(@hub)
 
     get project_people_path(@project)
-    assert_response :success
-    # #52 (parité) — le grand titre est désormais « Qui participe à ce projet ? »
-    # (source FR canonique = design). Les data-testid restent le contrat machine.
-    assert_select "h1", /Qui participe à ce projet/
-    # Les deux membres apparaissent.
-    assert_select "body", /#{@admin.display_name}/
-    assert_select "body", /#{@member.display_name}/
-    # Le·la propriétaire (creator) porte une couronne.
-    assert_select "[data-testid=?]", "project-owner-crown"
-    # Bouton d'invitation visible pour un admin.
-    assert_select "[data-testid=?]", "invite-people"
-    # Grille de groupes présente.
-    assert_select "[data-testid=?]", "project-groups"
-  end
-
-  test "un membre simple voit l'écran sans les contrôles d'admin" do
-    sign_in_as @member
-    post switch_hub_path(@hub)
-
-    get project_people_path(@project)
-    assert_response :success
-    assert_select "[data-testid=?]", "invite-people", false
-  end
-
-  # --- #1283 — l'écran DIT pourquoi il n'a pas de geste ------------------------
-  #
-  # Retour utilisateur : « Je veux changer les membres du projet pas possible NB
-  # supprimer Lydie, ajouter julie (bon c'est vrai que je ne suis pas -encore-
-  # propriétaire) ». Le refus était CONFORME, mais muet : la page se rendait sans
-  # boîte d'invitation, sans bouton « retirer » et sans un mot — si bien que la
-  # personne a cherché la cause du côté de la propriété du projet, que la
-  # couronne 👑 juste au-dessus rend plausible, alors qu'elle n'y donne rien.
-
-  test "#1283 — un membre simple lit POURQUOI il n'a pas le geste, et à qui demander" do
-    sign_in_as @member
-    post switch_hub_path(@hub)
-
-    get project_people_path(@project)
-    assert_response :success
-    assert_select "[data-testid=?]", "manage-restricted"
-    # La règle NOMMÉE : c'est le rôle hub, pas la propriété du projet.
-    assert_select "[data-testid=?]", "manage-restricted", /admins du hub/
-    assert_select "[data-testid=?]", "manage-restricted", /propriétaire du projet n'y donne pas droit/
-    # …et le seul geste qui reste à sa portée : demander à quelqu'un de nommé.
-    assert_select "[data-testid=?]", "manage-restricted", /#{Regexp.escape(@admin.full_name)}/
-  end
-
-  test "#1283 — être PROPRIÉTAIRE du projet ne suffit pas, et la phrase le dit" do
-    projet = Project.create!(hub: @hub, name: "Jardin-forêt de Bioul", kind: "circle",
-                             access: "invite_only", creator: @member) # créateur = membre simple
-    projet.project_memberships.create!(user: @member)
-    projet.project_memberships.create!(user: @admin)
-
-    sign_in_as @member
-    post switch_hub_path(@hub)
-
-    get project_people_path(projet)
-    assert_response :success
-    # La couronne est bien là — et ne donne toujours aucun geste.
-    assert_select "[data-testid=?]", "project-owner-crown"
-    assert_select "[data-testid=?]", "invite-people", false
-    assert_select "[data-testid=?]", "manage-restricted"
-  end
-
-  test "#1283 — un admin du hub, qui a les gestes, ne lit pas la phrase" do
-    sign_in_as @admin
-    post switch_hub_path(@hub)
-
-    get project_people_path(@project)
-    assert_response :success
-    assert_select "[data-testid=?]", "invite-people"
-    assert_select "[data-testid=?]", "manage-restricted", false
+    assert_redirected_to "/app/projets/#{@project.id}/personnes"
   end
 
   test "#1283 — le refus de retrait NOMME sa règle au lieu de dire seulement non" do
@@ -252,17 +185,6 @@ class ProjectPeopleWebTest < ActionDispatch::IntegrationTest
 
   # --- Groupes (ISC-46) -------------------------------------------------------
 
-  test "l'écran affiche la grille des groupes du hub" do
-    group = @hub.groups.create!(name: "Cercle Design")
-    sign_in_as @admin
-    post switch_hub_path(@hub)
-
-    get project_people_path(@project)
-    assert_response :success
-    assert_select "[data-testid=?]", "project-groups"
-    assert_select "body", /#{group.name}/
-  end
-
   test "un admin crée un groupe depuis l'écran Personnes du projet" do
     sign_in_as @admin
     post switch_hub_path(@hub)
@@ -274,30 +196,6 @@ class ProjectPeopleWebTest < ActionDispatch::IntegrationTest
   end
 
   # --- Bannière d'accès (#52 parité « Who's on this project? ») ---------------
-
-  test "la bannière d'accès décrit l'accès invite_only et propose la bascule à un admin" do
-    @project.update!(access: "invite_only")
-    sign_in_as @admin
-    post switch_hub_path(@hub)
-
-    get project_people_path(@project)
-    assert_response :success
-    assert_select "[data-testid=?]", "access-banner"
-    # #744 — la bannière est devenue une PHRASE déclarative : « Ce projet est
-    # sur invitation. Seules les personnes ci-dessous y ont accès. »
-    assert_select "body", /Ce projet est sur invitation/
-    # Un admin voit le bouton de bascule.
-    assert_select "[data-testid=?]", "toggle-access"
-  end
-
-  test "un membre simple voit la bannière d'accès mais pas le bouton de bascule" do
-    sign_in_as @member
-    post switch_hub_path(@hub)
-
-    get project_people_path(@project)
-    assert_select "[data-testid=?]", "access-banner"
-    assert_select "[data-testid=?]", "toggle-access", false
-  end
 
   test "un admin bascule l'accès du projet depuis la bannière" do
     @project.update!(access: "invite_only")
@@ -362,10 +260,6 @@ class ProjectPeopleWebTest < ActionDispatch::IntegrationTest
     group.users << outsider
     sign_in_as @admin
     post switch_hub_path(@hub)
-
-    get project_people_path(@project)
-    assert_select "[data-testid=?]", "invite-from-group", false
-    assert_select "[data-testid=?]", "project-group-card" # la grille porte le geste
 
     assert_difference -> { @project.project_memberships.where(user: outsider).count }, 1 do
       post project_project_memberships_path(@project), params: { user_id: outsider.id }
@@ -496,18 +390,5 @@ class ProjectPeopleWebTest < ActionDispatch::IntegrationTest
       post project_people_path(@project), params: { user_ids: [ "" ], emails: [ "" ], role: "member" }
     end
     assert_match(/personne/i, flash[:alert])
-  end
-
-  # L'écran ne porte plus qu'UN champ de personne, et il garde son secours sans JS.
-  test "l'écran ne porte plus deux champs de personne, et reste utilisable sans JS" do
-    sign_in_as @admin
-    post switch_hub_path(@hub)
-
-    get project_people_path(@project)
-    assert_select "[data-testid=?]", "invite-name", false
-    assert_select "[data-testid=?]", "invite-email", false
-    assert_select "[data-testid=?]", "invite-people-input"
-    assert_select "[data-testid=?]", "invite-people-fallback"
-    assert_select "[data-testid=?]", "invite-people-fallback-email"
   end
 end

@@ -8,6 +8,7 @@ import {
   useMesNotifications,
   usePersonnesDuProjet,
   useRetirerPersonne,
+  useSortirDuGroupe,
   type MembreDuProjet,
   type MotifRetrait,
   type PersonnesDuProjet as Donnees,
@@ -18,6 +19,7 @@ import { Avatar } from "../../ui/Avatar";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { ChoixPersonnes } from "../academy/Reglages";
 import { aide, bouton, carte, champ, etiquette, focus, useAlerte } from "./ecriture";
+import { Acces, GestesPersonne, Groupes } from "./PersonnesGroupes";
 
 // « A, B et C », comme `to_sentence` en v1.
 export const enPhrase = (noms: string[]) => (noms.length < 2 ? (noms[0] ?? "") : `${noms.slice(0, -1).join(", ")} et ${noms.at(-1)}`);
@@ -35,8 +37,9 @@ export const enPhrase = (noms: string[]) => (noms.length < 2 ? (noms[0] ?? "") :
 //   · le·la propriétaire et soi-même n'ont pas de sélecteur de rôle, et le·la
 //     propriétaire n'est jamais proposé·e au retrait par un autre (v1) ;
 //   · mes notifications pour ce projet, coupées ou rallumées ici ;
-//   · les groupes du hub et la sourdine ou le ping par personne restent en v1,
-//     par un lien visible ;
+//   · la phrase d'accès et sa bascule (admin du hub, confirmée), la grille des
+//     groupes du hub (chercher, créer, lier, délier) et, sur chaque autre
+//     personne, la sourdine et le message : voir PersonnesGroupes ;
 //   · ce que le serveur refuserait (dernière personne, dernier admin du projet,
 //     accès porté par un groupe) est dit d'avance, à la place du bouton ;
 //   · qui n'est pas admin du hub lit à qui demander.
@@ -65,6 +68,13 @@ const refus = (e: unknown, defaut: string) => {
     default:
       return defaut;
   }
+};
+
+// Le refus 422 `member_protected` porte ses raisons (error.messages), à dire telles quelles.
+const raisonsDuRefus = (e: unknown): string | null => {
+  if (!(e instanceof ApiError) || e.code !== "member_protected") return null;
+  const messages = (e.details as { error?: { messages?: unknown } }).error?.messages;
+  return Array.isArray(messages) && messages.length > 0 ? messages.join(" ") : null;
 };
 
 const MOTIFS: Record<Exclude<MotifRetrait, "not_allowed" | "owner">, (moi: boolean, groupes?: string[]) => string> = {
@@ -129,30 +139,22 @@ export function PersonnesDuProjet() {
 
 function Contenu({ d }: { d: Donnees }) {
   const [annonce, annoncer] = useAnnouncer();
-  const ouvert = d.projet.access === "all_access";
   return (
     <>
       <p role="status" className="sr-only">
         {annonce}
       </p>
-      <p className="m-0 text-[15px] text-loam-800">
-        Ce projet est <strong>{ouvert ? "accessible à tout le hub" : "sur invitation"}</strong>.{" "}
-        {ouvert ? "Tous les membres du hub y ont accès." : "Seules les personnes ci-dessous y ont accès."}
-      </p>
+      <Acces d={d} annoncer={annoncer} />
       <Membres d={d} annoncer={annoncer} />
       {d.mes_notifications !== null && <MesNotifications d={d} annoncer={annoncer} />}
       {d.peut_ajouter && <Ajouter d={d} annoncer={annoncer} />}
+      <Groupes d={d} annoncer={annoncer} />
       {!d.admin_du_hub && d.admins_du_hub.length > 0 && (
         <p className="m-0 text-sm text-loam-700">
           Seuls les admins du hub ajoutent ou retirent quelqu'un ici. Être propriétaire du projet n'y donne pas droit. Pour un changement, demande
           à {enPhrase(d.admins_du_hub.map((a) => a.name))}.
         </p>
       )}
-      <p className="m-0">
-        <a href={`/projects/${d.projet.id}/people`} className={`inline-flex min-h-11 items-center text-sm text-loam-700 underline ${focus}`}>
-          Groupes et options avancées (ancienne version)
-        </a>
-      </p>
     </>
   );
 }
@@ -165,7 +167,10 @@ function Membres({ d, annoncer }: Section) {
   const titre = useRef<HTMLHeadingElement>(null);
   const changer = useChangerRole(d.projet.id, d.projet.hub_id);
   const retirer = useRetirerPersonne(d.projet.id, d.projet.hub_id);
+  const sortir = useSortirDuGroupe(d.projet.id, d.projet.hub_id);
   const [confirmer, setConfirmer] = useState<number | null>(null);
+  // « Sortir la personne du groupe » (v1) : la confirmation porte sur (personne, groupe).
+  const [confirmerGroupe, setConfirmerGroupe] = useState<{ userId: number; groupId: number } | null>(null);
   const [alerte, setAlerte, nAlerte] = useAlerte();
   // Le focus suit le geste, dans un effet à compteur : après un retrait, le
   // titre de la liste ; après une confirmation refermée, le bouton qui l'a ouverte.
@@ -176,6 +181,37 @@ function Membres({ d, annoncer }: Section) {
     else document.querySelector<HTMLButtonElement>(`[data-retirer="${cible.quoi}"]`)?.focus();
   }, [cible]);
   const viser = (quoi: "titre" | number) => setCible((x) => ({ quoi, n: (x?.n ?? 0) + 1 }));
+  const [cibleGroupe, setCibleGroupe] = useState<{ cle: string; n: number } | null>(null);
+  useEffect(() => {
+    if (cibleGroupe) document.querySelector<HTMLButtonElement>(`[data-sortir="${cibleGroupe.cle}"]`)?.focus();
+  }, [cibleGroupe]);
+
+  const confirmerSortie = (m: MembreDuProjet, g: { id: number; name: string }) => {
+    if (sortir.isPending) return;
+    setAlerte(null);
+    sortir.mutate(
+      { groupId: g.id, userId: m.id },
+      {
+        onSuccess: () => {
+          setConfirmerGroupe(null);
+          annoncer(`${m.name} est sorti·e du groupe « ${g.name} ».`);
+          viser("titre");
+        },
+        onError: (e) => {
+          setConfirmerGroupe(null);
+          setCibleGroupe((x) => ({ cle: `${m.id}-${g.id}`, n: (x?.n ?? 0) + 1 }));
+          const raisons = raisonsDuRefus(e);
+          setAlerte(
+            raisons
+              ? `${m.name} ne peut pas sortir du groupe « ${g.name} » : ${raisons}`
+              : e instanceof ApiError && e.status === 403
+                ? "Seul·e un·e admin du hub peut faire ce geste ici."
+                : `${m.name} n'a pas pu sortir du groupe « ${g.name} ». Réessaie dans un instant.`,
+          );
+        },
+      },
+    );
+  };
 
   const changerRole = (m: MembreDuProjet, role: RoleProjet) => {
     if (changer.isPending) return;
@@ -218,7 +254,7 @@ function Membres({ d, annoncer }: Section) {
           {d.membres.map((m) => {
             const peutRetirer = m.retrait === null;
             const motif =
-              m.retrait && m.retrait !== "not_allowed" && m.retrait !== "owner" && (m.moi || d.admin_du_hub) ? MOTIFS[m.retrait](m.moi, m.groupes) : null;
+              m.retrait && m.retrait !== "not_allowed" && m.retrait !== "owner" && (m.moi || d.admin_du_hub) ? MOTIFS[m.retrait](m.moi, m.groupes.map((g) => g.name)) : null;
             // Ni le·la propriétaire, ni soi-même : leur rôle se lit, il ne se change pas d'ici (v1).
             const choixRole = d.admin_du_hub && !m.createur && !m.moi;
             return (
@@ -230,6 +266,7 @@ function Membres({ d, annoncer }: Section) {
                   <span className="min-w-0 flex-1 basis-40 font-bold text-loam-900 [overflow-wrap:anywhere]">
                     <NomDePersonne id={m.id} name={m.name} hubId={d.projet.hub_id} className="inline-flex min-h-11 items-center text-loam-900" />
                     {m.moi && <span className="font-normal text-loam-600"> (toi)</span>}
+                    {m.email && <span className="block text-sm font-normal text-loam-700 [overflow-wrap:anywhere]">{m.email}</span>}
                   </span>
                   <span className="flex flex-wrap gap-1.5">
                     {m.createur && <span className={`${pastille} bg-humus-100 text-humus-700`}>Propriétaire</span>}
@@ -239,9 +276,44 @@ function Membres({ d, annoncer }: Section) {
                     {m.admin_hub && <span className={`${pastille} bg-loam-800 text-white`}>Admin du hub</span>}
                   </span>
                 </div>
-                {m.groupes.length > 0 && <p className={aide}>{MOTIFS.carried_by_groups(m.moi, m.groupes)}</p>}
-                {(choixRole || peutRetirer || motif) && (
+                {m.groupes.length > 0 && <p className={aide}>{MOTIFS.carried_by_groups(m.moi, m.groupes.map((g) => g.name))}</p>}
+                {d.admin_du_hub && m.groupes.length > 0 && (
+                  <div className="flex flex-wrap items-start gap-2">
+                    {m.groupes.map((g) => {
+                      const cle = `${m.id}-${g.id}`;
+                      const ouvert = confirmerGroupe?.userId === m.id && confirmerGroupe.groupId === g.id;
+                      return ouvert ? (
+                        <ConfirmationEnLigne
+                          key={g.id}
+                          texte={`Sortir ${m.name} du groupe « ${g.name} » ? Cette personne perd l'accès aux projets qu'elle n'a que par ce groupe.`}
+                          libelle="Sortir du groupe"
+                          danger
+                          envoi={sortir.isPending}
+                          onConfirmer={() => confirmerSortie(m, g)}
+                          onAnnuler={() => {
+                            setConfirmerGroupe(null);
+                            setCibleGroupe((x) => ({ cle, n: (x?.n ?? 0) + 1 }));
+                          }}
+                          nommeeParLaQuestion
+                        />
+                      ) : (
+                        <button
+                          key={g.id}
+                          type="button"
+                          data-sortir={cle}
+                          onClick={() => setConfirmerGroupe({ userId: m.id, groupId: g.id })}
+                          className={`${bouton} bg-white text-red-800 ring-1 ring-inset ring-red-300`}
+                        >
+                          <span aria-hidden="true">Retirer de « {g.name} »</span>
+                          <span className="sr-only">Retirer {m.name} du groupe « {g.name} »</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                {(choixRole || peutRetirer || motif || !m.moi) && (
                   <div className="flex flex-wrap items-center gap-2">
+                    <GestesPersonne m={m} d={d} annoncer={annoncer} alerter={setAlerte} />
                     {choixRole && (
                       <>
                         <label htmlFor={`${ids}-role-${m.id}`} className="sr-only">

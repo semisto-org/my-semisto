@@ -20,21 +20,11 @@ class ProjectAccessVisibilityTest < ActionDispatch::IntegrationTest
   end
 
   # ── La phrase déclarative ──────────────────────────────────────────────
-  test "la page « Qui participe » ouvre sur la phrase du mode, dans les deux sens" do
+  # L'écran « Personnes » est en React : la phrase et sa bascule se testent dans
+  # vitest (PersonnesDuProjet.test.tsx) et api_my_project_people_test.
+  test "la page « Qui participe » de la v1 redirige vers l'écran React" do
     get project_people_path(@project)
-    assert_response :success
-    phrase = css_select("[data-testid=access-sentence]").sole.text.squish
-    assert_match(/Ce projet est sur invitation\./, phrase)
-    assert_match(/Seules les personnes ci-dessous y ont accès\./, phrase)
-    # Le MODE est en gras : c'est le seul mot qu'on vient chercher là.
-    assert_equal I18n.t("ui.pp_access_mode_invite_only"),
-                 css_select("[data-testid=access-sentence] strong").sole.text
-
-    @project.update!(access: "all_access")
-    get project_people_path(@project)
-    phrase = css_select("[data-testid=access-sentence]").sole.text.squish
-    assert_match(/Ce projet est accessible à tout le hub\./, phrase)
-    assert_match(/Tous les membres du hub y ont accès\./, phrase)
+    assert_redirected_to "/app/projets/#{@project.id}/personnes"
   end
 
   # ── La bascule ─────────────────────────────────────────────────────────
@@ -43,20 +33,6 @@ class ProjectAccessVisibilityTest < ActionDispatch::IntegrationTest
     assert_equal "all_access", @project.reload.access
     patch project_path(@project), params: { project: { access: "invite_only" } }
     assert_equal "invite_only", @project.reload.access
-  end
-
-  test "la bascule est ABSENTE pour qui ne peut pas gérer le projet" do
-    # Un membre du hub, membre du projet, mais ni admin de hub ni admin du projet.
-    Membership.find_by(user: @user, hub: @hub).update_column(:role, "member")
-    autre = User.create!(email_address: "simple@example.com", password: "password", full_name: "Simple")
-    Membership.create!(user: autre, hub: @hub, role: "member")
-    @project.project_memberships.find_or_create_by!(user: autre)
-    sign_in_as autre
-    post switch_hub_path(@hub)
-    get project_people_path(@project)
-    assert_response :success
-    assert_select "[data-testid=access-sentence]"       # la phrase, oui
-    assert_select "[data-testid=toggle-access]", 0      # le geste, non
   end
 
   # ── L'effet RÉEL de la bascule ─────────────────────────────────────────
@@ -91,12 +67,6 @@ class ProjectAccessVisibilityTest < ActionDispatch::IntegrationTest
   test "le QG n'a pas de bascule, et son PATCH access est sans effet" do
     qg = @hub.ensure_hq!(@user)
     assert_predicate qg, :hq?
-    get project_people_path(qg)
-    assert_response :success
-    assert_select "[data-testid=access-sentence]"
-    assert_select "[data-testid=access-hq-note]"
-    assert_select "[data-testid=toggle-access]", 0
-
     # L'invariant est au MODÈLE : aucune porte ne peut le contourner.
     patch project_path(qg), params: { project: { access: "invite_only" } }
     assert_equal "all_access", qg.reload.access
