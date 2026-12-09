@@ -24,7 +24,7 @@ import { Corps } from "./ecriture";
 // entièrement terminées repliées sous les autres.
 // Gestes portés : cocher, décocher, ajouter une tâche (titre seul) en fin de
 // liste, de groupe ou en tâche libre, créer une liste ; chaque liste a sa page
-// (TodolistPage). Le reste (déplacer, copier, groupes, ordre, Hill Chart, modèles) s'ouvre en v1.
+// (TodolistPage). Le Hill Chart et les modèles ont leur page ; le reste (déplacer, copier, groupes, ordre) s'ouvre en v1.
 
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
@@ -302,13 +302,23 @@ function Tableau({ donnees }: { donnees: TachesDuProjet }) {
 
   return (
     <>
-      <p className="m-0 text-sm text-loam-600">
-        Déplacer ou copier une liste, ajouter un groupe, changer l'ordre, suivre sur le Hill Chart, utiliser un modèle :{" "}
-        <a href={ouvrirRecording(todoset.id)} className={`font-bold text-brand-700 underline ${focusable}`}>
-          ouvrir dans l'ancienne version
-        </a>
-        .
-      </p>
+      <div className="flex flex-wrap items-center gap-x-4 text-sm">
+        <Link to={`/projets/${ecran.projetId}/taches/hill-chart`} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focusable}`}>
+          Hill Chart
+        </Link>
+        {!ecran.lectureSeule && (
+          <Link to={`/projets/${ecran.projetId}/taches/modeles`} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focusable}`}>
+            Utiliser un modèle de liste
+          </Link>
+        )}
+        <span className="text-loam-600">
+          Déplacer ou copier une liste, ajouter un groupe, changer l'ordre :{" "}
+          <a href={ouvrirRecording(todoset.id)} className={`font-bold text-brand-700 underline ${focusable}`}>
+            ouvrir dans l'ancienne version
+          </a>
+          .
+        </span>
+      </div>
       {!ecran.lectureSeule && <NouvelleListe donnees={todoset} />}
 
       {avecLibres && (
