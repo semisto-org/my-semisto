@@ -4903,6 +4903,17 @@ class OpenapiGenerator
                                  "switches THIS browser's session cookies, as v1 does. 422 not_self, not_human or not_member {message}; 409 " \
                                  "already_impersonating. Answers 201 {redirect, message}." }
       },
+      # v2 : « Fusionner des personnes » (v1 /adminland/people_merges), niveau réseau.
+      "/network/people_merges" => {
+        "get" => { "summary" => "Search people across every hub to merge (superadmin, network scope, screen only: 403 screen_only for a Bearer token; " \
+                                "403 impersonation_refused during an impersonation). Humans only, matched on first name, last name or e-mail: " \
+                                "people_merges {query, results [{id, name, display_name, email, hubs [{id, name}]}], truncated, results_max (50)}.",
+                   "parameters" => [ { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ] },
+        "post" => { "summary" => "Merge two accounts: survivor_id survives, absorbed_id is absorbed. IRREVERSIBLE. Superadmin, network scope, screen " \
+                                 "only (403 screen_only), refused during an impersonation (403 impersonation_refused). dry_run=true answers the " \
+                                 "figures {preview, survivor, absorbed} and changes nothing; the real merge requires confirmed=true (422 " \
+                                 "confirmation_required) and runs User#merge_into! as the v1 screen does. 422 same_person or merge_refused {messages}; 404 unknown person." }
+      },
       "/impersonation" => {
         "delete" => { "summary" => "Stop the current impersonation and restore the superadmin's session (outside the superadmin guard: the " \
                                    "impersonated person can leave from any screen). Screen only (403 screen_only); 409 not_impersonating. " \

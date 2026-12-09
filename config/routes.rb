@@ -3383,6 +3383,9 @@ end
       # le journal, la recherche et le démarrage, superadmin + scope `network`.
       namespace :network do
         resources :impersonations, only: %i[index create]
+        # v2 : « Fusionner des personnes » (v1 /adminland/people_merges), superadmin,
+        # geste d'écran, refusé en prise d'identité.
+        resources :people_merges, only: %i[index create]
       end
       # La sortie et le repli du bandeau, HORS garde superadmin comme en v1 : la
       # personne impersonée doit pouvoir sortir depuis n'importe quel écran.
