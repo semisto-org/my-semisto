@@ -211,6 +211,7 @@ import { Sondages } from "../pages/outils/Sondages";
 import { Outils } from "../pages/outils/Outils";
 import { Chatbots } from "../pages/chats/Chatbots";
 import { ModifierSondage, NouveauSondage } from "../pages/outils/FormulaireSondage";
+import { Bienvenue } from "../pages/bienvenue/Bienvenue";
 import { Shell } from "./Shell";
 import { PlaybookAccueil, PlaybookChapitre, PlaybookHistorique, PlaybookPage } from "../pages/playbook/Playbook";
 import { PlaybookChapitreModifier, PlaybookChapitreNouveau, PlaybookCorbeille, PlaybookPageModifier, PlaybookPageNouvelle } from "../pages/playbook/PlaybookEcrire";
@@ -440,6 +441,7 @@ export const routes = [
       { path: "administratif/gouvernance", element: <AdministratifGouvernance /> },
       { path: "administratif/membres/promouvoir", element: <AdministratifPromouvoir /> },
       { path: "administratif/membres/bareme", element: <AdministratifBareme /> },
+      { path: "bienvenue/:etape?", element: <Bienvenue /> },
       { path: "conges-scolaires", element: <CongesScolaires /> },
       { path: "hub/reglages", element: <Navigate to="/hub/reglages/personnes" replace /> },
       { path: "hub/reglages/personnes", element: <HubReglagesPersonnes /> },
