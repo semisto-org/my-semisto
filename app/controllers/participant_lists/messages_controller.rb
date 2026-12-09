@@ -13,6 +13,8 @@ module ParticipantLists
   # Même porte que les autres sous-pages de l'outil : la visibilité du recording
   # (appartenance au projet), aucun grant — et l'écriture refusée au lecteur seul.
   class MessagesController < ApplicationController
+    include VersEcranReact
+
     before_action :require_hub
     before_action :load_list
     before_action :ensure_writable!, only: %i[new create retry]
@@ -21,15 +23,7 @@ module ParticipantLists
       with: -> { redirect_to participant_list_emails_path(params[:participant_list_id]), alert: t("training_messages.too_many") }
 
     def new
-      @message = @activity.training_messages.new(recipients_mode: "bcc")
-      @source = reusable.find_by(id: params[:from]) if params[:from].present?
-      if @source
-        @message.subject = @source.subject
-        @message.body = @source.body.body&.to_html
-        @message.recipients_mode = @source.recipients_mode
-        @carried_files = @source.files.blobs.to_a
-      end
-      load_form
+      vers_ecran_react(@list, "messages/new", garder: %i[from])
     end
 
     def create
@@ -46,16 +40,13 @@ module ParticipantLists
       if @message.persisted?
         redirect_to participant_list_message_path(@list, @message), notice: t("training_messages.queued")
       else
-        @source = @message.source_message
-        @chosen_ids = Array(params.dig(:training_message, :participant_ids)).map(&:to_i)
-        load_form
-        flash.now[:alert] = @message.errors.full_messages.to_sentence
-        render :new, status: :unprocessable_entity
+        redirect_to helpers.academy_session_v2_path(@list, "messages/new"), alert: @message.errors.full_messages.to_sentence
       end
     end
 
     def show
-      @message = @activity.training_messages.includes(recipients: { participant: :contact }).find(params[:id])
+      message = @activity.training_messages.find(params[:id])
+      redirect_to helpers.academy_session_v2_path(@list, "messages/#{message.id}")
     end
 
     def retry
@@ -80,18 +71,6 @@ module ParticipantLists
 
     def reusable = TrainingMessage.reusable_for(@activity)
 
-    def load_form
-      @candidates = Academio::TrainingMessages.recipients_for(@activity)
-      @chosen_ids ||= @candidates.select(&:emailable?).map { |c| c.participant.id }
-      @facilitators = @activity.facilitators.to_a
-      @documents = TrainingDocuments.for(@activity).select { |d| d.file.attached? }
-      @reusable = reusable.where.not(id: @source&.id).limit(30).to_a
-      @carried_files ||= []
-      @gmail = GmailAcademy::Config.available?
-    end
-
-    # Les documents de CETTE session seulement : un id d'une autre formation ne
-    # joint rien.
     def allowed_document_blobs(ids)
       wanted = Array(ids).map(&:to_i)
       return [] if wanted.empty?

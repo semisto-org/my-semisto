@@ -47,187 +47,19 @@ class AcademyEmailsWebTest < ActionDispatch::IntegrationTest
     @paylink = journaliser!(@bruno, "payment_link", at: Time.zone.local(2026, 9, 30, 17, 42), manual: true)
   end
 
-  # ── 1. LE JOURNAL ───────────────────────────────────────────────────────────
+  # ── 1. LA PAGE ──────────────────────────────────────────────────────────────
+  # Le journal, ses filtres, la matrice « qui a reçu quoi », ce qui va partir et
+  # le lien vers le type sont ceux de l'écran React des e-mails
+  # (api_academy_session_emails_test). L'adresse v1 y mène, filtres conservés.
 
-  test "un membre du projet SANS grant lit le journal des emails de sa formation" do
+  test "un membre du projet SANS grant est mené au journal React de sa formation" do
     assert_not @user.granted?("academio", hub: @hub), "le test perd son sens avec le grant academio"
 
     get participant_list_emails_path(@list)
-    assert_response :success
-    assert_select "h1", text: I18n.t("training.emails.title")
-    # 2026-10-28 — pas de fil qui remonte au projet : on reste dans Academy.
-    assert_select "[data-testid=perma-crumbs]", count: 0
-    assert_select "[data-testid=emails-journal]"
-    assert_select "[data-testid=email-row]", 3
-  end
+    assert_redirected_to "/app/academy/sessions/#{@list.id}/emails"
 
-  test "le journal se lit du PLUS RÉCENT au plus ancien" do
-    get participant_list_emails_path(@list)
-    dates = css_select("[data-testid=email-sent-at]").map { |td| td.text.strip }
-    assert_equal [ "30/09/2026 à 17:42", "26/09/2026 à 08:00", "01/08/2026 à 09:15" ], dates
-  end
-
-  test "chaque ligne dit le participant, le type EN FRANÇAIS, la séance et l'origine" do
-    get participant_list_emails_path(@list)
-
-    ligne = css_select("[data-testid=email-row][data-email-kind=reminder]").first
-    assert_not_nil ligne
-    assert_includes ligne.text, "Ada MARTIN" # #1176 (ISC-1104)
-    assert_includes ligne.text, I18n.t("training.emails.kinds.reminder")
-    assert_includes ligne.text, "Week-end 1"
-    assert_includes ligne.text, I18n.t("training.emails.automatic")
-    # Le nom mène à l'inscription : le geste qui suit la lecture est toujours
-    # « ouvrir cette personne ».
-    assert_select "[data-testid=email-row][data-email-kind=reminder] a[href=?]",
-      edit_participant_path(@ada), text: "Ada MARTIN"
-
-    # Un envoi manuel se distingue à l'œil : il est le seul qui puisse se refaire.
-    manuel = css_select("[data-testid=email-row][data-email-kind=payment_link]").first
-    assert_includes manuel.text, I18n.t("training.emails.manual")
-    # …et une confirmation automatique n'a pas de séance : un tiret court, pas un vide.
-    confirmation = css_select("[data-testid=email-row][data-email-kind=confirmation]").first
-    assert_includes confirmation.text, "–"
-  end
-
-  test "le filtre par TYPE ne garde que ce type" do
-    get participant_list_emails_path(@list, kind: "payment_link")
-    assert_response :success
-    assert_select "[data-testid=email-row]", 1
-    assert_select "[data-testid=email-row][data-email-kind=payment_link]", 1
-    assert_select "[data-testid=filter-reset]"
-  end
-
-  test "le filtre par PARTICIPANT ne garde que ses envois" do
-    get participant_list_emails_path(@list, participant: @ada.id)
-    assert_response :success
-    assert_select "[data-testid=email-row]", 2
-    assert_select "[data-testid=email-row][data-email-kind=payment_link]", 0
-  end
-
-  test "un filtre sans résultat le DIT, il ne rend pas un tableau vide" do
-    get participant_list_emails_path(@list, kind: "feedback")
-    assert_response :success
-    assert_select "[data-testid=emails-journal]", 0
-    assert_select "[data-testid=emails-no-result]", text: I18n.t("training.emails.no_result")
-  end
-
-  test "un filtre inconnu ne vide pas l'écran en silence" do
-    get participant_list_emails_path(@list, kind: "n-importe-quoi", participant: "999999")
-    assert_response :success
-    assert_select "[data-testid=email-row]", 3
-    assert_select "[data-testid=filter-reset]", 0
-  end
-
-  test "sans aucun envoi, une phrase — jamais un tableau vide ni une matrice vide" do
-    AcademyEmailDelivery.delete_all
-
-    # Temps figé avant la séance (3-4 oct. 2026) : sans ça, « ce qui va partir »
-    # se vide dès que le dernier envoi prévu est passé, et le test casse au
-    # calendrier (5 oct. 2026), pas au code.
-    travel_to Time.zone.local(2026, 9, 1, 10) do
-      get participant_list_emails_path(@list)
-      assert_response :success
-      assert_select "[data-testid=empty-state]", text: /#{Regexp.escape(I18n.t('training.emails.empty_heading'))}/
-      assert_select "[data-testid=emails-journal]", 0
-      assert_select "[data-testid=emails-matrix]", 0
-      # …mais « ce qui va partir » reste rendu : c'est justement là qu'on vient
-      # vérifier ce qui est prévu quand rien n'est encore parti.
-      assert_select "[data-testid=emails-upcoming]"
-    end
-  end
-
-  # ── 2. LA MATRICE « QUI A REÇU QUOI » ───────────────────────────────────────
-
-  test "la matrice coche ce qui est parti et pointe ce qui ne l'est pas" do
-    get participant_list_emails_path(@list)
-    assert_select "[data-testid=emails-matrix]"
-    assert_select "[data-testid=matrix-row]", 2
-
-    lignes = css_select("[data-testid=matrix-row]")
-    ada = lignes.find { |l| l.text.include?("Ada") }
-    bruno = lignes.find { |l| l.text.include?("Bruno") }
-
-    assert_equal "✓", cellule(ada, "confirmation")
-    assert_equal "✓", cellule(ada, "reminder")
-    assert_equal "·", cellule(ada, "payment_link")
-    assert_equal "·", cellule(bruno, "confirmation"), "Bruno n'a JAMAIS reçu sa confirmation — c'est ce qu'on vient voir"
-    assert_equal "✓", cellule(bruno, "payment_link")
-  end
-
-  test "la matrice porte la DATE de l'envoi au survol" do
-    get participant_list_emails_path(@list)
-    assert_select "[data-testid=matrix-cell][data-matrix-kind=confirmation] span[title=?]",
-      I18n.t("training.emails.sent_on", date: "01/08/2026 à 09:15")
-  end
-
-  test "la matrice ne suit PAS le filtre du journal" do
-    get participant_list_emails_path(@list, kind: "payment_link")
-    assert_select "[data-testid=email-row]", 1
-    ada = css_select("[data-testid=matrix-row]").find { |l| l.text.include?("Ada") }
-    assert_equal "✓", cellule(ada, "confirmation"),
-      "une matrice filtrée dirait « Ada n'a pas reçu sa confirmation » alors qu'elle l'a reçue"
-  end
-
-  # ── 3. CE QUI VA PARTIR (ISC-857) ───────────────────────────────────────────
-
-  test "les dates à venir sont celles du JOB : J-7 pour le rappel et le solde, J+1 pour le retour" do
-    travel_to Time.zone.local(2026, 9, 1, 10) do
-      get participant_list_emails_path(@list)
-      assert_response :success
-      assert_select "[data-testid=emails-upcoming]"
-      assert_select "[data-testid=upcoming-row]", 1
-      assert_select "[data-testid=upcoming-cell][data-upcoming-kind=reminder]", text: /26 sept\. 2026/
-      assert_select "[data-testid=upcoming-cell][data-upcoming-kind=balance]", text: /26 sept\. 2026/
-      assert_select "[data-testid=upcoming-cell][data-upcoming-kind=feedback]", text: /5 oct\. 2026/
-    end
-  end
-
-  test "une séance PASSÉE n'annonce plus rien" do
-    travel_to Time.zone.local(2026, 12, 1, 10) do
-      get participant_list_emails_path(@list)
-      assert_select "[data-testid=upcoming-row]", 0
-      assert_select "[data-testid=emails-upcoming-empty]", text: I18n.t("training.emails.upcoming_none")
-    end
-  end
-
-  test "un email désactivé au TYPE le dit, au lieu d'annoncer une date qui ne viendra jamais" do
-    @type.update!(email_settings: { "reminder" => "0" })
-
-    travel_to Time.zone.local(2026, 9, 1, 10) do
-      get participant_list_emails_path(@list)
-      assert_select "[data-testid=email-setting][data-setting-kind=reminder][data-setting-enabled=false]"
-      assert_select "[data-testid=email-setting][data-setting-kind=feedback][data-setting-enabled=true]"
-      assert_select "[data-testid=upcoming-cell][data-upcoming-kind=reminder]",
-        text: /#{Regexp.escape(I18n.t('training.emails.disabled'))}/
-      assert_select "[data-testid=upcoming-cell][data-upcoming-kind=balance]", text: /26 sept\. 2026/
-    end
-  end
-
-  test "sans type d'activité, l'écran dit que tout est activé par défaut" do
-    @activity.update!(training_type: nil)
-
-    get participant_list_emails_path(@list)
-    assert_select "[data-testid=emails-no-type]", text: I18n.t("training.emails.settings_none")
-    assert_select "[data-testid=email-setting][data-setting-enabled=false]", 0
-  end
-
-  test "le lien vers le type n'existe qu'avec le grant academio — et aucun 403 sans lui" do
-    get participant_list_emails_path(@list)
-    assert_response :success
-    assert_select "[data-testid=open-training-type]", 0
-
-    InterfaceGrant.create!(user: @user, hub: @hub, interface: "academio", granted_by: @user)
-    get participant_list_emails_path(@list)
-    assert_select "[data-testid=open-training-type][href=?]", edit_academio_type_path(@type)
-  end
-
-  # ── 4. LA PORTE SUR LA PAGE DE L'OUTIL ──────────────────────────────────────
-
-  test "la porte « Emails » de l'outil porte son compte d'envois" do
-    get participant_list_path(@list)
-    assert_response :success
-    assert_select "[data-testid=open-emails][href=?]", participant_list_emails_path(@list)
-    assert_select "[data-testid=emails-door-count]", text: "3"
+    get participant_list_emails_path(@list, kind: "payment_link", participant: @ada.id, autre: "x")
+    assert_redirected_to "/app/academy/sessions/#{@list.id}/emails?kind=payment_link&participant=#{@ada.id}"
   end
 
   # ── 5. LE LIEN DE PAIEMENT MANUEL EST JOURNALISÉ (ISC-856) ──────────────────
@@ -293,12 +125,11 @@ class AcademyEmailsWebTest < ActionDispatch::IntegrationTest
     assert_not AcademyEmailDelivery.record_once!(participant: @ada.recordable, kind: "confirmation")
   end
 
-  test "le renvoi apparaît dans le journal de la formation, marqué manuel" do
+  test "le renvoi écrit une seconde ligne de journal, marquée manuelle" do
     post resend_confirmation_participant_path(@ada)
-    get participant_list_emails_path(@list, kind: "confirmation")
-    assert_select "[data-testid=email-row]", 2
-    assert_select "[data-testid=email-row] [data-testid=email-origin]",
-      text: I18n.t("training.emails.manual"), count: 1
+    lignes = AcademyEmailDelivery.where(participant: @ada.recordable, kind: "confirmation")
+    assert_equal 2, lignes.count
+    assert_equal 1, lignes.where(manual: true).count
   end
 
   test "le renvoi n'est JAMAIS accessible en GET" do
@@ -369,7 +200,7 @@ class AcademyEmailsWebTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "un projet NON-academy n'a pas de sous-page Emails, ni sa porte" do
+  test "un projet NON-academy n'a pas de sous-page Emails" do
     cercle = Project.create!(hub: @hub, name: "Cercle des jardiniers", kind: "circle",
                              creator: @user, access: "all_access")
     cercle.project_memberships.create!(user: @user)
@@ -377,10 +208,6 @@ class AcademyEmailsWebTest < ActionDispatch::IntegrationTest
 
     get participant_list_emails_path(liste)
     assert_response :not_found
-
-    get participant_list_path(liste)
-    assert_response :success
-    assert_select "[data-testid=open-emails]", 0
   end
 
   private

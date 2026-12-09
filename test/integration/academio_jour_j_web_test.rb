@@ -25,17 +25,14 @@ class AcademioJourJWebTest < ActionDispatch::IntegrationTest
     inscrire("Zoé", "Attente", status: "waitlist")
   end
 
-  test "la séance du jour s'ouvre, avec les inscrit·es, leurs remarques et les formateur·rices" do
+  # L'écran du Jour J est en React (`/app/academy/sessions/:id/jour-j`, lu par
+  # `GET /api/v1/my/academy/sessions/:id/jour_j`, cf. api_my_academy_presences_test) :
+  # l'adresse v1 y mène, la séance choisie en paramètre.
+  test "l'adresse v1 du Jour J mène à l'écran React, séance conservée" do
     get participant_list_day_of_path(@list)
-    assert_response :success
-    assert_select "[data-testid=day-of-seance-chip][aria-current=page]", text: I18n.l(Date.current, format: "%-d %b")
-    assert_select "[data-testid=day-of-count]", text: "0 / 2 arrivé·es"
-    assert_select "[data-testid=day-of-row]", 2, "la liste d'attente ne vient pas"
-    assert_select "[data-testid=day-of-remarks]", text: /allergie aux noix/
-    assert_select "[data-testid=day-of-facilitator]", text: /Christophe/
-    assert_select "[data-testid=day-of-call][href=?]", "tel:+32470123456"
-    link = css_select("[data-testid=day-of-write-group]").first
-    assert_match(/\Amailto:\?bcc=alice%40example\.com%2Cbob%40example\.com&subject=Taille%20douce\z/, link["href"])
+    assert_redirected_to "/app/academy/sessions/#{@list.id}/jour-j"
+    get participant_list_day_of_path(@list, seance: @hier.id, autre: "x")
+    assert_redirected_to "/app/academy/sessions/#{@list.id}/jour-j?seance=#{@hier.id}"
   end
 
   test "un pouce coche une arrivée, en Turbo Stream, et la matrice la voit" do
@@ -45,18 +42,6 @@ class AcademioJourJWebTest < ActionDispatch::IntegrationTest
     assert_match %(target="day-of-row-#{@alice.id}"), response.body
     assert_match "1 / 2 arrivé·es", response.body
     assert Attendance.find_by(schedule_entry: @aujourdhui.recordable, participant: @alice.recordable).present
-
-    get participant_list_attendance_path(@list)
-    assert_select "[data-testid=attendance-cell][data-state=present]", 1
-    assert_select "[data-testid=open-jour-j]"
-  end
-
-  test "une autre séance se choisit ; l'en-tête de session annonce le Jour J" do
-    get participant_list_day_of_path(@list, seance: @hier.id)
-    assert_select "[data-testid=day-of-seance-chip][aria-current=page]", text: I18n.l(1.day.ago.to_date, format: "%-d %b")
-
-    get participant_list_attendance_path(@list)
-    assert_select "[data-testid=session-jour-j][href=?]", "/app/academy/sessions/#{@list.id}/jour-j?seance=#{@aujourdhui.id}"
   end
 
   test "un projet qui n'est pas une session Academy n'a pas de Jour J" do

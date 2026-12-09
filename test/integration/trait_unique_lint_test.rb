@@ -86,14 +86,11 @@ class TraitUniqueLintTest < ActiveSupport::TestCase
     # #1013 — la fiche Academio (5 cumuls) s'est scindée en deux écrans Projecto :
     # la page de l'outil « Formation » (inscriptions + packs) et ses réglages
     # (type & lieu + détails). Le compte descend de 5 à 4 au passage.
-    "app/views/trainings/edit.html.erb"                             => 3,
     "app/views/shared/_jump_menu.html.erb"                          => 1,
-    "app/views/participant_lists/attendances/show.html.erb"          => 1,
     "app/views/academio/finances/show.html.erb"                     => 6,
     "app/views/academio/ideas/index.html.erb"                       => 2,
     "app/views/academio/locations/index.html.erb"                   => 3,
     "app/views/academio/reporting/show.html.erb"                    => 2,
-    "app/views/participant_lists/session_feedbacks/index.html.erb"   => 2,
     "app/views/academio/types/index.html.erb"                       => 2,
     "app/views/administratio/caisse/show.html.erb"                  => 2,
     "app/views/administratio/expenses/edit.html.erb"                => 2,

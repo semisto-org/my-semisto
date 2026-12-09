@@ -16,6 +16,8 @@ module ParticipantLists
   # (saisir une dépense, une recette, rapprocher). La vue ne propose le lien vers
   # Administratio qu'à qui porte le grant — jamais un lien mort, jamais un 403.
   class FinancesController < ApplicationController
+    include VersEcranReact
+
     before_action :require_hub
 
     def show
@@ -25,7 +27,7 @@ module ParticipantLists
       # posé sur un cercle n'a ni inscriptions payantes ni recettes rattachées.
       raise ActiveRecord::RecordNotFound unless @activity.academy?
 
-      @report = Academio::ActivityFinancialReport.for(@activity)
+      vers_ecran_react(@list, "finances")
     end
   end
 end
