@@ -72,6 +72,22 @@ class ApiMyProjectSettingsTest < ActionDispatch::IntegrationTest
     assert_equal "all_access", ouvert.reload.access
   end
 
+  test "PATCH /projects/{id} : écrire access est un geste de l'écran, un jeton Bearer est refusé" do
+    memberships(:one_wallonie).update_column(:role, "admin")
+    ouvert = projet("Ouvert", access: "all_access")
+    jeton = ApiToken.create!(user: @moi, hub: @hub, name: "admin", scopes: %w[projecto])
+    sign_out
+    patch "/api/v1/projects/#{ouvert.id}", params: { access: "invite_only" }, as: :json,
+          headers: { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s }
+    assert_response :forbidden
+    assert_equal "screen_only", JSON.parse(response.body).dig("error", "code")
+    assert_equal "all_access", ouvert.reload.access
+
+    patch "/api/v1/projects/#{ouvert.id}", params: { name: "Ouvert bis" }, as: :json,
+          headers: { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s }
+    assert_response :success
+  end
+
   test "un admin du hub règle tout projet, et peut le jeter ; jamais le QG" do
     memberships(:one_wallonie).update_column(:role, "admin")
     ouvert = projet("Ouvert", access: "all_access")
