@@ -5,6 +5,6 @@ class Academio::HomeController < InterfaceController
   self.interface_key = "academio"
 
   def index
-    redirect_to academio_activities_path
+    redirige_vers_react
   end
 end

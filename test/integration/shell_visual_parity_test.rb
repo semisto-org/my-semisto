@@ -201,6 +201,16 @@ class ShellVisualParityTest < ActionDispatch::IntegrationTest
       "La barre sert à dire d'où l'on vient ; sans le nom de la lentille elle ne dit rien."
   end
 
+  test "Contacto : l'édition d'une fiche, son seul écran v1, porte son retour et non la barre permanente" do
+    InterfaceGrant.find_or_create_by!(user: @user, interface: "contacto", hub: @hub)
+    contact = @hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Sonde")
+    atteindre edit_contacto_contact_path(contact)
+    assert_response :success
+    assert_select "[data-testid=perma-toolbar]", 0
+    assert_select "a[href=?]", contacto_contact_path(contact), text: /Léa/
+    assert_select "footer.tn-my-bar", 1
+  end
+
   private
 
   # Les sept lentilles de la constellation. Projecto est exclu : il vit à la
@@ -209,7 +219,13 @@ class ShellVisualParityTest < ActionDispatch::IntegrationTest
   # Une lentille entièrement en v2 (`Interface::SPA_SHELLS`) n'a plus d'écran
   # Rails où lire sa barre : elle sort des probes, et le test « sa racine mène
   # à la v2 » la garde.
-  LENTILLES = (Interface::SHELLS - %w[projecto] - Interface::SPA_SHELLS).freeze
+  # Contacto sort de ces deux probes : toutes ses pages de lecture (liste, fiche,
+  # doublons) mènent à React, et le seul écran v1 qu'il sert encore (l'édition
+  # d'une fiche) n'a PAS de barre permanente, par construction (il porte son lien
+  # de retour). Ce n'est pas un oubli : le test « Contacto : l'édition d'une fiche »
+  # ci-dessous le tient, et la My Bar comme le cadre de cette page sont mesurés par
+  # `my_bar_layouts_test` et `cadre_test`.
+  LENTILLES = (Interface::SHELLS - %w[projecto contacto] - Interface::SPA_SHELLS).freeze
   # Administratif façon Stripe (2026-10-20) — Administratif a sa propre coquille :
   # sa barre latérale dit où l'on est, il n'a ni panneau ni barre permanente.
   COQUILLES_PROPRES = %w[administratio].freeze
@@ -235,11 +251,13 @@ class ShellVisualParityTest < ActionDispatch::IntegrationTest
   # v1 encore servi : la liste des Contacts est en React, la fiche reste en v1.
   # Réseau : la table des hubs et la liste des savoirs de Nova sont en React
   # (/network → /app/network/hubs) ; l'édition d'un savoir global reste un écran v1.
-  ECRANS_V1 = { "contacto" => "/contacto/contacts" }.freeze
+  # Academio : toutes ses pages de lecture mènent à React ; l'écran v1 encore
+  # servi est l'édition d'un type d'activité.
   def ecran_v1(key)
     return edit_network_nova_skill_path(NovaSkill.create!(hub: nil, title: "Savoir de sonde", body: "<p>Un savoir.</p>")) if key == "network"
+    return edit_academio_type_path(@hub.training_types.create!(name: "Type de sonde", color: TrainingType::COLORS.first)) if key == "academio"
 
-    ECRANS_V1.fetch(key) { Interface.path(key) }
+    Interface.path(key)
   end
 
   def atteindre(path)

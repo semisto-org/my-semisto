@@ -180,8 +180,7 @@ class ExperienceDecompteTest < ActionDispatch::IntegrationTest
     connecte!(@admin)
     InterfaceGrant.create!(user: @admin, interface: "academio", hub: @hub)
     get academio_experience_share_rules_path
-    assert_response :success
-    assert_select "[data-testid=shares-current]", text: /70 \/ 20 \/ 10/
+    assert_redirected_to "/app/academy/experience/repartition" # la répartition en vigueur : api_my_academy_experience_reglages_test
     post academio_experience_share_rules_path, params: { experience_share_rule: { effective_from: "2027-01-01", trainer_percent: 60,
                                                                                     pole_percent: 25, project_percent: 15, pot_project_id: @garden.id } }
     assert_redirected_to academio_experience_share_rules_path

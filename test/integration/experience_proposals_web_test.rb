@@ -38,29 +38,25 @@ class ExperienceProposalsWebTest < ActionDispatch::IntegrationTest
   test "la coordination publie la convention, invite un formateur et lui envoie son lien" do
     coordination!
     get academio_experience_agreement_path
-    assert_response :success
-    assert_select "[data-testid=agreement-none]"
-    assert_select "lexxy-editor[data-testid=agreement-editor]"
+    assert_redirected_to "/app/academy/experience/convention"
     post academio_experience_agreement_path, params: { experience_agreement: { body: "<h2>Article 1</h2><p>Être <strong>membre</strong>.</p>" } }
     assert_equal 1, ExperienceAgreement.current_for(@hub).version
     assert_includes ExperienceAgreement.current_for(@hub).body.to_trix_html, "<strong>membre</strong>"
     post academio_experience_agreement_path, params: { experience_agreement: { body: "Article 1 revu." } }
-    get academio_experience_agreement_path
-    assert_select "[data-testid=agreement-current]", text: /Version 2/
-    assert_select "[data-testid=agreement-versions] li", 2
+    assert_equal 2, ExperienceAgreement.current_for(@hub).version # la convention en vigueur et ses versions : api_my_academy_experience_reglages_test
 
     get academio_experience_trainers_path
-    assert_response :success
+    assert_redirected_to "/app/academy/experience/formateurs"
     assert_difference -> { @hub.experience_trainers.count }, 1 do
       post academio_experience_trainers_path, params: { contact: { first_name: "Julien", last_name: "Greffeur", email: "julien@example.com" } }
     end
     trainer = @hub.experience_trainers.last
     assert_equal "julien@example.com", trainer.email
 
-    get academio_experience_trainers_path
-    assert_select "[data-testid=experience-trainer]", 1
-    assert_select "[data-testid=trainer-link][value=?]", public_experience_url(trainer.token)
-    assert_select "[data-testid=trainer-member]", text: "Pas encore membre"
+    get "/api/v1/my/academy/experience/formateurs"
+    assert_response :success
+    assert_match trainer.token, response.body
+    assert_match "Pas encore membre", response.body
 
     assert_enqueued_emails 1 do
       post send_invitation_academio_experience_trainer_path(trainer)
@@ -173,12 +169,12 @@ class ExperienceProposalsWebTest < ActionDispatch::IntegrationTest
     pa = @hub.experience_proposals.new(proposal_params(title: "Taille").merge(experience_trainer: anne)).tap { |p| p.accept_agreement!(agreement) }.tap(&:save!)
 
     get academio_experience_slots_path(year: 2027)
-    assert_select "[data-testid=experience-slot-proposals]", text: "2 propositions"
+    assert_redirected_to "/app/academy/experience?year=2027"
 
-    get edit_academio_experience_slot_path(@slot)
-    assert_select "[data-testid=experience-proposal]", 2
-    assert_select "[data-testid=proposal-member]", text: "Pas encore membre", count: 2
-    assert_select "[data-testid=select-proposal]:not([disabled])", 2
+    get "/api/v1/my/academy/experience/#{@slot.id}"
+    assert_response :success
+    assert_equal 2, JSON.parse(response.body).dig("academy_experience_date", "propositions").size
+    assert_equal 2, response.body.scan("Pas encore membre").size
 
     assert_enqueued_emails 2 do
       post select_academio_experience_proposal_path(pj)
@@ -189,8 +185,7 @@ class ExperienceProposalsWebTest < ActionDispatch::IntegrationTest
     assert_equal "assigned", @slot.reload.status
 
     get edit_academio_experience_slot_path(@slot)
-    assert_select "[data-testid=experience-assigned-project] a", text: activity.name
-    assert_select "[data-testid=select-proposal]", 0
+    assert_redirected_to "/app/academy/experience/#{@slot.id}" # la session retenue et les gestes : api_my_academy_experience_test
   end
 
   test "retenir un formateur pas en ordre lui demande sa cotisation, avec le lien dans l'email de réponse" do
@@ -216,8 +211,8 @@ class ExperienceProposalsWebTest < ActionDispatch::IntegrationTest
     assert_includes mail.text_part.body.to_s, "Payer ma cotisation : http://"
     assert_includes mail.html_part.body.to_s, fee.pending_payment.pay_token
 
-    get edit_academio_experience_slot_path(@slot)
-    assert_select "[data-testid=proposal-member]", text: "Cotisation demandée"
+    get "/api/v1/my/academy/experience/#{@slot.id}"
+    assert_match "Cotisation demandée", response.body
 
     # Une seconde demande reprend la cotisation en attente, sans doublon.
     assert_no_difference -> { MembershipFee.count } do
@@ -241,9 +236,6 @@ class ExperienceProposalsWebTest < ActionDispatch::IntegrationTest
     assert_equal "declined", p.reload.status
 
     # Déclinée, elle se retient encore si l'on change d'avis.
-    get edit_academio_experience_slot_path(@slot)
-    assert_select "[data-testid=select-proposal]", 1
-    assert_select "[data-testid=decline-proposal]", 0
     post select_academio_experience_proposal_path(p)
     assert_equal "selected", p.reload.status
 

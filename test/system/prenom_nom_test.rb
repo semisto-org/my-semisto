@@ -57,21 +57,4 @@ class PrenomNomTest < ApplicationSystemTestCase
 
     capture "ecran-avatars-desktop"
   end
-
-  test "« Mon compte » présente Prénom et Nom, et les enregistre" do
-    visit account_path
-    assert_selector "[data-testid=account-first-name]", wait: ATTENTE_SERVEUR
-
-    assert_equal "Michael", find("[data-testid=account-first-name]").value
-    assert_equal "Brasseur", find("[data-testid=account-last-name]").value
-    assert_text "Prénom"
-    assert_text "Nom"
-    capture "mon-compte-desktop"
-
-    js_fill "user_last_name", "Brasseur-Dupont"
-    js_click "[data-testid=account-profile-submit]"
-
-    assert_selector "[data-testid=account-last-name][value='Brasseur-Dupont']", wait: ATTENTE_SERVEUR
-    assert_equal [ "Michael", "Brasseur-Dupont" ], [ @moi.reload.first_name, @moi.last_name ]
-  end
 end

@@ -9,6 +9,8 @@ module Academio
     self.interface_key = "academio"
 
     def index
+      return redirige_vers_react # le calendrier est en React (`/app/academy/experience`)
+
       calendrier = ::Academio::ExperienceCalendrier.new(hub: current_hub, annee: params[:year])
       @types = calendrier.types
       @year = calendrier.annee
@@ -42,6 +44,8 @@ module Academio
 
     def edit
       @slot = current_hub.experience_slots.find(params[:id])
+      return redirige_vers_react(id: @slot.id) # la page d'une date est en React (`/app/academy/experience/:id`)
+
       @types = experience_types
       @locations = locations
       @proposals = @slot.experience_proposals.includes(experience_trainer: :contact).order(:created_at)

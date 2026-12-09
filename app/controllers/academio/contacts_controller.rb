@@ -16,6 +16,8 @@ module Academio
     include Academio::ContactsDirectory
 
     def index
+      return redirige_vers_react # le Réseau Academy est en React (`/app/academy/annuaire/reseau`)
+
       base = current_hub.contacts.etiquetes(Contact::ACADEMY_TAG)
       @q = params[:q].to_s.strip
       @tags = current_hub.tags.where(id: ContactTag.where(contact_id: base.select(:id)).select(:tag_id))
@@ -33,12 +35,18 @@ module Academio
     # La fiche, vue depuis Academy, porte l'historique de la personne : les
     # sessions suivies (statut, payé, dû, retours) et celles qu'elle anime.
     def show
+      # `set_contact` (hub courant, 404 sinon) a déjà tourné. La fiche est en React
+      # (`/app/academy/contacts/:id`) ; l'édition reste ici (`edition_v1` : notes riches).
+      return redirige_vers_react(id: @contact.id)
+
       super
       @participations = people_history.participations([ @contact.id ])[@contact.id] || []
       @facilitations = people_history.facilitations([ @contact.id ])[@contact.id] || []
     end
 
     def new
+      return redirige_vers_react # « Ajouter un contact » est en React (`/app/academy/contacts/new`)
+
       super
       @contact.tags = [ academy_tag ]
       @contact.tags << facilitator_tag if facilitator_form?

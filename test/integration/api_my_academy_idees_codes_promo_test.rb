@@ -129,7 +129,7 @@ class ApiMyAcademyIdeesCodesPromoTest < ActionDispatch::IntegrationTest
     get academio_ideas_path(nouveau: 1)
     assert_select "#academio-ideas-new[data-disclosure-open-value=true]"
     get academio_ideas_path
-    assert_select "#academio-ideas-new[data-disclosure-open-value=false]"
+    assert_redirected_to "/app/academy/idees"
     get academio_promo_codes_path(nouveau: 1)
     assert_select "#academio-promo-codes-new[data-disclosure-open-value=true]"
   end

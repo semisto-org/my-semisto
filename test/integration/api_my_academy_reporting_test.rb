@@ -35,6 +35,12 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
                        title: prenom).recordable
   end
 
+  def tarif!(projet, prenom, prix)
+    categorie = Recording.compose!(bucket: projet, creator: @moi, parent: liste(projet),
+                                   recordable: ParticipantCategory.new(label: "Adulte #{prenom}", price_cents: prix)).recordable
+    inscrire!(projet, prenom, categorie: categorie)
+  end
+
   def seance!(projet, debut)
     calendrier = projet.tools.find_by(kind: "schedule")&.root_recording ||
                  projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi).root_recording
@@ -126,6 +132,108 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
     assert reste["reste_cents"].positive?
   end
 
+  test "finances : encaissé, attendu et en retard en tête, le retard par activité, la plus en retard d'abord" do
+    # Session à venir : un acompte payé (attendu = le solde), un acompte absent depuis 3 jours (en retard).
+    futur = activite!("Focus novembre", starts_on: 20.days.from_now.to_date)
+    futur.update!(ends_on: futur.starts_on)
+    tarif!(futur, "Anne", 9000).payments.create!(amount_cents: 3000, status: "paid", kind: "deposit")
+    travel_to(3.days.ago) { tarif!(futur, "Paul", 9000) }
+    # Une inscription de l'heure : sa place est encore tenue, son acompte pas encore en retard.
+    tarif!(futur, "Sofia", 9000)
+    # Session commencée : le solde restant est en retard.
+    passe = activite!("Taille octobre", starts_on: 2.days.ago.to_date)
+    passe.update!(ends_on: passe.starts_on)
+    tarif!(passe, "Lucas", 5000).payments.create!(amount_cents: 2000, status: "paid", kind: "deposit")
+
+    f = lire("finances")
+    assert_equal 5_000, f.dig("statut", "encaisse_cents")
+    assert_equal 15_000, f.dig("statut", "attendu_cents"), "60 € (solde d'Anne) + 90 € (Sofia, place encore tenue)"
+    assert_equal 12_000, f.dig("statut", "en_retard_cents"), "90 € (acompte de Paul) + 30 € (solde de Lucas)"
+    assert_equal 2, f.dig("statut", "en_retard_personnes")
+    en_retard = f["reste_a_encaisser"].select { |r| r["en_retard_cents"].positive? }
+    assert_equal 2, en_retard.size
+    assert_equal futur.id, f["reste_a_encaisser"].first["id"], "la session au plus gros retard vient en tête"
+    v1 = Academio::FinancialReport.new(@hub).money_status
+    assert_equal [ v1[:upcoming_cents], v1[:late_cents], v1[:late_count] ],
+                 f["statut"].values_at("attendu_cents", "en_retard_cents", "en_retard_personnes")
+  end
+
+  test "finances : rien en retard, le bloc statut est à zéro" do
+    futur = activite!("Focus novembre", starts_on: 20.days.from_now.to_date)
+    tarif!(futur, "Anne", 9000).payments.create!(amount_cents: 9000, status: "paid", kind: "full")
+
+    f = lire("finances")
+    assert_equal [ 0, 0 ], f["statut"].values_at("en_retard_cents", "en_retard_personnes")
+    assert_empty f["reste_a_encaisser"]
+  end
+
+  test "finances : une session annulée n'attend rien et n'est jamais en retard" do
+    annulee = activite!("Cursus annulé", starts_on: 5.days.ago.to_date)
+    annulee.update!(ends_on: annulee.starts_on)
+    tarif!(annulee, "Anne", 360_000).payments.create!(amount_cents: 35_000, status: "refunded", kind: "deposit", refunded_at: Time.current)
+    tarif!(annulee, "Paul", 360_000)
+    annulee.update!(academy_status: "cancelled")
+
+    f = lire("finances")
+    assert_equal [ 0, 0, 0 ], f["statut"].values_at("attendu_cents", "en_retard_cents", "en_retard_personnes")
+    assert_equal 0, f.dig("totaux", "attendu_cents")
+    assert_empty f["reste_a_encaisser"]
+  end
+
+  # 250 (Alice) + 150 (Bob) + 300 (pack d'Alice) = 700 € attendus ; Carl (annulé) et son pack sont exclus.
+  def activite_avec_packs!
+    projet = activite!("Formation packs")
+    plein = Recording.compose!(bucket: projet, creator: @moi, parent: liste(projet),
+                               recordable: ParticipantCategory.new(label: "Plein", price_cents: 25_000), title: "Plein").recordable
+    reduit = Recording.compose!(bucket: projet, creator: @moi, parent: liste(projet),
+                                recordable: ParticipantCategory.new(label: "Réduit", price_cents: 15_000), title: "Réduit").recordable
+    alice = inscrire!(projet, "Alice", categorie: plein)
+    inscrire!(projet, "Bob", statut: "confirmed", categorie: reduit)
+    carl = inscrire!(projet, "Carl", statut: "cancelled", categorie: plein)
+    pack = Recording.compose!(bucket: projet, creator: @moi, parent: liste(projet),
+                              recordable: TrainingPack.new(name: "Pack duo", price_cents: 30_000), title: "Pack duo").recordable
+    alice.registration_packs.create!(training_pack: pack)
+    carl.registration_packs.create!(training_pack: pack)
+    [ projet, alice ]
+  end
+
+  test "finances : l'attendu est le tarif des inscrits plus les packs, les annulés exclus" do
+    projet, = activite_avec_packs!
+
+    f = lire("finances")
+    assert_equal 70_000, f.dig("totaux", "attendu_cents")
+    assert_equal 70_000, f.dig("totaux", "reste_a_encaisser_cents"), "rien d'encaissé : tout reste à encaisser"
+    reste = f["reste_a_encaisser"].sole
+    assert_equal [ projet.id, 70_000, 0, 70_000 ], reste.values_at("id", "attendu_cents", "encaisse_cents", "reste_cents")
+    assert_not f["argent_a_circule"], "un reste à encaisser n'exhume pas les tableaux de zéros"
+    assert_empty f["par_activite"]
+    assert_empty f["par_type"]
+  end
+
+  test "finances : ce qui est encaissé sort du reste à encaisser" do
+    _projet, alice = activite_avec_packs!
+    Payment.create!(participant: alice, amount_cents: 25_000, status: "paid")
+
+    f = lire("finances")
+    assert_equal 45_000, f.dig("totaux", "reste_a_encaisser_cents")
+    assert_equal 45_000, f["reste_a_encaisser"].sole["reste_cents"]
+  end
+
+  test "finances : les recettes d'un autre hub n'entrent pas dans l'attendu" do
+    activite_avec_packs!
+    ailleurs = Project.create!(hub: hubs(:catalunya), name: "Autre", kind: "academy", creator: @moi)
+    racine = ailleurs.install_tool!(kind: "participant_list", name: "P", creator: @moi).root_recording
+    categorie = Recording.compose!(bucket: ailleurs, creator: @moi, parent: racine,
+                                   recordable: ParticipantCategory.new(label: "X", price_cents: 99_900), title: "X").recordable
+    contact = hubs(:catalunya).contacts.create!(kind: "person", first_name: "Z", email: "z-fin@exemple.org")
+    Recording.compose!(bucket: ailleurs, creator: @moi, parent: racine,
+                       recordable: Participant.new(contact: contact, participant_category: categorie, status: "registered", source: "manual"), title: "Z")
+
+    f = lire("finances")
+    assert_equal 70_000, f.dig("totaux", "reste_a_encaisser_cents"), "les 999 € de l'autre hub n'apparaissent pas"
+    assert_equal 1, f["reste_a_encaisser"].size
+  end
+
   test "les onglets : Reporting et ses deux sous-onglets mènent à la v2" do
     f = lire("finances")
     reporting = f["onglets"].find { |o| o["cle"] == "reporting" }
@@ -166,6 +274,78 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
     assert_equal [ sans_type.id, 0, 5, 0.0, 0, nil ], vide.values_at("id", "inscrits", "places", "remplissage", "seances", "presence")
     assert_nil vide["dates"]
     assert_equal "/app/academy/reporting/finances", r.dig("liens", "finances")
+  end
+
+  # La présence se divisait par TOUTES les séances, futures comprises : « 0 % » n'était
+  # pas une mesure mais un artefact de division. Sans séance évaluable : null, jamais 0.
+  test "remplissage : aucune séance n'a eu lieu, la présence est nulle (jamais 0)" do
+    futur = activite!("Formation à venir")
+    cat = Recording.compose!(bucket: futur, creator: @moi, parent: liste(futur),
+                             recordable: ParticipantCategory.new(label: "Standard", quota: 10), title: "Standard").recordable
+    inscrire!(futur, "Dalia", categorie: cat)
+    seance!(futur, 20.days.from_now.change(hour: 9))
+
+    r = lire("remplissage")
+    ligne = r["groupes"].flat_map { |g| g["lignes"] }.sole
+    assert_equal 1, ligne["seances"]
+    assert_nil ligne["presence"], "aucune séance évaluable : pas de pourcentage de présence"
+    assert_equal 0.1, ligne["remplissage"]
+    assert_nil r.dig("totaux", "presence")
+  end
+
+  test "remplissage : sans quota, le remplissage est nul, jamais une division par zéro" do
+    sans = activite!("Sans quota")
+    inscrire!(sans, "Zoé")
+
+    r = lire("remplissage")
+    ligne = r["groupes"].flat_map { |g| g["lignes"] }.sole
+    assert_equal [ 1, 0 ], ligne.values_at("inscrits", "places")
+    assert_nil ligne["remplissage"]
+    assert_nil r["groupes"].first["remplissage"]
+    assert_nil r.dig("totaux", "remplissage")
+  end
+
+  test "remplissage : groupes par type (ordre alphabétique, sans type en dernier), puis par date (sans date en fin de groupe)" do
+    greffe = @hub.training_types.create!(name: "Greffe", color: TrainingType::COLORS.first)
+    focus = @hub.training_types.create!(name: "Focus", color: TrainingType::COLORS.last)
+    avril = activite!("Taille douce", type: greffe, starts_on: Date.new(2027, 4, 10))
+    avril.update!(ends_on: Date.new(2027, 4, 10))
+    mars = activite!("Greffe en mars", type: greffe, starts_on: Date.new(2027, 3, 6))
+    mars.update!(ends_on: Date.new(2027, 3, 6))
+    activite!("Greffe sans date", type: greffe)
+    mai = activite!("Focus de mai", type: focus, starts_on: Date.new(2027, 5, 3))
+    mai.update!(ends_on: Date.new(2027, 5, 7))
+    activite!("Activité libre", type: nil)
+
+    r = lire("remplissage")
+    assert_equal [ "Focus", "Greffe", nil ], r["groupes"].map { |g| g.dig("type", "nom") }
+    assert_equal [ "Greffe en mars", "Taille douce", "Greffe sans date" ], r["groupes"][1]["lignes"].map { |l| l["nom"] }
+    assert_equal 3, r["groupes"][1]["activites"]
+    assert_equal "3 – 7 mai 2027", r["groupes"][0]["lignes"].sole["dates"]
+  end
+
+  test "remplissage : sans dates déclarées, la période et le lieu viennent des séances, une séance annulée est ignorée" do
+    focus = activite!("Focus repris")
+    seance!(focus, Time.zone.local(2025, 3, 3, 9))
+    derniere = seance!(focus, Time.zone.local(2025, 3, 7, 9))
+    derniere.update!(location: "Les 4 Sources")
+    annulee = seance!(focus, Time.zone.local(2025, 4, 1, 9))
+    annulee.update!(cancelled_at: Time.current)
+
+    ligne = lire("remplissage")["groupes"].flat_map { |g| g["lignes"] }.sole
+    assert_equal [ "2025-03-03", "2025-03-07" ], ligne.values_at("du", "au")
+    assert_equal "3 – 7 mars 2025", ligne["dates"]
+    assert_equal "Les 4 Sources", ligne["lieu"]
+  end
+
+  test "remplissage : les dates déclarées de l'activité priment sur celles des séances" do
+    focus = activite!("Focus déclaré", starts_on: Date.new(2027, 5, 3))
+    focus.update!(ends_on: Date.new(2027, 5, 7))
+    seance!(focus, Time.zone.local(2025, 3, 3, 9))
+
+    ligne = lire("remplissage")["groupes"].flat_map { |g| g["lignes"] }.sole
+    assert_equal [ "2027-05-03", "2027-05-07" ], ligne.values_at("du", "au")
+    assert_equal "3 – 7 mai 2027", ligne["dates"]
   end
 
   test "remplissage : une activité de démonstration ne se compte pas, une annulée reste marquée" do

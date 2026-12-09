@@ -7,6 +7,8 @@ module Academio
     self.interface_key = "academio"
 
     def index
+      return redirige_vers_react # la liste des lieux est en React (`/app/academy/reglages/lieux`)
+
       @locations = current_hub.training_locations.order(:name)
       @location = current_hub.training_locations.new
     end
@@ -22,6 +24,8 @@ module Academio
     # galerie, site web) — trop riche pour la ligne inline.
     def edit
       @location = current_hub.training_locations.find(params[:id])
+      return redirige_vers_react(id: @location.id) # la fiche est en React (`/app/academy/reglages/lieux/:id`)
+
       @training_types = current_hub.training_types.order(:name)
       # Le COÛT de la suppression, calculé côté serveur : supprimer un lieu DÉTACHE les
       # activités qui s'y tiennent (`dependent: :nullify`). La confirmation doit annoncer

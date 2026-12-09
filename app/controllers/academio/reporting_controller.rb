@@ -14,6 +14,8 @@ module Academio
     self.interface_key = "academio"
 
     def show
+      return redirige_vers_react # le Remplissage est en React (`/app/academy/reporting/remplissage`)
+
       remplissage = Academio::Remplissage.new(hub_academy_projects)
       @activities = remplissage.activities
       @rows = remplissage.rows

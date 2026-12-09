@@ -10,6 +10,9 @@ module Academio
     # notes, catégorie, tags) et deux filtres, catégorie et tag. Même barre que
     # l'annuaire (formulaire GET hors de la Turbo Frame des résultats).
     def index
+      # Le carnet est en React ; « Noter une idée » (`?nouveau=1`, lien de l'écran React) reste ici.
+      return redirige_vers_react if params[:nouveau].blank?
+
       notes = current_hub.idea_notes
       @q = params[:q].to_s.strip
       @categories = notes.categories_employees

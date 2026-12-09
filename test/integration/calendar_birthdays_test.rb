@@ -12,10 +12,6 @@ class CalendarBirthdaysTest < ActionDispatch::IntegrationTest
   end
 
   test "Mon compte enregistre le jour et le mois de l'anniversaire" do
-    get account_path
-    assert_select "[data-testid=account-birthday] legend", "Date d'anniversaire"
-    assert_select "[data-testid=account-birthday-month] option[value='2']", "Février"
-
     patch account_path, params: { user: { first_name: "Ada", birthday_day: "29", birthday_month: "2" } }
     assert_redirected_to account_path
     assert_equal [ 29, 2 ], @user.reload.then { |u| [ u.birthday_day, u.birthday_month ] }

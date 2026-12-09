@@ -30,7 +30,7 @@ class AdressesSecondairesTest < ActionDispatch::IntegrationTest
   test "Mon compte : ajouter, confirmer depuis sa boîte, puis se connecter avec" do
     sign_in_as @user
     get account_path
-    assert_select "[data-testid=account-emails] [data-testid=member-email-primary]", text: /#{@user.email_address}/
+    assert_redirected_to "/app/account" # l'adresse principale se lit sur l'écran React (API du compte)
 
     perform_enqueued_jobs do
       post emails_account_path, params: { member_email: { email: "One.Perso@exemple.org" } }

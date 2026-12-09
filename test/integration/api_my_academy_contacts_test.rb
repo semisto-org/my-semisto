@@ -33,6 +33,20 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     projet
   end
 
+  # Une session que seules ses SÉANCES datent : la fiche n'a ni `starts_on` ni `ends_on`
+  # (le formulaire ne les remplit plus). Les dates viennent du calendrier du projet.
+  def session_par_seances!(nom, du, au, membre: true)
+    projet = Project.create!(hub: @hub, name: nom, kind: "academy", academy_status: "planned", registration_mode: "closed",
+                             creator: @moi, access: "invite_only")
+    projet.project_memberships.create!(user: @moi) if membre
+    projet.participant_list_root(creator: @moi)
+    calendrier = projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi).root_recording
+    Recording.compose!(bucket: projet, creator: @moi, parent: calendrier,
+                       recordable: ScheduleEntry.new(starts_at: du.in_time_zone.change(hour: 9), ends_at: au.in_time_zone.change(hour: 17)),
+                       title: "Séance")
+    projet
+  end
+
   def inscrire!(projet, contact, statut: "registered", prix: nil)
     racine = projet.training_root
     categorie = prix && Recording.compose!(bucket: projet, creator: @moi, parent: racine,
@@ -100,6 +114,19 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     assert_nil ancienne["echeancier"]
     assert_nil ancienne["encaisser_url"], "rien de dû, pas d'échéancier : pas de lien"
     assert_equal [ "Taille d'hiver" ], h["animees"].map { |s| s["nom"] }
+  end
+
+  test "l'historique d'une session datée seulement par ses séances : leurs dates, suivies comme animées" do
+    du = Date.current + 90
+    au = du + 4
+    seances = session_par_seances!("Focus par séances", du, au)
+    seances.update!(facilitator_ids: [ @christophe.id ])
+    inscrire!(seances, @lea)
+
+    suivie = fiche(@lea)["historique"]["suivies"].sole
+    assert_equal [ du.iso8601, au.iso8601 ], suivie.values_at("du", "au")
+    animee = fiche(@christophe)["historique"]["animees"].sole
+    assert_equal [ du.iso8601, au.iso8601 ], animee.values_at("du", "au")
   end
 
   test "le périmètre de la v1 : annuaire, participant·e ou formateur·rice ; sinon 404" do

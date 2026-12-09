@@ -26,23 +26,6 @@ class VatLookupSystemTest < ApplicationSystemTestCase
     ENV.update(@saved_env)
   end
 
-  test "un nouveau contact : le n° de TVA remplit nom et adresse, et dit « Sur Peppol »" do
-    InterfaceGrant.create!(user: @user, interface: "contacto", hub: @hub)
-    sign_in_as @user
-    visit new_contacto_contact_path
-    find("#contact_kind option[value=organisation]").select_option
-    remplir!(find("#contact_vat_number"), "BE0428.643.097")
-
-    assert_selector "[data-testid=vat-lookup-peppol-yes]", text: "Sur Peppol"
-    assert_selector "[data-testid=vat-lookup-status]", text: "Registre TVA : Commune de Gesves"
-    assert_equal "Commune de Gesves", find("#contact_organisation_name").value
-    assert_equal "Chaussée de Gramptinne 112", find("#contact_street").value
-    assert_equal "5340", find("#contact_postal_code").value
-    assert_equal "Gesves", find("#contact_city").value
-    assert_equal "BE", find("#contact_country").value
-    screenshot_responsive("tva-1-nouveau-contact")
-  end
-
   test "une adresse déjà saisie n'est pas écrasée, mais le registre se reprend d'un clic" do
     contact = @hub.contacts.create!(kind: "organisation", organisation_name: "Commune de Gesves", street: "Ancienne adresse 1",
                                     postal_code: "5340", city: "Gesves", country: "BE")

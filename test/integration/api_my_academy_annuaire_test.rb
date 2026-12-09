@@ -35,6 +35,20 @@ class ApiMyAcademyAnnuaireTest < ActionDispatch::IntegrationTest
     projet
   end
 
+  # Une session que seules ses SÉANCES datent : la fiche n'a ni `starts_on` ni `ends_on`
+  # (le formulaire ne les remplit plus). Les dates viennent du calendrier du projet.
+  def session_par_seances!(nom, du, au, membre: true)
+    projet = Project.create!(hub: @hub, name: nom, kind: "academy", academy_status: "planned", registration_mode: "closed",
+                             creator: @moi, access: "invite_only")
+    projet.project_memberships.create!(user: @moi) if membre
+    projet.participant_list_root(creator: @moi)
+    calendrier = projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi).root_recording
+    Recording.compose!(bucket: projet, creator: @moi, parent: calendrier,
+                       recordable: ScheduleEntry.new(starts_at: du.in_time_zone.change(hour: 9), ends_at: au.in_time_zone.change(hour: 17)),
+                       title: "Séance")
+    projet
+  end
+
   def inscrire!(projet, contact, statut: "registered", prix: nil)
     racine = projet.training_root
     categorie = prix && Recording.compose!(bucket: projet, creator: @moi, parent: racine,
@@ -87,6 +101,16 @@ class ApiMyAcademyAnnuaireTest < ActionDispatch::IntegrationTest
     assert_equal [ "Léa EXEMPLE" ], lire(:participants, q: "lea@exemple")["personnes"].map { |p| p["contact"]["nom"] }
   end
 
+  # Le cursus annulé, acomptes remboursés : ses inscrit·es « devaient » encore le prix plein. Une session annulée n'attend rien.
+  test "participant·es : une session annulée ne laisse aucun solde dû" do
+    inscrire!(@focus, @lea, prix: 9000).payments.create!(amount_cents: 3000, status: "paid", kind: "deposit")
+    inscrire!(@ancienne, @lea, statut: "confirmed")
+    assert_equal 6000, lire(:participants)["personnes"].sole["solde_du_cents"]
+
+    @focus.update!(academy_status: "cancelled")
+    assert_equal 0, lire(:participants)["personnes"].sole["solde_du_cents"]
+  end
+
   test "membre de l'ASBL et dernière visite : par le membre relié ou par l'e-mail" do
     inscrire!(@focus, @lea)
     membre = Member.for_email!("lea@exemple.org", name: "Léa Exemple")
@@ -121,6 +145,25 @@ class ApiMyAcademyAnnuaireTest < ActionDispatch::IntegrationTest
     assert_equal "/app/academy/reglages/lieux?new=1", a["actions"]["ajouter"]
   end
 
+  test "une session datée seulement par ses séances : prochaine des formateur·rices et des lieux, filtre des participant·es" do
+    du = Date.current + 90
+    au = du + 4
+    seances = session_par_seances!("Focus par séances", du, au)
+    solene = @hub.contacts.create!(kind: "person", first_name: "Solène", last_name: "Exemple")
+    seances.update!(training_location: @lieu, facilitator_ids: [ solene.id ])
+    @focus.update!(training_location: nil)
+    inscrire!(seances, @lea)
+
+    animatrice = lire(:formateurs)["personnes"].sole
+    assert_equal [ "Focus par séances", du.iso8601, au.iso8601 ], animatrice["prochaine"].values_at("nom", "du", "au")
+
+    lieu = lire(:lieux)["lieux"].sole
+    assert_equal [ "Focus par séances", du.iso8601, au.iso8601 ], lieu["prochaine"].values_at("nom", "du", "au")
+
+    filtre = lire(:participants)["filtres"]["sessions"].find { |s| s["id"] == seances.id }
+    assert_equal du.iso8601, filtre["du"], "le filtre de session affiche la date des séances"
+  end
+
   test "réseau : les contacts étiquetés academy, filtre par étiquette, et la recherche hors annuaire" do
     @lea.tags = [ @academy, @lieu_tag ]
     ferme = @hub.contacts.create!(kind: "organisation", organisation_name: "Ferme du Bois")
@@ -143,6 +186,26 @@ class ApiMyAcademyAnnuaireTest < ActionDispatch::IntegrationTest
     assert_equal 1, autre["total"]
     assert_equal "Christophe EXEMPLE", autre["contacts"].sole["nom"]
     assert_equal "/app/academy/contacts/new?q=Christophe", autre["creer_url"]
+  end
+
+  # `Contact.recherche_complete` : la même recherche que la v1 (notes, étiquettes, sans accents,
+  # numéro de téléphone quelle que soit la saisie, e-mail), toujours bornée au hub.
+  test "réseau : la recherche lit notes et étiquettes sans accents, le téléphone quelle que soit la saisie, l'e-mail, et ne sort jamais du hub" do
+    ferme = @hub.contacts.create!(kind: "organisation", organisation_name: "Ferme du Bois", notes: "Grange chauffée, 30 places")
+    ferme.tags = [ @academy, @lieu_tag ]
+    @christophe.update!(phone: "0475/12.34.56", email: "christophe@ailleurs.exemple.be")
+
+    assert_equal [ "Ferme du Bois" ], lire(:reseau, q: "grange chauffee")["contacts"].map { |c| c["contact"]["nom"] }, "notes, sans accents"
+    assert_equal [ "Ferme du Bois" ], lire(:reseau, q: "lieu de formation")["contacts"].map { |c| c["contact"]["nom"] }, "étiquettes"
+
+    [ "+32 475 12 34 56", "0475 123 456", "12 34 56", "christophe@ailleurs" ].each do |frappe|
+      trouves = lire(:reseau, q: frappe)["hors_annuaire"]["contacts"].map { |c| c["nom"] }
+      assert_includes trouves, "Christophe EXEMPLE", "« #{frappe} » devrait trouver Christophe"
+    end
+
+    hubs(:catalunya).contacts.create!(kind: "person", first_name: "Christophe", last_name: "Lointain")
+    noms = lire(:reseau, q: "christophe")["hors_annuaire"]["contacts"].map { |c| c["nom"] }
+    assert_equal [ "Christophe EXEMPLE" ], noms, "un contact d'un autre hub n'est jamais trouvé"
   end
 
   test "ajouter au réseau : le contact reçoit l'étiquette academy ; un contact d'un autre hub : 404" do

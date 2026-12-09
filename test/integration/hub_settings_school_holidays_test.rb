@@ -109,8 +109,7 @@ class HubSettingsSchoolHolidaysTest < ActionDispatch::IntegrationTest
 
     InterfaceGrant.create!(user: @admin, interface: "academio", hub: @hub)
     get academio_locations_path
-    assert_response :success
-    assert_select "[data-testid=academio-subtab-holidays]", 0
+    assert_redirected_to "/app/academy/reglages/lieux" # l'onglet Congés a disparu de la barre React
   end
 
   test "le calendrier global teinte les jours de congés et les annonce dans l'agenda" do
@@ -132,15 +131,5 @@ class HubSettingsSchoolHolidaysTest < ActionDispatch::IntegrationTest
     get calendar_path(month: debut.strftime("%Y-%m"), view: "agenda")
     assert_select "[data-testid=calendar-agenda] [data-testid=agenda-school-holiday]", minimum: 1
     assert_match "Congé de détente", css_select("[data-testid=agenda-school-holiday]").map(&:text).join
-  end
-
-  # La frise d'Academy lit toujours les mêmes congés (2026-10-28).
-  test "la frise d'Academy annonce toujours les congés scolaires" do
-    InterfaceGrant.create!(user: @admin, interface: "academio", hub: @hub)
-    @hub.training_holidays.create!(date: Date.current + 3, label: "Vacances de Pâques")
-
-    get academio_activities_path
-    assert_response :success
-    assert_includes css_select("[data-testid=saison-frise-holiday]").map(&:inner_html).join, "Vacances de Pâques"
   end
 end

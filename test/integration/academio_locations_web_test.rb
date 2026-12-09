@@ -13,46 +13,6 @@ class AcademioLocationsWebTest < ActionDispatch::IntegrationTest
     @location = @hub.training_locations.create!(name: "Ferme des 4 Sources")
   end
 
-  # Passe UX/CDO 2026-07-14 — la confirmation de suppression d'un objet RÉFÉRENTIEL annonce
-  # son COÛT, pas une question vide (« es-tu sûr ? », à quoi personne ne répond non). Un lieu
-  # n'a pas de corbeille pour le rattraper : la modale tient lieu du filet qui lui manque, et
-  # le décompte des activités rattachées ne peut venir que du serveur.
-  test "la confirmation de suppression d'un lieu annonce le nombre d'activités rattachées" do
-    2.times do |i|
-      Project.create!(hub: @hub, name: "Formation #{i}", kind: "academy",
-                      training_location: @location, creator: @user)
-    end
-
-    get edit_academio_location_path(@location)
-    assert_response :success
-    assert_select "[data-testid=confirm-delete-dialog]"
-    assert_select "[data-testid=confirm-delete-impact]",
-                  text: I18n.t("academio.locations.confirm_impact", count: 2)
-  end
-
-  test "sans activité rattachée, la confirmation le dit — pas de faux décompte" do
-    get edit_academio_location_path(@location)
-    assert_response :success
-    assert_select "[data-testid=confirm-delete-impact]",
-                  text: I18n.t("academio.locations.confirm_impact", count: 0)
-  end
-
-  test "la liste donne accès à la fiche complète du lieu" do
-    get academio_locations_path
-    assert_response :success
-    assert_select "[data-testid=location-edit-full][href=?]", edit_academio_location_path(@location)
-    assert_select "[data-testid=location-summary]"
-  end
-
-  test "la fiche enrichie rend tous les champs" do
-    get edit_academio_location_path(@location)
-    assert_response :success
-    assert_select "[data-testid=location-form]"
-    %w[loc-capacity loc-accommodation loc-compatible-types-field loc-gallery].each do |tid|
-      assert_select "[data-testid=#{tid}]", 1
-    end
-  end
-
   test "enregistre l'enrichissement (capacité, hébergement, géoloc, types compatibles, galerie)" do
     patch academio_location_path(@location), params: { training_location: {
       name: "Ferme des 4 Sources", location_type: "ferme", capacity: 25, country: "Belgique",

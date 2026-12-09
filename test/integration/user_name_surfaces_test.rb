@@ -56,22 +56,9 @@ class UserNameSurfacesTest < ActionDispatch::IntegrationTest
 
   # ── ISC-968 (a) — les trois écrans d'identité ─────────────────────────────
 
-  test "« Mon compte » présente Prénom et Nom, avec les bons autocomplete" do
+  test "« Mon compte » est en React (Prénom et Nom, autocomplete given-name et family-name) : la v1 y renvoie" do
     get account_path
-    assert_response :success
-    doc = Nokogiri::HTML(response.body)
-
-    prenom = doc.at_css("[data-testid=account-first-name]")
-    nom = doc.at_css("[data-testid=account-last-name]")
-    assert prenom, "le champ Prénom"
-    assert nom, "le champ Nom"
-    assert_equal "given-name", prenom["autocomplete"]
-    assert_equal "family-name", nom["autocomplete"]
-    assert_equal "Michael", prenom["value"]
-    assert_equal "Brasseur", nom["value"]
-
-    assert_includes doc.text, "Prénom"
-    assert_nil doc.at_css("[data-testid=account-name]"), "le champ unique a disparu"
+    assert_redirected_to "/app/account"
   end
 
   test "« Mon compte » enregistre les deux champs" do

@@ -70,9 +70,10 @@ class CadreEcransTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=cadre-services]", 1
   end
 
+  # La page des tâches d'Academy reste servie par la v1 (son écran React est incomplet) : elle porte le layout des lentilles.
   test "dans le cadre, l'Academy (layout des lentilles) replie l'en-tête" do
     InterfaceGrant.find_or_create_by!(user: @michael, interface: "academio", hub: @hub)
-    get academio_activities_path
+    get academio_tasks_path
     assert_response :success
     assert_select "header[data-tn-entete=shell].lg\\:hidden", 1
     assert_select "[data-testid=cadre-services]", 1
@@ -89,7 +90,8 @@ class CadreEcransTest < ActionDispatch::IntegrationTest
     %w[contacto].each { |i| InterfaceGrant.find_or_create_by!(user: @michael, interface: i, hub: @hub) }
     # Réseau : la liste des savoirs est en React ; l'édition d'un savoir reste un écran v1.
     savoir = NovaSkill.create!(hub: nil, title: "Savoir de sonde", body: "<p>Un savoir.</p>")
-    [ contacto_contacts_path, edit_network_nova_skill_path(savoir) ].each do |chemin|
+    contact = @hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Sonde")
+    [ edit_contacto_contact_path(contact), edit_network_nova_skill_path(savoir) ].each do |chemin|
       get chemin
       follow_redirect! if response.redirect?
       assert_response :success, chemin

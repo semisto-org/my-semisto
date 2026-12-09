@@ -142,7 +142,7 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
     project.project_memberships.create!(user: @target)
     start_impersonation
 
-    [ root_path, project_path(project), account_path ].each do |chemin|
+    [ root_path, project_path(project) ].each do |chemin|
       get chemin
       assert_response :success, "#{chemin} doit rester joignable par l'impersoné"
       assert_select "[data-testid=impersonation-banner]", { count: 1 }, "pas de bandeau sur #{chemin}"
@@ -414,7 +414,7 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
       patch impersonation_banner_path, headers: { "Referer" => account_url }
       assert_redirected_to account_url
 
-      follow_redirect!
+      get root_path # une page v1 qui rend encore la languette
       assert_select "[data-testid=impersonation-tab]", 1
     end
 

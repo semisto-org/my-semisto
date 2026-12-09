@@ -17,7 +17,7 @@ import { BarreFiltres, Recherche, useFiltres } from "../academy/annuaire/Filtres
 // recherche dans tous les champs, les filtres Étiquette et Accès (personnes),
 // deux tris (Nom, Mise à jour), 60 par page, et l'export CSV du même filtre.
 // Chaque rangée ouvre la fiche (v2) ou son aperçu dans un tiroir (?apercu=) ;
-// les doublons et la fusion restent en v1 pour l'instant.
+// les doublons et la fusion ont leur écran React (`/doublons`, `/fusion`).
 
 const NBSP = "\u00a0";
 

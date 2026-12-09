@@ -7,6 +7,9 @@ module Academio
     self.interface_key = "academio"
 
     def index
+      # La liste est en React ; « Nouveau code » (`?nouveau=1`, lien de l'écran React) reste ici.
+      return redirige_vers_react if params[:nouveau].blank?
+
       @promo_codes = current_hub.promo_codes.includes(:activities).order(active: :desc, created_at: :desc)
       @uses = Participant.where(promo_code_id: @promo_codes.map(&:id)).where.not(status: "cancelled")
                          .group(:promo_code_id).count

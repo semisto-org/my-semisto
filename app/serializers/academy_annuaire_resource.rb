@@ -12,8 +12,8 @@
 # toutes les étiquettes, comme la v1 (`_hors_annuaire`).
 #
 # La fiche d'un contact et sa création mènent aux écrans React
-# (`/app/academy/contacts/…`) ; la fiche d'un lieu et son ajout restent en v1
-# tant que leur version React n'existe pas.
+# (`/app/academy/contacts/…`) ; la fiche d'un lieu et son ajout aussi
+# (`/app/academy/reglages/lieux/…`).
 class AcademyAnnuaireResource
   CHEMINS = Rails.application.routes.url_helpers
 

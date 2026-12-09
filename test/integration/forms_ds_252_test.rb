@@ -183,20 +183,6 @@ class FormsDs252Test < ActionDispatch::IntegrationTest
 
   # ── 4. Nouveau contact ────────────────────────────────────────────────────
 
-  test "nouveau contact : labels au-dessus de chaque champ, placeholders réservés aux exemples" do
-    InterfaceGrant.create!(user: @user, interface: "contacto", hub: @hub)
-    get new_contacto_contact_path
-    assert_response :success
-
-    %w[contact_kind contact_first_name contact_last_name contact_email contact_phone].each do |id|
-      assert_select "label.field-label[for=#{id}]", 1
-    end
-    # Plus de placeholder-comme-label sur les champs identité.
-    assert_select "input[name='contact[first_name]']:not([placeholder])"
-    assert_select "input[name='contact[last_name]']:not([placeholder])"
-    assert_select "input[type=tel][name='contact[phone]']"
-  end
-
   # ── 5 & 6. Transactions : saisie rapide + page « Formulaire complet » liée ─
 
   test "grand livre : montant vide (placeholder 0,00), labels DS, formulaire complet lié" do

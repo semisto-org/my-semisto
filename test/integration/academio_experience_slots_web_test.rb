@@ -15,17 +15,10 @@ class AcademioExperienceSlotsWebTest < ActionDispatch::IntegrationTest
   test "sans type Experience, l'écran dit où le cocher ; cocher le type ouvre le calendrier" do
     type = @hub.training_types.create!(name: "Semisto Experience")
     get academio_experience_slots_path
-    assert_response :success
-    assert_select "[data-testid=academio-subtab-experience][aria-current=page]"
-    assert_select "[data-testid=experience-no-type]"
-    assert_select "[data-testid=new-experience-slot]", count: 0
+    assert_redirected_to "/app/academy/experience" # « aucun type Experience » et le formulaire : api_my_academy_experience_test
 
     patch academio_type_path(type), params: { training_type: { experience: "1" } }
     assert type.reload.experience?
-
-    get academio_experience_slots_path
-    assert_select "[data-testid=experience-no-type]", count: 0
-    assert_select "[data-testid=new-experience-slot]"
   end
 
   test "ouvrir une date, la voir dans son mois, la fermer puis la supprimer" do
@@ -42,35 +35,17 @@ class AcademioExperienceSlotsWebTest < ActionDispatch::IntegrationTest
     assert_equal Date.new(2026, 12, 13), slot.proposals_deadline
 
     get academio_experience_slots_path(year: 2027)
-    assert_select "[data-testid=experience-slot-row]", 1
-    assert_select "[data-testid=experience-slot-theme]", text: "Greffe"
-    assert_select "[data-testid=experience-slot-date]", text: /13 mars/
+    assert_redirected_to "/app/academy/experience?year=2027"
+    get "/api/v1/my/academy/experience", params: { year: 2027 }
+    assert_match "Greffe", response.body
 
     get edit_academio_experience_slot_path(slot)
-    assert_response :success
+    assert_redirected_to "/app/academy/experience/#{slot.id}"
     patch academio_experience_slot_path(slot), params: { experience_slot: { status: "closed" } }
     assert_equal "closed", slot.reload.status
 
     delete academio_experience_slot_path(slot)
     assert_not ExperienceSlot.exists?(slot.id)
-  end
-
-  test "une date attribuée se détache sur fond vert ; une date ouverte reste neutre, tag gris" do
-    type = @hub.training_types.create!(name: "Semisto Experience", experience: true)
-    attrs = { training_type: type, training_location: @lieu, start_time: "09:30", end_time: "15:30" }
-    @hub.experience_slots.create!(attrs.merge(date: Date.new(2027, 2, 13)))
-    @hub.experience_slots.create!(attrs.merge(date: Date.new(2027, 3, 13))).update_columns(status: "assigned")
-
-    # Date figée : la date ouverte de février 2027 a son délai de propositions
-    # au 13/11/2026 (3 mois avant) ; passé ce jour, elle n'est plus « ouverte ».
-    travel_to Time.zone.local(2026, 10, 12, 10)
-    get academio_experience_slots_path(year: 2027)
-    ouverte = css_select("[data-testid=experience-slot-row][data-state=open]").sole
-    attribuee = css_select("[data-testid=experience-slot-row][data-state=assigned]").sole
-    assert_includes attribuee["class"].split, "bg-success-50/70"
-    assert_not_includes ouverte["class"].split, "bg-success-50/70"
-    assert_includes ouverte.at_css("[data-testid=experience-slot-state]")["class"].split, "bg-loam-100"
-    assert_includes attribuee.at_css("[data-testid=experience-slot-state]")["class"].split, "bg-success-100"
   end
 
   test "une date refusée revient avec l'erreur ; une date d'un autre hub est introuvable" do
@@ -93,10 +68,7 @@ class AcademioExperienceSlotsWebTest < ActionDispatch::IntegrationTest
       @hub.training_types.create!(name: "Semisto Experience", experience: true)
       jardins = @hub.training_locations.create!(name: "Jardins d'ici")
       get academio_experience_slots_path(year: 2027)
-      assert_response :success
-      assert_select "[data-testid=slot-location] option[selected][value='#{jardins.id}']"
-      assert_select "[data-testid=slot-date][value='2027-02-13']"
-      assert_select "[data-testid=open-second-saturdays]"
+      assert_redirected_to "/app/academy/experience?year=2027" # le formulaire et ses défauts : api_my_academy_experience_test
 
       assert_difference -> { @hub.experience_slots.count }, 11 do
         post second_saturdays_academio_experience_slots_path(year: 2027)
