@@ -64,7 +64,7 @@ export function useCommenterRecording(recordingId: number, cles: readonly QueryK
   return useGesteDuFil(cles, (c: { hubId: number; texte: string; kind?: "internal" | "reply"; noteVocale?: string | null }) =>
     api(`/recordings/${recordingId}/comments`, {
       method: "POST",
-      body: { body: texteEnHtml(c.texte), ...(c.kind ? { kind: c.kind } : {}), ...(c.noteVocale ? { voice_note: c.noteVocale } : {}) },
+      body: { body: c.texte.trim() ? texteEnHtml(c.texte) : "", ...(c.kind ? { kind: c.kind } : {}), ...(c.noteVocale ? { voice_note: c.noteVocale } : {}) },
       hubId: c.hubId,
     }),
   );

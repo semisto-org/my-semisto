@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { LecteurNoteVocale } from "../messagerie/Pieces";
+import { LecteurNoteVocale, NoteDuComposer, noteEnAttente, useNoteVocale } from "../messagerie/Pieces";
 import { GestesDeLElement } from "./GestesDeLElement";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../api/client";
@@ -23,7 +23,7 @@ import {
   type TodoUpdateResult,
 } from "../../api/projectTodo";
 import { dateLongue, FUSEAU } from "../../lib/dates";
-import { Boosts, CloreLesCommentaires } from "./FilDuRecording";
+import { Boosts, CloreLesCommentaires, References } from "./FilDuRecording";
 import { ouvrirRecording } from "../../lib/v1";
 import { Avatar } from "../../ui/Avatar";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
@@ -1184,6 +1184,8 @@ function Comments({ ctx }: { ctx: Ctx }) {
   const [error, setError, alertKey] = useAlertText();
   const [focusLast, setFocusLast] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  // La note vocale du commentaire (v1 `shared/_voice_recorder`) : envoyée dès l'arrêt, elle part avec le texte, ou seule.
+  const note = useNoteVocale(ctx.hubId, ctx.announce);
 
   // The comment just posted, once the page has reloaded: focus goes to it.
   useEffect(() => {
@@ -1195,18 +1197,24 @@ function Comments({ ctx }: { ctx: Ctx }) {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (comment.isPending) return;
+    const attente = noteEnAttente(note);
+    if (attente) {
+      setError(attente);
+      return;
+    }
     const html = editor.current?.html() ?? "";
-    if (!texteDe(html)) {
-      setError("Écris ton commentaire avant de le publier.");
+    if (!texteDe(html) && !note.signedId) {
+      setError("Écris ton commentaire ou enregistre une note vocale avant de le publier.");
       editor.current?.focus();
       return;
     }
     setError(null);
     comment.mutate(
-      { hubId: ctx.hubId, html },
+      { hubId: ctx.hubId, html: texteDe(html) ? html : "", noteVocale: note.signedId },
       {
         onSuccess: () => {
           editor.current?.vider();
+          note.vider();
           ctx.announce("Commentaire publié.");
           setFocusLast(true);
         },
@@ -1216,6 +1224,8 @@ function Comments({ ctx }: { ctx: Ctx }) {
   };
 
   return (
+    <>
+    <References references={data.references} />
     <section aria-labelledby="t-comments" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 ref={heading} id="t-comments" tabIndex={-1} className="m-0 text-lg font-bold text-loam-900 outline-none">
@@ -1272,13 +1282,21 @@ function Comments({ ctx }: { ctx: Ctx }) {
               {error}
             </p>
           )}
-          <div>
+          <NoteDuComposer note={note} />
+          <div className="flex flex-wrap items-center gap-2">
             <button type="submit" aria-disabled={comment.isPending || undefined} className={primary}>
               {comment.isPending ? "Publication…" : "Commenter"}
             </button>
+            {note.possible && note.etat === "repos" && (
+              <button ref={note.refs.micro} type="button" onClick={() => void note.demarrer()} className={`${button} gap-2 bg-white text-loam-800 ring-1 ring-inset ring-loam-300`}>
+                <span aria-hidden="true">🎙</span>
+                Enregistrer une note vocale
+              </button>
+            )}
           </div>
         </form>
       )}
     </section>
+    </>
   );
 }

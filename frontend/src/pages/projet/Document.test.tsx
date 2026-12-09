@@ -177,12 +177,12 @@ describe("La page d'un document", () => {
     const champ = screen.getByRole("textbox", { name: "Ajouter un commentaire" });
     fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
     const alerte = await screen.findByRole("alert");
-    expect(alerte).toHaveTextContent("Écris ton commentaire avant de le publier.");
+    expect(alerte).toHaveTextContent("Écris ton commentaire ou enregistre une note vocale avant de le publier.");
     await waitFor(() => expect(champ).toHaveFocus());
     expect(champ).toHaveAttribute("aria-invalid", "true");
     fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
     await waitFor(() => expect(screen.getByRole("alert")).not.toBe(alerte));
-    expect(screen.getByRole("alert")).toHaveTextContent("Écris ton commentaire avant de le publier.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Écris ton commentaire ou enregistre une note vocale avant de le publier.");
     expect(appels.some((a) => a.url.endsWith("/comments"))).toBe(false);
   });
 

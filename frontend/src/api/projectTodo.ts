@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { NoteVocale } from "./messagerie";
+import type { ReferenceDuRecording } from "./recordingThread";
 import type { CommentMenuData } from "../components/CommentCard";
 import { api } from "./client";
 import { homeQueryKey } from "./home";
@@ -52,6 +53,8 @@ export type ProjectTodo = {
   comments_closed?: boolean;
   subscribers: Person[];
   subscribed: boolean;
+  // « Référencé dans » : les endroits qui lient cette tâche, que je peux voir.
+  references?: ReferenceDuRecording[];
   people: { id: number; name: string }[];
 };
 
@@ -129,8 +132,8 @@ export function useTrashSubtask(projectId: number, todoId: number) {
 }
 
 export function useCommentTodo(projectId: number, todoId: number) {
-  return useGesture(projectId, todoId, (c: { hubId: number; html: string }) =>
-    api(`/recordings/${todoId}/comments`, { method: "POST", body: { body: c.html }, hubId: c.hubId }),
+  return useGesture(projectId, todoId, (c: { hubId: number; html: string; noteVocale?: string | null }) =>
+    api(`/recordings/${todoId}/comments`, { method: "POST", body: { body: c.html, ...(c.noteVocale ? { voice_note: c.noteVocale } : {}) }, hubId: c.hubId }),
   );
 }
 

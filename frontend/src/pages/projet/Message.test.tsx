@@ -160,7 +160,7 @@ describe("Page d'un message", () => {
     renderPage("/projets/7/messages/101");
     await screen.findByLabelText("Ajouter un commentaire");
     fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Écris ton commentaire avant de le publier.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Écris ton commentaire ou enregistre une note vocale avant de le publier.");
     expect(appels.some((a) => a.url.endsWith("/comments"))).toBe(false);
   });
 

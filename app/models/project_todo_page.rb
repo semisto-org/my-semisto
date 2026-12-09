@@ -65,6 +65,7 @@ class ProjectTodoPage
       comments_closed: todo.comments_closed?,
       subscribers: todo.subscriptions.includes(:user).order(:created_at).filter_map { |s| person(s.user) },
       subscribed: todo.subscribed?(user),
+      references: FilDuRecording.references(todo, user),
       # Who can be assigned or told: the people of the project (v1 `people_candidates`,
       # never Nova), bounded to whom the API accepts (`assignable_users`).
       people: writable ? people : []

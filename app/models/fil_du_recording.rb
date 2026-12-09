@@ -40,14 +40,14 @@ module FilDuRecording
     contenu.nil? || contenu.attachments.all? { _1.attachable.is_a?(ActiveStorage::Blob) }
   end
 
-  private
 
   # Les RÉFÉRENCES CROISÉES (« Référencé dans », v1 `shared/_recording_references`) :
   # chaque endroit qui lie ce recording, filtré en SQL par `visible_references_for`
   # (les projets que cette personne a le droit de voir), jamais ici. Un commentaire
   # n'a ni titre ni page : on renvoie vers la chose commentée, que la personne doit
-  # elle aussi pouvoir ouvrir, sinon la ligne n'est pas dite.
-  def references_de(recording, user)
+  # elle aussi pouvoir ouvrir, sinon la ligne n'est pas dite. Méthode de module :
+  # la page d'une tâche, qui a son propre fil, la partage.
+  def self.references(recording, user)
     hub = Current.hub || recording.bucket.hub
     sources = recording.visible_references_for(user, hub).to_a
     cibles = sources.map { |ref| ref.recordable_type == "Comment" ? (ref.parent || ref) : ref }
@@ -60,7 +60,11 @@ module FilDuRecording
     end
   end
 
-  def type_libelle(type) = I18n.t("search.types.#{type.to_s.underscore}", default: type.to_s.titleize)
+  def self.type_libelle(type) = I18n.t("search.types.#{type.to_s.underscore}", default: type.to_s.titleize)
+
+  private
+
+  def references_de(recording, user) = FilDuRecording.references(recording, user)
 
   # Chaque commentaire porte aussi ce que lit son menu ••• (`CommentMenuFields`,
   # écrit une fois pour la réunion et la tâche : réactions, droits de corriger

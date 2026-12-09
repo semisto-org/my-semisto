@@ -102,7 +102,7 @@ describe("La page de discussion d'un instantané du Hill Chart", () => {
     await screen.findByRole("heading", { level: 1, name: "Hill Chart" });
     const champ = screen.getByRole("textbox", { name: "Ajouter un commentaire" });
     fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Écris ton commentaire avant de le publier.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Écris ton commentaire ou enregistre une note vocale avant de le publier.");
     expect(appels.some((a) => a.method === "POST" && a.url.includes("/comments"))).toBe(false);
     fireEvent.change(champ, { target: { value: "On continue" } });
     fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
