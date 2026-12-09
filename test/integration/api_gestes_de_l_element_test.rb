@@ -48,17 +48,22 @@ class ApiGestesDeLElementTest < ActionDispatch::IntegrationTest
     assert_includes json["events"].map { |e| e["action"] }, "spotlighted"
   end
 
-  test "un projet sur invitation reste introuvable pour qui n'en est pas membre" do
+  test "un projet sur invitation se lit sans qu'aucun geste soit offert à qui n'en est pas membre" do
     @project.update!(access: "invite_only")
     @project.project_memberships.where(user: @autre).destroy_all
     get "/api/v1/recordings/#{@message.id}/gestures", headers: auth_for(@autre), as: :json
-    assert_response :not_found
+    assert_response :success
+    assert_not json["writable"]
+    assert_not json["movable"]
+    assert_not json["copyable"]
+    assert_not json["spotlightable"]
+    assert_not json["shareable"]
+    assert_empty json["destinations"]
+    assert_nil json["public_link"]
   end
 
   test "un élément d'un autre hub reste introuvable" do
-    autre_hub = Hub.create!(name: "Hub fictif", slug: "hub-fictif-#{SecureRandom.hex(2)}")
-    Membership.create!(user: @user, hub: autre_hub, role: "admin")
-    get "/api/v1/recordings/#{@message.id}/gestures", headers: auth_for(@user, hub: autre_hub), as: :json
+    get "/api/v1/recordings/#{@message.id}/gestures", headers: auth_for(@user, hub: hubs(:catalunya)), as: :json
     assert_response :not_found
   end
 end
