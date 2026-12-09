@@ -6,6 +6,7 @@ import { RichText } from "../../components/RichText";
 import { useAnnouncer } from "../../lib/announce";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { Introuvable } from "../Introuvable";
+import { Accomplir, EcrireUneNouvelle, GestesDuHero, SupprimerUneNouvelle, VieDuHero, ZoneDAnnonce } from "./VieMission";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 import { Barre, Echec, NBSP, refusMembre, Pastille, STATUTS, Soutenir, carte, focus, messageDe, piluleClaire, piluleFoncee, serif } from "./Missions";
 import "../../styles/espace-membre.css";
@@ -16,7 +17,9 @@ import "../../styles/espace-membre.css";
 // les résultats et indicateurs, les nouvelles, « En bref » et le référent,
 // l'idée et ses « +1 », l'écusson, l'équipe, « Qui a semé », et « Ça
 // m'intéresse » avec son mot. Écrire une nouvelle, remercier, accepter son
-// engagement, la vie d'une mission et les gestes d'admin s'ouvrent en v1.
+// engagement et les gestes d'admin d'équipe s'ouvrent en v1. La vie d'une
+// mission (nouvelles, pause, « Je continue », relais, « Mission accomplie »,
+// retirer un Hero) et les mercis se font ici (VieMission.tsx).
 
 export function MissionMembre() {
   const { id = "" } = useParams();
@@ -64,7 +67,8 @@ export function MissionMembre() {
 
 function Contenu({ m, h1 }: { m: Mission; h1: React.RefObject<HTMLHeadingElement | null> }) {
   return (
-    <>
+    <ZoneDAnnonce m={m}>
+      {m.can_complete && <Accomplir m={m} />}
       {!m.member_visible && (
         <p className="m-0 rounded-xl bg-loam-100 px-4 py-3 text-sm text-loam-700" data-testid="mission-not-public">
           Cette mission n'est visible que par les admins du hub.
@@ -78,7 +82,7 @@ function Contenu({ m, h1 }: { m: Mission; h1: React.RefObject<HTMLHeadingElement
           </div>
         </div>
       )}
-      {m.assignment && <MaMission a={m.assignment} />}
+      {m.assignment && <MaMission m={m} a={m.assignment} />}
 
       <article className="flex min-w-0 flex-col gap-6" aria-labelledby="mission-titre" data-testid="mission">
         <header className="flex min-w-0 flex-col gap-2">
@@ -143,7 +147,7 @@ function Contenu({ m, h1 }: { m: Mission; h1: React.RefObject<HTMLHeadingElement
                 </ul>
               </Bloc>
             )}
-            <Nouvelles u={m.updates} />
+            <Nouvelles m={m} />
           </div>
 
           <aside className="flex min-w-0 flex-col gap-5 md:col-span-2" aria-label="La mission en bref">
@@ -156,13 +160,13 @@ function Contenu({ m, h1 }: { m: Mission; h1: React.RefObject<HTMLHeadingElement
                 <p className="m-0 mt-2 text-center text-xs text-loam-600">Les Heroes de la mission le collectionnent, et le reçoivent en vrai au Welcome Day.</p>
               </div>
             )}
-            {m.team && <Equipe t={m.team} />}
+            {m.team && <Equipe m={m} t={m.team} />}
             {m.sown && <QuiASeme s={m.sown} />}
             {m.interest && <Interet m={m} i={m.interest} />}
           </aside>
         </div>
       </article>
-    </>
+    </ZoneDAnnonce>
   );
 }
 
@@ -186,9 +190,9 @@ function Visage({ p, size = 36 }: { p: Pick<Personne, "name" | "initials" | "ava
   );
 }
 
-// `missions/_hero_banner` : accepter son engagement, puis le kit. Les gestes
-// de la vie d'une mission (continuer, souffler, passer le relais) sont en v1.
-function MaMission({ a }: { a: NonNullable<Mission["assignment"]> }) {
+// `missions/_hero_banner` : accepter son engagement, puis le kit et les gestes
+// de la vie d'une mission (continuer, souffler, passer le relais).
+function MaMission({ m, a }: { m: Mission; a: NonNullable<Mission["assignment"]> }) {
   if (a.state === "pending") {
     return (
       <div className="flex flex-wrap items-center gap-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900" data-testid="mission-engagement-callout">
@@ -232,32 +236,17 @@ function MaMission({ a }: { a: NonNullable<Mission["assignment"]> }) {
           </a>
         </li>
       </ol>
-      {a.renewal_due && (
-        <p className="m-0 mt-4 rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-900" data-testid="mission-renewal">
-          <strong>Six mois déjà{NBSP}!</strong> On continue ensemble{NBSP}? Dis-le en un clic, ou passe le relais.
-        </p>
-      )}
-      {a.paused_until && (
-        <p className="m-0 mt-4 rounded-xl bg-loam-100 px-4 py-3 text-sm text-loam-700" data-testid="mission-paused">
-          {a.paused_until}
-        </p>
-      )}
-      <a href={a.manage_href} className={`${piluleClaire} mt-4`} data-testid="mission-vie">
-        Continuer, faire une pause ou passer le relais
-      </a>
+      <VieDuHero m={m} a={a} />
     </section>
   );
 }
 
-function Nouvelles({ u }: { u: Mission["updates"] }) {
+function Nouvelles({ m }: { m: Mission }) {
+  const u = m.updates;
   if (!u.can_post && u.items.length === 0) return null;
   return (
     <Bloc titre="Nouvelles de la mission" testId="mission-updates">
-      {u.can_post && (
-        <a href={u.post_href} className={`${piluleFoncee} self-start`} data-testid="mission-update-write">
-          Donner des nouvelles
-        </a>
-      )}
+      <EcrireUneNouvelle m={m} />
       {u.items.length === 0 ? (
         <p className="m-0 text-sm text-loam-600">Pas encore de nouvelles.</p>
       ) : (
@@ -273,6 +262,7 @@ function Nouvelles({ u }: { u: Mission["updates"] }) {
               </div>
               <RichText html={n.body_html} level={3} className="mt-3 text-sm" />
               {n.photo_url && <img src={n.photo_url} alt="Photo de la nouvelle" loading="lazy" className="mt-3 w-full rounded-lg border border-loam-200 object-cover" />}
+              {n.can_delete && <SupprimerUneNouvelle m={m} id={n.id} />}
             </li>
           ))}
         </ol>
@@ -333,8 +323,9 @@ function CarteIdee({ m }: { m: Mission }) {
   );
 }
 
-// `missions/_team` : remercier un Hero et tout geste d'admin se font en v1.
-function Equipe({ t }: { t: NonNullable<Mission["team"]> }) {
+// `missions/_team` : remercier un Hero et le retirer (admin) se font ici ;
+// confier, mentorer et relier un projet restent dans le portail.
+function Equipe({ m, t }: { m: Mission; t: NonNullable<Mission["team"]> }) {
   return (
     <section className={`${carte} p-5`} aria-labelledby="equipe-titre" data-testid="mission-team">
       <h2 id="equipe-titre" className={`m-0 text-xl ${serif}`}>
@@ -354,11 +345,7 @@ function Equipe({ t }: { t: NonNullable<Mission["team"]> }) {
                   {h.status}
                 </p>
                 {h.mentor && <p className="m-0 text-xs text-loam-600">{h.mentor}</p>}
-                {h.thank_href && (
-                  <a href={h.thank_href} className={`inline-flex min-h-11 items-center text-xs font-bold text-brand-700 hover:underline ${focus}`}>
-                    {h.thank_label}
-                  </a>
-                )}
+                <GestesDuHero m={m} h={h} />
               </div>
             </li>
           ))}

@@ -2775,6 +2775,16 @@ end
       delete "my/missions/:id/interest", to: "my_missions#withdraw_interest"
       post "my/missions/:id/vote", to: "my_missions#vote"
       delete "my/missions/:id/vote", to: "my_missions#unvote"
+      # v2 : la vie d'une mission (nouvelles, pause, relais, accomplie) et les mercis.
+      post "my/missions/:id/updates", to: "my_mission_life#create_update"
+      delete "my/missions/:id/updates/:update_id", to: "my_mission_life#destroy_update"
+      post "my/missions/:id/pause", to: "my_mission_life#pause"
+      delete "my/missions/:id/pause", to: "my_mission_life#resume"
+      post "my/missions/:id/renew", to: "my_mission_life#renew"
+      post "my/missions/:id/handover", to: "my_mission_life#handover"
+      post "my/missions/:id/assignments/:assignment_id/remove", to: "my_mission_life#remove"
+      post "my/missions/:id/complete", to: "my_mission_life#complete"
+      post "my/missions/:id/thanks", to: "my_mission_life#thank"
       get "my/herbarium", to: "my_herbaria#show"
       # v2 : « Mes activités » (Academy, côté membre).
       get "my/trainer", to: "my_trainer#index"

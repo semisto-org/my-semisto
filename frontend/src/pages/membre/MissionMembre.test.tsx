@@ -9,6 +9,8 @@ const BASE: Mission = {
   id: 7,
   title: "Tenir la grainothèque",
   admin: false,
+  hub_id: 1,
+  can_complete: false,
   member_visible: true,
   status: { key: "open", label: "À pourvoir" },
   category: { key: "nursery_school", label: "Pépinière-école" },
@@ -23,7 +25,7 @@ const BASE: Mission = {
     { title: "Un atelier", achieved: false },
   ],
   indicators: [{ name: "Sachets", value: "12 sur 50", unit: "sachets", percent: 24 }],
-  updates: { can_post: false, post_href: "/my/missions/7#nouvelles", items: [] },
+  updates: { can_post: false, post_href: "/my/missions/7#nouvelles", can_act: true, prompt: "Raconte le mois.", photo_types: ["image/jpeg"], photo_max_bytes: 10485760, items: [] },
   details: { duration: "Rôle au long cours", location: "Sur place : Jardins d'ici", remote: false, places: "2 places", envelope: "4 h par mois" },
   referent: { id: 2, name: "Léa Martin", initials: "LM", avatar_url: null, href: "/my/directory/2" },
   proposal: null,
@@ -128,7 +130,7 @@ describe("Une mission de l'Espace Membre", () => {
     stub({
       ...BASE,
       interest: null,
-      assignment: { state: "pending", engagement_href: "/my/missions/7/engagement", manage_href: "/my/missions/7#kit", welcome: "", project: null, referent: "", mentor: null, renewal_due: false, paused_until: null },
+      assignment: { state: "pending", engagement_href: "/my/missions/7/engagement", manage_href: "/my/missions/7#kit", welcome: "", project: null, referent: "", mentor: null, renewal_due: false, paused_until: null, active: false, paused: false, can_act: true, pause_min: "2026-12-10", pause_max: "2027-03-09", pause_default: "2027-01-09" },
     });
     renderPage("/member/missions/7");
     expect(await screen.findByRole("link", { name: "Voir mon engagement" })).toHaveAttribute("href", "/my/missions/7/engagement");
