@@ -142,7 +142,7 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
     project.project_memberships.create!(user: @target)
     start_impersonation
 
-    [ root_path, project_path(project), account_path ].each do |chemin|
+    [ root_path, project_path(project) ].each do |chemin|
       get chemin
       assert_response :success, "#{chemin} doit rester joignable par l'impersoné"
       assert_select "[data-testid=impersonation-banner]", { count: 1 }, "pas de bandeau sur #{chemin}"

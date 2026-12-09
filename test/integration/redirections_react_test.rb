@@ -25,6 +25,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     @slot = @hub.experience_slots.create!(training_type: @hub.training_types.create!(name: "Experience", experience: true),
                                           date: Date.new(2027, 2, 13), start_time: "09:30", end_time: "15:30")
     @contact = @hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Exemple", email: "lea@exemple.org")
+    @contact.ranger_dans_academy!
   end
 
   # [clé de la table, route v1, chemin React attendu]

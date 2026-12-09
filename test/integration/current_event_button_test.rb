@@ -200,7 +200,7 @@ class CurrentEventButtonTest < ActionDispatch::IntegrationTest
     InterfaceGrant.create!(user: @user, interface: "contacto", hub: @hub)
     recording = evenement(titre: "Réunion d'équipe")
 
-    get "/contacto/contacts"
+    get edit_contacto_contact_path(@hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Sonde"))
     assert_response :success
     assert_select "[data-testid=current-event-dock] a[data-testid=current-event-link][href=?]", schedule_entry_path(recording)
   end

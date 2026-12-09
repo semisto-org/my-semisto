@@ -101,6 +101,7 @@ class AcademioPersonnesWebTest < ActionDispatch::IntegrationTest
   end
 
   test "la fiche d'une personne porte son historique Academy (page v1 redirigée vers React : le contenu se prouve par l'API)" do
+    @focus.update!(facilitator_ids: [ @christophe.id ])
     get academio_contact_path(@lea)
     assert_response :redirect
     assert_match %r{/app/}, response.location

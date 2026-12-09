@@ -73,6 +73,8 @@ class AccountWebTest < ActionDispatch::IntegrationTest
 
     # Session preserved: the user is still authenticated after the change.
     get account_path
+    assert_redirected_to "/app/account"
+    get root_path
     assert_response :success
 
     # The new password actually works (and the old one no longer does).

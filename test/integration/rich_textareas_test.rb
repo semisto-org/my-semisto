@@ -37,13 +37,13 @@ class RichTextareasTest < ActionDispatch::IntegrationTest
     assert_no_match "<strong>Un", response.body
   end
 
-  test "contact : notes en éditeur riche dans le formulaire, rendues sur la fiche (page v1 redirigée vers React : le contenu se prouve par l'API)" do
+  test "contact : notes en éditeur riche dans le formulaire (la fiche, elle, est en React)" do
     contact = @hub.contacts.create!(kind: "person", first_name: "Alice", last_name: "Dupont",
                                     notes: "<div>Rencontrée aux <em>4 Sources</em></div>")
     InterfaceGrant.create!(user: @user, interface: "contacto", hub: @hub)
     get edit_contacto_contact_path(contact)
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
+    assert_select "lexxy-editor#contact_notes", 1
+
     get contacto_contact_path(contact)
     assert_response :redirect
     assert_match %r{/app/}, response.location

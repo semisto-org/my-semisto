@@ -44,7 +44,8 @@ class FeedbackLauncherTest < ActionDispatch::IntegrationTest
   # ── LA DÉCISION D9, VÉRIFIABLE ──────────────────────────────────────────────
   test "AUCUNE page du shell ne parle à tally.so" do
     sign_in_as @user
-    [ root_path, contacto_contacts_path, builder_root_path, account_path, new_builder_request_path ].each do |chemin|
+    contact = @hub.contacts.create!(kind: "person", first_name: "Léa", email: "lea@exemple.org")
+    [ root_path, edit_contacto_contact_path(contact), builder_root_path, account_path, new_builder_request_path ].each do |chemin|
       get chemin
       follow_redirect! while response.redirect?
       assert_response :success, chemin
@@ -53,12 +54,12 @@ class FeedbackLauncherTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "le déclencheur suit sur les autres shells connectés (lentilles comprises) (page v1 redirigée vers React : le contenu se prouve par l'API)" do
+  test "le déclencheur suit sur les autres shells connectés (lentilles comprises)" do
     sign_in_as @user
     contact = @hub.contacts.create!(kind: "person", first_name: "Léa", email: "lea@exemple.org")
     get edit_contacto_contact_path(contact) # une page de lentille encore rendue par la v1
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
+    assert_response :success
+    assert_select "[data-testid=feedback-launcher]"
   end
 
   # ── LE PÉRIMÈTRE : outil INTERNE ──────────────────────────────────────────

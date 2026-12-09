@@ -54,12 +54,15 @@ class MyBarLayoutsTest < ActionDispatch::IntegrationTest
   # v1 encore servi : la barre est celle des écrans Rails.
   # Réseau : la table des hubs et la liste des savoirs de Nova sont en React ;
   # l'édition d'un savoir global reste un écran v1 (voir `ecran_v1`).
-  ECRANS_V1 = { "administratio" => "/administratio/cash", "contacto" => "/contacto/contacts" }.freeze
-
+  # Contacto et Academio : leurs pages de lecture mènent à React ; l'écran v1
+  # encore servi est l'édition d'une fiche (contact, type d'activité).
   def ecran_v1(key)
     return edit_network_nova_skill_path(NovaSkill.create!(hub: nil, title: "Savoir de sonde", body: "<p>Un savoir.</p>")) if key == "network"
+    return "/administratio/cash" if key == "administratio"
+    return edit_contacto_contact_path(@hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Sonde")) if key == "contacto"
+    return edit_academio_type_path(@hub.training_types.create!(name: "Type de sonde", color: TrainingType::COLORS.first)) if key == "academio"
 
-    ECRANS_V1.fetch(key) { Interface.path(key) }
+    Interface.path(key)
   end
   # Une lentille entièrement en v2 (`Interface::SPA_SHELLS`, Finances depuis F8)
   # n'a plus d'écran Rails : la My Bar y est celle de l'app React.

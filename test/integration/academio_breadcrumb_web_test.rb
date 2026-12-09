@@ -29,36 +29,15 @@ class AcademioBreadcrumbWebTest < ActionDispatch::IntegrationTest
 
   # [chemin, fil attendu]. Le dernier maillon n'est jamais la page elle-même,
   # sauf la rubrique : le titre d'une page d'onglet est « Academy ».
+  # Seules les pages que la v1 sert encore : les autres mènent à leur écran React
+  # (voir `RedirectionReact`), qui porte son propre fil.
   def pages
     [
-      [ academio_activities_path, %w[Academy Activités] ],
-      [ academio_activity_path(@type), [ "Academy", "Activités", "Types d'activité" ] ],
-      [ academio_tasks_path, %w[Academy Tâches] ],
-      [ academio_ideas_path, %w[Academy Idées] ],
       [ edit_academio_idea_path(@idee), %w[Academy Idées] ],
-      [ academio_participants_path, %w[Academy Annuaire] ],
-      [ academio_facilitators_path, %w[Academy Annuaire] ],
-      [ academio_venues_path, %w[Academy Annuaire] ],
-      [ academio_contacts_path, %w[Academy Annuaire] ],
-      [ academio_contact_path(@contact), %w[Academy Annuaire] ],
       [ edit_academio_contact_path(@contact), [ "Academy", "Annuaire", @contact.display_name ] ],
-      [ new_academio_contact_path, [ "Academy", "Annuaire", "Réseau Academy" ] ],
-      [ academio_finances_path, %w[Academy Reporting] ],
-      [ academio_reporting_path, %w[Academy Reporting] ],
-      [ academio_experience_slots_path, %w[Academy Activités] ],
-      [ edit_academio_experience_slot_path(@date), %w[Academy Activités] ],
-      [ academio_experience_trainers_path, %w[Academy Activités] ],
-      [ academio_experience_agreement_path, %w[Academy Activités] ],
-      [ academio_experience_share_rules_path, %w[Academy Activités] ],
-      [ academio_experience_conversations_path, %w[Academy Activités] ],
       [ academio_documents_path, %w[Academy Documents] ],
-      [ academio_locations_path, %w[Academy Réglages] ],
-      [ edit_academio_location_path(@lieu), %w[Academy Réglages Lieux] ],
-      [ academio_types_path, %w[Academy Activités] ],
-      [ new_academio_type_path, [ "Academy", "Activités", "Types d'activité" ] ],
       [ edit_academio_type_path(@type), [ "Academy", "Activités", "Types d'activité" ] ],
       [ edit_academio_type_path(@type, retour: "activite"), [ "Academy", "Activités", "Taille douce" ] ],
-      [ academio_promo_codes_path, %w[Academy Réglages] ],
       [ edit_academio_promo_code_path(@code), [ "Academy", "Réglages", "Codes promo" ] ]
     ]
   end

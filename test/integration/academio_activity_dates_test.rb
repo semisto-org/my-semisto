@@ -13,23 +13,13 @@ class AcademioActivityDatesTest < ActionDispatch::IntegrationTest
     InterfaceGrant.create!(user: @user, interface: "academio", hub: @hub)
   end
 
-  test "la ligne d'une session datée par ses séances affiche leurs dates, et la liste les trie par elles" do
-    later = session!("Focus mars", starts_at: Time.zone.local(2027, 3, 15, 9), ends_at: Time.zone.local(2027, 3, 19, 17))
-    sooner = session!("Taille février", starts_at: Time.zone.local(2027, 2, 6, 9), ends_at: Time.zone.local(2027, 2, 6, 17))
-    undated = session!("Sans séance")
+  test "la ligne d'une session datée par ses séances (page v1 redirigée vers React : le contenu se prouve par l'API)" do
+    session!("Focus mars", starts_at: Time.zone.local(2027, 3, 15, 9), ends_at: Time.zone.local(2027, 3, 19, 17))
 
-    [ academio_activities_path, academio_activity_path(@type) ].each do |path|
-      get path
-      assert_response :success
-      assert_select "[data-testid=activity-row]", text: /Focus mars/ do
-        assert_select "[data-testid=activity-row-dates]", text: "15 – 19 mars 2027"
-      end
-      assert_select "[data-testid=activity-row]", text: /Sans séance/ do
-        assert_select "[data-testid=activity-row-dates]", text: "date à fixer"
-      end
-      names = css_select("[data-testid=activity-row] .font-bold").map { _1.text.squish }
-      assert_equal [ sooner, later, undated ].map(&:name), names
-    end
+    get academio_activities_path
+    assert_redirected_to "/app/academy"
+    get academio_activity_path(@type)
+    assert_redirected_to "/app/academy/types/#{@type.id}/sessions"
   end
 
   # Michael, même jour : les autres écrans Academy aussi (animateurs, lieux,
