@@ -360,7 +360,6 @@ Rails.application.routes.draw do
   post "welcome/password",    to: "welcome#create_password", as: :welcome_create_password
   get  "welcome/projects",    to: "welcome#projects",        as: :welcome_projects
   get  "welcome/tour/:step",  to: "welcome#discover",        as: :welcome_discover
-  post "welcome/finish",      to: "welcome#finish",          as: :welcome_finish
 
   # #131 — SORTIE d'impersonation, joignable depuis n'importe quelle page (le
   # bandeau permanent poste ici). Hors garde superadmin : l'impersoné peut sortir.
@@ -2815,6 +2814,8 @@ end
       post "my/semos/outlets/:id/purchases", to: "my_semos_outlets#buy"
       # v2 : une nouvelle du mois en entier (v1 /my/news/:id).
       get "my/news/:id", to: "my_news#show"
+      # v2 : la visite d'accueil d'une nouvelle personne (v1 /welcome/projects et /welcome/tour/:step).
+      get "my/welcome", to: "my_welcome#show"
       # ISC-437 — paiements : lister, enregistrer, marquer payé, « qui n'a pas soldé ».
       resources :payments, only: %i[index show create] do
         member { post :mark_paid; post :refund; post :cancel }
@@ -2847,6 +2848,14 @@ end
       get "my/projects/new", to: "my_projects#new"
       # v2 : l'onglet « Tâches » d'un projet (son todoset), le projet pris dans mes hubs.
       get "my/projects/:project_id/todoset", to: "my_project_todosets#show"
+      # v2 : le Hill Chart d'un projet (colline, mise à jour, suivi des listes).
+      get "my/projects/:project_id/hill_chart", to: "my_project_hill_charts#show"
+      post "my/projects/:project_id/hill_chart/updates", to: "my_project_hill_charts#create"
+      post "my/projects/:project_id/hill_chart/lists/:id/tracking", to: "my_project_hill_charts#track"
+      delete "my/projects/:project_id/hill_chart/lists/:id/tracking", to: "my_project_hill_charts#untrack"
+      # v2 : « Utiliser un modèle de liste… » dans le todoset d'un projet.
+      get "my/projects/:project_id/todolist_templates", to: "my_project_template_copies#index"
+      post "my/projects/:project_id/template_copies", to: "my_project_template_copies#create"
       # v2 : l'onglet « Messages » d'un projet, résolu dans le hub du projet.
       get "my/projects/:project_id/messages", to: "my_project_messages#index"
       get "my/projects/:project_id/messages/new", to: "my_project_messages#new"

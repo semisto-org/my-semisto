@@ -634,7 +634,7 @@ app/views/projects/follow_ups/show.html.erb: 4
 app/views/projects/holder_contacts/edit.html.erb: 2
 app/views/projects/holder_contacts/show.html.erb: 4
 app/views/projects/holder_contacts/update.turbo_stream.erb: 2
-app/views/projects/index.html.erb: 26
+app/views/projects/index.html.erb: 25
 app/views/projects/new.html.erb: 2
 app/views/projects/people/_carried_by_groups.html.erb: 3
 app/views/projects/people/show.html.erb: 20
@@ -895,10 +895,6 @@ app/views/vaults/_select_box.html.erb: 1
 app/views/vaults/_upload_card.html.erb: 5
 app/views/vaults/_vault_card.html.erb: 6
 app/views/vaults/apercu.html.erb: 2
-app/views/welcome/_celebration.html.erb: 3
-app/views/welcome/_meeting.html.erb: 3
-app/views/welcome/_nova.html.erb: 1
-app/views/welcome/_tools.html.erb: 1
 app/controllers/concept_geo_layers_controller.rb: 1
 app/helpers/plant_sheet_helper.rb: 1
 app/javascript/controllers/chat_editor_controller.js: 1
