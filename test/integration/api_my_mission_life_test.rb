@@ -48,7 +48,7 @@ class ApiMyMissionLifeTest < ActionDispatch::IntegrationTest
   end
 
   def image_blob(user: @user, hub: @hub, type: "image/png")
-    ActiveStorage::Blob.create_and_upload!(io: File.open(file_fixture_path("avatar.png")), filename: "avatar.png", content_type: type,
+    ActiveStorage::Blob.create_and_upload!(io: File.open(file_fixture("avatar.png")), filename: "avatar.png", content_type: type,
                                            metadata: { "api_upload" => { "user_id" => user.id, "hub_id" => hub.id } })
   end
 
