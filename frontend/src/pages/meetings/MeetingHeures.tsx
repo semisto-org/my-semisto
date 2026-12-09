@@ -30,11 +30,16 @@ function Nature({ l }: { l: EventTimesheetLine }) {
   return <span data-testid="event-timesheet-nature">{l.nature_label}</span>;
 }
 
-function Modifier({ l, m, testId }: { l: EventTimesheetLine; m: MeetingPage; testId: string }) {
+// Ce qui distingue deux « Modifier » : la date quand elle sort du jour de
+// l'événement, sinon les heures et la nature.
+const precisionDe = (l: EventTimesheetLine) => (l.on_event_day ? `${l.hours_label}, ${l.nature_label}` : `${l.date_label}, ${l.hours_label}`);
+
+function Modifier({ l, m, testId, precision }: { l: EventTimesheetLine; m: MeetingPage; testId: string; precision?: string }) {
   if (!l.mine) return null;
   return (
     <Link to={`/timesheets/${l.id}/edit?retour=${m.id}`} className={lien} data-testid={testId}>
-      Modifier<span className="sr-only"> ces heures</span>
+      Modifier{" "}
+      <span className="sr-only">ces heures{precision ? ` (${precision})` : ""}</span>
     </Link>
   );
 }
@@ -46,7 +51,7 @@ function HeuresSection({ m, h }: { m: MeetingPage; h: EventTimesheets }) {
         <h2 id="event-timesheets-title" className="m-0 text-xl font-extrabold text-loam-800">
           Heures pointées
         </h2>
-        {h.total_label && <span className="text-sm text-loam-600">{h.total_label}</span>}
+        {h.total_label && !h.linked_in_participants && <span className="text-sm text-loam-600">{h.total_label}</span>}
       </div>
       {!h.linked_in_participants &&
         (h.linked.length > 0 ? (
@@ -74,7 +79,7 @@ function HeuresSection({ m, h }: { m: MeetingPage; h: EventTimesheets }) {
                       <span data-testid="event-timesheet-km">{l.kilometers_label}</span>
                     </>
                   )}
-                  <Modifier l={l} m={m} testId="event-timesheet-edit" />
+                  <Modifier l={l} m={m} testId="event-timesheet-edit" precision={precisionDe(l)} />
                 </span>
               </li>
             ))}
@@ -103,7 +108,7 @@ function HeuresSection({ m, h }: { m: MeetingPage; h: EventTimesheets }) {
                 </span>
                 <span className="flex flex-wrap items-center gap-x-2 text-loam-600">
                   <span className="tabular-nums">{l.hours_label}</span>
-                  <Modifier l={l} m={m} testId="event-timesheet-presumed-edit" />
+                  <Modifier l={l} m={m} testId="event-timesheet-presumed-edit" precision={precisionDe(l)} />
                 </span>
               </li>
             ))}
@@ -129,6 +134,7 @@ function HeuresParPersonne({ m, h }: { m: MeetingPage; h: EventTimesheets }) {
           <li key={p.user_id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 text-sm" data-testid="meeting-participant" data-user-id={p.user_id}>
             <span className="min-w-0 font-medium text-loam-800">
               {p.name}
+              {p.organizer && <span className="ml-2 rounded-full bg-brand-100 px-2 py-0.5 text-xs font-bold text-brand-700" data-testid="meeting-organizer-badge">Organisateur·rice</span>}
               {p.attended && <span className="font-normal text-loam-600"> · présent·e pendant la réunion</span>}
               {!p.invited && <span className="ml-2 rounded-full bg-loam-100 px-2 py-0.5 text-xs font-bold text-loam-700" data-testid="meeting-also-here-badge">Aussi là</span>}
             </span>
@@ -151,7 +157,7 @@ function HeuresParPersonne({ m, h }: { m: MeetingPage; h: EventTimesheets }) {
                       <span data-testid="event-timesheet-km">{l.kilometers_label}</span>
                     </>
                   )}
-                  <Modifier l={l} m={m} testId="event-timesheet-edit" />
+                  <Modifier l={l} m={m} testId="event-timesheet-edit" precision={precisionDe(l)} />
                 </span>
               ))}
             </span>

@@ -203,7 +203,7 @@ class MeetingPageResource
       rattachees = entry.timesheets_rattaches.to_a
       presumees = entry.timesheets_presumes.to_a
       visible = apres ? presumees.any? : (rattachees.any? || presumees.any? || entry.meeting_past?)
-      return nil unless visible || (apres && rattachees.any?)
+      return nil unless visible || apres
 
       {
         section: visible,
@@ -224,6 +224,7 @@ class MeetingPageResource
     # de la liste).
     def personnes_et_heures(entry, rattachees, viewer)
       par_personne = rattachees.group_by(&:user_id)
+      orga_ids = entry.organizers.map(&:id)
       invites = (entry.organizers.to_a + entry.participants.to_a).uniq
       vus = entry.attended_users.pluck(:id)
       aussi_la = User.where(id: (vus + par_personne.keys).uniq - invites.map(&:id)).par_nom.to_a
@@ -232,6 +233,7 @@ class MeetingPageResource
           user_id: u.id,
           name: u.display_name,
           invited: invite,
+          organizer: orga_ids.include?(u.id),
           attended: vus.include?(u.id),
           timesheets: (par_personne[u.id] || []).map { |t| ligne_d_heures(t, viewer, entry) }
         }

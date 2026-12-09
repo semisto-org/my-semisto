@@ -186,7 +186,7 @@ export type EventTimesheetLine = {
   kilometers_label: string | null;
   mine: boolean;
 };
-export type EventTimesheetPerson = { user_id: number; name: string; invited: boolean; attended: boolean; timesheets: EventTimesheetLine[] };
+export type EventTimesheetPerson = { user_id: number; name: string; invited: boolean; organizer: boolean; attended: boolean; timesheets: EventTimesheetLine[] };
 export type EventTimesheets = {
   // La section se rend (sinon seule la ligne de chaque participant porte des heures).
   section: boolean;

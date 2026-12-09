@@ -808,6 +808,19 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     assert_equal [ "Ailleurs" ], h["presumed"].map { |t| t["note"] }
   end
 
+  test "heures pointees: an ended meeting with no timesheet at all still lists every invitee, with nothing logged" do
+    @entry.update_columns(starts_at: 2.days.ago.change(hour: 9), ends_at: 2.days.ago.change(hour: 11), meeting_started_at: 2.days.ago, meeting_ended_at: 2.days.ago + 2.hours)
+
+    h = lire["timesheets"]
+    assert_not_nil h, "the v1 lists each invitee under « Pas d'heures pointées »"
+    assert_equal false, h["section"]
+    assert_equal true, h["linked_in_participants"]
+    assert_predicate h["people"], :present?
+    assert h["people"].all? { |p| p["timesheets"] == [] }
+    assert_includes h["people"].map { |p| p["user_id"] }, @orga.id
+    assert_equal true, h["people"].find { |p| p["user_id"] == @orga.id }["organizer"]
+  end
+
   test "heures pointees: never a line from another project" do
     autre = Project.create!(hub: @hub, name: "Autre", kind: "circle", creator: @orga, access: "invite_only")
     [ @orga, @membre ].each { |u| autre.project_memberships.create!(user: u) }
