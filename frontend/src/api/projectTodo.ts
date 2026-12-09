@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { NoteVocale } from "./messagerie";
 import type { CommentMenuData } from "../components/CommentCard";
 import { api } from "./client";
 import { homeQueryKey } from "./home";
@@ -14,7 +15,7 @@ export type Person = { id: number | null; name: string };
 
 export type TodoSubtask = { id: number; title: string; completed: boolean; due_on: string | null; assignees: Person[] };
 
-export type TodoComment = CommentMenuData & { author: Person | null; created_at: string; voice_note: boolean };
+export type TodoComment = CommentMenuData & { author: Person | null; created_at: string; voice_note: NoteVocale | null };
 
 export type TodoRecurrence = {
   role: "series" | "instance";

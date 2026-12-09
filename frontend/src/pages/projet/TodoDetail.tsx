@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { LecteurNoteVocale } from "../messagerie/Pieces";
 import { GestesDeLElement } from "./GestesDeLElement";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../api/client";
@@ -1239,7 +1240,7 @@ function Comments({ ctx }: { ctx: Ctx }) {
               author={c.author?.name ?? "Quelqu'un"}
               meta={<time dateTime={c.created_at}>{dateAndTime(c.created_at)}</time>}
               body={c.body_html && <div className={richText} dangerouslySetInnerHTML={{ __html: c.body_html }} />}
-              extra={c.voice_note && <p className="m-0 mt-2 text-sm text-loam-700">Ce commentaire porte une note vocale : écoute-la dans l'ancienne version.</p>}
+              extra={c.voice_note && <LecteurNoteVocale note={c.voice_note} />}
               hubId={ctx.hubId}
               queryKey={projectTodoKey(data.project.id, data.todo.id)}
               announce={ctx.announce}

@@ -1,4 +1,5 @@
 import type { BrouillonRepris } from "./projectMessage";
+import type { NoteVocale } from "./messagerie";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 import type { FilDuRecording, Personne } from "./recordingThread";
@@ -22,7 +23,7 @@ export type DocumentDuProjet = FilDuRecording & {
     auteur: Personne | null;
     created_at: string;
     body_html: string | null;
-    note_vocale: boolean;
+    note_vocale: NoteVocale | null;
   };
   versions: { id: number; auteur: Personne | null; created_at: string; body_html: string }[];
   // « Modifier » : null quand je n'écris pas dans le projet. Le corps ne se

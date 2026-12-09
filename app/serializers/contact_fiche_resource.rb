@@ -87,7 +87,10 @@ class ContactFicheResource
         retour: edition ? { libelle: contact.display_name, url: "/app/contacts/#{contact.id}" } : { libelle: "Contacts", url: "/app/contacts" },
         valeurs: valeurs,
         etiquettes_du_hub: etiquettes_du_hub,
-        notes_html: edition ? contact.notes&.body&.to_html.to_s : ""
+        notes_html: edition ? contact.notes&.body&.to_html.to_s : "",
+        # L'éditeur garde les fichiers joints (voir `AcademyContactResource`).
+        notes_editable: !edition || EditeurRiche.relisible_avec_pieces?(contact.notes),
+        notes_source_html: (edition && EditeurRiche.relisible_avec_pieces?(contact.notes) ? FilDuRecording.source_html_avec_pieces(contact.notes) : "")
       }
       if edition
         formulaire.merge!(contact_id: contact.id,

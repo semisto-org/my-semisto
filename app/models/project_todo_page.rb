@@ -124,7 +124,7 @@ class ProjectTodoPage
         author: comment.inbound? ? { id: nil, name: comment.author_label } : person(c.creator),
         created_at: c.created_at.iso8601(3),
         body_html: html(comment.body, "h1" => "h3", "h2" => "h3"),
-        voice_note: comment.voice_note.attached?
+        voice_note: FilDuRecording.note_vocale(comment.voice_note)
       }.merge(menu.for(c))
     end
   end

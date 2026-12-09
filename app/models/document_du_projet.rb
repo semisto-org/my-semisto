@@ -39,7 +39,7 @@ class DocumentDuProjet
         auteur: personne(document.creator),
         created_at: document.created_at.iso8601,
         body_html: html(doc.body, "h1" => "h2"),
-        note_vocale: doc.voice_note.attached?
+        note_vocale: FilDuRecording.note_vocale(doc.voice_note)
       },
       versions: versions,
       **fil(document, user),

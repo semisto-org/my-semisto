@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient, type QueryKey } from "@tanstack/react-query";
+import type { NoteVocale } from "./messagerie";
 import { api } from "./client";
 
 // Le fil d'un recording (commentaires, boosts, abonnés), tel que le rendent les
@@ -13,7 +14,7 @@ export type CommentaireDuRecording = {
   created_at: string;
   body_html: string | null;
   nature: "internal" | "reply" | "inbound";
-  note_vocale: boolean;
+  note_vocale: NoteVocale | null;
   // Ce que lit le menu ••• du commentaire (`CommentMenuFields`) ; absent d'une
   // réponse plus ancienne, le menu ne propose alors que « Copier le lien ».
   boosts?: { id: number; content: string; author: string | null; mine: boolean }[];
@@ -32,12 +33,18 @@ export type LecteursDuRecording = {
   pas_vus: { id: number; name: string }[];
 };
 
+// Un endroit qui lie cet élément (« Référencé dans »), déjà filtré par le serveur sur
+// les projets que la personne peut voir ; `id` est l'élément à ouvrir (la chose
+// commentée quand c'est un commentaire qui cite).
+export type ReferenceDuRecording = { id: number; titre: string; genre: string; projet: string };
+
 export type FilDuRecording = {
   commentaires: CommentaireDuRecording[];
   commentaires_clos: boolean;
   boosts: { id: number; content: string; auteur: Personne | null; mine?: boolean }[];
   abonnes: Personne[];
   abonne: boolean;
+  references?: ReferenceDuRecording[];
 };
 
 // Un geste sur le fil : la page (et l'onglet qui la liste) se rechargent.
@@ -53,10 +60,11 @@ function useGesteDuFil<V>(cles: readonly QueryKey[], appel: (v: V) => Promise<un
 
 export function useCommenterRecording(recordingId: number, cles: readonly QueryKey[]) {
   // `kind: "reply"` (sous un e-mail transféré) part aussi par e-mail à l'expéditeur.
-  return useGesteDuFil(cles, (c: { hubId: number; texte: string; kind?: "internal" | "reply" }) =>
+  // `noteVocale` : le `signed_id` d'une note envoyée (envoi direct), qui peut tenir lieu de texte.
+  return useGesteDuFil(cles, (c: { hubId: number; texte: string; kind?: "internal" | "reply"; noteVocale?: string | null }) =>
     api(`/recordings/${recordingId}/comments`, {
       method: "POST",
-      body: c.kind ? { body: texteEnHtml(c.texte), kind: c.kind } : { body: texteEnHtml(c.texte) },
+      body: { body: texteEnHtml(c.texte), ...(c.kind ? { kind: c.kind } : {}), ...(c.noteVocale ? { voice_note: c.noteVocale } : {}) },
       hubId: c.hubId,
     }),
   );

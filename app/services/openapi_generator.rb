@@ -258,8 +258,10 @@ class OpenapiGenerator
       # étaient routés et testés sans être documentés ici : un spec qui tait dix
       # routes n'est pas un spec complet.
       "/recordings/{id}/comments" => { "post" => {
-        "summary" => "Comment the recording (body: HTML)",
+        "summary" => "Comment the recording (body: HTML). voice_note (optional): the signed_id of a file sent through POST /direct_uploads by the bearer for this hub, " \
+                     "an audio recording of at most 25 MB that may stand in for the text (422 invalid_signed_id, upload_incomplete, voice_note_too_large, or invalid when it is not audio)",
         "parameters" => [
+          { "name" => "voice_note", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
           { "name" => "kind", "in" => "query", "schema" => { "type" => "string", "enum" => %w[internal reply] },
             "description" => "reply also emails the original sender of a forward; anything else is internal" }
         ]
@@ -2482,7 +2484,8 @@ class OpenapiGenerator
       "/my/contacts/{id}/modifier" => { "get" => {
         "summary" => "The edit form of a contact (v1 /contacto/contacts/{id}/edit). Requires contacto; 404 for another hub. contacts_formulaire {titre, retour {libelle, url}, " \
                      "contact_id, valeurs {kind, organisation_name, first_name, last_name, email, phone, tag_list, vat_number, street, postal_code, city, country, " \
-                     "linkedin_url, region, internship_invited, send_internship_invitation (false)}, notes_html, organisations [{id, nom}] and organisations_liees (people only), " \
+                     "linkedin_url, region, internship_invited, send_internship_invitation (false)}, notes_html, notes_editable (false when the notes hold something other than files), notes_source_html " \
+                     "(the notes with their files as <action-text-attachment sgid>, sent back by PATCH /my/contacts/{id}), organisations [{id, nom}] and organisations_liees (people only), " \
                      "etiquettes_du_hub, edition_v1}.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
@@ -3798,7 +3801,7 @@ class OpenapiGenerator
       } },
       "/my/academy/types/{id}" => { "get" => {
         "summary" => "One activity type of the current hub, as the v1 /academio/types/{id}/edit form fills it. Requires academio; 404 for a type of another hub. " \
-                     "id, nom, description, notes (HTML), site_web, question {texte, obligatoire}, experience, couleur, couleurs [{hex, nom}] (the fixed palette), " \
+                     "id, nom, description, notes (HTML), notes_editable (false when the notes hold something other than files), notes_source_html (the notes with their files as <action-text-attachment sgid>, sent back by PATCH /academio/types/{id}), site_web, question {texte, obligatoire}, experience, couleur, couleurs [{hex, nom}] (the fixed palette), " \
                      "tarifs [{libelle, prix_cents, acompte_cents, places}] (the first one is the base price), packs [{nom, prix_cents, acompte_cents}], " \
                      "formateurs (contact ids), formateurs_proposables [{id, nom}], emails [{cle, libelle, actif}], " \
                      "modele_couts {renseigne, participants, marge_pourcent, cout_total_cents, cout_par_place_cents, prix_conseille_cents, prix_pratique_cents, seuil_participants}, " \
@@ -3809,7 +3812,7 @@ class OpenapiGenerator
       "/my/academy/types/{id}/workflow" => { "get" => {
         "summary" => "The workflow of an activity type, read only, as the v1 /academio/types/{id}/workflow canvas shows it. Requires academio; 404 for a type of another hub. " \
                      "type {id, nom, couleur, url, url_activite}, url_v1, phases [{cle, libelle, indice, etapes [{id, titre, moment, moment_phrase, url_v1, " \
-                     "actions [{id, genre, genre_libelle, titre}]}], deja_en_place [{cle, libelle, moment, texte, actif, remplace}]}] (six phases, in order).",
+                     "actions [{id, genre, genre_libelle, titre, message, message_editable (false when the message holds something other than files), message_source_html (the message with its files as <action-text-attachment sgid>, sent back by the step write)}]}], deja_en_place [{cle, libelle, moment, texte, actif, remplace}]}] (six phases, in order).",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/academy/types/{id}/couts" => { "get" => {
@@ -3900,7 +3903,8 @@ class OpenapiGenerator
         "summary" => "The edit form of a contact as the Academy lens opens it (v1 /academio/contacts/{id}/edit). Requires academio; 404 outside the Academy " \
                      "or for another hub. academy_contact_form {onglets, titre, role (null), aide, retour {libelle, url}, contact_id, valeurs {kind, organisation_name, " \
                      "first_name, last_name, email, phone, tag_list, vat_number, street, postal_code, city, country, linkedin_url, region, internship_invited, " \
-                     "send_internship_invitation (false)}, notes_html, organisations [{id, nom}] and organisations_liees (ids) (people only, else empty), " \
+                     "send_internship_invitation (false)}, notes_html, notes_editable (false when the notes hold something other than files), notes_source_html (the notes with their files " \
+                     "as <action-text-attachment sgid>, sent back by PATCH /my/academy/contacts/{id}), organisations [{id, nom}] and organisations_liees (ids) (people only, else empty), " \
                      "etiquettes_du_hub, edition_v1}. Write with PATCH /my/academy/contacts/{id}.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },

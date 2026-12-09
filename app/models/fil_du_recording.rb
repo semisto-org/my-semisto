@@ -15,8 +15,19 @@ module FilDuRecording
         { id: b.id, content: b.content, auteur: personne(b.booster), mine: b.removable_by?(user) }
       end,
       abonnes: recording.subscriptions.includes(:user).order(:created_at).filter_map { |s| personne(s.user) },
-      abonne: recording.subscribed?(user)
+      abonne: recording.subscribed?(user),
+      references: references_de(recording, user)
     }
+  end
+
+  # La note vocale d'un commentaire, d'un message ou d'un document : de quoi la
+  # lire (l'adresse signée, le type, la taille), comme la Messagerie
+  # (`Messagerie::PourLApi#note_vocale`) ; nul sans note.
+  def self.note_vocale(piece)
+    return nil unless piece&.attached?
+
+    { url: Rails.application.routes.url_helpers.rails_blob_path(piece, disposition: "inline", only_path: true),
+      type: piece.content_type.to_s, taille: piece.byte_size }
   end
 
   # Un corps riche qui se reprend AVEC ses pièces jointes (messages et documents
@@ -29,7 +40,53 @@ module FilDuRecording
     contenu.nil? || contenu.attachments.all? { _1.attachable.is_a?(ActiveStorage::Blob) }
   end
 
+  # Le HTML source assaini, pièces jointes comprises (`<action-text-attachment>`),
+  # chacune décrite pour l'éditeur (nom, taille, type, et l'adresse d'une image) :
+  # ActionText ne stocke que le sgid, le reste vient du fichier.
+  def self.source_html_avec_pieces(rich_text)
+    sanitizer = Rails::HTML5::SafeListSanitizer
+    html = ActionController::Base.helpers.sanitize(
+      rich_text&.body&.to_html.to_s,
+      tags: sanitizer.allowed_tags.to_a + [ ActionText::Attachment.tag_name ],
+      attributes: sanitizer.allowed_attributes.to_a + [ "sgid", "caption", "presentation" ]
+    )
+    return html unless html.include?(ActionText::Attachment.tag_name)
+
+    fragment = Nokogiri::HTML5.fragment(html)
+    fragment.css(ActionText::Attachment.tag_name).each do |noeud|
+      blob = GlobalID::Locator.locate_signed(noeud["sgid"].to_s, for: ActionText::Attachable::LOCATOR_NAME)
+      next noeud.remove unless blob.is_a?(ActiveStorage::Blob)
+
+      noeud.attribute_nodes.each { noeud.remove_attribute(_1.name) unless %w[sgid caption presentation].include?(_1.name) }
+      noeud["filename"] = blob.filename.to_s
+      noeud["filesize"] = blob.byte_size.to_s
+      noeud["content-type"] = blob.content_type.to_s
+      noeud["url"] = Rails.application.routes.url_helpers.rails_blob_path(blob, only_path: true) if blob.image?
+    end
+    fragment.to_html
+  end
+
   private
+
+  # Les RÉFÉRENCES CROISÉES (« Référencé dans », v1 `shared/_recording_references`) :
+  # chaque endroit qui lie ce recording, filtré en SQL par `visible_references_for`
+  # (les projets que cette personne a le droit de voir), jamais ici. Un commentaire
+  # n'a ni titre ni page : on renvoie vers la chose commentée, que la personne doit
+  # elle aussi pouvoir ouvrir, sinon la ligne n'est pas dite.
+  def references_de(recording, user)
+    hub = Current.hub || recording.bucket.hub
+    sources = recording.visible_references_for(user, hub).to_a
+    cibles = sources.map { |ref| ref.recordable_type == "Comment" ? (ref.parent || ref) : ref }
+    ouvrables = Recording.visible_to(user, hub).active.where(id: cibles.map(&:id)).pluck(:id).to_set
+    sources.zip(cibles).filter_map do |ref, cible|
+      next unless ouvrables.include?(cible.id)
+
+      { id: cible.id, titre: cible.title.presence || type_libelle(cible.recordable_type),
+        genre: type_libelle(ref.recordable_type), projet: ref.bucket.name }
+    end
+  end
+
+  def type_libelle(type) = I18n.t("search.types.#{type.to_s.underscore}", default: type.to_s.titleize)
 
   # Chaque commentaire porte aussi ce que lit son menu ••• (`CommentMenuFields`,
   # écrit une fois pour la réunion et la tâche : réactions, droits de corriger
@@ -48,7 +105,7 @@ module FilDuRecording
         created_at: c.created_at.iso8601,
         body_html: html(commentaire.body, "h1" => "h3", "h2" => "h3"),
         nature: commentaire.kind,
-        note_vocale: commentaire.voice_note.attached?,
+        note_vocale: FilDuRecording.note_vocale(commentaire.voice_note),
         source_html: (source_html_avec_pieces(commentaire.body) if champs[:can_edit] && source_editable_avec_pieces?(commentaire.body))
       }.merge(champs)
     end
@@ -80,29 +137,5 @@ module FilDuRecording
 
   def source_editable_avec_pieces?(rich_text) = FilDuRecording.source_editable_avec_pieces?(rich_text)
 
-  # Le HTML source assaini, pièces jointes comprises (`<action-text-attachment>`),
-  # chacune décrite pour l'éditeur (nom, taille, type, et l'adresse d'une image) :
-  # ActionText ne stocke que le sgid, le reste vient du fichier.
-  def source_html_avec_pieces(rich_text)
-    sanitizer = Rails::HTML5::SafeListSanitizer
-    html = ActionController::Base.helpers.sanitize(
-      rich_text&.body&.to_html.to_s,
-      tags: sanitizer.allowed_tags.to_a + [ ActionText::Attachment.tag_name ],
-      attributes: sanitizer.allowed_attributes.to_a + [ "sgid", "caption", "presentation" ]
-    )
-    return html unless html.include?(ActionText::Attachment.tag_name)
-
-    fragment = Nokogiri::HTML5.fragment(html)
-    fragment.css(ActionText::Attachment.tag_name).each do |noeud|
-      blob = GlobalID::Locator.locate_signed(noeud["sgid"].to_s, for: ActionText::Attachable::LOCATOR_NAME)
-      next noeud.remove unless blob.is_a?(ActiveStorage::Blob)
-
-      noeud.attribute_nodes.each { noeud.remove_attribute(_1.name) unless %w[sgid caption presentation].include?(_1.name) }
-      noeud["filename"] = blob.filename.to_s
-      noeud["filesize"] = blob.byte_size.to_s
-      noeud["content-type"] = blob.content_type.to_s
-      noeud["url"] = Rails.application.routes.url_helpers.rails_blob_path(blob, only_path: true) if blob.image?
-    end
-    fragment.to_html
-  end
+  def source_html_avec_pieces(rich_text) = FilDuRecording.source_html_avec_pieces(rich_text)
 end

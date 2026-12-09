@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { NoteVocale } from "./messagerie";
 import { api } from "./client";
 import type { CategorieMessage } from "./projectMessages";
 import type { CommentaireDuRecording as CommentaireDuMessage, LecteursDuRecording, Personne } from "./recordingThread";
@@ -23,7 +24,7 @@ export type MessageDuProjet = {
     created_at: string;
     body_html: string | null;
     epingle: boolean;
-    note_vocale: boolean;
+    note_vocale: NoteVocale | null;
   };
   commentaires: CommentaireDuMessage[];
   commentaires_clos: boolean;

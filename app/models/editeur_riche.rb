@@ -17,4 +17,16 @@ module EditeurRiche
 
     Nokogiri::HTML5.fragment(contenu.to_html).css("*").all? { |n| BALISES.include?(n.name) }
   end
+
+  # Même relecture, mais l'éditeur garde les fichiers joints (`CorpsRicheAvecPieces`) :
+  # chaque pièce doit être un fichier du stockage, tout le reste suit la règle de
+  # `relisible?`. Une pièce d'une autre nature (contenu de l'éditeur v1) reste à la v1.
+  def self.relisible_avec_pieces?(contenu)
+    contenu = contenu.body if contenu.is_a?(ActionText::RichText)
+    return true if contenu.nil?
+    return false unless contenu.attachments.all? { _1.attachable.is_a?(ActiveStorage::Blob) }
+
+    balises = BALISES + [ ActionText::Attachment.tag_name ]
+    Nokogiri::HTML5.fragment(contenu.to_html).css("*").all? { |n| balises.include?(n.name) }
+  end
 end

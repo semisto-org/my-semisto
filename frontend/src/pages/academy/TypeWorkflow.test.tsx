@@ -256,6 +256,26 @@ describe("Academy, éditeur du workflow d'un type", () => {
     expect(ecrite).not.toHaveProperty("body");
   });
 
+  it("un email avec un fichier joint : le message se modifie ici, le fichier gardé repart avec son sgid", async () => {
+    const source = '<div>Le plan</div><action-text-attachment sgid="BAh7sgid" content-type="application/pdf" filename="plan.pdf" filesize="2048"></action-text-attachment>';
+    const appels = stub([
+      etape(31, "Infos pratiques", [
+        action({ id: 50, genre: "email", titre: "Infos", destinataires: ["participants"], message: "<div>Le plan</div>", message_editable: true, message_source_html: source }),
+      ]),
+    ]);
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Modifier « Infos pratiques »" }));
+    const email = screen.getByRole("group", { name: "Email 1" });
+    expect(within(email).getByRole("textbox", { name: "Message" })).toBeInTheDocument();
+    expect(within(email).getByText("plan.pdf (2 Ko)")).toBeInTheDocument();
+    expect(within(email).getByRole("button", { name: "Joindre un fichier" })).toBeInTheDocument();
+    expect(within(email).queryByRole("link", { name: "Modifier le message dans l'ancienne interface" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await screen.findByText("Étape enregistrée.");
+    const ecrite = (appels.find((a) => a.method === "PATCH")!.body as { actions: { body: string }[] }).actions[0]!;
+    expect(ecrite.body).toContain('sgid="BAh7sgid"');
+  });
+
   it("ajouter une étape : le nom manquant est dit, puis elle est créée et reçoit le focus", async () => {
     const appels = stub([INFOS()]);
     renderPage();

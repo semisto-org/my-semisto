@@ -117,6 +117,11 @@ class AcademyContactResource
             send_internship_invitation: false
           },
           notes_html: contact.notes&.body&.to_html.to_s,
+          # L'éditeur garde les fichiers joints : le corps avec ses pièces
+          # (`<action-text-attachment sgid>`) ; autre chose qu'un fichier, et
+          # les notes se modifient en v1.
+          notes_editable: EditeurRiche.relisible_avec_pieces?(contact.notes),
+          notes_source_html: (FilDuRecording.source_html_avec_pieces(contact.notes) if EditeurRiche.relisible_avec_pieces?(contact.notes)),
           organisations: personne ? organisations.map { |o| { id: o.id, nom: o.display_name } } : [],
           organisations_liees: personne ? contact.linked_organisations.pluck(:id) : [],
           etiquettes_du_hub: etiquettes_du_hub,

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { LecteurNoteVocale } from "../messagerie/Pieces";
 import { Link, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import {
@@ -176,7 +177,7 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
         ) : (
           <p className="m-0 mt-4 italic text-loam-500">Ce document n'a pas de texte.</p>
         )}
-        {doc.note_vocale && <p className="m-0 mt-3 text-sm text-loam-700">Ce document porte une note vocale : écoute-la dans l'ancienne version.</p>}
+        {doc.note_vocale && <LecteurNoteVocale note={doc.note_vocale} />}
 
         <Boosts boosts={donnees.boosts} cible={cible} annoncer={annoncer} />
 
@@ -191,7 +192,7 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
 
       <p className="m-0 flex justify-end">
         <a href={ouvrirRecording(doc.id)} className={lienDiscret}>
-          Ouvrir dans l'ancienne version : modifier ou retirer un commentaire, y réagir, notes vocales, références
+          Ouvrir dans l'ancienne version : enregistrer une note vocale sur ce document
         </a>
       </p>
 

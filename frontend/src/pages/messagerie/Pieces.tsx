@@ -334,6 +334,51 @@ export function pasPret(pj: Pieces, note: Note): string | null {
 
 const duree = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
+// L'état de la note vocale du composer : l'enregistrement en cours (arrêter,
+// annuler), la note à réécouter ou à retirer, et ce qui l'a fait échouer.
+export function NoteDuComposer({ note }: { note: Note }) {
+  return (
+    <>
+      {note.etat === "enregistre" && (
+        <p className="m-0 flex flex-wrap items-center gap-2 text-sm">
+          <span className="font-bold text-humus-700" aria-live="off">
+            <span aria-hidden="true">● </span>
+            {duree(note.secondes)}
+          </span>
+          <button ref={note.refs.arreter} type="button" onClick={note.arreter} className={`${outil} font-bold text-brand-700`}>
+            Arrêter l'enregistrement
+          </button>
+          <button type="button" onClick={note.annuler} className={`${outil} underline`}>
+            Annuler
+          </button>
+        </p>
+      )}
+      {(note.etat === "envoi" || note.etat === "prete" || note.etat === "erreur") && (
+        <div className="flex flex-wrap items-center gap-2">
+          {note.url && <audio controls src={note.url} aria-label="Ta note vocale" className="h-11 w-full max-w-xs" />}
+          {note.etat === "envoi" && <span className="text-sm text-loam-600">Envoi de la note…</span>}
+          <button ref={note.refs.retirer} type="button" onClick={note.retirer} className={`${outil} underline`}>
+            Retirer la note
+          </button>
+        </div>
+      )}
+      {note.message && (
+        <p role="alert" className="m-0 text-sm font-bold text-humus-700">
+          {note.message}
+        </p>
+      )}
+    </>
+  );
+}
+
+// Ce qui empêche un envoi qui ne porte qu'une note vocale (le fil d'un élément).
+export function noteEnAttente(note: Note): string | null {
+  if (note.etat === "enregistre") return "Arrête d'abord l'enregistrement.";
+  if (note.etat === "erreur") return "La note vocale n'est pas partie. Retire-la ou réessaie.";
+  if (note.etat === "envoi") return "Attends la fin de l'envoi de la note vocale.";
+  return null;
+}
+
 // Ce qui attend dans le message : les fichiers (barre de progression, annuler
 // ou retirer) et la note vocale (le chrono, puis la réécoute).
 export function PiecesDuComposer({ pj, note }: { pj: Pieces; note: Note }) {
@@ -399,34 +444,7 @@ export function PiecesDuComposer({ pj, note }: { pj: Pieces; note: Note }) {
           ))}
         </ul>
       )}
-      {note.etat === "enregistre" && (
-        <p className="m-0 flex flex-wrap items-center gap-2 text-sm">
-          <span className="font-bold text-humus-700" aria-live="off">
-            <span aria-hidden="true">● </span>
-            {duree(note.secondes)}
-          </span>
-          <button ref={note.refs.arreter} type="button" onClick={note.arreter} className={`${outil} font-bold text-brand-700`}>
-            Arrêter l'enregistrement
-          </button>
-          <button type="button" onClick={note.annuler} className={`${outil} underline`}>
-            Annuler
-          </button>
-        </p>
-      )}
-      {(note.etat === "envoi" || note.etat === "prete" || note.etat === "erreur") && (
-        <div className="flex flex-wrap items-center gap-2">
-          {note.url && <audio controls src={note.url} aria-label="Ta note vocale" className="h-11 w-full max-w-xs" />}
-          {note.etat === "envoi" && <span className="text-sm text-loam-600">Envoi de la note…</span>}
-          <button ref={note.refs.retirer} type="button" onClick={note.retirer} className={`${outil} underline`}>
-            Retirer la note
-          </button>
-        </div>
-      )}
-      {note.message && (
-        <p role="alert" className="m-0 text-sm font-bold text-humus-700">
-          {note.message}
-        </p>
-      )}
+      <NoteDuComposer note={note} />
     </div>
   );
 }

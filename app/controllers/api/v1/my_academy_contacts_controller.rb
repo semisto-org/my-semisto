@@ -130,7 +130,23 @@ module Api
                status: :created
       end
 
+      # Les notes gardent leurs fichiers joints (l'éditeur de l'écran) : gardés,
+      # neufs (envoi direct) ou retirés, comme un message de projet. Le HTML d'une
+      # pièce vue ailleurs (un autre hub) ne s'attache jamais par ce chemin.
+      rescue_from ApiDirectUpload::Refused do |e|
+        render_error(e.code, :unprocessable_content, field: "notes")
+      end
+
       private
+
+      def contact_params
+        attributs = super
+        if attributs[:notes].present?
+          attributs[:notes] = CorpsRicheAvecPieces.resoudre(attributs[:notes].to_s, user: Current.user, hub: current_hub,
+                                                            existants: CorpsRicheAvecPieces.sgids_de(@contact&.notes))
+        end
+        attributs
+      end
 
       # Le périmètre de la fiche vue depuis l'Academy, celui de la v1.
       def academy_contacts
