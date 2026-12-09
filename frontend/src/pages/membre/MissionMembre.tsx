@@ -197,7 +197,7 @@ function Bloc({ titre, testId, children }: { titre: string; testId: string; chil
   );
 }
 
-function Visage({ p, size = 36 }: { p: Pick<Personne, "name" | "initials" | "avatar_url">; size?: number }) {
+export function Visage({ p, size = 36 }: { p: Pick<Personne, "name" | "initials" | "avatar_url">; size?: number }) {
   return (
     <span aria-hidden="true" className="flex flex-none items-center justify-center overflow-hidden rounded-full bg-brand-100 text-xs font-bold text-brand-700" style={{ width: size, height: size }}>
       {p.avatar_url ? <img src={p.avatar_url} alt="" className="h-full w-full object-cover" /> : p.initials}

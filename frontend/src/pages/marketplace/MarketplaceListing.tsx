@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
-import { V1Marketplace } from "../../api/myMarketplace";
 import { useListingStatus, useMarketplaceListing, type ListingPage } from "../../api/myMarketplaceListing";
 import { RichText } from "../../components/RichText";
 import { useAlertText, useAnnouncer } from "../../lib/announce";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
+import { ActionsDeModeration } from "./ActionsDeModeration";
 import { RequestForm } from "./RequestForm";
 
 // The page of a marketplace listing in v2, after the v1 screen
@@ -13,7 +13,7 @@ import { RequestForm } from "./RequestForm";
 // the top, the photos, the essentials (kind, status, price, place, quantity),
 // who offers it, and the description. The author corrects, withdraws and puts
 // it back online here; another member asks for it here (« Je prends »).
-// Moderating it stays on the v1 page for now: here, a link.
+// A moderator of the hub validates or withdraws it here too.
 
 const button =
   "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-bold no-underline focus-visible:outline-2 focus-visible:outline-brand-600";
@@ -110,9 +110,15 @@ function Notice({ l }: { l: ListingPage }) {
 }
 
 function Listing({ l, titleRef }: { l: ListingPage; titleRef: RefObject<HTMLHeadingElement | null> }) {
+  // La phrase de la modération vit ici, pas dans le bloc de modération : un
+  // retrait réussi relit l'annonce (modérateur : faux) et démonte ce bloc.
+  const [message, announce] = useAnnouncer();
   return (
     <>
       <Notice l={l} />
+      <p role="status" className={message ? "m-0 rounded-xl bg-brand-50 px-4 py-3 text-sm font-semibold text-success-700" : "sr-only"} data-testid="marketplace-moderation-message">
+        {message}
+      </p>
       <article className="grid gap-6 md:grid-cols-5" data-testid="marketplace-listing">
         <div className="min-w-0 md:col-span-3">
           {l.photos.length > 0 ? (
@@ -192,11 +198,13 @@ function Listing({ l, titleRef }: { l: ListingPage; titleRef: RefObject<HTMLHead
           )}
 
           {l.moderator && (
-            <p className="m-0">
-              <a href={V1Marketplace.annonce(l.id)} className={link}>
-                Valider ou retirer cette annonce
-              </a>
-            </p>
+            <Moderation
+              l={l}
+              onFait={(notice) => {
+                announce(notice);
+                titleRef.current?.focus();
+              }}
+            />
           )}
 
           {l.mine && <OwnerActions l={l} />}
@@ -212,6 +220,17 @@ function Listing({ l, titleRef }: { l: ListingPage; titleRef: RefObject<HTMLHead
         </section>
       )}
     </>
+  );
+}
+
+// Validate or withdraw (with a reason) as a moderator of the hub: the same
+// gestures as the « À relire » queue. The listing reloads afterwards; the
+// message is said by the page and the focus goes to the title.
+function Moderation({ l, onFait }: { l: ListingPage; onFait: (notice: string) => void }) {
+  return (
+    <div className="flex flex-col gap-2" data-testid="marketplace-moderator">
+      <ActionsDeModeration id={l.id} validated={l.validated} onFait={onFait} />
+    </div>
   );
 }
 

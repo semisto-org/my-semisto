@@ -64,11 +64,3 @@ export function useMaMarketplace(filtres: FiltresMarketplace) {
     placeholderData: (precedent) => precedent,
   });
 }
-
-// Les pages de la v1 (espace membre, sous /my) : une annonce s'y ouvre sans
-// choisir de hub, la v1 lit tous les hubs d'adhésion.
-export const V1Marketplace = {
-  annonce: (id: number) => `/my/marketplace/${id}`,
-  moderation: "/my/marketplace/review",
-  toute: "/my/marketplace",
-} as const;

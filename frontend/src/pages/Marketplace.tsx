@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
-import { useMaMarketplace, V1Marketplace, type Annonce, type Debouche, type FiltresMarketplace, type GenreAnnonce } from "../api/myMarketplace";
+import { useMaMarketplace, type Annonce, type Debouche, type FiltresMarketplace, type GenreAnnonce } from "../api/myMarketplace";
 import { montant } from "../lib/semos";
 import { Vouchers } from "./semos/Vouchers";
 
@@ -11,7 +11,7 @@ import { Vouchers } from "./semos/Vouchers";
 // annonces) et la recherche vivent dans l'URL. Une annonce s'ouvre en v2
 // (`/marketplace/:id`), où son auteur la corrige ; on publie aussi en v2. Un
 // débouché de Semisto aussi (`/marketplace/semisto/:id`), avec le solde et les
-// bons sous « Proposé par Semisto » ; la modération reste dans la v1.
+// bons sous « Proposé par Semisto » ; la modération des annonces aussi (`/marketplace/review`).
 
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-[15px] font-bold no-underline focus-visible:outline-2 focus-visible:outline-brand-600";
@@ -142,11 +142,11 @@ export function Marketplace() {
         </div>
         <nav aria-label="Actions de la marketplace" className="flex flex-wrap gap-2">
           {donnees?.moderation && (
-            <a href={V1Marketplace.moderation} className={`${bouton} border border-loam-900/15 bg-white text-brand-700`}>
+            <Link to="/marketplace/review" className={`${bouton} border border-loam-900/15 bg-white text-brand-700`}>
               Modération
               {donnees.moderation.a_relire > 0 && " "}
               {donnees.moderation.a_relire > 0 && <span className="ml-1 font-normal text-loam-700">({donnees.moderation.a_relire} à relire)</span>}
-            </a>
+            </Link>
           )}
           <Link to="/marketplace/orders" className={`${bouton} border border-loam-900/15 bg-white text-brand-700`}>
             Mes échanges

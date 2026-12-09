@@ -139,6 +139,7 @@ import { MarketplaceListing } from "../pages/marketplace/MarketplaceListing";
 import { MarketplaceListingForm } from "../pages/marketplace/MarketplaceListingForm";
 import { MarketplaceOrder } from "../pages/marketplace/MarketplaceOrder";
 import { MarketplaceOrders } from "../pages/marketplace/MarketplaceOrders";
+import { Relecture } from "../pages/marketplace/Relecture";
 import { Messagerie } from "../pages/messagerie/Messagerie";
 import { MesNotes } from "../pages/MesNotes";
 import { BrouillonLibre } from "../pages/BrouillonLibre";
@@ -191,6 +192,8 @@ import { AtelierCarnets } from "../pages/membre/AtelierCarnets";
 import { ProposerCarnet } from "../pages/membre/ProposerCarnet";
 import { SujetsDemandes } from "../pages/membre/SujetsDemandes";
 import { EngagementMission } from "../pages/membre/EngagementMission";
+import { HeroDuMois } from "../pages/membre/HeroDuMois";
+import { QueteBienvenue } from "../pages/membre/QueteBienvenue";
 import { FormulaireMission } from "../pages/membre/FormulaireMission";
 import { GererMission } from "../pages/membre/GererMission";
 import { MissionMembre } from "../pages/membre/MissionMembre";
@@ -344,6 +347,8 @@ export const routes = [
       { path: "member/missions/new", element: <FormulaireMission /> },
       { path: "member/missions/propose", element: <ProposerMission /> },
       { path: "member/missions/positioning", element: <Positionnement /> },
+      { path: "member/missions/hero-month", element: <HeroDuMois /> },
+      { path: "member/missions/welcome", element: <QueteBienvenue /> },
       { path: "member/missions/:id", element: <MissionMembre /> },
       { path: "member/missions/:id/edit", element: <FormulaireMission /> },
       { path: "member/missions/:id/manage", element: <GererMission /> },
@@ -391,6 +396,7 @@ export const routes = [
       { path: "marketplace", element: <Marketplace /> },
       { path: "marketplace/new", element: <MarketplaceListingForm key="new" /> },
       { path: "marketplace/orders", element: <MarketplaceOrders /> },
+      { path: "marketplace/review", element: <Relecture /> },
       { path: "marketplace/orders/:id", element: <MarketplaceOrder /> },
       { path: "marketplace/semisto/:id", element: <SemosOutlet /> },
       { path: "marketplace/:id", element: <MarketplaceListing /> },

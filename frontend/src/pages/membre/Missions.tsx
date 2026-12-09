@@ -261,9 +261,9 @@ function Liens({ d }: { d: MissionsMembre }) {
       </li>
       {d.links.welcome && (
         <li>
-          <a href={d.links.welcome} className={piluleClaire} data-testid="missions-welcome-link">
+          <Link to={d.links.welcome.replace(/^\/app/, "")} className={piluleClaire} data-testid="missions-welcome-link">
             Welcome Day
-          </a>
+          </Link>
         </li>
       )}
       {d.links.new && (
@@ -446,7 +446,7 @@ function PourToi({ pourToi, positioning }: { pourToi: NonNullable<MissionsMembre
   );
 }
 
-// `missions/_week` : le Hero du mois (voter se fait en v1), le défi, le fil.
+// `missions/_week` : le Hero du mois (on y vote ici), le défi, le fil.
 function Semaine({ semaine }: { semaine: MissionsMembre["week"] }) {
   return (
     <section aria-label="Le rendez-vous de la semaine" className="grid min-w-0 gap-4 lg:grid-cols-3" data-testid="missions-week">
@@ -458,9 +458,9 @@ function Semaine({ semaine }: { semaine: MissionsMembre["week"] }) {
               <>
                 <p className="m-0 mt-2 text-sm text-loam-700">{h.vote_call}</p>
                 {h.vote_href && (
-                  <a href={h.vote_href} className={`${piluleFoncee} mt-3`} data-testid="hero-month-vote-link">
+                  <Link to={h.vote_href.replace(/^\/app/, "")} className={`${piluleFoncee} mt-3`} data-testid="hero-month-vote-link">
                     Voter
-                  </a>
+                  </Link>
                 )}
               </>
             ) : h.winners.length > 0 ? (

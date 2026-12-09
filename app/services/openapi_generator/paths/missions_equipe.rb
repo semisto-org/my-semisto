@@ -15,6 +15,28 @@ class OpenapiGenerator
 
       def self.paths
         {
+          "/my/missions/hero-month" => {
+            "get" => { "summary" => "Vote for the Hero of the month (v1 /my/missions/hero-du-mois): hero_month {hub, hubs, title, intro, open (the 1st to the 7th), can_vote, rules, " \
+                                    "candidates [{id, name, initials, avatar_url, you, voted}] (those who sowed last month, only while open), winners (from the 8th), rules, no_candidates, winner_hint, no_winner, next_vote}. " \
+                                    "hub_id picks one of MY hubs (else the first by name); 404 without any. Nobody sees who another voted for. Readable while impersonating.",
+                       "parameters" => [ { "name" => "hub_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ] },
+            "post" => { "summary" => "Cast, or change, my one vote (v1 HeroesTogetherController#vote_hero_month). Body {hub_id, candidate_id}. 422 vote_closed (outside the 1st to the 7th, " \
+                                     "or not someone who sowed last month), 422 vote_self (never for oneself). 404 for a hub that is not mine. Same origin for a session. " \
+                                     "403 impersonation_refused while impersonating. Returns hero_month and notice.",
+                        "requestBody" => body(%w[hub_id candidate_id]) }
+          },
+          "/my/missions/welcome" => { "get" => {
+            "summary" => "The Welcome Day quest, for hub admins (v1 /my/missions/welcome; 404 for anyone else): welcome_day {q, title, intro, search, met_button, badge_name, " \
+                         "members [{id, name, initials, avatar_url, complete, can_meet, steps [{key profile|interest|met, label, done}]}]} " \
+                         "for the association members of my admin hubs (max 300), those who started without finishing first. q searches the name (accents ignored). Readable while impersonating.",
+            "parameters" => [ { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
+          } },
+          "/my/missions/welcome/{member_id}/met" => { "post" => {
+            "summary" => "Tick « A rencontré l'équipe » for a member (v1 WelcomeQuestController#met); the Semeur badge falls when the two other steps are done, once. " \
+                         "Hub admins only (404 otherwise, or for a member outside my hubs). Needs the screen session (403 screen_only for a Bearer token). Same origin for a session. " \
+                         "403 impersonation_refused while impersonating. Optional q keeps the search. Returns welcome_day and notice.",
+            "parameters" => [ { "name" => "member_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+          } },
           "/my/missions/new/form" => { "get" => {
             "summary" => "The new-mission form (v1 /my/missions/new), hub admins only (404 otherwise): mission_form {mission (defaults: places 1, the hub's " \
                          "default referent), hubs [{id, name}] (the hubs I administer), candidates [{id, name, hub_id}] (referents: the hub's members), " \
