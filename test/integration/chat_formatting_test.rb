@@ -86,31 +86,6 @@ class ChatFormattingTest < ActionDispatch::IntegrationTest
     assert_match "<br", rendu
   end
 
-  # Le stockage ne bouge pas : c'est toute la raison de ce choix.
-  test "le corps stocké reste la chaîne brute" do
-    post campfire_campfire_lines_path(@campfire), params: { campfire_line: { body: "avant **vendredi**" } }
-
-    assert_equal "avant **vendredi**", @campfire.recordable.lines.last.body,
-      "chatbots, Nova, recherche et diffusion lisent la même chaîne qu'avant"
-  end
-
-  test "le message rendu porte bien la mise en forme" do
-    post campfire_campfire_lines_path(@campfire), params: { campfire_line: { body: "avant **vendredi**" } }
-
-    get messagerie_salon_path(@campfire)
-    assert_select "[data-testid=campfire-line-body] strong", text: "vendredi"
-  end
-
-  # La barre est REPLIÉE par défaut, comme chez eux : un composer de chat s'ouvre
-  # sur un champ, pas sur une barre d'outils. Mesuré sur leur salon le
-  # 2026-08-03 : `lexxy-toolbar` est en `display: none`, révélée par le « A ».
-  test "la barre existe, repliée, derrière le bouton A" do
-    get messagerie_salon_path(@campfire)
-
-    assert_select "[data-testid=chat-format-toggle]", 1
-    assert_select "lexxy-toolbar[data-testid=chat-format-bar][hidden]", 1
-  end
-
   # L'ordre relevé sur LEUR barre le 2026-08-03, moins ce que l'issue met hors
   # périmètre (images/fichiers, surligneur, tableau, filet, indentation,
   # annuler/refaire). Le test porte sur la SÉQUENCE et pas sur la présence de
@@ -121,15 +96,6 @@ class ChatFormattingTest < ActionDispatch::IntegrationTest
     chat-format-heading chat-format-link chat-format-quote chat-format-code
     chat-format-bullet-list chat-format-number-list
   ].freeze
-
-  test "la barre porte les dix outils, dans l'ordre relevé chez eux" do
-    get messagerie_salon_path(@campfire)
-
-    rendus = css_select("[data-testid=chat-format-bar] [data-testid^=chat-format-]")
-      .map { |n| n["data-testid"] }
-    assert_equal ORDRE_ATTENDU, rendus & ORDRE_ATTENDU,
-      "leur ordre est gras · italique · barré · souligné | titres | lien | citation · code · listes"
-  end
 
   # Chaque bouton parle à Lexxy par une COMMANDE. Un bouton sans `data-command`
   # est un bouton qui ne fait rien : la barre est déclarative, c'est le seul
@@ -145,70 +111,5 @@ class ChatFormattingTest < ActionDispatch::IntegrationTest
     "chat-format-paragraph" => "setFormatParagraph", "chat-format-clear" => "clearFormatting"
   }.freeze
 
-  test "chaque bouton de la barre porte sa commande Lexxy" do
-    get messagerie_salon_path(@campfire)
-
-    COMMANDES.each do |testid, commande|
-      bouton = css_select("[data-testid=#{testid}]").first
-      assert bouton, "le bouton #{testid} manque"
-      assert_equal commande, bouton["data-command"]
-    end
-  end
-
-  # « Jamais leurs couleurs ni leur anglais verbatim » (CLAUDE.md). Leur barre est
-  # un filet `rgb(233,182,15)` sur fond `rgb(252,249,231)` et des `title` anglais
-  # — les deux sont à eux.
-  test "la barre parle français et ne porte aucune de leurs couleurs" do
-    get messagerie_salon_path(@campfire)
-
-    barre = css_select("[data-testid=chat-format-bar]").first.to_html
-    assert_no_match(/233,\s*182,\s*15|252,\s*249,\s*231|#e9b60f|#fcf9e7/i, barre,
-      "leur jaune est le leur : chez nous le filet et le fond viennent des tokens loam")
-    # « Code » n'est PAS dans cette liste : c'est le même mot dans les deux
-    # langues, et l'y mettre ferait rougir le test sur un libellé français
-    # parfaitement correct — le genre d'assertion qui passe pour de mauvaises
-    # raisons dans les deux sens.
-    %w[Bold Italic Strikethrough Underline Quote Link Bullet\ list Numbered\ list].each do |anglais|
-      assert_no_match(/title="#{anglais}"/, barre, "libellé anglais verbatim de Basecamp : #{anglais}")
-    end
-    assert_equal I18n.t("ui.chat_format_bold"), css_select("[data-testid=chat-format-bold]").first["title"]
-    assert_equal I18n.t("ui.chat_format_number_list"), css_select("[data-testid=chat-format-number-list]").first["title"]
-  end
-
   # ── Le corps riche, rendu ──────────────────────────────────────────────────
-
-  test "une ligne riche se rend en HTML riche" do
-    post campfire_campfire_lines_path(@campfire),
-         params: { campfire_line: { rich_body: "<p>Rendez-vous <strong>vendredi</strong></p>" } }
-
-    get messagerie_salon_path(@campfire)
-    assert_select "[data-testid=campfire-line-body].tn-chat-rich strong", text: "vendredi"
-  end
-
-  # LE test qui compte le plus : une ligne écrite AVANT l'éditeur riche reste
-  # lisible, et par le même chemin qu'avant (`chat_body`). Rien n'a été migré.
-  test "une ligne ancienne, corps texte seul, reste lisible après le passage" do
-    ancienne = @campfire.recordable.lines.create!(creator: @user, body: "avant **vendredi**\n> il a dit oui")
-
-    get messagerie_salon_path(@campfire)
-
-    corps = css_select("##{ActionView::RecordIdentifier.dom_id(ancienne)} [data-testid=campfire-line-body]").first
-    assert corps, "une ligne ancienne doit encore rendre son corps"
-    assert_not_includes corps["class"].to_s, "tn-chat-rich",
-      "elle passe par `chat_body`, pas par le rendu riche — c'est ce qui prouve qu'elle n'a pas été migrée"
-    assert_equal 1, corps.css("strong").size, "sa mise en forme markdown est rendue comme avant"
-    assert_equal 1, corps.css("span.border-l-\\[3px\\]").size, "sa citation garde son filet de 3 px"
-    assert_nil ancienne.reload.rich_text_rich_body, "aucun corps riche n'a été fabriqué dans son dos"
-  end
-
-  # Le chemin des chatbots (écriture plain par jeton API) ne bouge pas.
-  test "une ligne de chatbot reste rendue par chat_body" do
-    bot = @campfire.recordable.chatbots.create!(name: "GitHub", service: "github")
-    ligne = bot.post_line("déploiement **terminé**")
-
-    get messagerie_salon_path(@campfire)
-    corps = css_select("##{ActionView::RecordIdentifier.dom_id(ligne)} [data-testid=campfire-line-body]").first
-    assert_not_includes corps["class"].to_s, "tn-chat-rich"
-    assert_equal 1, corps.css("strong").size
-  end
 end

@@ -244,38 +244,15 @@ class ReportsWorkTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=total-hours]", text: /0/
   end
 
-  # ISC-39 (art. 1161 #1) — la frise dérive son étendue de ce qui est daté.
-  test "the lineup draws a bar for a project with dated work" do
-    todo(title: "Jalon planté", due_on: Date.current + 3)
-
+  # ISC-39 (art. 1161 #1) : la frise vit en React ; ses barres, jalons et bornes
+  # se testent par l'API (`api_reports_test.rb`). L'ancienne adresse y mène.
+  test "the old lineup address leads to the React screen, keeping its window" do
     get lineup_report_path
 
-    assert_response :success
-    assert_select "[data-testid=lineup-row]"
-    assert_select "[data-testid=lineup-milestone]"
-    assert_match "Verger nord", response.body
-  end
+    assert_redirected_to "/app/rapports/frise"
 
-  test "a project with nothing dated gets no bar" do
-    todo(title: "Sans échéance")
+    get lineup_report_path(on: "2026-12-09", weeks: 12, inconnu: "x")
 
-    get lineup_report_path
-
-    assert_select "[data-testid=report-empty]"
-  end
-
-  test "the lineup navigates back and forward" do
-    get lineup_report_path
-
-    assert_select "[data-testid=lineup-prev]"
-    assert_select "[data-testid=lineup-next]"
-    assert_select "[data-testid=lineup-today]"
-  end
-
-  # Une date invalide dans l'URL ne doit pas casser l'écran.
-  test "an unparseable date falls back to today" do
-    get lineup_report_path(on: "pas-une-date")
-
-    assert_response :success
+    assert_redirected_to "/app/rapports/frise?on=2026-12-09&weeks=12"
   end
 end

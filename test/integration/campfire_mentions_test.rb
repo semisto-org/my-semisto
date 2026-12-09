@@ -97,14 +97,6 @@ class CampfireMentionsTest < ActionDispatch::IntegrationTest
     assert_equal [ @citee.id ], ligne.mentions.reload.pluck(:mentioned_user_id)
   end
 
-  test "le salon rend la mention SURLIGNÉE — depuis les mentions enregistrées, corps échappé d'abord" do
-    poste("@#{@citee.composed_name} <script>alert(1)</script>")
-    get messagerie_salon_path(@campfire.recording)
-    assert_response :success
-    assert_select ".text-brand-700", text: /@#{Regexp.escape(@citee.composed_name)}/
-    assert_not_includes response.body, "<script>alert(1)</script>", "le corps reste échappé — on marque APRÈS l'échappement"
-  end
-
   test "Nova @mentionnée garde son invocation — aucune régression du summon" do
     nova = User.find_by(kind: "ai") || User.create!(email_address: "nova@terranova.test", full_name: "Nova", kind: "ai", password: "password")
     @project.project_memberships.find_or_create_by!(user: nova)
@@ -169,29 +161,5 @@ class CampfireMentionsTest < ActionDispatch::IntegrationTest
 
     ligne.update!(body: "finalement rendez-vous demain")
     assert_empty ligne.mentions.reload, "le corps est la source de vérité, groupes compris"
-  end
-
-  # Une citation qui notifie doit SE VOIR : le corps porte « @jardin-foret », et
-  # aucun nom de personne ne matche ce handle. Sans le surlignage de groupe, on
-  # prévenait tout un cercle en affichant du texte ordinaire.
-  test "#798 — le @groupe cité est surligné comme une citation de personne" do
-    groupe = Group.create!(hub: @hub, name: "Jardin-forêt")
-    groupe.group_memberships.create!(user: @citee)
-    poste("@jardin-foret rendez-vous à 14 h")
-
-    get messagerie_salon_path(@campfire.recording)
-    assert_response :success
-    assert_select "span.text-brand-700", text: "@jardin-foret"
-  end
-
-  # Et un groupe sans destinataire dans le salon n'est PAS surligné : il n'a rien
-  # notifié, le surligner promettrait une audience qui n'existe pas.
-  test "#798 — un groupe sans membre dans le salon n'est pas surligné" do
-    Group.create!(hub: @hub, name: "Cercle Absent")
-    poste("@cercle-absent quelqu'un ?")
-
-    get messagerie_salon_path(@campfire.recording)
-    assert_response :success
-    assert_select "span.text-brand-700", text: "@cercle-absent", count: 0
   end
 end

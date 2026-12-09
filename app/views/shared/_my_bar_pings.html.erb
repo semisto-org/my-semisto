@@ -38,9 +38,9 @@
     partial est aussi rendu hors requête, par la diffusion, qui ne sait pas sur
     quelle page est le lecteur. Il vit en CSS (`.tn-my-bar-pings`), qui le lit
     sur la page elle-même — et survit donc à chaque remplacement. %>
-<%# `nouveau=1` : s'il n'y a du nouveau qu'à un endroit, la Messagerie y mène
-    tout droit (`MessagerieController#show`). %>
-<a href="<%= messagerie_path(nouveau: 1) %>" id="my_bar_pings"
+<%# 2026-12 : la Messagerie est celle de l'app React (`/app/messagerie`) : le bouton
+    y mène, comme tout lien vers une conversation (`Messagerie::Liens`). %>
+<a href="<%= Messagerie::Liens.accueil %>" id="my_bar_pings"
    title="<%= etiquette %>" aria-label="<%= etiquette %>"
    class="tn-my-bar-pings tn-my-bar-entree link-plain"
    data-non-lus="<%= pings %>"

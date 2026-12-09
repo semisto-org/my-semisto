@@ -98,26 +98,6 @@ class ChatbotsWebTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  # ── Rendu : ligne authorée chatbot (badge), pas un User ───────────────────
-  test "ligne de chatbot rendue dans le chat : nom du chatbot + badge, user_id nil" do
-    line = @chatbot.post_line("commit abc123")
-    assert_nil line.creator_id, "user_id nil sur une ligne de chatbot"
-    assert_equal @chatbot, line.author
-
-    sign_in_as @user
-    post switch_hub_path(@hub)
-    get messagerie_salon_path(@campfire.recording)
-
-    assert_response :success
-    assert_match "GitHub", response.body, "le nom du chatbot apparaît, pas un User"
-    assert_match "commit abc123", response.body
-    assert_match ApplicationController.helpers.avatar_bg(@chatbot), response.body, "avatar dérivé du chatbot (pas d'un User)"
-    # Le badge « non-humain » est rendu dès que la ligne a un chatbot (markup présent
-    # même si la valeur i18n n'est pas encore livrée).
-    assert_select_badge = response.body.include?("uppercase tracking-wide")
-    assert assert_select_badge, "badge chatbot rendu sur la ligne"
-  end
-
   # ── #247 — l'écran de gestion, en React depuis 2026-12 (`/app/chats/:id/chatbots`) ──
   # Les gestes passent par l'API (`/api/v1/recordings/:id/chatbots`, couverte par
   # api_parite_projets_test) ; l'écran reçoit en plus ce que la v1 affichait.

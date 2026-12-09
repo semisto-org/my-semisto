@@ -54,7 +54,7 @@
     <% if un_seul %>
       <%# Un salon : le bouton y mène tout droit. %>
       <% salon = actifs.first %>
-      <%= link_to messagerie_salon_path(salon.root_recording),
+      <%= link_to Messagerie::Liens.salon(salon.root_recording),
             class: "#{pill} #{lecture ? "rounded-full" : "rounded-l-full"} bg-brand-700 py-1 pl-3 #{lecture ? "pr-3" : "pr-2"} text-white hover:bg-brand-800",
             title: t("ui.chat_ouvrir_salon", salon: salon.display_name),
             data: { testid: "project-chat-open", turbo_frame: "_top" } do %>
@@ -89,7 +89,7 @@
           <% actifs.sort_by.with_index { |t, i| [ unread[t.id].to_i.positive? ? 0 : 1, i ] }.each do |t| %>
             <% n = unread[t.id].to_i %>
             <div class="flex items-stretch">
-              <%= link_to messagerie_salon_path(t.root_recording), role: "menuitem",
+              <%= link_to Messagerie::Liens.salon(t.root_recording), role: "menuitem",
                     class: "#{overflow_menu_item_class} min-w-0 flex-1 #{"font-semibold" if n.positive?}",
                     data: { testid: "project-chat-salon-#{t.id}", turbo_frame: "_top" } do %>
                 <span class="flex-none text-loam-400">#</span>

@@ -57,38 +57,4 @@ class PersonCardTest < ActionDispatch::IntegrationTest
     get person_card_path(etranger), xhr: true
     assert_response :not_found
   end
-
-  test "dans un salon, l'auteur et la @mention ouvrent la fiche" do
-    project = Project.create!(hub: @hub, name: "Cercle fiche", kind: "circle", creator: @moi)
-    [ @moi, @autre ].each { |u| project.project_memberships.find_or_create_by!(user: u) }
-    recording = project.install_tool!(kind: "campfire", name: "Salon", creator: @moi).root_recording
-    ligne = recording.recordable.lines.create!(creator: @moi, rich_body: "<div>Merci @Mohammad Fichier pour la liste</div>")
-    assert_equal [ @autre ], ligne.mentions.map(&:mentioned_user)
-
-    get messagerie_salon_path(recording)
-    assert_response :success
-    html = Nokogiri::HTML4(response.body).css("##{ActionView::RecordIdentifier.dom_id(ligne)}").first
-
-    mention = html.css("a[data-testid=mention-link]").first
-    assert mention, "la @mention doit être un lien"
-    assert_equal "@Mohammad Fichier", mention.text
-    assert_equal person_card_path(@autre), mention["href"]
-    assert mention.key?("data-person-card")
-    assert_nil mention["target"], "une mention n'ouvre jamais un onglet"
-    assert_match "Merci", html.css("[data-testid=campfire-line-body]").text
-
-    assert html.css("a[data-testid=person-card-avatar][href='#{person_card_path(@moi)}']").any?, "l'avatar de l'auteur ouvre sa fiche"
-    assert html.css("a[data-testid=person-card-link][href='#{person_card_path(@moi)}']").any?, "le nom de l'auteur ouvre sa fiche"
-  end
-
-  test "dans un ping en texte brut, la @mention ouvre la fiche" do
-    conv = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
-    message = conv.ping_messages.create!(creator: @moi, body: "Salut @Mohammad, tu as vu ?")
-    get messagerie_ping_path(conv)
-    assert_response :success
-    html = Nokogiri::HTML4(response.body).css("##{message.dom_id}").first
-    mention = html&.css("a[data-testid=mention-link]")&.first
-    assert mention, "la @mention doit être un lien"
-    assert_equal person_card_path(@autre), mention["href"]
-  end
 end

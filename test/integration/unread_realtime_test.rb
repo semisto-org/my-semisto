@@ -94,16 +94,6 @@ class UnreadRealtimeTest < ActionDispatch::IntegrationTest
 
   # ── La lecture ─────────────────────────────────────────────────────────────
 
-  test "la page pleine rediffuse elle aussi — tous les chemins passent par mark_read_for" do
-    @conversation.ping_messages.create!(creator: @autre, body: "Coucou")
-    sign_in_as @moi
-    post switch_hub_path(@hub)
-
-    diffusions = capture_broadcasts(flux(@moi)) { get messagerie_ping_path(@conversation) }
-    assert_response :success
-    assert_equal 1, diffusions.size
-  end
-
   # ── Le dégradé : le rendu au chargement reste la vérité ────────────────────
 
   test "la page porte les DEUX adresses de la diffusion" do

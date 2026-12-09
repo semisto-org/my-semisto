@@ -78,31 +78,4 @@ class CampfireUnreadRealtimeTest < ActionDispatch::IntegrationTest
   test "le flux visé est celui du HUB du projet, jamais un autre" do
     assert_no_broadcasts flux(@moi, @ailleurs) { ligne }
   end
-
-  # ISC-1324, second temps : LIRE éteint la pastille dans les AUTRES onglets.
-  # Sans cette diffusion, un salon lu ici resterait « nouveau » là-bas jusqu'au
-  # prochain rechargement — une pastille qui redemande une attention déjà donnée.
-  test "ouvrir le salon rediffuse le compteur à la personne qui lit" do
-    ligne
-    sign_in_as @moi
-    post switch_hub_path(@hub)
-
-    diffusions = capture_broadcasts(flux(@moi)) { get messagerie_salon_path(@chat) }
-
-    assert_equal 1, diffusions.size
-    assert_not_includes charge_de(diffusions), "notif-launcher-dot",
-      "le compteur rediffusé doit être ÉTEINT : on vient de lire"
-  end
-
-  test "le PATCH de re-pose rediffuse lui aussi" do
-    sign_in_as @moi
-    post switch_hub_path(@hub)
-    get messagerie_salon_path(@chat)
-    ligne
-
-    diffusions = capture_broadcasts(flux(@moi)) { patch read_campfire_path(@chat) }
-
-    assert_equal 1, diffusions.size
-    assert_not_includes charge_de(diffusions), "notif-launcher-dot"
-  end
 end

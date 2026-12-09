@@ -71,16 +71,17 @@ class ReportsScreensTest < ApplicationSystemTestCase
     sign_in_as @user
     visit reports_path
 
+    # La Frise et le rapport Finances vivent en React (`/app/rapports/frise`,
+    # `/app/rapports/finances`) : leurs anciennes adresses redirigent, leurs
+    # chiffres sont prouvés par l'API et par vitest.
     {
       "reports-index" => reports_path,
-      "lineup" => lineup_report_path,
       "upcoming" => upcoming_report_path,
       "overdue" => overdue_report_path,
       "unassigned" => unassigned_report_path,
       "assignments" => person_assignments_report_path,
       "activity" => person_activity_report_path,
       "throughput" => throughput_report_path,
-      "finance" => finance_report_path,
       "timesheets" => timesheets_report_path
     }.each do |name, path|
       visit path
@@ -92,28 +93,6 @@ class ReportsScreensTest < ApplicationSystemTestCase
       take_screenshot
       Rails.logger.info("[reports-screens] #{name} capturé")
     end
-  end
-
-  test "the finance screen shows its totals and both breakdowns" do
-    sign_in_as @user
-    visit finance_report_path
-
-    # 340 000 + 96 000 cents = 4 360,00 EUR — l'attendu d'alors divisait par
-    # 1 000 (l'echelle a ete corrigee depuis, #696 tri « perime »).
-    assert_selector "[data-testid=total-revenues]", text: /4 360,00/
-    assert_selector "[data-testid=finance-by-pole] [data-testid=finance-line]", minimum: 2
-    assert_selector "[data-testid=finance-by-project] [data-testid=finance-line]", minimum: 1
-    assert_selector "[data-testid=unallocated-note]" # les 210 € sans pôle sont annoncés
-    take_screenshot
-  end
-
-  test "the lineup draws bars with milestones" do
-    sign_in_as @user
-    visit lineup_report_path
-
-    assert_selector "[data-testid=lineup-row]"
-    assert_selector "[data-testid=lineup-milestone]", minimum: 2
-    take_screenshot
   end
 
   test "the timesheets screen splits billable from volunteer" do
