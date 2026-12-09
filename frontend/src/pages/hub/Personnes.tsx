@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { envoyerFichier } from "../../api/envoiDirect";
 import {
@@ -51,6 +52,7 @@ export function Personnes() {
   // la liste), une fois la liste relue sans la personne.
   const [retiree, setRetiree] = useState<{ id: number; index: number; n: number } | null>(null);
   const focusPose = useRef(0);
+  const [, setParams] = useSearchParams();
   const d = requete.data;
 
   const visibles = useMemo(() => {
@@ -110,12 +112,13 @@ export function Personnes() {
                       setRetiree((r) => ({ id: p.membership_id, index, n: (r?.n ?? 0) + 1 }));
                     }}
                     roleRetire={() => h1.current?.focus()}
+                    affecter={() => setParams({ affecter: String(p.user_id) })}
                   />
                 ))}
               </ul>
             )}
           </section>
-          <Inviter projets={donnees.projets} periodeCalme={donnees.periode_calme} annoncer={setAnnonce} />
+          <Inviter projets={donnees.projets} personnes={donnees.personnes} periodeCalme={donnees.periode_calme} annoncer={setAnnonce} />
         </>
       )}
     </CadreReglages>
@@ -153,12 +156,14 @@ function Ligne({
   annoncer,
   retiree,
   roleRetire,
+  affecter,
 }: {
   p: Personne;
   lentilles: Lentille[];
   annoncer: (t: string) => void;
   retiree: (t: string) => void;
   roleRetire: () => void;
+  affecter: () => void;
 }) {
   const changerRole = useChangerRole();
   const setProjectsAccess = useSetProjectsAccess();
@@ -376,6 +381,18 @@ function Ligne({
                   <button
                     type="button"
                     onClick={() => {
+                      fermerMenu(false);
+                      affecter();
+                    }}
+                    className={`flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] text-loam-800 hover:bg-loam-900/5 ${focus}`}
+                  >
+                    Mettre dans des projets
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => {
                       fermerMenu();
                       fichier.current?.click();
                     }}
@@ -547,7 +564,7 @@ export function AccesLentilles({
 type Rangee = { cle: number; first_name: string; last_name: string; email_address: string };
 const vide = (cle: number): Rangee => ({ cle, first_name: "", last_name: "", email_address: "" });
 
-function Inviter({ projets, periodeCalme, annoncer }: { projets: Projet[]; periodeCalme: boolean; annoncer: (t: string) => void }) {
+function Inviter({ projets, personnes, periodeCalme, annoncer }: { projets: Projet[]; personnes: Personne[]; periodeCalme: boolean; annoncer: (t: string) => void }) {
   const inviter = useInviter();
   const [rangees, setRangees] = useState<Rangee[]>([vide(0)]);
   const [note, setNote] = useState("");
@@ -556,9 +573,26 @@ function Inviter({ projets, periodeCalme, annoncer }: { projets: Projet[]; perio
   // part dans un effet, après le rendu qui pose aria-invalid et le message.
   const [erreur, poserErreur] = useState<{ cle: number | null; message: string; n: number } | null>(null);
   const setErreur = (e: { cle: number | null; message: string } | null) => poserErreur((av) => (e ? { ...e, n: (av?.n ?? 0) + 1 } : null));
-  const [etape, setEtape] = useState<{ ids: number[]; noms: string[]; resume: string } | null>(null);
+  // `?affecter=12` (le geste « Mettre dans des projets » du menu d'une personne)
+  // rouvre l'étape « dans quels projets ? » pour une personne DÉJÀ du hub, comme
+  // la v1 `invitation_assignments/new` : les identifiants hors hub sont ignorés
+  // (le serveur borne aussi au hub).
+  const [params, setParams] = useSearchParams();
+  const [apresInvitation, setEtape] = useState<{ ids: number[]; noms: string[]; resume: string } | null>(null);
+  const ciblees = (params.get("affecter") ?? "").split(",").map(Number).filter(Number.isInteger);
+  const vues = personnes.filter((p) => ciblees.includes(p.user_id));
+  const depuisAdresse = vues.length === 0 ? null : { ids: vues.map((p) => p.user_id), noms: vues.map((p) => p.nom), resume: vues.length === 1 ? "1 personne du hub." : `${vues.length} personnes du hub.` };
+  const etape = apresInvitation ?? depuisAdresse;
   const prochaine = useRef(1);
   const titre = useRef<HTMLHeadingElement>(null);
+  // Le titre du formulaire reprend le focus une fois l'étape refermée (et l'adresse nettoyée).
+  const focusTitre = useRef(false);
+  useEffect(() => {
+    if (!etape && focusTitre.current) {
+      focusTitre.current = false;
+      titre.current?.focus();
+    }
+  });
   const alerte = useRef<HTMLParagraphElement>(null);
   const aFocaliser = useRef<string | null>(null);
 
@@ -638,8 +672,13 @@ function Inviter({ projets, periodeCalme, annoncer }: { projets: Projet[]; perio
         projets={projets}
         fin={(texte) => {
           setEtape(null);
+          if (params.has("affecter")) {
+            const reste = new URLSearchParams(params);
+            reste.delete("affecter");
+            setParams(reste, { replace: true });
+          }
           annoncer(texte);
-          requestAnimationFrame(() => titre.current?.focus());
+          focusTitre.current = true;
         }}
       />
     );

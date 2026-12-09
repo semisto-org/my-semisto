@@ -262,7 +262,7 @@
       <p class="mt-1 text-xs text-loam-400" data-testid="meeting-type-hint">
         <% if type_hub == current_hub && current_membership&.admin? %>
           <%= t("ui.meeting_type_hint_admin") %>
-          <%= link_to t("ui.meeting_type_manage"), hub_settings_meeting_types_path,
+          <%= link_to t("ui.meeting_type_manage"), "/app/hub/reglages/types-reunion",
                 class: "font-medium text-brand-600 hover:underline", target: "_top", data: { testid: "meeting-type-manage" } %>
         <% else %>
           <%= t("ui.meeting_type_hint") %>

@@ -95,6 +95,19 @@ class AdministratioFinanceCategoriesTest < ActionDispatch::IntegrationTest
     assert_response :redirect
   end
 
+  test "la tuile des Paramètres du hub mène à React avec le grant, et reste sur la v1 pour un admin sans grant" do
+    admin = users(:one)
+    InterfaceGrant.where(user: admin, interface: "administratio").delete_all
+    sign_in_as admin
+    post switch_hub_path(@hub)
+    get "/hub_settings"
+    assert_select "a[data-testid=hub-settings-finance-categories-link][href=?]", hub_settings_finance_categories_path
+
+    grant!(admin, :administratio, hub: @hub)
+    get "/hub_settings"
+    assert_select "a[data-testid=hub-settings-finance-categories-link][href='/app/administratif/categories']"
+  end
+
   test "l'API : lister avec l'usage, renommer (les pièces suivent), déplacer, supprimer" do
     category = @hub.add_finance_category!(label: "Matériel", kind: "expense")
     autre = @hub.add_finance_category!(label: "Fournitures", kind: "expense")
