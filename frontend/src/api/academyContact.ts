@@ -106,6 +106,9 @@ export type FormulaireContact = {
   // Le formulaire de modification (GET /my/academy/contacts/:id/edit) seulement.
   contact_id?: number;
   notes_html?: string;
+  // Les notes avec leurs fichiers joints (`<action-text-attachment sgid>`), que l'éditeur reprend ; faux : les notes se modifient en v1.
+  notes_editable?: boolean;
+  notes_source_html?: string | null;
   organisations?: { id: number; nom: string }[];
   organisations_liees?: number[];
   edition_v1?: string;

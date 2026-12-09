@@ -19,6 +19,7 @@ import {
 } from "../../api/academyTypes";
 import { useMe } from "../../api/me";
 import { EditeurRiche } from "../messagerie/EditeurRiche";
+import { envoyerFichier } from "../../api/envoiDirect";
 import { notesEditables } from "./TypeFiche";
 import { assainir } from "../messagerie/riche";
 import { ACCENT, AccesReserve, Ariane, bouton, carte, ErreurChargement, focus, Introuvable } from "./Entete";
@@ -469,7 +470,7 @@ type ActionSaisie = {
   destinataires: string[];
   objet: string;
   message: string;
-  // Un message avec pièce jointe, image ou tableau : lu ici, modifié en v1.
+  // Un message que l'éditeur ne sait pas garder (tableau, image collée du v1…) : lu ici, modifié en v1.
   messageFige: boolean;
   envoi: string;
   rattrapage: boolean;
@@ -507,8 +508,8 @@ const depuisApi = (a: ActionWorkflow): ActionSaisie => ({
   verification: a.verification ?? "",
   destinataires: a.destinataires,
   objet: a.objet,
-  message: a.message,
-  messageFige: !notesEditables(a.message),
+  message: a.message_source_html ?? a.message,
+  messageFige: a.message_editable === undefined ? !notesEditables(a.message) : !a.message_editable,
   envoi: a.envoi || "auto",
   rattrapage: a.rattrapage,
   duree: a.duree_minutes === null ? "" : String(a.duree_minutes),
@@ -907,7 +908,7 @@ function BlocAction({ action: a, numero, nomGenre, prefixe, workflow, maj, retir
                   dangerouslySetInnerHTML={{ __html: assainir(a.message) }}
                 />
                 <p className={aide}>
-                  Ce message porte des pièces jointes, des images ou des tableaux que cet écran ne sait pas encore garder.{" "}
+                  Ce message porte une mise en forme ou un contenu que cet écran ne sait pas garder.{" "}
                   <a href={workflow.url_v1} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
                     Modifier le message dans l'ancienne interface
                   </a>
@@ -921,6 +922,7 @@ function BlocAction({ action: a, numero, nomGenre, prefixe, workflow, maj, retir
                   labelledBy={`${prefixe}-message-label`}
                   initial={a.message}
                   describedBy={`${prefixe}-variables`}
+                  televerser={(f) => envoyerFichier(f, { hubId: null })}
                   onChange={(html) => maj({ message: html })}
                 />
               </div>

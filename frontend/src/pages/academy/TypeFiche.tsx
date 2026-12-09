@@ -16,6 +16,7 @@ import {
 import { useMe } from "../../api/me";
 import { versSaisieCourte } from "../../lib/montantSaisi";
 import { EditeurRiche } from "../messagerie/EditeurRiche";
+import { envoyerFichier } from "../../api/envoiDirect";
 import { assainir } from "../messagerie/riche";
 import { ACCENT, AccesReserve, Ariane, bouton, carte, ErreurChargement, focus, Introuvable, Lien } from "./Entete";
 
@@ -34,9 +35,10 @@ const aide = "m-0 text-sm text-loam-600";
 type LigneTarif = { cle: number; libelle: string; prix: string; acompte: string; places: string };
 type LignePack = { cle: number; nom: string; prix: string; acompte: string };
 
-// L'éditeur ne sait garder ni pièce jointe, ni image, ni tableau, ni filet :
-// des notes qui en portent (ou que l'assainissement changerait) se lisent ici
-// et se modifient dans l'écran v1, sans repartir dans l'enregistrement.
+// Repli quand le serveur ne dit pas si l'éditeur sait relire le corps
+// (`notes_editable`) : il ne garde ni image, ni tableau, ni filet. Des notes qui
+// en portent (ou que l'assainissement changerait) se lisent ici et se modifient
+// dans l'écran v1, sans repartir dans l'enregistrement.
 const RICHE = /<(action-text-attachment|img|figure|table|hr)\b/i;
 export function notesEditables(html: string): boolean {
   if (!html.trim()) return true;
@@ -176,7 +178,7 @@ export function Formulaire({ fiche, onCree }: { fiche: GabaritType; onCree?: (id
   const base = fiche.tarifs[0];
   const [nom, setNom] = useState(fiche.nom);
   const [description, setDescription] = useState(fiche.description);
-  const notes = useRef(fiche.notes);
+  const notes = useRef(fiche.notes_source_html ?? fiche.notes);
   const [siteWeb, setSiteWeb] = useState(fiche.site_web);
   const [question, setQuestion] = useState(fiche.question.texte);
   const [obligatoire, setObligatoire] = useState(fiche.question.obligatoire);
@@ -208,7 +210,7 @@ export function Formulaire({ fiche, onCree }: { fiche: GabaritType; onCree?: (id
   // (qui tomberait sur le body) ; elle s'en va au prochain changement du filtre.
   const [gardes, setGardes] = useState<number[]>(fiche.formateurs);
   const [emails, setEmails] = useState<Record<string, boolean>>(() => Object.fromEntries(fiche.emails.map((e) => [e.cle, e.actif])));
-  const editables = useMemo(() => notesEditables(fiche.notes), [fiche.notes]);
+  const editables = useMemo(() => fiche.notes_editable ?? notesEditables(fiche.notes), [fiche.notes_editable, fiche.notes]);
   const [erreurNom, setErreurNom] = useState(false);
   const refNom = useRef<HTMLInputElement>(null);
   const [retrait, setRetrait] = useState("");
@@ -314,7 +316,8 @@ export function Formulaire({ fiche, onCree }: { fiche: GabaritType; onCree?: (id
               id="type-notes"
               label="Notes"
               labelledBy="type-notes-label"
-              initial={fiche.notes}
+              initial={fiche.notes_source_html ?? fiche.notes}
+              televerser={(f) => envoyerFichier(f, { hubId: null })}
               describedBy="type-notes-aide"
               onChange={(html) => {
                 notes.current = html;
@@ -330,7 +333,7 @@ export function Formulaire({ fiche, onCree }: { fiche: GabaritType; onCree?: (id
               dangerouslySetInnerHTML={{ __html: assainir(fiche.notes) }}
             />
             <p className={aide}>
-              Ces notes portent des pièces jointes, des images ou des tableaux que cet écran ne sait pas encore garder.{" "}
+              Ces notes portent une mise en forme ou un contenu que cet écran ne sait pas garder.{" "}
               <a href={fiche.liens.edition_v1 ?? ""} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
                 Modifier les notes dans l'ancienne interface
               </a>

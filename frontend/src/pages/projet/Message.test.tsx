@@ -23,11 +23,11 @@ const DONNEES: MessageDuProjet = {
     id: 101, title: "Plantation samedi", status: "active", category: { id: 10, label: "📢 Annonce" }, auteur: JULIE,
     created_at: "2026-11-20T10:00:00Z",
     body_html: '<div class="trix-content"><p>On commence à 9 h. <a href="https://exemple.org/plan">Le plan</a></p></div>',
-    epingle: false, note_vocale: false,
+    epingle: false, note_vocale: null,
   },
   commentaires: [
-    { id: 201, auteur: JULIE, created_at: "2026-11-21T08:30:00Z", body_html: "<p>J'apporte les <strong>bêches</strong>.</p>", nature: "internal", note_vocale: false },
-    { id: 202, auteur: JULIE, created_at: "2026-11-21T08:40:00Z", body_html: null, nature: "internal", note_vocale: true },
+    { id: 201, auteur: JULIE, created_at: "2026-11-21T08:30:00Z", body_html: "<p>J'apporte les <strong>bêches</strong>.</p>", nature: "internal", note_vocale: null },
+    { id: 202, auteur: JULIE, created_at: "2026-11-21T08:40:00Z", body_html: null, nature: "internal", note_vocale: { url: "/rails/active_storage/blobs/note.webm", type: "audio/webm", taille: 2048 } },
   ],
   commentaires_clos: false,
   boosts: [{ id: 5, content: "👏", auteur: JULIE }],
@@ -64,7 +64,7 @@ function stub(depart: MessageDuProjet | number = DONNEES, { refusEcriture = null
       if (method === "GET" && controle.getEchoue && url.includes("/my/projects/")) return json({ error: { code: "boom" } }, 500);
       if (url.endsWith("/comments") && etat) {
         const texte = JSON.parse(init.body as string).body as string;
-        etat.commentaires.push({ id: 300 + etat.commentaires.length, auteur: { id: 1, name: "Léa Martin" }, created_at: "2026-11-22T09:00:00Z", body_html: texte, nature: "internal", note_vocale: false });
+        etat.commentaires.push({ id: 300 + etat.commentaires.length, auteur: { id: 1, name: "Léa Martin" }, created_at: "2026-11-22T09:00:00Z", body_html: texte, nature: "internal", note_vocale: null });
         return json({ id: 300 }, 201);
       }
       if (url.endsWith("/subscription") && etat) {
@@ -114,8 +114,8 @@ describe("Page d'un message", () => {
     expect(within(article).getByRole("button", { name: "Suivre ce message" })).toHaveAttribute("aria-pressed", "false");
 
     expect(screen.getByRole("link", { name: /Tableau de messages/ })).toHaveAttribute("href", "/projets/7/messages");
-    // Le lien vers l'ancienne version est toujours là : gestes d'un commentaire, notes vocales, « qui l'a lu ».
-    expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version : modifier ou retirer un commentaire, y réagir, notes vocales, qui l'a lu, références" })).toHaveAttribute("href", "/ouvrir/recording/101");
+    // Reste à la v1 : enregistrer une note vocale sur le message lui-même.
+    expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version : enregistrer une note vocale sur ce message" })).toHaveAttribute("href", "/ouvrir/recording/101");
 
     const fil = screen.getByRole("region", { name: "Commentaires" });
     expect(within(fil).getByText("bêches").tagName).toBe("STRONG");
@@ -160,7 +160,7 @@ describe("Page d'un message", () => {
     renderPage("/projets/7/messages/101");
     await screen.findByLabelText("Ajouter un commentaire");
     fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Écris ton commentaire avant de le publier.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Écris ton commentaire ou enregistre une note vocale avant de le publier.");
     expect(appels.some((a) => a.url.endsWith("/comments"))).toBe(false);
   });
 
@@ -252,19 +252,15 @@ describe("Page d'un message", () => {
     expect(screen.getByLabelText("Ajouter un commentaire")).toHaveValue("Brouillon");
   });
 
-  it("sans note vocale, le lien vers l'ancienne version reste", async () => {
-    const sans = structuredClone(DONNEES);
-    sans.commentaires = sans.commentaires.map((c) => ({ ...c, note_vocale: false }));
-    stub(sans);
-    renderPage("/projets/7/messages/101");
-    await screen.findByRole("heading", { level: 1, name: "Plantation samedi" });
-    expect(screen.getByRole("link", { name: /^Ouvrir dans l'ancienne version : modifier ou retirer un commentaire/ })).toHaveAttribute("href", "/ouvrir/recording/101");
-  });
-
-  it("note vocale d'un commentaire : signalée", async () => {
+  it("note vocale d'un commentaire : un lecteur audio accessible, sans lien vers la v1", async () => {
     stub();
     renderPage("/projets/7/messages/101");
-    expect(await screen.findByText("Ce commentaire porte une note vocale : écoute-la dans l'ancienne version.")).toBeInTheDocument();
+    const fil = await screen.findByRole("region", { name: "Commentaires" });
+    const lecteur = within(fil).getByLabelText("Note vocale");
+    expect(lecteur.tagName).toBe("AUDIO");
+    expect(lecteur).toHaveAttribute("controls");
+    expect(lecteur).toHaveAttribute("src", "/rails/active_storage/blobs/note.webm");
+    expect(screen.queryByText(/écoute-la dans l'ancienne version/)).toBeNull();
   });
 
   it("404 avec des ids valides : lien vers l'ancienne version", async () => {

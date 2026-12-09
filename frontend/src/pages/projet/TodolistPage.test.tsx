@@ -7,6 +7,12 @@ import type { ProjectTodolist } from "../../api/projectTodolist";
 import type { TacheProjet } from "../../api/projectTodoset";
 import { attendreFocus } from "../../test/attentes";
 
+// « attente… » ne finit jamais : un fichier encore en route.
+vi.mock("../../api/envoiDirect", async (original) => ({
+  ...(await original<typeof import("../../api/envoiDirect")>()),
+  envoyerFichier: vi.fn(() => new Promise<string>(() => {})),
+}));
+
 const ME = {
   me: {
     id: 1,
@@ -186,11 +192,24 @@ describe("Page d'une liste de tâches", () => {
     expect(await screen.findByText("Liste mise à jour.")).toBeInTheDocument();
   });
 
-  it("une description qui porte une pièce jointe ne se reprend pas : seul le nom part", async () => {
+  it("un fichier encore en cours d'envoi : rien ne part, le message est sur l'éditeur", async () => {
+    const { appels } = stub();
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Modifier la liste" }));
+    const formulaire = screen.getByRole("form", { name: "Modifier la liste" });
+    fireEvent.change(within(formulaire).getByTestId("joindre-fichier"), { target: { files: [new File(["x"], "attente.png", { type: "image/png" })] } });
+    fireEvent.click(within(formulaire).getByRole("button", { name: "Enregistrer" }));
+    const editeur = within(formulaire).getByRole("textbox", { name: "Description (facultative)" });
+    expect(editeur).toHaveAccessibleDescription("Un fichier est encore en cours d'envoi : attends qu'il soit joint avant d'enregistrer.");
+    expect(editeur).toHaveAttribute("aria-invalid", "true");
+    expect(appels.some((a) => a.method === "PATCH")).toBe(false);
+  });
+
+  it("une description au contenu que l'éditeur ne garde pas ne se reprend pas : seul le nom part", async () => {
     const { appels } = stub({ donnees: { ...BASE, edit: { description_editable: false, description_source_html: null } } });
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Modifier la liste" }));
-    expect(screen.getByText(/La description porte une pièce jointe/)).toBeInTheDocument();
+    expect(screen.getByText(/La description porte un contenu que cet écran ne sait pas garder/)).toBeInTheDocument();
     fireEvent.change(screen.getByRole("textbox", { name: "Nom de la liste" }), { target: { value: "Printemps bis" } });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(appels.some((a) => a.url.endsWith("/todolists/200") && a.method === "PATCH")).toBe(true));

@@ -26,7 +26,6 @@ import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
 import { corpsVide } from "../messagerie/riche";
 import { envoyerFichier } from "../../api/envoiDirect";
 import { useArchiverRecording } from "../../api/recordingThread";
-import { ouvrirRecording } from "../../lib/v1";
 import { useAnnonceDArrivee } from "./annonceDArrivee";
 import { Abonnes, Boosts, Commentaires, corpsRiche, dateEtHeure, type Cible } from "./FilDuRecording";
 import { champ, discret, echeanceLongue, etiquette, focus, principal, refus, secondaire, useFocusApres } from "./cartes";
@@ -149,12 +148,6 @@ function Contenu({ ctx }: { ctx: Ctx }) {
       {ctx.writable && <Archiver ctx={ctx} cles={cible.cles} />}
       {ctx.writable && <Corbeille ctx={ctx} />}
       <GestesDeLElement recordingId={carte.id} hubId={ctx.hubId} annoncer={ctx.annoncer} nom="cette carte" />
-
-      <p className="m-0 flex justify-end">
-        <a href={ouvrirRecording(carte.id)} className={discret}>
-          Ouvrir dans l'ancienne version : modifier ou retirer un commentaire, y réagir, références
-        </a>
-      </p>
 
       <Historique ctx={ctx} />
       <Commentaires cible={cible} annoncer={ctx.annoncer} texte={texte} setTexte={setTexte} />

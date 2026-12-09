@@ -45,11 +45,15 @@ class ProjectTodolistPage < TachesDuProjet
       ),
       fraction: { done: contenu[:terminees].size, total: @total },
       **fil(l, user),
-      edit: (lecture_seule ? nil : { description_editable: source_editable?(description), description_source_html: (source_html(description) if source_editable?(description)) })
+      edit: (lecture_seule ? nil : { description_editable: description_relisible?(description), description_source_html: (source_html_avec_pieces(description) if description_relisible?(description)) })
     }
   end
 
   private
+
+  # Comme la description d'un projet (`ReglagesDuProjet`) : l'éditeur ne la reprend
+  # que s'il sait la relire, fichiers joints compris (un tableau ne passe pas).
+  def description_relisible?(description) = EditeurRiche.relisible_avec_pieces?(description)
 
   # La liste, ses groupes et leurs tâches, au format de l'onglet Tâches.
   def lignes

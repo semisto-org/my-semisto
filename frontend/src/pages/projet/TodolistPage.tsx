@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEven
 import { GestesDeLElement } from "./GestesDeLElement";
 import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
+import { envoyerFichier } from "../../api/envoiDirect";
 import { projectTodosetKey, type TachesDuProjet } from "../../api/projectTodoset";
 import { useArchiveTodolist, useProjectTodolist, useUpdateTodolist, type ProjectTodolist } from "../../api/projectTodolist";
 import { ouvrirRecording } from "../../lib/v1";
@@ -225,6 +226,9 @@ function Edition({ donnees, projetId, annoncer, fermer }: { donnees: ProjectTodo
   const [nom, setNom] = useState(liste.title);
   const [erreur, setErreur] = useState<string | null>(null);
   const [nErreur, setNErreur] = useState(0);
+  // Un fichier encore en route : le message se rattache à l'éditeur, pas au nom.
+  const [erreurEditeur, setErreurEditeur] = useState<string | null>(null);
+  const [nErreurEditeur, setNErreurEditeur] = useState(0);
   const champNom = useRef<HTMLInputElement>(null);
   const editeur = useRef<EditeurHandle>(null);
   const editable = Boolean(edit?.description_editable);
@@ -243,7 +247,14 @@ function Edition({ donnees, projetId, annoncer, fermer }: { donnees: ProjectTodo
     e.preventDefault();
     if (enregistrer.isPending) return;
     const titre = nom.trim();
+    setErreurEditeur(null);
     if (!titre) return echouer("Donne un nom à la liste.");
+    if (editable && editeur.current?.enCours()) {
+      setErreurEditeur("Un fichier est encore en cours d'envoi : attends qu'il soit joint avant d'enregistrer.");
+      setNErreurEditeur((n) => n + 1);
+      editeur.current.focus();
+      return;
+    }
     enregistrer.mutate(
       { hubId: projet.hub_id, title: titre, description: editable ? (editeur.current?.html() ?? "") : undefined },
       {
@@ -293,10 +304,18 @@ function Edition({ donnees, projetId, annoncer, fermer }: { donnees: ProjectTodo
         )}
       </div>
       {editable ? (
-        <Corps ids={ids} editeur={editeur} initial={edit?.description_source_html ?? ""} libelle="Description (facultative)" />
+        <Corps
+          ids={ids}
+          editeur={editeur}
+          initial={edit?.description_source_html ?? ""}
+          libelle="Description (facultative)"
+          erreur={erreurEditeur ?? undefined}
+          cle={nErreurEditeur}
+          televerser={(f) => envoyerFichier(f, { hubId: projet.hub_id })}
+        />
       ) : (
         <p className="m-0 text-sm text-loam-700">
-          La description porte une pièce jointe : modifie-la dans l'ancienne version.{" "}
+          La description porte un contenu que cet écran ne sait pas garder : modifie-la dans l'ancienne version.{" "}
           <a href={ouvrirRecording(liste.id)} className="font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600">
             Ouvrir dans l'ancienne version
           </a>

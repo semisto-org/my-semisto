@@ -9,7 +9,6 @@ import { Avatar } from "../../ui/Avatar";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { type EditeurHandle } from "../messagerie/EditeurRiche";
 import { useFocusApres } from "../hub/CadreReglages";
-import { ouvrirRecording } from "../../lib/v1";
 import { useAnnonceDArrivee } from "./annonceDArrivee";
 import { bouton, boutonSecondaire, focus, lienDiscret, useAlerte } from "./ecriture";
 import { GestesDeLElement } from "./GestesDeLElement";
@@ -188,12 +187,6 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
       {projet.writable && donnees.edit && <Modifier donnees={donnees} edit={donnees.edit} annoncer={annoncer} />}
 
       <GestesDeLElement recordingId={lien.id} hubId={projet.hub_id} annoncer={annoncer} nom="ce lien" />
-
-      <p className="m-0 flex justify-end">
-        <a href={ouvrirRecording(lien.id)} className={lienDiscret}>
-          Ouvrir dans l'ancienne version : modifier ou retirer un commentaire, y réagir, notes vocales, références
-        </a>
-      </p>
 
       <Commentaires cible={cible} annoncer={annoncer} texte={texte} setTexte={setTexte} />
     </>

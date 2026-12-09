@@ -279,12 +279,6 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
 
       <GestesDeLElement recordingId={fichier.id} hubId={projet.hub_id} annoncer={annoncer} nom="ce fichier" />
 
-      <p className="m-0 flex justify-end">
-        <a href={ouvrirRecording(fichier.id)} className={lienDiscret}>
-          Ouvrir dans l'ancienne version : modifier ou retirer un commentaire, y réagir, notes vocales, références
-        </a>
-      </p>
-
       <Commentaires cible={cible} annoncer={annoncer} texte={texte} setTexte={setTexte} />
     </>
   );

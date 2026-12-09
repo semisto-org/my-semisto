@@ -258,8 +258,10 @@ class OpenapiGenerator
       # étaient routés et testés sans être documentés ici : un spec qui tait dix
       # routes n'est pas un spec complet.
       "/recordings/{id}/comments" => { "post" => {
-        "summary" => "Comment the recording (body: HTML)",
+        "summary" => "Comment the recording (body: HTML). voice_note (optional): the signed_id of a file sent through POST /direct_uploads by the bearer for this hub, " \
+                     "an audio recording of at most 25 MB that may stand in for the text (422 invalid_signed_id, upload_incomplete, voice_note_too_large, or invalid when it is not audio)",
         "parameters" => [
+          { "name" => "voice_note", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
           { "name" => "kind", "in" => "query", "schema" => { "type" => "string", "enum" => %w[internal reply] },
             "description" => "reply also emails the original sender of a forward; anything else is internal" }
         ]
@@ -1087,10 +1089,10 @@ class OpenapiGenerator
         "summary" => "One message of a project's message board (the v1 message page), resolved like the board tab (404 when the " \
                      "project cannot be opened, or when the message is trashed or outside its visible boards): projet {id, name, " \
                      "hub_id, archived, writable}, tableau {id, title, premier}, message {id, title, status, category, auteur, " \
-                     "created_at, body_html (rendered by ActionText, sanitized), epingle, note_vocale}, commentaires [{id, auteur, " \
-                     "created_at, body_html, nature, boosts [{id, content, author, mine}], can_boost, can_edit, can_trash, bookmarked, notified [names], " \
+                     "created_at, body_html (rendered by ActionText, sanitized), epingle, note_vocale ({url, type, taille} or null)}, commentaires [{id, auteur, " \
+                     "created_at, body_html, nature, note_vocale ({url, type, taille} or null), boosts [{id, content, author, mine}], can_boost, can_edit, can_trash, bookmarked, notified [names], " \
                      "source_html (sanitized source with attached files, or null: only when I may edit it and every attachment is a file)}], " \
-                     "commentaires_clos, boosts [{id, content, auteur, mine (my own, removable)}], abonnes [{id, name}], abonne (the bearer), " \
+                     "commentaires_clos, boosts [{id, content, auteur, mine (my own, removable)}], abonnes [{id, name}], abonne (the bearer), references [{id, titre, genre, projet}] (where this record is linked, only from projects the bearer can open), " \
                      "lecteurs {vus [{id, name, first_seen_at}], pas_vus [{id, name}]} (who read the message, author and Nova excluded, as the v1 \"Vu par\"), " \
                      "edit (null unless I may edit it: author or hub admin, in a project I can write; else {body_editable (false only when " \
                      "the body carries a non-file attachment, kept in v1), body_source_html (sanitized, attached files kept as " \
@@ -1216,8 +1218,8 @@ class OpenapiGenerator
                      "group and parent_todo ({id, title} or null), todo {id, title, status, completed, completed_at, completer, creator, " \
                      "created_at, due_on, notes_html (rendered by ActionText, sanitized), notes_editable (false when the notes hold " \
                      "attachments), assignees, completion_watchers, recurrence {role, label, series, instances} or null}, subtasks " \
-                     "[{id, title, completed, due_on, assignees}], comments [{id, author, created_at, body_html, voice_note}], comments_closed, " \
-                     "boosts [{id, content, author, mine}], subscribers, subscribed (the bearer), people (who can be assigned; empty when read only). Gestures stay on " \
+                     "[{id, title, completed, due_on, assignees}], comments [{id, author, created_at, body_html, voice_note ({url, type, taille} or null)}], comments_closed, " \
+                     "boosts [{id, content, author, mine}], subscribers, subscribed (the bearer), references [{id, titre, genre, projet}] (where this record is linked, only from projects the bearer can open), people (who can be assigned; empty when read only). Gestures stay on " \
                      "PATCH /todos/{id}, /recordings/{id}/subtasks, /comments, /subscription, /move, /copy and DELETE /recordings/{id}, " \
                      "with the project's hub in X-Hub-Id.",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
@@ -1297,8 +1299,8 @@ class OpenapiGenerator
           "summary" => "One document of a project's vault (the v1 document page), resolved like the other project tabs (404 when " \
                        "the project cannot be opened, or when the document is trashed or outside the project's visible vaults): projet " \
                        "{id, name, hub_id, archived, writable}, dossier {id, title} (its folder), document {id, title, status, auteur, " \
-                       "created_at, body_html (rendered by ActionText, sanitized), note_vocale}, versions [{id, auteur, created_at, " \
-                       "body_html}] (newest first), commentaires, commentaires_clos, boosts, abonnes, abonne, edit (null unless I can " \
+                       "created_at, body_html (rendered by ActionText, sanitized), note_vocale ({url, type, taille} or null)}, versions [{id, auteur, created_at, " \
+                       "body_html}] (newest first), commentaires, commentaires_clos, boosts, abonnes, abonne, references [{id, titre, genre, projet}] (where this record is linked, only from projects the bearer can open), edit (null unless I can " \
                        "write in the project; else {body_editable (false only when the body carries a non-file attachment), body_source_html (attached files kept " \
                        "as <action-text-attachment sgid ...>)}). " \
                        "Gestures stay on POST /recordings/{id}/comments, /read, /subscription, /archive, /restore and DELETE " \
@@ -1531,8 +1533,8 @@ class OpenapiGenerator
       "/my/projects/{project_id}/settings" => { "get" => {
         "summary" => "The « Réglages du projet » screen (v1 projects#edit and the ··· toggles), resolved like the project home. " \
                      "Project admins and hub admins only (Project#manageable_by?), 403 project_admins_only otherwise. projet {id, name, " \
-                     "hub_id, kind, access, hq (its access never changes), archived, description_editable (false when the description carries attachments), " \
-                     "description_html (the source the editor takes, or null)}, outils (the v1 tabs, Project#settings_tools: id, kind, " \
+                     "hub_id, kind, access, hq (its access never changes), archived, description_editable (false when the description carries something other than files), " \
+                     "description_html (the source the editor takes, or null), description_source_html (the same with its attached files as <action-text-attachment sgid>, sent back by PATCH /projects/{id})}, outils (the v1 tabs, Project#settings_tools: id, kind, " \
                      "name, enabled), peut_archiver (never the HQ), peut_jeter (hub admin, never the HQ), corbeille_jours. Gestures: " \
                      "PATCH /projects/{id} (name, description, access, status), PATCH /projects/{project_id}/tools/{id} (enabled), " \
                      "POST /projects/{project_id}/trash, with the project's hub in X-Hub-Id.",
@@ -2482,7 +2484,8 @@ class OpenapiGenerator
       "/my/contacts/{id}/modifier" => { "get" => {
         "summary" => "The edit form of a contact (v1 /contacto/contacts/{id}/edit). Requires contacto; 404 for another hub. contacts_formulaire {titre, retour {libelle, url}, " \
                      "contact_id, valeurs {kind, organisation_name, first_name, last_name, email, phone, tag_list, vat_number, street, postal_code, city, country, " \
-                     "linkedin_url, region, internship_invited, send_internship_invitation (false)}, notes_html, organisations [{id, nom}] and organisations_liees (people only), " \
+                     "linkedin_url, region, internship_invited, send_internship_invitation (false)}, notes_html, notes_editable (false when the notes hold something other than files), notes_source_html " \
+                     "(the notes with their files as <action-text-attachment sgid>, sent back by PATCH /my/contacts/{id}), organisations [{id, nom}] and organisations_liees (people only), " \
                      "etiquettes_du_hub, edition_v1}.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
@@ -3798,7 +3801,7 @@ class OpenapiGenerator
       } },
       "/my/academy/types/{id}" => { "get" => {
         "summary" => "One activity type of the current hub, as the v1 /academio/types/{id}/edit form fills it. Requires academio; 404 for a type of another hub. " \
-                     "id, nom, description, notes (HTML), site_web, question {texte, obligatoire}, experience, couleur, couleurs [{hex, nom}] (the fixed palette), " \
+                     "id, nom, description, notes (HTML), notes_editable (false when the notes hold something other than files), notes_source_html (the notes with their files as <action-text-attachment sgid>, sent back by PATCH /academio/types/{id}), site_web, question {texte, obligatoire}, experience, couleur, couleurs [{hex, nom}] (the fixed palette), " \
                      "tarifs [{libelle, prix_cents, acompte_cents, places}] (the first one is the base price), packs [{nom, prix_cents, acompte_cents}], " \
                      "formateurs (contact ids), formateurs_proposables [{id, nom}], emails [{cle, libelle, actif}], " \
                      "modele_couts {renseigne, participants, marge_pourcent, cout_total_cents, cout_par_place_cents, prix_conseille_cents, prix_pratique_cents, seuil_participants}, " \
@@ -3809,7 +3812,7 @@ class OpenapiGenerator
       "/my/academy/types/{id}/workflow" => { "get" => {
         "summary" => "The workflow of an activity type, read only, as the v1 /academio/types/{id}/workflow canvas shows it. Requires academio; 404 for a type of another hub. " \
                      "type {id, nom, couleur, url, url_activite}, url_v1, phases [{cle, libelle, indice, etapes [{id, titre, moment, moment_phrase, url_v1, " \
-                     "actions [{id, genre, genre_libelle, titre}]}], deja_en_place [{cle, libelle, moment, texte, actif, remplace}]}] (six phases, in order).",
+                     "actions [{id, genre, genre_libelle, titre, message, message_editable (false when the message holds something other than files), message_source_html (the message with its files as <action-text-attachment sgid>, sent back by the step write)}]}], deja_en_place [{cle, libelle, moment, texte, actif, remplace}]}] (six phases, in order).",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/academy/types/{id}/couts" => { "get" => {
@@ -3900,7 +3903,8 @@ class OpenapiGenerator
         "summary" => "The edit form of a contact as the Academy lens opens it (v1 /academio/contacts/{id}/edit). Requires academio; 404 outside the Academy " \
                      "or for another hub. academy_contact_form {onglets, titre, role (null), aide, retour {libelle, url}, contact_id, valeurs {kind, organisation_name, " \
                      "first_name, last_name, email, phone, tag_list, vat_number, street, postal_code, city, country, linkedin_url, region, internship_invited, " \
-                     "send_internship_invitation (false)}, notes_html, organisations [{id, nom}] and organisations_liees (ids) (people only, else empty), " \
+                     "send_internship_invitation (false)}, notes_html, notes_editable (false when the notes hold something other than files), notes_source_html (the notes with their files " \
+                     "as <action-text-attachment sgid>, sent back by PATCH /my/academy/contacts/{id}), organisations [{id, nom}] and organisations_liees (ids) (people only, else empty), " \
                      "etiquettes_du_hub, edition_v1}. Write with PATCH /my/academy/contacts/{id}.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
@@ -4029,7 +4033,7 @@ class OpenapiGenerator
                      "can_write, people, my_note, task_targets, minutes_gestures {source, by_hand, can_request, can_share, public_link ({link: null or {active, path}} once there are minutes to share; null otherwise)}, creator (hidden while running), recurrence_label, ended_times, type_links [{id, label, url, internal}], " \
                      "last_time (the « La dernière fois » recap: previous {id, label, url}, summary_paragraphs, minutes, total, tallies_title, tallies [{owner_id, owner, total, settled, outstanding, percent, count_label, open_label, actions}], " \
                      "outstanding [{id, body, owner, carried}], can_carry) or null, transcript ({present: false} or its state, voices and links) or null, " \
-                     "comments [{id, author, created_at (ISO 8601 with milliseconds), created_label, body_html, voice_note, boosts [{id, content, author, mine}], can_boost, can_edit, can_trash, " \
+                     "comments [{id, author, created_at (ISO 8601 with milliseconds), created_label, body_html, voice_note (true when the comment carries a voice note, played on the full screen), boosts [{id, content, author, mine}], can_boost, can_edit, can_trash, " \
                      "bookmarked, notified (names)}] (what the comment's ••• menu reads; its gestures are PATCH/DELETE /recordings/{comment id}, /boost and /bookmark), comments_closed, can_comment, thread_separators [{label, at}], " \
                      "boosts [{id, content, author, mine}], can_boost, proposals {items [{id, title, description, author, mine, postponed_from}], can_propose, closed_notice, can_decide, can_accept, " \
                      "postpone_to, postpone_unavailable, title_max, description_max} or null outside meeting mode, " \

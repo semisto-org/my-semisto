@@ -101,7 +101,7 @@ class MessageDuProjet
       created_at: message.created_at.iso8601,
       body_html: html(m.body, "h1" => "h2"),
       epingle: m.pinned?,
-      note_vocale: m.respond_to?(:voice_note) && m.voice_note.attached?
+      note_vocale: (FilDuRecording.note_vocale(m.voice_note) if m.respond_to?(:voice_note))
     }
   end
 end

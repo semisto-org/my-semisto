@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { NoteVocale } from "./messagerie";
 import { api } from "./client";
 import type { CategorieMessage } from "./projectMessages";
-import type { CommentaireDuRecording as CommentaireDuMessage, LecteursDuRecording, Personne } from "./recordingThread";
+import type { CommentaireDuRecording as CommentaireDuMessage, LecteursDuRecording, Personne, ReferenceDuRecording } from "./recordingThread";
 
 // GET /api/v1/my/projects/:id/messages/:messageId : la page d'un message,
 // résolue dans le hub du projet (app/models/message_du_projet.rb). Les
@@ -23,7 +24,7 @@ export type MessageDuProjet = {
     created_at: string;
     body_html: string | null;
     epingle: boolean;
-    note_vocale: boolean;
+    note_vocale: NoteVocale | null;
   };
   commentaires: CommentaireDuMessage[];
   commentaires_clos: boolean;
@@ -32,6 +33,8 @@ export type MessageDuProjet = {
   abonne: boolean;
   // « Vu par » et « Pas encore vu » (v1 `shared/_readers`).
   lecteurs?: LecteursDuRecording;
+  // « Références » : les endroits qui lient ce message, que je peux voir.
+  references?: ReferenceDuRecording[];
   // « Modifier » : null quand je ne peux pas (ni auteur ni admin du hub, ou
   // projet en lecture seule). Le corps ne se reprend dans l'éditeur que s'il
   // n'a pas de pièce jointe (`body_editable`).

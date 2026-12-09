@@ -11,6 +11,12 @@ module Api
       # blocs texte du gabarit. Supprimer un type le DÉTACHE des activités qui le
       # portent (`dependent: :nullify`), comme à l'écran.
       class TypesController < BaseController
+        # Les notes gardent leurs fichiers joints (l'éditeur de l'écran) : gardés,
+        # neufs (envoi direct) ou retirés, comme un message de projet.
+        rescue_from ApiDirectUpload::Refused do |e|
+          render_error(e.code, :unprocessable_content, field: "notes")
+        end
+
         def create
           type = Current.hub.training_types.create!(type_params)
           render json: { type: serialize(type) }, status: :created
@@ -18,7 +24,7 @@ module Api
 
         def update
           type = find_type
-          type.update!(type_params)
+          type.update!(type_params(type))
           render json: { type: serialize(type) }
         end
 
@@ -33,7 +39,14 @@ module Api
 
         def find_type = Current.hub.training_types.find(params[:id])
 
-        def type_params = params.permit(*TrainingType::EDITABLE_ATTRIBUTES)
+        def type_params(type = nil)
+          attributs = params.permit(*TrainingType::EDITABLE_ATTRIBUTES)
+          if attributs[:notes].present?
+            attributs[:notes] = CorpsRicheAvecPieces.resoudre(attributs[:notes].to_s, user: Current.user, hub: Current.hub,
+                                                              existants: CorpsRicheAvecPieces.sgids_de(type&.notes))
+          end
+          attributs
+        end
 
         def serialize(type)
           {
