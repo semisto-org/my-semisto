@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 import type { CadreReglages } from "./hubReglages";
 
@@ -43,6 +43,34 @@ export type NovaSettings = CadreReglages & {
   max_body: number;
 };
 
+// La consommation de Nova du hub (GET /my/hub/settings/nova_usage). Les coûts
+// sont en euros, les tokens en entiers ; les recherches web se comptent à
+// part, en requêtes. `label` vaut null quand le nom a disparu.
+export type NovaUsageRow = {
+  count: number;
+  input: number;
+  output: number;
+  cache_creation: number;
+  cache_read: number;
+  total_tokens: number;
+  web_search: number;
+  cost_eur: number;
+};
+export type NovaUsageGroup = NovaUsageRow & { key: string | number; label: string | null };
+export type NovaUsage = CadreReglages & {
+  start_date: string;
+  end_date: string;
+  eur_per_usd: number;
+  total: NovaUsageRow;
+  by_day: (NovaUsageRow & { date: string })[];
+  peak_tokens: number;
+  by_project: NovaUsageGroup[];
+  by_ping: NovaUsageGroup[];
+  by_model: NovaUsageGroup[];
+  by_task: NovaUsageGroup[];
+  by_user: NovaUsageGroup[];
+};
+
 export type ApiToken = {
   id: number;
   name: string;
@@ -75,6 +103,22 @@ export type SettingsOverview = CadreReglages & { states: Record<string, { text: 
 export const useSettingsOverview = (enabled = true) => useRead<SettingsOverview>("overview", "hub_settings_overview", enabled);
 export const useSimpleSettings = (enabled = true) => useRead<SimpleSettings>("simple", "hub_simple_settings", enabled);
 export const useNovaSettings = (enabled = true) => useRead<NovaSettings>("nova", "hub_nova_settings", enabled);
+// Une autre plage garde l'ancienne à l'écran le temps de charger : le
+// formulaire de dates ne disparaît pas sous le doigt (et le focus avec lui).
+export const useNovaUsage = (start: string | null, end: string | null, enabled = true) =>
+  useQuery<NovaUsage>({
+    queryKey: [...KEY, "nova_usage", start, end],
+    queryFn: ({ signal }) => {
+      const params = new URLSearchParams();
+      if (start) params.set("start_date", start);
+      if (end) params.set("end_date", end);
+      const query = params.toString();
+      return api<{ hub_nova_usage: NovaUsage }>(`/my/hub/settings/nova_usage${query ? `?${query}` : ""}`, { signal }).then((r) => r.hub_nova_usage);
+    },
+    placeholderData: keepPreviousData,
+    enabled,
+  });
+
 export const useApiTokens = (enabled = true) => useRead<ApiTokensSettings>("api_tokens", "hub_api_tokens", enabled);
 
 // Tout geste relit les écrans des réglages (la langue change aussi `me`).

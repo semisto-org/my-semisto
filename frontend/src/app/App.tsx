@@ -99,6 +99,7 @@ import { Categories as HubReglagesCategories } from "../pages/hub/Categories";
 import { Groupes as HubReglagesGroupes } from "../pages/hub/Groupes";
 import { FinancesSettings, GoogleCalendarSettings, LanguageSettings, TaxSettings, WelcomeScreenSettings } from "../pages/hub/SimpleSettings";
 import { NovaSettings } from "../pages/hub/NovaSettings";
+import { NovaUsage } from "../pages/hub/NovaUsage";
 import { ApiTokens } from "../pages/hub/ApiTokens";
 import { SettingsHome } from "../pages/hub/SettingsHome";
 import { ReassignWork } from "../pages/hub/ReassignWork";
@@ -478,6 +479,7 @@ export const routes = [
       { path: "hub/settings/welcome-screen", element: <WelcomeScreenSettings /> },
       { path: "hub/settings/google-calendar", element: <GoogleCalendarSettings /> },
       { path: "hub/settings/nova", element: <NovaSettings /> },
+      { path: "hub/settings/nova-usage", element: <NovaUsage /> },
       { path: "hub/settings/api-tokens", element: <ApiTokens /> },
       { path: "hub/settings/reassign", element: <ReassignWork /> },
       { path: "hub/reglages/exports", element: <HubExports /> },

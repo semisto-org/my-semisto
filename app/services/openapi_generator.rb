@@ -2751,6 +2751,15 @@ class OpenapiGenerator
                      "max_body}. Write with /hub_settings/nova_skills (create, update, toggle, approve, destroy) and /hub_settings/nova_skill_repos. " \
                      "Hub ADMINS only."
       } },
+      "/my/hub/settings/nova_usage" => { "get" => {
+        "summary" => "Nova's consumption for the v2 screen (as v1 Adminland nova_usage), for the CURRENT hub only: hub_nova_usage {hub, navigation, " \
+                     "start_date, end_date (ISO; default the last 30 days; swapped when reversed, capped at 366 days), eur_per_usd, total and each " \
+                     "row {count, input, output, cache_creation, cache_read, total_tokens, web_search (requests, not tokens), cost_eur}, by_day " \
+                     "[{date, ...row}], peak_tokens, by_project, by_ping, by_model, by_task, by_user [{key, label (null when unknown), ...row}] sorted by " \
+                     "cost, most expensive first}. Hub ADMINS only (403 forbidden), scope projecto.",
+        "parameters" => [ { "name" => "start_date", "in" => "query", "required" => false, "schema" => { "type" => "string", "format" => "date" } },
+                          { "name" => "end_date", "in" => "query", "required" => false, "schema" => { "type" => "string", "format" => "date" } } ]
+      } },
       "/my/hub/settings/api_tokens" => { "get" => {
         "summary" => "The API tokens of the hub, admin view (v1 /hub_settings/api_tokens): hub_api_tokens {hub, navigation, tokens [{id, name, owner, " \
                      "scopes, created_on, last_used (label), revoked, expired}], issue_url (where each person issues their own token)}. Never the " \

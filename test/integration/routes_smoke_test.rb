@@ -296,7 +296,8 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
       [ "hub_settings/poles#index",           hub_settings_poles_path ],
       [ "hub_settings/api_tokens#index",      hub_settings_api_tokens_path ],
       [ "hub_settings/nova_skill_repos#index", hub_settings_nova_skill_repos_path ],
-      [ "hub_settings/nova_usage#index",      adminland_nova_usage_path ],
+      # La conso Nova est en React depuis 2026-12 : ses adresses v1 redirigent
+      # vers `/app/hub/settings/nova-usage` (adminland_multihub_split_test).
 
       # ── Adminland ──
       [ "adminland/dashboard#index",   adminland_root_path ],
