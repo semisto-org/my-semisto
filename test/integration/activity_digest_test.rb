@@ -3,6 +3,11 @@ require "test_helper"
 # 2026-10-28 (Michael) — « Activité » = L'ESSENTIEL d'une période : messages
 # publiés, événements qui ont eu lieu (et qui y était), tâches terminées, heures
 # prestées. Le bruit (créations de tâches, déplacements) reste dans le fil complet.
+#
+# v2 : l'essentiel du hub et de l'onglet d'un projet est servi en React (le
+# contenu se teste dans `api_my_essentiel_test.rb`). Ce banc garde les adresses
+# v1 : elles redirigent vers l'écran React, sauf dans le cadre paresseux de la
+# page v1 d'un projet, qui rend encore l'essentiel.
 class ActivityDigestTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
@@ -43,63 +48,34 @@ class ActivityDigestTest < ActionDispatch::IntegrationTest
                        recordable: Timesheet.new(user: user, hours: heures, worked_on: worked_on, billable: false))
   end
 
-  test "la page Activité montre l'essentiel de la période, sans le bruit" do
-    publish_message("Nouvelles de la semaine", at: 2.days.ago)
-    publish_message("Vieille annonce", at: 20.days.ago)
-    todo("Tâche terminée hier", completed_at: 1.day.ago)
-    todo("Tâche seulement créée")
-    passe = evenement("Réunion d'équipe", starts_at: 3.days.ago)
-    passe.schedule_entry_participants.create!(user: users(:two))
-    evenement("Réunion annulée", starts_at: 2.days.ago, cancelled: true)
-    evenement("Réunion à venir", starts_at: 2.days.from_now)
-    pointer(3.5, worked_on: Date.current - 1)
-    pointer(2, worked_on: Date.current - 1, user: users(:two))
-
+  test "l'adresse v1 de l'Activité redirige vers l'essentiel React, période et filtres gardés" do
     get activity_path
+    assert_redirected_to "/app/activity"
+
+    get activity_path(period: 30, project_id: @project.id, person_id: users(:two).id)
+    assert_redirected_to "/app/activity?period=30&person_id=#{users(:two).id}&project_id=#{@project.id}"
+
+    get activity_path(period: 14, q: "ignoré", autre: "x")
+    assert_redirected_to "/app/activity?period=14"
+  end
+
+  test "le fil complet v1 reste servi, et son lien vers l'essentiel mène à l'écran React" do
+    get activity_feed_path
     assert_response :success
-    assert_select "[data-testid=activity-digest]", 1
-
-    assert_select "[data-testid=digest-message]", 1
-    assert_select "[data-testid=digest-messages]", text: /Nouvelles de la semaine/
-    assert_select "[data-testid=digest-todo]", 1
-    assert_select "[data-testid=digest-todos]", text: /Tâche terminée hier/
-    assert_no_match "Tâche seulement créée", response.body
-    assert_select "[data-testid=digest-event]", 1
-    assert_select "[data-testid=digest-events]", text: /Réunion d'équipe/
-    assert_select "[data-testid=digest-event-people]", text: /1 invités?/
-    assert_select "[data-testid=digest-hours-person]", 2
-    assert_select "[data-testid=digest-hours-total]", text: /5,5 h/
-    assert_select "[data-testid=digest-feed-link][href=?]", activity_feed_path
+    assert_select "a[href=?]", activity_path(project_id: nil, person_id: nil)
   end
 
-  test "la période élargit la fenêtre : 30 jours rend la vieille annonce" do
-    publish_message("Vieille annonce", at: 20.days.ago)
-    get activity_path(period: 7)
-    assert_select "[data-testid=digest-empty]", 1
-
-    get activity_path(period: 30)
-    assert_select "[data-testid=digest-message]", 1
-    assert_select "[data-testid=digest-period-30][aria-current=true]", 1
-  end
-
-  test "une période inconnue retombe sur 7 jours" do
-    get activity_path(period: 365)
-    assert_select "[data-testid=digest-period-7][aria-current=true]", 1
-  end
-
-  test "un projet invite_only dont on n'est pas membre reste invisible" do
-    board = @prive.install_tool!(kind: "message_board", name: "Annonces", creator: users(:two)).root_recording
-    Recording.compose!(bucket: @prive, creator: users(:two), parent: board, title: "Message confidentiel",
-                       recordable: Message.new(body: "Secret"))
-    Membership.where(user: @user, hub: @hub).update_all(role: "member")
-
-    get activity_path(period: 30)
-    assert_no_match "Message confidentiel", response.body
-  end
-
-  test "l'onglet Activité d'un projet rend l'essentiel du projet, et le fil complet à part" do
-    publish_message("Annonce du projet", at: 1.day.ago)
+  test "l'onglet Activité d'un projet, visité en page, redirige vers l'écran React" do
     get project_activity_path(@project)
+    assert_redirected_to "/app/projets/#{@project.id}/activite"
+
+    get project_activity_path(@project, period: 30)
+    assert_redirected_to "/app/projets/#{@project.id}/activite?period=30"
+  end
+
+  test "dans le cadre paresseux de la page v1 du projet, l'essentiel se rend encore, et le fil complet à part" do
+    publish_message("Annonce du projet", at: 1.day.ago)
+    get project_activity_path(@project), headers: { "Turbo-Frame" => "projet-activite" }
     assert_response :success
     assert_select "turbo-frame#projet-activite [data-testid=activity-digest]", 1
     assert_select "[data-testid=digest-message]", 1
@@ -108,5 +84,10 @@ class ActivityDigestTest < ActionDispatch::IntegrationTest
     get feed_project_activity_path(@project)
     assert_response :success
     assert_select "turbo-frame#projet-activite [data-testid=feed-essentials-link]", 1
+  end
+
+  test "un projet d'un autre hub ou fermé reste introuvable, avec ou sans cadre" do
+    get project_activity_path(@prive), headers: { "Turbo-Frame" => "projet-activite" }
+    assert_response :not_found
   end
 end

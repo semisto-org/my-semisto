@@ -50,7 +50,6 @@ app/views/activity/_days.html.erb: 32
 app/views/activity/_digest.html.erb: 7
 app/views/activity/_pointage.html.erb: 8
 app/views/activity/feed.html.erb: 16
-app/views/activity/index.html.erb: 1
 app/views/activity/page.html.erb: 1
 app/views/administratio/_apercu_justificatif.html.erb: 1
 app/views/administratio/_bandeau_duplication.html.erb: 1

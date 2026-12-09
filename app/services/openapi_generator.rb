@@ -1505,6 +1505,14 @@ class OpenapiGenerator
           { "name" => "after_day", "in" => "query", "schema" => { "type" => "string", "format" => "date" } }
         ]
       } },
+      "/my/projects/{project_id}/essentiel" => { "get" => {
+        "summary" => "The essentials of a period for one project (« L'essentiel », default content of the v1 project Activity tab). Resolved in the project's own hub (one of mine); 404 when not accessible there (invite_only without being a member, trash, template, the Builder project). Requires projecto, checked before the lookup. Read only. "\
+                     "project_essentiel: projet {id, name, hub_id, kind, pole, archived}, onglets {messages, taches, documents} and essentiel shape: periode (7|14|30), periodes, du, au (dates), vide, compteurs {messages, evenements, taches, heures, heures_label, personnes_heures}, taches_par_projet_max, messages [{recording_id, titre, auteur, date, extrait, commentaires, projet {id, name, pole}, lien {app|v1}}], evenements [{recording_id, titre, date, toute_la_journee, debut, fin, lieu, projet, personnes, presents (true: who attended, false: who was invited), lien}], taches [{projet, taches [{recording_id, titre, terminee_le, par, lien}]}], heures [{personne, heures, heures_label, projets [{id, name, heures, heures_label}]}].",
+        "parameters" => [
+          { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+          { "name" => "period", "in" => "query", "schema" => { "type" => "integer", "enum" => [ 7, 14, 30 ] } }
+        ]
+      } },
       "/my/projects/{project_id}/reporting" => { "get" => {
         "summary" => "The Reporting tab of a project, read only, with the figures of the v1 screen computed the same way. Resolved in " \
                      "the project's own hub (one of mine) with v1's rule, readable_in_hub; 404 otherwise (trash, template, an Academy " \
@@ -2225,6 +2233,15 @@ class OpenapiGenerator
           { "name" => "cursor_at", "in" => "query", "schema" => { "type" => "string", "format" => "date-time" } },
           { "name" => "cursor_id", "in" => "query", "schema" => { "type" => "integer" } },
           { "name" => "after_day", "in" => "query", "schema" => { "type" => "string", "format" => "date" } }
+        ]
+      } },
+      "/my/hub/essentiel" => { "get" => {
+        "summary" => "The essentials of a period for the hub (« L'essentiel », v1 activity#index): published messages, events held, completed tasks by project, hours by person. Same calculation as the screen (Reports::ActivityDigest, current hub, project access honoured by Recording.visible_to). Filters: period (7, 14 or 30 days, 7 otherwise), project_id (a project I can read, anything else is ignored), person_id (a member of the hub, anyone else is ignored). Requires projecto. Read only. "\
+                     "hub_essentiel: essentiel shape: periode (7|14|30), periodes, du, au (dates), vide, compteurs {messages, evenements, taches, heures, heures_label, personnes_heures}, taches_par_projet_max, messages [{recording_id, titre, auteur, date, extrait, commentaires, projet {id, name, pole}, lien {app|v1}}], evenements [{recording_id, titre, date, toute_la_journee, debut, fin, lieu, projet, personnes, presents (true: who attended, false: who was invited), lien}], taches [{projet, taches [{recording_id, titre, terminee_le, par, lien}]}], heures [{personne, heures, heures_label, projets [{id, name, heures, heures_label}]}]. Plus filtres {project_id, person_id} (as applied), projets [{id, name, pole}] and personnes [{id, name}] (the choices of the filters).",
+        "parameters" => [
+          { "name" => "period", "in" => "query", "schema" => { "type" => "integer", "enum" => [ 7, 14, 30 ] } },
+          { "name" => "project_id", "in" => "query", "schema" => { "type" => "integer" } },
+          { "name" => "person_id", "in" => "query", "schema" => { "type" => "integer" } }
         ]
       } },
       "/my/everything" => { "get" => {

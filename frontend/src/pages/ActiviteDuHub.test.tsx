@@ -86,7 +86,7 @@ function stub(reponse: (url: string) => Donnees | number) {
   return appels;
 }
 
-function renderPage(entree = "/activity") {
+function renderPage(entree = "/activity/fil") {
   const router = createMemoryRouter(routes, { initialEntries: [entree] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
@@ -185,7 +185,7 @@ describe("Activité du hub", () => {
 
   it("un lien avec filtres rouvre le fil filtré", async () => {
     const appels = stub(() => PAGE_1);
-    renderPage("/activity?project_id=7&person_id=2&q=plant");
+    renderPage("/activity/fil?project_id=7&person_id=2&q=plant");
     await screen.findByRole("heading", { level: 2, name: /2 décembre 2026/ });
     expect(appels.some((u) => u.includes("project_id=7") && u.includes("person_id=2") && u.includes("q=plant"))).toBe(true);
     expect((screen.getByRole("searchbox", { name: "Filtrer…" }) as HTMLInputElement).value).toBe("plant");
@@ -197,7 +197,7 @@ describe("Activité du hub", () => {
     renderPage();
     expect(await screen.findByRole("heading", { level: 2, name: "Rien n'a encore bougé ici" })).toBeTruthy();
     cleanup();
-    renderPage("/activity?q=zzz");
+    renderPage("/activity/fil?q=zzz");
     expect(await screen.findByRole("heading", { level: 2, name: "Aucune activité pour ces filtres" })).toBeTruthy();
   });
 

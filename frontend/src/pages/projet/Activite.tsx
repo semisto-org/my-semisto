@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { type RefObject, useRef } from "react";
 import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useActiviteDuProjet, type ActiviteDuProjet } from "../../api/projectActivity";
@@ -34,38 +34,7 @@ export function Activite() {
 
   return (
     <div className="flex max-w-[1120px] flex-col gap-6 pb-10">
-      <header className="flex flex-col gap-2">
-        <Link
-          to="/projets"
-          className="inline-flex min-h-11 w-fit items-center gap-1 text-sm font-bold text-brand-700 no-underline hover:underline focus-visible:outline-2 focus-visible:outline-brand-600"
-        >
-          <span aria-hidden="true">←</span>Projets
-        </Link>
-        {premiere && (
-          <p className="m-0 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.13em] text-loam-500 [overflow-wrap:anywhere]">
-            <span aria-hidden="true" className="h-2.5 w-2.5 flex-none rounded-full" style={{ background: premiere.projet.pole?.color ?? "#5b5781" }} />
-            {premiere.projet.pole?.label ?? premiere.projet.kind}
-          </p>
-        )}
-        <div className="flex flex-wrap items-center gap-3">
-          <h1
-            ref={titre}
-            tabIndex={-1}
-            className="m-0 min-w-0 text-[clamp(1.75rem,5vw,2.5rem)] font-black leading-tight text-brand-600 [overflow-wrap:anywhere] focus:outline-none"
-          >
-            {premiere?.projet.name ?? "Projet"}
-          </h1>
-          {premiere?.projet.archived && <span className={`${pastille} bg-loam-100 text-loam-700`}>Archivé</span>}
-        </div>
-        {premiere && <Onglets donnees={premiere} />}
-        {premiere && (
-          <p className="m-0 flex justify-end">
-            <a href={ouvrirProjet(premiere.projet.id)} className="inline-flex min-h-11 items-center px-2 text-sm text-loam-600 underline focus-visible:outline-2 focus-visible:outline-brand-600">
-              Ouvrir dans l'ancienne version
-            </a>
-          </p>
-        )}
-      </header>
+      <EnTeteActivite premiere={premiere} titre={titre} retourEssentiel />
 
       {introuvable ? (
         <p className="m-0 text-loam-700">
@@ -103,10 +72,65 @@ export function Activite() {
   );
 }
 
+// L'en-tête commun à l'essentiel et au fil complet de l'onglet « Activité » :
+// retour aux projets, pôle, titre, onglets du projet et lien vers la v1.
+export function EnTeteActivite({
+  premiere,
+  titre,
+  retourEssentiel,
+}: {
+  premiere: Pick<ActiviteDuProjet, "projet" | "onglets"> | undefined;
+  titre: RefObject<HTMLHeadingElement | null>;
+  // Sur le fil complet : un lien ramène à l'essentiel.
+  retourEssentiel?: boolean;
+}) {
+  return (
+  <header className="flex flex-col gap-2">
+    <Link
+      to="/projets"
+      className="inline-flex min-h-11 w-fit items-center gap-1 text-sm font-bold text-brand-700 no-underline hover:underline focus-visible:outline-2 focus-visible:outline-brand-600"
+    >
+      <span aria-hidden="true">←</span>Projets
+    </Link>
+    {premiere && (
+      <p className="m-0 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.13em] text-loam-500 [overflow-wrap:anywhere]">
+        <span aria-hidden="true" className="h-2.5 w-2.5 flex-none rounded-full" style={{ background: premiere.projet.pole?.color ?? "#5b5781" }} />
+        {premiere.projet.pole?.label ?? premiere.projet.kind}
+      </p>
+    )}
+    <div className="flex flex-wrap items-center gap-3">
+      <h1
+        ref={titre}
+        tabIndex={-1}
+        className="m-0 min-w-0 text-[clamp(1.75rem,5vw,2.5rem)] font-black leading-tight text-brand-600 [overflow-wrap:anywhere] focus:outline-none"
+      >
+        {premiere?.projet.name ?? "Projet"}
+      </h1>
+      {premiere?.projet.archived && <span className={`${pastille} bg-loam-100 text-loam-700`}>Archivé</span>}
+    </div>
+    {premiere && <Onglets donnees={premiere} />}
+    {premiere && retourEssentiel && (
+      <p className="m-0">
+        <Link to={`/projets/${premiere.projet.id}/activite`} className={`${lienSouligne} inline-flex min-h-11 items-center text-brand-700`}>
+          <span aria-hidden="true">←</span>&nbsp;L'essentiel
+        </Link>
+      </p>
+    )}
+    {premiere && (
+      <p className="m-0 flex justify-end">
+        <a href={ouvrirProjet(premiere.projet.id)} className="inline-flex min-h-11 items-center px-2 text-sm text-loam-600 underline focus-visible:outline-2 focus-visible:outline-brand-600">
+          Ouvrir dans l'ancienne version
+        </a>
+      </p>
+    )}
+  </header>
+  );
+}
+
 // La barre d'onglets du projet, comme sur l'accueil : « Activité » est la page
 // courante, juste après l'accueil (sa place en v1), puis les autres onglets
 // React quand l'outil existe.
-function Onglets({ donnees }: { donnees: ActiviteDuProjet }) {
+function Onglets({ donnees }: { donnees: Pick<ActiviteDuProjet, "projet" | "onglets"> }) {
   const base = `/projets/${donnees.projet.id}`;
   const autre = `${onglet} border-transparent text-loam-600 hover:text-brand-800`;
   return (

@@ -23,7 +23,7 @@ class CadreTiroirSystemTest < ApplicationSystemTestCase
         assert_selector "[data-testid=cadre-accueil][href='/']"
         find("[data-testid=cadre-activite]").click
       end
-      assert_current_path activity_path
+      assert_current_path "/app/activity"
       assert_no_selector "[data-testid=cadre-tiroir]"
 
       find("[data-testid=cadre-tiroir-ouvrir]").click

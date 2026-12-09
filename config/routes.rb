@@ -2938,6 +2938,8 @@ end
       get "my/projects/:project_id/settings", to: "my_project_settings#show"
       # v2 : l'onglet « Activité » d'un projet, le fil v1 par tranches (curseur).
       get "my/projects/:project_id/activity", to: "my_project_activities#show"
+      # v2 : « L'essentiel » d'un projet sur une période (v1 `projects/activity#show`).
+      get "my/projects/:project_id/essentiel", to: "my_project_essentiels#show"
       # v2 : l'onglet « Reporting » d'un projet, en lecture (heures, compta, Academy, temps passé).
       get "my/projects/:project_id/reporting", to: "my_project_reportings#show"
       # v2 : le reporting d'un projet de design (l'argent, puis le temps), en lecture.
@@ -2948,6 +2950,8 @@ end
       get "my/activity", to: "my_activity#show"
       # v2 : le fil d'activité du hub (v1 `activity#feed`), tranches par curseur, filtres projet, personne, texte.
       get "my/hub/activity", to: "my_hub_activities#show"
+      # v2 : « L'essentiel » du hub sur une période (v1 `activity#index`).
+      get "my/hub/essentiel", to: "my_hub_essentiels#show"
       # v2 : « Tout », le lanceur de la v1 « La totale » et ses quatre écrans.
       get "my/everything", to: "my_everything#index"
       # Un écran inconnu répond un 404 JSON (le contrôleur), pas la page HTML du routeur.

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { useActiviteDuHub, type ActiviteDuHub as Donnees } from "../api/hubActivity";
 import { useAnnouncer } from "../lib/announce";
 import { Echec, echecInitial } from "../ui/Echec";
@@ -97,6 +97,11 @@ export function ActiviteDuHub() {
         >
           Activité
         </h1>
+        <p className="m-0">
+          <Link to="/activity" className="inline-flex min-h-11 items-center text-[15px] font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600">
+            <span aria-hidden="true">←</span>&nbsp;L'essentiel
+          </Link>
+        </p>
         <p className="m-0 text-sm text-loam-600">Tout ce qui bouge dans les projets du hub que tu peux lire, jour par jour.</p>
         <form role="search" aria-label="Filtrer l'activité" onSubmit={(e) => e.preventDefault()} className="flex flex-wrap items-end gap-3">
           <div className="flex min-w-52 flex-1 flex-col gap-1 sm:max-w-xs">

@@ -552,7 +552,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
   # commentaire. Le relevé de la PR dit qu'il n'y a que ces deux boutons de ce
   # genre dans l'app ; ce banc empêche le second de repartir en arrière.
   test "le sélecteur de projet du filtre d'activité ne porte pas de chevron non plus" do
-    get activity_path
+    get activity_feed_path
     assert_response :success
 
     boutons = css_select("[data-select-search-target=button]")
