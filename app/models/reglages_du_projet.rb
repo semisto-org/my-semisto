@@ -87,10 +87,11 @@ class ReglagesDuProjet
     projet.icon.variable? ? chemins.rails_representation_path(projet.icon_variant, only_path: true) : chemins.rails_blob_path(projet.icon, only_path: true)
   end
 
-  # Un outil unique ne s'ajoute qu'une fois ; les liens externes, à volonté.
+  # Un outil unique ne s'ajoute qu'une fois ; les liens externes et les cartes
+  # du Designer (`Tool::URL_KINDS`), à volonté.
   def ajoutables(poses)
     permis = projet.dock_installable_kinds(hub) & OUTILS_AJOUTABLES
-    permis.reject { |k| k != "external_link" && poses.any? { |o| o[:kind] == k } }
+    permis.reject { |k| Tool::URL_KINDS.exclude?(k) && poses.any? { |o| o[:kind] == k } }
           .map { |k| { kind: k, label: I18n.t("ui.tool_#{k}", default: k.titleize), url_required: Tool::URL_KINDS.include?(k) } }
   end
 
