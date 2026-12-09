@@ -1,6 +1,8 @@
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import type { Mentionnable } from "../../api/messagerie";
-import { assainir, plier, texteDe } from "./riche";
+import { ApiError } from "../../api/client";
+import { assainir, corpsVide, plier } from "./riche";
+import { depouiller, habillerTout, nomDeLaPiece, nouvellePiece, SELECTEUR_PIECE } from "./pieces";
 
 // L'éditeur riche de la Messagerie, l'équivalent du composer Lexxy de la v1 :
 // la barre de mise en forme repliée derrière « A » (Gras, Italique, Barré,
@@ -21,6 +23,8 @@ export type EditeurHandle = {
   html: () => string;
   // Insérer du texte là où était le curseur (le sélecteur d'emoji).
   inserer: (texte: string) => void;
+  // Un fichier est encore en cours d'envoi : l'enregistrer maintenant le perdrait.
+  enCours: () => boolean;
 };
 
 type Props = {
@@ -47,6 +51,11 @@ type Props = {
   sansBarre?: boolean;
   // Des fichiers collés (une capture d'écran) : ils rejoignent les pièces jointes.
   onFichiers?: (fichiers: File[]) => void;
+  // Les fichiers joints au texte : présent, la barre offre « Joindre un fichier » et
+  // un fichier collé ou déposé se joint. Elle envoie le fichier (envoi direct) et rend
+  // son `signed_id` ; le serveur le joint à l'enregistrement. Les fichiers déjà joints
+  // du texte repris s'affichent toujours, avec « Retirer ».
+  televerser?: (fichier: File) => Promise<string>;
   // The height of the writing area (classes); a composer stays small by default.
   hauteur?: string;
   // Bold and italic only (the member bio, as the v1 reduced editor): no
@@ -89,12 +98,19 @@ const normaliserLien = (url: string) => {
 };
 
 export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRiche(
-  { id, label, placeholder, initial, describedBy, invalid, labelledBy, onChange, onEntree, onEchap, onFlecheHaut, mentionnables, chargerMentionnables, sansBarre, onFichiers, hauteur, minimal = false },
+  { id, label, placeholder, initial, describedBy, invalid, labelledBy, onChange, onEntree, onEchap, onFlecheHaut, mentionnables, chargerMentionnables, sansBarre, onFichiers, televerser, hauteur, minimal = false },
   ref,
 ) {
   const zone = useRef<HTMLDivElement>(null);
   const selection = useRef<Range | null>(null);
-  const [vide, setVide] = useState(() => !texteDe(initial));
+  const [vide, setVide] = useState(() => corpsVide(initial));
+  // Les envois en cours (leurs noms), ce qui a échoué, et ce que le lecteur d'écran doit dire.
+  const [envois, setEnvois] = useState<{ cle: number; nom: string }[]>([]);
+  const [echecs, setEchecs] = useState<string[]>([]);
+  const [dit, setDit] = useState("");
+  const nEnvois = useRef(0);
+  const compteur = useRef(0);
+  const choixFichier = useRef<HTMLInputElement>(null);
   const [barre, setBarre] = useState(false);
   const [titres, setTitres] = useState(false);
   const [lien, setLien] = useState<{ url: string; erreur: boolean } | null>(null);
@@ -107,15 +123,72 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
   const listeId = `${id}-mentions`;
 
   useLayoutEffect(() => {
-    if (zone.current) zone.current.innerHTML = assainir(initial);
+    if (zone.current) {
+      zone.current.innerHTML = assainir(initial);
+      habillerTout(zone.current);
+    }
     // Des paragraphes `<p>` comme Lexxy, pas les `<div>` par défaut de Chrome.
     commander("defaultParagraphSeparator", "p");
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const signaler = () => {
-    const html = zone.current?.innerHTML ?? "";
-    setVide(!texteDe(html));
+    const html = zone.current ? depouiller(zone.current) : "";
+    setVide(corpsVide(html));
     onChange?.(html);
+  };
+
+  // ── Les fichiers joints ─────────────────────────────────────────────────
+  const insererPiece = (fichier: File, signedId: string) => {
+    const z = zone.current;
+    if (!z) return;
+    const piece = nouvellePiece(fichier, signedId);
+    const r = selection.current && z.contains(selection.current.startContainer) ? selection.current.cloneRange() : document.createRange();
+    if (!z.contains(r.startContainer)) {
+      r.selectNodeContents(z);
+      r.collapse(false);
+    }
+    r.collapse(false);
+    r.insertNode(piece);
+    const apres = document.createTextNode("\u00a0");
+    piece.after(apres);
+    const suite = document.createRange();
+    suite.setStartAfter(apres);
+    suite.collapse(true);
+    selection.current = suite;
+    signaler();
+  };
+
+  const joindre = async (fichiers: File[]) => {
+    if (!televerser) return;
+    setEchecs([]);
+    await Promise.all(
+      fichiers.map(async (fichier) => {
+        const cle = ++compteur.current;
+        nEnvois.current += 1;
+        setEnvois((e) => [...e, { cle, nom: fichier.name }]);
+        try {
+          const signedId = await televerser(fichier);
+          insererPiece(fichier, signedId);
+          setDit(`Fichier joint : ${fichier.name}.`);
+        } catch (err) {
+          const trop = err instanceof ApiError && err.code === "too_large";
+          setEchecs((e) => [...e, trop ? `« ${fichier.name} » est trop lourd (100 Mo au plus).` : `« ${fichier.name} » n'a pas pu être envoyé. Réessaie.`]);
+        } finally {
+          nEnvois.current -= 1;
+          setEnvois((e) => e.filter((x) => x.cle !== cle));
+        }
+      }),
+    );
+  };
+
+  const retirerPiece = (bouton: HTMLElement) => {
+    const piece = bouton.closest(SELECTEUR_PIECE);
+    if (!piece) return;
+    const nom = nomDeLaPiece(piece);
+    piece.remove();
+    signaler();
+    zone.current?.focus();
+    setDit(`Fichier retiré : ${nom}.`);
   };
 
   useImperativeHandle(ref, () => ({
@@ -125,7 +198,8 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
       setVide(true);
       setRequete(null);
     },
-    html: () => zone.current?.innerHTML ?? "",
+    html: () => (zone.current ? depouiller(zone.current) : ""),
+    enCours: () => nEnvois.current > 0,
     inserer: (texte: string) => {
       const z = zone.current;
       if (!z) return;
@@ -298,7 +372,7 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
       e.preventDefault();
       return;
     }
-    if (e.key === "ArrowUp" && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && !texteDe(zone.current?.innerHTML ?? "") && onFlecheHaut?.()) {
+    if (e.key === "ArrowUp" && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && corpsVide(zone.current?.innerHTML ?? "") && onFlecheHaut?.()) {
       e.preventDefault();
       return;
     }
@@ -321,6 +395,11 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
 
   const coller = (e: ClipboardEvent<HTMLDivElement>) => {
     const fichiers = [...(e.clipboardData.files ?? [])];
+    if (fichiers.length > 0 && televerser) {
+      e.preventDefault();
+      void joindre(fichiers);
+      return;
+    }
     if (fichiers.length > 0 && onFichiers) {
       e.preventDefault();
       onFichiers(fichiers);
@@ -544,6 +623,33 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
           <span aria-hidden="true">A</span>
         </button>
         )}
+        {televerser && (
+          <>
+            <button
+              type="button"
+              aria-label="Joindre un fichier"
+              title="Joindre un fichier"
+              onMouseDown={garderSelection}
+              onClick={() => choixFichier.current?.click()}
+              className={`${outil} flex-none`}
+            >
+              <span aria-hidden="true">📎</span>
+            </button>
+            <input
+              ref={choixFichier}
+              type="file"
+              multiple
+              hidden
+              tabIndex={-1}
+              data-testid="joindre-fichier"
+              onChange={(e) => {
+                const fichiers = [...(e.target.files ?? [])];
+                e.target.value = "";
+                if (fichiers.length > 0) void joindre(fichiers);
+              }}
+            />
+          </>
+        )}
         <div className="relative min-w-0 flex-1">
           {vide && placeholder && (
             <span aria-hidden="true" className="pointer-events-none absolute left-3 top-2 text-[15px] text-loam-500">
@@ -574,7 +680,17 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
             onKeyUp={(e) => {
               if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) analyser();
             }}
-            onClick={analyser}
+            onClick={(e) => {
+              const retirer = (e.target as HTMLElement).closest<HTMLElement>("[data-retirer]");
+              if (retirer) return retirerPiece(retirer);
+              analyser();
+            }}
+            onDrop={(e) => {
+              const fichiers = [...(e.dataTransfer?.files ?? [])];
+              if (fichiers.length === 0 || !televerser) return;
+              e.preventDefault();
+              void joindre(fichiers);
+            }}
             onBlur={() => {
               window.clearTimeout(fermetureListe.current);
               fermetureListe.current = window.setTimeout(() => setRequete(null), 150);
@@ -610,10 +726,21 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
             </ul>
           )}
           <p role="status" className="sr-only">
+            {dit}
             {ouverte ? `${propositions.length} ${propositions.length > 1 ? "personnes proposées" : "personne proposée"} : flèches pour choisir, Entrée pour citer.` : ""}
           </p>
         </div>
       </div>
+      {envois.map((e) => (
+        <p key={e.cle} className="m-0 text-sm text-loam-700">
+          Envoi de « {e.nom} »…
+        </p>
+      ))}
+      {echecs.map((t) => (
+        <p key={t} role="alert" className="m-0 text-sm font-bold text-red-700">
+          {t}
+        </p>
+      ))}
     </div>
   );
 });

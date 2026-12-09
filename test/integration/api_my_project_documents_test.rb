@@ -12,8 +12,9 @@ require "test_helper"
 #   dans un dossier du projet : sinon 404 ;
 # - publier passe par `Document.post!` (« qui est prévenu ») ; le brouillon et
 #   la programmation retiennent le dossier ; une date passée est refusée ;
-# - modifier garde la version d'avant ; un corps avec pièce jointe ne se
-#   réécrit pas d'ici (422 body_not_editable) ;
+# - modifier garde la version d'avant ; les fichiers joints se gardent, se
+#   joignent (envoi direct, 422 invalid_signed_id si ce n'est pas le mien) et
+#   se retirent ;
 # - un lecteur est refusé en 403 read_only_project ; un hub étranger, 404.
 class ApiMyProjectDocumentsTest < ActionDispatch::IntegrationTest
   ORIGINE = { "Origin" => "http://www.example.com" }.freeze
@@ -175,22 +176,54 @@ class ApiMyProjectDocumentsTest < ActionDispatch::IntegrationTest
     assert_equal "title_required", erreur
   end
 
-  test "une pièce jointe : le corps ne se réécrit pas d'ici, le titre si" do
+  def envoi(user: @moi, hub: @hub, octets: "carte du verger")
+    blob = ApiDirectUpload.reserve!(user: user, hub: hub, filename: "carte.txt", byte_size: octets.bytesize,
+                                    checksum: OpenSSL::Digest::MD5.base64digest(octets), content_type: "text/plain")
+    blob.upload(StringIO.new(octets))
+    blob.signed_id
+  end
+
+  test "une pièce jointe : le corps la garde, en prend une neuve, la retire" do
     p = projet("Verger")
     blob = ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: "plan.png", content_type: "image/png")
     d = document(p, "Le plan", corps: %(<p>Voici :</p><action-text-attachment sgid="#{blob.attachable_sgid}"></action-text-attachment>))
     edit = lire(p, d)["edit"]
-    assert_equal false, edit["body_editable"]
-    assert_nil edit["body_source_html"]
-
-    patch "#{base(p)}/#{d.id}", params: { title: "Écrasé", body: "<p>Sans le plan</p>" }, headers: ORIGINE, as: :json
-    assert_response :unprocessable_content
-    assert_equal "body_not_editable", erreur
+    assert edit["body_editable"]
+    assert_equal 1, Nokogiri::HTML5.fragment(edit["body_source_html"]).css("action-text-attachment[sgid]").size
 
     patch "#{base(p)}/#{d.id}", params: { title: "Le plan du verger" }, headers: ORIGINE, as: :json
     assert_response :success
-    assert_equal "Le plan du verger", d.reload.title
     assert_equal 1, d.recordable.reload.body.body.attachments.size
+
+    patch "#{base(p)}/#{d.id}", params: { body: edit["body_source_html"] + %(<action-text-attachment signed-id="#{envoi}"></action-text-attachment>) }, headers: ORIGINE, as: :json
+    assert_response :success
+    assert_equal %w[plan.png carte.txt], d.recordable.reload.body.body.attachments.map { _1.attachable.filename.to_s }
+
+    patch "#{base(p)}/#{d.id}", params: { body: "<p>Sans pièce</p>" }, headers: ORIGINE, as: :json
+    assert_response :success
+    assert_equal 0, d.recordable.reload.body.body.attachments.size
+
+    patch "#{base(p)}/#{d.id}", params: { body: %(<action-text-attachment signed-id="#{envoi(user: @autre)}"></action-text-attachment>) }, headers: ORIGINE, as: :json
+    assert_response :unprocessable_content
+    assert_equal "invalid_signed_id", erreur
+  end
+
+  test "le filtre des pièces ne se contourne pas : figure Trix, balise en majuscules, url javascript" do
+    p = projet("Verger")
+    d = document(p, "Le plan")
+    etranger = ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: "secret.png", content_type: "image/png")
+    sgid = etranger.attachable_sgid
+    contournements = {
+      "figure data-trix-attachment" => %(<p>a</p><figure data-trix-attachment='{"sgid":"#{sgid}","contentType":"image/png"}'></figure>),
+      "balise en majuscules" => %(<p>b</p><ACTION-TEXT-ATTACHMENT sgid="#{sgid}"></ACTION-TEXT-ATTACHMENT>),
+      "url javascript" => %(<p>c</p><action-text-attachment url="javascript:alert(1)" content-type="image/png"></action-text-attachment>)
+    }
+    contournements.each do |cas, corps|
+      patch "#{base(p)}/#{d.id}", params: { body: corps }, headers: ORIGINE, as: :json
+      assert_response :success, cas
+      assert_equal 0, d.reload.recordable.body.body.attachments.size, "#{cas} : aucune pièce attachée"
+      assert_not_includes d.recordable.body.to_s, "secret.png", cas
+    end
   end
 
   test "un lecteur lit, mais ne compose, ne publie ni ne modifie : 403 read_only_project" do

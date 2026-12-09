@@ -43,6 +43,8 @@ class MessagesController < ApplicationController
     @message = visible_recording!("Message", params[:id])
     return unless editable!(@message)
 
+    return redirect_to(ecran_react_de(@message)) if vers_react?(@message)
+
     @board = @message.parent
     MessageCategory.seed_defaults!(@message.bucket)
     @categories = MySemisto::NouvellesDuMois.proposees(MessageCategory.where(bucket: @message.bucket).ordered.to_a,
@@ -113,6 +115,16 @@ class MessagesController < ApplicationController
 
   # ISC-159 — l'heure saisie est celle du HUB (`Draft.publish_time_in`).
   def scheduled_publication_time(raw) = Draft.publish_time_in(current_hub, raw)
+
+  # « Modifier » vit dans l'app React (titre, catégorie, texte et fichiers
+  # joints). La v1 garde ce que React n'a pas : la note vocale d'un message qui
+  # en porte une, et les projets Academy.
+  def vers_react?(recording)
+    recording.bucket&.kind != "academy" && !recording.recordable.voice_note.attached? &&
+      FilDuRecording.source_editable_avec_pieces?(recording.recordable.body)
+  end
+
+  def ecran_react_de(recording) = "/app/projets/#{recording.bucket_id}/messages/#{recording.id}/modifier"
 
   # #793 — la garde d'édition, posée sur les DEUX portes (l'écran et l'écriture).
   # Une garde qui ne tiendrait que sur `edit` laisserait passer un PATCH direct.

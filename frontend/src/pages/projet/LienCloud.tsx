@@ -11,6 +11,7 @@ import { type EditeurHandle } from "../messagerie/EditeurRiche";
 import { useFocusApres } from "../hub/CadreReglages";
 import { useAnnonceDArrivee } from "./annonceDArrivee";
 import { bouton, boutonSecondaire, focus, lienDiscret, useAlerte } from "./ecriture";
+import { GestesDeLElement } from "./GestesDeLElement";
 import { Abonnes, Boosts, Commentaires, corpsRiche, dateEtHeure, type Annoncer, type Cible } from "./FilDuRecording";
 import { ADRESSE_MANQUANTE, ChampsDuLien, notesDe, refusLien, type ValeursLien } from "./LienCloudEcrire";
 
@@ -18,8 +19,8 @@ import { ADRESSE_MANQUANTE, ChampsDuLien, notesDe, refusLien, type ValeursLien }
 // (cloud_links/show, ISC-152) : le titre, l'auteur et la date, « Ouvrir le
 // lien » (le fichier vit dans le service externe), le service, l'adresse, les
 // notes, « Modifier ce lien » (#817), les boosts, les abonnés et le fil. Une
-// adresse qui n'est pas web s'écrit sans lien. Déplacer, copier, booster et le
-// lien public restent dans l'ancienne version.
+// adresse qui n'est pas web s'écrit sans lien. Booster reste dans l'ancienne
+// version ; déplacer, copier et l'historique viennent de `GestesDeLElement`.
 
 export function LienCloud() {
   const { id, linkId } = useParams();
@@ -184,6 +185,8 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
       {projet.writable && <Gestes donnees={donnees} titre={titre} annoncer={annoncer} />}
 
       {projet.writable && donnees.edit && <Modifier donnees={donnees} edit={donnees.edit} annoncer={annoncer} />}
+
+      <GestesDeLElement recordingId={lien.id} hubId={projet.hub_id} annoncer={annoncer} nom="ce lien" />
 
       <p className="m-0 flex justify-end">
         <a href={ouvrirRecording(lien.id)} className={lienDiscret}>

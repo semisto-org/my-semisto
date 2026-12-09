@@ -349,7 +349,7 @@ describe("Modifier un document", () => {
     renderPage("/projets/7/documents/document/301/modifier");
     await screen.findByRole("textbox", { name: "Titre" });
     expect(screen.queryByRole("textbox", { name: "Document" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Modifier le texte dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/301");
+    expect(screen.getByRole("link", { name: "Modifier le texte dans l'ancienne version" })).toHaveAttribute("href", "/documents/301/edit");
     // Le contour de focus est celui du design system (et non `window.focus` sérialisé).
     expect(screen.getByRole("link", { name: "Modifier le texte dans l'ancienne version" })).toHaveClass("focus-visible:outline-2");
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));

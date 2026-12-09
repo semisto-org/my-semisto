@@ -1,0 +1,125 @@
+require "test_helper"
+
+# Les gestes ••• communs à tout élément (GET /recordings/:id/gestures) : le
+# serveur dit ce que la personne peut faire, avec les mêmes prédicats que le ••• de la v1.
+class ApiGestesDeLElementTest < ActionDispatch::IntegrationTest
+  setup do
+    @user = users(:one)   # admin de wallonie
+    @autre = users(:two)  # membre de wallonie
+    @hub = hubs(:wallonie)
+    @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @user)
+    @project.project_memberships.create!(user: @user)
+    @cible = Project.create!(hub: @hub, name: "Verger d'Erpent", kind: "circle", creator: @user)
+    @cible.project_memberships.create!(user: @user)
+    @board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    @message = Recording.compose!(bucket: @project, creator: @user, parent: @board,
+                                  recordable: Message.new, title: "Point météo")
+    @auth = auth_for(@user)
+  end
+
+  def auth_for(user, hub: @hub)
+    token = ApiToken.create!(user: user, hub: hub, name: "test-#{SecureRandom.hex(3)}", scopes: %w[projecto])
+    { "Authorization" => "Bearer #{token.raw_token}" }
+  end
+
+  def json = JSON.parse(response.body)
+
+  test "un message d'un projet où l'on écrit offre tous les gestes" do
+    get "/api/v1/recordings/#{@message.id}/gestures", headers: @auth, as: :json
+    assert_response :success
+    assert json["writable"]
+    assert json["movable"]
+    assert json["copyable"]
+    assert json["spotlightable"]
+    assert_not json["spotlighted"]
+    assert json["shareable"]
+    assert_nil json["public_link"]
+    assert_includes json["destinations"].map { |d| d["id"] }, @cible.id
+    assert_not_includes json["destinations"].map { |d| d["id"] }, @project.id
+  end
+
+  test "le lien public et la mise en avant se lisent après coup" do
+    post "/api/v1/recordings/#{@message.id}/public_link", params: { include_comments: true }, headers: @auth, as: :json
+    post "/api/v1/recordings/#{@message.id}/spotlight", headers: @auth, as: :json
+    get "/api/v1/recordings/#{@message.id}/gestures", headers: @auth, as: :json
+    assert json["spotlighted"]
+    assert_equal @message.reload.public_link.token, json.dig("public_link", "token")
+    assert json.dig("public_link", "active")
+    assert_includes json["events"].map { |e| e["action"] }, "spotlighted"
+  end
+
+  test "un projet sur invitation se lit sans qu'aucun geste soit offert à qui n'en est pas membre" do
+    @project.update!(access: "invite_only")
+    @project.project_memberships.where(user: @autre).destroy_all
+    get "/api/v1/recordings/#{@message.id}/gestures", headers: auth_for(@autre), as: :json
+    assert_response :success
+    assert_not json["writable"]
+    assert_not json["movable"]
+    assert_not json["copyable"]
+    assert_not json["spotlightable"]
+    assert_not json["shareable"]
+    assert_empty json["destinations"]
+    assert_nil json["public_link"]
+  end
+
+  test "« Prévenus » n'est pas offert à qui ne peut pas écrire (la v1 n'affiche pas les abonnés en lecture seule)" do
+    Notification.create!(recipient: @autre, recording: @message, actor: @user, hub: @hub, kind: "mention")
+    @project.update!(access: "invite_only")
+    @project.project_memberships.where(user: @autre).destroy_all
+    get "/api/v1/recordings/#{@message.id}/gestures", headers: auth_for(@autre), as: :json
+    assert_response :success
+    assert_not json["writable"]
+    assert_nil json["notified"]
+  end
+
+  test "un élément archivé et mis en avant offre de retirer la mise en avant, sans offrir de la poser" do
+    # L'archivage lève la mise en avant (modèle) : on pose l'état résiduel à la
+    # main (lignes d'avant la règle, importées) pour lire ce que l'API en dit.
+    @message.update_columns(status: "archived", archived_at: Time.current, spotlighted_at: Time.current, spotlighted_by_id: @user.id)
+    get "/api/v1/recordings/#{@message.id}/gestures", headers: @auth, as: :json
+    assert_response :success
+    assert json["spotlighted"]
+    assert json["unspotlightable"]
+    assert_not json["spotlightable"]
+  end
+
+  test "le journal n'a pas de ligne « commented » et « Prévenus » nomme ceux qui l'ont été" do
+    @message.record_event!(actor: @user, action: "commented")
+    Notification.create!(recipient: @autre, recording: @message, actor: @user, hub: @hub, kind: "mention")
+    assert_equal [ @autre.display_name ], @message.notified_users.map(&:display_name)
+    get "/api/v1/recordings/#{@message.id}/gestures", headers: @auth, as: :json
+    assert_not_includes json["events"].map { |e| e["action"] }, "commented"
+    assert_equal @message.notified_users.map(&:display_name), json["notified"]
+  end
+
+  test "une page de Playbook en brouillon : 403 et aucun journal pour un membre non éditeur" do
+    @hub.ensure_hq!(@user)
+    chapitre = PlaybookChapter.compose!(hub: @hub, creator: @user, title: "Notre gouvernance")
+    brouillon = PlaybookPage.compose!(chapitre, creator: @user, title: "Rôles en chantier", body: "<p>À écrire</p>")
+    get "/api/v1/recordings/#{brouillon.id}/gestures", headers: auth_for(@autre), as: :json
+    assert_response :forbidden
+    assert_equal "forbidden", json.dig("error", "code")
+    assert_nil json["events"]
+    get "/api/v1/recordings/#{brouillon.id}/gestures", headers: @auth, as: :json
+    assert_response :success
+  end
+
+  test "en prise d'identité, le lien public n'est pas offert" do
+    @user.update!(superadmin: true)
+    @project.project_memberships.create!(user: @autre)
+    sign_in_as @user
+    post switch_hub_path(@hub)
+    get "/api/v1/recordings/#{@message.id}/gestures"
+    assert json["shareable"]
+    post network_impersonations_path, params: { user_id: @autre.id, hub_id: @hub.id }
+    get "/api/v1/recordings/#{@message.id}/gestures"
+    assert_response :success
+    assert json["writable"]
+    assert_not json["shareable"]
+  end
+
+  test "un élément d'un autre hub reste introuvable" do
+    get "/api/v1/recordings/#{@message.id}/gestures", headers: auth_for(@user, hub: hubs(:catalunya)), as: :json
+    assert_response :not_found
+  end
+end

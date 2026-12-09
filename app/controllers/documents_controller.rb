@@ -49,6 +49,14 @@ class DocumentsController < ApplicationController
 
   def edit
     @document = visible_recording!("Document", params[:id])
+    # « Modifier » vit dans l'app React (titre, texte et fichiers joints). La v1
+    # garde la note vocale d'un document qui en porte une, et les projets Academy.
+    return if @document.bucket&.kind == "academy" || @document.recordable.voice_note.attached?
+    # Un corps qui porte une pièce non-fichier (filet, fichier supprimé, image distante)
+    # ne se réécrit qu'ici : l'éditeur de l'app ne saurait pas la garder.
+    return unless FilDuRecording.source_editable_avec_pieces?(@document.recordable.body)
+
+    redirect_to "/app/projets/#{@document.bucket_id}/documents/document/#{@document.id}/modifier"
   end
 
   def update
