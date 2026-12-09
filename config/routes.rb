@@ -3246,6 +3246,12 @@ end
       post "my/academy/sessions/:id/feedbacks", to: "my_academy_session_feedbacks#create"
       get "my/meetings/:id", to: "my_meetings#show", constraints: { id: /\d+/ }
       get "my/meetings/:id/meet_presence", to: "my_meetings#meet_presence", constraints: { id: /\d+/ }
+      # v2 : le menu de la fiche d'événement (v1 `schedule_entries/_menu` et `shared/_recording_management`) :
+      # les projets où l'événement peut aller, le déplacement, clore et rouvrir les commentaires.
+      get   "my/meetings/:id/move_targets",    to: "my_meetings#move_targets",    constraints: { id: /\d+/ }
+      patch "my/meetings/:id/move",            to: "my_meetings#move",            constraints: { id: /\d+/ }
+      post  "my/meetings/:id/close_comments",  to: "my_meetings#close_comments",  constraints: { id: /\d+/ }
+      post  "my/meetings/:id/reopen_comments", to: "my_meetings#reopen_comments", constraints: { id: /\d+/ }
       # v2 : ce que lit le composer d'événement (`/app/events/new`, `/app/events/:id/edit`).
       get "my/events/new", to: "my_events#new"
       get "my/events/:id/edit", to: "my_events#edit", constraints: { id: /\d+/ }

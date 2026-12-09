@@ -108,7 +108,7 @@ export function refusal(error: unknown): string {
     case "organizers_only":
       return "Seuls les organisateurs tiennent l'ordre du jour et l'état de la réunion.";
     case "read_only_project":
-      return "Tu ne fais que lire ce projet : la réunion ne se change pas d'ici.";
+      return "Tu ne fais que lire ce projet : rien ne s'y change d'ici.";
     case "meeting_state":
       return "La réunion a changé d'état entre-temps : la page vient d'être relue.";
     case "not_a_meeting":
@@ -135,6 +135,14 @@ export function refusal(error: unknown): string {
       return "Cette action n'a pas encore de tâche : la page vient d'être relue.";
     case "name_missing":
       return "Donne un nom à la nouvelle liste.";
+    case "target_project_not_found":
+      return "Ce projet ne peut pas accueillir l'événement : choisis-en un autre dans la liste.";
+    case "not_movable":
+      return "Cet élément ne se déplace pas vers un autre projet.";
+    case "spotlight_cap":
+      return "Dix éléments sont déjà mis en avant sur la page du projet : retires-en un d'abord.";
+    case "spotlight_members_only":
+      return "Seuls les membres du projet mettent un élément en avant.";
     case "meeting_running":
       return "La réunion est en cours : termine-la avant de quitter le mode réunion.";
     case "not_organizer":
