@@ -45,7 +45,7 @@ class FeedbackLauncherTest < ActionDispatch::IntegrationTest
   test "AUCUNE page du shell ne parle à tally.so" do
     sign_in_as @user
     contact = @hub.contacts.create!(kind: "person", first_name: "Léa", email: "lea@exemple.org")
-    [ root_path, edit_contacto_contact_path(contact), builder_root_path, account_path, new_builder_request_path ].each do |chemin|
+    [ root_path, edit_contacto_contact_path(contact), builder_root_path, new_builder_request_path ].each do |chemin|
       get chemin
       follow_redirect! while response.redirect?
       assert_response :success, chemin

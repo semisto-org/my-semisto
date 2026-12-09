@@ -209,7 +209,10 @@ class ShellVisualParityTest < ActionDispatch::IntegrationTest
   # Une lentille entièrement en v2 (`Interface::SPA_SHELLS`) n'a plus d'écran
   # Rails où lire sa barre : elle sort des probes, et le test « sa racine mène
   # à la v2 » la garde.
-  LENTILLES = (Interface::SHELLS - %w[projecto] - Interface::SPA_SHELLS).freeze
+  # Contacto sort aussi des probes : toutes ses pages de lecture (liste, fiche,
+  # doublons) mènent à React, et le seul écran v1 qu'il sert encore (l'édition
+  # d'une fiche) n'a pas d'en-tête de lentille.
+  LENTILLES = (Interface::SHELLS - %w[projecto contacto] - Interface::SPA_SHELLS).freeze
   # Administratif façon Stripe (2026-10-20) — Administratif a sa propre coquille :
   # sa barre latérale dit où l'on est, il n'a ni panneau ni barre permanente.
   COQUILLES_PROPRES = %w[administratio].freeze
@@ -235,11 +238,10 @@ class ShellVisualParityTest < ActionDispatch::IntegrationTest
   # v1 encore servi : la liste des Contacts est en React, la fiche reste en v1.
   # Réseau : la table des hubs et la liste des savoirs de Nova sont en React
   # (/network → /app/network/hubs) ; l'édition d'un savoir global reste un écran v1.
-  # Contacto et Academio : toutes leurs pages de lecture mènent à React ; l'écran
-  # v1 encore servi est l'édition d'une fiche (contact, type d'activité).
+  # Academio : toutes ses pages de lecture mènent à React ; l'écran v1 encore
+  # servi est l'édition d'un type d'activité.
   def ecran_v1(key)
     return edit_network_nova_skill_path(NovaSkill.create!(hub: nil, title: "Savoir de sonde", body: "<p>Un savoir.</p>")) if key == "network"
-    return edit_contacto_contact_path(@hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Sonde")) if key == "contacto"
     return edit_academio_type_path(@hub.training_types.create!(name: "Type de sonde", color: TrainingType::COLORS.first)) if key == "academio"
 
     Interface.path(key)
