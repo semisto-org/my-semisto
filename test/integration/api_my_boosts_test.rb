@@ -11,6 +11,8 @@ require "test_helper"
 # - le réglage « toutes les 3 h » se lit et se règle ;
 # - la même liste que l'écran v1 ; sans `projecto` : 403 ; sans session : 401.
 class ApiMyBoostsTest < ActionDispatch::IntegrationTest
+  include ActiveSupport::Testing::TimeHelpers
+
   ORIGIN = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
@@ -42,7 +44,34 @@ class ApiMyBoostsTest < ActionDispatch::IntegrationTest
     JSON.parse(response.body)["my_boosts"]
   end
 
+  # L'horloge est figée à midi à Bruxelles : « il y a 1 h » et « il y a 2 h » ne
+  # peuvent plus franchir minuit local (sans ça, entre 0 h et 2 h à Bruxelles,
+  # les boosts tombaient la veille et le test n'attendait plus « aujourd'hui »).
   test "une carte par élément boosté, ses boosts dedans, une journée par date, la plus récente d'abord" do
+    travel_to Time.zone.local(2026, 12, 8, 12, 0) do
+      verifier_une_carte_par_element_et_une_journee_par_date
+    end
+  end
+
+  # Le jour est celui de l'app (Europe/Brussels), pas celui de l'UTC : à 23 h 30
+  # UTC il est déjà 0 h 30 le lendemain à Bruxelles.
+  test "les journées suivent le fuseau de l'app : 23 h 30 UTC est déjà le lendemain à Bruxelles" do
+    travel_to Time.utc(2026, 12, 8, 23, 30) do
+      annonce = un_message("Annonce du verger")
+      booster(annonce, contenu: "🎉", il_y_a: 10.minutes)
+      booster(annonce, par: @troisieme, contenu: "Bravo", il_y_a: 40.minutes)
+
+      jours = lire["days"]
+      assert_equal "2026-12-09", Time.zone.today.to_s
+      assert_equal [ "2026-12-09", "2026-12-08" ], jours.map { |j| j["date"] }
+      assert_equal Time.zone.today.to_s, jours.first["date"]
+      assert_equal I18n.l(Time.zone.today, format: :long), jours.first["label"]
+      assert_equal [ "🎉" ], jours.first["cards"].sole["boosts"].map { |b| b["content"] }
+      assert_equal [ "Bravo" ], jours.last["cards"].sole["boosts"].map { |b| b["content"] }
+    end
+  end
+
+  def verifier_une_carte_par_element_et_une_journee_par_date
     annonce = un_message("Annonce du verger")
     vieille = un_message("Vieille nouvelle")
     booster(annonce, contenu: "🎉", il_y_a: 1.hour)

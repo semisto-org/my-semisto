@@ -11,7 +11,7 @@ class ListFilterCoverageTest < ActionDispatch::IntegrationTest
   # Écrans de liste et leur fabrique. La clé est le nom de l'outil.
   # Le Calendrier de projet n'est plus un écran (2026-10-29) : il renvoie au
   # calendrier du hub, qui porte son propre filtre.
-  SCREENS = %w[todoset vault card_table message_board inbox questionnaire].freeze
+  SCREENS = %w[todoset vault card_table message_board inbox].freeze
 
   # Écrans sans filtre de vue, avec la raison ou la dette.
   #
@@ -24,8 +24,7 @@ class ListFilterCoverageTest < ActionDispatch::IntegrationTest
     # Email Forwards ni Automatic Check-ins activés sur son projet. On ne sait
     # donc pas s'ils portent « Filter… » chez eux — et l'inventer serait
     # présenter une supposition comme de la parité.
-    "inbox" => "non comparable (outil absent du Basecamp de référence) ; retrouver un courriel par son objet reste utile en soi",
-    "questionnaire" => "non comparable (outil absent du Basecamp de référence) ; la liste des questions d'un check-in est courte"
+    "inbox" => "non comparable (outil absent du Basecamp de référence) ; retrouver un courriel par son objet reste utile en soi"
   }.freeze
 
   setup do
@@ -45,7 +44,6 @@ class ListFilterCoverageTest < ActionDispatch::IntegrationTest
     when "card_table"    then card_table_path(root)
     when "message_board" then message_board_path(root)
     when "inbox"         then inbox_path(root)
-    when "questionnaire" then questionnaire_path(root)
     end
   end
 

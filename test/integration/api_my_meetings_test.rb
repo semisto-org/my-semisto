@@ -668,4 +668,84 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     @entry.update_columns(meeting_mode: false)
     assert_nil lire["next_edition"], "the v1 block is for meeting mode only"
   end
+
+  # ── Les restes de la réunion v1 : horloge, mode, suppression, heures du groupe ──
+
+  test "clock: a running meeting gives its start and planned duration, its current point gives since when" do
+    Current.set(user: @orga) do
+      premier = @entry.agenda_items.create!(title: "Budget", duration_minutes: 25, position: 0)
+      @entry.agenda_items.create!(title: "Verger", duration_minutes: 30, position: 1)
+      @entry.update_columns(meeting_started_at: 42.minutes.ago, meeting_ended_at: nil)
+      @entry.move_to_agenda_item!(premier, @orga)
+    end
+    m = lire
+    assert_equal "running", m["status"]
+    assert_equal 120, m["planned_minutes"]
+    assert_in_delta 42.minutes.ago.to_f, Time.zone.parse(m["started_at"]).to_f, 5
+    courant, autre = m["agenda"]
+    assert_equal "current", courant["state"]
+    assert courant["current_since"].present?
+    assert_nil autre["current_since"]
+  end
+
+  test "clock: nothing outside a running meeting" do
+    m = lire
+    assert_nil m["started_at"]
+    assert_nil m["planned_minutes"]
+  end
+
+  test "event gestures: organizers may toggle the meeting mode, never while it runs; writers may delete" do
+    # @membre n'organise pas : pas d'entrée de mode, mais il écrit au projet.
+    e = lire["event"]
+    assert_equal false, e["can_toggle_meeting_mode"]
+    assert_equal true, e["can_delete"]
+    assert_equal false, e["in_series"]
+    assert_equal false, e["meeting_data"]
+
+    sign_in_as @orga
+    post switch_hub_path(@hub)
+    assert_equal true, lire["event"]["can_toggle_meeting_mode"]
+    @entry.agenda_items.create!(title: "Budget", position: 0)
+    assert_equal true, lire["event"]["meeting_data"]
+
+    @entry.update_columns(meeting_started_at: 5.minutes.ago, meeting_ended_at: nil)
+    assert_equal false, lire["event"]["can_toggle_meeting_mode"], "not while the meeting runs"
+  end
+
+  test "group timesheet: only the organizers of an ended meeting, prefilled like the v1 modal" do
+    @project.update!(time_tracking_enabled: true)
+    assert_nil lire["group_timesheet"], "a participant who does not organize has no such gesture"
+
+    sign_in_as @orga
+    post switch_hub_path(@hub)
+    @entry.update_columns(starts_at: 1.hour.from_now, ends_at: 2.hours.from_now)
+    assert_nil lire["group_timesheet"], "the meeting is not over yet"
+
+    @entry.update_columns(starts_at: 2.days.ago.change(hour: 9), ends_at: 2.days.ago.change(hour: 11), meeting_started_at: 2.days.ago, meeting_ended_at: 2.days.ago + 2.hours)
+    g = lire["group_timesheet"]
+    assert_equal 2.0, g["hours"]
+    assert_equal "Réunion d'équipe : novembre", g["note"]
+    assert_equal false, g["correction"]
+    assert_equal true, g["tracking_enabled"]
+    assert_equal Timesheet::NOTE_MAX, g["note_max"]
+    assert_equal [ @orga.id, @membre.id ].sort, g["people"].map { |p| p["id"] }.sort
+    assert g["people"].all? { |p| p["checked"] && !p["logged"] && p["billable"] && !p["beyond_package"] && p["kilometers"] == 0 }
+
+    Timesheet.compose_for!(project: @project, creator: @orga,
+                           sheet: Timesheet.new(user: @membre, worked_on: @entry.group_timesheet_day, hours: 1.5, billable: false,
+                                                kilometers: 12, description: "Réunion d'équipe : novembre", schedule_entry: @entry))
+    g = lire["group_timesheet"]
+    assert_equal true, g["correction"]
+    assert_equal 1.5, g["hours"]
+    ligne = g["people"].find { |p| p["id"] == @membre.id }
+    assert_equal [ true, true, 12, false ], [ ligne["logged"], ligne["checked"], ligne["kilometers"], ligne["billable"] ]
+    assert_equal false, g["people"].find { |p| p["id"] == @orga.id }["checked"], "in correction, only the logged are ticked"
+  end
+
+  test "group timesheet: nothing when the meeting is not over for an event outside meeting mode that is still to come" do
+    sign_in_as @orga
+    post switch_hub_path(@hub)
+    @entry.update_columns(starts_at: 3.days.from_now, ends_at: 3.days.from_now + 1.hour, meeting_mode: false)
+    assert_nil lire["group_timesheet"]
+  end
 end

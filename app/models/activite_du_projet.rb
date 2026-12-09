@@ -99,14 +99,11 @@ class ActiviteDuProjet
     end
   end
 
-  # Un message s'ouvre dans sa page React ; le reste dans la v1, par la porte
-  # /ouvrir (qui pose le hub de l'élément dans la session).
+  # Un élément dont l'écran React existe (`LienV2`) s'ouvre là ; le reste dans
+  # la v1, par la porte /ouvrir (qui pose le hub de l'élément dans la session).
   def self.lien(recording)
-    if recording.recordable_type == "Message"
-      { app: "/projets/#{recording.bucket_id}/messages/#{recording.id}" }
-    else
-      { v1: "/ouvrir/recording/#{recording.id}" }
-    end
+    app = LienV2.app_path(recording)
+    app ? { app: app } : { v1: "/ouvrir/recording/#{recording.id}" }
   end
 
   # `activity_summary` rend un fragment HTML (le titre en italique) : le texte

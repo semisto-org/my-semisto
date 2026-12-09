@@ -135,6 +135,12 @@ export function refusal(error: unknown): string {
       return "Cette action n'a pas encore de tâche : la page vient d'être relue.";
     case "name_missing":
       return "Donne un nom à la nouvelle liste.";
+    case "meeting_running":
+      return "La réunion est en cours : termine-la avant de quitter le mode réunion.";
+    case "not_organizer":
+      return "Seuls les organisateurs de la réunion pointent les heures du groupe.";
+    case "time_tracking_disabled":
+      return "Le suivi du temps est désactivé sur ce projet : rien ne peut être pointé ici.";
     case "meeting_link_exists":
       return "Cette réunion a déjà un lien de visio : la page vient d'être relue.";
     case "google_meet_unavailable":
