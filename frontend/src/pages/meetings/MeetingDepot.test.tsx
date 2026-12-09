@@ -298,8 +298,18 @@ describe("Le compte rendu d'un événement ordinaire", () => {
     expect(screen.queryByTestId("minutes-public-link")).toBeNull();
   });
 
-  it("is not shown on a meeting, whose minutes have their own section", async () => {
-    serve({ ...EVENEMENT, meeting_mode: true });
+  it("is read on an upcoming or running meeting, as in v1", async () => {
+    for (const status of ["upcoming", "running"] as const) {
+      serve({ ...EVENEMENT, meeting_mode: true, status });
+      renderPage();
+      const section = within(await screen.findByTestId("event-minutes"));
+      expect(section.getByText("Ce qu'on a décidé")).toBeInTheDocument();
+      cleanup();
+    }
+  });
+
+  it("is not shown twice on an ended meeting, whose minutes have their own section", async () => {
+    serve({ ...EVENEMENT, meeting_mode: true, status: "ended" });
     renderPage();
     await screen.findByTestId("meeting-facts");
     expect(screen.queryByTestId("event-minutes")).toBeNull();

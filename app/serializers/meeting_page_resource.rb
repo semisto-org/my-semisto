@@ -75,10 +75,12 @@ class MeetingPageResource
         my_note: (ma_note(entry, viewer) if tient),
         actions: entry.meeting_actions.includes(:owner, :created_by, todo_recording: %i[recordable bucket parent]).map { |a| action(a, viewer) },
         task_targets: (cibles(viewer, project.hub) if tient),
-        # Une réunion TERMINÉE (v1 `minutes/_section`) ; un événement ordinaire
-        # (mode réunion éteint) garde son compte rendu en lecture, avec son lien
-        # public pour qui écrit au projet.
-        minutes: (compte_rendu(recording, entry, ecrit: ecrit, avec_lien: !reunion) if entry.minutes? && (reunion ? entry.meeting_ended? : true)),
+        # Le compte rendu se lit dès qu'il existe, réunion à venir, en cours ou
+        # terminée, comme en v1 (`show` l.339/412 : `_details`, `skip_minutes:
+        # meeting_ended?`). Le lien public l'accompagne pour qui écrit au projet,
+        # sauf sur une réunion TERMINÉE, dont la section du compte rendu
+        # (`minutes_gestures`) le porte.
+        minutes: (compte_rendu(recording, entry, ecrit: ecrit, avec_lien: !(reunion && entry.meeting_ended?)) if entry.minutes?),
         # Les gestes du compte rendu, une fois la réunion terminée (v1
         # `minutes/_section`) : l'écrire ou le retoucher (quiconque écrit au
         # projet), le demander à Nova (`minutes_requestable_by?`), re-prévenir les

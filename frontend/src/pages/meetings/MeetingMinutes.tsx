@@ -33,12 +33,13 @@ function minutesRefusal(error: unknown, geste: "ask" | "share" | "write" = "ask"
   return refusal(error);
 }
 
-// Le compte rendu d'un ÉVÉNEMENT ordinaire (mode réunion éteint), en lecture
-// (v1 `_details`) : son texte, sa signature, et le lien public pour qui écrit au
-// projet. On le garde lisible même sans le mode réunion.
+// Le compte rendu d'un événement ou d'une réunion pas encore terminée (à venir
+// ou en cours), en lecture (v1 `_details`) : son texte, sa signature, et le lien
+// public pour qui écrit au projet.
 export function EventMinutes({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
   const c = m.minutes;
-  if (m.meeting_mode || !c) return null;
+  // Une réunion terminée a sa propre section (MeetingMinutes) : pas de double rendu.
+  if (!c || (m.meeting_mode && m.status === "ended")) return null;
   const signature = c.nova_stamp ?? c.edit_stamp;
   return (
     <section aria-labelledby="event-minutes" className="flex flex-col gap-3" data-testid="event-minutes">

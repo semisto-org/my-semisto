@@ -96,8 +96,9 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     m = lire
     assert_equal "running", m["status"]
     assert_equal "https://meet.exemple.org/abc", m["video_url"]
-    # v1 shows the minutes once the meeting has ended, not while it runs.
-    assert_nil m["minutes"]
+    # v1 shows the minutes of a running meeting too (`_details`, `skip_minutes:
+    # meeting_ended?`); only the ended meeting moves them to its own section.
+    assert_includes m.dig("minutes", "html"), "Brouillon"
 
     Current.set(user: @orga) { @entry.update_columns(meeting_mode: false, meeting_started_at: nil) }
     m = lire
@@ -986,7 +987,7 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
 
   # ── Le compte rendu d'un événement ordinaire reste lisible ───────────────────
 
-  test "an ordinary event keeps its minutes in reading, with the public link for writers; a running meeting does not show them" do
+  test "the minutes are read on an ordinary event, an upcoming meeting and a running meeting, with the public link for writers; the ended meeting carries the link in its gestures" do
     Current.set(user: @orga) { @entry.update!(minutes: "<div>Ce qu'on a décidé</div>", meeting_mode: false) }
     m = lire
     assert_includes m.dig("minutes", "html"), "décidé"
@@ -997,7 +998,25 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     chemin = lire.dig("minutes", "public_link", "link", "path")
     assert_match(%r{\A/}, chemin)
 
-    Current.set(user: @orga) { @entry.update_columns(meeting_mode: true, meeting_started_at: 1.hour.ago, meeting_ended_at: nil) }
-    assert_nil lire["minutes"], "a running meeting shows its minutes once it has ended"
+    # À venir, en mode réunion (le défaut) : le compte rendu écrit d'avance se lit.
+    Current.set(user: @orga) { @entry.update_columns(meeting_mode: true, starts_at: 2.days.from_now, ends_at: 2.days.from_now + 1.hour, meeting_started_at: nil, meeting_ended_at: nil) }
+    m = lire
+    assert_equal "upcoming", m["status"]
+    assert_includes m.dig("minutes", "html"), "décidé"
+    assert_equal chemin, m.dig("minutes", "public_link", "link", "path")
+
+    # En cours : idem.
+    Current.set(user: @orga) { @entry.update_columns(starts_at: 1.hour.ago, ends_at: 1.hour.from_now, meeting_started_at: 30.minutes.ago) }
+    m = lire
+    assert_equal "running", m["status"]
+    assert_includes m.dig("minutes", "html"), "décidé"
+    assert_equal chemin, m.dig("minutes", "public_link", "link", "path")
+
+    # Terminée : la section du compte rendu porte le lien, pas `minutes`.
+    Current.set(user: @orga) { @entry.update_columns(meeting_ended_at: 1.minute.ago) }
+    m = lire
+    assert_includes m.dig("minutes", "html"), "décidé"
+    assert_nil m.dig("minutes", "public_link")
+    assert_equal chemin, m.dig("minutes_gestures", "public_link", "link", "path")
   end
 end
