@@ -23,7 +23,9 @@ module RepriseDeBrouillon
     raise ActiveRecord::RecordNotFound unless id.is_a?(String) || id.is_a?(Integer)
 
     draft = Current.user.drafts.where(hub: hub, kind: kind).find_by(id: id)
-    raise ActiveRecord::RecordNotFound unless draft && draft.destination&.id == destination.id
+    # Un brouillon sans destination (né dans « Nouveau brouillon », ou d'avant
+    # #787) s'adopte ici : le composeur lui donne la sienne à l'enregistrement.
+    raise ActiveRecord::RecordNotFound unless draft && (draft.homeless? || draft.destination.id == destination.id)
     # Un corps que l'éditeur React ne relit pas se reprend en v1 (`MesBrouillons`
     # y envoie) : l'enregistrer d'ici écrirait le corps dépouillé.
     raise ActiveRecord::RecordNotFound unless EditeurRiche.relisible?(draft.body)
@@ -33,10 +35,15 @@ module RepriseDeBrouillon
 
   # `time_zone` : le fuseau du hub, dans lequel l'écran lit et saisit la date
   # de programmation (`Draft.publish_time_in`).
-  def brouillon_json(draft) = Api::V1::Contenu::DraftsController.draft_json(draft).merge(time_zone: draft.hub.timezone)
+  # Le corps sort avec ses fichiers joints (`<action-text-attachment sgid>`), que
+  # l'éditeur garde, en joint et en retire.
+  def brouillon_json(draft)
+    Api::V1::Contenu::DraftsController.draft_json(draft)
+      .merge(body: CorpsRicheAvecPieces.source_html(draft.body), time_zone: draft.hub.timezone)
+  end
 
   # Rend la réponse du geste ; `publie` dit comment nommer ce qui est né.
-  def reprendre_brouillon(draft, hub, publie:)
+  def reprendre_brouillon(draft, hub, publie:, destination: nil)
     action = params[:commit_action].presence || "publish"
     return render_error("invalid", :unprocessable_content, field: "commit_action") unless %w[publish draft schedule].include?(action)
 
@@ -61,7 +68,9 @@ module RepriseDeBrouillon
     end
 
     draft.title = params[:title]
-    draft.body = params[:body].to_s
+    # Fichiers gardés, neufs (envoi direct à moi dans ce hub) ou retirés.
+    draft.body = CorpsRicheAvecPieces.resoudre(params[:body].to_s, user: Current.user, hub: hub, existants: CorpsRicheAvecPieces.sgids_de(draft.body))
+    adopter_la_destination(draft, destination)
     categorie = params.key?(:category_id) ? params[:category_id] : draft.message_category_id
     categorie = nil unless categorie.nil? || categorie.is_a?(String) || categorie.is_a?(Integer)
     draft.apply_composer_choices(category_id: categorie, notify: params[:notify], notify_user_ids: params[:notify_user_ids])
@@ -72,5 +81,12 @@ module RepriseDeBrouillon
     return render_error("destination_gone", :unprocessable_content) if recording.nil?
 
     render json: { publie => { id: recording.id } }, status: :created
+  end
+
+  # Un brouillon sans destination prend celle du composeur qui le reprend.
+  def adopter_la_destination(draft, destination)
+    return if destination.nil? || !draft.homeless?
+
+    draft.document? ? draft.vault_recording = destination : draft.message_board_recording = destination
   end
 end

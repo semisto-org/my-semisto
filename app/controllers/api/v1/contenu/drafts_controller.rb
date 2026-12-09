@@ -10,7 +10,7 @@ module Api
       # Un brouillon est PERSONNEL : tout se résout dans `Current.user.drafts`
       # du hub du jeton — celui d'un autre est un 404.
       class DraftsController < BaseController
-        before_action :set_draft, only: %i[update destroy publish unschedule share]
+        before_action :set_draft, only: %i[show update destroy publish unschedule share]
 
         # La forme rendue partout où un brouillon sort de l'API (aussi par les
         # composeurs de messages et de documents quand on y PROGRAMME).
@@ -30,6 +30,14 @@ module Api
         def index
           drafts = Current.user.drafts.where(hub: current_hub).order(updated_at: :desc).with_rich_text_body
           render json: { drafts: drafts.map { |d| self.class.draft_json(d) } }
+        end
+
+        # GET /drafts/{id} : un de MES brouillons, son corps avec ses fichiers joints
+        # (`<action-text-attachment sgid>`) que l'éditeur de l'app garde ou retire.
+        def show
+          render json: { draft: self.class.draft_json(@draft).merge(body: CorpsRicheAvecPieces.source_html(@draft.body),
+                                                                    destination: destination_json(@draft),
+                                                                    time_zone: @draft.hub.timezone) }
         end
 
         # GET /drafts/shared/{token} : le brouillon donné à relire, en LECTURE SEULE
@@ -56,7 +64,7 @@ module Api
         # `POST /vaults/{id}/documents` avec `commit_action=draft`.
         def create
           board = (recording_of!("MessageBoard", params[:message_board_id]) if params[:message_board_id].present?)
-          draft = Current.user.drafts.new(hub: current_hub, title: params[:title], body: params[:body].to_s,
+          draft = Current.user.drafts.new(hub: current_hub, title: params[:title], body: corps_resolu(params[:body].to_s),
                                           message_board_recording: board,
                                           publish_at: Draft.publish_time_in(current_hub, params[:publish_at]))
           apply_choices(draft)
@@ -68,7 +76,7 @@ module Api
         # `publish_at` (vide = défaire la programmation), par clé présente.
         def update
           @draft.title = params[:title] if params.key?(:title)
-          @draft.body = params[:body].to_s if params.key?(:body)
+          @draft.body = corps_resolu(params[:body].to_s, @draft) if params.key?(:body)
           @draft.publish_at = Draft.publish_time_in(current_hub, params[:publish_at]) if params.key?(:publish_at)
           apply_choices(@draft) if params.key?(:message_category_id) || params.key?(:notify)
           @draft.save!
@@ -109,7 +117,22 @@ module Api
                          url: request.base_url + @draft.share_path }
         end
 
+        rescue_from ApiDirectUpload::Refused do |e|
+          render_error(e.code, :unprocessable_content, field: "body")
+        end
+
         private
+
+        # Les fichiers du texte : gardés (ceux du brouillon), neufs (envoyés par moi
+        # dans ce hub) ou retirés ; un sgid étranger part sans bruit.
+        def corps_resolu(html, draft = nil)
+          CorpsRicheAvecPieces.resoudre(html, user: Current.user, hub: current_hub, existants: CorpsRicheAvecPieces.sgids_de(draft&.body))
+        end
+
+        def destination_json(draft)
+          cible = draft.destination
+          cible && { id: cible.id, title: cible.title, project_id: cible.bucket_id, project: cible.bucket.name }
+        end
 
         def set_draft
           @draft = Current.user.drafts.where(hub: current_hub).find(params[:id])

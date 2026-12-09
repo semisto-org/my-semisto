@@ -77,6 +77,7 @@ const BASE: Tableau = {
     colonne(64, "done", "Terminé", { cartes: [carte(6, "Nettoyer les outils", { completed_at: "2026-12-02T10:00:00Z" })] }),
   ],
   archivees: 1,
+  colonnes_archivees: [{ id: 90, name: "Ancienne idée", color: null, archived_at: "2026-11-01T10:00:00Z", cartes: 2 }],
   couleurs: ["gray", "red", "green"],
   personnes: [{ id: 5, name: "Julie Exemple" }],
 };
@@ -140,7 +141,7 @@ describe("Tableau de cartes", () => {
     expect(within(attente).getByRole("link", { name: "Attendre la pluie" })).toBeInTheDocument();
     expect(screen.getByTestId("rail-not_now")).toHaveAttribute("href", "/projets/7/colonnes/63");
     expect(screen.getByTestId("rail-done")).toHaveAttribute("href", "/projets/7/colonnes/64");
-    expect(screen.getByText(/Colonnes archivées \(1\)/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Colonnes archivées (1)" })).toHaveAttribute("aria-expanded", "false");
   });
 
   it("le filtre ignore les accents, masque les colonnes vides et se vide", async () => {
@@ -380,6 +381,38 @@ describe("Tableau de cartes", () => {
     await userEvent.click(screen.getByRole("button", { name: "Replier la colonne Semis" }));
     await waitFor(() => expect(ecritures()).toHaveLength(1));
     expect(ecritures()[0]).toMatchObject({ url: expect.stringContaining("/my/projects/7/card_columns/62/collapse"), method: "POST", hub: "2" });
+  });
+
+  it("colonnes archivées : on les voit, on les rouvre avec leurs cartes, le focus suit", async () => {
+    const { ecritures } = stub({
+      apresEcriture: (t) => {
+        t.colonnes.push(colonne(90, "normal", "Ancienne idée"));
+        t.colonnes_archivees = [];
+        t.archivees = 0;
+      },
+    });
+    renderPage();
+    await attendreFocus("heading", { level: 1 });
+    await userEvent.click(screen.getByRole("button", { name: "Colonnes archivées (1)" }));
+    const liste = screen.getByRole("list", { name: "Colonnes archivées" });
+    expect(within(liste).getByText("Ancienne idée")).toBeInTheDocument();
+    expect(within(liste).getByText("2 cartes")).toBeInTheDocument();
+    await userEvent.click(within(liste).getByRole("button", { name: "Rouvrir la colonne « Ancienne idée »" }));
+    await waitFor(() => expect(ecritures()).toHaveLength(1));
+    expect(ecritures()[0]).toMatchObject({ url: expect.stringContaining("/recordings/90/restore"), method: "POST", hub: "2" });
+    await waitFor(() => expect(screen.queryByTestId("colonnes-archivees")).not.toBeInTheDocument());
+    expect(screen.getByRole("heading", { level: 2, name: "Ancienne idée" })).toBeInTheDocument();
+  });
+
+  it("colonnes archivées en lecture seule : visibles, sans bouton pour les rouvrir", async () => {
+    const lecture = structuredClone(BASE);
+    lecture.projet.writable = false;
+    stub({ tableau: lecture });
+    renderPage();
+    await attendreFocus("heading", { level: 1 });
+    await userEvent.click(screen.getByRole("button", { name: "Colonnes archivées (1)" }));
+    expect(screen.getByText("Ancienne idée")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Rouvrir/ })).not.toBeInTheDocument();
   });
 
   it("lecture seule : aucune écriture proposée, les cartes restent des liens", async () => {

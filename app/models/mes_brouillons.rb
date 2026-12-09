@@ -27,15 +27,36 @@ class MesBrouillons
     { hubs: hubs.map { |h| { id: h.id, name: h.name } }, brouillons: drafts.map { |d| ligne(d) } }
   end
 
+  # L'adresse React qui rouvre ce brouillon (sans `/app`), ou nil s'il reste en
+  # v1 : écran v1 `drafts#edit` et `/ouvrir/brouillon/:id` y redirigent.
+  def self.adresse_v2(user, draft)
+    new(user).send(:adresse_v2, draft)
+  end
+
   private
+
+  # Un corps que l'éditeur React ne sait pas relire (pièce qui n'est pas un
+  # fichier, filet, surlignage, h5…) reste dans l'éditeur v1 : l'éditeur le
+  # dépouillerait. Les fichiers joints, eux, traversent l'éditeur.
+  def adresse_v2(draft)
+    return nil unless EditeurRiche.relisible?(draft.body)
+
+    cible = draft.destination
+    # Sans destination (« Nouveau brouillon », ou d'avant #787) : la page libre,
+    # qui l'écrit et le range dans un projet.
+    return "/brouillons/#{draft.id}" if cible.nil?
+
+    projet = cible.bucket
+    return nil unless projet.is_a?(Project) && cible.status == "active" && AccueilDuProjet.trouver(user, projet.id).present?
+
+    url_v2(draft, projet, cible)
+  end
 
   def ligne(draft)
     cible = draft.destination
     projet = cible&.bucket
-    # Un corps que l'éditeur React ne sait pas relire (pièce jointe, filet,
-    # tableau…) reste dans l'éditeur v1 : le composeur v2 le dépouillerait.
-    v2 = cible && projet.is_a?(Project) && cible.status == "active" && EditeurRiche.relisible?(draft.body) &&
-         AccueilDuProjet.trouver(user, projet.id).present?
+    adresse = adresse_v2(draft)
+    v2 = adresse.present?
     {
       id: draft.id, kind: draft.kind, title: draft.title.presence, hub_id: draft.hub_id,
       extrait: draft.body.to_plain_text.to_s.squish.truncate(EXTRAIT_MAX).presence,
@@ -43,7 +64,7 @@ class MesBrouillons
       shared: draft.shared?, share_url: draft.share_path,
       destination: cible && { project_id: projet&.id, project: projet&.name, place: cible.title },
       v2: v2 ? true : false,
-      url: v2 ? url_v2(draft, projet, cible) : "/ouvrir/brouillon/#{draft.id}"
+      url: v2 ? adresse : "/ouvrir/brouillon/#{draft.id}"
     }
   end
 

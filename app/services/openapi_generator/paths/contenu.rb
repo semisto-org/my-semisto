@@ -142,6 +142,7 @@ class OpenapiGenerator
                         path("token"))
           },
           "/drafts/{id}" => {
+            "get" => op("Read one of my drafts, body with its attached files (`<action-text-attachment sgid>`), destination {id, title, project_id, project} or null", path("id")),
             "patch" => op("Edit one of my drafts (present keys only; empty publish_at unschedules)",
                           path("id"), query("title"), query("body"), query("message_category_id", "integer"),
                           query("publish_at"), *notify_params),
@@ -376,8 +377,10 @@ class OpenapiGenerator
           },
           "/my/notes" => {
             "get" => op("Read my personal notes for this hub (first tab as `note`, every tab in `tabs`)"),
-            "put" => op("Replace the body of one of my notes (first tab when `id` is omitted). A note whose body holds markup " \
-                        "the app editor would strip (`editable_here: false`) is refused to the screen session (422 not_editable_here)",
+            "put" => op("Replace the body of one of my notes (first tab when `id` is omitted). The body keeps its attached files " \
+                        "(`<action-text-attachment sgid>` kept, `signed-id` of a direct upload of mine attached, any other removed; 422 invalid_signed_id / " \
+                        "upload_incomplete). Tables, highlights and checklists round-trip. A note whose body holds markup the app editor would " \
+                        "strip (`editable_here: false`, e.g. alignment, code language) is refused to the screen session (422 not_editable_here)",
                         query("body", "string", nil, required: true),
                         query("id", "integer", nil))
           },

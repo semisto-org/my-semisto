@@ -14,6 +14,9 @@
 module CorpsRicheAvecPieces
   TAG = ActionText::Attachment.tag_name
   GARDES = %w[sgid caption presentation].freeze
+  # Le style d'un surlignage : couleur du texte et du fond, valeurs sans piège
+  # (`var(--…)` du thème de l'éditeur v1 compris, que l'assainisseur effacerait).
+  STYLE_SUR = /\A\s*(?:(?:background-color|color)\s*:\s*[#\w\s(),.%-]{1,60}\s*;?\s*)+\z/i
 
   # Les sgid des pièces que ce rich text porte déjà.
   def self.sgids_de(rich_text)
@@ -46,4 +49,51 @@ module CorpsRicheAvecPieces
     end
     fragment.to_html
   end
+
+  # Le HTML source assaini, pièces jointes comprises (`<action-text-attachment>`),
+  # chacune décrite pour l'éditeur (nom, taille, type, et l'adresse d'une image) :
+  # ActionText ne stocke que le sgid, le reste vient du fichier. `avance` : le
+  # texte d'une note garde aussi ses tableaux, son surlignage et ses cases à cocher.
+  def self.source_html(rich_text, avance: false)
+    sanitizer = Rails::HTML5::SafeListSanitizer
+    tags = sanitizer.allowed_tags.to_a + [ TAG ]
+    attributs = sanitizer.allowed_attributes.to_a + %w[sgid caption presentation]
+    source = rich_text&.body&.to_html.to_s
+    styles = []
+    if avance
+      tags += %w[table thead tbody tfoot tr th td mark]
+      attributs += %w[role aria-checked tabindex __lexicallisttype colspan rowspan]
+      # Le style d'un surlignage passe hors de l'assainisseur (il effacerait
+      # `var(--…)`) : relevé ici, remis sur chaque `mark` après, s'il est sûr.
+      styles = Nokogiri::HTML5.fragment(source).css("mark").map { |m| m["style"].to_s.strip.presence }
+    end
+    html = ActionController::Base.helpers.sanitize(source, tags: tags, attributes: attributs)
+    html = remettre_les_styles(html, styles) if avance && styles.any?
+    return html unless html.include?(TAG)
+
+    fragment = Nokogiri::HTML5.fragment(html)
+    fragment.css(TAG).each do |noeud|
+      blob = GlobalID::Locator.locate_signed(noeud["sgid"].to_s, for: ActionText::Attachable::LOCATOR_NAME)
+      next noeud.remove unless blob.is_a?(ActiveStorage::Blob)
+
+      noeud.attribute_nodes.each { noeud.remove_attribute(_1.name) unless GARDES.include?(_1.name) }
+      noeud["filename"] = blob.filename.to_s
+      noeud["filesize"] = blob.byte_size.to_s
+      noeud["content-type"] = blob.content_type.to_s
+      noeud["url"] = Rails.application.routes.url_helpers.rails_blob_path(blob, only_path: true) if blob.image?
+    end
+    fragment.to_html
+  end
+
+  def self.remettre_les_styles(html, styles)
+    fragment = Nokogiri::HTML5.fragment(html)
+    marques = fragment.css("mark")
+    return html unless marques.size == styles.size
+
+    marques.zip(styles).each do |marque, style|
+      style&.match?(STYLE_SUR) ? marque["style"] = style : marque.remove_attribute("style")
+    end
+    fragment.to_html
+  end
+  private_class_method :remettre_les_styles
 end

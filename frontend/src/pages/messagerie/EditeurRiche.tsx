@@ -14,6 +14,14 @@ import { depouiller, habillerTout, nomDeLaPiece, nouvellePiece, SELECTEUR_PIECE 
 const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
 const outil = `inline-flex h-11 min-w-11 items-center justify-center rounded-md px-2 text-[15px] text-loam-800 hover:bg-loam-900/5 aria-pressed:bg-brand-100 ${focus}`;
 const MAX_PROPOSITIONS = 8;
+// La case d'une tâche vit dans les 28 premiers pixels de sa ligne (comme en v1).
+const LARGEUR_CASE = 28;
+const SURLIGNAGE = "mark, span[style*='background-color']";
+// Les cases à cocher, les tableaux et le surlignage d'une note.
+const NOTE =
+  "[&_li[role=checkbox]]:relative [&_li[role=checkbox]]:list-none [&_li[role=checkbox]]:pl-7 [&_li[role=checkbox]]:before:absolute [&_li[role=checkbox]]:before:left-1 [&_li[role=checkbox]]:before:cursor-pointer [&_li[role=checkbox]]:before:content-['☐'] [&_li[role=checkbox][aria-checked=true]]:text-loam-600 [&_li[role=checkbox][aria-checked=true]]:before:content-['☑'] " +
+  "[&_table]:my-2 [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-loam-300 [&_td]:p-1.5 [&_th]:border [&_th]:border-loam-300 [&_th]:bg-loam-50 [&_th]:p-1.5 [&_th]:text-left [&_mark]:rounded-sm [&_mark]:px-0.5";
+const SURLIGNE = "rgba(229, 223, 6, 0.3)";
 // « @ » en début de mot, puis ce qu'on a tapé du nom (sans espace).
 const ARROBASE = /(?:^|[\s(])@([\p{L}\p{N}._'-]{0,30})$/u;
 
@@ -61,6 +69,9 @@ type Props = {
   // Bold and italic only (the member bio, as the v1 reduced editor): no
   // headings, link or blocks in the bar, and Ctrl/Cmd + K does nothing.
   minimal?: boolean;
+  // Le texte d'une note : en plus, des cases à cocher, du surlignage et des
+  // tableaux (barre d'outils, et ce que l'éditeur relit et renvoie).
+  avance?: boolean;
 };
 
 type Commande = { cle: string; libelle: string; cmd: string; valeur?: string; etat?: string; icone: string };
@@ -98,7 +109,7 @@ const normaliserLien = (url: string) => {
 };
 
 export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRiche(
-  { id, label, placeholder, initial, describedBy, invalid, labelledBy, onChange, onEntree, onEchap, onFlecheHaut, mentionnables, chargerMentionnables, sansBarre, onFichiers, televerser, hauteur, minimal = false },
+  { id, label, placeholder, initial, describedBy, invalid, labelledBy, onChange, onEntree, onEchap, onFlecheHaut, mentionnables, chargerMentionnables, sansBarre, onFichiers, televerser, hauteur, minimal = false, avance = false },
   ref,
 ) {
   const zone = useRef<HTMLDivElement>(null);
@@ -115,6 +126,8 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
   const [titres, setTitres] = useState(false);
   const [lien, setLien] = useState<{ url: string; erreur: boolean } | null>(null);
   const [etats, setEtats] = useState<Record<string, boolean>>({});
+  // Là où est le curseur d'une note : dans un tableau, sur une case, sur du surlignage.
+  const [lieu, setLieu] = useState({ tableau: false, tache: false, surligne: false });
   const [requete, setRequete] = useState<string | null>(null);
   // Minuterie du blur : annulée au démontage, sinon elle touche un composant parti.
   const fermetureListe = useRef<number | undefined>(undefined);
@@ -124,15 +137,23 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
 
   useLayoutEffect(() => {
     if (zone.current) {
-      zone.current.innerHTML = assainir(initial);
+      zone.current.innerHTML = assainir(initial, avance);
       habillerTout(zone.current);
     }
     // Des paragraphes `<p>` comme Lexxy, pas les `<div>` par défaut de Chrome.
     commander("defaultParagraphSeparator", "p");
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Le HTML qui part : sans la parure des pièces ; pour une note, repassé par
+  // l'assainisseur (un surlignage posé par le navigateur devient un `mark`).
+  const lireHtml = () => {
+    if (!zone.current) return "";
+    const brut = depouiller(zone.current);
+    return avance ? assainir(brut, true) : brut;
+  };
+
   const signaler = () => {
-    const html = zone.current ? depouiller(zone.current) : "";
+    const html = lireHtml();
     setVide(corpsVide(html));
     onChange?.(html);
   };
@@ -198,7 +219,7 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
       setVide(true);
       setRequete(null);
     },
-    html: () => (zone.current ? depouiller(zone.current) : ""),
+    html: lireHtml,
     enCours: () => nEnvois.current > 0,
     inserer: (texte: string) => {
       const z = zone.current;
@@ -227,6 +248,10 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
       const sel = document.getSelection();
       if (!sel || sel.rangeCount === 0 || !zone.current?.contains(sel.anchorNode)) return;
       selection.current = sel.getRangeAt(0).cloneRange();
+      if (avance) {
+        const ou = (s: string) => Boolean(autour(selection.current, s));
+        setLieu({ tableau: ou("td, th"), tache: ou("li[role=checkbox]"), surligne: ou(SURLIGNAGE) });
+      }
       if (typeof document.queryCommandState === "function") {
         const e: Record<string, boolean> = {};
         for (const c of [...STYLES, ...BLOCS]) if (c.etat) e[c.cle] = safeState(c.etat);
@@ -236,6 +261,116 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
     document.addEventListener("selectionchange", garder);
     return () => document.removeEventListener("selectionchange", garder);
   }, []);
+
+  // L'élément de la zone qui entoure le curseur (ou la sélection).
+  const autour = (r: Range | null, selecteur: string): HTMLElement | null => {
+    const n = r?.startContainer;
+    const el = n && (n.nodeType === Node.ELEMENT_NODE ? (n as HTMLElement) : n.parentElement);
+    const trouve = el ? el.closest<HTMLElement>(selecteur) : null;
+    return trouve && zone.current?.contains(trouve) ? trouve : null;
+  };
+
+  // ── Les outils d'une note : cases à cocher, surlignage, tableaux ────────
+  const basculerCase = (li: HTMLElement) => {
+    li.setAttribute("aria-checked", li.getAttribute("aria-checked") === "true" ? "false" : "true");
+    setDit(li.getAttribute("aria-checked") === "true" ? "Tâche cochée." : "Tâche décochée.");
+    signaler();
+  };
+
+  const listeDeTaches = () => {
+    restaurer();
+    let li = autour(selection.current, "li");
+    if (!li) {
+      commander("insertUnorderedList");
+      const sel = document.getSelection();
+      const n = sel && sel.rangeCount > 0 ? sel.getRangeAt(0).startContainer : null;
+      const el = n && (n.nodeType === Node.ELEMENT_NODE ? (n as HTMLElement) : n.parentElement);
+      li = el && zone.current?.contains(el) ? el.closest("li") : null;
+    }
+    const liste = li?.parentElement;
+    if (!li || !liste) return;
+    const active = li.getAttribute("role") === "checkbox";
+    if (active) liste.removeAttribute("__lexicallisttype");
+    else liste.setAttribute("__lexicallisttype", "check");
+    liste.querySelectorAll(":scope > li").forEach((x) => {
+      if (active) {
+        x.removeAttribute("role");
+        x.removeAttribute("aria-checked");
+        x.removeAttribute("tabindex");
+      } else {
+        x.setAttribute("role", "checkbox");
+        x.setAttribute("tabindex", "-1");
+        x.setAttribute("aria-checked", x.getAttribute("aria-checked") === "true" ? "true" : "false");
+      }
+    });
+    signaler();
+  };
+
+  const cocher = () => {
+    const li = autour(selection.current, "li[role=checkbox]");
+    if (li) basculerCase(li);
+  };
+
+  const surligner = () => {
+    restaurer();
+    const deja = autour(selection.current, SURLIGNAGE);
+    if (deja) {
+      deja.replaceWith(...deja.childNodes);
+    } else {
+      commander("styleWithCSS", "true");
+      commander("hiliteColor", SURLIGNE);
+    }
+    signaler();
+  };
+
+  const celluleVide = (nom: string) => {
+    const c = document.createElement(nom);
+    c.appendChild(document.createElement("br"));
+    return c;
+  };
+
+  const insererTableau = () => {
+    restaurer();
+    const ligne = (nom: string) => `<tr>${`<${nom}><br></${nom}>`.repeat(3)}</tr>`;
+    commander("insertHTML", `<table><tbody>${ligne("th")}${ligne("td")}</tbody></table><p><br></p>`);
+    signaler();
+  };
+
+  const ligneEnPlus = () => {
+    const cellule = autour(selection.current, "td, th");
+    const ligne = cellule?.closest("tr");
+    if (!ligne) return;
+    const neuve = document.createElement("tr");
+    [...ligne.children].forEach(() => neuve.appendChild(celluleVide("td")));
+    ligne.after(neuve);
+    (neuve.firstElementChild as HTMLElement | null)?.focus?.();
+    setDit("Ligne ajoutée au tableau.");
+    signaler();
+  };
+
+  const colonneEnPlus = () => {
+    const cellule = autour(selection.current, "td, th");
+    const tableau = cellule?.closest("table");
+    if (!cellule || !tableau) return;
+    const rang = [...(cellule.parentElement?.children ?? [])].indexOf(cellule);
+    tableau.querySelectorAll("tr").forEach((tr) => {
+      const voisine = tr.children[rang];
+      const neuve = celluleVide(voisine?.tagName.toLowerCase() === "th" ? "th" : "td");
+      if (voisine) voisine.after(neuve);
+      else tr.appendChild(neuve);
+    });
+    setDit("Colonne ajoutée au tableau.");
+    signaler();
+  };
+
+  const retirerTableau = () => {
+    const tableau = autour(selection.current, "table");
+    if (!tableau) return;
+    tableau.remove();
+    zone.current?.focus();
+    setDit("Tableau retiré.");
+    signaler();
+  };
 
   const restaurer = () => {
     zone.current?.focus();
@@ -368,6 +503,26 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
       ouvrirLien();
       return;
     }
+    // Tab passe d'une cellule à la suivante ; dans la dernière, il ajoute une ligne.
+    if (avance && e.key === "Tab" && !e.shiftKey && !e.altKey && !e.metaKey && !e.ctrlKey) {
+      const sel = document.getSelection();
+      const cellule = sel && sel.rangeCount > 0 ? autour(sel.getRangeAt(0), "td, th") : null;
+      if (cellule) {
+        e.preventDefault();
+        const toutes = [...(cellule.closest("table")?.querySelectorAll("td, th") ?? [])];
+        const suivante = toutes[toutes.indexOf(cellule) + 1] as HTMLElement | undefined;
+        if (!suivante) {
+          selection.current = sel!.getRangeAt(0).cloneRange();
+          return ligneEnPlus();
+        }
+        const r = document.createRange();
+        r.selectNodeContents(suivante);
+        r.collapse(true);
+        sel!.removeAllRanges();
+        sel!.addRange(r);
+        return;
+      }
+    }
     if (e.key === "Escape" && onEchap?.()) {
       e.preventDefault();
       return;
@@ -408,7 +563,7 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
     const html = e.clipboardData.getData("text/html");
     const texte = e.clipboardData.getData("text/plain");
     e.preventDefault();
-    if (html) commander("insertHTML", assainir(html));
+    if (html) commander("insertHTML", assainir(html, avance));
     else commander("insertText", texte);
     signaler();
   };
@@ -471,6 +626,23 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
       className={`${outil} ${c.cle === "gras" ? "font-bold" : c.cle === "italique" ? "italic" : c.cle === "barre" ? "line-through" : c.cle === "souligne" ? "underline" : ""}`}
     >
       <span aria-hidden="true">{c.icone}</span>
+    </button>
+  );
+
+  const outilNote = (cle: string, libelle: string, icone: string, action: () => void, presse?: boolean) => (
+    <button
+      key={cle}
+      type="button"
+      data-outil
+      tabIndex={-1}
+      aria-label={libelle}
+      title={libelle}
+      aria-pressed={presse}
+      onMouseDown={garderSelection}
+      onClick={action}
+      className={outil}
+    >
+      <span aria-hidden="true">{icone}</span>
     </button>
   );
 
@@ -605,6 +777,21 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
             )}
           </span>
           {BLOCS.map((c) => bouton(c))}
+          {avance && (
+            <>
+              {outilNote("taches", "Liste de tâches", "☑", listeDeTaches)}
+              {lieu.tache && outilNote("cocher", "Cocher ou décocher la tâche", "✓", cocher)}
+              {outilNote("surligner", "Surligner", "▰", surligner, lieu.surligne)}
+              {outilNote("tableau", "Insérer un tableau", "▦", insererTableau)}
+              {lieu.tableau && (
+                <>
+                  {outilNote("ligne", "Ajouter une ligne au tableau", "↧", ligneEnPlus)}
+                  {outilNote("colonne", "Ajouter une colonne au tableau", "↦", colonneEnPlus)}
+                  {outilNote("retirer-tableau", "Retirer le tableau", "⌫", retirerTableau)}
+                </>
+              )}
+            </>
+          )}
           </>)}
         </div>
       )}
@@ -683,6 +870,13 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
             onClick={(e) => {
               const retirer = (e.target as HTMLElement).closest<HTMLElement>("[data-retirer]");
               if (retirer) return retirerPiece(retirer);
+              // La case d'une tâche vit dans le retrait gauche de sa ligne : un clic
+              // là coche, un clic sur le texte pose le curseur.
+              const tache = avance ? (e.target as HTMLElement).closest<HTMLElement>("li[role=checkbox]") : null;
+              if (tache && e.target === tache && e.clientX - tache.getBoundingClientRect().left < LARGEUR_CASE) {
+                e.preventDefault();
+                return basculerCase(tache);
+              }
               analyser();
             }}
             onDrop={(e) => {
@@ -696,7 +890,7 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
               fermetureListe.current = window.setTimeout(() => setRequete(null), 150);
             }}
             onPaste={coller}
-            className={`block ${hauteur ?? "max-h-48 min-h-11"} w-full overflow-y-auto rounded-lg border border-loam-900/15 bg-white px-3 py-2 text-[15px] text-loam-900 [overflow-wrap:anywhere] [&_blockquote]:border-l-4 [&_blockquote]:border-loam-200 [&_blockquote]:pl-3 [&_h2]:text-lg [&_h2]:font-bold [&_h3]:font-bold [&_h4]:font-bold [&_a]:text-brand-700 [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_pre]:whitespace-pre-wrap [&_pre]:rounded [&_pre]:bg-loam-50 [&_pre]:p-2 [&_ul]:list-disc [&_ul]:pl-6 ${focus}`}
+            className={`block ${hauteur ?? "max-h-48 min-h-11"} w-full overflow-y-auto rounded-lg border border-loam-900/15 bg-white px-3 py-2 text-[15px] text-loam-900 [overflow-wrap:anywhere] [&_blockquote]:border-l-4 [&_blockquote]:border-loam-200 [&_blockquote]:pl-3 [&_h2]:text-lg [&_h2]:font-bold [&_h3]:font-bold [&_h4]:font-bold [&_a]:text-brand-700 [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_pre]:whitespace-pre-wrap [&_pre]:rounded [&_pre]:bg-loam-50 [&_pre]:p-2 [&_ul]:list-disc [&_ul]:pl-6 ${avance ? NOTE : ""} ${focus}`}
           />
           {ouverte && (
             <ul

@@ -208,6 +208,7 @@ function FormulaireNouveau({
     if (e.titre) return champTitre.current?.focus();
     if (e.corps) return editeur.current?.focus();
     if (e.date) return champDate.current?.focus();
+    if (editeur.current?.enCours()) return setAlerte("Un fichier est encore en cours d'envoi : attends qu'il soit joint avant d'enregistrer.");
 
     setEnCours(action);
     ecrire.mutate(
@@ -270,7 +271,15 @@ function FormulaireNouveau({
         occupe={occupe}
         champTitre={champTitre}
       />
-      <Corps ids={ids} editeur={editeur} initial={b?.body ?? ""} erreur={erreurs.corps} cle={nErreurs} onChange={setCorps} />
+      <Corps
+        ids={ids}
+        editeur={editeur}
+        initial={b?.body ?? ""}
+        erreur={erreurs.corps}
+        cle={nErreurs}
+        onChange={setCorps}
+        televerser={(f) => envoyerFichier(f, { hubId: composeur.project.hub_id })}
+      />
 
       <ChoixNotification
         ids={ids}

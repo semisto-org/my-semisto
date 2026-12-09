@@ -16,10 +16,18 @@
 #   - move : le glisser-déposer, 204.
 class NotesController < ApplicationController
   before_action :require_hub
-  before_action :set_tabs, only: [ :show, :tray ]
+  before_action :set_tabs, only: [ :show, :tray ], if: -> { action_name == "tray" || params[:ancienne].present? }
   before_action :set_note, only: [ :update, :destroy, :move ]
 
+  # La page pleine vit en React (`/app/notes`) : cases à cocher, pièces jointes,
+  # tableaux et surlignage s'y modifient. Le panneau ancré à la barre du bas
+  # (`tray`) reste ici, et `?ancienne=1` garde la page v1 pour la note que
+  # l'éditeur de l'app ne sait pas garder (`Note#editable_in_app?` faux).
   def show
+    return if params[:ancienne].present?
+
+    tab = params[:tab].to_s[/\A\d+\z/]
+    redirect_to(tab ? "/app/notes?tab=#{tab}" : "/app/notes")
   end
 
   # Le panneau ancré à la barre du bas.

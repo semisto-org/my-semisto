@@ -14,6 +14,7 @@ class Note < ApplicationRecord
   belongs_to :user
   belongs_to :hub
   scope_regime :hub # ISC-204
+  include PiecesRichesSures
   has_rich_text :body
 
   validates :title, length: { maximum: TITLE_MAX }
@@ -40,28 +41,34 @@ class Note < ApplicationRecord
   # L'éditeur de l'app (v2) assainit ce qu'il reçoit (`assainir`, liste blanche
   # de frontend/src/pages/messagerie/riche.ts) : tout ce qui sort de cette liste
   # serait perdu au premier enregistrement. Ce test en est le miroir exact. La
-  # note n'est modifiable dans l'app que si CHAQUE élément est dans la liste et
-  # ne porte aucun attribut (sauf un `href` sûr sur un lien). Le reste (cases à
-  # cocher, pièces jointes, tableaux, surlignage, langage d'un bloc de code,
-  # h5/h6, exposants…) se lit dans l'app et se modifie dans l'ancienne version.
-  EDITOR_TAGS = %w[p br div strong b em i s u del strike a blockquote pre code ul ol li h1 h2 h3 h4].to_set.freeze
+  # note n'est modifiable dans l'app que si CHAQUE pièce est un fichier du
+  # stockage et CHAQUE élément est dans la liste, sans attribut autre que ceux
+  # que l'éditeur garde : `href` sûr d'un lien, `colspan`/`rowspan` d'une
+  # cellule, `style` de couleur d'un surlignage, `role`/`aria-checked` d'une
+  # case à cocher. Le reste (langage d'un bloc de code, h5/h6, exposants,
+  # alignement, tableau dimensionné…) se lit dans l'app et se modifie dans
+  # l'ancien panneau.
+  EDITOR_TAGS = %w[p br div strong b em i s u del strike a blockquote pre code ul ol li h1 h2 h3 h4
+                   table thead tbody tfoot tr th td mark].to_set.freeze
   SAFE_HREF = /\A\s*(https?:|mailto:)/i
+  # Un style de surlignage : couleur du texte et du fond, valeurs sans piège.
+  SAFE_STYLE = CorpsRicheAvecPieces::STYLE_SUR
   # L'ancien éditeur (Lexxy) enregistre ses classes de thème dans le HTML
   # (`<strong class="lexxy-content__bold">`). Celles-ci ne font que répéter la
   # balise : l'éditeur de l'app les retire sans rien perdre. Le surlignage
-  # (`lexxy-content__highlight`) et toute autre classe gardent la note en
-  # lecture seule.
+  # (`lexxy-content__highlight`, sur un `mark`) porte sa couleur en `style`.
   LEXXY_VISUAL_CLASSES = %w[
     lexxy-content__bold lexxy-content__italic lexxy-content__strikethrough
     lexxy-content__underline lexxy-nested-listitem
   ].to_set.freeze
+  TABLE_TAGS = %w[table thead tbody tfoot tr th td].to_set.freeze
 
   def editable_in_app?
     contenu = body&.body
     return true if contenu.nil?
-    return false if contenu.attachments.any?
+    return false unless contenu.attachments.all? { _1.attachable.is_a?(ActiveStorage::Blob) }
 
-    Nokogiri::HTML5.fragment(contenu.to_html.to_s).css("*").all? { |element| editor_keeps?(element) }
+    Nokogiri::HTML5.fragment(contenu.to_html.to_s).css("*").reject { _1.name == ActionText::Attachment.tag_name }.all? { |element| editor_keeps?(element) }
   end
 
   def display_title
@@ -86,14 +93,39 @@ class Note < ApplicationRecord
     return false unless EDITOR_TAGS.include?(element.name)
 
     names = element.attribute_nodes.map(&:name)
-    names -= [ "class" ] if lexxy_visual_class_only?(element)
-    return names.empty? unless element.name == "a"
-
-    names == [ "href" ] && element["href"].match?(SAFE_HREF)
+    names -= [ "class" ] if visual_class_only?(element)
+    case element.name
+    when "a" then names == [ "href" ] && element["href"].match?(SAFE_HREF)
+    when "ul" then names.empty? || (names == [ "__lexicallisttype" ] && element["__lexicallisttype"] == "check")
+    when "li" then checkbox?(element, names)
+    when "mark" then mark_keeps?(element, names)
+    when "td", "th" then (names - %w[colspan rowspan]).empty? && %w[colspan rowspan].all? { element[_1].nil? || element[_1].match?(/\A\d{1,3}\z/) }
+    else names.empty?
+    end
   end
 
-  def lexxy_visual_class_only?(element)
+  # `li role="checkbox" aria-checked="true|false"` : une case à cocher, telle que
+  # Lexical la sérialise (`tabindex="-1"` en plus, dans un `ul __lexicallisttype="check"`).
+  def checkbox?(element, names)
+    return true if names.empty?
+
+    names -= [ "tabindex" ] if element["tabindex"] == "-1"
+    names.sort == %w[aria-checked role] && element["role"] == "checkbox" && %w[true false].include?(element["aria-checked"])
+  end
+
+  def mark_keeps?(element, names)
+    return false unless (names - %w[style class]).empty?
+    return false if names.include?("class") && element["class"].to_s.split != [ "lexxy-content__highlight" ]
+
+    !names.include?("style") || element["style"].to_s.match?(SAFE_STYLE)
+  end
+
+  def visual_class_only?(element)
     tokens = element["class"].to_s.split
-    tokens.any? && tokens.all? { |token| LEXXY_VISUAL_CLASSES.include?(token) }
+    return false if tokens.empty?
+    return true if tokens.all? { |token| LEXXY_VISUAL_CLASSES.include?(token) }
+
+    # Un tableau de Lexxy : ses classes de thème ne font que dessiner la grille.
+    TABLE_TAGS.include?(element.name) && tokens.all? { |token| token.start_with?("lexxy-") }
   end
 end

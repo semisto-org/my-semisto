@@ -3,13 +3,15 @@ class DraftsController < ApplicationController
   before_action :require_hub
   before_action :set_draft, only: [ :edit, :update, :destroy, :publish, :unschedule ]
 
-  # La liste vit en React (`/app/brouillons`). L'écran v1 ne reste atteignable que
-  # par `?ancienne=1` : « Nouveau brouillon » sans destination et le choix du
-  # tableau d'un brouillon d'avant #787, que la liste React ne sait pas faire.
+  # La liste vit en React (`/app/brouillons`), et « Nouveau brouillon » sans
+  # destination aussi (`?ancienne=1` y mène, `/app/brouillons/nouveau`). Un
+  # brouillon d'avant #787 se range dans un projet depuis sa page React. La page
+  # v1 ne se rend plus que sous `?v1=1` : aucun lien n'y mène, seuls ses tests
+  # (formulaires v1, confirmation de suppression) la gardent en vie.
   def index
-    if params[:ancienne].blank?
+    if params[:v1].blank?
       flash.keep
-      return redirect_to("/app/brouillons")
+      return redirect_to(params[:ancienne].present? ? "/app/brouillons/nouveau" : "/app/brouillons")
     end
 
     @drafts = Current.user.drafts.where(hub: current_hub).order(updated_at: :desc)
@@ -37,13 +39,20 @@ class DraftsController < ApplicationController
     if draft.save
       redirect_to drafts_path, notice: t("flash.drafts.saved")
     else
-      redirect_to drafts_path(ancienne: 1), alert: draft.errors.full_messages.to_sentence
+      redirect_to drafts_path(v1: 1), alert: draft.errors.full_messages.to_sentence
     end
   end
 
   # #788 — rouvrir un brouillon dans le composeur de son genre. La destination est
   # déjà connue : on n'en redemande pas, on la RAPPELLE en tête de l'écran.
   def edit
+    # Reprendre un brouillon se fait en React (son composeur, ou la page libre d'un
+    # brouillon sans destination). L'éditeur v1 ne garde que ce que l'éditeur de
+    # l'app ne sait pas relire (une pièce qui n'est pas un fichier, un filet…).
+    adresse = MesBrouillons.adresse_v2(Current.user, @draft)
+    # La page libre d'un brouillon sans destination dit son hub ; un composeur de projet le sait.
+    return redirect_to("/app#{adresse}#{"?hub=#{@draft.hub_id}" unless adresse.include?("?")}") if adresse && request.get?
+
     load_editor
   end
 
@@ -137,7 +146,7 @@ class DraftsController < ApplicationController
     # Brouillon d'avant #787 : pas de destination enregistrée, on accepte encore
     # celle que le `select` de la liste envoie.
     adopt_legacy_board if @draft.homeless?
-    return redirect_to(drafts_path(ancienne: 1), alert: t("flash.drafts.needs_destination")) if @draft.homeless?
+    return redirect_to(drafts_path(v1: 1), alert: t("flash.drafts.needs_destination")) if @draft.homeless?
 
     # La destination doit rester visible pour MOI : la garde de `publish!` regarde
     # l'accès au projet, celle-ci la porte du recording (isolation de hub incluse).
@@ -146,7 +155,7 @@ class DraftsController < ApplicationController
     recording = @draft.publish!
     # `publish!` rend `nil` quand l'auteur a perdu l'accès au projet entre-temps :
     # le brouillon est désarmé, pas détruit — le contenu appartient à son auteur.
-    return redirect_to(drafts_path(ancienne: 1), alert: t("flash.drafts.destination_gone")) if recording.nil?
+    return redirect_to(drafts_path(v1: 1), alert: t("flash.drafts.destination_gone")) if recording.nil?
 
     redirect_to recording_redirect_path(recording), notice: t("flash.drafts.published")
   end

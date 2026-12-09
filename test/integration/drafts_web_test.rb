@@ -16,7 +16,7 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
   test "supprimer un brouillon confirme, et le texte annonce le définitif" do
     Draft.create!(hub: @hub, user: @user, kind: "message", title: "À jeter", body: "<div>x</div>")
 
-    get drafts_path(ancienne: 1)
+    get drafts_path(v1: 1)
     form = css_select("[data-testid=draft-delete]").first.ancestors("form").first
     assert form, "le bouton Supprimer vit dans un formulaire"
     assert_equal I18n.t("ui.draft_delete_confirm"), form["data-turbo-confirm"],
@@ -91,7 +91,7 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
     }
     draft = Draft.order(:created_at).last
 
-    get drafts_path(ancienne: 1)
+    get drafts_path(v1: 1)
     assert_response :success
     assert_match "Brouillon doc", response.body
 
@@ -149,7 +149,7 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
   test "la liste ne redemande plus le tableau d'un brouillon qui connaît le sien" do
     post drafts_path(message_board_id: @board.id), params: { message: { title: "Situé", body: "<div>x</div>" } }
 
-    get drafts_path(ancienne: 1)
+    get drafts_path(v1: 1)
     assert_response :success
     assert_select "select[name=message_board_id]", 0,
       "la destination est connue : la redemander, c'est risquer de la contredire"
@@ -160,7 +160,7 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
   test "un brouillon sans destination (avant #787) se voit encore redemander son tableau" do
     Draft.create!(hub: @hub, user: @user, kind: "message", title: "Orphelin", body: "<div>x</div>")
 
-    get drafts_path(ancienne: 1)
+    get drafts_path(v1: 1)
     assert_select "select[name=message_board_id]", 1
   end
 
@@ -168,14 +168,50 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
     category = MessageCategory.create!(bucket: @project, emoji: "💡", name: "Proposition")
     draft = Draft.create!(hub: @hub, user: @user, kind: "message", message_board_recording: @board,
                           message_category: category, notify_mode: "none",
-                          title: "En cours", body: "<div>Première moitié</div>")
+                          title: "En cours", body: "<div>Première moitié</div><hr>")
 
+    # Un filet de l'éditeur v1 : l'éditeur de l'app ne le relit pas, la v1 garde la reprise.
     get edit_draft_path(draft)
     assert_response :success
     assert_select "[data-testid=draft-title][value=?]", "En cours"
     assert_match "Première moitié", response.body
     assert_select "[data-testid=draft-category-select] option[selected][value=?]", category.id.to_s
     assert_select "input[name=notify][value=none][checked=checked]"
+  end
+
+  test "reprendre un brouillon relisible mène au composeur React de son genre" do
+    message = Draft.create!(hub: @hub, user: @user, kind: "message", message_board_recording: @board,
+                            title: "À reprendre", body: "<div>corps</div>")
+    get edit_draft_path(message)
+    assert_redirected_to "/app/projets/#{@project.id}/messages/nouveau?tableau=#{@board.id}&brouillon=#{message.id}"
+
+    vault = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    document = Draft.create!(hub: @hub, user: @user, kind: "document", vault_recording: vault,
+                             title: "Note", body: "<div>début</div>")
+    get edit_draft_path(document)
+    assert_redirected_to "/app/projets/#{@project.id}/documents/nouveau?dossier=#{vault.id}&brouillon=#{document.id}"
+  end
+
+  test "un brouillon avec un fichier joint se reprend aussi en React" do
+    blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("plan"), filename: "plan.txt", content_type: "text/plain")
+    draft = Draft.create!(hub: @hub, user: @user, kind: "message", message_board_recording: @board,
+                          title: "Avec plan", body: %(<p>Voici</p><action-text-attachment sgid="#{blob.attachable_sgid}"></action-text-attachment>))
+    get edit_draft_path(draft)
+    assert_redirected_to "/app/projets/#{@project.id}/messages/nouveau?tableau=#{@board.id}&brouillon=#{draft.id}"
+  end
+
+  test "un brouillon sans destination se reprend sur sa page React, hub dit ; /ouvrir/brouillon suit" do
+    draft = Draft.create!(hub: @hub, user: @user, kind: "message", title: "Orphelin", body: "<div>x</div>")
+    get edit_draft_path(draft)
+    assert_redirected_to "/app/brouillons/#{draft.id}?hub=#{@hub.id}"
+
+    get "/ouvrir/brouillon/#{draft.id}"
+    assert_redirected_to edit_draft_path(draft)
+  end
+
+  test "« Nouveau brouillon » (?ancienne=1) mène à la page React" do
+    get drafts_path(ancienne: 1)
+    assert_redirected_to "/app/brouillons/nouveau"
   end
 
   test "éditer un brouillon enregistre sans publier" do
@@ -211,7 +247,7 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
   test "un brouillon de document se rouvre lui aussi, et publie dans SON coffre" do
     vault = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
     draft = Draft.create!(hub: @hub, user: @user, kind: "document", vault_recording: vault,
-                          title: "Note", body: "<div>début</div>")
+                          title: "Note", body: "<div>début</div><hr>")
 
     get edit_draft_path(draft)
     assert_response :success
@@ -295,7 +331,7 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
                           title: "À relire", body: "<div>x</div>")
     assert_nil draft.share_token, "un brouillon jamais donné à relire ne porte rien à deviner"
 
-    get drafts_path(ancienne: 1)
+    get drafts_path(v1: 1)
     assert_select "[data-testid=draft-share]"
     assert_select "[data-testid=draft-copy-link]", 0
   end
@@ -308,7 +344,7 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
     assert_redirected_to drafts_path
     assert draft.reload.share_token.present?
 
-    get drafts_path(ancienne: 1)
+    get drafts_path(v1: 1)
     assert_select "[data-testid=draft-copy-link]"
     assert_select "[data-testid=draft-share]", 0
   end
@@ -349,7 +385,7 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
     assert_no_difference -> { Draft.count } do
       post drafts_path, params: { draft: { title: "Vide", body: "" } }
     end
-    assert_redirected_to drafts_path(ancienne: 1)
+    assert_redirected_to drafts_path(v1: 1)
     follow_redirect!
     assert_response :success
     attendu = Draft.new(user: @user, hub: @hub, kind: "message", title: "Vide", body: "").tap(&:valid?).errors.full_messages.to_sentence
