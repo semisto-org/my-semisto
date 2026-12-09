@@ -63,7 +63,7 @@ class DocsWebTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=upload-versions] [data-testid=version-download]"
   end
 
-  # ISC-152 — un lien cloud ouvre SA PROPRE page, dans l'app React : la v1 y redirige
+  # ISC-152 : un lien cloud ouvre SA PROPRE page, dans l'app React ; la v1 y redirige
   # (`RedirectionReact`). Ce que la page expose (service, adresse en nouvel onglet,
   # notes) est prouvé par `LienCloud.test.tsx`.
   # 1079 — menu « + Nouveau » qui regroupe les créations (parité Basecamp).
