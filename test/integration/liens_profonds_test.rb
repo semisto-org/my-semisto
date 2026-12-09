@@ -86,9 +86,15 @@ class LiensProfondsTest < ActionDispatch::IntegrationTest
   end
 
   test "un type sans écran React garde sa page v1, par la même porte" do
+    agenda = @projet.tools.find_by!(kind: "schedule").root_recording
+    get "/ouvrir/recording/#{agenda.id}"
+    assert_redirected_to "/schedules/#{agenda.id}"
+  end
+
+  test "le chat d'un projet mène à son canal de la Messagerie" do
     salon = Current.set(user: @moi, hub: @hub) { @projet.install_tool!(kind: "campfire", creator: @moi).root_recording }
     get "/ouvrir/recording/#{salon.id}"
-    assert_redirected_to "/campfires/#{salon.id}"
+    assert_redirected_to "/app/messagerie/canal/#{salon.id}"
   end
 
   test "les e-mails mènent à l'écran React, en URL absolue ; sans écran React, à la v1" do
@@ -98,8 +104,8 @@ class LiensProfondsTest < ActionDispatch::IntegrationTest
     todo = @elements["Todo"]
     assert_equal "http://example.org/app/projets/#{@projet.id}/todos/#{todo.id}", vue.everything_item_url(todo)
 
-    salon = Current.set(user: @moi, hub: @hub) { @projet.install_tool!(kind: "campfire", creator: @moi).root_recording }
-    assert_equal "http://example.org/campfires/#{salon.id}", vue.everything_item_url(salon)
+    agenda = @projet.tools.find_by!(kind: "schedule").root_recording
+    assert_equal "http://example.org/schedules/#{agenda.id}", vue.everything_item_url(agenda)
   end
 
   test "chaque type de la table donne un lien d'e-mail absolu vers /app" do
@@ -157,7 +163,7 @@ class LiensProfondsTest < ActionDispatch::IntegrationTest
     [ second, liste2, tache2 ].each { |r| assert_nil LienV2.app_path(r), r.recordable_type }
     [ "Todoset", "Todolist", "Todo" ].each { |t| assert LienV2.app_path(@elements[t]), t }
     get "/ouvrir/recording/#{tache2.id}"
-    assert_redirected_to ApplicationController.helpers.my_task_open_path(tache2)
+    assert_redirected_to @controller.view_context.my_task_open_path(tache2)
   end
 
   test "l'outil Tâches éteint : plus de page React pour ses tâches, le lien v1 est gardé" do
