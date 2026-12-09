@@ -134,22 +134,30 @@ class ApiTranscriptsTest < ActionDispatch::IntegrationTest
     assert_nil transcript.reload.speakers.first.user_id
   end
 
-  test "hors du hub ou hors d'accès, l'événement n'existe pas : 404" do
+  test "hors du hub, l'événement n'existe pas : 404, même avec un transcript déposé" do
     ferme = Project.create!(hub: @hub, name: "Comité restreint", kind: "circle",
                             creator: @un, access: "invite_only")
     schedule = ferme.install_tool!(kind: "schedule", name: "Calendrier", creator: @un).root_recording
     cachee = Recording.compose!(bucket: ferme, creator: @un, parent: schedule,
       recordable: ScheduleEntry.new(starts_at: 2.days.ago), title: "Bureau")
+    post "/api/v1/recordings/#{cachee.id}/transcript", headers: @auth_un, params: { lines: macwhisper }, as: :json
+    assert_response :created
 
-    get "/api/v1/recordings/#{cachee.id}/transcript", headers: @auth_deux
+    etranger = User.create!(email_address: "ailleurs@exemple.org", password: "password123")
+    hubs(:catalunya).memberships.create!(user: etranger)
+    auth = { "Authorization" => "Bearer #{ApiToken.create!(user: etranger, hub: hubs(:catalunya), name: "cli-ailleurs").raw_token}" }
+    get "/api/v1/recordings/#{cachee.id}/transcript", headers: auth
+    assert_response :not_found
+    get "/api/v1/recordings/#{cachee.id}/transcript/attribution", headers: auth
     assert_response :not_found
   end
 
   # ── Lecteur non membre du projet : la lecture s'ouvre, l'écriture non ───────
 
   test "non membre du projet : attribution, download et audio en 200, dépôt refusé" do
-    ouvert = Project.create!(hub: @hub, name: "Cercle ouvert", kind: "circle", creator: @un, access: "all_access")
-    @project.project_memberships.find_by(user: @deux)&.destroy
+    # Un projet sur invitation dont @deux n'est pas membre : le hub l'OUVRE en lecture
+    # (#1170), l'écriture reste aux membres.
+    ouvert = Project.create!(hub: @hub, name: "Cercle sur invitation", kind: "circle", creator: @un, access: "invite_only")
     ouvert.project_memberships.create!(user: @un)
     schedule = ouvert.install_tool!(kind: "schedule", name: "Calendrier", creator: @un).root_recording
     rec = Recording.compose!(bucket: ouvert, creator: @un, parent: schedule,
