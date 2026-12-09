@@ -19,7 +19,9 @@ class AcademyTypeCoutsResource
     estimate = PriceEstimate.for_type(t)
     {
       estimation: estimate.as_json,
-      source: I18n.t("price_estimate.source.#{estimate.source}", type: t.name),
+      # Pas de bandeau sur l'écran du type, comme la v1 (`source_note: nil`) : les phrases
+      # de `price_estimate.source` parlent d'une session.
+      source: nil,
       repartir: false,
       taux_pot_commun: nil,
       genres: PriceEstimate::KINDS.to_h do |k|

@@ -11,7 +11,7 @@ class Administratio::GovernanceController < Administratio::BaseController
   # `/api/v1/my/administratif/gouvernance`) ; cette adresse y mène, avec la
   # structure demandée (ou celle du hub par défaut).
   def show
-    redirect_to gouvernance_v2_path(structure_id: @structure.id)
+    redirect_to gouvernance_v2_path(structure_id: @structure&.id)
   end
 
   # Le registre UBO a été confirmé (ou mis à jour) sur le site du SPF Finances :

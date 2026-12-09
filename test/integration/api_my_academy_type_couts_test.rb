@@ -39,7 +39,7 @@ class ApiMyAcademyTypeCoutsTest < ActionDispatch::IntegrationTest
     assert_equal "blank", c.dig("calcul", "estimation", "source")
     assert_equal false, c.dig("calcul", "repartir")
     assert_nil c.dig("calcul", "taux_pot_commun")
-    assert_equal I18n.t("price_estimate.source.blank", type: "Taille"), c.dig("calcul", "source")
+    assert_nil c.dig("calcul", "source"), "pas de bandeau sur l'écran du type, comme la v1"
     assert_includes c.dig("calcul", "genres").keys, "trainer"
     assert_equal({ "catalogue" => "/app/academy/types", "fiche" => "/app/academy/types/#{@type.id}",
                    "activite" => "/app/academy/types/#{@type.id}/sessions" }, c["liens"])
@@ -57,7 +57,7 @@ class ApiMyAcademyTypeCoutsTest < ActionDispatch::IntegrationTest
     assert_equal 60_000, e["fixed_cents"]
     assert_equal 500, e["variable_cents"]
     assert e["price_incl_vat_cents"].positive?
-    assert_equal I18n.t("price_estimate.source.type", type: "Taille"), lire.dig("calcul", "source")
+    assert_nil lire.dig("calcul", "source")
   end
 
   test "sans le grant academio dans ce hub : 403" do

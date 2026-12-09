@@ -8,7 +8,7 @@ require "test_helper"
 # produite par aucun écran interne.
 #
 # Trois choses se prouvent ici :
-#   • la page LIT — depuis le 2026-12, en React (l'adresse v1 y mène) ; le
+#   • la page LIT, depuis le 2026-12, en React (l'adresse v1 y mène) ; le
 #     compte reste sur la porte de l'outil ;
 #   • elle ÉCRIT — dépôt multi-fichiers via le cœur PARTAGÉ avec le portail,
 #     renommage, retrait à la CORBEILLE (jamais une destruction) ;
@@ -64,7 +64,7 @@ class TrainingDocumentsWebTest < ActionDispatch::IntegrationTest
     end
   end
 
-  # ── v2 — la lecture est en React ──────────────────────────────────────────
+  # ── v2 : la lecture est en React ──────────────────────────────────────────
   # La sous-page (généraux d'abord, puis une section par séance, l'origine du
   # dépôt, la corbeille) se lit par `GET /api/v1/my/academy/sessions/:id/documents`
   # (api_academy_session_documents_test.rb) ; l'adresse v1 y mène.

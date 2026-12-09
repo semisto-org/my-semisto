@@ -260,14 +260,16 @@ export function BlocCalcul({
   return (
     <Bloc id="prix-calcul" titre={modele ? "Coûts habituels et prix conseillé" : "Calcul du prix"}>
       <p className="m-0 text-sm text-loam-600">Montants HTVA : la TVA de nos achats se récupère.</p>
+      {(c.source || (c.repartir && !confirmeRepartir)) && (
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-800">
-        <span>{c.source}</span>
+        {c.source && <span>{c.source}</span>}
         {c.repartir && !confirmeRepartir && (
           <button id={`${ids}-repartir`} type="button" onClick={() => setConfirmeRepartir(true)} className={`inline-flex min-h-11 items-center font-semibold underline ${focus}`}>
             Repartir du modèle du type
           </button>
         )}
       </div>
+      )}
       {confirmeRepartir && (
         <div className="flex flex-wrap items-center gap-3 rounded-lg bg-danger-50 p-3">
           <p id={`${ids}-question`} tabIndex={-1} className="m-0 min-w-0 text-sm font-semibold text-danger-700 outline-none">
