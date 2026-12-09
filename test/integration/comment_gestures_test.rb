@@ -222,11 +222,12 @@ class CommentGesturesTest < ActionDispatch::IntegrationTest
   # Dans la corbeille du projet, un commentaire se lisait « Comment · Comment ».
   test "la corbeille du projet nomme le commentaire par son extrait et son porteur" do
     @comment.trash!
-    get trash_project_path(@project)
+    get "/api/v1/my/projects/#{@project.id}/trash"
     assert_response :success
-    assert_match(/Première version/, response.body)
-    assert_match(/Commentaire sur/, response.body)
-    assert_no_match(/· Comment</, response.body)
+    ligne = JSON.parse(response.body)["project_trash"]["elements"].sole
+    assert_match(/Première version/, ligne["title"])
+    assert_match(/Commentaire sur/, ligne["kind"])
+    assert_no_match(/\AComment\z/, ligne["kind"])
   end
 
   test "restaurer depuis la corbeille remet le commentaire dans le fil" do

@@ -33,6 +33,8 @@ class TrashAccessTest < ActionDispatch::IntegrationTest
 
     get trash_project_path(@ferme)
     assert_response :not_found
+    get "/api/v1/my/projects/#{@ferme.id}/trash"
+    assert_response :not_found
     assert_no_match "Secret du cercle fermé", response.body
   end
 
@@ -41,6 +43,8 @@ class TrashAccessTest < ActionDispatch::IntegrationTest
 
     get archived_project_path(@ferme)
     assert_response :not_found
+    get "/api/v1/my/projects/#{@ferme.id}/archived"
+    assert_response :not_found
   end
 
   test "un membre du projet, lui, voit bien sa corbeille" do
@@ -48,6 +52,8 @@ class TrashAccessTest < ActionDispatch::IntegrationTest
     ecrire_en_tant_que(users(:two)) { @secret.trash! } # #1170 — écrit par son membre
 
     get trash_project_path(@ferme)
+    assert_redirected_to "/app/projets/#{@ferme.id}/corbeille"
+    get "/api/v1/my/projects/#{@ferme.id}/trash"
     assert_response :success
     assert_match "Secret du cercle fermé", response.body
   end

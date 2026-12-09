@@ -1488,6 +1488,26 @@ class OpenapiGenerator
                      "POST /projects/{id}/invitations, DELETE /projects/{id}/people/{user_id}, PATCH /my/hub/reglages/projets/{id}/members/{user_id}/role, PATCH /projects/{id}/notifications.",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/projects/{project_id}/trash" => { "get" => {
+        "summary" => "The trash of a project (v1 projects#trash), for members of the project, all-access projects and hub admins (404 otherwise). " \
+                     "projet {id, name, hub_id}; retention_jours (the automatic purge delay); elements, most recently trashed first: " \
+                     "id, title (a comment is named by its excerpt), kind, trashed_at; tronque. Restore with POST /recordings/{id}/restore. " \
+                     "There is no permanent deletion here, as in v1: the purge is automatic.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/projects/{project_id}/archived" => { "get" => {
+        "summary" => "The archived items of a project (v1 projects#archived), same access as the trash. projet {id, name, hub_id}; " \
+                     "elements: id, title, kind, archived_at, avec_parent (the title of the parent archived in the same gesture, else null; " \
+                     "only the parent is restored, the child comes back with it); tronque. Restore with POST /recordings/{id}/restore.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/project_archives" => { "get" => {
+        "summary" => "« Projets archivés » of the current hub (v1 projects#archives). hub {id, name}; dossier (filter by folder_id, a folder of " \
+                     "another hub is a 404); admin_du_hub; corbeille_jours; archives: archived non-template projects I can open " \
+                     "(id, name, dossier, peut_desarchiver = I manage the project, pole_color = the pole hex colour; unarchive with PATCH /projects/{id} status active); " \
+                     "corbeille: trashed projects, hub admins only (restored from the hub trash).",
+        "parameters" => [ { "name" => "folder_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/projects/{project_id}/settings" => { "get" => {
         "summary" => "The « Réglages du projet » screen (v1 projects#edit and the ··· toggles), resolved like the project home. " \
                      "Project admins and hub admins only (Project#manageable_by?), 403 project_admins_only otherwise. projet {id, name, " \

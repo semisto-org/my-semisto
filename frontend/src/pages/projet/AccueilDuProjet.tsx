@@ -83,6 +83,18 @@ export function AccueilDuProjet() {
                 Réglages du projet
               </Link>
             )}
+            <Link
+              to={`/projets/${donnees.projet.id}/corbeille`}
+              className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600"
+            >
+              Corbeille
+            </Link>
+            <Link
+              to={`/projets/${donnees.projet.id}/elements-archives`}
+              className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600"
+            >
+              Éléments archivés
+            </Link>
             <a href={ouvrirProjet(donnees.projet.id)} className="inline-flex min-h-11 items-center px-2 text-sm text-loam-600 underline focus-visible:outline-2 focus-visible:outline-brand-600">
               Ouvrir dans l'ancienne version
             </a>
