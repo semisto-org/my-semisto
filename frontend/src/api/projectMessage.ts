@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 import type { CategorieMessage } from "./projectMessages";
-import type { CommentaireDuRecording as CommentaireDuMessage, Personne } from "./recordingThread";
+import type { CommentaireDuRecording as CommentaireDuMessage, LecteursDuRecording, Personne } from "./recordingThread";
 
 // GET /api/v1/my/projects/:id/messages/:messageId : la page d'un message,
 // résolue dans le hub du projet (app/models/message_du_projet.rb). Les
@@ -30,6 +30,8 @@ export type MessageDuProjet = {
   boosts: { id: number; content: string; auteur: Personne | null }[];
   abonnes: Personne[];
   abonne: boolean;
+  // « Vu par » et « Pas encore vu » (v1 `shared/_readers`).
+  lecteurs?: LecteursDuRecording;
   // « Modifier » : null quand je ne peux pas (ni auteur ni admin du hub, ou
   // projet en lecture seule). Le corps ne se reprend dans l'éditeur que s'il
   // n'a pas de pièce jointe (`body_editable`).
@@ -189,12 +191,17 @@ export function useMettreALaCorbeille(projetId: number, messageId: number) {
   });
 }
 
-// Ouvrir le message le marque lu, comme la page v1 : seul l'onglet change
-// (la pastille « non lu »), la page n'a rien à recharger.
+// Ouvrir le message le marque lu, comme la page v1 : l'onglet change (la
+// pastille « non lu ») et la page se relit, pour que « Vu par » compte la
+// visite qui vient d'être notée, comme la v1 qui marque avant de rendre.
 export function useMarquerLu(projetId: number) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (m: { id: number; hubId: number }) => api(`/recordings/${m.id}/read`, { method: "POST", hubId: m.hubId }),
-    onSuccess: () => client.invalidateQueries({ queryKey: ["project-messages", projetId] }),
+    onSuccess: (_r, m) =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: ["project-messages", projetId] }),
+        client.invalidateQueries({ queryKey: projectMessageKey(projetId, m.id) }),
+      ]),
   });
 }

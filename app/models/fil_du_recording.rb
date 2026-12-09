@@ -9,7 +9,7 @@
 module FilDuRecording
   def fil(recording, user)
     {
-      commentaires: commentaires_de(recording),
+      commentaires: commentaires_de(recording, user),
       commentaires_clos: recording.comments_closed?,
       boosts: recording.boosts.includes(:booster).order(:created_at).map do |b|
         { id: b.id, content: b.content, auteur: personne(b.booster), mine: b.removable_by?(user) }
@@ -31,17 +31,26 @@ module FilDuRecording
 
   private
 
-  def commentaires_de(recording)
-    recording.comments.includes(:creator, recordable: [ :rich_text_body, { voice_note_attachment: :blob } ]).map do |c|
+  # Chaque commentaire porte aussi ce que lit son menu ••• (`CommentMenuFields`,
+  # écrit une fois pour la réunion et la tâche : réactions, droits de corriger
+  # et de jeter lus sur les prédicats du modèle, signet, « Prévenus »), et, pour
+  # celui que je peux corriger, son texte source avec ses pièces jointes
+  # (`source_html`, nul quand une pièce n'est pas un fichier : elle reste à la v1).
+  def commentaires_de(recording, user = nil)
+    liste = recording.comments.includes(:creator, recordable: [ :rich_text_body, { voice_note_attachment: :blob } ]).to_a
+    menu = CommentMenuFields.new(liste, viewer: user, writable: user.present? && recording.bucket.writable_by?(user))
+    liste.map do |c|
       commentaire = c.recordable
+      champs = menu.for(c)
       {
         id: c.id,
         auteur: commentaire.inbound? ? { id: nil, name: commentaire.author_label } : personne(c.creator),
         created_at: c.created_at.iso8601,
         body_html: html(commentaire.body, "h1" => "h3", "h2" => "h3"),
         nature: commentaire.kind,
-        note_vocale: commentaire.voice_note.attached?
-      }
+        note_vocale: commentaire.voice_note.attached?,
+        source_html: (source_html_avec_pieces(commentaire.body) if champs[:can_edit] && source_editable_avec_pieces?(commentaire.body))
+      }.merge(champs)
     end
   end
 
@@ -74,26 +83,5 @@ module FilDuRecording
   # Le HTML source assaini, pièces jointes comprises (`<action-text-attachment>`),
   # chacune décrite pour l'éditeur (nom, taille, type, et l'adresse d'une image) :
   # ActionText ne stocke que le sgid, le reste vient du fichier.
-  def source_html_avec_pieces(rich_text)
-    sanitizer = Rails::HTML5::SafeListSanitizer
-    html = ActionController::Base.helpers.sanitize(
-      rich_text&.body&.to_html.to_s,
-      tags: sanitizer.allowed_tags.to_a + [ ActionText::Attachment.tag_name ],
-      attributes: sanitizer.allowed_attributes.to_a + [ "sgid", "caption", "presentation" ]
-    )
-    return html unless html.include?(ActionText::Attachment.tag_name)
-
-    fragment = Nokogiri::HTML5.fragment(html)
-    fragment.css(ActionText::Attachment.tag_name).each do |noeud|
-      blob = GlobalID::Locator.locate_signed(noeud["sgid"].to_s, for: ActionText::Attachable::LOCATOR_NAME)
-      next noeud.remove unless blob.is_a?(ActiveStorage::Blob)
-
-      noeud.attribute_nodes.each { noeud.remove_attribute(_1.name) unless %w[sgid caption presentation].include?(_1.name) }
-      noeud["filename"] = blob.filename.to_s
-      noeud["filesize"] = blob.byte_size.to_s
-      noeud["content-type"] = blob.content_type.to_s
-      noeud["url"] = Rails.application.routes.url_helpers.rails_blob_path(blob, only_path: true) if blob.image?
-    end
-    fragment.to_html
-  end
+  def source_html_avec_pieces(rich_text) = CorpsRicheAvecPieces.source_html(rich_text)
 end

@@ -75,7 +75,7 @@ class NotesTabsWebTest < ActionDispatch::IntegrationTest
     get my_notes_tray_path(tab: second.id)
     get my_notes_tray_path
     assert_select "[data-testid=notes-tab-active]", text: "Pépinière"
-    get my_notes_path
+    get my_notes_path(ancienne: 1)
     assert_select "[data-testid=notes-tab-active]", text: "Pépinière"
   end
 

@@ -923,7 +923,7 @@ class OpenapiGenerator
                        "get" => { "summary" => "My open tasks, all hubs merged: assigned to-dos and cards, plus « ma journée » " \
                                                "(Up Next, flagged prioritaire), and open personal reminders. Every line carries hub_id." } },
       "/my/tasks/completed" => { "get" => { "summary" => "My last completed tasks (50) and reminders, all hubs merged, most recent first." } },
-      "/my/drafts" => { "get" => { "summary" => "My drafts, all hubs merged (MesBrouillons, v1 drafts#index hub by hub), newest first: id, kind (message|document), title, extrait, hub_id, publish_at, scheduled, updated_at, shared, destination {project_id, project, place} or null, v2 (true when the React composer of its kind reopens it: active destination in a project the v2 opens, and a body the React editor can round-trip), url (that composer with brouillon=<id>, else the v1 editor /ouvrir/brouillon/<id>). Gestures: POST /drafts/{id}/publish, DELETE /drafts/{id}, POST /drafts/{id}/unschedule, with the row's hub in X-Hub-Id." } },
+      "/my/drafts" => { "get" => { "summary" => "My drafts, all hubs merged (MesBrouillons, v1 drafts#index hub by hub), newest first: id, kind (message|document), title, extrait, hub_id, publish_at, scheduled, updated_at, shared, destination {project_id, project, place} or null, v2 (true when the React screen reopens it: the composer of its kind for an active destination in a project the v2 opens, or the free draft page /brouillons/<id> for a draft with no destination; and a body the React editor can round-trip, attached files included), url (that screen, else the v1 editor /ouvrir/brouillon/<id>). Gestures: POST /drafts/{id}/publish, DELETE /drafts/{id}, POST /drafts/{id}/unschedule, with the row's hub in X-Hub-Id." } },
       "/my/tasks/choices" => { "get" => { "summary" => "What quick create and « Déplacer » offer, hub by hub: projects where a to-do can be born (QuickTask#projects), upcoming meetings where I can add or propose a point (organizes says which), and move destinations (TaskMove#destinations: « project:<id> » for the project's loose to-dos, « list:<recording id> » for a list or group)." } },
       "/my/tasks/{id}/move" => { "patch" => { "summary" => "Move one of my to-dos (TaskMove#move_todo!) to a destination offered by /my/tasks/choices, in the hub of X-Hub-Id. 422 move_refused otherwise. Scope projecto." } },
       "/my/tasks/delegated" => { "get" => { "summary" => "Tasks I assigned to others, grouped by person, all hubs merged: open ones (groupes) and the 50 most recently completed (terminees)." } },
@@ -1088,8 +1088,11 @@ class OpenapiGenerator
                      "project cannot be opened, or when the message is trashed or outside its visible boards): projet {id, name, " \
                      "hub_id, archived, writable}, tableau {id, title, premier}, message {id, title, status, category, auteur, " \
                      "created_at, body_html (rendered by ActionText, sanitized), epingle, note_vocale}, commentaires [{id, auteur, " \
-                     "created_at, body_html, nature}], commentaires_clos, boosts [{id, content, auteur, mine (my own, removable)}], abonnes [{id, name}], abonne " \
-                     "(the bearer), edit (null unless I may edit it: author or hub admin, in a project I can write; else {body_editable (false only when " \
+                     "created_at, body_html, nature, boosts [{id, content, author, mine}], can_boost, can_edit, can_trash, bookmarked, notified [names], " \
+                     "source_html (sanitized source with attached files, or null: only when I may edit it and every attachment is a file)}], " \
+                     "commentaires_clos, boosts [{id, content, auteur, mine (my own, removable)}], abonnes [{id, name}], abonne (the bearer), " \
+                     "lecteurs {vus [{id, name, first_seen_at}], pas_vus [{id, name}]} (who read the message, author and Nova excluded, as the v1 \"Vu par\"), " \
+                     "edit (null unless I may edit it: author or hub admin, in a project I can write; else {body_editable (false only when " \
                      "the body carries a non-file attachment, kept in v1), body_source_html (sanitized, attached files kept as " \
                      "<action-text-attachment sgid filename ...>, or null), categories " \
                      "[{id, label, news}]}). Gestures stay on POST /recordings/{id}/comments, /read, /subscription, /archive, /restore and " \
@@ -1178,7 +1181,7 @@ class OpenapiGenerator
                      "opened, or the table is not the root of the project's card table tool). Requires projecto, checked in the project's hub. " \
                      "projet {id, name, hub_id, archived, read_only, writable}, tableau {id, title}, colonnes [{id, kind, name, title, color, " \
                      "on_hold_enabled, renamable, removable, holdable, collapsible, collapsed (mine), guetteurs, guette, cartes [{id, title, " \
-                     "due_on, on_hold, completed_at, sous_taches {total, done} or null, assignees}]}], archivees, couleurs, personnes (empty " \
+                     "due_on, on_hold, completed_at, sous_taches {total, done} or null, assignees}]}], archivees (count), colonnes_archivees [{id, name, color, archived_at, cartes (count)}] (reopen with POST /recordings/{id}/restore), couleurs, personnes (empty " \
                      "when read only). Gestures stay on POST /card_tables/{id}/columns, PATCH /card_columns/{id}, POST /card_columns/{id}/cards, " \
                      "PATCH /recordings/{id}/column and the spine, with the project's hub in X-Hub-Id.",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },

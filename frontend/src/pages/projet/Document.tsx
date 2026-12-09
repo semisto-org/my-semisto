@@ -25,7 +25,8 @@ import { Abonnes, Boosts, Commentaires, corpsRiche, dateEtHeure, type Annoncer, 
 // projet où l'on écrit, tout le monde peut le modifier (un document se corrige
 // à plusieurs, comme en v1), l'archiver ou le mettre à la corbeille. Déplacer,
 // copier, mettre en avant, lien public et historique viennent de
-// `GestesDeLElement` (partagé) ; booster et clore les commentaires viennent du fil ;
+// `GestesDeLElement` (partagé) ; booster et clore les commentaires viennent du fil,
+// et chaque commentaire a son menu ••• (modifier, réagir, signet, lien, corbeille) ;
 // les notes vocales restent dans l'ancienne version (le lien n'apparaît que s'il y en a une).
 
 export function Document() {
