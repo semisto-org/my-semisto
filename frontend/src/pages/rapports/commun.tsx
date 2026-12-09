@@ -6,7 +6,6 @@ import { useFocusALArrivee } from "../projet/annonceDArrivee";
 
 // Le cadre commun des rapports du hub (la barre `reports/_nav` de la v1) : un
 // titre qui prend le focus à l'arrivée, la barre des rapports, puis le contenu.
-// Les rapports pas encore refaits (activité et tâches d'une personne) ouvrent la v1 par un rechargement complet, comme le reste de l'app.
 
 export const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
 export const carte = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
@@ -19,17 +18,14 @@ const ONGLETS: [string, string][] = [
   ["/rapports/a-venir", "À venir"],
   ["/rapports/retards", "En retard"],
   ["/rapports/non-assignes", "Non assignés"],
+  ["/rapports/taches", "Tâches d'une personne"],
+  ["/rapports/activite", "Activité d'une personne"],
   ["/rapports/debit", "Débit"],
   ["/rapports/timesheets", "Feuilles de temps"],
   ["/rapports/frise", "Frise"],
   ["/rapports/finances", "Finances"],
   ["/rapports/collines", "Collines"],
 ];
-const EN_V1: [string, string][] = [
-  ["/reports/assignments", "Tâches d'une personne"],
-  ["/reports/activity", "Activité d'une personne"],
-];
-
 const pastille = `inline-flex min-h-11 items-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
 
 // Un échec : pas seulement le premier chargement. Après un changement de filtre
@@ -73,11 +69,6 @@ export function CadreRapport({ titre, intro, pret, cle, occupe = false, children
           >
             {label}
           </NavLink>
-        ))}
-        {EN_V1.map(([href, label]) => (
-          <a key={href} href={href} className={`${pastille} text-loam-800 ring-1 ring-inset ring-loam-900/15 hover:bg-loam-900/5`}>
-            {label}
-          </a>
         ))}
       </nav>
       {children}

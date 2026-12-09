@@ -21,6 +21,9 @@ module Api
 
       def read_all
         scope = Notification.where(recipient: Current.user).in_hub(Current.hub).unread
+        # `group` : la clé d'un groupe de « Nouveautés pour toi » (le projet), comme
+        # le « Tout marquer lu » d'un groupe de la v1 : on ne vide que ce qu'on voit.
+        scope = scope.in_group(params[:group]) if params[:group].present?
         count = 0
         scope.find_each { |n| n.mark_read!; count += 1 }
         render json: { marked_read: count }

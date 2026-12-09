@@ -81,13 +81,16 @@ class NotificationsOutsideMessagingTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=notif-launcher-dot]", 1
   end
 
-  test "la page Notifications ne liste pas non plus les messages" do
+  test "l'historique (même rendu de ligne que la sidebar) ne liste pas non plus les messages" do
     ligne_du_salon!
     boost_de_ping!
 
-    get notifications_path
+    get panneau_notifications_path
     assert_response :success
     assert_select "[data-testid=notif-item]", 0
+    get "/api/v1/my/notifications/history"
+    assert_response :success
+    assert_equal 0, JSON.parse(response.body)["notifications_history"].values_at("nouveautes", "precedentes").flatten.size
   end
 
   test "outside_messaging garde les notifications sans recording qui ne sont pas des boosts" do

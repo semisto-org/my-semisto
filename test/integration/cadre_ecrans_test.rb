@@ -125,8 +125,8 @@ class CadreEcransTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "dans le cadre, le reste suit : Activité, Réglages du hub, rapports, notifications, Mes tâches" do
-    [ activity_feed_path, hub_settings_root_path, reports_path, notifications_path, my_tasks_path ].each do |chemin|
+  test "dans le cadre, le reste suit : Activité, Réglages du hub, rapports, Mes tâches" do
+    [ activity_feed_path, hub_settings_root_path, reports_path, my_tasks_path ].each do |chemin|
       get chemin
       follow_redirect! if response.redirect?
       assert_response :success, chemin

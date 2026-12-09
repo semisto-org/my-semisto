@@ -33,7 +33,9 @@ export type MonActivite = { jours: JourMonActivite[]; suite: Curseur | null; per
 // Sans `personne` : mon activité (GET /my/activity). Avec : « Ce que X a fait
 // récemment » (GET /people/:id/activity), lu dans le hub où on l'a rencontrée,
 // sur les `days` derniers jours (7, 30 ou 90 comme la v1 ; 30 par défaut).
-export type PersonneVisee = { id: number; hubId: number | null; days?: number };
+// `enRapport` : le fil est le corps d'un rapport qui porte déjà son titre (h1) et
+// son sélecteur de personne : le fil n'en pose ni h1 ni focus d'arrivée.
+export type PersonneVisee = { id: number; hubId: number | null; days?: number; enRapport?: boolean };
 
 export function useMonActivite(q: string, personne?: PersonneVisee) {
   return useInfiniteQuery<MonActivite>({

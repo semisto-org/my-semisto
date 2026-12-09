@@ -228,25 +228,7 @@ class ActivityPaginationTest < ActionDispatch::IntegrationTest
   end
 
   # --- Rapport « activité d'une personne » -----------------------------------
-
-  test "#802 — le rapport d'activité d'une personne pagine aussi" do
-    seed_events(ReportsController::PERSON_ACTIVITY_LIMIT + 10)
-
-    get person_activity_report_path(person_id: @user.id)
-    assert_response :success
-    assert_select "[data-testid=activity-loading]", 1
-    at, id = cursor_from(response.body)
-
-    get person_activity_report_page_path(person_id: @user.id, cursor_at: at, cursor_id: id)
-    assert_response :success
-    assert_select "[data-testid=activity-item]", 10
-  end
-
-  test "#802 — un rapport court ne propose pas de suite" do
-    seed_events(3)
-
-    get person_activity_report_path(person_id: @user.id)
-    assert_response :success
-    assert_select "[data-testid=activity-loading]", 0
-  end
+  # En React (`/app/rapports/activite`) : la pagination par curseur est celle de
+  # `/api/v1/people/:id/activity` (`api_person_activities_test`), et les deux
+  # adresses v1 redirigent (`reports_work_test`).
 end

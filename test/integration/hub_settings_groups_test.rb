@@ -38,8 +38,9 @@ class HubSettingsGroupsTest < ActionDispatch::IntegrationTest
     get hub_settings_root_path
     assert_select "[data-testid=hub-settings-groups-link][href=?]", "/app/hub/reglages/groupes", 1
 
+    # Adminland est en React et redirige : aucune carte Groupes n'y est servie par la v1.
     get adminland_root_path
-    assert_select "a[href=?]", "/adminland/groups", 0, "plus de carte Groupes dans Adminland"
+    assert_redirected_to "/app/hub/settings/adminland"
   end
 
   test "un membre non admin n'entre pas" do

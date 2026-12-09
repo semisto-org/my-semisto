@@ -86,24 +86,19 @@ class ReportsWorkTest < ActionDispatch::IntegrationTest
     assert_no_match "Prise par Marie", response.body
   end
 
-  test "someone's assignments shows that person's work across projects" do
-    todo(title: "Pour Marie", assignees: [ @other ])
-    todo(title: "Pour moi", assignees: [ @user ])
-
+  # Le rapport « tâches d'une personne » est en React (`/app/rapports/taches`) :
+  # l'adresse v1 y mène avec la personne choisie ; ses règles (le travail d'une
+  # personne, jamais un projet fermé, le porteur par défaut) sont celles de
+  # l'API, prouvées par `api_reports_test`.
+  test "someone's assignments redirects to the React report, keeping the person" do
     get person_assignments_report_path(person_id: @other.id)
-
-    assert_response :success
-    assert_match "Pour Marie", response.body
-    assert_no_match "Pour moi", response.body
-  end
-
-  test "someone's assignments defaults to the signed-in user" do
-    todo(title: "Pour moi", assignees: [ @user ])
+    assert_redirected_to "/app/rapports/taches?person_id=#{@other.id}"
 
     get person_assignments_report_path
+    assert_redirected_to "/app/rapports/taches"
 
-    assert_response :success
-    assert_match "Pour moi", response.body
+    get person_assignments_report_path(person_id: @other.id, inconnu: "x")
+    assert_redirected_to "/app/rapports/taches?person_id=#{@other.id}"
   end
 
   # §10.2 — la visibilité par projet est le garde-fou de tous les rapports.
@@ -127,35 +122,25 @@ class ReportsWorkTest < ActionDispatch::IntegrationTest
   end
 
   test "every report screen links to the others" do
-    [ reports_path, upcoming_report_path, overdue_report_path, unassigned_report_path, person_assignments_report_path ].each do |path|
+    [ reports_path, upcoming_report_path, overdue_report_path, unassigned_report_path ].each do |path|
       get path
       assert_response :success
       assert_select "[data-testid=reports-nav] a[href=?]", overdue_report_path
     end
   end
 
-  # ISC-39 (art. 1161 #8) — activité d'une personne.
-  test "someone's activity lists only that person's events" do
-    # Les Events naissent des actions de contrôleur (`record_event!`), pas d'un
-    # `Recording.compose!` direct — le rapport lit le journal, pas les objets.
-    board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-    post message_board_messages_path(board), params: { message: { title: "Réunion verger", body: "<div>RDV</div>" } }
+  # ISC-39 (art. 1161 #8), activité d'une personne : en React
+  # (`/app/rapports/activite`), la lecture est `/api/v1/people/:id/activity`
+  # (`api_person_activities_test`, qui garde aussi les projets fermés).
+  test "someone's activity redirects to the React report, keeping person and period" do
+    get person_activity_report_path(person_id: @other.id, days: 7)
+    assert_redirected_to "/app/rapports/activite?days=7&person_id=#{@other.id}"
 
-    get person_activity_report_path(person_id: @user.id)
+    get person_activity_report_path
+    assert_redirected_to "/app/rapports/activite"
 
-    assert_response :success
-    assert_select "[data-testid=activity-item]"
-  end
-
-  test "someone's activity never leaks a project the user cannot see" do
-    hidden = Project.create!(hub: @hub, name: "Secret activité", kind: "circle", creator: @other, access: "invite_only")
-    hidden.project_memberships.find_or_create_by!(user: @other)
-    ecrire_en_tant_que(@other) { hidden.install_tool!(kind: "message_board", name: "Annonces", creator: @other) }
-
-    get person_activity_report_path(person_id: @other.id)
-
-    assert_response :success
-    assert_no_match "Secret activité", response.body
+    get person_activity_report_page_path(person_id: @other.id, cursor_at: "x", cursor_id: 1)
+    assert_redirected_to "/app/rapports/activite?person_id=#{@other.id}"
   end
 
   # ISC-39 (art. 1161 #7) — ajoutées / terminées.

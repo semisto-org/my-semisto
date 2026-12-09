@@ -71,6 +71,7 @@ class ReportsScreensTest < ApplicationSystemTestCase
     sign_in_as @user
     visit reports_path
 
+    # Les rapports « par personne » aussi (`/app/rapports/taches` et `/activite`).
     # La Frise et le rapport Finances vivent en React (`/app/rapports/frise`,
     # `/app/rapports/finances`) : leurs anciennes adresses redirigent, leurs
     # chiffres sont prouvés par l'API et par vitest.
@@ -79,8 +80,6 @@ class ReportsScreensTest < ApplicationSystemTestCase
       "upcoming" => upcoming_report_path,
       "overdue" => overdue_report_path,
       "unassigned" => unassigned_report_path,
-      "assignments" => person_assignments_report_path,
-      "activity" => person_activity_report_path,
       "throughput" => throughput_report_path,
       "timesheets" => timesheets_report_path
     }.each do |name, path|
