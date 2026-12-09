@@ -31,6 +31,8 @@ import { Budget as AdministratifBudget } from "../pages/administratif/Budget";
 import { Volontaires as AdministratifVolontaires } from "../pages/administratif/Volontaires";
 import { Produits as AdministratifProduits } from "../pages/administratif/Produits";
 import { Ventes as AdministratifVentes } from "../pages/administratif/Ventes";
+import { Factures as AdministratifFactures } from "../pages/administratif/Factures";
+import { ModelesFactures as AdministratifModelesFactures } from "../pages/administratif/ModelesFactures";
 import { Assemblees as AdministratifAssemblees } from "../pages/administratif/Assemblees";
 import { Gouvernance as AdministratifGouvernance } from "../pages/administratif/Gouvernance";
 import { Activites as AcademyActivites } from "../pages/academy/Activites";
@@ -442,6 +444,8 @@ export const routes = [
       { path: "administratif/echeancier", element: <AdministratifEcheancier /> },
       { path: "administratif/produits", element: <AdministratifProduits /> },
       { path: "administratif/ventes", element: <AdministratifVentes /> },
+      { path: "administratif/factures", element: <AdministratifFactures /> },
+      { path: "administratif/modeles-factures", element: <AdministratifModelesFactures /> },
       { path: "administratif/caisse", element: <AdministratifCaisse /> },
       { path: "administratif/volontaires", element: <AdministratifVolontaires /> },
       { path: "administratif/peppol", element: <AdministratifPeppol /> },
