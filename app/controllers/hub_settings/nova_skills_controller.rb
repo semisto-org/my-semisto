@@ -15,11 +15,11 @@ module HubSettings
   class NovaSkillsController < BaseController
     before_action :set_skill, only: %i[edit update destroy toggle approve]
 
+    # La liste (savoirs, gabarits, propositions, savoirs du réseau) est en React
+    # (`/app/hub/settings/nova`). `new` et `edit` restent ici : l'écran React renvoie vers
+    # `edit` quand le corps d'un savoir porte une pièce jointe qu'il ne sait pas garder.
     def index
-      @propositions = current_hub.nova_skills.savoirs.proposes.includes(:proposed_by).order(:created_at)
-      @savoirs = current_hub.nova_skills.savoirs.valides.order(:title)
-      @gabarits = current_hub.nova_skills.gabarits.includes(:meeting_type).order(:title)
-      @globaux = NovaSkill.where(hub_id: nil).savoirs.order(:title)
+      redirige_vers_react
     end
 
     def new

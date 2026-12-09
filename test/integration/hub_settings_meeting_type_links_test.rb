@@ -17,6 +17,12 @@ class HubSettingsMeetingTypeLinksTest < ActionDispatch::IntegrationTest
     post switch_hub_path(hub)
   end
 
+  def types_api
+    get "/api/v1/my/hub/reglages/types-reunion"
+    assert_response :success
+    JSON.parse(response.body)["hub_reglages_types_reunion"]["types"]
+  end
+
   test "la tuile du tableau de bord mène à la liste des types du hub, avec leur compte de liens" do
     @type.links.create!(label: "Dossier", url: "https://drive.google.com/x")
     @hub.meeting_types.create!(name: "Semisto Day")
@@ -25,21 +31,18 @@ class HubSettingsMeetingTypeLinksTest < ActionDispatch::IntegrationTest
     get hub_settings_root_path
     assert_select "[data-testid=hub-settings-meeting-types-link][href=?]", "/app/hub/reglages/types-reunion"
 
+    # La liste est en React : la page v1 y redirige, et l'API dit ce qu'elle affiche.
     get hub_settings_meeting_types_path
-    assert_response :success
-    lignes = css_select("[data-testid=meeting-types-admin-row]").map { |n| n.text.squish }
-    assert_equal 2, lignes.size, "les types de CE hub seulement"
-    assert_match(/Design Morning.*1 lien/, lignes.first)
-    assert_match(/Semisto Day.*Aucun lien/, lignes.last)
-    assert_no_match(/Mañana/, response.body)
+    assert_redirected_to "/app/hub/reglages/types-reunion"
+    types = types_api
+    assert_equal [ "Design Morning", "Semisto Day" ], types.map { |t| t["nom"] }, "les types de CE hub seulement"
+    assert_equal [ 1, 0 ], types.map { |t| t["liens"].size }
   end
 
   test "sans type, l'écran le dit et offre de créer le premier" do
     @type.destroy!
     connecter @admin
-    get hub_settings_meeting_types_path
-    assert_select "[data-testid=meeting-types-admin-empty]"
-    assert_select "[data-testid=meeting-type-new] form"
+    assert_equal [], types_api, "l'écran affiche son état vide et offre de créer le premier"
   end
 
   test "un membre non admin est refusé partout" do
@@ -78,8 +81,7 @@ class HubSettingsMeetingTypeLinksTest < ActionDispatch::IntegrationTest
   test "ajouter, corriger, retirer — et la suppression demande confirmation" do
     connecter @admin
 
-    get hub_settings_meeting_type_path(@type)
-    assert_select "[data-testid=meeting-type-links-admin-empty]"
+    assert_equal [], types_api.first["liens"]
 
     post hub_settings_meeting_type_links_path(@type),
          params: { meeting_type_link: { label: "Dossier partagé", url: "https://drive.google.com/drive/abc" } }
@@ -87,13 +89,13 @@ class HubSettingsMeetingTypeLinksTest < ActionDispatch::IntegrationTest
     lien = @type.links.last
     assert_equal "Dossier partagé", lien.label
 
-    follow_redirect!
-    assert_select "[data-testid=meeting-type-link-admin-row]", count: 1
-    assert_select "[data-testid=meeting-type-link-kind]", text: "externe"
-    assert_select "form[data-turbo-confirm*=?] [data-testid=meeting-type-link-delete]", "Dossier partagé"
-
+    # Ce que l'écran lit : un lien, marqué externe (la confirmation de suppression est dans
+    # l'écran React, `TypesReunion` ; sa page v1 de correction y redirige).
+    liens = types_api.first["liens"]
+    assert_equal [ "Dossier partagé" ], liens.map { |l| l["libelle"] }
+    assert_equal false, liens.first["interne"]
     get hub_settings_meeting_type_path(@type, edit: lien.id)
-    assert_select "[data-testid=meeting-type-link-admin-row] [data-testid=meeting-type-link-form]"
+    assert_redirected_to "/app/hub/reglages/types-reunion"
 
     patch hub_settings_meeting_type_link_path(@type, lien), params: { meeting_type_link: { label: "Tableau de suivi", url: "/projects/12" } }
     assert_redirected_to hub_settings_meeting_type_path(@type)
@@ -132,27 +134,18 @@ class HubSettingsMeetingTypeLinksTest < ActionDispatch::IntegrationTest
     assert_redirected_to hub_settings_meeting_type_path(@type)
     assert_equal %w[B A], @type.links.reload.map(&:label)
 
-    follow_redirect!
-    labels = css_select("[data-testid=meeting-type-link-admin-row] [data-testid=meeting-type-link]").map { |n| n.text.squish }
-    assert_equal %w[B A], labels
-    # Aux bouts, le bouton est désactivé : le premier ne monte pas.
-    assert_select "[data-link-id='#{b.id}'] button[data-testid=meeting-type-link-up][disabled]"
-    assert_select "[data-link-id='#{a.id}'] button[data-testid=meeting-type-link-down][disabled]"
+    assert_equal %w[B A], types_api.first["liens"].map { |l| l["libelle"] }, "l'écran lit l'ordre posé"
   end
 
   test "Michael, 2026-11-27 — l'appel à sujets J-7 se règle sur le type, éteint par défaut" do
     connecter @admin
-    get hub_settings_meeting_type_path(@type)
-    assert_response :success
-    assert_select "[data-testid=meeting-type-topics-call]", text: /Préparation de la réunion/
-    assert_select "input[type=checkbox][data-testid=meeting-type-topics-call-toggle]:not([checked])"
+    assert_equal false, types_api.first["appel_sujets"], "éteint par défaut"
 
     patch hub_settings_meeting_type_path(@type), params: { meeting_type: { topics_call_enabled: "1" } }
     assert_redirected_to hub_settings_meeting_type_path(@type)
     assert @type.reload.topics_call_enabled
 
-    get hub_settings_meeting_types_path
-    assert_select "[data-testid=meeting-types-admin-topics-call]", text: /Appel à sujets/
+    assert_equal true, types_api.first["appel_sujets"], "l'écran montre le badge « Appel à sujets »"
 
     patch hub_settings_meeting_type_path(@type), params: { meeting_type: { topics_call_enabled: "0" } }
     assert_not @type.reload.topics_call_enabled
@@ -160,15 +153,13 @@ class HubSettingsMeetingTypeLinksTest < ActionDispatch::IntegrationTest
 
   test "Michael, 2026-11-27 — le rappel J-5 aux organisateurs se règle aussi sur le type, éteint par défaut" do
     connecter @admin
-    get hub_settings_meeting_type_path(@type)
-    assert_select "input[type=checkbox][data-testid=meeting-type-organizer-reminder-toggle]:not([checked])"
+    assert_equal false, types_api.first["rappel_organisateurs"], "éteint par défaut"
 
     patch hub_settings_meeting_type_path(@type), params: { meeting_type: { organizer_reminder_enabled: "1", topics_call_enabled: "0" } }
     assert @type.reload.organizer_reminder_enabled
     assert_not @type.topics_call_enabled
 
-    get hub_settings_meeting_types_path
-    assert_select "[data-testid=meeting-types-admin-organizer-reminder]", text: /Rappel organisateurs/
+    assert_equal true, types_api.first["rappel_organisateurs"], "l'écran montre le badge « Rappel organisateurs »"
   end
 
   test "le réglage du type : un membre est refusé, un type d'un autre hub est un 404" do

@@ -11,13 +11,10 @@ module HubSettings
   #   honor         → le bon a été remis au membre.
   #   cancel        → annuler un bon non remis : l'achat est contre-passé.
   class SemosOutletsController < BaseController
+    # Les débouchés et les bons à remettre sont en React (`/app/hub/reglages/semos-outlets`) ;
+    # poser, retoucher, le catalogue ratifié, remettre et annuler un bon (POST, PATCH) restent ici.
     def index
-      @poles = current_hub.poles.order(:position, :id).to_a
-      @training_types = current_hub.training_types.order(:name).to_a
-      @outlets = current_hub.semos_outlets.includes(:pole).ordered.group_by(&:pole_id)
-      @pending = current_hub.semos_redemptions.pending.includes(:member, outlet: :pole).order(:created_at, :id)
-      @closed = current_hub.semos_redemptions.where.not(status: "pending").includes(:member, outlet: :pole).recent_first.limit(20)
-      @open = SemosPolicy.current_for(current_hub).present?
+      redirige_vers_react
     end
 
     def create

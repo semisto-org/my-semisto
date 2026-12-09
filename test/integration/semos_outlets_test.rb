@@ -165,13 +165,19 @@ class SemosOutletsTest < ActionDispatch::IntegrationTest
     @hub.semos_outlets.destroy_all
     sign_in_as @admin
     post switch_hub_path(@hub)
+    # La page v1 redirige vers l'écran React, qui lit l'API : catalogue vide avant, 5 débouchés posés après.
     get "/hub_settings/semos_outlets"
-    assert_response :success
-    assert_select "[data-testid=semos-outlets-seed]"
+    assert_redirected_to "/app/hub/reglages/semos-outlets"
+    get "/api/v1/my/hub/reglages/semos-outlets"
+    assert_equal [], JSON.parse(response.body)["hub_reglages_semos_outlets"]["catalogue"], "catalogue vide : l'écran offre de poser le catalogue ratifié"
 
     post "/hub_settings/semos_outlets/seed_ratified"
     assert_equal 5, @hub.semos_outlets.count
     assert @hub.semos_outlets.none?(&:active?)
+    get "/api/v1/my/hub/reglages/semos-outlets"
+    posees = JSON.parse(response.body)["hub_reglages_semos_outlets"]["catalogue"].flat_map { |c| c["outlets"] }
+    assert_equal 5, posees.size
+    assert posees.none? { |o| o["active"] }, "posés fermés : l'admin ouvre chacun"
 
     post "/hub_settings/semos_outlets", params: { semos_outlet: { pole_id: @academy.id, title: "Visite d'Ottignies", price: "2,5", stock: "", active: "1" } }
     visit_outlet = @hub.semos_outlets.find_by(title: "Visite d'Ottignies")
@@ -186,8 +192,9 @@ class SemosOutletsTest < ActionDispatch::IntegrationTest
     visite = @hub.training_types.create!(name: "Visite de jardin-forêt")
     sign_in_as @admin
     post switch_hub_path(@hub)
-    get "/hub_settings/semos_outlets"
-    assert_select "[data-testid=semos-outlet-training-type] option", text: "Visite de jardin-forêt"
+    get "/api/v1/my/hub/reglages/semos-outlets"
+    assert_includes JSON.parse(response.body)["hub_reglages_semos_outlets"]["training_types"].map { |t| t["name"] }, "Visite de jardin-forêt",
+                    "l'admin peut choisir l'activité du bon"
     post "/hub_settings/semos_outlets", params: { semos_outlet: { pole_id: @academy.id, title: "Bon visite", price: "2",
                                                                   training_type_id: visite.id, promo_amount: "20,50", active: "1" } }
     outlet = @hub.semos_outlets.find_by(title: "Bon visite")
@@ -215,8 +222,8 @@ class SemosOutletsTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     get "/hub_settings"
     assert_select "[data-testid=hub-settings-semos-outlets-link]", text: /2 bons à remettre/
-    get "/hub_settings/semos_outlets"
-    assert_select "[data-testid=semos-pending-redemption]", 2
+    get "/api/v1/my/hub/reglages/semos-outlets"
+    assert_equal 2, JSON.parse(response.body)["hub_reglages_semos_outlets"]["pending"].size, "deux bons à remettre"
 
     patch "/hub_settings/semos_outlets/vouchers/#{bon.id}/honor"
     assert bon.reload.honored?

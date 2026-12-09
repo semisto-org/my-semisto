@@ -1,8 +1,10 @@
 require "application_system_test_case"
 
 # Semos, phase 7 (epic #826, ISC-1607) — les débouchés dans un vrai navigateur :
-# le membre achète un plant après avoir coché la confirmation et reçoit son bon ;
-# l'admin pose le catalogue ratifié et remet le bon. Captures desktop + mobile.
+# le membre achète un plant après avoir coché la confirmation et reçoit son bon.
+# Côté admin, l'écran des débouchés est en React (la page v1 redirige) : poser le catalogue,
+# ouvrir un débouché et remettre un bon sont prouvés par `semos_outlets_test` (PATCH v1 et API)
+# et par vitest. Captures desktop + mobile.
 class SemosOutletsSystemTest < ApplicationSystemTestCase
   setup do
     @admin = users(:one)
@@ -66,32 +68,5 @@ class SemosOutletsSystemTest < ApplicationSystemTestCase
     assert_selector "[data-testid=semos-guide-outlet]", count: 5
     freeze_animations
     screenshot_responsive "my-semisto-semos-guide-depenser"
-  end
-
-  test "l'admin pose le catalogue ratifié, l'ouvre et remet un bon" do
-    sign_in_as @admin
-    visit hub_settings_semos_outlets_path
-    js_submit "[data-testid=semos-outlets-seed-button] button"
-    assert_selector "[data-testid=semos-admin-outlet]", count: 5, wait: ATTENTE_SERVEUR
-
-    outlet = @hub.semos_outlets.find_by(title: "Godet ou jeune plant")
-    find("#debouche-#{outlet.id} summary").click
-    within("#debouche-#{outlet.id}") do
-      find("[data-testid=semos-outlet-active]").check
-      js_submit "[data-testid=semos-outlet-submit]"
-    end
-    assert_text I18n.t("hub_settings.semos_outlets.updated"), wait: ATTENTE_SERVEUR
-    assert outlet.reload.active?
-
-    Semos::Wallet.activate!(@member, accepted_version: SemosCharter::VERSION)
-    bon = Semos::Purchase.buy!(member: @member, outlet: outlet, quantity: 2)
-    visit hub_settings_semos_outlets_path
-    assert_selector "[data-testid=semos-pending-redemption]", text: bon.code
-    freeze_animations
-    screenshot_responsive "hub-settings-semos-debouches"
-
-    js_submit "[data-testid=semos-honor] button"
-    assert_text I18n.t("hub_settings.semos_outlets.honored", code: bon.code), wait: ATTENTE_SERVEUR
-    assert bon.reload.honored?
   end
 end

@@ -83,6 +83,42 @@ class ApiMyHubReglagesOrganisationTest < ActionDispatch::IntegrationTest
     assert_nil outils["palette"]["projets"]
   end
 
+  # Les règles que portait la page v1 des outils (`hub_settings_tools_test`), lues sur ce que
+  # l'écran React affiche : le nom d'origine de chaque type, la bascule et son compteur d'usage
+  # pour les types basculables seulement, la conséquence qui déborde du projet quand il y en a une.
+  test "Outils : nom d'origine partout, bascule et compteur pour les basculables, conséquences nommées" do
+    projet = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @admin)
+    projet.install_tool!(kind: "card_table", creator: @admin)
+    @hub.rename_tool!("campfire", "Le feu de camp")
+
+    get "#{BASE}/outils"
+    outils = corps["hub_reglages_outils"]["outils"].index_by { |o| o["cle"] }
+
+    Tool::KINDS.each do |kind|
+      assert_equal @hub.default_tool_name_for(kind), outils[kind]["nom_defaut"], "nom d'origine de #{kind}"
+    end
+    assert_equal "Le feu de camp", outils["campfire"]["nom_personnalise"], "le nom personnalisé revient dans le champ"
+    assert_nil outils["vault"]["nom_personnalise"]
+
+    Tool.togglable_kinds.each do |kind|
+      assert_equal true, outils[kind]["basculable"], "bascule manquante pour #{kind}"
+      assert_kind_of Integer, outils[kind]["projets"], "compteur manquant pour #{kind}"
+    end
+    Tool::UNINSTALLABLE_KINDS.each do |kind|
+      assert_equal false, outils[kind]["basculable"], "#{kind} ne porte pas de bascule"
+      assert_nil outils[kind]["projets"]
+    end
+
+    attendu = @hub.projects_using_tool_counts.fetch("card_table", 0)
+    assert attendu.positive?, "le projet qu'on vient d'outiller doit compter"
+    assert_equal attendu, outils["card_table"]["projets"]
+
+    assert outils["schedule"]["consequence"].present?
+    assert outils["campfire"]["consequence"].present?
+    assert_nil outils["card_table"]["consequence"], "un outil sans conséquence hors projet n'en invente pas"
+    assert_equal true, outils["card_table"]["actif"], "card_table est actif par défaut"
+  end
+
   test "Catégories de messages : la liste du hub et les cinq d'origine" do
     get "#{BASE}/categories-messages"
     c = corps["hub_reglages_categories"]
