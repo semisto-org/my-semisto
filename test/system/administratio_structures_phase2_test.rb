@@ -1,7 +1,8 @@
 require "application_system_test_case"
 
 # #405 — structures phase 2 : les sélecteurs de structure des écrans Administratio
-# (AG, Membres, Caisse, Vue d'ensemble) et la création d'une AG dans une structure.
+# (Membres, Caisse, Vue d'ensemble) et la création d'une AG dans une structure (la liste des
+# AG est en React : son filtre par structure se prouve dans `api_my_administratif_gouvernance_test.rb`).
 class AdministratioStructuresPhase2Test < ApplicationSystemTestCase
   setup do
     @user = users(:one)
@@ -11,29 +12,13 @@ class AdministratioStructuresPhase2Test < ApplicationSystemTestCase
     @second = @hub.structures.create!(name: "Yggdrasil ASBL", vat_regime: "franchise", position: 1)
   end
 
-  test "le sélecteur de structure filtre la liste des AG" do
-    @hub.general_assemblies.create!(held_on: Date.current + 10.days, title: "AG principale", structure: @default)
-    @hub.general_assemblies.create!(held_on: Date.current + 20.days, title: "AG Yggdrasil", structure: @second)
-
-    sign_in_as @user
-    visit administratio_general_assemblies_path
-    assert_selector "details[data-testid=administratio-structure]"
-    assert_text "AG Yggdrasil"
-    assert_selector "[data-testid=structure-badge]", text: "Yggdrasil ASBL"
-
-    choisir_structure "Yggdrasil ASBL"
-    assert_text "AG Yggdrasil"
-    assert_no_text "AG principale"
-    screenshot_responsive("administratio-ag-filtre-structure")
-  end
-
   test "créer une AG dans la seconde structure depuis le formulaire" do
     sign_in_as @user
     visit new_administratio_general_assembly_path
     js_fill "general_assembly[title]", "AG extraordinaire"
     select "Yggdrasil ASBL", from: "general_assembly[structure_id]"
     js_submit "[data-testid=assembly-form] input[type=submit]"
-    assert_text "AG extraordinaire"
+    assert_current_path "/app/administratif/assemblees", ignore_query: true
     assert_equal @second, @hub.general_assemblies.find_by(title: "AG extraordinaire").structure
     screenshot_responsive("administratio-ag-nouvelle-structure")
   end

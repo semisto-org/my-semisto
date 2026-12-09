@@ -54,6 +54,37 @@ class ApiMyAdministratifGouvernanceTest < ActionDispatch::IntegrationTest
     assert_match %r{\A/app/administratif/gouvernance\?}, entrees.find { _1["cle"] == "governance" }["url"]
   end
 
+  test "les AG : la structure choisie filtre la liste et la prochaine, une structure d'un autre hub ne filtre rien, l'état vide le dit" do
+    get AG
+    assert_equal true, response.parsed_body.dig("administratif_assemblees", "aucune")
+    autre = structures(:yggdrasil)
+    chez_nous = @hub.general_assemblies.create!(held_on: Date.current - 30, title: "AG Semisto", structure: @structure)
+    chez_autre = @hub.general_assemblies.create!(held_on: Date.current + 20, title: "AG Yggdrasil", structure: autre)
+    ailleurs = structures(:catalunya_default)
+    autre_hub = hubs(:catalunya).general_assemblies.create!(held_on: Date.current - 10, title: "AG d'un autre hub", structure: ailleurs)
+
+    get AG
+    corps = response.parsed_body["administratif_assemblees"]
+    assert_equal false, corps["aucune"]
+    assert_equal chez_autre.id, corps.dig("prochaine", "id")
+    assert_equal autre.name, corps.dig("prochaine", "structure", "nom"), "la structure de chaque AG est dite (le badge)"
+    assert_includes corps["lignes"].map { _1["id"] }, chez_nous.id
+    assert_not_includes corps["lignes"].map { _1["id"] }, autre_hub.id
+
+    get AG, params: { structure_id: autre.id }
+    corps = response.parsed_body["administratif_assemblees"]
+    assert_equal chez_autre.id, corps.dig("prochaine", "id")
+    assert_empty corps["lignes"].map { _1["id"] } & [ chez_nous.id ]
+
+    get AG, params: { structure_id: @structure.id }
+    corps = response.parsed_body["administratif_assemblees"]
+    assert_nil corps["prochaine"]
+    assert_equal [ chez_nous.id ], corps["lignes"].map { _1["id"] }
+
+    get AG, params: { structure_id: ailleurs.id }
+    assert_includes response.parsed_body.dig("administratif_assemblees", "lignes").map { _1["id"] }, chez_nous.id, "une structure d'ailleurs ne filtre rien"
+  end
+
   test "les documents : ajoutés par signed_id à la création et à la modification, sans remplacer, retirés un par un" do
     post "/api/v1/administratio/general_assemblies", params: { held_on: "2027-03-20", title: "AG 2027", documents: [ televerse("convocation.pdf") ] },
                                                      as: :json, headers: MEME_ORIGINE

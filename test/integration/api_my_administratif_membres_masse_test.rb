@@ -53,6 +53,7 @@ class ApiMyAdministratifMembresMasseTest < ActionDispatch::IntegrationTest
     adhesion("offerte@exemple.org", offerte: true)
     commence = tarif(Date.new(2026, 1, 1))
     futur = tarif(Date.new(2099, 1, 1))
+    tarif(Date.new(2099, 1, 1), hub: @autre, montant: 99_00)
     contact = Contact.create!(hub: @hub, kind: "person", first_name: "Léa", last_name: "Exemple", email: "lea@exemple.org")
 
     get LISTE
@@ -71,7 +72,7 @@ class ApiMyAdministratifMembresMasseTest < ActionDispatch::IntegrationTest
     get "#{LISTE}/bareme"
     corps = response.parsed_body["administratif_bareme"]
     assert_equal false, corps["admin"]
-    assert_equal [ futur.id, commence.id ], corps["lignes"].map { _1["id"] }
+    assert_equal [ futur.id, commence.id ], corps["lignes"].map { _1["id"] }, "le barème du hub seul, jamais celui d'un autre hub"
 
     assert_no_emails do
       assert_no_changes -> { [ MemberEnrollment.count, MembershipFeeRate.count, d.reload.status ] } do
@@ -230,8 +231,7 @@ class ApiMyAdministratifMembresMasseTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to administratio_membership_fee_rates_path
     get administratio_membership_fee_rates_path
-    assert_response :success
-    assert_select "[data-testid=new-rate]", 0
+    assert_redirected_to "/app/administratif/membres/bareme"
 
     admin!
     assert_no_difference -> { MembershipFeeRate.count } do

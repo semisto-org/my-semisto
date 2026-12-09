@@ -1,8 +1,9 @@
 require "test_helper"
 
 # 2026-10-21 — les factures d'achat Billit (Peppol) à traiter : le bouton
-# « Récupérer les factures Peppol » sur les Dépenses, l'écran à deux volets
-# (rattacher, créer la dépense, écarter) et l'API, avec les mêmes refus.
+# « Récupérer les factures Peppol », les gestes v1 (rattacher, créer la dépense, écarter)
+# et l'API, avec les mêmes refus ; l'écran à deux volets est en React (règles de lecture
+# prouvées dans `api_my_administratif_peppol_test.rb`).
 class AdministratioPeppolInvoicesTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
@@ -25,20 +26,6 @@ class AdministratioPeppolInvoicesTest < ActionDispatch::IntegrationTest
                                     payment_date: Date.new(2026, 9, 25))
   end
 
-  test "la file montre la facture, ce que Billit sait, et la dépense du relevé en tête" do
-    get administratio_peppol_invoices_path
-    assert_response :success
-    assert_select "h1", text: I18n.t("administratio.peppol_invoices.title")
-    assert_select "[data-testid=peppol-item]", 1
-    assert_select "[data-testid=peppol-badge]"
-    assert_select "[data-testid=peppol-vat-groups] tbody tr", 1
-    assert_match "BE0712345678", response.body
-    assert_select "[data-testid=peppol-proposition]", 1
-    assert_match "Abonnement mobile UNDO", response.body
-    assert_select "[data-testid=peppol-pdf] iframe"
-    assert_select "[data-testid=administratio-barre] a[href=?]", administratio_peppol_invoices_path
-  end
-
   test "rattacher : la dépense reçoit le PDF, la TVA et le fournisseur de la facture" do
     assert_no_difference -> { @hub.expenses.count } do
       post attach_administratio_peppol_invoice_path(@invoice), params: { expense_id: @banque.id }
@@ -52,9 +39,6 @@ class AdministratioPeppolInvoicesTest < ActionDispatch::IntegrationTest
     assert_equal "UNDO SRL BV", @banque.supplier_contact.organisation_name
     assert @banque.supplier_contact.organisation?
     assert_equal "attached", @invoice.reload.status
-
-    get administratio_peppol_invoices_path(vue: "traitees")
-    assert_select "[data-testid=peppol-processed-row]", 1
   end
 
   test "créer la dépense, puis la fiche à compléter" do
@@ -69,19 +53,9 @@ class AdministratioPeppolInvoicesTest < ActionDispatch::IntegrationTest
   test "écarter, puis remettre à traiter" do
     post ignore_administratio_peppol_invoice_path(@invoice)
     assert @invoice.reload.ignored?
-    get administratio_peppol_invoices_path(vue: "traitees")
-    assert_select "[data-testid=peppol-restore]"
 
     post restore_administratio_peppol_invoice_path(@invoice)
     assert @invoice.reload.pending?
-  end
-
-  test "chercher une autre dépense, par son nom" do
-    other = @hub.expenses.create!(name: "Téléphonie du trimestre", amount_excl_vat_cents: 5_000, vat_rate: "exempt",
-                                  invoice_date: Date.new(2026, 9, 1), expense_type: "services_and_goods")
-    get administratio_peppol_invoices_path(facture: @invoice.id, q: "Téléphonie")
-    assert_select "[data-testid=peppol-resultat]", 1
-    assert_match other.name, response.body
   end
 
   def recuperer_avec(http)
@@ -185,8 +159,6 @@ class AdministratioPeppolInvoicesTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to administratio_peppol_invoices_path
     assert_equal I18n.t("flash.administratio_peppol_invoices.recommand_recuperees", count: 1), flash[:notice]
-    invoice = @hub.billit_invoices.cost.pending.find_by!(billit_order_id: "doc_R1")
-    get administratio_peppol_invoices_path(facture: invoice.id)
-    assert_select "[data-testid=peppol-badge]", text: /Recommand/
+    assert @hub.billit_invoices.cost.pending.exists?(billit_order_id: "doc_R1")
   end
 end
