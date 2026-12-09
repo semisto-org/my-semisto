@@ -6,6 +6,8 @@ require "test_helper"
 # n'avaient pas de référent. Le hub nomme maintenant un référent par défaut, et
 # le référent reçoit un e-mail à chaque main levée.
 class MissionReferentTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   include ActionMailer::TestHelper
 
   setup do

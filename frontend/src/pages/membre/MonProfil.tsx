@@ -23,7 +23,9 @@ import { Avis, EnteteProfil, Interrupteur, boutonClair, boutonPlein, champ, erre
 // l'annuaire, le stage au Design Labs (pour une personne invitée), son prénom
 // dans « Qui a semé » (membre de l'association), puis la fiche : photo, prénom
 // et nom, bio (gras et italique), e-mail, téléphone, ville (la position se
-// calcule à l'enregistrement), LinkedIn, compétences. « Mon adhésion » reste en v1.
+// calcule à l'enregistrement), LinkedIn, compétences. La page v1 du profil reste
+// servie : la photo se dépose par un envoi direct, que la session du portail
+// (sans compte d'équipe) ne peut pas réserver.
 
 const TYPES_PHOTO = ["image/png", "image/jpeg", "image/webp", "image/gif"];
 const PHOTO_MAX = 5 * 1024 * 1024;

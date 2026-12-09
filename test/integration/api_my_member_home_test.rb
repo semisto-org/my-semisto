@@ -222,6 +222,19 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
     assert_not JSON.parse(response.body).dig("member_home", "invitation_annuaire")
   end
 
+  # Repris de `PublicPollTest` : l'accueil v1 renvoie vers l'écran React, qui lit ce champ.
+  test "les sondages où je suis invité·e, jusqu'à ce que j'y aie répondu" do
+    poll = @hub.polls.new(kind: "dates", title: "Journée de greffe", closes_on: Date.current + 10)
+    poll.apply({}, rows: [ { date: "2026-11-14", start_time: "09:00" } ], member_ids: [ @member.id ])
+
+    sondages = lire["sondages"]
+    assert_equal [ [ poll.id, "Journée de greffe" ] ], sondages.map { _1.values_at("id", "titre") }
+    assert_equal Rails.application.routes.url_helpers.public_poll_path(poll.token), sondages.first["lien"]
+
+    poll.responses.new(member: @member).record!(name: @member.display_name, values: { poll.items.first.id => "yes" })
+    assert_empty lire["sondages"], "répondre éteint le rappel"
+  end
+
   test "sans fiche membre : 404 no_member ; sans session : 401 ; un jeton sans projecto : 403" do
     sans = User.create!(full_name: "Noa Inconnue", email_address: "noa@exemple.org", password: "password123noa")
     @hub.memberships.create!(user: sans, role: "member")

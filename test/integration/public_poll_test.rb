@@ -56,8 +56,7 @@ class PublicPollTest < ActionDispatch::IntegrationTest
   test "un membre connecté au portail est reconnu, et le rappel s'éteint" do
     member = members(:one_member)
     get "/my/auth/verify", params: { token: MySemisto::Token.login_link(member) }
-    get my_semisto_dashboard_path
-    assert_select "[data-testid=polls-awaiting]", text: /Journée de greffe/
+    assert_equal [ @poll ], Poll.awaiting(member).to_a, "le rappel de l'accueil (api_my_member_home_test) attend sa réponse"
 
     get public_poll_path(@poll.token)
     assert_select "[data-testid=public-poll-member]", text: /One/
@@ -66,18 +65,15 @@ class PublicPollTest < ActionDispatch::IntegrationTest
     post public_poll_path(@poll.token), params: { answers: { @samedi.id => "yes" } }
     assert_equal member, @poll.responses.sole.member
 
-    get my_semisto_dashboard_path
-    assert_select "[data-testid=polls-awaiting]", 0
+    assert_empty Poll.awaiting(member), "répondre éteint le rappel"
   end
 
-  test "un membre de l'équipe connecté à l'application est reconnu, et voit le rappel sur son accueil" do
+  test "un membre de l'équipe connecté à l'application est reconnu, et son rappel attend sa réponse" do
     user = users(:one)
     assert_equal members(:one_member), user.member
     sign_in_as user
     post switch_hub_path(@hub)
-    get "/my/from-app"
-    follow_redirect!
-    assert_select "[data-testid=polls-awaiting]", text: /Journée de greffe/
+    assert_equal [ @poll ], Poll.awaiting(user.member).to_a, "le rappel de l'accueil attend sa réponse"
 
     get public_poll_path(@poll.token)
     assert_select "[data-testid=public-poll-member]"

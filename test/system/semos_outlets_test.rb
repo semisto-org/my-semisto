@@ -6,6 +6,7 @@ require "application_system_test_case"
 # ouvrir un débouché et remettre un bon sont prouvés par `semos_outlets_test` (PATCH v1 et API)
 # et par vitest. Captures desktop + mobile.
 class SemosOutletsSystemTest < ApplicationSystemTestCase
+  include PortailEnBancSysteme
   setup do
     @admin = users(:one)
     @hub = @admin.memberships.order(:created_at, :id).first.hub

@@ -4,6 +4,7 @@ require "application_system_test_case"
 # choisir une personne, un montant, un objet, confirmer, et retrouver l'envoi
 # dans son relevé. Captures desktop + mobile de la page d'envoi et du relevé.
 class SemosTransfersSystemTest < ApplicationSystemTestCase
+  include PortailEnBancSysteme
   setup do
     @admin = users(:one)
     @hub = hubs(:wallonie)

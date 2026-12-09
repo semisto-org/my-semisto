@@ -5,6 +5,8 @@ require "test_helper"
 # ses inscrits (jamais leurs coordonnées), et écrit à tous avec copie à
 # formations@. Une session qui n'est pas la sienne répond 404.
 class MySemistoExperienceTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   include ActionMailer::TestHelper
 
   setup do
@@ -47,7 +49,7 @@ class MySemistoExperienceTest < ActionDispatch::IntegrationTest
     sign_in_portal
     get "/my/experience"
     assert_response :success
-    assert_select "a[href='/my/experience']"
+    assert_select "a[href='/experience']"
     assert_select "[data-testid=experience-session-card]", 1
     assert_select "[data-testid=experience-session-count]", text: /0 inscrit/
     assert_select "[data-testid=experience-propose] a[href=?]", "http://example.com/experience/#{@trainer.token}"
@@ -58,7 +60,7 @@ class MySemistoExperienceTest < ActionDispatch::IntegrationTest
     MemberEnrollment.create!(member: other, hub: @hub, status: "active", joined_on: Date.current)
     sign_in_portal(other)
     get "/my/academy"
-    assert_select "a[href='/my/experience']", 0
+    assert_select "a[href='/experience']", 0
     get "/my/experience"
     assert_response :not_found
     get "/my/experience/#{@activity.id}"
@@ -76,7 +78,7 @@ class MySemistoExperienceTest < ActionDispatch::IntegrationTest
     assert_no_match "lou@example.com", response.body
     assert_no_match "+32470000000", response.body
     assert_select "[data-testid=experience-below-min]"
-    assert_select "[data-testid=experience-documents] a[href=?]", "/my/trainer/#{@activity.id}"
+    assert_select "[data-testid=experience-documents] a[href=?]", "/trainer/#{@activity.id}"
 
     # Formateur de l'activité : ses documents vivent dans l'Espace formateur.
     get "/my/trainer/#{@activity.id}"

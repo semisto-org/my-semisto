@@ -4,6 +4,8 @@ require "test_helper"
 # recherche, un chapitre par page avec ce qui concerne le membre, et les
 # mécanismes pas encore livrés marqués comme tels.
 class MySemistoSemosGuideTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   setup do
     MySemisto::AuthThrottle.reset!
     @member = members(:one_member)
@@ -34,19 +36,19 @@ class MySemistoSemosGuideTest < ActionDispatch::IntegrationTest
     open_semos!
     get "/my/semos/guide"
     assert_response :redirect
-    refute_match %r{/my/semos/guide\z}, response.location
+    refute_match %r{/semos/guide\z}, response.location
   end
 
   test "le sommaire liste les dix chapitres, et l'activation y mène" do
     open_semos!
     sign_in_portal
     get "/my/semos"
-    assert_select "[data-testid=semos-guide-link][href='/my/semos/guide']"
+    assert_select "[data-testid=semos-guide-link][href$='/semos/guide']"
 
     get "/my/semos/guide"
     assert_response :success
     assert_select "[data-testid=semos-guide-toc-item]", 10
-    assert_select "a[href='/my/semos/guide/demurrage']", text: /#{I18n.t("semos.guide.chapters.demurrage.title")}/
+    assert_select "a[href$='/semos/guide/demurrage']", text: /#{I18n.t("semos.guide.chapters.demurrage.title")}/
   end
 
   test "un chapitre : valeurs de la règle, marque « pas encore en service », voisins" do
@@ -60,8 +62,8 @@ class MySemistoSemosGuideTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=semos-guide-soon]", 0 # le contrôle nocturne est en service (ISC-1610)
     assert_body "plus de 60 h dans une semaine"
     get "/my/semos/guide/demurrage"
-    assert_select "[data-testid=semos-guide-previous][href='/my/semos/guide/spend']"
-    assert_select "[data-testid=semos-guide-next][href='/my/semos/guide/overdraft']"
+    assert_select "[data-testid=semos-guide-previous][href$='/semos/guide/spend']"
+    assert_select "[data-testid=semos-guide-next][href$='/semos/guide/overdraft']"
     # pas de portefeuille : l'invitation à l'activer
     assert_select "[data-testid=semos-guide-personal]", text: /#{I18n.t("semos.guide.personal.no_wallet")}/
   end
@@ -102,7 +104,7 @@ class MySemistoSemosGuideTest < ActionDispatch::IntegrationTest
     sign_in_portal
     get "/my/semos/guide", params: { q: "plancher" }
     assert_select "[data-testid=semos-guide-results] [data-testid=semos-guide-toc-item]", minimum: 1
-    assert_select "[data-testid=semos-guide-results] a[href='/my/semos/guide/overdraft']"
+    assert_select "[data-testid=semos-guide-results] a[href$='/semos/guide/overdraft']"
 
     get "/my/semos/guide", params: { q: "zzzintrouvable" }
     assert_body I18n.t("semos.guide.search_results", count: 0, query: "zzzintrouvable")

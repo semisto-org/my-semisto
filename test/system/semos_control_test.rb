@@ -5,6 +5,7 @@ require "application_system_test_case"
 # que « Mes Semos » dit à la personne dont une ligne attend. Captures desktop
 # + mobile.
 class SemosControlSystemTest < ApplicationSystemTestCase
+  include PortailEnBancSysteme
   include FinancioTestHelper
 
   setup do

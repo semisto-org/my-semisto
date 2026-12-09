@@ -4,6 +4,8 @@ require "test_helper"
 # retirer une annonce ; la mention « pas encore validée » ; « Proposé par
 # Semisto » (les débouchés des pôles en vente).
 class MarketplaceListingsTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   setup do
     MySemisto::AuthThrottle.reset!
     @hub = hubs(:wallonie)
@@ -91,7 +93,7 @@ class MarketplaceListingsTest < ActionDispatch::IntegrationTest
     get "/my/marketplace/#{listing.id}"
     assert_select "[data-testid=marketplace-price]", text: /1 Semos le figuier\s+ou 20 € de don à Semisto/
     assert_select "[data-testid=marketplace-owner-actions]", 0
-    assert_select "a[href='/my/directory/#{@mohammad.id}']"
+    assert_select "a[href='/directory/#{@mohammad.id}']"
   end
 
   test "l'auteur corrige, retire puis remet en ligne ; les autres ne peuvent ni modifier ni voir une annonce retirée" do
@@ -149,15 +151,15 @@ class MarketplaceListingsTest < ActionDispatch::IntegrationTest
     @hub.semos_outlets.create!(pole: pole, title: "Arbre fruitier greffé", price_cents: 1_000, active: true)
     sign_in_portal
     get "/my/marketplace"
-    assert_select "[data-testid=marketplace-filters] a[href='/my/marketplace?filter=semisto']", text: "Proposé par Semisto"
-    assert_select "[data-testid=marketplace-semisto-all][href='/my/marketplace?filter=semisto']"
+    assert_select "[data-testid=marketplace-filters] a[href='/marketplace?filter=semisto']", text: "Proposé par Semisto"
+    assert_select "[data-testid=marketplace-semisto-all][href='/marketplace?filter=semisto']"
 
     get "/my/marketplace", params: { filter: "semisto" }
     assert_select "[data-testid=marketplace-filters] a[aria-current=page]", text: "Proposé par Semisto"
     assert_select "[data-testid=marketplace-outlet]", 2
     assert_select "[data-testid=marketplace-listings]", 0
     assert_select "[data-testid=semos-redemptions]"
-    assert_select "a[href='/my/marketplace/semisto/#{plant.id}']"
+    assert_select "a[href$='/marketplace/semisto/#{plant.id}']"
 
     get "/my/marketplace", params: { filter: "semisto", q: "godet" }
     assert_select "[data-testid=marketplace-outlet]", 1
@@ -167,7 +169,7 @@ class MarketplaceListingsTest < ActionDispatch::IntegrationTest
   test "la marketplace est dans le menu du membre" do
     sign_in_portal
     get "/my/marketplace"
-    assert_select "a[href='/my/marketplace']", minimum: 1
+    assert_select "a[href='/marketplace']", minimum: 1
   end
 
   test "chercher et filtrer : un mot (accents ignorés), le mode de paiement, les validées seulement" do

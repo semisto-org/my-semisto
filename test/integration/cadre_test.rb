@@ -137,7 +137,9 @@ class CadreTest < ActionDispatch::IntegrationTest
 
   test "dans My Semisto, la barre de l'espace membre" do
     sign_in_as @michael
-    get "/my/from-app"
+    # L'accueil et l'annuaire renvoient vers l'app React, sauf en prise d'identité : la
+    # page v1 du membre, avec son cadre, reste servie à l'adresse exacte « /my ».
+    get "/my/auth/verify", params: { token: MySemisto::Token.generate_impersonation_token(@michael.member) }
     follow_redirect!
     assert_response :success
     assert_select "[data-testid=cadre]"
@@ -208,7 +210,7 @@ class CadreTest < ActionDispatch::IntegrationTest
   # est sur « Mon profil ».
   test "le pied de la barre vit hors de la zone qui défile, sans déconnexion" do
     sign_in_as @michael
-    get "/my/from-app"
+    get "/my/from-app", params: { retour: "/my/profile" }
     follow_redirect!
     assert_select "[data-testid=cadre] [data-testid=cadre-defilement].overflow-y-auto nav"
     assert_select "[data-testid=cadre] [data-testid=cadre-defilement] [data-testid=cadre-pied]", 0

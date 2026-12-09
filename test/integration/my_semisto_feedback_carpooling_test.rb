@@ -7,6 +7,8 @@ require "test_helper"
 #     reply_to = expéditeur, message vide → 422), exclusion de « none » et de soi.
 #   • Trombinoscope OPT-IN : section présente si partage ON, ABSENTE si OFF.
 class MySemistoFeedbackCarpoolingTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   include ActiveJob::TestHelper
   include ActionMailer::TestHelper
 

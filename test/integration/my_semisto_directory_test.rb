@@ -5,6 +5,8 @@ require "test_helper"
 # (ISC-213) : un membre opt-out n'apparaît dans AUCUNE réponse — ni dans le HTML de
 # la liste, ni joignable par /directory/:id (404, jamais visible par URL directe).
 class MySemistoDirectoryTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   setup do
     MySemisto::AuthThrottle.reset!
     @hub  = hubs(:wallonie)

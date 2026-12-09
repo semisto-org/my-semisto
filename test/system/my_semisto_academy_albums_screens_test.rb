@@ -4,6 +4,7 @@ require "application_system_test_case"
 # Academy : (1) la fiche portail avec le lien « Album photos de la formation »,
 # (2) la liste des activités avec les badges docs + Photos sur les cartes.
 class MySemistoAcademyAlbumsScreensTest < ApplicationSystemTestCase
+  include PortailEnBancSysteme
   setup do
     @user = users(:one)
     @hub  = @user.memberships.order(:created_at, :id).first.hub
