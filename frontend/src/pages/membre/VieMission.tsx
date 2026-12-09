@@ -291,7 +291,7 @@ export function EcrireUneNouvelle({ m }: { m: Mission }) {
     if (fichier) {
       setEnvoi(true);
       try {
-        photo = await envoyerFichier(fichier, { hubId: m.hub_id });
+        photo = await envoyerFichier(fichier, { hubId: m.hub_id, usage: "mission_update_photo" });
       } catch {
         setEnvoi(false);
         return refuser("photo", "La photo n'a pas pu être envoyée. Ton texte est gardé : réessaie.");

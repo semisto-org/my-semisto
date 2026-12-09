@@ -260,7 +260,7 @@ function Encoder({ f, annoncer }: { f: FraisExperience; annoncer: (t: string) =>
     setErreur(null);
     try {
       setEnvoiFichier(true);
-      const document = await envoyerFichier(fichier!, { hubId: null });
+      const document = await envoyerFichier(fichier!, { hubId: null, usage: "expense_receipt" });
       setEnvoiFichier(false);
       const r = await encoder.mutateAsync({ ...v, amount: v.amount.trim(), document });
       setV(vide);

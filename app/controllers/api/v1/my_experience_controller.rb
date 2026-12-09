@@ -179,7 +179,7 @@ module Api
       def receipt_blob(refus)
         return refus["document"] = t_exp("document_required") if params[:document].blank?
 
-        blob = ApiDirectUpload.blob_for!(params[:document], user: Current.user, hub: Current.hub)
+        blob = ApiDirectUpload.blob_for!(params[:document], **upload_owner, hub: Current.hub, purpose: "expense_receipt")
         if ActiveStorage::Attachment.exists?(blob_id: blob.id) || blob.byte_size > RECEIPT_MAX_BYTES ||
            !blob.content_type.to_s.match?(%r{\A(image/|application/pdf\z)})
           return refus["document"] = t_exp("document_invalid")

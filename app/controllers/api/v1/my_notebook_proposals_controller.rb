@@ -38,7 +38,7 @@ module Api
           return render_error("manuscript_missing", :unprocessable_content, message: I18n.t("carnets.proposals.flash.manuscript_missing"))
         end
 
-        @proposition.submit_manuscript!(ApiDirectUpload.blob_for!(params[:manuscript], user: Current.user, hub: current_hub))
+        @proposition.submit_manuscript!(ApiDirectUpload.blob_for!(params[:manuscript], **upload_owner, hub: current_hub, purpose: "notebook_manuscript"))
         render json: { notebooks: @carnets.as_json, message: I18n.t("carnets.proposals.flash.manuscript_sent") }
       rescue Carnet::Editorial::StepRefused
         render_error("wrong_stage", :conflict, message: I18n.t("carnets.workshop.flash.stale"))

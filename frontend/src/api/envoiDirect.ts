@@ -13,7 +13,17 @@ export const TAILLE_MAX = 100 * 1024 * 1024;
 
 // Un envoi réservé pour un usage (`ApiDirectUpload::PURPOSES`) porte sa propre
 // borne, et son fichier ne s'attache qu'à cet usage.
-export const TAILLES_PAR_USAGE = { training_document: 200 * 1024 * 1024 } as const;
+// Les usages de l'espace membre (`ApiDirectUpload::MEMBER_PURPOSES`) sont ceux que
+// la session du portail, sans compte d'équipe, a le droit de réserver : sans eux,
+// son envoi est refusé (422 invalid_purpose).
+export const TAILLES_PAR_USAGE = {
+  training_document: 200 * 1024 * 1024,
+  member_avatar: TAILLE_MAX,
+  marketplace_photo: TAILLE_MAX,
+  mission_update_photo: TAILLE_MAX,
+  expense_receipt: TAILLE_MAX,
+  notebook_manuscript: TAILLE_MAX,
+} as const;
 export type Usage = keyof typeof TAILLES_PAR_USAGE;
 
 type Reservation = { signed_id: string; upload_url: string; headers: Record<string, string> };

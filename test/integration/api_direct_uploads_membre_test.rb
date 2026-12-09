@@ -1,0 +1,185 @@
+require "test_helper"
+
+# v2 : l'ENVOI DE FICHIERS PAR LA SESSION DU PORTAIL (un membre, sans `User`).
+# `POST /api/v1/direct_uploads` réserve le blob AU NOM DU MEMBRE, pour un usage
+# réel de l'espace membre (`ApiDirectUpload::MEMBER_PURPOSES`), et lui seul le
+# rattache, à cet usage. Ce que ce banc gèle :
+# - réserver, PUT les octets, rattacher (avatar, photo d'annonce) : réussi ;
+# - le blob porte le membre et l'usage, pas un `User` ;
+# - le signed_id d'un autre membre, d'une équipe, d'un autre hub, ou réservé pour
+#   un autre usage : refusé ;
+# - un usage qui n'est pas celui d'un membre (ou aucun) : 422 invalid_purpose ;
+# - la prise d'identité : 403 impersonation_refused ; l'écriture exige la même origine ;
+# - la même borne de taille que l'équipe ; la cadence est limitée (429).
+# Personnes fictives.
+class ApiDirectUploadsMembreTest < ActionDispatch::IntegrationTest
+  ORIGINE = { "Origin" => "http://www.example.com" }.freeze
+  PNG = File.binread(Rails.root.join("test/fixtures/files/avatar.png")).freeze
+
+  setup do
+    MySemisto::AuthThrottle.reset!
+    @hub = hubs(:wallonie)
+    @membre = membre!("camille.envoi@exemple.org", "Camille Envoi")
+    @autre = membre!("lea.envoi@exemple.org", "Léa Envoi")
+  end
+
+  teardown do
+    ApiDirectUpload::Cadence.backend = nil
+    MySemisto::AuthThrottle.reset!
+  end
+
+  def membre!(email, nom)
+    m = Member.create!(email: email, name: nom, locale: "fr", portal_enabled: true)
+    MemberEnrollment.create!(member: m, hub: @hub, structure: structures(:semisto_asbl), status: "active", joined_on: 1.year.ago.to_date)
+    m
+  end
+
+  def json = JSON.parse(response.body)
+  def code = json.dig("error", "code")
+
+  def entrer(membre = @membre)
+    cookies.delete(:my_semisto_session)
+    cookies.delete(:my_semisto_impersonation)
+    get "/my/auth/verify", params: { token: MySemisto::Token.login_link(membre) }
+    assert cookies[:my_semisto_session].present?
+  end
+
+  def reserver(octets = PNG, purpose: "member_avatar", filename: "photo.png", byte_size: nil)
+    post "/api/v1/direct_uploads", as: :json, headers: ORIGINE,
+         params: { filename: filename, byte_size: byte_size || octets.bytesize, checksum: Digest::MD5.base64digest(octets),
+                   content_type: "image/png", purpose: purpose }.compact
+  end
+
+  def envoyer(octets = PNG, **options)
+    reserver(octets, **options)
+    assert_response :created, response.body
+    r = json
+    put r["upload_url"], params: octets, headers: r["headers"]
+    assert_response :no_content
+    r["signed_id"]
+  end
+
+  test "réserver, envoyer les octets et rattacher l'avatar : une session du portail sans User y arrive" do
+    assert_nil @membre.user
+    entrer
+    signed_id = envoyer
+    blob = ActiveStorage::Blob.find_signed(signed_id)
+    owner = blob.metadata["api_upload"]
+    assert_equal({ "member_id" => @membre.id, "hub_id" => @hub.id, "purpose" => "member_avatar" }, owner)
+
+    patch "/api/v1/my/profile", params: { avatar: signed_id }, as: :json, headers: ORIGINE
+    assert_response :success, response.body
+    assert @membre.reload.avatar_image.attached?
+  end
+
+  test "la photo d'une annonce se réserve et se rattache de même, pour son usage" do
+    entrer
+    signed_id = envoyer(purpose: "marketplace_photo")
+    post "/api/v1/my/marketplace/listings", as: :json, headers: ORIGINE,
+         params: { kind: "product", title: "Greffons de pommier", price_semos: "2", unit: "le greffon", stock: "10",
+                   location_kind: "pickup", location: "Namur", forest_garden_pledge: true, photos: [ signed_id ] }
+    assert_response :created, response.body
+    assert_equal 1, MarketplaceListing.find(json.dig("marketplace_listing", "id")).photos.count
+  end
+
+  test "le signed_id d'un autre membre ne se rattache pas" do
+    entrer(@autre)
+    signed_id = envoyer
+    entrer(@membre)
+    patch "/api/v1/my/profile", params: { avatar: signed_id }, as: :json, headers: ORIGINE
+    assert_response :unprocessable_content
+    assert_equal "invalid_signed_id", code
+    assert_not @membre.reload.avatar_image.attached?
+  end
+
+  test "un blob réservé pour un usage ne se rattache pas à un autre" do
+    entrer
+    signed_id = envoyer(purpose: "expense_receipt")
+    patch "/api/v1/my/profile", params: { avatar: signed_id }, as: :json, headers: ORIGINE
+    assert_response :unprocessable_content
+    assert_equal "invalid_signed_id", code
+  end
+
+  test "un blob réservé par l'équipe, ou d'un autre hub, ne se rattache pas à un membre" do
+    equipe = users(:one)
+    blob = ApiDirectUpload.reserve!(user: equipe, hub: @hub, filename: "a.png", byte_size: PNG.bytesize,
+                                    checksum: OpenSSL::Digest::MD5.base64digest(PNG), content_type: "image/png")
+    blob.upload(StringIO.new(PNG))
+    autre_hub = ApiDirectUpload.reserve!(member: @membre, hub: hubs(:catalunya), filename: "b.png", byte_size: PNG.bytesize,
+                                         checksum: OpenSSL::Digest::MD5.base64digest(PNG), content_type: "image/png",
+                                         purpose: "member_avatar")
+    autre_hub.upload(StringIO.new(PNG))
+    entrer
+    [ blob, autre_hub ].each do |b|
+      patch "/api/v1/my/profile", params: { avatar: b.signed_id }, as: :json, headers: ORIGINE
+      assert_response :unprocessable_content
+      assert_equal "invalid_signed_id", code
+    end
+  end
+
+  test "un blob réservé par un membre ne se rattache pas sous une session d'équipe" do
+    blob = ApiDirectUpload.reserve!(member: @membre, hub: @hub, filename: "a.png", byte_size: PNG.bytesize,
+                                    checksum: OpenSSL::Digest::MD5.base64digest(PNG), content_type: "image/png",
+                                    purpose: "member_avatar")
+    blob.upload(StringIO.new(PNG))
+    assert_raises(ApiDirectUpload::Refused) do
+      ApiDirectUpload.blob_for!(blob.signed_id, user: users(:one), hub: @hub, purpose: "member_avatar")
+    end
+  end
+
+  test "un usage qui n'est pas celui d'un membre, ou aucun usage, est refusé" do
+    entrer
+    [ "training_document", "n_importe_quoi", nil ].each do |purpose|
+      reserver(purpose: purpose)
+      assert_response :unprocessable_content, purpose.inspect
+      assert_equal "invalid_purpose", code
+    end
+  end
+
+  test "la prise d'identité ne réserve rien" do
+    get "/my/auth/verify", params: { token: MySemisto::Token.generate_impersonation_token(@membre) }
+    assert cookies[:my_semisto_impersonation].present?
+    reserver
+    assert_response :forbidden
+    assert_equal "impersonation_refused", code
+  end
+
+  test "l'écriture exige la même origine" do
+    entrer
+    post "/api/v1/direct_uploads", as: :json,
+         params: { filename: "a.png", byte_size: 10, checksum: "x", purpose: "member_avatar" }
+    assert_response :forbidden
+    assert_equal "cross_origin", code
+  end
+
+  test "la taille maximale est celle de l'équipe" do
+    entrer
+    reserver(byte_size: ApiDirectUpload::MAX_BYTES + 1)
+    assert_response :unprocessable_content
+    assert_equal "too_large", code
+    assert_equal ApiDirectUpload::MAX_BYTES, json.dig("error", "max_bytes")
+  end
+
+  test "les réservations d'un membre sont limitées en cadence" do
+    ApiDirectUpload::Cadence.backend = ActiveSupport::Cache::MemoryStore.new
+    entrer
+    ApiDirectUpload::MEMBER_RESERVATIONS_PER_WINDOW.times do
+      reserver
+      assert_response :created
+    end
+    reserver
+    assert_response :too_many_requests
+    assert_equal "rate_limited", code
+    entrer(@autre)
+    reserver
+    assert_response :created, "la limite est par membre"
+  end
+
+  test "une session d'équipe réserve toujours comme avant, avec ou sans usage" do
+    sign_in_as users(:one)
+    post "/api/v1/direct_uploads", as: :json, headers: ORIGINE,
+         params: { filename: "a.png", byte_size: PNG.bytesize, checksum: Digest::MD5.base64digest(PNG) }
+    assert_response :created, response.body
+    assert_equal users(:one).id, ActiveStorage::Blob.find_signed(json["signed_id"]).metadata.dig("api_upload", "user_id")
+  end
+end
