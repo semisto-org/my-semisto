@@ -197,10 +197,12 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
 
     Current.set(user: @orga) { @entry.write_nova_minutes!("<p>Par Nova</p>", template_title: "Classique") }
     assert_not lire.dig("minutes_gestures", "can_share"), "sharing is for organizers"
+    assert_equal false, lire["can_regenerate_summary"], "regenerating the summary is for organizers"
     sign_in_as @orga
     post switch_hub_path(@hub)
     m = lire
     assert m.dig("minutes_gestures", "can_share")
+    assert_equal true, m["can_regenerate_summary"], "an organizer, minutes present"
     assert_equal [ true, false, "Classique" ], m["minutes"].values_at("by_nova", "retouched", "template")
     assert_match(/\Ale \d+(er)? \p{L}+ à \d\d h \d\d · gabarit « Classique »\z/, m.dig("minutes", "nova_stamp"))
     assert_nil m.dig("minutes", "edit_stamp"), "Nova's own text carries no human signature"
@@ -621,5 +623,49 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     sign_in_as @orga
     post switch_hub_path(@hub)
     assert lire.dig("event", "can_resync_google")
+  end
+
+  test "the page carries a task's detail, a point's note source and the next edition offer" do
+    Current.set(user: @orga) do
+      point = @entry.agenda_items.create!(title: "Budget", position: 0)
+      pause = @entry.agenda_items.create!(kind: "pause", duration_minutes: 10, position: 1)
+      AgendaNote.write!(agenda_item: point, user: @orga, html: "<div>À garder</div>")
+      bureau = Project.create!(hub: @hub, name: "Bureau", kind: "circle", creator: @orga, access: "all_access")
+      bureau.project_memberships.create!(user: @orga)
+      todoset = bureau.install_tool!(kind: "todoset", name: "To-dos", creator: @orga).root_recording
+      liste = Recording.compose!(bucket: bureau, creator: @orga, parent: todoset, recordable: Todolist.new, title: "Suivis")
+      a = @entry.meeting_actions.create!(body: "Relancer la commune", created_by: @orga)
+      a.promote!(by: @orga, todolist_recording_id: liste.id)
+      a.write_todo_description!("<div>Appeler <strong>lundi</strong></div>")
+      a.add_todo_subtask!("Trouver le numéro", by: @orga)
+    end
+    m = lire
+    point, pause = m["agenda"]
+    assert point["can_note"]
+    assert_includes point["note_source"], "À garder"
+    refute pause["can_note"], "a pause has no note"
+    assert_nil pause["note_source"]
+    assert_nil m["next_edition"], "the meeting has not ended"
+    a = m["actions"].sole
+    assert_includes a.dig("detail", "description_html"), "<strong>lundi</strong>"
+    assert_equal [ "Trouver le numéro" ], a.dig("detail", "subtasks").map { |s| s["title"] }
+    assert_equal false, a.dig("detail", "subtasks").first["completed"]
+
+    @entry.update_columns(meeting_started_at: 2.days.ago, meeting_ended_at: 2.days.ago + 1.hour)
+    ne = lire["next_edition"]
+    assert_equal [ @hub.id, @project.id ], [ ne["hub_id"], ne["project_id"] ]
+    assert_nil ne["known"], "no later edition: the button is offered"
+    assert_includes ne["hint"], "Réunion d'équipe"
+  end
+
+  test "next edition: an existing later edition is named instead of offering a duplicate, and nothing outside meeting mode" do
+    @entry.update_columns(meeting_started_at: 2.days.ago, meeting_ended_at: 2.days.ago + 1.hour)
+    suivante = reunion("Réunion d'équipe : décembre", 9.days.from_now)
+    ne = lire["next_edition"]
+    assert_equal "/app/meetings/#{suivante.id}", ne.dig("known", "url")
+    assert_equal I18n.l(suivante.recordable.starts_at.to_date, format: :long_with_weekday), ne.dig("known", "date_label")
+
+    @entry.update_columns(meeting_mode: false)
+    assert_nil lire["next_edition"], "the v1 block is for meeting mode only"
   end
 end

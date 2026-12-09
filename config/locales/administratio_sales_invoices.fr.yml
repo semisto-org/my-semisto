@@ -20,6 +20,8 @@ fr:
         sales_invoices: "Factures"
     sales_invoices:
       title: "Factures"
+      # v2 : un geste d'argent (écrire, émettre, envoyer, créditer) n'est pas fait « au nom de » quelqu'un.
+      impersonation_refused: "Pendant une prise d'identité, tu regardes les factures sans pouvoir les écrire, les émettre ni les envoyer."
       subtitle: "Les factures de vente de Semisto, écrites et émises ici. Le numéro est attribué à l'émission ; la recette suit."
       new: "Nouvelle facture"
       new_from_revenue: "Facture de la recette"

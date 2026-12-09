@@ -361,7 +361,7 @@ export function MessageDeNavigation() {
   const location = useLocation();
   const naviguer = useNavigate();
   const recu = (location.state as { message?: unknown } | null)?.message;
-  const [message, setMessage] = useState<{ texte: string; chemin: string } | null>(null);
+  const [message, setMessage] = useState<{ texte: string; chemin: string; alerte?: boolean } | null>(null);
   useEffect(() => {
     if (typeof recu === "string" && recu) {
       // La région existe déjà (vide) : la remplir suffit à l'annoncer.
@@ -373,20 +373,38 @@ export function MessageDeNavigation() {
   // geste qui recharge l'écran : prendre ou rendre une identité) : lu une fois
   // au démarrage, puis retiré du document.
   useEffect(() => {
-    const meta = document.querySelector('meta[name="flash-notice"]');
-    const texte = meta?.getAttribute("content");
-    meta?.remove();
-    if (texte) setMessage({ texte, chemin: location.pathname });
+    const alerte = document.querySelector('meta[name="flash-alert"]');
+    const notice = document.querySelector('meta[name="flash-notice"]');
+    const texteAlerte = alerte?.getAttribute("content");
+    const texteNotice = notice?.getAttribute("content");
+    alerte?.remove();
+    notice?.remove();
+    // Un refus l'emporte sur une notice : c'est lui que la personne doit lire.
+    if (texteAlerte) setMessage({ texte: texteAlerte, chemin: location.pathname, alerte: true });
+    else if (texteNotice) setMessage({ texte: texteNotice, chemin: location.pathname });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Quitter la page efface le message : y revenir ne le remontre ni ne le redit.
   useEffect(() => {
     setMessage((m) => (m && m.chemin !== location.pathname ? null : m));
   }, [location.pathname]);
-  const visible = message && message.chemin === location.pathname ? message.texte : "";
+  const courant = message && message.chemin === location.pathname ? message : null;
+  const visible = courant ? courant.texte : "";
   return (
     // `aria-live` et non `role="status"` : la région vit sur toutes les pages,
     // où elle ne doit pas se confondre avec les annonces propres à chaque écran.
-    <p aria-live="polite" aria-atomic="true" data-testid="message-navigation" className={visible ? "mx-auto mb-4 max-w-[1280px] rounded-xl bg-success-50 px-4 py-3 text-sm font-semibold text-success-700" : "sr-only"}>
+    <p
+      aria-live={courant?.alerte ? undefined : "polite"}
+      role={courant?.alerte ? "alert" : undefined}
+      aria-atomic="true"
+      data-testid="message-navigation"
+      className={
+        visible
+          ? courant?.alerte
+            ? "mx-auto mb-4 max-w-[1280px] rounded-xl bg-danger-50 px-4 py-3 text-sm font-semibold text-danger-700"
+            : "mx-auto mb-4 max-w-[1280px] rounded-xl bg-success-50 px-4 py-3 text-sm font-semibold text-success-700"
+          : "sr-only"
+      }
+    >
       {visible}
     </p>
   );

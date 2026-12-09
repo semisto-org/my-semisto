@@ -18,6 +18,9 @@ module AdministratioHelper
       p = args.first
       return "/app/administratif/budget?#{{ structure_id: p[:structure_id], annee: p[:year] }.compact.to_query}"
     end
+    if route == :administratio_governance_path && args.first.is_a?(Hash)
+      return "/app/administratif/gouvernance?#{args.first.slice(:structure_id).compact.to_query}"
+    end
     send(route, *args)
   end
 

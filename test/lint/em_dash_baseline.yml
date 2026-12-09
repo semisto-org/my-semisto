@@ -1,4 +1,4 @@
-# 4178 em dashes left, file by file (no_em_dash_lint_test.rb).
+# 4165 em dashes left, file by file (no_em_dash_lint_test.rb).
 app/views/academio/_header.html.erb: 1
 app/views/academio/_nav.html.erb: 12
 app/views/academio/activities/_frise.html.erb: 1
@@ -80,7 +80,6 @@ app/views/administratio/_structure_badge.html.erb: 2
 app/views/administratio/_table_columns_footer.html.erb: 1
 app/views/administratio/_table_columns_menu.html.erb: 1
 app/views/administratio/_tiroir_piece.html.erb: 1
-app/views/administratio/board_mandates/_form.html.erb: 1
 app/views/administratio/budgets/show.html.erb: 1
 app/views/administratio/caisse/show.html.erb: 3
 app/views/administratio/coda_imports/index.html.erb: 1
@@ -106,7 +105,6 @@ app/views/administratio/general_assemblies/_form.html.erb: 1
 app/views/administratio/general_assemblies/edit.html.erb: 2
 app/views/administratio/general_assemblies/index.html.erb: 2
 app/views/administratio/general_assemblies/new.html.erb: 1
-app/views/administratio/governance/show.html.erb: 1
 app/views/administratio/invoice_buyers/_summary.html.erb: 1
 app/views/administratio/invoice_buyers/edit.html.erb: 1
 app/views/administratio/invoice_email_templates/edit.html.erb: 1
@@ -849,9 +847,6 @@ app/views/todosets/_todolist_menu.html.erb: 11
 app/views/todosets/_view_state_fields.html.erb: 1
 app/views/todosets/show.html.erb: 26
 app/views/tools/edit.html.erb: 3
-app/views/training_documents/_document.html.erb: 2
-app/views/training_documents/_group.html.erb: 1
-app/views/training_documents/index.html.erb: 8
 app/views/training_message_mailer/compose.html.erb: 1
 app/views/trainings/edit.html.erb: 9
 app/views/uploads/_media_player.html.erb: 3

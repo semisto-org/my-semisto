@@ -72,25 +72,21 @@ class SalesInvoiceDelivery
   # Un particulier : pas de numéro d'entreprise, donc pas de Peppol possible.
   def direct_email? = @invoice.buyer[:vat_number].to_s.strip.blank?
 
+  # Sous le verrou de la facture : un double POST /envoyer (ou deux onglets) ne
+  # part qu'une fois. Ce que l'appelant a VU (`sent_at` de son instance) est
+  # comparé à ce que la base dit une fois le verrou pris : si un autre envoi
+  # est passé entre-temps, celui-ci est refusé. Un « Renvoyer » voulu (la
+  # fiche relue, `sent_at` inchangé) reste permis, comme en v1.
   def deliver!(user)
-    reasons = blockers
-    raise NotSendable, reasons if reasons.any?
-    return deliver_by_email!(user) if direct_email?
-
-    address = peppol.peppol_addresses.find { |candidate| client.verify_recipient(candidate)["isValid"] == true }
-    on_peppol = address.present?
-    raise NotSendable, I18n.t("administratio.sales_invoices.delivery.blockers.not_on_peppol") if !on_peppol && buyer_email.blank?
-
-    email = buyer_email.presence && peppol.email_options(to: buyer_email)
-    email = email.merge(when: "on_peppol_failure") if email && on_peppol
-    response = client.send_document(document_type: peppol.document_type, document: peppol.document,
-                                    recipient: on_peppol ? address : nil, email: email)
-    @invoice.update!(
-      sent_at: Time.current, sent_by: user, delivery_channel: on_peppol ? "peppol" : "email",
-      delivery_address: on_peppol ? address : buyer_email, recommand_document_id: response["id"],
-      delivery_status: response["deliveryStatus"].presence || "pending", deliveries: Array(response["deliveries"]),
-      delivery_error: nil, delivery_checked_at: Time.current
-    )
+    vu = horodatage(@invoice.sent_at)
+    echec = nil
+    @invoice.with_lock do
+      raise NotSendable, I18n.t("administratio.sales_invoices.delivery.blockers.already_sent") if horodatage(@invoice.sent_at) != vu
+      envoyer!(user)
+    rescue EmailFailed => e
+      echec = e # `delivery_error` est écrit : la transaction doit le garder, on relève après
+    end
+    raise echec if echec
     @invoice
   rescue RecommandClient::Error => e
     @invoice.update_columns(delivery_error: error_text(e), updated_at: Time.current)
@@ -138,6 +134,28 @@ class SalesInvoiceDelivery
 
   private
 
+  def envoyer!(user)
+    reasons = blockers
+    raise NotSendable, reasons if reasons.any?
+    return deliver_by_email!(user) if direct_email?
+
+    address = peppol.peppol_addresses.find { |candidate| client.verify_recipient(candidate)["isValid"] == true }
+    on_peppol = address.present?
+    raise NotSendable, I18n.t("administratio.sales_invoices.delivery.blockers.not_on_peppol") if !on_peppol && buyer_email.blank?
+
+    email = buyer_email.presence && peppol.email_options(to: buyer_email)
+    email = email.merge(when: "on_peppol_failure") if email && on_peppol
+    response = client.send_document(document_type: peppol.document_type, document: peppol.document,
+                                    recipient: on_peppol ? address : nil, email: email)
+    @invoice.update!(
+      sent_at: Time.current, sent_by: user, delivery_channel: on_peppol ? "peppol" : "email",
+      delivery_address: on_peppol ? address : buyer_email, recommand_document_id: response["id"],
+      delivery_status: response["deliveryStatus"].presence || "pending", deliveries: Array(response["deliveries"]),
+      delivery_error: nil, delivery_checked_at: Time.current
+    )
+    @invoice
+  end
+
   def deliver_by_email!(user)
     SalesInvoiceMailer.to_client(@invoice, to: buyer_email).deliver_now
     @invoice.update!(
@@ -152,6 +170,10 @@ class SalesInvoiceDelivery
     @invoice.update_columns(delivery_error: e.message.to_s.truncate(2000), updated_at: Time.current)
     raise EmailFailed, e.message
   end
+
+  # Le microseconde près : ce que la base garde, pour comparer avec une valeur
+  # posée en mémoire (nanosecondes).
+  def horodatage(temps) = temps && (temps.to_r * 1_000_000).floor
 
   def peppol = @peppol ||= SalesInvoicePeppol.new(@invoice)
 

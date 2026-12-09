@@ -22,6 +22,7 @@ import { Announcement, useAnnouncement } from "../hub/SimpleSettings";
 import { Lien } from "../academy/CadreAcademy";
 import { envoyerFichier } from "../../api/envoiDirect";
 import { EmailsBloc } from "./CompteSecurite";
+import { AppareilPush } from "./AppareilPush";
 import { RatioHeures } from "../../ui/RatioHeures";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 
@@ -29,7 +30,7 @@ import { useFocusALArrivee } from "../projet/annonceDArrivee";
 // la langue, les préférences (format de l'heure, absence) et les notifications,
 // toujours sur le compte de la personne connectée. Les portes d'accès (mot de
 // passe, adresses, dépôt d'un avatar, jetons API) sont dans CompteSecurite.tsx :
-// à l'écran seulement, jamais sous impersonation. L'appareil push reste en v1.
+// à l'écran seulement, jamais sous impersonation.
 
 export type Section = "profile" | "password" | "language" | "preferences" | "notifications" | "api_tokens";
 
@@ -679,9 +680,7 @@ export function Notifications() {
             intro="Les notifications arrivent sur chaque appareil où tu les as activées, même quand My Semisto est fermé."
             testId="compte-appareil"
           >
-            <a href="/account/notifications" className={lienDiscret} data-testid="compte-appareil-v1">
-              Activer sur cet appareil (ancienne interface)
-            </a>
+            <AppareilPush canalActif={a.notifications.web_push_enabled} />
           </Bloc>
           <NotificationsFormulaire a={a} c={c} />
         </>

@@ -138,6 +138,14 @@ scope "account", controller: "account", as: :account do
   delete "avatar",             action: :remove_avatar
 end
 
+# « Mon compte » v2 : les notifications push de CE navigateur (écran seulement).
+scope "account", controller: "push_devices", as: :account_push do
+  get    "push",                       action: :show
+  post   "push_subscriptions",         action: :create
+  delete "push_subscriptions",         action: :destroy
+  post   "push_subscriptions/test",    action: :test
+end
+
 # « Mon compte » v2 : les portes d'accès au compte, à l'écran seulement et
 # jamais sous impersonation (voir `AccountSecurityController`).
 scope "account", controller: "account_security", as: :account_security do

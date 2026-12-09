@@ -139,6 +139,22 @@ export function refusal(error: unknown): string {
       return "Cette réunion a déjà un lien de visio : la page vient d'être relue.";
     case "google_meet_unavailable":
       return "La visio Google n'est pas encore branchée. Colle ton lien dans le champ Lieu en attendant.";
+    case "meeting_wrong_state":
+      return "La réunion n'est pas en cours : la page vient d'être relue.";
+    case "pause_has_no_note":
+      return "Une pause n'a pas de note.";
+    case "title_missing":
+      return "Écris le titre de la sous-tâche.";
+    case "unsupported_file":
+      return "Ce fichier n'est pas un document Word (.docx).";
+    case "file_too_large":
+      return "Ce document Word est trop gros.";
+    case "unreadable_docx":
+      return "Ce document Word est illisible : enregistre-le de nouveau en .docx puis réessaie.";
+    case "empty_document":
+      return "Ce document Word est vide.";
+    case "param_missing":
+      return "Choisis d'abord un document Word.";
     case "rate_limited":
       return "Trop de demandes d'affilée. Réessaie dans quelques minutes.";
     case "google_meet_error":
