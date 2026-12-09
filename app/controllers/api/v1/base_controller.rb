@@ -108,6 +108,10 @@ module Api
       # du `User` de la session d'équipe (sa fiche liée, comme le portail).
       def current_member = Current.member || Current.user&.member
 
+      # Au nom de qui un envoi direct se réserve et se réclame (`ApiDirectUpload`) :
+      # le `User` d'une session d'équipe, sinon la fiche de la session du portail.
+      def upload_owner = { user: Current.user, member: Current.member }
+
       # Ce qu'on passe aux modèles d'écran de l'espace membre (`MemberActor`) : le
       # `User` d'une session d'équipe (ses droits de hub comptent), sinon la fiche
       # de la session du portail. Jamais le `User` d'une fiche qui n'en a pas prouvé un.

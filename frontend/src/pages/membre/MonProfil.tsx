@@ -616,7 +616,7 @@ function Photo({ p }: { p: MemberProfile }) {
     setEnvoi(true);
     annoncer("Envoi de ta photo…");
     try {
-      const signe = await envoyerFichier(fichier, { hubId: null });
+      const signe = await envoyerFichier(fichier, { hubId: null, usage: "member_avatar" });
       const r = await enregistrer.mutateAsync({ avatar: signe });
       // La photo peut achever la quête de bienvenue : le badge se dit alors.
       annoncer(r.badge_won ? `Ta photo est à jour. ${r.notice}` : "Ta photo est à jour.");

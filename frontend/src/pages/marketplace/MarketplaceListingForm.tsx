@@ -179,6 +179,7 @@ function ListingFormBody({ id, d }: { id: number | null; d: ListingForm }) {
       setUploads((u) => [...u, { key, name: file.name, state: "sending", signedId: null, progress: 0 }]);
       envoyerFichier(file, {
         hubId: null,
+        usage: "marketplace_photo",
         progres: (fraction) => setUploads((u) => u.map((x) => (x.key === key ? { ...x, progress: fraction } : x))),
       })
         .then((signedId) => {
