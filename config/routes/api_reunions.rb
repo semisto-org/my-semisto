@@ -21,6 +21,11 @@ patch  "recordings/:id/schedule_entry", to: "schedule_entries#update", as: :reun
 put    "recordings/:id/schedule_entry", to: "schedule_entries#update"
 delete "recordings/:id/schedule_entry", to: "schedule_entries#destroy"
 
+# La CORRECTION du lot d'heures de la réunion (ISC-1449) : le POST du lot est
+# déjà monté (`resources :timesheets`), la correction est son PATCH.
+patch "recordings/:recording_id/timesheets", to: "timesheets#update", as: :reunions_timesheets_correction
+put   "recordings/:recording_id/timesheets", to: "timesheets#update"
+
 # « Terminer ce point » — avance au suivant non traité de l'ODJ.
 post "recordings/:recording_id/current_agenda_item/finish", to: "current_agenda_items#finish",
                                                            as: :reunions_current_agenda_item_finish

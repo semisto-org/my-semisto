@@ -148,24 +148,6 @@ class BoostsParityWebTest < ActionDispatch::IntegrationTest
     assert bouton.css("svg").any?, "l'icône fusée fait partie de la forme"
   end
 
-  test "le mode compact reste une variante DÉCLARÉE du même partial" do
-    checkin = @project.install_tool!(kind: "questionnaire", name: "Check-ins", creator: @user).root_recording
-    question = Recording.compose!(bucket: @project, creator: @user, parent: checkin,
-                                  recordable: Question.new(frequency: "weekly"),
-                                  title: "Quoi de neuf ?")
-    Recording.compose!(bucket: @project, creator: @user, parent: question,
-                       recordable: Answer.new, title: "Rien")
-
-    get question_path(question)
-    assert_response :success
-    bouton = css_select("[data-testid=boost-bar] [data-testid=boost-button]").first
-    assert bouton, "la réponse de check-in porte le bouton, en compact"
-    assert_includes bouton["class"].to_s, "bg-humus-50", "même pilule crème : c'est le même partial"
-    assert_equal "", bouton.text.strip, "pastille seule — mais nommée pour qui n'a pas d'écran"
-    assert_equal I18n.t("ui.booster_x", name: @user.display_name.split(/[\s@]+/).first),
-                 bouton["aria-label"]
-  end
-
   test "les testids existants sont CONSERVÉS sur toutes les surfaces unifiées" do
     surfaces_boostables.each do |nom, chemin, rec|
       rec.boost!(booster: @user, content: "🙌")

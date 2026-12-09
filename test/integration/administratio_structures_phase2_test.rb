@@ -17,16 +17,16 @@ class AdministratioStructuresPhase2Test < ActionDispatch::IntegrationTest
   test "le sélecteur de structure n'apparaît pas dans un hub mono-structure" do
     @yggdrasil.destroy! # il ne reste que la structure par défaut
     [ administratio_general_assemblies_path, administratio_members_path,
-      administratio_caisse_path, administratio_overview_path ].each do |path|
+      administratio_caisse_path ].each do |path|
       get path
       assert_response :success
       assert_select "details[data-testid=administratio-structure]", false, "pas de sélecteur attendu sur #{path}"
     end
   end
 
-  test "le sélecteur de structure apparaît sur les quatre écrans quand il y a plusieurs structures" do
+  test "le sélecteur de structure apparaît sur les trois écrans quand il y a plusieurs structures" do
     [ administratio_general_assemblies_path, administratio_members_path,
-      administratio_caisse_path, administratio_overview_path ].each do |path|
+      administratio_caisse_path ].each do |path|
       get path
       assert_response :success
       assert_select "details[data-testid=administratio-structure]", true, "sélecteur attendu sur #{path}"
@@ -98,25 +98,6 @@ class AdministratioStructuresPhase2Test < ActionDispatch::IntegrationTest
     get administratio_caisse_path # sans paramètre : structure par défaut
     assert_response :success
     assert_match "11,00", response.body
-  end
-
-  # ── Vue d'ensemble : KPIs par structure ──────────────────────────────────
-  test "la vue d'ensemble restreint ses KPIs à la structure sélectionnée" do
-    @hub.expenses.create!(name: "Dépense Semisto", amount_excl_vat_euros: "100", vat_rate: "0", status: "paid",
-                          payment_type: "bank_transfer", invoice_date: Date.current, expense_type: "merchandise",
-                          structure: @default)
-    @hub.expenses.create!(name: "Dépense Yggdrasil", amount_excl_vat_euros: "250", vat_rate: "0", status: "paid",
-                          payment_type: "bank_transfer", invoice_date: Date.current, expense_type: "merchandise",
-                          structure: @yggdrasil)
-
-    get administratio_overview_path(structure_id: @yggdrasil.id)
-    assert_response :success
-    assert_match "250,00", response.body
-    assert_no_match(/100,00/, response.body)
-
-    get administratio_overview_path # toutes structures : total agrégé
-    assert_response :success
-    assert_match "350,00", response.body
   end
 
   # ── Barème par structure ─────────────────────────────────────────────────

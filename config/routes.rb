@@ -1380,9 +1380,11 @@ end
   get "reports/activity", to: "reports#person_activity", as: :person_activity_report
   get "reports/activity/page", to: "reports#person_activity_page", as: :person_activity_report_page # #802
   get "reports/throughput", to: "reports#throughput", as: :throughput_report
-  get "reports/finance", to: "reports#finance", as: :finance_report
+  # v2 : la Frise et le rapport Finances vivent en React ; leurs anciennes adresses
+  # (favoris, liens d'e-mail) y mènent, avec leurs filtres.
+  get "reports/finance", to: redirect { |_p, req| [ "/app/rapports/finances", req.params.slice("year").to_query.presence ].compact.join("?") }, as: :finance_report
   get "reports/timesheets", to: "reports#timesheets", as: :timesheets_report
-  get "reports/lineup", to: "reports#lineup", as: :lineup_report
+  get "reports/lineup", to: redirect { |_p, req| [ "/app/rapports/frise", req.params.slice("on", "weeks").to_query.presence ].compact.join("?") }, as: :lineup_report
   # #772 — « La totale » est un LANCEUR : `/everything` ne montre que quatre
   # cartes, et le contenu vit derrière elles, un écran par carte (relevé du
   # 2026-08-20, VISUAL-SPEC §23 ; décision Michael). Quatre routes nommées plutôt
@@ -2747,6 +2749,16 @@ end
       delete "my/missions/:id/interest", to: "my_missions#withdraw_interest"
       post "my/missions/:id/vote", to: "my_missions#vote"
       delete "my/missions/:id/vote", to: "my_missions#unvote"
+      # v2 : la vie d'une mission (nouvelles, pause, relais, accomplie) et les mercis.
+      post "my/missions/:id/updates", to: "my_mission_life#create_update"
+      delete "my/missions/:id/updates/:update_id", to: "my_mission_life#destroy_update"
+      post "my/missions/:id/pause", to: "my_mission_life#pause"
+      delete "my/missions/:id/pause", to: "my_mission_life#resume"
+      post "my/missions/:id/renew", to: "my_mission_life#renew"
+      post "my/missions/:id/handover", to: "my_mission_life#handover"
+      post "my/missions/:id/assignments/:assignment_id/remove", to: "my_mission_life#remove"
+      post "my/missions/:id/complete", to: "my_mission_life#complete"
+      post "my/missions/:id/thanks", to: "my_mission_life#thank"
       # v2 : la coordination d'une mission (admins du hub, référent, Hero) :
       # créer et corriger, accepter ou décliner une idée, l'équipe.
       get "my/missions/new/form", to: "my_mission_admin#new_form"
@@ -3353,6 +3365,9 @@ end
         get :unassigned
         get :assignments
         get :throughput
+        get :lineup
+        get :finance
+        get :hilltop
       end
       # #344 — les projets sont la colonne vertébrale : sans eux, aucun recording ne
       # se compose. Index/show/create seulement (pas d'update/archivage par l'API).

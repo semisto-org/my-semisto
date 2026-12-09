@@ -71,13 +71,14 @@ class GestesDecritureLectureSeuleTest < ActionDispatch::IntegrationTest
   SANS_ECRAN = (Tool::URL_KINDS + %w[reporting campfire]).freeze
   # Le Calendrier n'a plus d'écran à lui (2026-10-29) : son adresse renvoie au
   # calendrier du hub. Sa racine reste installée (elle porte les événements).
-  REDIRIGES = Tool::OFF_TAB_KINDS
+  # Check-ins (outil caché, décision 2026-12-04) : sans écran React, son adresse
+  # v1 redirige vers le projet.
+  REDIRIGES = Tool::OFF_TAB_KINDS + %w[questionnaire]
   ECRANS_PAR_KIND = {
     "message_board" => :message_board_path,
     "todoset" => :todoset_path,
     "card_table" => :card_table_path,
     "vault" => :vault_path,
-    "questionnaire" => :questionnaire_path,
     "inbox" => :inbox_path,
     "participant_list" => :participant_list_path,
     "palette" => :palette_path,

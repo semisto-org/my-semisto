@@ -40,8 +40,7 @@ class InterfaceShellsTest < ActionDispatch::IntegrationTest
     # L'accueil est refait en v2 ; l'écran v1 reste servi le temps du retrait.
     assert_redirected_to "/app/administratif"
     get administratio_overview_path
-    assert_response :success
-    assert_select "[data-testid=overview-kpis]"
+    assert_redirected_to "/app/administratif"
   end
 
   test "planto (global) is read-open: any signed-in user lands on the dashboard" do

@@ -51,6 +51,18 @@ class OpenapiGenerator
             }
           },
 
+          # ── La correction du lot d'heures (ISC-1449) ─────────────────────────
+          "/recordings/{recording_id}/timesheets" => {
+            "patch" => {
+              "summary" => "CORRECT the meeting's group hours (same body and guards as POST): people already logged are " \
+                           "updated (hours, note, kilometers, nature), new people are added, people left out of `people` " \
+                           "have their line trashed (reversible). 200 { updated, created, trashed } as counts. " \
+                           "403 not_organizer; 422 time_tracking_disabled / meeting_state / invalid.",
+              "parameters" => [ RECORDING_ID ]
+            },
+            "put" => { "summary" => "Same as PATCH.", "parameters" => [ RECORDING_ID ] }
+          },
+
           # ── Le point courant (T3) ─────────────────────────────────────────────
           "/recordings/{recording_id}/current_agenda_item" => {
             "patch" => {
