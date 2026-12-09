@@ -105,6 +105,7 @@ export function stub(refus: Record<string, [unknown, number]> = {}, { ratio = ra
       const r = refus[`${method} ${url}`];
       if (r) return ok(r[0], r[1]);
       if (url === "/api/v1/account" && method === "GET") return ok({ account: a, choices: choix, timesheet_ratio: ratio });
+      if (url === "/api/v1/account/push" && method === "GET") return ok({ push: { configured: false, vapid_public_key: null, devices: 0, web_push_enabled: true } });
       if (url === "/api/v1/notifications/silence") return ok({ silenced: method === "POST" });
       if (url === "/api/v1/account" && method === "PATCH") a = { ...a, ...body, birthday: body.birthday_day ? { day: body.birthday_day, month: body.birthday_month } : null };
       if (url === "/api/v1/account/avatar") a = { ...a, avatar: false, avatar_url: null };

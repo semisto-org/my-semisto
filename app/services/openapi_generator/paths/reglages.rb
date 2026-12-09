@@ -384,6 +384,19 @@ class OpenapiGenerator
             "patch" => { "summary" => "Set the personal background tint (one of background_tints from GET /account); " \
                                       "\"\" or null resets it. 422 invalid outside the palette. #{self_only}" }
           },
+          "/account/push" => {
+            "get" => { "summary" => "Web Push on this device, server side: {push: {configured (VAPID keys and gem), vapid_public_key or null, " \
+                                    "devices (my subscriptions), web_push_enabled}}. #{screen}" }
+          },
+          "/account/push_subscriptions" => {
+            "post" => { "summary" => "Store (idempotent) the browser's Web Push subscription: {subscription: {endpoint, keys: {p256dh, auth}}}. " \
+                                     "An endpoint already held by someone else moves to me. 201 {push}. #{screen}" },
+            "delete" => { "summary" => "Remove this browser's subscription: {endpoint}. Only mine; answers {push}. #{screen}" }
+          },
+          "/account/push_subscriptions/test" => {
+            "post" => { "summary" => "Send a test notification to all my devices. 422 not_configured (no VAPID keys) or no_device " \
+                                     "(nothing subscribed). Answers {push: {…, sent: true}}. #{screen}" }
+          },
           "/account/avatar" => {
             "delete" => { "summary" => "Remove the bearer's avatar (back to initials). #{self_only}" },
             "post" => { "summary" => "Set the avatar from a direct upload: {avatar: signed_id} reserved by me for this hub " \
