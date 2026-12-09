@@ -11,7 +11,7 @@ class Revenue < ApplicationRecord
   # 2026-10-21 — l'app EST la pièce justificative de ces recettes (vente du
   # comptoir, paiement d'une inscription ou d'une cotisation, don payé sur la
   # marketplace des membres) : rien à joindre.
-  ORIGINES_INTERNES = %w[comptoir inscription cotisation don].freeze
+  ORIGINES_INTERNES = %w[comptoir inscription cotisation don bon_cadeau].freeze
   PAYMENT_METHODS  = %w[bank_card bank_transfer cash other].freeze
   ZERO_VAT         = %w[0 exempt intracom].freeze
   # États légaux (audit comptable, priorité 3) — les quatre rubriques de recettes

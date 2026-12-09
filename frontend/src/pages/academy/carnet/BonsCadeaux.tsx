@@ -1,0 +1,460 @@
+import { useRef, useState, type FormEvent } from "react";
+import { ApiError } from "../../../api/client";
+import {
+  useAnnulerBon,
+  useBonsCadeaux,
+  useEnregistrerType,
+  useEnvoyerBon,
+  useSupprimerType,
+  type Bon,
+  type BonsCadeaux as Donnees,
+  type ChampsType,
+  type TypeDeBon,
+} from "../../../api/academyGiftVouchers";
+import { ConfirmationEnLigne } from "../../../ui/ConfirmationEnLigne";
+import { ListeCherchable } from "../../../ui/ListeCherchable";
+import { bouton, CadreAcademy, carte, focus, useLentille } from "../CadreAcademy";
+
+// Academy › Réglages › Bons-cadeaux (2026-12-09, Michael) : ce qu'on vend (les
+// types de bon, une place à une activité d'un type d'activité, en simple ou en
+// duo), le lien de la page publique d'achat à partager, et les bons vendus,
+// leur état, à qui ils sont partis et combien de places ont servi. Un bon payé
+// dont l'envoi est programmé peut partir tout de suite ; un bon sans place
+// utilisée peut s'annuler.
+
+const champ = `min-h-11 w-full rounded-xl border border-loam-900/20 bg-white px-3 text-[15px] text-loam-900 ${focus}`;
+const etiquette = "text-sm font-bold text-loam-800";
+
+const euros = (cents: number) =>
+  new Intl.NumberFormat("fr-BE", { style: "currency", currency: "EUR", minimumFractionDigits: cents % 100 === 0 ? 0 : 2 }).format(cents / 100);
+const jour = (iso: string | null) => (iso ? new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso)) : "");
+const moment = (iso: string) =>
+  new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+
+const TEINTES: Record<string, string> = {
+  pending: "bg-loam-100 text-loam-700 ring-loam-200",
+  scheduled: "bg-brand-50 text-brand-700 ring-brand-100",
+  valid: "bg-success-50 text-success-700 ring-success-100",
+  used: "bg-feuille-50 text-feuille-700 ring-feuille-200",
+  expired: "bg-loam-100 text-loam-600 ring-loam-200",
+  cancelled: "bg-loam-100 text-loam-600 ring-loam-200",
+};
+
+const messageErreur = (e: unknown) => {
+  if (e instanceof ApiError) {
+    const erreur = (e.details as { error?: { messages?: string[] } }).error;
+    if (erreur?.messages?.length) return erreur.messages.join(" ");
+    if (e.code === "gift_voucher_kind_in_use") return "Ce type de bon a déjà été vendu : désactive-le plutôt que de le supprimer.";
+    if (e.code === "gift_voucher_used") return "Une place de ce bon a déjà servi : il ne peut plus être annulé.";
+  }
+  return "L'enregistrement a échoué. Réessaie.";
+};
+
+export function BonsCadeaux() {
+  const lentille = useLentille();
+  const requete = useBonsCadeaux(lentille === true);
+  const [annonce, setAnnonce] = useState("");
+
+  return (
+    <CadreAcademy
+      rubrique="Réglages"
+      onglet="settings"
+      sousOnglet="gift_vouchers"
+      lentille={lentille}
+      requete={requete}
+      actions={(d) => (d.lien_public ? <LienPublic url={d.lien_public} annoncer={setAnnonce} /> : null)}
+    >
+      {(d) => (
+        <>
+          <p role="status" className="m-0 font-bold text-loam-800 empty:sr-only">
+            {annonce}
+          </p>
+          <Totaux d={d} />
+          <Types d={d} annoncer={setAnnonce} />
+          <Vendus d={d} annoncer={setAnnonce} />
+        </>
+      )}
+    </CadreAcademy>
+  );
+}
+
+function LienPublic({ url, annoncer }: { url: string; annoncer: (t: string) => void }) {
+  const copier = () => {
+    void navigator.clipboard?.writeText(url).then(
+      () => annoncer("Lien de la page d'achat copié."),
+      () => annoncer(url),
+    );
+  };
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <a href={url} target="_blank" rel="noreferrer" className={`${bouton} bg-white text-loam-900 ring-1 ring-inset ring-loam-900/15`} data-testid="voir-page-achat">
+        Voir la page d'achat
+      </a>
+      <button type="button" onClick={copier} className={`${bouton} bg-encre text-white`} data-testid="copier-lien">
+        Copier le lien
+      </button>
+    </span>
+  );
+}
+
+function Totaux({ d }: { d: Donnees }) {
+  const t = d.totaux;
+  const cases = [
+    { libelle: "Bons vendus", valeur: String(t.vendus) },
+    { libelle: "Encaissé", valeur: euros(t.montant_cents) },
+    { libelle: "Places offertes", valeur: String(t.places) },
+    { libelle: "Places utilisées", valeur: String(t.places_utilisees) },
+  ];
+  return (
+    <dl className="m-0 grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="totaux">
+      {cases.map((c) => (
+        <div key={c.libelle} className={`${carte} px-5 py-4`}>
+          <dt className="text-sm text-loam-600">{c.libelle}</dt>
+          <dd className="m-0 mt-1 text-2xl font-black tabular-nums text-loam-900">{c.valeur}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+// ── Les types de bon ────────────────────────────────────────────────────────
+
+function Types({ d, annoncer }: { d: Donnees; annoncer: (t: string) => void }) {
+  const [edition, setEdition] = useState<number | "nouveau" | null>(null);
+  const ouvreur = useRef<HTMLButtonElement | null>(null);
+  const fermer = () => {
+    setEdition(null);
+    ouvreur.current?.focus();
+  };
+
+  return (
+    <section aria-labelledby="bons-en-vente" className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="bons-en-vente" className="m-0 text-lg font-bold text-loam-900">
+          Les bons en vente
+        </h2>
+        {edition !== "nouveau" && (
+          <button
+            type="button"
+            className={`${bouton} bg-encre text-white`}
+            data-testid="nouveau-type"
+            onClick={(e) => {
+              ouvreur.current = e.currentTarget;
+              setEdition("nouveau");
+            }}
+          >
+            Nouveau type de bon
+          </button>
+        )}
+      </div>
+      {edition === "nouveau" && <FormulaireType d={d} onFini={(t) => { annoncer(t); fermer(); }} onAnnuler={fermer} />}
+      {d.types.length === 0 && edition !== "nouveau" ? (
+        <p className="m-0 rounded-xl border border-dashed border-loam-900/20 px-4 py-6 text-center text-loam-700" data-testid="types-vide">
+          Aucun bon en vente. Crée un type de bon, par exemple une place à une Semisto Experience au choix.
+        </p>
+      ) : (
+        <ul className={`${carte} m-0 list-none divide-y divide-loam-900/5 overflow-hidden p-0`} data-testid="types">
+          {d.types.map((t) =>
+            edition === t.id ? (
+              <li key={t.id} className="p-5">
+                <FormulaireType d={d} type={t} onFini={(texte) => { annoncer(texte); fermer(); }} onAnnuler={fermer} />
+              </li>
+            ) : (
+              <LigneType key={t.id} t={t} annoncer={annoncer} onModifier={(el) => { ouvreur.current = el; setEdition(t.id); }} />
+            ),
+          )}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function LigneType({ t, annoncer, onModifier }: { t: TypeDeBon; annoncer: (t: string) => void; onModifier: (el: HTMLButtonElement) => void }) {
+  const supprimer = useSupprimerType();
+  const [confirme, setConfirme] = useState(false);
+  const [erreur, setErreur] = useState("");
+  const bouton2 = useRef<HTMLButtonElement>(null);
+  return (
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5" data-testid="type">
+      <span className="min-w-0 flex-1 basis-60">
+        <span className="flex flex-wrap items-center gap-2">
+          <span className={`font-bold ${t.actif ? "text-loam-900" : "text-loam-500"}`}>{t.nom}</span>
+          {t.duo && <span className="rounded-full bg-feuille-50 px-2 py-0.5 text-xs font-semibold text-feuille-700 ring-1 ring-inset ring-feuille-200">Duo possible</span>}
+          {!t.actif && <span className="rounded-full bg-loam-100 px-2 py-0.5 text-xs font-semibold text-loam-700 ring-1 ring-inset ring-loam-200">Pas en vente</span>}
+        </span>
+        <span className="mt-0.5 block text-sm text-loam-700">
+          Valable pour toute activité « {t.type_activite} » · TVA {t.taux_tva} %
+        </span>
+      </span>
+      <span className="text-lg font-black tabular-nums text-loam-900">
+        {euros(t.prix_cents)} <span className="text-sm font-normal text-loam-600">la place</span>
+      </span>
+      <span className="flex items-center gap-2">
+        <button type="button" className={`${bouton} bg-white text-loam-900 ring-1 ring-inset ring-loam-900/15`} onClick={(e) => onModifier(e.currentTarget)}>
+          Modifier <span className="sr-only">{t.nom}</span>
+        </button>
+        <button ref={bouton2} type="button" className={`${bouton} text-danger-700`} onClick={() => setConfirme(true)}>
+          Supprimer <span className="sr-only">{t.nom}</span>
+        </button>
+      </span>
+      {confirme && (
+        <div className="basis-full">
+          <ConfirmationEnLigne
+            texte={`Supprimer le bon « ${t.nom} » ?`}
+            libelle="Supprimer"
+            danger
+            envoi={supprimer.isPending}
+            onConfirmer={() =>
+              supprimer.mutate(t.id, {
+                onSuccess: () => annoncer(`Bon « ${t.nom} » supprimé.`),
+                onError: (e) => {
+                  setErreur(messageErreur(e));
+                  setConfirme(false);
+                },
+              })
+            }
+            onAnnuler={() => {
+              setConfirme(false);
+              bouton2.current?.focus();
+            }}
+          />
+        </div>
+      )}
+      {erreur && (
+        <p role="alert" className="m-0 basis-full text-sm font-bold text-danger-700">
+          {erreur}
+        </p>
+      )}
+    </li>
+  );
+}
+
+function FormulaireType({ d, type, onFini, onAnnuler }: { d: Donnees; type?: TypeDeBon; onFini: (t: string) => void; onAnnuler: () => void }) {
+  const enregistrer = useEnregistrerType();
+  const [champs, setChamps] = useState<ChampsType>({
+    name: type?.nom ?? "",
+    description: type?.description ?? "",
+    training_type_id: type ? String(type.type_activite_id) : "",
+    price_euros: type ? String(type.prix_cents / 100).replace(".", ",") : "",
+    vat_rate: type?.taux_tva ?? (d.taux_tva.includes("21") ? "21" : (d.taux_tva[0] ?? "")),
+    duo: type?.duo ?? true,
+    active: type?.actif ?? true,
+  });
+  const [erreur, setErreur] = useState("");
+  const pose = <K extends keyof ChampsType>(cle: K, valeur: ChampsType[K]) => setChamps((c) => ({ ...c, [cle]: valeur }));
+
+  const envoyer = (e: FormEvent) => {
+    e.preventDefault();
+    setErreur("");
+    if (!champs.training_type_id) {
+      setErreur("Choisis le type d'activité pour lequel le bon vaut une place.");
+      return;
+    }
+    enregistrer.mutate(
+      { id: type?.id, champs: { ...champs, price_euros: champs.price_euros.replace(",", ".") } },
+      {
+        onSuccess: () => onFini(type ? `Bon « ${champs.name} » enregistré.` : `Bon « ${champs.name} » créé.`),
+        onError: (er) => setErreur(messageErreur(er)),
+      },
+    );
+  };
+
+  const options = [{ valeur: "", libelle: "Choisir un type d'activité" }, ...d.types_activite.map((t) => ({ valeur: String(t.id), libelle: t.nom }))];
+
+  return (
+    <form onSubmit={envoyer} className={type ? "flex flex-col gap-4" : `${carte} flex flex-col gap-4 p-5`} data-testid="formulaire-type" aria-label={type ? `Modifier le bon ${type.nom}` : "Nouveau type de bon"}>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="flex flex-col gap-1">
+          <span className={etiquette}>Nom du bon</span>
+          <input className={champ} required maxLength={120} value={champs.name} onChange={(e) => pose("name", e.target.value)} placeholder="Semisto Experience" />
+        </label>
+        <div className="flex flex-col gap-1">
+          <ListeCherchable
+            etiquette="Valable pour le type d'activité"
+            etiquetteVisible={etiquette}
+            options={options}
+            valeur={champs.training_type_id}
+            onChoisir={(v) => pose("training_type_id", v)}
+            testId="choix-type-activite"
+          />
+        </div>
+        <label className="flex flex-col gap-1">
+          <span className={etiquette}>Prix d'une place, TVA comprise (€)</span>
+          <input className={champ} required inputMode="decimal" value={champs.price_euros} onChange={(e) => pose("price_euros", e.target.value)} placeholder="50" />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className={etiquette}>TVA de la vente (%)</span>
+          <select className={champ} value={champs.vat_rate} onChange={(e) => pose("vat_rate", e.target.value)}>
+            {d.taux_tva.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <label className="flex flex-col gap-1">
+        <span className={etiquette}>Description sur la page d'achat</span>
+        <textarea className={`${champ} min-h-20 py-2`} maxLength={600} value={champs.description} onChange={(e) => pose("description", e.target.value)} placeholder="Une journée au choix dans la forêt comestible de Naninne." />
+      </label>
+      <div className="flex flex-wrap gap-x-6 gap-y-2">
+        <label className="inline-flex min-h-11 items-center gap-2 text-[15px] text-loam-800">
+          <input type="checkbox" className="h-5 w-5" checked={champs.duo} onChange={(e) => pose("duo", e.target.checked)} />
+          Proposer aussi le duo (deux places)
+        </label>
+        <label className="inline-flex min-h-11 items-center gap-2 text-[15px] text-loam-800">
+          <input type="checkbox" className="h-5 w-5" checked={champs.active} onChange={(e) => pose("active", e.target.checked)} />
+          En vente sur la page d'achat
+        </label>
+      </div>
+      {erreur && (
+        <p role="alert" className="m-0 text-sm font-bold text-danger-700">
+          {erreur}
+        </p>
+      )}
+      <div className="flex flex-wrap justify-end gap-2">
+        <button type="button" onClick={onAnnuler} className={`${bouton} text-loam-800`}>
+          Annuler
+        </button>
+        <button type="submit" aria-disabled={enregistrer.isPending} className={`${bouton} bg-encre text-white`}>
+          {type ? "Enregistrer" : "Créer le bon"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+// ── Les bons vendus ─────────────────────────────────────────────────────────
+
+function Vendus({ d, annoncer }: { d: Donnees; annoncer: (t: string) => void }) {
+  return (
+    <section aria-labelledby="bons-vendus" className="flex flex-col gap-3">
+      <h2 id="bons-vendus" className="m-0 text-lg font-bold text-loam-900">
+        Les bons vendus
+      </h2>
+      {d.bons.length === 0 ? (
+        <p className="m-0 rounded-xl border border-dashed border-loam-900/20 px-4 py-6 text-center text-loam-700" data-testid="bons-vide">
+          Aucun bon vendu pour l'instant. Partage le lien de la page d'achat sur le site, la newsletter ou les réseaux.
+        </p>
+      ) : (
+        <div className={`${carte} overflow-x-auto`}>
+          <table className="w-full min-w-[56rem] border-collapse text-left text-sm" data-testid="bons">
+            <thead className="text-xs uppercase tracking-wide text-loam-600">
+              <tr className="border-b border-loam-900/10">
+                <th scope="col" className="px-4 py-3 font-semibold">Acheté le</th>
+                <th scope="col" className="px-4 py-3 font-semibold">Bon</th>
+                <th scope="col" className="px-4 py-3 font-semibold">Offert par</th>
+                <th scope="col" className="px-4 py-3 font-semibold">Pour</th>
+                <th scope="col" className="px-4 py-3 text-right font-semibold">Places</th>
+                <th scope="col" className="px-4 py-3 text-right font-semibold">Montant</th>
+                <th scope="col" className="px-4 py-3 font-semibold">État</th>
+                <th scope="col" className="px-4 py-3"><span className="sr-only">Gestes</span></th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-loam-900/5">
+              {d.bons.map((b) => (
+                <LigneBon key={b.id} b={b} annoncer={annoncer} />
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function LigneBon({ b, annoncer }: { b: Bon; annoncer: (t: string) => void }) {
+  const envoyer = useEnvoyerBon();
+  const annuler = useAnnulerBon();
+  const [confirme, setConfirme] = useState(false);
+  const [erreur, setErreur] = useState("");
+  const gesteAnnuler = useRef<HTMLButtonElement>(null);
+  const annulable = (b.etat === "pending" || b.etat === "scheduled" || b.etat === "valid") && b.places_utilisees === 0;
+
+  const detailEtat =
+    b.etat === "scheduled" && b.envoi_le
+      ? `part le ${moment(b.envoi_le)}`
+      : b.etat === "valid" && b.expire_le
+        ? `jusqu'au ${jour(b.expire_le)}`
+        : b.etat === "expired" && b.expire_le
+          ? `le ${jour(b.expire_le)}`
+          : null;
+
+  return (
+    <tr className="align-top" data-testid="bon">
+      <td className="whitespace-nowrap px-4 py-3 tabular-nums text-loam-700">{jour(b.achete_le)}</td>
+      <td className="px-4 py-3">
+        <span className="block font-bold text-loam-900">{b.type}</span>
+        <span className="block font-mono text-xs tracking-wide text-loam-600">{b.code}</span>
+      </td>
+      <td className="px-4 py-3">
+        <span className="block text-loam-900">{b.acheteur}</span>
+        <span className="block break-all text-xs text-loam-600">{b.acheteur_email}</span>
+      </td>
+      <td className="px-4 py-3">
+        <span className="block text-loam-900">{b.beneficiaire}</span>
+        <span className="block break-all text-xs text-loam-600">{b.envoi === "buyer" ? "Remis par l'acheteur·euse" : b.beneficiaire_email}</span>
+      </td>
+      <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-loam-900">
+        {b.places_utilisees} / {b.places}
+        {b.places === 2 && <span className="block text-xs text-loam-600">duo</span>}
+      </td>
+      <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-loam-900">{euros(b.montant_cents)}</td>
+      <td className="px-4 py-3">
+        <span className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${TEINTES[b.etat] ?? TEINTES.pending}`} data-testid="bon-etat">
+          {b.etat_libelle}
+        </span>
+        {detailEtat && <span className="mt-1 block text-xs text-loam-600">{detailEtat}</span>}
+      </td>
+      <td className="px-4 py-3 text-right">
+        <span className="flex flex-col items-end gap-1">
+          {b.etat === "scheduled" && (
+            <button
+              type="button"
+              className={`${bouton} min-h-9 bg-white px-3 text-sm text-loam-900 ring-1 ring-inset ring-loam-900/15`}
+              aria-disabled={envoyer.isPending}
+              onClick={() =>
+                envoyer.mutate(b.id, {
+                  onSuccess: () => annoncer(`Bon ${b.code} envoyé à ${b.beneficiaire}.`),
+                  onError: (e) => setErreur(messageErreur(e)),
+                })
+              }
+            >
+              Envoyer maintenant
+            </button>
+          )}
+          {annulable && !confirme && (
+            <button ref={gesteAnnuler} type="button" className={`${bouton} min-h-9 px-3 text-sm text-danger-700`} onClick={() => setConfirme(true)}>
+              Annuler le bon
+            </button>
+          )}
+          {confirme && (
+            <ConfirmationEnLigne
+              texte={`Annuler le bon ${b.code} ? Son code ne marchera plus. Un remboursement éventuel se fait dans Administratif.`}
+              libelle="Annuler le bon"
+              libelleRetour="Garder"
+              danger
+              envoi={annuler.isPending}
+              onConfirmer={() =>
+                annuler.mutate(b.id, {
+                  onSuccess: () => annoncer(`Bon ${b.code} annulé.`),
+                  onError: (e) => setErreur(messageErreur(e)),
+                  onSettled: () => setConfirme(false),
+                })
+              }
+              onAnnuler={() => {
+                setConfirme(false);
+                gesteAnnuler.current?.focus();
+              }}
+            />
+          )}
+          {erreur && (
+            <span role="alert" className="text-xs font-bold text-danger-700">
+              {erreur}
+            </span>
+          )}
+        </span>
+      </td>
+    </tr>
+  );
+}

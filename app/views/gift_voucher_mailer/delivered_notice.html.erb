@@ -1,0 +1,3 @@
+<h1 style="<%= tn_mail(:titre) %>"><%= t("gift_vouchers.mailer.delivered_notice.heading", name: @voucher.recipient_name) %></h1>
+<p style="<%= tn_mail(:intro) %>"><%= t("gift_vouchers.mailer.delivered_notice.intro", name: @voucher.recipient_name, email: @voucher.recipient_email, date: l(@voucher.expires_on, format: :long)) %></p>
+<p style="<%= tn_mail(:intro) %>"><%= t("gift_vouchers.mailer.delivered_notice.pdf") %></p>

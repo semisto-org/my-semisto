@@ -1,0 +1,5 @@
+<%= t("gift_vouchers.mailer.delivered_notice.heading", name: @voucher.recipient_name) %>
+
+<%= t("gift_vouchers.mailer.delivered_notice.intro", name: @voucher.recipient_name, email: @voucher.recipient_email, date: l(@voucher.expires_on, format: :long)) %>
+
+<%= t("gift_vouchers.mailer.delivered_notice.pdf") %>

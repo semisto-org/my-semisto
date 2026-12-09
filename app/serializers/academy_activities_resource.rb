@@ -19,6 +19,7 @@ class AcademyActivitiesResource
     locations: "/app/academy/reglages/lieux",
     ideas: "/app/academy/idees",
     promo_codes: "/app/academy/reglages/codes-promo",
+    gift_vouchers: "/app/academy/gift-vouchers",
     experience: "/app/academy/experience",
     # L'Annuaire (A7) : participant·es, formateur·rices, lieux, Réseau Academy.
     contacts: "/app/academy/annuaire",
@@ -81,6 +82,7 @@ class AcademyActivitiesResource
     when :documents then CHEMINS.academio_documents_path
     when :locations then CHEMINS.academio_locations_path
     when :promo_codes then CHEMINS.academio_promo_codes_path
+    when :gift_vouchers then V2[:gift_vouchers]
     end
   end
 

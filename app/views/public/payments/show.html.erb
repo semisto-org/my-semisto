@@ -33,6 +33,18 @@
       <h2 class="tn-paid-reveal mt-4 text-3xl font-semibold tracking-tight text-feuille-700" style="--i:0"><%= t("public.payment.paid_title") %></h2>
       <p class="tn-paid-reveal mt-1.5 text-sm text-loam-500" style="--i:1"><%= t("public.payment.paid_body") %></p>
 
+      <% if @gift_voucher %>
+        <p class="tn-paid-reveal mt-4 text-sm text-loam-700" style="--i:2" data-testid="payment-gift-voucher">
+          <% v = @gift_voucher %>
+          <%= if v.to_buyer?
+                t("gift_vouchers.public.paid_buyer")
+              elsif v.scheduled?
+                t("gift_vouchers.public.paid_scheduled", name: v.recipient_name, date: l(v.deliver_at, format: :long))
+              else
+                t("gift_vouchers.public.paid_now", name: v.recipient_name)
+              end %>
+        </p>
+      <% end %>
       <% if @fee && @paid_through %>
         <%# L'échéance : la seule chose que le membre veut vraiment lire. Elle est
             traitée comme un tampon — cartouche blanche, date en serif, bien plus

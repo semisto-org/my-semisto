@@ -126,6 +126,9 @@ class Hub < ApplicationRecord
   has_many :training_holidays, dependent: :destroy # ISC-204 (référentiel Academio — jours sans formation)
   has_many :idea_notes, dependent: :destroy # ISC-204 (Academio — backlog d'idées d'activités)
   has_many :promo_codes, dependent: :destroy # ISC-204 (Academio — codes promo des inscriptions)
+  # 2026-12-09 : les bons-cadeaux Academy : ce qu'on peut offrir, et ce qui a été offert.
+  has_many :gift_vouchers, dependent: :destroy
+  has_many :gift_voucher_kinds, -> { order(:position, :id) }, dependent: :destroy
   has_many :polls, dependent: :destroy # ISC-204 (Academio — sondages, 2026-10-22)
   has_many :carnets, dependent: :destroy # ISC-204 (My Semisto — carnets PDF des membres, 2026-10-23)
   has_many :carnet_requests, dependent: :destroy # ISC-204 (carnets, phase 2 : sujets demandés)

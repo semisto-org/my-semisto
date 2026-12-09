@@ -74,6 +74,7 @@ import { Remplissage as AcademyRemplissage } from "../pages/academy/reporting/Re
 import { Session as AcademySession } from "../pages/academy/Session";
 import { Registration as AcademyRegistration } from "../pages/academy/Registration";
 import { CodesPromo as AcademyCodesPromo } from "../pages/academy/carnet/CodesPromo";
+import { BonsCadeaux as AcademyBonsCadeaux } from "../pages/academy/carnet/BonsCadeaux";
 import { Idees as AcademyIdees } from "../pages/academy/carnet/Idees";
 import { Experience as AcademyExperience } from "../pages/academy/Experience";
 import { ExperienceDate as AcademyExperienceDate } from "../pages/academy/ExperienceDate";
@@ -452,6 +453,7 @@ export const routes = [
       { path: "academy/reglages/lieux/:id", element: <AcademyLieuFiche /> },
       { path: "academy/idees", element: <AcademyIdees /> },
       { path: "academy/reglages/codes-promo", element: <AcademyCodesPromo /> },
+      { path: "academy/gift-vouchers", element: <AcademyBonsCadeaux /> },
       { path: "academy/experience", element: <AcademyExperience /> },
       { path: "academy/experience/formateurs", element: <AcademyExperienceFormateurs /> },
       { path: "academy/experience/convention", element: <AcademyExperienceConvention /> },

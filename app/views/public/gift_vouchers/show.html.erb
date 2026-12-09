@@ -1,0 +1,132 @@
+<%# 2026-12-09 : Offrir une activité Semisto Academy : le bon (type, une place
+    ou duo), l'illustration et le mot, à qui et quand il part, qui l'offre, puis
+    le paiement Stripe. Le prix vient du type de bon, jamais du formulaire. %>
+<% content_for :title, t("gift_vouchers.public.page_title") %>
+<% stripe_ready = Stripe.configured? %>
+
+<div class="mx-auto max-w-2xl" data-testid="gift-voucher-page">
+  <div class="mb-8">
+    <p class="text-xs font-semibold uppercase tracking-[0.13em] text-loam-400"><%= t("gift_vouchers.public.eyebrow") %></p>
+    <h1 class="mt-1 font-sans text-4xl font-semibold tracking-tight text-brand-600"><%= t("gift_vouchers.public.title") %></h1>
+    <p class="mt-3 text-loam-600"><%= t("gift_vouchers.public.intro") %></p>
+  </div>
+
+  <% flash.each do |type, message| %>
+    <div class="mb-4 rounded-lg px-3 py-2 text-sm font-medium <%= type.to_s == "alert" ? "bg-danger-50 text-danger-700" : "bg-success-50 text-success-700" %>" data-testid="flash"><%= message %></div>
+  <% end %>
+  <% if @voucher.errors.any? %>
+    <ul class="mb-4 list-inside list-disc rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger-700" data-testid="gift-voucher-errors">
+      <% @voucher.errors.full_messages.each do |message| %><li><%= message %></li><% end %>
+    </ul>
+  <% end %>
+
+  <%= form_with model: @voucher, scope: :gift_voucher, url: public_gift_vouchers_path(@hub.slug), method: :post,
+        data: { turbo: false }, html: { class: "group/bon", "data-testid": "gift-voucher-form" } do |f| %>
+
+    <%# ── 1. Le bon ─────────────────────────────────────────────────────────── %>
+    <h2 class="text-lg font-semibold text-loam-800"><%= t("gift_vouchers.public.kind_title") %></h2>
+    <div class="mt-3 grid gap-2">
+      <% @kinds.each do |kind| %>
+        <label class="flex cursor-pointer items-start gap-4 rounded-xl border border-loam-200 bg-white px-4 py-3 transition has-[:checked]:border-feuille-600 has-[:checked]:bg-feuille-50 has-[:checked]:ring-1 has-[:checked]:ring-inset has-[:checked]:ring-feuille-600" data-testid="kind-<%= kind.id %>">
+          <%= f.radio_button :gift_voucher_kind_id, kind.id, checked: @voucher.gift_voucher_kind_id == kind.id, class: "sr-only" %>
+          <span class="min-w-0 flex-1">
+            <span class="block font-medium text-loam-800"><%= kind.name %></span>
+            <% if kind.description.present? %><span class="mt-0.5 block text-sm text-loam-500"><%= kind.description %></span><% end %>
+          </span>
+          <span class="shrink-0 text-right">
+            <span class="block text-xl font-semibold text-brand-600"><%= eur_cents(kind.price_cents) %></span>
+            <span class="block text-xs text-loam-500"><%= t("gift_vouchers.public.per_place") %></span>
+          </span>
+        </label>
+      <% end %>
+    </div>
+
+    <div class="mt-4 grid gap-2 sm:grid-cols-2">
+      <% [ 1, 2 ].each do |places| %>
+        <label class="flex cursor-pointer flex-col gap-0.5 rounded-xl border border-loam-200 bg-white px-4 py-3 transition has-[:checked]:border-feuille-600 has-[:checked]:bg-feuille-50 has-[:checked]:ring-1 has-[:checked]:ring-inset has-[:checked]:ring-feuille-600" data-testid="places-<%= places %>">
+          <%= f.radio_button :places, places, class: "sr-only" %>
+          <span class="font-medium text-loam-800"><%= t("gift_vouchers.public.places_#{places}") %></span>
+          <span class="text-sm text-loam-500"><%= t("gift_vouchers.public.places_#{places}_desc") %></span>
+        </label>
+      <% end %>
+    </div>
+
+    <%# ── 2. L'illustration et le mot ───────────────────────────────────────── %>
+    <h2 class="mt-8 text-lg font-semibold text-loam-800"><%= t("gift_vouchers.public.illustration_title") %></h2>
+    <div class="mt-3 grid gap-2 sm:grid-cols-3">
+      <% GiftVoucher::ILLUSTRATIONS.each do |illustration| %>
+        <% palette = GiftVoucherPdf::PALETTES[illustration] %>
+        <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-loam-200 bg-white px-3 py-3 transition has-[:checked]:border-feuille-600 has-[:checked]:bg-feuille-50 has-[:checked]:ring-1 has-[:checked]:ring-inset has-[:checked]:ring-feuille-600" data-testid="illustration-<%= illustration %>">
+          <%= f.radio_button :illustration, illustration, class: "sr-only" %>
+          <span aria-hidden="true" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg" style="background:#<%= palette[:fond] %>">
+            <span class="h-3 w-3 rounded-full" style="background:#<%= palette[:accent] %>"></span>
+          </span>
+          <span class="font-medium text-loam-800"><%= t("gift_vouchers.illustrations.#{illustration}") %></span>
+        </label>
+      <% end %>
+    </div>
+    <label class="mt-4 block">
+      <span class="mb-1 block text-sm font-medium text-loam-700"><%= t("gift_vouchers.public.message") %></span>
+      <%= f.text_area :message, rows: 3, maxlength: 600, placeholder: t("gift_vouchers.public.message_placeholder"), class: "input", data: { testid: "field-message" } %>
+    </label>
+
+    <%# ── 3. À qui, et quand ───────────────────────────────────────────────── %>
+    <h2 class="mt-8 text-lg font-semibold text-loam-800"><%= t("gift_vouchers.public.recipient_title") %></h2>
+    <label class="mt-3 block">
+      <span class="mb-1 block text-sm font-medium text-loam-700"><%= t("gift_vouchers.public.recipient_name") %></span>
+      <%= f.text_field :recipient_name, required: true, class: "input", data: { testid: "field-recipient-name" } %>
+    </label>
+    <div class="mt-4 grid gap-2">
+      <% GiftVoucher::DELIVERIES.each do |delivery| %>
+        <label class="flex cursor-pointer flex-col gap-0.5 rounded-xl border border-loam-200 bg-white px-4 py-3 transition has-[:checked]:border-feuille-600 has-[:checked]:bg-feuille-50 has-[:checked]:ring-1 has-[:checked]:ring-inset has-[:checked]:ring-feuille-600" data-testid="delivery-<%= delivery %>">
+          <%= f.radio_button :delivery, delivery, class: "sr-only" %>
+          <span class="font-medium text-loam-800"><%= t("gift_vouchers.public.delivery_#{delivery}") %></span>
+          <span class="text-sm text-loam-500"><%= t("gift_vouchers.public.delivery_#{delivery}_desc") %></span>
+        </label>
+      <% end %>
+    </div>
+    <div class="mt-4 grid gap-4 sm:grid-cols-2 group-has-[#gift_voucher_delivery_buyer:checked]/bon:hidden">
+      <label class="block">
+        <span class="mb-1 block text-sm font-medium text-loam-700"><%= t("gift_vouchers.public.recipient_email") %></span>
+        <%= f.email_field :recipient_email, autocomplete: "off", class: "input", data: { testid: "field-recipient-email" } %>
+      </label>
+      <label class="hidden group-has-[#gift_voucher_delivery_scheduled:checked]/bon:block">
+        <span class="mb-1 block text-sm font-medium text-loam-700"><%= t("gift_vouchers.public.deliver_at") %></span>
+        <%= f.datetime_local_field :deliver_at, value: @voucher.deliver_at&.strftime("%Y-%m-%dT%H:%M"), min: Time.current.strftime("%Y-%m-%dT%H:%M"), class: "input", data: { testid: "field-deliver-at" } %>
+      </label>
+    </div>
+    <p class="mt-2 text-xs text-loam-400"><%= t("gift_vouchers.public.validity_note") %></p>
+
+    <%# ── 4. Qui l'offre ───────────────────────────────────────────────────── %>
+    <h2 class="mt-8 text-lg font-semibold text-loam-800"><%= t("gift_vouchers.public.buyer_title") %></h2>
+    <div class="mt-3 grid gap-4 sm:grid-cols-2">
+      <label class="block">
+        <span class="mb-1 block text-sm font-medium text-loam-700"><%= t("gift_vouchers.public.buyer_name") %></span>
+        <%= f.text_field :buyer_name, required: true, autocomplete: "name", class: "input", data: { testid: "field-buyer-name" } %>
+      </label>
+      <label class="block">
+        <span class="mb-1 block text-sm font-medium text-loam-700"><%= t("gift_vouchers.public.buyer_email") %></span>
+        <%= f.email_field :buyer_email, required: true, autocomplete: "email", class: "input", data: { testid: "field-buyer-email" } %>
+      </label>
+    </div>
+    <div class="hidden" aria-hidden="true">
+      <label><%= t("gift_vouchers.public.honeypot") %> <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+    </div>
+
+    <%# ── 5. Le paiement ───────────────────────────────────────────────────── %>
+    <% if stripe_ready %>
+      <h2 class="mt-8 text-lg font-semibold text-loam-800"><%= t("gift_vouchers.public.payment_title") %></h2>
+      <div class="mt-3 grid gap-2">
+        <% %w[bancontact card].each do |method| %>
+          <label class="flex cursor-pointer flex-col gap-0.5 rounded-xl border border-loam-200 bg-white px-4 py-3 transition has-[:checked]:border-feuille-600 has-[:checked]:bg-feuille-50 has-[:checked]:ring-1 has-[:checked]:ring-inset has-[:checked]:ring-feuille-600">
+            <%= f.radio_button :payment_method, method, checked: method == "bancontact", class: "sr-only", data: { testid: "method-#{method}" } %>
+            <span class="font-medium text-loam-800"><%= t("public.inscription.method_#{method}") %></span>
+          </label>
+        <% end %>
+      </div>
+    <% end %>
+
+    <button type="submit" class="btn btn-primary mt-8 w-full" data-testid="gift-voucher-submit"><%= t("gift_vouchers.public.submit") %> →</button>
+    <p class="mt-3 text-center text-xs text-loam-400"><%= t(stripe_ready ? "gift_vouchers.public.stripe_note" : "gift_vouchers.public.no_stripe_note") %></p>
+  <% end %>
+</div>

@@ -11,6 +11,9 @@ production:
   weekly_tasks_email: # « Emailing tasks every Monday » — le travail ouvert de chacun, opt-in
     class: WeeklyTasksEmailJob
     schedule: every monday at 8am
+  gift_vouchers: # 2026-12-09 : bons-cadeaux Academy : envois programmés et rappels avant échéance
+    class: GiftVoucherSweepJob
+    schedule: every 5 minutes
   scheduled_drafts: # ISC-159 — publication programmée des documents
     class: ScheduledDraftPublishJob
     schedule: every 5 minutes

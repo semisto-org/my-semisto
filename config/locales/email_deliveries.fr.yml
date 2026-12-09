@@ -63,6 +63,11 @@ fr:
         proposal_declined: "Food Forest Heroes : idée classée"
         weekly: "Food Forest Heroes : l'e-mail du lundi"
         new_mission: "Food Forest Heroes : une mission s'ouvre dans un chantier suivi"
+      gift_voucher_mailer:
+        purchase_confirmation: "Bon-cadeau : merci à l'acheteur·euse"
+        delivery: "Bon-cadeau : envoi du bon"
+        delivered_notice: "Bon-cadeau : bon parti chez le ou la bénéficiaire"
+        reminder: "Bon-cadeau : rappel avant échéance"
       marketplace_mailer:
         withdrawn: "Marketplace : annonce retirée par la modération"
         order_event: "Marketplace : étape d'un échange"
