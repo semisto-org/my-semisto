@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../app/App";
@@ -63,6 +63,29 @@ function renderAccueil() {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("Accueil", () => {
+  it("la fête d'arrivée piège Tab, puis « Commencer » rend le focus au titre « Bonjour Léa »", async () => {
+    stub(VIDE);
+    const router = createMemoryRouter(routes, { initialEntries: [{ pathname: "/", state: { fete: true } }] });
+    render(
+      <QueryClientProvider client={makeQueryClient()}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+    const titre = await screen.findByRole("heading", { level: 1, name: "Bonjour Léa" });
+    const bouton = await screen.findByTestId("bienvenue-fete-fermer");
+    expect(bouton.closest("[role=dialog]")?.parentElement?.parentElement).toBe(document.body);
+    expect(bouton).toHaveFocus();
+    // Un seul élément focusable : Tab et Maj+Tab restent sur lui.
+    fireEvent.keyDown(bouton, { key: "Tab" });
+    expect(bouton).toHaveFocus();
+    fireEvent.keyDown(bouton, { key: "Tab", shiftKey: true });
+    expect(bouton).toHaveFocus();
+    fireEvent.click(bouton);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(titre).toHaveFocus();
+    expect(router.state.location.state).toBeNull();
+  });
+
   it("salue par le prénom et donne la date du jour", async () => {
     stub(VIDE);
     renderAccueil();
