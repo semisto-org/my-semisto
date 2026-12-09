@@ -210,6 +210,7 @@ import { SemosCharter } from "../pages/semos/SemosCharter";
 import { SemosGuide, SemosGuideChapter } from "../pages/semos/SemosGuide";
 import { SemosOutlet } from "../pages/semos/SemosOutlet";
 import { NouvelleDuMois } from "../pages/membre/NouvelleDuMois";
+import { FusionPersonnes } from "../pages/network/FusionPersonnes";
 import { NovaReseau } from "../pages/network/NovaReseau";
 import { PrisesIdentite } from "../pages/network/PrisesIdentite";
 import { FicheHub, NouveauHubPage, ReseauHubs } from "../pages/network/Reseau";
@@ -360,6 +361,7 @@ export const routes = [
       { path: "outils", element: <Outils /> },
       { path: "outils/sondages", element: <Sondages /> },
       { path: "network/impersonations", element: <PrisesIdentite /> },
+      { path: "network/people-merges", element: <FusionPersonnes /> },
       { path: "chats/:id/chatbots", element: <Chatbots /> },
       { path: "outils/sondages/nouveau", element: <NouveauSondage /> },
       { path: "outils/sondages/:id", element: <Sondage /> },

@@ -1156,13 +1156,24 @@ end
   post   "messaging/pings/:id/mute",    to: "messagerie#sourdine", as: :messagerie_ping_sourdine,  defaults: { lieu: "ping" }
   delete "messaging/pings/:id/mute",    to: "messagerie#reactiver", defaults: { lieu: "ping" }
 
-  resources :campfires, only: [ :show, :destroy ] do
-    # « Voir tous les fichiers publiés ici » — leur entrée de ··· du chat. Un
-    # fichier posté dans une conversation se perd dès qu'elle défile.
-    get :files, on: :member
-    # #1262 (ISC-1320) — la re-pose du marqueur « lu » pendant que la page est
-    # ouverte et visible. PATCH : un geste qui mute ne se met pas derrière un
-    # lien, donc hors de portée du préchargement de Turbo (#872).
+  # 2026-12 (décision Michael, 2026-12-04) : les pages Chat (Campfire) et Pings
+  # de la v1 sont RETIRÉES, la Messagerie les remplace. Leurs adresses
+  # redirigent vers la conversation équivalente de la Messagerie React (un lien
+  # d'e-mail, un favori ou une notification d'hier ne se solde pas par un 404) ;
+  # `:campfire` reste un helper nommé, car la table de liens profonds
+  # (`EverythingHelper::DEEP_LINKED_TYPES`) et les e-mails le lisent.
+  # `/campfires/:id` est l'id du RECORDING du salon, `/pings/:id` celui de la
+  # conversation : ce sont ceux que la Messagerie React attend.
+  # Seuls restent les gestes qu'appelle encore la Messagerie v1 (`/messaging`,
+  # qui rend les mêmes partiels) : supprimer un canal, marquer lu, les lignes.
+  get "campfires/:id", to: redirect { |params, req| Messagerie::Liens.depuis_ancienne_adresse(:salon, params[:id], req.params) },
+                       as: :campfire, constraints: { id: /\d+/ }
+  get "campfires/:id/files", to: redirect { |params, _req| Messagerie::Liens.salon(params[:id]) },
+                             as: nil, constraints: { id: /\d+/ }
+  resources :campfires, only: [ :destroy ] do
+    # #1262 (ISC-1320): la re-pose du marqueur « lu » pendant que la Messagerie
+    # v1 est ouverte et visible. PATCH : un geste qui mute ne se met pas derrière
+    # un lien, donc hors de portée du préchargement de Turbo (#872).
     patch :read, on: :member
     resources :campfire_lines, only: [ :create, :update, :destroy ] do
       # 🚀 Boost / un-boost a chat line (ISC-183/186). #1445 — masquer l'aperçu du lien.
@@ -1356,19 +1367,22 @@ end
   end
   # "Shhh…" global silence toggle (ISC-197).
   resource :notifications_silence, only: [ :create, :destroy ]
-  # #771 — l'écran plein `/pings` est RETIRÉ (décision Michael, 2026-08-20) : chez
-  # Basecamp cet écran n'existe pas, les pings vivent dans la barre latérale
-  # (art. 1074). `GET /pings` ne rend donc plus une page mais REDIRIGE vers
-  # l'accueil, barre ouverte — une URL en circulation (favori, lien collé dans un
-  # message) ne doit pas se solder par un 404 nu. `POST /pings` (créer une
-  # conversation) reste : c'est le composer de la barre qui s'en sert.
-  get "pings", to: "pings#index"
-  resources :pings, only: [ :show, :create, :update ] do
-    # Le sélecteur « Pinguer quelqu'un » de la sidebar (2026-08-17) — chargé à la
-    # première ouverture du « + », comme les panneaux de la barre du bas : la
-    # sidebar est sur toutes les pages, la liste des membres n'a pas à l'être.
+  # #771, l'écran plein `/pings` est RETIRÉ (décision Michael, 2026-08-20), puis
+  # 2026-12 la page d'une conversation, ses fichiers et la réponse rapide de la
+  # barre latérale : la Messagerie les remplace. Toutes ces adresses REDIRIGENT
+  # (favori, lien collé dans un message ou un e-mail). `POST /pings` (créer une
+  # conversation) reste : les boutons « Écrire à… » et la Messagerie v1 s'en servent.
+  get "pings", to: redirect("/app/messagerie"), as: nil
+  get "pings/:id", to: redirect { |params, req| Messagerie::Liens.depuis_ancienne_adresse(:direct, params[:id], req.params) },
+                   as: :ping, constraints: { id: /\d+/ }
+  get "pings/:id/files", to: redirect { |params, _req| Messagerie::Liens.direct(params[:id]) },
+                         as: nil, constraints: { id: /\d+/ }
+  get "pings/:id/quick_reply", to: redirect { |params, _req| Messagerie::Liens.direct(params[:id]) },
+                               as: nil, constraints: { id: /\d+/ }
+  resources :pings, only: [ :create, :update ] do
+    # Le sélecteur « Écrire à… » de la Messagerie v1, chargé à la première ouverture du « + ».
     collection { get :composer }
-    member { post :add_member; delete :leave; post :archive; get :files; get :quick_reply }
+    member { post :add_member; delete :leave; post :archive }
     resources :ping_messages, only: [ :create, :update, :destroy ] do
       member { post :boost; delete :remove_boost; delete :masquer_apercu, path: "hide_preview" }
     end
@@ -3385,6 +3399,9 @@ end
       # le journal, la recherche et le démarrage, superadmin + scope `network`.
       namespace :network do
         resources :impersonations, only: %i[index create]
+        # v2 : « Fusionner des personnes » (v1 /adminland/people_merges), superadmin,
+        # geste d'écran, refusé en prise d'identité.
+        resources :people_merges, only: %i[index create]
       end
       # La sortie et le repli du bandeau, HORS garde superadmin comme en v1 : la
       # personne impersonée doit pouvoir sortir depuis n'importe quel écran.

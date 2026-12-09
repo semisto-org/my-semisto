@@ -55,13 +55,13 @@ class PingUnreadDividerSystemTest < ApplicationSystemTestCase
 
     # ── La page pleine, AVEC ──
     seuil! 1.hour.ago
-    visit ping_path(@conv)
+    visit messagerie_ping_path(@conv)
     assert_selector "[data-testid=ping-room]", wait: ATTENTE_SERVEUR
     assert_selector "[data-testid=ping-unread-divider]"
     screenshot_fullpage("871-page-avec-nouveaux")
 
     # ── La page pleine, SANS ──
-    visit ping_path(@conv)
+    visit messagerie_ping_path(@conv)
     assert_selector "[data-testid=ping-room]", wait: ATTENTE_SERVEUR
     assert_no_selector "[data-testid=ping-unread-divider]"
     screenshot_fullpage("871-page-sans-nouveaux")

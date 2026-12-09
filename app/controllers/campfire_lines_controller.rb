@@ -34,7 +34,7 @@ class CampfireLinesController < ApplicationController
         suivante.save!
       end
     end
-    retour_au_chat campfire_path(recording), messagerie: messagerie_salon_path(recording)
+    retour_au_chat messagerie_salon_path(recording), messagerie: messagerie_salon_path(recording)
   end
 
   # Le menu ··· d'une ligne, rendu à la demande (2026-10-28) : la Messagerie ne
@@ -66,7 +66,7 @@ class CampfireLinesController < ApplicationController
     # envoyé n'est pas assigné. Un `body: p[:body]` explicite viderait le corps
     # texte d'une ligne éditée par le seul éditeur riche.
     line.update!(params.require(:campfire_line).permit(:body, :rich_body))
-    retour_au_chat campfire_path(recording), messagerie: messagerie_salon_path(recording)
+    retour_au_chat messagerie_salon_path(recording), messagerie: messagerie_salon_path(recording)
   end
 
   # 1052 — supprimer SA propre ligne (« disparaît pour tout le monde »).
@@ -76,7 +76,7 @@ class CampfireLinesController < ApplicationController
     return head :forbidden unless line.destroyable_by?(Current.user)
 
     line.destroy!
-    retour_au_chat campfire_path(recording), messagerie: messagerie_salon_path(recording)
+    retour_au_chat messagerie_salon_path(recording), messagerie: messagerie_salon_path(recording)
   end
 
   # #1445 — l'auteur retire l'aperçu de son lien. Le retrait tient : une
@@ -87,7 +87,7 @@ class CampfireLinesController < ApplicationController
     return head :forbidden unless line.editable_by?(Current.user)
 
     line.masquer_apercu!
-    retour_au_chat campfire_path(recording), messagerie: messagerie_salon_path(recording)
+    retour_au_chat messagerie_salon_path(recording), messagerie: messagerie_salon_path(recording)
   end
 
   # 🚀 Boost a chat line (ISC-183/184). Same polymorphic annexe as messages and
@@ -96,7 +96,7 @@ class CampfireLinesController < ApplicationController
     recording = visible_recording!("Campfire", params[:campfire_id])
     line = recording.recordable.lines.find(params[:id])
     line.boost!(booster: Current.user, content: params[:content].to_s.strip.presence || "🙌")
-    retour_au_chat campfire_path(recording), messagerie: messagerie_salon_path(recording)
+    retour_au_chat messagerie_salon_path(recording), messagerie: messagerie_salon_path(recording)
   end
 
   # ISC-186 — remove your OWN chat-line boost only.
@@ -109,6 +109,6 @@ class CampfireLinesController < ApplicationController
     # #797 — passe par le modèle : c'est lui qui rediffuse la ligne, donc la
     # pastille disparaît aussi chez les autres.
     line.remove_boost!(boost)
-    retour_au_chat campfire_path(recording), messagerie: messagerie_salon_path(recording)
+    retour_au_chat messagerie_salon_path(recording), messagerie: messagerie_salon_path(recording)
   end
 end

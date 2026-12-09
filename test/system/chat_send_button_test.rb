@@ -80,7 +80,7 @@ class ChatSendButtonTest < ApplicationSystemTestCase
 
   test "le bouton « Envoyer » est visible EN GRAND ÉCRAN — il portait sm:hidden" do
     page.driver.browser.manage.window.resize_to(*DESKTOP_LARGE)
-    visit ping_path(@conversation)
+    visit messagerie_ping_path(@conversation)
     composer!
     bouton = find("[data-testid=ping-send]")
     assert bouton.visible?, "au-dessus de 640 px, le bouton disparaissait : c'est le défaut"
@@ -106,7 +106,7 @@ class ChatSendButtonTest < ApplicationSystemTestCase
   #     Un message parti sur Maj+Entrée serait forcément arrivé AVANT lui. Le
   #     fil ne doit donc contenir que le canari.
   test "Maj+Entrée va à la ligne sans envoyer ; le bouton, si" do
-    visit ping_path(@conversation)
+    visit messagerie_ping_path(@conversation)
     taper "à jeudi"
 
     lignes = paragraphes
@@ -126,7 +126,7 @@ class ChatSendButtonTest < ApplicationSystemTestCase
   # avant que Lexical n'insère le paragraphe. L'oracle de l'envoi est le même
   # que pour ⌘/Ctrl+Entrée : le composer se vide, la ligne atterrit.
   test "Entrée envoie, comme Slack" do
-    visit ping_path(@conversation)
+    visit messagerie_ping_path(@conversation)
     taper "envoyé sur Entrée"
     frapper_touche!("[data-testid=ping-composer-field] [contenteditable]", :enter) do
       has_no_selector?("[data-testid=ping-composer-field] [contenteditable]", text: "envoyé sur Entrée")
@@ -140,7 +140,7 @@ class ChatSendButtonTest < ApplicationSystemTestCase
   end
 
   test "le bouton est inerte tant qu'il n'y a rien à envoyer" do
-    visit ping_path(@conversation)
+    visit messagerie_ping_path(@conversation)
     composer!
 
     # #1094 — `assert find(…).disabled?` LISAIT LE DOM UNE FOIS, et c'était le
@@ -158,7 +158,7 @@ class ChatSendButtonTest < ApplicationSystemTestCase
   end
 
   test "⌘/Ctrl+Entrée envoie toujours — le raccourci n'est pas retiré" do
-    visit ping_path(@conversation)
+    visit messagerie_ping_path(@conversation)
     taper "raccourci"
     # #1198 — la précaution n'est plus au site d'appel, et c'est ce qui la rend
     # tenable : `frapper_touche!` ne rejoue plus le chord tant que sa CONSÉQUENCE
@@ -182,7 +182,7 @@ class ChatSendButtonTest < ApplicationSystemTestCase
   [ [ 1440, 900 ], [ 390, 844 ] ].each do |largeur, hauteur|
     test "à #{largeur} px, le texte enroule AVANT les icônes de droite" do
       page.driver.browser.manage.window.resize_to(largeur, hauteur)
-      visit ping_path(@conversation)
+      visit messagerie_ping_path(@conversation)
       taper "Très fort : On espère collaborer avec vous pour cette fin 2026 et participer à un coup de Kick pour Rixensart, dsqdd dsqdd"
 
       mesure = page.evaluate_script(<<~JS)

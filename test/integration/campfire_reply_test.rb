@@ -20,32 +20,23 @@ class CampfireReplyTest < ActionDispatch::IntegrationTest
     @origine = @campfire.lines.create!(creator: @autre, body: "Le four est à 240°, on enfourne quand ?")
   end
 
-  test "le ··· d'une ligne propose Répondre, et le composer prend le bandeau" do
-    get campfire_path(@recording)
-    assert_response :success
-    assert_select "[data-testid=campfire-line-reply]"
-    assert_select "[data-testid=campfire-replying-to]", 0, "sans reply_to, aucun bandeau"
-
-    get campfire_path(@recording, reply_to: @origine.id)
-    assert_response :success
-    assert_select "[data-testid=campfire-replying-to]" do
-      # #1063 — le chat est une surface d'interface : le PRÉNOM.
-      assert_select "*", text: /Maïlys/
-    end
-    assert_select "input[name=?][value=?]", "campfire_line[reply_to_id]", @origine.id.to_s
-  end
-
   test "répondre pose le lien et rend la citation, cliquable vers l'original" do
     post campfire_campfire_lines_path(@recording),
          params: { campfire_line: { body: "Dans dix minutes !", reply_to_id: @origine.id } }
     ligne = @campfire.lines.order(:created_at).last
     assert_equal @origine, ligne.reply_to
 
-    get campfire_path(@recording)
+    get messagerie_salon_path(@recording)
     assert_select "[data-testid=campfire-reply-quote]" do
       assert_select "*", text: /Maïlys/ # #1063 — prénom, comme partout dans l'interface
     end
     assert_select "a[data-testid=campfire-reply-quote][href=?]", "##{ActionView::RecordIdentifier.dom_id(@origine)}"
+  end
+
+  test "« Répondre » du menu vise le message dans la Messagerie React" do
+    get menu_campfire_campfire_line_path(@recording, @origine)
+    attendu = Messagerie::Liens.salon(@recording, message: @origine.id)
+    assert_select "a[data-testid=campfire-line-reply][href=?]", attendu
   end
 
   # Le cœur du critère : être visé par une réponse prévient, même sans suivre le
@@ -83,21 +74,6 @@ class CampfireReplyTest < ActionDispatch::IntegrationTest
     notifs = Notification.where(recipient: @autre, recording: @recording)
     assert_equal 1, notifs.count, "un seul envoi, une seule notification"
     assert_equal "mention", notifs.first.kind
-  end
-
-  # Une ligne de chat n'a pas toujours de texte. Citer une pièce jointe seule
-  # affichait « En réponse à Untel · » suivi de rien.
-  test "citer une ligne sans texte dit de quoi il s'agit" do
-    fichier = @campfire.lines.new(creator: @autre)
-    fichier.attachment.attach(io: File.open(Rails.root.join("test/fixtures/files/avatar.png")),
-                              filename: "avatar.png", content_type: "image/png")
-    fichier.save!
-
-    get campfire_path(@recording, reply_to: fichier.id)
-    assert_response :success
-    assert_select "[data-testid=campfire-replying-to]" do
-      assert_select "*", text: /avatar\.png/
-    end
   end
 
   test "une ligne d'un AUTRE salon ne peut pas être citée" do

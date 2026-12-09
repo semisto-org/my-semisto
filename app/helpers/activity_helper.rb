@@ -122,12 +122,12 @@ module ActivityHelper
   # helper. Un seul vocabulaire d'ancres, celui qui est déjà dans le HTML.
   def campfire_line_path_for(ligne)
     salon = ligne.campfire&.recording
-    salon ? campfire_path(salon, anchor: dom_id(ligne)) : nil
+    salon ? Messagerie::Liens.salon(salon, message: ligne.id) : nil
   end
 
   def ping_message_path_for(message)
     conversation = message.ping_conversation
-    conversation ? ping_path(conversation, anchor: dom_id(message)) : nil
+    conversation ? Messagerie::Liens.direct(conversation, message: message.id) : nil
   end
 
   def activity_item_path(event)
