@@ -23,7 +23,7 @@ const LIBELLES: Record<string, string> = {
 
 const ligne = (id: number, name: string, extra: Partial<LigneDepense> = {}): LigneDepense => ({
   id, date: "2026-11-20", number: `D-2026-${id}`, allocation: false, supplier: { nom: "Pépinière Exemple", url: "/administratio/fournisseurs/3" }, especes: false,
-  name, category: "Plants", poles: [], project: [], amount_excl_vat: 10_000, vat_rate: "6 %", multi_taux: false,
+  name, category: "Plants", poles: [], project: [], amount_excl_vat: 10_000, vat_rate: "6 %", multi_taux: false, cloture: null,
   status: { cle: "ready_for_payment", libelle: "À payer" }, payment_date: null, payment_type: "Virement",
   piece: { etat: "manquant", nombre: 0, url: null }, rapprochements: 0, comptes: [], total_incl_vat: 10_600,
   valeurs: {
@@ -131,7 +131,9 @@ function stub({
   fiche = FICHE,
   ecrire,
   listeApres,
-}: { grants?: string[]; liste?: ListeDepenses; ficheEnAttente?: boolean; fiche?: FicheDepense; ecrire?: Ecriture; listeApres?: ListeDepenses } = {}) {
+  retenus = {},
+  fiches,
+}: { fiches?: Record<number, FicheDepense>; retenus?: Record<string, string>; grants?: string[]; liste?: ListeDepenses; ficheEnAttente?: boolean; fiche?: FicheDepense; ecrire?: Ecriture; listeApres?: ListeDepenses } = {}) {
   const appels: Appel[] = [];
   // Après une écriture, la liste relue peut changer (une pièce quitte le filtre).
   let ecrit = false;
@@ -143,11 +145,12 @@ function stub({
       if (url.endsWith("/me")) return ok(me(grants));
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (init?.method && init.method !== "GET" && !url.includes("/colonnes/")) ecrit = true;
+      if (init?.method && init.method !== "GET" && !url.includes("/colonnes/") && !url.includes("/filtres/")) ecrit = true;
       if (init?.method && init.method !== "GET" && ecrire) {
         const r = ecrire(url, init);
         if (r) return r;
       }
+      if (url.includes("/my/administratif/filtres/")) return ok({ filtres: init?.method === "PUT" ? JSON.parse(init.body as string).filtres : retenus });
       if (url.includes("/my/administratif/contacts?")) {
         const q = new URL(url, "http://x").searchParams.get("q") ?? "";
         return ok({ contacts: CONTACTS.filter((c) => c.libelle.toLowerCase().includes(q.toLowerCase())) });
@@ -161,7 +164,7 @@ function stub({
         const corps = init?.body ? JSON.parse(init.body as string) : null;
         return ok({ colonnes: corps ? { ...liste.colonnes, ordre: corps.order, masquees: corps.hidden, defaut: false } : liste.colonnes });
       }
-      if (/\/my\/administratif\/depenses\/\d+/.test(url)) return ficheEnAttente ? new Promise(() => {}) : ok({ depense: fiche });
+      if (/\/my\/administratif\/depenses\/\d+/.test(url)) return ficheEnAttente ? new Promise(() => {}) : ok({ depense: fiches?.[Number(url.match(/depenses\/(\d+)/)![1])] ?? fiche });
       if (url.includes("/my/administratif/depenses")) return ok({ administratif_depenses: ecrit && listeApres ? listeApres : liste });
       return ok({});
     }),
@@ -262,6 +265,24 @@ describe("Administratif, Dépenses", () => {
     expect(dernier.order.indexOf("name")).toBe(3);
   });
 
+  it("la fiche montre les justificatifs en grand (image, PDF), avec des onglets de pièce à partir de deux", async () => {
+    const fiche = {
+      ...FICHE,
+      justificatif_requis: false,
+      justificatifs: [
+        { id: 5, nom: "facture.pdf", url: "/rails/active_storage/blobs/a/facture.pdf", type: "application/pdf" },
+        { id: 6, nom: "photo.png", url: "/rails/active_storage/blobs/b/photo.png", type: "image/png" },
+      ],
+    };
+    stub({ fiche });
+    renderPage("/administratif/depenses?piece=1");
+    const visionneuse = await screen.findByTestId("visionneuse");
+    expect(within(visionneuse).getByTitle("facture.pdf")).toHaveAttribute("src", "/rails/active_storage/blobs/a/facture.pdf");
+    fireEvent.click(within(visionneuse).getByRole("button", { name: "Pièce 2 : photo.png" }));
+    expect(within(visionneuse).getByRole("img", { name: "photo.png" })).toHaveAttribute("src", "/rails/active_storage/blobs/b/photo.png");
+    expect(within(visionneuse).getByRole("button", { name: "Pièce 2 : photo.png" })).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("le tiroir : la fiche s'ouvre par le lien, se ferme par Fermer et rend le focus", async () => {
     stub();
     const router = renderPage("/administratif/depenses");
@@ -359,6 +380,19 @@ describe("Administratif, Dépenses", () => {
     expect(rapprochement).toHaveAccessibleName("Rapprochée de 2 mouvements (Stripe et Caisse)");
     expect(rapprochement).toHaveAttribute("href", "/administratif/depenses?piece=1");
     expect(rapprochement.querySelectorAll("svg[data-logo]")).toHaveLength(2);
+  });
+
+  it("une dépense d'un exercice clôturé : ses cellules figées le disent (infobulle), seules les libres s'ouvrent", async () => {
+    const libres = ["status", "payment_date", "payment_type", "project_id", "pole_id"];
+    stub({ liste: { ...LISTE, lignes: [ligne(1, "Plants de haie", { cloture: { exercice: "2025", libres } })] } });
+    renderPage("/administratif/depenses");
+    await screen.findByTestId("tableau");
+    const rangee = screen.getAllByTestId("rangee")[0]!;
+    expect(within(rangee).queryByRole("button", { name: /modifier catégorie/ })).toBeNull();
+    expect(within(rangee).queryByRole("button", { name: /modifier date/ })).toBeNull();
+    expect(within(rangee).getAllByTitle("Exercice 2025 clôturé : ce champ est figé").length).toBeGreaterThan(0);
+    expect(within(rangee).getByRole("button", { name: /modifier statut/ })).toBeInTheDocument();
+    expect(within(rangee).getByRole("button", { name: /modifier pôles/ })).toBeInTheDocument();
   });
 
   it("une cellule se modifie sur place : rien ne part avant Enregistrer, le focus revient, c'est annoncé", async () => {
@@ -631,5 +665,169 @@ describe("Administratif, Dépenses", () => {
     renderPage({ pathname: "/administratif/depenses", state: { annonce: "Dépense créée depuis la facture. Complète le pôle et la catégorie." } });
     await screen.findByTestId("tableau");
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Dépense créée depuis la facture. Complète le pôle et la catégorie."));
+  });
+
+  it("J et K passent à la pièce suivante et précédente quand le tiroir en montre une, jamais pendant une saisie", async () => {
+    stub();
+    const router = renderPage("/administratif/depenses?piece=1");
+    await screen.findByTestId("fiche-depense");
+    fireEvent.keyDown(document.body, { key: "j" });
+    await waitFor(() => expect(new URLSearchParams(router.state.location.search).get("piece")).toBe("2"));
+    fireEvent.keyDown(document.body, { key: "j" });
+    expect(new URLSearchParams(router.state.location.search).get("piece")).toBe("2");
+    fireEvent.keyDown(document.body, { key: "k" });
+    await waitFor(() => expect(new URLSearchParams(router.state.location.search).get("piece")).toBe("1"));
+    const champ = screen.getByLabelText("Recherche", { selector: "input" });
+    fireEvent.keyDown(champ, { key: "j" });
+    expect(new URLSearchParams(router.state.location.search).get("piece")).toBe("1");
+  });
+
+  it("J pendant une confirmation de suppression : la confirmation disparaît, aucune autre pièce n'est supprimée", async () => {
+    const appels = stub({ fiches: { 1: FICHE, 2: { ...FICHE, id: 2, libelle: "Papeterie", numero: "D-2026-2" } } });
+    const router = renderPage("/administratif/depenses?piece=1");
+    await screen.findByTestId("fiche-depense");
+    // Les deux fiches sont en cache : passer de l'une à l'autre est immédiat.
+    fireEvent.keyDown(document.body, { key: "j" });
+    await waitFor(() => expect(screen.getByRole("heading", { level: 2, name: "Papeterie" })).toBeInTheDocument());
+    fireEvent.keyDown(document.body, { key: "k" });
+    await waitFor(() => expect(screen.getByRole("heading", { level: 2, name: "Plants de haie" })).toBeInTheDocument());
+    fireEvent.click(within(screen.getByTestId("fiche-depense")).getByRole("button", { name: "Supprimer la dépense" }));
+    expect(screen.getByRole("button", { name: "Supprimer définitivement" })).toBeInTheDocument();
+    fireEvent.keyDown(document.body, { key: "j" });
+    await waitFor(() => expect(new URLSearchParams(router.state.location.search).get("piece")).toBe("2"));
+    expect(screen.getByRole("heading", { level: 2, name: "Papeterie" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Supprimer définitivement" })).toBeNull();
+    expect(appels.some((a) => a.method === "DELETE")).toBe(false);
+  });
+
+  it("J et K ignorent une touche répétée, déjà traitée, ou tapée dans un formulaire ou un champ éditable", async () => {
+    stub();
+    const router = renderPage("/administratif/depenses?piece=1");
+    await screen.findByTestId("fiche-depense");
+    const piece = () => new URLSearchParams(router.state.location.search).get("piece");
+    fireEvent.keyDown(document.body, { key: "j", repeat: true });
+    const dejaTraitee = new KeyboardEvent("keydown", { key: "j", bubbles: true, cancelable: true });
+    document.addEventListener("keydown", (e) => e.preventDefault(), { once: true, capture: true });
+    document.body.dispatchEvent(dejaTraitee);
+    const formulaire = document.createElement("form");
+    const bouton = document.createElement("button");
+    formulaire.append(bouton);
+    document.body.append(formulaire);
+    fireEvent.keyDown(bouton, { key: "j" });
+    const editable = document.createElement("div");
+    editable.setAttribute("contenteditable", "");
+    Object.defineProperty(editable, "isContentEditable", { value: true });
+    document.body.append(editable);
+    fireEvent.keyDown(editable, { key: "j" });
+    expect(piece()).toBe("1");
+    formulaire.remove();
+    editable.remove();
+  });
+
+  it("le menu Exercice propose les années, garde la recherche et lâche les filtres de période", async () => {
+    const liste = { ...LISTE, contexte: { ...LISTE.contexte, exercices: [{ annee: 2026, cloture: false }, { annee: 2025, cloture: true }] } };
+    stub({ liste });
+    renderPage("/administratif/depenses?exercice=2026&q=terreau&quarter=2026-T1&piece=1");
+    await screen.findByTestId("tableau");
+    const menu = screen.getByTestId("exercice");
+    fireEvent.click(within(menu).getByRole("button", { name: /Exercice/ }));
+    const cible = within(menu).getByRole("link", { name: /Exercice 2025/ });
+    expect(cible).toHaveTextContent("Clôturé");
+    const href = new URL(cible.getAttribute("href")!, "http://x");
+    expect(href.searchParams.get("exercice")).toBe("2025");
+    expect(href.searchParams.get("q")).toBe("terreau");
+    expect(href.searchParams.get("quarter")).toBeNull();
+    expect(href.searchParams.get("piece")).toBeNull();
+  });
+
+  describe("les filtres retenus d'une visite à l'autre (mémoire partagée avec la v1)", () => {
+    const filtresEnvoyes = (appels: Appel[]) => appels.filter((a) => a.method === "PUT" && a.url.endsWith("/filtres/depenses")).map((a) => JSON.parse(a.body!).filtres);
+
+    it("une adresse nue rétablit les filtres retenus, la liste est lue avec eux", async () => {
+      const appels = stub({ retenus: { q: "terreau", status: "paid" } });
+      const router = renderPage("/administratif/depenses?exercice=2026");
+      await screen.findByTestId("tableau");
+      expect(new URLSearchParams(router.state.location.search).get("q")).toBe("terreau");
+      expect(new URLSearchParams(router.state.location.search).get("status")).toBe("paid");
+      expect(new URLSearchParams(router.state.location.search).get("exercice")).toBe("2026");
+      expect(within(screen.getByRole("search", { name: "Filtrer les dépenses" })).getByLabelText("Recherche")).toHaveValue("terreau");
+      // La première lecture de la liste porte déjà les filtres : jamais la liste nue.
+      const lectures = appels.filter((a) => a.method === "GET" && /\/my\/administratif\/depenses(\?|$)/.test(a.url));
+      expect(lectures.length).toBeGreaterThan(0);
+      expect(lectures.every((a) => a.url.includes("q=terreau") && a.url.includes("status=paid"))).toBe(true);
+    });
+
+    it("un trimestre retenu n'est pas remis quand on change d'exercice", async () => {
+      stub({ retenus: { q: "terreau", quarter: "2025-T4" } });
+      const router = renderPage("/administratif/depenses?exercice=2025");
+      await screen.findByTestId("tableau");
+      expect(new URLSearchParams(router.state.location.search).get("q")).toBe("terreau");
+      expect(new URLSearchParams(router.state.location.search).get("quarter")).toBeNull();
+    });
+
+    it("seul le trimestre est retenu et l'adresse porte un exercice : la liste se charge, la mémoire est vidée", async () => {
+      const appels = stub({ retenus: { quarter: "2025-T4" } });
+      const router = renderPage("/administratif/depenses?exercice=2025");
+      await screen.findByTestId("tableau");
+      expect(router.state.location.search).toBe("?exercice=2025");
+      await waitFor(() => expect(filtresEnvoyes(appels)).toEqual([{}]));
+    });
+
+    it("retour à l'adresse nue, écran monté : les filtres relus sont ceux d'aujourd'hui, pas ceux d'une visite passée", async () => {
+      // Une mémoire qui garde ce que le PUT envoie, comme la session.
+      const memoire: Record<string, string> = { q: "terreau" };
+      stub({
+        retenus: memoire,
+        ecrire: (url, init) => {
+          if (url.includes("/filtres/") && init.method === "PUT") {
+            for (const c of Object.keys(memoire)) delete memoire[c];
+            Object.assign(memoire, JSON.parse(init.body as string).filtres);
+          }
+          return undefined;
+        },
+      });
+      const router = renderPage("/administratif/depenses");
+      await screen.findByTestId("tableau");
+      expect(new URLSearchParams(router.state.location.search).get("q")).toBe("terreau");
+      // La personne efface son filtre : « aucun », retenu.
+      await router.navigate("/administratif/depenses?filtres=aucun");
+      await waitFor(() => expect(memoire).toEqual({}));
+      // Elle revient à l'adresse nue sans quitter l'écran : rien à rétablir.
+      await router.navigate("/administratif/depenses");
+      await screen.findByTestId("tableau");
+      // Un rétablissement périmé partirait au rendu qui suit : on le laisse venir.
+      await new Promise((r) => setTimeout(r, 100));
+      expect(router.state.location.search).toBe("");
+    });
+
+    it("des filtres dans l'adresse sont retenus, et le marqueur « aucun » ne rétablit rien", async () => {
+      const appels = stub({ retenus: { q: "terreau" } });
+      const router = renderPage("/administratif/depenses?q=outils");
+      await screen.findByTestId("tableau");
+      await waitFor(() => expect(filtresEnvoyes(appels)).toEqual([{ q: "outils" }]));
+      expect(appels.some((a) => a.method === "GET" && a.url.includes("/filtres/"))).toBe(false);
+      expect(router.state.location.search).toBe("?q=outils");
+
+      cleanup();
+      const appels2 = stub({ retenus: { q: "terreau" } });
+      const routeur2 = renderPage("/administratif/depenses?filtres=aucun");
+      await screen.findByTestId("tableau");
+      expect(routeur2.state.location.search).toBe("?filtres=aucun");
+      await waitFor(() => expect(filtresEnvoyes(appels2)).toEqual([{}]));
+    });
+
+    it("l'onglet Tous sans autre filtre dit « aucun » ; « Réinitialiser » aussi et oublie les filtres", async () => {
+      const filtree = { ...LISTE, filtres: { ...LISTE.filtres, q: "terreau", status: "paid", actifs: true } };
+      const appels = stub({ liste: filtree });
+      const router = renderPage("/administratif/depenses?status=paid");
+      await screen.findByTestId("tableau");
+      fireEvent.click(screen.getByRole("link", { name: /Tous 2/ }));
+      await waitFor(() => expect(router.state.location.search).toBe("?filtres=aucun"));
+      await waitFor(() => expect(filtresEnvoyes(appels).at(-1)).toEqual({}));
+
+      await router.navigate("/administratif/depenses?q=terreau&status=paid");
+      fireEvent.click(await screen.findByRole("link", { name: "Réinitialiser les filtres" }));
+      await waitFor(() => expect(router.state.location.search).toBe("?filtres=aucun"));
+    });
   });
 });

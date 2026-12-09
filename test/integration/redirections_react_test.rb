@@ -31,6 +31,10 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     @contact.ranger_dans_academy!
     @structure = Structure.default_for(@hub)
     @import = coda_import_pour(@hub)
+    @depense = @hub.expenses.create!(name: "Terreau", amount_excl_vat_euros: "10", vat_rate: "0", status: "processing",
+                                     payment_type: "bank_transfer", invoice_date: Date.current)
+    @recette = @hub.revenues.create!(name: "Formation", amount_excl_vat_euros: "10", vat_rate: "0", status: "confirmed",
+                                     payment_method: "bank_transfer", date: Date.current)
   end
 
   # [clé de la table, route v1, chemin React attendu]
@@ -75,6 +79,13 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       [ "administratio/volunteers#index", administratio_volunteers_path(exercice: 2025), "/app/administratif/volontaires?exercice=2025" ],
       [ "administratio/structures#index", administratio_structures_path, "/app/administratif/structures" ],
       [ "administratio/finance_categories#index", administratio_finance_categories_path, "/app/administratif/categories" ],
+      [ "administratio/expenses#index", administratio_expenses_path(status: "paid", q: "terreau", quarter: "2026-T4", pole_id: "aucun", exercice: 2026,
+                                                                      project_id: 3, justificatif: "manquant", montant_min: "10", montant_max: "50", page: 2),
+        "/app/administratif/depenses?exercice=2026&justificatif=manquant&montant_max=50&montant_min=10&pole_id=aucun&project_id=3&q=terreau&quarter=2026-T4&status=paid" ],
+      [ "administratio/expenses#show", administratio_expense_path(@depense), "/app/administratif/depenses?piece=#{@depense.id}" ],
+      [ "administratio/revenues#index", administratio_revenues_path(status: "received", q: "formation", filtres: "aucun"),
+        "/app/administratif/recettes?filtres=aucun&q=formation&status=received" ],
+      [ "administratio/revenues#show", administratio_revenue_path(@recette), "/app/administratif/recettes?piece=#{@recette.id}" ],
       [ "account#show", account_path, "/app/account" ],
       [ "account#password", password_account_path, "/app/account/password" ],
       [ "account#language", language_account_path, "/app/account/language" ],
@@ -210,9 +221,14 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     creneau = @other_hub.experience_slots.create!(training_type: type_experience, date: Date.new(2027, 4, 10),
                                                   start_time: "10:00", end_time: "14:00")
     @import.update_columns(hub_id: @other_hub.id) # l'import de ce test appartient maintenant à l'autre hub
+    depense_ailleurs = @other_hub.expenses.create!(name: "Ailleurs", amount_excl_vat_euros: "1", vat_rate: "0", status: "planned",
+                                                   payment_type: "bank_transfer")
+    recette_ailleurs = @other_hub.revenues.create!(name: "Ailleurs", amount_excl_vat_euros: "1", vat_rate: "0", status: "draft",
+                                                  payment_method: "bank_transfer")
     [ academio_activity_path(type), edit_academio_location_path(lieu), academio_contact_path(autre),
       contacto_contact_path(autre), edit_academio_experience_slot_path(creneau),
-      new_contacto_merge_path(contact_id: autre.id), administratio_coda_import_path(@import) ].each do |chemin|
+      new_contacto_merge_path(contact_id: autre.id), administratio_coda_import_path(@import),
+      administratio_expense_path(depense_ailleurs), administratio_revenue_path(recette_ailleurs) ].each do |chemin|
       get chemin
       assert_response :not_found, chemin
     end
@@ -245,15 +261,39 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/administratif/budget?annee=#{Date.current.year}&structure_id=#{@structure.id}"
     get administratio_volunteers_path(structure_id: ailleurs.id, exercice: 2025)
     assert_redirected_to "/app/administratif/volontaires?exercice=2025"
+    get administratio_expenses_path(structure_id: ailleurs.id, q: "terreau")
+    assert_redirected_to "/app/administratif/depenses?q=terreau"
+    get administratio_revenues_path(structure_id: @structure.id)
+    assert_redirected_to "/app/administratif/recettes?structure_id=#{@structure.id}"
   end
 
-  test "Administratio : ce que l'écran React n'offre pas encore reste servi (listes aux filtres retenus, export, geste de dépôt)" do
-    # Les listes de Dépenses et de Recettes retiennent leurs filtres d'une visite à l'autre
-    # (`Administratio::FiltresMemorises`) : l'écran React ne le fait pas, la page v1 reste.
-    get administratio_expenses_path
+  test "la pièce ouverte d'une liste ne s'emporte que si elle est de ce hub" do
+    ailleurs = @other_hub.expenses.create!(name: "Ailleurs", amount_excl_vat_euros: "1", vat_rate: "0", status: "planned",
+                                           payment_type: "bank_transfer")
+    get administratio_expenses_path(piece: ailleurs.id)
+    assert_redirected_to "/app/administratif/depenses"
+    get administratio_expenses_path(piece: @depense.id)
+    assert_redirected_to "/app/administratif/depenses?piece=#{@depense.id}"
+  end
+
+  test "Administratio : la fiche en panneau (Turbo Frame), « nouveau » et « modifier » restent servis" do
+    frame = { "Turbo-Frame" => "document_modal" }
+    get administratio_expense_path(@depense), headers: frame
     assert_response :success
-    get administratio_revenues_path
+    get administratio_revenue_path(@recette), headers: frame
     assert_response :success
+    # Le Rapprochement et la TVA y mènent avec `from_transaction` : le tiroir React ne l'a pas.
+    get new_administratio_expense_path
+    assert_response :success
+    get new_administratio_revenue_path
+    assert_response :success
+    get edit_administratio_expense_path(@depense)
+    assert_response :success
+    get edit_administratio_revenue_path(@recette)
+    assert_response :success
+  end
+
+  test "Administratio : ce que l'écran React n'offre pas encore reste servi (export, geste de dépôt)" do
     # L'export CSV des volontaires est un fichier.
     get administratio_volunteers_path(format: :csv)
     assert_response :success

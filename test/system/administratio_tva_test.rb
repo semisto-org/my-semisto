@@ -54,23 +54,6 @@ class AdministratioTvaTest < ApplicationSystemTestCase
     assert_text I18n.t("administratio.tva.title_with_quarter", quarter: other.label)
   end
 
-  # NB : le filtrage est piloté par URL (source de vérité du GET) — la saisie
-  # clavier headless est devenue flaky (Chrome perd des frappes) alors que la
-  # prod est saine ; on ne teste plus la frappe, on teste le comportement.
-  test "recherche et filtre trimestre sur la liste des dépenses" do
-    sign_in_as @user
-    visit administratio_expenses_path(q: "terreau")
-    assert_text "Terreau bio"
-    assert_no_text "Godets NL"
-    assert_equal "terreau", find_field("q").value # le champ reflète le filtre actif
-    screenshot_responsive("administratio-depenses-recherche")
-
-    visit administratio_expenses_path(quarter: VatReturn.default_quarter.key)
-    assert_text "Terreau bio"
-    assert_text "Godets NL"
-    assert_selector "[data-testid=finance-filters-reset]"
-  end
-
   test "rapprocher une transaction depuis la modale de la page TVA" do
     quarter = VatReturn.default_quarter
     caisse = CashAccount.caisse_for(@hub)
@@ -110,13 +93,6 @@ class AdministratioTvaTest < ApplicationSystemTestCase
     assert tx.reload.reconciled?
     assert_equal "Visserie serre", tx.reload.reconciled_document.name
     assert_equal 12_100, tx.reconciled_document.total_incl_vat_cents
-  end
-
-  test "recherche sur la liste des recettes" do
-    sign_in_as @user
-    visit administratio_revenues_path(q: "jardin-forêt")
-    assert_text "Formation jardin-forêt"
-    assert_no_text "Cursus exempté"
   end
 
   private

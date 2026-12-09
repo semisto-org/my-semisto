@@ -23,47 +23,6 @@ class AdministratioJustificatifsTest < ActionDispatch::IntegrationTest
                           payment_type: "bank_transfer", invoice_date: Date.current)
   end
 
-  test "recettes : Manquant, Interne, et le brouillon qui n'attend rien encore" do
-    recette("Facture client")
-    recette("Inscription — Focus", origine_interne: "inscription")
-    recette("Devis", status: "draft")
-    get administratio_revenues_path
-    assert_select "[data-testid=revenue-row]", text: /Facture client/ do
-      assert_select "[data-testid=revenue-document-no]", text: /Manquant/
-    end
-    assert_select "[data-testid=revenue-row]", text: /Inscription/ do
-      assert_select "[data-testid=revenue-document-interne][title=?]", "Pièce interne : paiement d'inscription"
-    end
-    assert_select "[data-testid=revenue-row]", text: /Devis/ do
-      assert_select "[data-testid=revenue-document-attendu]"
-    end
-    assert_select "[data-testid=finance-sans-justificatif-compte]", text: /1/
-  end
-
-  test "le filtre Sans justificatif laisse de côté l'interne, et la bascule garde les filtres" do
-    recette("Facture client")
-    recette("Vente comptoir", origine_interne: "comptoir")
-    get administratio_revenues_path(q: "a")
-    assert_select "[data-testid=finance-sans-justificatif][href=?]", administratio_revenues_path(q: "a", justificatif: "manquant")
-    get administratio_revenues_path(justificatif: "manquant")
-    assert_select "[data-testid=revenue-row]", count: 1
-    assert_select "[data-testid=revenue-row]", text: /Facture client/
-  end
-
-  test "dépenses : le nombre ne bouge pas avec l'onglet, et disparaît quand tout est justifié" do
-    depense("Facture A", status: "processing")
-    depense("Facture B", status: "paid")
-    depense("Plus tard", status: "planned")
-    get administratio_expenses_path(status: "paid")
-    assert_select "[data-testid=finance-sans-justificatif-compte]", text: /2/
-    assert_select "[data-testid=liste-justificatifs-manquants]", false # résumé retiré le 2026-11-02
-    Expense.find_by(name: "Facture A").documents.attach(io: StringIO.new("%PDF"), filename: "a.pdf", content_type: "application/pdf")
-    Expense.find_by(name: "Facture B").documents.attach(io: StringIO.new("%PDF"), filename: "b.pdf", content_type: "application/pdf")
-    get administratio_expenses_path(filtres: "aucun") # l'adresse nue rendrait l'onglet retenu
-    assert_select "[data-testid=finance-sans-justificatif]"
-    assert_select "[data-testid=finance-sans-justificatif-compte]", false
-  end
-
   test "l'accueil compte les pièces sans justificatif et mène à la liste filtrée" do
     depense("Facture A")
     recette("Facture client")

@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
-import { chercherProjets, euros, messageRefus, refusDe, type Colonnes, type EvenementJournal, type JustificatifLigne, type ListePieces } from "../../api/administratif";
+import { chercherProjets, euros, lireFiltresRetenus, retenirFiltres, type ListeMemorisee, messageRefus, refusDe, type Colonnes, type EvenementJournal, type ExerciceClos, type JustificatifLigne, type ListePieces } from "../../api/administratif";
 import { bouton, carte, focus } from "../academy/CadreAcademy";
 import { CelluleEditable, type Editeur, type Valeur } from "./CelluleEditable";
 import { ChoixCherche } from "./ChoixCherche";
@@ -29,6 +29,8 @@ export type Ecran = {
   masculin?: boolean;
   // Le côté des ventilations, pour le filtre « Projet ventilé ».
   ventiles?: "depenses" | "recettes";
+  // La liste dont les filtres sont retenus d'une visite à l'autre (comme la v1).
+  memoire?: ListeMemorisee;
 };
 
 // Ce que l'écran attend d'une liste : ses rangées et ses colonnes.
@@ -53,6 +55,89 @@ export function avec(base: string, params: URLSearchParams, changements: Record<
   }
   const q = p.toString();
   return `${base}${q ? `?${q}` : ""}`;
+}
+
+// Les filtres que la v1 retient (hors structure et exercice) et le marqueur d'une
+// liste VOLONTAIREMENT sans filtre : sans lui, l'adresse nue remettrait les
+// filtres retenus (v1 `Administratio::FiltresMemorises`).
+export const CLES_RETENUES = ["q", "quarter", "pole_id", "project_id", "justificatif", "montant_min", "montant_max", "status"] as const;
+const MARQUEUR = "filtres";
+
+const porteFiltres = (p: URLSearchParams) => CLES_RETENUES.some((c) => p.get(c)) || p.has(MARQUEUR);
+
+// Comme `avec`, pour une liste à mémoire : un lien qui ne porte plus aucun
+// filtre le dit (`filtres=aucun`), pour qu'il ne soit pas pris pour un retour.
+export function avecFiltres(ecran: Ecran, params: URLSearchParams, changements: Record<string, string | null>) {
+  const base = avec(ecran.base, params, changements);
+  if (!ecran.memoire) return base;
+  const p = new URLSearchParams(base.split("?")[1] ?? "");
+  // Dès qu'un filtre est présent, le marqueur n'a plus de raison d'être.
+  if (CLES_RETENUES.some((c) => p.get(c))) return avec(ecran.base, p, { [MARQUEUR]: null });
+  return avec(ecran.base, p, { [MARQUEUR]: "aucun" });
+}
+
+// La mémoire des filtres, côté React. Une adresse qui porte des filtres (ou le
+// marqueur) les retient ; une adresse nue (la barre, un retour) les rétablit
+// avant de lire la liste. Rend vrai quand la liste peut être lue.
+export function useFiltresMemorises(liste: ListeMemorisee, actif: boolean): boolean {
+  const [params] = useSearchParams();
+  const naviguer = useNavigate();
+  const { pathname, key } = useLocation();
+  const nue = !porteFiltres(params);
+  const derniere = useRef<string | null>(null);
+  // Chaque arrivée sur une adresse nue relit la mémoire (la clé de navigation
+  // est dans la clé de requête) : une lecture gardée d'une visite précédente
+  // rétablirait des filtres périmés.
+  const lecture = useQuery({
+    queryKey: ["administratif", "filtres", liste, key],
+    queryFn: ({ signal }) => lireFiltresRetenus(liste, signal),
+    enabled: actif && nue,
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+  });
+  const retenus = lecture.data;
+  const quelqueChose = retenus !== undefined && Object.keys(retenus).length > 0;
+  // Ce qu'on rétablit : les clés connues, non vides, sans le trimestre quand
+  // l'adresse porte un exercice (un autre exercice n'a pas le même trimestre,
+  // comme la v1).
+  const exercice = params.get("exercice");
+  const ensemble: Record<string, string> = {};
+  if (retenus)
+    for (const [cle, valeur] of Object.entries(retenus)) {
+      if (!(CLES_RETENUES as readonly string[]).includes(cle) || !valeur) continue;
+      if (cle === "quarter" && exercice) continue;
+      ensemble[cle] = valeur;
+    }
+  const aRetablir = nue && lecture.isSuccess && Object.keys(ensemble).length > 0;
+  // Quelque chose était retenu mais rien ne se rétablit : la mémoire est vidée.
+  const aOublier = nue && lecture.isSuccess && quelqueChose && !aRetablir;
+
+  useEffect(() => {
+    if (!aRetablir) return;
+    const p = new URLSearchParams(params);
+    for (const [cle, valeur] of Object.entries(ensemble)) p.set(cle, valeur);
+    // L'adresse rétablie porte l'ensemble réduit : le PUT ci-dessous le retient.
+    naviguer(`${pathname}?${p.toString()}`, { replace: true });
+  }, [aRetablir, key]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!aOublier) return;
+    derniere.current = "{}";
+    retenirFiltres(liste, {}).catch(() => undefined);
+  }, [aOublier, key]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const lues = JSON.stringify(Object.fromEntries(CLES_RETENUES.filter((c) => params.get(c)).map((c) => [c, params.get(c)])));
+  useEffect(() => {
+    if (!actif || nue || derniere.current === lues) return;
+    derniere.current = lues;
+    retenirFiltres(liste, JSON.parse(lues) as Record<string, string>).catch(() => undefined);
+  }, [actif, nue, lues, liste]);
+
+  if (!actif) return false;
+  if (!nue) return true;
+  // Adresse nue : on attend la mémoire ; une erreur de lecture ne bloque pas la liste.
+  return (lecture.isSuccess && !aRetablir) || lecture.isError;
 }
 
 // La rangée voisine (la suivante, sinon la précédente) d'une pièce qui quitte la liste.
@@ -121,6 +206,29 @@ export function useTableauPieces<L extends { id: number; name?: string | null }>
   const retourApres = useRef<number | null | undefined>(undefined);
   const cleListes = ["administratif", cle];
 
+  // « J » et « K » passent à la pièce suivante et à la précédente quand le
+  // tiroir en montre une (comme en v1) ; jamais pendant une saisie ni avec un
+  // modificateur. Le focus reste là où il est : le tiroir change de pièce.
+  const ouverte = Number(params.get("piece")) || null;
+  const lignes = liste?.lignes;
+  useEffect(() => {
+    if (!ouverte || !lignes || params.get("mode")) return;
+    const touche = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.repeat || e.metaKey || e.ctrlKey || e.altKey || (e.key !== "j" && e.key !== "k")) return;
+      const cible = e.target as HTMLElement | null;
+      // Jamais pendant une saisie, ni dans un formulaire (la confirmation d'une
+      // suppression en est un : changer de pièce l'abandonnerait).
+      if (cible?.isContentEditable || cible?.closest("input, textarea, select, form, [contenteditable=''], [contenteditable=true], [role=combobox]")) return;
+      const i = lignes.findIndex((r) => r.id === ouverte);
+      const voisin = lignes[i + (e.key === "j" ? 1 : -1)];
+      if (i < 0 || !voisin) return;
+      e.preventDefault();
+      naviguer(avec(ecran.base, params, { piece: String(voisin.id), mode: null, dupliquer: null }), { replace: true });
+    };
+    document.addEventListener("keydown", touche);
+    return () => document.removeEventListener("keydown", touche);
+  }, [ouverte, lignes, params, naviguer, ecran.base]);
+
   // Le choix de colonnes suit tout de suite, sans relire la liste.
   const poserColonnes = (c: Colonnes) => client.setQueriesData<ListeRangees<L>>({ queryKey: cleListes }, (d) => (d ? { ...d, colonnes: c } : d));
   const fermerTiroir = () => naviguer(avec(ecran.base, params, { piece: null, mode: null, dupliquer: null }), { replace: true });
@@ -172,7 +280,7 @@ export function useTableauPieces<L extends { id: number; name?: string | null }>
 // Fabrique les cellules éditables d'un tableau : le champ de la liste blanche
 // v1, l'éditeur, et la raison quand la cellule est figée (plusieurs taux,
 // plusieurs projets), dite en texte.
-export function editables<L extends { id: number }>(libelles: Record<string, string>, cellule: Omit<Cellules<L, unknown>, "options">) {
+export function editables<L extends { id: number; cloture?: ExerciceClos | null }>(libelles: Record<string, string>, cellule: Omit<Cellules<L, unknown>, "options">) {
   const libelle = (c: string) => libelles[c] ?? c;
   return (
     colonne: string,
@@ -192,10 +300,13 @@ export function editables<L extends { id: number }>(libelles: Record<string, str
     } = {},
   ) =>
     (d: L) => {
-      const raison = figee?.(d);
+      // Une pièce d'un exercice clôturé : seuls les champs libres se modifient
+      // (v1 `_cellule_editable` : `FISCAL_FREE_ATTRIBUTES`, infobulle « Exercice X clôturé »).
+      const libre = champ === "pole_ids" ? "pole_id" : champ;
+      const raison = (d.cloture && !d.cloture.libres.includes(libre) ? `Exercice ${d.cloture.exercice} clôturé : ce champ est figé` : null) ?? figee?.(d);
       if (raison)
         return (
-          <span className="min-w-0 truncate">
+          <span className="min-w-0 truncate" title={raison}>
             {affichage(d)}
             <span className="sr-only"> ({raison})</span>
           </span>
@@ -257,7 +368,7 @@ export function Onglets({ ecran, liste }: { ecran: Ecran; liste: Pick<ListePiece
           return (
             <li key={o.cle ?? "tous"} className="flex-none">
               <Link
-                to={avec(ecran.base, params, { status: o.cle, piece: null })}
+                to={avecFiltres(ecran, params, { status: o.cle, piece: null })}
                 aria-current={courant ? "page" : undefined}
                 className={`inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-3 text-[15px] no-underline ${focus} ${
                   courant ? "bg-encre font-bold text-white" : "text-loam-700 hover:bg-loam-900/5"
@@ -315,11 +426,11 @@ export function Filtres({ ecran, liste }: { ecran: Ecran; liste: ListePieces<unk
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
     const { projet: _libelle, ...filtres } = v; // eslint-disable-line @typescript-eslint/no-unused-vars
-    naviguer(avec(ecran.base, params, { ...filtres, piece: null }));
+    naviguer(avecFiltres(ecran, params, { ...filtres, piece: null }));
   };
   const champ = `min-h-11 w-full rounded-xl border border-loam-200 bg-white px-3 text-[15px] text-loam-900 ${focus}`;
   const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-loam-600";
-  const reinitialiser = avec(ecran.base, params, { ...SANS_FILTRES, piece: null });
+  const reinitialiser = avecFiltres(ecran, params, { ...SANS_FILTRES, piece: null });
 
   return (
     <form role="search" aria-label={`Filtrer les ${ecran.pluriel}`} onSubmit={envoyer} className={`${carte} grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_1fr]`}>
@@ -404,7 +515,7 @@ export function Filtres({ ecran, liste }: { ecran: Ecran; liste: ListePieces<unk
           Filtrer
         </button>
         <Link
-          to={avec(ecran.base, params, { justificatif: f.justificatif ? null : "manquant", piece: null })}
+          to={avecFiltres(ecran, params, { justificatif: f.justificatif ? null : "manquant", piece: null })}
           aria-current={f.justificatif ? "true" : undefined}
           className={`${bouton} border ${f.justificatif ? "border-danger-500/40 bg-danger-50 text-danger-700" : "border-loam-200 bg-white text-loam-800"}`}
         >
@@ -441,7 +552,7 @@ export function Vide({ ecran, liste }: { ecran: Ecran; liste: ListePieces<unknow
         <>
           <p className="m-0 text-loam-700">{message}</p>
           {f.actifs && (
-            <Link to={avec(ecran.base, params, SANS_FILTRES)} onClick={() => (reinitialisation.demandee = true)} className={`mt-2 inline-flex min-h-11 items-center ${lien}`}>
+            <Link to={avecFiltres(ecran, params, SANS_FILTRES)} onClick={() => (reinitialisation.demandee = true)} className={`mt-2 inline-flex min-h-11 items-center ${lien}`}>
               Réinitialiser les filtres
             </Link>
           )}
@@ -569,21 +680,24 @@ export function useTitreFiche() {
 
 // Les justificatifs joints à la pièce ; sans justificatif, s'il est requis,
 // l'écran le dit en rouge. `apres` : ce qui suit la liste (l'origine interne).
-export function Justificatifs({ fiche, apres }: { fiche: { justificatifs: { id: number; nom: string; url: string }[]; justificatif_requis: boolean }; apres?: ReactNode }) {
+export function Justificatifs({ fiche, apres }: { fiche: { justificatifs: { id: number; nom: string; url: string; type?: string }[]; justificatif_requis: boolean }; apres?: ReactNode }) {
   return (
     <section>
       <h3 className="m-0 mb-2 text-sm font-black text-loam-900">Justificatif</h3>
       {fiche.justificatifs.length ? (
-        <ul className="m-0 flex list-none flex-col gap-1 p-0">
-          {fiche.justificatifs.map((j) => (
-            <li key={j.id}>
-              <a href={j.url} target="_blank" rel="noopener" className={`inline-flex min-h-11 items-center text-sm ${lien}`}>
-                {j.nom}
-                <span className="sr-only"> (nouvel onglet)</span>
-              </a>
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className="m-0 flex list-none flex-col gap-1 p-0">
+            {fiche.justificatifs.map((j) => (
+              <li key={j.id}>
+                <a href={j.url} target="_blank" rel="noopener" className={`inline-flex min-h-11 items-center text-sm ${lien}`}>
+                  {j.nom}
+                  <span className="sr-only"> (nouvel onglet)</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <Visionneuse pieces={fiche.justificatifs} />
+        </>
       ) : (
         !apres && (
           <p className={`m-0 text-sm ${fiche.justificatif_requis ? "font-bold text-danger-700" : "text-loam-700"}`}>
@@ -593,6 +707,47 @@ export function Justificatifs({ fiche, apres }: { fiche: { justificatifs: { id: 
       )}
       {apres}
     </section>
+  );
+}
+
+// La pièce jointe en grand dans la fiche (v1 `_document_viewer`) : l'image en
+// entier, le PDF dans le lecteur du navigateur, un autre type sans aperçu (le
+// lien « nouvel onglet » reste au-dessus). À partir de deux pièces, des boutons
+// passent de l'une à l'autre.
+function Visionneuse({ pieces }: { pieces: { id: number; nom: string; url: string; type?: string }[] }) {
+  const [courante, setCourante] = useState(0);
+  const p = pieces[Math.min(courante, pieces.length - 1)]!;
+  const image = p.type?.startsWith("image/");
+  return (
+    <div className="mt-2 flex flex-col overflow-hidden rounded-lg border border-loam-100 bg-loam-50" data-testid="visionneuse">
+      {pieces.length > 1 && (
+        <div role="group" aria-label="Pièces jointes" className="flex flex-wrap gap-1.5 border-b border-loam-100 bg-white px-3 py-2">
+          {pieces.map((q, i) => (
+            <button
+              key={q.id}
+              type="button"
+              aria-pressed={i === courante}
+              aria-label={`Pièce ${i + 1} : ${q.nom}`}
+              onClick={() => setCourante(i)}
+              className={`inline-flex min-h-11 max-w-[12rem] items-center truncate rounded-full border px-3 text-xs font-medium ${focus} ${
+                i === courante ? "border-brand-600 bg-brand-600 text-white" : "border-loam-200 bg-white text-loam-700"
+              }`}
+            >
+              Pièce {i + 1}
+            </button>
+          ))}
+        </div>
+      )}
+      {image ? (
+        <div className="flex max-h-[55dvh] items-center justify-center p-3">
+          <img src={p.url} alt={p.nom} className="max-h-[50dvh] max-w-full object-contain" />
+        </div>
+      ) : p.type === "application/pdf" ? (
+        <iframe src={p.url} title={p.nom} loading="lazy" className="h-[55dvh] w-full border-0" />
+      ) : (
+        <p className="m-0 px-4 py-6 text-center text-sm text-loam-600">Pas d'aperçu pour ce type de fichier : ouvre-le dans un nouvel onglet.</p>
+      )}
+    </div>
   );
 }
 
