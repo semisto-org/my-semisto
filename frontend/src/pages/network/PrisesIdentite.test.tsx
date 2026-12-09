@@ -186,6 +186,22 @@ describe("Prendre l'identité d'un utilisateur", () => {
     expect(document.querySelector('meta[name="flash-notice"]')).toBeNull();
   });
 
+  it("un refus laissé par le serveur (flash-alert) s'affiche en danger, annoncé en alerte, et la balise est retirée", async () => {
+    stub();
+    const meta = document.createElement("meta");
+    meta.name = "flash-alert";
+    meta.content = "Le mandat n'a pas pu être enregistré : le nom est obligatoire.";
+    document.head.appendChild(meta);
+    renderPage("/network/impersonations");
+    await waitFor(() =>
+      expect(screen.getByTestId("message-navigation").textContent).toBe("Le mandat n'a pas pu être enregistré : le nom est obligatoire."),
+    );
+    const zone = screen.getByTestId("message-navigation");
+    expect(zone.getAttribute("role")).toBe("alert");
+    expect(zone.className).toContain("text-danger-700");
+    expect(document.querySelector('meta[name="flash-alert"]')).toBeNull();
+  });
+
   it("un superadmin trouve l'entrée dans la navigation", async () => {
     stub();
     renderPage("/");

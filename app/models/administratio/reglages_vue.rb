@@ -40,7 +40,7 @@ module Administratio::ReglagesVue
     {
       structures: hub.structures.ordered.map { |s| structure(s, depenses[s.id].to_i, recettes[s.id].to_i) },
       regimes: Structure::VAT_REGIMES.map { |r| { cle: r, libelle: I18n.t("administratio.structures.regime.#{r}") } },
-      liens: { messages_factures: CHEMINS.administratio_invoice_emails_path }
+      liens: { messages_factures: "/app/administratif/modeles-factures" }
     }
   end
 

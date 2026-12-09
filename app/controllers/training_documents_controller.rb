@@ -20,25 +20,13 @@ class TrainingDocumentsController < ApplicationController
   before_action :require_hub
   before_action :set_list
 
-  # La liste : les GÉNÉRAUX d'abord (ce qui vaut pour toute la formation), puis
-  # une section par séance dans l'ordre CHRONOLOGIQUE — on lit une formation
-  # Week-end 1 → 2 → 3. Dans chaque groupe, `uploaded_at desc` (parité legacy).
+  # v2 : la sous-page « Documents » est en React (`/app/academy/sessions/:id/documents`,
+  # API `/api/v1/my/academy/sessions/:id/documents`) : les généraux d'abord, puis
+  # une section par séance. Cette adresse y mène, après la même garde (404 pour un
+  # non-membre ou un autre hub).
   def index
-    documents = TrainingDocuments.for(@activity)
-    par_seance = documents.group_by(&:schedule_entry_id)
-    generaux = par_seance.delete(nil) || []
-    @sessions = chronological_sessions
-    @documents_by_session = par_seance
-    @total_count = documents.size
-    # Les séances qui n'ont AUCUN document ne font pas de section vide : la page
-    # dirait « rien ici » huit fois de suite au lieu de montrer ce qu'elle a.
-    @sessions_with_documents = @sessions.select { |rec| par_seance.key?(rec.recordable_id) }
-    # Une séance mise à la corbeille ne doit pas emporter SES documents hors de
-    # l'écran : ils sont toujours actifs, donc toujours servis par le portail et
-    # par l'API. Ce qui n'a plus de séance visible retombe dans « Généraux »
-    # plutôt que de disparaître d'ici sans que rien ne le dise.
-    orphelins = par_seance.except(*@sessions.map(&:recordable_id)).values.flatten
-    @general_documents = (generaux + orphelins).sort_by { |d| -d.uploaded_at.to_i }
+    flash.keep # le message d'un dépôt, d'un renommage ou d'un retrait passe à l'écran React
+    redirect_to helpers.academy_session_v2_path(@list, "documents")
   end
 
   # Dépôt multi-fichiers. `uploaded_by: "team"` vient du cœur partagé : c'est
@@ -93,17 +81,6 @@ class TrainingDocumentsController < ApplicationController
   # Scoping par bucket : un document d'une AUTRE activité est introuvable ici.
   def find_recording!
     Recording.active.find_by!(id: params[:id], recordable_type: "TrainingDocument", bucket_id: @activity.id)
-  end
-
-  # Les séances de l'activité, dans l'ordre chronologique — le même ordre que la
-  # page de l'outil, pour qu'on retrouve ses repères d'un écran à l'autre.
-  def chronological_sessions
-    visible_recordings.active
-                      .where(recordable_type: "ScheduleEntry", bucket_id: @activity.id)
-                      .joins("JOIN schedule_entries se ON se.id = recordings.recordable_id")
-                      .order(Arel.sql("se.starts_at ASC NULLS LAST, recordings.id ASC"))
-                      .preload(:recordable)
-                      .to_a
   end
 
   def sous_page_path = participant_list_documents_path(@list)
