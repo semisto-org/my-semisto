@@ -783,6 +783,25 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     [ @project, sans_calendrier, gabarit, ailleurs ].each { |p| assert_not_includes ids, p.id }
   end
 
+  test "move_targets puts the hub calendar (HQ) first, even without a Calendar tool, and move accepts it" do
+    verger = projet_avec_calendrier("Verger commun")
+    qg = @hub.hq_project || @hub.ensure_hq!(@orga)
+    qg.tools.where(kind: "schedule").destroy_all
+    assert_not_equal qg.id, @rec.bucket_id
+
+    get "/api/v1/my/meetings/#{@rec.id}/move_targets"
+    assert_response :success
+    projets = JSON.parse(response.body)["projects"]
+    assert_equal [ qg.id, verger.id ], projets.map { |p| p["id"] }.first(2)
+    assert_equal I18n.t("ui.cal_hub_calendar"), projets.first["name"]
+    assert_equal true, lire["event"]["can_move"]
+
+    patch "/api/v1/my/meetings/#{@rec.id}/move", params: { target_project_id: qg.id }, as: :json, headers: ORIGIN
+    assert_response :success
+    assert_equal qg.id, @rec.reload.bucket_id
+    assert qg.tools.exists?(kind: "schedule"), "le Calendrier est installé à l'atterrissage"
+  end
+
   test "move: the event lands in the calendar of the target project" do
     verger = projet_avec_calendrier("Verger commun")
     patch "/api/v1/my/meetings/#{@rec.id}/move", params: { target_project_id: verger.id }, as: :json, headers: ORIGIN

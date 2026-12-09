@@ -108,7 +108,7 @@ export function refusal(error: unknown): string {
     case "organizers_only":
       return "Seuls les organisateurs tiennent l'ordre du jour et l'état de la réunion.";
     case "read_only_project":
-      return "Tu ne fais que lire ce projet : la réunion ne se change pas d'ici.";
+      return "Tu ne fais que lire ce projet : rien ne s'y change d'ici.";
     case "meeting_state":
       return "La réunion a changé d'état entre-temps : la page vient d'être relue.";
     case "not_a_meeting":

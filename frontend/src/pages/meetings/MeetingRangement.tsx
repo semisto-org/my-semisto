@@ -16,7 +16,17 @@ import { refusal, useRefocus, type Feedback } from "./Common";
 const neutre = `${bouton} border border-loam-900/15 bg-white text-loam-800 aria-disabled:cursor-wait aria-disabled:opacity-60`;
 
 export function aDesGestesDeRangement(e: MeetingEvent) {
-  return Boolean(e.can_move || e.can_archive || e.can_spotlight || e.can_unspotlight || e.can_close_comments || e.notified);
+  return Boolean(e.can_move || e.can_archive || e.can_spotlight || e.can_unspotlight || e.can_close_comments);
+}
+
+// « Qui a été prévenu » informe, ce n'est pas un geste : hors de la section « Gérer ».
+export function PersonnesPrevenues({ e }: { e: MeetingEvent }) {
+  if (!e.notified) return null;
+  return (
+    <p className="m-0 text-sm text-loam-600" data-testid="meeting-notified">
+      {e.notified.length > 0 ? `Personnes prévenues : ${e.notified.join(", ")}.` : "Personne n'a été prévenu."}
+    </p>
+  );
 }
 
 export function MeetingRangement({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
@@ -99,7 +109,8 @@ export function MeetingRangement({ m, feedback }: { m: MeetingPage; feedback: Fe
                   avant,
                   !e.spotlighted,
                   e.spotlighted ? `${m.meeting_mode ? "La réunion" : "L'événement"} n'est plus mis${m.meeting_mode ? "e" : ""} en avant.` : `${m.meeting_mode ? "La réunion" : "L'événement"} est mis${m.meeting_mode ? "e" : ""} en avant sur la page du projet.`,
-                  "meeting-spotlight",
+                  // Archived, the button leaves once the spotlight is taken back: the focus goes to « Désarchiver ».
+                  e.archived ? "meeting-archive" : "meeting-spotlight",
                 )
               }
               className={neutre}
@@ -148,6 +159,10 @@ export function MeetingRangement({ m, feedback }: { m: MeetingPage; feedback: Fe
             <p role="alert" className="m-0 text-sm font-bold text-danger-700">
               Impossible de charger les projets. Réessaie dans un instant.
             </p>
+          ) : (cibles.data ?? []).length === 0 ? (
+            <p role="status" className="m-0 text-sm text-loam-600" data-testid="meeting-move-empty">
+              Aucun autre projet ne peut accueillir {nom} : il faut y écrire et y avoir un Calendrier.
+            </p>
           ) : (
             <div data-focus="meeting-move-field">
               <ListeCherchable etiquette="Projet de destination" etiquetteVisible="text-sm font-bold text-loam-800" options={options} valeur={cible} onChoisir={setCible} testId="meeting-move-project" />
@@ -170,11 +185,6 @@ export function MeetingRangement({ m, feedback }: { m: MeetingPage; feedback: Fe
             />
           )}
         </div>
-      )}
-      {e.notified && (
-        <p className="m-0 text-sm text-loam-600" data-testid="meeting-notified">
-          {e.notified.length > 0 ? `Personnes prévenues : ${e.notified.join(", ")}.` : "Personne n'a été prévenu."}
-        </p>
       )}
     </div>
   );

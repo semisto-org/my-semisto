@@ -169,7 +169,7 @@ class MeetingPageResource
     end
 
     def destinations?(recording, viewer)
-      Project.calendar_targets_for(viewer, recording.bucket.hub).where.not(id: recording.bucket_id).where.not(kind: "builder").exists?
+      Project.event_move_targets_for(viewer, recording.bucket.hub, excluding: recording.bucket_id).any?
     end
 
     # Le bloc de la modale « Pointer les heures » : les mêmes défauts que la v1

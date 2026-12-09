@@ -4,7 +4,7 @@ import { useDeleteMeeting, useMeetingMode, type MeetingPage } from "../../api/me
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { bouton } from "../academy/CadreAcademy";
 import { refusal, useRefocus, type Feedback } from "./Common";
-import { aDesGestesDeRangement, MeetingRangement } from "./MeetingRangement";
+import { aDesGestesDeRangement, MeetingRangement, PersonnesPrevenues } from "./MeetingRangement";
 
 // The management gestures of the v1 event menu that were still on the v1
 // screen (the move, the archive, the spotlight and the comments are in
@@ -31,7 +31,7 @@ export function MeetingManage({ m, feedback }: { m: MeetingPage; feedback: Feedb
   const peutMode = Boolean(e.can_toggle_meeting_mode);
   const peutSupprimer = Boolean(e.can_delete);
   const rangement = aDesGestesDeRangement(e);
-  if (!peutMode && !peutSupprimer && !rangement) return null;
+  if (!peutMode && !peutSupprimer && !rangement) return <PersonnesPrevenues e={e} />;
 
   const basculer = () => {
     if (mode.isPending) return;
@@ -73,6 +73,7 @@ export function MeetingManage({ m, feedback }: { m: MeetingPage; feedback: Feedb
     : [["this", reunion ? "Supprimer la réunion" : "Supprimer l'événement"]];
 
   return (
+    <>
     <section aria-labelledby="meeting-manage-title" className="flex flex-col gap-3 border-t border-loam-900/10 pt-5" data-testid="meeting-manage">
       <h2 id="meeting-manage-title" className="m-0 text-xl font-extrabold text-loam-800">
         {reunion ? "Gérer la réunion" : "Gérer l'événement"}
@@ -113,7 +114,7 @@ export function MeetingManage({ m, feedback }: { m: MeetingPage; feedback: Feedb
             </li>
           ))}
       </ul>
-      <MeetingRangement m={m} feedback={feedback} />
+      {rangement && <MeetingRangement m={m} feedback={feedback} />}
       {ouvert === "mode" && reunion && (
         <ConfirmationEnLigne
           texte="Quitter le mode réunion ? L'ordre du jour, le transcript et le compte rendu seront masqués. Rien n'est supprimé : réactiver le mode réunion les retrouve."
@@ -146,5 +147,7 @@ export function MeetingManage({ m, feedback }: { m: MeetingPage; feedback: Feedb
         />
       )}
     </section>
+    <PersonnesPrevenues e={e} />
+    </>
   );
 }
