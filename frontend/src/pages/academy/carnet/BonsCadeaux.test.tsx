@@ -1,0 +1,108 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeQueryClient, routes } from "../../../app/App";
+import type { BonsCadeaux } from "../../../api/academyGiftVouchers";
+import { repondreSommaireVide } from "../../../test/sommaireVide";
+
+const me = (grants: string[]) => ({
+  me: {
+    id: 1, name: "Léa Martin", first_name: "Léa", last_name: "Martin", email: "lea@exemple.org", kind: "member",
+    current_hub: { id: 1, name: "Semisto Wallonie" },
+    hubs: [{ id: 1, name: "Semisto Wallonie", role: "member", default: true }],
+    grants,
+  },
+});
+
+const onglet = (cle: string, libelle: string, url: string) => ({ cle, libelle, url });
+
+const PAGE: BonsCadeaux = {
+  onglets: [onglet("activities", "Activités", "/app/academy"), onglet("settings", "Réglages", "/academio/locations")],
+  sous_onglets: [onglet("locations", "Lieux", "/academio/locations"), onglet("gift_vouchers", "Bons-cadeaux", "/app/academy/gift-vouchers")],
+  lien_public: "https://my.exemple.org/gift-vouchers/wallonie",
+  types_activite: [{ id: 5, nom: "Semisto Experience" }, { id: 6, nom: "Immersion jardin-forêt" }],
+  taux_tva: ["0", "6", "21"],
+  types: [{ id: 1, nom: "Semisto Experience", description: "", type_activite_id: 5, type_activite: "Semisto Experience", prix_cents: 5000, taux_tva: "21", duo: true, actif: true, position: 0 }],
+  totaux: { vendus: 2, montant_cents: 15000, places: 3, places_utilisees: 1 },
+  bons: [
+    { id: 10, code: "CADEAU-AAAA-BBBB", type: "Semisto Experience", places: 2, places_utilisees: 0, montant_cents: 10000, etat: "scheduled", etat_libelle: "Payé, envoi programmé",
+      acheteur: "Léa Fictive", acheteur_email: "lea@exemple.org", beneficiaire: "Tom", beneficiaire_email: "tom@exemple.org", envoi: "scheduled",
+      envoi_le: "2026-12-24T08:00:00+01:00", livre_le: null, expire_le: null, achete_le: "2026-12-09T15:00:00+01:00" },
+    { id: 11, code: "CADEAU-CCCC-DDDD", type: "Semisto Experience", places: 1, places_utilisees: 1, montant_cents: 5000, etat: "used", etat_libelle: "Utilisé",
+      acheteur: "Max Fictif", acheteur_email: "max@exemple.org", beneficiaire: "Zoé", beneficiaire_email: null, envoi: "buyer",
+      envoi_le: null, livre_le: "2026-12-01T10:00:00+01:00", expire_le: "2027-12-01", achete_le: "2026-12-01T10:00:00+01:00" },
+  ],
+};
+
+let appels: { url: string; method: string; body?: string }[] = [];
+
+function stub(grants = ["academio"]) {
+  appels = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      appels.push({ url, method: init?.method ?? "GET", body: init?.body as string | undefined });
+      const ok = (corps: unknown, s = 200) => Promise.resolve(new Response(s === 204 ? null : JSON.stringify(corps), { status: s }));
+      if (url.endsWith("/me")) return ok(me(grants));
+      const sommaire = repondreSommaireVide(url);
+      if (sommaire) return sommaire;
+      if (url.includes("/my/academy/gift-vouchers")) return ok({ academy_gift_vouchers: PAGE });
+      if (url.includes("/academio/gift_voucher_kinds")) return ok({ gift_voucher_kind: {} }, 201);
+      if (url.includes("/academio/gift_vouchers/10/deliver")) return ok({ gift_voucher: {} });
+      return ok({});
+    }),
+  );
+}
+
+function renderPage(entree: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [entree] });
+  render(
+    <QueryClientProvider client={makeQueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+}
+
+describe("Academy, Bons-cadeaux", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("sous-onglet actif, lien public, totaux, bons en vente et bons vendus", async () => {
+    stub();
+    renderPage("/academy/gift-vouchers");
+    const bons = await screen.findAllByTestId("bon");
+    expect(within(screen.getByRole("navigation", { name: "Réglages" })).getByRole("link", { name: "Bons-cadeaux" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByTestId("voir-page-achat")).toHaveAttribute("href", "https://my.exemple.org/gift-vouchers/wallonie");
+    expect(screen.getByTestId("totaux")).toHaveTextContent("Places utilisées1");
+    expect(screen.getByTestId("type")).toHaveTextContent("Semisto Experience");
+    expect(screen.getByTestId("type")).toHaveTextContent("Duo possible");
+    expect(bons[0]!).toHaveTextContent("CADEAU-AAAA-BBBB");
+    expect(within(bons[0]!).getByTestId("bon-etat")).toHaveTextContent("Payé, envoi programmé");
+    expect(bons[1]!).toHaveTextContent("Remis par l'acheteur·euse");
+    expect(within(bons[1]!).queryByRole("button", { name: "Annuler le bon" })).toBeNull();
+
+    fireEvent.click(within(bons[0]!).getByRole("button", { name: "Envoyer maintenant" }));
+    await waitFor(() => expect(appels.some((a) => a.url.includes("/academio/gift_vouchers/10/deliver") && a.method === "POST")).toBe(true));
+  });
+
+  it("nouveau type de bon : le type d'activité se cherche, le prix part en euros", async () => {
+    stub();
+    renderPage("/academy/gift-vouchers");
+    fireEvent.click(await screen.findByTestId("nouveau-type"));
+    const form = screen.getByTestId("formulaire-type");
+    fireEvent.change(within(form).getByLabelText("Nom du bon"), { target: { value: "Immersion de 2 jours" } });
+    fireEvent.change(within(form).getByLabelText("Prix d'une place, TVA comprise (€)"), { target: { value: "260,5" } });
+    const choix = within(form).getByRole("combobox", { name: "Valable pour le type d'activité" });
+    fireEvent.focus(choix);
+    fireEvent.change(choix, { target: { value: "immersion" } });
+    fireEvent.click(await screen.findByRole("option", { name: "Immersion jardin-forêt" }));
+    fireEvent.click(within(form).getByRole("button", { name: "Créer le bon" }));
+    await waitFor(() => expect(appels.some((a) => a.url.endsWith("/academio/gift_voucher_kinds") && a.method === "POST")).toBe(true));
+    const envoi = JSON.parse(appels.find((a) => a.url.endsWith("/academio/gift_voucher_kinds"))!.body!);
+    expect(envoi).toMatchObject({ name: "Immersion de 2 jours", training_type_id: "6", price_euros: "260.5", vat_rate: "21", duo: true, active: true });
+  });
+});

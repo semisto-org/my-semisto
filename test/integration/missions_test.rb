@@ -23,7 +23,7 @@ class MissionsTest < ActionDispatch::IntegrationTest
   end
 
   def form_params(**overrides)
-    { mission: { rows_sent: "1", title: "Coordonner Semisto Experience aux Jardins d'ici", description: "<p>Accueillir les groupes.</p>",
+    { mission: { rows_sent: "1", hub_id: @hub.id.to_s, title: "Coordonner Semisto Experience aux Jardins d'ici", description: "<p>Accueillir les groupes.</p>",
                  category: "experience", status: "open", duration_kind: "one_off", starts_on: "2026-11-08", ends_on: "2027-03-31",
                  places: "3", hours_envelope: "20", location_kind: "on_site", location: "Namur", first_step: "1",
                  referent_id: @admin.id.to_s,

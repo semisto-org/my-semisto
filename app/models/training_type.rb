@@ -24,6 +24,7 @@ class TrainingType < ApplicationRecord
   # 2026-10-28 — les débouchés Semos « visite » et les codes promo de leurs bons.
   has_many :semos_outlets, dependent: :restrict_with_error
   has_many :promo_codes, dependent: :restrict_with_error
+  has_many :gift_voucher_kinds, dependent: :restrict_with_error
   # 2026-10-28 — le workflow du type (étapes → tâches, emails, événements).
   has_many :workflow_steps, -> { ordered }, dependent: :destroy
   # Notes internes de l'équipe sur ce type d'activité (2026-10-12) — l'éditeur

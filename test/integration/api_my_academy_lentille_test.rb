@@ -231,7 +231,7 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
     assert_equal "/app/academy/reglages/lieux/#{verger["id"]}", verger["url"]
     assert_nil l["lieux"].first["adresse"]
     assert_no_match(/Masia/, response.body)
-    assert_equal [ [ "locations", "Lieux", "/app/academy/reglages/lieux" ], [ "promo_codes", "Codes promo", "/app/academy/reglages/codes-promo" ] ],
+    assert_equal [ [ "locations", "Lieux", "/app/academy/reglages/lieux" ], [ "promo_codes", "Codes promo", "/app/academy/reglages/codes-promo" ], [ "gift_vouchers", "Bons-cadeaux", "/app/academy/gift-vouchers" ] ],
                  l["sous_onglets"].map { |o| o.values_at("cle", "libelle", "url") }
   end
 
@@ -271,7 +271,7 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
     assert_equal [ "Greffe", "Taille" ], f["types"].map { |t| t["nom"] }
     assert_equal({ "id" => greffe.id, "nom" => "Greffe", "couleur" => "#22C55E" }, f["types"].first)
     assert_equal 1, f["sessions_rattachees"]
-    assert_equal [ "locations", "promo_codes" ], f["sous_onglets"].map { |o| o["cle"] }
+    assert_equal [ "locations", "promo_codes", "gift_vouchers" ], f["sous_onglets"].map { |o| o["cle"] }
     assert_no_match(/Poda/, response.body)
   end
 

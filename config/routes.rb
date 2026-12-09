@@ -1714,6 +1714,12 @@ end
   # Academio — PAIEMENT EN LIGNE (Stripe). Non authentifié, tokenisé par le Payment
   # (chemin d'ÉCRITURE dédié, distinct du viewer lecture seule). show = page de
   # paiement (Stripe Payment Element) ; intent = crée le PaymentIntent (JSON, CSRF).
+  # 2026-12-09 : offrir une activité Semisto Academy : achat d'un bon-cadeau.
+  get  "gift-vouchers/:hub", to: "public/gift_vouchers#show", as: :public_gift_vouchers,
+       constraints: { hub: /[a-z0-9][a-z0-9\-]*/ }
+  post "gift-vouchers/:hub", to: "public/gift_vouchers#create",
+       constraints: { hub: /[a-z0-9][a-z0-9\-]*/ }
+
   get  "pay/:token",            to: "public/payments#show",     as: :public_payment
   # Le formulaire d'avis de l'email « Comment c'était ? », sans connexion (2026-10-19).
   get  "feedback/:token",       to: "public/session_feedbacks#show",   as: :public_session_feedback
@@ -2690,6 +2696,14 @@ end
         end
         resources :attendances, only: %i[index create destroy]
         resources :registration_packs, only: %i[index create destroy]
+        # 2026-12-09 : bons-cadeaux : les types (réglages) et les gestes sur un bon.
+        resources :gift_voucher_kinds, only: %i[create update destroy]
+        resources :gift_vouchers, only: [] do
+          member do
+            post :deliver
+            post :cancel
+          end
+        end
         get "types", to: "referentials#types"
         get "locations", to: "referentials#locations"
       end
@@ -3237,6 +3251,8 @@ end
       # v2 : « Idées » et « Réglages › Codes promo » de l'Academy (lentille `academio`).
       get "my/academy/idees", to: "my_academy_idees#index"
       get "my/academy/codes-promo", to: "my_academy_codes_promo#index"
+      # 2026-12-09 : v2 : « Bons-cadeaux » de l'Academy (lentille `academio`).
+      get "my/academy/gift-vouchers", to: "my_academy_gift_vouchers#index"
       # v2 : « Ajouter une activité », le formulaire d'une nouvelle session.
       get "my/academy/nouvelle", to: "my_academy_nouvelle#show"
       post "my/academy/nouvelle", to: "my_academy_nouvelle#create"

@@ -63,6 +63,13 @@ class OpenapiGenerator
                          param("active", type: "boolean"),
                          { "name" => "activity_ids[]", "in" => "query", "schema" => { "type" => "array", "items" => { "type" => "integer" } },
                            "description" => "Academy activities (project ids) the code applies to." } ]
+        gift_kind_fields = [ param("name"), param("description", description: "Shown on the public purchase page."),
+                             param("training_type_id", type: "integer", description: "The activity type a voucher place is valid for (any session of it)."),
+                             param("price_euros", type: "number", description: "Price of ONE place, VAT included."),
+                             param("vat_rate", description: "VAT rate of the sale (single-purpose voucher: VAT due at sale)."),
+                             param("duo", type: "boolean", description: "Also sold for two places."),
+                             param("active", type: "boolean", description: "false hides it from the purchase page."),
+                             param("position", type: "integer") ]
         slot_fields = [ param("training_type_id", type: "integer", description: "Activity type flagged experience (e.g. « Semisto Experience »)."),
                         param("training_location_id", type: "integer"),
                         param("date", format: "date"), param("start_time", description: "HH:MM"), param("end_time", description: "HH:MM"),
@@ -173,6 +180,24 @@ class OpenapiGenerator
                          "parameters" => [ id_param ] + promo_fields },
             "delete" => { "summary" => "Delete a promo code never used. 409 promo_code_in_use once a registration carries it: deactivate it instead.",
                           "parameters" => [ id_param ] }
+          },
+          "/academio/gift_voucher_kinds" => {
+            "post" => { "summary" => "Create a gift voucher kind (scope academio): one place (or two, duo) at any session of a training type, sold on the public page /gift-vouchers/{hub slug}. 422 invalid (training type of another hub, price missing).",
+                        "parameters" => gift_kind_fields }
+          },
+          "/academio/gift_voucher_kinds/{id}" => {
+            "patch" => { "summary" => "Update a gift voucher kind (only the keys sent are written). Already sold vouchers keep their price.",
+                         "parameters" => [ id_param ] + gift_kind_fields },
+            "delete" => { "summary" => "Delete a gift voucher kind never sold. 409 gift_voucher_kind_in_use once a voucher was bought: set active=false instead.",
+                          "parameters" => [ id_param ] }
+          },
+          "/academio/gift_vouchers/{id}/deliver" => {
+            "post" => { "summary" => "Send now a paid gift voucher whose delivery was scheduled. It is valid one year from today. 409 gift_voucher_not_paid otherwise.",
+                        "parameters" => [ id_param ] }
+          },
+          "/academio/gift_vouchers/{id}/cancel" => {
+            "post" => { "summary" => "Cancel a gift voucher: its code stops working, a pending payment is cancelled. 409 gift_voucher_used once a place was used. A Stripe refund stays a gesture of Administratif.",
+                        "parameters" => [ id_param ] }
           },
           "/academio/polls" => {
             "get" => { "summary" => "Polls of the Academy (scope academio), newest first: kind dates (Doodle-like yes/maybe/no per date) or questions (free text), status, closes_on, public_url anyone can answer with a name, responses_count." },

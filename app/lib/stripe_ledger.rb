@@ -29,6 +29,9 @@ module StripeLedger
     fee = payment.payable.is_a?(MembershipFee)
     # 2026-10-29 — un don de la marketplace des membres : un don à Semisto.
     don = payment.payable.is_a?(MarketplaceOrder)
+    # 2026-12-09 : la vente d'un bon-cadeau Academy : sa propre recette.
+    return record_gift_voucher!(payment, hub, tx, date) if payment.payable.is_a?(GiftVoucher)
+
     revenue = Revenue.create!(
       hub_id: hub.id, name: payment.description.to_s.presence || "Paiement Stripe",
       category: fee ? "Cotisations" : (don ? MarketplaceOrder::REVENUE_CATEGORY : "Formations"),
@@ -40,6 +43,24 @@ module StripeLedger
       # Une cotisation, comme un don, va tout entière au fonctionnement de l'ASBL
       # (Michael, 2026-10-21).
       contribution_cents: fee || don ? payment.amount_cents : 0
+    )
+    tx.reconcile_with!(revenue)
+    tx
+  end
+
+  # 2026-12-09 : LA VENTE D'UN BON-CADEAU. Un bon lié à un type d'activité est
+  # un « bon à usage unique » : la TVA est due À LA VENTE, au taux du type de bon
+  # (prix TVAC → HT). La recette n'est pas une recette d'inscription : la place
+  # réglée plus tard par le bon entre dans le bilan de sa session comme un
+  # paiement sans Stripe, et rien ne se compte deux fois.
+  def record_gift_voucher!(payment, hub, tx, date)
+    voucher = payment.payable
+    revenue = Revenue.create!(
+      hub_id: hub.id, name: payment.description.to_s, category: GiftVoucher::REVENUE_CATEGORY,
+      vat_included: true, amount_euros: payment.amount_cents / 100.0, vat_rate: voucher.revenue_vat_rate,
+      payment_method: "bank_card", status: "received",
+      date: date, received_at: date, contact: payer_contact(payment, hub),
+      origine_interne: "bon_cadeau", registration_income: false, contribution_cents: 0
     )
     tx.reconcile_with!(revenue)
     tx
@@ -129,7 +150,7 @@ end
   def hub_for(payment)
     payable = payment.payable
     case payable
-    when MembershipFee, MarketplaceOrder then payable.hub
+    when MembershipFee, MarketplaceOrder, GiftVoucher then payable.hub
     else payable.try(:contact)&.hub || default_hub
     end
   end

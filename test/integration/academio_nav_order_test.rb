@@ -29,7 +29,7 @@ class AcademioNavOrderTest < ActionDispatch::IntegrationTest
       academio_activities_path => [ "Activités", "Types d'activité", "Experience" ],
       academio_participants_path => [ "Participant·es", "Formateur·rices", "Lieux", "Réseau Academy" ],
       academio_finances_path => [ "Finances", "Remplissage" ],
-      academio_locations_path => [ "Lieux", "Codes promo" ]
+      academio_locations_path => [ "Lieux", "Codes promo", "Bons-cadeaux" ]
     }.each do |path, attendu|
       get path
       assert_equal attendu, css_select("[data-testid^=academio-subtab-]").map { |a| a.text.squish }, path

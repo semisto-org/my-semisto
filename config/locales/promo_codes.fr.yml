@@ -21,6 +21,7 @@ fr:
       percent: "−%{percent} %"
       amount: "−%{amount}"
       price: "prix réduit à %{amount}"
+      gift_voucher: "bon-cadeau, ta place est offerte"
     errors:
       ends_before_start: "doit tomber après la date de début"
       foreign_activity: "ne peuvent être que des activités Academy de ce hub"
@@ -41,6 +42,7 @@ fr:
           not_started: "Ce code promo n'est pas encore valable."
           expired: "Ce code promo a expiré."
           exhausted: "Ce code promo a déjà été utilisé autant de fois que prévu."
+          voucher_with_pack: "Un bon-cadeau règle une place : choisis un tarif pour une personne, sans pack."
   academio:
     tabs:
       promo_codes: "Codes promo"

@@ -1,0 +1,10 @@
+<% if sessions.any? %>
+<p style="<%= tn_mail(:section) %>"><%= t("gift_vouchers.mailer.sessions_title") %></p>
+<ul style="<%= tn_mail(:intro) %>">
+  <% sessions.each do |s| %>
+    <li><%= l(s.first_day, format: :long) %> : <%= s.url ? link_to(s.name, s.url) : s.name %></li>
+  <% end %>
+</ul>
+<% else %>
+<p style="<%= tn_mail(:intro) %>"><%= t("gift_vouchers.mailer.sessions_none") %></p>
+<% end %>

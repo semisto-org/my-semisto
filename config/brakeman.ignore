@@ -73,6 +73,14 @@
       "note": "Sortie VOULUE du site : Stripe héberge la page de paiement, il n'y a pas de version interne de cette redirection. La destination n'est plus prise telle quelle — `stripe_checkout_url?` exige https ET un hôte de HOTES_STRIPE (égalité stricte, ou suffixe `.checkout.stripe.com` pour qu'un `checkout.stripe.com.attaquant.net` ne passe pas), et tout le reste retombe sur notre propre page d'erreur. Brakeman ne peut pas suivre cette garde parce que `session.url` n'est pas un littéral ; c'est la seule raison pour laquelle l'alerte survit. Le jour où la garde est retirée, `payments_stripe_redirect_test.rb` rougit — c'est LUI la protection, pas ce fichier."
     },
     {
+      "fingerprint": "4eab455670e950d7bf4b40fb229ea952458d57d81244fec4b64247cdfb60632b",
+      "check_name": "Redirect",
+      "message": "Possible unprotected redirect",
+      "file": "app/controllers/public/gift_vouchers_controller.rb",
+      "line": 42,
+      "note": "Même sortie voulue que public/payments et public/adhesions : Stripe héberge la page de paiement du bon-cadeau. La destination passe par `stripe_checkout_url?` (https et hôte Stripe strict), sinon retour sur notre page de paiement."
+    },
+    {
       "warning_type": "SQL Injection",
       "warning_code": 0,
       "fingerprint": "41fbf5edb97ba3d6e4a1a4dcbdc9a3274247b5bd0129c9bc34fc2e810d3ac337",

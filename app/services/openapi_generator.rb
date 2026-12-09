@@ -4517,6 +4517,14 @@ class OpenapiGenerator
                      "etat_libelle, activites (names), libelle, validite (sentence or null), utilisations (registrations not cancelled), utilisations_libelle, modifier (v1 url)}], " \
                      "active first, then latest created."
       } },
+      "/my/academy/gift-vouchers" => { "get" => {
+        "summary" => "The Academy gift vouchers of the current hub (scope academio). onglets, sous_onglets, lien_public (the public purchase page to share), " \
+                     "types_activite [{id, nom}], taux_tva, types [{id, nom, description, type_activite_id, type_activite, prix_cents (one place, VAT incl.), taux_tva, duo, actif, position}], " \
+                     "totaux {vendus, montant_cents, places, places_utilisees}, bons [{id, code, type, places, places_utilisees, montant_cents, " \
+                     "etat (pending|scheduled|valid|used|expired|cancelled), etat_libelle, acheteur, acheteur_email, beneficiaire, beneficiaire_email, " \
+                     "envoi (now|scheduled|buyer), envoi_le, livre_le, expire_le, achete_le}], newest first. Gestures: /academio/gift_voucher_kinds, " \
+                     "POST /academio/gift_vouchers/{id}/deliver and /cancel."
+      } },
       # v2 : Semisto Experience de l'Academy, lentille `academio`.
       "/my/academy/experience" => { "get" => {
         "summary" => "The Semisto Experience calendar of the current hub, as the v1 /academio/experience screen reads it. Same guard: the academio lens " \
