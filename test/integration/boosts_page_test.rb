@@ -67,10 +67,6 @@ class BoostsPageTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=boost-card-link][href=?]",
                   Messagerie::Liens.salon(@campfire, message: ligne.id)
     assert_select "[data-testid=boost-card]", 1
-
-    get messagerie_salon_path(@campfire)
-    assert_response :success
-    assert_select "##{'campfire_line_' + ligne.id.to_s}"
   end
 
   test "un message de ping boosté mène à SON fil, à la hauteur du message" do
@@ -81,10 +77,6 @@ class BoostsPageTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-testid=boost-card-link][href=?]",
                   Messagerie::Liens.direct(@conversation, message: message.id)
-
-    get messagerie_ping_path(@conversation)
-    assert_response :success
-    assert_select "##{'ping_message_' + message.id.to_s}"
   end
 
   test "un boostable mis à la corbeille se rend SANS lien, avec une mention honnête" do

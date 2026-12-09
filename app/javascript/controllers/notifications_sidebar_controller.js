@@ -177,18 +177,6 @@ export default class extends Controller {
     }
 
     this.#closePanel()
-    // La conversation ne survit pas à la fermeture : rouvrir la sidebar doit
-    // rendre les SECTIONS, pas le salon d'il y a une heure.
-    this.closeChat()
-  }
-
-  // ← du salon : on vide le frame ET son `src` (posé par la navigation de
-  // frame) — sans ça, Turbo re-servirait la conversation au prochain passage.
-  closeChat() {
-    const frame = document.getElementById("ping_quick_reply")
-    if (!frame) return
-    frame.removeAttribute("src")
-    frame.innerHTML = ""
   }
 
   onShortcut() { this.toggle() }
@@ -197,9 +185,6 @@ export default class extends Controller {
 
   onKeydown(e) {
     if (e.key !== "Escape") return
-    // Échap pèle par couches : d'abord la conversation, ensuite la sidebar.
-    const frame = document.getElementById("ping_quick_reply")
-    if (frame && frame.firstElementChild) return this.closeChat()
     this.close()
   }
 

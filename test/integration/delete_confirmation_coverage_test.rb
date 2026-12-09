@@ -24,8 +24,6 @@ class DeleteConfirmationCoverageTest < ActiveSupport::TestCase
   # Les gestes d'ÉTAT, chacun avec la raison qui le sort de la règle. La clé est
   # « fichier → helper de route » : elle survit à un déplacement de ligne.
   GESTES_D_ETAT = {
-    "app/views/messagerie/saved.html.erb → saved_message_path" =>
-      "ne plus garder de côté un message (2026-11-04) : une marque personnelle, le message reste dans son canal et se garde de nouveau d'un clic",
     "app/views/administratio/deadlines/_item.html.erb → administratio_deadline_path" =>
       "remettre une échéance à faire (2026-10-29) : retire la coche posée, l'obligation reste ; la suppression d'une échéance propre confirme",
     "app/views/administratio/deadlines/index.html.erb → administratio_deadline_path" =>
@@ -40,10 +38,6 @@ class DeleteConfirmationCoverageTest < ActiveSupport::TestCase
       "« Ignorer » un rattrapage (2026-10-24) : rien ne disparaît, on note seulement de ne plus proposer l'envoi",
     "app/views/boosts/index.html.erb → boost_notifications_path" =>
       "couper SES notifications de boost : un réglage personnel",
-    "app/views/campfire_lines/_line.html.erb → remove_boost_campfire_campfire_line_path" =>
-      "retirer SON boost : reposable d'un clic, c'est un avis qu'on change",
-    "app/views/ping_messages/_message.html.erb → remove_boost_ping_ping_message_path" =>
-      "retirer SON boost (registre chat des pings, 2026-08-17) : même geste, même raison",
     # #1061 — RÉVEILLER un chantier mis en veille. Le DELETE retire un DRAPEAU,
     # pas un projet : la phase n'a jamais bougé, le chantier reprend exactement
     # là où il s'était arrêté, et on le rendort d'un clic. La MISE en veille,

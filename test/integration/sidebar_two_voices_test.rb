@@ -53,36 +53,6 @@ class SidebarTwoVoicesTest < ActionDispatch::IntegrationTest
 
   # ── ISC-903 — les deux voix ────────────────────────────────────────────────
 
-  test "la page pleine du ping range elle aussi les deux camps, sans rien perdre" do
-    conv = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
-    recu   = conv.ping_messages.create!(creator: @autre, body: "On se voit demain ?")
-    envoye = conv.ping_messages.create!(creator: @moi, body: "Ça marche.")
-    recu.boost!(booster: @moi, content: "🙌")
-    envoye.boost!(booster: @autre, content: "👍")
-
-    get messagerie_ping_path(conv)
-    assert_response :success
-
-    assert_nil css_select("##{recu.dom_id}").first["data-mine"]
-    assert css_select("##{envoye.dom_id}").first.attributes.key?("data-mine")
-
-    # LES TESTIDS SONT CONSERVÉS — c'est la condition posée par l'issue.
-    assert_select "[data-testid=ping-message-bubble]", 2
-    assert_select "[data-testid=ping-message-menu]", 2
-    assert_select "[data-testid=ping-boost-chip]", 2
-
-    # Et tout ce qui vit sur une bulle vit encore sur LES DEUX.
-    [ recu, envoye ].each do |m|
-      assert_select "##{m.dom_id} [data-testid=ping-message-bubble]", 1
-      assert_select "##{m.dom_id} [data-testid=ping-message-menu]", 1
-      assert_select "##{m.dom_id} [data-testid=ping-boosts]", 1
-      assert_select "##{m.dom_id} [data-testid=ping-message-body]", 1
-    end
-    # L'édition et la suppression restent réservées à ses propres messages.
-    assert_select "##{envoye.dom_id} [data-testid=ping-message-edit-form]", 1
-    assert_select "##{recu.dom_id} [data-testid=ping-message-edit-form]", 0
-  end
-
   test "le lecteur est nommé dans la page, faute de quoi la diffusion ne peut pas se corriger" do
     get root_path
     assert_select "meta[name=current-user-id][content=?]", @moi.id.to_s, 1

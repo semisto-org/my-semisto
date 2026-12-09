@@ -1,73 +1,36 @@
-# « Garder de côté » (Michael, 2026-11-04) — les gestes sur la marque
-# personnelle d'un message de la Messagerie (`SavedMessage`). La liste vit dans
-# `MessagerieController#saved`, dans le cadre de la Messagerie.
+# « Garder de côté » (Michael, 2026-11-04) : la marque personnelle d'un message
+# de la Messagerie (`SavedMessage`). Les gestes (garder, retirer, traiter,
+# rouvrir, en faire une tâche) passent par l'API (`/api/v1/my/saved_messages`) ;
+# la liste est la vue « Gardés de côté » de la Messagerie React.
 #
-# Garder un message demande de pouvoir le LIRE, rien de plus : la marque est à
-# soi et n'écrit rien dans le canal (même règle que le signet, #1170). Un salon
-# qu'on ne voit pas, une conversation dont on n'est pas, répondent 404.
+# Reste une seule porte : le lien « Voir le message » du rappel de « Mes tâches »
+# né d'un message gardé, qui retrouve le message dans son canal.
 class SavedMessagesController < ApplicationController
   before_action :require_hub
-  before_action :set_saved, except: :create
 
-  def create
-    SavedMessage.keep!(Current.user, current_hub, message_demande)
-    redirect_back fallback_location: messagerie_saved_path
-  end
-
-  # Rouvre le message dans son canal — le lien du rappel de « Mes tâches » né
-  # d'un message gardé. Un canal devenu inaccessible ramène à la liste.
+  # Rouvre le message dans son canal : le canal autour de la ligne (elle peut
+  # être ancienne), ou le fil quand la réponse y est restée. Un canal devenu
+  # inaccessible (404 sinon, comme pour le lire) ramène à la vue des gardés.
   def show
-    message = @saved.message
-    salons = if message.is_a?(CampfireLine)
-      openable_recordings.where(recordable_type: "Campfire", recordable_id: message.campfire_id).where.not(status: "trashed").index_by(&:recordable_id)
-    else
-      {}
-    end
-    conversations = message.is_a?(PingMessage) ? PingConversation.for_participant(Current.user, current_hub).where(id: message.ping_conversation_id).index_by(&:id) : {}
-    chemin = helpers.chemin_du_message_garde(message, salons: salons, conversations: conversations)
-    redirect_to chemin || messagerie_saved_path
-  end
-
-  def destroy
-    @saved.destroy!
-    redirect_back fallback_location: messagerie_saved_path
-  end
-
-  def complete
-    @saved.complete!
-    redirect_back fallback_location: messagerie_saved_path
-  end
-
-  def reopen
-    @saved.reopen!
-    redirect_back fallback_location: messagerie_saved_path(status: "completed")
-  end
-
-  # « Créer une tâche » : un rappel perso de « Mes tâches », qui ramène au message.
-  def to_task
-    @saved.to_reminder!
-    redirect_back fallback_location: messagerie_saved_path, notice: t("messagerie.gardes.tache_creee")
+    saved = SavedMessage.for_owner(Current.user, current_hub).find(params[:id])
+    redirect_to chemin_du_message(saved.message) || Messagerie::Liens.gardes
   end
 
   private
 
-  def set_saved
-    @saved = SavedMessage.for_owner(Current.user, current_hub).find(params[:id])
-  end
+  def chemin_du_message(message)
+    return nil if message.nil?
 
-  def message_demande
-    id = params.require(:message_id)
-    case params.require(:kind)
-    when "campfire"
-      ligne = CampfireLine.find(id)
-      visible_recording!("Campfire", ligne.campfire.recording&.id)
-      ligne
-    when "ping"
-      message = PingMessage.find(id)
-      PingConversation.for_participant(Current.user, current_hub).find(message.ping_conversation_id)
-      message
+    if message.is_a?(CampfireLine)
+      salon = openable_recordings.where(recordable_type: "Campfire", recordable_id: message.campfire_id).where.not(status: "trashed").first
+      return nil unless salon
+
+      message.dans_le_flux? ? Messagerie::Liens.salon(salon, message: message.id) : Messagerie::Liens.fil("canal", salon, message.thread_parent_id)
     else
-      raise ActionController::BadRequest, "kind"
+      conversation = PingConversation.for_participant(Current.user, current_hub).find_by(id: message.ping_conversation_id)
+      return nil unless conversation
+
+      message.dans_le_flux? ? Messagerie::Liens.direct(conversation, message: message.id) : Messagerie::Liens.fil("direct", conversation, message.thread_parent_id)
     end
   end
 end

@@ -27,7 +27,7 @@ class PingDirectedNotificationsTest < ActiveSupport::TestCase
     assert_includes push[:body], @one.display_name
     assert_includes push[:body], "pépinière"
     # 2026-10-05 — le push mène à la conversation dans la Messagerie.
-    assert_equal "/messaging/pings/#{@conversation.id}", push[:path]
+    assert_equal Messagerie::Liens.direct(@conversation), push[:path]
   end
 
   test "the author is never pushed their own ping" do

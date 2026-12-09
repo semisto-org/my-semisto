@@ -36,7 +36,7 @@ class ProjectChatButtonTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid='tile-campfire-unread']", 0
     # Un seul salon : le bouton y mène tout droit, dans la Messagerie.
     assert_select "[data-testid='project-chat'][data-state='on']"
-    assert_select "a[data-testid='project-chat-open'][href='#{messagerie_salon_path(salon.root_recording)}']"
+    assert_select "a[data-testid='project-chat-open'][href='#{Messagerie::Liens.salon(salon.root_recording)}']"
   end
 
   test "plusieurs salons : le bouton ouvre leur liste, chacun vers la Messagerie" do
@@ -47,8 +47,8 @@ class ProjectChatButtonTest < ActionDispatch::IntegrationTest
 
     assert_select "[data-testid='project-chat-open']", 0
     assert_select "[data-testid='project-chat-menu-trigger']"
-    assert_select "a[data-testid='project-chat-salon-#{a.id}'][href='#{messagerie_salon_path(a.root_recording)}']", text: /general/
-    assert_select "a[data-testid='project-chat-salon-#{b.id}'][href='#{messagerie_salon_path(b.root_recording)}']", text: /life/
+    assert_select "a[data-testid='project-chat-salon-#{a.id}'][href='#{Messagerie::Liens.salon(a.root_recording)}']", text: /general/
+    assert_select "a[data-testid='project-chat-salon-#{b.id}'][href='#{Messagerie::Liens.salon(b.root_recording)}']", text: /life/
   end
 
   test "les non-lus des salons s'affichent sur le bouton" do
@@ -106,7 +106,7 @@ class ProjectChatButtonTest < ActionDispatch::IntegrationTest
 
     nouveau = @projet.tools.where(kind: "campfire").order(:id).last
     assert_equal "compta", nouveau.root_recording.title
-    assert_redirected_to messagerie_salon_path(nouveau.root_recording)
+    assert_redirected_to Messagerie::Liens.salon(nouveau.root_recording)
   end
 
   test "un non-membre du projet ne peut ni activer ni ajouter de salon" do

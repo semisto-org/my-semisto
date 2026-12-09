@@ -1108,82 +1108,57 @@ end
     resource :optout, only: [ :create, :destroy ], controller: "checkin_optouts"
   end
 
-  # La Messagerie — la vue « façon Slack » (2026-10-05) : canaux par dossier,
-  # messages directs, et le chat en flux continu. `:id` est celui du RECORDING
-  # du salon (comme `/campfires/:id`) ou de la conversation de ping.
-  get "messaging",             to: "messagerie#show",  as: :messagerie
-  # Créer un canal depuis la Messagerie (Michael, 2026-10-28) : une modale qui
-  # demande le projet puis le nom. Avant `channels/:id`, sinon « new » serait un id.
-  get  "messaging/channels/new", to: "messaging_channels#new",    as: :new_messaging_channel
-  post "messaging/channels",     to: "messaging_channels#create", as: :messaging_channels
-  get "messaging/channels/:id", to: "messagerie#salon", as: :messagerie_salon
-  get "messaging/pings/:id",    to: "messagerie#ping",  as: :messagerie_ping
-  # Rechercher dans un canal (#1446).
-  get "messaging/channels/:id/search", to: "messagerie#recherche", as: :messagerie_salon_recherche, defaults: { lieu: "salon" }
-  get "messaging/pings/:id/search",    to: "messagerie#recherche", as: :messagerie_ping_recherche,  defaults: { lieu: "ping" }
-  # Les fils de discussion (#1444) : le canal, avec le panneau du fil ouvert à
-  # droite ; et la vue « Fils » de la colonne.
-  get "messaging/channels/:id/threads/:fil", to: "messagerie#salon", as: :messagerie_salon_fil
-  get "messaging/pings/:id/threads/:fil",    to: "messagerie#ping",  as: :messagerie_ping_fil
-  get "messaging/threads", to: "messagerie#fils", as: :messagerie_fils
-  # 2026-11-16 : the older lines of a thread, loaded after its first screen.
-  get "messaging/channels/:id/older", to: "messagerie#older", as: :messaging_channel_older, defaults: { lieu: "salon" }
-  get "messaging/pings/:id/older",    to: "messagerie#older", as: :messaging_ping_older,    defaults: { lieu: "ping" }
-  # « Garder de côté » (2026-11-04, le « Save for later » de Slack) : la vue de
-  # la colonne, et les gestes sur une marque — garder, retirer, traiter, rouvrir,
-  # en faire un rappel de « Mes tâches ».
-  get    "messaging/saved",              to: "messagerie#saved",       as: :messagerie_saved
-  post   "messaging/saved",              to: "saved_messages#create",  as: :saved_messages
-  get    "messaging/saved/:id",          to: "saved_messages#show",    as: :saved_message
-  delete "messaging/saved/:id",          to: "saved_messages#destroy"
-  patch  "messaging/saved/:id/complete", to: "saved_messages#complete", as: :complete_saved_message
-  patch  "messaging/saved/:id/reopen",   to: "saved_messages#reopen",  as: :reopen_saved_message
-  post   "messaging/saved/:id/task",     to: "saved_messages#to_task", as: :saved_message_task
-  # « Ne plus suivre ce fil » (POST) ou le suivre de nouveau (DELETE) — 2026-10-28.
-  post   "messaging/channels/:id/threads/:fil/unfollow", to: "messagerie#ne_plus_suivre", as: :messagerie_salon_fil_unfollow, defaults: { lieu: "salon" }
-  delete "messaging/channels/:id/threads/:fil/unfollow", to: "messagerie#suivre",         defaults: { lieu: "salon" }
-  post   "messaging/pings/:id/threads/:fil/unfollow",    to: "messagerie#ne_plus_suivre", as: :messagerie_ping_fil_unfollow,  defaults: { lieu: "ping" }
-  delete "messaging/pings/:id/threads/:fil/unfollow",    to: "messagerie#suivre",         defaults: { lieu: "ping" }
+  # La Messagerie v1 (`/messaging`, la vue « façon Slack » de 2026-10-05) est
+  # RETIRÉE (2026-12) : la Messagerie React (`/app/messagerie`) la remplace.
+  # Chaque ancienne adresse REDIRIGE vers son équivalent React, sans jamais
+  # tomber en 404 (lien d'e-mail, favori, notification d'hier) ; le hub
+  # demandé (`?hub=`) et le message visé (`?message=` ou `?autour=`) sont gardés,
+  # et `?status=completed` des gardés devient `?statut=traites` (cf.
+  # `Messagerie::Liens.depuis_messaging`, qui n'accepte que des entiers).
+  # `:id` est celui du RECORDING du salon ou de la conversation de ping, comme
+  # dans la Messagerie React. Les gestes (POST/PATCH/DELETE) n'ont plus d'adresse :
+  # la Messagerie React passe par l'API (`/api/v1/my/messaging`).
+  get "messaging", to: redirect { |_params, req| Messagerie::Liens.depuis_messaging(req.params) }, as: nil
+  get "messaging/channels/new", to: redirect { |_params, req| Messagerie::Liens.depuis_messaging(req.params) }, as: nil
+  get "messaging/threads", to: redirect { |_params, req| Messagerie::Liens.depuis_messaging(req.params, vue: :fils) }, as: nil
+  get "messaging/saved", to: redirect { |_params, req| Messagerie::Liens.depuis_messaging(req.params, vue: :gardes) }, as: nil
+  # Le rappel de « Mes tâches » né d'un message gardé rouvre le message : il faut
+  # retrouver la marque pour savoir dans quel canal (cf. `SavedMessagesController`).
+  get "messaging/saved/:id", to: "saved_messages#show", as: :saved_message, constraints: { id: /\d+/ }
+  { "channels" => :salon, "pings" => :ping }.each do |segment, lieu|
+    get "messaging/#{segment}/:id", constraints: { id: /\d+/ }, as: nil,
+        to: redirect { |params, req| Messagerie::Liens.depuis_messaging(req.params, lieu: lieu == :salon ? :salon : :direct, id: params[:id]) }
+    %w[search older].each do |suite|
+      get "messaging/#{segment}/:id/#{suite}", constraints: { id: /\d+/ }, as: nil,
+          to: redirect { |params, req| Messagerie::Liens.depuis_messaging(req.params, lieu: lieu == :salon ? :salon : :direct, id: params[:id]) }
+    end
+    get "messaging/#{segment}/:id/threads/:fil", constraints: { id: /\d+/, fil: /\d+/ }, as: nil,
+        to: redirect { |params, req| Messagerie::Liens.depuis_messaging(req.params, lieu: lieu == :salon ? :salon : :direct, id: params[:id], fil: params[:fil]) }
+  end
   # « En ligne » (2026-10-14) : le battement d'un onglet ouvert, qui répond
   # lesquelles des personnes affichées sont en ligne (cf. PresencesController).
+  # Posé par le gabarit de TOUTES les pages v1 ; la Messagerie React a le sien
+  # (`/api/v1/my/messaging/presence`).
   post "presence", to: "presences#create", as: :presence
-  # « En train d'écrire » : un signal, rien d'enregistré (cf. `#ecrit`).
-  post "messaging/channels/:id/typing", to: "messagerie#ecrit", as: :messagerie_salon_ecrit, defaults: { lieu: "salon" }
-  post "messaging/pings/:id/typing",    to: "messagerie#ecrit", as: :messagerie_ping_ecrit,  defaults: { lieu: "ping" }
-  # #1447 — mettre un canal en sourdine (POST) ou le réactiver (DELETE).
-  post   "messaging/channels/:id/mute", to: "messagerie#sourdine", as: :messagerie_salon_sourdine, defaults: { lieu: "salon" }
-  delete "messaging/channels/:id/mute", to: "messagerie#reactiver", defaults: { lieu: "salon" }
-  post   "messaging/pings/:id/mute",    to: "messagerie#sourdine", as: :messagerie_ping_sourdine,  defaults: { lieu: "ping" }
-  delete "messaging/pings/:id/mute",    to: "messagerie#reactiver", defaults: { lieu: "ping" }
 
-  # 2026-12 (décision Michael, 2026-12-04) : les pages Chat (Campfire) et Pings
-  # de la v1 sont RETIRÉES, la Messagerie les remplace. Leurs adresses
-  # redirigent vers la conversation équivalente de la Messagerie React (un lien
-  # d'e-mail, un favori ou une notification d'hier ne se solde pas par un 404) ;
+  # Les gestes du chat (écrire, modifier, supprimer une ligne, booster, masquer un
+  # aperçu, marquer lu, supprimer un canal) n'ont plus d'adresse v1 : la
+  # Messagerie React les fait par l'API (`/api/v1/recordings/:id/lines`,
+  # `/api/v1/my/messaging/channels`).
+  # 2026-12 : les pages Chat (Campfire) de la v1 sont RETIRÉES. `/campfires/:id`
+  # (l'id du RECORDING du salon) REDIRIGE vers le canal de la Messagerie React
+  # (un lien d'e-mail ou une notification d'hier ne se solde pas par un 404) ;
   # `:campfire` reste un helper nommé, car la table de liens profonds
   # (`EverythingHelper::DEEP_LINKED_TYPES`) et les e-mails le lisent.
-  # `/campfires/:id` est l'id du RECORDING du salon, `/pings/:id` celui de la
-  # conversation : ce sont ceux que la Messagerie React attend.
-  # Seuls restent les gestes qu'appelle encore la Messagerie v1 (`/messaging`,
-  # qui rend les mêmes partiels) : supprimer un canal, marquer lu, les lignes.
   get "campfires/:id", to: redirect { |params, req| Messagerie::Liens.depuis_ancienne_adresse(:salon, params[:id], req.params) },
                        as: :campfire, constraints: { id: /\d+/ }
   get "campfires/:id/files", to: redirect { |params, _req| Messagerie::Liens.salon(params[:id]) },
                              as: nil, constraints: { id: /\d+/ }
-  resources :campfires, only: [ :destroy ] do
-    # #1262 (ISC-1320): la re-pose du marqueur « lu » pendant que la Messagerie
-    # v1 est ouverte et visible. PATCH : un geste qui mute ne se met pas derrière
-    # un lien, donc hors de portée du préchargement de Turbo (#872).
-    patch :read, on: :member
-    resources :campfire_lines, only: [ :create, :update, :destroy ] do
-      # 🚀 Boost / un-boost a chat line (ISC-183/186). #1445 — masquer l'aperçu du lien.
-      member { get :menu; post :boost; delete :remove_boost; delete :masquer_apercu, path: "hide_preview" }
-    end
-    # Chatbot management (#49) : 2026-12, l'écran est en React
-    # (`/app/chats/:id/chatbots`, API `/api/v1/recordings/:id/chatbots`) ; l'écran
-    # v1 et ses gestes sont retirés, son adresse y mène.
-    get "chatbots", to: redirect("/app/chats/%{campfire_id}/chatbots"), as: :chatbots, constraints: { campfire_id: /\d+/ }
-  end
+  # Chatbot management (#49) : 2026-12, l'écran est en React
+  # (`/app/chats/:id/chatbots`, API `/api/v1/recordings/:id/chatbots`) ; l'écran
+  # v1 et ses gestes sont retirés, son adresse y mène.
+  get "campfires/:campfire_id/chatbots", to: redirect("/app/chats/%{campfire_id}/chatbots"), as: :campfire_chatbots,
+                                         constraints: { campfire_id: /\d+/ }
 
   resources :inboxes, only: [ :show ]
   # Email Forwards (#47 / ISC-21) — reader for a single forwarded email; its
@@ -1371,7 +1346,7 @@ end
   # 2026-12 la page d'une conversation, ses fichiers et la réponse rapide de la
   # barre latérale : la Messagerie les remplace. Toutes ces adresses REDIRIGENT
   # (favori, lien collé dans un message ou un e-mail). `POST /pings` (créer une
-  # conversation) reste : les boutons « Écrire à… » et la Messagerie v1 s'en servent.
+  # conversation) reste : les boutons « Écrire à… » s'en servent.
   get "pings", to: redirect("/app/messagerie"), as: nil
   get "pings/:id", to: redirect { |params, req| Messagerie::Liens.depuis_ancienne_adresse(:direct, params[:id], req.params) },
                    as: :ping, constraints: { id: /\d+/ }
@@ -1379,14 +1354,11 @@ end
                          as: nil, constraints: { id: /\d+/ }
   get "pings/:id/quick_reply", to: redirect { |params, _req| Messagerie::Liens.direct(params[:id]) },
                                as: nil, constraints: { id: /\d+/ }
-  resources :pings, only: [ :create, :update ] do
-    # Le sélecteur « Écrire à… » de la Messagerie v1, chargé à la première ouverture du « + ».
-    collection { get :composer }
-    member { post :add_member; delete :leave; post :archive }
-    resources :ping_messages, only: [ :create, :update, :destroy ] do
-      member { post :boost; delete :remove_boost; delete :masquer_apercu, path: "hide_preview" }
-    end
-  end
+  # Seul reste le démarrage d'un message direct : les boutons « Écrire à… » (fiche
+  # personne, projet, recherche, retours) le postent, puis la personne arrive dans
+  # la Messagerie React. Renommer, ajouter, quitter et archiver passent par l'API
+  # (`/api/v1/pings`).
+  resources :pings, only: [ :create ]
 
   # Header nav.
   get "activity", to: "activity#index", as: :activity

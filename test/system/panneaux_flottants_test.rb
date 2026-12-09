@@ -120,44 +120,6 @@ class PanneauxFlottantsTest < ApplicationSystemTestCase
       "pour un viewport de #{r['vue']['largeur']} px"
   end
 
-  # La garde qui empêche ce banc de devenir vert pour une raison qui n'est pas la
-  # sienne : si le fil cessait d'être un conteneur à défilement, ou si le message
-  # cessait d'être collé à son pied, il n'y aurait plus de #1280 à mesurer. Elle
-  # interroge le DÉCLENCHEUR, jamais le panneau — le panneau, lui, est ce que le
-  # correctif déplace.
-  def exiger_la_geometrie_du_defaut!(r)
-    assert_equal "auto", r["coupeOverflow"],
-      "le fil du salon n'est plus un conteneur à défilement : ce banc ne mesure plus le cas de #1280"
-    assert r["coupeBas"] - r["declencheurBas"] < r["hauteur"],
-      "le ··· n'est plus collé au pied du fil : il reste #{r['coupeBas'] - r['declencheurBas']} px " \
-      "sous lui pour un panneau de #{r['hauteur']} px — ce banc ne mesure plus le cas de #1280"
-  end
-
-  test "#1280 — le ··· du premier message d'un salon s'affiche en entier, pas rogné par le fil" do
-    sign_in_as @user
-    visit messagerie_salon_path(@chat)
-    assert_selector "[data-testid=campfire-line]"
-
-    ouvrir_le_menu_du_salon!
-    r = page.evaluate_script(SONDE, MENU_SALON, "#campfire_lines")
-    exiger_la_geometrie_du_defaut! r
-    exiger_entier_a_lecran! r, r["vue"]["largeur"]
-  end
-
-  test "#1280 — à 390 px aussi, le ··· du premier message tient tout entier" do
-    sign_in_as @user
-    visit messagerie_salon_path(@chat)
-    assert_selector "[data-testid=campfire-line]"
-
-    en_mobile do |viewport|
-      assert_equal 390, viewport, "le viewport doit vraiment faire 390 px, sinon la mesure ment"
-      ouvrir_le_menu_du_salon!
-      r = page.evaluate_script(SONDE, MENU_SALON, "#campfire_lines")
-      exiger_la_geometrie_du_defaut! r
-      exiger_entier_a_lecran! r, 390
-    end
-  end
-
   test "#1281 — le panneau des abonnés se referme au clic ailleurs dans la page" do
     sign_in_as @user
     visit message_path(@message)

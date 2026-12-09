@@ -27,19 +27,6 @@ class FeedbackLauncherTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=feedback-launcher][title=?]", "Écrire à Michael pour signaler un bug ou demander une amélioration"
   end
 
-  test "il ouvre un message direct avec Michael, dans la Messagerie" do
-    sign_in_as @user
-    get root_path
-    assert_select "form[action=?]", pings_path(user_id: @michael.id, from: "messagerie") do
-      assert_select "[data-testid=feedback-launcher]"
-    end
-
-    post pings_path(user_id: @michael.id, from: "messagerie")
-    conversation = PingConversation.order(:id).last
-    assert_equal [ @michael, @user ].map(&:id).sort, conversation.participants.map(&:id).sort
-    assert_redirected_to messagerie_ping_path(conversation)
-  end
-
   test "Michael ne voit pas le bouton : il s'écrirait à lui-même" do
     sign_in_as @michael
     get root_path

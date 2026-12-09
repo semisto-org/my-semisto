@@ -18,17 +18,10 @@ class BoostUniqueLintTest < ActiveSupport::TestCase
   ].freeze
 
   # LE REGISTRE DES RÉACTIONS, qui n'est PAS le registre du bouton « Booster ».
-  # Ces quatre vues touchent des boosts sans porter de déclencheur « Booster » —
-  # chacune pour une raison nommée, et l'inventaire est fermé : un cinquième
+  # Ces vues touchent des boosts sans porter de déclencheur « Booster » —
+  # chacune pour une raison nommée, et l'inventaire est fermé : un nouveau
   # fichier fait rougir ce banc.
   #
-  # · `campfire_lines/_line` · `ping_messages/_message` — le geste y est une
-  #   GRILLE DE RÉACTION dans le menu ···, dans le registre du chat (pastille
-  #   `bg-loam-900/5`, avatar du réacteur). Leurs objets ne sont d'ailleurs PAS
-  #   des recordings : une ligne de chat et un message de ping ont leurs propres
-  #   modèles et leurs propres routes (`boost_campfire_campfire_line_path`,
-  #   `boost_ping_ping_message_path`). Le partial partagé, qui poste sur
-  #   `boosts_path` avec un `recording_id`, ne peut pas les servir.
   # · `shared/_comment_line` · `shared/_comment_menu` — même registre, décidé en
   #   #597/#739 : une ligne de commentaire se réagit depuis son ···, elle ne
   #   porte aucun bouton « Booster ». Ce n'est donc pas une seconde forme du
@@ -36,8 +29,6 @@ class BoostUniqueLintTest < ActiveSupport::TestCase
   # · `boosts/index` — l'écran « Mes boosts » est une LISTE de boosts reçus
   #   (`boost-badge`), sans déclencheur (#1040).
   REGISTRE_DES_REACTIONS = %w[
-    app/views/campfire_lines/_line.html.erb
-    app/views/ping_messages/_message.html.erb
     app/views/shared/_comment_line.html.erb
     app/views/shared/_comment_menu.html.erb
     app/views/boosts/index.html.erb

@@ -1,10 +1,10 @@
 require "test_helper"
 
 # « Garder de côté » (Michael, 2026-11-04, le « Save for later » de Slack) : une
-# marque personnelle sur un message de salon ou un message direct, une entrée
-# « Gardés de côté » dans la colonne de la Messagerie avec ses deux onglets, et
-# « Créer une tâche » qui en fait un rappel de « Mes tâches ». Côté API :
-# /my/saved_messages.
+# marque personnelle sur un message de salon ou un message direct, et « Créer une
+# tâche » qui en fait un rappel de « Mes tâches ». Les gestes passent par l'API
+# (/my/saved_messages) ; la liste est la vue « Gardés de côté » de la Messagerie
+# React, et le lien du rappel de « Mes tâches » est la seule porte v1.
 class SavedMessagesTest < ActionDispatch::IntegrationTest
   setup do
     @hub = hubs(:wallonie)
@@ -22,62 +22,7 @@ class SavedMessagesTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  test "garder une ligne de salon depuis son menu, la retrouver, la traiter" do
-    get menu_campfire_campfire_line_path(@salon, @ligne)
-    assert_select "[data-testid=campfire-line-save][data-state=off]", text: "Garder de côté"
-
-    post saved_messages_path(kind: "campfire", message_id: @ligne.id)
-    garde = SavedMessage.sole
-    assert_equal [ @moi, @hub, @ligne ], [ garde.user, garde.hub, garde.message ]
-    assert_not garde.completed?
-
-    get menu_campfire_campfire_line_path(@salon, @ligne)
-    assert_select "[data-testid=campfire-line-save][data-state=on]", text: "Ne plus garder de côté"
-    get messagerie_salon_path(@salon)
-    assert_select "#campfire_line_#{@ligne.id} [data-testid=message-garde]", text: /Gardé de côté/
-    assert_select "[data-testid=messagerie-entree-gardes] [data-testid=messagerie-gardes-compte]", text: "1"
-
-    get messagerie_saved_path
-    assert_select "[data-testid=messagerie-garde]", 1
-    assert_select "[data-testid=messagerie-garde-extrait]", text: /commander les poiriers/
-    assert_select "[data-testid=messagerie-garde-lien][href=?]",
-                  messagerie_salon_path(@salon, autour: @ligne.id, anchor: "campfire_line_#{@ligne.id}")
-
-    patch complete_saved_message_path(garde)
-    assert garde.reload.completed?
-    get messagerie_saved_path
-    assert_select "[data-testid=messagerie-garde]", 0
-    assert_select "[data-testid=messagerie-gardes-vide]"
-    get messagerie_saved_path(status: "completed")
-    assert_select "[data-testid=messagerie-garde]", 1
-    assert_select "[data-testid=messagerie-garde-rouvrir]"
-
-    # Garder de nouveau un message traité le remet à traiter.
-    post saved_messages_path(kind: "campfire", message_id: @ligne.id)
-    assert_not garde.reload.completed?
-    assert_equal 1, SavedMessage.count
-  end
-
-  test "un message direct, et personne d'autre ne voit la marque" do
-    get messagerie_ping_path(@ping)
-    assert_select "[data-testid=ping-message-save][data-state=off]"
-    post saved_messages_path(kind: "ping", message_id: @direct.id)
-    get messagerie_ping_path(@ping)
-    assert_select "##{@direct.dom_id} [data-testid=message-garde]"
-    get messagerie_saved_path
-    assert_select "[data-testid=messagerie-garde-lien][href=?]", messagerie_ping_path(@ping, anchor: @direct.dom_id)
-
-    sign_in_as @autre
-    post switch_hub_path(@hub)
-    get messagerie_ping_path(@ping)
-    assert_select "[data-testid=message-garde]", 0
-    get messagerie_saved_path
-    assert_select "[data-testid=messagerie-garde]", 0
-    garde = SavedMessage.sole
-    patch complete_saved_message_path(garde)
-    assert_response :not_found
-    assert_not garde.reload.completed?
-  end
+  def entetes(user = @moi) = { "Authorization" => "Bearer #{ApiToken.create!(user: user, hub: @hub, name: "gardes").raw_token}" }
 
   test "on ne garde pas un message qu'on ne peut pas lire" do
     # Un salon d'un AUTRE hub : la lecture d'un projet du hub est ouverte à
@@ -86,21 +31,22 @@ class SavedMessagesTest < ActionDispatch::IntegrationTest
     ailleurs.project_memberships.create!(user: @autre)
     salon = ailleurs.install_tool!(kind: "campfire", name: "Chat", creator: @autre).root_recording
     ligne = salon.recordable.lines.create!(creator: @autre, body: "Privé")
-    post saved_messages_path(kind: "campfire", message_id: ligne.id)
+    post "/api/v1/my/saved_messages", params: { kind: "campfire", message_id: ligne.id }, headers: entetes, as: :json
     assert_response :not_found
 
     tiers = User.where.not(id: [ @moi.id, @autre.id ]).first
     Membership.find_or_create_by!(user: tiers, hub: @hub) { |m| m.role = "member" }
     autre_ping = PingConversation.one_on_one(hub: @hub, users: [ @autre, tiers ])
     message = autre_ping.ping_messages.create!(creator: @autre, body: "Entre nous")
-    post saved_messages_path(kind: "ping", message_id: message.id)
+    post "/api/v1/my/saved_messages", params: { kind: "ping", message_id: message.id }, headers: entetes, as: :json
     assert_response :not_found
     assert_equal 0, SavedMessage.count
   end
 
   test "créer une tâche : un rappel de Mes tâches qui ramène au message" do
     garde = SavedMessage.keep!(@moi, @hub, @ligne)
-    post saved_message_task_path(garde)
+    post "/api/v1/my/saved_messages/#{garde.id}/task", headers: entetes, as: :json
+    assert_response :created
     rappel = PersonalReminder.sole
     assert_equal [ @moi, @hub, "Peux-tu commander les poiriers avant vendredi ?" ], [ rappel.user, rappel.hub, rappel.title ]
     assert garde.reload.completed?
@@ -108,16 +54,44 @@ class SavedMessagesTest < ActionDispatch::IntegrationTest
 
     get my_tasks_path
     assert_select "[data-testid=my-reminder] [data-testid=my-reminder-message][href=?]", saved_message_path(garde)
-    get saved_message_path(garde)
-    assert_redirected_to messagerie_salon_path(@salon, autour: @ligne.id, anchor: "campfire_line_#{@ligne.id}")
 
     # Deux fois, un seul rappel.
-    post saved_message_task_path(garde)
+    post "/api/v1/my/saved_messages/#{garde.id}/task", headers: entetes, as: :json
     assert_equal 1, PersonalReminder.count
 
     # Le rappel supprimé, la marque reste (sans tâche).
     rappel.destroy!
     assert_nil garde.reload.personal_reminder_id
+  end
+
+  # Le lien « Voir le message » du rappel : la seule adresse v1 qui reste de
+  # « Gardés de côté » (`/messaging/saved/:id`), et elle mène à la Messagerie React.
+  test "le lien du rappel rouvre le message dans la Messagerie React" do
+    garde = SavedMessage.keep!(@moi, @hub, @ligne)
+    get saved_message_path(garde)
+    assert_redirected_to Messagerie::Liens.salon(@salon, message: @ligne.id)
+
+    garde_direct = SavedMessage.keep!(@moi, @hub, @direct)
+    get saved_message_path(garde_direct)
+    assert_redirected_to Messagerie::Liens.direct(@ping, message: @direct.id)
+  end
+
+  test "une réponse restée dans son fil rouvre le fil de sa racine" do
+    reponse = @salon.recordable.lines.create!(creator: @autre, body: "Oui, jeudi", thread_parent: @ligne, also_in_channel: false)
+    get saved_message_path(SavedMessage.keep!(@moi, @hub, reponse))
+    assert_redirected_to Messagerie::Liens.fil("canal", @salon, @ligne.id)
+  end
+
+  test "le lien d'un salon devenu inaccessible, ou d'une marque d'autrui, ne montre rien" do
+    garde = SavedMessage.keep!(@moi, @hub, @ligne)
+    @salon.trash!
+    get saved_message_path(garde)
+    assert_redirected_to Messagerie::Liens.gardes
+
+    sign_in_as @autre
+    post switch_hub_path(@hub)
+    get saved_message_path(garde)
+    assert_response :not_found, "la marque est à soi : celle d'un autre ne s'ouvre pas"
   end
 
   test "supprimer le message emporte la marque" do
@@ -126,14 +100,8 @@ class SavedMessagesTest < ActionDispatch::IntegrationTest
     assert_equal 0, SavedMessage.count
   end
 
-  test "l'entrée de la colonne est toujours là" do
-    get messagerie_fils_path
-    assert_select "[data-testid=messagerie-entree-gardes]", text: /Gardés de côté/
-    assert_select "[data-testid=messagerie-gardes-compte]", 0
-  end
-
   test "API : garder, lister, traiter, en faire une tâche, retirer" do
-    entetes = { "Authorization" => "Bearer #{ApiToken.create!(user: @moi, hub: @hub, name: "gardes").raw_token}" }
+    entetes = entetes()
     post "/api/v1/my/saved_messages", params: { kind: "ping", message_id: @direct.id }, headers: entetes, as: :json
     assert_response :created
     corps = response.parsed_body["saved_message"]

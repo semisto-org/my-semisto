@@ -72,27 +72,6 @@ class MessagerieDiffusionTest < ActionDispatch::IntegrationTest
     assert_empty signaux(Messagerie::Diffusion.personnel(@autre, @hub))
   end
 
-  # La cadence (une fois par trois secondes) tient au cache, nul en test : elle
-  # est vérifiée à part, sur un cache mémoire.
-  test "« … écrit » : v1 et v2 diffusent aux autres lecteurs" do
-    conv = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
-    flux_autre = Messagerie::Diffusion.personnel(@autre, @hub)
-    sign_in_as @moi
-    post switch_hub_path(@hub)
-    Rails.cache.clear
-
-    post "/api/v1/my/messaging/pings/#{conv.id}/typing", headers: ORIGINE, as: :json
-    assert_response :no_content
-    assert_equal [ { "type" => "ecrit", "lieu" => "direct", "id" => conv.id, "qui" => { "id" => @moi.id, "name" => @moi.display_name } } ], signaux(flux_autre)
-    assert_empty signaux(Messagerie::Diffusion.personnel(@moi, @hub)), "jamais à l'auteur"
-
-    # La v1 annonce aussi dans la v2.
-    Rails.cache.clear
-    clear_messages(flux_autre)
-    post messagerie_ping_ecrit_path(conv)
-    assert_equal [ "ecrit" ], signaux(flux_autre).map { _1["type"] }
-  end
-
   test "« … écrit » dans un canal ; refusé pour une conversation d'autrui" do
     sign_in_as @moi
     post switch_hub_path(@hub)

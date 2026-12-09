@@ -6,8 +6,11 @@
 # trait « Nouveaux messages » est plus haut, puis l'historique par pages). Il
 # met seulement en JSON ce que l'écran v1 met en HTML.
 class Messagerie::PourLApi
-  PREMIER_ECRAN = MessagerieController::FIRST_LINES
-  PAGE_ANCIENNE = MessagerieController::OLDER_PAGE
+  # 2026-11-16 (Michael : « d'abord vide, quelques secondes, puis tout apparaît
+  # d'un coup ») : le fil arrive avec ses dernières lignes, assez pour remplir
+  # l'écran, et le reste suit par pages (`older`).
+  PREMIER_ECRAN = 30
+  PAGE_ANCIENNE = 70
   # Ce que lisent les gestes d'un message (réactions, aperçus, corps riche).
   GESTES = [ :rich_text_rich_body, { boosts: :booster, mentions: :mentioned_user, link_preview: { image_attachment: :blob } } ].freeze
   # Ce que l'éditeur v2 sait relire quand on modifie un message (le reste est
@@ -152,14 +155,15 @@ class Messagerie::PourLApi
   end
 
   # Supprimer un canal : son créateur ou un admin du hub, sur un projet qui
-  # n'est pas archivé (`ApplicationController#salon_supprimable?`).
+  # n'est pas archivé (créateur ou admin du hub).
   def canal_supprimable?(recording)
     !recording.bucket.archived? && (recording.creator_id == @user.id || admin_du_hub?)
   end
 
-  RECHERCHE_MAX = MessagerieController::RESULTATS_MAX
+  RECHERCHE_MAX = 50
 
-  # La recherche dans une conversation (`MessagerieController#recherche`).
+  # La recherche dans une conversation : les messages qui contiennent TOUS les mots
+  # tapés, accents et casse ignorés, les plus récents d'abord.
   def recherche(portee, mots:, de: nil)
     mots = mots.to_s.split.first(8)
     auteurs = User.where(id: portee.select(:creator_id)).sort_by { |u| u.display_name.to_s.downcase }
