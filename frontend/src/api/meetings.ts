@@ -167,6 +167,41 @@ export type GroupTimesheet = {
   people: GroupTimesheetPerson[];
 };
 
+// « Heures pointées » (v1 `timesheets/_section` et `_participants_stream`) : les
+// lignes RATTACHÉES à l'événement (un fait) et les PRÉSUMÉES (même projet, même
+// jour, rattachées à rien : une hypothèse), jamais mélangées.
+export type EventTimesheetLine = {
+  id: number;
+  user_id: number;
+  who: string;
+  date_label: string;
+  worked_on: string;
+  on_event_day: boolean;
+  note: string | null;
+  hours: number;
+  hours_label: string;
+  nature: "billable" | "beyond_package" | "volunteer";
+  nature_label: string;
+  kilometers: number;
+  kilometers_label: string | null;
+  mine: boolean;
+};
+export type EventTimesheetPerson = { user_id: number; name: string; invited: boolean; organizer: boolean; attended: boolean; timesheets: EventTimesheetLine[] };
+export type EventTimesheets = {
+  // La section se rend (sinon seule la ligne de chaque participant porte des heures).
+  section: boolean;
+  // Réunion terminée : les lignes rattachées vivent sur la ligne de chaque personne.
+  linked_in_participants: boolean;
+  linked: EventTimesheetLine[];
+  presumed: EventTimesheetLine[];
+  count: number;
+  hours_label: string;
+  total_label: string | null;
+  presumed_hint: string | null;
+  delete_hint: string;
+  people: EventTimesheetPerson[];
+};
+
 export type MeetingPage = {
   id: number;
   title: string;
@@ -200,6 +235,7 @@ export type MeetingPage = {
   started_at?: string | null;
   planned_minutes?: number | null;
   group_timesheet?: GroupTimesheet | null;
+  timesheets?: EventTimesheets | null;
   type: { id: number; name: string; url: string } | null;
   previous: Neighbour | null;
   next: Neighbour | null;
