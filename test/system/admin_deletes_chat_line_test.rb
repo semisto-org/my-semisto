@@ -28,7 +28,7 @@ class AdminDeletesChatLineTest < ApplicationSystemTestCase
 
   test "le ··· de la ligne d'un autre offre Supprimer à l'admin, pas Modifier" do
     sign_in_as @admin
-    visit campfire_path(@campfire.recording)
+    visit messagerie_salon_path(@campfire.recording)
     assert_text "Le code du coffre est 4712"
 
     # Le menu ne se découvre qu'au survol : on l'OUVRE, comme un vrai clic le fait.

@@ -45,7 +45,69 @@ module Api
         render json: { days: days, kind: kind, series: series }
       end
 
+      # La synthèse du hub (v1 `reports#index`) : le total d'heures enregistrées et
+      # les heures par projet. Mêmes règles que l'écran : heures vues avec MES
+      # droits (`Recording.visible_to`), projets de démonstration exclus. Seule
+      # différence, par prudence : la liste des projets se limite à ceux que je
+      # peux lire (`Project.readable_in_hub`), là où l'écran v1 nomme tous les
+      # projets actifs du hub. L'écran Hill Chart (« Hilltop View ») reste en v1.
+      def overview
+        projets = Project.readable_in_hub(Current.user, Current.hub).active.order(:name).to_a
+        heures = Hash.new(0.0)
+        Recording.visible_to(Current.user, Current.hub).hors_demo
+                 .where(recordable_type: "Timesheet").preload(:recordable).each do |r|
+          heures[r.bucket_id] += r.recordable.hours.to_f
+        end
+        render json: {
+          total_hours: heures.values.sum.round(2),
+          projects: projets.map { |p| { id: p.id, name: p.name, hours: heures[p.id].round(2) } }
+        }
+      end
+
+      # Timesheets par personne, projet et plage, avec la coupe facturable /
+      # bénévole (v1 `reports#timesheets`, `Reports::TimesheetQuery`). Les
+      # filtres (`people`, `projects`) sont rendus avec le rapport.
+      def timesheets
+        to = parse_date(params[:to]) || Date.current
+        from = parse_date(params[:from]) || (to - 30)
+        people = Current.hub.users.where(kind: "human").par_nom.order(:email_address).to_a
+        projects = Project.readable_in_hub(Current.user, Current.hub).active.order(:name).to_a
+        person = people.find { |u| u.id == params[:person_id].to_i } if params[:person_id].present?
+        project = projects.find { |p| p.id == params[:project_id].to_i } if params[:project_id].present?
+        query = Reports::TimesheetQuery.new(user: Current.user, hub: Current.hub, from: from, to: to,
+                                            person: person, project: project)
+        render json: {
+          from: from.iso8601, to: to.iso8601,
+          person_id: person&.id, project_id: project&.id,
+          people: people.map { |u| { id: u.id, display_name: u.display_name } },
+          projects: projects.map { |p| { id: p.id, name: p.name } },
+          ratio: {
+            share: query.billable_share,
+            total_hours: query.total_hours,
+            within_package_hours: query.within_package_hours,
+            beyond_package_hours: query.beyond_package_hours,
+            volunteer_hours: query.volunteer_hours,
+            billable_hours: query.billable_hours,
+            value_cents: query.valued? ? query.billable_value_cents : nil,
+            valued_hours: query.valued? ? query.valued_hours : nil
+          },
+          by_person: query.by_person.map { |r| timesheet_row_json(r, r.subject.id) },
+          by_project: query.by_project.map { |r| timesheet_row_json(r, r.subject.id) }
+        }
+      end
+
       private
+
+      def timesheet_row_json(row, id)
+        { id: id, label: row.label, hours: row.hours, within_package_hours: row.within_package_hours,
+          beyond_package_hours: row.beyond_package_hours, volunteer_hours: row.volunteer_hours }
+      end
+
+      def parse_date(value)
+        Date.parse(value.to_s)
+      rescue ArgumentError, TypeError
+        nil
+      end
 
       def work_query = @work_query ||= Reports::WorkQuery.new(user: Current.user, hub: current_hub)
 

@@ -84,7 +84,7 @@ class MessagerieOuvertureRapideTest < ActionDispatch::IntegrationTest
       [ s, s.recordable.lines.create!(creator: @autre, body: "secret") ]
     end
 
-    get campfire_path(salon)
+    get messagerie_salon_path(salon)
     attendu = response.status
     get menu_campfire_campfire_line_path(salon, ligne)
 
@@ -92,12 +92,5 @@ class MessagerieOuvertureRapideTest < ActionDispatch::IntegrationTest
     Membership.find_by(user: @moi, hub: @hub).destroy!
     get menu_campfire_campfire_line_path(salon, ligne)
     assert_includes [ 302, 403, 404 ], response.status
-  end
-
-  test "l'écran du salon hors Messagerie garde son menu dans la page" do
-    lignes(1)
-    get campfire_path(@salon)
-
-    assert_select "[data-testid=chat-boost-menu-emoji]", Boost::QUICK_MENU.size
   end
 end

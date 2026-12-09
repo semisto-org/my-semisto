@@ -99,7 +99,7 @@ class CampfireMentionsTest < ActionDispatch::IntegrationTest
 
   test "le salon rend la mention SURLIGNÉE — depuis les mentions enregistrées, corps échappé d'abord" do
     poste("@#{@citee.composed_name} <script>alert(1)</script>")
-    get campfire_path(@campfire.recording)
+    get messagerie_salon_path(@campfire.recording)
     assert_response :success
     assert_select ".text-brand-700", text: /@#{Regexp.escape(@citee.composed_name)}/
     assert_not_includes response.body, "<script>alert(1)</script>", "le corps reste échappé — on marque APRÈS l'échappement"
@@ -179,7 +179,7 @@ class CampfireMentionsTest < ActionDispatch::IntegrationTest
     groupe.group_memberships.create!(user: @citee)
     poste("@jardin-foret rendez-vous à 14 h")
 
-    get campfire_path(@campfire.recording)
+    get messagerie_salon_path(@campfire.recording)
     assert_response :success
     assert_select "span.text-brand-700", text: "@jardin-foret"
   end
@@ -190,7 +190,7 @@ class CampfireMentionsTest < ActionDispatch::IntegrationTest
     Group.create!(hub: @hub, name: "Cercle Absent")
     poste("@cercle-absent quelqu'un ?")
 
-    get campfire_path(@campfire.recording)
+    get messagerie_salon_path(@campfire.recording)
     assert_response :success
     assert_select "span.text-brand-700", text: "@cercle-absent", count: 0
   end

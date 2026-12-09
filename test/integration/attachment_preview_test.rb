@@ -24,7 +24,7 @@ class AttachmentPreviewTest < ActionDispatch::IntegrationTest
     projet.project_memberships.create!(user: @user)
     recording = projet.install_tool!(kind: "campfire", name: "Chat", creator: @user).root_recording
 
-    get campfire_path(recording)
+    get messagerie_salon_path(recording)
     assert_response :success
 
     input = css_select("input[name='campfire_line[attachments][]']").first
@@ -52,7 +52,7 @@ class AttachmentPreviewTest < ActionDispatch::IntegrationTest
     post pings_path(user_id: @two.id)
     conversation = PingConversation.order(:created_at).last
 
-    get ping_path(conversation)
+    get messagerie_ping_path(conversation)
     assert_response :success
 
     input = css_select("input[name='ping_message[files][]']").first
@@ -63,21 +63,6 @@ class AttachmentPreviewTest < ActionDispatch::IntegrationTest
 
     # Le recopiage du nom dans le libellé (file-button) a cédé la place aux
     # tuiles — sur un 1:1, plus aucun file-button à l'écran.
-    assert_select "[data-controller~=file-button]", 0
-  end
-
-  test "la réponse rapide de la sidebar porte le même aperçu que la page" do
-    post pings_path(user_id: @two.id)
-    conversation = PingConversation.order(:created_at).last
-
-    get quick_reply_ping_path(conversation)
-    assert_response :success
-
-    input = css_select("input[name='ping_message[files][]']").first
-    assert input, "le champ fichiers de la réponse rapide doit exister"
-    assert_equal "input", input["data-attachment-preview-target"]
-    assert_includes input["data-action"].to_s, "change->attachment-preview#update"
-    assert_select "[data-testid=quick-reply-attachment-previews]", 1
     assert_select "[data-controller~=file-button]", 0
   end
 

@@ -59,24 +59,20 @@ class SidebarNotificationsWebTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=notif-empty]", { minimum: 1 }, "empty 'all caught up' state"
   end
 
-  test "le sélecteur liste les personnes pingables et vise le frame de conversation" do
+  test "le sélecteur liste les personnes pingables et ouvre la conversation en page" do
     get composer_pings_path
     assert_response :success
     assert_select "turbo-frame#ping_composer" do
-      assert_select "[data-testid=ping-composer-form][data-turbo-frame=ping_quick_reply]", 1
+      assert_select "[data-testid=ping-composer-form][data-turbo-frame=_top]", 1
       assert_select "input[name='user_ids[]']", { minimum: 1 }
       assert_select "[data-testid=ping-composer-send]", 1
     end
   end
 
-  test "« Pinguer ! » depuis la sidebar ouvre la conversation dans la sidebar" do
+  test "« Écrire à… » ouvre la conversation dans la Messagerie" do
     post pings_path(from: "sidebar"), params: { user_ids: [ @two.id ] }
     conversation = PingConversation.order(:id).last
-    assert_redirected_to quick_reply_ping_path(conversation)
-    follow_redirect!
-    assert_select "turbo-frame#ping_quick_reply [data-testid=sidebar-chat]", 1
-    assert_select "[data-testid=sidebar-chat-back]", 1
-    assert_select "[data-testid=quick-reply-open-full]", 1
+    assert_redirected_to "/app/messagerie/direct/#{conversation.id}"
   end
 
   # ISC-194 — anatomy of a notification: actor + title + meta (when · project · hub) +

@@ -119,7 +119,7 @@
             <%= link_to t("messagerie.fil.repondre_dans_le_fil"), messagerie_ping_fil_path(conversation, message.thread_parent_id || message),
                   class: overflow_menu_item_class, role: "menuitem", data: { testid: "ping-message-thread", turbo_prefetch: false } %>
           <% end %>
-          <%= link_to t("ui.ping_reply"), ping_path(conversation, reply_to: message.id, anchor: "composer"),
+          <%= link_to t("ui.ping_reply"), Messagerie::Liens.direct(conversation, message: message.id),
                 class: overflow_menu_item_class, role: "menuitem", data: { testid: "ping-reply" } %>
           <%# 2026-11-04 — « Garder de côté ». %>
           <%= garder_de_cote_item(message, testid: "ping-message-save") %>
