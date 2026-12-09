@@ -145,15 +145,4 @@ class EditeurPartoutTest < ActionDispatch::IntegrationTest
     assert_select "head link[rel=stylesheet][href*=?]", "lexxy", 1,
       "la feuille du gem Lexxy doit être liée par le layout « editor »"
   end
-
-  test "une réponse de check-in s'écrit dans l'éditeur partagé" do
-    questionnaire = @project.install_tool!(kind: "questionnaire", name: "Check-ins", creator: @user).root_recording
-    question = Recording.compose!(bucket: @project, creator: @user, parent: questionnaire,
-                                  recordable: Question.new(frequency: "weekly"), title: "Sur quoi tu bosses ?")
-
-    get question_path(question)
-    assert_response :success
-    assert_barres_appariees
-    assert_select "lexxy-editor[name=?][toolbar=answer_body_toolbar]", "answer[body]"
-  end
 end

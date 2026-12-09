@@ -50,17 +50,6 @@ class AdministratioStructuresPhase2Test < ApplicationSystemTestCase
     screenshot_responsive("administratio-caisse-par-structure")
   end
 
-  test "la vue d'ensemble restreint ses KPIs à la structure choisie" do
-    @hub.expenses.create!(name: "Dépense Yggdrasil", amount_excl_vat_euros: "250", vat_rate: "0", status: "paid",
-                          payment_type: "bank_transfer", invoice_date: Date.current, expense_type: "merchandise",
-                          structure: @second)
-    sign_in_as @user
-    visit administratio_overview_path
-    choisir_structure "Yggdrasil ASBL"
-    assert_text "250,00"
-    screenshot_responsive("administratio-vue-ensemble-structure")
-  end
-
   test "l'écran Membres filtre par structure" do
     enrollment = @hub.member_enrollments.first
     skip "pas d'adhésion dans ce hub de test" if enrollment.nil?

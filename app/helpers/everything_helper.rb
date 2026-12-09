@@ -97,7 +97,14 @@ module EverythingHelper
   # Le même endroit, en absolu. Un email quitte l'application : ses liens ne
   # peuvent pas être relatifs. Dérivé de la MÊME table, pour qu'un type ajouté
   # au deep-link soit joignable des deux côtés sans qu'on y repense.
+  #
+  # Quand l'écran React de l'élément existe (`LienV2`), le mail y mène : la
+  # personne arrive dans l'app v2, pas sur la page v1 qu'on retire écran par
+  # écran. Les autres types gardent leur page v1.
   def everything_item_url(recording)
+    react = LienV2.app_url_path(recording)
+    return "#{root_url.chomp('/')}#{react}" if react
+
     helper = DEEP_LINKED_TYPES[recording.recordable_type]
     helper ? public_send(helper.to_s.sub(/_path\z/, "_url"), recording) : project_url(recording.bucket)
   end

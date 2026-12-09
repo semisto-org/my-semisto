@@ -16,7 +16,10 @@ class Current < ActiveSupport::CurrentAttributes
   # règle d'accès est écrite AILLEURS et décidée avant (le passage de phase d'un
   # design, #1059/ISC-950). Remis à zéro à chaque requête comme le reste.
   attribute :session, :hub, :user, :interface, :impersonation, :member, :projets_ecrivables,
-            :geste_gouverne_ailleurs
+            :geste_gouverne_ailleurs, :liens_v2
+
+  # :liens_v2 : mémo de requête de `LienV2.contexte` (todoset lisible et outils
+  # affichés, par projet). Caché le temps d'une requête, jamais conservé.
 
   # Web requests set :session (user derived from it); API requests set :user
   # directly from the token. Reading :user falls back to the session's user.

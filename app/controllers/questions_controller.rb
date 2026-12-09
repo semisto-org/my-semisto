@@ -20,11 +20,11 @@ class QuestionsController < ApplicationController
     redirect_to question_path(recording), notice: t("flash.questions.updated")
   end
 
+  # Outil caché sans écran React (décision 2026-12-04) : l'adresse v1 d'une
+  # question mène au projet, en React. Mêmes gardes de visibilité.
   def show
-    @question = visible_recording!("Question", params[:id])
-    @answers = @question.children.where(recordable_type: "Answer").order(:created_at)
-    # 1051 — l'utilisateur a-t-il déjà demandé qu'on ne lui pose plus la question ?
-    @opted_out = CheckinOptout.exists?(question_recording: @question, user: Current.user)
+    question = visible_recording!("Question", params[:id])
+    redirect_to "/app/projets/#{question.bucket_id}"
   end
 
   private
