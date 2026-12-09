@@ -161,7 +161,7 @@ class MeetingPageResource
         archived: recording.status == "archived",
         can_archive: ecrit,
         spotlighted: recording.spotlighted?,
-        can_spotlight: recording.spotlightable_by?(viewer),
+        can_spotlight: !recording.spotlighted? && recording.spotlightable_by?(viewer),
         can_unspotlight: recording.spotlighted? && recording.spotlight_manageable_by?(viewer),
         can_close_comments: ecrit,
         notified: recording.notified_users.map(&:display_name)
