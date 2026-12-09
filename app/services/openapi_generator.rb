@@ -28,7 +28,7 @@ class OpenapiGenerator
   # Les surfaces ajoutées pour la parité interface ↔ API (MCP, 2026-10-05)
   # vivent chacune dans leur module (`OpenapiGenerator::Paths::*`) : six
   # domaines écrits en parallèle n'ont pas à se disputer ce seul littéral.
-  PATH_MODULES = %w[Contenu Projets Reunions Academy Administratio Reglages Semos Marketplace Missions EventRegistrations].freeze
+  PATH_MODULES = %w[Contenu Projets Reunions Academy Administratio Reglages Semos Marketplace Missions MissionsEquipe EventRegistrations].freeze
 
   # Fusion PAR VERBE : un module qui ajoute un `post` à un chemin déjà décrit
   # (`/academio/types`, `/administratio/expenses/{id}`…) ne doit pas effacer les verbes existants.
@@ -3066,6 +3066,102 @@ class OpenapiGenerator
         "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object",
                            "properties" => { "field" => { "type" => "string" }, "value" => {} }, "required" => [ "field" ] } } } }
       } },
+      # v2 : les factures de vente d'Administratif (écran React) : mêmes gestes que la v1, logique du modèle inchangée.
+      "/my/administratif/factures" => {
+        "get" => {
+          "summary" => "The sales invoices table (v1 /administratio/invoices, no pagination): administratif_factures {contexte, barre, colonnes {table: sales_invoices, ordre, masquees, requises, defaut, libelles}, " \
+                       "lignes [{id, kind (invoice|credit_note), status (draft|issued), number, reference, label, title, buyer_name, structure {id, name}, pole {id, name}, contact_id, revenue_id, issue_date, due_date, " \
+                       "amount_excl_vat_cents, total_incl_vat_cents, signed_total_incl_vat_cents, sent, received, delivery_channel, delivery_status, fiscal_locked, edit_fields}], filtres {status, q}, " \
+                       "onglets [{cle, libelle, nombre}], total, plafond, tronque, totaux {ht_cents, ttc_cents, emis_ttc_cents} (credit notes subtract), aucune}. Requires administratio.",
+          "parameters" => %w[status q structure_id exercice].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
+        },
+        "post" => {
+          "summary" => "Write a new DRAFT invoice (same fields as /administratio/sales_invoices: title, structure_id, contact_id, pole_id, issue_date, due_date, buyer_reference, note, prices_include_vat, " \
+                       "lines [{kind (item|section|advance), description, quantity, unit_price_euros (« 1 234,56 »; unreadable: 422 montant_illisible), vat_rate, advance_revenue_id}]; from_revenue_id pre-fills from a revenue). " \
+                       "Screen only (session cookie, same origin: 403 screen_only for a token) and refused during an impersonation (403 impersonation_refused). Requires administratio. 201 sales_invoice; 422 {error {code invalid|montant_illisible, messages}}."
+        }
+      },
+      "/my/administratif/factures/formulaire" => { "get" => {
+        "summary" => "What the invoice form offers: formulaire {structures, poles, taux, taux_defaut, valeurs (the draft's values: title, structure_id, contact_id, contact, pole_id, dates, buyer_reference, note, prices_include_vat, lignes), acheteur}. " \
+                     "recette pre-fills from a revenue already in the books, dupliquer from an invoice (a credit note is not duplicable). Requires administratio.",
+        "parameters" => %w[recette dupliquer].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "integer" } } }
+      } },
+      "/my/administratif/factures/acomptes" => { "get" => {
+        "summary" => "The advances deductible for a client (v1 advances): advances [{id, name, date, total_incl_vat_cents, lines}] (non-draft revenues, with the kind advance lines ready to post). Requires administratio.",
+        "parameters" => %w[contact_id invoice_id prices_include_vat].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
+      } },
+      "/my/administratif/factures/acheteurs/{id}" => { "get" => {
+        "summary" => "What a client's contact card says for the invoice: acheteur {id, nom, vat_number, email, street, postal_code, city, country, adresse_complete, adresse_requise}. The card is corrected with PATCH /my/administratif/fournisseurs/{id}. 404 for another hub. Requires administratio.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/administratif/factures/{id}" => {
+        "get" => {
+          "summary" => "The fiche of an invoice for the drawer: facture {the invoice (lines, buyer, vat_breakdown, delivery), reference, structure, pole, contact, revenue, credited_invoice, credit_notes, creditable_cents, " \
+                       "issue_blocker_codes, send_blocker_codes, sent_by, direct_email, pdf_path, fiscal_locked, edit_fields, actions {update, destroy, issue, credit_note, duplicate, mark_sent, unmark_sent, deliver, refresh_delivery}, valeurs, acheteur}. " \
+                       "Requires administratio; 404 for another hub.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "patch" => {
+          "summary" => "Correct a DRAFT (same fields as POST). An issued invoice is immutable: 422 issued_invoice_frozen, a credit note corrects it. Screen only (session cookie, same origin: 403 screen_only for a token) and refused during an impersonation (403 impersonation_refused). Requires administratio.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        },
+        "delete" => {
+          "summary" => "Delete a DRAFT (an issued invoice never goes: 422 issued_invoice_frozen). Screen only (session cookie, same origin: 403 screen_only for a token) and refused during an impersonation (403 impersonation_refused). Requires administratio. 204.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        }
+      },
+      "/my/administratif/factures/{id}/champ" => { "patch" => {
+        "summary" => "Inline edit of ONE cell of a DRAFT (v1 champ, same whitelist): field in title, due_date (YYYY-MM-DD). An issued invoice is frozen (422 issued_invoice_frozen). Screen only (session cookie, same origin: 403 screen_only for a token) and refused during an impersonation (403 impersonation_refused). Requires administratio. ligne (the row).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object",
+                           "properties" => { "field" => { "type" => "string" }, "value" => {} }, "required" => [ "field" ] } } } }
+      } },
+      "/my/administratif/factures/{id}/emettre" => { "post" => {
+        "summary" => "Issue the draft: legal number (one continuous series per structure), buyer frozen, PDF, revenue (v1 issue; numbering and VAT rules unchanged). Screen only (session cookie, same origin: 403 screen_only for a token) and refused during an impersonation (403 impersonation_refused). Requires administratio. sales_invoice; 422 not_issuable {blockers, messages} or fiscal_year_closed.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/administratif/factures/{id}/envoyer" => { "post" => {
+        "summary" => "Send the issued invoice: Peppol through Recommand when the client has an enterprise number, e-mail from My Semisto for an individual. Screen only (session cookie, same origin: 403 screen_only for a token) and refused during an impersonation (403 impersonation_refused). Requires administratio. 422 not_sendable; 502 recommand_error or email_error.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/administratif/factures/{id}/marquer-envoyee" => { "post" => {
+        "summary" => "« Mark as sent »: the invoice was sent outside My Semisto (sent_on, default today, between the issue date and today). Screen only (session cookie, same origin: 403 screen_only for a token) and refused during an impersonation (403 impersonation_refused). Requires administratio. 422 invoice_not_issued, already_sent, invalid_date.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/administratif/factures/{id}/demarquer-envoyee" => { "post" => {
+        "summary" => "Undo a manual « Mark as sent ». Screen only (session cookie, same origin: 403 screen_only for a token) and refused during an impersonation (403 impersonation_refused). Requires administratio. 422 not_manual.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/administratif/factures/{id}/actualiser-envoi" => { "post" => {
+        "summary" => "Ask Recommand for the delivery status of a sent invoice. Screen only (session cookie, same origin: 403 screen_only for a token) and refused during an impersonation (403 impersonation_refused). Requires administratio. 502 recommand_error.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/administratif/factures/{id}/note-de-credit" => { "post" => {
+        "summary" => "Create the credit note DRAFT of an issued invoice (the only way to correct it). Screen only (session cookie, same origin: 403 screen_only for a token) and refused during an impersonation (403 impersonation_refused). Requires administratio. 201 sales_invoice; 422 not_creditable.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/administratif/factures/{id}/dupliquer" => { "post" => {
+        "summary" => "A new DRAFT that takes over the client, title and lines of an invoice (not a credit note; an advance deduction does not follow). Screen only (session cookie, same origin: 403 screen_only for a token) and refused during an impersonation (403 impersonation_refused). Requires administratio. 201 sales_invoice; 422 not_duplicable.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/administratif/modeles-factures" => {
+        "get" => {
+          "summary" => "The e-mail message of the invoices, by structure and pole: administratif_modeles_factures {contexte, barre, structures [{id, nom, modele {id, subject, body, updated_at} or null, poles [{id, nom, modele}]}], defaut {subject, body}, variables}. Requires administratio."
+        },
+        "put" => {
+          "summary" => "Write the message of a structure (structure_id) or of one of its poles (+ pole_id): subject, body (HTML, with {variables}). Screen only (session cookie, same origin: 403 screen_only for a token) and refused during an impersonation (403 impersonation_refused). Requires administratio. modele; 422 invalid; 404 for another hub."
+        },
+        "delete" => {
+          "summary" => "Back to the more general message (structure_id, pole_id): the template is deleted. Screen only (session cookie, same origin: 403 screen_only for a token) and refused during an impersonation (403 impersonation_refused). Requires administratio. 204."
+        }
+      },
+      "/my/administratif/modeles-factures/modele" => { "get" => {
+        "summary" => "The message of a perimeter as it goes out (its own, else inherited, else the default text) and its preview on the latest issued invoice or a sample: modele {structure_id, pole_id, propre, subject, body, apercu {subject, html, facture}}. Requires administratio.",
+        "parameters" => %w[structure_id pole_id].map { |nom| { "name" => nom, "in" => "query", "required" => nom == "structure_id", "schema" => { "type" => "integer" } } }
+      } },
+      "/my/administratif/modeles-factures/apercu" => { "post" => {
+        "summary" => "The preview of a message not yet saved (structure_id, pole_id, subject, body): apercu {subject, html, facture}. Writes nothing. Requires administratio."
+      } },
       # v2 (A11) : les factures d'achat Peppol à traiter (lentille administratio).
       "/my/administratif/peppol" => { "get" => {
         "summary" => "The purchase invoices received by Peppol in the current hub, as the v1 /administratio/peppol-invoices screen lists them (sales invoices never). " \
@@ -3633,6 +3729,14 @@ class OpenapiGenerator
         "summary" => "The workflow of an activity type, read only, as the v1 /academio/types/{id}/workflow canvas shows it. Requires academio; 404 for a type of another hub. " \
                      "type {id, nom, couleur, url, url_activite}, url_v1, phases [{cle, libelle, indice, etapes [{id, titre, moment, moment_phrase, url_v1, " \
                      "actions [{id, genre, genre_libelle, titre}]}], deja_en_place [{cle, libelle, moment, texte, actif, remplace}]}] (six phases, in order).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/academy/types/{id}/couts" => { "get" => {
+        "summary" => "The cost model of an activity type, as the v1 calculator of /academio/types/{id}/edit fills it. Requires academio; 404 for a type of another hub. " \
+                     "type {id, nom, couleur, url}, calcul {estimation (the inputs and results of GET /academio/types/{type_id}/cost_model: lines [{kind, label, per, quantity, unit_cents}], " \
+                     "participants, margin_percent, practiced_price_incl_vat_cents, vat_rate, source, price_incl_vat_cents…), source (sentence), repartir (false), " \
+                     "taux_pot_commun (null), genres {kind: {libelle, unite}}}, liens {catalogue, fiche, activite}. " \
+                     "Save with PATCH /academio/types/{type_id}/cost_model (the whole model is replaced by what is sent).",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/academy/types/{id}/sessions" => { "get" => {

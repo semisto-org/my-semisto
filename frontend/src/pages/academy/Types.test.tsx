@@ -54,7 +54,7 @@ const FICHE: FicheType = {
   },
   sessions_rattachees: 2,
   etapes: 9,
-  liens: { catalogue: "/app/academy/types", workflow: "/app/academy/types/4/workflow", activite: "/app/academy/types/4/sessions", modele_couts: "/academio/types/4/edit#price-calculator", edition_v1: "/academio/types/4/edit" },
+  liens: { catalogue: "/app/academy/types", workflow: "/app/academy/types/4/workflow", activite: "/app/academy/types/4/sessions", modele_couts: "/app/academy/types/4/couts", edition_v1: "/academio/types/4/edit" },
 };
 
 const NOUVEAU: NouveauType = {
@@ -69,7 +69,7 @@ const PAGE: PageType = {
   onglets: CATALOGUE.onglets, sous_onglets: CATALOGUE.sous_onglets,
   type: { id: 4, nom: "Taille douce", couleur: "#EF4444", description: "", site_web: null, notes_html: null, etapes: 0 },
   modele_couts: { prix_cents: null },
-  liens: { catalogue: "/app/academy/types", fiche: "/app/academy/types/4", workflow: "/app/academy/types/4/workflow", modele_couts: "/academio/types/4/edit#price-calculator", organiser: "/app/academy/nouvelle?type=4" },
+  liens: { catalogue: "/app/academy/types", fiche: "/app/academy/types/4", workflow: "/app/academy/types/4/workflow", modele_couts: "/app/academy/types/4/couts", organiser: "/app/academy/nouvelle?type=4" },
   a_venir: [], passees: [], prochaines_seances: [],
 };
 
@@ -169,7 +169,7 @@ describe("Academy, Types d'activité", () => {
     expect(screen.getByText("Couleur choisie : Vert")).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Fanny Exemple" })).toBeChecked();
     expect(screen.getByRole("checkbox", { name: "Demande de retour après la séance" })).not.toBeChecked();
-    expect(screen.getByRole("link", { name: "Régler le modèle de coûts" })).toHaveAttribute("href", "/academio/types/4/edit#price-calculator");
+    expect(screen.getByRole("link", { name: "Régler le modèle de coûts" })).toHaveAttribute("href", "/academy/types/4/couts");
     expect(screen.getByText("12 inscrit·es")).toBeInTheDocument();
 
     // Changer une couleur n'enregistre rien : seul le bouton enregistre.

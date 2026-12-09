@@ -19,12 +19,12 @@ module Api
     # sont ceux de l'écran seul (`require_screen!`, 403 `screen_only` pour un jeton).
     # Un jeton doit porter `projecto`, comme le reste de `/my/missions`.
     class MyMissionLifeController < BaseController
-      before_action -> { require_scope!(:projecto) }
-      before_action :load_missions
+      include MyMissionsAccess
+
       before_action :refuse_impersonation!
       before_action :require_screen!, only: %i[renew handover remove complete]
       before_action :load_mission
-      before_action :require_admin!, only: %i[remove complete]
+      before_action :require_mission_admin!, only: %i[remove complete]
       before_action :load_own_assignment, only: %i[pause resume renew handover]
 
       def create_update
@@ -120,21 +120,15 @@ module Api
       # Un champ libre est un texte, ou rien.
       def note_ok?(key) = params[key].nil? || params[key].is_a?(String)
 
-      def load_missions
-        return if performed?
-        current = Current.user.member
-        return render_error("no_member", :not_found) unless current
-        return render_error("not_a_member", :forbidden) unless Current.impersonation.present? || current.asbl_member?
-        @missions = MissionsMembre.new(current, impersonation: Current.impersonation.present?)
-      end
-
       def load_mission
         return if performed?
         @mission = @missions.find(params[:id])
         render_not_found unless @mission
       end
 
-      def require_admin!
+      # L'admin du hub DE LA MISSION (comme MyMissionTeamController), non de
+      # n'importe lequel de mes hubs : le `require_admin!` du concern est plus large.
+      def require_mission_admin!
         render_not_found unless performed? || admin?
       end
 
@@ -142,11 +136,6 @@ module Api
         return if performed?
         @assignment = @mission.assignments.active.find_by(member: member)
         render_not_found unless @assignment
-      end
-
-      def refuse_impersonation!
-        return if performed? || Current.impersonation.blank?
-        render_error("impersonation_refused", :forbidden, message: I18n.t("missions.impersonation_refused"))
       end
     end
   end

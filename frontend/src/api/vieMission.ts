@@ -57,6 +57,8 @@ export function useGesteVie(id: number) {
       // La liste, le parcours (mercis, missions vécues) et l'herbier en dépendent.
       void client.invalidateQueries({ queryKey: ["member-missions", "list"] });
       void client.invalidateQueries({ queryKey: ["member-missions", "journey"] });
+      // L'écran « Gérer » lit l'équipe : un Hero retiré ou une mission accomplie la change.
+      void client.invalidateQueries({ queryKey: ["member-missions", "team", String(id)] });
     },
   });
 }

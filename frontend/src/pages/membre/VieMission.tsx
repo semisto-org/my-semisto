@@ -30,6 +30,11 @@ const Annonce = createContext<{ annoncer: (texte: string) => void; viser: (id: s
 // La zone vit autant que la page : elle lit l'annonce, et rend le focus APRÈS
 // le rendu de la mission relue (l'élément visé existe alors), même quand le
 // panneau qui a lancé le geste a disparu avec lui.
+// L'annonce de la zone, pour les gestes d'à côté (décision d'une idée).
+export function useAnnonceVie() {
+  return useContext(Annonce).annoncer;
+}
+
 export function ZoneDAnnonce({ m, children }: { m: Mission; children: ReactNode }) {
   const [annonce, annoncer] = useAnnouncer();
   const [cible, setCible] = useState<{ id: string; depuis: Mission } | null>(null);

@@ -26,7 +26,7 @@ class AcademySessionDocumentsResource
     end
 
     # Les séances de l'activité que la personne voit, dans l'ordre de la page de
-    # l'outil (même requête que `TrainingDocumentsController#chronological_sessions`).
+    # l'outil (la même requête que l'écran v1, aujourd'hui redirigé).
     def chronological_sessions(scope, activity)
       scope.active
            .where(recordable_type: "ScheduleEntry", bucket_id: activity.id)

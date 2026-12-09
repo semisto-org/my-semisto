@@ -48,7 +48,7 @@ module AdministratioBarreHelper
       Groupe.new(:association, [
         entree(:members,            administratio_members_path(p),            "users",   %w[members effectif_requests]),
         entree(:general_assemblies, administratio_general_assemblies_path(p), "id-card", %w[general_assemblies]),
-        entree(:governance,         administratio_governance_path(p),         "building", %w[governance board_mandates]),
+        entree(:governance,         [ "/app/administratif/gouvernance", p.to_query.presence ].compact.join("?"), "building", %w[governance board_mandates]),
         entree(:volunteers,         administratio_volunteers_path(p),         "sprout",  %w[volunteers])
       ]),
       Groupe.new(:rapports, [
