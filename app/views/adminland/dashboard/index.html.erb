@@ -22,7 +22,7 @@
 <div class="mt-6 grid gap-4 sm:grid-cols-2">
   <%# La dépense du réseau. Elle est montée d'un cran : elle a vocation à
       s'agréger sur tous les hubs (l'agrégation elle-même viendra après). %>
-  <%= link_to adminland_nova_usage_path, class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "adminland-nova-usage-link" } do %>
+  <%= link_to "/app/hub/settings/nova-usage", class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "adminland-nova-usage-link" } do %>
     <div class="text-loam-700"><%= nav_icon("reporting", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500"><%= t("ui.nova_usage_titre") %></div>
   <% end %>

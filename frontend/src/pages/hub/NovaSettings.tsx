@@ -14,6 +14,7 @@ import {
 import { ApiError } from "../../api/client";
 import { EditeurRiche } from "../messagerie/EditeurRiche";
 import { assainir } from "../messagerie/riche";
+import { Lien } from "../academy/CadreAcademy";
 import { bouton, CadreReglages, carte, champ, etiquette, focus, lienDiscret, useAdminDuHub, useFocusApres, useRefus } from "./CadreReglages";
 import { Announcement, errorReason, useAnnouncement } from "./SimpleSettings";
 
@@ -59,6 +60,9 @@ export function NovaSettings() {
           <p className="m-0 max-w-2xl text-loam-700">
             Ce que Nova sait du hub « {d.hub.nom} », écrit ici plutôt que dans un dépôt. Chaque savoir actif part avec elle dans chaque conversation.
           </p>
+          <Lien url="/app/hub/settings/nova-usage" className={`${lienDiscret} self-start font-bold`} data-testid="nova-usage-link">
+            Voir la consommation de Nova
+          </Lien>
           <Announcement message={message} alertRef={alertRef} />
           {editing ? (
             <SkillForm d={d} editing={editing} announce={announce} close={close} />
