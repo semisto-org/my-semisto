@@ -80,8 +80,10 @@ module Api
           end
           return render_not_editable_here(pad) unless screen_may_write?(pad)
 
-          pad.update!(body: params.require(:body))
+          pad.update!(body: corps_de_note(pad, params.require(:body)))
           render json: notes_json(pad)
+        rescue ApiDirectUpload::Refused => e
+          render_error(e.code, :unprocessable_content, field: "body")
         end
 
         # Les onglets, comme les gestes v1 de `NotesController` (create, update,
@@ -105,10 +107,12 @@ module Api
           if params.key?(:body)
             return render_not_editable_here(note) unless screen_may_write?(note)
 
-            attrs[:body] = params[:body].to_s
+            attrs[:body] = corps_de_note(note, params[:body].to_s)
           end
           note.update!(attrs) if attrs.any?
           render json: notes_json(note)
+        rescue ApiDirectUpload::Refused => e
+          render_error(e.code, :unprocessable_content, field: "body")
         end
 
         def destroy_note_tab
@@ -140,6 +144,13 @@ module Api
           render_error("not_editable_here", :unprocessable_content, id: note.id, message: I18n.t("my_bar.notes_not_editable_here"))
         end
 
+        # Le texte d'une note avec ses fichiers joints : gardés (leur sgid, qui doit
+        # être celui de CETTE note), neufs (un envoi direct à moi dans ce hub) ou
+        # retirés. Écran et jeton passent par ce tri : un sgid étranger est retiré.
+        def corps_de_note(note, html)
+          CorpsRicheAvecPieces.resoudre(html, user: Current.user, hub: current_hub, existants: CorpsRicheAvecPieces.sgids_de(note.body))
+        end
+
         def my_note = my_notes.find(params[:id])
         def my_tabs_json = Note.tabs_for(Current.user, current_hub).map { |tab| tab_json(tab) }
 
@@ -167,9 +178,10 @@ module Api
         def tab_json(pad)
           editable = pad.editable_in_app?
           { id: pad.id, title: pad.display_title, position: pad.position,
-            body: note_html(pad), updated_at: pad.updated_at&.iso8601,
-            # Cases à cocher ou pièces jointes de la v1 : l'app la montre en
-            # lecture (le rendu ActionText, assaini) et renvoie à la v1 pour l'écrire.
+            body: (editable ? CorpsRicheAvecPieces.source_html(pad.body, avance: true) : note_html(pad)), updated_at: pad.updated_at&.iso8601,
+            # Un contenu que l'éditeur de l'app ne sait pas garder (alignement,
+            # langage d'un bloc de code, pièce qui n'est pas un fichier…) : l'app
+            # le montre en lecture (le rendu ActionText, assaini).
             editable_here: editable,
             html: (pad.body.to_s unless editable) }
         end

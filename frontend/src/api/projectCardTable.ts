@@ -50,12 +50,16 @@ export type Colonne = {
   cartes: CarteResume[];
 };
 
+// Une colonne rangée, avec ses cartes : « Rouvrir » les ramène ensemble.
+export type ColonneArchivee = { id: number; name: string; color: string | null; archived_at: string | null; cartes: number };
+
 export type TableauDeCartes = {
   date: string;
   projet: ProjetDuTableau;
   tableau: { id: number; title: string };
   colonnes: Colonne[];
   archivees: number;
+  colonnes_archivees: ColonneArchivee[];
   couleurs: string[];
   personnes: { id: number | null; name: string }[];
 };
@@ -156,6 +160,10 @@ export const useRegler = (p: string) =>
 
 export const useArchiverColonne = (p: string) =>
   useGesteDeCartes(p, (a: { hubId: number; id: number }) => api(`/card_columns/${a.id}/archive`, { method: "POST", hubId: a.hubId }));
+
+// Rouvrir une colonne archivée : elle revient avec ses cartes (`Recording#restore_with_children!`).
+export const useRouvrirColonne = (p: string) =>
+  useGesteDeCartes(p, (a: { hubId: number; id: number }) => api(`/recordings/${a.id}/restore`, { method: "POST", hubId: a.hubId }));
 
 export const useJeterColonne = (p: string) =>
   useGesteDeCartes(p, (a: { hubId: number; id: number }) => api(`/card_columns/${a.id}`, { method: "DELETE", hubId: a.hubId }));

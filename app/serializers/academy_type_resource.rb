@@ -22,7 +22,7 @@ class AcademyTypeResource
   # (`<action-text-attachment sgid>`, renvoyé tel quel par PATCH) tant que chacune
   # est un fichier du stockage ; autre chose, et les notes se modifient en v1.
   attribute(:notes_editable) { |f| EditeurRiche.relisible_avec_pieces?(f.type.notes) }
-  attribute(:notes_source_html) { |f| FilDuRecording.source_html_avec_pieces(f.type.notes) if EditeurRiche.relisible_avec_pieces?(f.type.notes) }
+  attribute(:notes_source_html) { |f| CorpsRicheAvecPieces.source_html(f.type.notes) if EditeurRiche.relisible_avec_pieces?(f.type.notes) }
   attribute(:site_web) { |f| f.type.website_url.to_s }
   attribute(:question) { |f| { texte: f.type.registration_question.to_s, obligatoire: f.type.registration_question_required } }
   attribute(:experience) { |f| f.type.experience }

@@ -90,7 +90,7 @@ class ContactFicheResource
         notes_html: edition ? contact.notes&.body&.to_html.to_s : "",
         # L'éditeur garde les fichiers joints (voir `AcademyContactResource`).
         notes_editable: !edition || EditeurRiche.relisible_avec_pieces?(contact.notes),
-        notes_source_html: (edition && EditeurRiche.relisible_avec_pieces?(contact.notes) ? FilDuRecording.source_html_avec_pieces(contact.notes) : "")
+        notes_source_html: (edition && EditeurRiche.relisible_avec_pieces?(contact.notes) ? CorpsRicheAvecPieces.source_html(contact.notes) : "")
       }
       if edition
         formulaire.merge!(contact_id: contact.id,

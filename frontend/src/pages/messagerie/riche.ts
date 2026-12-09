@@ -14,9 +14,15 @@ export const PIECE = "ACTION-TEXT-ATTACHMENT";
 const ATTRIBUTS_PIECE = ["sgid", "signed-id", "content-type", "filename", "filesize", "width", "height", "previewable", "presentation", "caption", "url"];
 const urlSure = (url: string) => /^(https?:\/\/|\/rails\/active_storage\/)/i.test(url.trim());
 
+// Le texte d'une note garde en plus ses tableaux, son surlignage et ses cases à
+// cocher (`avance`). Rien d'autre ne passe : le miroir serveur est `Note#editable_in_app?`.
+const TABLEAU = new Set(["TABLE", "THEAD", "TBODY", "TFOOT", "TR", "TH", "TD"]);
+const STYLE_SUR = /^\s*(?:(?:background-color|color)\s*:\s*[#\w\s(),.%-]{1,60}\s*;?\s*)+$/i;
+const NOMBRE = /^\d{1,3}$/;
+
 const hrefSur = (href: string) => /^(https?:|mailto:)/i.test(href.trim());
 
-function nettoyer(noeud: Node, doc: Document): Node[] {
+function nettoyer(noeud: Node, doc: Document, avance = false): Node[] {
   if (noeud.nodeType === Node.TEXT_NODE) return [doc.createTextNode(noeud.textContent ?? "")];
   if (noeud.nodeType !== Node.ELEMENT_NODE) return [];
   const el = noeud as Element;
@@ -31,7 +37,49 @@ function nettoyer(noeud: Node, doc: Document): Node[] {
     }
     return [piece];
   }
-  const enfants = [...el.childNodes].flatMap((n) => nettoyer(n, doc));
+  const enfants = [...el.childNodes].flatMap((n) => nettoyer(n, doc, avance));
+  if (avance) {
+    if (TABLEAU.has(el.tagName)) {
+      const t = doc.createElement(el.tagName.toLowerCase());
+      for (const nom of el.tagName === "TD" || el.tagName === "TH" ? ["colspan", "rowspan"] : []) {
+        const v = el.getAttribute(nom);
+        if (v && NOMBRE.test(v)) t.setAttribute(nom, v);
+      }
+      enfants.forEach((n) => t.appendChild(n));
+      return [t];
+    }
+    if (el.tagName === "MARK") {
+      const m = doc.createElement("mark");
+      const style = el.getAttribute("style");
+      // Un surlignage sans couleur dite garde la couleur de l'éditeur v1.
+      m.setAttribute("style", style && STYLE_SUR.test(style) ? style.trim() : "background-color: rgba(229, 223, 6, 0.3)");
+      enfants.forEach((n) => m.appendChild(n));
+      return [m];
+    }
+    // Un surlignage posé par le navigateur (`hiliteColor`) est un span à fond coloré.
+    if (el.tagName === "SPAN" && /background-color/i.test(el.getAttribute("style") ?? "") && STYLE_SUR.test(el.getAttribute("style") ?? "")) {
+      const m = doc.createElement("mark");
+      m.setAttribute("style", (el.getAttribute("style") ?? "").trim());
+      enfants.forEach((n) => m.appendChild(n));
+      return [m];
+    }
+    // Une liste de tâches de Lexical : le marqueur `__lexicallisttype` sur la liste,
+    // `role`, `aria-checked` et `tabindex` sur chaque ligne (l'éditeur v1 les relit).
+    if (el.tagName === "UL" && el.getAttribute("__lexicallisttype") === "check") {
+      const ul = doc.createElement("ul");
+      ul.setAttribute("__lexicallisttype", "check");
+      enfants.forEach((n) => ul.appendChild(n));
+      return [ul];
+    }
+    if (el.tagName === "LI" && el.getAttribute("role") === "checkbox") {
+      const li = doc.createElement("li");
+      li.setAttribute("role", "checkbox");
+      if (el.getAttribute("tabindex") === "-1") li.setAttribute("tabindex", "-1");
+      li.setAttribute("aria-checked", el.getAttribute("aria-checked") === "true" ? "true" : "false");
+      enfants.forEach((n) => li.appendChild(n));
+      return [li];
+    }
+  }
   if (!BALISES.has(el.tagName)) return enfants;
   const nom = el.tagName === "STRIKE" ? "s" : el.tagName.toLowerCase();
   const propre = doc.createElement(nom);
@@ -44,11 +92,11 @@ function nettoyer(noeud: Node, doc: Document): Node[] {
   return [propre];
 }
 
-export function assainir(html: string): string {
+export function assainir(html: string, avance = false): string {
   const source = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
   const sortie = document.implementation.createHTMLDocument("");
   const conteneur = sortie.createElement("div");
-  [...source.body.childNodes].flatMap((n) => nettoyer(n, sortie)).forEach((n) => conteneur.appendChild(n));
+  [...source.body.childNodes].flatMap((n) => nettoyer(n, sortie, avance)).forEach((n) => conteneur.appendChild(n));
   return conteneur.innerHTML;
 }
 

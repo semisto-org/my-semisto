@@ -97,7 +97,7 @@ class AcademyTypeWorkflowResource
           # (`<action-text-attachment sgid>`, renvoyé tel quel par l'écriture) ;
           # autre chose qu'un fichier, et le message se modifie en v1.
           message_editable: EditeurRiche.relisible_avec_pieces?(a.body),
-          message_source_html: (FilDuRecording.source_html_avec_pieces(a.body) if EditeurRiche.relisible_avec_pieces?(a.body)),
+          message_source_html: (CorpsRicheAvecPieces.source_html(a.body) if EditeurRiche.relisible_avec_pieces?(a.body)),
           envoi: a.send_mode,
           rattrapage: a.catch_up, duree_minutes: a.duration_minutes, variables_inconnues: a.unknown_variables }
       end
