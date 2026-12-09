@@ -1,6 +1,6 @@
 require "test_helper"
 
-# #797 : booster PRÉVIENT l'auteur — jusqu'ici on réagissait à
+# #797 : booster PRÉVIENT l'auteur, jusqu'ici on réagissait à
 # un message que son auteur ne voyait jamais.
 class ChatRealtimeAndBoostsTest < ActionDispatch::IntegrationTest
   setup do

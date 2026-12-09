@@ -18,7 +18,7 @@ class BoostUniqueLintTest < ActiveSupport::TestCase
   ].freeze
 
   # LE REGISTRE DES RÉACTIONS, qui n'est PAS le registre du bouton « Booster ».
-  # Ces vues touchent des boosts sans porter de déclencheur « Booster » —
+  # Ces vues touchent des boosts sans porter de déclencheur « Booster »:
   # chacune pour une raison nommée, et l'inventaire est fermé : un nouveau
   # fichier fait rougir ce banc.
   #

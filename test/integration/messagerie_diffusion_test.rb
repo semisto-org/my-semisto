@@ -120,7 +120,7 @@ class MessagerieDiffusionTest < ActionDispatch::IntegrationTest
     Messagerie::Ecrit::Cadence.backend = nil
   end
 
-  test "une panne du cable ne casse l'écriture : elle est journalisée" do
+  test "une panne du cable ne casse pas l'écriture : elle est journalisée" do
     rapports = []
     abonne = Object.new
     abonne.define_singleton_method(:report) { |erreur, **| rapports << erreur }

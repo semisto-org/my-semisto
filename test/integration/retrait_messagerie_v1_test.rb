@@ -74,6 +74,25 @@ class RetraitMessagerieV1Test < ActionDispatch::IntegrationTest
     assert_kind_of Array, JSON.parse(response.body)["en_ligne"]
   end
 
+  test "le battement note ma présence et répond qui est en ligne, dans le hub seulement" do
+    @moi.update_column(:last_seen_at, 2.minutes.ago)
+    @autre.update_column(:last_seen_at, 1.minute.ago)
+    etranger = User.create!(email_address: "ailleurs-en-ligne@exemple.org", password: "password-tiers-1234", full_name: "Eli Ailleurs")
+    Membership.create!(user: etranger, hub: hubs(:catalunya), role: "member")
+    etranger.update_column(:last_seen_at, 1.minute.ago)
+
+    post presence_path, params: { ids: [ @autre.id, etranger.id ] }, as: :json
+    assert_response :success
+    assert_equal [ @autre.id ], response.parsed_body["en_ligne"], "un id d'un autre hub n'apprend rien"
+    assert_operator @moi.reload.last_seen_at, :>, 10.seconds.ago, "le battement a noté ma présence"
+  end
+
+  test "le gabarit des pages v1 porte le battement de cœur" do
+    get root_path
+    assert_response :success
+    assert_select "[data-controller~=presence][data-presence-url-value='/presence']"
+  end
+
   # « Écrire à… » (`POST /pings`) : la règle de permission est celle de l'API
   # (`User.pingable_by`), pas une copie.
   def tiers
