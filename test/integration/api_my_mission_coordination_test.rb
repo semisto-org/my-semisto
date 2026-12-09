@@ -41,7 +41,7 @@ class ApiMyMissionCoordinationTest < ActionDispatch::IntegrationTest
 
   def call(verbe, chemin, user, params = {})
     sign_in_as user
-    send(verbe, "/api/v1/my/missions#{chemin}", params: params, headers: ORIGINE, as: :json)
+    send(verbe, "/api/v1/my/missions#{chemin}", params: params, headers: ORIGINE.dup, as: :json)
   end
 
   def bearer(user)
@@ -92,7 +92,7 @@ class ApiMyMissionCoordinationTest < ActionDispatch::IntegrationTest
     assert mission.first_step?
     assert_equal [ "Trois visites par mois" ], mission.outcomes.map(&:title)
     assert_equal [ "Visites" ], mission.indicators.map(&:name)
-    assert_equal @member, Mission.default_referent_for(@hub)
+    assert_equal @member, Mission.default_referent_for(@hub.reload)
     assert_equal "La mission est publiée.", json["notice"]
   end
 
@@ -113,10 +113,10 @@ class ApiMyMissionCoordinationTest < ActionDispatch::IntegrationTest
     assert_equal 1, Mission.where(hub: @hub).count
 
     impersonate!(@admin_user, @user)
-    post "/api/v1/my/missions", params: { mission: { title: "Pas en son nom" } }, headers: ORIGINE, as: :json
+    post "/api/v1/my/missions", params: { mission: { title: "Pas en son nom" } }, headers: ORIGINE.dup, as: :json
     assert_response :forbidden
     assert_equal "impersonation_refused", code
-    patch "/api/v1/my/missions/#{@mission.id}", params: { mission: { title: "Pas en son nom" } }, headers: ORIGINE, as: :json
+    patch "/api/v1/my/missions/#{@mission.id}", params: { mission: { title: "Pas en son nom" } }, headers: ORIGINE.dup, as: :json
     assert_response :forbidden
     assert_equal "Tenir la grainothèque", @mission.reload.title
   end
@@ -147,7 +147,7 @@ class ApiMyMissionCoordinationTest < ActionDispatch::IntegrationTest
 
   test "un admin accepte une idée : elle devient une mission à pourvoir, sa personne est prévenue" do
     idee = idee!
-    assert_enqueued_emails 1 do
+    assert_enqueued_email_with MissionMailer, :proposal_accepted, args: ->(args) { args.first == idee } do
       call(:post, "/#{idee.id}/accept", @admin_user, note: "Super idée")
     end
     assert_response :success
@@ -166,7 +166,7 @@ class ApiMyMissionCoordinationTest < ActionDispatch::IntegrationTest
     assert_equal "screen_only", code
     assert idee.reload.proposed?
 
-    assert_enqueued_emails 1 do
+    assert_enqueued_email_with MissionMailer, :proposal_declined, args: ->(args) { args.first == idee } do
       call(:post, "/#{idee.id}/decline", @admin_user, note: "Pas cette année")
     end
     assert_response :success
@@ -186,7 +186,7 @@ class ApiMyMissionCoordinationTest < ActionDispatch::IntegrationTest
     project = @mission.reload.project
     assert_equal [ "Tenir la grainothèque", @hub ], [ project.name, project.hub ]
 
-    assert_enqueued_emails 1 do
+    assert_enqueued_email_with MissionMailer, :assigned, args: ->(args) { args.first.member == @member } do
       call(:post, "/#{@mission.id}/assignments", @admin_user, member_id: @member.id)
     end
     assert_response :created
@@ -239,9 +239,9 @@ class ApiMyMissionCoordinationTest < ActionDispatch::IntegrationTest
 
     @mission.assignments.create!(member: @member, assigned_by: @admin)
     impersonate!(@admin_user, @user)
-    get "/api/v1/my/missions/#{@mission.id}/engagement", headers: ORIGINE
+    get "/api/v1/my/missions/#{@mission.id}/engagement", headers: ORIGINE.dup
     assert_response :success
-    post "/api/v1/my/missions/#{@mission.id}/engagement", params: { engagement: true }, headers: ORIGINE, as: :json
+    post "/api/v1/my/missions/#{@mission.id}/engagement", params: { engagement: true }, headers: ORIGINE.dup, as: :json
     assert_response :forbidden
     assert_equal "impersonation_refused", code
     assert @mission.assignments.sole.pending?
@@ -295,7 +295,9 @@ class ApiMyMissionCoordinationTest < ActionDispatch::IntegrationTest
 
     autre = User.create!(full_name: "Noa Voisine", email_address: "noa@exemple.org", password: "password123noa")
     @hub.memberships.create!(user: autre, role: "member")
-    MemberEnrollment.create!(member: autre.member, hub: @hub, structure: structures(:semisto_asbl), status: "active", joined_on: 1.year.ago.to_date)
+    unless autre.member.asbl_member?
+      MemberEnrollment.create!(member: autre.member, hub: @hub, structure: structures(:semisto_asbl), status: "active", joined_on: 1.year.ago.to_date)
+    end
     call(:post, "/#{@mission.id}/flags/#{flag.id}/clear", autre)
     assert_response :not_found
   end
@@ -324,7 +326,7 @@ class ApiMyMissionCoordinationTest < ActionDispatch::IntegrationTest
   test "l'enveloppe et les heures sont refusées en prise d'identité" do
     @mission.update!(referent: @member)
     impersonate!(@admin_user, @user)
-    patch "/api/v1/my/missions/#{@mission.id}/envelope", params: { hours_envelope: "9" }, headers: ORIGINE, as: :json
+    patch "/api/v1/my/missions/#{@mission.id}/envelope", params: { hours_envelope: "9" }, headers: ORIGINE.dup, as: :json
     assert_response :forbidden
     assert_equal "impersonation_refused", code
     assert_equal 4, @mission.reload.hours_envelope
