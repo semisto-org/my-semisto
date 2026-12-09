@@ -1,0 +1,268 @@
+import { useEffect, useRef, useState } from "react";
+import { Link, useParams } from "react-router";
+import { ApiError } from "../../api/client";
+import {
+  useArchivesDuProjet,
+  useCorbeilleDuProjet,
+  useRestaurer,
+  type ElementArchive,
+  type ElementJete,
+} from "../../api/projectTrash";
+import { useAnnouncer } from "../../lib/announce";
+import { bouton, carte, focus, useAlerte } from "./ecriture";
+
+// « Corbeille » et « Éléments archivés » d'un projet, d'après projects#trash et
+// projects#archived de la v1 :
+//   · la corbeille liste ce qui a été jeté, du plus récent au plus ancien, et
+//     annonce la purge automatique ; « Restaurer » remet l'élément dans son projet ;
+//   · les archivés listent ce qui est rangé ; un élément parti avec son parent
+//     (une carte avec sa colonne) est décalé, nomme son parent et ne porte pas de
+//     bouton : « Restaurer » le parent le ramène avec lui.
+// Pas de suppression définitive : la v1 n'en a pas à ce niveau (purge après le
+// délai annoncé), donc l'écran n'en invente pas.
+
+const dateJour = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "long", year: "numeric" }).format(new Date(iso));
+
+export function CorbeilleDuProjetPage() {
+  const projetId = Number(useParams().id);
+  const requete = useCorbeilleDuProjet(projetId);
+  const d = requete.data;
+  return (
+    <Cadre
+      projetId={projetId}
+      nom={d?.projet.name}
+      titre="Corbeille"
+      erreur={requete.error}
+      enCours={requete.isPending}
+      recharger={() => requete.refetch()}
+    >
+      {d && (
+        <Liste
+          projet={d.projet}
+          elements={d.elements}
+          intro={`Ce qui est jeté reste ici ${d.retention_jours} jours, puis il est supprimé pour de bon. D'ici là, tout se restaure.`}
+          vide="La corbeille est vide."
+          videAide="Ce que tu mets à la corbeille depuis ce projet apparaît ici."
+          tronque={d.tronque}
+          ligne={(e) => {
+            const j = e as ElementJete;
+            return { sous: j.kind, date: j.trashed_at ? { prefixe: "jeté le", iso: j.trashed_at } : null, decale: false };
+          }}
+          testId="trash"
+        />
+      )}
+    </Cadre>
+  );
+}
+
+export function ElementsArchivesDuProjetPage() {
+  const projetId = Number(useParams().id);
+  const requete = useArchivesDuProjet(projetId);
+  const d = requete.data;
+  return (
+    <Cadre
+      projetId={projetId}
+      nom={d?.projet.name}
+      titre="Éléments archivés"
+      erreur={requete.error}
+      enCours={requete.isPending}
+      recharger={() => requete.refetch()}
+    >
+      {d && (
+        <Liste
+          projet={d.projet}
+          elements={d.elements}
+          intro="Ce qui est rangé hors de la vue quotidienne du projet. Rien n'est perdu : tout se restaure."
+          vide="Aucun élément archivé."
+          videAide="Ce que tu archives depuis ce projet apparaît ici."
+          tronque={d.tronque}
+          ligne={(e) => {
+            const a = e as ElementArchive;
+            return {
+              sous: a.avec_parent ? `${a.kind}, archivé avec « ${a.avec_parent} »` : a.kind,
+              date: a.archived_at ? { prefixe: "archivé le", iso: a.archived_at } : null,
+              decale: !!a.avec_parent,
+            };
+          }}
+          testId="archived"
+        />
+      )}
+    </Cadre>
+  );
+}
+
+function Cadre({
+  projetId,
+  nom,
+  titre,
+  erreur,
+  enCours,
+  recharger,
+  children,
+}: {
+  projetId: number;
+  nom?: string;
+  titre: string;
+  erreur: unknown;
+  enCours: boolean;
+  recharger: () => unknown;
+  children: React.ReactNode;
+}) {
+  const h1 = useRef<HTMLHeadingElement>(null);
+  useEffect(() => h1.current?.focus(), []);
+  const valide = Number.isInteger(projetId) && projetId > 0;
+  const err = erreur instanceof ApiError ? erreur : null;
+  const ferme = !valide || (err && [403, 404].includes(err.status));
+  return (
+    <div className="flex max-w-[860px] flex-col gap-5 pb-10">
+      <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
+        <Link
+          to={valide ? `/projets/${projetId}` : "/projets"}
+          className={`inline-flex min-h-11 min-w-0 items-center gap-1 font-bold text-brand-700 no-underline [overflow-wrap:anywhere] hover:underline ${focus}`}
+        >
+          <span aria-hidden="true">←</span>
+          {nom ?? (valide ? "Le projet" : "Projets")}
+        </Link>
+      </nav>
+      <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-brand-600 focus:outline-none">
+        {titre}
+      </h1>
+      {ferme ? (
+        <p className="m-0 text-loam-700">
+          Ce projet est introuvable, ou tu n'y as pas accès.{" "}
+          <Link to="/projets" className={`font-bold text-brand-700 underline ${focus}`}>
+            Voir les projets
+          </Link>
+        </p>
+      ) : erreur ? (
+        <div role="alert" className="flex flex-wrap items-center gap-3">
+          <p className="m-0">Impossible de charger cet écran.</p>
+          <button type="button" onClick={() => void Promise.resolve(recharger()).finally(() => h1.current?.focus())} className={`${bouton} bg-brand-600 text-white`}>
+            Réessayer
+          </button>
+        </div>
+      ) : enCours ? (
+        <p role="status" className="text-loam-500">
+          Chargement…
+        </p>
+      ) : (
+        children
+      )}
+    </div>
+  );
+}
+
+type Ligne = { sous: string; date: { prefixe: string; iso: string } | null; decale: boolean };
+
+function Liste({
+  projet,
+  elements,
+  intro,
+  vide,
+  videAide,
+  tronque,
+  ligne,
+  testId,
+}: {
+  projet: { id: number; hub_id: number };
+  elements: (ElementJete | ElementArchive)[];
+  intro: string;
+  vide: string;
+  videAide: string;
+  tronque: boolean;
+  ligne: (e: ElementJete | ElementArchive) => Ligne;
+  testId: string;
+}) {
+  const restaurer = useRestaurer(projet.id, projet.hub_id);
+  const [annonce, annoncer] = useAnnouncer();
+  const [alerte, setAlerte, nAlerte] = useAlerte();
+  const titreListe = useRef<HTMLHeadingElement>(null);
+  const [apres, setApres] = useState<number | null>(null);
+  // Le focus ne reste jamais sur le bouton disparu : il passe au titre de la liste.
+  useEffect(() => {
+    if (apres !== null) {
+      titreListe.current?.focus();
+      setApres(null);
+    }
+  }, [apres, elements]);
+
+  const restaurerUn = (e: ElementJete | ElementArchive) => {
+    if (restaurer.isPending) return;
+    setAlerte(null);
+    restaurer.mutate(e.id, {
+      onSuccess: () => {
+        annoncer(`« ${e.title} » restauré.`);
+        setApres(e.id);
+      },
+      onError: (err) =>
+        setAlerte(
+          err instanceof ApiError && err.code === "read_only_project"
+            ? "Tu lis ce projet sans pouvoir y écrire."
+            : `« ${e.title} » n'a pas pu être restauré. Réessaie.`,
+        ),
+    });
+  };
+
+  return (
+    <>
+      <p className="m-0 max-w-2xl text-loam-700">{intro}</p>
+      <p role="status" className="sr-only">
+        {annonce}
+      </p>
+      {alerte && (
+        <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-red-700">
+          {alerte}
+        </p>
+      )}
+      <h2 ref={titreListe} tabIndex={-1} className="m-0 text-lg font-bold text-loam-900 focus:outline-none">
+        Éléments <span className="font-normal text-loam-600">({elements.length})</span>
+      </h2>
+      {elements.length === 0 ? (
+        <div className={carte}>
+          <p className="m-0 text-loam-700">{vide}</p>
+          <p className="m-0 mt-1 text-sm text-loam-600">{videAide}</p>
+        </div>
+      ) : (
+        <ul className="m-0 flex list-none flex-col divide-y divide-loam-100 overflow-hidden rounded-xl border border-loam-200 bg-white p-0" data-testid={`${testId}-list`}>
+          {elements.map((e) => {
+            const l = ligne(e);
+            return (
+              <li
+                key={e.id}
+                data-testid={l.decale ? `${testId}-child` : `${testId}-item`}
+                className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3 pr-4 ${l.decale ? "pl-10" : "pl-4"}`}
+              >
+                <div className="flex min-w-0 flex-col">
+                  <span className="font-bold text-loam-900 [overflow-wrap:anywhere]">{e.title}</span>
+                  <span className="text-sm text-loam-600 [overflow-wrap:anywhere]">
+                    {l.sous}
+                    {l.date && (
+                      <>
+                        {" "}
+                        · {l.date.prefixe} <time dateTime={l.date.iso}>{dateJour(l.date.iso)}</time>
+                      </>
+                    )}
+                  </span>
+                </div>
+                {l.decale ? (
+                  <span className="text-sm text-loam-600">Revient avec son parent</span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => restaurerUn(e)}
+                    aria-disabled={restaurer.isPending || undefined}
+                    aria-label={`Restaurer ${e.title}`}
+                    className={`${bouton} bg-white text-brand-800 ring-1 ring-inset ring-brand-300 aria-disabled:opacity-60`}
+                  >
+                    Restaurer
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {tronque && <p className="m-0 text-sm text-loam-600">Les 500 éléments les plus récents. Les plus anciens ne sont pas listés ici.</p>}
+    </>
+  );
+}

@@ -85,16 +85,23 @@ module Api
           message = vue.message
           next render_error("not_editable", :forbidden) unless message.recordable.editable_by?(Current.user)
           next render_error("title_required", :unprocessable_content) if params.key?(:title) && params[:title].blank?
-          # Réécrire un corps qui porte des pièces jointes les perdrait : refusé,
-          # comme l'écran qui ne le met pas dans l'éditeur.
+          # Un corps dont une pièce n'est pas un fichier (un contenu de l'éditeur
+          # v1) ne se réécrit que dans la v1 : refusé, comme l'écran.
           next render_error("body_not_editable", :unprocessable_content) if params.key?(:body) && !vue.body_editable?
 
           attrs = params.permit(:title, :body, :category_id).to_h
+          if attrs.key?("body")
+            # Les fichiers joints : gardés, neufs (envoi direct) ou retirés.
+            attrs["body"] = CorpsRicheAvecPieces.resoudre(attrs["body"], user: Current.user, hub: hub,
+                                                          existants: CorpsRicheAvecPieces.sgids_de(message.recordable.body))
+          end
           attrs[:message_category_id] = attrs.delete(:category_id) if attrs.key?(:category_id)
           message.recordable.revise!(actor: Current.user, attrs: attrs)
           render json: { project_message: MessageDuProjet.new(Current.user, projet, hub, message.id).as_json }
         rescue Message::CategoryReserved
           render_error("category_reserved", :forbidden)
+        rescue ApiDirectUpload::Refused => e
+          render_error(e.code, :unprocessable_content, field: "body")
         end
       end
 

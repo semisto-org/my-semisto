@@ -19,6 +19,16 @@ module FilDuRecording
     }
   end
 
+  # Un corps riche qui se reprend AVEC ses pièces jointes (messages et documents
+  # de projet) : l'éditeur de l'app garde les fichiers existants, en insère et en
+  # retire. Il suffit que chaque pièce soit un fichier du stockage ; une pièce
+  # d'une autre nature (un contenu de l'éditeur v1) reste réservée à la v1.
+  # Méthode de module : les écrans v1 (redirection vers l'éditeur) la partagent.
+  def self.source_editable_avec_pieces?(rich_text)
+    contenu = rich_text&.body
+    contenu.nil? || contenu.attachments.all? { _1.attachable.is_a?(ActiveStorage::Blob) }
+  end
+
   private
 
   def commentaires_de(recording)
@@ -58,4 +68,32 @@ module FilDuRecording
 
   # Le HTML source, assaini, que l'éditeur reprend (l'éditeur assainit encore).
   def source_html(rich_text) = ActionController::Base.helpers.sanitize(rich_text&.body&.to_html.to_s)
+
+  def source_editable_avec_pieces?(rich_text) = FilDuRecording.source_editable_avec_pieces?(rich_text)
+
+  # Le HTML source assaini, pièces jointes comprises (`<action-text-attachment>`),
+  # chacune décrite pour l'éditeur (nom, taille, type, et l'adresse d'une image) :
+  # ActionText ne stocke que le sgid, le reste vient du fichier.
+  def source_html_avec_pieces(rich_text)
+    sanitizer = Rails::HTML5::SafeListSanitizer
+    html = ActionController::Base.helpers.sanitize(
+      rich_text&.body&.to_html.to_s,
+      tags: sanitizer.allowed_tags.to_a + [ ActionText::Attachment.tag_name ],
+      attributes: sanitizer.allowed_attributes.to_a + [ "sgid", "caption", "presentation" ]
+    )
+    return html unless html.include?(ActionText::Attachment.tag_name)
+
+    fragment = Nokogiri::HTML5.fragment(html)
+    fragment.css(ActionText::Attachment.tag_name).each do |noeud|
+      blob = GlobalID::Locator.locate_signed(noeud["sgid"].to_s, for: ActionText::Attachable::LOCATOR_NAME)
+      next noeud.remove unless blob.is_a?(ActiveStorage::Blob)
+
+      noeud.attribute_nodes.each { noeud.remove_attribute(_1.name) unless %w[sgid caption presentation].include?(_1.name) }
+      noeud["filename"] = blob.filename.to_s
+      noeud["filesize"] = blob.byte_size.to_s
+      noeud["content-type"] = blob.content_type.to_s
+      noeud["url"] = Rails.application.routes.url_helpers.rails_blob_path(blob, only_path: true) if blob.image?
+    end
+    fragment.to_html
+  end
 end

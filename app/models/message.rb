@@ -1,5 +1,6 @@
 class Message < ApplicationRecord
   include Recordable
+  include PiecesRichesSures # corps riche : pièces triées à l'écriture, v1 comprise
   include BodyMentions # #786 — citer quelqu'un dans le corps le prévient, abonné ou non
   include HasVoiceNote # voice note (#32)
   has_rich_text :body

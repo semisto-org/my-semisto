@@ -2862,6 +2862,8 @@ end
       get "my/projects", to: "my_projects#index"
       # v2 : « Nouveau projet », ce que le formulaire propose dans le hub courant.
       get "my/projects/new", to: "my_projects#new"
+      # v2 : « Projets archivés » du hub (désarchiver : PATCH /projects/{id}).
+      get "my/project_archives", to: "my_project_archives#index"
       # v2 : l'onglet « Tâches » d'un projet (son todoset), le projet pris dans mes hubs.
       get "my/projects/:project_id/todoset", to: "my_project_todosets#show"
       # v2 : le Hill Chart d'un projet (colline, mise à jour, suivi des listes).
@@ -2921,6 +2923,9 @@ end
       get "my/projects/:project_id/home", to: "my_project_homes#show"
       # v2 : « Les personnes du projet », résolues dans le hub du projet.
       get "my/projects/:project_id/people", to: "my_project_people#show"
+      # v2 : la corbeille et les éléments archivés d'un projet (restaurer : POST /recordings/{id}/restore).
+      get "my/projects/:project_id/trash", to: "my_project_trash#trash"
+      get "my/projects/:project_id/archived", to: "my_project_trash#archived"
       # v2 : « Réglages du projet », pour ses admins et ceux du hub.
       get "my/projects/:project_id/settings", to: "my_project_settings#show"
       # v2 : l'onglet « Activité » d'un projet, le fil v1 par tranches (curseur).
@@ -3246,6 +3251,12 @@ end
       post "my/academy/sessions/:id/feedbacks", to: "my_academy_session_feedbacks#create"
       get "my/meetings/:id", to: "my_meetings#show", constraints: { id: /\d+/ }
       get "my/meetings/:id/meet_presence", to: "my_meetings#meet_presence", constraints: { id: /\d+/ }
+      # v2 : le menu de la fiche d'événement (v1 `schedule_entries/_menu` et `shared/_recording_management`) :
+      # les projets où l'événement peut aller, le déplacement, clore et rouvrir les commentaires.
+      get   "my/meetings/:id/move_targets",    to: "my_meetings#move_targets",    constraints: { id: /\d+/ }
+      patch "my/meetings/:id/move",            to: "my_meetings#move",            constraints: { id: /\d+/ }
+      post  "my/meetings/:id/close_comments",  to: "my_meetings#close_comments",  constraints: { id: /\d+/ }
+      post  "my/meetings/:id/reopen_comments", to: "my_meetings#reopen_comments", constraints: { id: /\d+/ }
       # v2 : ce que lit le composer d'événement (`/app/events/new`, `/app/events/:id/edit`).
       get "my/events/new", to: "my_events#new"
       get "my/events/:id/edit", to: "my_events#edit", constraints: { id: /\d+/ }
