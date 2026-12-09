@@ -104,7 +104,7 @@ describe("Hill Chart d'un projet", () => {
     fireEvent.click(screen.getByRole("button", { name: "Mise à jour plus ancienne" }));
     expect(screen.getByTestId("hill-author")).toHaveTextContent("Tom Exemple");
     expect(screen.getAllByTestId("hill-history-entry")).toHaveLength(2);
-    expect(screen.getByRole("link", { name: /Discuter \(2 commentaires\)/ })).toHaveAttribute("href", "/ouvrir/recording/900");
+    expect(screen.getByRole("link", { name: /Discuter \(2 commentaires\)/ })).toHaveAttribute("href", "/projets/7/taches/hill-chart/instantanes/900");
   });
 
   it("prévient quand la dernière mise à jour est ancienne", async () => {

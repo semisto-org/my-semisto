@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 import { projectTodosetKey } from "./projectTodoset";
+import type { FilDuRecording } from "./recordingThread";
 
 // Le Hill Chart d'un projet : GET /api/v1/my/projects/:id/hill_chart
 // (app/models/colline_du_projet.rb). Les écritures passent par les portes du
@@ -28,6 +29,28 @@ export type CollineDuProjet = {
   abonnes: Personne[];
   personnes: Personne[];
 };
+
+// La page de discussion d'un instantané : GET /api/v1/my/projects/:id/hill_chart/snapshots/:snapshotId
+// (app/models/instantane_de_colline.rb). Les commentaires passent par la spine.
+export type InstantaneDeColline = FilDuRecording & {
+  projet: { id: number; name: string; hub_id: number; archived: boolean; writable: boolean };
+  todoset: { id: number; title: string };
+  instantane: Instantane;
+};
+
+export const instantaneKey = (projetId: number, instantaneId: number) => ["project-hill-chart-snapshot", projetId, instantaneId] as const;
+export const lienDeLInstantane = (projetId: number | string, instantaneId: number) => `/projets/${projetId}/taches/hill-chart/instantanes/${instantaneId}`;
+
+export function useInstantaneDeColline(projetId: number, instantaneId: number) {
+  return useQuery<InstantaneDeColline>({
+    queryKey: instantaneKey(projetId, instantaneId),
+    queryFn: ({ signal }) =>
+      api<{ project_hill_chart_snapshot: InstantaneDeColline }>(`/my/projects/${projetId}/hill_chart/snapshots/${instantaneId}`, { signal }).then(
+        (r) => r.project_hill_chart_snapshot,
+      ),
+    enabled: Number.isInteger(projetId) && projetId > 0 && Number.isInteger(instantaneId) && instantaneId > 0,
+  });
+}
 
 export const collineKey = (id: string | number) => ["project-hill-chart", String(id)] as const;
 

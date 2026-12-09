@@ -1,4 +1,4 @@
-# 4101 em dashes left, file by file (no_em_dash_lint_test.rb).
+# 4097 em dashes left, file by file (no_em_dash_lint_test.rb).
 app/views/academio/_header.html.erb: 1
 app/views/academio/_nav.html.erb: 12
 app/views/academio/activities/_frise.html.erb: 1
@@ -50,7 +50,6 @@ app/views/activity/_days.html.erb: 32
 app/views/activity/_digest.html.erb: 7
 app/views/activity/_pointage.html.erb: 8
 app/views/activity/feed.html.erb: 16
-app/views/activity/index.html.erb: 1
 app/views/activity/page.html.erb: 1
 app/views/administratio/_apercu_justificatif.html.erb: 1
 app/views/administratio/_bandeau_duplication.html.erb: 1
@@ -188,8 +187,6 @@ app/views/administratio/volunteers/_rangee.html.erb: 1
 app/views/administratio/volunteers/index.html.erb: 2
 app/views/administratio/volunteers/show.html.erb: 1
 app/views/adminland/dashboard/index.html.erb: 5
-app/views/adminland/nova_usage/_table.html.erb: 1
-app/views/adminland/nova_usage/index.html.erb: 3
 app/views/adminland/people_merges/new.html.erb: 1
 app/views/boosts/index.html.erb: 8
 app/views/builder/_nav.html.erb: 3

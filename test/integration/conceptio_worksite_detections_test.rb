@@ -411,12 +411,13 @@ class ConceptioWorksiteDetectionsTest < ActionDispatch::IntegrationTest
 
   # ══ 4. Le coût se voit dans Adminland (ISC-1399) ═════════════════════════
 
-  test "Adminland › Nova isole la ligne « détection d'espèces sur photo »" do
+  test "Réglages du hub › Nova isole la ligne « détection d'espèces sur photo »" do
     detecter("photo-1")
 
-    get adminland_nova_usage_path
+    get "/api/v1/my/hub/settings/nova_usage"
     assert_response :success
-    assert_select "#nova-usage-by-task td", text: "Détection d'espèces sur photo"
+    taches = JSON.parse(response.body).dig("hub_nova_usage", "by_task").map { |t| t["label"] }
+    assert_includes taches, "Détection d'espèces sur photo"
   end
 
   # ══ 5. Rien ne part vers Immich (ISC-1400) ═══════════════════════════════

@@ -31,9 +31,18 @@ module Projects
     PAGE_LIMIT = ::ActivityController::PAGE_LIMIT
 
     # 2026-10-28 (Michael) — L'ESSENTIEL du projet sur une période, contenu par
-    # défaut de l'onglet « Activité » (même rendu que la page du hub,
-    # `activity/_digest`, borné au projet).
+    # défaut de l'onglet « Activité ».
+    #
+    # v2 : l'essentiel est refait en React (`/app/projets/:id/activite`, API
+    # `GET /api/v1/my/projects/:id/essentiel`). Visité en page, cet écran y
+    # redirige. Chargé dans le cadre paresseux de la page v1 du projet (en-tête
+    # `Turbo-Frame`), il se rend toujours : une redirection y ferait un cadre vide.
     def show
+      if request.headers["Turbo-Frame"].blank?
+        suite = params.permit(:period).to_h.compact_blank
+        return redirect_to [ "/app/projets/#{@project.id}/activite", suite.to_query.presence ].compact.join("?")
+      end
+
       @digest = Reports::ActivityDigest.new(user: Current.user, hub: current_hub,
                                             period: params[:period], project: @project.id)
       render layout: false

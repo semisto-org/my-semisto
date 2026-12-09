@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { Link } from "react-router";
 import { ApiError } from "../../api/client";
 import {
   useAfficherOutil,
@@ -10,13 +11,13 @@ import {
   type ReglagesDuProjet as Donnees,
 } from "../../api/projectSettings";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
-import { aide, bouton, boutonSecondaire, carte, champ, etiquette, focus, useAlerte } from "./ecriture";
+import { bouton, boutonSecondaire, carte, champ, etiquette, focus, useAlerte } from "./ecriture";
 
 // Les onglets du projet, d'après la v1 (`projects/edit`) : afficher ou masquer,
 // renommer, réordonner (boutons Monter et Descendre, sans glisser-déposer),
 // ajouter un outil (messages, tâches, documents, rétrospective, lien externe) et retirer un
-// lien externe. Les réglages propres à un outil (description, options) restent
-// dans l'ancienne version.
+// lien externe. Les réglages propres à un outil (adresse, description, options,
+// retrait d'un outil vide) ont leur écran : « Réglages de l'outil ».
 
 const titreCarte = "m-0 text-lg font-black text-brand-800";
 const erreurDeChamp = "m-0 text-sm font-bold text-red-700";
@@ -186,6 +187,11 @@ export function Onglets({ r, annoncer }: Section) {
                   </span>
                 </div>
                 {o.url && <p className="m-0 break-all text-xs text-loam-600">{o.url}</p>}
+                <div>
+                  <Link to={`/projets/${r.projet.id}/reglages/outils/${o.id}`} className={`inline-flex min-h-11 items-center px-2 text-sm font-bold text-brand-700 underline ${focus}`}>
+                    {`Réglages de ${o.name}`}
+                  </Link>
+                </div>
                 {o.removable &&
                   (aRetirer === o.id ? (
                     <ConfirmationEnLigne
@@ -223,12 +229,6 @@ export function Onglets({ r, annoncer }: Section) {
         </form>
       )}
       {r.ajoutables.length > 0 && <AjouterUnOutil r={r} annoncer={annoncer} rendreAuTitre={() => titre.current?.focus()} />}
-      <p className={aide}>Les réglages propres à chaque outil, l'image du projet et l'ajout des autres outils se font encore dans l'ancienne version.</p>
-      <p className="m-0">
-        <a href={`/projects/${r.projet.id}/edit`} className={`inline-flex min-h-11 items-center px-2 text-sm text-loam-600 underline ${focus}`}>
-          Ouvrir ces réglages dans l'ancienne version
-        </a>
-      </p>
       {alerte && (
         <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-red-700">
           {alerte}
@@ -264,7 +264,7 @@ function AjouterUnOutil({ r, annoncer, rendreAuTitre }: Section & { rendreAuTitr
     if (ajouter.isPending) return;
     setAlerte(null);
     if (choisi.url_required && !url.trim()) {
-      setErreurUrl("Colle l'adresse du lien.");
+      setErreurUrl(choisi.kind === "designer_map" ? "Colle l'adresse de la carte du Designer." : "Colle l'adresse du lien.");
       setNErreurs((n) => n + 1);
       return;
     }
@@ -280,7 +280,15 @@ function AjouterUnOutil({ r, annoncer, rendreAuTitre }: Section & { rendreAuTitr
           // avec son bouton, le focus revient au titre « Onglets ».
           if (choisi.kind !== "external_link" && r.ajoutables.length === 1) rendreAuTitre();
         },
-        onError: (err) => setAlerte(refus(err, `${choisi.label} n'a pas pu être ajouté.`)),
+        onError: (err) => {
+          // Une adresse refusée (pas une carte du Designer) se dit sur son champ.
+          if (choisi.url_required && err instanceof ApiError && err.status === 422 && err.code === "invalid") {
+            setErreurUrl(refus(err, "Cette adresse n'est pas valide."));
+            setNErreurs((n) => n + 1);
+            return;
+          }
+          setAlerte(refus(err, `${choisi.label} n'a pas pu être ajouté.`));
+        },
       },
     );
   };
@@ -311,7 +319,7 @@ function AjouterUnOutil({ r, annoncer, rendreAuTitre }: Section & { rendreAuTitr
       {choisi.url_required && (
         <div className="flex flex-col gap-1">
           <label htmlFor={`${ids}-url`} className={etiquette}>
-            Adresse du lien
+            {choisi.kind === "designer_map" ? "URL de la carte sur le Semisto Designer" : "Adresse du lien"}
           </label>
           <input
             ref={champUrl}
