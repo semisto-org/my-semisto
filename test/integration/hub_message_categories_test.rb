@@ -89,25 +89,6 @@ class HubMessageCategoriesTest < ActionDispatch::IntegrationTest
       "les catégories d'un hub ne débordent pas sur un autre"
   end
 
-  test "l'écran affiche les catégories courantes et sa note" do
-    get hub_settings_message_categories_path
-    assert_response :success
-
-    assert_select "[data-testid=message-category-row]", MessageCategory::DEFAULTS.size
-    assert_match I18n.t("ui.message_categories_note"), response.body
-  end
-
-  # Le retour aux catégories d'origine n'a de sens — et ne s'affiche — que si
-  # quelque chose a été personnalisé.
-  test "le retour aux catégories d'origine ne s'offre que s'il y a de quoi revenir" do
-    get hub_settings_message_categories_path
-    assert_select "[data-testid=message-categories-reset]", 0
-
-    @hub.replace_message_categories!([ { name: "Semis", emoji: "🌱" } ])
-    get hub_settings_message_categories_path
-    assert_select "[data-testid=message-categories-reset]", 1
-  end
-
   test "un membre ordinaire n'accède pas à l'écran" do
     Membership.find_by(user: @user, hub: @hub).update_column(:role, "member")
 

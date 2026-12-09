@@ -15,13 +15,6 @@ class HubSettingsFiscalityTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  test "un admin voit la page Fiscalité avec les taux courants" do
-    sign_in_admin
-    get hub_settings_fiscality_path
-    assert_response :success
-    assert_select "[data-testid=fiscality-vat-rates][value=?]", "0, 6, 12, 21"
-  end
-
   test "un membre non-admin est refusé" do
     sign_in_as @member
     post switch_hub_path(@hub)

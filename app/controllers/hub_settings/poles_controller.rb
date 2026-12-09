@@ -1,6 +1,7 @@
 module HubSettings
   class PolesController < BaseController
     def index
+      return redirige_vers_react
       current_hub.ensure_default_poles!
       @poles = current_hub.poles.order(:position)
       @rules_by_pole = current_hub.contribution_rules.includes(:closings).order(effective_from: :desc).group_by(&:pole_id)

@@ -9,7 +9,8 @@ import { bouton, carte, focus, Lien } from "../academy/CadreAcademy";
 // La coquille des Réglages du hub (maquette HubReglages) : le fil d'Ariane
 // « hub › Réglages du hub », le titre, la navigation de réglages à gauche
 // (groupes Le hub, Personnes, Semos et Marketplace, Connexions) et le contenu
-// à droite. Les écrans déjà refaits s'ouvrent dans l'app, les autres en v1.
+// à droite. Tous les écrans de la navigation s'ouvrent dans l'app ; leurs pages v1 y redirigent
+// (table `RedirectionReact`), sauf celles dont l'écran React n'offre pas encore tout (voir la PR).
 // Elle dit aussi l'accès réservé (admins du hub), le chargement et l'échec.
 
 export { bouton, carte, focus };

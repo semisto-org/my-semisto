@@ -16,6 +16,7 @@ module HubSettings
     before_action :set_candidates, only: %i[new create edit update]
 
     def index
+      return redirige_vers_react
       all = current_hub.carnets.recent_first.includes(:authors, :proposed_by, :rich_text_description).with_attached_pdf.to_a
       @proposals = all.select(&:pending_proposal?)
       @declined = all.select(&:declined?)
