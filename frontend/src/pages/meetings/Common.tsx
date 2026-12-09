@@ -135,6 +135,14 @@ export function refusal(error: unknown): string {
       return "Cette action n'a pas encore de tâche : la page vient d'être relue.";
     case "name_missing":
       return "Donne un nom à la nouvelle liste.";
+    case "target_project_not_found":
+      return "Ce projet ne peut pas accueillir l'événement : choisis-en un autre dans la liste.";
+    case "not_movable":
+      return "Cet élément ne se déplace pas vers un autre projet.";
+    case "spotlight_cap":
+      return "Dix éléments sont déjà mis en avant sur la page du projet : retires-en un d'abord.";
+    case "spotlight_members_only":
+      return "Seuls les membres du projet mettent un élément en avant.";
     case "meeting_running":
       return "La réunion est en cours : termine-la avant de quitter le mode réunion.";
     case "not_organizer":

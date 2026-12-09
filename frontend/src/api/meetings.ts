@@ -143,6 +143,17 @@ export type MeetingEvent = {
   // « Supprimer » (les droits de Modifier) ; `in_series` : la portée se choisit.
   can_delete?: boolean;
   in_series?: boolean;
+  // Le reste du ··· de la fiche : déplacer (une destination existe), archiver et
+  // désarchiver, mettre en avant sur la page du projet, clore les commentaires,
+  // et qui a été prévenu. Il n'y a pas de « Copier » : la v1 n'en offre pas pour un événement.
+  can_move?: boolean;
+  archived?: boolean;
+  can_archive?: boolean;
+  spotlighted?: boolean;
+  can_spotlight?: boolean;
+  can_unspotlight?: boolean;
+  can_close_comments?: boolean;
+  notified?: string[];
 };
 
 // La modale « Pointer les heures » : ses défauts, comme la v1 les prégarnit.
@@ -349,6 +360,32 @@ export const useGroupTimesheet = (id: number) =>
   useGesture(id, ({ correction, ...body }: GroupTimesheetSend & { correction: boolean }) =>
     api<{ recordings?: unknown[]; updated?: number; created?: number; trashed?: number }>(`/recordings/${id}/timesheets`, { method: correction ? "PATCH" : "POST", body }),
   );
+// Les projets où l'événement peut aller (la liste entière, filtrée à l'écran).
+export function useMoveTargets(id: number, enabled: boolean) {
+  return useQuery({
+    queryKey: ["meetings", "move-targets", id],
+    queryFn: ({ signal }) => api<{ projects: { id: number; name: string }[] }>(`/my/meetings/${id}/move_targets`, { signal }).then((r) => r.projects),
+    enabled,
+    retry: false,
+  });
+}
+function useRangement<V>(meetingId: number, call: (v: V) => Promise<unknown>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: call,
+    onSettled: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: ["meetings", "page", String(meetingId)] }),
+        client.invalidateQueries({ queryKey: ["agenda"] }),
+        client.invalidateQueries({ queryKey: ["meetings"], predicate: (q) => q.queryKey[1] !== "page" }),
+      ]),
+  });
+}
+export const useMoveMeeting = (id: number) => useRangement(id, (projectId: number) => api(`/my/meetings/${id}/move`, { method: "PATCH", body: { target_project_id: projectId } }));
+// Archiver et désarchiver (la restauration est exacte : les enfants reviennent avec lui).
+export const useArchiveMeeting = (id: number) => useRangement(id, (archive: boolean) => api(`/recordings/${id}/${archive ? "archive" : "restore"}`, { method: "POST" }));
+export const useSpotlightMeeting = (id: number) => useRangement(id, (on: boolean) => api(`/recordings/${id}/spotlight`, { method: on ? "POST" : "DELETE" }));
+export const useCloseComments = (id: number) => useRangement(id, (close: boolean) => api(`/my/meetings/${id}/${close ? "close_comments" : "reopen_comments"}`, { method: "POST" }));
 // Supprimer la réunion (à la corbeille), selon la portée sur une série.
 export const useDeleteMeeting = (id: number) => {
   const client = useQueryClient();

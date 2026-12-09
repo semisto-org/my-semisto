@@ -4,9 +4,11 @@ import { useDeleteMeeting, useMeetingMode, type MeetingPage } from "../../api/me
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { bouton } from "../academy/CadreAcademy";
 import { refusal, useRefocus, type Feedback } from "./Common";
+import { aDesGestesDeRangement, MeetingRangement } from "./MeetingRangement";
 
-// The two management gestures of the v1 event menu that were still on the v1
-// screen: « Quitter le mode réunion » (or take it back, « Passer en mode
+// The management gestures of the v1 event menu that were still on the v1
+// screen (the move, the archive, the spotlight and the comments are in
+// `MeetingRangement`): « Quitter le mode réunion » (or take it back, « Passer en mode
 // réunion »), for the organizers, never while the meeting runs, and
 // « Supprimer », with the rights of Modifier, which asks first and, on a
 // series, offers « Cet événement », « Celui-ci et les suivants » and
@@ -28,7 +30,8 @@ export function MeetingManage({ m, feedback }: { m: MeetingPage; feedback: Feedb
   const reunion = m.meeting_mode;
   const peutMode = Boolean(e.can_toggle_meeting_mode);
   const peutSupprimer = Boolean(e.can_delete);
-  if (!peutMode && !peutSupprimer) return null;
+  const rangement = aDesGestesDeRangement(e);
+  if (!peutMode && !peutSupprimer && !rangement) return null;
 
   const basculer = () => {
     if (mode.isPending) return;
@@ -110,6 +113,7 @@ export function MeetingManage({ m, feedback }: { m: MeetingPage; feedback: Feedb
             </li>
           ))}
       </ul>
+      <MeetingRangement m={m} feedback={feedback} />
       {ouvert === "mode" && reunion && (
         <ConfirmationEnLigne
           texte="Quitter le mode réunion ? L'ordre du jour, le transcript et le compte rendu seront masqués. Rien n'est supprimé : réactiver le mode réunion les retrouve."

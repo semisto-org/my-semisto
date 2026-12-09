@@ -146,8 +146,26 @@ class MeetingPageResource
         # « Supprimer » (v1 `_menu`) : les droits de Modifier. Sur une série ou
         # une occurrence, la portée se choisit (`in_series`).
         can_delete: ecrit,
-        in_series: entry.instance? || entry.series?
+        in_series: entry.instance? || entry.series?,
+        # Le reste du ··· de la fiche (v1 `shared/_recording_management`) : déplacer
+        # vers un autre projet (GET /my/meetings/:id/move_targets, offert quand il y
+        # a une destination ; il n'y a pas de « Copier » : la v1 n'en offre pas pour
+        # un événement, `Recording#copyable?`), archiver et désarchiver, mettre en
+        # avant sur la page du projet, clore et rouvrir les commentaires, et la
+        # ligne « qui a été prévenu ».
+        can_move: (ecrit && recording.movable? && destinations?(recording, viewer) ? true : false),
+        archived: recording.status == "archived",
+        can_archive: ecrit,
+        spotlighted: recording.spotlighted?,
+        can_spotlight: recording.spotlightable_by?(viewer),
+        can_unspotlight: recording.spotlighted? && recording.spotlight_manageable_by?(viewer),
+        can_close_comments: ecrit,
+        notified: recording.notified_users.map(&:display_name)
       }
+    end
+
+    def destinations?(recording, viewer)
+      Project.calendar_targets_for(viewer, recording.bucket.hub).where.not(id: recording.bucket_id).where.not(kind: "builder").exists?
     end
 
     # Le bloc de la modale « Pointer les heures » : les mêmes défauts que la v1

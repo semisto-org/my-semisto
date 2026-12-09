@@ -26,7 +26,54 @@ module Api
         render json: { meet_presence: { count: count } }
       end
 
+      # Les projets où l'événement peut aller (v1 `shared/_recording_management`,
+      # « Déplacer vers… ») : ceux où l'on ÉCRIT, du hub courant, actifs, hors
+      # gabarit et hors Terranova Builder, Calendrier allumé, jamais le projet
+      # actuel. Réservé à qui écrit dans le projet de départ. La liste est
+      # entière, le filtre se fait à l'écran (un hub compte quelques dizaines de projets).
+      def move_targets
+        recording = reunion
+        return render_read_only_project unless recording.bucket.writable_by?(Current.user)
+        return render_error("not_movable", :unprocessable_content, type: recording.recordable_type) unless recording.movable?
+
+        render json: { projects: cibles_du_deplacement(recording).map { |p| { id: p.id, name: p.name } } }
+      end
+
+      # Déplacer l'événement vers un autre projet : le geste de la spine
+      # (`Recording#move_to_project!`), la cible lue dans la MÊME liste que
+      # `move_targets` : jamais un projet qu'on ne peut pas écrire, ni d'un autre hub.
+      def move
+        recording = reunion
+        return render_read_only_project unless recording.bucket.writable_by?(Current.user)
+        return render_error("not_movable", :unprocessable_content, type: recording.recordable_type) unless recording.movable?
+
+        cible = cibles_du_deplacement(recording).find { |p| p.id == params.require(:target_project_id).to_i }
+        return render_error("target_project_not_found", :unprocessable_content) unless cible
+
+        recording.move_to_project!(cible, actor: Current.user)
+        render json: { meeting: MeetingPageResource.call(recording.reload, viewer: Current.user) }
+      end
+
+      # Clore et rouvrir les commentaires (v1 `recordings#close_comments`). La
+      # garde d'écriture est celle du modèle (`ProjectWriteGuarded`, 403).
+      def close_comments
+        recording = reunion
+        recording.close_comments!(by: Current.user) unless recording.comments_closed?
+        render json: { meeting: MeetingPageResource.call(recording.reload, viewer: Current.user) }
+      end
+
+      def reopen_comments
+        recording = reunion
+        recording.reopen_comments!(by: Current.user) if recording.comments_closed?
+        render json: { meeting: MeetingPageResource.call(recording.reload, viewer: Current.user) }
+      end
+
       private
+
+      def cibles_du_deplacement(recording)
+        Project.calendar_targets_for(Current.user, Current.hub)
+               .where.not(id: recording.bucket_id).where.not(kind: "builder").order(:name).to_a
+      end
 
       def reunion
         recording = openable_recordings.where(recordable_type: "ScheduleEntry").find(params[:id])
