@@ -34,6 +34,7 @@ import {
   editables,
   jour,
   lien,
+  useFiltresMemorises,
   useTableauPieces,
   useTitreFiche,
   type Aller,
@@ -53,6 +54,7 @@ import { Empty } from "../../ui/Empty";
 
 const ECRAN: Ecran = {
   base: "/administratif/recettes",
+  memoire: "recettes",
   singulier: "recette",
   pluriel: "recettes",
   ventiles: "recettes",
@@ -73,7 +75,8 @@ export function Recettes() {
   const [params] = useSearchParams();
   const naviguer = useNavigate();
   const lentille = useLentilleAdministratif();
-  const requete = useRecettes(params, lentille === true);
+  const pret = useFiltresMemorises("recettes", lentille === true);
+  const requete = useRecettes(params, lentille === true && pret);
   const nouvelle = params.get("piece") === "nouvelle";
   const piece = nouvelle ? null : Number(params.get("piece")) || null;
   const modifier = params.get("mode") === "modifier";
@@ -274,7 +277,7 @@ function TiroirRecette({
           onAnnuler={() => (id === null ? onFermer() : aller({ piece: String(id) }))}
         />
       ) : requete.data ? (
-        <Fiche fiche={requete.data} titreId={titreId} aller={aller} annoncer={annoncer} onFermer={onFermer} onSupprimee={() => onSupprimee(requete.data!.id)} />
+        <Fiche key={requete.data.id} fiche={requete.data} titreId={titreId} aller={aller} annoncer={annoncer} onFermer={onFermer} onSupprimee={() => onSupprimee(requete.data!.id)} />
       ) : (
         <ChargementFiche titreId={titreId} titre={titre ?? "Recette"} erreur={requete.isError ? "Impossible de charger cette recette." : null} onFermer={onFermer} />
       )}
@@ -360,9 +363,6 @@ function Fiche({
               Dupliquer
             </button>
           )}
-          <a href={fiche.liens.page} className={`inline-flex min-h-11 items-center px-2 text-sm ${lien}`}>
-            Ouvrir en page
-          </a>
         </div>
       </header>
 

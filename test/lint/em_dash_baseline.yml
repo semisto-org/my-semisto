@@ -91,9 +91,7 @@ app/views/administratio/expenses/_entete.html.erb: 1
 app/views/administratio/expenses/_form.html.erb: 5
 app/views/administratio/expenses/_rangee.html.erb: 6
 app/views/administratio/expenses/edit.html.erb: 4
-app/views/administratio/expenses/index.html.erb: 6
 app/views/administratio/expenses/new.html.erb: 1
-app/views/administratio/expenses/show.html.erb: 3
 app/views/administratio/finance_categories/index.html.erb: 1
 app/views/administratio/fiscal_years/_approval.html.erb: 1
 app/views/administratio/fiscal_years/_status.html.erb: 1
@@ -136,9 +134,7 @@ app/views/administratio/revenues/_entete.html.erb: 1
 app/views/administratio/revenues/_form.html.erb: 7
 app/views/administratio/revenues/_rangee.html.erb: 8
 app/views/administratio/revenues/edit.html.erb: 3
-app/views/administratio/revenues/index.html.erb: 5
 app/views/administratio/revenues/new.html.erb: 1
-app/views/administratio/revenues/show.html.erb: 3
 app/views/administratio/sales/_acheteur.html.erb: 2
 app/views/administratio/sales/_acheteur_badge.html.erb: 1
 app/views/administratio/sales/_fiche.html.erb: 1

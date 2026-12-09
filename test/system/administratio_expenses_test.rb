@@ -11,49 +11,6 @@ class AdministratioExpensesTest < ApplicationSystemTestCase
     @hub.expenses.create!(name: "Pain pour l'atelier", supplier: "Boulangerie Dupont", amount_excl_vat_euros: "18", vat_rate: "6", category: "Alimentation", status: "paid", payment_type: "cash", invoice_date: Date.current, expense_type: "services_and_goods")
   end
 
-  test "la liste des dépenses rend le filtre, le tableau et ses totaux" do
-    sign_in_as @user
-    visit administratio_expenses_path
-    assert_no_selector "[data-testid=expenses-totals]"
-    assert_selector "[data-testid=expenses-table]"
-    assert_selector "[data-testid=administratio-tab-expenses][aria-current=page]"
-    assert_text "Honoraires comptable"
-    assert_text "Espèces"
-    # Colonnes : date jj/mm/AAAA, pôle, projet, justificatif (grisé si absent).
-    assert_text Date.current.strftime("%d/%m/%Y")
-    assert_selector "th", text: /pôle/i
-    assert_selector "th", text: /projet/i
-    assert_selector "[data-testid=expense-document-no]", minimum: 1
-    screenshot_responsive("administratio-depenses")
-  end
-
-  # #389 — plusieurs justificatifs : les deux sont listés, on en retire un.
-  # Administratif façon Stripe, PR 3 — l'en-tête du tableau reste collé sous la
-  # barre du haut (h-14 = 56 px) quand on descend la liste.
-  test "l'en-tête du tableau des dépenses reste collé sous la barre du haut" do
-    27.times { |i| @hub.expenses.create!(name: "Pièce #{i}", amount_excl_vat_euros: "10", vat_rate: "0", status: "paid", payment_type: "bank_transfer", invoice_date: Date.current) }
-    sign_in_as @user
-    page.driver.browser.manage.window.resize_to(1440, 900)
-    visit administratio_expenses_path
-    assert_selector "[data-testid=expense-row]", minimum: 27 # 100 par page : tout tient sur une
-    page.execute_script("window.scrollTo(0, 600)")
-    sleep 0.2
-    top = page.evaluate_script("document.querySelector('[data-testid=expenses-table] thead th').getBoundingClientRect().top")
-    assert_in_delta 56, top, 1
-  end
-
-  # Au téléphone, le tableau défile dans son cadre : la page, elle, ne déborde
-  # pas (un enfant `absolute` — un `sr-only` — s'échappait d'un cadre non positionné).
-  test "au téléphone, le tableau des dépenses ne fait pas déborder la page" do
-    sign_in_as @user
-    visit administratio_expenses_path
-    en_mobile do
-      visit administratio_expenses_path
-      assert_selector "[data-testid=expenses-table]"
-      assert_equal 0, page.evaluate_script("document.documentElement.scrollWidth - document.documentElement.clientWidth")
-    end
-  end
-
   test "joindre deux justificatifs puis en retirer un" do
     expense = @hub.expenses.first
     %w[facture.pdf preuve-paiement.pdf].each do |name|
@@ -154,7 +111,6 @@ class AdministratioExpensesTest < ApplicationSystemTestCase
     expense = @hub.expenses.find_by(name: "Semences partagées")
     assert_equal [ [ p1.id, 6000 ], [ p2.id, 4000 ] ].sort,
                  expense.allocations.pluck(:project_id, :amount_cents).sort
-    assert_text "Jardin communal, Cursus 2026" # colonne Projet de la liste
     screenshot_responsive("administratio-depense-ventilation")
   end
 
@@ -205,7 +161,7 @@ class AdministratioExpensesTest < ApplicationSystemTestCase
     assert_equal created.id, @hub.expenses.find_by(name: "Location broyeur").supplier_contact_id
   end
 
-  test "cocher deux pôles depuis le formulaire affiche deux badges en liste" do
+  test "cocher deux pôles depuis le formulaire les enregistre tous les deux" do
     academy = @hub.poles.create!(label: "Academy", canonical_key: "academy", position: 0, enabled: true)
     nursery = @hub.poles.create!(label: "Pépinière-école", canonical_key: "nursery", position: 1, enabled: true)
     sign_in_as @user
@@ -221,10 +177,6 @@ class AdministratioExpensesTest < ApplicationSystemTestCase
     expense = @hub.expenses.find_by(name: "Substrat de bouturage")
     assert_equal [ academy.id, nursery.id ].sort, expense.poles.pluck(:id).sort
     assert_equal academy.id, expense.pole_id # miroir déprécié = 1er pôle
-    within "[data-testid=expenses-table]" do
-      assert_selector "[data-testid=expense-pole]", text: "Academy"
-      assert_selector "[data-testid=expense-pole]", text: "Pépinière-école"
-    end
     screenshot_responsive("administratio-depense-poles")
   end
 
