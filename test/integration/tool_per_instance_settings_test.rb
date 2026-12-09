@@ -145,11 +145,11 @@ class ToolPerInstanceSettingsTest < ActionDispatch::IntegrationTest
     assert_not premier.reload.auto_subscribe?
   end
 
-  test "un outil sans réglage n'affiche pas de section vide" do
+  test "un outil des onglets sans réglage : son écran est celui de React, sans section vide" do
     board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user)
     get edit_project_tool_path(@project, board)
-    assert_response :success
-    assert_select "[data-testid=tool-settings-fieldset]", 0
+    assert_redirected_to "/app/projets/#{@project.id}/reglages/outils/#{board.id}"
+    assert_empty ReglagesDuProjet.new(@user, @project).as_json[:outils].find { _1[:id] == board.id }[:reglages]
   end
 
   # ── L'API dit ce que l'écran dit ───────────────────────────────────────────

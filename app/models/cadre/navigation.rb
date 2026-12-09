@@ -158,7 +158,9 @@ module Cadre
       # plus d'entrée : la My Bar l'ouvre.
       [
         Entree.new(:agenda, "cadre.entrees.agenda", routes.calendar_path, c, :agenda, [ routes.calendar_path ]),
-        Entree.new(:activite, "cadre.entrees.activite", routes.activity_path, c, :activite, [ routes.activity_path ]),
+        # 2026-12 : l'essentiel est en React (`/app/activity`) ; `/activity` (fil
+        # complet compris) garde l'entrée allumée.
+        Entree.new(:activite, "cadre.entrees.activite", "/app/activity", c, :activite, [ "/app/activity", routes.activity_path ]),
         # 2026-10-24 — le Playbook de Semisto : vision, opérationnel, gouvernance.
         # 2026-12 — en React (`/app/playbook`) ; ses formulaires v1 restants
         # (`/playbook/…/edit`) gardent l'entrée allumée.

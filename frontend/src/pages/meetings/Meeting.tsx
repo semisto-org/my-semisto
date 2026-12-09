@@ -13,6 +13,7 @@ import { MeetingMinutes } from "./MeetingMinutes";
 import { MeetingNotes } from "./MeetingNotes";
 import { MeetingProposals } from "./MeetingProposals";
 import { MeetingTasks } from "./MeetingTasks";
+import { MeetingHeures } from "./MeetingHeures";
 import { MeetingTimesheet } from "./MeetingTimesheet";
 import { MeetingBoosts, MeetingComments } from "./MeetingThread";
 import { MeetingTranscript } from "./MeetingTranscript";
@@ -189,6 +190,7 @@ function Page({ m }: { m: MeetingPage }) {
 
       <EventExtras m={m} feedback={feedback} />
       <MeetingTimesheet m={m} feedback={feedback} />
+      <MeetingHeures m={m} />
 
       {m.notes_html && (
         <Section id="meeting-description" title="Notes">

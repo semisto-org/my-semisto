@@ -853,4 +853,88 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     e = lire["event"]
     assert_equal [ true, false, true ], [ e["spotlighted"], e["can_spotlight"], e["can_unspotlight"] ]
   end
+
+  # ISC-1457→1459 : « Heures pointées », en lecture, pour tout lecteur de la fiche.
+  def pointer!(personne, entry: nil, jour: @entry.group_timesheet_day, hours: 2.5, **champs)
+    Timesheet.compose_for!(project: @project, creator: personne,
+                           sheet: Timesheet.new(user: personne, worked_on: jour, hours: hours, schedule_entry: entry, **champs))
+  end
+
+  test "heures pointees: a past event shows its attached lines apart from the presumed ones, to any reader who is not an organizer" do
+    @entry.update_columns(meeting_mode: false, starts_at: 2.days.ago.change(hour: 9), ends_at: 2.days.ago.change(hour: 11))
+    pointer!(@orga, entry: @entry, hours: 2, description: "Chantier")
+    pointer!(@membre, entry: @entry, hours: 1.5, billable: false, kilometers: 12)
+    pointer!(@membre, hours: 8, description: "Ailleurs")
+
+    h = lire["timesheets"]
+    assert_equal true, h["section"]
+    assert_equal false, h["linked_in_participants"]
+    assert_equal 2, h["count"]
+    assert_equal "3,5 h", h["hours_label"], "only the attached lines are added"
+    assert_equal [ "2 h", "1,5 h" ], h["linked"].map { |t| t["hours_label"] }
+    assert_equal [ "billable", "volunteer" ], h["linked"].map { |t| t["nature"] }
+    assert_equal [ false, true ], h["linked"].map { |t| t["mine"] }, "the edit link is for one's own lines"
+    assert_equal "12 km", h["linked"].last["kilometers_label"]
+    assert_equal [ "Ailleurs" ], h["presumed"].map { |t| t["note"] }
+    assert_includes h["presumed_hint"], "présumée"
+    assert_includes h["delete_hint"], "ne supprime aucune heure"
+  end
+
+  test "heures pointees: an upcoming event carrying nothing has no section, a past one says it is empty" do
+    @entry.update_columns(meeting_mode: false, starts_at: 3.days.from_now, ends_at: 3.days.from_now + 1.hour)
+    assert_nil lire["timesheets"]
+
+    @entry.update_columns(starts_at: 2.days.ago.change(hour: 9), ends_at: 2.days.ago.change(hour: 11))
+    h = lire["timesheets"]
+    assert_equal true, h["section"]
+    assert_equal [ [], [] ], [ h["linked"], h["presumed"] ]
+  end
+
+  test "heures pointees: after the meeting, the attached lines move onto each person and the section keeps the presumed" do
+    @entry.update_columns(starts_at: 2.days.ago.change(hour: 9), ends_at: 2.days.ago.change(hour: 11), meeting_started_at: 2.days.ago, meeting_ended_at: 2.days.ago + 2.hours)
+    passant = User.create!(email_address: "passant@exemple.org", password: "secret-secret-1", first_name: "Passant", last_name: "Exemple")
+    @hub.memberships.create!(user: passant, role: "member")
+    @project.project_memberships.create!(user: passant)
+    pointer!(@membre, entry: @entry, hours: 2)
+    pointer!(passant, entry: @entry, hours: 1)
+
+    h = lire["timesheets"]
+    assert_equal false, h["section"], "nothing presumed: the section is silent"
+    assert_equal true, h["linked_in_participants"]
+    assert_equal [], h["linked"]
+    assert_equal 2, h["count"]
+    par_nom = h["people"].index_by { |p| p["user_id"] }
+    assert_equal [ 1, 0 ], [ par_nom[@membre.id]["timesheets"].size, par_nom[@orga.id]["timesheets"].size ]
+    assert_equal false, par_nom[passant.id]["invited"], "who logged hours without being on the list is « aussi là »"
+
+    pointer!(@orga, hours: 4, description: "Ailleurs")
+    h = lire["timesheets"]
+    assert_equal true, h["section"]
+    assert_equal [ "Ailleurs" ], h["presumed"].map { |t| t["note"] }
+  end
+
+  test "heures pointees: an ended meeting with no timesheet at all still lists every invitee, with nothing logged" do
+    @entry.update_columns(starts_at: 2.days.ago.change(hour: 9), ends_at: 2.days.ago.change(hour: 11), meeting_started_at: 2.days.ago, meeting_ended_at: 2.days.ago + 2.hours)
+
+    h = lire["timesheets"]
+    assert_not_nil h, "the v1 lists each invitee under « Pas d'heures pointées »"
+    assert_equal false, h["section"]
+    assert_equal true, h["linked_in_participants"]
+    assert_predicate h["people"], :present?
+    assert h["people"].all? { |p| p["timesheets"] == [] }
+    assert_includes h["people"].map { |p| p["user_id"] }, @orga.id
+    assert_equal true, h["people"].find { |p| p["user_id"] == @orga.id }["organizer"]
+  end
+
+  test "heures pointees: never a line from another project" do
+    autre = Project.create!(hub: @hub, name: "Autre", kind: "circle", creator: @orga, access: "invite_only")
+    [ @orga, @membre ].each { |u| autre.project_memberships.create!(user: u) }
+    @entry.update_columns(meeting_mode: false, starts_at: 2.days.ago.change(hour: 9), ends_at: 2.days.ago.change(hour: 11))
+    Timesheet.compose_for!(project: autre, creator: @membre,
+                           sheet: Timesheet.new(user: @membre, worked_on: @entry.group_timesheet_day, hours: 9, description: "Chez les autres"))
+
+    h = lire["timesheets"]
+    assert_equal [], h["presumed"]
+    assert_equal 0, h["count"]
+  end
 end

@@ -68,7 +68,7 @@ class TeamToolsTest < ActionDispatch::IntegrationTest
   end
 
   test "le panneau de recherche n'a plus de raccourcis" do
-    get activity_path
+    get activity_feed_path
     assert_select "[data-testid=jump-menu-panel]" do
       # « Voir tout → » sous la liste des projets reste : ce n'est pas une tuile.
       [ activity_path, calendar_path, reports_path, everything_path ].each do |chemin|
@@ -78,7 +78,7 @@ class TeamToolsTest < ActionDispatch::IntegrationTest
   end
 
   test "le panneau de recherche du cadre s'ouvre au centre, comme Spotlight" do
-    get activity_path
+    get activity_feed_path
     panneau = css_select("[data-testid=cadre] [data-testid=jump-menu-panel]").first
     assert panneau, "le cadre porte son panneau de recherche"
     assert_includes panneau["class"], "left-1/2"
@@ -86,14 +86,14 @@ class TeamToolsTest < ActionDispatch::IntegrationTest
   end
 
   test "Rapports et La totale ne sont pas dans le menu du compte des autres" do
-    get activity_path
+    get activity_feed_path
     assert_select "[data-testid=my-bar-reports]", 0
     assert_select "[data-testid=my-bar-everything]", 0
   end
 
   test "Rapports et La totale sont dans le menu du compte de Michael" do
     @user.update_columns(email_address: User::PREVIEW_EMAILS.first)
-    get activity_path
+    get activity_feed_path
     assert_select "[data-testid=my-bar] a[data-testid=my-bar-reports][href=?]", reports_path, text: /Reporting/
     assert_select "[data-testid=my-bar] a[data-testid=my-bar-everything][href=?]", everything_path, text: /La totale/
   end

@@ -97,7 +97,7 @@ describe("Activité d'un projet", () => {
 
   it("en-tête, onglets avec Activité courante, lien vers la v1", async () => {
     const appels = stub({ premiere: PAGE_1 });
-    renderPage("/projets/7/activite");
+    renderPage("/projets/7/activite/fil");
     expect(await screen.findByRole("heading", { level: 1, name: "Forêt comestible d'Erpent" })).toBeTruthy();
     expect(appels).toContain("/api/v1/my/projects/7/activity");
     const nav = screen.getByRole("navigation", { name: "Outils du projet" });
@@ -113,7 +113,7 @@ describe("Activité d'un projet", () => {
 
   it("les journées, le silence, les personnes actives, le pointage et qui a fait quoi", async () => {
     stub({ premiere: PAGE_1 });
-    renderPage("/projets/7/activite");
+    renderPage("/projets/7/activite/fil");
     const jour = await trouverJour(/2 décembre 2026/);
     expect(within(jour).getByText("2 personnes actives")).toBeTruthy();
     expect(within(jour).getByText("Pointage")).toBeTruthy();
@@ -131,7 +131,7 @@ describe("Activité d'un projet", () => {
 
   it("« Voir plus » ramène la tranche suivante par curseur et recolle la journée coupée", async () => {
     const appels = stub({ premiere: PAGE_1, suite: PAGE_2 });
-    renderPage("/projets/7/activite");
+    renderPage("/projets/7/activite/fil");
     fireEvent.click(await screen.findByRole("button", { name: "Voir plus" }));
     const nouvelle = await trouverJour(/20 novembre 2026/);
     const appel = appels.find((u) => u.includes("cursor_id"));
@@ -151,7 +151,7 @@ describe("Activité d'un projet", () => {
     const suite = structuredClone(PAGE_2);
     suite.jours[0]!.lignes.push(structuredClone(PAGE_1.jours[1]!.lignes[0]!));
     stub({ premiere: PAGE_1, suite });
-    renderPage("/projets/7/activite");
+    renderPage("/projets/7/activite/fil");
     fireEvent.click(await screen.findByRole("button", { name: "Voir plus" }));
     await trouverJour(/20 novembre 2026/);
     const coupee = jourDe(/28 novembre 2026/);
@@ -161,7 +161,7 @@ describe("Activité d'un projet", () => {
 
   it("une tranche suivante refusée (404) garde le fil et le focus sur « Voir plus »", async () => {
     stub({ premiere: PAGE_1, suite: 404 });
-    renderPage("/projets/7/activite");
+    renderPage("/projets/7/activite/fil");
     const plus = await screen.findByRole("button", { name: "Voir plus" });
     plus.focus();
     fireEvent.click(plus);
@@ -174,26 +174,26 @@ describe("Activité d'un projet", () => {
 
   it("le type suit le titre après une espace dans le nom du lien", async () => {
     stub({ premiere: PAGE_1 });
-    renderPage("/projets/7/activite");
+    renderPage("/projets/7/activite/fil");
     expect(await screen.findByRole("link", { name: /^Plantation samedi · Message/ })).toBeTruthy();
   });
 
   it("fil vide : l'état honnête de la v1", async () => {
     stub({ premiere: { ...PAGE_1, jours: [], suite: null } });
-    renderPage("/projets/7/activite");
+    renderPage("/projets/7/activite/fil");
     expect(await screen.findByRole("heading", { name: "Rien n'a encore bougé ici" })).toBeTruthy();
   });
 
   it("404 : introuvable, sans réessayer", async () => {
     stub({ premiere: 404 });
-    renderPage("/projets/7/activite");
+    renderPage("/projets/7/activite/fil");
     expect(await screen.findByText(/introuvable, ou tu n'as pas accès à son activité/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Réessayer" })).toBeNull();
   });
 
   it("erreur serveur : Réessayer recharge et rend le focus au titre", async () => {
     stub({ premiere: PAGE_1 }, 3);
-    renderPage("/projets/7/activite");
+    renderPage("/projets/7/activite/fil");
     const reessayer = await screen.findByRole("button", { name: "Réessayer" }, { timeout: 5000 });
     fireEvent.click(reessayer);
     const titre = await screen.findByRole("heading", { level: 1, name: "Forêt comestible d'Erpent" });

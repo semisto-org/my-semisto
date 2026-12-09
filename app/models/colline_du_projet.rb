@@ -54,18 +54,23 @@ class CollineDuProjet < TachesDuProjet
                   .includes(:creator, recordable: :rich_text_note).order(created_at: :desc).to_a
     # Un seul count groupé pour tous les instantanés (comme `Recording#comments`).
     nb_commentaires = Recording.active.where(parent_id: vues.map(&:id), recordable_type: "Comment").group(:parent_id).count
-    vues.map do |s|
-      {
-        id: s.id,
-        created_at: s.created_at.iso8601,
-        auteur: personne(s.creator),
-        note_html: html(s.recordable.note, "h1" => "h3", "h2" => "h3"),
-        commentaires: nb_commentaires.fetch(s.id, 0),
-        points: s.recordable.positions.filter_map do |liste_id, position|
-          l = toutes[liste_id.to_i]
-          l && { liste_id: l.id, title: l.title, couleur: l.recordable.hill_color_or_default, position: position.to_i.clamp(0, 100) }
-        end
-      }
-    end
+    vues.map { |s| instantane_json(s, toutes, nb_commentaires) }
+  end
+
+  protected
+
+  # Un instantané, tel que la colline et sa page de discussion le rendent.
+  def instantane_json(s, toutes, nb_commentaires)
+    {
+      id: s.id,
+      created_at: s.created_at.iso8601,
+      auteur: personne(s.creator),
+      note_html: html(s.recordable.note, "h1" => "h3", "h2" => "h3"),
+      commentaires: nb_commentaires.fetch(s.id, 0),
+      points: s.recordable.positions.filter_map do |liste_id, position|
+        l = toutes[liste_id.to_i]
+        l && { liste_id: l.id, title: l.title, couleur: l.recordable.hill_color_or_default, position: position.to_i.clamp(0, 100) }
+      end
+    }
   end
 end

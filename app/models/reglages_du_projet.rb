@@ -12,6 +12,7 @@
 # - l'accès (`invite_only` / `all_access`) ;
 # - les outils : les onglets de la v1 (`Project#settings_tools`), chacun
 #   affiché ou masqué ;
+# - l'image du projet, les réglages propres à chaque outil ;
 # - les dates, la veille de Nova, le pôle ; l'ajout d'un outil (messages,
 #   tâches, documents, lien externe), le nom, l'ordre et le retrait d'un lien ;
 # - archiver, désarchiver (jamais le QG) et jeter (admin du hub seulement,
@@ -38,7 +39,8 @@ class ReglagesDuProjet
         starts_on: projet.starts_on&.iso8601,
         ends_on: projet.ends_on&.iso8601,
         nova_watch: projet.nova_watch,
-        pole_id: projet.pole_id
+        pole_id: projet.pole_id,
+        image_url: image_url
       },
       poles: hub.poles.where(enabled: true).order(:position).map { |po| { id: po.id, label: po.label } },
       outils: outils,
@@ -49,11 +51,12 @@ class ReglagesDuProjet
     }
   end
 
-  # Un projet v2 se limite aux messages, aux tâches, aux documents, à la
-  # rétrospective (gardée en v2, décision de Michael du 2026-11-30) et aux liens
-  # externes : seuls ces outils s'ajoutent depuis l'écran (les autres restent
-  # dans l'ancienne version).
-  OUTILS_AJOUTABLES = %w[message_board todoset vault retrospective external_link].freeze
+  # Les outils qui s'ajoutent depuis l'écran : ceux que la v1 propose dans
+  # « Ajouter un outil » (messages, tâches, documents, tableau de cartes,
+  # reporting, rétrospective, carte du Designer, lien externe), filtrés par
+  # `dock_installable_kinds` (hub, projet de design). La carte du Designer et le
+  # lien externe demandent une adresse (`Tool::URL_KINDS`).
+  OUTILS_AJOUTABLES = %w[message_board todoset vault card_table reporting retrospective designer_map external_link].freeze
 
   private
 
@@ -61,14 +64,34 @@ class ReglagesDuProjet
     @outils ||= projet.settings_tools(hub).map do |t|
       { id: t.id, kind: t.kind, name: t.display_name, enabled: t.enabled,
         custom_name: t.name.to_s, default_name: t.default_name,
-        url: (t.url if t.url_kind?), removable: t.url_kind? }
+        url: (t.url if t.url_kind?), removable: t.removable?,
+        # Les réglages propres à l'instance (`tools#edit` en v1, #808 / #825) :
+        # l'adresse et le libellé d'un lien externe ou d'une carte du Designer,
+        # la phrase d'un lien externe, et les cases que le modèle déclare pour ce
+        # type (`Tool::SETTING_DEFAULTS`) avec leurs libellés.
+        url_kind: t.url_kind?,
+        description: (t.description.to_s if t.kind == "external_link"),
+        reglages: t.setting_keys.map do |cle|
+          { cle: cle, actif: t.setting(cle) != false,
+            libelle: I18n.t("tool_settings.#{cle}.label"), aide: I18n.t("tool_settings.#{cle}.hint") }
+        end }
     end
   end
 
-  # Un outil unique ne s'ajoute qu'une fois ; les liens externes, à volonté.
+  # L'image du projet (`projects#edit` en v1, ISC-596) : la variante carrée que
+  # sert la pastille, ou nil (la pastille d'initiale colorée par pôle reste le défaut).
+  def image_url
+    return nil unless projet.icon.attached?
+
+    chemins = Rails.application.routes.url_helpers
+    projet.icon.variable? ? chemins.rails_representation_path(projet.icon_variant, only_path: true) : chemins.rails_blob_path(projet.icon, only_path: true)
+  end
+
+  # Un outil unique ne s'ajoute qu'une fois ; les liens externes et les cartes
+  # du Designer (`Tool::URL_KINDS`), à volonté.
   def ajoutables(poses)
     permis = projet.dock_installable_kinds(hub) & OUTILS_AJOUTABLES
-    permis.reject { |k| k != "external_link" && poses.any? { |o| o[:kind] == k } }
+    permis.reject { |k| Tool::URL_KINDS.exclude?(k) && poses.any? { |o| o[:kind] == k } }
           .map { |k| { kind: k, label: I18n.t("ui.tool_#{k}", default: k.titleize), url_required: Tool::URL_KINDS.include?(k) } }
   end
 

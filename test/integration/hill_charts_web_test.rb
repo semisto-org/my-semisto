@@ -150,8 +150,10 @@ class HillChartsWebTest < ActionDispatch::IntegrationTest
     assert_difference -> { snapshot.comments.count }, 1 do
       post hill_chart_snapshot_comments_path(snapshot), params: { comment: { body: "<div>On en parle</div>" } }
     end
+    # La page de discussion est celle de React : la v1 y redirige, le commentaire est sur le fil.
     follow_redirect!
-    assert_match "On en parle", response.body
+    assert_redirected_to "/app/projets/#{@project.id}/taches/hill-chart/instantanes/#{snapshot.id}"
+    assert_includes snapshot.comments.map { _1.recordable.body.to_plain_text }, "On en parle"
   end
 
   # ISC-140/145 — "Only the people who asked" notifies the snapshot/todoset subscribers.

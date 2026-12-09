@@ -15,11 +15,11 @@ export type Cible = FilDuRecording & {
   recordingId: number;
   cles: readonly QueryKey[];
   // « Suivre ce message », « Suivre ce document », « Suivre ce fichier », « Suivre cette liste », « Suivre cette page ».
-  genre: "message" | "document" | "fichier" | "lien" | "liste" | "e-mail" | "page" | "carte" | "colonne";
+  genre: "message" | "document" | "fichier" | "lien" | "liste" | "e-mail" | "page" | "carte" | "colonne" | "instantané";
 };
 
 // « ce message », « cette liste ».
-const ceGenre = (genre: Cible["genre"]) => `${genre === "liste" || genre === "page" || genre === "carte" || genre === "colonne" ? "cette" : genre === "e-mail" ? "cet" : "ce"} ${genre}`;
+const ceGenre = (genre: Cible["genre"]) => `${genre === "liste" || genre === "page" || genre === "carte" || genre === "colonne" ? "cette" : genre === "e-mail" || genre === "instantané" ? "cet" : "ce"} ${genre}`;
 
 const bouton = "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
 

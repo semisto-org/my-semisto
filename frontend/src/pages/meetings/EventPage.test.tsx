@@ -124,6 +124,115 @@ describe("La fiche d'un événement (v2)", () => {
     expect(screen.queryByTestId("event-logistics")).toBeNull();
   });
 
+  it("heures pointées : les rattachées et les présumées restent séparées, Modifier seulement sur les siennes", async () => {
+    const ligne = (id: number, user_id: number, who: string, extra: object = {}) => ({
+      id, user_id, who, date_label: "12 déc. 2026", worked_on: "2026-12-12", on_event_day: true, note: null, hours: 2, hours_label: "2 h",
+      nature: "billable" as const, nature_label: "facturable", kilometers: 0, kilometers_label: null, mine: false, ...extra,
+    });
+    stub({
+      ...EVENT,
+      timesheets: {
+        section: true, linked_in_participants: false, count: 2, hours_label: "3,5 h", total_label: "2 lignes · 3,5 h",
+        linked: [ligne(1, 1, "Léa Martin", { mine: true, note: "Chantier" }), ligne(2, 2, "Sam Exemple", { hours_label: "1,5 h", nature_label: "bénévole", kilometers_label: "12 km" })],
+        presumed: [ligne(3, 2, "Sam Exemple", { hours_label: "8 h", note: "Ailleurs", mine: false })],
+        presumed_hint: "1 ligne présumée : même projet, même jour, rattachée à aucun événement. Une présomption, pas un lien.",
+        delete_hint: "Supprimer cet événement ne supprime aucune heure.",
+        people: [],
+      },
+    });
+    renderPage("/events/40");
+    const section = await screen.findByTestId("event-timesheets-section");
+    expect(section).toHaveTextContent("2 lignes · 3,5 h");
+    const lignes = within(screen.getByTestId("event-timesheets-linked")).getAllByTestId("event-timesheet-row");
+    expect(lignes).toHaveLength(2);
+    expect(lignes[0]).toHaveTextContent("Léa Martin");
+    expect(lignes[1]).toHaveTextContent("12 km");
+    expect(within(section).getAllByTestId("event-timesheet-edit")).toHaveLength(1);
+    expect(within(lignes[0]!).getByRole("link", { name: /Modifier/ })).toHaveAttribute("href", "/timesheets/1/edit?retour=40");
+    const presumees = screen.getByTestId("event-timesheets-presumed");
+    expect(presumees).toHaveTextContent("Une présomption, pas un lien");
+    expect(within(presumees).getAllByTestId("event-timesheet-presumed-row")).toHaveLength(1);
+    expect(screen.getByTestId("event-timesheets-delete-hint")).toHaveTextContent("ne supprime aucune heure");
+  });
+
+  it("heures pointées : un événement passé sans ligne le dit, et un événement à venir n'affiche rien", async () => {
+    const vide = { section: true, linked_in_participants: false, count: 0, hours_label: "0 h", total_label: null, linked: [], presumed: [], presumed_hint: null, delete_hint: "x", people: [] };
+    stub({ ...EVENT, timesheets: vide });
+    renderPage("/events/40");
+    expect(await screen.findByTestId("event-timesheets-empty")).toHaveTextContent("Aucune ligne d'heures n'est rattachée");
+    cleanup();
+    stub({ ...EVENT, timesheets: null });
+    renderPage("/events/40");
+    await screen.findByRole("heading", { level: 1, name: "Chantier participatif" });
+    expect(screen.queryByTestId("event-timesheets-section")).toBeNull();
+  });
+
+  it("heures pointées : réunion terminée, les heures vivent sur la ligne de chacun", async () => {
+    stub({
+      ...EVENT,
+      meeting_mode: true,
+      status: "ended",
+      timesheets: {
+        section: false, linked_in_participants: true, linked: [], presumed: [], count: 1, hours_label: "2 h", total_label: "1 ligne · 2 h",
+        presumed_hint: null, delete_hint: "x",
+        people: [
+          { user_id: 1, name: "Léa Martin", invited: true, organizer: true, attended: true, timesheets: [{ id: 5, user_id: 1, who: "Léa Martin", date_label: "12 déc. 2026", worked_on: "2026-12-12", on_event_day: true, note: null, hours: 2, hours_label: "2 h", nature: "volunteer", nature_label: "bénévole", kilometers: 0, kilometers_label: null, mine: true }] },
+          { user_id: 2, name: "Sam Exemple", invited: false, organizer: false, attended: false, timesheets: [] },
+        ],
+      },
+    });
+    renderPage("/events/40");
+    const bloc = await screen.findByTestId("meeting-participants-hours");
+    const gens = within(bloc).getAllByTestId("meeting-participant");
+    expect(gens[0]).toHaveTextContent("2 h");
+    expect(gens[0]).toHaveTextContent("bénévole");
+    expect(gens[0]).not.toHaveTextContent("12 déc. 2026");
+    expect(within(gens[0]!).getByRole("link", { name: "Modifier ces heures (2 h, bénévole)" })).toHaveAttribute("href", "/timesheets/5/edit?retour=40");
+    expect(gens[1]).toHaveTextContent("Aussi là");
+    expect(within(gens[1]!).getByTestId("meeting-participant-no-hours")).toHaveTextContent("Pas d'heures pointées");
+    expect(screen.queryByTestId("event-timesheets-section")).toBeNull();
+  });
+
+  it("heures pointées : réunion terminée, le total n'est pas répété au-dessus des seules présumées", async () => {
+    const ligne = { id: 9, user_id: 2, who: "Sam Exemple", date_label: "13 déc. 2026", worked_on: "2026-12-13", on_event_day: false, note: "Ailleurs", hours: 8, hours_label: "8 h", nature: "billable" as const, nature_label: "facturable", kilometers: 0, kilometers_label: null, mine: false };
+    stub({
+      ...EVENT,
+      meeting_mode: true,
+      status: "ended",
+      timesheets: {
+        section: true, linked_in_participants: true, linked: [], presumed: [ligne], count: 1, hours_label: "2 h", total_label: "1 ligne · 2 h",
+        presumed_hint: "1 ligne présumée", delete_hint: "x",
+        people: [{ user_id: 1, name: "Léa Martin", invited: true, organizer: true, attended: true, timesheets: [] }],
+      },
+    });
+    renderPage("/events/40");
+    const section = await screen.findByTestId("event-timesheets-section");
+    expect(section).not.toHaveTextContent("1 ligne · 2 h");
+    expect(within(section).getAllByTestId("event-timesheet-presumed-row")).toHaveLength(1);
+    expect(screen.getByTestId("meeting-organizer-badge")).toHaveTextContent("Organisateur");
+  });
+
+  it("heures pointées : réunion terminée sans aucune ligne, chaque invité dit « Pas d'heures pointées »", async () => {
+    stub({
+      ...EVENT,
+      meeting_mode: true,
+      status: "ended",
+      timesheets: {
+        section: false, linked_in_participants: true, linked: [], presumed: [], count: 0, hours_label: "0 h", total_label: null,
+        presumed_hint: null, delete_hint: "x",
+        people: [
+          { user_id: 1, name: "Léa Martin", invited: true, organizer: true, attended: false, timesheets: [] },
+          { user_id: 2, name: "Sam Exemple", invited: true, organizer: false, attended: false, timesheets: [] },
+        ],
+      },
+    });
+    renderPage("/events/40");
+    const gens = within(await screen.findByTestId("meeting-participants-hours")).getAllByTestId("meeting-participant");
+    expect(gens).toHaveLength(2);
+    gens.forEach((g) => expect(within(g).getByTestId("meeting-participant-no-hours")).toHaveTextContent("Pas d'heures pointées"));
+    expect(screen.queryByTestId("event-timesheets-section")).toBeNull();
+  });
+
   it("créer la page de l'événement ouvre son éditeur", async () => {
     const { calls } = stub(EVENT, { "/recordings/40/page": { recording: { id: 77 } } });
     const router = renderPage("/events/40");

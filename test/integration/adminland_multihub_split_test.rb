@@ -57,14 +57,17 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "la conso Nova est MONTÉE : /hub_settings/nova_usage redirige vers Adminland" do
+  test "la conso Nova est en React : les adresses v1 y mènent, avec leur plage de dates" do
     connecte @admin
-    get "/hub_settings/nova_usage"
-    assert_response :moved_permanently
-    assert_redirected_to "/adminland/nova_usage"
-
-    get adminland_nova_usage_path
-    assert_response :success, "et c'est bien Adminland qui la REND désormais"
+    {
+      "/hub_settings/nova_usage" => "/app/hub/settings/nova-usage",
+      "/adminland/nova_usage" => "/app/hub/settings/nova-usage",
+      "/adminland/nova_usage?start_date=2026-11-01&end_date=2026-11-30" => "/app/hub/settings/nova-usage?start_date=2026-11-01&end_date=2026-11-30"
+    }.each do |ancienne, nouvelle|
+      get ancienne
+      assert_response :moved_permanently, ancienne
+      assert_redirected_to nouvelle
+    end
   end
 
   # ── Les gardes n'ont pas été perdues en chemin ─────────────────────────────
@@ -105,7 +108,7 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
     get adminland_root_path
     assert_response :success
 
-    assert_select "[data-testid=adminland-nova-usage-link]", 1
+    assert_select "[data-testid=adminland-nova-usage-link][href=?]", "/app/hub/settings/nova-usage", 1
     assert_select "[data-testid=adminland-people-merge-link]", 1
     # Et plus rien de mono-hub.
     %w[adminland-trash-link adminland-projects-link adminland-templates-link
