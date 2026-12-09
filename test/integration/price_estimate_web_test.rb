@@ -51,14 +51,9 @@ class PriceEstimateWebTest < ActionDispatch::IntegrationTest
   test "la session part du modèle de son type, l'enregistre, applique le prix, puis repart du modèle" do
     @type.save_cost_model!(participants: 12, margin_percent: 30, lines: LINES)
 
+    # L'écran des réglages est en React ; la lecture du calcul se teste côté API (plus bas).
     get edit_project_training_path(@activity)
-    assert_response :success
-    assert_select "[data-testid=session-price-calculator]" do
-      assert_select "[data-testid=price-source]", text: /Taille douce/
-      assert_select "[data-testid=price-incl]", text: /150,00/
-      assert_select "[data-testid=price-break-even]", text: /8 inscrit·es/
-      assert_select "[data-testid=price-common-pot]", 0, "sans date, aucune règle de pot commun ne s'applique encore"
-    end
+    assert_redirected_to "/app/academy/sessions/#{@activity.training_root.id}/reglages"
     assert @activity.reload.price_estimate.blank?
 
     patch project_training_price_estimate_path(@activity),
@@ -68,9 +63,7 @@ class PriceEstimateWebTest < ActionDispatch::IntegrationTest
     assert_equal 10, @activity.price_estimate["participants"]
     assert_equal @activity.price_estimate_view.price_incl_vat_cents, @activity.base_tariff.price_cents
     assert_equal 21, @activity.vat_rate
-    follow_redirect!
-    assert_select "[data-testid=price-source]", text: /propre à cette session/
-    assert_select "[data-testid=price-reset]"
+    assert_equal "session", @activity.price_estimate_view.source
 
     delete project_training_price_estimate_path(@activity)
     assert @activity.reload.price_estimate.blank?
@@ -80,13 +73,9 @@ class PriceEstimateWebTest < ActionDispatch::IntegrationTest
   test "le prix pratiqué : le prix conseillé reste, le seuil suit, « Appliquer » le prend (2026-11-11)" do
     patch project_training_price_estimate_path(@activity),
           params: { price_estimate: { participants: "12", margin_percent: "30", practiced_price_euros: "180", lines: LINES } }
-    follow_redirect!
-    assert_select "[data-testid=session-price-calculator]" do
-      assert_select "[data-testid=price-incl]", text: /150,00/
-      assert_select "[data-testid=price-practiced-incl]", text: /180,00/
-      assert_select "[data-testid=price-break-even-hint]", text: /prix pratiqué/
-      assert_select "input[data-testid=price-practiced][value='180']"
-    end
+    view = @activity.reload.price_estimate_view
+    assert_equal 15_000, view.price_incl_vat_cents
+    assert_equal 18_000, view.practiced_price_incl_vat_cents
     post apply_project_training_price_estimate_path(@activity)
     assert_equal 18_000, @activity.reload.base_tariff.price_cents
   end

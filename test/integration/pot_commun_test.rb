@@ -34,17 +34,12 @@ class PotCommunTest < ActionDispatch::IntegrationTest
 
   # ── La sous-page « Bilan » ──────────────────────────────────────────────────
 
-  test "un bilan ouvert montre l'estimation ; un membre sans grant ne voit pas de bouton et ne peut pas clôturer" do
+  # L'estimation, le bouton de clôture et l'écart se lisent dans l'écran React du
+  # Bilan (api_academy_session_finances_test) : l'adresse v1 y mène.
+  test "un membre sans grant ne peut pas clôturer le bilan" do
     connecte!(@member)
     get participant_list_finances_path(@list)
-    assert_response :success
-    assert_select "[data-testid=training-finances-contribution][data-status=open]" do
-      assert_select "[data-testid=contribution-net]", text: /400/
-      assert_select "[data-testid=contribution-common-pot]", text: /200/
-      assert_select "[data-testid=contribution-pole-pot]", text: /200/
-      assert_select "[data-testid=contribution-close]", 0
-      assert_select "[data-testid=contribution-who]"
-    end
+    assert_redirected_to "/app/academy/sessions/#{@list.id}/finances"
 
     post participant_list_finance_closing_path(@list)
     assert_redirected_to participant_list_finances_path(@list)
@@ -53,9 +48,6 @@ class PotCommunTest < ActionDispatch::IntegrationTest
 
   test "l'admin clôture, le montant est figé, puis rouvre" do
     connecte!(@admin)
-    get participant_list_finances_path(@list)
-    assert_select "form[data-turbo-confirm*='200,00 € au pot commun'] [data-testid=contribution-close]"
-
     post participant_list_finance_closing_path(@list)
     assert_redirected_to participant_list_finances_path(@list)
     closing = @activity.reload.contribution_closing
@@ -64,22 +56,10 @@ class PotCommunTest < ActionDispatch::IntegrationTest
     # Une dépense saisie APRÈS la clôture : le partage ne bouge pas, l'écart s'affiche.
     @hub.expenses.create!(name: "Collation", amount_excl_vat_euros: "50", vat_rate: "0", payment_type: "cash",
                           status: "paid", project: @activity)
-    follow_redirect!
-    assert_select "[data-testid=training-finances-contribution][data-status=closed]" do
-      assert_select "[data-testid=contribution-common-pot]", text: /200/
-      assert_select "[data-testid=contribution-drift]", text: /50/
-      assert_select "[data-testid=contribution-reopen]"
-    end
+    assert_equal 20_000, @activity.reload.contribution_closing.common_pot_cents, "le partage ne bouge pas"
 
     delete participant_list_finance_closing_path(@list)
     assert_nil @activity.reload.contribution_closing
-  end
-
-  test "une activité antérieure à la règle n'a pas de section" do
-    @activity.update!(starts_on: Date.new(2026, 9, 1))
-    connecte!(@admin)
-    get participant_list_finances_path(@list)
-    assert_select "[data-testid=training-finances-contribution]", 0
   end
 
   # ── Lentille Academy, Réglages, Finances ────────────────────────────────────

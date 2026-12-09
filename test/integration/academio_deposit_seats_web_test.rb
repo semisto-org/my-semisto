@@ -51,89 +51,26 @@ class AcademioDepositSeatsWebTest < ActionDispatch::IntegrationTest
 
   teardown { travel_back }
 
-  test "l'en-tête annonce 5 inscriptions, 3 places prises sur 8, 2 en attente d'acompte" do
+  # L'en-tête, les pastilles « Place libérée » et la section « À traiter » sont
+  # ceux de l'écran React de la session : ils sont lus dans
+  # `GET /api/v1/my/academy/sessions/:id` (api_my_academy_session_test). Ici ne reste
+  # que le compte des places, partagé avec le formulaire public.
+  test "les places libres du formulaire : 8 moins 3 prises, les attentes de plus de 24 h ne retiennent rien" do
     travel_to(AUJOURDHUI)
-    get participant_list_path(@list_rec)
-    assert_response :success
-
-    assert_select "[data-testid=activity-subtitle]", text: /5 inscriptions/
-    assert_select "[data-testid=seats-taken]", text: "3 places prises sur 8"
-    assert_select "[data-testid=seats-awaiting]", text: "2 en attente d'acompte"
-  end
-
-  test "l'en-tête dit combien de places le formulaire propose encore" do
-    travel_to(AUJOURDHUI)
-    get participant_list_path(@list_rec)
-
-    # 8 − 3 prises ; Valère et Cécile attendent depuis plus de 24 h et ne retiennent rien.
-    assert_select "[data-testid=seats-free]", text: "5 places libres"
     assert_equal 5, @cat.reload.spots_left, "le même chiffre que le formulaire public"
   end
 
-  test "une réservation de moins de 24 h réduit les places libres, sans pastille « Place libérée »" do
+  test "une réservation de moins de 24 h réduit les places libres" do
     travel_to(AUJOURDHUI)
     fraiche = inscrire("Zoé", "Pressée")
     fraiche.payments.create!(amount_cents: 20_000, status: "pending", kind: "deposit")
-    get participant_list_path(@list_rec)
 
-    assert_select "[data-testid=seats-free]", text: "4 places libres"
-    assert_select "[data-testid=awaiting-deposit]", count: 3
-    assert_select "[data-testid=seat-released]", count: 2
+    assert_equal 4, @cat.reload.spots_left
   end
 
-  test "une formation pleine se dit « Complet »" do
-    travel_to(AUJOURDHUI)
-    @activity.update!(max_participants: 3)
+  test "la page v1 de la formation mène à l'écran React de la session" do
     get participant_list_path(@list_rec)
-
-    assert_select "[data-testid=seats-free]", text: "Complet"
-  end
-
-  test "l'inscription sans acompte depuis plus de 24 h porte « Place libérée »" do
-    travel_to(AUJOURDHUI)
-    get participant_list_path(@list_rec)
-
-    assert_select "[data-testid=seat-released]", count: 2, text: "Place libérée"
-  end
-
-  test "la pastille date l'attente, personne par personne" do
-    travel_to(AUJOURDHUI)
-    get participant_list_path(@list_rec)
-
-    assert_select "[data-testid=awaiting-deposit]", count: 2
-    assert_select "[data-testid=awaiting-deposit]", text: "depuis 43 jours"
-    assert_select "[data-testid=awaiting-deposit]", text: "depuis 3 jours"
-    # 2026-10-21 — UNE seule pastille d'argent par ligne : l'âge vit DANS « Rien reçu ».
-    assert_select "[data-testid=payment-state]", text: "Rien reçu depuis 43 jours"
-  end
-
-  # 2026-10-21 — rien reçu depuis un mois : l'inscription sort du quotidien pour
-  # « À traiter ». Valère (43 jours) y passe ; Cécile (3 jours) reste dans la liste.
-  test "l'inscription sans acompte depuis plus de 30 jours passe dans « À traiter »" do
-    travel_to(AUJOURDHUI)
-    get participant_list_path(@list_rec)
-
-    assert_select "[data-testid=to-handle-section]" do
-      assert_select "[data-testid=participant-row]", count: 1
-      assert_select "[data-testid=edit-registration]", text: /Valère/
-    end
-    assert_select "[data-testid=to-handle-section] [data-testid=edit-registration]", text: /Cécile/, count: 0
-    # Les comptes ne bougent pas : Valère reste une inscription, sans place.
-    assert_select "[data-testid=seats-awaiting]", text: "2 en attente d'acompte"
-  end
-
-  test "un tarif unique ne se répète pas sur chaque ligne" do
-    travel_to(AUJOURDHUI)
-    get participant_list_path(@list_rec)
-
-    assert_select "[data-testid=participant-row]", text: /Participation/, count: 0
-  end
-
-  test "sans inscription en souffrance, pas de section « À traiter »" do
-    travel_to(AUJOURDHUI - 20.days)
-    get participant_list_path(@list_rec)
-
-    assert_select "[data-testid=to-handle-section]", count: 0
+    assert_redirected_to "/app/academy/sessions/#{@list_rec.id}"
   end
 
   test "le Remplissage d'Academio compte les mêmes places" do

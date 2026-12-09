@@ -106,118 +106,17 @@ class TrainingFinancesWebTest < ActionDispatch::IntegrationTest
   end
 
   # ── 2. LA PAGE ──────────────────────────────────────────────────────────────
+  # Les chiffres de tête, les trois tableaux, l'ordre des impayés, la note d'une
+  # dépense partagée, l'état vide et le lien de saisie réservé au grant
+  # `administratio` sont ceux de l'écran React du Bilan
+  # (api_academy_session_finances_test). L'adresse v1 y mène, sans grant.
 
-  test "un membre du projet SANS grant lit le bilan de sa formation" do
+  test "un membre du projet SANS grant est mené au bilan React de sa formation" do
     assert_not @user.granted?("academio", hub: @hub), "le test perd son sens avec le grant academio"
     assert_not @user.granted?("administratio", hub: @hub), "…ou avec le grant administratio"
 
     get participant_list_finances_path(@list)
-    assert_response :success
-    assert_select "h1", text: I18n.t("training.finances.title")
-    # 2026-10-28 — pas de fil qui remonte au projet : on reste dans Academy.
-    assert_select "[data-testid=perma-crumbs]", count: 0
-    # Les quatre chiffres de tête.
-    assert_select "[data-testid=finances-collected]", text: /400/
-    assert_select "[data-testid=finances-other-revenue]", text: /500/
-    assert_select "[data-testid=finances-expenses-total]", text: /200/
-    assert_select "[data-testid=finances-net]", text: /700/
-    # Puis l'attendu et le reste à encaisser.
-    assert_select "[data-testid=finances-expected]", text: /900/
-    assert_select "[data-testid=finances-outstanding]", text: /500/
-    # Et les trois tableaux.
-    assert_select "[data-testid=finances-registrations]"
-    assert_select "[data-testid=finance-registration-row]", 3
-    assert_select "[data-testid=finances-revenues]"
-    assert_select "[data-testid=finance-revenue-row]", 1
-    assert_select "[data-testid=finances-expenses]"
-    assert_select "[data-testid=finance-expense-row]", 1
-  end
-
-  test "les impayés sont EN TÊTE du tableau des inscriptions" do
-    get participant_list_finances_path(@list)
-    noms = css_select("[data-testid=finance-registration-row] td:first-child a").map(&:text).map(&:strip)
-    assert_equal [ "Chloé MARTIN", "Bruno MARTIN", "Ada MARTIN" ], noms, # #1176 (ISC-1104)
-      "l'ordre suit le RESTE dû décroissant (300, 200, 0) — pas l'ordre d'inscription"
-  end
-
-  test "une dépense partagée annonce le total de sa pièce" do
-    get participant_list_finances_path(@list)
-    assert_select "[data-testid=expense-share-note]", text: /600/
-  end
-
-  test "une dépense affectée à une seule formation n'annonce aucune part" do
-    @depense.deletion_reason = "Remplacée" # pièce numérotée (audit 2026-10-20)
-    @depense.destroy!
-    @hub.expenses.create!(name: "Repas", amount_excl_vat_euros: "80", vat_rate: "0",
-                          payment_type: "cash", status: "paid", project: @activity)
-
-    get participant_list_finances_path(@list)
-    assert_select "[data-testid=finance-expense-row]", 1
-    assert_select "[data-testid=expense-share-note]", 0
-  end
-
-  # ── 3. LE BILAN LIT, L'ADMINISTRATIF AGIT (ISC-855) ─────────────────────────
-
-  test "sans mouvement ni reste dû : une phrase, jamais des tableaux de zéros" do
-    vide = formation_vide!
-
-    get participant_list_finances_path(vide)
-    assert_response :success
-    assert_select "[data-testid=empty-state]", text: /#{Regexp.escape(I18n.t('training.finances.empty_heading'))}/
-    assert_select "[data-testid=training-finances-summary]", 0, "aucun 0,00 € aligné en tête"
-    assert_select "[data-testid=finances-registrations]", 0
-    assert_select "[data-testid=finances-revenues]", 0
-    assert_select "[data-testid=finances-expenses]", 0
-    assert_not_includes response.body, "0,00 &euro;"
-  end
-
-  test "le lien de saisie n'existe qu'avec le grant administratio — et aucun 403 sans lui" do
-    get participant_list_finances_path(@list)
-    assert_response :success
-    assert_select "a[href=?]", new_administratio_expense_path, 0
-
-    InterfaceGrant.create!(user: @user, hub: @hub, interface: "administratio", granted_by: @user)
-    get participant_list_finances_path(@list)
-    assert_select "a[href=?]", new_administratio_expense_path, text: I18n.t("training.finances.record_expense")
-  end
-
-  test "l'état vide n'offre la sortie qu'à qui peut la prendre" do
-    vide = formation_vide!
-
-    get participant_list_finances_path(vide)
-    assert_select "[data-testid=empty-action]", 0
-
-    InterfaceGrant.create!(user: @user, hub: @hub, interface: "administratio", granted_by: @user)
-    get participant_list_finances_path(vide)
-    assert_select "[data-testid=empty-action]", text: I18n.t("training.finances.record_expense")
-  end
-
-  test "la sous-page n'offre AUCUNE saisie financière" do
-    get participant_list_finances_path(@list)
-    # `[data-panel]` = le panneau de contenu du shell ; les formulaires du shell
-    # lui-même (recherche, déconnexion) vivent dehors et ne sont pas le sujet.
-    assert_select "[data-panel] form", 0, "l'outil lit ; l'Administratif garde les gestes"
-    assert_select "[data-panel] input[type=number]", 0
-    assert_select "[data-panel] input[name*=amount]", 0
-  end
-
-  # ── 4. LA PORTE SUR LA PAGE DE L'OUTIL (ISC-855) ────────────────────────────
-
-  test "la porte « Bilan » de l'outil porte le solde net" do
-    get participant_list_path(@list)
-    assert_response :success
-    assert_select "[data-testid=open-finances][href=?]", participant_list_finances_path(@list)
-    assert_select "[data-testid=finances-door-net]", text: /700/
-  end
-
-  test "un solde négatif se teinte en danger, un solde positif en succès" do
-    get participant_list_path(@list)
-    assert_select "[data-testid=finances-door-net].text-feuille-600"
-
-    @hub.expenses.create!(name: "Intervenant", amount_excl_vat_euros: "2000", vat_rate: "0",
-                          payment_type: "bank_transfer", status: "paid", project: @activity)
-    get participant_list_path(@list)
-    assert_select "[data-testid=finances-door-net].text-danger-600"
+    assert_redirected_to "/app/academy/sessions/#{@list.id}/finances"
   end
 
   # ── 5. L'ACCÈS ──────────────────────────────────────────────────────────────

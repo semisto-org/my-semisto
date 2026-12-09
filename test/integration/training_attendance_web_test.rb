@@ -34,39 +34,12 @@ class TrainingAttendanceWebTest < ActionDispatch::IntegrationTest
     @bob   = compose_participant("Bob", "Martin")
   end
 
-  test "the matrix renders a row per participant and a column per session" do
+  # La grille (une ligne par participant·e, une colonne par séance non annulée, la
+  # légende à trois états, l'état vide) est l'écran React des présences, lu par
+  # `GET /api/v1/my/academy/sessions/:id/presences` (api_my_academy_presences_test).
+  test "l'adresse v1 de la grille mène à l'écran React des présences" do
     get participant_list_attendance_path(@list)
-    assert_response :success
-    assert_select "[data-testid=attendance-matrix]"
-    assert_select "[data-testid=attendance-participant]", count: 2
-    assert_select "[data-testid=attendance-session-head]", count: 2
-    # 2 participants × 2 sessions = 4 cellules, toutes « non renseigné » au départ.
-    assert_select "[data-testid=attendance-cell][data-state=unmarked]", count: 4
-    assert_match "Alice DUPONT", response.body # #1176 (ISC-1104)
-    assert_match "Bob MARTIN", response.body
-  end
-
-  # ISC-1038 (#1161) — une séance ANNULÉE n'a pas de colonne : il n'y aura
-  # personne à pointer, et une colonne vide se lirait comme une séance où tout
-  # le monde a manqué. Rétablie, la colonne revient.
-  test "la colonne d'une séance annulée n'est pas rendue" do
-    @session2.recordable.cancel!(@user)
-    get participant_list_attendance_path(@list)
-    assert_response :success
-    assert_select "[data-testid=attendance-session-head]", count: 1
-    assert_no_match(/Session 2 — Greffe/, response.body)
-
-    @session2.recordable.reinstate!(@user)
-    get participant_list_attendance_path(@list)
-    assert_select "[data-testid=attendance-session-head]", count: 2
-  end
-
-  # ISC-841 — la légende à 3 états est CE QUE la matrice compacte ne savait pas
-  # dire : elle confondait « absent » et « pas encore saisi ».
-  test "the matrix carries the three-state legend" do
-    get participant_list_attendance_path(@list)
-    assert_select "[data-testid=attendance-legend]"
-    assert_match I18n.t("training.attendance.unmarked"), response.body
+    assert_redirected_to "/app/academy/sessions/#{@list.id}/presences"
   end
 
   test "toggling a cell creates the Attendance as present then flips it to absent" do
@@ -96,22 +69,11 @@ class TrainingAttendanceWebTest < ActionDispatch::IntegrationTest
     assert_match %(target="att-cell-#{@session2.id}-#{@bob.id}"), response.body
   end
 
-  # ISC-841 — la porte vers les présences vit sur la page de l'outil et mène
-  # désormais à la SOUS-PAGE, plus à la lentille.
-  test "the Formation tool page links to the attendance sub-page" do
+  # ISC-841, IL N'EN RESTE QU'UNE : la page de l'outil n'a plus de matrice
+  # compacte, elle mène à l'écran React de la session.
+  test "la page de l'outil Formation mène à l'écran React, sans matrice compacte" do
     get participant_list_path(@list)
-    assert_response :success
-    assert_select "a[data-testid=open-attendance][href=?]", "/app/academy/sessions/#{@list.id}/presences"
-  end
-
-  # ISC-841 — IL N'EN RESTE QU'UNE. La matrice compacte de la page de l'outil a
-  # disparu : plus de tableau de cellules sur `participant_lists#show`, et plus
-  # aucun bouton pointant l'ancienne route racine.
-  test "the compact matrix is gone from the Formation tool page" do
-    get participant_list_path(@list)
-    assert_response :success
-    assert_select "[data-testid=attendance-cell]", count: 0
-    assert_no_match(/action="\/attendances"/, response.body)
+    assert_redirected_to "/app/academy/sessions/#{@list.id}"
   end
 
   # ISC-841 — `AttendancesController` (racine) n'existe plus : la route est absente
@@ -120,15 +82,6 @@ class TrainingAttendanceWebTest < ActionDispatch::IntegrationTest
     assert_not Rails.application.routes.url_helpers.respond_to?(:attendances_path),
                "`attendances_path` doit avoir disparu du jeu de routes (ISC-841)"
     assert_not defined?(::AttendancesController), "`AttendancesController` (racine) doit avoir disparu"
-  end
-
-  test "empty state when the activity has no participant or no session" do
-    empty = Project.create!(hub: @hub, name: "Nouvelle activité", kind: "academy", creator: @user)
-    empty.project_memberships.create!(user: @user)
-    get participant_list_attendance_path(empty.participant_list_root(creator: @user))
-    assert_response :success
-    assert_select "[data-testid=attendance-empty]"
-    assert_select "[data-testid=attendance-matrix]", count: 0
   end
 
   # ISC-838 — la garde n'est pas le grant mais l'appartenance au PROJET : un
@@ -140,7 +93,7 @@ class TrainingAttendanceWebTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
 
     get participant_list_attendance_path(@list)
-    assert_response :success
+    assert_redirected_to "/app/academy/sessions/#{@list.id}/presences"
 
     assert_difference -> { Attendance.count }, 1 do
       post toggle_participant_list_attendance_path(@list),

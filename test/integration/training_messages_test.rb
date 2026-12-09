@@ -62,17 +62,30 @@ class TrainingMessagesTest < ActionDispatch::IntegrationTest
     GmailAcademy.reset_token!
   end
 
-  test "le formulaire propose les inscriptions vivantes, les animateur·rices en Cc, et Cci par défaut" do
+  # Le formulaire (destinataires, Cc, canal, « repartir d'un email ») est l'écran
+  # React `/app/academy/sessions/:id/messages/new` (api_academy_session_emails_test).
+  test "le formulaire v1 mène à l'écran React, « repartir de » conservé" do
     get new_participant_list_message_path(@list)
-    assert_response :success
-    noms = css_select("[data-testid=message-recipient]").map(&:text).join(" ")
-    assert_includes noms, "ada@example.com"
-    assert_includes noms, "bruno@example.com"
-    assert_not_includes noms, "chloe@example.com", "la liste d'attente ne reçoit pas les infos pratiques"
-    assert_select "[data-testid=message-cc]", text: /lea@example.com/
-    assert_select "input[data-testid=message-mode-bcc][checked]"
-    # Sans jeton Gmail, l'écran dit honnêtement par où ça part.
-    assert_select "[data-testid=message-channel]", text: I18n.t("training_messages.new.channel_app")
+    assert_redirected_to "/app/academy/sessions/#{@list.id}/messages/new"
+
+    get new_participant_list_message_path(@list, from: 42, autre: "x")
+    assert_redirected_to "/app/academy/sessions/#{@list.id}/messages/new?from=42"
+  end
+
+  test "un message envoyé se lit dans l'écran React, et celui d'une autre session est introuvable" do
+    msg = Academio::TrainingMessages.compose!(project: @activity, author: @user,
+      attributes: { subject: "Infos pratiques", body: "<p>Bonjour</p>" },
+      participant_ids: [ @ada.recordable_id ], cc_facilitators: false)
+    get participant_list_message_path(@list, msg)
+    assert_redirected_to "/app/academy/sessions/#{@list.id}/messages/#{msg.id}"
+
+    autre = session!("Taille d'hiver")
+    inscrite = inscrire!(autre, liste!(autre), "Zoé", "zoe@example.com")
+    etranger = Academio::TrainingMessages.compose!(project: autre, author: @user,
+      attributes: { subject: "Ailleurs", body: "<p>x</p>" },
+      participant_ids: [ inscrite.recordable_id ], cc_facilitators: false)
+    get participant_list_message_path(@list, etranger)
+    assert_response :not_found
   end
 
   test "en Cci, UN email part à formations@ avec tout le monde en copie cachée, sans gabarit" do
@@ -147,11 +160,6 @@ class TrainingMessagesTest < ActionDispatch::IntegrationTest
     assert_equal [ "ada@example.com" ], ActionMailer::Base.deliveries.last.bcc
 
     diane = inscrire!(@activity, @list, "Diane", "diane@example.com")
-    get participant_list_emails_path(@list)
-    assert_select "[data-testid=catch-up-row]", 1
-    assert_select "[data-testid=catch-up-row]", text: /Diane/
-    assert_select "[data-testid=messages-list] [data-testid=message-row]", 1
-
     ActionMailer::Base.deliveries.clear
     post participant_list_catch_ups_path(@list), params: { participant_id: diane.id }
     assert_redirected_to participant_list_emails_path(@list)
@@ -161,9 +169,6 @@ class TrainingMessagesTest < ActionDispatch::IntegrationTest
     assert_nil mail.bcc
     assert_includes mail.text_part.body.decoded, "diane@example.com", "le pied rappelle SON adresse de connexion"
     assert TrainingMessage.last.recipients.find_by(participant: diane.recordable).catch_up
-
-    get participant_list_emails_path(@list)
-    assert_select "[data-testid=catch-up-row]", 0
   end
 
   test "ignorer un rattrapage ne l'envoie pas et ne le propose plus" do
@@ -173,8 +178,7 @@ class TrainingMessagesTest < ActionDispatch::IntegrationTest
 
     delete participant_list_catch_up_path(@list, eve)
     assert_empty ActionMailer::Base.deliveries
-    get participant_list_emails_path(@list)
-    assert_select "[data-testid=catch-up-row]", 0
+    assert TrainingMessage.last.recipients.find_by(participant: eve.recordable).excluded, "ignorée : plus proposée au rattrapage"
   end
 
   test "repartir d'un email d'une autre session de la MÊME activité" do
@@ -195,21 +199,17 @@ class TrainingMessagesTest < ActionDispatch::IntegrationTest
                                           cc_facilitators: false)
     end
 
-    get new_participant_list_message_path(@list)
-    options = css_select("[data-testid=message-reuse-select] option").map(&:text)
-    assert(options.any? { |o| o.include?("Infos pratiques 2026") })
-    assert(options.none? { |o| o.include?("Sécateur") }, "une autre activité ne se propose pas")
-
-    get new_participant_list_message_path(@list, from: ancien.id)
-    assert_select "input[data-testid=message-subject][value=?]", "Infos pratiques 2026"
-    assert_select "[data-testid=message-reused-from]"
+    reutilisables = TrainingMessage.reusable_for(@activity).map(&:subject)
+    assert_includes reutilisables, "Infos pratiques 2026"
+    assert_not_includes reutilisables, "Sécateur", "une autre activité ne se propose pas"
   end
 
   test "un email ne se compose pas sans destinataire" do
     assert_no_difference -> { TrainingMessage.count } do
       envoyer!(participant_ids: [])
     end
-    assert_response :unprocessable_entity
+    assert_redirected_to "/app/academy/sessions/#{@list.id}/messages/new"
+    assert flash[:alert].present?
   end
 
   test "une session d'un autre hub est introuvable" do

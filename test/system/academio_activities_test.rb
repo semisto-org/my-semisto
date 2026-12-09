@@ -46,13 +46,6 @@ class AcademioActivitiesTest < ApplicationSystemTestCase
     visit academio_activities_path
     ligne = find("[data-testid=activity-row]", text: "Formation taille douce")
     assert_equal "/app/academy/sessions/#{@training.id}/apercu", URI(ligne[:href]).path
-    visit participant_list_overview_path(@training)
-    # Refonte, étape 6 — le h1 de la page Formation est le nom de la session.
-    assert_selector "h1", text: @activity.name
-    # 2026-10-28 — aucune barre ne ramène au projet : la session reste dans Academy.
-    assert_no_selector "[data-testid=perma-crumbs]"
-    assert_text "Session — Taille des fruitiers"
-    screenshot_responsive("formation-outil-depuis-academio")
   end
 
   # Retour terrain du 2026-10-05 (Mohammad) : changer d'onglet donnait

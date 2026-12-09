@@ -20,13 +20,15 @@ module ParticipantLists
   # isolation de hub, un 404 (jamais un 403) pour tout le reste. Aucun
   # `InterfaceGrant` sur ce chemin (ISC-838).
   class AttendancesController < ApplicationController
+    include VersEcranReact
+
     before_action :require_hub
     before_action :set_list
 
     # La grille : lignes = participants de la formation, colonnes = séances datées
     # en ordre chronologique.
     def show
-      load_matrix
+      vers_ecran_react(@list, "presences")
     end
 
     # Une cellule. Nouvelle → présent ; sinon bascule présent ⇄ absent. On ne
@@ -55,37 +57,6 @@ module ParticipantLists
       @list = visible_recording!("ParticipantList", params[:participant_list_id])
       @activity = @list.bucket
       raise ActiveRecord::RecordNotFound unless @activity.academy?
-    end
-
-    # Séances de l'activité (ScheduleEntry datées), colonnes de la grille — ordre chrono.
-    def session_recordings
-      visible_recordings.active
-                        # ISC-1038 (#1161) — pas de colonne pour une séance annulée : il n'y aura
-                        # personne à pointer, et une colonne vide se lit comme une séance où tout
-                        # le monde a manqué.
-                        .without_cancelled_events
-                        .where(recordable_type: "ScheduleEntry", bucket_id: @activity.id)
-                        .joins("JOIN schedule_entries se ON se.id = recordings.recordable_id")
-                        .where("se.starts_at IS NOT NULL")
-                        .order(Arel.sql("se.starts_at ASC"))
-                        .preload(:recordable)
-    end
-
-    # Participants de l'activité (toutes listes confondues), lignes de la grille.
-    def participant_recordings
-      visible_recordings.active
-                        .where(recordable_type: "Participant", bucket_id: @activity.id)
-                        .includes(recordable: :contact)
-                        .order(:created_at)
-    end
-
-    def load_matrix
-      @session_recs = session_recordings.to_a
-      @participant_recs = participant_recordings.to_a
-      @attendance = Attendance
-                      .where(schedule_entry_id: @session_recs.map(&:recordable_id),
-                             participant_id: @participant_recs.map(&:recordable_id))
-                      .index_by { |a| [ a.schedule_entry_id, a.participant_id ] }
     end
 
     # Une seule séance/participant à basculer — re-scopés hub ET activité (anti-fuite).

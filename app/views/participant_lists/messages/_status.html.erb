@@ -1,8 +1,0 @@
-<%# L'état d'un email écrit aux participant·es : en cours, parti (et par où), en échec. %>
-<% styles = { "sending" => "bg-loam-50 text-loam-500 ring-loam-200",
-              "sent" => "bg-success-50 text-success-700 ring-success-200",
-              "failed" => "bg-danger-50 text-danger-700 ring-danger-200" } %>
-<span class="shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset <%= styles[message.status] %>"
-      data-testid="message-status" data-status="<%= message.status %>">
-  <%= message.sent? ? t("training_messages.statuses.sent_via", channel: t("training_messages.channels.#{message.channel}")) : t("training_messages.statuses.#{message.status}") %>
-</span>

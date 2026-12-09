@@ -1,4 +1,6 @@
 class ParticipantListsController < ApplicationController
+  include VersEcranReact
+
   before_action :require_hub
 
   # LA PAGE DE L'OUTIL « FORMATION » (ISC-837). Depuis l'epic #1013 elle porte
@@ -11,6 +13,11 @@ class ParticipantListsController < ApplicationController
   def show
     @list = visible_recording!("ParticipantList", params[:id])
     @activity = @list.bucket
+    # v2 (2026-12) : la page d'une FORMATION vit dans l'app React
+    # (`/app/academy/sessions/:id`). Le seul rendu v1 qui reste est celui d'un
+    # outil Participants posé sur un projet qui n'est pas une formation.
+    return vers_ecran_react(@list, nil, garder: %i[collect]) if @activity.academy?
+
     @categories = @list.children.where(recordable_type: "ParticipantCategory").active.order(:created_at)
 
     recs = @list.children.where(recordable_type: "Participant").active
@@ -59,29 +66,7 @@ class ParticipantListsController < ApplicationController
     # Le tarif ne se lit sur la ligne que s'il distingue quelqu'un : neuf fois
     # « Participation à la semaine Focus » n'apprend rien à personne.
     @show_category = recs.map { |r| r.recordable.participant_category_id }.compact.uniq.size > 1
-
-    load_training_sections if @activity.academy?
-    # Refonte, étape 6 — l'en-tête partagé de la session (état, jauges, onglets).
-    @header = Academio::SessionHeader.new(@list) if @activity.academy?
   end
 
   private
-
-  # Les sections absorbées de la fiche Academio (ISC-837). Elles n'ont de sens que
-  # sur un projet `kind: academy` : un outil Participants posé sur un cercle garde
-  # exactement l'écran qu'il avait.
-  #
-  # Refonte, étape 6 — les séances et la note sont passées dans l'onglet
-  # « Aperçu », et les chiffres des portes (bilan, documents, e-mails, réponses)
-  # dans l'en-tête partagé (`Academio::SessionHeader`) : il ne reste ici que ce
-  # que l'onglet « Inscrit·es » affiche.
-  def load_training_sections
-    # Inscription publique : cette liste héberge le formulaire ; son jeton est
-    # généré à la demande, quand les inscriptions sont ouvertes.
-    @registration_list = @list.recordable
-    @registration_list.ensure_registration_token! if @activity.registration_mode == "open"
-
-    # PACKS d'inscription — un lot de tarifs de CETTE formation vendu à prix groupé.
-    @packs = @list.children.where(recordable_type: "TrainingPack").active.includes(:recordable).order(:created_at).to_a
-  end
 end

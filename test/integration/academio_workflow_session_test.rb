@@ -106,14 +106,8 @@ class AcademioWorkflowSessionTest < ActionDispatch::IntegrationTest
     assert run.done?, "pour le moteur, la tâche est posée"
     assert_equal "task_open", run.display_status
 
-    get participant_list_workflow_path(@list)
-    assert_select "[data-testid=workflow-run][data-status=task_open] [data-testid=workflow-run-status]", text: "À faire"
-    assert_select "[data-testid=workflow-run-status]", text: "Fait", count: 0
-
     run.todo.complete!(by: @user)
     assert_equal "done", run.reload.display_status
-    get participant_list_workflow_path(@list)
-    assert_select "[data-testid=workflow-run][data-status=done] [data-testid=workflow-run-status]", text: "Fait"
 
     run.todo.reopen!
     run.todo_recording.update!(status: "trashed")
@@ -206,9 +200,6 @@ class AcademioWorkflowSessionTest < ActionDispatch::IntegrationTest
       assert run.reload.review?
       assert_match "Relire et envoyer", run.todo_recording.title
 
-      get participant_list_workflow_path(@list)
-      assert_response :success
-      assert_select "[data-testid=workflow-run-preview]"
       assert_emails(1) { post deliver_participant_list_workflow_run_path(@list, run) }
     end
     assert run.reload.done?
@@ -227,17 +218,14 @@ class AcademioWorkflowSessionTest < ActionDispatch::IntegrationTest
 
   test "l'onglet : rien ne part avant « Lancer » ; publier demande les prérequis ; décaler, passer, rétablir" do
     WorkflowTemplate.apply_default!(@type)
+    # L'onglet est en React : l'adresse v1 y mène, et ne lance rien.
     get participant_list_workflow_path(@list)
-    assert_response :success
-    assert_select "[data-testid=tab-workflow][aria-current=page]"
-    assert_select "[data-testid=session-workflow-start-button]"
+    assert_redirected_to "/app/academy/sessions/#{@list.id}/workflow"
     assert_equal 0, @activity.workflow_runs.count, "afficher l'onglet ne lance rien"
 
     post start_participant_list_workflow_path(@list)
     assert @activity.reload.workflow_started_at
-    follow_redirect!
-    assert_select "[data-testid=workflow-run]", minimum: 9
-    assert_select "[data-testid=session-workflow-publish-button][disabled]"
+    assert_operator @activity.workflow_runs.count, :>=, 9
 
     post publish_participant_list_workflow_path(@list)
     assert_nil @activity.reload.workflow_published_at, "sans lieu, dates ni prix, on ne publie pas"
@@ -291,14 +279,12 @@ class AcademioWorkflowSessionTest < ActionDispatch::IntegrationTest
     assert_includes [ 403, 404 ], response.status
   end
 
-  test "l'onglet Emails dit que le rappel J-7 est remplacé par le workflow lancé" do
+  test "le rappel J-7 est remplacé par le workflow lancé" do
     email!(step!("Infos pratiques", anchor: "first_day", offset: -7), "Infos pratiques")
-    get participant_list_emails_path(@list)
-    assert_select "[data-testid=email-setting][data-setting-kind=reminder][data-setting-enabled=true]"
+    assert_not Academio::LifecycleEmails.reminder_replaced?(@activity)
 
     @activity.update_columns(workflow_started_at: Time.current)
-    get participant_list_emails_path(@list)
-    assert_select "[data-testid=email-setting][data-setting-kind=reminder][data-setting-enabled=false]", text: /remplacé par les infos pratiques/
+    assert Academio::LifecycleEmails.reminder_replaced?(@activity.reload)
   end
 
   private
