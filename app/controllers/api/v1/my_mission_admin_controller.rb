@@ -17,6 +17,7 @@ module Api
       serves_member_session!
 
       include MyMissionsAccess
+      include MissionPhotoUploads
 
       before_action :refuse_impersonation!, except: %i[new_form edit_form]
       before_action :require_admin!
@@ -35,7 +36,8 @@ module Api
 
       def create
         mission = Mission.new(mission_params.merge(hub_id: chosen_hub_id, created_by: member))
-        mission.assign_rows(**rows)
+        resolved = with_resolved_photos(mission, rows) or return
+        mission.assign_rows(**resolved)
         return render_refused(mission) unless mission.save
         remember_default_referent(mission)
         render json: { member_mission: @missions.show(mission.reload), notice: I18n.t("missions.flash.created") }, status: :created
@@ -43,7 +45,8 @@ module Api
 
       def update
         @mission.assign_attributes(mission_params)
-        @mission.assign_rows(**rows)
+        resolved = with_resolved_photos(@mission, rows) or return
+        @mission.assign_rows(**resolved)
         return render_refused(@mission) unless @mission.save
         remember_default_referent(@mission)
         render json: { member_mission: @missions.show(@mission.reload), notice: I18n.t("missions.flash.updated") }

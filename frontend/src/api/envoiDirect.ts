@@ -21,6 +21,7 @@ export const TAILLES_PAR_USAGE = {
   member_avatar: TAILLE_MAX,
   marketplace_photo: TAILLE_MAX,
   mission_update_photo: TAILLE_MAX,
+  mission_photo: TAILLE_MAX,
   expense_receipt: TAILLE_MAX,
   notebook_manuscript: TAILLE_MAX,
 } as const;

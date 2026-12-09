@@ -143,7 +143,7 @@ function Corps({ f, id }: { f: Formulaire; id: string | null }) {
     if (!fichier) return;
     setPhotos((l) => l.map((p) => (p.cle === cle ? { ...p, url: URL.createObjectURL(fichier), envoi: "en_cours" } : p)));
     try {
-      const signedId = await envoyerFichier(fichier, { hubId: hub });
+      const signedId = await envoyerFichier(fichier, { hubId: hub, usage: "mission_photo" });
       setPhotos((l) => l.map((p) => (p.cle === cle ? { ...p, signedId, envoi: undefined } : p)));
     } catch {
       setPhotos((l) => l.map((p) => (p.cle === cle ? { ...p, signedId: undefined, envoi: "echec" } : p)));
