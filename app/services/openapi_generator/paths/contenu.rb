@@ -71,9 +71,10 @@ class OpenapiGenerator
             "delete" => op("Unsubscribe someone from a recording", path("id"), path("user_id"))
           },
           "/recordings/{id}/gestures" => {
-            "get" => op("What the more menu offers on a recording to me: movable, copyable, spotlightable, spotlighted, shareable, " \
-                        "public_link, the destination projects (where I write, HQ first) and the change log. No write access to " \
-                        "the project: no gesture offered, the log stays readable", path("id"))
+            "get" => op("What the more menu offers on a recording to me: movable, copyable, spotlightable, spotlighted, unspotlightable, shareable, " \
+                        "public_link, the destination projects (where I write, HQ first), the change log and notified (display names). " \
+                        "No write access to the project: no gesture offered, the log stays readable. 403 forbidden on an " \
+                        "unpublished Playbook page you cannot edit", path("id"))
           },
           "/recordings/{id}/public_link" => {
             "post" => op("Get (create or reactivate) the public link of a recording. Like the screen: 404 unless you write in its " \

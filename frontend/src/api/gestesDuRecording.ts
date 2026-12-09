@@ -17,11 +17,15 @@ export type GestesDuRecording = {
   copyable: boolean;
   spotlightable: boolean;
   spotlighted: boolean;
+  // Retirer la mise en avant reste possible sur un élément archivé.
+  unspotlightable: boolean;
   shareable: boolean;
   minutes_only: boolean;
   public_link: LienPublic | null;
   destinations: { id: number; name: string; hq: boolean }[];
   events: EvenementDeLElement[];
+  // « Prévenus » : les noms de ceux qui ont reçu une notification.
+  notified: string[];
 };
 
 export const gestesKey = (recordingId: number) => ["recording-gestures", recordingId] as const;

@@ -18,6 +18,9 @@ module Api
         # offert : l'historique, lui, reste lisible, comme le fil de la v1.
         def gestures
           recording = openable_recordings.find(params[:id])
+          # Le Playbook : une page non publiée ne se lit pas (historique compris).
+          return unless garde_lecture_du_playbook(recording)
+
           bucket = recording.bucket
           writable = bucket.present? && bucket.writable_by?(Current.user)
           movable = writable && recording.status == "active" && recording.movable?
@@ -29,11 +32,16 @@ module Api
             copyable: movable && recording.copyable?,
             spotlightable: recording.spotlightable_by?(Current.user),
             spotlighted: recording.spotlighted?,
+            # Retirer la mise en avant reste possible sur un élément archivé
+            # (`spotlightable_by?` exige « actif », pas ce retrait).
+            unspotlightable: recording.spotlighted? && recording.spotlight_manageable_by?(Current.user),
             shareable: writable && recording.status == "active" && Current.impersonation.nil? && Public::RecordingsController.shareable?(recording),
             minutes_only: recording.recordable_type == "ScheduleEntry",
             public_link: link && public_link_json(link)[:public_link],
             destinations: movable ? gesture_destinations(recording) : [],
-            events: gesture_events(recording)
+            events: gesture_events(recording),
+            # « Prévenus » de la v1 : qui a reçu une notification pour cet élément.
+            notified: recording.notified_users.map(&:display_name)
           }
         end
 
@@ -131,7 +139,8 @@ module Api
         end
 
         def gesture_events(recording)
-          Event.where(target_type: "Recording", target_id: recording.id)
+          # Sans « commented » : le commentaire est déjà dans le fil (`Recording#thread`).
+          Event.where(target_type: "Recording", target_id: recording.id).where.not(action: "commented")
                .order(created_at: :desc).limit(100).includes(:actor)
                .map { |e| { id: e.id, action: e.action, actor: e.actor&.full_name, created_at: e.created_at } }
         end

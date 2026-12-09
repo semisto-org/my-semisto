@@ -12,6 +12,7 @@ const BASE: GestesDuRecording = {
   copyable: true,
   spotlightable: true,
   spotlighted: false,
+  unspotlightable: false,
   shareable: true,
   minutes_only: false,
   public_link: null,
@@ -20,6 +21,7 @@ const BASE: GestesDuRecording = {
     { id: 8, name: "Verger d'Erpent", hq: false },
     { id: 9, name: "Potager de Namur", hq: false },
   ],
+  notified: ["Camille Exemple", "Noé Exemple"],
   events: [{ id: 1, action: "created", actor: "Julie Exemple", created_at: "2026-11-20T10:00:00Z" }],
 };
 
@@ -65,10 +67,10 @@ describe("Gestes communs d'un élément", () => {
   it("charge les gestes dans le hub du projet et n'offre que ce que le serveur permet", async () => {
     const appels = stub({ ...BASE, movable: false, copyable: false, spotlightable: false, shareable: false });
     rendre();
-    expect(await screen.findByRole("button", { name: "Historique" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Historique des modifications" })).toBeInTheDocument();
     expect(appels[0]).toMatchObject({ url: expect.stringContaining("/recordings/55/gestures"), hub: "3" });
     expect(screen.queryByRole("button", { name: /Déplacer/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: /Copier/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Copier vers/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Mettre en avant/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Lien public" })).toBeNull();
   });
@@ -120,7 +122,9 @@ describe("Gestes communs d'un élément", () => {
     fireEvent.click(screen.getByText("Potager de Namur"));
     fireEvent.click(screen.getByRole("button", { name: "Copier" }));
     await waitFor(() => expect(annoncer).toHaveBeenCalledWith("Copie faite dans le projet Potager de Namur."));
-    expect(appels.find((a) => a.method === "PATCH")?.url).toMatch(/\/recordings\/55\/copy$/);
+    const copie = appels.find((a) => a.url.endsWith("/copy"))!;
+    expect(copie.method).toBe("POST");
+    expect(JSON.parse(copie.body!)).toEqual({ target_project_id: 9 });
     expect(screen.queryByText("Accueil du projet cible")).toBeNull();
   });
 
@@ -147,16 +151,68 @@ describe("Gestes communs d'un élément", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Désactiver le lien" }).at(-1)!);
     await waitFor(() => expect(annoncer).toHaveBeenCalledWith("Lien public désactivé."));
     expect(JSON.parse(appels.find((a) => a.method === "PATCH")!.body!)).toEqual({ active: false });
-    expect(await screen.findByRole("button", { name: "Réactiver le lien" })).toBeInTheDocument();
+    const reactiver = await screen.findByRole("button", { name: "Réactiver le lien" });
+    // Le bouton cliqué a disparu : le focus ne tombe pas sur BODY.
+    await waitFor(() => expect(reactiver).toHaveFocus());
+    fireEvent.click(reactiver);
+    await waitFor(() => expect(annoncer).toHaveBeenCalledWith("Lien public réactivé."));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Désactiver le lien" })).toHaveFocus());
+  });
+
+  it("met le focus sur l'adresse du lien après sa création, et offre « Ouvrir » dans un nouvel onglet", async () => {
+    const lien = { recording_id: 55, active: true, include_comments: false, token: "tok", url: "https://exemple.org/public/tok" };
+    stub(BASE, (etat) => {
+      etat.public_link = lien;
+    });
+    rendre();
+    fireEvent.click(await screen.findByRole("button", { name: "Lien public" }));
+    fireEvent.click(screen.getByRole("button", { name: "Obtenir un lien public" }));
+    const champ = await screen.findByDisplayValue("https://exemple.org/public/tok");
+    await waitFor(() => expect(champ).toHaveFocus());
+    const ouvrir = screen.getByRole("link", { name: /Ouvrir/ });
+    expect(ouvrir).toHaveAttribute("href", "https://exemple.org/public/tok");
+    expect(ouvrir).toHaveAttribute("target", "_blank");
+    expect(ouvrir.getAttribute("rel")).toContain("noopener");
+  });
+
+  it("copie l'adresse de l'élément et l'annonce", async () => {
+    stub(BASE);
+    const ecrire = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText: ecrire } });
+    const annoncer = rendre();
+    fireEvent.click(await screen.findByRole("button", { name: "Copier le lien" }));
+    await waitFor(() => expect(annoncer).toHaveBeenCalledWith("Lien copié."));
+    expect(ecrire).toHaveBeenCalledWith(window.location.href);
+  });
+
+  it("dit qui a été prévenu, ou que personne ne l'a été", async () => {
+    stub(BASE);
+    rendre();
+    expect(await screen.findByTestId("notified")).toHaveTextContent("Prévenus : Camille Exemple, Noé Exemple");
+    cleanup();
+    stub({ ...BASE, notified: [] });
+    rendre();
+    await waitFor(() => expect(screen.getByTestId("notified")).toHaveTextContent("Personne n'a été prévenu"));
+  });
+
+  it("laisse retirer la mise en avant d'un élément archivé, sans offrir de la poser", async () => {
+    stub({ ...BASE, spotlightable: false, spotlighted: true, unspotlightable: true });
+    rendre();
+    expect(await screen.findByRole("button", { name: "Ne plus mettre en avant" })).toBeInTheDocument();
+    cleanup();
+    stub({ ...BASE, spotlightable: false, spotlighted: false, unspotlightable: false });
+    rendre();
+    await screen.findByRole("button", { name: "Historique des modifications" });
+    expect(screen.queryByRole("button", { name: /mettre en avant/i })).toBeNull();
   });
 
   it("lit l'historique de l'élément, même sans droit d'écriture", async () => {
     stub({ ...BASE, writable: false, movable: false, copyable: false, spotlightable: false, shareable: false });
     rendre();
-    fireEvent.click(await screen.findByRole("button", { name: "Historique" }));
-    expect(screen.getByRole("heading", { name: "Historique" })).toHaveFocus();
+    fireEvent.click(await screen.findByRole("button", { name: "Historique des modifications" }));
+    expect(screen.getByRole("heading", { name: "Historique des modifications" })).toHaveFocus();
     expect(screen.getByText(/Julie Exemple a créé l'élément/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Fermer l'historique" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Historique" })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Historique des modifications" })).toHaveFocus());
   });
 });

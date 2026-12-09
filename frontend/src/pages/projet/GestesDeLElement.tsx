@@ -36,6 +36,15 @@ const ACTIONS: Record<string, string> = {
   answered: "a répondu",
 };
 
+// Copie dans le presse-papiers et l'annonce : un seul chemin pour l'adresse de
+// l'élément et pour celle du lien public.
+function copierTexte(texte: string, annoncer: Annoncer) {
+  void navigator.clipboard?.writeText(texte).then(
+    () => annoncer("Lien copié."),
+    () => annoncer("Le lien n'a pas pu être copié : copie-le à la main."),
+  );
+}
+
 const phrase = (e: EvenementDeLElement) => `${e.actor ?? "Quelqu'un"} ${ACTIONS[e.action] ?? "a modifié l'élément"}`;
 
 type Props = {
@@ -112,7 +121,7 @@ function Corps({ gestes, recordingId, hubId, annoncer, nom, apresDeplacement }: 
   return (
     <section aria-label="Autres gestes sur l'élément" className="flex flex-col gap-2">
       <ul className="m-0 flex list-none flex-wrap items-center gap-2 p-0">
-        {gestes.spotlightable && (
+        {(gestes.spotlightable || (gestes.spotlighted && gestes.unspotlightable)) && (
           <li>
             <button type="button" aria-pressed={gestes.spotlighted} aria-disabled={geste.isPending || undefined} onClick={miseEnAvant} className={bouton}>
               {gestes.spotlighted ? "Ne plus mettre en avant" : "Mettre en avant"}
@@ -141,8 +150,13 @@ function Corps({ gestes, recordingId, hubId, annoncer, nom, apresDeplacement }: 
           </li>
         )}
         <li>
+          <button type="button" onClick={() => copierTexte(window.location.href, annoncer)} className={bouton}>
+            Copier le lien
+          </button>
+        </li>
+        <li>
           <button ref={(n) => void (declencheurs.current.historique = n)} type="button" aria-expanded={panneau === "historique"} onClick={() => ouvrir("historique")} className={bouton}>
-            Historique
+            Historique des modifications
           </button>
         </li>
       </ul>
@@ -159,7 +173,7 @@ function Corps({ gestes, recordingId, hubId, annoncer, nom, apresDeplacement }: 
             setErreur(null);
             const copie = panneau === "copier";
             geste.mutate(
-              { hubId, chemin: copie ? "copy" : "move", method: "PATCH", body: { target_project_id: projetId } },
+              { hubId, chemin: copie ? "copy" : "move", method: copie ? "POST" : "PATCH", body: { target_project_id: projetId } },
               {
                 onSuccess: () => {
                   if (copie) {
@@ -184,7 +198,7 @@ function Corps({ gestes, recordingId, hubId, annoncer, nom, apresDeplacement }: 
       {panneau === "historique" && (
         <div role="region" aria-labelledby="historique-titre" className="rounded-xl border border-loam-200/70 bg-white p-4">
           <h2 id="historique-titre" ref={titrePanneau} tabIndex={-1} className="m-0 text-base font-black text-loam-900 focus:outline-none">
-            Historique
+            Historique des modifications
           </h2>
           {gestes.events.length === 0 ? (
             <p className="m-0 mt-2 text-sm text-loam-600">Rien n'a encore été noté sur {nom}.</p>
@@ -202,6 +216,16 @@ function Corps({ gestes, recordingId, hubId, annoncer, nom, apresDeplacement }: 
           </button>
         </div>
       )}
+
+      <p data-testid="notified" className="m-0 text-sm text-loam-600">
+        {(gestes.notified ?? []).length > 0 ? (
+          <>
+            Prévenus : <span className="text-loam-800">{(gestes.notified ?? []).join(", ")}</span>
+          </>
+        ) : (
+          "Personne n'a été prévenu"
+        )}
+      </p>
 
       {erreur && (
         <p key={nErreur} role="alert" className="m-0 text-sm font-bold text-red-700">
@@ -305,13 +329,33 @@ function LienPublic({
   const [commentaires, setCommentaires] = useState(false);
   const [confirmer, setConfirmer] = useState(false);
   const id = useId();
+  // Le bouton qui bascule le lien (« Désactiver » puis « Réactiver ») : un seul
+  // des deux existe à la fois, il reçoit le focus quand l'autre disparaît.
   const declencheur = useRef<HTMLButtonElement>(null);
-  const creer = () =>
+  const adresse = useRef<HTMLInputElement>(null);
+  // Où poser le focus quand le lien aura changé (le bouton cliqué n'existe plus).
+  const focusApres = useRef<"bascule" | "adresse" | null>(null);
+  useEffect(() => {
+    const cible = focusApres.current;
+    if (!cible || !lien) return;
+    focusApres.current = null;
+    (cible === "adresse" ? adresse.current : declencheur.current)?.focus();
+  }, [lien?.active, lien?.token]); // eslint-disable-line react-hooks/exhaustive-deps
+  const creer = () => {
+    focusApres.current = "adresse";
     geste.mutate(
       { hubId, chemin: "public_link", method: "POST", body: { include_comments: gestes.minutes_only ? false : commentaires } },
-      { onSuccess: () => annoncer("Lien public créé."), onError: (e) => onRefus(e, "Le lien public n'a pas pu être créé.") },
+      {
+        onSuccess: () => annoncer("Lien public créé."),
+        onError: (e) => {
+          focusApres.current = null;
+          onRefus(e, "Le lien public n'a pas pu être créé.");
+        },
+      },
     );
-  const basculer = (actif: boolean) =>
+  };
+  const basculer = (actif: boolean) => {
+    focusApres.current = "bascule";
     geste.mutate(
       { hubId, chemin: "public_link", method: "PATCH", body: { active: actif } },
       {
@@ -319,12 +363,15 @@ function LienPublic({
           setConfirmer(false);
           annoncer(actif ? "Lien public réactivé." : "Lien public désactivé.");
         },
-        onError: (e) => onRefus(e, "Le lien public n'a pas pu être modifié."),
+        onError: (e) => {
+          focusApres.current = null;
+          onRefus(e, "Le lien public n'a pas pu être modifié.");
+        },
       },
     );
+  };
   const copier = () => {
-    if (!lien) return;
-    void navigator.clipboard?.writeText(lien.url).then(() => annoncer("Lien copié."), () => annoncer("Le lien n'a pas pu être copié : copie-le à la main."));
+    if (lien) copierTexte(lien.url, annoncer);
   };
   return (
     <div role="region" aria-labelledby={`${id}-titre`} className="flex flex-col gap-3 rounded-xl border border-loam-200/70 bg-white p-4">
@@ -358,18 +405,24 @@ function LienPublic({
           </p>
           <label className="flex flex-col gap-1 text-sm font-bold text-loam-800">
             Adresse du lien
-            <input type="text" readOnly value={lien.url} onFocus={(e) => e.currentTarget.select()} className="min-h-11 w-full max-w-xl rounded-lg border border-loam-200 bg-loam-50 px-3 text-sm font-normal text-loam-700" />
+            <input ref={adresse} type="text" readOnly value={lien.url} onFocus={(e) => e.currentTarget.select()} className="min-h-11 w-full max-w-xl rounded-lg border border-loam-200 bg-loam-50 px-3 text-sm font-normal text-loam-700" />
           </label>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={copier} className={bouton}>
-              Copier le lien
+              Copier le lien public
             </button>
+            {lien.active && (
+              <a href={lien.url} target="_blank" rel="noopener noreferrer" className={bouton}>
+                Ouvrir
+                <span className="sr-only"> (nouvel onglet)</span>
+              </a>
+            )}
             {lien.active ? (
               <button ref={declencheur} type="button" aria-expanded={confirmer} onClick={() => setConfirmer(true)} className={bouton}>
                 Désactiver le lien
               </button>
             ) : (
-              <button type="button" aria-disabled={geste.isPending || undefined} onClick={() => !geste.isPending && basculer(true)} className={bouton}>
+              <button ref={declencheur} type="button" aria-disabled={geste.isPending || undefined} onClick={() => !geste.isPending && basculer(true)} className={bouton}>
                 Réactiver le lien
               </button>
             )}
