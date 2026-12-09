@@ -117,12 +117,29 @@ module Api
 
         return unless ensure_design_fields_allowed!(project)
 
+        # L'image du projet (v1 `projects#edit`, ISC-596) : `icon` = le signed_id
+        # d'un envoi direct réservé par MOI pour CE hub, `remove_icon` = retour à
+        # la pastille d'initiale. Un geste de réglage : les admins du projet et du
+        # hub seulement, même quand le reste du corps est un champ du design.
+        if (params.key?(:icon) || params.key?(:remove_icon)) && !project.manageable_by?(Current.user)
+          return render_error("project_admins_only", :forbidden)
+        end
+        if params[:icon].present? && params[:remove_icon].present? && ActiveModel::Type::Boolean.new.cast(params[:remove_icon])
+          return render_error("icon_conflict", :unprocessable_content)
+        end
+        attributs = update_params.to_h
+        attributs[:icon] = ApiDirectUpload.blob_for!(params[:icon], user: Current.user, hub: Current.hub) if params[:icon].present?
+        retirer_image = ActiveModel::Type::Boolean.new.cast(params[:remove_icon]) && project.icon.attached?
+
         ancien_nom = project.name
-        project.update!(update_params)
+        project.update!(attributs)
+        project.icon.purge if retirer_image
         # Parité interface ↔ API — le renommage laisse sa trace dans l'activité,
         # comme à l'écran (`Project#record_rename!`, `project_renamed`).
         project.record_rename!(from: ancien_nom, actor: Current.user)
         render json: ProjectResource.new(project.reload).serialize
+      rescue ApiDirectUpload::Refused => e
+        render_error(e.code, :unprocessable_content, field: "icon")
       end
 
       private

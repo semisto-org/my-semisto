@@ -2867,6 +2867,7 @@ end
       # v2 : le Hill Chart d'un projet (colline, mise à jour, suivi des listes).
       get "my/projects/:project_id/hill_chart", to: "my_project_hill_charts#show"
       post "my/projects/:project_id/hill_chart/updates", to: "my_project_hill_charts#create"
+      get "my/projects/:project_id/hill_chart/snapshots/:id", to: "my_project_hill_chart_snapshots#show", constraints: { id: /\d+/ }
       post "my/projects/:project_id/hill_chart/lists/:id/tracking", to: "my_project_hill_charts#track"
       delete "my/projects/:project_id/hill_chart/lists/:id/tracking", to: "my_project_hill_charts#untrack"
       # v2 : « Utiliser un modèle de liste… » dans le todoset d'un projet.

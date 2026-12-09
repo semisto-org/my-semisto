@@ -60,7 +60,8 @@ class LienV2Test < ActiveSupport::TestCase
       "CardTable" => recording("CardTable", id: 60),
       "CardColumn" => recording("CardColumn", id: 61, parent: recording("CardTable", id: 60)),
       "Card" => recording("Card", id: 62, parent: recording("CardColumn", id: 61)),
-      "Campfire" => recording("Campfire", id: 70)
+      "Campfire" => recording("Campfire", id: 70),
+      "HillChartSnapshot" => recording("HillChartSnapshot", id: 80, parent: todoset)
     }
   end
 
@@ -117,7 +118,8 @@ class LienV2Test < ActiveSupport::TestCase
       "PlaybookChapter" => "/playbook/chapitres/40", "PlaybookPage" => "/playbook/pages/41",
       "Questionnaire" => "/projets/7", "Question" => "/projets/7",
       "CardTable" => "/projets/7/tableaux/60", "CardColumn" => "/projets/7/colonnes/61",
-      "Card" => "/projets/7/cartes/62", "Campfire" => "/messagerie/canal/70"
+      "Card" => "/projets/7/cartes/62", "Campfire" => "/messagerie/canal/70",
+      "HillChartSnapshot" => "/projets/7/taches/hill-chart/instantanes/80"
     }
     exemplaires.each { |type, recording| assert_equal attendus.fetch(type), LienV2.app_path(recording), type }
   end
@@ -136,9 +138,9 @@ class LienV2Test < ActiveSupport::TestCase
 
   test "une tâche d'un autre todoset que le lisible, ou sans todoset lisible : v1" do
     poser_contexte(todoset_id: 99)
-    exemplaires.slice("Todo", "Todolist", "Todoset").each { |type, r| assert_nil LienV2.app_path(r), type }
+    exemplaires.slice("Todo", "Todolist", "Todoset", "HillChartSnapshot").each { |type, r| assert_nil LienV2.app_path(r), type }
     poser_contexte(todoset_id: nil)
-    exemplaires.slice("Todo", "Todolist", "Todoset").each { |type, r| assert_nil LienV2.app_path(r), type }
+    exemplaires.slice("Todo", "Todolist", "Todoset", "HillChartSnapshot").each { |type, r| assert_nil LienV2.app_path(r), type }
   end
 
   test "un outil éteint : messages, documents, cartes, boîtes gardent leur v1" do
