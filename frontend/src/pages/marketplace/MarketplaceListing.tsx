@@ -110,9 +110,15 @@ function Notice({ l }: { l: ListingPage }) {
 }
 
 function Listing({ l, titleRef }: { l: ListingPage; titleRef: RefObject<HTMLHeadingElement | null> }) {
+  // La phrase de la modération vit ici, pas dans le bloc de modération : un
+  // retrait réussi relit l'annonce (modérateur : faux) et démonte ce bloc.
+  const [message, announce] = useAnnouncer();
   return (
     <>
       <Notice l={l} />
+      <p role="status" className={message ? "m-0 rounded-xl bg-brand-50 px-4 py-3 text-sm font-semibold text-success-700" : "sr-only"} data-testid="marketplace-moderation-message">
+        {message}
+      </p>
       <article className="grid gap-6 md:grid-cols-5" data-testid="marketplace-listing">
         <div className="min-w-0 md:col-span-3">
           {l.photos.length > 0 ? (
@@ -191,7 +197,15 @@ function Listing({ l, titleRef }: { l: ListingPage; titleRef: RefObject<HTMLHead
             </p>
           )}
 
-          {l.moderator && <Moderation l={l} />}
+          {l.moderator && (
+            <Moderation
+              l={l}
+              onFait={(notice) => {
+                announce(notice);
+                titleRef.current?.focus();
+              }}
+            />
+          )}
 
           {l.mine && <OwnerActions l={l} />}
         </div>
@@ -211,23 +225,11 @@ function Listing({ l, titleRef }: { l: ListingPage; titleRef: RefObject<HTMLHead
 
 // Validate or withdraw (with a reason) as a moderator of the hub: the same
 // gestures as the « À relire » queue. The listing reloads afterwards; the
-// message is said and the focus stays on the title.
-function Moderation({ l }: { l: ListingPage }) {
-  const [message, announce] = useAnnouncer();
-  const note = useRef<HTMLParagraphElement>(null);
+// message is said by the page and the focus goes to the title.
+function Moderation({ l, onFait }: { l: ListingPage; onFait: (notice: string) => void }) {
   return (
     <div className="flex flex-col gap-2" data-testid="marketplace-moderator">
-      <ActionsDeModeration
-        id={l.id}
-        validated={l.validated}
-        onFait={(notice) => {
-          announce(notice);
-          note.current?.focus();
-        }}
-      />
-      <p ref={note} tabIndex={-1} role="status" className={message ? "m-0 text-sm font-semibold text-success-700 focus:outline-none" : "sr-only"}>
-        {message}
-      </p>
+      <ActionsDeModeration id={l.id} validated={l.validated} onFait={onFait} />
     </div>
   );
 }

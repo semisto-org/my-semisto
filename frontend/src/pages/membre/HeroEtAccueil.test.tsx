@@ -110,6 +110,18 @@ describe("Le Hero du mois", () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("hero-month-my-vote")));
   });
 
+  it("voix donnée à Inès, voter pour Noé : le focus va sur « Ta voix » de la ligne de Noé", async () => {
+    stub({ hero: { ...HERO, candidates: HERO.candidates.map((c) => ({ ...c, voted: c.id === 13 })) } });
+    renderPage("/member/missions/hero-month?hub_id=1");
+    await attendreFocus("heading", { level: 1, name: "Hero du mois de novembre" });
+    const lignes = screen.getAllByTestId("hero-month-candidate");
+    expect(within(lignes[2]!).getByTestId("hero-month-my-vote")).toBeInTheDocument();
+    fireEvent.click(within(lignes[0]!).getByRole("button", { name: "Voter pour Noé Dubois" }));
+    await waitFor(() => expect(within(screen.getAllByTestId("hero-month-candidate")[0]!).getByTestId("hero-month-my-vote")).toBeInTheDocument());
+    await waitFor(() => expect(document.activeElement).toBe(within(screen.getAllByTestId("hero-month-candidate")[0]!).getByTestId("hero-month-my-vote")));
+    expect(document.activeElement).not.toBe(document.body);
+  });
+
   it("un refus du serveur se dit et le focus reste sur le bouton", async () => {
     stub({ vote: { status: 422, body: { error: { code: "vote_closed", message: "Le vote n'est ouvert que du 1er au 7, pour une personne qui a semé le mois écoulé." } } } });
     renderPage("/member/missions/hero-month?hub_id=1");

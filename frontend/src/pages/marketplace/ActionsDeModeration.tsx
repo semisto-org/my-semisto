@@ -17,6 +17,8 @@ export function ActionsDeModeration({ id, validated, onFait }: { id: number; val
   const [motif, setMotif] = useState("");
   const [alerte, setAlerte, cleAlerte] = useAlertText();
   const [champEnErreur, setChampEnErreur] = useState(false);
+  // L'alerte relève du champ seulement pour une erreur du retrait.
+  const [alerteDuRetrait, setAlerteDuRetrait] = useState(false);
   const idMotif = useId();
   const idErreur = useId();
   const zone = useRef<HTMLTextAreaElement>(null);
@@ -41,6 +43,7 @@ export function ActionsDeModeration({ id, validated, onFait }: { id: number; val
   const valider = async () => {
     if (moderer.isPending) return;
     setAlerte(null);
+    setAlerteDuRetrait(false);
     try {
       const r = await moderer.mutateAsync({ geste: "approve" });
       onFait(r.notice);
@@ -54,16 +57,20 @@ export function ActionsDeModeration({ id, validated, onFait }: { id: number; val
     if (moderer.isPending) return;
     if (!motif.trim()) {
       setChampEnErreur(true);
+      setAlerteDuRetrait(true);
       setAlerte("Indique le motif du retrait : l'auteur le recevra.");
       zone.current?.focus();
       return;
     }
     setChampEnErreur(false);
     setAlerte(null);
+    setAlerteDuRetrait(true);
     try {
       const r = await moderer.mutateAsync({ geste: "withdraw", motif: motif.trim() });
       onFait(r.notice);
     } catch (e) {
+      // 422 reason_required du serveur : le champ est en erreur, comme côté client.
+      if ((e as { code?: string }).code === "reason_required") setChampEnErreur(true);
       setAlerte(refus(e, "L'annonce n'a pas pu être retirée. Réessaie."));
       zone.current?.focus();
     }
@@ -113,7 +120,7 @@ export function ActionsDeModeration({ id, validated, onFait }: { id: number; val
             onChange={(e) => setMotif(e.target.value)}
             placeholder="Ex. Un cours de djembé n'a pas de lien avec la forêt comestible."
             aria-invalid={champEnErreur || undefined}
-            aria-describedby={alerte ? idErreur : undefined}
+            aria-describedby={alerte && alerteDuRetrait ? idErreur : undefined}
             className="block w-full rounded-xl border border-loam-200 bg-white px-3 py-2 text-loam-900 focus-visible:outline-2 focus-visible:outline-brand-600 aria-[invalid=true]:border-danger-700"
             data-testid="marketplace-withdrawal-reason-input"
           />

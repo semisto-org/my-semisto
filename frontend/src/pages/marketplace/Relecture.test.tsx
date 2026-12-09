@@ -99,6 +99,22 @@ describe("La file « À relire » de la marketplace", () => {
     await waitFor(() => expect(screen.getByTestId("marketplace-review-message")).toHaveTextContent("Camille Fictive reçoit le motif par email."));
   });
 
+  it("422 reason_required du serveur : le champ passe en erreur et l'alerte lui est rattachée ; un refus de validation ne l'est pas", async () => {
+    stub({ geste: { status: 422, body: { error: { code: "reason_required", message: "Indique le motif du retrait : l'auteur le recevra." } } } });
+    renderPage("/marketplace/review");
+    const premiere = (await screen.findAllByTestId("marketplace-review-item"))[0]!;
+    fireEvent.click(within(premiere).getByRole("button", { name: "Retirer l'annonce" }));
+    const champ = within(premiere).getByRole("textbox", { name: "Le motif, envoyé à l'auteur" });
+    fireEvent.change(champ, { target: { value: "Motif" } });
+    fireEvent.click(within(premiere).getByRole("button", { name: "Retirer et prévenir l'auteur" }));
+    expect(await within(premiere).findByRole("alert")).toHaveTextContent("Indique le motif du retrait");
+    expect(champ).toHaveAttribute("aria-invalid", "true");
+    expect(champ).toHaveAttribute("aria-describedby", within(premiere).getByRole("alert").id);
+
+    fireEvent.click(within(premiere).getByRole("button", { name: "Valider l'annonce" }));
+    await waitFor(() => expect(champ).not.toHaveAttribute("aria-describedby"));
+  });
+
   it("un refus du serveur (sa propre annonce) se dit, la carte reste", async () => {
     stub({ geste: { status: 403, body: { error: { code: "own_listing", message: "Tu ne modères pas tes propres annonces : un autre modérateur s'en charge." } } } });
     renderPage("/marketplace/review");

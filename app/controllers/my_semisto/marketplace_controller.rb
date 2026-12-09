@@ -47,11 +47,9 @@ module MySemisto
       head(:not_found) if @listing.withdrawn? && !@listing.authored_by?(current_member) && !@moderator
     end
 
-    # La file « À relire » vit dans l'app React (`/app/marketplace/review`) ; la
-    # page v1 n'est plus rendue, son adresse y mène (sans droit de modérer, 404).
     def review
       return head(:not_found) if @moderated_hub_ids.empty?
-      redirect_to "/app/marketplace/review"
+      @listings = review_scope.includes(:member, photos_attachments: :blob).order(:published_at, :id)
     end
 
     def approve
@@ -154,8 +152,8 @@ module MySemisto
 
     # Retour à la file quand on en vient, à l'annonce sinon.
     def redirect_back_to_review(**flash)
-      return redirect_to("/app/marketplace/review", **flash) if params[:from] == "review"
-      redirect_to my_semisto_path("/marketplace/#{@listing.id}"), **flash
+      target = params[:from] == "review" ? "/marketplace/review" : "/marketplace/#{@listing.id}"
+      redirect_to my_semisto_path(target), **flash
     end
 
     def set_own_listing

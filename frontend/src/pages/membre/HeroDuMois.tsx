@@ -53,7 +53,7 @@ export function HeroDuMois() {
               ))}
             </nav>
           )}
-          {d.open ? <Vote d={d} /> : <Resultat d={d} />}
+          {d.open ? <Vote d={d} hubId={hubId} /> : <Resultat d={d} />}
         </>
       ) : echecInitial(requete) ? (
         (refusMembre(code) ?? <Echec quoi="le Hero du mois" relire={() => requete.refetch()} enCours={requete.isFetching} essai={requete.errorUpdateCount} />)
@@ -66,8 +66,8 @@ export function HeroDuMois() {
   );
 }
 
-function Vote({ d }: { d: Donnees }) {
-  const voter = useVoterHero(d.hub.id);
+function Vote({ d, hubId }: { d: Donnees; hubId: string }) {
+  const voter = useVoterHero(d.hub.id, hubId);
   const [message, annoncer] = useAnnouncer();
   const [alerte, setAlerte, cleAlerte] = useAlertText();
   const [enCours, setEnCours] = useState<number | null>(null);
@@ -75,13 +75,14 @@ function Vote({ d }: { d: Donnees }) {
   const boutons = useRef<Map<number, HTMLButtonElement>>(new Map());
   // Après un vote réussi, le bouton devient « Ta voix » : le focus le suit.
   // La voix relue peut arriver après le rendu du succès : le focus attend l'élément.
-  const attente = useRef(false);
+  // Elle retient la ligne votée : changer sa voix déplace le focus sur la nouvelle.
+  const attente = useRef<number | null>(null);
   const [aSuivre, setASuivre] = useState(0);
   const idVote = d.candidates.find((c) => c.voted)?.id ?? null;
   useEffect(() => {
-    if (attente.current && voix.current) {
+    if (attente.current !== null && idVote === attente.current && voix.current) {
       voix.current.focus();
-      attente.current = false;
+      attente.current = null;
     }
   }, [aSuivre, idVote]);
 
@@ -93,7 +94,7 @@ function Vote({ d }: { d: Donnees }) {
       onSuccess: (r) => {
         setEnCours(null);
         annoncer(r.notice);
-        attente.current = true;
+        attente.current = c.id;
         setASuivre((n) => n + 1);
       },
       onError: (e) => {

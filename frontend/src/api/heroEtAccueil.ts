@@ -38,13 +38,14 @@ export function useHeroDuMois(hubId: string) {
   });
 }
 
-export function useVoterHero(hubId: number) {
+// `cleHub` : le hub tel que l'adresse le porte ("" s'il est absent), la clé que useHeroDuMois lit.
+export function useVoterHero(hubId: number, cleHub: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (candidateId: number) =>
       api<{ hero_month: HeroDuMois; notice: string }>("/my/missions/hero-month", { method: "POST", body: { hub_id: hubId, candidate_id: candidateId } }),
     onSuccess: (r) => {
-      client.setQueryData([...cle, "hero-month", String(hubId)], r.hero_month);
+      client.setQueryData([...cle, "hero-month", cleHub], r.hero_month);
       void client.invalidateQueries({ queryKey: [...cle, "hero-month"] });
     },
   });

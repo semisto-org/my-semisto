@@ -21,12 +21,12 @@ module MySemisto
       end
     end
 
-    # Le vote vit dans l'app React (`/app/member/missions/hero-month`) : la page
-    # v1 n'est plus rendue, son adresse y mène (un hub introuvable reste un 404).
     def hero_month
-      hub = Hub.where(id: @hub_ids).find_by(id: params[:hub_id]) || Hub.where(id: @hub_ids).order(:name).first
-      return head(:not_found) unless hub
-      redirect_to hero_month_path(hub)
+      @hub = Hub.where(id: @hub_ids).find_by(id: params[:hub_id]) || Hub.where(id: @hub_ids).order(:name).first
+      return head(:not_found) unless @hub
+      @hubs = Hub.where(id: @hub_ids).order(:name).to_a
+      @hero_month = HeroOfTheMonth.new(@hub)
+      @my_vote = @hero_month.vote_of(current_member)
     end
 
     def vote_hero_month
@@ -72,7 +72,7 @@ module MySemisto
       mission if mission && (mission.publicly_visible? || @admin_hub_ids.include?(mission.hub_id))
     end
 
-    def hero_month_path(hub) = "/app/member/missions/hero-month?hub_id=#{hub.id}"
+    def hero_month_path(hub) = my_semisto_path("/missions/hero-du-mois?hub_id=#{hub.id}")
 
     def refuse_impersonation
       redirect_to my_semisto_path("/missions"), alert: t("missions.impersonation_refused") if impersonating?

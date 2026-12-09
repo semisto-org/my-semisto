@@ -324,4 +324,75 @@ class ApiMyPortailMembreTest < ActionDispatch::IntegrationTest
     assert listing.reload.published?
     assert_not listing.validated?
   end
+
+  # ── Une modératrice désignée, sans être admin ───────────────────────────
+  test "une modératrice désignée (pas admin) lit la file, valide l'annonce d'un tiers, mais pas la sienne" do
+    moderation_setup
+    MarketplaceModerator.create!(hub: @hub, member: @member)
+    assert_equal "member", memberships(:two_wallonie).role, "ce n'est pas une admin"
+    tiers = Member.create!(email: "ines@exemple.org", name: "Inès Dubois", locale: "fr")
+    MemberEnrollment.create!(member: tiers, hub: @hub, structure: structures(:semisto_asbl), status: "active", joined_on: 1.year.ago.to_date)
+    d_autrui = listing!(tiers, title: "Greffons de pommier")
+    la_sienne = listing!(@member, title: "Figuier greffé")
+
+    call(:get, "/marketplace/review", @user)
+    assert_response :success
+    assert_equal [ d_autrui.id ], json["marketplace_review"]["listings"].map { _1["id"] }
+
+    call(:patch, "/marketplace/review/#{d_autrui.id}/approve", @user)
+    assert_response :success
+    assert d_autrui.reload.validated?
+    assert_equal @member, d_autrui.validated_by
+
+    call(:patch, "/marketplace/review/#{la_sienne.id}/approve", @user)
+    assert_response :forbidden
+    assert_equal "own_listing", code
+    assert_not la_sienne.reload.validated?
+  end
+
+  # ── Isolation avec un vrai second hub ───────────────────────────────────
+  def ailleurs!(email: "nuria@exemple.org", name: "Nuria Fictiva")
+    other = Member.create!(email: email, name: name, locale: "fr")
+    MemberEnrollment.create!(member: other, hub: hubs(:catalunya), structure: structures(:catalunya_default), status: "active", joined_on: 1.year.ago.to_date)
+    other
+  end
+
+  test "une annonce d'un autre hub : 404 à l'approbation et au retrait, absente de la file d'une modératrice de mon hub" do
+    moderation_setup
+    MarketplaceModerator.create!(hub: @hub, member: @member)
+    chez_moi = listing!(@admin, title: "Greffons")
+    ailleurs = listing!(ailleurs!, title: "Empelts", hub: hubs(:catalunya))
+
+    call(:get, "/marketplace/review", @user)
+    assert_response :success
+    assert_equal [ chez_moi.id ], json["marketplace_review"]["listings"].map { _1["id"] }
+    assert_not_includes json["marketplace_review"]["listings"].map { _1["id"] }, ailleurs.id
+
+    call(:patch, "/marketplace/review/#{ailleurs.id}/approve", @user)
+    assert_response :not_found
+    call(:patch, "/marketplace/review/#{ailleurs.id}/withdraw", @user, withdrawal_reason: "Hors sujet")
+    assert_response :not_found
+    ailleurs.reload
+    assert_not ailleurs.validated?
+    assert ailleurs.published?
+  end
+
+  test "pointer « a rencontré l'équipe » sur un membre d'un hub que je n'administre pas : 404" do
+    memberships(:two_wallonie).update!(role: "admin")
+    voisin = ailleurs!
+    call(:post, "/missions/welcome/#{voisin.id}/met", @user)
+    assert_response :not_found
+    assert_nil voisin.reload.welcome_met_at
+
+    call(:get, "/missions/welcome", @user)
+    assert_response :success
+    assert_not_includes json["welcome_day"]["members"].map { _1["id"] }, voisin.id
+  end
+
+  test "voter dans un hub qui n'est pas le mien : 404, aucune voix posée" do
+    sowed!(@admin)
+    call(:post, "/missions/hero-month", @user, hub_id: hubs(:catalunya).id, candidate_id: @admin.id)
+    assert_response :not_found
+    assert_equal 0, HeroMonthVote.count
+  end
 end
