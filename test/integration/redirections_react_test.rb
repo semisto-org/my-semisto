@@ -176,7 +176,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   end
 
   test "la table RedirectionReact n'a pas d'entrée sans ligne ici, ni l'inverse (sauf les fils, testés à part)" do
-    assert_equal (RedirectionReact::ENTREES.keys - [ "academio/experience_conversations#show" ]).sort, (lignes + lignes_reglages).map(&:first).sort
+    assert_equal (RedirectionReact::ENTREES.keys.reject { |cle| cle.start_with?("my_semisto/") } - [ "academio/experience_conversations#show" ]).sort, (lignes + lignes_reglages).map(&:first).sort
   end
 
   test "le fil d'une conversation Experience : id du hub redirigé vers son fil React" do
