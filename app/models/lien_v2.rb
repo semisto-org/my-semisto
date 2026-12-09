@@ -14,31 +14,41 @@
 module LienV2
   BASE = "/app".freeze
 
-  # Une tâche n'a sa page React (`ProjectTodoPage`) que si elle vit dans le
-  # todoset d'un projet : la sous-tâche d'une carte, l'action d'une rétro ou une
-  # tâche hors projet y répondraient 404. La règle est celle de « Mes tâches »
-  # (`MesTaches`, `in_todoset`). Une liste ordinaire de même : la liste système
-  # des tâches libres n'a pas de page.
+  # Une tâche n'a sa page React que si elle vit dans LE todoset que les pages
+  # React savent lire : celui de `TachesDuProjet#todoset` (le premier outil
+  # Tâches activé et offert par le hub). La sous-tâche d'une carte, l'action
+  # d'une rétro, une tâche d'un second todoset ou d'un outil éteint y
+  # répondraient 404 : elles gardent leur lien v1. Une liste ordinaire de même :
+  # la liste système des tâches libres n'a pas de page.
+  #
+  # Messages, documents, cartes et boîtes suivent la même règle côté outil : un
+  # outil éteint (ou masqué par le hub) n'a pas d'onglet React, le lien retombe
+  # sur la v1 (`outil_affiche?`).
+  #
+  # Les rétrospectives : `Retrospectives` ne cherche que dans `?board=` ou le
+  # premier tableau, d'où le tableau dans le chemin.
   CHEMINS = {
-    "Message"            => ->(r) { "/projets/#{r.bucket_id}/messages/#{r.id}" },
-    "MessageBoard"       => ->(r) { "/projets/#{r.bucket_id}/messages" },
-    "Document"           => ->(r) { "/projets/#{r.bucket_id}/documents/document/#{r.id}" },
-    "Upload"             => ->(r) { "/projets/#{r.bucket_id}/documents/fichier/#{r.id}" },
-    "CloudLink"          => ->(r) { "/projets/#{r.bucket_id}/documents/lien/#{r.id}" },
-    "Vault"              => ->(r) { "/projets/#{r.bucket_id}/documents/#{r.id}" },
-    "Todo"               => ->(r) { "/projets/#{r.bucket_id}/todos/#{r.id}" if in_todoset?(r) },
-    "Todolist"           => ->(r) { "/projets/#{r.bucket_id}/todolists/#{r.id}" if in_todoset?(r) && !r.recordable.loose? },
-    "Todoset"            => ->(r) { "/projets/#{r.bucket_id}/taches" },
-    "CardTable"          => ->(r) { "/projets/#{r.bucket_id}/tableaux/#{r.id}" },
-    "CardColumn"         => ->(r) { "/projets/#{r.bucket_id}/colonnes/#{r.id}" },
-    "Card"               => ->(r) { "/projets/#{r.bucket_id}/cartes/#{r.id}" },
+    "Message"            => ->(r) { "/projets/#{r.bucket_id}/messages/#{r.id}" if outil_affiche?(r) },
+    # Le tableau voulu : l'onglet Messages lit `?tableau=` (le premier sinon).
+    # Un message, lui, trouve son tableau tout seul.
+    "MessageBoard"       => ->(r) { "/projets/#{r.bucket_id}/messages?tableau=#{r.id}" if outil_affiche?(r) },
+    "Document"           => ->(r) { "/projets/#{r.bucket_id}/documents/document/#{r.id}" if outil_affiche?(r) },
+    "Upload"             => ->(r) { "/projets/#{r.bucket_id}/documents/fichier/#{r.id}" if outil_affiche?(r) },
+    "CloudLink"          => ->(r) { "/projets/#{r.bucket_id}/documents/lien/#{r.id}" if outil_affiche?(r) },
+    "Vault"              => ->(r) { "/projets/#{r.bucket_id}/documents/#{r.id}" if outil_affiche?(r) },
+    "Todo"               => ->(r) { "/projets/#{r.bucket_id}/todos/#{r.id}" if todoset_lisible?(r.ancestor_todoset) },
+    "Todolist"           => ->(r) { "/projets/#{r.bucket_id}/todolists/#{r.id}" if todoset_lisible?(r.ancestor_todoset) && !r.recordable.loose? },
+    "Todoset"            => ->(r) { "/projets/#{r.bucket_id}/taches" if todoset_lisible?(r) },
+    "CardTable"          => ->(r) { "/projets/#{r.bucket_id}/tableaux/#{r.id}" if outil_affiche?(r) },
+    "CardColumn"         => ->(r) { "/projets/#{r.bucket_id}/colonnes/#{r.id}" if outil_affiche?(r) },
+    "Card"               => ->(r) { "/projets/#{r.bucket_id}/cartes/#{r.id}" if outil_affiche?(r) },
     "ScheduleEntry"      => ->(r) { "/events/#{r.id}" },
-    "Retrospective"      => ->(r) { "/projets/#{r.bucket_id}/retrospectives/#{r.id}" },
-    "RetrospectiveBoard" => ->(r) { "/projets/#{r.bucket_id}/retrospectives" },
+    "Retrospective"      => ->(r) { "/projets/#{r.bucket_id}/retrospectives/#{r.id}?board=#{r.parent_id}" },
+    "RetrospectiveBoard" => ->(r) { "/projets/#{r.bucket_id}/retrospectives?board=#{r.id}" },
     # Un post-it vit sur une étape de sa rétro : le lien ouvre cette étape.
-    "RetroNote"          => ->(r) { "/projets/#{r.bucket_id}/retrospectives/#{r.parent_id}?step=#{r.recordable.step}" if r.parent&.recordable_type == "Retrospective" },
-    "Inbox"              => ->(r) { "/projets/#{r.bucket_id}/inboxes/#{r.id}" },
-    "InboxForward"       => ->(r) { "/projets/#{r.bucket_id}/forwards/#{r.id}" },
+    "RetroNote"          => ->(r) { "/projets/#{r.bucket_id}/retrospectives/#{r.parent_id}?#{{ board: r.parent.parent_id, step: r.recordable.step }.to_query}" if r.parent&.recordable_type == "Retrospective" },
+    "Inbox"              => ->(r) { "/projets/#{r.bucket_id}/inboxes/#{r.id}" if outil_affiche?(r) },
+    "InboxForward"       => ->(r) { "/projets/#{r.bucket_id}/forwards/#{r.id}" if outil_affiche?(r) },
     "PlaybookChapter"    => ->(r) { "/playbook/chapitres/#{r.id}" },
     "PlaybookPage"       => ->(r) { "/playbook/pages/#{r.id}" },
     # Check-ins (outil caché, décision 2026-12-04) : pas d'écran React, la v1
@@ -89,5 +99,29 @@ module LienV2
     end
   end
 
-  def self.in_todoset?(recording) = recording.bucket.is_a?(Project) && recording.ancestor_todoset.present?
+  # Ce que les liens savent d'un projet, calculé une fois par requête (mémo dans
+  # `Current`, remis à zéro à chaque requête) : « Tout » et les fils d'activité
+  # passent des dizaines de lignes d'un même projet par ici.
+  Contexte = Struct.new(:todoset_id, :racines_affichees) do
+    def affiche?(racine_id) = racines_affichees.include?(racine_id)
+  end
+
+  def self.contexte(projet)
+    Current.liens_v2 ||= {}
+    Current.liens_v2[projet.id] ||= begin
+      cache = Tool.hidden_kinds_for(projet.hub)
+      racines = projet.tools.where(enabled: true).where.not(kind: cache).pluck(:root_recording_id).compact
+      Contexte.new(TachesDuProjet.new(nil, projet).todoset&.id, racines.to_set)
+    end
+  end
+
+  # Le todoset est-il celui que les pages React de tâches lisent ?
+  def self.todoset_lisible?(todoset)
+    todoset.present? && todoset.id == contexte(todoset.bucket).todoset_id
+  end
+
+  # L'outil de cet élément est-il affiché (activé, offert par le hub) ?
+  def self.outil_affiche?(recording)
+    contexte(recording.bucket).affiche?(recording.root_recording.id)
+  end
 end

@@ -8,9 +8,21 @@ require "test_helper"
 # - chaque chemin produit tombe sur une route qui existe vraiment dans
 #   `frontend/src/app/App.tsx` (un lien vers une page absente serait un 404
 #   muet côté React Router) ;
-# - un type sans écran, ou une tâche hors todoset, rend nil et garde sa v1.
+# - un type sans écran, ou une tâche hors du todoset lisible, rend nil et garde sa v1.
+# Ce banc est en mémoire : le contexte du projet (todoset lisible, outils
+# affichés, `Current.liens_v2`) est posé à la main. Le vrai calcul, sur base, est balayé par
+# `LiensProfondsTest` (second todoset, outils éteints, mémo).
 class LienV2Test < ActiveSupport::TestCase
   PROJET = Project.new(id: 7, name: "Verger")
+  TOUS_AFFICHES = Object.new.tap { |o| def o.include?(_) = true }
+
+  # Le mémo de requête (`Current.liens_v2`) posé à la main, comme le calcul le
+  # remplirait : le todoset lisible est le n° 20, tous les outils sont affichés.
+  def poser_contexte(todoset_id: 20, racines: TOUS_AFFICHES)
+    Current.liens_v2 = { PROJET.id => LienV2::Contexte.new(todoset_id, racines) }
+  end
+
+  setup { poser_contexte }
 
   def recording(type, id:, parent: nil, recordable: nil)
     # `recordable: nil` remettrait `recordable_type` à nil : on ne le passe qu'avec un objet.
@@ -23,7 +35,8 @@ class LienV2Test < ActiveSupport::TestCase
   def exemplaires
     todoset = recording("Todoset", id: 20)
     liste = recording("Todolist", id: 21, parent: todoset, recordable: Todolist.new(loose: false))
-    retro = recording("Retrospective", id: 30)
+    tableau_retro = recording("RetrospectiveBoard", id: 31)
+    retro = recording("Retrospective", id: 30, parent: tableau_retro)
     {
       "Message" => recording("Message", id: 10),
       "MessageBoard" => recording("MessageBoard", id: 11),
@@ -36,7 +49,7 @@ class LienV2Test < ActiveSupport::TestCase
       "Todoset" => todoset,
       "ScheduleEntry" => recording("ScheduleEntry", id: 16),
       "Retrospective" => retro,
-      "RetrospectiveBoard" => recording("RetrospectiveBoard", id: 31),
+      "RetrospectiveBoard" => tableau_retro,
       "RetroNote" => recording("RetroNote", id: 32, parent: retro, recordable: RetroNote.new(kind: "keep")),
       "Inbox" => recording("Inbox", id: 17),
       "InboxForward" => recording("InboxForward", id: 18),
@@ -92,13 +105,13 @@ class LienV2Test < ActiveSupport::TestCase
 
   test "les chemins attendus, type par type" do
     attendus = {
-      "Message" => "/projets/7/messages/10", "MessageBoard" => "/projets/7/messages",
+      "Message" => "/projets/7/messages/10", "MessageBoard" => "/projets/7/messages?tableau=11",
       "Document" => "/projets/7/documents/document/12", "Upload" => "/projets/7/documents/fichier/13",
       "CloudLink" => "/projets/7/documents/lien/14", "Vault" => "/projets/7/documents/15",
       "Todo" => "/projets/7/todos/22", "Todolist" => "/projets/7/todolists/21", "Todoset" => "/projets/7/taches",
-      "ScheduleEntry" => "/events/16", "Retrospective" => "/projets/7/retrospectives/30",
-      "RetrospectiveBoard" => "/projets/7/retrospectives",
-      "RetroNote" => "/projets/7/retrospectives/30?step=kiss",
+      "ScheduleEntry" => "/events/16", "Retrospective" => "/projets/7/retrospectives/30?board=31",
+      "RetrospectiveBoard" => "/projets/7/retrospectives?board=31",
+      "RetroNote" => "/projets/7/retrospectives/30?board=31&step=kiss",
       "Inbox" => "/projets/7/inboxes/17", "InboxForward" => "/projets/7/forwards/18",
       "PlaybookChapter" => "/playbook/chapitres/40", "PlaybookPage" => "/playbook/pages/41",
       "Questionnaire" => "/projets/7", "Question" => "/projets/7",
@@ -118,6 +131,21 @@ class LienV2Test < ActiveSupport::TestCase
     assert_nil LienV2.app_path(recording("Todo", id: 22, parent: recording("Card", id: 5)))
     libre = recording("Todolist", id: 21, parent: recording("Todoset", id: 20), recordable: Todolist.new(loose: true))
     assert_nil LienV2.app_path(libre)
+  end
+
+  test "une tâche d'un autre todoset que le lisible, ou sans todoset lisible : v1" do
+    poser_contexte(todoset_id: 99)
+    exemplaires.slice("Todo", "Todolist", "Todoset").each { |type, r| assert_nil LienV2.app_path(r), type }
+    poser_contexte(todoset_id: nil)
+    exemplaires.slice("Todo", "Todolist", "Todoset").each { |type, r| assert_nil LienV2.app_path(r), type }
+  end
+
+  test "un outil éteint : messages, documents, cartes, boîtes gardent leur v1" do
+    poser_contexte(racines: Set.new)
+    %w[Message MessageBoard Document Upload CloudLink Vault CardTable CardColumn Card Inbox InboxForward].each do |type|
+      assert_nil LienV2.app_path(exemplaires.fetch(type)), type
+    end
+    assert LienV2.app_path(exemplaires.fetch("ScheduleEntry")), "l'agenda n'est pas concerné"
   end
 
   test "un élément dont le bucket n'est pas un projet n'a pas de lien React" do

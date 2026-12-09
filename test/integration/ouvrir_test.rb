@@ -243,14 +243,15 @@ class OuvrirTest < ActionDispatch::IntegrationTest
       Retrospective.start!(board, creator: @moi, title: "Rétro de fin de projet", kind: "end_of_project")
     end
 
+    base = "/app/projets/#{retro.bucket_id}/retrospectives/#{retro.id}?board=#{retro.parent_id}"
     get "/ouvrir/recording/#{retro.id}?step=kiss"
-    assert_redirected_to "/app/projets/#{retro.bucket_id}/retrospectives/#{retro.id}?step=kiss"
+    assert_redirected_to "#{base}&step=kiss"
     assert_equal @hub.id, session[:hub_id]
 
     get "/ouvrir/recording/#{retro.id}?step=observations"
-    assert_redirected_to "/app/projets/#{retro.bucket_id}/retrospectives/#{retro.id}"
+    assert_redirected_to base
 
     get "/ouvrir/recording/#{retro.id}?step=//ailleurs.exemple.org"
-    assert_redirected_to "/app/projets/#{retro.bucket_id}/retrospectives/#{retro.id}"
+    assert_redirected_to base
   end
 end

@@ -141,7 +141,8 @@ class OuvrirController < ApplicationController
       geste.call(helpers, recording)
     elsif recording.recordable_type == "Retrospective" && (step = params[:step].to_s.presence_in(recording.recordable.steps))
       # La rétro React lit la même étape demandée (`?step=`).
-      "#{LienV2.app_url_path(recording)}?#{{ step: step }.to_query}"
+      chemin = LienV2.app_url_path(recording)
+      "#{chemin}#{chemin.include?('?') ? '&' : '?'}#{{ step: step }.to_query}"
     elsif (react = LienV2.app_url_path(recording))
       # L'écran React existe (table `LienV2::CHEMINS`) : on y va. Le hub vient
       # d'être posé dans la session, que l'écran lit.
