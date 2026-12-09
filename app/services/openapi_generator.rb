@@ -1120,6 +1120,37 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/projects/{project_id}/card_tables/{id}" => { "get" => {
+        "summary" => "The card table of a project (the v1 card table page), resolved like the Tasks tab (404 when the project cannot be " \
+                     "opened, or the table is not the root of the project's card table tool). Requires projecto, checked in the project's hub. " \
+                     "projet {id, name, hub_id, archived, read_only, writable}, tableau {id, title}, colonnes [{id, kind, name, title, color, " \
+                     "on_hold_enabled, renamable, removable, holdable, collapsible, collapsed (mine), guetteurs, guette, cartes [{id, title, " \
+                     "due_on, on_hold, completed_at, sous_taches {total, done} or null, assignees}]}], archivees, couleurs, personnes (empty " \
+                     "when read only). Gestures stay on POST /card_tables/{id}/columns, PATCH /card_columns/{id}, POST /card_columns/{id}/cards, " \
+                     "PATCH /recordings/{id}/column and the spine, with the project's hub in X-Hub-Id.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/projects/{project_id}/card_columns/{id}" => { "get" => {
+        "summary" => "One column of the card table (the v1 column page, used by Not now and Done), with its cards (each with auteur and termine_le, the completion day, " \
+                     "falling back on the last update when completed_at is null), and the thread (commentaires, boosts, abonnes, abonne). Same resolution and errors as the card table.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/projects/{project_id}/card_columns/{id}/collapse" => { "post" => {
+        "summary" => "Collapse or expand MY view of a work column (a personal screen state). 403 read_only_project or column_locked.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/projects/{project_id}/cards/{id}" => { "get" => {
+        "summary" => "One card (the v1 card page): carte {id, title, due_on, on_hold, done, completed_at, auteur, assignees, content_html " \
+                     "(rendered by ActionText, sanitized), content_editable, content_source_html}, colonne, destinations (columns and On hold " \
+                     "zones to move to), position, sous_taches, evenements (dated moves), the thread, personnes (empty when read only). " \
+                     "Gestures stay on PATCH /cards/{id}, PATCH /recordings/{id}/column, /recordings/{id}/subtasks, PATCH /todos/{id}, " \
+                     "/comments, /subscription and DELETE /recordings/{id}.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/projects/{project_id}/todos/{id}" => { "get" => {
         "summary" => "One to-do of a project (the v1 to-do page), resolved like the Tasks tab (404 when the project cannot be " \
                      "opened, or when the to-do is trashed, under a trashed list or parent, or outside the project's visible To-dos " \
@@ -2125,6 +2156,24 @@ class OpenapiGenerator
                      "entrees [{id, at, heure, phrase, contexte, extrait, lien {app|v1} or null, elements [{id, titre, coche, lien}]}]}] " \
                      "(trashed items left out), suite {cursor_at, cursor_id, after_day} or null: pass them back, with the same q, for the next slice.",
         "parameters" => [
+          { "name" => "q", "in" => "query", "schema" => { "type" => "string" } },
+          { "name" => "cursor_at", "in" => "query", "schema" => { "type" => "string", "format" => "date-time" } },
+          { "name" => "cursor_id", "in" => "query", "schema" => { "type" => "integer" } },
+          { "name" => "after_day", "in" => "query", "schema" => { "type" => "string", "format" => "date" } }
+        ]
+      } },
+      "/my/hub/activity" => { "get" => {
+        "summary" => "The hub activity feed, as the v1 Activity screen reads it (feed and page): same engine as the project tab " \
+                     "(Event.visible_to: the current hub, project access honoured; slices of #{::ActivityController::PAGE_LIMIT} events, " \
+                     "days with silence, folds and timesheet summary). Filters: project_id, person_id (a member of the hub, anyone else is " \
+                     "ignored), q (item title, project name or actor name). Requires projecto. Read only. " \
+                     "filtres {project_id, person_id, q} (as applied), projets [{id, name, pole}] and personnes [{id, name}] (the choices of the two filters: " \
+                     "the projects I can read, the members of the hub), jours [{date, suite, silence, actifs, personnes, pointage, " \
+                     "projets [{id, name, pole, starred (the project is starred by the reader, as the v1 star on the project pill), lignes [as the project tab: genre, id, texte|titre, type, resume, acteur|acteurs, recording_id, lien {app|v1}]}]}] " \
+                     "(trashed items left out), suite {cursor_at, cursor_id, after_day} or null: pass them back, with the same filters, for the next slice.",
+        "parameters" => [
+          { "name" => "project_id", "in" => "query", "schema" => { "type" => "integer" } },
+          { "name" => "person_id", "in" => "query", "schema" => { "type" => "integer" } },
           { "name" => "q", "in" => "query", "schema" => { "type" => "string" } },
           { "name" => "cursor_at", "in" => "query", "schema" => { "type" => "string", "format" => "date-time" } },
           { "name" => "cursor_id", "in" => "query", "schema" => { "type" => "integer" } },
@@ -4450,6 +4499,8 @@ class OpenapiGenerator
                                  "linked back to the message) and mark it done. Idempotent. 201 + { saved_message, personal_reminder }." }
       },
       # ISC-39 — les rapports de travail, miroir des écrans /reports (même visibilité).
+      "/reports/overview" => { "get" => { "summary" => "Hub synthesis (v1 reports#index): total_hours and hours per readable active project, as visible to the bearer" } },
+      "/reports/timesheets" => { "get" => { "summary" => "Timesheets by person and by project over a range (from, to, person_id, project_id; default last 30 days), with the billable / volunteer split and its ratio. Same query as v1 reports#timesheets, visible_to the bearer" } },
       "/reports/upcoming" => { "get" => { "summary" => "Dated open work inside the horizon (within_days, default 14)" } },
       "/reports/overdue" => { "get" => { "summary" => "Late work grouped by lateness (today, this_week, last_week, older)" } },
       "/reports/unassigned" => { "get" => { "summary" => "Open work with nobody on it" } },

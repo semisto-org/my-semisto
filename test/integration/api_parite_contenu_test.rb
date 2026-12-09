@@ -267,6 +267,42 @@ class ApiPariteContenuTest < ActionDispatch::IntegrationTest
     assert_response :created
   end
 
+  test "un brouillon partagé se lit par son jeton, avec l'accès au projet de destination" do
+    draft = @user.drafts.create!(hub: @hub, kind: "message", message_board_recording: @board,
+                                 title: "À relire", body: "<div>Le corps à relire</div>")
+    post "/api/v1/drafts/#{draft.id}/share", headers: @auth, as: :json
+    assert_response :success
+    assert_equal "http://www.example.com/app/brouillons/partage/#{draft.reload.share_token}?hub=#{@hub.id}", json["url"]
+
+    # Un membre du projet le lit.
+    @project.project_memberships.create!(user: @autre)
+    get "/api/v1/drafts/shared/#{draft.share_token}", headers: @auth_autre, as: :json
+    assert_response :success
+    assert_equal "À relire", json.dig("draft", "title")
+    assert_includes json.dig("draft", "body_html"), "Le corps à relire"
+    assert_equal "Annonces", json.dig("draft", "destination", "title")
+    assert_equal @project.name, json.dig("draft", "destination", "project")
+    assert_nil json["draft"]["share_token"]
+  end
+
+  test "un brouillon partagé : 404 sans accès au projet, jeton bidon ou brouillon sans destination" do
+    draft = @user.drafts.create!(hub: @hub, kind: "message", message_board_recording: @board,
+                                 title: "Confidentiel", body: "<div>x</div>")
+    draft.share!
+    # @autre n'est pas membre du projet (invite_only).
+    get "/api/v1/drafts/shared/#{draft.share_token}", headers: @auth_autre, as: :json
+    assert_response :not_found
+    assert_no_match "Confidentiel", response.body
+
+    get "/api/v1/drafts/shared/pas-un-jeton", headers: @auth, as: :json
+    assert_response :not_found
+
+    orphelin = @user.drafts.create!(hub: @hub, kind: "message", title: "Orphelin", body: "<div>x</div>")
+    orphelin.share!
+    get "/api/v1/drafts/shared/#{orphelin.share_token}", headers: @auth, as: :json
+    assert_response :not_found
+  end
+
   test "le brouillon d'un autre : 404" do
     draft = @user.drafts.create!(hub: @hub, title: "Privé", body: "x")
     delete "/api/v1/drafts/#{draft.id}", headers: @auth_autre, as: :json

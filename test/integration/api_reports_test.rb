@@ -110,4 +110,88 @@ class ApiReportsTest < ActionDispatch::IntegrationTest
     attendu = Reports::WorkQuery.new(user: @user, hub: @hub).upcoming.map(&:title)
     assert_equal attendu.sort, api_titres.sort
   end
+
+  def add_heures(hours, billable: true, project: @project, user: @user, worked_on: Date.current)
+    Recording.compose!(bucket: project, creator: user, parent: nil, title: "temps",
+                       recordable: Timesheet.new(user: user, hours: hours, billable: billable, worked_on: worked_on))
+  end
+
+  test "overview totals the hours I can see, per readable project" do
+    add_heures(3)
+    add_heures(2, billable: false)
+
+    get "/api/v1/reports/overview", headers: @auth
+    assert_response :success
+    body = JSON.parse(response.body)
+    assert_in_delta 5.0, body["total_hours"], 0.001
+    ligne = body["projects"].find { |p| p["id"] == @project.id }
+    assert_equal "Verger rapporté", ligne["name"]
+    assert_in_delta 5.0, ligne["hours"], 0.001
+  end
+
+  test "overview counts the hours of archived recordings, like v1" do
+    add_heures(3)
+    archive = add_heures(2)
+    archive.update_column(:status, "archived")
+
+    get "/api/v1/reports/overview", headers: @auth
+    assert_response :success
+    body = JSON.parse(response.body)
+    assert_in_delta 5.0, body["total_hours"], 0.001
+    assert_in_delta 5.0, body["projects"].find { |p| p["id"] == @project.id }["hours"], 0.001
+  end
+
+  test "overview lists exactly the projects readable by me, same set as Project.readable_in_hub" do
+    autre = users(:two)
+    Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle", creator: autre, access: "invite_only")
+      .project_memberships.create!(user: autre)
+    get "/api/v1/reports/overview", headers: @auth
+    attendu = Project.readable_in_hub(@user, @hub).active.pluck(:id).sort
+    assert_equal attendu, JSON.parse(response.body)["projects"].map { |p| p["id"] }.sort
+  end
+
+  test "timesheets mirrors the v1 query: ratio, rows, range and filters" do
+    add_heures(3)
+    add_heures(1, billable: false)
+    add_heures(4, worked_on: Date.current - 90) # hors plage par défaut
+
+    get "/api/v1/reports/timesheets", headers: @auth
+    assert_response :success
+    body = JSON.parse(response.body)
+    assert_equal (Date.current - 30).iso8601, body["from"]
+    assert_equal 4.0, body.dig("ratio", "total_hours")
+    assert_equal 3.0, body.dig("ratio", "within_package_hours")
+    assert_equal 1.0, body.dig("ratio", "volunteer_hours")
+    assert_equal 75, body.dig("ratio", "share")
+    assert_nil body.dig("ratio", "value_cents")
+    assert_equal [ @user.id ], body["by_person"].map { |r| r["id"] }
+    assert_equal [ @project.id ], body["by_project"].map { |r| r["id"] }
+
+    get "/api/v1/reports/timesheets", headers: @auth, params: { from: (Date.current - 100).iso8601, to: Date.current.iso8601 }
+    assert_equal 8.0, JSON.parse(response.body).dig("ratio", "total_hours")
+
+    get "/api/v1/reports/timesheets", headers: @auth, params: { person_id: users(:two).id }
+    assert_equal 0.0, JSON.parse(response.body).dig("ratio", "total_hours")
+    assert_nil JSON.parse(response.body).dig("ratio", "share")
+
+    get "/api/v1/reports/timesheets", headers: @auth, params: { from: "pas une date" }
+    assert_response :success
+  end
+
+  test "timesheets never counts hours from a project I cannot see" do
+    autre = users(:two)
+    prive = Project.create!(hub: @hub, name: "Privé", kind: "circle", creator: autre, access: "invite_only")
+    prive.project_memberships.create!(user: autre)
+    add_heures(7, project: prive, user: autre)
+    get "/api/v1/reports/timesheets", headers: @auth
+    attendu = Reports::TimesheetQuery.new(user: @user, hub: @hub, from: Date.current - 30, to: Date.current).total_hours
+    assert_equal attendu, JSON.parse(response.body).dig("ratio", "total_hours")
+  end
+
+  test "overview and timesheets require a token" do
+    get "/api/v1/reports/overview"
+    assert_response :unauthorized
+    get "/api/v1/reports/timesheets"
+    assert_response :unauthorized
+  end
 end

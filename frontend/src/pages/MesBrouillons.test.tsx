@@ -20,6 +20,7 @@ const brouillon = (id: number, title: string | null, extra: Partial<MonBrouillon
   scheduled: false,
   updated_at: "2026-12-01T10:00:00Z",
   shared: false,
+  share_url: null,
   destination: { project_id: 7, project: "Forêt comestible d'Erpent", place: "Tableau de messages" },
   v2: true,
   url: `/projets/7/messages/nouveau?tableau=72&brouillon=${id}`,
@@ -61,6 +62,13 @@ function stub(brouillons: MonBrouillon[], { hubs = HUBS, refus = false, disparu 
         if (id === disparu) return ok({ error: { code: "destination_gone" } }, 422);
         liste = liste.filter((b) => b.id !== id);
         return ok({ recording: { id: 900 } }, 201);
+      }
+      const part = url.match(/^\/api\/v1\/drafts\/(\d+)\/share$/);
+      if (part && method === "POST") {
+        const id = Number(part[1]);
+        const chemin = `/app/brouillons/partage/jeton${id}?hub=1`;
+        liste = liste.map((b) => (b.id === id ? { ...b, shared: true, share_url: chemin } : b));
+        return ok({ url: `http://localhost${chemin}` });
       }
       const deprog = url.match(/^\/api\/v1\/drafts\/(\d+)\/unschedule$/);
       if (deprog && method === "POST") {
@@ -196,13 +204,25 @@ describe("Mes brouillons", () => {
     await attendreFocus("button", { name: "Publier « Récolte »" });
   });
 
-  it("chaque ligne se partage pour relecture dans la v1 de son hub ; « Nouveau brouillon » mène à la v1", async () => {
-    stub([brouillon(5, "Compte rendu", { hub_id: 3 })]);
+  it("« Partager pour relecture » crée le lien dans le hub du brouillon, le copie, puis redonne le même", async () => {
+    const ecrit = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: ecrit }, configurable: true });
+    const appels = stub([brouillon(5, "Compte rendu", { hub_id: 3 })]);
     renderPage("/brouillons");
-    expect(await screen.findByRole("link", { name: "Partager pour relecture « Compte rendu » (ancienne version)" })).toHaveAttribute(
-      "href",
-      "/ouvrir/brouillon/5",
-    );
-    expect(screen.getByRole("link", { name: "Nouveau brouillon (ancienne version)" })).toHaveAttribute("href", "/drafts");
+    fireEvent.click(await screen.findByRole("button", { name: "Partager pour relecture « Compte rendu »" }));
+    await waitFor(() => expect(ecrit).toHaveBeenCalledWith(`${window.location.origin}/app/brouillons/partage/jeton5?hub=1`));
+    expect(appels.find((a) => a.url === "/api/v1/drafts/5/share")).toMatchObject({ method: "POST", hub: "3" });
+    expect(await screen.findByTestId("brouillon-lien")).toHaveTextContent("/app/brouillons/partage/jeton5?hub=1");
+    // Le lien existe : le bouton le recopie sans rappeler le serveur.
+    fireEvent.click(await screen.findByRole("button", { name: "Copier le lien de relecture de « Compte rendu »" }));
+    await waitFor(() => expect(ecrit).toHaveBeenCalledTimes(2));
+    expect(appels.filter((a) => a.url === "/api/v1/drafts/5/share")).toHaveLength(1);
+    await attendreFocus("button", { name: "Copier le lien de relecture de « Compte rendu »" });
+  });
+
+  it("« Nouveau brouillon » (sans destination) mène encore à la v1", async () => {
+    stub([brouillon(5, "Compte rendu")]);
+    renderPage("/brouillons");
+    expect(await screen.findByRole("link", { name: "Nouveau brouillon (ancienne version)" })).toHaveAttribute("href", "/drafts?ancienne=1");
   });
 });

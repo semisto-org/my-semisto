@@ -36,6 +36,8 @@ const FINANCES: Entry = { label: "Finances", icon: "finances", to: "/finances" }
 
 // Contacts, de même, à qui a la lentille `contacto` dans ce hub.
 const CONTACTS: Entry = { label: "Contacts", icon: "contacts", to: "/contacts" };
+// « Rapports » : l'aperçu du menu v1, réservé aux mêmes comptes (`me.apercu_rapports`).
+const RAPPORTS: Entry = { label: "Rapports", icon: "sondages", to: "/rapports" };
 // « Prendre l'identité » : aux seuls superadmins (v1 : le menu de saut).
 const PRISE_IDENTITE: Entry = { label: "Prendre l'identité", icon: "espaceMembre", to: "/network/impersonations" };
 
@@ -59,6 +61,8 @@ const PERSONNELLES: Entry[] = [
   { label: "Signets", icon: "signets", to: "/bookmarks" },
   { label: "Mes brouillons", icon: "brouillons", to: "/brouillons" },
   { label: "Mon activité", icon: "activite", to: "/my/activity" },
+  // Le fil du hub (v1 : « Activité » de la barre) : tout ce qui bouge dans les projets lisibles.
+  { label: "Activité du hub", icon: "activite", to: "/activity" },
   // « Mes boosts » : ceux qu'on m'a donnés (en v1, le menu « Mon compte »).
   { label: "Mes boosts", icon: "boosts", to: "/boosts" },
 ];
@@ -83,6 +87,7 @@ export function Shell() {
     ...(me.data?.grants.includes("administratio") ? [ADMINISTRATIF] : []),
     ...(me.data?.grants.includes("financio") ? [FINANCES] : []),
     ...(me.data?.grants.includes("contacto") ? [CONTACTS] : []),
+    ...(me.data?.apercu_rapports ? [RAPPORTS] : []),
     ...(me.data?.superadmin ? [PRISE_IDENTITE] : []),
   ];
   // Les lentilles se rangent juste avant « Pour toi ».

@@ -2862,6 +2862,11 @@ end
       get "my/projects/:project_id/todos/:id/destinations", to: "my_project_todos#destinations"
       # v2: the page of one to-do list.
       get "my/projects/:project_id/todolists/:id", to: "my_project_todolists#show"
+      # v2: the card table of a project (v1 card_tables#show, card_columns#show, cards#show).
+      get "my/projects/:project_id/card_tables/:id", to: "my_project_card_tables#show"
+      get "my/projects/:project_id/card_columns/:id", to: "my_project_card_tables#column"
+      post "my/projects/:project_id/card_columns/:id/collapse", to: "my_project_card_tables#collapse"
+      get "my/projects/:project_id/cards/:id", to: "my_project_card_tables#card"
       # v2: the documents of a project's « Docs & fichiers » vaults.
       get "my/projects/:project_id/documents/new", to: "my_project_documents#new"
       post "my/projects/:project_id/documents", to: "my_project_documents#create"
@@ -2902,6 +2907,8 @@ end
       get "my/timesheets/export", to: "my_timesheets_reports#export"
       get "my/timesheets/form", to: "my_timesheets_reports#form"
       get "my/activity", to: "my_activity#show"
+      # v2 : le fil d'activité du hub (v1 `activity#feed`), tranches par curseur, filtres projet, personne, texte.
+      get "my/hub/activity", to: "my_hub_activities#show"
       # v2 : « Tout », le lanceur de la v1 « La totale » et ses quatre écrans.
       get "my/everything", to: "my_everything#index"
       # Un écran inconnu répond un 404 JSON (le contrôleur), pas la page HTML du routeur.
@@ -3303,6 +3310,8 @@ end
       end
       # ISC-39 — les rapports de travail, miroir des écrans /reports.
       scope :reports, controller: :reports do
+        get :overview
+        get :timesheets
         get :upcoming
         get :overdue
         get :unassigned
