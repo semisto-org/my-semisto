@@ -29,7 +29,7 @@
           <span class="truncate text-loam-700"><%= u.display_name %></span>
         <% end %>
         <% if @jump_pingable_ids&.include?(u.id) %>
-          <%= button_to pings_path, params: { user_id: u.id, from: "messagerie" },
+          <%= button_to pings_path, params: { user_id: u.id },
                 class: "flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left transition hover:bg-brand-50",
                 data: { testid: "jump-person-ping" } do %>
             <%= ligne %>

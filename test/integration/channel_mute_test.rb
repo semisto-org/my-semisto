@@ -24,37 +24,6 @@ class ChannelMuteTest < ActionDispatch::IntegrationTest
 
   def campfire = @salon.recordable
 
-  test "le bouton de l'en-tête met le salon en sourdine, puis le réactive" do
-    get messagerie_salon_path(@salon)
-    assert_select "[data-testid=messagerie-sourdine][data-sourdine=false]", text: /Mettre en sourdine/
-
-    post messagerie_salon_sourdine_path(@salon)
-    assert_redirected_to messagerie_salon_path(@salon)
-    assert ChannelMute.muted?(@moi, campfire)
-    assert_not ChannelMute.muted?(@autre, campfire), "la sourdine est propre à chacun"
-
-    follow_redirect!
-    assert_select "[data-testid=messagerie-sourdine][data-sourdine=true]", text: /Réactiver/
-    assert_select "[data-testid=messagerie-canal][data-sourdine=true] [data-testid=messagerie-sourdine-icone]"
-
-    delete messagerie_salon_sourdine_path(@salon)
-    assert_not ChannelMute.muted?(@moi, campfire)
-  end
-
-  test "un message direct se met aussi en sourdine" do
-    post messagerie_ping_sourdine_path(@conversation)
-    assert_redirected_to messagerie_ping_path(@conversation)
-    assert ChannelMute.muted?(@moi, @conversation)
-  end
-
-  test "on ne met pas en sourdine une conversation dont on n'est pas" do
-    autre_conv = @hub.ping_conversations.create!
-    autre_conv.ping_participants.create!(user: @autre)
-    post messagerie_ping_sourdine_path(autre_conv)
-    assert_response :not_found
-    assert_equal 0, ChannelMute.count
-  end
-
   test "en sourdine, le bavardage ne notifie plus, une @mention si" do
     Subscription.find_or_create_by!(subscribable: @salon, user: @moi)
     ChannelMute.mute!(@moi, campfire)
@@ -65,27 +34,6 @@ class ChannelMuteTest < ActionDispatch::IntegrationTest
 
     campfire.lines.create!(creator: @autre, body: "@#{@moi.handle} tu viens ?")
     assert Notification.where(recipient: @moi, kind: "mention").exists?, "une @mention passe la sourdine"
-  end
-
-  test "un salon en sourdine ne compte plus, ni dans la pastille ni dans « Non lus »" do
-    campfire.lines.create!(creator: @autre, body: "Un")
-    campfire.lines.create!(creator: @autre, body: "Deux")
-    assert_equal 2, Campfire.total_unread_for(@moi, @hub)
-
-    ChannelMute.mute!(@moi, campfire)
-    assert_equal 0, Campfire.total_unread_for(@moi, @hub)
-    assert_equal 0, ReadingQueue.for(@moi, @hub).tally.chats, "ni dans « À lire » ni dans la My Bar"
-
-    messagerie = Messagerie.new(user: @moi, hub: @hub)
-    assert_empty messagerie.non_lus
-    canal = messagerie.sections.flat_map(&:canaux).find { |c| c.recording == @salon }
-    assert canal.sourdine
-    assert_equal 2, canal.unread, "le compte reste connu, il n'est simplement plus affiché"
-
-    get messagerie_path(liste: 1)
-    assert_select "[data-testid=messagerie-canal][data-sourdine=true]" do
-      assert_select "[data-testid=messagerie-non-lus]", 0
-    end
   end
 
   test "une conversation en sourdine ne compte plus dans la pastille des pings" do

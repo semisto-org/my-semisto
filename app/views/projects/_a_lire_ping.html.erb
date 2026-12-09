@@ -8,7 +8,7 @@
     locals : ligne (ReadingQueue::PingRow) · viewer %>
 <%# 2026-10-05 — les pings ont quitté la barre latérale pour la Messagerie :
     la ligne y mène, sur la conversation. %>
-<%= link_to messagerie_ping_path(ligne.conversation),
+<%= link_to Messagerie::Liens.direct(ligne.conversation),
       class: "flex items-start gap-3 px-4 py-3 transition hover:bg-canvas",
       title: ligne.conversation.title_for(viewer),
       data: { turbo_prefetch: false, testid: "a-lire-ping" } do %>

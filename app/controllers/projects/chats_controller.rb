@@ -10,7 +10,7 @@ module Projects
   # (`ToolsController#update`) — décision Michael du 2026-10-05, « tous les
   # membres ». Un admin du hub aussi, pour la même raison qu'ailleurs.
   # L'ouverture d'un salon, elle, n'est pas ici : elle se fait dans la
-  # Messagerie (`messagerie_salon_path`).
+  # Messagerie (`Messagerie::Liens.salon`).
   class ChatsController < ApplicationController
     before_action :require_hub
     before_action :set_project
@@ -36,7 +36,7 @@ module Projects
       # pièce pour la laisser dans le noir.
       @project.enable_chat!(creator: Current.user) unless @project.chat_enabled?
       tool = @project.install_tool!(kind: "campfire", name: nom, creator: Current.user)
-      redirect_to messagerie_salon_path(tool.root_recording), notice: t("flash.chats.salon_created")
+      redirect_to Messagerie::Liens.salon(tool.root_recording), notice: t("flash.chats.salon_created")
     end
 
     private

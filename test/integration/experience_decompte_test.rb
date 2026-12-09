@@ -89,15 +89,10 @@ class ExperienceDecompteTest < ActionDispatch::IntegrationTest
     assert_not @hub.experience_share_rules.new(effective_from: Date.new(2027, 1, 1), trainer_percent: 50, pole_percent: 30, project_percent: 30).valid?
   end
 
-  test "la page Bilan montre le décompte ; la clôture fige les trois parts, rien au pot commun, le pot du projet reçoit" do
+  test "la page Bilan v1 mène à l'écran React ; la clôture fige les trois parts, rien au pot commun, le pot du projet reçoit" do
     connecte!(@admin)
     get participant_list_finances_path(@list)
-    assert_response :success
-    assert_select "[data-testid=experience-statement][data-status=open]" do
-      assert_select "[data-testid=experience-figure-trainer]", text: /98,00/
-      assert_select "[data-testid=experience-figure-project]", text: /Jardins d'ici/
-    end
-    assert_select "[data-testid=training-finances-contribution]", 0
+    assert_redirected_to "/app/academy/sessions/#{@list.id}/finances"
 
     post participant_list_finance_closing_path(@list)
     closing = ContributionClosing.find_by!(project: @activity)

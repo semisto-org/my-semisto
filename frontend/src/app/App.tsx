@@ -91,6 +91,9 @@ import { Tout, ToutEcran } from "../pages/Tout";
 import { Rapports, RapportAVenir, RapportEnRetard, RapportNonAssignes } from "../pages/rapports/Rapports";
 import { RapportDebit } from "../pages/rapports/RapportDebit";
 import { RapportTimesheets } from "../pages/rapports/RapportTimesheets";
+import { RapportFrise } from "../pages/rapports/RapportFrise";
+import { RapportFinances } from "../pages/rapports/RapportFinances";
+import { RapportCollines } from "../pages/rapports/RapportCollines";
 import { MesBoosts } from "../pages/MesBoosts";
 import { JetonsApi as CompteJetons, MotDePasse as CompteMotDePasse } from "../pages/compte/CompteSecurite";
 import { Langue as CompteLangue, Notifications as CompteNotifications, Preferences as ComptePreferences, Profil as CompteProfil } from "../pages/compte/Compte";
@@ -297,6 +300,9 @@ export const routes = [
       { path: "rapports/non-assignes", element: <RapportNonAssignes /> },
       { path: "rapports/debit", element: <RapportDebit /> },
       { path: "rapports/timesheets", element: <RapportTimesheets /> },
+      { path: "rapports/frise", element: <RapportFrise /> },
+      { path: "rapports/finances", element: <RapportFinances /> },
+      { path: "rapports/collines", element: <RapportCollines /> },
       { path: "everything/:screen", element: <ToutEcran /> },
       { path: "boosts", element: <MesBoosts /> },
       { path: "brouillons", element: <MesBrouillons /> },

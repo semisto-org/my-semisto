@@ -53,30 +53,6 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
 
   # ── ISC-1320 — la pose du marqueur ─────────────────────────────────────────
 
-  test "ouvrir le salon pose le marqueur « lu »" do
-    chat = salon(projet)
-    ligne(chat)
-
-    assert_difference -> { CampfireRead.where(user: @moi).count }, 1 do
-      get messagerie_salon_path(chat)
-    end
-    assert_response :success
-    assert_equal 0, Campfire.total_unread_for(@moi, @hub)
-  end
-
-  # #872 — Turbo 8 précharge au survol. Un GET qui mute est le défaut ; survoler
-  # un lien de salon ne doit RIEN marquer lu.
-  test "un PRÉCHARGEMENT ne marque rien lu" do
-    chat = salon(projet)
-    ligne(chat)
-
-    assert_no_difference -> { CampfireRead.where(user: @moi).count } do
-      get messagerie_salon_path(chat), headers: PREFETCH
-    end
-    assert_equal 1, Campfire.total_unread_for(@moi, @hub),
-      "survoler un lien ne lit rien — le non-lu doit être intact"
-  end
-
   test "l'aperçu de la tuile Chat sur la page projet ne marque PAS lu" do
     p = projet
     chat = salon(p)
@@ -86,29 +62,6 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
       get project_path(p)
     end
     assert_equal 1, Campfire.total_unread_for(@moi, @hub), "on n'a pas ouvert le salon"
-  end
-
-  test "le PATCH de re-pose marque lu et ne rend aucun corps" do
-    chat = salon(projet)
-    ligne(chat)
-
-    patch read_campfire_path(chat)
-    assert_response :no_content
-    assert_equal 0, Campfire.total_unread_for(@moi, @hub)
-  end
-
-  test "le PATCH de re-pose refuse un salon qu'on ne peut pas ouvrir" do
-    ailleurs = hubs(:catalunya)
-    Membership.find_or_create_by!(user: @autre, hub: ailleurs) { |m| m.role = "member" }
-    p = Project.create!(hub: ailleurs, name: "Chez eux", kind: "circle", creator: @autre)
-    p.project_memberships.create!(user: @autre)
-    chat = Current.set(user: @autre) { salon(p) }
-
-    # Un salon d'un hub dont je ne suis pas membre n'a pas de marqueur à poser.
-    assert_no_difference -> { CampfireRead.count } do
-      patch read_campfire_path(chat)
-    end
-    assert_response :not_found
   end
 
   # 2026-11-02 : les salons n'allument PLUS la cloche (Michael : « La
@@ -127,7 +80,7 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
   test "le salon ouvert, le lanceur s'éteint" do
     chat = salon(projet)
     ligne(chat)
-    get messagerie_salon_path(chat)
+    CampfireRead.touch_read(user: @moi, campfire: chat.recordable)
 
     get root_path
     assert_select "[data-testid=notif-launcher-dot]", 0
@@ -170,7 +123,7 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
     get project_path(p)
     assert_select "[data-testid=project-chat-unread][title='3 non lus']", text: "3"
 
-    get messagerie_salon_path(chat)
+    CampfireRead.touch_read(user: @moi, campfire: chat.recordable)
     get project_path(p)
     assert_select "[data-testid=project-chat-unread]", 0, "ouvert puis revenu : le compte a disparu"
   end

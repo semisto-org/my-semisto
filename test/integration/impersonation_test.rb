@@ -462,23 +462,6 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
       assert_select "[data-controller*=concept-canvas][class*=h-dvh]", false
     end
 
-    # ISC-1363, le relevé : l'AUTRE montage plein-hauteur du dépôt, `application`
-    # en `fill_height` (le chat, le ping, les notes). Lui ne coupait pas — sa
-    # chaîne `body → main` était déjà une colonne flex — mais il ne le disait
-    # nulle part : le bandeau n'y était `flex-none` par aucune règle, seulement
-    # par chance. Il l'est maintenant, et ce test le tient.
-    test "l'autre montage plein-hauteur (chat, `fill_height`) ne coupe pas non plus" do
-      projet = Project.create!(hub: @hub, name: "Cercle du soir", kind: "circle", creator: @superadmin)
-      [ @superadmin, @target ].each { |u| projet.project_memberships.create!(user: u) }
-      salon = projet.install_tool!(kind: "campfire", name: "Chat", creator: @superadmin).root_recording
-
-      get messagerie_salon_path(salon)
-      assert_response :success
-      assert_select "body[class*='flex h-dvh flex-col']", 1
-      assert_select "#impersonation-banner[class*=flex-none]", 1
-      assert_select "main[class*='min-h-0 flex-1']", 1
-    end
-
     test "sous l'éditeur aussi, la languette remplace le bandeau" do
       design = poser_un_design("Jardin-forêt replié")
 

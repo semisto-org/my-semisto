@@ -135,7 +135,7 @@ class HomeALireTest < ActionDispatch::IntegrationTest
 
     get root_path
     lien = css_select("[data-testid=a-lire-ping]").sole
-    assert_equal messagerie_ping_path(conv), lien["href"]
+    assert_equal Messagerie::Liens.direct(conv), lien["href"]
     assert_nil lien["data-turbo-frame"], "plus de cadre de barre latérale à viser"
     assert_equal "false", lien["data-turbo-prefetch"], "#872 — survoler ne marque rien lu"
     assert_match "Devis serre", lien.to_s
@@ -163,29 +163,6 @@ class HomeALireTest < ActionDispatch::IntegrationTest
   end
 
   # ── ISC-1330 — les salons ──────────────────────────────────────────────────
-
-  test "une ligne de salon mène à la page du salon, qui pose le marqueur" do
-    p = projet("Verger nord")
-    chat = salon(p)
-    ligne(chat, corps: "On plante lundi")
-    ligne(chat, corps: "Apporte la bêche")
-
-    get root_path
-    lien = css_select("[data-testid=a-lire-campfire]").sole
-    assert_equal Messagerie::Liens.salon(chat), lien["href"]
-    assert_equal "false", lien["data-turbo-prefetch"]
-    assert_match "Verger nord", lien.to_s
-    assert_match "Chat", lien.to_s
-    assert_match "2 nouveaux", lien.at_css("[data-testid=a-lire-campfire-count]").text
-    assert_match "Apporte la bêche", lien.to_s
-    assert_match "2", lien.at_css("[data-testid=a-lire-campfire-ball]").text
-
-    # Ouvrir le salon pose le marqueur (#1262) : au retour, la ligne est partie.
-    get messagerie_salon_path(chat)
-    get root_path
-    assert_select "[data-testid=a-lire-campfire]", 0
-    assert_select "[data-testid=home-a-lire]", 0, "plus rien à lire : la section disparaît"
-  end
 
   test "dix salons à lire : huit lignes, et le reste en une phrase" do
     10.times { |i| ligne(salon(projet("Chantier #{i}")), corps: "Ligne #{i}", le: i.minutes.ago) }

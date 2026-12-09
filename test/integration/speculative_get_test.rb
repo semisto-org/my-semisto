@@ -32,9 +32,6 @@ class SpeculativeGetTest < ActionDispatch::IntegrationTest
                                 recordable: Message.new, title: "Point météo")
     @notif = Notification.create!(recipient: @moi, actor: @autre, recording: @sujet,
                                   kind: "comment", hub: @hub)
-
-    @conv = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
-    @conv.ping_messages.create!(creator: @autre, body: "Tu as vu le devis ?")
   end
 
   # ── Une notification ───────────────────────────────────────────────────────
@@ -51,31 +48,5 @@ class SpeculativeGetTest < ActionDispatch::IntegrationTest
     get open_notification_path(@notif)
     assert_response :redirect
     assert @notif.reload.read?, "le clic réel doit continuer de consommer la notification"
-  end
-
-  # ── Une conversation de ping ───────────────────────────────────────────────
-
-  test "précharger la page pleine d'un ping ne la marque PAS lue, l'ouvrir si" do
-    @conv.ping_participants.where(user: @moi).update_all(last_read_at: nil)
-    get messagerie_ping_path(@conv), headers: TURBO
-    assert @conv.reload.unread_for?(@moi)
-
-    get messagerie_ping_path(@conv)
-    assert_not @conv.reload.unread_for?(@moi)
-  end
-
-  # ── Les liens qui mutent disent au client de ne pas les précharger ──────────
-
-  test "les liens de la sidebar qui mutent portent data-turbo-prefetch=false" do
-    get panneau_notifications_path
-    assert_response :success
-    # Les pings ont quitté la barre pour la Messagerie (2026-10-05) : ses liens
-    # de conversation portent la même garde.
-    assert_select "#{"#" + ActionView::RecordIdentifier.dom_id(@notif)} a[data-turbo-prefetch=false]", 1,
-                  "la ligne de notification non plus"
-
-    get messagerie_path
-    assert_select "[data-testid=messagerie-direct][data-turbo-prefetch=false]", 1,
-                  "ouvrir une conversation la marque lue : pas de préchargement au survol"
   end
 end

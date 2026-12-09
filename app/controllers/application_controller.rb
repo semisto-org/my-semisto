@@ -118,20 +118,6 @@ class ApplicationController < ActionController::Base
     %w[X-Sec-Purpose Sec-Purpose].any? { |cle| request.headers[cle].to_s.include?("prefetch") }
   end
 
-  # La Messagerie EN PANNEAU (Michael, 2026-10-07) : la My Bar l'ouvre dans un
-  # cadre par-dessus la page courante, au lieu d'y naviguer. Dans ce cadre, la
-  # page se rend sans le chrome (en-tête, My Bar, barre latérale) : c'est déjà
-  # celui de la page du dessous. Le premier chargement porte `panneau=1` ; les
-  # visites Turbo suivantes, l'en-tête que pose `messagerie_dans_panneau_controller`.
-  # Limité aux écrans de la Messagerie : une autre page ne s'ouvre jamais là.
-  helper_method :dans_panneau_messagerie?
-  def dans_panneau_messagerie?
-    return @dans_panneau_messagerie if defined?(@dans_panneau_messagerie)
-
-    @dans_panneau_messagerie = controller_path == "messagerie" &&
-      (params[:panneau] == "1" || request.headers["X-Panneau-Messagerie"] == "1")
-  end
-
   private
 
   # ISC-1271 (#1256) — « je suis déjà sur cette page ». Voir `current_event_windows`.
@@ -200,28 +186,6 @@ class ApplicationController < ActionController::Base
   # (ISC-1073/1074).
   def openable_recordings = Recording.openable_by(Current.user, current_hub)
 
-  # La Messagerie (vue « façon Slack », 2026-10-05) rend les MÊMES formulaires de
-  # chat que le salon et le ping. Leurs gestes (envoyer, modifier, booster,
-  # supprimer) revenaient sur l'écran de l'outil, ce qui éjectait de la
-  # Messagerie à chaque message. On y revient donc quand c'est d'elle qu'on
-  # vient — et seulement sur CE salon ou CE ping (`messagerie`), jamais sur un
-  # chemin lu dans le referer : l'en-tête est fourni par le client.
-  #
-  # #1444 — le panneau d'un FIL de ce canal (`…/fils/42`) est aussi la
-  # Messagerie : on y revient, fil ouvert. Le chemin reste construit ici (le
-  # canal) plus un identifiant numérique, jamais recopié tel quel du referer.
-  def retour_au_chat(defaut, messagerie:, **options)
-    origine = (URI.parse(request.referer.to_s) rescue nil)
-    meme_hote = origine && origine.host == request.host
-    fil = meme_hote && origine.path[%r{\A#{Regexp.escape(messagerie)}/threads/(\d+)\z}, 1]
-    cible =
-      if fil then "#{messagerie}/threads/#{fil}"
-      elsif meme_hote && origine.path == messagerie then messagerie
-      else defaut
-      end
-    redirect_to(cible, **options)
-  end
-
   # #1170 (ISC-1071) — les projets du hub qu'on a le droit d'ouvrir : la spine,
   # PLUS tout projet actif du hub, en lecture seule. `accessible_projects` ne
   # bouge pas d'un iota.
@@ -257,19 +221,6 @@ class ApplicationController < ActionController::Base
   helper_method :salon_archive?
   def salon_archive?(cible)
     cible.is_a?(Recording) && cible.recordable_type == "Campfire" && cible.bucket&.archived? == true
-  end
-
-  # Supprimer un canal de la Messagerie (Michael, 2026-11-02 : Chris cherchait
-  # comment supprimer le canal qu'il venait de créer). Qui peut : la personne
-  # qui l'a créé, ou un admin du hub. Le geste met le canal à la corbeille du
-  # projet, d'où il se restaure. Un seul prédicat, lu par la vue ET par
-  # `CampfiresController#destroy`.
-  helper_method :salon_supprimable?
-  def salon_supprimable?(cible)
-    return false unless cible.is_a?(Recording) && cible.recordable_type == "Campfire"
-    return false if Current.user.nil? || salon_archive?(cible)
-
-    cible.creator_id == Current.user.id || current_membership&.admin? == true
   end
 
   def projet_de_l_ecran(cible)
