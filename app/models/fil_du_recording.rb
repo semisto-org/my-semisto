@@ -93,5 +93,4 @@ module FilDuRecording
     end
     fragment.to_html
   end
-
 end
