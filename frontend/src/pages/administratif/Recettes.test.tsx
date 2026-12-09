@@ -145,7 +145,8 @@ function stub({
   ecrire,
   listeApres,
   listePour,
-}: { grants?: string[]; liste?: ListeRecettes; fiche?: FicheRecette; formulaire?: FormulaireRecette; ecrire?: Ecriture; listeApres?: ListeRecettes; listePour?: (url: string) => ListeRecettes } = {}) {
+  retenus = {},
+}: { retenus?: Record<string, string>; grants?: string[]; liste?: ListeRecettes; fiche?: FicheRecette; formulaire?: FormulaireRecette; ecrire?: Ecriture; listeApres?: ListeRecettes; listePour?: (url: string) => ListeRecettes } = {}) {
   const appels: Appel[] = [];
   let ecrit = false;
   vi.stubGlobal(
@@ -156,11 +157,12 @@ function stub({
       if (url.endsWith("/me")) return ok(me(grants));
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (init?.method && init.method !== "GET" && !url.includes("/colonnes/")) ecrit = true;
+      if (init?.method && init.method !== "GET" && !url.includes("/colonnes/") && !url.includes("/filtres/")) ecrit = true;
       if (init?.method && init.method !== "GET" && ecrire) {
         const r = ecrire(url, init);
         if (r) return r;
       }
+      if (url.includes("/my/administratif/filtres/")) return ok({ filtres: init?.method === "PUT" ? JSON.parse(init.body as string).filtres : retenus });
       if (url.includes("/my/administratif/contacts?")) {
         const q = new URL(url, "http://x").searchParams.get("q") ?? "";
         return ok({ contacts: CONTACTS.filter((c) => c.libelle.toLowerCase().includes(q.toLowerCase())) });
@@ -445,5 +447,19 @@ describe("Administratif, Recettes", () => {
     renderPage("/administratif/recettes");
     expect(await screen.findByRole("alert")).toHaveTextContent("Accès réservé");
     expect(appels.some((a) => a.url.includes("/my/administratif"))).toBe(false);
+  });
+
+  it("les filtres retenus (mémoire partagée avec la v1) : rétablis sur l'adresse nue, retenus quand on filtre", async () => {
+    const appels = stub({ retenus: { pole_id: "4", q: "plants" } });
+    const router = renderPage("/administratif/recettes");
+    await screen.findByTestId("tableau");
+    const p = new URLSearchParams(router.state.location.search);
+    expect(p.get("pole_id")).toBe("4");
+    expect(p.get("q")).toBe("plants");
+    const lectures = appels.filter((a) => a.method === "GET" && /\/my\/administratif\/recettes(\?|$)/.test(a.url));
+    expect(lectures.every((a) => a.url.includes("q=plants"))).toBe(true);
+
+    await router.navigate("/administratif/recettes?status=draft");
+    await waitFor(() => expect(appels.some((a) => a.method === "PUT" && a.url.endsWith("/filtres/recettes") && JSON.parse(a.body!).filtres.status === "draft")).toBe(true));
   });
 });

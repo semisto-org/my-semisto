@@ -131,7 +131,8 @@ function stub({
   fiche = FICHE,
   ecrire,
   listeApres,
-}: { grants?: string[]; liste?: ListeDepenses; ficheEnAttente?: boolean; fiche?: FicheDepense; ecrire?: Ecriture; listeApres?: ListeDepenses } = {}) {
+  retenus = {},
+}: { retenus?: Record<string, string>; grants?: string[]; liste?: ListeDepenses; ficheEnAttente?: boolean; fiche?: FicheDepense; ecrire?: Ecriture; listeApres?: ListeDepenses } = {}) {
   const appels: Appel[] = [];
   // Après une écriture, la liste relue peut changer (une pièce quitte le filtre).
   let ecrit = false;
@@ -143,11 +144,12 @@ function stub({
       if (url.endsWith("/me")) return ok(me(grants));
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (init?.method && init.method !== "GET" && !url.includes("/colonnes/")) ecrit = true;
+      if (init?.method && init.method !== "GET" && !url.includes("/colonnes/") && !url.includes("/filtres/")) ecrit = true;
       if (init?.method && init.method !== "GET" && ecrire) {
         const r = ecrire(url, init);
         if (r) return r;
       }
+      if (url.includes("/my/administratif/filtres/")) return ok({ filtres: init?.method === "PUT" ? JSON.parse(init.body as string).filtres : retenus });
       if (url.includes("/my/administratif/contacts?")) {
         const q = new URL(url, "http://x").searchParams.get("q") ?? "";
         return ok({ contacts: CONTACTS.filter((c) => c.libelle.toLowerCase().includes(q.toLowerCase())) });
@@ -631,5 +633,61 @@ describe("Administratif, Dépenses", () => {
     renderPage({ pathname: "/administratif/depenses", state: { annonce: "Dépense créée depuis la facture. Complète le pôle et la catégorie." } });
     await screen.findByTestId("tableau");
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Dépense créée depuis la facture. Complète le pôle et la catégorie."));
+  });
+
+  describe("les filtres retenus d'une visite à l'autre (mémoire partagée avec la v1)", () => {
+    const filtresEnvoyes = (appels: Appel[]) => appels.filter((a) => a.method === "PUT" && a.url.endsWith("/filtres/depenses")).map((a) => JSON.parse(a.body!).filtres);
+
+    it("une adresse nue rétablit les filtres retenus, la liste est lue avec eux", async () => {
+      const appels = stub({ retenus: { q: "terreau", status: "paid" } });
+      const router = renderPage("/administratif/depenses?exercice=2026");
+      await screen.findByTestId("tableau");
+      expect(new URLSearchParams(router.state.location.search).get("q")).toBe("terreau");
+      expect(new URLSearchParams(router.state.location.search).get("status")).toBe("paid");
+      expect(new URLSearchParams(router.state.location.search).get("exercice")).toBe("2026");
+      expect(within(screen.getByRole("search", { name: "Filtrer les dépenses" })).getByLabelText("Recherche")).toHaveValue("terreau");
+      // La première lecture de la liste porte déjà les filtres : jamais la liste nue.
+      const lectures = appels.filter((a) => a.method === "GET" && /\/my\/administratif\/depenses(\?|$)/.test(a.url));
+      expect(lectures.length).toBeGreaterThan(0);
+      expect(lectures.every((a) => a.url.includes("q=terreau") && a.url.includes("status=paid"))).toBe(true);
+    });
+
+    it("un trimestre retenu n'est pas remis quand on change d'exercice", async () => {
+      stub({ retenus: { q: "terreau", quarter: "2025-T4" } });
+      const router = renderPage("/administratif/depenses?exercice=2025");
+      await screen.findByTestId("tableau");
+      expect(new URLSearchParams(router.state.location.search).get("q")).toBe("terreau");
+      expect(new URLSearchParams(router.state.location.search).get("quarter")).toBeNull();
+    });
+
+    it("des filtres dans l'adresse sont retenus, et le marqueur « aucun » ne rétablit rien", async () => {
+      const appels = stub({ retenus: { q: "terreau" } });
+      const router = renderPage("/administratif/depenses?q=outils");
+      await screen.findByTestId("tableau");
+      await waitFor(() => expect(filtresEnvoyes(appels)).toEqual([{ q: "outils" }]));
+      expect(appels.some((a) => a.method === "GET" && a.url.includes("/filtres/"))).toBe(false);
+      expect(router.state.location.search).toBe("?q=outils");
+
+      cleanup();
+      const appels2 = stub({ retenus: { q: "terreau" } });
+      const routeur2 = renderPage("/administratif/depenses?filtres=aucun");
+      await screen.findByTestId("tableau");
+      expect(routeur2.state.location.search).toBe("?filtres=aucun");
+      await waitFor(() => expect(filtresEnvoyes(appels2)).toEqual([{}]));
+    });
+
+    it("l'onglet Tous sans autre filtre dit « aucun » ; « Réinitialiser » aussi et oublie les filtres", async () => {
+      const filtree = { ...LISTE, filtres: { ...LISTE.filtres, q: "terreau", status: "paid", actifs: true } };
+      const appels = stub({ liste: filtree });
+      const router = renderPage("/administratif/depenses?status=paid");
+      await screen.findByTestId("tableau");
+      fireEvent.click(screen.getByRole("link", { name: /Tous 2/ }));
+      await waitFor(() => expect(router.state.location.search).toBe("?filtres=aucun"));
+      await waitFor(() => expect(filtresEnvoyes(appels).at(-1)).toEqual({}));
+
+      await router.navigate("/administratif/depenses?q=terreau&status=paid");
+      fireEvent.click(await screen.findByRole("link", { name: "Réinitialiser les filtres" }));
+      await waitFor(() => expect(router.state.location.search).toBe("?filtres=aucun"));
+    });
   });
 });

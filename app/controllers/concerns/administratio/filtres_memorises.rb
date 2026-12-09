@@ -19,9 +19,8 @@
 module Administratio::FiltresMemorises
   extend ActiveSupport::Concern
 
-  CLES = (AdministratioListeHelper::LISTE_PARAMS - %w[structure_id] + %w[page]).freeze
+  CLES = Administratio::MemoireFiltres::CLES
   MARQUEUR = AdministratioListeHelper::MARQUEUR_SANS_FILTRE
-  SESSION = :administratio_filtres
 
   class_methods do
     def memorise_filtres(liste, only: :index)
@@ -43,17 +42,10 @@ module Administratio::FiltresMemorises
   end
 
   def filtres_retenus(liste)
-    memoire = session[SESSION]
-    return {} unless memoire.is_a?(Hash)
-    retenus = memoire.dig(current_hub.id.to_s, liste)
-    retenus.is_a?(Hash) ? retenus.slice(*CLES) : {}
+    Administratio::MemoireFiltres.lire(session, current_hub, liste)
   end
 
   def retenir_filtres(liste, filtres)
-    memoire = session[SESSION].is_a?(Hash) ? session[SESSION].deep_dup : {}
-    par_hub = memoire[current_hub.id.to_s].is_a?(Hash) ? memoire[current_hub.id.to_s] : {}
-    if filtres.empty? then par_hub.delete(liste) else par_hub[liste] = filtres.to_h end
-    memoire[current_hub.id.to_s] = par_hub
-    session[SESSION] = memoire
+    Administratio::MemoireFiltres.retenir(session, current_hub, liste, filtres)
   end
 end

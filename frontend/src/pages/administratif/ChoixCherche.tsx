@@ -244,3 +244,16 @@ export function ChoixCherche({
     </div>
   );
 }
+
+// Un chercheur sur une liste DÉJÀ chargée (les membres du formulaire, les
+// catégories de l'écran) : même champ, même clavier, sans aller-retour serveur.
+// On compare sans accents ni casse ; vingt options au plus, comme les listes
+// du serveur.
+const nu = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+export function chercheurLocal(options: Option[], limite = 20): Chercheur {
+  return (q) => {
+    const cherche = nu(q.trim());
+    const trouvees = options.filter((o) => !cherche || nu(o.libelle).includes(cherche)).slice(0, limite);
+    return Promise.resolve([{ libelle: null, options: trouvees }]);
+  };
+}

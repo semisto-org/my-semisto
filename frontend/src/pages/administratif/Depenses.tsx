@@ -34,6 +34,7 @@ import {
   editables,
   jour,
   lien,
+  useFiltresMemorises,
   useTableauPieces,
   useTitreFiche,
   type Aller,
@@ -54,6 +55,7 @@ import { Empty } from "../../ui/Empty";
 
 const ECRAN: Ecran = {
   base: "/administratif/depenses",
+  memoire: "depenses",
   singulier: "dépense",
   pluriel: "dépenses",
   ventiles: "depenses",
@@ -74,7 +76,8 @@ export function Depenses() {
   const [params] = useSearchParams();
   const naviguer = useNavigate();
   const lentille = useLentilleAdministratif();
-  const requete = useDepenses(params, lentille === true);
+  const pret = useFiltresMemorises("depenses", lentille === true);
+  const requete = useDepenses(params, lentille === true && pret);
   const nouvelle = params.get("piece") === "nouvelle";
   const piece = nouvelle ? null : Number(params.get("piece")) || null;
   const modifier = params.get("mode") === "modifier";

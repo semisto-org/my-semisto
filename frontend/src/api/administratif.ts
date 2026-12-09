@@ -256,7 +256,7 @@ export type FicheDepense = {
   poles: { id: number; nom: string; couleur: string }[];
   structure: string | null;
   ventilation: { projet: string | null; montant_cents: number }[];
-  justificatifs: { id: number; nom: string; url: string }[];
+  justificatifs: { id: number; nom: string; url: string; type?: string }[];
   justificatif_requis: boolean;
   mouvements: { id: number; date: string | null; compte: string | null; libelle: string | null; montant_cents: number; url: string }[];
   soldee: boolean;
@@ -289,6 +289,19 @@ export function useDepenses(params: URLSearchParams, actif: boolean) {
     enabled: actif,
     placeholderData: keepPreviousData,
   });
+}
+
+// ── La mémoire des filtres (GET/PUT /my/administratif/filtres/:liste) ───────
+// Même mémoire que les listes v1 (la session, par hub et par liste).
+
+export type ListeMemorisee = "depenses" | "recettes";
+
+export function lireFiltresRetenus(liste: ListeMemorisee, signal?: AbortSignal) {
+  return api<{ filtres?: Record<string, string> }>(`/my/administratif/filtres/${liste}`, { signal }).then((r) => r.filtres ?? {});
+}
+
+export function retenirFiltres(liste: ListeMemorisee, filtres: Record<string, string>) {
+  return api<{ filtres?: Record<string, string> }>(`/my/administratif/filtres/${liste}`, { method: "PUT", body: { filtres }, keepalive: true });
 }
 
 export function useDepense(id: number | null) {
@@ -583,7 +596,7 @@ export type FicheRecette = {
   structure: string | null;
   inscriptions: boolean;
   ventilation: { projet: string | null; montant_cents: number }[];
-  justificatifs: { id: number; nom: string; url: string }[];
+  justificatifs: { id: number; nom: string; url: string; type?: string }[];
   justificatif_requis: boolean;
   origine_interne: string | null;
   mouvements: FicheDepense["mouvements"];

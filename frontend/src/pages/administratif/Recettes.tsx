@@ -34,6 +34,7 @@ import {
   editables,
   jour,
   lien,
+  useFiltresMemorises,
   useTableauPieces,
   useTitreFiche,
   type Aller,
@@ -53,6 +54,7 @@ import { Empty } from "../../ui/Empty";
 
 const ECRAN: Ecran = {
   base: "/administratif/recettes",
+  memoire: "recettes",
   singulier: "recette",
   pluriel: "recettes",
   ventiles: "recettes",
@@ -73,7 +75,8 @@ export function Recettes() {
   const [params] = useSearchParams();
   const naviguer = useNavigate();
   const lentille = useLentilleAdministratif();
-  const requete = useRecettes(params, lentille === true);
+  const pret = useFiltresMemorises("recettes", lentille === true);
+  const requete = useRecettes(params, lentille === true && pret);
   const nouvelle = params.get("piece") === "nouvelle";
   const piece = nouvelle ? null : Number(params.get("piece")) || null;
   const modifier = params.get("mode") === "modifier";
