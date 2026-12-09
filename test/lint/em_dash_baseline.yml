@@ -1,4 +1,4 @@
-# 4301 em dashes left, file by file (no_em_dash_lint_test.rb).
+# 4385 em dashes left, file by file (no_em_dash_lint_test.rb).
 app/views/academio/_header.html.erb: 1
 app/views/academio/_nav.html.erb: 12
 app/views/academio/activities/_frise.html.erb: 1
