@@ -10,9 +10,9 @@
 # DELETE), les exports et fichiers, les fragments Turbo, les pages ouvertes depuis
 # un e-mail sans connexion, et les pages dont l'écran React renvoie lui-même vers
 # la v1 (texte riche avec pièces jointes, formulaires « nouveau » du carnet, tâches
-# d'Academy : l'écran React n'a pas encore renommer, glisser, « Nouvelle liste » ni les menus ;
-# Administratif : les listes de Dépenses et de Recettes, dont les filtres se
-# retiennent d'une visite à l'autre en v1 et pas en React).
+# d'Academy : l'écran React n'a pas encore renommer, glisser, « Nouvelle liste » ni les menus).
+# Administratif : les listes de Dépenses et de Recettes ne sont pas ici, leurs filtres se
+# retiennent d'une visite à l'autre en v1 et pas en React.
 # `test/integration/redirections_react_test.rb` parcourt cette table.
 module RedirectionReact
   ACADEMY = "/app/academy".freeze
@@ -80,11 +80,10 @@ module RedirectionReact
   class << self
     # Le chemin React de « controller#action », avec les paramètres utiles de la
     # requête v1. `id` est celui d'un élément DÉJÀ retrouvé par la garde du contrôleur.
-    #
-    # `retenus` : ce que la garde a décidé à la place de la requête (la structure
-    # par défaut quand aucune n'est demandée, l'année d'un exercice) : il PRIME sur
-    # les paramètres de la requête ; nil dit « la garde n'a rien retenu » : le paramètre
-    # de la requête (une structure d'un autre hub, une personne hors liste) tombe.
+    # `retenus` : ce que la garde a décidé à la place de la requête (la structure par
+    # défaut quand aucune n'est demandée, l'année d'un exercice) : il PRIME sur les
+    # paramètres de la requête ; nil dit « la garde n'a rien retenu » : le paramètre de
+    # la requête (une structure d'un autre hub, une personne hors liste) tombe.
     def chemin(cle, params = {}, id: nil, **retenus)
       params = (params.respond_to?(:to_unsafe_h) ? params.to_unsafe_h : params.to_h).stringify_keys
       retenus.each { |nom, valeur| valeur.nil? ? params.delete(nom.to_s) : params[nom.to_s] = valeur.to_s }

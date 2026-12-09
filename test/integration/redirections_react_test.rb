@@ -138,9 +138,8 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
                                                   start_time: "10:00", end_time: "14:00")
     @import.update_columns(hub_id: @other_hub.id) # l'import de ce test appartient maintenant à l'autre hub
     [ academio_activity_path(type), edit_academio_location_path(lieu), academio_contact_path(autre),
-      administratio_coda_import_path(@import),
       contacto_contact_path(autre), edit_academio_experience_slot_path(creneau),
-      new_contacto_merge_path(contact_id: autre.id) ].each do |chemin|
+      new_contacto_merge_path(contact_id: autre.id), administratio_coda_import_path(@import) ].each do |chemin|
       get chemin
       assert_response :not_found, chemin
     end
