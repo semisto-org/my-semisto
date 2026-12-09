@@ -43,8 +43,9 @@ class MesBrouillons
 
     cible = draft.destination
     # Sans destination (« Nouveau brouillon », ou d'avant #787) : la page libre,
-    # qui l'écrit et le range dans un projet.
-    return "/brouillons/#{draft.id}" if cible.nil?
+    # qui l'écrit et le range dans un projet. Elle dit son hub : une personne de
+    # plusieurs hubs n'a pas de « hub par défaut » pour ce brouillon.
+    return "/brouillons/#{draft.id}?hub=#{draft.hub_id}" if cible.nil?
 
     projet = cible.bucket
     return nil unless projet.is_a?(Project) && cible.status == "active" && AccueilDuProjet.trouver(user, projet.id).present?

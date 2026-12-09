@@ -49,7 +49,7 @@ class Note < ApplicationRecord
   # alignement, tableau dimensionné…) se lit dans l'app et se modifie dans
   # l'ancien panneau.
   EDITOR_TAGS = %w[p br div strong b em i s u del strike a blockquote pre code ul ol li h1 h2 h3 h4
-                   table thead tbody tfoot tr th td mark].to_set.freeze
+                   table thead tbody tfoot tr th td mark figure span].to_set.freeze
   SAFE_HREF = /\A\s*(https?:|mailto:)/i
   # Un style de surlignage : couleur du texte et du fond, valeurs sans piège.
   SAFE_STYLE = CorpsRicheAvecPieces::STYLE_SUR
@@ -62,6 +62,11 @@ class Note < ApplicationRecord
     lexxy-content__underline lexxy-nested-listitem
   ].to_set.freeze
   TABLE_TAGS = %w[table thead tbody tfoot tr th td].to_set.freeze
+  # Ce que Lexxy écrit autour d'un tableau (`<figure class="lexxy-content__table-wrapper">`)
+  # et dans un surlignage (`<mark><span class="lexxy-content__highlight">`) : de
+  # simples enveloppes de thème, que l'éditeur de l'app déballe sans rien perdre.
+  LEXXY_TABLE_WRAPPER = "lexxy-content__table-wrapper".freeze
+  LEXXY_HIGHLIGHT = "lexxy-content__highlight".freeze
 
   def editable_in_app?
     contenu = body&.body
@@ -99,6 +104,8 @@ class Note < ApplicationRecord
     when "ul" then names.empty? || (names == [ "__lexicallisttype" ] && element["__lexicallisttype"] == "check")
     when "li" then checkbox?(element, names)
     when "mark" then mark_keeps?(element, names)
+    when "figure" then names == [ "class" ] && element["class"].to_s.split == [ LEXXY_TABLE_WRAPPER ] && element.at_css("table").present?
+    when "span" then names == [ "class" ] && element["class"].to_s.split == [ LEXXY_HIGHLIGHT ] && element.parent&.name == "mark"
     when "td", "th" then (names - %w[colspan rowspan]).empty? && %w[colspan rowspan].all? { element[_1].nil? || element[_1].match?(/\A\d{1,3}\z/) }
     else names.empty?
     end
@@ -107,6 +114,8 @@ class Note < ApplicationRecord
   # `li role="checkbox" aria-checked="true|false"` : une case à cocher, telle que
   # Lexical la sérialise (`tabindex="-1"` en plus, dans un `ul __lexicallisttype="check"`).
   def checkbox?(element, names)
+    # Lexxy numérote chaque ligne (`value="n"`) : l'éditeur de l'app la renumérote, sans perte.
+    names -= [ "value" ] if element["value"].to_s.match?(/\A\d{1,4}\z/)
     return true if names.empty?
 
     names -= [ "tabindex" ] if element["tabindex"] == "-1"

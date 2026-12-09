@@ -26,6 +26,10 @@ module Api
           }
         end
 
+        # L'éditeur de l'app sait-il relire ce corps sans le dépouiller ? Sinon
+        # l'écran le montre en lecture et renvoie vers l'éditeur v1.
+        def self.editable_here?(draft) = EditeurRiche.relisible?(draft.body)
+
         # GET /drafts
         def index
           drafts = Current.user.drafts.where(hub: current_hub).order(updated_at: :desc).with_rich_text_body
@@ -36,6 +40,8 @@ module Api
         # (`<action-text-attachment sgid>`) que l'éditeur de l'app garde ou retire.
         def show
           render json: { draft: self.class.draft_json(@draft).merge(body: CorpsRicheAvecPieces.source_html(@draft.body),
+                                                                    hub_id: @draft.hub_id,
+                                                                    editable_here: self.class.editable_here?(@draft),
                                                                     destination: destination_json(@draft),
                                                                     time_zone: @draft.hub.timezone) }
         end
@@ -75,6 +81,8 @@ module Api
         # PATCH /drafts/{id} — titre, corps, catégorie, « qui est prévenu »,
         # `publish_at` (vide = défaire la programmation), par clé présente.
         def update
+          return render_not_editable_here if params.key?(:body) && !screen_may_write?
+
           @draft.title = params[:title] if params.key?(:title)
           @draft.body = corps_resolu(params[:body].to_s, @draft) if params.key?(:body)
           @draft.publish_at = Draft.publish_time_in(current_hub, params[:publish_at]) if params.key?(:publish_at)
@@ -122,6 +130,15 @@ module Api
         end
 
         private
+
+        # L'écran (cookie de session) ne réécrit pas un corps que son éditeur ne
+        # sait pas relire : il le montre en lecture. Un client à jeton envoie le
+        # HTML qu'il veut, en connaissance de cause (comme `Note#editable_in_app?`).
+        def screen_may_write? = !@current_api_token.is_a?(SessionApiToken) || self.class.editable_here?(@draft)
+
+        def render_not_editable_here
+          render_error("not_editable_here", :unprocessable_content, id: @draft.id, message: I18n.t("my_bar.drafts_not_editable_here"))
+        end
 
         # Les fichiers du texte : gardés (ceux du brouillon), neufs (envoyés par moi
         # dans ce hub) ou retirés ; un sgid étranger part sans bruit.

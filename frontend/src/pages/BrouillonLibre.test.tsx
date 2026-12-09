@@ -33,10 +33,10 @@ const PROJETS = {
 };
 const SGID = '<action-text-attachment sgid="BAhsgid" filename="plan.txt" filesize="4" content-type="text/plain"></action-text-attachment>';
 const COMPLET = {
-  draft: { id: 12, kind: "message", title: "Idée", body: `<p>À ranger</p>${SGID}`, publish_at: null, scheduled: false, updated_at: null, time_zone: "Europe/Brussels", destination: null },
+  draft: { id: 12, kind: "message", title: "Idée", body: `<p>À ranger</p>${SGID}`, publish_at: null, scheduled: false, updated_at: null, time_zone: "Europe/Brussels", hub_id: 1, editable_here: true, destination: null },
 };
 
-type Call = { url: string; method: string; body: unknown };
+type Call = { url: string; method: string; body: unknown; hub?: string };
 
 function serve(extra: Record<string, [number, unknown]> = {}) {
   const calls: Call[] = [];
@@ -44,7 +44,7 @@ function serve(extra: Record<string, [number, unknown]> = {}) {
     "fetch",
     vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
       const method = init.method ?? "GET";
-      calls.push({ url, method, body: init.body ? JSON.parse(String(init.body)) : null });
+      calls.push({ url, method, body: init.body ? JSON.parse(String(init.body)) : null, hub: (init.headers as Record<string, string> | undefined)?.["X-Hub-Id"] });
       const json = (data: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(data), { status }));
       const f = extra[`${method} ${url}`];
       if (f) return json(f[1], f[0]);
@@ -90,7 +90,7 @@ describe("Nouveau brouillon (sans destination)", () => {
     fireEvent.input(zone);
     await userEvent.click(screen.getByRole("button", { name: "Enregistrer le brouillon" }));
     await waitFor(() => expect(ecritures(calls)).toHaveLength(1));
-    expect(ecritures(calls)[0]).toEqual({ url: "/api/v1/drafts", method: "POST", body: { title: "Idée de formation", body: "<p>Un parcours sur les haies</p>" } });
+    expect(ecritures(calls)[0]).toEqual({ url: "/api/v1/drafts", method: "POST", hub: "1", body: { title: "Idée de formation", body: "<p>Un parcours sur les haies</p>" } });
     await waitFor(() => expect(router.state.location.pathname).toBe("/brouillons"));
   });
 
@@ -141,5 +141,43 @@ describe("Reprendre un brouillon sans destination", () => {
     serve({ "GET /api/v1/drafts/12": [404, { error: { code: "not_found" } }] });
     renderPage("/brouillons/12?hub=1");
     expect(await screen.findByTestId("brouillon-introuvable")).toHaveTextContent("introuvable");
+  });
+
+  it("sans ?hub=, une personne de deux hubs lit le brouillon dans SON hub et l'enregistre dedans", async () => {
+    const deux = [{ id: 1, name: "Semisto Wallonie" }, { id: 2, name: "Semisto Bruxelles" }];
+    const ligne = { id: 12, kind: "message", title: "Idée", hub_id: 2, v2: true, url: "/brouillons/12?hub=2", destination: null };
+    const calls = serve({
+      "GET /api/v1/my/drafts": [200, { my_drafts: { hubs: deux, brouillons: [ligne] } }],
+      "GET /api/v1/drafts/12": [200, { draft: { ...COMPLET.draft, hub_id: 2 } }],
+      "PATCH /api/v1/drafts/12": [200, { draft: { id: 12 } }],
+    });
+    renderPage("/brouillons/12");
+    await screen.findByRole("textbox", { name: "Texte du brouillon" });
+    expect(calls.find((c) => c.url === "/api/v1/drafts/12" && c.method === "GET")?.hub).toBe("2");
+    expect(screen.queryByRole("combobox", { name: "Hub du brouillon" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Enregistrer le brouillon" }));
+    await waitFor(() => expect(ecritures(calls)).toHaveLength(1));
+    expect(ecritures(calls)[0]).toMatchObject({ url: "/api/v1/drafts/12", method: "PATCH", hub: "2" });
+  });
+
+  it("un nouveau brouillon de deux hubs ne téléverse pas tant que le hub n'est pas choisi", async () => {
+    const deux = [{ id: 1, name: "Semisto Wallonie" }, { id: 2, name: "Semisto Bruxelles" }];
+    serve({ "GET /api/v1/my/drafts": [200, { my_drafts: { hubs: deux, brouillons: [] } }] });
+    renderPage("/brouillons/nouveau");
+    await screen.findByTestId("brouillon-libre");
+    expect(screen.queryByRole("button", { name: "Joindre un fichier" })).toBeNull();
+    await userEvent.click(await screen.findByRole("combobox", { name: "Hub du brouillon" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Semisto Bruxelles" }));
+    expect(await screen.findByRole("button", { name: "Joindre un fichier" })).toBeInTheDocument();
+  });
+
+  it("un corps que l'éditeur ne sait pas relire se lit, avec un lien vers l'ancienne version", async () => {
+    const calls = serve({ "GET /api/v1/drafts/12": [200, { draft: { ...COMPLET.draft, body: "<h5>Petit titre</h5><p>Texte ancien</p>", editable_here: false } }] });
+    renderPage("/brouillons/12?hub=1");
+    const lecture = await screen.findByTestId("brouillon-lecture");
+    expect(lecture).toHaveTextContent("Texte ancien");
+    expect(screen.getByTestId("brouillon-modifier-v1")).toHaveAttribute("href", "/drafts/12/edit");
+    expect(screen.queryByRole("textbox", { name: "Texte du brouillon" })).toBeNull();
+    expect(ecritures(calls)).toEqual([]);
   });
 });

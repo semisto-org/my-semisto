@@ -48,7 +48,8 @@ class ApiMesBrouillonsTest < ActionDispatch::IntegrationTest
     assert_equal "/projets/#{@projet.id}/documents/nouveau?dossier=#{@coffre.id}&brouillon=#{document.id}", lignes[document.id]["url"]
     assert_equal({ "project_id" => @projet.id, "project" => "Verger", "place" => @tableau.title }, lignes[message.id]["destination"])
     # Sans destination : sa page React (« Nouveau brouillon »), pas l'éditeur v1.
-    assert_equal [ true, "/brouillons/#{sans_destination.id}" ], lignes[sans_destination.id].values_at("v2", "url")
+    # Elle dit son hub : une personne de plusieurs hubs n'a pas de hub par défaut pour lui.
+    assert_equal [ true, "/brouillons/#{sans_destination.id}?hub=#{@hub.id}" ], lignes[sans_destination.id].values_at("v2", "url")
     assert_nil lignes[sans_destination.id]["destination"]
     assert_equal "Le verger avance.", lignes[message.id]["extrait"]
     assert_nil lignes[message.id]["share_url"], "pas de lien tant qu'il n'a pas été demandé"
@@ -298,6 +299,8 @@ class ApiMesBrouillonsTest < ActionDispatch::IntegrationTest
     assert_response :success
     draft = corps["draft"]
     assert_nil draft["destination"]
+    assert_equal @hub.id, draft["hub_id"]
+    assert_equal true, draft["editable_here"]
     assert_equal "plan.txt", Nokogiri::HTML5.fragment(draft["body"]).at_css("action-text-attachment")["filename"]
 
     situe = brouillon
@@ -307,6 +310,30 @@ class ApiMesBrouillonsTest < ActionDispatch::IntegrationTest
     d = brouillon(user: @autre, titre: "Pas à moi")
     get "/api/v1/drafts/#{d.id}", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :not_found
+  end
+
+  test "un brouillon que l'éditeur de l'app ne sait pas relire sort en lecture et l'écran ne le réécrit pas" do
+    abime = @moi.drafts.create!(hub: @hub, kind: "message", title: "Titre 5", body: "<h5>Petit titre</h5><p>Texte</p>")
+    avant = abime.reload.body.body.to_html
+    get "/api/v1/drafts/#{abime.id}", headers: { "X-Hub-Id" => @hub.id.to_s }
+    assert_response :success
+    assert_equal false, corps.dig("draft", "editable_here")
+    assert_includes corps.dig("draft", "body"), "Petit titre"
+
+    patch "/api/v1/drafts/#{abime.id}", params: { title: "Titre", body: "<p>écrasé</p>" },
+                                        headers: ORIGINE.merge("X-Hub-Id" => @hub.id.to_s), as: :json
+    assert_response :unprocessable_content
+    assert_equal "not_editable_here", corps.dig("error", "code")
+    assert_equal avant, abime.reload.body.body.to_html
+    assert_equal "Titre 5", abime.title
+
+    # Le titre seul reste modifiable ; un client à jeton envoie le HTML qu'il veut.
+    patch "/api/v1/drafts/#{abime.id}", params: { title: "Titre" }, headers: ORIGINE.merge("X-Hub-Id" => @hub.id.to_s), as: :json
+    assert_response :success
+    jeton = ApiToken.create!(user: @moi, hub: @hub, name: "test-#{SecureRandom.hex(3)}", scopes: %w[projecto])
+    patch "/api/v1/drafts/#{abime.id}", params: { body: "<p>Remplacé</p>" }, headers: { "Authorization" => "Bearer #{jeton.raw_token}" }, as: :json
+    assert_response :success
+    assert_includes abime.reload.body.to_plain_text, "Remplacé"
   end
 
   test "POST /drafts sans destination garde les fichiers envoyés par moi et refuse les autres" do

@@ -319,6 +319,9 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
     } else {
       commander("styleWithCSS", "true");
       commander("hiliteColor", SURLIGNE);
+      // Remis à faux aussitôt : sinon Gras, Italique, Souligné et Barré
+      // écriraient des span style que assainir déballe (perte silencieuse).
+      commander("styleWithCSS", "false");
     }
     signaler();
   };
@@ -629,7 +632,7 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
     </button>
   );
 
-  const outilNote = (cle: string, libelle: string, icone: string, action: () => void, presse?: boolean) => (
+  const outilNote = (cle: string, libelle: string, icone: string, action: () => void, presse?: boolean, inactif = false) => (
     <button
       key={cle}
       type="button"
@@ -638,9 +641,10 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
       aria-label={libelle}
       title={libelle}
       aria-pressed={presse}
+      aria-disabled={inactif || undefined}
       onMouseDown={garderSelection}
-      onClick={action}
-      className={outil}
+      onClick={inactif ? undefined : action}
+      className={inactif ? `${outil} opacity-40` : outil}
     >
       <span aria-hidden="true">{icone}</span>
     </button>
@@ -780,16 +784,12 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
           {avance && (
             <>
               {outilNote("taches", "Liste de tâches", "☑", listeDeTaches)}
-              {lieu.tache && outilNote("cocher", "Cocher ou décocher la tâche", "✓", cocher)}
+              {outilNote("cocher", "Cocher ou décocher la tâche", "✓", cocher, undefined, !lieu.tache)}
               {outilNote("surligner", "Surligner", "▰", surligner, lieu.surligne)}
               {outilNote("tableau", "Insérer un tableau", "▦", insererTableau)}
-              {lieu.tableau && (
-                <>
-                  {outilNote("ligne", "Ajouter une ligne au tableau", "↧", ligneEnPlus)}
-                  {outilNote("colonne", "Ajouter une colonne au tableau", "↦", colonneEnPlus)}
-                  {outilNote("retirer-tableau", "Retirer le tableau", "⌫", retirerTableau)}
-                </>
-              )}
+              {outilNote("ligne", "Ajouter une ligne au tableau", "↧", ligneEnPlus, undefined, !lieu.tableau)}
+              {outilNote("colonne", "Ajouter une colonne au tableau", "↦", colonneEnPlus, undefined, !lieu.tableau)}
+              {outilNote("retirer-tableau", "Retirer le tableau", "⌫", retirerTableau, undefined, !lieu.tableau)}
             </>
           )}
           </>)}

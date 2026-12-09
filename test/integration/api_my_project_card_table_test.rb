@@ -107,6 +107,20 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
     assert_equal %w[Tailler Pailler].sort, reouverte["cartes"].map { _1["title"] }.sort
   end
 
+  test "an archived column counts only the cards that reopening brings back" do
+    extra = backstage { CardColumn.add_to!(@table, creator: @other, title: "Hiver") }
+    seule = card(extra, "Rangée avant")
+    card(extra, "Tailler")
+    backstage { seule.update!(status: "archived", archived_at: 2.days.ago) }
+    backstage { extra.archive_with_children! }
+    autre = backstage { CardColumn.add_to!(@table, creator: @other, title: "Été") }
+    card(autre, "Arroser")
+    backstage { autre.archive_with_children! }
+
+    lignes = read["colonnes_archivees"].to_h { [ _1["name"], _1["cartes"] ] }
+    assert_equal({ "Hiver" => 1, "Été" => 1 }, lignes)
+  end
+
   test "archived columns of another table or project are never listed" do
     autre_projet, autre_table = project("Potager", member: true)
     extra = backstage { CardColumn.add_to!(autre_table, creator: @other, title: "Secrète") }

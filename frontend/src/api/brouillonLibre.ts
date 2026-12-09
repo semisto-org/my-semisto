@@ -14,15 +14,21 @@ export type BrouillonComplet = {
   scheduled: boolean;
   updated_at: string | null;
   time_zone: string;
+  // Le hub du brouillon : la page le prend d'ici, jamais d'un « hub par défaut ».
+  hub_id: number;
+  // Faux quand l'éditeur de l'app ne sait pas relire le corps : l'écran le montre en lecture.
+  editable_here: boolean;
   destination: { id: number; title: string; project_id: number; project: string } | null;
 };
 
 const cle = (id: number, hubId: number | null) => ["brouillon-libre", id, hubId] as const;
 
-export function useBrouillonComplet(id: number | null, hubId: number | null) {
+// `pret` : le hub est connu (`?hub=` de l'adresse, ou la ligne du brouillon dans
+// « Mes brouillons ») ; on ne lit jamais un brouillon dans un hub deviné.
+export function useBrouillonComplet(id: number | null, hubId: number | null, pret = true) {
   return useQuery({
     queryKey: cle(id ?? 0, hubId),
-    enabled: id !== null && id > 0,
+    enabled: id !== null && id > 0 && pret,
     retry: false,
     queryFn: ({ signal }) => api<{ draft: BrouillonComplet }>(`/drafts/${id}`, { signal, hubId }).then((r) => r.draft),
   });

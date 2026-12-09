@@ -5,6 +5,7 @@ import { envoyerFichier } from "../api/envoiDirect";
 import { useBrouillonComplet, useEnregistrerBrouillon } from "../api/brouillonLibre";
 import { useMesBrouillons, useSupprimerBrouillon } from "../api/myDrafts";
 import { useMesProjets } from "../api/myProjects";
+import { RichText } from "../components/RichText";
 import { ConfirmationEnLigne } from "../ui/ConfirmationEnLigne";
 import { Echec, echecInitial } from "../ui/Echec";
 import { ListeCherchable } from "../ui/ListeCherchable";
@@ -26,7 +27,11 @@ export function BrouillonLibre() {
   const h1 = useRef<HTMLHeadingElement>(null);
   const hubDemande = Number(params.get("hub")) || null;
   const liste = useMesBrouillons();
-  const requete = useBrouillonComplet(brouillonId, hubDemande);
+  // Sans `?hub=`, le hub est celui de la ligne du brouillon dans « Mes brouillons »
+  // (tous hubs) : une personne de plusieurs hubs n'a pas de hub par défaut pour lui.
+  const ligne = brouillonId === null ? undefined : liste.data?.brouillons.find((b) => b.id === brouillonId);
+  const hubDeLecture = hubDemande ?? ligne?.hub_id ?? null;
+  const requete = useBrouillonComplet(brouillonId, hubDeLecture, hubDemande !== null || liste.data !== undefined);
   useFocusALArrivee(brouillonId === null ? (liste.data ? "nouveau-brouillon" : null) : requete.data ? `brouillon-${brouillonId}` : null, h1);
 
   const titre = brouillonId === null ? "Nouveau brouillon" : "Reprendre le brouillon";
@@ -53,6 +58,29 @@ export function BrouillonLibre() {
       );
     }
     if (echecInitial(requete)) return <Echec quoi="ce brouillon" requete={requete} testId="brouillon-echec" />;
+    if (requete.data && !requete.data.editable_here) {
+      return (
+        <div className="flex min-w-0 max-w-3xl flex-col gap-3">
+          {entete}
+          <div className={`${carte} flex flex-col gap-3`} data-testid="brouillon-lecture">
+            <p id="brouillon-lecture-pourquoi" className="m-0 rounded-lg bg-loam-50 px-3 py-2 text-sm text-loam-800">
+              Ce brouillon contient une mise en forme que l'éditeur de l'app ne sait pas encore garder : tu le lis ici et tu le modifies
+              dans l'ancienne version.
+            </p>
+            <a
+              href={`/drafts/${requete.data.id}/edit`}
+              aria-describedby="brouillon-lecture-pourquoi"
+              className={`${boutonSecondaire} self-start ${focus}`}
+              data-testid="brouillon-modifier-v1"
+            >
+              Modifier dans l'ancienne version
+            </a>
+            {requete.data.title && <h2 className="m-0 text-lg font-bold text-loam-900">{requete.data.title}</h2>}
+            <RichText html={requete.data.body} level={3} data-testid="brouillon-lecture-corps" />
+          </div>
+        </div>
+      );
+    }
     if (!requete.data || !liste.data) {
       return (
         <div className="flex min-w-0 max-w-3xl flex-col gap-3">
@@ -83,7 +111,8 @@ export function BrouillonLibre() {
         key={requete.data?.id ?? "nouveau"}
         brouillon={requete.data ? { id: requete.data.id, title: requete.data.title ?? "", body: requete.data.body, destination: requete.data.destination } : null}
         hubs={hubs}
-        hubInitial={hubDemande ?? (hubs.length === 1 ? hubs[0]!.id : null)}
+        // Un brouillon existant garde SON hub (celui qu'il porte) ; un nouveau demande le sien.
+        hubInitial={requete.data ? requete.data.hub_id : (hubDemande ?? (hubs.length === 1 ? hubs[0]!.id : null))}
       />
     </div>
   );
@@ -177,7 +206,8 @@ function Formulaire({
         libelle="Texte du brouillon"
         erreur={erreurCorps}
         cle={nErreurs}
-        televerser={(f) => envoyerFichier(f, { hubId })}
+        // Un nouveau brouillon n'a pas de hub tant qu'il n'est pas choisi : pas de téléversement avant.
+        televerser={hubId === null ? undefined : (f) => envoyerFichier(f, { hubId })}
       />
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>

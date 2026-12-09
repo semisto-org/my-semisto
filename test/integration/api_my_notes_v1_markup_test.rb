@@ -142,7 +142,13 @@ class ApiMyNotesV1MarkupTest < ActionDispatch::IntegrationTest
       %(<table class="lexxy-content__table"><tbody><tr><th class="lexxy-content__table-cell--header">A</th><td colspan="2">b</td></tr></tbody></table>),
       %(<p><mark style="background-color: yellow">surlignage</mark></p>),
       %(<p><mark class="lexxy-content__highlight" style="color: var(--highlight-1)">surlignage</mark></p>),
-      %(<p><mark class="lexxy-content__highlight">surlignage sans couleur</mark></p>)
+      %(<p><mark class="lexxy-content__highlight">surlignage sans couleur</mark></p>),
+      # Ce que Lexxy écrit vraiment : un numéro sur chaque ligne, le tableau dans une
+      # figure de thème, le surlignage en mark + span de thème.
+      %(<ul __lexicallisttype="check"><li value="1" role="checkbox" tabindex="-1" aria-checked="false">Semer</li><li value="2" role="checkbox" tabindex="-1" aria-checked="true">Pailler</li></ul>),
+      %(<ol><li value="1">un</li><li value="2">deux</li></ol>),
+      %(<figure class="lexxy-content__table-wrapper"><table class="lexxy-content__table"><tbody><tr><th class="lexxy-content__table-cell--header">A</th><td>b</td></tr></tbody></table></figure>),
+      %(<p><mark><span class="lexxy-content__highlight">surlignage de Lexxy</span></mark></p>)
     ]
     editable.each do |html|
       @pad.update!(body: html)
@@ -167,6 +173,10 @@ class ApiMyNotesV1MarkupTest < ActionDispatch::IntegrationTest
       "role on a plain li" => %(<ul><li role="button">x</li></ul>),
       "checkbox without state" => %(<ul><li role="checkbox">x</li></ul>),
       "cell with a wild span" => %(<table><tbody><tr><td colspan="a">x</td></tr></tbody></table>),
+      "figure of another class" => %(<figure class="autre"><table><tbody><tr><td>x</td></tr></tbody></table></figure>),
+      "figure without a table" => %(<figure class="lexxy-content__table-wrapper"><p>x</p></figure>),
+      "theme span outside a highlight" => %(<p><span class="lexxy-content__highlight">x</span></p>),
+      "line number that is not a number" => %(<ol><li value="x">un</li></ol>),
       "table with a style" => %(<table style="width: 100%"><tbody><tr><td>x</td></tr></tbody></table>)
     }
     v1_only.each do |what, html|

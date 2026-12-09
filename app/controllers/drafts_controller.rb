@@ -50,8 +50,8 @@ class DraftsController < ApplicationController
     # brouillon sans destination). L'éditeur v1 ne garde que ce que l'éditeur de
     # l'app ne sait pas relire (une pièce qui n'est pas un fichier, un filet…).
     adresse = MesBrouillons.adresse_v2(Current.user, @draft)
-    # La page libre d'un brouillon sans destination dit son hub ; un composeur de projet le sait.
-    return redirect_to("/app#{adresse}#{"?hub=#{@draft.hub_id}" unless adresse.include?("?")}") if adresse && request.get?
+    # La page libre d'un brouillon sans destination dit son hub (`?hub=` déjà dans l'adresse).
+    return redirect_to("/app#{adresse}") if adresse && request.get?
 
     load_editor
   end
