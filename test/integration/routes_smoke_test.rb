@@ -278,7 +278,8 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
       [ "questionnaires#show",     questionnaire_path(@questionnaire) ],
       [ "questions#show",          question_path(@question) ],
 
-      [ "campfires#show",          campfire_path(@campfire) ],
+      # campfires#show et pings#show/files/index sont retirés (2026-12) : leurs
+      # adresses redirigent vers la Messagerie (retrait_campfire_pings_test).
       # chatbots#index (#247) est en React depuis 2026-12 : `/campfires/:id/chatbots`
       # mène à `/app/chats/:id/chatbots` (chatbots_web_test le garde).
 
@@ -288,11 +289,6 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
       [ "participant_lists#show",  participant_list_path(@participant_list) ],
       [ "palettes#show",           palette_path(@palette) ],
       [ "concepts#show",           concept_path(@plan) ],
-
-      # ── Pings ──
-      [ "pings#index",             pings_path ],
-      [ "pings#show",              ping_path(@ping) ],
-      [ "pings#files",             files_ping_path(@ping) ],
 
       # ── Hub settings ──
       [ "hub_settings/dashboard#index",       hub_settings_root_path ],

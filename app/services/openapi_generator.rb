@@ -1120,6 +1120,46 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/projects/{project_id}/hill_chart" => { "get" => {
+        "summary" => "The Hill Chart of a project's To-dos tool (v1 hill_charts), resolved like the Tasks tab (404 when the project cannot be opened " \
+                     "or has no To-dos tool). Requires projecto. date, projet {id, name, hub_id, archived, read_only}, todoset {id, title}, " \
+                     "listes [{id, title, suivie, position 0..100, couleur}] (ordinary active lists, tracked or not), instantanes (newest first) " \
+                     "[{id, created_at, auteur, note_html, commentaires, points [{liste_id, title, couleur, position}]}], abonnes (notified by default), " \
+                     "personnes (who can be picked to be notified).",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/projects/{project_id}/hill_chart/updates" => { "post" => {
+        "summary" => "« Save this update » (v1 hill_charts#create, HillChartSnapshot.record!): positions { \"<liste_id>\": 0..100 } for the tracked lists, " \
+                     "note (HTML), notify (subscribers by default, selected, none) and notify_user_ids. Answers the hill chart, as GET. " \
+                     "403 read_only_project, 403 impersonation_refused.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
+          "type" => "object",
+          "properties" => { "positions" => { "type" => "object" }, "note" => { "type" => "string" },
+                            "notify" => { "type" => "string", "enum" => %w[subscribers selected none] },
+                            "notify_user_ids" => { "type" => "array", "items" => { "type" => "integer" } } }
+        } } } }
+      } },
+      "/my/projects/{project_id}/hill_chart/lists/{id}/tracking" => {
+        "post" => { "summary" => "Track a list on the hill (v1 todolists#track_on_hill). Answers the hill chart. 403 read_only_project, 403 impersonation_refused.",
+                    "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }, { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] },
+        "delete" => { "summary" => "Stop tracking a list on the hill (v1 todolists#untrack_on_hill). Answers the hill chart.",
+                      "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }, { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] }
+      },
+      "/my/projects/{project_id}/todolist_templates" => { "get" => {
+        "summary" => "The to-do list templates of the project's hub (v1 todolist_template_copies#new): projet {id, name, hub_id}, todoset {id, title}, todolist_templates [{id, name, tasks, items [{title, offset}] (first five)}], " \
+                     "can_manage (hub admin: may create templates in the hub settings), read_only.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/projects/{project_id}/template_copies" => { "post" => {
+        "summary" => "Use a template (v1 todolist_template_copies#create, TodolistTemplate#instantiate!): template_id and anchor (YYYY-MM-DD, today when unreadable) " \
+                     "drop a list with its tasks into the project's To-dos tool. Answers liste {id, title, tasks}. 403 read_only_project, 403 impersonation_refused, 404.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
+          "type" => "object", "required" => %w[template_id],
+          "properties" => { "template_id" => { "type" => "integer" }, "anchor" => { "type" => "string" } }
+        } } } }
+      } },
       "/my/projects/{project_id}/card_tables/{id}" => { "get" => {
         "summary" => "The card table of a project (the v1 card table page), resolved like the Tasks tab (404 when the project cannot be " \
                      "opened, or the table is not the root of the project's card table tool). Requires projecto, checked in the project's hub. " \
@@ -1700,6 +1740,36 @@ class OpenapiGenerator
         "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "properties" => {
           "week_intention" => { "type" => "string", "nullable" => true }, "heroes_weekly_email" => { "type" => "boolean" } } } } } }
       } },
+      "/my/missions/proposal" => { "get" => {
+        "summary" => "The « Proposer une mission » form (v1 /my/missions/propose): member_mission_proposal {hubs [{id, nom}] (only when I belong to several), " \
+                     "chantiers [{cle, libelle}], durees [{cle, libelle}], intro}. 404 no_member, 403 not_a_member, 404 without a hub; " \
+                     "403 impersonation_refused while impersonating, like v1."
+      } },
+      "/my/missions/proposals" => { "post" => {
+        "summary" => "Propose a mission idea (v1 MissionProposalsController#create): title (required, 120 max), description (HTML), category, duration_kind " \
+                     "(one_off|role), hub_id (one of mine, else my first hub). It is saved as « Proposée » and the hub admins get an email. 201 {id, lien, notice}; " \
+                     "422 invalid with field and message. Same origin for a session; 403 impersonation_refused while impersonating.",
+        "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "required" => [ "title" ], "properties" => {
+          "title" => { "type" => "string" }, "description" => { "type" => "string" }, "category" => { "type" => "string" },
+          "duration_kind" => { "type" => "string", "enum" => Mission::DURATION_KINDS }, "hub_id" => { "type" => "integer" } } } } } }
+      } },
+      "/my/missions/positioning" => {
+        "get" => {
+          "summary" => "« Mon positionnement » (v1 /my/missions/positioning), the Welcome Day questionnaire: member_positioning {path, chantiers [], time, duration, " \
+                       "location, profession, attracted, contributions, message, hero_alerts, max_chantiers, text_limit, lecture_seule (true while impersonating), textes (the v1 questionnaire sentences: intro, legends *_label, chantiers_hint, field labels, alerts, submit), " \
+                       "choix {paths, chantiers, times, durations: [{cle, libelle}]}}. 404 no_member, 403 not_a_member unless impersonating."
+        },
+        "patch" => {
+          "summary" => "Save my positioning (v1 HeroProfileController#update). Every questionnaire field is taken from the request (one left out is cleared); " \
+                       "hero_alerts changes only when sent. More than max_chantiers: 422 too_many_chantiers (field chantiers), nothing written. " \
+                       "Returns member_positioning, notice and lien. Same origin for a session; 403 impersonation_refused while impersonating.",
+          "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "properties" => {
+            "path" => { "type" => "string" }, "chantiers" => { "type" => "array", "items" => { "type" => "string" } },
+            "time" => { "type" => "string" }, "duration" => { "type" => "string" }, "location" => { "type" => "string" },
+            "profession" => { "type" => "string" }, "attracted" => { "type" => "string" }, "contributions" => { "type" => "string" },
+            "message" => { "type" => "string" }, "hero_alerts" => { "type" => "boolean" } } } } } }
+        }
+      },
       "/my/missions" => { "get" => {
         "summary" => "« Food Forest Heroes », the volunteer missions of the member space, as v1 /my/missions reads them for MY member record: " \
                      "missions of my hubs (Mission.hub_ids_for), searchable (q) and filtered by chantier (category). 404 no_member, 403 not_a_member " \
@@ -2073,6 +2143,13 @@ class OpenapiGenerator
                      "writes it), body_html. Only the monthly news of the headquarters of the hubs the bearer is a member of, 404 not_found " \
                      "otherwise. Requires projecto. Read only.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/welcome" => { "get" => {
+        "summary" => "The welcome tour of a newcomer (v1 /welcome/projects and /welcome/tour/{step}), read from the bearer's current hub: " \
+                     "person {id, name, first_name}, projects [{id, name, pole {label, color} or null}] (the ones open to the bearer), " \
+                     "nova {name, projects_count, skills [titles]}, tools {project {id, name} or null, items [{id, kind, name}]} (the dock of " \
+                     "the bearer's richest project, with the hub's own names), meeting_types [{id, name}]. 404 not_found while the hub's welcome " \
+                     "screen is off. Requires projecto. Read only."
       } },
       "/my/membership" => { "get" => {
         "summary" => "« Mon adhésion » (v1 /my/membership), the third tab of « Mon profil ». Requires projecto. Association members only " \
@@ -4469,6 +4546,8 @@ class OpenapiGenerator
                                  "linked back to the message) and mark it done. Idempotent. 201 + { saved_message, personal_reminder }." }
       },
       # ISC-39 — les rapports de travail, miroir des écrans /reports (même visibilité).
+      "/reports/overview" => { "get" => { "summary" => "Hub synthesis (v1 reports#index): total_hours and hours per readable active project, as visible to the bearer" } },
+      "/reports/timesheets" => { "get" => { "summary" => "Timesheets by person and by project over a range (from, to, person_id, project_id; default last 30 days), with the billable / volunteer split and its ratio. Same query as v1 reports#timesheets, visible_to the bearer" } },
       "/reports/upcoming" => { "get" => { "summary" => "Dated open work inside the horizon (within_days, default 14)" } },
       "/reports/overdue" => { "get" => { "summary" => "Late work grouped by lateness (today, this_week, last_week, older)" } },
       "/reports/unassigned" => { "get" => { "summary" => "Open work with nobody on it" } },
@@ -4823,6 +4902,17 @@ class OpenapiGenerator
         "post" => { "summary" => "Start impersonating user_id in hub_id (superadmin). Screen only: 403 screen_only for a Bearer token; it " \
                                  "switches THIS browser's session cookies, as v1 does. 422 not_self, not_human or not_member {message}; 409 " \
                                  "already_impersonating. Answers 201 {redirect, message}." }
+      },
+      # v2 : « Fusionner des personnes » (v1 /adminland/people_merges), niveau réseau.
+      "/network/people_merges" => {
+        "get" => { "summary" => "Search people across every hub to merge (superadmin, network scope, screen only: 403 screen_only for a Bearer token; " \
+                                "403 impersonation_refused during an impersonation). Humans only, matched on first name, last name or e-mail: " \
+                                "people_merges {query, results [{id, name, display_name, email, hubs [{id, name}]}], truncated, results_max (50)}.",
+                   "parameters" => [ { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ] },
+        "post" => { "summary" => "Merge two accounts: survivor_id survives, absorbed_id is absorbed. IRREVERSIBLE. Superadmin, network scope, screen " \
+                                 "only (403 screen_only), refused during an impersonation (403 impersonation_refused). dry_run=true answers the " \
+                                 "figures {preview, survivor, absorbed} and changes nothing; the real merge requires confirmed=true (422 " \
+                                 "confirmation_required) and runs User#merge_into! as the v1 screen does. 422 same_person or merge_refused {messages}; 404 unknown person." }
       },
       "/impersonation" => {
         "delete" => { "summary" => "Stop the current impersonation and restore the superadmin's session (outside the superadmin guard: the " \

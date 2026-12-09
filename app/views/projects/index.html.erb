@@ -3,10 +3,6 @@
     hors du panneau blanc du shell. Voir docs/design-direction-basecamp.md. %>
 <% content_for :no_panel, true %>
 
-<%# ISC-924 (#1045) — la fête d'arrivée de qui vient de poser son mot de passe.
-    Le drapeau est posé par `WelcomeController#finish` et lu par `#index`, qui
-    ne le consomme qu'au rendu réellement affiché. %>
-<% if @welcome_celebration %><%= render "welcome/celebration" %><% end %>
 
 <%# #824 — `folders-board` : la rangée de dossiers accepte les cartes projet
     (glisser pour ranger), la zone « Sans dossier » les en sort, et les cartes

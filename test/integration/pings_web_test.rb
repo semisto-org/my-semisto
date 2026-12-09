@@ -48,7 +48,7 @@ class PingsWebTest < ActionDispatch::IntegrationTest
     assert_not_equal original.id, fresh.id, "must not reuse the archived conversation"
     assert_not fresh.archived?, "new conversation must be active"
 
-    follow_redirect! # to the new ping — used to bounce on RecordNotFound
-    assert_response :success
+    # Mène à la nouvelle conversation de la Messagerie (jadis : rebond sur RecordNotFound).
+    assert_redirected_to "/app/messagerie/direct/#{fresh.id}"
   end
 end

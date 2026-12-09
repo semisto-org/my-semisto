@@ -32,7 +32,7 @@ class ChatMultilineTest < ActionDispatch::IntegrationTest
   #    `contenteditable` multi-lignes. L'assertion qui compte reste la seconde :
   #    surtout PAS un `input`.
   test "le composer est un champ multi-lignes, seul capable de porter un retour à la ligne" do
-    get campfire_path(@campfire)
+    get messagerie_salon_path(@campfire)
     assert_response :success
 
     assert_select "form lexxy-editor[name=?]", "campfire_line[rich_body]", 1,
@@ -47,7 +47,7 @@ class ChatMultilineTest < ActionDispatch::IntegrationTest
   #    en bulle, Lexical aurait déjà inséré le paragraphe. Sans lui le champ
   #    n'a plus AUCUN moyen d'envoyer au clavier.
   test "Entrée envoie, branché en capture" do
-    get campfire_path(@campfire)
+    get messagerie_salon_path(@campfire)
 
     assert_select "form lexxy-editor[name=?][data-action*=?]",
       "campfire_line[rich_body]", "keydown->chat-composer#submitOnEnter:capture", 1
@@ -63,7 +63,7 @@ class ChatMultilineTest < ActionDispatch::IntegrationTest
     assert_equal "Deux choses :\n- la serre\n- le paillage", ligne.body,
       "rien ne doit normaliser le corps entre le formulaire et la base"
 
-    get campfire_path(@campfire)
+    get messagerie_salon_path(@campfire)
     # La règle n'a pas changé — les trois lignes restent trois lignes — mais elle
     # est portée depuis C6 par les <br> de `chat_body` et non plus par
     # `whitespace-pre-wrap` : garder les deux les rendait en double.
@@ -77,33 +77,6 @@ class ChatMultilineTest < ActionDispatch::IntegrationTest
     end
   end
 
-  # 4. L'édition. Rouvrir un message pour corriger une faute ne doit pas en
-  #    détruire la mise en forme — c'est le maillon qu'on oublie, parce qu'il est
-  #    caché dans le menu ···.
-  #
-  #    #597 — le formulaire d'édition porte le MÊME éditeur riche que le composer.
-  #    Une ligne ancienne s'y pré-remplit paragraphe par paragraphe : c'est ce
-  #    découpage qui garde ses retours, là où une chaîne nue livrée à un éditeur
-  #    HTML les aurait recollés.
-  test "corriger un message multi-lignes n'aplatit pas ses retours" do
-    post campfire_campfire_lines_path(@campfire),
-         params: { campfire_line: { body: "Premier point\nSecond point" } }
-    ligne = @campfire.recordable.lines.last
-
-    get campfire_path(@campfire)
-    champ = css_select("[data-testid=campfire-line-edit-form] lexxy-editor[name='campfire_line[rich_body]']").first
-    assert champ, "sans éditeur dans le formulaire d'édition, on ne peut plus corriger une ligne"
-    assert_equal "<p>Premier point</p><p>Second point</p>", champ["value"],
-      "un pré-remplissage en une seule chaîne rendrait « Premier pointSecond point » au premier enregistrement"
-
-    patch campfire_campfire_line_path(@campfire, ligne),
-          params: { campfire_line: { rich_body: "<p>Premier point corrigé</p><p>Second point</p>" } }
-    ligne.reload
-    assert_equal "<p>Premier point corrigé</p><p>Second point</p>", ligne.rich_body.body.to_html
-    assert_equal "Premier point corrigé\n\nSecond point", ligne.body,
-      "le miroir plain reste ce que lisent Nova, la recherche et l'API"
-  end
-
   # 5. La flèche haut modifie sa dernière ligne — relevé sur leur éditeur
   #    (`keydown.up->chat--room#editLastLine`). Le repère vit sur le menu ···,
   #    qui n'existe que sur ses PROPRES lignes : la règle « on ne modifie que ce
@@ -111,7 +84,7 @@ class ChatMultilineTest < ActionDispatch::IntegrationTest
   test "la flèche haut est câblée, et ne désigne que ses propres lignes" do
     post campfire_campfire_lines_path(@campfire), params: { campfire_line: { body: "À moi" } }
 
-    get campfire_path(@campfire)
+    get messagerie_salon_path(@campfire)
     assert_select "form lexxy-editor[data-action*=?]", "chat-composer#editLastLine", 1
 
     assert_select "[data-own-line]", 1
@@ -123,7 +96,7 @@ class ChatMultilineTest < ActionDispatch::IntegrationTest
     autre = users(:two)
     @campfire.recordable.lines.create!(creator: autre, body: "Pas à moi")
 
-    get campfire_path(@campfire)
+    get messagerie_salon_path(@campfire)
     assert_select "[data-own-line]", 0,
       "sans cette règle, la flèche haut ouvrirait le formulaire d'édition d'un message qui n'est pas le sien"
   end

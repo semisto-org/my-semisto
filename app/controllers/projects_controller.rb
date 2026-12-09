@@ -21,22 +21,6 @@ class ProjectsController < ApplicationController
   before_action :require_manageable_project, only: %i[edit update save_as_template remove_icon]
 
   def index
-    # ISC-924 (#1045) — la fête de qui vient d'entrer par l'écran d'accueil.
-    #
-    # On REND toujours quand le drapeau est là, mais on ne le CONSOMME que sur
-    # un rendu HTML : la requête turbo-stream qui précède est jetée par Turbo,
-    # et lui laisser brûler le drapeau reviendrait à ne jamais montrer la fête
-    # (mesuré — voir `WelcomeController#finish`). Dans l'autre sens, si Turbo
-    # cessait un jour de doubler la visite, le pire cas est une modale rendue
-    # une fois de trop, jamais une fête invisible.
-    @welcome_celebration = session[:welcome_celebration].present?
-    # `request.format.html?` NE DISCRIMINE PAS : mesuré, il rend `true` pour
-    # `text/vnd.turbo-stream.html` — le type porte « html » dans son nom, et
-    # Rails le range parmi les types HTML. La garde écrite avec lui laissait la
-    # requête jetée consommer le drapeau, exactement le défaut qu'elle
-    # prétendait corriger. C'est le SYMBOLE qui sépare les deux formats.
-    session.delete(:welcome_celebration) if @welcome_celebration && request.format.symbol == :html
-
     # ISC-878 (#1031) — `with_rich_text_description` est parti : la carte de
     # projet ne rend plus le descriptif, et plus rien sur cet écran ne le lit.
     # Un préchargement qui ne sert plus est une requête payée pour rien.

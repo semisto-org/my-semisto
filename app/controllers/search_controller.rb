@@ -158,7 +158,7 @@ class SearchController < ApplicationController
 
       { kind: "chat", texte: ligne.body.to_s, auteur: ligne.creator, at: ligne.created_at,
         lieu: "#{salon.title} · #{salon.bucket.name}",
-        url: campfire_path(salon, anchor: "campfire_line_#{ligne.id}") }
+        url: Messagerie::Liens.salon(salon, message: ligne.id) }
     end
   end
 
@@ -174,7 +174,7 @@ class SearchController < ApplicationController
       autres = conversation.participants.reject { |u| u.id == Current.user&.id }
       { kind: "ping", texte: message.body.to_s, auteur: message.creator, at: message.created_at,
         lieu: autres.map(&:display_name).join(", ").presence || t("ui.search_ping_seul"),
-        url: ping_path(conversation, anchor: message.dom_id) }
+        url: Messagerie::Liens.direct(conversation, message: message.id) }
     end
   end
 

@@ -49,29 +49,30 @@ class WelcomeScreenTest < ApplicationSystemTestCase
     poser_mot_de_passe
 
     # ISC-922 — ses vrais projets.
-    assert_selector "[data-testid=welcome-projects]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=bienvenue-projets]", wait: ATTENTE_SERVEUR
     assert_text "Jardin des Fraises"
 
     # ISC-923 — les trois découvertes, dans l'ordre.
-    js_click "[data-testid=welcome-projects-next]"
+    js_click "[data-testid=bienvenue-suivant]"
     assert_text I18n.t("welcome.nova.title"), wait: ATTENTE_SERVEUR
-    js_click "[data-testid=welcome-next]"
+    js_click "[data-testid=bienvenue-suivant]"
     assert_text I18n.t("welcome.tools.title"), wait: ATTENTE_SERVEUR
-    js_click "[data-testid=welcome-next]"
+    js_click "[data-testid=bienvenue-suivant]"
     assert_text I18n.t("welcome.meeting.title"), wait: ATTENTE_SERVEUR
 
-    js_click "[data-testid=welcome-finish]"
+    js_click "[data-testid=bienvenue-finir]"
 
     # ISC-924 — l'arrivée est celle de la maison, et elle fait la fête.
-    assert_selector "[data-testid=welcome-celebration][open]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=bienvenue-fete]", wait: ATTENTE_SERVEUR
     screenshot_responsive("welcome-arrivee")
 
-    js_click "[data-testid=welcome-celebration-close]"
-    assert_no_selector "[data-testid=welcome-celebration][open]", wait: ATTENTE_SERVEUR
+    js_click "[data-testid=bienvenue-fete-fermer]"
+    assert_no_selector "[data-testid=bienvenue-fete]", wait: ATTENTE_SERVEUR
 
-    # La modale ne revient pas : le drapeau vivait dans le flash, consommé.
-    visit root_path
-    assert_no_selector "[data-testid=welcome-celebration][open]", wait: ATTENTE_SERVEUR
+    # La modale ne revient pas : elle vivait dans l'état de navigation, effacé.
+    visit "/app"
+    assert_selector "h1", wait: ATTENTE_SERVEUR
+    assert_no_selector "[data-testid=bienvenue-fete]"
   end
 
   test "« Passer » arrive exactement au même endroit" do
@@ -81,10 +82,10 @@ class WelcomeScreenTest < ApplicationSystemTestCase
     assert_selector "[data-testid=welcome-password]", wait: ATTENTE_SERVEUR
     poser_mot_de_passe
 
-    assert_selector "[data-testid=welcome-skip]", wait: ATTENTE_SERVEUR
-    js_click "[data-testid=welcome-skip]"
+    assert_selector "[data-testid=bienvenue-passer]", wait: ATTENTE_SERVEUR
+    js_click "[data-testid=bienvenue-passer]"
 
-    assert_selector "[data-testid=welcome-celebration][open]", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=bienvenue-fete]", wait: ATTENTE_SERVEUR
   end
 
   test "éteint, l'écran n'existe pas" do
@@ -101,9 +102,9 @@ class WelcomeScreenTest < ApplicationSystemTestCase
   test "aucun écran du parcours ne déborde, à 320 comme à 1280 px" do
     @attendue.update!(full_name: "Alice Attendue-de-la-Grande-Pépinière-Communautaire-du-Plateau")
     ecrans = lambda do
-      [ welcome_discover_path("nova"), welcome_discover_path("tools"), welcome_discover_path("meeting"), welcome_projects_path ].each do |chemin|
+      [ "/app/bienvenue/nova", "/app/bienvenue/outils", "/app/bienvenue/reunions", "/app/bienvenue" ].each do |chemin|
         visit chemin
-        assert_selector "[data-testid=welcome-skip]", wait: ATTENTE_SERVEUR
+        assert_selector "[data-testid=bienvenue-passer]", wait: ATTENTE_SERVEUR
         assert_selector "h1", count: 1
         assert_not deborde?, "#{chemin} déborde"
       end
@@ -121,7 +122,7 @@ class WelcomeScreenTest < ApplicationSystemTestCase
       assert_not deborde?, "le mot de passe déborde à 320 px"
       assert_equal "welcome-password", page.evaluate_script("document.activeElement.dataset.testid")
       poser_mot_de_passe
-      assert_selector "[data-testid=welcome-projects]", wait: ATTENTE_SERVEUR
+      assert_selector "[data-testid=bienvenue-projets]", wait: ATTENTE_SERVEUR
       ecrans.call
     end
 
