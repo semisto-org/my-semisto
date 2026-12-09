@@ -125,7 +125,7 @@ class ApiAcademyRicheTest < ActionDispatch::IntegrationTest
     voisine = etape.actions.create!(kind: "email", title: "A", subject: "A", body: "<p>A #{balise(fichier('voisin.png'))}</p>", recipients: %w[participants])
     cible = etape.actions.create!(kind: "email", title: "B", subject: "B", body: "<p>B</p>", recipients: %w[participants])
     patch "/api/v1/academio/types/#{@type.id}/workflow/steps/#{etape.id}", headers: ORIGINE, as: :json,
-          params: { actions: [ { id: cible.id, kind: "email", title: "B", subject: "B", recipients: %w[participants], body: "<p>B</p>#{balise(voisine.body.attachables.first)}" } ] }
+          params: { actions: [ { id: cible.id, kind: "email", title: "B", subject: "B", recipients: %w[participants], body: "<p>B</p>#{balise(voisine.body.body.attachables.first)}" } ] }
     assert_response :success
     assert_equal [], pieces(cible.reload.body), "seules les pièces de CETTE action se gardent"
     assert_equal %w[voisin.png], pieces(voisine)
