@@ -30,9 +30,11 @@ class AdministratioFinanceCategoriesTest < ActionDispatch::IntegrationTest
 
   test "un membre d'Administratif ajoute, renomme, archive et supprime une catégorie" do
     sign_in_member
+    # La page est en React ; ajouter, renommer, archiver et supprimer restent des gestes v1.
+    # Ce que l'écran montre (actives, archivées, hors liste) est prouvé par
+    # `api_my_administratif_reglages_test.rb`.
     get administratio_finance_categories_path
-    assert_response :success
-    assert_select "h1", "Catégories"
+    assert_redirected_to "/app/administratif/categories"
 
     post administratio_finance_categories_path, params: { finance_category: { label: "Matériel", kind: "expense" } }
     category = @hub.finance_categories.find_by!(label: "Matériel")
@@ -45,8 +47,7 @@ class AdministratioFinanceCategoriesTest < ActionDispatch::IntegrationTest
 
     patch administratio_finance_category_path(category), params: { finance_category: { enabled: false } }
     assert_not category.reload.enabled?
-    follow_redirect!
-    assert_select "[data-testid=finance-categories-archived] [data-testid=finance-category][data-label=?]", "Outillage"
+    assert_redirected_to administratio_finance_categories_path
 
     # Utilisée : la suppression demande une catégorie de remplacement.
     delete administratio_finance_category_path(category)
@@ -59,21 +60,17 @@ class AdministratioFinanceCategoriesTest < ActionDispatch::IntegrationTest
     assert_equal "Fournitures", piece.reload.category
   end
 
-  test "les libellés hors liste s'affichent, s'ajoutent à la liste ou se rattachent" do
+  test "les libellés hors liste s'ajoutent à la liste ou se rattachent" do
     sign_in_member
     cible = @hub.add_finance_category!(label: "Fournitures", kind: "expense")
     a = expense!("Petit matos")
     expense!("Graines")
 
-    get administratio_finance_categories_path
-    assert_select "[data-testid=finance-category-hors-liste]", 2
-
     post merge_administratio_finance_categories_path, params: { from: "Petit matos", into: cible.id }
     assert_equal "Fournitures", a.reload.category
 
     post administratio_finance_categories_path, params: { finance_category: { label: "Graines", kind: "expense" } }
-    get administratio_finance_categories_path
-    assert_select "[data-testid=finance-category-hors-liste]", 0
+    assert @hub.finance_categories.exists?(label: "Graines")
   end
 
   test "l'ordre se change avec les flèches" do
@@ -87,12 +84,14 @@ class AdministratioFinanceCategoriesTest < ActionDispatch::IntegrationTest
 
   test "la barre d'Administratif mène aux catégories, et sans grant on n'y entre pas" do
     sign_in_member
-    get administratio_finance_categories_path
+    get administratio_expenses_path # une page v1 encore servie, avec la barre
     assert_select "[data-testid=administratio-tab-finance_categories]"
+    get administratio_finance_categories_path
+    assert_redirected_to "/app/administratif/categories"
 
     InterfaceGrant.where(user: @member, interface: "administratio").delete_all
     get administratio_finance_categories_path
-    assert_response :redirect
+    assert_redirected_to root_path, "sans grant : le refus de la lentille, jamais l'écran React"
   end
 
   test "la tuile des Paramètres du hub mène à React avec le grant, et reste sur la v1 pour un admin sans grant" do

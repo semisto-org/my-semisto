@@ -11,11 +11,14 @@
 # un e-mail sans connexion, et les pages dont l'écran React renvoie lui-même vers
 # la v1 (texte riche avec pièces jointes, formulaires « nouveau » du carnet, tâches
 # d'Academy : l'écran React n'a pas encore renommer, glisser, « Nouvelle liste » ni les menus).
+# Administratif : les listes de Dépenses et de Recettes ne sont pas ici, leurs filtres se
+# retiennent d'une visite à l'autre en v1 et pas en React.
 # `test/integration/redirections_react_test.rb` parcourt cette table.
 module RedirectionReact
   ACADEMY = "/app/academy".freeze
   CONTACTS = "/app/contacts".freeze
   COMPTE = "/app/account".freeze
+  ADMINISTRATIF = "/app/administratif".freeze
 
   # « controller#action » => ->(params, id) { chemin React }
   ENTREES = {
@@ -55,6 +58,16 @@ module RedirectionReact
     "contacto/merges#new" => ->(p, _id) { avec("#{CONTACTS}/fusion", p, "contact_id", "q") },
     "contacto/doublons#index" => ->(_p, _id) { "#{CONTACTS}/doublons" },
 
+    # --- Administratio (lentille Administratif) --------------------------------
+    # Les paramètres de cadre (structure, exercice) sont ceux que la garde du
+    # contrôleur a RETENUS (structure du hub, année), passés à `redirige_vers_react`.
+    "administratio/budgets#show" => ->(p, _id) { avec("#{ADMINISTRATIF}/budget", p, "structure_id", "annee") },
+    "administratio/coda_imports#index" => ->(_p, _id) { "#{ADMINISTRATIF}/coda" },
+    "administratio/coda_imports#show" => ->(_p, id) { "#{ADMINISTRATIF}/coda?#{{ import: id }.to_query}" },
+    "administratio/volunteers#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/volontaires", p, "structure_id", "exercice", "personne" => "piece") },
+    "administratio/structures#index" => ->(_p, _id) { "#{ADMINISTRATIF}/structures" },
+    "administratio/finance_categories#index" => ->(_p, _id) { "#{ADMINISTRATIF}/categories" },
+
     # --- Compte ----------------------------------------------------------------
     "account#show" => ->(_p, _id) { COMPTE },
     "account#password" => ->(_p, _id) { "#{COMPTE}/password" },
@@ -67,7 +80,13 @@ module RedirectionReact
   class << self
     # Le chemin React de « controller#action », avec les paramètres utiles de la
     # requête v1. `id` est celui d'un élément DÉJÀ retrouvé par la garde du contrôleur.
-    def chemin(cle, params = {}, id: nil)
+    # `retenus` : ce que la garde a décidé à la place de la requête (la structure par
+    # défaut quand aucune n'est demandée, l'année d'un exercice) : il PRIME sur les
+    # paramètres de la requête ; nil dit « la garde n'a rien retenu » : le paramètre de
+    # la requête (une structure d'un autre hub, une personne hors liste) tombe.
+    def chemin(cle, params = {}, id: nil, **retenus)
+      params = (params.respond_to?(:to_unsafe_h) ? params.to_unsafe_h : params.to_h).stringify_keys
+      retenus.each { |nom, valeur| valeur.nil? ? params.delete(nom.to_s) : params[nom.to_s] = valeur.to_s }
       ENTREES.fetch(cle).call(params, id&.to_i)
     end
 

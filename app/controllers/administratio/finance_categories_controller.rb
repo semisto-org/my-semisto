@@ -11,15 +11,9 @@
 class Administratio::FinanceCategoriesController < Administratio::BaseController
   before_action :set_category, only: %i[update destroy move]
 
-  def index
-    categories = current_hub.finance_categories.ordered.to_a
-    @active, @archived = categories.partition(&:enabled?)
-    @usage = FinanceCategory.usage_for(current_hub)
-    connus = categories.map { |c| c.label.downcase }
-    @hors_liste = @usage.reject { |cle, _| connus.include?(cle) }
-                        .sort_by { |_, u| -(u[:expenses] + u[:revenues]) }
-                        .map { |_, u| u }
-  end
+  # Le référentiel est en React (`/app/administratif/categories`) ; ajouter, renommer,
+  # ordonner, archiver, supprimer et rattacher (POST, PATCH, DELETE) restent ici.
+  def index = redirige_vers_react
 
   def create
     current_hub.add_finance_category!(label: category_params[:label], kind: category_params[:kind])

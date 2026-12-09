@@ -5,11 +5,11 @@ module RedirigeVersReact
 
   private
 
-  def redirige_vers_react(id: nil)
+  def redirige_vers_react(id: nil, **retenus)
     # Un formulaire v1 gardé finit par `redirect_to index/show` avec un message
     # (flash) : cette page-ci redirige à son tour, et sans `keep` le message serait
     # jeté avant d'atteindre l'écran React (qui le lit dans la page de l'app).
     flash.keep
-    redirect_to RedirectionReact.chemin("#{controller_path}##{action_name}", params, id: id)
+    redirect_to RedirectionReact.chemin("#{controller_path}##{action_name}", params, id: id, **retenus)
   end
 end

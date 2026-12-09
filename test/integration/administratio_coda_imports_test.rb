@@ -19,12 +19,20 @@ class AdministratioCodaImportsTest < ActionDispatch::IntegrationTest
     ])
   end
 
+  # La liste des imports et la fiche d'un import sont en React ; le dépôt (aperçu, import) et
+  # « défaire » restent des gestes v1. Ce que l'écran montre (liste vide, historique,
+  # contrôle de solde, mouvements) est prouvé par `api_my_administratif_reglages_test.rb`.
+  test "la liste et la fiche d'un import redirigent vers React" do
+    get administratio_coda_imports_path
+    assert_redirected_to "/app/administratif/coda"
+    import = CodaImport.import!(cash_account: @bank, text: @text, filename: "triodos.cod", user: @user)
+    get administratio_coda_import_path(import)
+    assert_redirected_to "/app/administratif/coda?import=#{import.id}"
+  end
+
   test "déposer, voir l'aperçu, importer, défaire" do
     get administratio_transactions_path
     assert_select "[data-testid=coda-import-link]"
-    get administratio_coda_imports_path
-    assert_response :success
-    assert_select "[data-testid=coda-empty]"
 
     file = Rack::Test::UploadedFile.new(StringIO.new(@text.b), "application/octet-stream", true, original_filename: "triodos.cod")
     post administratio_coda_imports_path, params: { cash_account_id: @bank.id, file: file }
@@ -36,14 +44,8 @@ class AdministratioCodaImportsTest < ActionDispatch::IntegrationTest
     post administratio_coda_imports_path, params: { cash_account_id: @bank.id, content: @text, filename: "triodos.cod", confirm: "1" }
     import = @hub.coda_imports.last
     assert_redirected_to administratio_coda_import_path(import)
-    follow_redirect!
-    assert_select "[data-testid=coda-control]", text: /tombe juste/
-    assert_select "[data-testid=movement-row]", 2
+    assert_equal 2, @bank.transactions.where(coda_import_id: import.id).count
     assert_equal @user, import.imported_by
-
-    get administratio_coda_imports_path
-    assert_select "[data-testid=coda-import-row]", 1
-    assert_select "[data-testid=coda-control-ok]"
 
     delete administratio_coda_import_path(import)
     assert_redirected_to administratio_coda_import_path(import)

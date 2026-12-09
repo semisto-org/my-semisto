@@ -5,16 +5,13 @@
 class Administratio::CodaImportsController < Administratio::BaseController
   before_action :set_bank_accounts, only: %i[index create]
 
-  def index
-    @imports = current_hub.coda_imports.includes(:cash_account, :imported_by).recent.limit(50).to_a
-  end
+  # La liste des imports et la fiche d'un import (contrôle de solde, mouvements) sont
+  # en React (`/app/administratif/coda`). Le dépôt d'un extrait (POST) garde son aperçu v1.
+  def index = redirige_vers_react
 
   def show
-    @import = current_hub.coda_imports.find(params[:id])
-    # Les mouvements créés ET ceux que l'import a reconnus (saisis avant à la main).
-    @transactions = @import.cash_account.transactions.where(coda_import_id: @import.id)
-                           .or(@import.cash_account.transactions.where(id: @import.adopted_transaction_ids))
-                           .includes(:cash_account, :reconciled_document).order(:date, :id).to_a
+    import = current_hub.coda_imports.find(params[:id])
+    redirige_vers_react(id: import.id)
   end
 
   # Sans `confirm` : l'aperçu (le contenu du fichier repart dans le formulaire de
