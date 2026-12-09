@@ -74,11 +74,10 @@ class CloudLinksEditTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=cloud-link-service]", 1
   end
 
-  test "la page du lien et la carte du coffre mènent à l'édition" do
-    get cloud_link_path(@lien)
-    assert_response :success
-    assert_select "[data-testid=cloud-link-edit][href=?]", edit_cloud_link_path(@lien)
-
+  # La page du lien est celle de l'app React, qui porte son propre « Modifier ce lien »
+  # (`LienCloud.test.tsx`) : la v1 y redirige. La carte du coffre, elle, mène toujours au
+  # formulaire d'édition.
+  test "la carte du coffre mène à l'édition" do
     # Sur la carte du coffre, on vise le LIEN lui-même : le `data-testid` de
     # l'entrée « Modifier » du ••• arrive par une autre PR (#816), et l'ajouter
     # ici toucherait le même fichier pour rien.

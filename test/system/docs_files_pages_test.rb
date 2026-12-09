@@ -42,24 +42,4 @@ class DocsFilesPagesTest < ApplicationSystemTestCase
     assert_selector "[data-testid='upload-versions'] [data-testid='version-download']", minimum: 1
     screenshot_responsive "docsfiles-file-page"
   end
-
-  # ── Page lien cloud : métadonnées + bouton vers le service ─────────────────
-  test "la page d'un lien cloud expose l'URL et un bouton vers le service d'origine (ISC-152)" do
-    cl = Recording.compose!(bucket: @project, creator: @user, parent: @vault,
-      recordable: CloudLink.new(url: "https://drive.google.com/file/d/abc123",
-        service: "google_drive", notes: "Devis fournisseur — v2"),
-      title: "Doc partagé")
-
-    sign_in_as @user
-    visit cloud_link_path(cl)
-
-    assert_selector "h1", text: "Doc partagé", wait: ATTENTE_SERVEUR
-    assert_text "Google Drive"                                           # service humanisé
-    assert_text "Devis fournisseur — v2"                                 # notes
-    open = find("[data-testid='cloud-link-open']")
-    assert_equal "https://drive.google.com/file/d/abc123", open[:href]
-    assert_equal "_blank", open[:target]
-    assert_selector "[data-testid='cloud-link-url']"
-    screenshot_responsive "docsfiles-cloudlink-page"
-  end
 end

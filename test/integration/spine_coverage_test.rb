@@ -20,7 +20,7 @@ class SpineCoverageTest < ActionDispatch::IntegrationTest
   # son fil à la main : c'est précisément l'oubli que la probe existe pour
   # attraper, et son exception disait « a déjà son fil » — ce qui était vrai de
   # la lettre et faux de l'esprit (ni abonnés, ni références, ni édition).
-  DETAIL_PAGES = %w[Message Todo Todolist Card CardColumn Document Upload CloudLink
+  DETAIL_PAGES = %w[Message Todo Todolist Card CardColumn Document Upload
                     BuilderRequest InboxForward Retrospective].freeze
 
   # Types SANS page de détail (ils vivent dans l'écran de leur outil) ou dont
@@ -28,6 +28,7 @@ class SpineCoverageTest < ActionDispatch::IntegrationTest
   EXCEPTIONS = {
     "MessageBoard" => "écran d'outil, pas un élément commentable",
     "Todoset" => "écran d'outil",
+    "CloudLink" => "sa page vit dans l'app React (/app/projets/:id/documents/lien/:id) : `GET /cloud_links/:id` y redirige, sauf pour une session Academy ; son fil est celui de `FilDuRecording` (React)",
     "ScheduleEntry" => "sa page vit dans l'app React (/app/meetings/:id, /app/events/:id) : `GET /schedule_entries/:id` y redirige",
     "CardTable" => "écran d'outil",
     "Vault" => "écran d'outil",
@@ -145,7 +146,7 @@ class SpineCoverageTest < ActionDispatch::IntegrationTest
                                recordable: BuilderRequest.new(kind: "bug"), title: "Demande")
       rec.recordable.update!(body: "<div>corps</div>")
       [ rec, builder_request_path(rec) ]
-    when "Document", "Upload", "CloudLink"
+    when "Document", "Upload"
       vault = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
       case type
       when "Document"
@@ -157,10 +158,6 @@ class SpineCoverageTest < ActionDispatch::IntegrationTest
         rec = Recording.compose!(bucket: @project, creator: @user, parent: vault, recordable: upload, title: "F")
         upload.file.attach(io: file_fixture("sample.txt").open, filename: "sample.txt", content_type: "text/plain")
         [ rec, upload_path(rec) ]
-      else
-        rec = Recording.compose!(bucket: @project, creator: @user, parent: vault,
-                                 recordable: CloudLink.new(url: "https://exemple.test/x", service: "other"), title: "L")
-        [ rec, cloud_link_path(rec) ]
       end
     end
   end
@@ -276,8 +273,8 @@ class SpineCoverageTest < ActionDispatch::IntegrationTest
     EXCEPTIONS.each { |type, reason| assert reason.present?, "#{type} : exception sans raison" }
   end
 
-  test "on peut réellement commenter un document, un fichier et un lien cloud (ISC-365)" do
-    %w[Document Upload CloudLink].each do |type|
+  test "on peut réellement commenter un document et un fichier (ISC-365)" do
+    %w[Document Upload].each do |type|
       recording, path = detail_page_for(type)
       assert_difference -> { recording.comments.count }, 1, "#{type} : le commentaire doit être créé" do
         post "#{path}/comments", params: { comment: { body: "<div>Bien vu sur #{type}</div>" } }
@@ -288,8 +285,8 @@ class SpineCoverageTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "les trois pages Docs & Files portent le ••• et le bloc d'abonnement (ISC-160)" do
-    %w[Document Upload CloudLink].each do |type|
+  test "les deux pages Docs & Files v1 portent le ••• et le bloc d'abonnement (ISC-160)" do
+    %w[Document Upload].each do |type|
       recording, path = detail_page_for(type)
       get path
       assert_response :success

@@ -27,6 +27,13 @@
 # rend pas les obligations écartées « pour toujours »), la TVA (dépôt, Intervat et listing), les
 # Fournisseurs (la page d'un fournisseur), et, faute d'une parité vérifiée, les Exercices, Mouvements,
 # Factures de vente, Membres, Subsides et Frais km.
+# Projets et leurs outils (lot 1) : la page d'un lien cloud, les réglages de la colline et le choix
+# d'un modèle de liste. Ce sont des pages d'un RECORDING : `redirige_recording_vers_react` ne
+# redirige que si `LienV2` dit que l'écran React le lit (outil allumé, premier outil Tâches) et
+# que le projet n'est pas une session Academy. Restent servis : les pages dont l'écran React
+# renvoie lui-même vers la v1 (note vocale d'un message, d'un document ou d'un fichier), les
+# racines d'outil (mesurées par les sondes de lentilles : barre permanente, état vide) et les
+# fragments Turbo. Voir le corps de la PR pour l'inventaire des lots suivants.
 # `test/integration/redirections_react_test.rb` parcourt cette table.
 module RedirectionReact
   ACADEMY = "/app/academy".freeze
@@ -39,6 +46,7 @@ module RedirectionReact
   SEMOS = "/app/semos".freeze
   MARKETPLACE = "/app/marketplace".freeze
   NOUVELLES = "/app/news".freeze
+  PROJETS = "/app/projets".freeze
   # Les paramètres d'une liste de pièces (Dépenses, Recettes), les mêmes des deux côtés ;
   # `filtres=aucun` dit « liste volontairement sans filtre » (la mémoire ne la remplace pas).
   LISTE_PIECES = %w[structure_id exercice status q quarter pole_id project_id justificatif montant_min montant_max piece filtres].freeze
@@ -104,6 +112,15 @@ module RedirectionReact
     "administratio/products#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/produits", p, "piece") },
     "administratio/sales#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/ventes", p, "exercice", "piece") },
     "administratio/sales#show" => ->(_p, id) { "#{ADMINISTRATIF}/ventes?#{{ piece: id }.to_query}" },
+
+    # --- Projets et leurs outils (lot 1) ------------------------------------------
+    # `projet` est celui du RECORDING que la garde a retrouvé dans le hub (jamais celui
+    # de la requête) : voir `redirige_recording_vers_react`. Les réglages des listes suivies
+    # sont une section de la page React de la colline (son historique reste en v1 : le ••• de
+    # chaque entrée y offre « Copier le lien », que l'écran React n'a pas).
+    "cloud_links#show" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/documents/lien/#{id}" },
+    "hill_charts#settings" => ->(p, _id) { "#{PROJETS}/#{p["projet"].to_i}/taches/hill-chart" },
+    "todolist_template_copies#new" => ->(p, _id) { "#{PROJETS}/#{p["projet"].to_i}/taches/modeles" },
 
     # --- Compte ----------------------------------------------------------------
     "account#show" => ->(_p, _id) { COMPTE },

@@ -121,22 +121,10 @@ class TodolistTemplatesTest < ActionDispatch::IntegrationTest
     end
   end
 
-  # Leur écran de choix explique quoi faire quand la bibliothèque est vide,
-  # plutôt que de montrer une grille vide.
-  test "sans modèle, l'écran de choix explique au lieu de se taire" do
-    get new_todoset_template_copy_path(@todoset)
-    assert_response :success
-    assert_select "[data-testid=template-copy-blank]", 1
-  end
-
-  # La barre remonte au projet ET au todoset : la page courante est le choix du
-  # modèle, pas la liste. Chez eux : « Making a Podcast ‹ To-dos ».
-  test "la barre de l'écran de choix remonte au todoset" do
-    get new_todoset_template_copy_path(@todoset)
-
-    assert_select "[data-testid=perma-crumbs] a[href=?]", project_path(@projet), 1
-    assert_select "[data-testid=perma-crumbs] a[href=?]", todoset_path(@todoset), 1
-  end
+  # L'écran de choix du modèle (état vide qui explique quoi faire, fil d'Ariane qui remonte aux
+  # tâches, date d'ancrage et décalages) est celui de l'app React : la v1 y redirige
+  # (`RedirectionReact`). Ces règles sont tenues par `Colline.test.tsx` (« Utiliser un modèle de
+  # liste ») ; la dépose et le calage des échéances par `api_my_project_hill_chart_test.rb`.
 
   # Les DEUX écrans de la bibliothèque portent les deux onglets : sans ça, le
   # second n'existerait que pour qui connaît son chemin.
@@ -229,17 +217,6 @@ class TodolistTemplatesTest < ActionDispatch::IntegrationTest
     tache = @todoset.children.where(recordable_type: "Todolist").last.children.sole
 
     assert_equal Date.current, tache.recordable.due_on
-  end
-
-  test "l'écran de dépose offre la date d'ancrage et montre les décalages" do
-    modele = @hub.todolist_templates.create!(name: "Plantation", creator: @user)
-    modele.items.create!(title: "Commander les plants", due_offset_days: -7, position: 0)
-
-    get new_todoset_template_copy_path(@todoset)
-    assert_response :success
-    assert_select "[data-testid=template-anchor]", 1
-    assert_equal Date.current.to_s, css_select("[data-testid=template-anchor-field]").sole["value"]
-    assert_select "[data-testid=template-item-offset]", text: "J-7"
   end
 
   # Le titre qui contient une barre verticale ne doit pas être coupé : on ne

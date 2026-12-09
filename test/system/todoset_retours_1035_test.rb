@@ -293,25 +293,16 @@ class TodosetRetours1035SystemTest < ApplicationSystemTestCase
     end
   end
 
-  test "« Paramètres du hill chart » s'ouvre depuis le menu et pose le suivi" do
+  # Les paramètres du hill chart sont une section de la page React de la colline : le menu de la
+  # page des tâches (v1) y mène. Suivre et ne plus suivre une liste : `Colline.test.tsx`.
+  test "« Paramètres du hill chart » s'ouvre depuis le menu, dans l'app React" do
     sign_in_as @user
     visit todoset_path(@set)
     ouvrir_le_menu_de_page
     find("[data-testid=todoset-menu-hill-settings]").click
 
-    assert_selector "h1", text: I18n.t("ui.hill_settings"), wait: ATTENTE_SERVEUR
-    assert_selector "[data-testid=hill-settings-row]", count: 2
-    first("[data-testid=hill-settings-track]").click
-    assert_selector "[data-testid=hill-settings-untrack]", wait: ATTENTE_SERVEUR
-    assert @liste.recordable.reload.tracked_on_hill?
-
-    # Le nouvel écran tient à 390 px comme les autres.
-    en_mobile do
-      visit hill_chart_settings_path(@set)
-      assert_selector "[data-testid=hill-settings-row]", count: 2, wait: ATTENTE_SERVEUR
-      assert_equal 0, page.evaluate_script(
-        "document.documentElement.scrollWidth - document.documentElement.clientWidth")
-    end
+    assert_current_path "/app/projets/#{@set.bucket_id}/taches/hill-chart", wait: ATTENTE_SERVEUR
+    assert_selector "h1", text: "Hill Chart", wait: ATTENTE_SERVEUR
   end
 
   private

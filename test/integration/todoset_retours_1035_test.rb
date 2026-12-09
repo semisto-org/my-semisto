@@ -110,22 +110,11 @@ class TodosetRetours1035Test < ActionDispatch::IntegrationTest
 
   # ══ ISC-889 — L'ÉCRAN DES PARAMÈTRES DU HILL CHART ══════════════════════════
 
-  test "« Paramètres du hill chart » liste les listes et leur état de suivi" do
-    autre = Recording.compose!(bucket: @project, creator: @user, parent: @set,
-                               recordable: Todolist.new, title: "Mise en œuvre")
-    @liste.recordable.update!(tracked_on_hill: true, hill_position: 40,
-                              hill_color: Todolist::HILL_COLORS.first)
-
-    get hill_chart_settings_path(@set)
-    assert_response :success
-    assert_select "h1", text: I18n.t("ui.hill_settings")
-    assert_select "[data-testid=hill-settings-row]", 2
-    assert_select "[data-testid=hill-settings-untrack]", 1, "la suivie s'y retire"
-    assert_select "[data-testid=hill-settings-track]", 1, "l'autre s'y ajoute"
-    assert_match autre.title, response.body
-  end
-
-  test "l'écran des paramètres pose et retire le suivi, et y revient" do
+  # « Paramètres du hill chart » (quelles listes sont suivies, avec leur état) est une section de
+  # la page React de la colline : la v1 y redirige (`RedirectionReact`). La liste des listes et
+  # leur état de suivi, suivre et ne plus suivre : `api_my_project_hill_chart_test.rb` et
+  # `Colline.test.tsx`.
+  test "le suivi demandé depuis l'écran des paramètres pose et retire le suivi, et y revient" do
     post track_on_hill_todolist_path(@liste), params: { retour: "reglages" }
     assert_redirected_to hill_chart_settings_path(@set)
     assert @liste.recordable.reload.tracked_on_hill?

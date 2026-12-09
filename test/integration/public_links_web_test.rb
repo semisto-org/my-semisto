@@ -205,18 +205,9 @@ class PublicLinksWebTest < ActionDispatch::IntegrationTest
   # ne connaît que Document et Message. Sur un téléversement ou un lien cloud, le
   # bouton créait bien un lien — et l'URL envoyée à quelqu'un d'extérieur
   # répondait 404. La promesse se rompait chez le destinataire, jamais chez
-  # l'auteur : personne ne pouvait le voir depuis l'application.
-  test "un type que le visiteur ne sait pas lire ne propose pas de lien public" do
-    rec = Recording.compose!(bucket: @project, creator: @user, parent: @vault,
-                             recordable: CloudLink.new(url: "https://drive.example/x"),
-                             title: "Le tableur")
-
-    get cloud_link_path(rec)
-    assert_response :success
-    assert_select "[data-testid=public-link-control]", 0,
-      "ne pas proposer un partage dont l'URL répondra 404 à celui qui la reçoit"
-  end
-
+  # l'auteur : personne ne pouvait le voir depuis l'application. Le lien cloud, dont la
+  # page est maintenant celle de l'app React, est gardé par les gestes de l'API
+  # (`api_gestes_de_l_element_test.rb`, « un lien cloud ne propose pas de lien public »).
   test "un document, lui, le propose toujours" do
     rec = create_document
     get document_path(rec)

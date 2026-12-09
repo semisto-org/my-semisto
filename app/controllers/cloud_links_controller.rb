@@ -15,6 +15,10 @@ class CloudLinksController < ApplicationController
   # (RecordingRouting). The file itself lives in the external service.
   def show
     @cloud_link = visible_recording!("CloudLink", params[:id])
+    # La page vit dans l'app React (`RedirectionReact`), sauf pour une session Academy ou un
+    # outil éteint : la page v1 reste alors servie.
+    return if redirige_recording_vers_react(@cloud_link)
+
     @comments = @cloud_link.comments.includes(:recordable, :creator) # ISC-365
   end
 

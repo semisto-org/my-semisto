@@ -81,6 +81,15 @@ class ApiMyProjectCloudLinksTest < ActionDispatch::IntegrationTest
     assert page.dig("edit", "notes_editable")
   end
 
+  test "une adresse javascript: déjà en base ne devient pas une adresse sûre (la page n'en fait pas un lien)" do
+    p = projet("Verger")
+    l = lien(p, "https://drive.google.com/file/d/abc")
+    l.recordable.update_columns(url: "javascript:alert(document.cookie)")
+    page = lire(p, l)
+    assert_equal "javascript:alert(document.cookie)", page.dig("lien", "url")
+    assert_nil page.dig("lien", "url_sure")
+  end
+
   test "ajouter : une adresse manquante, qui n'est pas web, ou un service inconnu est refusé" do
     p = projet("Verger")
     assert_no_difference -> { Recording.where(recordable_type: "CloudLink").count } do

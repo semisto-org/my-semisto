@@ -20,6 +20,17 @@ module RedirigeVersReact
     true
   end
 
+  # Une page v1 d'un RECORDING d'un projet (lien cloud, colonne, rétrospective, transfert,
+  # colline d'un todoset) : son écran React existe quand `LienV2` le dit (l'outil est
+  # allumé et offert par le hub), et jamais pour une session Academy, dont les écrans
+  # React sont clés par la session. Sinon la page v1 reste servie (le lien React
+  # répondrait 404). Le projet est celui du recording, jamais celui de la requête.
+  def redirige_recording_vers_react(recording, **retenus)
+    return false if recording.bucket&.kind == "academy" || LienV2.app_path(recording).nil?
+
+    redirige_vers_react(id: recording.id, projet: recording.bucket_id, **retenus)
+  end
+
   # Par défaut, toute page v1 peut renvoyer vers l'app. Un contrôleur dont l'hôte
   # ne sert pas l'app (le portail sur son adresse dédiée) le redéfinit.
   def redirection_react_possible? = true
