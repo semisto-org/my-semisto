@@ -275,6 +275,36 @@ class ApiMyAdministratifComptoirTest < ActionDispatch::IntegrationTest
     assert_equal 0, @hub.shop_sales.count
   end
 
+  test "la fiche d'une vente : articles, ventilation par taux, recette liée, acheteur (contact avec sa fiche, ou vente comptoir)" do
+    p = produit("Pommier Reinette", "40,00", "6", stock: 10)
+    contact = @hub.contacts.create!(kind: "person", first_name: "Anne", last_name: "Lambert")
+    passant = vente([ p, 2 ])
+    passant.update!(customer_label: "Passant")
+    lie = vente([ p, 1 ])
+    lie.update!(contact: contact)
+
+    get "#{VENTES}/#{passant.id}"
+    fiche = response.parsed_body["vente"]
+    assert_match "Pommier Reinette", fiche["articles"]
+    assert_equal [ "Pommier Reinette" ], fiche["lignes"].map { _1["produit"] }
+    assert_equal [ "6 %" ], fiche["ventilation"].map { _1["taux"] }
+    assert_equal [ passant.revenues.sole.id ], fiche["recettes"].map { _1["id"] }
+    assert_equal({ "contact" => false, "nom" => "Vente comptoir · Passant", "url" => nil }, fiche["acheteur"])
+    assert_equal true, fiche.dig("suppression", "possible")
+    assert_nil fiche["exercice_cloture"]
+
+    get "#{VENTES}/#{lie.id}"
+    acheteur = response.parsed_body.dig("vente", "acheteur")
+    assert_equal true, acheteur["contact"]
+    assert_equal contacto_contact_path(contact), acheteur["url"]
+    assert_match(/lambert/i, acheteur["nom"])
+
+    get VENTES
+    lignes = response.parsed_body.dig("administratif_ventes", "lignes")
+    assert_equal 2, lignes.size
+    assert_equal 1, lignes.count { _1.dig("buyer", "contact") }, "un acheteur contact, une vente comptoir"
+  end
+
   test "la barre mène aux écrans v2 du comptoir" do
     get PRODUITS
     entrees = response.parsed_body["administratif_produits"]["barre"]["groupes"].flat_map { _1["entrees"] }

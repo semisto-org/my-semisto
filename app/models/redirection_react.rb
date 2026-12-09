@@ -22,6 +22,11 @@
 # leur « nouveau » et leur « modifier » ne le sont pas (Rapprochement, TVA et la Caisse y
 # mènent avec `from_transaction`, que le tiroir React n'a pas). La fiche en panneau (Turbo
 # Frame) reste servie.
+# Restent aussi servis en partie 2 : la Caisse (page de mesure des sondes de lentilles), le
+# Rapprochement (ses raccourcis clavier J, K, E et N n'existent pas en React), l'Échéancier (React ne
+# rend pas les obligations écartées « pour toujours »), la TVA (dépôt, Intervat et listing), les
+# Fournisseurs (la page d'un fournisseur), et, faute d'une parité vérifiée, les Exercices, Mouvements,
+# Factures de vente, Membres, Subsides et Frais km.
 # `test/integration/redirections_react_test.rb` parcourt cette table.
 module RedirectionReact
   ACADEMY = "/app/academy".freeze
@@ -89,6 +94,16 @@ module RedirectionReact
     "administratio/volunteers#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/volontaires", p, "structure_id", "exercice", "personne" => "piece") },
     "administratio/structures#index" => ->(_p, _id) { "#{ADMINISTRATIF}/structures" },
     "administratio/finance_categories#index" => ->(_p, _id) { "#{ADMINISTRATIF}/categories" },
+    # Administratio, partie 2. Un id (`piece`, ou `pole`) n'est emporté que s'il est celui
+    # d'un élément que la garde a retrouvé dans le hub.
+    "administratio/membership_fee_rates#index" => ->(_p, _id) { "#{ADMINISTRATIF}/membres/bareme" },
+    "administratio/general_assemblies#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/assemblees", p, "structure_id", "exercice") },
+    "administratio/invoice_email_templates#index" => ->(_p, _id) { "#{ADMINISTRATIF}/modeles-factures" },
+    "administratio/invoice_email_templates#edit" => ->(p, _id) { avec("#{ADMINISTRATIF}/modeles-factures", p, "structure" => "structure_id", "pole" => "pole_id") },
+    "administratio/peppol_invoices#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/peppol", p, "vue", "facture") },
+    "administratio/products#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/produits", p, "piece") },
+    "administratio/sales#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/ventes", p, "exercice", "piece") },
+    "administratio/sales#show" => ->(_p, id) { "#{ADMINISTRATIF}/ventes?#{{ piece: id }.to_query}" },
 
     # --- Compte ----------------------------------------------------------------
     "account#show" => ->(_p, _id) { COMPTE },

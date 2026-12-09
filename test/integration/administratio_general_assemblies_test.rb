@@ -11,25 +11,6 @@ class AdministratioGeneralAssembliesTest < ActionDispatch::IntegrationTest
     InterfaceGrant.create!(user: @user, interface: "administratio", hub: @hub)
   end
 
-  test "la liste met la prochaine AG en avant et l'exclut de l'historique" do
-    passee = @hub.general_assemblies.create!(held_on: Date.current - 1.year, title: "AG 2025")
-    prochaine = @hub.general_assemblies.create!(held_on: Date.current + 1.month, title: "AG de rentrée")
-
-    get administratio_general_assemblies_path
-    assert_response :success
-    assert_select "h1", text: I18n.t("administratio.general_assemblies.title")
-    assert_select "[data-testid=next-assembly]", text: /AG de rentrée/
-    assert_select "[data-testid=assembly-row]", count: 1
-    assert_match passee.title, response.body
-    assert_select "[data-testid=administratio-tab-general_assemblies][aria-current=page]"
-  end
-
-  test "l'état vide offre l'action de planifier la première AG" do
-    get administratio_general_assemblies_path
-    assert_response :success
-    assert_select "[data-testid=empty-action]", text: I18n.t("administratio.general_assemblies.empty_cta")
-  end
-
   test "créer une AG avec documents" do
     file = fixture_file_upload_from_string("Convocation AG", "convocation.txt")
     assert_difference -> { @hub.general_assemblies.count }, 1 do

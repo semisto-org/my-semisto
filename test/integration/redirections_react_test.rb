@@ -35,6 +35,11 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
                                      payment_type: "bank_transfer", invoice_date: Date.current)
     @recette = @hub.revenues.create!(name: "Formation", amount_excl_vat_euros: "10", vat_rate: "0", status: "confirmed",
                                      payment_method: "bank_transfer", date: Date.current)
+    @pole = @hub.poles.create!(label: "Design Lab", enabled: true)
+    @facture_peppol = @hub.billit_invoices.create!(billit_order_id: "771", direction: "cost", counterparty: "UNDO SRL BV", total_incl_vat_cents: 1399)
+    @produit = @hub.shop_products.create!(name: "Pommier", price_euros: "40", vat_rate: "6", stock_quantity: 10)
+    @vente = @hub.shop_sales.create!(sold_at: Date.current, payment_method: "bank_card",
+                                     items_attributes: [ { shop_product_id: @produit.id, quantity: 1 } ])
   end
 
   # [clé de la table, route v1, chemin React attendu]
@@ -86,6 +91,18 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       [ "administratio/revenues#index", administratio_revenues_path(status: "received", q: "formation", filtres: "aucun"),
         "/app/administratif/recettes?filtres=aucun&q=formation&status=received" ],
       [ "administratio/revenues#show", administratio_revenue_path(@recette), "/app/administratif/recettes?piece=#{@recette.id}" ],
+      [ "administratio/membership_fee_rates#index", administratio_membership_fee_rates_path, "/app/administratif/membres/bareme" ],
+      [ "administratio/general_assemblies#index", administratio_general_assemblies_path(structure_id: @structure.id, exercice: 2025),
+        "/app/administratif/assemblees?exercice=2025&structure_id=#{@structure.id}" ],
+      [ "administratio/invoice_email_templates#index", administratio_invoice_emails_path, "/app/administratif/modeles-factures" ],
+      [ "administratio/invoice_email_templates#edit", administratio_edit_invoice_email_path(@structure, @pole),
+        "/app/administratif/modeles-factures?pole=#{@pole.id}&structure=#{@structure.id}" ],
+      [ "administratio/peppol_invoices#index", administratio_peppol_invoices_path(facture: @facture_peppol.id),
+        "/app/administratif/peppol?facture=#{@facture_peppol.id}" ],
+      [ "administratio/products#index", administratio_products_path(piece: @produit.id), "/app/administratif/produits?piece=#{@produit.id}" ],
+      [ "administratio/sales#index", administratio_sales_path(exercice: "tous", piece: @vente.id),
+        "/app/administratif/ventes?exercice=tous&piece=#{@vente.id}" ],
+      [ "administratio/sales#show", administratio_sale_path(@vente), "/app/administratif/ventes?piece=#{@vente.id}" ],
       [ "account#show", account_path, "/app/account" ],
       [ "account#password", password_account_path, "/app/account/password" ],
       [ "account#language", language_account_path, "/app/account/language" ],
@@ -232,6 +249,53 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       get chemin
       assert_response :not_found, chemin
     end
+  end
+
+  test "Administratio, partie 2 : un id, une structure ou un pôle d'un autre hub ne s'emporte pas, une vente d'ailleurs est un 404" do
+    ailleurs = @other_hub.structures.create!(name: "Ailleurs ASBL")
+    produit_ailleurs = @other_hub.shop_products.create!(name: "Autre", price_euros: "1", vat_rate: "6")
+    vente_ailleurs = @other_hub.shop_sales.create!(sold_at: Date.current, payment_method: "bank_card",
+                                                   items_attributes: [ { shop_product_id: produit_ailleurs.id, quantity: 1 } ])
+    facture_ailleurs = @other_hub.billit_invoices.create!(billit_order_id: "999", direction: "cost", total_incl_vat_cents: 100)
+    pole_ailleurs = @other_hub.poles.create!(label: "Ailleurs", enabled: true)
+
+    get administratio_general_assemblies_path(structure_id: ailleurs.id)
+    assert_redirected_to "/app/administratif/assemblees"
+    get administratio_peppol_invoices_path(facture: facture_ailleurs.id)
+    assert_redirected_to "/app/administratif/peppol"
+    get administratio_products_path(piece: produit_ailleurs.id)
+    assert_redirected_to "/app/administratif/produits"
+    get administratio_sales_path(piece: vente_ailleurs.id)
+    assert_redirected_to "/app/administratif/ventes"
+    [ administratio_sale_path(vente_ailleurs), administratio_edit_invoice_email_path(ailleurs, @pole),
+      administratio_edit_invoice_email_path(@structure, pole_ailleurs) ].each do |chemin|
+      get chemin
+      assert_response :not_found, chemin
+    end
+  end
+
+  test "Administratio, partie 2 : la vue « traitées » de Peppol et la facture déjà traitée" do
+    get administratio_peppol_invoices_path(vue: "traitees")
+    assert_redirected_to "/app/administratif/peppol?vue=traitees"
+    get administratio_peppol_invoices_path(vue: "autre")
+    assert_redirected_to "/app/administratif/peppol"
+  end
+
+  test "Administratio, partie 2 : ce que l'écran React n'offre pas encore reste servi (pas de boucle)" do
+    # Caisse : page de mesure des sondes de lentilles ; Rapprochement : raccourcis clavier ; Échéancier :
+    # obligations écartées « pour toujours » ; Exercices, Mouvements, Factures de vente, Membres, Subsides,
+    # Frais km, Fournisseurs : parité non prouvée, ou page de fournisseur qu'« Ouvrir en page » atteint.
+    [ administratio_caisse_path, administratio_reconciliation_path, administratio_deadlines_path,
+      administratio_fiscal_years_path, administratio_transactions_path, administratio_sales_invoices_path,
+      administratio_members_path, administratio_subsidies_path, administratio_mileage_claims_path,
+      administratio_fournisseurs_path, new_administratio_sale_path, edit_administratio_sale_path(@vente),
+      new_administratio_general_assembly_path, edit_administratio_product_path(@produit) ].each do |chemin|
+      get chemin
+      assert_response :success, chemin
+    end
+    # La fiche d'une vente dans le panneau (Turbo Frame) reste servie.
+    get administratio_sale_path(@vente), headers: { "Turbo-Frame" => "document_modal" }
+    assert_response :success
   end
 
   test "ce que l'écran React renvoie lui-même vers la v1 reste servi (pas de boucle)" do

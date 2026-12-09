@@ -17,13 +17,6 @@ class AdministratioSalesTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path
   end
 
-  test "la liste des ventes rend l'en-tête et les totaux" do
-    get administratio_sales_path
-    assert_response :success
-    assert_select "h1", text: I18n.t("administratio.sales.title")
-    assert_select "[data-testid=sales-totals]"
-  end
-
   test "valider une vente cash crée la vente, sa recette et crédite la caisse une fois" do
     caisse = CashAccount.caisse_for(@hub)
     assert_difference -> { @hub.shop_sales.count }, 1 do
@@ -68,23 +61,6 @@ class AdministratioSalesTest < ActionDispatch::IntegrationTest
   def sale!(**attrs)
     @hub.shop_sales.create!({ sold_at: Date.current, payment_method: "cash",
       items_attributes: [ { shop_product_id: @product.id, quantity: "2" } ] }.merge(attrs))
-  end
-
-  test "la fiche montre les articles, la ventilation TVA, l'acheteur et la recette" do
-    sale = sale!(customer_label: "Passant")
-    get administratio_sale_path(sale)
-    assert_response :success
-    assert_select "[data-testid=sale-items]", text: /Pommier/
-    assert_select "[data-testid=sale-breakdown]", text: /6 %/
-    assert_select "[data-testid=sale-buyer-value] [data-testid=sale-buyer-comptoir-badge]", text: /Vente comptoir · Passant/
-    assert_select "[data-testid=sale-revenues] a[href=?]", administratio_revenue_path(sale.revenues.sole)
-    assert_select "[data-testid=sale-edit]"
-  end
-
-  test "la liste mène à la fiche de chaque vente" do
-    sale = sale!
-    get administratio_sales_path
-    assert_select "[data-testid=sale-link][href=?]", administratio_sale_path(sale)
   end
 
   test "corriger une vente depuis l'écran : articles, TVA, contact" do
@@ -135,15 +111,12 @@ class AdministratioSalesTest < ActionDispatch::IntegrationTest
     assert_equal 2, sale.items.first.reload.quantity
   end
 
-  test "une vente d'un exercice clôturé : fiche sans « Modifier », correction renvoyée à la fiche" do
+  test "une vente d'un exercice clôturé : la correction en page est renvoyée à la fiche" do
     sale = sale!
     sale.update_columns(sold_at: Date.new(2025, 6, 1))
     sale.revenues.update_all(date: Date.new(2025, 6, 1), received_at: Date.new(2025, 6, 1))
     @hub.fiscal_years.create!(structure: Structure.default_for(@hub), starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31))
       .update_columns(status: "closed")
-    get administratio_sale_path(sale)
-    assert_select "[data-testid=sale-locked]"
-    assert_select "[data-testid=sale-edit]", count: 0
     get edit_administratio_sale_path(sale)
     assert_redirected_to administratio_sale_path(sale)
   end
@@ -154,19 +127,5 @@ class AdministratioSalesTest < ActionDispatch::IntegrationTest
     contact = @hub.contacts.order(:id).last
     assert contact.person?
     assert_equal [ "Anne", "Lambert" ], [ contact.first_name, contact.last_name ]
-  end
-
-  test "un acheteur lié se voit comme contact, avec son lien, sur la fiche et dans la liste" do
-    contact = @hub.contacts.create!(kind: "person", first_name: "Anne", last_name: "Lambert")
-    lie = sale!(contact: contact)
-    sale!(customer_label: "Passant")
-
-    get administratio_sale_path(lie)
-    assert_select "[data-testid=sale-buyer-contact-badge][href=?]", contacto_contact_path(contact), text: /Anne LAMBERT/
-    assert_select "[data-testid=sale-buyer-comptoir-badge]", count: 0
-
-    get administratio_sales_path
-    assert_select "[data-testid=sale-row] [data-testid=sale-buyer-contact-badge][href=?]", contacto_contact_path(contact), count: 1
-    assert_select "[data-testid=sale-row] [data-testid=sale-buyer-comptoir-badge]", text: /Vente comptoir · Passant/, count: 1
   end
 end
