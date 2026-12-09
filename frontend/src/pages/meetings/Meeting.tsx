@@ -26,9 +26,10 @@ import { MeetingTranscript } from "./MeetingTranscript";
 // agenda here; whoever writes in the project keeps their notes and triages the
 // tasks, and, once it has ended, writes the minutes or asks Nova for them. The
 // clock of the running meeting and of its current point, the group's hours,
-// leaving the meeting mode and deleting are here too. The remaining gestures
-// (moving, copying or archiving the meeting, the voices of the transcript, the
-// projection wall) still live on the v1 screen, which the page links to.
+// leaving the meeting mode and deleting are here too, and so are moving the
+// event to another project, archiving it, spotlighting it and closing its
+// comments. The only gestures left on the v1 screen, which a meeting links to,
+// are the voices of the transcript and the projection wall.
 
 const STATUS: Record<string, { label: string; className: string }> = {
   upcoming: { label: "À venir", className: "bg-loam-100 text-loam-700" },
@@ -68,6 +69,11 @@ function Page({ m }: { m: MeetingPage }) {
   return (
     <>
       {regions}
+      {m.event.archived && (
+        <p className="m-0 rounded-xl bg-loam-100 px-4 py-3 font-bold text-loam-800" data-testid="meeting-archived">
+          {m.meeting_mode ? "Cette réunion est archivée." : "Cet événement est archivé."}
+        </p>
+      )}
       {m.cancelled && (
         <div className="rounded-2xl border border-danger-100 bg-danger-50 px-5 py-4 text-danger-700" data-testid="meeting-cancelled">
           <p className="m-0 font-bold">{m.meeting_mode ? "Cette réunion est annulée." : "Cet événement est annulé."}</p>
@@ -132,14 +138,14 @@ function Page({ m }: { m: MeetingPage }) {
         {m.can_organize && m.meeting_mode && !m.cancelled && <MeetingState m={m} feedback={feedback} />}
       </header>
 
-      <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-loam-50 px-4 py-3 text-loam-700" data-testid="meeting-v1">
-        {m.meeting_mode
-          ? "Pour déplacer, copier ou archiver la réunion, attribuer les voix du transcript ou la projeter :"
-          : "Pour déplacer, copier ou archiver l'événement :"}
-        <a href={m.url_v1} className={`inline-flex min-h-11 items-center font-bold text-brand-700 ${lien}`}>
-          Ouvrir l'écran complet
-        </a>
-      </p>
+      {m.meeting_mode && (
+        <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-loam-50 px-4 py-3 text-loam-700" data-testid="meeting-v1">
+          Pour attribuer les voix du transcript ou projeter la réunion :
+          <a href={m.url_v1} className={`inline-flex min-h-11 items-center font-bold text-brand-700 ${lien}`}>
+            Ouvrir l'écran complet
+          </a>
+        </p>
+      )}
 
       <dl className={`${carte} m-0 grid gap-x-6 gap-y-3 p-5 sm:grid-cols-[max-content_1fr]`} data-testid="meeting-facts">
         {m.when_label && <Fact label="Quand">{m.when_label}</Fact>}

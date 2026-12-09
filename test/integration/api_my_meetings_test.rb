@@ -4,6 +4,8 @@ require "test_helper"
 # de l'écran v1 `schedule_entries#show`. Garde : l'événement ouvrable, outil
 # éteint = 404 ; aucun effet de bord.
 class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
+  ORIGIN = { "Origin" => "http://www.example.com" }.freeze
+
   setup do
     @orga = users(:one)
     @membre = users(:two)
@@ -747,6 +749,128 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     @entry.update_columns(starts_at: 3.days.from_now, ends_at: 3.days.from_now + 1.hour, meeting_mode: false)
     assert_nil lire["group_timesheet"]
+  end
+
+  # ── Le menu de la fiche (v1 `shared/_recording_management`) ────────────────
+
+  def projet_avec_calendrier(nom, hub: @hub, **attrs)
+    projet = Project.create!(hub: hub, name: nom, kind: "circle", creator: @orga, access: "all_access", **attrs)
+    projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @orga)
+    projet
+  end
+
+  test "menu: the page says which gestures are offered, and who was notified" do
+    projet_avec_calendrier("Verger commun")
+    e = lire["event"]
+    assert_equal true, e["can_move"]
+    assert_equal false, e["archived"]
+    assert_equal true, e["can_archive"]
+    assert_equal true, e["can_close_comments"]
+    assert_equal [ false, false ], [ e["spotlighted"], e["can_unspotlight"] ]
+    assert_kind_of Array, e["notified"]
+  end
+
+  test "move_targets lists the projects where the reader writes, with a calendar, in the hub, never the current one" do
+    verger = projet_avec_calendrier("Verger commun")
+    sans_calendrier = Project.create!(hub: @hub, name: "Sans agenda", kind: "circle", creator: @orga, access: "all_access")
+    gabarit = projet_avec_calendrier("Gabarit", is_template: true)
+    ailleurs = projet_avec_calendrier("Ailleurs", hub: hubs(:catalunya))
+
+    get "/api/v1/my/meetings/#{@rec.id}/move_targets"
+    assert_response :success
+    ids = JSON.parse(response.body)["projects"].map { |p| p["id"] }
+    assert_includes ids, verger.id
+    [ @project, sans_calendrier, gabarit, ailleurs ].each { |p| assert_not_includes ids, p.id }
+  end
+
+  test "move_targets puts the hub calendar (HQ) first, even without a Calendar tool, and move accepts it" do
+    verger = projet_avec_calendrier("Verger commun")
+    qg = @hub.hq_project || @hub.ensure_hq!(@orga)
+    qg.tools.where(kind: "schedule").destroy_all
+    assert_not_equal qg.id, @rec.bucket_id
+
+    get "/api/v1/my/meetings/#{@rec.id}/move_targets"
+    assert_response :success
+    projets = JSON.parse(response.body)["projects"]
+    assert_equal [ qg.id, verger.id ], projets.map { |p| p["id"] }.first(2)
+    assert_equal I18n.t("ui.cal_hub_calendar"), projets.first["name"]
+    assert_equal true, lire["event"]["can_move"]
+
+    patch "/api/v1/my/meetings/#{@rec.id}/move", params: { target_project_id: qg.id }, as: :json, headers: ORIGIN
+    assert_response :success
+    assert_equal qg.id, @rec.reload.bucket_id
+    assert qg.tools.exists?(kind: "schedule"), "le Calendrier est installé à l'atterrissage"
+  end
+
+  test "move: the event lands in the calendar of the target project" do
+    verger = projet_avec_calendrier("Verger commun")
+    patch "/api/v1/my/meetings/#{@rec.id}/move", params: { target_project_id: verger.id }, as: :json, headers: ORIGIN
+    assert_response :success
+    assert_equal verger.id, @rec.reload.bucket_id
+    assert_equal verger.id, JSON.parse(response.body).dig("meeting", "project", "id")
+  end
+
+  test "move: a project outside move_targets is refused (another hub, no calendar, the project itself)" do
+    ailleurs = projet_avec_calendrier("Ailleurs", hub: hubs(:catalunya))
+    sans_calendrier = Project.create!(hub: @hub, name: "Sans agenda", kind: "circle", creator: @orga, access: "all_access")
+    [ ailleurs.id, sans_calendrier.id, @project.id ].each do |cible|
+      patch "/api/v1/my/meetings/#{@rec.id}/move", params: { target_project_id: cible }, as: :json, headers: ORIGIN
+      assert_response :unprocessable_content
+      assert_equal "target_project_not_found", JSON.parse(response.body).dig("error", "code")
+    end
+    assert_equal @project.id, @rec.reload.bucket_id
+  end
+
+  test "move: a project the reader cannot write is not offered" do
+    ferme = Project.create!(hub: @hub, name: "Fermé", kind: "circle", creator: @orga, access: "invite_only")
+    ferme.project_memberships.create!(user: @orga)
+    Current.set(user: @orga) { ferme.install_tool!(kind: "schedule", name: "Calendrier", creator: @orga) }
+    get "/api/v1/my/meetings/#{@rec.id}/move_targets"
+    assert_not_includes JSON.parse(response.body)["projects"].map { |p| p["id"] }, ferme.id
+    patch "/api/v1/my/meetings/#{@rec.id}/move", params: { target_project_id: ferme.id }, as: :json, headers: ORIGIN
+    assert_response :unprocessable_content
+    assert_equal @project.id, @rec.reload.bucket_id
+  end
+
+  test "move: an event of another hub or outside the reader's reach is a 404" do
+    autre = hubs(:catalunya)
+    projet = Project.create!(hub: autre, name: "Autre hub", kind: "circle", creator: @orga, access: "all_access")
+    schedule = projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @orga).root_recording
+    rec = Recording.compose!(bucket: projet, creator: @orga, parent: schedule, title: "Ailleurs",
+                             recordable: ScheduleEntry.new(starts_at: 1.day.from_now, ends_at: 1.day.from_now + 1.hour))
+    get "/api/v1/my/meetings/#{rec.id}/move_targets"
+    assert_response :not_found
+    patch "/api/v1/my/meetings/#{rec.id}/move", params: { target_project_id: @project.id }, as: :json, headers: ORIGIN
+    assert_response :not_found
+    assert_equal projet.id, rec.reload.bucket_id
+  end
+
+  test "close_comments and reopen_comments are idempotent and the page reads them" do
+    post "/api/v1/my/meetings/#{@rec.id}/close_comments", headers: ORIGIN
+    assert_response :success
+    assert_equal true, JSON.parse(response.body).dig("meeting", "comments_closed")
+    post "/api/v1/my/meetings/#{@rec.id}/close_comments", headers: ORIGIN
+    assert_response :success
+    assert @rec.reload.comments_closed?
+    post "/api/v1/my/meetings/#{@rec.id}/reopen_comments", headers: ORIGIN
+    assert_response :success
+    assert_equal false, JSON.parse(response.body).dig("meeting", "comments_closed")
+    assert_not @rec.reload.comments_closed?
+  end
+
+  test "archive and restore through the spine are read back by the page, and the spotlight toggles" do
+    post "/api/v1/recordings/#{@rec.id}/archive", headers: ORIGIN
+    assert_response :success
+    assert_equal true, lire["event"]["archived"]
+    post "/api/v1/recordings/#{@rec.id}/restore", headers: ORIGIN
+    assert_response :success
+    assert_equal false, lire["event"]["archived"]
+
+    assert_equal true, lire["event"]["can_spotlight"]
+    post "/api/v1/recordings/#{@rec.id}/spotlight", headers: ORIGIN
+    assert_response :created
+    e = lire["event"]
+    assert_equal [ true, false, true ], [ e["spotlighted"], e["can_spotlight"], e["can_unspotlight"] ]
   end
 
   # ISC-1457→1459 : « Heures pointées », en lecture, pour tout lecteur de la fiche.

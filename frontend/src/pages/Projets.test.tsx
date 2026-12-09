@@ -91,6 +91,7 @@ describe("Projets", () => {
     expect(within(autres).queryByText("Verger des Sources")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Mes projets" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText("Projets archivés").closest("details")).not.toHaveAttribute("open");
+    expect(screen.getByRole("link", { name: /Gérer les projets archivés/ }).getAttribute("href")).toBe("/projets/archives?hub=1");
     expect(screen.getByRole("link", { name: "Nouveau projet" })).toHaveAttribute("href", "/projets/nouveau");
   });
 
