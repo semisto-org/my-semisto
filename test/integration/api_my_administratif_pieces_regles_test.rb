@@ -18,7 +18,7 @@ class ApiMyAdministratifPiecesReglesTest < ActionDispatch::IntegrationTest
     @compte = CashAccount.create!(hub: @hub, name: "Compte courant", kind: "bank")
     @expense = @hub.expenses.create!(name: "Terreau bio 40L", supplier: "Delbard", amount_excl_vat_euros: "100", vat_rate: "21",
                                      category: "Matériel", status: "processing", payment_type: "bank_transfer",
-                                     invoice_date: Date.current - 3, expense_type: "merchandise")
+                                     invoice_date: [Date.current - 3, Date.current.beginning_of_year].max, expense_type: "merchandise")
   end
 
   def depenses(params = {}) = lire(DEPENSES, "administratif_depenses", params)
