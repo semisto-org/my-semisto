@@ -33,12 +33,12 @@ class Administratio::RecetteFiche
       contribution_cents: r.contribution_cents.to_i.positive? ? r.contribution_cents.to_i : nil,
       facture: facture && {
         libelle: facture.label,
-        url: CHEMINS.administratio_sales_invoice_path(facture),
+        url: "/app/administratif/factures?piece=#{facture.id}",
         avoir: facture.credit_note?,
         envoi: envoi(facture)
       },
       # Une recette sans facture l'émet depuis ses montants (v1 « Émettre une facture »).
-      emettre_facture: facture ? nil : CHEMINS.new_administratio_sales_invoice_path(revenue_id: r.id),
+      emettre_facture: facture ? nil : "/app/administratif/factures?piece=nouvelle&recette=#{r.id}",
       # Une facture de vente reprise de Peppol (Billit) : ses montants font foi.
       peppol: r.billit_order_id.present?,
       lignes: r.multi_rate? ? r.lines.map { |l| { libelle: l.label.presence, taux: H.vat_rate_label(l.vat_rate), ht_cents: l.amount_excl_vat_cents.to_i } } : [],
@@ -75,7 +75,7 @@ class Administratio::RecetteFiche
       liens: {
         page: CHEMINS.administratio_revenue_path(r),
         # v1 : une recette facturée se duplique par sa facture (brouillon neuf).
-        dupliquer_facture: facture && !facture.credit_note? ? CHEMINS.new_administratio_sales_invoice_path(duplicate: facture.id) : nil
+        dupliquer_facture: facture && !facture.credit_note? ? "/app/administratif/factures?piece=nouvelle&dupliquer=#{facture.id}" : nil
       }
     }
   end

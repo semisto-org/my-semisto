@@ -2,6 +2,8 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useGesteMission, useMissionMembre, type Mission, type Personne } from "../../api/memberMissions";
+import { useDecisionIdee } from "../../api/missionCoordination";
+import { refusCarnet } from "../../api/notebooks";
 import { RichText } from "../../components/RichText";
 import { useAnnouncer } from "../../lib/announce";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
@@ -15,8 +17,9 @@ import "../../styles/espace-membre.css";
 // mission (l'engagement à accepter, puis le kit), les photos, la description,
 // les résultats et indicateurs, les nouvelles, « En bref » et le référent,
 // l'idée et ses « +1 », l'écusson, l'équipe, « Qui a semé », et « Ça
-// m'intéresse » avec son mot. Écrire une nouvelle, remercier, accepter son
-// engagement, la vie d'une mission et les gestes d'admin s'ouvrent en v1.
+// m'intéresse » avec son mot. Accepter son engagement, corriger la mission, la
+// gérer (équipe, projet, heures) et trancher une idée se font ici ; écrire une
+// nouvelle, remercier et la vie d'une mission (pause, relais) s'ouvrent en v1.
 
 export function MissionMembre() {
   const { id = "" } = useParams();
@@ -38,9 +41,17 @@ export function MissionMembre() {
           ← Toutes les missions
         </Link>
         {m?.admin && (
-          <a href={m.v1_href} className={`${piluleClaire} ml-auto`} data-testid="mission-gerer">
-            Modifier et gérer dans le portail
-          </a>
+          <span className="ml-auto flex flex-wrap items-center gap-2">
+            <Link to={`/member/missions/${m.id}/edit`} className={piluleClaire} data-testid="mission-modifier">
+              Modifier la mission
+            </Link>
+            <Link to={`/member/missions/${m.id}/manage`} className={piluleClaire} data-testid="mission-gerer">
+              Gérer l'équipe et les heures
+            </Link>
+            <a href={m.v1_href} className={piluleClaire} data-testid="mission-portail">
+              Autres gestes dans le portail
+            </a>
+          </span>
         )}
       </nav>
 
@@ -63,8 +74,13 @@ export function MissionMembre() {
 }
 
 function Contenu({ m, h1 }: { m: Mission; h1: React.RefObject<HTMLHeadingElement | null> }) {
+  // Une décision rendue fait disparaître son formulaire : l'annonce vit ici.
+  const [annonceDecision, annoncerDecision] = useAnnouncer();
   return (
     <>
+      <span role="status" className="sr-only">
+        {annonceDecision}
+      </span>
       {!m.member_visible && (
         <p className="m-0 rounded-xl bg-loam-100 px-4 py-3 text-sm text-loam-700" data-testid="mission-not-public">
           Cette mission n'est visible que par les admins du hub.
@@ -78,7 +94,7 @@ function Contenu({ m, h1 }: { m: Mission; h1: React.RefObject<HTMLHeadingElement
           </div>
         </div>
       )}
-      {m.assignment && <MaMission a={m.assignment} />}
+      {m.assignment && <MaMission id={m.id} a={m.assignment} />}
 
       <article className="flex min-w-0 flex-col gap-6" aria-labelledby="mission-titre" data-testid="mission">
         <header className="flex min-w-0 flex-col gap-2">
@@ -148,7 +164,7 @@ function Contenu({ m, h1 }: { m: Mission; h1: React.RefObject<HTMLHeadingElement
 
           <aside className="flex min-w-0 flex-col gap-5 md:col-span-2" aria-label="La mission en bref">
             <EnBref m={m} />
-            {m.proposal && <CarteIdee m={m} />}
+            {m.proposal && <CarteIdee m={m} annoncer={annoncerDecision} />}
             {m.crest_url && (
               <div className={`${carte} p-5`} data-testid="mission-crest">
                 <p className="m-0 text-xs font-bold uppercase tracking-wide text-loam-600">L'écusson</p>
@@ -156,8 +172,8 @@ function Contenu({ m, h1 }: { m: Mission; h1: React.RefObject<HTMLHeadingElement
                 <p className="m-0 mt-2 text-center text-xs text-loam-600">Les Heroes de la mission le collectionnent, et le reçoivent en vrai au Welcome Day.</p>
               </div>
             )}
-            {m.team && <Equipe t={m.team} />}
-            {m.sown && <QuiASeme s={m.sown} />}
+            {m.team && <Equipe id={m.id} t={m.team} />}
+            {m.sown && <QuiASeme id={m.id} s={m.sown} />}
             {m.interest && <Interet m={m} i={m.interest} />}
           </aside>
         </div>
@@ -188,16 +204,16 @@ function Visage({ p, size = 36 }: { p: Pick<Personne, "name" | "initials" | "ava
 
 // `missions/_hero_banner` : accepter son engagement, puis le kit. Les gestes
 // de la vie d'une mission (continuer, souffler, passer le relais) sont en v1.
-function MaMission({ a }: { a: NonNullable<Mission["assignment"]> }) {
+function MaMission({ id, a }: { id: number; a: NonNullable<Mission["assignment"]> }) {
   if (a.state === "pending") {
     return (
       <div className="flex flex-wrap items-center gap-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900" data-testid="mission-engagement-callout">
         <p className="m-0 min-w-48 flex-1">
           <strong>Cette mission t'est confiée.</strong> Lis la note d'organisation et accepte ton engagement pour devenir Hero.
         </p>
-        <a href={a.engagement_href} className={piluleFoncee} data-testid="mission-engagement-link">
+        <Link to={`/member/missions/${id}/engagement`} className={piluleFoncee} data-testid="mission-engagement-link">
           Voir mon engagement
-        </a>
+        </Link>
       </div>
     );
   }
@@ -227,9 +243,9 @@ function MaMission({ a }: { a: NonNullable<Mission["assignment"]> }) {
           {a.mentor}
         </li>
         <li>
-          <a href={a.engagement_href} className="text-brand-700 underline">
+          <Link to={`/member/missions/${id}/engagement`} className="inline-flex min-h-11 items-center text-brand-700 underline">
             Relire la note d'organisation
-          </a>
+          </Link>
         </li>
       </ol>
       {a.renewal_due && (
@@ -308,8 +324,8 @@ function EnBref({ m }: { m: Mission }) {
   );
 }
 
-// `missions/_proposal_card` : valider ou classer l'idée se fait en v1.
-function CarteIdee({ m }: { m: Mission }) {
+// `missions/_proposal_card` : valider ou classer l'idée (v1 MissionProposalsController#accept et #decline).
+function CarteIdee({ m, annoncer }: { m: Mission; annoncer: (message: string) => void }) {
   const p = m.proposal!;
   return (
     <div className={`${carte} p-5`} data-testid="mission-proposal-card">
@@ -324,17 +340,13 @@ function CarteIdee({ m }: { m: Mission }) {
           {p.decision_note}
         </p>
       )}
-      {p.can_decide && (
-        <a href={m.v1_href} className={`${piluleFoncee} mt-4`} data-testid="mission-proposal-decide">
-          Valider ou classer l'idée
-        </a>
-      )}
+      {p.can_decide && <DecisionIdee missionId={m.id} annoncer={annoncer} />}
     </div>
   );
 }
 
 // `missions/_team` : remercier un Hero et tout geste d'admin se font en v1.
-function Equipe({ t }: { t: NonNullable<Mission["team"]> }) {
+function Equipe({ id, t }: { id: number; t: NonNullable<Mission["team"]> }) {
   return (
     <section className={`${carte} p-5`} aria-labelledby="equipe-titre" data-testid="mission-team">
       <h2 id="equipe-titre" className={`m-0 text-xl ${serif}`}>
@@ -392,17 +404,17 @@ function Equipe({ t }: { t: NonNullable<Mission["team"]> }) {
         </div>
       )}
       {t.manage_href && (
-        <a href={t.manage_href} className={`${piluleClaire} mt-4`} data-testid="mission-team-manage">
-          Gérer l'équipe dans le portail
-        </a>
+        <Link to={`/member/missions/${id}/manage`} className={`${piluleClaire} mt-4`} data-testid="mission-team-manage">
+          Gérer l'équipe
+        </Link>
       )}
     </section>
   );
 }
 
 // `missions/_sown` : le total et les prénoms pour tous, le détail pour soi
-// (ou l'admin) ; revoir les heures et régler l'enveloppe se font en v1.
-function QuiASeme({ s }: { s: NonNullable<Mission["sown"]> }) {
+// (ou l'admin) ; revoir les heures et régler l'enveloppe se font dans « Gérer ».
+function QuiASeme({ id, s }: { id: number; s: NonNullable<Mission["sown"]> }) {
   return (
     <section className={`${carte} min-w-0 p-5`} aria-labelledby="seme-titre" data-testid="mission-sown">
       <h2 id="seme-titre" className={`m-0 text-xl ${serif}`}>
@@ -465,9 +477,9 @@ function QuiASeme({ s }: { s: NonNullable<Mission["sown"]> }) {
         </div>
       )}
       {s.review_href && (
-        <a href={s.review_href} className={`${piluleClaire} mt-4`} data-testid="mission-hours-review">
-          Revoir les heures dans le portail
-        </a>
+        <Link to={`/member/missions/${id}/manage#heures`} className={`${piluleClaire} mt-4`} data-testid="mission-hours-review">
+          Revoir les heures
+        </Link>
       )}
     </section>
   );
@@ -623,5 +635,65 @@ function Interet({ m, i }: { m: Mission; i: NonNullable<Mission["interest"]> }) 
         )}
       </div>
     </section>
+  );
+}
+
+// Valider l'idée (elle devient une mission à pourvoir, la personne est prévenue)
+// ou la classer avec un mot pour elle : le mot est facultatif, comme en v1.
+function DecisionIdee({ missionId, annoncer }: { missionId: number; annoncer: (message: string) => void }) {
+  const decider = useDecisionIdee(missionId);
+  const [note, setNote] = useState("");
+  const [refus, setRefus] = useState<string | null>(null);
+  const champ = useId();
+  const premier = useRef<HTMLButtonElement>(null);
+
+  const envoyer = async (decision: "accept" | "decline") => {
+    if (decider.isPending) return;
+    setRefus(null);
+    try {
+      const r = await decider.mutateAsync({ decision, note });
+      annoncer(r.notice);
+      // Le formulaire s'en va avec la décision : le focus rejoint le titre.
+      window.setTimeout(() => document.getElementById("mission-titre")?.focus(), 0);
+    } catch (e) {
+      setRefus(refusCarnet(e, "La décision n'a pas pu être enregistrée. Réessaie.").message);
+      premier.current?.focus();
+    }
+  };
+
+  return (
+    <div className="mt-4 flex flex-col gap-3" data-testid="mission-proposal-decide">
+      <div>
+        <label htmlFor={champ} className="mb-1 block text-sm font-semibold text-loam-800">
+          Un mot pour la personne (facultatif)
+        </label>
+        <textarea
+          id={champ}
+          rows={2}
+          maxLength={2000}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          aria-describedby={`${champ}-aide`}
+          className="block min-h-11 w-full rounded-xl border border-loam-200 bg-white px-3 py-2 text-loam-900 focus-visible:outline-2 focus-visible:outline-brand-600"
+          data-testid="mission-decision-note-input"
+        />
+        <p id={`${champ}-aide`} className="m-0 mt-1 text-xs text-loam-600">
+          Elle reçoit un e-mail avec ta décision et ce mot.
+        </p>
+      </div>
+      {refus && (
+        <p role="alert" className="m-0 text-sm font-semibold text-danger-700">
+          {refus}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <button ref={premier} type="button" className={piluleFoncee} aria-disabled={decider.isPending || undefined} onClick={() => void envoyer("accept")} data-testid="mission-proposal-accept">
+          Valider : elle devient à pourvoir
+        </button>
+        <button type="button" className={piluleClaire} aria-disabled={decider.isPending || undefined} onClick={() => void envoyer("decline")} data-testid="mission-proposal-decline">
+          Classer l'idée
+        </button>
+      </div>
+    </div>
   );
 }

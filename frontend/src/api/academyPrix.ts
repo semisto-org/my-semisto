@@ -42,7 +42,8 @@ export type Estimation = {
 };
 export type Calcul = {
   estimation: Estimation;
-  source: string;
+  // Nul sur l'écran du type (la v1 n'y met pas de bandeau) ; la phrase de la session ailleurs.
+  source: string | null;
   repartir: boolean;
   taux_pot_commun: number | null;
   genres: Record<string, { libelle: string; unite: string }>;

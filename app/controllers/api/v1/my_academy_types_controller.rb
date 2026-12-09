@@ -43,6 +43,13 @@ module Api
         render json: AcademyTypeSessionsResource.new(PageSessions.new(type, accueil, type.workflow_steps.count)).serialize
       end
 
+      # Le modèle de coûts du type (v1 `Academio::TypeCostModelsController`, le
+      # calculateur de `types/:id/edit`) : les entrées et les résultats du
+      # calcul. L'écriture passe par `PATCH /academio/types/:type_id/cost_model`.
+      def couts
+        render json: AcademyTypeCoutsResource.new(find_type).serialize
+      end
+
       private
 
       def find_type = Current.hub.training_types.find(params[:id])

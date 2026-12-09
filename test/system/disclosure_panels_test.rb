@@ -48,8 +48,6 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
     app/views/schedule_entries/timesheets/_section.html.erb
     app/views/schedule_entries/transcripts/_section.html.erb
     app/views/todosets/_new_list_form.html.erb
-    app/views/training_documents/_document.html.erb
-    app/views/training_documents/index.html.erb
   ].freeze
 
   # `participant_lists/show` en porte trois à lui seul, `minutes/_section` deux
@@ -83,7 +81,9 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
   # (`overviews/show` + un par champ) et ses tâches : 31.
   # Décembre 2026 : l'Aperçu, les tâches, les Réglages et leurs packs sont passés
   # dans l'app React (leurs vues v1 sont retirées) : six panneaux de moins, 25.
-  NOMBRE_DE_PANNEAUX = 25
+  # Puis la sous-page « Documents » d'une session passe en React aussi (son
+  # dépôt et son renommage replié partent avec `training_documents/`) : 23.
+  NOMBRE_DE_PANNEAUX = 23
 
   # Le déclencheur de chaque panneau — c'est par lui qu'on le nomme au DOM, et la
   # liste dit ce que le balayage doit avoir rencontré.
@@ -92,7 +92,6 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
     agenda-add-toggle
     agenda-description-toggle
     collect-toggle
-    document-rename
     enroll-toggle
     event-timesheets-toggle
     last-time-toggle
@@ -103,7 +102,6 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
     meeting-notes-section-toggle
     meeting-notes-toggle
     meeting-transcript-toggle
-    new-document
     new-experience-slot
     new-experience-trainer
     new-idea
@@ -182,11 +180,6 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
     @hub.training_types.create!(name: "Semisto Experience", experience: true)
     # Les tâches de la session : leur outil installé, l'écran offre l'ajout.
     Academio::SessionTasks.todoset!(@activity, creator: @user)
-
-    # ── Un document de formation : la sous-page en porte un + un par ligne.
-    doc = TrainingDocument.new(name: "Plan d'accès", uploaded_by: "team", uploaded_at: Time.current)
-    doc.file.attach(io: File.open(file_fixture("sample.txt")), filename: "sample.txt", content_type: "text/plain")
-    Recording.compose!(bucket: @activity, creator: @user, recordable: doc, title: doc.name)
 
     # ── Un projet ordinaire : les to-dos et l'événement (ODJ, notes, actions).
     @projet = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @user)
@@ -272,7 +265,6 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
       # outil Participants posé sur un projet ordinaire.)
       [ "participant_lists#show — inscription + 1 ligne + son échéancier",
         participant_list_path(@liste_cercle), 3 ],
-      [ "training_documents#index — dépôt + 1 ligne", participant_list_documents_path(@list), 2 ],
       [ "todosets#show — nouvelle liste", todoset_path(@todoset), 1 ],
       [ "academio/experience_slots — nouveau créneau", academio_experience_slots_path, 1 ],
       [ "academio/experience_trainers — nouvel animateur", academio_experience_trainers_path, 1 ],

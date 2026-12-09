@@ -124,14 +124,14 @@ describe("Une mission de l'Espace Membre", () => {
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Cette mission n'est plus à pourvoir."));
   });
 
-  it("ma mission à accepter mène à mon engagement en v1 ; pas de « Ça m'intéresse »", async () => {
+  it("ma mission à accepter mène à mon engagement ; pas de « Ça m'intéresse »", async () => {
     stub({
       ...BASE,
       interest: null,
       assignment: { state: "pending", engagement_href: "/my/missions/7/engagement", manage_href: "/my/missions/7#kit", welcome: "", project: null, referent: "", mentor: null, renewal_due: false, paused_until: null },
     });
     renderPage("/member/missions/7");
-    expect(await screen.findByRole("link", { name: "Voir mon engagement" })).toHaveAttribute("href", "/my/missions/7/engagement");
+    expect(await screen.findByRole("link", { name: "Voir mon engagement" })).toHaveAttribute("href", "/member/missions/7/engagement");
     expect(screen.queryByTestId("mission-interest")).toBeNull();
   });
 
@@ -143,10 +143,12 @@ describe("Une mission de l'Espace Membre", () => {
     expect(screen.getByTestId("mission-interest-item")).toBeInTheDocument();
   });
 
-  it("l'admin a son lien vers le portail ; une mission introuvable l'est", async () => {
+  it("l'admin modifie et gère la mission ici, le reste va au portail ; une mission introuvable l'est", async () => {
     stub({ ...BASE, admin: true });
     renderPage("/member/missions/7");
-    expect(await screen.findByRole("link", { name: "Modifier et gérer dans le portail" })).toHaveAttribute("href", "/my/missions/7");
+    expect(await screen.findByRole("link", { name: "Modifier la mission" })).toHaveAttribute("href", "/member/missions/7/edit");
+    expect(screen.getByRole("link", { name: "Gérer l'équipe et les heures" })).toHaveAttribute("href", "/member/missions/7/manage");
+    expect(screen.getByRole("link", { name: "Autres gestes dans le portail" })).toHaveAttribute("href", "/my/missions/7");
     cleanup();
     stub(BASE, { statut: 404 });
     renderPage("/member/missions/7");

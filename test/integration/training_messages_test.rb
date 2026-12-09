@@ -72,6 +72,22 @@ class TrainingMessagesTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/academy/sessions/#{@list.id}/messages/new?from=42"
   end
 
+  test "un message envoyé se lit dans l'écran React, et celui d'une autre session est introuvable" do
+    msg = Academio::TrainingMessages.compose!(project: @activity, author: @user,
+      attributes: { subject: "Infos pratiques", body: "<p>Bonjour</p>" },
+      participant_ids: [ @ada.recordable_id ], cc_facilitators: false)
+    get participant_list_message_path(@list, msg)
+    assert_redirected_to "/app/academy/sessions/#{@list.id}/messages/#{msg.id}"
+
+    autre = session!("Taille d'hiver")
+    inscrite = inscrire!(autre, liste!(autre), "Zoé", "zoe@example.com")
+    etranger = Academio::TrainingMessages.compose!(project: autre, author: @user,
+      attributes: { subject: "Ailleurs", body: "<p>x</p>" },
+      participant_ids: [ inscrite.recordable_id ], cc_facilitators: false)
+    get participant_list_message_path(@list, etranger)
+    assert_response :not_found
+  end
+
   test "en Cci, UN email part à formations@ avec tout le monde en copie cachée, sans gabarit" do
     perform_enqueued_jobs do
       envoyer!(subject: "Infos pratiques", body: "<p>Rendez-vous à 9 h à la ferme.</p>")
