@@ -17,6 +17,11 @@ module Contacto
     PAR_PAGE = 60
 
     def new
+      # La fusion est en React (`/app/contacts/fusion`). Le contact choisi se retrouve
+      # d'abord dans le hub courant : celui d'un autre hub reste un 404.
+      current_hub.contacts.find(params[:contact_id]) if params[:contact_id].present?
+      return redirige_vers_react
+
       if params[:contact_id].blank?
         scope = current_hub.contacts.hors_demo
         scope = scope.recherche_complete(params[:q]) if params[:q].present?

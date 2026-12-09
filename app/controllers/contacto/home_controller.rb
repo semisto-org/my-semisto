@@ -6,6 +6,6 @@ class Contacto::HomeController < InterfaceController
   self.interface_key = "contacto"
 
   def index
-    redirect_to "/app/contacts"
+    redirige_vers_react
   end
 end

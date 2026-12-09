@@ -21,6 +21,8 @@ module Academio
     # à venir puis passées (repliées). Le catalogue des types a son onglet
     # secondaire (`academio/types`), le Carnet son onglet « Idées ».
     def index
+      return redirige_vers_react # l'accueil d'Academy est en React (`/app/academy`)
+
       sessions = load_sessions(hub_academy_projects)
       @zone_upcoming, @zone_past = zones(sessions)
       @inscrits_par_session = inscrits_par_session(sessions.map(&:id))
@@ -34,6 +36,8 @@ module Academio
     # (repliées), ses prochaines séances, et le geste « Organiser une session ».
     def show
       @type = current_hub.training_types.find(params[:id])
+      return redirige_vers_react(id: @type.id) # sa page est en React (`/app/academy/types/:id/sessions`)
+
       sessions = load_sessions(hub_academy_projects.where(training_type_id: @type.id))
       @zone_upcoming, @zone_past = zones(sessions)
       @inscrits_par_session = inscrits_par_session(sessions.map(&:id))
@@ -47,6 +51,8 @@ module Academio
     # du gabarit de ce type. Le type voyage dans l'URL : changer de type, c'est
     # revenir aux cartes.
     def new
+      return redirige_vers_react # « Ajouter une activité » est en React (`/app/academy/nouvelle`)
+
       @types = current_hub.training_types.order(:name).to_a
       type = current_hub.training_types.find_by(id: params[:training_type_id])
       return unless type

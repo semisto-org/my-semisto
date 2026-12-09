@@ -1,0 +1,88 @@
+# Les pages v1 (Hotwire) dont l'écran React existe déjà redirigent vers lui. Cette
+# table est LA liste : chaque entrée dit, pour une action v1 qui rend une PAGE
+# (GET), le chemin React équivalent et les paramètres qu'on emporte (id, filtres,
+# onglet). Les contrôleurs v1 appellent `redirige_vers_react` APRÈS leur garde
+# (grant de la lentille, recherche de l'élément dans le hub courant) : un refus
+# reste un refus, et un id inconnu ou d'un autre hub reste un 404, jamais une
+# redirection qui révélerait qu'il existe.
+#
+# Ne figurent PAS ici, et restent servies par la v1 : les écritures (POST, PATCH,
+# DELETE), les exports et fichiers, les fragments Turbo, les pages ouvertes depuis
+# un e-mail sans connexion, et les pages dont l'écran React renvoie lui-même vers
+# la v1 (texte riche avec pièces jointes, formulaires « nouveau » du carnet).
+# `test/integration/redirections_react_test.rb` parcourt cette table.
+module RedirectionReact
+  ACADEMY = "/app/academy".freeze
+  CONTACTS = "/app/contacts".freeze
+  COMPTE = "/app/account".freeze
+
+  # « controller#action » => ->(params, id) { chemin React }
+  ENTREES = {
+    # --- Academio (lentille Academy) -------------------------------------------
+    "academio/home#index" => ->(_p, _id) { ACADEMY },
+    "academio/activities#index" => ->(p, _id) { avec(ACADEMY, p, "debut") },
+    "academio/activities#show" => ->(_p, id) { "#{ACADEMY}/types/#{id}/sessions" },
+    "academio/activities#new" => ->(p, _id) { avec("#{ACADEMY}/nouvelle", p, "type" => "training_type_id") },
+    "academio/tasks#index" => ->(p, _id) { avec("#{ACADEMY}/taches", p, "session_id", "filtre") },
+    "academio/reporting#show" => ->(_p, _id) { "#{ACADEMY}/reporting/remplissage" },
+    "academio/finances#show" => ->(_p, _id) { "#{ACADEMY}/reporting/finances" },
+    "academio/locations#index" => ->(p, _id) { avec("#{ACADEMY}/reglages/lieux", p, "new") },
+    "academio/locations#edit" => ->(_p, id) { "#{ACADEMY}/reglages/lieux/#{id}" },
+    "academio/types#index" => ->(_p, _id) { "#{ACADEMY}/types" },
+    "academio/types#new" => ->(_p, _id) { "#{ACADEMY}/types/new" },
+    "academio/promo_codes#index" => ->(_p, _id) { "#{ACADEMY}/reglages/codes-promo" },
+    "academio/ideas#index" => ->(p, _id) { avec("#{ACADEMY}/idees", p, "q", "category", "tag") },
+    "academio/experience_slots#index" => ->(p, _id) { avec("#{ACADEMY}/experience", p, "year") },
+    "academio/experience_slots#edit" => ->(_p, id) { "#{ACADEMY}/experience/#{id}" },
+    "academio/experience_trainers#index" => ->(_p, _id) { "#{ACADEMY}/experience/formateurs" },
+    "academio/experience_agreements#show" => ->(_p, _id) { "#{ACADEMY}/experience/convention" },
+    "academio/experience_share_rules#index" => ->(_p, _id) { "#{ACADEMY}/experience/repartition" },
+    "academio/experience_conversations#index" => ->(_p, _id) { "#{ACADEMY}/experience/messages" },
+    "academio/experience_conversations#show" => ->(_p, id) { "#{ACADEMY}/experience/messages/#{id}" },
+    "academio/contacts#index" => ->(p, _id) { avec("#{ACADEMY}/annuaire/reseau", p, "q", "tag_id", "page") },
+    "academio/contacts#show" => ->(_p, id) { "#{ACADEMY}/contacts/#{id}" },
+    "academio/contacts#new" => ->(p, _id) { avec("#{ACADEMY}/contacts/new", p, "role") },
+    "academio/participants#index" => ->(p, _id) { avec("#{ACADEMY}/annuaire", p, "type_id", "session_id", "q", "page") },
+    "academio/facilitators#index" => ->(p, _id) { avec("#{ACADEMY}/annuaire/formateurs", p, "q", "page") },
+    "academio/venues#index" => ->(p, _id) { avec("#{ACADEMY}/annuaire/lieux", p, "q", "page") },
+
+    # --- Contacto (lentille Contacts) ------------------------------------------
+    "contacto/home#index" => ->(_p, _id) { CONTACTS },
+    # La v1 dit `portal`, `sort` et `dir` ; l'écran React `acces`, `tri` et `sens`.
+    "contacto/contacts#index" => ->(p, _id) { avec(CONTACTS, p, "q", "type", "tag_id", "page", "acces" => "portal", "tri" => "sort", "sens" => "dir") },
+    "contacto/contacts#show" => ->(_p, id) { "#{CONTACTS}/#{id}" },
+    "contacto/contacts#new" => ->(p, _id) { avec("#{CONTACTS}/nouveau", p, "kind") },
+    "contacto/merges#new" => ->(p, _id) { avec("#{CONTACTS}/fusion", p, "contact_id", "q") },
+    "contacto/doublons#index" => ->(_p, _id) { "#{CONTACTS}/doublons" },
+
+    # --- Compte ----------------------------------------------------------------
+    "account#show" => ->(_p, _id) { COMPTE },
+    "account#password" => ->(_p, _id) { "#{COMPTE}/password" },
+    "account#language" => ->(_p, _id) { "#{COMPTE}/language" },
+    "account#preferences" => ->(_p, _id) { "#{COMPTE}/preferences" },
+    "account#notifications" => ->(_p, _id) { "#{COMPTE}/notifications" },
+    "account#api_tokens" => ->(_p, _id) { "#{COMPTE}/api_tokens" }
+  }.freeze
+
+  class << self
+    # Le chemin React de « controller#action », avec les paramètres utiles de la
+    # requête v1. `id` est celui d'un élément DÉJÀ retrouvé par la garde du contrôleur.
+    def chemin(cle, params = {}, id: nil)
+      ENTREES.fetch(cle).call(params, id&.to_i)
+    end
+
+    private
+
+    # Ajoute au chemin les paramètres demandés quand la requête les porte : un nom
+    # (même nom des deux côtés) ou « nom React » => « nom v1 ». Seules les valeurs
+    # simples passent (jamais un tableau ni un hash forgé), jamais une valeur vide.
+    def avec(base, params, *memes, **renommes)
+      cles = memes.to_h { |k| [ k, k ] }.merge(renommes.transform_keys(&:to_s))
+      requete = cles.filter_map do |react, v1|
+        valeur = params[v1]
+        [ react, valeur.to_s ] if valeur.is_a?(String) && valeur.present?
+      end
+      requete.empty? ? base : "#{base}?#{requete.to_h.to_query}"
+    end
+  end
+end

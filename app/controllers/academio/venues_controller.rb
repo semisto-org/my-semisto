@@ -8,6 +8,8 @@ module Academio
     include Academio::ContactsDirectory
 
     def index
+      return redirige_vers_react # les lieux de l'annuaire sont en React (`/app/academy/annuaire/lieux`)
+
       @venues = current_hub.training_locations.order(:name).to_a
       @sessions_by_venue = accessible_projects.where(kind: "academy", is_template: false, status: %w[active archived])
                                               .where(training_location_id: @venues.map(&:id))

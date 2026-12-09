@@ -7,6 +7,8 @@ module Academio
     self.interface_key = "academio"
 
     def index
+      return redirige_vers_react # les formateurs invités sont en React (`/app/academy/experience/formateurs`)
+
       @trainers = current_hub.experience_trainers.includes(:contact, :experience_proposals)
                              .sort_by { |t| t.name.to_s.downcase }
       invited = @trainers.map(&:contact_id)

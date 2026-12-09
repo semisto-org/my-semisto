@@ -10,6 +10,8 @@ module Academio
     include Academio::ContactsDirectory
 
     def index
+      return redirige_vers_react # les participant·es sont en React (`/app/academy/annuaire`)
+
       @types = current_hub.training_types.order(:name)
       @type = @types.find_by(id: params[:type_id]) if params[:type_id].present?
       # 2026-10-28 (Michael) — filtrer aussi par SESSION : la plus récente en tête.

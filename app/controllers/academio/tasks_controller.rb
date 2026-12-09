@@ -18,6 +18,8 @@ module Academio
     self.interface_key = "academio"
 
     def index
+      return redirige_vers_react # les tâches d'Academy sont en React (`/app/academy/taches`)
+
       @taches_lentille = true
       @projects = projects
       @project = @projects.find { |p| p.id == params[:session_id].to_i } if params[:session_id].present?

@@ -1,0 +1,155 @@
+require "test_helper"
+
+# Les pages v1 d'Academio, de Contacto et du Compte dont l'écran React existe
+# redirigent vers lui (`RedirectionReact`). Ce test parcourt la liste :
+#
+#   · chaque ligne : la route v1, le chemin React attendu, paramètres emportés ;
+#   · la table et ce test ne se perdent pas de vue (une entrée de la table sans
+#     ligne ici échoue) ;
+#   · les droits tiennent : sans grant, le refus de la lentille et jamais une
+#     redirection ; un id inconnu ou d'un autre hub reste un 404, jamais une
+#     redirection qui dirait qu'il existe ;
+#   · ce qui doit rester en v1 y reste (écritures, pages que l'écran React renvoie
+#     lui-même vers la v1, « nouveau » du carnet).
+class RedirectionsReactTest < ActionDispatch::IntegrationTest
+  setup do
+    @user = users(:one) # admin de Wallonie
+    @hub = hubs(:wallonie)
+    @other_hub = hubs(:catalunya)
+    sign_in_as @user
+    post switch_hub_path(@hub)
+    %w[academio contacto].each { |i| InterfaceGrant.create!(user: @user, interface: i, hub: @hub) }
+
+    @type = @hub.training_types.create!(name: "Stage d'initiation")
+    @lieu = @hub.training_locations.create!(name: "Naninne")
+    @slot = @hub.experience_slots.create!(training_type: @hub.training_types.create!(name: "Experience", experience: true),
+                                          date: Date.new(2027, 2, 13), start_time: "09:30", end_time: "15:30")
+    @contact = @hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Exemple", email: "lea@exemple.org")
+  end
+
+  # [clé de la table, route v1, chemin React attendu]
+  def lignes
+    [
+      [ "academio/home#index", academio_root_path, "/app/academy" ],
+      [ "academio/activities#index", academio_activities_path(debut: "2027-03"), "/app/academy?debut=2027-03" ],
+      [ "academio/activities#show", academio_activity_path(@type), "/app/academy/types/#{@type.id}/sessions" ],
+      [ "academio/activities#new", new_academio_activity_path(training_type_id: @type.id), "/app/academy/nouvelle?type=#{@type.id}" ],
+      [ "academio/tasks#index", academio_tasks_path(session_id: 12, filtre: "miennes"), "/app/academy/taches?filtre=miennes&session_id=12" ],
+      [ "academio/reporting#show", academio_reporting_path, "/app/academy/reporting/remplissage" ],
+      [ "academio/finances#show", academio_finances_path, "/app/academy/reporting/finances" ],
+      [ "academio/locations#index", academio_locations_path, "/app/academy/reglages/lieux" ],
+      [ "academio/locations#edit", edit_academio_location_path(@lieu), "/app/academy/reglages/lieux/#{@lieu.id}" ],
+      [ "academio/types#index", academio_types_path, "/app/academy/types" ],
+      [ "academio/types#new", new_academio_type_path, "/app/academy/types/new" ],
+      [ "academio/promo_codes#index", academio_promo_codes_path, "/app/academy/reglages/codes-promo" ],
+      [ "academio/ideas#index", academio_ideas_path(q: "serre", category: "Eau", tag: "mare"), "/app/academy/idees?category=Eau&q=serre&tag=mare" ],
+      [ "academio/experience_slots#index", academio_experience_slots_path(year: 2027), "/app/academy/experience?year=2027" ],
+      [ "academio/experience_slots#edit", edit_academio_experience_slot_path(@slot), "/app/academy/experience/#{@slot.id}" ],
+      [ "academio/experience_trainers#index", academio_experience_trainers_path, "/app/academy/experience/formateurs" ],
+      [ "academio/experience_agreements#show", academio_experience_agreement_path, "/app/academy/experience/convention" ],
+      [ "academio/experience_share_rules#index", academio_experience_share_rules_path, "/app/academy/experience/repartition" ],
+      [ "academio/experience_conversations#index", academio_experience_conversations_path, "/app/academy/experience/messages" ],
+      [ "academio/contacts#index", academio_contacts_path(q: "lea", tag_id: 3, page: 2), "/app/academy/annuaire/reseau?page=2&q=lea&tag_id=3" ],
+      [ "academio/contacts#show", academio_contact_path(@contact), "/app/academy/contacts/#{@contact.id}" ],
+      [ "academio/contacts#new", new_academio_contact_path(role: "facilitator"), "/app/academy/contacts/new?role=facilitator" ],
+      [ "academio/participants#index", academio_participants_path(type_id: @type.id, session_id: 5, q: "lou"),
+        "/app/academy/annuaire?q=lou&session_id=5&type_id=#{@type.id}" ],
+      [ "academio/facilitators#index", academio_facilitators_path(q: "lou"), "/app/academy/annuaire/formateurs?q=lou" ],
+      [ "academio/venues#index", academio_venues_path, "/app/academy/annuaire/lieux" ],
+      [ "contacto/home#index", contacto_root_path, "/app/contacts" ],
+      [ "contacto/contacts#index", contacto_contacts_path(q: "lea", type: "organisation", tag_id: 4, portal: "on", sort: "nom", dir: "desc", page: 2),
+        "/app/contacts?acces=on&page=2&q=lea&sens=desc&tag_id=4&tri=nom&type=organisation" ],
+      [ "contacto/contacts#show", contacto_contact_path(@contact), "/app/contacts/#{@contact.id}" ],
+      [ "contacto/contacts#new", new_contacto_contact_path(kind: "organisation"), "/app/contacts/nouveau?kind=organisation" ],
+      [ "contacto/merges#new", new_contacto_merge_path(contact_id: @contact.id, q: "lea"), "/app/contacts/fusion?contact_id=#{@contact.id}&q=lea" ],
+      [ "contacto/doublons#index", contacto_doublons_path, "/app/contacts/doublons" ],
+      [ "account#show", account_path, "/app/account" ],
+      [ "account#password", password_account_path, "/app/account/password" ],
+      [ "account#language", language_account_path, "/app/account/language" ],
+      [ "account#preferences", preferences_account_path, "/app/account/preferences" ],
+      [ "account#notifications", notifications_account_path, "/app/account/notifications" ],
+      [ "account#api_tokens", api_tokens_account_path, "/app/account/api_tokens" ]
+    ]
+  end
+
+  test "chaque page v1 de la liste redirige vers son écran React, en gardant ses paramètres" do
+    lignes.each do |cle, v1, react|
+      get v1
+      assert_redirected_to react, "#{cle} (#{v1})"
+    end
+  end
+
+  test "la table RedirectionReact n'a pas d'entrée sans ligne ici, ni l'inverse (sauf les fils, testés à part)" do
+    assert_equal (RedirectionReact::ENTREES.keys - [ "academio/experience_conversations#show" ]).sort, lignes.map(&:first).sort
+  end
+
+  test "le fil d'une conversation Experience : id du hub redirigé, inconnu ou d'un autre hub en 404" do
+    get academio_experience_conversation_path(0)
+    assert_response :not_found
+    assert_equal "/app/academy/experience/messages/42", RedirectionReact.chemin("academio/experience_conversations#show", {}, id: 42)
+  end
+
+  test "sans grant, la lentille refuse : jamais une redirection vers l'écran React" do
+    sign_out
+    sign_in_as users(:two) # membre du hub, sans aucun grant de lentille
+    post switch_hub_path(@hub)
+    lignes.reject { |cle, _, _| cle.start_with?("account#") }.each do |cle, v1, _|
+      get v1
+      assert_redirected_to root_path, "#{cle} sans grant doit renvoyer à la racine (refus), pas à l'écran React"
+    end
+  end
+
+  test "sans connexion, la porte d'entrée, jamais l'écran React" do
+    sign_out
+    lignes.each do |cle, v1, _|
+      get v1
+      assert_redirected_to new_session_path, cle
+    end
+  end
+
+  test "un id d'un autre hub reste un 404 et ne révèle rien" do
+    type = @other_hub.training_types.create!(name: "Ailleurs")
+    lieu = @other_hub.training_locations.create!(name: "Là-bas")
+    autre = @other_hub.contacts.create!(kind: "person", first_name: "Zoé", email: "zoe@exemple.org")
+    [ academio_activity_path(type), edit_academio_location_path(lieu), academio_contact_path(autre),
+      contacto_contact_path(autre), edit_academio_experience_slot_path(0) ].each do |chemin|
+      get chemin
+      assert_response :not_found, chemin
+    end
+  end
+
+  test "ce que l'écran React renvoie lui-même vers la v1 reste servi (pas de boucle)" do
+    get academio_promo_codes_path(nouveau: 1)
+    assert_response :success
+    get academio_ideas_path(nouveau: 1)
+    assert_response :success
+    get edit_academio_type_path(@type)
+    assert_response :success
+    get edit_contacto_contact_path(@contact)
+    assert_response :success
+    get edit_academio_contact_path(@contact)
+    assert_response :success
+    get academio_type_workflow_path(@type)
+    assert_response :success
+    get academio_documents_path
+    assert_response :success
+  end
+
+  test "une écriture v1 continue de répondre comme avant (pas de redirection vers React)" do
+    assert_difference -> { @hub.training_locations.count }, 1 do
+      post academio_locations_path, params: { training_location: { name: "Nouveau lieu" } }
+    end
+    assert_redirected_to academio_locations_path # la v1 rebondit ensuite vers React
+    patch language_account_path, params: { user: { locale: "xx" } }
+    assert_response :unprocessable_entity # l'échec rend toujours le formulaire v1
+  end
+
+  test "un jeton API créé par un envoi v1 ne se perd pas dans la redirection" do
+    post api_tokens_account_path, params: { api_token: { name: "Mon script", scopes: %w[projecto] } }
+    assert_redirected_to api_tokens_account_path
+    follow_redirect!
+    assert_response :success # le secret du flash s'y lit une fois
+    get api_tokens_account_path
+    assert_redirected_to "/app/account/api_tokens"
+  end
+end

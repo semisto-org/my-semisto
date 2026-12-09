@@ -10,6 +10,8 @@ module Academio
     include Academio::ContactsDirectory
 
     def index
+      return redirige_vers_react # les formateur·rices sont en React (`/app/academy/annuaire/formateurs`)
+
       @sessions_by_contact = people_history.facilitations
       @types_by_contact = current_hub.training_types.order(:name).each_with_object(Hash.new { |h, k| h[k] = [] }) do |type, acc|
         type.trainer_ids.each { |id| acc[id] << type }
