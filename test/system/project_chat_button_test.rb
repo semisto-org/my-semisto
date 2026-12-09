@@ -26,7 +26,7 @@ class ProjectChatButtonSystemTest < ApplicationSystemTestCase
 
     salon = @projet.salons.first
     find("[data-testid='project-chat-salon-#{salon.id}']").click
-    assert_current_path messagerie_salon_path(salon.root_recording)
+    assert_current_path Messagerie::Liens.salon(salon.root_recording)
   end
 
   test "à 390 px, le bouton et son menu restent dans l'écran" do

@@ -107,19 +107,9 @@ module ActivityHelper
     cible.bucket ? project_path(cible.bucket) : nil
   end
 
-  # L'ANCRE, et pas seulement l'écran. Un salon rend ses cent dernières lignes,
-  # une conversation de ping son fil entier : atterrir en haut de la page laisse
-  # chercher à la main le message qu'on venait justement voir. L'identifiant est
-  # celui que les partials de ligne posent DÉJÀ sur leur nœud
-  # (`campfire_lines/_line`, `ping_messages/_message`) — pas un second
-  # vocabulaire d'ancres, qui se périmerait tout seul.
-  #
-  # `nil` quand le salon a disparu : la vue ne lie pas, plutôt que de lier à vide.
-  #
-  # L'ancre passe par le `dom_id` d'ActionView et non par le prédicat du modèle :
-  # `CampfireLine#dom_id` est privé (il ne sert qu'à ses propres diffusions
-  # Turbo), et les deux partials de ligne posent leur identifiant avec ce même
-  # helper. Un seul vocabulaire d'ancres, celui qui est déjà dans le HTML.
+  # Le lien mène AU MESSAGE, pas seulement à la conversation : la Messagerie
+  # React lit `?message=` et se place dessus. `nil` quand le salon a disparu : la
+  # vue ne lie pas, plutôt que de lier à vide.
   def campfire_line_path_for(ligne)
     salon = ligne.campfire&.recording
     salon ? Messagerie::Liens.salon(salon, message: ligne.id) : nil

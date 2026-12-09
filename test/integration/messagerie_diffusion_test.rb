@@ -1,7 +1,6 @@
 require "test_helper"
 
-# v2 : chaque geste qui diffuse déjà du HTML Turbo pour la v1 diffuse aussi un
-# signal JSON (`Messagerie::Diffusion`) : nouveaux messages, modifications,
+# v2 : chaque geste du chat diffuse un signal JSON (`Messagerie::Diffusion`) : nouveaux messages, modifications,
 # suppressions, réactions, réponses de fil, compteurs de la colonne, et
 # « … écrit ». Le signal ne porte aucun contenu : le client relit avec ses droits.
 class MessagerieDiffusionTest < ActionDispatch::IntegrationTest
@@ -72,27 +71,6 @@ class MessagerieDiffusionTest < ActionDispatch::IntegrationTest
     assert_empty signaux(Messagerie::Diffusion.personnel(@autre, @hub))
   end
 
-  # La cadence (une fois par trois secondes) tient au cache, nul en test : elle
-  # est vérifiée à part, sur un cache mémoire.
-  test "« … écrit » : v1 et v2 diffusent aux autres lecteurs" do
-    conv = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
-    flux_autre = Messagerie::Diffusion.personnel(@autre, @hub)
-    sign_in_as @moi
-    post switch_hub_path(@hub)
-    Rails.cache.clear
-
-    post "/api/v1/my/messaging/pings/#{conv.id}/typing", headers: ORIGINE, as: :json
-    assert_response :no_content
-    assert_equal [ { "type" => "ecrit", "lieu" => "direct", "id" => conv.id, "qui" => { "id" => @moi.id, "name" => @moi.display_name } } ], signaux(flux_autre)
-    assert_empty signaux(Messagerie::Diffusion.personnel(@moi, @hub)), "jamais à l'auteur"
-
-    # La v1 annonce aussi dans la v2.
-    Rails.cache.clear
-    clear_messages(flux_autre)
-    post messagerie_ping_ecrit_path(conv)
-    assert_equal [ "ecrit" ], signaux(flux_autre).map { _1["type"] }
-  end
-
   test "« … écrit » dans un canal ; refusé pour une conversation d'autrui" do
     sign_in_as @moi
     post switch_hub_path(@hub)
@@ -142,7 +120,7 @@ class MessagerieDiffusionTest < ActionDispatch::IntegrationTest
     Messagerie::Ecrit::Cadence.backend = nil
   end
 
-  test "une panne du cable ne casse ni l'écriture ni la v1 : elle est journalisée" do
+  test "une panne du cable ne casse pas l'écriture : elle est journalisée" do
     rapports = []
     abonne = Object.new
     abonne.define_singleton_method(:report) { |erreur, **| rapports << erreur }
@@ -151,7 +129,7 @@ class MessagerieDiffusionTest < ActionDispatch::IntegrationTest
     d.alias_method :signaler_message_ok, :signaler_message
     d.define_method(:signaler_message) { |*| raise "cable injoignable" }
     ligne = nil
-    assert_turbo_stream_broadcasts(@salon.recordable) { ligne = dire("Malgré la panne") }
+    ligne = dire("Malgré la panne")
     assert ligne.persisted?
     assert rapports.any? { _1.message == "cable injoignable" }
   ensure

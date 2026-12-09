@@ -127,21 +127,6 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
     assert_equal 0, compteur(@autre).pings, "l'auteur n'a rien à lire de lui-même"
   end
 
-  # La garantie qui fait tenir l'ensemble : la boule et les jetons sortent de la
-  # même mesure, donc ils ne peuvent pas se contredire.
-  test "la boule dit exactement la somme des comptes de la Messagerie" do
-    ping!
-    autre_conv = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
-    autre_conv.update!(name: "Coordination verger")
-    2.times { |i| autre_conv.ping_messages.create!(creator: @autre, body: "m#{i}") }
-
-    get messagerie_path
-    jetons = css_select("[data-testid=messagerie-non-lus]").map { |n| n.text.to_i }.sum
-    boule = css_select("[data-testid=my-bar-pings-badge]").first.text.to_i
-    assert_equal jetons, boule
-    assert_equal 3, boule
-  end
-
   # LE PLAFOND DE LA BARRE N'EST PAS CELUI DE LA BOULE. `sidebar_pings` s'arrête
   # aux vingt conversations les plus récentes — c'est la rangée qu'on borne, pas
   # la mesure. La première écriture de cette issue réemployait cet agrégat

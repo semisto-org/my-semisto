@@ -594,6 +594,7 @@ fr:
       complete: "Mission accomplie"
       complete_confirm: "Déclarer la mission accomplie ? Chaque Hero reçoit un merci."
       completed: "Mission accomplie ! Merci à toute l'équipe."
+      closed: "Cette mission est terminée ou classée : ce geste n'y a plus lieu."
       accomplished_title: "Mission accomplie"
       accomplished_thanks: "Merci à %{names}."
     quest:

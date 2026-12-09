@@ -7,7 +7,6 @@ export const ouvrirMention = (id: number) => `/ouvrir/notification/${id}`;
 export const ouvrirProjet = (id: number) => `/ouvrir/projet/${id}`;
 
 export const V1 = {
-  messagerie: "/messaging",
   mesTaches: "/my/tasks",
   agenda: "/calendar",
   projets: "/projects",

@@ -52,8 +52,8 @@ describe("Rapports du hub", () => {
     expect(within(lignes[0]!).getByRole("link", { name: "Jardin des Tilleuls" })).toHaveAttribute("href", "/projets/4/reporting");
     const nav = screen.getByTestId("rapports-nav");
     expect(within(nav).getByRole("link", { name: "À venir" })).toHaveAttribute("href", "/rapports/a-venir");
-    expect(within(nav).getByRole("link", { name: "Frise" })).toHaveAttribute("href", "/reports/lineup");
-    expect(within(nav).getByRole("link", { name: "Finances" })).toHaveAttribute("href", "/reports/finance");
+    expect(within(nav).getByRole("link", { name: "Frise" })).toHaveAttribute("href", "/rapports/frise");
+    expect(within(nav).getByRole("link", { name: "Finances" })).toHaveAttribute("href", "/rapports/finances");
     expect(within(nav).getByRole("link", { name: "Synthèse" })).toHaveAttribute("aria-current", "page");
   });
 
