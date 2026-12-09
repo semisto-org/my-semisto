@@ -8,6 +8,9 @@ module Api
     # Une fiche hors de l'annuaire (opt-out ou inexistante) : 404, même par URL
     # directe. Un jeton doit porter `projecto`, comme l'accueil et les Semos.
     class MyDirectoryController < BaseController
+      # v2 : ouvert à la session du portail (espace membre), voir BaseController.
+      serves_member_session!
+
       before_action -> { require_scope!(:projecto) }
       before_action :load_annuaire
 
@@ -25,7 +28,7 @@ module Api
 
       def load_annuaire
         return if performed?
-        @annuaire = AnnuaireMembres.new(Current.user, impersonation: Current.impersonation.present?)
+        @annuaire = AnnuaireMembres.new(current_member, impersonation: impersonating?)
         return render_error("no_member", :not_found) if @annuaire.introuvable?
         render_error("not_a_member", :forbidden) unless @annuaire.autorise?
       end

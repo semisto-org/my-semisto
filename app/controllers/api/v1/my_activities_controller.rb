@@ -12,6 +12,9 @@ module Api
     # pour le formateur, le dépôt et le retrait de documents et l'album d'une
     # session (ils servent la fiche ET l'Espace formateur, comme en v1).
     class MyActivitiesController < BaseController
+      # v2 : ouvert à la session du portail (espace membre), voir BaseController.
+      serves_member_session!
+
       before_action -> { require_scope!(:projecto) }
       GESTES = %i[feedback carpooling carpooling_contact create_documents destroy_document album].freeze
       before_action :load_activity, only: [ :show, *GESTES ]
@@ -21,11 +24,11 @@ module Api
       # jeton, et 10 messages par 10 minutes et par personne.
       before_action :require_screen!, only: :carpooling_contact
       rate_limit to: 10, within: 10.minutes, only: :carpooling_contact, store: MySemisto::CarpoolingParticipants::Cadence, name: "relais",
-                 by: -> { Current.user&.id || request.remote_ip },
+                 by: -> { Current.user&.id || (current_member && "membre-#{current_member.id}") || request.remote_ip },
                  with: -> { render_error("rate_limited", :too_many_requests, message: I18n.t("my_semisto.academy.carpooling.errors.rate_limited")) }
 
       def index
-        screen = MemberActivitiesScreen.new(Current.user, impersonation: impersonation?)
+        screen = MemberActivitiesScreen.new(current_member, impersonation: impersonation?)
         return render_error("no_member", :not_found) if screen.not_found?
         return render_error("not_a_member", :forbidden) unless screen.allowed?
         render json: { member_activities: screen.as_json }
@@ -147,11 +150,11 @@ module Api
       end
 
       def screen_for(activity)
-        MemberActivityScreen.new(@member, activity, impersonation: impersonation?, screen: @current_api_token.is_a?(SessionApiToken))
+        MemberActivityScreen.new(@member, activity, impersonation: impersonation?, screen: screen_session?)
       end
 
       def load_activity
-        member = Current.user.member
+        member = current_member
         return render_error("no_member", :not_found) unless member
         return render_error("not_a_member", :forbidden) unless impersonation? || member.asbl_member?
         @member = member
@@ -171,7 +174,7 @@ module Api
         render_error("impersonation_refused", :forbidden, message: I18n.t("my_semisto.academy.impersonation_refused"))
       end
 
-      def impersonation? = Current.impersonation.present?
+      def impersonation? = impersonating?
     end
   end
 end

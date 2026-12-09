@@ -13,6 +13,9 @@ module Api
     # d'heures et le référent touchent aux Semos) : (`require_screen!`, 403
     # `screen_only` pour un jeton). Refusés en prise d'identité.
     class MyMissionAdminController < BaseController
+      # v2 : ouvert à la session du portail (espace membre), voir BaseController.
+      serves_member_session!
+
       include MyMissionsAccess
 
       before_action :refuse_impersonation!, except: %i[new_form edit_form]

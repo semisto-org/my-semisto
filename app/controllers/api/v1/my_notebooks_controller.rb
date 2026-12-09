@@ -13,6 +13,9 @@ module Api
     # prise d'identité (403 `impersonation_refused`), et quand il
     # n'est pas possible (déjà fait, aucun auteur joignable) : 422 `refused`.
     class MyNotebooksController < BaseController
+      # v2 : ouvert à la session du portail (espace membre), voir BaseController.
+      serves_member_session!
+
       include CarnetsApi
 
       # Le merci fait sortir des Semos : un geste de l'écran seulement, jamais d'un jeton.

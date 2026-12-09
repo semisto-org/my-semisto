@@ -17,6 +17,9 @@ module Api
     # Le document est le `signed_id` d'un envoi direct réservé par MOI pour le
     # hub de la requête (`ApiDirectUpload.blob_for!`), jamais un autre.
     class MyNotebookProposalsController < BaseController
+      # v2 : ouvert à la session du portail (espace membre), voir BaseController.
+      serves_member_session!
+
       include CarnetsApi
 
       before_action :refuse_impersonation

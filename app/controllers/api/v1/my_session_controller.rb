@@ -13,6 +13,11 @@ module Api
     class MySessionController < BaseController
       include MySemistoSessionCookies
 
+      # Ouvert à la session du portail (membre seule) : c'est sa porte de sortie
+      # depuis l'app. Quitter reste permis pendant une prise d'identité du portail.
+      serves_member_session!
+      self.member_session_leave = true
+
       before_action :require_screen!
 
       def destroy

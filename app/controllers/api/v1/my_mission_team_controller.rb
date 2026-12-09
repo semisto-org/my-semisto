@@ -22,6 +22,9 @@ module Api
     # `own_flag`, y compris le référent et un admin, y compris en empruntant une
     # identité (`SemosFlag#clear!`, la règle de Michael du 2026-12-04).
     class MyMissionTeamController < BaseController
+      # v2 : ouvert à la session du portail (espace membre), voir BaseController.
+      serves_member_session!
+
       include MyMissionsAccess
 
       before_action :refuse_impersonation!, except: %i[show engagement]

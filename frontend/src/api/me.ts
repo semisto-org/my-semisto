@@ -10,7 +10,14 @@ export type Me = {
   last_name: string | null;
   email: string;
   kind: string;
-  current_hub: { id: number; name: string };
+  // « team » (défaut : session d'équipe) ou « member_only » : une session du portail
+  // My Semisto, sans compte d'équipe. L'app n'y montre que l'espace membre ; la
+  // frontière, elle, est au serveur (403 `member_session_only`).
+  session_kind?: "team" | "member_only";
+  // Une prise d'identité du portail : lecture seule, on la quitte en se déconnectant.
+  portal_impersonation?: boolean;
+  // Nul pour une session du portail sans adhésion à un hub (porteur de jardin).
+  current_hub: { id: number; name: string } | null;
   hubs: Hub[];
   grants: string[];
   // Une porte sur l'Espace Membre (l'interrupteur « Membre / Hub » de la v1).
@@ -29,6 +36,16 @@ export type Me = {
 };
 
 export const meQueryKey = ["me"] as const;
+
+// Le serveur dit, dans le HTML, que la session est celle du portail (balise
+// `session-kind`) : la barre se choisit avant que /me n'ait répondu.
+export function sessionMembreSeuleDeLaPage(doc: Document = document) {
+  return doc.querySelector('meta[name="session-kind"]')?.getAttribute("content") === "member_only";
+}
+
+export function estSessionMembreSeule(me: Me | undefined, doc: Document = document) {
+  return me ? me.session_kind === "member_only" : sessionMembreSeuleDeLaPage(doc);
+}
 
 export function useMe() {
   return useQuery({

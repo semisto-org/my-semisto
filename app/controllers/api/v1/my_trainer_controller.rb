@@ -9,10 +9,13 @@ module Api
     # Lecture seule : les gestes (dépôt, retrait, album) passent par
     # `/my/activities/{id}/…`, les mêmes que la fiche.
     class MyTrainerController < BaseController
+      # v2 : ouvert à la session du portail (espace membre), voir BaseController.
+      serves_member_session!
+
       before_action -> { require_scope!(:projecto) }
 
       def index
-        screen = TrainerSpaceScreen.new(Current.user, impersonation: impersonation?)
+        screen = TrainerSpaceScreen.new(current_member, impersonation: impersonation?)
         return render_error("no_member", :not_found) if screen.not_found?
         return render_error("not_a_member", :forbidden) unless screen.allowed?
         return render_error("not_a_trainer", :not_found) unless screen.trainer?
@@ -21,7 +24,7 @@ module Api
       end
 
       def show
-        screen = TrainerSpaceScreen.new(Current.user, impersonation: impersonation?)
+        screen = TrainerSpaceScreen.new(current_member, impersonation: impersonation?)
         return render_error("no_member", :not_found) if screen.not_found?
         return render_error("not_a_member", :forbidden) unless screen.allowed?
 
@@ -33,7 +36,7 @@ module Api
 
       private
 
-      def impersonation? = Current.impersonation.present?
+      def impersonation? = impersonating?
     end
   end
 end

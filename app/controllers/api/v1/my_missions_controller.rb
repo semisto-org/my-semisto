@@ -23,6 +23,9 @@ module Api
     # semaine » (`HeroesTogetherController#week`) : l'intention privée et
     # l'e-mail du lundi, refusés en prise d'identité.
     class MyMissionsController < BaseController
+      # v2 : ouvert à la session du portail (espace membre), voir BaseController.
+      serves_member_session!
+
       before_action -> { require_scope!(:projecto) }
       before_action :load_missions
       before_action :load_mission, only: %i[show interest withdraw_interest vote unvote]
@@ -129,7 +132,7 @@ module Api
 
       private
 
-      def impersonation? = Current.impersonation.present?
+      def impersonation? = impersonating?
       def ecrire = @ecrire ||= EcrireAuxMissions.new(@missions.member)
 
       # `MissionProposalsController#set_hub_ids` : sans hub où proposer, 404.
@@ -140,7 +143,7 @@ module Api
 
       def load_missions
         return if performed?
-        member = Current.user.member
+        member = current_member
         return render_error("no_member", :not_found) unless member
         return render_error("not_a_member", :forbidden) unless impersonation? || member.asbl_member?
         @missions = MissionsMembre.new(member, impersonation: impersonation?)

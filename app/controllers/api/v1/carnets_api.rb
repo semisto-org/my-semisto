@@ -21,7 +21,7 @@ module Api
 
       def load_carnets
         return if performed?
-        @carnets = CarnetsMembre.new(Current.user, impersonation: Current.impersonation.present?)
+        @carnets = CarnetsMembre.new(current_member, impersonation: impersonating?)
         return render_error("no_member", :not_found) if @carnets.introuvable?
         render_error("not_a_member", :forbidden) unless @carnets.autorise?
       end

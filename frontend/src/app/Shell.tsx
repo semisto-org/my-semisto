@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
-import { useMe } from "../api/me";
+import { estSessionMembreSeule, useMe } from "../api/me";
+import { ShellMembre } from "./ShellMembre";
 import { Avatar } from "../ui/Avatar";
 import { Icon, type IconName } from "../ui/Icon";
 import { BandeauPriseIdentite } from "./BandeauPriseIdentite";
@@ -77,7 +78,15 @@ const estPrimaire = (e: Entry) => "to" in e && PRIMAIRES_MOBILE.includes(e.to);
 const itemClass =
   "group relative flex h-11 w-11 flex-none items-center justify-center rounded-xl text-white/70 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white";
 
+// Le choix de la barre : une session du portail (membre seulement) n'a que celle
+// de l'espace membre. Le serveur le dit dans le HTML (`session-kind`), donc avant
+// même que /me ne réponde : les menus d'équipe ne s'affichent pas une seconde.
 export function Shell() {
+  const me = useMe();
+  return estSessionMembreSeule(me.data) ? <ShellMembre /> : <ShellEquipe />;
+}
+
+function ShellEquipe() {
   const me = useMe();
   // L'entrée Messagerie ouvre son panneau sur place, sur tous les écrans v2.
   const barre = useBarreMessagerie();

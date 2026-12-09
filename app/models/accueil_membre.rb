@@ -23,9 +23,9 @@ class AccueilMembre
   attr_reader :user, :member
 
   def initialize(user, now: Time.current, moment: nil, impersonation: false)
-    @user = user
+    @user = MemberActor.user_of(user)
     @impersonation = impersonation
-    @member = user.member
+    @member = MemberActor.of(user)
     @now = now
     @moment = moment || MySemisto::Home.moment(now)
   end

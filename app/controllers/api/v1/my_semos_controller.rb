@@ -7,6 +7,9 @@ module Api
     # comme le portail (`require_asbl_member!`). Rien ne s'écrit : activer,
     # accepter la charte, envoyer et acheter restent des gestes de la v1.
     class MySemosController < BaseController
+      # v2 : ouvert à la session du portail (espace membre), voir BaseController.
+      serves_member_session!
+
       ENTRIES_LIMIT = 200
 
       before_action :load_semos
@@ -28,7 +31,7 @@ module Api
 
       def load_semos
         return if performed?
-        @semos = MesSemos.new(Current.user)
+        @semos = MesSemos.new(current_member)
         render_error("asbl_members_only", :forbidden) if @semos.reserve?
       end
     end

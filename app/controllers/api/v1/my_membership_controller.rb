@@ -16,6 +16,9 @@ module Api
     # paiement, mais ne demande pas à devenir effectif au nom de la personne
     # (403 `impersonation_refused`) : c'est une candidature à l'AG.
     class MyMembershipController < BaseController
+      # v2 : ouvert à la session du portail (espace membre), voir BaseController.
+      serves_member_session!
+
       before_action -> { require_scope!(:projecto) }
       before_action :load_member
       before_action :require_screen!, only: :full_member_request
@@ -25,7 +28,7 @@ module Api
       end
 
       def full_member_request
-        if Current.impersonation.present?
+        if impersonating?
           return render_error("impersonation_refused", :forbidden, message: I18n.t("my_semisto.membership.impersonation_refused"))
         end
         motivation = params[:motivation]
@@ -43,16 +46,16 @@ module Api
       private
 
       def screen
-        MemberMembershipScreen.new(@member, pay_links: @current_api_token.is_a?(SessionApiToken),
+        MemberMembershipScreen.new(@member, pay_links: screen_session?,
                                             assembly_prefix: Adresse.portail_dedie?(request.host) ? "" : "/my",
-                                            impersonation: Current.impersonation.present?).as_json
+                                            impersonation: impersonating?).as_json
       end
 
       def load_member
         return if performed?
-        @member = Current.user.member
+        @member = current_member
         return render_error("no_member", :not_found) unless @member
-        render_error("not_a_member", :forbidden) unless Current.impersonation.present? || @member.asbl_member?
+        render_error("not_a_member", :forbidden) unless impersonating? || @member.asbl_member?
       end
     end
   end

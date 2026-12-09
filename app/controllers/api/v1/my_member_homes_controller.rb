@@ -11,6 +11,9 @@ module Api
     # l'annuaire, ou faire taire l'invitation un mois. Comme la v1, qui les cache
     # pendant une prise d'identité, ils y sont refusés (403 `impersonation_refused`).
     class MyMemberHomesController < BaseController
+      # v2 : ouvert à la session du portail (espace membre), voir BaseController.
+      serves_member_session!
+
       before_action -> { require_scope!(:projecto) }
       before_action :load_accueil
       before_action :refuse_impersonation!, only: %i[join_directory snooze_directory_invite]
@@ -31,7 +34,7 @@ module Api
 
       private
 
-      def accueil = AccueilMembre.new(Current.user, impersonation: Current.impersonation.present?)
+      def accueil = AccueilMembre.new(current_member, impersonation: impersonating?)
 
       def load_accueil
         return if performed?
@@ -40,7 +43,7 @@ module Api
       end
 
       def refuse_impersonation!
-        return if performed? || Current.impersonation.nil?
+        return if performed? || !impersonating?
         render_error("impersonation_refused", :forbidden, message: I18n.t("missions.impersonation_refused"))
       end
     end

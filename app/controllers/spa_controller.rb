@@ -7,13 +7,24 @@
 # session, on arrive sur l'écran de connexion, qui ramène ici ensuite. Les
 # fichiers construits (JS, CSS, polices) sont publics, ils ne portent aucune
 # donnée ; les données ne sortent que par /api/v1, derrière la session.
+#
+# v2 : LA SESSION DU PORTAIL ENTRE AUSSI. Une personne arrivée par le lien
+# magique de My Semisto (cookie `my_semisto_session`, parfois sans `User`) ouvre
+# l'app « membre seulement » : sans session d'équipe valide, elle ne reçoit le
+# HTML que pour les écrans de l'espace membre (`MemberApiToken::ECRANS`), et
+# toute autre adresse la ramène à l'accueil membre. Ce n'est qu'un confort : la
+# frontière est dans l'API (`member_session_only`), pas dans ce HTML.
 class SpaController < ApplicationController
   class_attribute :html_path, default: Rails.root.join("build/spa/spa.html")
+
+  # Le portail est lu à la place de la session d'équipe, jamais en plus d'elle.
+  skip_before_action :require_authentication
+  before_action :require_spa_session
 
   def show
     if html_path.exist?
       response.headers["Cache-Control"] = "no-cache"
-      render html: avec_flash(html_path.read).html_safe, layout: false
+      render html: avec_metas(html_path.read).html_safe, layout: false
     else
       render plain: "L'app web n'est pas construite : lance `npm run build` dans frontend/.", status: :service_unavailable
     end
@@ -21,13 +32,26 @@ class SpaController < ApplicationController
 
   private
 
+  def require_spa_session
+    return if resume_session
+    return request_authentication unless MemberApiToken.from_cookies(cookies)
+
+    # React lit ce marqueur AVANT de connaître la personne : il choisit la
+    # barre (membre ou équipe) sans afficher une seconde les menus d'équipe.
+    @session_membre_seule = true
+    return if MemberApiToken.ecran?(request.path)
+
+    redirect_to "/app/member"
+  end
+
   # Le message qu'un geste serveur laisse à la page suivante (le flash de la v1,
   # par exemple « Tu as repris ton identité… » après une prise d'identité),
   # quand cette page est une page de l'app : React le lit une fois, l'affiche
   # et l'annonce (`MessageDeNavigation`). Lire le flash ici le consomme, comme
   # le ferait une page v1.
-  def avec_flash(html)
-    metas = { "flash-notice" => flash[:notice].presence, "flash-alert" => flash[:alert].presence }
+  def avec_metas(html)
+    metas = { "flash-notice" => flash[:notice].presence, "flash-alert" => flash[:alert].presence,
+              "session-kind" => (@session_membre_seule ? "member_only" : nil) }
                 .select { |_nom, texte| texte.is_a?(String) }
     return html if metas.empty?
     # La forme bloc : en chaîne, le remplacement de `sub` lirait les barres

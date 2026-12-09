@@ -17,6 +17,9 @@ module Api
     # Semos, il n'y a rien à expliquer (404 `not_open`). Lecture seule, sans
     # X-Hub-Id : la règle est celle du hub du portefeuille, comme « Mes Semos ».
     class MySemosGuideController < BaseController
+      # v2 : ouvert à la session du portail (espace membre), voir BaseController.
+      serves_member_session!
+
       QUERY_MAX = 100
 
       before_action :load_guide
@@ -55,7 +58,7 @@ module Api
 
       def load_guide
         return if performed?
-        @semos = MesSemos.new(Current.user)
+        @semos = MesSemos.new(current_member)
         return render_error("asbl_members_only", :forbidden) if @semos.reserve?
         return render_error("not_open", :not_found, message: I18n.t("my_semisto.semos.not_open")) unless @semos.policy
         @guide = SemosGuide.new(@semos.policy)

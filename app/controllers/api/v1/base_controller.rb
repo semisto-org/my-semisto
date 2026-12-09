@@ -19,6 +19,10 @@ module Api
       end
 
       before_action :authenticate_api_token!
+      # v2 : la session du portail (membre, parfois sans `User`) n'entre que dans
+      # les contrôleurs qui se déclarent pour l'espace membre. Placé JUSTE après
+      # l'authentification : aucun autre garde ni action n'a tourné avant le refus.
+      before_action :confine_member_session!
       before_action :set_api_hub
       before_action :confine_service_token!
 
@@ -30,6 +34,21 @@ module Api
       # membre détenu par Semisto Terranova, émis par un admin, aurait lu toutes
       # les cotisations du hub, noms compris.
       class_attribute :service_scopes_served, instance_writer: false, default: [].freeze
+
+      # v2 : L'ESPACE MEMBRE : vrai pour les contrôleurs écrits pour la session du
+      # portail. Un contrôleur qui s'y déclare s'engage à ne lire l'identité que
+      # par `current_member` et `impersonating?` (jamais `Current.user`, nil ici),
+      # et à n'ouvrir que ce que le portail v1 ouvre au même membre. Le défaut est
+      # le refus : un nouveau contrôleur d'équipe est fermé à la session du
+      # portail sans qu'on ait à y penser.
+      class_attribute :member_session_served, instance_writer: false, default: false
+
+      # Le seul geste qu'une session du portail en prise d'identité garde : s'en aller.
+      class_attribute :member_session_leave, instance_writer: false, default: false
+
+      def self.serves_member_session!
+        self.member_session_served = true
+      end
 
       attr_reader :current_api_token
 
@@ -47,11 +66,55 @@ module Api
 
       def authenticate_api_token!
         raw = request.headers["Authorization"].to_s[/\ABearer (.+)\z/, 1]
-        @current_api_token = raw ? ApiToken.authenticate(raw) : session_api_token
+        @current_api_token = raw ? ApiToken.authenticate(raw) : (session_api_token || member_api_token)
         return if performed?
         return render_error("unauthorized", :unauthorized) unless @current_api_token
         Current.user = @current_api_token.user
+        Current.member = @current_api_token.member if @current_api_token.is_a?(MemberApiToken)
       end
+
+      # v2 : sans session d'équipe valide, la session du portail (cookie signé
+      # `my_semisto_session`) ouvre l'API « membre seulement ». Une session
+      # d'équipe valide gagne toujours : elle est la preuve d'un `User`, la
+      # session du portail n'en élève jamais une autre. Même garde CSRF que la
+      # session d'équipe : une écriture doit venir de la MÊME origine.
+      def member_api_token
+        token = MemberApiToken.from_cookies(cookies)
+        return unless token
+        unless request.get? || request.head? || same_origin_request?
+          render_error("cross_origin", :forbidden)
+          return
+        end
+        token
+      end
+
+      def member_session? = @current_api_token.is_a?(MemberApiToken)
+
+      # 403 `member_session_only` : la session du portail ne sert que l'espace membre.
+      def confine_member_session!
+        return if performed? || !member_session?
+        return render_error("member_session_only", :forbidden) unless self.class.member_session_served
+
+        # Une session du portail ouverte par PRISE D'IDENTITÉ (cookie dédié, posé
+        # par le jeton d'un admin) lit seulement : aucun geste n'est fait « au nom
+        # de » la personne, quel que soit le contrôleur et ce qu'il croit permettre.
+        return unless @current_api_token.impersonation? && !(request.get? || request.head?)
+        return if self.class.member_session_leave
+
+        render_error("impersonation_refused", :forbidden, message: I18n.t("missions.impersonation_refused"))
+      end
+
+      # La fiche membre de la requête : celle de la session du portail, ou celle
+      # du `User` de la session d'équipe (sa fiche liée, comme le portail).
+      def current_member = Current.member || Current.user&.member
+
+      # Une prise d'identité en cours : celle de l'équipe (`ImpersonationSession`)
+      # ou celle du portail (cookie de prise d'identité d'une session membre).
+      def impersonating? = Current.impersonation.present? || (member_session? && @current_api_token.impersonation?)
+
+      # Une session « de l'écran » (cookie, même origine), par opposition à un
+      # jeton Bearer : celle de l'équipe ou celle du portail.
+      def screen_session? = @current_api_token.is_a?(SessionApiToken) || member_session?
 
       # v2 — sans en-tête Bearer, la session web (cookie signé `session_id`, le même
       # que l'écran) vaut jeton. Une écriture portée par le cookie doit venir de la
@@ -88,10 +151,21 @@ module Api
       # against the user's memberships. This is the API-side isolation guard.
       def set_api_hub
         return if performed?
+        return set_member_session_hub if member_session?
         hub_id = request.headers["X-Hub-Id"].presence || @current_api_token.hub_id
         membership = Current.user.memberships.find_by(hub_id: hub_id) if hub_id
         return render_error("hub_required", :unprocessable_content) unless membership
         Current.hub = membership.hub
+      end
+
+      # La session du portail n'a pas de rattachement d'équipe : son hub est, au
+      # mieux, un hub où la FICHE a une adhésion (X-Hub-Id, sinon le premier),
+      # jamais un autre. Elle n'en a pas forcément (porteur de jardin) : alors nil.
+      def set_member_session_hub
+        hubs = @current_api_token.hubs
+        chosen = request.headers["X-Hub-Id"].presence
+        Current.hub = (chosen ? hubs.find_by(id: chosen) : hubs.order(:id).first)
+        return render_error("hub_required", :unprocessable_content) if chosen && Current.hub.nil?
       end
 
       def current_hub = Current.hub
@@ -119,6 +193,9 @@ module Api
       # requête suivante sans qu'on ait à le révoquer.
       def require_scope!(scope)
         return if performed?
+        # L'espace membre : `projecto` y dit « la personne a une fiche, ici », ce
+        # que la porte du portail a déjà établi. Aucune autre lentille ne passe.
+        return if member_session? && scope.to_s == "projecto" && self.class.member_session_served
         return if @current_api_token.scope?(scope, Current.hub)
         render_error("insufficient_scope", :forbidden, required: scope.to_s)
       end
@@ -135,7 +212,7 @@ module Api
       # refusé à un jeton Bearer, 403 `screen_only`. Seule la session de l'écran passe.
       def require_screen!
         return if performed?
-        render_error("screen_only", :forbidden) unless @current_api_token.is_a?(SessionApiToken)
+        render_error("screen_only", :forbidden) unless screen_session?
       end
 
       # ISC-202 — opérations réservées aux admins du hub courant.

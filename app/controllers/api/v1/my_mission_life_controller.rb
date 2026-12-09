@@ -19,6 +19,9 @@ module Api
     # sont ceux de l'écran seul (`require_screen!`, 403 `screen_only` pour un jeton).
     # Un jeton doit porter `projecto`, comme le reste de `/my/missions`.
     class MyMissionLifeController < BaseController
+      # v2 : ouvert à la session du portail (espace membre), voir BaseController.
+      serves_member_session!
+
       include MyMissionsAccess
 
       before_action :refuse_impersonation!

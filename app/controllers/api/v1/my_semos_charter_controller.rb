@@ -23,6 +23,9 @@ module Api
     #     l'accord engage la personne, un jeton Bearer ne le fait pas à sa place
     #     (`require_screen!`, 403 `screen_only`).
     class MySemosCharterController < BaseController
+      # v2 : ouvert à la session du portail (espace membre), voir BaseController.
+      serves_member_session!
+
       before_action :load_semos
       before_action :require_gesture!, only: %i[activate accept]
 
@@ -48,7 +51,7 @@ module Api
 
       def load_semos
         return if performed?
-        @semos = MesSemos.new(Current.user)
+        @semos = MesSemos.new(current_member)
         return render_error("asbl_members_only", :forbidden) if @semos.reserve?
         render_error("not_open", :not_found, message: I18n.t("my_semisto.semos.not_open")) unless @semos.charter
       end
@@ -57,13 +60,13 @@ module Api
         return if performed?
         require_screen!
         return if performed?
-        return render_error("impersonation_refused", :forbidden, message: I18n.t("my_semisto.semos.impersonation_refused")) if Current.impersonation
+        return render_error("impersonation_refused", :forbidden, message: I18n.t("my_semisto.semos.impersonation_refused")) if impersonating?
         return if ActiveModel::Type::Boolean.new.cast(params[:confirm])
         render_error("confirm_required", :unprocessable_content, message: I18n.t("my_semisto.semos.confirm_required"))
       end
 
       def done(message, status)
-        @semos = MesSemos.new(Current.user)
+        @semos = MesSemos.new(current_member)
         render json: { my_semos_charter: charter_json, message: message }, status: status
       end
 
