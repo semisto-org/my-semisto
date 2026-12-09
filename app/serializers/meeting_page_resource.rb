@@ -43,6 +43,12 @@ class MeetingPageResource
         # la garde du modèle (`organized_by?`) ET le droit d'écrire au projet.
         can_organize: organise,
         can_write: tient,
+        # « Cette réunion a eu lieu » (v1 `meeting_held`) : le rattrapage d'un
+        # événement passé que personne n'a démarré, aux organisateurs, sur un
+        # événement non annulé. `held_defaults` préremplit le début et la fin
+        # réels (les horaires prévus, en heure locale `AAAA-MM-JJThh:mm`).
+        can_record_past_meeting: (organise && !entry.cancelled? && entry.can_record_past_meeting? ? true : false),
+        held_defaults: (horaires_prevus(entry) if organise && !entry.cancelled? && entry.can_record_past_meeting?),
         status: (statut(entry) if reunion),
         # L'horloge de la réunion (v1 `meeting-clock`, bandeau « En réunion
         # depuis … ») : l'instant du démarrage, la durée prévue de l'événement
@@ -69,7 +75,10 @@ class MeetingPageResource
         my_note: (ma_note(entry, viewer) if tient),
         actions: entry.meeting_actions.includes(:owner, :created_by, todo_recording: %i[recordable bucket parent]).map { |a| action(a, viewer) },
         task_targets: (cibles(viewer, project.hub) if tient),
-        minutes: (compte_rendu(entry) if reunion && entry.meeting_ended? && entry.minutes?),
+        # Une réunion TERMINÉE (v1 `minutes/_section`) ; un événement ordinaire
+        # (mode réunion éteint) garde son compte rendu en lecture, avec son lien
+        # public pour qui écrit au projet.
+        minutes: (compte_rendu(recording, entry, ecrit: ecrit, avec_lien: !reunion) if entry.minutes? && (reunion ? entry.meeting_ended? : true)),
         # Les gestes du compte rendu, une fois la réunion terminée (v1
         # `minutes/_section`) : l'écrire ou le retoucher (quiconque écrit au
         # projet), le demander à Nova (`minutes_requestable_by?`), re-prévenir les
@@ -462,9 +471,15 @@ class MeetingPageResource
       { link: link && { active: link.active, path: Rails.application.routes.url_helpers.public_recording_path(link.token) } }
     end
 
-    def compte_rendu(entry)
+    def horaires_prevus(entry)
+      format = "%Y-%m-%dT%H:%M"
+      { started_at: entry.starts_at&.in_time_zone&.strftime(format), ended_at: (entry.ends_at || entry.starts_at)&.in_time_zone&.strftime(format) }
+    end
+
+    def compte_rendu(recording, entry, ecrit: false, avec_lien: false)
       {
         html: entry.minutes.to_s,
+        public_link: (lien_public(recording) if avec_lien && ecrit && Public::RecordingsController.shareable?(recording)),
         by_nova: entry.nova_minutes?,
         retouched: entry.nova_minutes_retouched?,
         template: entry.nova_minutes_template.presence,

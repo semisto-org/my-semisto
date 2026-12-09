@@ -73,7 +73,7 @@ export function MeetingTranscript({ m, feedback }: { m: MeetingPage; feedback: F
               <p className="m-0 text-loam-600">Relance quand tu veux : l'enregistrement est toujours là.</p>
             </div>
           )}
-          {t.can_retry && (
+          {t.can_retry && m.can_write && (
             <div>
               <button type="button" aria-disabled={relancer.isPending || undefined} onClick={relance} className={`${bouton} border-2 border-brand-600 bg-white text-brand-700 aria-disabled:cursor-wait aria-disabled:opacity-70`} data-testid="transcript-retry">
                 {relancer.isPending ? "Relance…" : "Relancer la transcription"}
@@ -129,6 +129,8 @@ export function MeetingTranscript({ m, feedback }: { m: MeetingPage; feedback: F
 // does not redeposit every day), open when there is nothing yet.
 function Depot({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
   const t = m.transcript;
+  // Déposer est un geste d'écriture : qui ne fait que lire le projet lit, sans dépôt.
+  if (!m.can_write) return null;
   const vide = !t || !t.present;
   return (
     <details open={vide || undefined} className="flex flex-col gap-3" data-testid="meeting-transcript-depots">
@@ -161,9 +163,11 @@ function DepotAudio({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
     }
     setErreur(null);
     feedback.clear();
+    // `currentTarget` est nul une fois l'événement rendu : on garde le formulaire.
+    const form = e.currentTarget;
     depot.mutate(fichier, {
       onSuccess: () => {
-        e.currentTarget.reset();
+        form.reset();
         feedback.announce("Enregistrement déposé : le serveur le transcrit.");
         document.getElementById("meeting-transcript")?.focus();
       },
@@ -210,7 +214,8 @@ function DepotTranscript({ m, feedback }: { m: MeetingPage; feedback: Feedback }
   const depot = useDepositTranscript(m.id);
   const fichierRef = useRef<HTMLInputElement>(null);
   const collerRef = useRef<HTMLTextAreaElement>(null);
-  const [erreur, setErreur] = useState<string | null>(null);
+  // L'erreur se rattache au champ d'où vient le contenu : le fichier, ou le JSON collé.
+  const [erreur, setErreur] = useState<{ champ: "fichier" | "coller"; texte: string } | null>(null);
   const envoyer = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (depot.isPending) return;
@@ -218,8 +223,9 @@ function DepotTranscript({ m, feedback }: { m: MeetingPage; feedback: Feedback }
     const fichier = fichierRef.current?.files?.[0];
     // The file comes first, as in v1; the pasted text otherwise.
     const texte = fichier ? await fichier.text() : (collerRef.current?.value ?? "");
+    const champ: "fichier" | "coller" = fichier ? "fichier" : "coller";
     if (!texte.trim()) {
-      setErreur("Choisis un fichier JSON, ou colle son contenu.");
+      setErreur({ champ: "fichier", texte: "Choisis un fichier JSON, ou colle son contenu." });
       fichierRef.current?.focus();
       return;
     }
@@ -232,8 +238,8 @@ function DepotTranscript({ m, feedback }: { m: MeetingPage; feedback: Feedback }
         document.getElementById("meeting-transcript")?.focus();
       },
       onError: (err) => {
-        setErreur(refusal(err));
-        fichierRef.current?.focus();
+        setErreur({ champ, texte: refusal(err) });
+        (champ === "coller" ? collerRef : fichierRef).current?.focus();
       },
     });
   };
@@ -247,8 +253,8 @@ function DepotTranscript({ m, feedback }: { m: MeetingPage; feedback: Feedback }
         id={`${id}-fichier`}
         type="file"
         accept="application/json,.json"
-        aria-invalid={erreur ? true : undefined}
-        aria-describedby={`${id}-aide${erreur ? ` ${id}-erreur` : ""}`}
+        aria-invalid={erreur?.champ === "fichier" ? true : undefined}
+        aria-describedby={`${id}-aide${erreur?.champ === "fichier" ? ` ${id}-erreur` : ""}`}
         className={champ}
         onChange={() => setErreur(null)}
       />
@@ -258,10 +264,18 @@ function DepotTranscript({ m, feedback }: { m: MeetingPage; feedback: Feedback }
       <label htmlFor={`${id}-coller`} className="text-sm font-bold text-loam-800">
         …ou colle le JSON ici
       </label>
-      <textarea ref={collerRef} id={`${id}-coller`} rows={3} className={`${champ} font-mono text-xs`} onChange={() => setErreur(null)} />
+      <textarea
+        ref={collerRef}
+        id={`${id}-coller`}
+        rows={3}
+        aria-invalid={erreur?.champ === "coller" ? true : undefined}
+        aria-describedby={erreur?.champ === "coller" ? `${id}-erreur` : undefined}
+        className={`${champ} font-mono text-xs`}
+        onChange={() => setErreur(null)}
+      />
       {erreur && (
         <p id={`${id}-erreur`} role="alert" className="m-0 text-sm font-bold text-danger-700">
-          {erreur}
+          {erreur.texte}
         </p>
       )}
       <div>

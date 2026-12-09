@@ -238,6 +238,11 @@ export type MeetingPage = {
   meeting_mode: boolean;
   can_organize: boolean;
   can_write: boolean;
+  // « Cette réunion a eu lieu » (v1 `meeting_held`) : offert aux organisateurs sur
+  // une réunion passée que personne n'a démarrée ; les horaires prévus
+  // (`AAAA-MM-JJThh:mm`, heure locale) préremplissent le début et la fin réels.
+  can_record_past_meeting?: boolean;
+  held_defaults?: { started_at: string | null; ended_at: string | null } | null;
   next_edition?: {
     hub_id: number;
     project_id: number;
@@ -273,6 +278,8 @@ export type MeetingPage = {
     edited_at: string | null;
     nova_stamp: string | null;
     edit_stamp: string | null;
+    // Sur un événement ordinaire seulement : le lien public du compte rendu, à qui écrit au projet.
+    public_link?: { link: { active: boolean; path: string } | null } | null;
   } | null;
   // « Regénérer le résumé » that the next edition's « La dernière fois » tells.
   can_regenerate_summary?: boolean;
@@ -441,6 +448,8 @@ export const useDeleteMeeting = (id: number) => {
     onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: ["agenda"] }), client.invalidateQueries({ queryKey: ["meetings"] })]),
   });
 };
+export const useRecordHeld = (id: number) =>
+  useGesture(id, (b: { meeting_started_at: string; meeting_ended_at: string }) => api(`/recordings/${id}/meeting_held`, { method: "POST", body: b }));
 export const useEndMeeting = (id: number) => useGesture(id, () => api(`/recordings/${id}/meeting_end`, { method: "POST" }));
 export const useAddPoint = (id: number) =>
   useGesture(id, (f: PointFields) => api<{ agenda_item: { id: number } }>(`/recordings/${id}/agenda_items`, { method: "POST", body: f }));

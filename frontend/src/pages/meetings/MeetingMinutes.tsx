@@ -33,6 +33,27 @@ function minutesRefusal(error: unknown, geste: "ask" | "share" | "write" = "ask"
   return refusal(error);
 }
 
+// Le compte rendu d'un ÉVÉNEMENT ordinaire (mode réunion éteint), en lecture
+// (v1 `_details`) : son texte, sa signature, et le lien public pour qui écrit au
+// projet. On le garde lisible même sans le mode réunion.
+export function EventMinutes({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
+  const c = m.minutes;
+  if (m.meeting_mode || !c) return null;
+  const signature = c.nova_stamp ?? c.edit_stamp;
+  return (
+    <section aria-labelledby="event-minutes" className="flex flex-col gap-3" data-testid="event-minutes">
+      <h2 id="event-minutes" className="m-0 text-xl font-extrabold text-loam-800">
+        Compte rendu
+      </h2>
+      <div className={`${carte} p-5`}>
+        <RichText html={c.html} />
+        {signature && <p className="m-0 mt-3 text-xs text-loam-600">{signature}</p>}
+      </div>
+      {c.public_link && <LienPublic id={m.id} lien={c.public_link.link} feedback={feedback} />}
+    </section>
+  );
+}
+
 export function MeetingMinutes({ m, feedback: page }: { m: MeetingPage; feedback: Feedback }) {
   // The refusals of the minutes are shown next to the minutes, not above the
   // page header; announcements still go through the page's live region.
@@ -346,7 +367,7 @@ function refusLien(error: unknown): string {
   return refusal(error);
 }
 
-function LienPublic({ id, lien, feedback }: { id: number; lien: { active: boolean; path: string } | null; feedback: Feedback }) {
+export function LienPublic({ id, lien, feedback }: { id: number; lien: { active: boolean; path: string } | null; feedback: Feedback }) {
   const creer = useCreateMinutesLink(id);
   const basculer = useToggleMinutesLink(id);
   const refocus = useRefocus();

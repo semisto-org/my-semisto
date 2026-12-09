@@ -36,6 +36,13 @@ class MeetingLinkWebTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
+  # La fiche vit dans l'app React : on lit ce que l'écran lit, `GET /api/v1/my/meetings/:id`.
+  def fiche
+    get "/api/v1/my/meetings/#{@entry.recording.id}"
+    assert_response :success
+    JSON.parse(response.body).fetch("meeting")
+  end
+
   # ── Le bouton, aux organisateurs seulement ──────────────────────────────────
 
   # ── Google pas encore branché : un état, pas une panne ──────────────────────
@@ -70,9 +77,10 @@ class MeetingLinkWebTest < ActionDispatch::IntegrationTest
       # Le lien saisi à la main est bien LE lien de la visio, avec son bouton
       # « Rejoindre » — exactement comme avant cette tranche.
       assert_equal "https://us02web.zoom.us/j/123456789", @entry.reload.meeting_url
-      assert_select "[data-testid=event-join]"
-      # Et le bouton d'obtention s'efface : il y a déjà une porte.
-      assert_select "[data-testid=meeting-link-unavailable]", 0
+      meeting = fiche
+      assert_equal "https://us02web.zoom.us/j/123456789", meeting["video_url"]
+      # Et l'offre d'obtention s'efface : il y a déjà une porte.
+      assert_nil meeting["meeting_link_offer"]
     end
   end
 
@@ -87,10 +95,10 @@ class MeetingLinkWebTest < ActionDispatch::IntegrationTest
       assert_redirected_to schedule_entry_path(@entry.recording)
       assert_equal MEET, @entry.reload.meeting_url
 
-      follow_redirect!
-      assert_select "[data-testid=event-join]"
-      # Le bouton d'obtention a disparu : une réunion n'a qu'une porte.
-      assert_select "[data-testid=meeting-link-create]", 0
+      meeting = fiche
+      assert_equal MEET, meeting["video_url"]
+      # L'offre d'obtention a disparu : une réunion n'a qu'une porte.
+      assert_nil meeting["meeting_link_offer"]
     end
   end
 
@@ -138,15 +146,13 @@ class MeetingLinkWebTest < ActionDispatch::IntegrationTest
     @entry.start_meeting!(@orga)
     avec_google_configure do
       connecter @lecteur
-      cadre = css_select("[data-testid=meeting-banner] turbo-frame[data-testid=meet-presence]").first
-      assert cadre, "la pastille vit à côté de « Rejoindre la visio »"
-      assert_equal count_schedule_entry_meet_presence_path(@entry.recording, slot: "banner"), cadre["src"]
+      assert fiche["meet_presence"], "la pastille vit à côté de « Rejoindre la visio »"
 
       stub_singleton(GoogleMeet, :presents, ->(url) { url == MEET ? 3 : nil }) do
-        get cadre["src"]
+        get "/api/v1/my/meetings/#{@entry.recording.id}/meet_presence"
       end
       assert_response :success
-      assert_select "turbo-frame##{cadre['id']} [data-testid=meet-presence-count]", text: /3 en ligne/
+      assert_equal 3, JSON.parse(response.body).dig("meet_presence", "count")
     end
   end
 

@@ -36,7 +36,7 @@ const ATTRIBUTION = {
 
 type Call = { method: string; path: string; body: unknown };
 
-function serve(refuse: Record<string, [number, string]> = {}) {
+function serve(refuse: Record<string, [number, string]> = {}, canWrite = true) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -49,7 +49,7 @@ function serve(refuse: Record<string, [number, string]> = {}) {
       const refus = refuse[`${method} ${path}`];
       if (refus) return ok({ error: { code: refus[1] } }, refus[0]);
       if (path === "/recordings/40/transcript/attribution") return ok({ attribution: ATTRIBUTION });
-      if (path === "/my/meetings/40") return ok({ error: { code: "not_found" } }, 404);
+      if (path === "/my/meetings/40") return ok({ meeting: { id: 40, title: "Réunion d'équipe", can_write: canWrite } });
       if (method === "PATCH" && path === "/recordings/40/transcript/voices") return ok({ transcript: ATTRIBUTION.transcript });
       if (method === "POST" && path === "/recordings/40/transcript/contact") return ok({ contact: { id: 77, display_name: "Jean Exemple" }, transcript: ATTRIBUTION.transcript });
       return ok({ error: { code: "not_found" } }, 404);
@@ -128,5 +128,30 @@ describe("Attribuer les voix", () => {
     expect(calls[0]).toEqual({ method: "POST", path: "/recordings/40/transcript/contact", body: { speaker_id: 12, full_name: "Jean Exemple", email: "jean@exemple.org" } });
     await waitFor(() => expect(screen.getByTestId("voices-counter")).toHaveTextContent("1 voix sur 2 attribuée"));
     expect(screen.getAllByTestId("voices-line-speaker")[1]).toHaveTextContent("Jean Exemple");
+  });
+
+  it("attaches a refused e-mail to the e-mail field", async () => {
+    serve({ "POST /recordings/40/transcript/contact": [422, "invalid"] });
+    renderPage();
+    const rows = (await screen.findAllByTestId("voices-row")) as [HTMLElement, HTMLElement];
+    const form = within(rows[1]!.querySelector<HTMLElement>("[data-testid=voices-add-person]")!);
+    fireEvent.change(form.getByLabelText("Nom et prénom"), { target: { value: "Jean Exemple" } });
+    const email = form.getByLabelText("E-mail (facultatif)");
+    fireEvent.change(email, { target: { value: "pas-une-adresse" } });
+    fireEvent.click(form.getByRole("button", { name: "Ajouter et attribuer" }));
+    await waitFor(() => expect(email).toHaveAttribute("aria-invalid", "true"));
+    expect(email).toHaveFocus();
+    expect(email.getAttribute("aria-describedby")).toBe(form.getByRole("alert").id);
+    expect(form.getByLabelText("Nom et prénom")).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("only reads and listens when the reader does not write in the project", async () => {
+    serve({}, false);
+    renderPage();
+    const rows = (await screen.findAllByTestId("voices-row")) as [HTMLElement, HTMLElement];
+    expect(screen.getByTestId("voices-player")).toBeInTheDocument();
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.queryByTestId("voices-add-person")).toBeNull();
+    expect(within(rows[0]).getByTestId("voices-readonly")).toHaveTextContent("pas encore attribuée");
   });
 });

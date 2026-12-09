@@ -175,6 +175,10 @@ export function refusal(error: unknown): string {
       return "La transcription est en cours : attends qu'elle finisse avant de redéposer.";
     case "audio_missing":
       return "Choisis un fichier audio à déposer.";
+    case "audio_too_large":
+      return "Cet enregistrement est trop lourd (2 Go au plus) : compresse-le, ou dépose le transcript déjà fait.";
+    case "audio_type_invalid":
+      return "Ce fichier n'est pas un enregistrement audio ou vidéo.";
     case "no_audio":
       return "Il n'y a pas d'enregistrement à retranscrire.";
     case "not_a_participant":

@@ -27,6 +27,17 @@ module Api
       rescue_from MeetingTranscriptSpeaker::NotAParticipant, with: :not_a_participant
       rescue_from MeetingTranscript::NoAudio, with: :no_audio
 
+      # Le dépôt d'un enregistrement : un plafond et des types, côté serveur (le
+      # `accept` de l'écran n'est qu'un confort). Une réunion de plusieurs heures
+      # tient dans 2 Go ; au-delà ou hors audio/vidéo, 422 nommé.
+      AUDIO_MAX_OCTETS = 2.gigabytes
+      AUDIO_TYPES = %r{\A(audio/|video/|application/ogg\z)}
+
+      # Lire un transcript est ouvert à qui OUVRE l'événement (le même droit que la
+      # page, lecteur non membre du projet compris) ; l'écrire, le relancer ou
+      # nommer ses voix reste réservé à la spine (`visible_recordings`).
+      LECTURES = %w[show attribution audio_file download].freeze
+
       def show
         transcript = entry.meeting_transcript
         return render_error("transcript_not_found", :not_found) if transcript.nil?
@@ -42,6 +53,8 @@ module Api
       def audio
         fichier = params[:audio]
         return render_error("audio_missing", :unprocessable_content) unless fichier.respond_to?(:original_filename)
+        return render_error("audio_too_large", :unprocessable_content, max_bytes: AUDIO_MAX_OCTETS) if fichier.size > AUDIO_MAX_OCTETS
+        return render_error("audio_type_invalid", :unprocessable_content) unless AUDIO_TYPES.match?(fichier.content_type.to_s)
 
         transcript = MeetingTranscript.deposer_audio!(entry: entry, by: Current.user, fichier: fichier)
         TranscriptionJob.perform_later(transcript.id)
@@ -180,8 +193,8 @@ module Api
       end
 
       def entry
-        @entry ||= visible_recordings.where(recordable_type: "ScheduleEntry")
-                                     .find(params[:recording_id]).recordable
+        portee = LECTURES.include?(action_name) ? openable_recordings : visible_recordings
+        @entry ||= portee.where(recordable_type: "ScheduleEntry").find(params[:recording_id]).recordable
       end
 
       def serialize(transcript)

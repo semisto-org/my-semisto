@@ -104,7 +104,10 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     assert_not m["meeting_mode"]
     assert_nil m["status"]
     assert_empty m["agenda"]
-    assert_nil m["minutes"]
+    # Un événement ordinaire garde son compte rendu en lecture (v1 `_details`),
+    # avec le lien public offert à qui écrit au projet.
+    assert_includes m.dig("minutes", "html"), "Brouillon"
+    assert_equal({ "link" => nil }, m.dig("minutes", "public_link"))
     assert_nil m["previous"]
   end
 
@@ -955,5 +958,46 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     h = lire["timesheets"]
     assert_equal [], h["presumed"]
     assert_equal 0, h["count"]
+  end
+
+  # ── « Cette réunion a eu lieu » (v1 `meeting_held`) ──────────────────────────
+
+  test "the held gesture is offered to organizers on a past meeting nobody started, with the planned hours" do
+    passe = reunion("Réunion d'équipe : septembre", 5.days.ago)
+    assert_nil lire(passe.id)["held_defaults"], "a plain member is not offered it"
+    assert_equal false, lire(passe.id)["can_record_past_meeting"]
+
+    passe.recordable.designate_organizers!([ @membre.id ])
+    m = lire(passe.id)
+    assert_equal true, m["can_record_past_meeting"]
+    assert_equal [ passe.recordable.starts_at.strftime("%Y-%m-%dT%H:%M"), passe.recordable.ends_at.strftime("%Y-%m-%dT%H:%M") ],
+                 m["held_defaults"].values_at("started_at", "ended_at")
+
+    # Ni démarrée, ni annulée, ni à venir : le geste se tait.
+    passe.recordable.update_columns(meeting_started_at: 5.days.ago)
+    assert_equal false, lire(passe.id)["can_record_past_meeting"]
+    passe.recordable.update_columns(meeting_started_at: nil)
+    passe.recordable.update_columns(cancelled_at: Time.current)
+    assert_equal false, lire(passe.id)["can_record_past_meeting"], "an event cancelled is not recorded as held"
+    futur = reunion("Réunion d'équipe : demain", 2.days.from_now)
+    futur.recordable.designate_organizers!([ @membre.id ])
+    assert_equal false, lire(futur.id)["can_record_past_meeting"]
+  end
+
+  # ── Le compte rendu d'un événement ordinaire reste lisible ───────────────────
+
+  test "an ordinary event keeps its minutes in reading, with the public link for writers; a running meeting does not show them" do
+    Current.set(user: @orga) { @entry.update!(minutes: "<div>Ce qu'on a décidé</div>", meeting_mode: false) }
+    m = lire
+    assert_includes m.dig("minutes", "html"), "décidé"
+    assert_equal({ "link" => nil }, m.dig("minutes", "public_link"))
+
+    post "/api/v1/recordings/#{@rec.id}/public_link", headers: ORIGIN, as: :json
+    assert_response :success
+    chemin = lire.dig("minutes", "public_link", "link", "path")
+    assert_match(%r{\A/}, chemin)
+
+    Current.set(user: @orga) { @entry.update_columns(meeting_mode: true, meeting_started_at: 1.hour.ago, meeting_ended_at: nil) }
+    assert_nil lire["minutes"], "a running meeting shows its minutes once it has ended"
   end
 end

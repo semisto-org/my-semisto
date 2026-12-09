@@ -1,5 +1,7 @@
 import { useEffect } from "react";
 import { useParams } from "react-router";
+import { BandeauPriseIdentite } from "../../app/BandeauPriseIdentite";
+import { useMe } from "../../api/me";
 import { useMeeting, type MeetingPage } from "../../api/meetings";
 import { minutesLabel, minutesSince, RunningSince } from "./MeetingClock";
 
@@ -12,6 +14,13 @@ import { minutesLabel, minutesSince, RunningSince } from "./MeetingClock";
 const plain = (html: string | null) => (html ? new DOMParser().parseFromString(html, "text/html").body.textContent?.replace(/\s+/g, " ").trim() ?? "" : "");
 const coupe = (texte: string, max: number) => (texte.length > max ? `${texte.slice(0, max - 1).trimEnd()}…` : texte);
 
+// Le mur vit hors de la coque de l'app : pendant une prise d'identité, le
+// bandeau permanent s'y pose quand même (v1 `shared/_impersonation_banner`).
+function Prise() {
+  const me = useMe();
+  return me.data?.impersonation ? <BandeauPriseIdentite prise={me.data.impersonation} /> : null;
+}
+
 export function MeetingProjection() {
   const { id } = useParams();
   const q = useMeeting(id, true);
@@ -19,7 +28,8 @@ export function MeetingProjection() {
   if (!m) {
     const status = (q.error as { status?: number } | null)?.status;
     return (
-      <main className="mx-auto flex min-h-dvh max-w-6xl items-center px-8 py-8">
+      <main className="mx-auto flex min-h-dvh max-w-6xl flex-col justify-center px-8 py-8">
+        <Prise />
         <p role={q.error ? "alert" : "status"} className="m-0 text-3xl text-loam-600">
           {status === 404 || status === 403 ? "Cette réunion est introuvable, ou tu n'y as pas accès." : q.error ? "Impossible de charger la réunion." : "Chargement…"}
         </p>
@@ -28,7 +38,8 @@ export function MeetingProjection() {
   }
   if (!m.meeting_mode)
     return (
-      <main className="mx-auto flex min-h-dvh max-w-6xl items-center px-8 py-8">
+      <main className="mx-auto flex min-h-dvh max-w-6xl flex-col justify-center px-8 py-8">
+        <Prise />
         <p className="m-0 text-3xl text-loam-600" data-testid="projection-not-meeting">
           Cet événement n'est pas une réunion : il n'y a rien à projeter.
         </p>
@@ -50,6 +61,7 @@ function Wall({ m }: { m: MeetingPage }) {
   const actions = m.actions.slice(-5);
   return (
     <main className="mx-auto flex min-h-dvh max-w-6xl flex-col px-8 py-8" data-testid="meeting-projection">
+      <Prise />
       <header className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2 border-b border-loam-200 pb-5">
         <h1 className="m-0 text-3xl font-semibold tracking-tight text-brand-600 md:text-4xl" data-testid="projection-title">
           {m.title}

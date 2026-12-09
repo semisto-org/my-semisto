@@ -7,9 +7,10 @@ import { Breadcrumb, CopierLeLien, LoadState, UsefulLinks, useFeedback, useRefoc
 import { EventExtras, EventLogistics } from "./EventExtras";
 import { MeetingAgenda } from "./MeetingAgenda";
 import { RunningSince } from "./MeetingClock";
+import { MeetingHeld } from "./MeetingHeld";
 import { MeetingLastTime } from "./MeetingLastTime";
 import { MeetingManage } from "./MeetingManage";
-import { MeetingMinutes } from "./MeetingMinutes";
+import { EventMinutes, MeetingMinutes } from "./MeetingMinutes";
 import { MeetingNotes } from "./MeetingNotes";
 import { MeetingProposals } from "./MeetingProposals";
 import { MeetingTasks } from "./MeetingTasks";
@@ -137,6 +138,7 @@ function Page({ m }: { m: MeetingPage }) {
         )}
         {m.can_organize && m.meeting_mode && !m.cancelled && <MeetingState m={m} feedback={feedback} />}
       </header>
+      <MeetingHeld m={m} feedback={feedback} />
 
       {m.meeting_mode && m.status === "running" && (
         <div>
@@ -194,6 +196,7 @@ function Page({ m }: { m: MeetingPage }) {
       )}
 
       <EventExtras m={m} feedback={feedback} />
+      <EventMinutes m={m} feedback={feedback} />
       <MeetingTimesheet m={m} feedback={feedback} />
       <MeetingHeures m={m} />
 

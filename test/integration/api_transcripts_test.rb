@@ -144,4 +144,75 @@ class ApiTranscriptsTest < ActionDispatch::IntegrationTest
     get "/api/v1/recordings/#{cachee.id}/transcript", headers: @auth_deux
     assert_response :not_found
   end
+
+  # ── Lecteur non membre du projet : la lecture s'ouvre, l'écriture non ───────
+
+  test "non membre du projet : attribution, download et audio en 200, dépôt refusé" do
+    ouvert = Project.create!(hub: @hub, name: "Cercle ouvert", kind: "circle", creator: @un, access: "all_access")
+    @project.project_memberships.find_by(user: @deux)&.destroy
+    ouvert.project_memberships.create!(user: @un)
+    schedule = ouvert.install_tool!(kind: "schedule", name: "Calendrier", creator: @un).root_recording
+    rec = Recording.compose!(bucket: ouvert, creator: @un, parent: schedule,
+      recordable: ScheduleEntry.new(starts_at: 2.days.ago), title: "Atelier ouvert")
+    rec.recordable.designate_participants!([ @un.id ])
+    post "/api/v1/recordings/#{rec.id}/transcript", headers: @auth_un, params: { lines: macwhisper }, as: :json
+    assert_response :created
+    transcript = rec.recordable.reload.meeting_transcript
+    transcript.audio.attach(io: StringIO.new("bruit"), filename: "reunion.mp3", content_type: "audio/mpeg")
+
+    get "/api/v1/recordings/#{rec.id}/transcript", headers: @auth_deux
+    assert_response :success
+    get "/api/v1/recordings/#{rec.id}/transcript/attribution", headers: @auth_deux
+    assert_response :success
+    get "/api/v1/recordings/#{rec.id}/transcript/download", headers: @auth_deux
+    assert_response :success
+    get "/api/v1/recordings/#{rec.id}/transcript/audio", headers: @auth_deux
+    assert_response :redirect
+
+    # Les écritures, elles, restent aux membres du projet : la ressource n'existe pas pour lui.
+    post "/api/v1/recordings/#{rec.id}/transcript", headers: @auth_deux, params: { lines: macwhisper }, as: :json
+    assert_response :not_found
+    patch "/api/v1/recordings/#{rec.id}/transcript/voices", headers: @auth_deux,
+          params: { voices: { transcript.speakers.first.id.to_s => @deux.id } }, as: :json
+    assert_response :not_found
+    post "/api/v1/recordings/#{rec.id}/transcript/retry", headers: @auth_deux
+    assert_response :not_found
+    post "/api/v1/recordings/#{rec.id}/transcript/contact", headers: @auth_deux,
+         params: { speaker_id: transcript.speakers.first.id, full_name: "Camille Exemple" }, as: :json
+    assert_response :not_found
+  end
+
+  # ── Le dépôt d'audio : un plafond et des types ──────────────────────────────
+
+  test "dépôt d'audio : un fichier qui n'est pas du son est refusé en 422 audio_type_invalid" do
+    texte = Rack::Test::UploadedFile.new(StringIO.new("pas du son"), "text/plain", original_filename: "notes.txt")
+    post "/api/v1/recordings/#{@recording.id}/transcript/audio", headers: @auth_un, params: { audio: texte }
+    assert_response :unprocessable_content
+    assert_equal "audio_type_invalid", JSON.parse(response.body).dig("error", "code")
+    assert_nil @entry.reload.meeting_transcript
+  end
+
+  test "dépôt d'audio : au-delà du plafond, 422 audio_too_large" do
+    controleur = Api::V1::TranscriptsController
+    plafond = controleur::AUDIO_MAX_OCTETS
+    silence_warnings { controleur.const_set(:AUDIO_MAX_OCTETS, 4) }
+    gros = Rack::Test::UploadedFile.new(StringIO.new("0123456789"), "audio/mpeg", original_filename: "long.mp3")
+    post "/api/v1/recordings/#{@recording.id}/transcript/audio", headers: @auth_un, params: { audio: gros }
+    assert_response :unprocessable_content
+    assert_equal "audio_too_large", JSON.parse(response.body).dig("error", "code")
+  ensure
+    silence_warnings { controleur.const_set(:AUDIO_MAX_OCTETS, plafond) }
+  end
+
+  test "attribuer à une personne extérieure : un refus d'attribution ne laisse pas de contact orphelin" do
+    deposer
+    transcript = @entry.reload.meeting_transcript
+    voix = transcript.speakers.first
+    voix.define_singleton_method(:attribuer!) { |*| raise MeetingTranscriptSpeaker::NotAParticipant }
+    assert_no_difference -> { Contact.where(hub: @hub).count } do
+      assert_raises(MeetingTranscriptSpeaker::NotAParticipant) do
+        transcript.attribuer_contact!(voix, nom: "Camille Exemple", email: "camille@exemple.org")
+      end
+    end
+  end
 end

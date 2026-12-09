@@ -6,10 +6,24 @@ import { makeQueryClient, routes } from "../../app/App";
 
 const pt = (id: number, title: string, state: string, extra = {}) => ({ id, kind: "point", title, duration_minutes: 10, owner: null, owner_id: null, state, description_html: null, note_html: null, ...extra });
 
-function serve(meeting: Record<string, unknown>) {
+const ME = {
+  me: {
+    id: 1, name: "Léa Martin", first_name: "Léa", last_name: "Martin", email: "lea@exemple.org", kind: "member",
+    current_hub: { id: 1, name: "Semisto Wallonie" },
+    hubs: [{ id: 1, name: "Semisto Wallonie", role: "member", default: true }],
+    grants: [],
+    impersonation: { target_name: "Tom Exemple", hub_name: "Semisto Wallonie", collapsed: false },
+  },
+};
+
+function serve(meeting: Record<string, unknown>, avecPrise = false) {
   vi.stubGlobal(
     "fetch",
-    vi.fn().mockImplementation((url: string) => Promise.resolve(new Response(JSON.stringify(url.endsWith("/my/meetings/40") ? { meeting } : {}), { status: url.endsWith("/my/meetings/40") ? 200 : 404 }))),
+    vi.fn().mockImplementation((url: string) => {
+      if (url.endsWith("/my/meetings/40")) return Promise.resolve(new Response(JSON.stringify({ meeting }), { status: 200 }));
+      if (avecPrise && url.endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(ME), { status: 200 }));
+      return Promise.resolve(new Response("{}", { status: 404 }));
+    }),
   );
   render(
     <QueryClientProvider client={makeQueryClient()}>
@@ -47,5 +61,21 @@ describe("Mode projection", () => {
     cleanup();
     serve({ id: 40, title: "Journée", meeting_mode: false, agenda: [], actions: [] });
     expect(await screen.findByTestId("projection-not-meeting")).toBeInTheDocument();
+  });
+
+  it("keeps the impersonation banner on the wall, as on every screen", async () => {
+    serve({ id: 40, title: "Réunion", meeting_mode: true, status: "ended", agenda: [], actions: [] }, true);
+    expect(await screen.findByTestId("prise-identite-bandeau")).toHaveTextContent("Tu agis en tant que Tom Exemple");
+    expect(screen.getByTestId("projection-ended")).toBeInTheDocument();
+    cleanup();
+    serve({ id: 40, title: "Journée", meeting_mode: false, agenda: [], actions: [] }, true);
+    expect(await screen.findByTestId("prise-identite-bandeau")).toBeInTheDocument();
+    expect(screen.getByTestId("projection-not-meeting")).toBeInTheDocument();
+  });
+
+  it("shows no banner without an impersonation", async () => {
+    serve({ id: 40, title: "Réunion", meeting_mode: true, status: "ended", agenda: [], actions: [] });
+    await screen.findByTestId("projection-ended");
+    expect(screen.queryByTestId("prise-identite-bandeau")).toBeNull();
   });
 });

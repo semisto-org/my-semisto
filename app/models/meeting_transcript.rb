@@ -337,8 +337,13 @@ class MeetingTranscript < ApplicationRecord
   # garde la porte. Le hub est celui du TRANSCRIPT, pas `Current.hub` : c'est
   # celui que la garde vérifiera ensuite. Rend le contact.
   def attribuer_contact!(voix, nom:, email: nil)
-    contact = Contact.trouver_ou_creer_personne!(hub: hub, nom: nom, email: email)
-    voix.attribuer!("contact:#{contact.id}")
+    # Une seule transaction : si l'attribution est refusée, le contact qu'on
+    # vient de créer ne reste pas orphelin dans le carnet du hub.
+    contact = transaction do
+      cree = Contact.trouver_ou_creer_personne!(hub: hub, nom: nom, email: email)
+      voix.attribuer!("contact:#{cree.id}")
+      cree
+    end
     diffuser
     contact
   end

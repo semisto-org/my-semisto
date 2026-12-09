@@ -54,13 +54,14 @@ export function MeetingVoices() {
         current="Attribuer les voix"
       />
       <LoadState query={query} what="Ce transcript">
-        {query.data && id && <Voices id={id} data={query.data} />}
+        {/* Nommer une voix écrit au projet : sans le droit d'écrire, la page se lit et s'écoute seulement. */}
+        {query.data && id && !meeting.isPending && <Voices id={id} data={query.data} peutEcrire={meeting.data?.can_write === true} />}
       </LoadState>
     </div>
   );
 }
 
-function Voices({ id, data }: { id: string; data: VoiceAttribution }) {
+function Voices({ id, data, peutEcrire }: { id: string; data: VoiceAttribution; peutEcrire: boolean }) {
   const { speakers, lines, audio_attached: audio } = data.transcript;
   const { feedback, regions } = useFeedback();
   const attribuer = useAttributeVoice(id);
@@ -184,6 +185,8 @@ function Voices({ id, data }: { id: string; data: VoiceAttribution }) {
                 etat={etats[v.id] ?? ""}
                 extraits={data.excerpts[String(v.id)] ?? []}
                 ecoute={audio}
+                peutEcrire={peutEcrire}
+                nomActuel={nom(v)}
                 onChoisir={(valeur) => choisir(v, valeur)}
                 onJouer={jouer}
                 onAjoute={(valeur, libelle) => {
@@ -243,13 +246,15 @@ type VoiceProps = {
   etat: string;
   extraits: { text: string; start: number | null; rank: number }[];
   ecoute: boolean;
+  peutEcrire: boolean;
+  nomActuel: string;
   onChoisir: (valeur: string) => void;
   onJouer: (debut: number) => void;
   onAjoute: (valeur: string, libelle: string) => void;
   feedback: Feedback;
 };
 
-function Voice({ v, id, options, valeur, etat, extraits, ecoute, onChoisir, onJouer, onAjoute, feedback }: VoiceProps) {
+function Voice({ v, id, options, valeur, etat, extraits, ecoute, peutEcrire, nomActuel, onChoisir, onJouer, onAjoute, feedback }: VoiceProps) {
   return (
     <article className="flex flex-col gap-2 rounded-xl border border-loam-200 px-3.5 py-3" data-testid="voices-row" data-voice-label={v.label}>
       <div className="flex flex-wrap items-center gap-2">
@@ -259,8 +264,16 @@ function Voice({ v, id, options, valeur, etat, extraits, ecoute, onChoisir, onJo
           {etat}
         </span>
       </div>
-      <ListeCherchable etiquette={`Personne qui parle : ${v.voice_label}`} etiquetteVisible="text-xs font-bold text-loam-700" options={options} valeur={valeur} onChoisir={onChoisir} testId="voices-select" />
-      <AjoutPersonne v={v} id={id} onAjoute={onAjoute} feedback={feedback} />
+      {peutEcrire ? (
+        <>
+          <ListeCherchable etiquette={`Personne qui parle : ${v.voice_label}`} etiquetteVisible="text-xs font-bold text-loam-700" options={options} valeur={valeur} onChoisir={onChoisir} testId="voices-select" />
+          <AjoutPersonne v={v} id={id} onAjoute={onAjoute} feedback={feedback} />
+        </>
+      ) : (
+        <p className="m-0 text-sm text-loam-800" data-testid="voices-readonly">
+          <span className="font-bold">Personne qui parle :</span> {valeur ? nomActuel : "pas encore attribuée"}
+        </p>
+      )}
       {extraits.length > 0 && (
         <ol className="m-0 flex list-none flex-col gap-2 p-0" aria-label={`Répliques de ${v.voice_label}`} data-testid="voices-excerpts">
           {extraits.map((x) => (
@@ -283,13 +296,15 @@ function AjoutPersonne({ v, id, onAjoute, feedback }: { v: VoiceSpeaker; id: str
   const nomRef = useRef<HTMLInputElement>(null);
   const [nomSaisi, setNom] = useState("");
   const [email, setEmail] = useState("");
-  const [erreur, setErreur] = useState<string | null>(null);
+  // L'erreur se rattache au champ qui la cause : le nom, ou l'e-mail.
+  const [erreur, setErreur] = useState<{ champ: "nom" | "email"; texte: string } | null>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
   const base = `voice-${v.id}`;
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
     if (ajouter.isPending) return;
     if (!nomSaisi.trim()) {
-      setErreur("Il faut un nom pour ajouter une personne sans compte.");
+      setErreur({ champ: "nom", texte: "Il faut un nom pour ajouter une personne sans compte." });
       nomRef.current?.focus();
       return;
     }
@@ -305,8 +320,19 @@ function AjoutPersonne({ v, id, onAjoute, feedback }: { v: VoiceSpeaker; id: str
           feedback.announce(`${contact.display_name} rejoint les contacts du hub et reçoit cette voix.`);
         },
         onError: (err) => {
-          setErreur(err instanceof ApiError && err.code === "name_missing" ? "Il faut un nom pour ajouter une personne sans compte." : err instanceof ApiError && err.code === "invalid" ? "Cette personne n'a pas pu être ajoutée : vérifie le nom et l'e-mail." : refusal(err));
-          nomRef.current?.focus();
+          const code = err instanceof ApiError ? err.code : null;
+          // Un contact refusé vient de l'e-mail quand il y en a un, du nom sinon.
+          const champ: "nom" | "email" = code === "invalid" && email.trim() ? "email" : "nom";
+          const texte =
+            code === "name_missing"
+              ? "Il faut un nom pour ajouter une personne sans compte."
+              : code === "invalid"
+                ? email.trim()
+                  ? "Cette adresse e-mail n'est pas valable : corrige-la, ou laisse le champ vide."
+                  : "Ce nom n'est pas valable : vérifie-le."
+                : refusal(err);
+          setErreur({ champ, texte });
+          (champ === "email" ? emailRef : nomRef).current?.focus();
         },
       },
     );
@@ -327,18 +353,24 @@ function AjoutPersonne({ v, id, onAjoute, feedback }: { v: VoiceSpeaker; id: str
             }}
             placeholder="ex. John Cooper"
             autoComplete="off"
-            aria-invalid={erreur ? true : undefined}
-            aria-describedby={erreur ? `${base}-erreur` : undefined}
+            aria-invalid={erreur?.champ === "nom" ? true : undefined}
+            aria-describedby={erreur?.champ === "nom" ? `${base}-erreur` : undefined}
             className={`${champ} font-normal`}
           />
         </label>
         <label htmlFor={`${base}-email`} className="flex min-w-0 flex-col gap-1 text-xs font-bold text-loam-700">
           E-mail (facultatif)
           <input
+            ref={emailRef}
             id={`${base}-email`}
             type="email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setErreur(null);
+            }}
+            aria-invalid={erreur?.champ === "email" ? true : undefined}
+            aria-describedby={erreur?.champ === "email" ? `${base}-erreur` : undefined}
             placeholder="ex. john@exemple.be"
             autoComplete="off"
             className={`${champ} font-normal`}
@@ -347,7 +379,7 @@ function AjoutPersonne({ v, id, onAjoute, feedback }: { v: VoiceSpeaker; id: str
       </div>
       {erreur && (
         <p id={`${base}-erreur`} role="alert" className="m-0 text-sm font-bold text-danger-700">
-          {erreur}
+          {erreur.texte}
         </p>
       )}
       <div className="flex flex-wrap items-center gap-2">

@@ -159,25 +159,27 @@ test "le panneau rend l'éditeur du point demandé, les puces de tous les points
   end
 end
 
-test "la page en réunion charge le panneau sur le point en cours, et le curseur diffusé le désigne" do
+test "la page en réunion désigne le point en cours (API), et le panneau se charge sur lui" do
   @entry.start_meeting!(@orga)
   @entry.move_to_agenda_item!(@budget, @orga)
 
   connecte @orga
-  get schedule_entry_path(@recording)
+  # La fiche vit dans l'app React : le point en cours se lit dans l'API.
+  get "/api/v1/my/meetings/#{@recording.id}"
   assert_response :success
-  assert_select "[data-testid=meeting-notes-column] [data-testid=agenda-note-panel][data-notes-panel-item=?]", @budget.id.to_s
-  assert_select "[data-testid=agenda-cursor][data-item-id=?]", @budget.id.to_s
-  assert_select "[data-testid=meeting-columns][data-controller~=notes-panel]"
+  points = JSON.parse(response.body).dig("meeting", "agenda")
+  assert_equal [ @budget.id ], points.select { |p| p["state"] == "current" }.map { |p| p["id"] }
+  assert points.find { |p| p["id"] == @budget.id }["can_note"]
 end
 
-test "sans point en cours, le panneau le dit et offre quand même les puces" do
+test "sans point en cours, l'API n'en désigne aucun et la pause n'a pas de note" do
   @entry.start_meeting!(@orga)
   connecte @orga
-  get schedule_entry_path(@recording)
-  assert_select "[data-testid=agenda-note-panel-empty]"
-  assert_select "[data-testid=agenda-note-chip]", count: 1
-  assert_select "[data-testid=agenda-cursor]", count: 0
+  get "/api/v1/my/meetings/#{@recording.id}"
+  assert_response :success
+  points = JSON.parse(response.body).dig("meeting", "agenda")
+  assert_empty points.select { |p| p["state"] == "current" }
+  assert_equal [ true, false ], points.map { |p| p["can_note"] }
 end
 
   # ── LA RÈGLE DE L'ISA (2026-09-09), par la porte HTTP ───────────────────────
