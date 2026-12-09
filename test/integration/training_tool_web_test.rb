@@ -130,7 +130,6 @@ class TrainingToolWebTest < ActionDispatch::IntegrationTest
     patch todo_path(tache), headers: { "HTTP_REFERER" => onglet }
     assert_redirected_to onglet
     assert tache.recordable.reload.completed?
-
   end
 
   test "l'Aperçu n'existe que pour une formation" do
