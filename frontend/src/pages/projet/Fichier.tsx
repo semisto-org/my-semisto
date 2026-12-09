@@ -30,6 +30,7 @@ import { Abonnes, Boosts, Commentaires, corpsRiche, dateEtHeure, type Annoncer, 
 // taille, la légende et les notes, « Renommer ou annoter », « Remplacer par
 // une nouvelle version », les versions d'avant, les boosts, les abonnés et le
 // fil. Les liens de fichier sont signés et expirent : la page les relit.
+// Chaque commentaire a son menu ••• (modifier, réagir, signet, lien, corbeille).
 // La transcription d'un fichier audio, booster et la clôture des
 // commentaires restent dans l'ancienne version (déplacer, copier, lien public
 // et historique viennent de `GestesDeLElement`).

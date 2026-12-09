@@ -14,6 +14,22 @@ export type CommentaireDuRecording = {
   body_html: string | null;
   nature: "internal" | "reply" | "inbound";
   note_vocale: boolean;
+  // Ce que lit le menu ••• du commentaire (`CommentMenuFields`) ; absent d'une
+  // réponse plus ancienne, le menu ne propose alors que « Copier le lien ».
+  boosts?: { id: number; content: string; author: string | null; mine: boolean }[];
+  can_boost?: boolean;
+  can_edit?: boolean;
+  can_trash?: boolean;
+  bookmarked?: boolean;
+  notified?: string[];
+  // Le texte source avec ses pièces jointes ; nul quand une pièce n'est pas un fichier.
+  source_html?: string | null;
+};
+
+// « Vu par » et « Pas encore vu » d'un message (`RecordingReaders`).
+export type LecteursDuRecording = {
+  vus: { id: number; name: string; first_seen_at: string }[];
+  pas_vus: { id: number; name: string }[];
 };
 
 export type FilDuRecording = {
