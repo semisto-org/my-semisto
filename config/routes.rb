@@ -2758,6 +2758,11 @@ end
       post "my/missions/proposals", to: "my_missions#propose"
       get "my/missions/positioning", to: "my_missions#positioning"
       patch "my/missions/positioning", to: "my_missions#update_positioning"
+      # v2 : voter pour le Hero du mois, pointer la quête du Welcome Day (avant `:id`).
+      get "my/missions/hero-month", to: "my_hero_month#show"
+      post "my/missions/hero-month", to: "my_hero_month#vote"
+      get "my/missions/welcome", to: "my_welcome_day#show"
+      post "my/missions/welcome/:member_id/met", to: "my_welcome_day#met", constraints: { member_id: /\d+/ }
       get "my/missions/:id", to: "my_missions#show"
       post "my/missions/:id/interest", to: "my_missions#interest"
       delete "my/missions/:id/interest", to: "my_missions#withdraw_interest"
@@ -2982,6 +2987,10 @@ end
       patch "my/marketplace/listings/:id/archive", to: "my_marketplace_listings#archive", constraints: { id: /\d+/ }
       patch "my/marketplace/listings/:id/republish", to: "my_marketplace_listings#republish", constraints: { id: /\d+/ }
       # v2 : les échanges (« Je prends », « Mes échanges », accepter, refuser, annuler, « Reçu »).
+      # v2 : la modération des annonces (modérateurs et admins du hub).
+      get "my/marketplace/review", to: "my_marketplace_review#index"
+      patch "my/marketplace/review/:id/approve", to: "my_marketplace_review#approve", constraints: { id: /\d+/ }
+      patch "my/marketplace/review/:id/withdraw", to: "my_marketplace_review#withdraw", constraints: { id: /\d+/ }
       get "my/marketplace/exchanges", to: "my_marketplace_orders#index"
       get "my/marketplace/exchanges/:id", to: "my_marketplace_orders#show", constraints: { id: /\d+/ }
       post "my/marketplace/listings/:listing_id/exchanges", to: "my_marketplace_orders#create", constraints: { listing_id: /\d+/ }

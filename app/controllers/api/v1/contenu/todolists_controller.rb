@@ -10,10 +10,17 @@ module Api
         # POST /todosets/{id}/todolists
         def create
           todoset = recording_of!("Todoset", params[:todoset_id])
+          # La description d'une liste neuve passe par la même porte que celle d'une
+          # liste corrigée : un fichier neuf est le mien et celui de ce hub, une
+          # pièce vue ailleurs (un sgid) n'entre jamais.
+          description = params[:description]
+          description = CorpsRicheAvecPieces.resoudre(description.to_s, user: Current.user, hub: Current.hub) if description.present?
           list = Todolist.add_to!(todoset, creator: Current.user, title: params.require(:title),
-                                           description: params[:description],
+                                           description: description,
                                            track_on_hill: bool(params[:track_on_hill]))
           render_recording(list, status: :created)
+        rescue ApiDirectUpload::Refused => e
+          render_error(e.code, :unprocessable_content, field: "description")
         end
 
         # PATCH /todolists/{id} — titre et description (`rename!`), et/ou la
@@ -21,9 +28,17 @@ module Api
         def update
           list = recording_of!("Todolist", params[:id])
           renommage = present_keys(:title, :description)
+          # La description garde ses fichiers joints : gardés, neufs (envoi
+          # direct) ou retirés, comme un message de projet.
+          if renommage[:description].present?
+            renommage[:description] = CorpsRicheAvecPieces.resoudre(renommage[:description].to_s, user: Current.user, hub: Current.hub,
+                                                                    existants: CorpsRicheAvecPieces.sgids_de(list.recordable.description))
+          end
           list.recordable.rename!(renommage) if renommage.any?
           list.recordable.update!(hill_position: params[:hill_position]) if params.key?(:hill_position)
           render_recording(list.reload)
+        rescue ApiDirectUpload::Refused => e
+          render_error(e.code, :unprocessable_content, field: "description")
         end
 
         # POST|DELETE /todolists/{id}/hill — ISC-136 : suivre la liste sur la

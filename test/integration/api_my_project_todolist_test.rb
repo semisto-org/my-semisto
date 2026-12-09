@@ -182,4 +182,72 @@ class ApiMyProjectTodolistTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
   end
+
+  def blob_png(nom)
+    ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: nom, content_type: "image/png")
+  end
+
+  def envoi_direct(octets: "carte du verger", user: @moi)
+    blob = ApiDirectUpload.reserve!(user: user, hub: @hub, filename: "carte.txt", byte_size: octets.bytesize,
+                                    checksum: OpenSSL::Digest::MD5.base64digest(octets), content_type: "text/plain")
+    blob.upload(StringIO.new(octets))
+    blob.signed_id
+  end
+
+  test "la description d'une liste garde ses fichiers : reprise dans l'éditeur, fichier neuf pris, étranger retiré" do
+    gardee = blob_png("plan.png")
+    etrangere = blob_png("autre.png")
+    l = liste("Printemps", description: %(<p>Le plan</p><action-text-attachment sgid="#{gardee.attachable_sgid}"></action-text-attachment>))
+
+    edit = lire(l.id)["edit"]
+    assert edit["description_editable"]
+    assert_equal 1, Nokogiri::HTML5.fragment(edit["description_source_html"]).css("action-text-attachment[sgid]").size
+
+    corps = edit["description_source_html"] +
+            %(<action-text-attachment signed-id="#{envoi_direct}"></action-text-attachment>) +
+            %(<action-text-attachment sgid="#{etrangere.attachable_sgid}"></action-text-attachment>)
+    ecrire(:patch, "/api/v1/todolists/#{l.id}", { description: corps })
+    assert_response :success
+    assert_equal %w[plan.png carte.txt], l.recordable.reload.description.body.attachments.map { _1.attachable.filename.to_s }
+
+    ecrire(:patch, "/api/v1/todolists/#{l.id}", { description: %(<p>x</p><action-text-attachment signed-id="#{envoi_direct(user: @autre)}"></action-text-attachment>) })
+    assert_response :unprocessable_content
+    assert_equal "invalid_signed_id", JSON.parse(response.body).dig("error", "code")
+  end
+
+  def en_bearer(verbe, chemin, params)
+    jeton = ApiToken.create!(user: @moi, hub: @hub, name: "projets", scopes: %w[projecto])
+    delete session_path
+    send(verbe, "/api/v1#{chemin}", params: params, as: :json, headers: { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s })
+  end
+
+  test "PATCH /todolists/{id} par jeton Bearer : sgid étranger retiré, fichier réservé dans un autre hub refusé" do
+    etrangere = blob_png("autre.png")
+    l = liste("Printemps")
+    en_bearer(:patch, "/todolists/#{l.id}", description: %(<p>x</p><action-text-attachment sgid="#{etrangere.attachable_sgid}"></action-text-attachment>))
+    assert_response :success
+    assert_equal 0, l.recordable.reload.description.body.attachments.size
+
+    blob = ApiDirectUpload.reserve!(user: @moi, hub: hubs(:catalunya), filename: "ailleurs.txt", byte_size: 3,
+                                    checksum: OpenSSL::Digest::MD5.base64digest("abc"), content_type: "text/plain")
+    blob.upload(StringIO.new("abc"))
+    en_bearer(:patch, "/todolists/#{l.id}", description: %(<p>y</p><action-text-attachment signed-id="#{blob.signed_id}"></action-text-attachment>))
+    assert_response :unprocessable_content
+    assert_equal "invalid_signed_id", JSON.parse(response.body).dig("error", "code")
+  end
+
+  test "POST /todosets/{id}/todolists : la description passe par la même porte, un sgid étranger est retiré" do
+    etrangere = blob_png("autre.png")
+    ecrire(:post, "/api/v1/todosets/#{@todoset.id}/todolists", { title: "Été", description: %(<p>Plan</p><action-text-attachment sgid="#{etrangere.attachable_sgid}"></action-text-attachment><action-text-attachment signed-id="#{envoi_direct}"></action-text-attachment>) })
+    assert_response :created
+    creee = Recording.find_by!(recordable_type: "Todolist", title: "Été")
+    assert_equal %w[carte.txt], creee.recordable.description.body.attachments.map { _1.attachable.filename.to_s }
+  end
+
+  test "une description avec un tableau : l'éditeur ne la reprend pas, ni son HTML source" do
+    l = liste("Printemps", description: "<table><tr><td>Pommier</td></tr></table>")
+    edit = lire(l.id)["edit"]
+    assert_equal false, edit["description_editable"]
+    assert_nil edit["description_source_html"]
+  end
 end

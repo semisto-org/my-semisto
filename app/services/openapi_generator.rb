@@ -1533,8 +1533,8 @@ class OpenapiGenerator
       "/my/projects/{project_id}/settings" => { "get" => {
         "summary" => "The « Réglages du projet » screen (v1 projects#edit and the ··· toggles), resolved like the project home. " \
                      "Project admins and hub admins only (Project#manageable_by?), 403 project_admins_only otherwise. projet {id, name, " \
-                     "hub_id, kind, access, hq (its access never changes), archived, description_editable (false when the description carries attachments), " \
-                     "description_html (the source the editor takes, or null)}, outils (the v1 tabs, Project#settings_tools: id, kind, " \
+                     "hub_id, kind, access, hq (its access never changes), archived, description_editable (false when the description carries something other than files), " \
+                     "description_html (the source the editor takes, or null), description_source_html (the same with its attached files as <action-text-attachment sgid>, sent back by PATCH /projects/{id})}, outils (the v1 tabs, Project#settings_tools: id, kind, " \
                      "name, enabled), peut_archiver (never the HQ), peut_jeter (hub admin, never the HQ), corbeille_jours. Gestures: " \
                      "PATCH /projects/{id} (name, description, access, status), PATCH /projects/{project_id}/tools/{id} (enabled), " \
                      "POST /projects/{project_id}/trash, with the project's hub in X-Hub-Id.",

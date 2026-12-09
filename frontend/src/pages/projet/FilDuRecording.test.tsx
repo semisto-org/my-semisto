@@ -83,8 +83,8 @@ function stub(etat: MessageDuProjet, refus: Record<string, { status: number; cod
   return appels;
 }
 
-function renderPage() {
-  const router = createMemoryRouter(routes, { initialEntries: ["/projets/7/messages/101"] });
+function renderPage(hash = "") {
+  const router = createMemoryRouter(routes, { initialEntries: [`/projets/7/messages/101${hash}`] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
       <RouterProvider router={router} />
@@ -105,6 +105,27 @@ describe("Fil d'un message : menu d'un commentaire et « Vu par »", () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+  });
+
+  it.each(["#comment-202", "#comment_202"])("lien direct %s : défile jusqu'au commentaire et lui donne le focus, une seule fois", async (hash) => {
+    const defile = vi.fn();
+    Element.prototype.scrollIntoView = defile;
+    stub(structuredClone(DONNEES));
+    renderPage(hash);
+    await waitFor(() => expect(document.activeElement?.id).toBe("comment-202"));
+    expect(defile).toHaveBeenCalledTimes(1);
+    // Un nouveau rendu de la liste (relecture) ne revole pas le focus.
+    (document.getElementById("comment-201") as HTMLElement).focus();
+    fireEvent.click(await screen.findByRole("button", { name: "Actions sur le commentaire de Léa Martin" }));
+    expect(defile).toHaveBeenCalledTimes(1);
+    expect(document.activeElement?.id).not.toBe("comment-202");
+  });
+
+  it("lien direct vers un commentaire inconnu : le focus reste sur le titre de la page", async () => {
+    stub(structuredClone(DONNEES));
+    renderPage("#comment-999");
+    await screen.findByText("Moi, les gants.");
+    await waitFor(() => expect(document.activeElement?.tagName).toBe("H1"));
   });
 
   it("l'auteur voit modifier et corbeille, pas sur le commentaire d'un autre", async () => {

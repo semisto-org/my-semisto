@@ -12,9 +12,10 @@
 # Les gestes portés en v2 sont ceux du membre : « Ça m'intéresse », le « +1 »
 # d'une idée, proposer une idée, mon positionnement, mon parcours, la vie d'une
 # mission (nouvelles, pause, « Je continue », relais, retrait d'un Hero,
-# « Mission accomplie », mercis : `Api::V1::MyMissionLifeController`). Les
-# autres (l'engagement, le parrainage, tout ce qui reste d'admin) restent dans
-# le portail v1 (/my/missions/…), vers lequel mènent les liens.
+# « Mission accomplie », mercis : `Api::V1::MyMissionLifeController`), voter
+# pour le Hero du mois et pointer la quête du Welcome Day (admins). Les autres
+# (le parrainage, ce qui reste d'admin) restent dans le portail v1
+# (/my/missions/…), vers lequel mènent les liens.
 class MissionsMembre
   include ActionView::Helpers::NumberHelper
   include MissionsHelper
@@ -113,17 +114,99 @@ class MissionsMembre
     }
   end
 
+  # ── Le Hero du mois (`MySemisto::HeroesTogetherController#hero_month`) ─────
+  # Le hub demandé parmi les miens, sinon le premier par nom ; nil quand je n'en
+  # ai aucun (404). Du 1er au 7 on vote pour quelqu'un qui a semé le mois écoulé
+  # (une voix, changeable, pas pour soi) ; dès le 8, le résultat. Personne ne voit
+  # pour qui un autre a voté : seule MA voix est dite.
+  def hero_month(hub_id = nil)
+    hubs = Hub.where(id: hub_ids).order(:name).to_a
+    hub = hubs.find { _1.id == hub_id.to_i } || hubs.first
+    return nil unless hub
+    hom = HeroOfTheMonth.new(hub, on: @today)
+    mine = hom.vote_of(member)
+    candidates = hom.open? ? hom.candidates : []
+    {
+      hub: { id: hub.id, name: hub.name },
+      hubs: hubs.map { { id: _1.id, name: _1.name } },
+      title: t("missions.together.hero_month_title", month: l(hom.month, format: "%B")),
+      intro: t("missions.together.hero_month_intro"),
+      open: hom.open?,
+      can_vote: hom.open? && !impersonation?,
+      rules: t("missions.together.vote_rules"),
+      no_candidates: hom.open? && candidates.empty? ? t("missions.together.no_candidates") : nil,
+      candidates: candidates.map { person(_1).merge(you: _1.id == member.id, voted: mine&.candidate_id == _1.id) },
+      winners: hom.open? ? [] : hom.winners.map(&:display_name),
+      winner_hint: t("missions.together.winner_hint"),
+      no_winner: t("missions.together.no_winner"),
+      next_vote: t("missions.together.next_vote")
+    }
+  end
+
+  # `HeroesTogetherController#vote_hero_month`, règle pour règle. Rend
+  # [:ok, notice] ou [:refused, code, message] ; nil pour un hub qui n'est pas le mien.
+  def vote_hero_month(hub_id, candidate_id)
+    hub = Hub.where(id: hub_ids).find_by(id: hub_id.to_s[/\A\d+\z/])
+    return nil unless hub
+    hom = HeroOfTheMonth.new(hub, on: @today)
+    candidate = hom.candidates.find { _1.id == candidate_id.to_s[/\A\d+\z/].to_i }
+    return [ :refused, "vote_closed", t("missions.together.vote_closed") ] unless hom.open? && candidate
+    return [ :refused, "vote_self", t("missions.together.vote_self") ] if candidate == member
+    hom.vote!(member, candidate)
+    [ :ok, t("missions.together.voted", name: candidate.display_name) ]
+  end
+
+  # ── Welcome Day (`MySemisto::WelcomeQuestController`) ────────────────────
+  # Réservé aux admins d'un de mes hubs : les membres associatifs de ces hubs et
+  # leurs trois pas. Ceux qui ont commencé sans finir d'abord, puis ceux qui n'ont
+  # pas commencé, puis ceux qui ont fini.
+  def welcome_day(q = nil)
+    return nil unless admin?
+    q = q.is_a?(String) ? q.strip.first(80) : ""
+    members = welcome_members
+    members = members.where("unaccent(lower(members.name)) LIKE unaccent(lower(?))", "%#{Member.sanitize_sql_like(q)}%") if q.present?
+    rows = members.includes(:member_badges, :mission_interests).order(:name).limit(300).map { [ _1, WelcomeQuest.new(_1) ] }
+    rows.sort_by! { |m, quest| [ quest.complete? ? 2 : (quest.started? ? 0 : 1), m.name.to_s ] }
+    {
+      q: q,
+      title: t("missions.quest.admin.title"),
+      intro: t("missions.quest.admin.intro"),
+      search: t("missions.quest.admin.search"),
+      met_button: t("missions.quest.admin.met_button"),
+      badge_name: t("missions.quest.badge_name"),
+      members: rows.map do |m, quest|
+        person(m).merge(
+          complete: quest.complete?,
+          can_meet: !quest.complete? && !quest.done?("met"),
+          steps: WelcomeQuest::STEPS.map { { key: _1, label: t("missions.quest.short.#{_1}"), done: quest.done?(_1) } }
+        )
+      end
+    }
+  end
+
+  def welcome_member(id) = welcome_members.find_by(id: id.to_s[/\A\d+\z/])
+
+  # « A rencontré l'équipe » : une seule fois (la date première reste), puis le
+  # badge si les deux autres pas sont faits. Rend la phrase de la v1.
+  def meet!(target)
+    target.update!(welcome_met_at: Time.current, welcome_met_by: member) unless target.welcome_met_at
+    badge = WelcomeQuest.new(target).award_if_complete!(by: member)
+    t(badge ? "missions.quest.admin.met_badge" : "missions.quest.admin.met", name: target.display_name)
+  end
+
   def t(...) = I18n.t(...)
   def l(...) = I18n.l(...)
 
   private
+
+  def welcome_members = Member.where(id: MemberEnrollment.associatives.where(hub_id: admin_hub_ids).select(:member_id))
 
   def links
     {
       journey: "/app/member/missions/journey",
       propose: "/app/member/missions/propose",
       positioning: "/app/member/missions/positioning",
-      welcome: admin? ? "#{V1}/welcome" : nil,
+      welcome: admin? ? "/app/member/missions/welcome" : nil,
       new: admin? ? "#{V1}/new" : nil
     }
   end
@@ -193,7 +276,7 @@ class MissionsMembre
           title: t("missions.together.hero_month_title", month: l(hom.month, format: "%B")) + (heroes.size > 1 ? " · #{hom.hub.name}" : ""),
           open: hom.open?,
           vote_call: hom.open? ? t("missions.together.vote_call", count: hom.candidates.size) : nil,
-          vote_href: hom.open? && hom.candidates.any? ? "#{V1}/hero-du-mois?hub_id=#{hom.hub.id}" : nil,
+          vote_href: hom.open? && hom.candidates.any? ? "/app/member/missions/hero-month?hub_id=#{hom.hub.id}" : nil,
           winners: hom.open? ? [] : hom.winners.map(&:display_name)
         }
       end,

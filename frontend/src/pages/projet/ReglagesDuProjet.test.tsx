@@ -9,7 +9,10 @@ import { attendreFocus } from "../../test/attentes";
 // L'envoi direct : les octets ne partent pas en test, le fichier « perdu… » échoue.
 vi.mock("../../api/envoiDirect", async (original) => ({
   ...(await original<typeof import("../../api/envoiDirect")>()),
-  envoyerFichier: vi.fn((file: File) => (file.name.startsWith("perdu") ? Promise.reject(new Error("réseau")) : Promise.resolve(`signed-${file.name}`))),
+  // « attente… » ne finit jamais : un fichier encore en route.
+  envoyerFichier: vi.fn((file: File) =>
+    file.name.startsWith("attente") ? new Promise<string>(() => {}) : file.name.startsWith("perdu") ? Promise.reject(new Error("réseau")) : Promise.resolve(`signed-${file.name}`),
+  ),
 }));
 
 const ME = {
@@ -147,11 +150,23 @@ describe("Réglages du projet", () => {
     await waitFor(() => expect(statut()).toHaveTextContent("Réglages enregistrés."));
   });
 
-  it("une description à pièces jointes ne s'édite pas ici : seul le nom part", async () => {
-    const appels = stub({ reglages: REGLAGES({}, { description_editable: false, description_html: null }) });
+  it("un fichier encore en cours d'envoi : rien ne part, l'alerte le dit", async () => {
+    const appels = stub();
+    renderPage();
+    const nom = await screen.findByRole("textbox", { name: "Nom" });
+    fireEvent.change(screen.getByTestId("joindre-fichier"), { target: { files: [new File(["x"], "attente.png", { type: "image/png" })] } });
+    fireEvent.change(nom, { target: { value: "Verger du Nord" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Un fichier est encore en cours d'envoi : attends qu'il soit joint avant d'enregistrer.");
+    expect(appels.some((a) => a.method === "PATCH")).toBe(false);
+  });
+
+  it("une description au contenu que l'éditeur ne garde pas ne s'édite pas ici : seul le nom part", async () => {
+    const appels = stub({ reglages: REGLAGES({}, { description_editable: false, description_html: "<table><tr><td>Un tableau de plantes</td></tr></table>" }) });
     renderPage();
     await screen.findByRole("textbox", { name: "Nom" });
-    expect(screen.getByText(/La description porte des pièces jointes ou une mise en forme/)).toBeInTheDocument();
+    expect(screen.getByText(/La description porte une mise en forme ou un contenu/)).toBeInTheDocument();
+    expect(screen.getByTestId("description-lecture")).toHaveTextContent("Un tableau de plantes");
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(appels.find((a) => a.method === "PATCH")?.body).toEqual({ name: "Verger des Sources" }));
     await waitFor(() => expect(statut()).toHaveTextContent("Réglages enregistrés."));

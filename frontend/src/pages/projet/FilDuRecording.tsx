@@ -1,6 +1,7 @@
 import { useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { LecteurNoteVocale, NoteDuComposer, noteEnAttente, useNoteVocale } from "../messagerie/Pieces";
 import { useEffect, useId, useRef, useState } from "react";
+import { useLocation } from "react-router";
 import { ApiError } from "../../api/client";
 import { envoyerFichier } from "../../api/envoiDirect";
 import {
@@ -369,6 +370,13 @@ export function Abonnes({ cible, annoncer }: { cible: Cible; annoncer: Annoncer 
   );
 }
 
+// Un lien direct vers un commentaire : `#comment-<id>` (React) ou
+// `#comment_<id>` (liens de la v1, e-mails, notifications).
+export const idDuCommentaireDuLien = (hash: string): number | null => {
+  const m = /^#comment[-_](\d+)$/.exec(hash);
+  return m ? Number(m[1]) : null;
+};
+
 type PropsCommentaires = {
   cible: Cible;
   annoncer: Annoncer;
@@ -422,6 +430,26 @@ export function Commentaires({ cible, annoncer, texte, setTexte, reponseA }: Pro
   const clos = useRef<HTMLParagraphElement>(null);
   const ecrire = cible.projet.writable;
   const [nature, setNature] = useState<"internal" | "reply">("internal");
+
+  // Le lien direct : une fois la liste rendue, la page défile jusqu'au
+  // commentaire désigné et lui donne le focus, une seule fois par lien.
+  const { hash } = useLocation();
+  const dejaAtteint = useRef<string | null>(null);
+  useEffect(() => {
+    const id = idDuCommentaireDuLien(hash);
+    if (id === null || dejaAtteint.current === hash) return;
+    if (!document.getElementById(`comment-${id}`)) return;
+    // Après la page : elle pose le focus sur son titre à l'arrivée, dans le
+    // même rendu, et le lien direct doit avoir le dernier mot.
+    const minuteur = window.setTimeout(() => {
+      const carte = document.getElementById(`comment-${id}`);
+      if (!carte) return;
+      dejaAtteint.current = hash;
+      carte.scrollIntoView?.({ block: "center" });
+      carte.focus({ preventScroll: true });
+    });
+    return () => window.clearTimeout(minuteur);
+  }, [hash, cible.commentaires]);
 
   // Le commentaire publié, une fois la page rechargée : le focus va sur lui.
   useEffect(() => {

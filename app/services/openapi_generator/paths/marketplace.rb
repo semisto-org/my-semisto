@@ -38,6 +38,22 @@ class OpenapiGenerator
                        "parameters" => [ query("status", enum: MarketplaceOrder::STATUSES + %w[open]),
                                          query("role", enum: %w[buyer seller]) ] }
           },
+          "/my/marketplace/review" => {
+            "get" => { "summary" => "The moderation queue of the members' marketplace (v1 /my/marketplace/review): marketplace_review {title, hint, empty, listings [{id, kind, kind_label, " \
+                                    "title, author, published_on, price, excerpt, photo_url, validated}]}: published listings nobody has reviewed yet, written by OTHER members, in the hubs I moderate " \
+                                    "(designated moderators and hub admins), oldest first. 403 not_a_member; 404 when I moderate no hub." }
+          },
+          "/my/marketplace/review/{id}/approve" => {
+            "patch" => { "summary" => "Validate a listing (v1 MarketplaceController#approve): badge « Validée » and the author's reward from the common pot. Moderators only (404 otherwise). " \
+                                      "403 own_listing (nobody moderates their own listing), 422 not_published. Needs the screen session (403 screen_only for a Bearer token). " \
+                                      "403 impersonation_refused while impersonating. Returns marketplace_review (the queue again) and notice." }
+          },
+          "/my/marketplace/review/{id}/withdraw" => {
+            "patch" => { "summary" => "Withdraw a listing with a reason the author receives by email (v1 MarketplaceController#withdraw). Body {withdrawal_reason} (2000 chars), else 422 reason_required. " \
+                                      "Moderators only (404 otherwise). 403 own_listing, 422 not_published. Needs the screen session (403 screen_only for a Bearer token). " \
+                                      "403 impersonation_refused while impersonating. Returns marketplace_review and notice.",
+                         "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "properties" => { "withdrawal_reason" => { "type" => "string" } } } } } } }
+          },
           "/my/marketplace/orders/{id}" => {
             "get" => { "summary" => "One of the bearer's marketplace exchanges (404 if the bearer is neither buyer nor seller)." }
           }
