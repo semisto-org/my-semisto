@@ -621,9 +621,9 @@ function Correction({ l, fermer, corrige }: { l: TimesheetEntry; fermer: () => v
         <button type="button" onClick={fermer} className={secondaire}>
           Annuler
         </button>
-        <a href={l.edit_url} className={`inline-flex min-h-11 items-center text-sm font-bold text-brand-700 underline ${focus}`}>
+        <Link to={`/timesheets/${l.id}/edit`} className={`inline-flex min-h-11 items-center text-sm font-bold text-brand-700 underline ${focus}`}>
           Phase et autres réglages (écran complet)
-        </a>
+        </Link>
       </div>
     </form>
   );

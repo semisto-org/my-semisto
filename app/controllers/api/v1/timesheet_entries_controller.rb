@@ -31,17 +31,43 @@ module Api
         render json: RecordingResource.new(recording.reload).serialize, status: :created
       end
 
+      # L'écran de correction (v2) : la ligne telle que la v1 la montre dans
+      # `timesheets#edit`, y compris la phase, que « Mes heures » ne porte pas.
+      def show
+        recording = mine!
+        render json: { timesheet: ligne_json(recording) }
+      end
+
       def update
-        recording = visible_recordings.where(recordable_type: "Timesheet").find(params[:id])
+        recording = mine!
         sheet = recording.recordable
-        # Comme `TimesheetsController#mine!` : la ligne d'un autre n'existe pas.
-        raise ActiveRecord::RecordNotFound unless sheet.user_id == Current.user.id
         return refuser(sheet) unless sheet.corriger(corrections(sheet))
 
         render json: RecordingResource.new(recording.reload).serialize
       end
 
       private
+
+      # Comme `TimesheetsController#mine!` : la ligne d'un autre n'existe pas.
+      def mine!
+        recording = visible_recordings.where(recordable_type: "Timesheet").find(params[:id])
+        raise ActiveRecord::RecordNotFound unless recording.recordable.user_id == Current.user.id
+        recording
+      end
+
+      def ligne_json(recording)
+        sheet = recording.recordable
+        { id: recording.id,
+          project: recording.bucket && { id: recording.bucket.id, name: recording.bucket.name },
+          worked_on: sheet.worked_on.iso8601,
+          hours: sheet.hours.to_f,
+          nature: sheet.billable ? (sheet.beyond_package ? "beyond_package" : "billable") : "volunteer",
+          kilometers: sheet.kilometers.to_i,
+          kilometers_locked: sheet.mileage_claim_id.present?,
+          description: sheet.description.presence,
+          phase: sheet.phase.presence,
+          trashable: sheet.trashable_by?(Current.user) }
+      end
 
       # Le 422 `invalid` habituel, plus `fields` : les attributs fautifs, pour
       # qu'un client pose l'erreur SUR le champ (l'écran v2 « Mes heures »)

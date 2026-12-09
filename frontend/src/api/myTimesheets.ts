@@ -79,6 +79,7 @@ export type TimesheetFields = {
   hours?: string;
   kilometers?: string;
   description?: string;
+  phase?: string;
   billable?: boolean;
   beyond_package?: boolean;
 };
@@ -89,7 +90,12 @@ export const natureEnChamps = (n: Nature) => ({ billable: n !== "volunteer", bey
 // relisent : une date déplace une ligne, des heures changent les sous-totaux.
 function useRelire() {
   const client = useQueryClient();
-  return () => Promise.all([client.invalidateQueries({ queryKey: ["my-timesheets"] }), client.invalidateQueries({ queryKey: ["timesheet-form"] })]);
+  return () =>
+    Promise.all([
+      client.invalidateQueries({ queryKey: ["my-timesheets"] }),
+      client.invalidateQueries({ queryKey: ["timesheet-form"] }),
+      client.invalidateQueries({ queryKey: ["timesheet"] }),
+    ]);
 }
 
 export function useCreateTimesheet() {
@@ -114,5 +120,29 @@ export function useTrashTimesheet() {
     mutationFn: (id: number) => api(`/recordings/${id}`, { method: "DELETE" }),
     // Une ligne déjà partie (404) se relit aussi : la liste la perd.
     onSettled: relire,
+  });
+}
+
+// GET /timesheets/{id} : MA ligne, pour l'écran de correction complet (v1
+// `timesheets#edit`), avec la phase que « Mes heures » ne porte pas.
+export type TimesheetLine = {
+  id: number;
+  project: { id: number; name: string } | null;
+  worked_on: string;
+  hours: number;
+  nature: Nature;
+  kilometers: number;
+  kilometers_locked: boolean;
+  description: string | null;
+  phase: string | null;
+  trashable: boolean;
+};
+
+export function useTimesheet(id: string | undefined) {
+  return useQuery<TimesheetLine>({
+    queryKey: ["timesheet", id],
+    enabled: Boolean(id),
+    retry: false,
+    queryFn: ({ signal }) => api<{ timesheet: TimesheetLine }>(`/timesheets/${id}`, { signal }).then((r) => r.timesheet),
   });
 }

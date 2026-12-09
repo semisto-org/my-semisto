@@ -348,6 +348,10 @@ class OpenapiGenerator
                                           body("kilometers", "integer"), body("beyond_package", "boolean") ] }
           },
           "/timesheets/{id}" => {
+            "get" => { "summary" => "Show MY timesheet line (recording id) for the correction screen: {timesheet: {id, project {id, name} or null, " \
+                                    "worked_on, hours, nature (billable|beyond_package|volunteer), kilometers, kilometers_locked, description, " \
+                                    "phase, trashable}}. Someone else's line is a 404.",
+                       "parameters" => [ id ] },
             "patch" => { "summary" => "Correct MY timesheet line (recording id) — only the fields sent change; kilometres " \
                                       "already reimbursed are kept (#749). Someone else's line is a 404.",
                          "parameters" => [ id, body("worked_on"), body("hours", "number"), body("billable", "boolean"),
