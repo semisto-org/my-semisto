@@ -121,7 +121,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
   test "Réglages du hub : ce que l'écran React ne couvre pas reste servi par la v1" do
     [ hub_settings_trash_path, hub_settings_templates_path, archived_hub_settings_templates_path,
-      hub_settings_todolist_templates_path, new_hub_settings_reassignment_path,
+      hub_settings_todolist_templates_path, hub_settings_new_reassignment_path,
       hub_settings_people_path, hub_settings_groups_path,
       hub_settings_projects_path, hub_settings_tools_path, hub_settings_finance_categories_path ].each do |chemin|
       get chemin
