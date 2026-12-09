@@ -1609,7 +1609,7 @@ end
       collection { get :archived }
     end
 
-    # #875 — la conso Nova a été montée dans Adminland, puis portée en React
+    # #875: la conso Nova a été montée dans Adminland, puis portée en React
     # (`/app/hub/settings/nova-usage`, API `/api/v1/my/hub/settings/nova_usage`) :
     # ce qui reste ici n'est qu'une redirection, pour les liens déjà en
     # circulation. La plage de dates (`start_date`, `end_date`) suit.
@@ -1638,7 +1638,7 @@ end
   namespace :adminland do
     get "/", to: "dashboard#index", as: :root
 
-    # ISC-105→116 — la conso de tokens de Nova est en React
+    # ISC-105→116: la conso de tokens de Nova est en React
     # (`/app/hub/settings/nova-usage`) ; l'adresse d'Adminland redirige, avec sa
     # plage de dates. Le nom de route reste : des liens et des tests s'en servent.
     get "nova_usage", as: :nova_usage,
