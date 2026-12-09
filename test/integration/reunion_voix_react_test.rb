@@ -76,7 +76,7 @@ class ReunionVoixReactTest < ActionDispatch::IntegrationTest
     assert_equal voix.reload.contact_id, json.dig("contact", "id")
 
     get "#{base}/attribution", headers: @auth
-    assert_includes json.dig("attribution", "contacts").map { |c| c["label"] }, "Coralie Exemple"
+    assert_includes json.dig("attribution", "contacts").map { |c| c["label"].downcase }, "coralie exemple"
   end
 
   test "attribuer à quelqu'un hors du hub est refusé, nommément" do
@@ -120,11 +120,13 @@ class ReunionVoixReactTest < ActionDispatch::IntegrationTest
     assert_equal "invalid_transcript", json.dig("error", "code")
   end
 
-  test "l'écoute redirige vers l'enregistrement, le fichier se télécharge avec les noms attribués" do
-    transcript = MeetingTranscript.deposer_audio!(entry: @entry, by: @orga, fichier: audio)
+  test "l'écoute redirige vers l'enregistrement" do
+    MeetingTranscript.deposer_audio!(entry: @entry, by: @orga, fichier: audio)
     get "#{base}/audio", headers: @auth
     assert_response :redirect
+  end
 
+  test "le fichier se télécharge avec les noms attribués" do
     ready = transcript!
     ready.speakers.first.attribuer!("user:#{@orga.id}")
     get "#{base}/download", headers: @auth

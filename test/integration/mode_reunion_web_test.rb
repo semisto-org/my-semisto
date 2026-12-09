@@ -129,21 +129,6 @@ class ModeReunionWebTest < ActionDispatch::IntegrationTest
 
   # ── ISC-1258/1259 — ce qui RESTE reste ─────────────────────────────────────
 
-  test "ISC-1258/1259 — hors mode réunion, les notes, les commentaires, les actions et le reste sont là" do
-    @entry.update!(notes: "<p>Prendre les bottes</p>", meeting_point: "Parking de la ferme",
-                   starts_at: 3.days.ago, ends_at: 3.days.ago + 4.hours)
-    @entry.set_meeting_mode!(false, @organisateur)
-
-    connecte(@organisateur)
-
-    %w[event-details event-notes event-participants meeting-notes meeting-actions-section
-       group-timesheets].each do |testid|
-      assert_select "[data-testid=#{testid}]", message: "#{testid} doit rester hors mode réunion"
-    end
-    # Le fil hérité de la spine reste ouvert : c'est là qu'on discute, réunion ou pas.
-    assert_select "form[action=?]", schedule_entry_comments_path(@recording)
-  end
-
   # ── ISC-1260 — les refus, traduits ─────────────────────────────────────────
 
   test "ISC-1260 — un POST forgé sur l'ODJ d'un événement hors mode réunion fait 422" do

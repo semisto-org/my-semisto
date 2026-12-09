@@ -22,7 +22,9 @@ class PublicLinkShareTest < ActionDispatch::IntegrationTest
   # le partage doit s'ouvrir, tout type qui ne s'ouvre pas doit se taire.
 
   test "chaque type qui propose le partage produit un lien réellement ouvrable" do
-    Public::RecordingsController::VIEWABLE_TYPES.each do |type|
+    # La fiche d'un événement vit dans l'app React (son lien public se lit dans
+    # `minutes_gestures.public_link` de la fiche) : la page v1 redirige.
+    (Public::RecordingsController::VIEWABLE_TYPES - [ "ScheduleEntry" ]).each do |type|
       recording = recording_of(type)
       get detail_path_for(recording)
       assert_response :success

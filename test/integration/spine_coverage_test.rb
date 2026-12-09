@@ -20,7 +20,7 @@ class SpineCoverageTest < ActionDispatch::IntegrationTest
   # son fil à la main : c'est précisément l'oubli que la probe existe pour
   # attraper, et son exception disait « a déjà son fil » — ce qui était vrai de
   # la lettre et faux de l'esprit (ni abonnés, ni références, ni édition).
-  DETAIL_PAGES = %w[Message Todo Todolist Card CardColumn Document Upload CloudLink ScheduleEntry
+  DETAIL_PAGES = %w[Message Todo Todolist Card CardColumn Document Upload CloudLink
                     BuilderRequest InboxForward Retrospective].freeze
 
   # Types SANS page de détail (ils vivent dans l'écran de leur outil) ou dont
@@ -28,6 +28,7 @@ class SpineCoverageTest < ActionDispatch::IntegrationTest
   EXCEPTIONS = {
     "MessageBoard" => "écran d'outil, pas un élément commentable",
     "Todoset" => "écran d'outil",
+    "ScheduleEntry" => "sa page vit dans l'app React (/app/meetings/:id, /app/events/:id) : `GET /schedule_entries/:id` y redirige",
     "CardTable" => "écran d'outil",
     "Vault" => "écran d'outil",
     "Schedule" => "écran d'outil",

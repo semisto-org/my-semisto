@@ -44,8 +44,8 @@ class SpotlightsWebTest < ActionDispatch::IntegrationTest
 
   # ── ISC-960 — l'entrée est écrite UNE fois, tous les types en héritent ──────
 
-  test "le ··· de trois types différents porte « Mettre en avant »" do
-    { "message" => message_path(@message), "tâche" => todo_path(@todo), "événement" => schedule_entry_path(@event) }
+  test "le ··· de types différents porte « Mettre en avant »" do
+    { "message" => message_path(@message), "tâche" => todo_path(@todo) }
       .each do |quoi, chemin|
       get chemin
       assert_response :success

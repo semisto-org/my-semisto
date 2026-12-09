@@ -50,30 +50,6 @@ class MeetingActionsCenterWebTest < ActionDispatch::IntegrationTest
 
   # ── ISC-1052 — la place du relevé ──────────────────────────────────────────
 
-  test "pendant : le relevé est dans la colonne de droite, sous la note du point en cours" do
-    @entry.start_meeting!(@orga)
-    creer!
-
-    connecter @lecteur
-
-    # L'ordre de lecture : ODJ, présence, note du point, actions, puis notes.
-    corps = response.body
-    odj = corps.index('data-testid="agenda-section"')
-    presence = corps.index('data-testid="meeting-participants"')
-    panneau = corps.index('data-testid="agenda-note-panel"')
-    actions = corps.index('data-testid="meeting-actions-slot"')
-    notes = corps.index('data-testid="meeting-notes"')
-    assert odj < presence, "l'ordre du jour se lit AVANT « Qui est là »"
-    assert panneau < actions, "la note du point en cours se lit AVANT le relevé d'actions"
-    assert actions < notes, "le relevé d'actions se lit AVANT les notes de séance (sous la grille depuis ISC-1444)"
-
-    # ISC-1444 (2026-09-21) — la sidebar n'existe plus : présence sous le titre,
-    # colonne de droite = note du point en cours, logistique sous la grille.
-    assert_select "[data-testid=meeting-sidebar]", count: 0
-    assert_select "[data-testid=meeting-notes-column] [data-testid=agenda-note-panel]"
-    assert_select "[data-testid=meeting-below-fold] [data-testid=event-details]"
-  end
-
   # ── ISC-1057 — deux icônes, et une confirmation qui nomme ──────────────────
 
   test "la modale de confirmation nomme l'action ET la tâche emportée" do

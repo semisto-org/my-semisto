@@ -47,32 +47,17 @@ class ScheduleEntryMeetingWebTest < ActionDispatch::IntegrationTest
 
   # ── Statut manuel (ISC-818/D9/D14) ───────────────────────────────────────────
 
-  test "démarrer puis terminer : bandeau, modale de confirmation, badge et horodatages" do
+  test "démarrer puis terminer : les horodatages sont posés, la fiche est celle de React" do
     connecte(@organisateur)
     post meeting_start_schedule_entry_path(@recording)
     assert_redirected_to schedule_entry_path(@recording)
     assert_not_nil @entry.reload.meeting_started_at
 
-    follow_redirect!
-    assert_select "[data-testid=meeting-banner]"
-    assert_select "[data-testid=meeting-running-since]", text: /En réunion depuis/
-    assert_select "[data-testid=meeting-end]", text: "Terminer la réunion"
-    # D14 — la fin se CONFIRME dans une modale <dialog>, jamais un confirm() natif.
-    assert_select "dialog[data-testid=meeting-end-modal]" do
-      assert_select "h3", text: "Terminer la réunion ?"
-      assert_select "[data-testid=meeting-end-confirm]"
-    end
-    # Le bouton de démarrage a disparu — la réunion est en cours.
-    assert_select "[data-testid=meeting-start]", count: 0
+    # Le bandeau et la modale de fin vivent dans l'app React (vitest : Meeting).
 
     post meeting_end_schedule_entry_path(@recording)
     assert_redirected_to schedule_entry_path(@recording)
     assert_not_nil @entry.reload.meeting_ended_at
-
-    follow_redirect!
-    assert_select "[data-testid=meeting-banner]", count: 0
-    assert_select "[data-testid=meeting-ended-badge]", text: "Terminée"
-    assert_select "[data-testid=meeting-ended-times]", text: /Réunion terminée, de \d{2}:\d{2} à \d{2}:\d{2}/
   end
 
   test "un POST forgé d'un non-organisateur est refusé — la garde tient sans le bouton" do

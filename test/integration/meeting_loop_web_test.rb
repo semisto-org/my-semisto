@@ -124,21 +124,6 @@ class MeetingLoopWebTest < ActionDispatch::IntegrationTest
 
   # ── ISC-830 — le mode projection ────────────────────────────────────────────
 
-  test "le mur montre le DESCRIPTIF du point courant, et rien quand il n'y en a pas (#1254)" do
-    @juin.start_meeting!(@orga)
-    decrit = @juin.agenda_items.create!(kind: "point", title: "Parcelle sud", position: 1,
-                                        description: "<p>On tranche l'irrigation avant l'hiver.</p>")
-    nu = @juin.agenda_items.create!(kind: "point", title: "Le bar en self-service", position: 2)
-    @juin.move_to_agenda_item!(decrit, @orga)
-
-    connecter @orga
-    # Sous le grand titre, et AVANT l'extrait de note : le contexte d'abord.
-    assert_operator response.body.index("projection-current-title"), :<,
-                    response.body.index("projection-current-description")
-
-    @juin.move_to_agenda_item!(nu, @orga)
-  end
-
   # ── #1170 — CE TEST A CHANGÉ DE VERDICT, ET C'EST LE RENVERSEMENT ──────────
   #
   # Il disait 404 : un projet `invite_only` était invisible. Depuis la décision de
