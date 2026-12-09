@@ -65,6 +65,7 @@ class ProjectTodoPage
       comments_closed: todo.comments_closed?,
       subscribers: todo.subscriptions.includes(:user).order(:created_at).filter_map { |s| person(s.user) },
       subscribed: todo.subscribed?(user),
+      references: FilDuRecording.references(todo, user),
       # Who can be assigned or told: the people of the project (v1 `people_candidates`,
       # never Nova), bounded to whom the API accepts (`assignable_users`).
       people: writable ? people : []
@@ -124,7 +125,7 @@ class ProjectTodoPage
         author: comment.inbound? ? { id: nil, name: comment.author_label } : person(c.creator),
         created_at: c.created_at.iso8601(3),
         body_html: html(comment.body, "h1" => "h3", "h2" => "h3"),
-        voice_note: comment.voice_note.attached?
+        voice_note: FilDuRecording.note_vocale(comment.voice_note)
       }.merge(menu.for(c))
     end
   end

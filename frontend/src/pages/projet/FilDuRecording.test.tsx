@@ -26,15 +26,15 @@ const DONNEES: MessageDuProjet = {
   tableau: { id: 72, title: "Tableau de messages", premier: true },
   message: {
     id: 101, title: "Plantation samedi", status: "active", category: null, auteur: JULIE,
-    created_at: "2026-11-20T10:00:00Z", body_html: "<p>On commence à 9 h.</p>", epingle: false, note_vocale: false,
+    created_at: "2026-11-20T10:00:00Z", body_html: "<p>On commence à 9 h.</p>", epingle: false, note_vocale: null,
   },
   commentaires: [
     {
-      id: 201, auteur: LEA, created_at: "2026-11-21T08:30:00Z", body_html: "<p>J'apporte les bêches.</p>", nature: "internal", note_vocale: false,
+      id: 201, auteur: LEA, created_at: "2026-11-21T08:30:00Z", body_html: "<p>J'apporte les bêches.</p>", nature: "internal", note_vocale: null,
       ...MENU, can_edit: true, can_trash: true, source_html: "<p>J'apporte les bêches.</p>",
     },
     {
-      id: 202, auteur: JULIE, created_at: "2026-11-21T08:40:00Z", body_html: "<p>Moi, les gants.</p>", nature: "internal", note_vocale: false,
+      id: 202, auteur: JULIE, created_at: "2026-11-21T08:40:00Z", body_html: "<p>Moi, les gants.</p>", nature: "internal", note_vocale: null,
       ...MENU, can_edit: false, can_trash: false, source_html: null,
     },
   ],

@@ -1,4 +1,5 @@
 import { useQueryClient, type QueryKey } from "@tanstack/react-query";
+import { LecteurNoteVocale, NoteDuComposer, noteEnAttente, useNoteVocale } from "../messagerie/Pieces";
 import { useEffect, useId, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import { ApiError } from "../../api/client";
@@ -12,9 +13,11 @@ import {
   type CommentaireDuRecording,
   type FilDuRecording,
   type LecteursDuRecording,
+  type ReferenceDuRecording,
 } from "../../api/recordingThread";
 import { CommentCard } from "../../components/CommentCard";
 import { FUSEAU } from "../../lib/dates";
+import { ouvrirRecording } from "../../lib/v1";
 import { NomDePersonne } from "../../components/NomDePersonne";
 
 // Le fil d'une page v2 (un message, un document) : les boosts, les abonnés et
@@ -384,8 +387,39 @@ type PropsCommentaires = {
   reponseA?: string | null;
 };
 
+// « Référencé dans » (v1 `shared/_recording_references`) : chaque endroit qui lie cet
+// élément. La phrase sur la portée est dite même quand la liste est courte : sans
+// elle, une liste incomplète passerait pour la liste entière.
+export function References({ references }: { references: ReferenceDuRecording[] | undefined }) {
+  if (!references || references.length === 0) return null;
+  return (
+    <section aria-labelledby="t-references" className="flex flex-col gap-2">
+      <h2 id="t-references" className="m-0 text-lg font-bold text-loam-900">
+        Références
+      </h2>
+      <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[15px]">
+        {references.map((r, i) => (
+          <li key={`${r.id}-${i}`}>
+            Mentionné dans{" "}
+            <a href={ouvrirRecording(r.id)} className="inline-flex min-h-11 items-center font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600">
+              « {r.titre} »
+            </a>{" "}
+            <span className="text-loam-600">
+              · {r.genre} · {r.projet}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="m-0 text-xs text-loam-600">Tu ne vois que les références venant de projets auxquels tu as accès.</p>
+    </section>
+  );
+}
+
 export function Commentaires({ cible, annoncer, texte, setTexte, reponseA }: PropsCommentaires) {
   const commenter = useCommenterRecording(cible.recordingId, cible.cles);
+  // La note vocale du commentaire (v1 `shared/_voice_recorder`) : enregistrée,
+  // envoyée tout de suite, elle part avec le texte, ou seule.
+  const note = useNoteVocale(cible.projet.hub_id, annoncer, "commentaire");
   const [erreur, setErreur] = useState<string | null>(null);
   // Change à chaque refus : la même phrase deux fois de suite est redite.
   const [nErreur, setNErreur] = useState(0);
@@ -427,19 +461,26 @@ export function Commentaires({ cible, annoncer, texte, setTexte, reponseA }: Pro
   const envoyer = (e: React.FormEvent) => {
     e.preventDefault();
     if (commenter.isPending) return;
-    if (!texte.trim()) {
+    const attente = noteEnAttente(note);
+    if (attente) {
+      setErreur(attente);
+      setNErreur((n) => n + 1);
+      return;
+    }
+    if (!texte.trim() && !note.signedId) {
       // Le focus sur le champ fait entendre aria-invalid et la phrase liée.
-      setErreur("Écris ton commentaire avant de le publier.");
+      setErreur("Écris ton commentaire ou enregistre une note vocale avant de le publier.");
       setNErreur((n) => n + 1);
       champ.current?.focus();
       return;
     }
     setErreur(null);
     commenter.mutate(
-      { hubId: cible.projet.hub_id, texte, ...(reponseA ? { kind: nature } : {}) },
+      { hubId: cible.projet.hub_id, texte, noteVocale: note.signedId, ...(reponseA ? { kind: nature } : {}) },
       {
         onSuccess: () => {
           setTexte("");
+          note.vider();
           annoncer(reponseA && nature === "reply" ? `Réponse envoyée à ${reponseA}.` : "Commentaire publié.");
           setNature("internal");
           setFocusDernier(true);
@@ -462,6 +503,8 @@ export function Commentaires({ cible, annoncer, texte, setTexte, reponseA }: Pro
   };
 
   return (
+    <>
+    <References references={cible.references} />
     <section aria-labelledby="t-commentaires" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 ref={titre} id="t-commentaires" tabIndex={-1} className="m-0 text-lg font-bold text-loam-900 focus:outline-none">
@@ -532,14 +575,22 @@ export function Commentaires({ cible, annoncer, texte, setTexte, reponseA }: Pro
               {erreur}
             </p>
           )}
-          <div>
+          <NoteDuComposer note={note} />
+          <div className="flex flex-wrap items-center gap-2">
             <button type="submit" aria-disabled={commenter.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
               {commenter.isPending ? "Publication…" : reponseA && nature === "reply" ? "Envoyer la réponse" : "Commenter"}
             </button>
+            {note.possible && note.etat === "repos" && (
+              <button ref={note.refs.micro} type="button" onClick={() => void note.demarrer()} className={`${bouton} gap-2 bg-white text-loam-800 ring-1 ring-inset ring-loam-300`}>
+                <span aria-hidden="true">🎙</span>
+                Enregistrer une note vocale
+              </button>
+            )}
           </div>
         </form>
       )}
     </section>
+    </>
   );
 }
 
@@ -576,7 +627,7 @@ function Commentaire({
         </>
       }
       body={c.body_html && <div className={corpsRiche} dangerouslySetInnerHTML={{ __html: c.body_html }} />}
-      extra={c.note_vocale && <p className="m-0 mt-2 text-sm text-loam-700">Ce commentaire porte une note vocale : écoute-la dans l'ancienne version.</p>}
+      extra={c.note_vocale && <LecteurNoteVocale note={c.note_vocale} />}
       hubId={hubId}
       // Chaque geste relit la page, comme les autres gestes du fil.
       relire={() => Promise.all(cles.map((queryKey) => client.invalidateQueries({ queryKey })))}

@@ -92,7 +92,13 @@ class AcademyTypeWorkflowResource
       actions: step.actions.map do |a|
         { id: a.id, genre: a.kind, genre_libelle: I18n.t("academio.workflow.kinds.#{a.kind}"), titre: a.title,
           role: a.assignee_role.presence, echeance_jours: a.due_offset_days, verification: a.auto_check.presence,
-          destinataires: a.recipients, objet: a.subject.to_s, message: HtmlRiche.assaini(a.body), envoi: a.send_mode,
+          destinataires: a.recipients, objet: a.subject.to_s, message: HtmlRiche.assaini(a.body),
+          # L'éditeur garde les fichiers joints : le message avec ses pièces
+          # (`<action-text-attachment sgid>`, renvoyé tel quel par l'écriture) ;
+          # autre chose qu'un fichier, et le message se modifie en v1.
+          message_editable: EditeurRiche.relisible_avec_pieces?(a.body),
+          message_source_html: (CorpsRicheAvecPieces.source_html(a.body) if EditeurRiche.relisible_avec_pieces?(a.body)),
+          envoi: a.send_mode,
           rattrapage: a.catch_up, duree_minutes: a.duration_minutes, variables_inconnues: a.unknown_variables }
       end
     }

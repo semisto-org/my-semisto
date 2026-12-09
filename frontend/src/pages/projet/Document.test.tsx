@@ -47,7 +47,7 @@ const DOCUMENT: DocumentDuProjet = {
     auteur: { id: 2, name: "Julie Exemple" },
     created_at: "2026-11-20T10:00:00Z",
     body_html: "<p>Les fruitiers au nord.</p>",
-    note_vocale: false,
+    note_vocale: null,
   },
   versions: [{ id: 401, auteur: { id: 2, name: "Julie Exemple" }, created_at: "2026-11-18T09:00:00Z", body_html: "<p>Premier jet du plan.</p>" }],
   commentaires: [],
@@ -138,18 +138,19 @@ describe("La page d'un document", () => {
     const historique = screen.getByRole("region", { name: "Historique (1)" });
     expect(within(historique).getByText(/Version de/)).toHaveTextContent("Julie Exemple");
     expect(within(historique).getByText("Premier jet du plan.")).toBeInTheDocument();
-    // Sans note vocale, le lien vers l'ancienne version reste (gestes d'un commentaire, références).
-    expect(screen.getByRole("link", { name: /^Ouvrir dans l'ancienne version : modifier ou retirer un commentaire/ })).toHaveAttribute("href", "/ouvrir/recording/301");
+    // Reste à la v1 : enregistrer une note vocale sur le document lui-même.
+    expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version : enregistrer une note vocale sur ce document" })).toHaveAttribute("href", "/ouvrir/recording/301");
+    expect(screen.queryByLabelText("Note vocale")).toBeNull();
     await waitFor(() => expect(appels.find((a) => a.url.endsWith("/recordings/301/read"))).toMatchObject({ method: "POST", hub: "3" }));
   });
 
-  it("un document à note vocale garde le lien vers l'ancienne version, notes vocales comprises", async () => {
+  it("un document à note vocale : la note se lit dans un lecteur audio", async () => {
     const vocal = structuredClone(DOCUMENT);
-    vocal.document.note_vocale = true;
+    vocal.document.note_vocale = { url: "/rails/active_storage/blobs/note.webm", type: "audio/webm", taille: 2048 };
     stub({ document: vocal });
     renderPage("/projets/7/documents/document/301");
     await screen.findByRole("heading", { level: 1, name: "Plan de plantation" });
-    expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version : modifier ou retirer un commentaire, y réagir, notes vocales, références" })).toHaveAttribute("href", "/ouvrir/recording/301");
+    expect(screen.getByLabelText("Note vocale")).toHaveAttribute("src", "/rails/active_storage/blobs/note.webm");
   });
 
   it("suivre le document : bouton nommé pour un document, annoncé, dans le hub du projet", async () => {
@@ -176,12 +177,12 @@ describe("La page d'un document", () => {
     const champ = screen.getByRole("textbox", { name: "Ajouter un commentaire" });
     fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
     const alerte = await screen.findByRole("alert");
-    expect(alerte).toHaveTextContent("Écris ton commentaire avant de le publier.");
+    expect(alerte).toHaveTextContent("Écris ton commentaire ou enregistre une note vocale avant de le publier.");
     await waitFor(() => expect(champ).toHaveFocus());
     expect(champ).toHaveAttribute("aria-invalid", "true");
     fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
     await waitFor(() => expect(screen.getByRole("alert")).not.toBe(alerte));
-    expect(screen.getByRole("alert")).toHaveTextContent("Écris ton commentaire avant de le publier.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Écris ton commentaire ou enregistre une note vocale avant de le publier.");
     expect(appels.some((a) => a.url.endsWith("/comments"))).toBe(false);
   });
 

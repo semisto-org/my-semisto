@@ -407,6 +407,19 @@ describe("Academy, nouveau contact", () => {
     expect((appels.find((a) => a.method === "PATCH")!.body as { contact: Record<string, unknown> }).contact).not.toHaveProperty("notes");
   });
 
+  it("modifier : des notes avec un fichier joint se modifient ici, le fichier gardé repart avec son sgid", async () => {
+    const source = '<div>Plan</div><action-text-attachment sgid="BAh7sgid" content-type="application/pdf" filename="plan.pdf" filesize="2048"></action-text-attachment>';
+    const appels = stub({ edition: { ...EDITION, notes_html: "<div>Plan</div>", notes_editable: true, notes_source_html: source } });
+    renderPage("/academy/contacts/5/edit");
+    expect(await screen.findByRole("textbox", { name: "Notes" })).toBeInTheDocument();
+    expect(screen.getByText("plan.pdf (2 Ko)")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Modifier les notes dans l'ancienne interface" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "PATCH")).toBe(true));
+    const corps = (appels.find((a) => a.method === "PATCH")!.body as { contact: { notes: string } }).contact;
+    expect(corps.notes).toContain('sgid="BAh7sgid"');
+  });
+
   it("modifier : un refus du serveur, l'erreur sous le champ, le focus sur lui, la saisie gardée", async () => {
     stub({ modifier: 422 });
     renderPage("/academy/contacts/5/edit");

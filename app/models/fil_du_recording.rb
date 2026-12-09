@@ -15,8 +15,19 @@ module FilDuRecording
         { id: b.id, content: b.content, auteur: personne(b.booster), mine: b.removable_by?(user) }
       end,
       abonnes: recording.subscriptions.includes(:user).order(:created_at).filter_map { |s| personne(s.user) },
-      abonne: recording.subscribed?(user)
+      abonne: recording.subscribed?(user),
+      references: references_de(recording, user)
     }
+  end
+
+  # La note vocale d'un commentaire, d'un message ou d'un document : de quoi la
+  # lire (l'adresse signée, le type, la taille), comme la Messagerie
+  # (`Messagerie::PourLApi#note_vocale`) ; nul sans note.
+  def self.note_vocale(piece)
+    return nil unless piece&.attached?
+
+    { url: Rails.application.routes.url_helpers.rails_blob_path(piece, disposition: "inline", only_path: true),
+      type: piece.content_type.to_s, taille: piece.byte_size }
   end
 
   # Un corps riche qui se reprend AVEC ses pièces jointes (messages et documents
@@ -29,7 +40,33 @@ module FilDuRecording
     contenu.nil? || contenu.attachments.all? { _1.attachable.is_a?(ActiveStorage::Blob) }
   end
 
+
+  # Les RÉFÉRENCES CROISÉES (« Référencé dans », v1 `shared/_recording_references`) :
+  # chaque endroit qui lie ce recording, filtré en SQL par `visible_references_for`
+  # (les projets que cette personne a le droit de voir), jamais ici. Un commentaire
+  # n'a ni titre ni page : on renvoie vers la chose commentée, que la personne doit
+  # elle aussi pouvoir ouvrir, sinon la ligne n'est pas dite. Méthode de module :
+  # la page d'une tâche, qui a son propre fil, la partage.
+  def self.references(recording, user)
+    hub = Current.hub || recording.bucket.hub
+    sources = recording.visible_references_for(user, hub).to_a
+    # Le projet et le parent de chaque ligne en une requête chacun, pas une par ligne.
+    ActiveRecord::Associations::Preloader.new(records: sources, associations: %i[bucket parent]).call
+    cibles = sources.map { |ref| ref.recordable_type == "Comment" ? (ref.parent || ref) : ref }
+    ouvrables = Recording.visible_to(user, hub).active.where(id: cibles.map(&:id)).pluck(:id).to_set
+    sources.zip(cibles).filter_map do |ref, cible|
+      next unless ouvrables.include?(cible.id)
+
+      { id: cible.id, titre: cible.title.presence || type_libelle(cible.recordable_type),
+        genre: type_libelle(ref.recordable_type), projet: ref.bucket.name }
+    end
+  end
+
+  def self.type_libelle(type) = I18n.t("search.types.#{type.to_s.underscore}", default: type.to_s.titleize)
+
   private
+
+  def references_de(recording, user) = FilDuRecording.references(recording, user)
 
   # Chaque commentaire porte aussi ce que lit son menu ••• (`CommentMenuFields`,
   # écrit une fois pour la réunion et la tâche : réactions, droits de corriger
@@ -48,7 +85,7 @@ module FilDuRecording
         created_at: c.created_at.iso8601,
         body_html: html(commentaire.body, "h1" => "h3", "h2" => "h3"),
         nature: commentaire.kind,
-        note_vocale: commentaire.voice_note.attached?,
+        note_vocale: FilDuRecording.note_vocale(commentaire.voice_note),
         source_html: (source_html_avec_pieces(commentaire.body) if champs[:can_edit] && source_editable_avec_pieces?(commentaire.body))
       }.merge(champs)
     end
