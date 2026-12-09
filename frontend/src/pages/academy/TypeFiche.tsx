@@ -17,7 +17,7 @@ import { useMe } from "../../api/me";
 import { versSaisieCourte } from "../../lib/montantSaisi";
 import { EditeurRiche } from "../messagerie/EditeurRiche";
 import { assainir } from "../messagerie/riche";
-import { ACCENT, AccesReserve, Ariane, bouton, carte, ErreurChargement, focus, Introuvable } from "./Entete";
+import { ACCENT, AccesReserve, Ariane, bouton, carte, ErreurChargement, focus, Introuvable, Lien } from "./Entete";
 
 // La fiche d'un type d'activité, d'après l'écran v1 `/academio/types/:id/edit`
 // (« Gabarit du type d'activité ») : nom, description, notes internes, page
@@ -641,9 +641,9 @@ function ModeleDeCouts({ modele, lien }: { modele: ModeleCouts; lien: string }) 
       ) : (
         <p className="m-0 text-loam-700">Aucun modèle de coûts pour ce type.</p>
       )}
-      <a href={lien} className={`${bouton} self-start border border-loam-900/20 text-loam-900`}>
+      <Lien url={lien} className={`${bouton} self-start border border-loam-900/20 text-loam-900`}>
         Régler le modèle de coûts
-      </a>
+      </Lien>
     </section>
   );
 }

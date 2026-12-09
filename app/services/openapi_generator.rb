@@ -3573,6 +3573,14 @@ class OpenapiGenerator
                      "actions [{id, genre, genre_libelle, titre}]}], deja_en_place [{cle, libelle, moment, texte, actif, remplace}]}] (six phases, in order).",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/academy/types/{id}/couts" => { "get" => {
+        "summary" => "The cost model of an activity type, as the v1 calculator of /academio/types/{id}/edit fills it. Requires academio; 404 for a type of another hub. " \
+                     "type {id, nom, couleur, url}, calcul {estimation (the inputs and results of GET /academio/types/{type_id}/cost_model: lines [{kind, label, per, quantity, unit_cents}], " \
+                     "participants, margin_percent, practiced_price_incl_vat_cents, vat_rate, source, price_incl_vat_cents…), source (sentence), repartir (false), " \
+                     "taux_pot_commun (null), genres {kind: {libelle, unite}}}, liens {catalogue, fiche, activite}. " \
+                     "Save with PATCH /academio/types/{type_id}/cost_model (the whole model is replaced by what is sent).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/academy/types/{id}/sessions" => { "get" => {
         "summary" => "The page of an activity type, as the v1 /academio/activities/{id} screen shows it. Requires academio; 404 for a type of another hub. " \
                      "onglets, sous_onglets [{cle, libelle, url}], type {id, nom, couleur, description (no tags), site_web, notes_html, etapes}, " \

@@ -27,10 +27,12 @@ class SpaController < ApplicationController
   # et l'annonce (`MessageDeNavigation`). Lire le flash ici le consomme, comme
   # le ferait une page v1.
   def avec_flash(html)
-    notice = flash[:notice].presence
-    return html unless notice.is_a?(String)
+    metas = { "flash-notice" => flash[:notice].presence, "flash-alert" => flash[:alert].presence }
+                .select { |_nom, texte| texte.is_a?(String) }
+    return html if metas.empty?
     # La forme bloc : en chaîne, le remplacement de `sub` lirait les barres
     # obliques inverses comme des références arrière, et un nom les porterait dans la page.
-    html.sub("</head>") { %(<meta name="flash-notice" content="#{ERB::Util.html_escape(notice)}"></head>) }
+    balises = metas.map { |nom, texte| %(<meta name="#{nom}" content="#{ERB::Util.html_escape(texte)}">) }.join
+    html.sub("</head>") { "#{balises}</head>" }
   end
 end

@@ -56,8 +56,8 @@ class AcademyTypeResource
       catalogue: "/app/academy/types",
       workflow: "/app/academy/types/#{f.type.id}/workflow",
       activite: AcademyTypesResource.page(f.type.id),
-      # Le calculateur du modèle de coûts reste un écran v1.
-      modele_couts: CHEMINS.edit_academio_type_path(f.type, anchor: "price-calculator"),
+      # Le calculateur du modèle de coûts a son écran v2.
+      modele_couts: "/app/academy/types/#{f.type.id}/couts",
       # Des notes avec pièces jointes ou tableaux se modifient encore en v1.
       edition_v1: CHEMINS.edit_academio_type_path(f.type)
     }
