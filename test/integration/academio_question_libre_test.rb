@@ -89,22 +89,16 @@ class AcademioQuestionLibreTest < ActionDispatch::IntegrationTest
     assert @type.registration_question_required
   end
 
-  test "les réponses se lisent sur la ligne, dans « Réponses » et en CSV" do
+  # La ligne et la sous-page « Réponses » sont en React (api_academy_session_answers_test) ;
+  # l'export CSV reste la porte v1, que l'écran React appelle.
+  test "les réponses : l'adresse v1 mène à l'écran React, et le CSV reste servi ici" do
     register(answer: "Paysagiste depuis 10 ans.")
     register(email: "bob@example.com")
 
     sign_in_as @user
     post switch_hub_path(@hub)
-    get participant_list_path(@list_rec)
-    assert_response :success
-    assert_select "[data-testid=participant-answer]", text: /Paysagiste depuis 10 ans/
-    assert_select "[data-testid=answers-door-count]", text: "1"
-
     get participant_list_answers_path(@list_rec)
-    assert_response :success
-    assert_select "[data-testid=answers-question]", text: /#{Regexp.escape(QUESTION)}/
-    assert_select "[data-testid=answer-row]", 2
-    assert_select "[data-testid=answer-text]", text: "Paysagiste depuis 10 ans."
+    assert_redirected_to "/app/academy/sessions/#{@list_rec.id}/reponses"
 
     get participant_list_answers_path(@list_rec, format: :csv)
     assert_response :success
@@ -114,14 +108,6 @@ class AcademioQuestionLibreTest < ActionDispatch::IntegrationTest
     assert_equal [ display_name_for("ana@example.com"), "ana@example.com" ], rows[1].first(2)
     assert_equal [ QUESTION, "Paysagiste depuis 10 ans." ], rows[1].last(2)
     assert_equal 3, rows.size
-  end
-
-  test "pas de porte « Réponses » quand le type ne pose pas de question" do
-    @type.update!(registration_question: "")
-    sign_in_as @user
-    post switch_hub_path(@hub)
-    get participant_list_path(@list_rec)
-    assert_select "[data-testid=open-answers]", false
   end
 
   test "« Réponses » est gardée par la visibilité du projet" do

@@ -11,6 +11,8 @@ module ParticipantLists
   # Porte Projecto, gardée par la visibilité du recording (`visible_recording!`),
   # comme les autres sous-pages : aucun grant. LECTURE PURE.
   class AnswersController < ApplicationController
+    include VersEcranReact
+
     before_action :require_hub
 
     def show
@@ -18,17 +20,13 @@ module ParticipantLists
       @activity = @list.bucket
       raise ActiveRecord::RecordNotFound unless @activity.academy?
 
-      @type = @activity.training_type
-      @question = @type&.registration_question.to_s
-      @can_open_type = Current.user&.granted?("academio")
-      # Les annulé·e·s ne comptent pas : on lit les réponses de qui vient.
-      @participant_recs = @list.children.where(recordable_type: "Participant").active
-                               .includes(recordable: :contact).order(:created_at).to_a
-                               .reject { |rec| rec.recordable.status == "cancelled" }
-
       respond_to do |format|
-        format.html
+        format.html { vers_ecran_react(@list, "reponses") }
         format.csv do
+          # Les annulé·e·s ne comptent pas : on lit les réponses de qui vient.
+          @participant_recs = @list.children.where(recordable_type: "Participant").active
+                                   .includes(recordable: :contact).order(:created_at).to_a
+                                   .reject { |rec| rec.recordable.status == "cancelled" }
           send_data csv, type: "text/csv; charset=utf-8",
             filename: "reponses-#{@activity.name.parameterize}.csv"
         end

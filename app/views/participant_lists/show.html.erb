@@ -20,11 +20,10 @@
     le même point gris pour « absent » et « pas encore saisi ». Il n'en reste
     qu'une, sous la porte « Présences ».
 
-    Un outil `participant_list` posé sur un projet NON-academy garde exactement
-    l'écran qu'il avait : les sections de formation sont conditionnées à
-    `@activity.academy?`.
+    Cette vue ne rend plus que l'outil `participant_list` posé sur un projet qui
+    n'est PAS une formation : la page d'une formation vit dans l'app React
+    (`ParticipantListsController#show` y redirige avant tout rendu).
     locals : cf. ParticipantListsController#show. %>
-<% formation = @activity.academy? %>
 <%# « Réglages de la formation » : l'onglet « Réglages » de l'en-tête de
     session. Le ••• de la barre le portait aussi, jusqu'à ce que la barre quitte
     les pages de session (2026-10-28, `session_perma_toolbar`). %>
@@ -41,19 +40,9 @@
 <% capacity = academy_capacity(@activity, @categories.sum { |c| c.recordable.quota.to_i }) %>
 <% total_registrations = @active_recs.size + @waitlist_recs.size + @cancelled_recs.size %>
 
-<%# Refonte, étape 6 — une FORMATION ouvre sur l'en-tête partagé de la session
-    (état du parcours, nom, quand / où / avec qui, jauges) et ses onglets ; le
-    nom de la session est le h1 de la page. Un outil Participants posé sur un
-    autre projet garde son en-tête d'outil. %>
-<% if formation %>
-  <%= render "participant_lists/session_header", header: @header, current: :inscrits, heading: true %>
-<% end %>
-
 <div class="mt-4 flex flex-wrap items-end justify-between gap-3">
   <div class="min-w-0">
-    <% unless formation %>
-      <h1 class="<%= screen_title_class %>"><%= @list.title %></h1>
-    <% end %>
+    <h1 class="<%= screen_title_class %>"><%= @list.title %></h1>
     <p class="mt-1 text-sm text-loam-500" data-testid="activity-subtitle">
       <%= t("academio.plist.registrations_count", count: total_registrations) %>
       <%# #1077 — « 3 places prises sur 8 », pas « 5 inscrits » : une inscription
@@ -71,31 +60,7 @@
       <% if @seats.awaiting.positive? %>
         · <span class="text-humus-600" data-testid="seats-awaiting"><%= t("academio.plist.seats_awaiting", count: @seats.awaiting) %></span>
       <% end %>
-      <% if formation && @activity.starts_on %>
-        · <%= academio_date_range(@activity.starts_on, @activity.ends_on) %>
-      <% end %>
     </p>
-    <%# LE PRIX se LIT ici et se RÈGLE dans les Réglages (section Prix) : un prix de
-        base, ses packs à côté. La section « Tarifs » qui tenait ici doublait le
-        prix des Réglages — deux saisies pour une seule facture (2026-10-07). %>
-    <% if formation %>
-      <% base = @categories.first&.recordable %>
-      <p class="mt-1 text-sm text-loam-500" data-testid="training-price">
-        <% if base %>
-          <span class="font-semibold tabular-nums text-loam-800"><%= eur_cents(base.price_cents) %></span><%
-          %><% if base.deposit_cents.to_i.positive? %> · <%= t("ui.acompte_de") %> <span class="tabular-nums"><%= eur_cents(base.deposit_cents) %></span><% end %><%
-          %><% if @activity.vat_rate.to_d.positive? %> · <%= t("training.price.vat_line", rate: number_with_precision(@activity.vat_rate, precision: 2, strip_insignificant_zeros: true)) %><% end %><%
-          %><% if @categories.size > 1 %> · <%= t("training.price.others_count", count: @categories.size - 1) %><% end %><%
-          %><% if @packs.any? %> · <span data-testid="training-packs-count"><%= t("training.price.packs_count", count: @packs.size) %></span><% end %>
-        <% else %>
-          <%= t("training.price.none") %>
-        <% end %>
-        <% unless lecture %>
-          · <%= link_to (base ? t("training.price.edit") : t("training.price.set")), "/app/academy/sessions/#{@list.id}/prix",
-                class: "font-medium text-brand-700 hover:underline", data: { testid: "edit-training-price" } %>
-        <% end %>
-      </p>
-    <% end %>
   </div>
 </div>
 
@@ -186,26 +151,6 @@
     <%= render "participant_lists/participant_row", pr: pr, categories: @categories, show_category: @show_category %>
   <% end %>
   <% if @active_recs.empty? %><%= render "shared/empty", heading: t("ui.aucun_participant") %><% end %>
-  <%# ── Le lien public, au pied du tableau : on le copie là où l'on regarde qui
-      est inscrit, pas dans un bloc à part en haut de l'écran. ─────────────── %>
-  <% if formation %>
-    <div class="border-t border-loam-100 bg-loam-50/50 px-4 py-3" data-testid="activity-registration">
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="text-sm font-medium text-loam-700"><%= t("academio.registration.link_label") %></span>
-        <span class="rounded-full px-2 py-0.5 text-xs font-semibold <%= @activity.registration_mode == "open" ? "bg-success-50 text-success-700" : "bg-loam-100 text-loam-500" %>"><%= t("academio.registration_mode.#{@activity.registration_mode}") %></span>
-      </div>
-      <% if @activity.registration_mode == "open" && @registration_list&.registration_token.present? %>
-        <div class="mt-2 flex flex-wrap items-center gap-2" data-controller="clipboard">
-          <input type="text" readonly value="<%= public_inscription_url(@registration_list.registration_token) %>" data-clipboard-target="source" data-testid="registration-link"
-                 title="<%= t("academio.registration.open_hint") %>" class="input-sm min-w-0 grow font-mono text-xs sm:min-w-72" onclick="this.select()">
-          <button type="button" data-action="clipboard#copy" class="btn btn-secondary btn-sm"><span data-clipboard-target="label"><%= t("academio.registration.copy") %></span></button>
-          <%= link_to t("academio.registration.preview"), public_inscription_path(@registration_list.registration_token), target: "_blank", rel: "noopener", class: "btn btn-ghost btn-sm" %>
-        </div>
-      <% else %>
-        <p class="mt-1 text-xs text-loam-500"><%= t("academio.registration.closed_hint") %></p>
-      <% end %>
-    </div>
-  <% end %>
 </div>
 
 <%# ── À traiter — 2026-10-21 : rien reçu depuis un mois. Ces inscriptions
@@ -248,13 +193,6 @@
       <% end %>
     </div>
   </details>
-<% end %>
-
-<%# Les séances et la note du coordinateur sont passées dans l'onglet
-    « Aperçu » (refonte, étape 6) ; les portes de l'outil sont les onglets de
-    l'en-tête. Ici reste ce qui partira tout seul, sous les inscriptions. %>
-<% if formation %>
-  <%= render "participant_lists/upcoming_emails", header: @header, list: @list %>
 <% end %>
 
 <%# ISC-841 — la matrice compacte tenait ici. Elle est partie : cf. l'en-tête. %>

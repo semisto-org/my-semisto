@@ -20,8 +20,8 @@ class ParticipantsWebTest < ActionDispatch::IntegrationTest
       post participant_list_participants_path(@list),
            params: { participant: { first_name: "Aurore", last_name: "Florin", email: "aurore@example.com", participant_category_id: category.id, status: "registered" } }
     end
-    follow_redirect!
-    assert_match "Aurore", response.body
+    assert_redirected_to participant_list_path(@list)
+    assert_equal "Aurore", Contact.find_by!(email: "aurore@example.com").first_name
 
     # Epic #355 P6 — l'ajout admin d'un participant n'ouvre PLUS l'accès My Semisto :
     # le gate est l'adhésion ASBL (opt-in au 1er paiement, ou promotion explicite).
@@ -60,17 +60,11 @@ class ParticipantsWebTest < ActionDispatch::IntegrationTest
     assert_equal "Vient avec sa fille.", pa.internal_note.to_plain_text
   end
 
-  test "la liste affiche les badges covoiturage/consentement + le lien d'édition" do
-    contact = current_hub_contact("c@example.com", "Colette")
-    pr = Recording.compose!(bucket: @project, creator: @user, parent: @list,
-                            recordable: Participant.new(contact: contact, status: "registered", source: "manual",
-                                                        carpooling: "seeking", photo_consent: true),
-                            title: contact.display_name)
+  # Les badges covoiturage et consentement et le lien vers la fiche d'inscription
+  # sont ceux de l'écran React (api_my_academy_session_test).
+  test "la liste v1 d'une formation mène à l'écran React" do
     get participant_list_path(@list)
-    assert_response :success
-    assert_select "[data-testid=carpool-badge]"
-    assert_select "[data-testid=consent-badge]"
-    assert_select "[data-testid=edit-registration][href=?]", edit_participant_path(pr)
+    assert_redirected_to "/app/academy/sessions/#{@list.id}"
   end
 
   test "covoiturage invalide refusé" do

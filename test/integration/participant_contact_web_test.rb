@@ -184,11 +184,11 @@ class ParticipantContactWebTest < ActionDispatch::IntegrationTest
     assert ordre < response.body.index("Allergique aux noix").to_i, "le nom saisi précède les remarques"
   end
 
-  test "la ligne de la liste porte l'e-mail (mailto:) et le téléphone (tel:)" do
+  # Les coordonnées de la ligne se lisent désormais dans l'app React : la ligne
+  # est portée par `GET /api/v1/my/academy/sessions/:id` (api_my_academy_session_test).
+  test "la page de la liste v1 mène à l'écran React de la session" do
     get participant_list_path(@list)
-    assert_response :success
-    assert_select "[data-testid=participant-email][href=?]", "mailto:malo@example.com"
-    assert_select "[data-testid=participant-phone][href=?]", "tel:0470112233"
+    assert_redirected_to "/app/academy/sessions/#{@list.id}"
   end
 
   private

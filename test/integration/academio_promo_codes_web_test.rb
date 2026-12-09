@@ -58,9 +58,6 @@ class AcademioPromoCodesWebTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to edit_academio_promo_code_path(code)
 
-    get participant_list_path(list)
-    assert_select "[data-testid=promo-badge]", text: /FOCUS790/
-
     get academio_finances_path
     assert_select "[data-testid=finances-discounts]", text: /190/
   end

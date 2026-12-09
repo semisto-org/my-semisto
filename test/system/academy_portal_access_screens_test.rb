@@ -45,16 +45,6 @@ class AcademyPortalAccessScreensTest < ApplicationSystemTestCase
     page.execute_script('const s=document.createElement("style");s.innerHTML="*,*::before,*::after{animation:none!important;transition:none!important}";document.head.appendChild(s);')
   end
 
-  test "les réglages de la formation exposent la section Accès My Semisto (capture)" do
-    sign_in_as @user
-    visit edit_project_training_path(@activity)
-    assert_selector "[data-testid=access-contacts-field]"
-    # Amener la section « équipe & accès » dans le viewport pour la capture.
-    page.execute_script("document.querySelector('[data-testid=access-contacts-field]').scrollIntoView({block:'center'})")
-    freeze_animations
-    screenshot_responsive "academy-portal-access-formation-reglages"
-  end
-
   test "une formation vue au portail par un accédant (lecture seule) (capture)" do
     visit my_semisto_verify_path(token: MySemisto::Token.login_link(@accedant_member))
     visit my_semisto_activity_path(@activity.id)
