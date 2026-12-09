@@ -13,6 +13,9 @@ module Api
     # `not_found` opaque pour une AG hors de ses périodes d'effectif ou d'un
     # autre hub. Un jeton doit porter `projecto`.
     class MyAssembliesController < BaseController
+      # v2 : ouvert à la session du portail (espace membre), voir BaseController.
+      serves_member_session!
+
       before_action -> { require_scope!(:projecto) }
       before_action :load_member
 
@@ -26,9 +29,9 @@ module Api
       private
 
       def load_member
-        @member = Current.user.member
+        @member = current_member
         return render_error("no_member", :not_found) unless @member
-        render_error("not_a_member", :forbidden) unless Current.impersonation.present? || @member.asbl_member?
+        render_error("not_a_member", :forbidden) unless impersonating? || @member.asbl_member?
       end
     end
   end

@@ -77,7 +77,7 @@ export function useRefus(idMessage: string) {
 // Admin du hub courant : sans ce rôle, ni requête ni écran (le serveur refuse).
 export function useAdminDuHub() {
   const me = useMe();
-  return me.data ? me.data.hubs.find((h) => h.id === me.data.current_hub.id)?.role === "admin" : null;
+  return me.data ? me.data.hubs.find((h) => h.id === me.data.current_hub?.id)?.role === "admin" : null;
 }
 
 let sectionPrecedente: string | null = null;

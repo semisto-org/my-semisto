@@ -7,6 +7,9 @@ module Api
     # peut donner le badge Semeur : geste de l'écran seul (`require_screen!`),
     # refusé en prise d'identité (403 `impersonation_refused`).
     class MyWelcomeDayController < BaseController
+      # v2 : ouvert à la session du portail (espace membre), voir BaseController.
+      serves_member_session!
+
       include MyMissionsAccess
 
       before_action :require_admin!

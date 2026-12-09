@@ -7,6 +7,9 @@ module Api
     # soi. Lire passe en prise d'identité ; voter est un geste du membre en son
     # nom, refusé (403 `impersonation_refused`).
     class MyHeroMonthController < BaseController
+      # v2 : ouvert à la session du portail (espace membre), voir BaseController.
+      serves_member_session!
+
       include MyMissionsAccess
 
       before_action :refuse_impersonation!, only: :vote

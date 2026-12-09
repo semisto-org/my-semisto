@@ -31,7 +31,7 @@ const pluriel = (n: number, un: string, plusieurs: string) => (n === 1 ? un : pl
 
 export function CongesScolaires() {
   const me = useMe();
-  const admin = me.data ? me.data.hubs.find((h) => h.id === me.data.current_hub.id)?.role === "admin" : null;
+  const admin = me.data ? me.data.hubs.find((h) => h.id === me.data.current_hub?.id)?.role === "admin" : null;
   const conges = useCongesScolaires(admin === true);
   const titre = useRef<HTMLHeadingElement>(null);
   const [annonce, setAnnonce] = useState("");

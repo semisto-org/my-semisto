@@ -15,7 +15,7 @@ class MemberActivitiesScreen
   attr_reader :member
 
   def initialize(user, impersonation: false, today: Date.current)
-    @member = user.member
+    @member = MemberActor.of(user)
     @impersonation = impersonation
     @today = today
   end

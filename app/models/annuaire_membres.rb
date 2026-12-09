@@ -45,7 +45,7 @@ class AnnuaireMembres
   attr_reader :member
 
   def initialize(user, impersonation: false)
-    @member = user.member
+    @member = MemberActor.of(user)
     @impersonation = impersonation
   end
 
