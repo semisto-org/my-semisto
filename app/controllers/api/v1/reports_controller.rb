@@ -37,6 +37,13 @@ module Api
                        items: work_query.assigned_to(person).map { |i| item_json(i) } }
       end
 
+      # Les personnes du hub qu'un rapport « par personne » peut viser (le sélecteur
+      # de la v1 `reports/person_assignments` et `person_activity`) : les humains du
+      # hub, par nom. Rien de plus que ce que l'écran liste.
+      def people
+        render json: { people: work_query.hub_people.map { |u| { id: u.id, display_name: u.display_name, me: u.id == Current.user.id } } }
+      end
+
       # Travail terminé par jour (débit) — mêmes bornes que l'écran.
       def throughput
         days = (params[:days].presence&.to_i || 30).clamp(7, 365)

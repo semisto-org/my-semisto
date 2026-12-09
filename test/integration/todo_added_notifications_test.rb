@@ -96,7 +96,7 @@ class TodoAddedNotificationsTest < ActionDispatch::IntegrationTest
 
     sign_in_as @abonne
     post switch_hub_path(@hub)
-    get notifications_path
+    get panneau_notifications_path
     assert_response :success
     assert_match "a ajouté une tâche à", response.body
   end

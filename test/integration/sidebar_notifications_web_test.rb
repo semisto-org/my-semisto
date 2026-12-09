@@ -413,10 +413,7 @@ class SidebarNotificationsWebTest < ActionDispatch::IntegrationTest
     Notification.where(recipient: @one).delete_all
     # Vitesse (2026-10-19) — la sidebar charge son corps à part : on lit
     # chacune des deux surfaces à son adresse.
-    get notifications_path
-    assert_response :success
-    assert_select "ul.notif-new-for-you-list", 1, "page « Hey ! »"
-    assert_select "ul.notif-previous-list", 1, "page « Hey ! »"
+    # L'historique (ex-page « Hey ! ») est en React : il ne reste que la sidebar.
     get panneau_notifications_path
     assert_response :success
     assert_select "ul.notif-new-for-you-list", 1, "corps de la sidebar"

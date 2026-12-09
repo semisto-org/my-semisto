@@ -849,7 +849,7 @@ class OpenapiGenerator
         }
       },
       "/notifications/{id}/read" => { "post" => { "summary" => "Mark read (read=0 to mark unread). Own notifications only." } },
-      "/notifications/read_all" => { "post" => { "summary" => "Mark all unread notifications read (current hub)" } },
+      "/notifications/read_all" => { "post" => { "summary" => "Mark all unread notifications read (current hub; group=<project key> limits it to one project group)" } },
       "/notifications/silence" => {
         "post" => { "summary" => "Global Shhh: silence the calm-notify pipeline for the bearer" },
         "delete" => { "summary" => "Un-silence notifications" }
@@ -2390,6 +2390,7 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/notifications" => { "get" => { "summary" => "« Pour toi », all hubs merged: a_toi (mentions, comments, messages, assignments, check-ins, unread) and du_nouveau (other unread of the last 7 days), one line per thread, messaging, boosts, reminders and event created/updated left out." } },
+      "/my/notifications/history" => { "get" => { "summary" => "The notification history of the current hub (v1 notifications#index): notifications_history {hub {id, name}, nouveautes (unread), precedentes (read), 100 each, newest first; one line per notification {id, ids, kind, phrase, complement, acteurs, acteurs_total, title, recording_id, project, hub_id, created_at, lue, groupe (project key), arretable, indice (small text under the line: transcript cause or gesture, meeting topics invite, builder note; null otherwise), brief ({phrase, url} of the J-5 meeting reminder, url = the event agenda anchor; null otherwise)}}. Mine only, this hub only (plus hub-less builder ones), messaging left out. Gestures: POST /notifications/{id}/read (read=0 to mark unread), POST /notifications/read_all (group=<key> for one project), DELETE /recordings/{id}/subscription (stop)." } },
       "/my/search" => {
         "get" => {
           "summary" => "Search, all hubs merged: same index and same access rule as the v1 screen, hub by hub (visible_to, active, " \
@@ -2875,6 +2876,11 @@ class OpenapiGenerator
                      "cost, most expensive first}. Hub ADMINS only (403 forbidden), scope projecto.",
         "parameters" => [ { "name" => "start_date", "in" => "query", "required" => false, "schema" => { "type" => "string", "format" => "date" } },
                           { "name" => "end_date", "in" => "query", "required" => false, "schema" => { "type" => "string", "format" => "date" } } ]
+      } },
+      "/my/hub/settings/adminland" => { "get" => {
+        "summary" => "The Adminland dashboard for the v2 screen (as v1 adminland/dashboard#index), CURRENT hub only: hub_adminland {hub, navigation, " \
+                     "members_count, projects_count, admins [{id, display_name}] by name, superadmin (the person may open the hubs network)}. " \
+                     "Hub ADMINS only (403 forbidden), scope projecto."
       } },
       "/my/hub/settings/api_tokens" => { "get" => {
         "summary" => "The API tokens of the hub, admin view (v1 /hub_settings/api_tokens): hub_api_tokens {hub, navigation, tokens [{id, name, owner, " \
@@ -4803,6 +4809,7 @@ class OpenapiGenerator
       "/reports/assignments" => { "get" => { "summary" => "Someone's open work (person_id, defaults to the bearer): person {id, name, display_name, me}, " \
                                                        "items [{id, kind todo|card, title, due_on, project {id, name}, assignees [{id, name, display_name}]}]. " \
                                                        "404 person_not_found outside the hub." } },
+      "/reports/people" => { "get" => { "summary" => "The people a per-person report can target (v1 reports/assignments and reports/activity selector): the human members of the hub by name, people [{id, display_name, me}]" } },
       "/reports/lineup" => { "get" => { "summary" => "The Frise (v1 reports#lineup): projects with dated work on a window of `weeks` (2..26, default 8) centred on `on`; bars {project, starts_on, ends_on, offset_percent, width_percent, milestones [{date, title, kind todo|card|event, percent}]}, visible_to the bearer" } },
       "/reports/finance" => { "get" => { "summary" => "Finance report of a year (`year`, default current), in cents excl. VAT: totals, balance, expenses without a pole, by pole and by project. Same query and same right as v1 reports#finance (any member of the hub)" } },
       "/reports/hilltop" => { "get" => { "summary" => "Hilltop View: the Hill Charts of the hub on one page, projects whose Hill Chart was updated in the last 90 days, with their tracked lists {id, title, position, color}, visible_to the bearer" } },

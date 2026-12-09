@@ -172,7 +172,7 @@ class AgendaProposalsWebTest < ActionDispatch::IntegrationTest
     assert_response :success
 
     connecter @participant
-    get notifications_path
+    get panneau_notifications_path
     assert_response :success
     assert_match "a reporté ton point à", response.body
     assert_match "Semisto Day — décembre", response.body
