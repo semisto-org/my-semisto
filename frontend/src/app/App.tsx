@@ -142,6 +142,8 @@ import { PourToi } from "../pages/PourToi";
 import { NouveauProjet } from "../pages/NouveauProjet";
 import { Projets } from "../pages/Projets";
 import { PersonnesDuProjet } from "../pages/projet/PersonnesDuProjet";
+import { CorbeilleDuProjetPage, ElementsArchivesDuProjetPage } from "../pages/projet/ElementsDuProjet";
+import { ProjetsArchives } from "../pages/projet/ProjetsArchives";
 import { ReglagesDuProjet } from "../pages/projet/ReglagesDuProjet";
 import { Taches as TachesDuProjet } from "../pages/projet/Taches";
 import { CollinePage } from "../pages/projet/Colline";
@@ -251,8 +253,11 @@ export const routes = [
       { path: "events/:eventId/registrations", element: <InscriptionsEvenement /> },
       { path: "projets", element: <Projets /> },
       { path: "projets/nouveau", element: <NouveauProjet /> },
+      { path: "projets/archives", element: <ProjetsArchives /> },
       { path: "projets/:id", element: <AccueilDuProjet /> },
       { path: "projets/:id/personnes", element: <PersonnesDuProjet /> },
+      { path: "projets/:id/corbeille", element: <CorbeilleDuProjetPage /> },
+      { path: "projets/:id/elements-archives", element: <ElementsArchivesDuProjetPage /> },
       { path: "projets/:id/reglages", element: <ReglagesDuProjet /> },
       { path: "projets/:id/taches", element: <TachesDuProjet /> },
       { path: "projets/:id/taches/hill-chart", element: <CollinePage /> },

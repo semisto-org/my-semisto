@@ -187,6 +187,11 @@ export function Projets() {
                 Projets archivés
               </summary>
               <div className="mt-3">
+                <p className="m-0 mb-2">
+                  <Link to="/projets/archives" className="inline-flex min-h-11 items-center text-sm font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600">
+                    Gérer les projets archivés
+                  </Link>
+                </p>
                 <Grille projets={archives} {...commun} />
               </div>
             </details>
