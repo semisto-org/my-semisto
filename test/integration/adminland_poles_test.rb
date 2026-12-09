@@ -6,17 +6,23 @@ class AdminlandPolesTest < ActionDispatch::IntegrationTest
     post switch_hub_path(hubs(:wallonie))
   end
 
-  test "opening pôles seeds the canonical defaults" do
+  test "opening pôles on the React screen's API seeds the canonical defaults" do
     assert_difference -> { hubs(:wallonie).poles.count }, 4 do
-      get hub_settings_poles_path
+      get "/api/v1/my/hub/reglages/poles"
     end
     assert_response :success
-    assert_match "Design Lab", response.body
-    assert_match "Pépinière-école", response.body
+    libelles = JSON.parse(response.body).dig("hub_reglages_poles", "poles").map { |p| p["libelle"] }
+    assert_includes libelles, "Design Lab"
+    assert_includes libelles, "Pépinière-école"
+  end
+
+  test "the v1 pôles page leads to the React screen" do
+    get hub_settings_poles_path
+    assert_redirected_to "/app/hub/reglages/poles"
   end
 
   test "rename a pôle and assign a project to it" do
-    get hub_settings_poles_path # seed
+    hubs(:wallonie).ensure_default_poles!
     pole = hubs(:wallonie).poles.find_by(canonical_key: "nursery")
 
     patch hub_settings_pole_path(pole), params: { pole: { label: "Pépinière des 4 Sources" } }

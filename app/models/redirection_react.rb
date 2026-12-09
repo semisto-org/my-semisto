@@ -1,4 +1,5 @@
-# Les pages v1 (Hotwire) dont l'écran React existe déjà redirigent vers lui. Cette
+# Les pages v1 (Hotwire) dont l'écran React existe déjà redirigent vers lui (Academio,
+# Contacto, Compte, Réglages du hub). Cette
 # table est LA liste : chaque entrée dit, pour une action v1 qui rend une PAGE
 # (GET), le chemin React équivalent et les paramètres qu'on emporte (id, filtres,
 # onglet). Les contrôleurs v1 appellent `redirige_vers_react` APRÈS leur garde
@@ -16,6 +17,8 @@ module RedirectionReact
   ACADEMY = "/app/academy".freeze
   CONTACTS = "/app/contacts".freeze
   COMPTE = "/app/account".freeze
+  REGLAGES = "/app/hub/reglages".freeze
+  REGLAGES_SIMPLES = "/app/hub/settings".freeze
 
   # « controller#action » => ->(params, id) { chemin React }
   ENTREES = {
@@ -61,7 +64,24 @@ module RedirectionReact
     "account#language" => ->(_p, _id) { "#{COMPTE}/language" },
     "account#preferences" => ->(_p, _id) { "#{COMPTE}/preferences" },
     "account#notifications" => ->(_p, _id) { "#{COMPTE}/notifications" },
-    "account#api_tokens" => ->(_p, _id) { "#{COMPTE}/api_tokens" }
+    "account#api_tokens" => ->(_p, _id) { "#{COMPTE}/api_tokens" },
+
+    # --- Réglages du hub (admins du hub) ---------------------------------------
+    # Deux familles d'adresses React : `/app/hub/reglages/…` (organisation, données,
+    # Semos, carnets) et `/app/hub/settings/…` (réglages simples).
+    "hub_settings/poles#index" => ->(_p, _id) { "#{REGLAGES}/poles" },
+    "hub_settings/message_categories#index" => ->(_p, _id) { "#{REGLAGES}/categories-messages" },
+    "hub_settings/exports#index" => ->(_p, _id) { "#{REGLAGES}/exports" },
+    "hub_settings/email_deliveries#index" => ->(p, _id) { avec("#{REGLAGES}/emails", p, "q", "kind", "status", "page") },
+    "hub_settings/marketplace#show" => ->(_p, _id) { "#{REGLAGES}/marketplace" },
+    "hub_settings/carnets#index" => ->(_p, _id) { "#{REGLAGES}/notebooks" },
+    "hub_settings/carnet_team#show" => ->(_p, _id) { "#{REGLAGES}/notebook-team" },
+    "hub_settings/carnet_requests#index" => ->(_p, _id) { "#{REGLAGES}/notebook-requests" },
+    "hub_settings/fiscality#show" => ->(_p, _id) { "#{REGLAGES_SIMPLES}/taxes" },
+    "hub_settings/finances#show" => ->(_p, _id) { "#{REGLAGES_SIMPLES}/finances" },
+    "hub_settings/welcome_screen#show" => ->(_p, _id) { "#{REGLAGES_SIMPLES}/welcome-screen" },
+    "hub_settings/google_calendar#index" => ->(_p, _id) { "#{REGLAGES_SIMPLES}/google-calendar" },
+    "hub_settings/api_tokens#index" => ->(_p, _id) { "#{REGLAGES_SIMPLES}/api-tokens" }
   }.freeze
 
   class << self

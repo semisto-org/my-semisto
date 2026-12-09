@@ -9,6 +9,7 @@ module HubSettings
     before_action :set_request, only: %i[fulfill close reopen destroy]
 
     def index
+      return redirige_vers_react
       @open_requests = current_hub.carnet_requests.unresolved.by_votes.includes(:member, :rich_text_description).to_a
       @resolved = current_hub.carnet_requests.resolved.order(resolved_at: :desc).includes(:member, :carnet).to_a
       @published_carnets = current_hub.carnets.published.order(:title).to_a

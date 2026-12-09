@@ -42,8 +42,6 @@ class CarnetsTest < ActionDispatch::IntegrationTest
 
   test "l'admin dépose un carnet et le met en ligne d'emblée" do
     sign_in_admin
-    get hub_settings_carnets_path
-    assert_response :success
     get new_hub_settings_carnet_path
     assert_response :success
     assert_select "[data-testid=carnet-form]"
@@ -191,8 +189,9 @@ class CarnetsTest < ActionDispatch::IntegrationTest
     online.record_read!(@two)
     online.record_read!(@one)
     sign_in_admin
-    get hub_settings_carnets_path
-    assert_select "[data-testid=carnet-stats]", text: /2 lecteurs · 3 ouvertures/
+    get "/api/v1/my/hub/reglages/notebooks"
+    ligne = response.parsed_body["hub_reglages_notebooks"]["carnets"].find { |c| c["id"] == online.id }
+    assert_match(/\A2 lecteurs · 3 ouvertures · dernière le /, ligne["stats_label"])
     get hub_settings_carnet_path(online)
     assert_response :success
     assert_select "[data-testid=carnet-reader-row]", 2

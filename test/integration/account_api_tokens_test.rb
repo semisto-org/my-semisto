@@ -137,12 +137,11 @@ class AccountApiTokensTest < ActionDispatch::IntegrationTest
     sign_in_as @admin
     post switch_hub_path(@hub)
 
-    get hub_settings_api_tokens_path
+    get "/api/v1/my/hub/settings/api_tokens"
     assert_response :success
-    assert_match "du membre", response.body
-    assert_match @member.full_name, response.body, "l'admin voit QUI détient le jeton" # #1063 — Adminland : nom complet
-    assert_select "form[action=?]", hub_settings_api_tokens_path, 0,
-      "le formulaire d'émission a quitté cette page"
+    ligne = response.parsed_body["hub_api_tokens"]["tokens"].find { |t| t["id"] == token.id }
+    assert_equal "du membre", ligne["name"]
+    assert_equal @member.full_name, ligne["owner"], "l'admin voit QUI détient le jeton" # #1063 — Adminland : nom complet
 
     delete revoke_hub_settings_api_token_path(token)
     assert_not_nil token.reload.revoked_at
