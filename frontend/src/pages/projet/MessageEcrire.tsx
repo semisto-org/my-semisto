@@ -11,7 +11,6 @@ import {
   type NouveauMessage as Envoi,
 } from "../../api/projectMessage";
 import { champDateHeure } from "../../lib/dates";
-import { ouvrirRecording } from "../../lib/v1";
 import { type EditeurHandle } from "../messagerie/EditeurRiche";
 import { corpsVide, texteDe } from "../messagerie/riche";
 import { envoyerFichier } from "../../api/envoiDirect";
@@ -442,7 +441,7 @@ function FormulaireModifier({
         <div className="flex flex-col gap-1 rounded-xl border border-loam-200 bg-loam-50 px-4 py-3 text-sm text-loam-700">
           <p className="m-0">Ce message porte un contenu que cet éditeur ne sait pas garder : son texte se modifie dans l'ancienne version, pour ne pas le perdre.</p>
           <p className="m-0">
-            <a href={ouvrirRecording(messageId)} className={`font-bold text-brand-700 underline ${focus}`}>
+            <a href={`/messages/${messageId}/edit`} className={`font-bold text-brand-700 underline ${focus}`}>
               Modifier le texte dans l'ancienne version
             </a>
           </p>

@@ -208,6 +208,24 @@ class ApiMyProjectDocumentsTest < ActionDispatch::IntegrationTest
     assert_equal "invalid_signed_id", erreur
   end
 
+  test "le filtre des pièces ne se contourne pas : figure Trix, balise en majuscules, url javascript" do
+    p = projet("Verger")
+    d = document(p, "Le plan")
+    etranger = ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: "secret.png", content_type: "image/png")
+    sgid = etranger.attachable_sgid
+    contournements = {
+      "figure data-trix-attachment" => %(<p>a</p><figure data-trix-attachment='{"sgid":"#{sgid}","contentType":"image/png"}'></figure>),
+      "balise en majuscules" => %(<p>b</p><ACTION-TEXT-ATTACHMENT sgid="#{sgid}"></ACTION-TEXT-ATTACHMENT>),
+      "url javascript" => %(<p>c</p><action-text-attachment url="javascript:alert(1)" content-type="image/png"></action-text-attachment>)
+    }
+    contournements.each do |cas, corps|
+      patch "#{base(p)}/#{d.id}", params: { body: corps }, headers: ORIGINE, as: :json
+      assert_response :success, cas
+      assert_equal 0, d.reload.recordable.body.body.attachments.size, "#{cas} : aucune pièce attachée"
+      assert_not_includes d.recordable.body.to_s, "secret.png", cas
+    end
+  end
+
   test "un lecteur lit, mais ne compose, ne publie ni ne modifie : 403 read_only_project" do
     p = projet("Standard fermé", membres: [])
     d = document(p, "Compte rendu")

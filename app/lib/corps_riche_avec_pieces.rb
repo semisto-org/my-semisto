@@ -13,6 +13,7 @@
 # Une pièce absente du HTML renvoyé est une pièce retirée : ActionText la détache.
 module CorpsRicheAvecPieces
   TAG = ActionText::Attachment.tag_name
+  GARDES = %w[sgid caption presentation].freeze
 
   # Les sgid des pièces que ce rich text porte déjà.
   def self.sgids_de(rich_text)
@@ -22,7 +23,11 @@ module CorpsRicheAvecPieces
   # Lève `ApiDirectUpload::Refused` (invalid_signed_id, upload_incomplete) si un
   # fichier neuf n'est pas celui de cette personne dans ce hub.
   def self.resoudre(html, user:, hub:, existants: [])
-    html = html.to_s
+    # Normaliser comme ActionText AVANT de trier : une figure `data-trix-attachment`
+    # devient une balise `action-text-attachment`, la casse et les formes
+    # alternatives disparaissent. Sans cela, ce que le tri ne voit pas est tout de
+    # même lu comme une pièce à l'enregistrement.
+    html = ActionText::Content.new(html.to_s).to_html
     return html unless html.include?(TAG)
 
     fragment = Nokogiri::HTML5.fragment(html)
@@ -32,8 +37,9 @@ module CorpsRicheAvecPieces
         piece = ActionText::Attachment.from_attachable(blob, caption: noeud["caption"].presence)
         noeud.replace(Nokogiri::HTML5.fragment(piece.to_html))
       elsif noeud["sgid"].present? && existants.include?(noeud["sgid"])
-        # Gardée telle que le stockage l'a écrite.
-        next
+        # Gardée : seuls le sgid, la légende et la présentation survivent, le
+        # reste (url, content, filename…) se relit du fichier à l'enregistrement.
+        noeud.attribute_nodes.each { noeud.remove_attribute(_1.name) unless GARDES.include?(_1.name) }
       else
         noeud.remove
       end

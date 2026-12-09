@@ -120,7 +120,8 @@ class MessagesController < ApplicationController
   # joints). La v1 garde ce que React n'a pas : la note vocale d'un message qui
   # en porte une, et les projets Academy.
   def vers_react?(recording)
-    recording.bucket&.kind != "academy" && !recording.recordable.voice_note.attached?
+    recording.bucket&.kind != "academy" && !recording.recordable.voice_note.attached? &&
+      FilDuRecording.source_editable_avec_pieces?(recording.recordable.body)
   end
 
   def ecran_react_de(recording) = "/app/projets/#{recording.bucket_id}/messages/#{recording.id}/modifier"

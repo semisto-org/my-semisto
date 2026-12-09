@@ -216,6 +216,42 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
     assert_includes m.recordable.reload.body.to_s, "ok"
   end
 
+  test "le filtre des pièces ne se contourne pas : figure Trix, balise en majuscules, url javascript" do
+    memberships(:one_wallonie).update_column(:role, "admin")
+    p = projet("Verger")
+    m = poster(p, "Le plan")
+    etranger = ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: "secret.png", content_type: "image/png")
+    sgid = etranger.attachable_sgid
+    contournements = {
+      "figure data-trix-attachment" => %(<p>a</p><figure data-trix-attachment='{"sgid":"#{sgid}","contentType":"image/png"}'></figure>),
+      "balise en majuscules" => %(<p>b</p><ACTION-TEXT-ATTACHMENT sgid="#{sgid}"></ACTION-TEXT-ATTACHMENT>),
+      "url javascript" => %(<p>c</p><action-text-attachment url="javascript:alert(1)" content-type="image/png"></action-text-attachment>)
+    }
+    contournements.each do |cas, corps|
+      patch "#{base(p)}/#{m.id}", params: { body: corps }, headers: ORIGINE, as: :json
+      assert_response :success, cas
+      assert_equal 0, m.reload.recordable.body.body.attachments.size, "#{cas} : aucune pièce attachée"
+      assert_not_includes m.recordable.body.to_s, "secret.png", cas
+    end
+  end
+
+  test "un sgid gardé ne conserve que sgid, légende et présentation" do
+    memberships(:one_wallonie).update_column(:role, "admin")
+    p = projet("Verger")
+    blob = ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: "plan.png", content_type: "image/png")
+    m = poster(p, "Le plan", corps: %(<action-text-attachment sgid="#{blob.attachable_sgid}" caption="Le plan"></action-text-attachment>))
+    get "#{base(p)}/#{m.id}"
+    source = JSON.parse(response.body).dig("project_message", "edit", "body_source_html")
+    assert_equal "Le plan", Nokogiri::HTML5.fragment(source).at_css("action-text-attachment")["caption"]
+    patch "#{base(p)}/#{m.id}", params: { body: %(<action-text-attachment sgid="#{blob.attachable_sgid}" caption="Le plan" url="javascript:alert(1)" content="&lt;b&gt;x&lt;/b&gt;"></action-text-attachment>) }, headers: ORIGINE, as: :json
+    assert_response :success
+    piece = m.recordable.reload.body.body.attachments.first
+    assert_equal "plan.png", piece.attachable.filename.to_s
+    assert_equal "Le plan", piece.node["caption"]
+    assert_nil piece.node["url"]
+    assert_nil piece.node["content"]
+  end
+
   test "une pièce qui n'est pas un fichier garde le corps à la v1 : 422 body_not_editable" do
     memberships(:one_wallonie).update_column(:role, "admin")
     p = projet("Verger")
