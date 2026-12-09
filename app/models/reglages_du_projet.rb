@@ -36,6 +36,7 @@ class ReglagesDuProjet
         archived: projet.status == "archived",
         description_editable: description_editable?,
         description_html: (description_html if description_editable?),
+        description_source_html: (source_html_avec_pieces(projet.description) if description_editable?),
         starts_on: projet.starts_on&.iso8601,
         ends_on: projet.ends_on&.iso8601,
         nova_watch: projet.nova_watch,
@@ -96,8 +97,11 @@ class ReglagesDuProjet
   end
 
   # La description passe par l'éditeur de l'écran seulement s'il sait la
-  # relire (`EditeurRiche`) ; sinon elle se modifie dans l'ancienne version.
-  def description_editable? = EditeurRiche.relisible?(projet.description)
+  # relire, fichiers joints compris (`EditeurRiche`) ; sinon elle se modifie
+  # dans l'ancienne version.
+  def description_editable? = EditeurRiche.relisible_avec_pieces?(projet.description)
+
+  def source_html_avec_pieces(rich_text) = FilDuRecording.source_html_avec_pieces(rich_text)
 
   def description_html = ActionController::Base.helpers.sanitize(projet.description&.body&.to_html.to_s)
 

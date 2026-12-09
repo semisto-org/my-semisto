@@ -21,9 +21,17 @@ module Api
         def update
           list = recording_of!("Todolist", params[:id])
           renommage = present_keys(:title, :description)
+          # La description garde ses fichiers joints : gardés, neufs (envoi
+          # direct) ou retirés, comme un message de projet.
+          if renommage[:description].present?
+            renommage[:description] = CorpsRicheAvecPieces.resoudre(renommage[:description].to_s, user: Current.user, hub: Current.hub,
+                                                                    existants: CorpsRicheAvecPieces.sgids_de(list.recordable.description))
+          end
           list.recordable.rename!(renommage) if renommage.any?
           list.recordable.update!(hill_position: params[:hill_position]) if params.key?(:hill_position)
           render_recording(list.reload)
+        rescue ApiDirectUpload::Refused => e
+          render_error(e.code, :unprocessable_content, field: "description")
         end
 
         # POST|DELETE /todolists/{id}/hill — ISC-136 : suivre la liste sur la

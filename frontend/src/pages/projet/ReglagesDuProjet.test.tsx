@@ -147,11 +147,11 @@ describe("Réglages du projet", () => {
     await waitFor(() => expect(statut()).toHaveTextContent("Réglages enregistrés."));
   });
 
-  it("une description à pièces jointes ne s'édite pas ici : seul le nom part", async () => {
+  it("une description au contenu que l'éditeur ne garde pas ne s'édite pas ici : seul le nom part", async () => {
     const appels = stub({ reglages: REGLAGES({}, { description_editable: false, description_html: null }) });
     renderPage();
     await screen.findByRole("textbox", { name: "Nom" });
-    expect(screen.getByText(/La description porte des pièces jointes ou une mise en forme/)).toBeInTheDocument();
+    expect(screen.getByText(/La description porte une mise en forme ou un contenu/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(appels.find((a) => a.method === "PATCH")?.body).toEqual({ name: "Verger des Sources" }));
     await waitFor(() => expect(statut()).toHaveTextContent("Réglages enregistrés."));

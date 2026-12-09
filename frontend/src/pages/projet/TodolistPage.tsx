@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEven
 import { GestesDeLElement } from "./GestesDeLElement";
 import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
+import { envoyerFichier } from "../../api/envoiDirect";
 import { projectTodosetKey, type TachesDuProjet } from "../../api/projectTodoset";
 import { useArchiveTodolist, useProjectTodolist, useUpdateTodolist, type ProjectTodolist } from "../../api/projectTodolist";
 import { ouvrirRecording } from "../../lib/v1";
@@ -293,10 +294,16 @@ function Edition({ donnees, projetId, annoncer, fermer }: { donnees: ProjectTodo
         )}
       </div>
       {editable ? (
-        <Corps ids={ids} editeur={editeur} initial={edit?.description_source_html ?? ""} libelle="Description (facultative)" />
+        <Corps
+          ids={ids}
+          editeur={editeur}
+          initial={edit?.description_source_html ?? ""}
+          libelle="Description (facultative)"
+          televerser={(f) => envoyerFichier(f, { hubId: projet.hub_id })}
+        />
       ) : (
         <p className="m-0 text-sm text-loam-700">
-          La description porte une pièce jointe : modifie-la dans l'ancienne version.{" "}
+          La description porte un contenu que cet écran ne sait pas garder : modifie-la dans l'ancienne version.{" "}
           <a href={ouvrirRecording(liste.id)} className="font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600">
             Ouvrir dans l'ancienne version
           </a>

@@ -186,11 +186,11 @@ describe("Page d'une liste de tâches", () => {
     expect(await screen.findByText("Liste mise à jour.")).toBeInTheDocument();
   });
 
-  it("une description qui porte une pièce jointe ne se reprend pas : seul le nom part", async () => {
+  it("une description au contenu que l'éditeur ne garde pas ne se reprend pas : seul le nom part", async () => {
     const { appels } = stub({ donnees: { ...BASE, edit: { description_editable: false, description_source_html: null } } });
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Modifier la liste" }));
-    expect(screen.getByText(/La description porte une pièce jointe/)).toBeInTheDocument();
+    expect(screen.getByText(/La description porte un contenu que cet écran ne sait pas garder/)).toBeInTheDocument();
     fireEvent.change(screen.getByRole("textbox", { name: "Nom de la liste" }), { target: { value: "Printemps bis" } });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(appels.some((a) => a.url.endsWith("/todolists/200") && a.method === "PATCH")).toBe(true));

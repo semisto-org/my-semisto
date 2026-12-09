@@ -182,4 +182,36 @@ class ApiMyProjectTodolistTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
   end
+
+  def blob_png(nom)
+    ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: nom, content_type: "image/png")
+  end
+
+  def envoi_direct(octets: "carte du verger", user: @moi)
+    blob = ApiDirectUpload.reserve!(user: user, hub: @hub, filename: "carte.txt", byte_size: octets.bytesize,
+                                    checksum: OpenSSL::Digest::MD5.base64digest(octets), content_type: "text/plain")
+    blob.upload(StringIO.new(octets))
+    blob.signed_id
+  end
+
+  test "la description d'une liste garde ses fichiers : reprise dans l'éditeur, fichier neuf pris, étranger retiré" do
+    gardee = blob_png("plan.png")
+    etrangere = blob_png("autre.png")
+    l = liste("Printemps", description: %(<p>Le plan</p><action-text-attachment sgid="#{gardee.attachable_sgid}"></action-text-attachment>))
+
+    edit = lire(l.id)["edit"]
+    assert edit["description_editable"]
+    assert_equal 1, Nokogiri::HTML5.fragment(edit["description_source_html"]).css("action-text-attachment[sgid]").size
+
+    corps = edit["description_source_html"] +
+            %(<action-text-attachment signed-id="#{envoi_direct}"></action-text-attachment>) +
+            %(<action-text-attachment sgid="#{etrangere.attachable_sgid}"></action-text-attachment>)
+    ecrire(:patch, "/api/v1/todolists/#{l.id}", { description: corps })
+    assert_response :success
+    assert_equal %w[plan.png carte.txt], l.recordable.reload.description.body.attachments.map { _1.attachable.filename.to_s }
+
+    ecrire(:patch, "/api/v1/todolists/#{l.id}", { description: %(<p>x</p><action-text-attachment signed-id="#{envoi_direct(user: @autre)}"></action-text-attachment>) })
+    assert_response :unprocessable_content
+    assert_equal "invalid_signed_id", JSON.parse(response.body).dig("error", "code")
+  end
 end

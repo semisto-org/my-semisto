@@ -45,7 +45,7 @@ class ProjectTodolistPage < TachesDuProjet
       ),
       fraction: { done: contenu[:terminees].size, total: @total },
       **fil(l, user),
-      edit: (lecture_seule ? nil : { description_editable: source_editable?(description), description_source_html: (source_html(description) if source_editable?(description)) })
+      edit: (lecture_seule ? nil : { description_editable: source_editable_avec_pieces?(description), description_source_html: (source_html_avec_pieces(description) if source_editable_avec_pieces?(description)) })
     }
   end
 

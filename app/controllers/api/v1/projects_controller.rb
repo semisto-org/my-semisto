@@ -134,6 +134,14 @@ module Api
           return render_error("icon_conflict", :unprocessable_content)
         end
         attributs = update_params.to_h
+        # La description garde ses fichiers joints (l'éditeur de l'app) : les pièces
+        # gardées, neuves ou retirées passent par la même porte que les messages.
+        if attributs[:description].present?
+          @champ_refuse = "description"
+          attributs[:description] = CorpsRicheAvecPieces.resoudre(attributs[:description].to_s, user: Current.user, hub: Current.hub,
+                                                                  existants: CorpsRicheAvecPieces.sgids_de(project.description))
+        end
+        @champ_refuse = "icon"
         attributs[:icon] = ApiDirectUpload.blob_for!(params[:icon], user: Current.user, hub: Current.hub) if params[:icon].present?
         retirer_image = ActiveModel::Type::Boolean.new.cast(params[:remove_icon]) && project.icon.attached?
 
@@ -145,7 +153,7 @@ module Api
         project.record_rename!(from: ancien_nom, actor: Current.user)
         render json: ProjectResource.new(project.reload).serialize
       rescue ApiDirectUpload::Refused => e
-        render_error(e.code, :unprocessable_content, field: "icon")
+        render_error(e.code, :unprocessable_content, field: @champ_refuse || "icon")
       end
 
       private
