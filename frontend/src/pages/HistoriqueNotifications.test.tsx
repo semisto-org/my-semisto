@@ -110,6 +110,28 @@ describe("Historique des notifications", () => {
     expect(screen.getByRole("link", { name: "Tes conversations (Messagerie)" })).toHaveAttribute("href", "/messagerie");
   });
 
+  it("l'en-tête d'un groupe mène au projet et compte ses lignes ; la ligne garde son indice et son brief hors du lien", async () => {
+    const donnees: Historique = {
+      ...DONNEES,
+      nouveautes: [
+        ligne(1, "Tailler les pommiers", { indice: "3 voix à attribuer" }),
+        ligne(5, "Réunion du cercle", { kind: "reminder", phrase: "Rappel", acteurs: [], acteurs_total: 0, brief: { phrase: "3 tâches encore ouvertes de la dernière fois · 5 points à l'ordre du jour", url: "/schedule_entries/105#ordre-du-jour" } }),
+      ],
+    };
+    stub(donnees);
+    renderPage();
+    const groupe = (await screen.findAllByTestId("historique-groupe"))[0]!;
+    expect(within(groupe).getByRole("link", { name: "Verger" })).toHaveAttribute("href", "/ouvrir/projet/7");
+    expect(within(groupe).getByTestId("historique-groupe-compte")).toHaveTextContent("2 notifications");
+    expect(within(groupe).getByText("3 voix à attribuer")).toBeInTheDocument();
+    const lien = within(groupe).getByRole("link", { name: "Préparer l'ordre du jour" });
+    expect(lien).toHaveAttribute("href", "/schedule_entries/105#ordre-du-jour");
+    expect(lien).toHaveClass("min-h-11");
+    // Hors du lien de la ligne : un lien ne contient pas un lien.
+    expect(lien.closest("a")).toBe(lien);
+    expect(within(groupe).getByText(/5 points à l'ordre du jour/)).toBeInTheDocument();
+  });
+
   it("marquer lue : la ligne passe dans Précédentes, annoncé, le focus reste dans la page", async () => {
     const appels = stub();
     renderPage();

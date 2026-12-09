@@ -17,7 +17,13 @@ import { CadreRapport, enEchec, ListeTravail } from "./commun";
 function useChoixPersonne() {
   const [params, setParams] = useSearchParams();
   const brut = Number(params.get("person_id"));
-  const id = Number.isInteger(brut) && brut > 0 ? brut : null;
+  const demande = Number.isInteger(brut) && brut > 0 ? brut : null;
+  // Une personne qui n'est (plus) dans le hub : on retombe sur « moi » et on le dit.
+  const gens = useReportPeople();
+  const absente = demande !== null && !!gens.data && !gens.data.some((p) => p.id === demande);
+  const id = absente ? null : demande;
+  // La liste du hub n'est pas encore là : on ne vise personne avant de savoir.
+  const enAttente = demande !== null && gens.isPending;
   const choisir = (valeur: string) =>
     setParams(
       (avant) => {
@@ -28,7 +34,15 @@ function useChoixPersonne() {
       },
       { replace: true },
     );
-  return { id, choisir };
+  return { id, choisir, absente, enAttente };
+}
+
+function PersonneAbsente({ absente }: { absente: boolean }) {
+  return absente ? (
+    <p role="status" className="m-0 rounded-lg bg-loam-100 px-3 py-2 text-loam-800" data-testid="rapport-personne-absente">
+      Cette personne n'est plus dans le hub : voici ton rapport.
+    </p>
+  ) : null;
 }
 
 // La liste des personnes du hub ; toi en tête sous la valeur vide (le défaut).
@@ -52,15 +66,20 @@ function ChoixPersonne({ id, choisir }: { id: number | null; choisir: (valeur: s
 }
 
 export function RapportTachesPersonne() {
-  const { id, choisir } = useChoixPersonne();
-  const requete = useTachesDeLaPersonne(id, null);
+  const { id, choisir, absente, enAttente } = useChoixPersonne();
+  const requete = useTachesDeLaPersonne(id, null, !enAttente);
   const qui = requete.data?.person;
   return (
     <CadreRapport titre="Tâches d'une personne" intro="Le travail ouvert (to-dos et cartes) qui est assigné à une personne, dans les projets que tu peux voir." pret={!!requete.data} cle={`taches-${id ?? "moi"}`}>
       <ChoixPersonne id={id} choisir={choisir} />
+      <PersonneAbsente absente={absente} />
       {enEchec(requete) ? (
         <Echec quoi="ce rapport" requete={requete} testId="rapports-echec" />
-      ) : !requete.data ? null : (
+      ) : !requete.data ? (
+        <p role="status" className="m-0 text-loam-500" data-testid="rapports-chargement">
+          Chargement…
+        </p>
+      ) : (
         <ListeDeLaPersonne items={requete.data.items} nom={qui?.me ? "toi" : (qui?.display_name ?? "cette personne")} me={!!qui?.me} />
       )}
     </CadreRapport>
@@ -79,7 +98,7 @@ function ListeDeLaPersonne({ items, nom, me }: { items: TravailAssigne[]; nom: s
 }
 
 export function RapportActivitePersonne() {
-  const { id, choisir } = useChoixPersonne();
+  const { id, choisir, absente, enAttente } = useChoixPersonne();
   const [params] = useSearchParams();
   const me = useMe();
   const days = periodeDe(params.get("days"));
@@ -87,7 +106,8 @@ export function RapportActivitePersonne() {
   return (
     <CadreRapport titre="Activité d'une personne" intro="Les messages, commentaires et mises à jour d'une personne, dans les projets que tu peux voir." pret={cible !== null} cle={`activite-${cible}`}>
       <ChoixPersonne id={id} choisir={choisir} />
-      {cible !== null && <MonActivite key={`${cible}-${days}`} personne={{ id: cible, hubId: null, days, enRapport: true }} />}
+      <PersonneAbsente absente={absente} />
+      {cible !== null && !enAttente && <MonActivite key={String(cible)} personne={{ id: cible, hubId: null, days, enRapport: true }} />}
     </CadreRapport>
   );
 }

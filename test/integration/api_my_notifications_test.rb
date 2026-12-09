@@ -202,6 +202,29 @@ class ApiMyNotificationsTest < ActionDispatch::IntegrationTest
     assert_equal true, corps["precedentes"].first["lue"]
   end
 
+  test "historique : l'indice (appel aux points, note d'une demande) et le brief du rappel J-5 comme en v1" do
+    notif(tache("Réunion"), "meeting_topics")
+    planifiee = Recording.compose!(bucket: @projet, creator: @autre, title: "Export lent", recordable: BuilderRequest.new(kind: "bug", status: "planned"))
+    notif(planifiee, "builder_status")
+    type = @hub.meeting_types.create!(name: "Semisto Day")
+    agenda = @projet.install_tool!(kind: "schedule", name: "Agenda", creator: @moi).root_recording
+    reunion = Recording.compose!(bucket: @projet, creator: @moi, parent: agenda, title: "Semisto Day : automne",
+                                 recordable: ScheduleEntry.new(starts_at: 4.days.from_now, meeting_type: type))
+    reunion.recordable.agenda_items.create!(kind: "point", title: "Météo", position: 1)
+    notif(reunion, "reminder")
+    notif(tache("Simple"), "comment")
+
+    lignes = historique["nouveautes"].index_by { _1["title"] }
+    assert_equal I18n.t("meeting_topics.invite"), lignes["Réunion"]["indice"]
+    assert_nil lignes["Réunion"]["brief"]
+    assert_nil lignes["Simple"]["indice"]
+    assert_nil lignes["Simple"]["brief"]
+    brief = lignes["Semisto Day : automne"]["brief"]
+    assert_match(/1 point à l'ordre du jour/, brief["phrase"])
+    assert_equal "/schedule_entries/#{reunion.id}#ordre-du-jour", brief["url"]
+    assert_nil lignes["Semisto Day : automne"]["indice"]
+  end
+
   test "historique : jamais un autre hub" do
     ailleurs = hubs(:catalunya)
     Notification.create!(recipient: @moi, actor: @autre, kind: "mention", hub: ailleurs, created_at: Time.current)

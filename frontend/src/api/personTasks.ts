@@ -20,8 +20,9 @@ export type TachesDeLaPersonne = {
 };
 
 // `id` null : le travail de la personne connectée (le défaut de la v1).
-export function useTachesDeLaPersonne(id: number | null, hubId: number | null) {
+export function useTachesDeLaPersonne(id: number | null, hubId: number | null, actif = true) {
   return useQuery<TachesDeLaPersonne>({
+    enabled: actif,
     queryKey: ["person-tasks", id, hubId],
     queryFn: ({ signal }) => api<TachesDeLaPersonne>(`/reports/assignments${id ? `?person_id=${id}` : ""}`, { signal, hubId }),
   });

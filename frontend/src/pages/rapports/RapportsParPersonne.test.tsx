@@ -82,10 +82,46 @@ describe("Rapports par personne", () => {
     expect(await screen.findByTestId("rapport-vide")).toHaveTextContent(/Rien n'est assigné à .+ en ce moment\./);
   });
 
-  it("une personne inconnue ou un échec se dit, sans écran vide", async () => {
-    stub();
+  it("une personne qui n'est plus dans le hub : on retombe sur toi et on le dit, sans écran vide", async () => {
+    const { urls } = stub();
     renderPage("/rapports/taches?person_id=999");
-    expect(await screen.findByTestId("rapports-echec")).toBeInTheDocument();
+    expect(await screen.findByTestId("rapport-personne-absente")).toHaveTextContent("Cette personne n'est plus dans le hub");
+    expect(await screen.findByText("Semer les engrais verts")).toBeInTheDocument();
+    expect(urls).toEqual(["/api/v1/reports/assignments"]);
+    expect(screen.getByRole("combobox", { name: "Personne" })).toHaveValue("Léa M. (moi)");
+  });
+
+  it("activité d'une personne qui n'est plus dans le hub : ton activité, et le message", async () => {
+    const { urls } = stub();
+    renderPage("/rapports/activite?person_id=999");
+    expect(await screen.findByTestId("rapport-personne-absente")).toBeInTheDocument();
+    expect(await screen.findByText("as créé « Plan »")).toBeInTheDocument();
+    expect(urls.every((u) => u.startsWith("/api/v1/people/1/activity"))).toBe(true);
+  });
+
+  it("tâches : le chargement d'une autre personne se dit", async () => {
+    stub();
+    renderPage("/rapports/taches");
+    await screen.findByText("Semer les engrais verts");
+    const champ = await screen.findByRole("combobox", { name: "Personne" });
+    fireEvent.focus(champ);
+    fireEvent.change(champ, { target: { value: "cam" } });
+    fireEvent.click(await screen.findByRole("option", { name: "Camille D." }));
+    expect(await screen.findByTestId("rapports-chargement")).toHaveTextContent("Chargement…");
+    expect(await screen.findByText("Tailler les groseilliers")).toBeInTheDocument();
+  });
+
+  it("activité : changer de période au clavier garde le focus sur le radio choisi", async () => {
+    stub();
+    renderPage("/rapports/activite");
+    await screen.findByText("as créé « Plan »");
+    const periode = screen.getByRole("group", { name: "Période" });
+    const sept = within(periode).getByRole("radio", { name: "7 jours" });
+    sept.focus();
+    fireEvent.click(sept);
+    await waitFor(() => expect(within(periode).getByRole("radio", { name: "7 jours" })).toBeChecked());
+    await screen.findByText("as créé « Plan »");
+    expect(document.activeElement).toBe(within(screen.getByRole("group", { name: "Période" })).getByRole("radio", { name: "7 jours" }));
   });
 
   it("activité : toi par défaut, la période et la personne gardées dans l'adresse", async () => {

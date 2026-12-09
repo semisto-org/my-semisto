@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { useGesteHistorique, useHistoriqueNotifications, type GesteHistorique, type LigneHistorique } from "../api/myNotifications";
 import { ilYa } from "../lib/dates";
-import { ouvrirMention } from "../lib/v1";
+import { ouvrirMention, ouvrirProjet } from "../lib/v1";
 import { Echec, echecInitial } from "../ui/Echec";
 
 // « Historique des notifications » (v2), d'après la v1 `/notifications` : tout ce
@@ -111,7 +111,20 @@ export function HistoriqueNotifications() {
               [...groupes.entries()].map(([cle, g]) => (
                 <div key={cle} className={`${carte} overflow-hidden`} data-testid="historique-groupe">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-loam-900/10 bg-loam-50 px-4">
-                    <h3 className="m-0 py-2 text-sm font-black uppercase tracking-wide text-loam-700">{g.nom ?? "Sans projet"}</h3>
+                    <div className="flex flex-wrap items-center gap-x-2">
+                      <h3 className="m-0 text-sm font-black uppercase tracking-wide text-loam-700">
+                        {g.nom && /^\d+$/.test(cle) ? (
+                          <a href={ouvrirProjet(Number(cle))} className={`inline-flex min-h-11 items-center text-inherit no-underline hover:underline ${focus}`}>
+                            {g.nom}
+                          </a>
+                        ) : (
+                          (g.nom ?? "Sans projet")
+                        )}
+                      </h3>
+                      <span className="text-sm text-loam-600" data-testid="historique-groupe-compte">
+                        {g.lignes.length} notification{g.lignes.length > 1 ? "s" : ""}
+                      </span>
+                    </div>
                     {groupes.size > 1 && (
                       <button
                         type="button"
@@ -178,11 +191,25 @@ function Ligne({ l, dansGroupe, children }: { l: LigneHistorique; dansGroupe: bo
             texte
           )}
         </p>
+        {l.indice && (
+          <p className="m-0 text-sm text-loam-600" data-testid="historique-indice">
+            {l.indice}
+          </p>
+        )}
         <p className="m-0 flex flex-wrap items-center gap-x-2 text-sm text-loam-600">
           {!dansGroupe && l.project && <span className="font-bold text-loam-700">{l.project}</span>}
           <span>{ilYa(l.created_at)}</span>
           {!l.lue && <span className="rounded-full bg-loam-100 px-2 text-xs font-bold text-loam-800">Non lue</span>}
         </p>
+        {l.brief && (
+          // Hors du lien de la ligne : un lien dans un lien n'est pas du HTML.
+          <div className="text-sm text-loam-600" data-testid="historique-brief">
+            <p className="m-0">{l.brief.phrase}</p>
+            <a href={l.brief.url} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+              Préparer l'ordre du jour
+            </a>
+          </div>
+        )}
       </div>
       <div className="flex flex-none flex-wrap items-center gap-1">{children}</div>
     </li>

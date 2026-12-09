@@ -156,9 +156,9 @@ class SidebarSansRechargementTest < ActionDispatch::IntegrationTest
     assert_response :redirect
   end
 
-  # ── ISC-1355 — une seule ligne, deux surfaces ──────────────────────────────
+  # ── ISC-1355 : une seule ligne, deux surfaces ──────────────────────────────
 
-  test "ISC-1355 — depuis la sidebar, les mêmes flux visent des cibles présentes" do
+  test "ISC-1355 : depuis la sidebar, les mêmes flux visent des cibles présentes" do
     n = notifier
     # L'écran « Hey ! » est en React : la ligne vit dans le corps de la sidebar du
     # shell, chargé à l'ouverture depuis la Vitesse (2026-10-19).

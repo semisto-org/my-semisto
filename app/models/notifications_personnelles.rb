@@ -145,7 +145,38 @@ class NotificationsPersonnelles
   # notification) et ce qu'il faut pour agir dessus : son id, lue ou non, son
   # groupe (le projet, comme « Nouveautés pour toi » en v1).
   def ligne_historique(n)
-    ligne([ n ]).merge(id: n.id, lue: n.read?, groupe: n.group_key, arretable: n.recording_id.present?)
+    ligne([ n ]).merge(id: n.id, lue: n.read?, groupe: n.group_key, arretable: n.recording_id.present?,
+                       indice: indice(n), brief: brief(n))
+  end
+
+  # Le petit texte sous la ligne (`shared/_notification_item`) : la cause d'un
+  # échec de transcription ou le geste qui reste, l'appel à sujets d'une
+  # réunion, la note d'une demande qui n'est pas refusée (le refus la porte déjà
+  # dans le complément). Dérivé à l'affichage, jamais copié.
+  def indice(n)
+    h = ApplicationController.helpers
+    h.notification_transcript_hint(n).presence ||
+      h.notification_upload_transcript_hint(n).presence ||
+      (I18n.t("meeting_topics.invite") if n.kind == "meeting_topics") ||
+      note_de_demande(n)
+  end
+
+  def note_de_demande(n)
+    return nil unless n.kind == "builder_status"
+
+    a = ApplicationController.helpers.builder_status_notification(n)
+    return nil if a.nil? || a[:reopened] || a[:declined] || a[:note].blank?
+
+    "« #{a[:note]} »"
+  end
+
+  # Le rappel J-5 enrichi d'une réunion : la phrase et le lien vers l'ordre du
+  # jour de l'événement, ou nil.
+  def brief(n)
+    h = ApplicationController.helpers
+    b = h.notification_meeting_brief(n) or return nil
+    { phrase: h.meeting_brief_sentence(b),
+      url: Rails.application.routes.url_helpers.schedule_entry_path(n.recording, anchor: "ordre-du-jour") }
   end
 
   # « Julie et Tom ont commenté » : les phrases de `notifications.kinds` sont

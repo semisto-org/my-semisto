@@ -49,7 +49,17 @@ export function useMarquerLu() {
 // lues) et `precedentes` (lues), 100 lignes au plus chacune, une par
 // notification. `groupe` est la clé du projet (« none » sans projet), celle que
 // « Tout marquer lu » d'un groupe renvoie au serveur.
-export type LigneHistorique = LigneNotif & { id: number; lue: boolean; groupe: string; arretable: boolean };
+// `indice` : le petit texte sous la ligne (cause d'un échec de transcription, appel
+// aux points, note d'une demande) ; `brief` : le rappel J-5 d'une réunion, avec le
+// lien vers son ordre du jour.
+export type LigneHistorique = LigneNotif & {
+  id: number;
+  lue: boolean;
+  groupe: string;
+  arretable: boolean;
+  indice?: string | null;
+  brief?: { phrase: string; url: string } | null;
+};
 export type HistoriqueNotifications = { hub: { id: number; name: string }; nouveautes: LigneHistorique[]; precedentes: LigneHistorique[] };
 
 const HISTORIQUE = ["my-notifications-history"] as const;
