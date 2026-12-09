@@ -39,44 +39,6 @@ class TranscriptVoiceCandidatesWebTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  def options_du_selecteur
-    css_select("[data-testid=transcript-voice-select]").first.css("option").map { |o| o["value"] }.compact_blank
-  end
-
-  # ── ISC-1020 — le cas Eric, à l'écran ──────────────────────────────────────
-
-  test "le sélecteur propose Michael ET Eric, alors qu'un seul portable était ouvert" do
-    connecter(@michael)
-    get voices_schedule_entry_transcript_path(@recording)
-
-    assert_response :success
-    valeurs = options_du_selecteur
-    assert_includes valeurs, "user:#{@eric.id}", "Expected the options to include Eric"
-    assert_includes valeurs, "user:#{@michael.id}"
-  end
-
-  test "les présents réels sont RANGÉS en tête, dans leur propre groupe" do
-    connecter(@michael)
-    get voices_schedule_entry_transcript_path(@recording)
-
-    groupes = css_select("[data-testid=transcript-voice-select]").first.css("optgroup")
-    assert_equal "Présents à la réunion", groupes.first["label"]
-    assert_equal [ "user:#{@michael.id}" ], groupes.first.css("option").map { |o| o["value"] }
-    assert_equal "Invités et organisateurs", groupes[1]["label"]
-    assert_equal [ "user:#{@eric.id}" ], groupes[1].css("option").map { |o| o["value"] }
-  end
-
-  test "personne d'un autre hub n'entre dans le sélecteur, même invité de force" do
-    etranger = User.create!(email_address: "barcelona@example.com", password: "password", full_name: "Jordi")
-    @ailleurs.memberships.create!(user: etranger, role: "member")
-    @entry.schedule_entry_participants.create!(user: etranger)
-
-    connecter(@michael)
-    get voices_schedule_entry_transcript_path(@recording)
-
-    assert_not_includes options_du_selecteur, "user:#{etranger.id}"
-  end
-
   # ── ISC-1023 — créer Coralie sans quitter l'écran ───────────────────────────
 
   test "créer une personne extérieure depuis une voix la crée, l'attribue, et rend de quoi la poser" do
@@ -126,9 +88,6 @@ class TranscriptVoiceCandidatesWebTest < ActionDispatch::IntegrationTest
     sign_in_as etranger
     post switch_hub_path(@ailleurs)
 
-    get voices_schedule_entry_transcript_path(@recording)
-    assert_response :not_found
-
     post contact_schedule_entry_transcript_path(@recording),
          params: { speaker_id: @transcript.speakers.third.id, full_name: "Coralie Haddadi" }
     assert_response :not_found
@@ -136,30 +95,7 @@ class TranscriptVoiceCandidatesWebTest < ActionDispatch::IntegrationTest
 
   # ── ISC-1021/1022 — la personne extérieure, une fois posée ─────────────────
 
-  test "une fois Coralie posée, elle est proposable pour les autres voix, et son nom est là" do
-    coralie = @hub.contacts.create!(kind: "person", first_name: "Coralie", last_name: "Haddadi")
-    @transcript.speakers.third.attribuer!("contact:#{coralie.id}")
-
-    connecter(@michael)
-    get voices_schedule_entry_transcript_path(@recording)
-
-    assert_includes options_du_selecteur, "contact:#{coralie.id}"
-    assert_select "[data-testid=transcript-voice-select] optgroup[label=?]", "Personnes extérieures"
-  end
-
   # ── ISC-1024 — le badge « reconnue » ne se pose jamais sur un contact ──────
-
-  test "l'écran n'affiche pas le badge « reconnue » sur une voix attribuée à un contact" do
-    coralie = @hub.contacts.create!(kind: "person", first_name: "Coralie", last_name: "Haddadi")
-    voix = @transcript.speakers.third
-    voix.update!(embedding: [ 1.0, 0.2 ], recognized: true, similarity: 0.93)
-    voix.attribuer!("contact:#{coralie.id}")
-
-    connecter(@michael)
-    get voices_schedule_entry_transcript_path(@recording)
-
-    assert_select "[data-testid=transcript-voice-recognized]", 0
-  end
 
   # ── L'API, même porte ──────────────────────────────────────────────────────
 

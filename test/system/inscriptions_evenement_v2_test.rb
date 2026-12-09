@@ -35,12 +35,9 @@ class InscriptionsEvenementV2Test < ApplicationSystemTestCase
 
   def ligne(nom) = find("[data-testid=check-in-row]", text: nom)
 
-  test "de la fiche au pointage, désinscrire, puis remercier" do
+  test "du pointage : désinscrire, puis remercier" do
     sign_in_as @moi
     bascule_sur_le_hub!
-    visit schedule_entry_path(@event)
-    lien = find("[data-testid=event-registrations-check-in]")
-    assert_equal "/app/events/#{@event.id}/registrations?hub=#{@hub.id}", URI(lien[:href]).request_uri
     en_mobile(largeur: 390, hauteur: 800) do
       visit "/app/events/#{@event.id}/registrations?hub=#{@hub.id}"
       assert_selector "[data-testid=check-in-row]", count: 3, wait: ATTENTE_SERVEUR

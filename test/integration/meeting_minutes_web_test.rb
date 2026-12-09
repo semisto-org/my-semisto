@@ -41,36 +41,6 @@ class MeetingMinutesWebTest < ActionDispatch::IntegrationTest
 
   # ── La section, et son affordance ──────────────────────────────────────────
 
-  test "la section Compte rendu n'apparaît qu'une fois la réunion terminée" do
-    connecter @orga
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=meeting-minutes-section]", count: 0
-
-    terminer!
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=meeting-minutes-section]"
-    assert_select "[data-testid=meeting-minutes-empty]", text: /Pas encore de compte rendu/
-  end
-
-  # Michael, 2026-11-10 : participant d'une réunion organisée par un autre, il
-  # avait déposé le transcript et attribué les voix, sans bouton pour Nova.
-  test "« Demander à Nova » se rend aux organisateurs et aux participants, pas aux autres" do
-    terminer!
-
-    connecter @orga
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=meeting-minutes-write]", text: "Demander à Nova"
-
-    connecter @lecteur
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=meeting-minutes-write]", text: "Demander à Nova"
-
-    @entry.designate_participants!([ @orga.id ])
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=meeting-minutes-section]", 1, "il LIT le compte rendu"
-    assert_select "[data-testid=meeting-minutes-write]", count: 0
-  end
-
   test "un participant qui n'organise pas demande le compte rendu à Nova" do
     terminer!
     connecter @lecteur
@@ -79,32 +49,6 @@ class MeetingMinutesWebTest < ActionDispatch::IntegrationTest
       post schedule_entry_minutes_path(@recording)
     end
     assert_redirected_to schedule_entry_path(@recording)
-  end
-
-  test "le badge « Rédigé par Nova » porte l'horodatage et le gabarit appliqué" do
-    terminer!
-    ecrire_par_nova!(gabarit: "Compte rendu Semisto")
-
-    connecter @lecteur
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=meeting-minutes-nova-badge]", text: "Rédigé par Nova"
-    assert_select "[data-testid=meeting-minutes-stamp]", text: /gabarit « Compte rendu Semisto »/
-    assert_select "[data-testid=meeting-minutes-body]", text: /Trois chiffres/
-    # ISC-445 — le compte rendu n'est PAS rendu deux fois sur la page.
-    assert_select "[data-testid=event-minutes-body]", count: 0
-  end
-
-  test "un compte rendu écrit à la main s'affiche sans badge, et le geste passe par la modale" do
-    terminer!
-    @entry.update!(minutes: "<p>Compte rendu tapé par Michael.</p>")
-
-    connecter @orga
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=meeting-minutes-nova-badge]", count: 0
-    assert_select "[data-testid=meeting-minutes-body]", text: /tapé par Michael/
-    assert_select "dialog[data-testid=meeting-minutes-overwrite-modal]" do
-      assert_select "[data-testid=meeting-minutes-write-confirm]"
-    end
   end
 
   # ── Le geste (ISC-815) ─────────────────────────────────────────────────────
@@ -168,21 +112,6 @@ class MeetingMinutesWebTest < ActionDispatch::IntegrationTest
 
   # ── Les actions oubliées (ISC-831) ─────────────────────────────────────────
 
-  test "les suggestions de Nova s'affichent avec leur preuve, et deux gestes" do
-    terminer!
-    ecrire_par_nova!
-    @entry.meeting_action_suggestions.create!(body: "Relancer Ciney", quote: "on rappelle lundi")
-
-    connecter @lecteur
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=meeting-suggestions]" do
-      assert_select "[data-testid=meeting-suggestion-body]", text: "Relancer Ciney"
-      assert_select "[data-testid=meeting-suggestion-quote]", text: /on rappelle lundi/
-      assert_select "[data-testid=meeting-suggestion-accept]", text: "Ajouter au relevé"
-      assert_select "[data-testid=meeting-suggestion-dismiss]", text: "Ignorer"
-    end
-  end
-
   test "accepter une suggestion crée la ligne du relevé et rejoue les deux listes" do
     terminer!
     suggestion = @entry.meeting_action_suggestions.create!(body: "Relancer Ciney")
@@ -244,21 +173,6 @@ class MeetingMinutesWebTest < ActionDispatch::IntegrationTest
     assert_redirected_to schedule_entry_path(@recording)
     assert_includes @entry.reload.minutes.body.to_plain_text, "Trois chiffres.",
                     "regénérer le résumé ne touche JAMAIS au compte rendu"
-  end
-
-  test "ISC-1091 — l'entrée de menu ne se rend qu'aux organisateurs, et seulement avec un compte rendu" do
-    terminer!
-    connecter @orga
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=recap-summary-regenerate]", { count: 0 }, "rien à résumer sans compte rendu"
-
-    ecrire_par_nova!
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=recap-summary-regenerate]", text: "Regénérer le résumé"
-
-    connecter @lecteur
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=recap-summary-regenerate]", count: 0
   end
 
   test "ISC-1091 — un POST forgé par un simple membre n'enfile rien" do

@@ -7,13 +7,14 @@ module ScheduleEntries
   # barre, pas de sidebar, pas de fil : un écran projeté qui porte des
   # affordances est un écran que personne ne peut cliquer.
   #
+  # Le mur vit dans l'app React (`/app/meetings/:id/projection`, relu toutes les
+  # 5 secondes) : cette adresse v1 y redirige, après la même garde.
+  #
   # LECTURE PURE. Aucun geste ici, donc aucune garde d'écriture : la frontière
   # est celle de la page (`visible_recording!`), la même pour tout le monde.
   # L'écran se met à jour seul par le flux `[entry, :projection]` — personne ne
   # va toucher l'ordinateur de la salle pendant la réunion.
   class ProjectionsController < ApplicationController
-    layout "projection"
-
     before_action :require_hub
 
     def show
@@ -24,6 +25,8 @@ module ScheduleEntries
       # écran noir de cinq mètres qui ne dit rien — et le lien qui y mène n'est
       # de toute façon plus rendu.
       raise ActiveRecord::RecordNotFound unless @entry.meeting_mode?
+
+      redirect_to "/app/meetings/#{@recording.id}/projection"
     end
   end
 end

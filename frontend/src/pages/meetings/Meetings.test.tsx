@@ -112,12 +112,13 @@ describe("Meetings", () => {
     expect(within(screen.getByTestId("meeting-type-decisions")).getByText("On garde l'enveloppe.")).toBeInTheDocument();
   });
 
-  it("a meeting page reads its facts, agenda, notes and tasks, and sends the other gestures to v1", async () => {
+  it("a meeting page reads its facts, agenda, notes and tasks, and opens the projection wall", async () => {
     stub({ "/my/meetings/40": { meeting: MEETING } });
     renderPage("/meetings/40");
     expect(await screen.findByRole("heading", { name: "Réunion d'équipe : novembre", level: 1 })).toBeInTheDocument();
     expect(screen.getByText("En cours")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Ouvrir l'écran complet" })).toHaveAttribute("href", "/schedule_entries/40");
+    expect(screen.getByRole("link", { name: /Mode projection/ })).toHaveAttribute("href", "/app/meetings/40/projection");
+    expect(screen.queryByRole("link", { name: "Ouvrir l'écran complet" })).toBeNull();
     expect(screen.getByRole("link", { name: /Rejoindre/ })).toHaveAttribute("href", "https://meet.exemple.org/abc");
     expect(screen.getByRole("link", { name: "Coordination" })).toHaveAttribute("href", "/projets/11");
     expect(screen.getByRole("link", { name: /Édition précédente : Réunion d'équipe : octobre/ })).toHaveAttribute("href", "/meetings/39");

@@ -52,17 +52,6 @@ class AgendaNotesWebTest < ActionDispatch::IntegrationTest
 
   # ── La porte ────────────────────────────────────────────────────────────────
 
-  test "l'affordance « Notes » est sur un POINT, jamais sur une pause" do
-    connecte @orga
-    get schedule_entry_path(@recording)
-    assert_response :success
-
-    assert_select "#row_agenda_item_#{@budget.id} [data-testid=agenda-item-notes]" do
-      assert_select "[aria-label=?]", "Prendre des notes sur ce point"
-    end
-    assert_select "#row_agenda_item_#{@pause.id} [data-testid=agenda-item-notes]", count: 0
-  end
-
   test "la modale se charge dans la frame et porte le TITRE du point et son PORTEUR" do
     @budget.update_columns(owner_id: @participant.id)
     connecte @orga
@@ -145,30 +134,6 @@ class AgendaNotesWebTest < ActionDispatch::IntegrationTest
     assert_nil @budget.reload.note
   end
 
-  # ── L'extrait et la pastille, dans la liste ─────────────────────────────────
-
-  test "un point documenté change d'habit : pastille et EXTRAIT sous le titre" do
-    AgendaNote.write!(agenda_item: @budget, user: @orga, html: "<div>Trois cents plants commandés à Bio-Forêt</div>")
-    connecte @participant
-    get schedule_entry_path(@recording)
-    assert_response :success
-
-    assert_select "#row_agenda_item_#{@budget.id} [data-testid=agenda-item-has-notes]"
-    assert_select "#row_agenda_item_#{@budget.id} [data-testid=agenda-item-notes]", count: 0
-    assert_select "#row_agenda_item_#{@budget.id} [data-testid=agenda-item-notes-badge]", text: "Notes du point"
-    # Retouche Michael (2026-09-21) : plus d'extrait sous le point.
-    assert_select "#row_agenda_item_#{@budget.id} [data-testid=agenda-item-note-excerpt]", count: 0
-  end
-
-  test "une note OUVERTE mais vide ne fait ni pastille ni extrait" do
-    AgendaNote.write!(agenda_item: @budget, user: @orga, html: "<div></div>")
-    connecte @orga
-    get schedule_entry_path(@recording)
-
-    assert_select "#row_agenda_item_#{@budget.id} [data-testid=agenda-item-notes]"
-    assert_select "#row_agenda_item_#{@budget.id} [data-testid=agenda-item-note-excerpt]", count: 0
-  end
-
 # ── ISC-1445 — le PANNEAU de la colonne de notes ────────────────────────────
 
 test "le panneau rend l'éditeur du point demandé, les puces de tous les points, et le rappel du point en cours" do
@@ -194,25 +159,27 @@ test "le panneau rend l'éditeur du point demandé, les puces de tous les points
   end
 end
 
-test "la page en réunion charge le panneau sur le point en cours, et le curseur diffusé le désigne" do
+test "la page en réunion désigne le point en cours (API), et le panneau se charge sur lui" do
   @entry.start_meeting!(@orga)
   @entry.move_to_agenda_item!(@budget, @orga)
 
   connecte @orga
-  get schedule_entry_path(@recording)
+  # La fiche vit dans l'app React : le point en cours se lit dans l'API.
+  get "/api/v1/my/meetings/#{@recording.id}"
   assert_response :success
-  assert_select "[data-testid=meeting-notes-column] [data-testid=agenda-note-panel][data-notes-panel-item=?]", @budget.id.to_s
-  assert_select "[data-testid=agenda-cursor][data-item-id=?]", @budget.id.to_s
-  assert_select "[data-testid=meeting-columns][data-controller~=notes-panel]"
+  points = JSON.parse(response.body).dig("meeting", "agenda")
+  assert_equal [ @budget.id ], points.select { |p| p["state"] == "current" }.map { |p| p["id"] }
+  assert points.find { |p| p["id"] == @budget.id }["can_note"]
 end
 
-test "sans point en cours, le panneau le dit et offre quand même les puces" do
+test "sans point en cours, l'API n'en désigne aucun et la pause n'a pas de note" do
   @entry.start_meeting!(@orga)
   connecte @orga
-  get schedule_entry_path(@recording)
-  assert_select "[data-testid=agenda-note-panel-empty]"
-  assert_select "[data-testid=agenda-note-chip]", count: 1
-  assert_select "[data-testid=agenda-cursor]", count: 0
+  get "/api/v1/my/meetings/#{@recording.id}"
+  assert_response :success
+  points = JSON.parse(response.body).dig("meeting", "agenda")
+  assert_empty points.select { |p| p["state"] == "current" }
+  assert_equal [ true, false ], points.map { |p| p["can_note"] }
 end
 
   # ── LA RÈGLE DE L'ISA (2026-09-09), par la porte HTTP ───────────────────────

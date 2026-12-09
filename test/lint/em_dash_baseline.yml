@@ -335,7 +335,6 @@ app/views/layouts/mailer.html.erb: 2
 app/views/layouts/mailer.text.erb: 1
 app/views/layouts/my_semisto.html.erb: 6
 app/views/layouts/my_semisto_auth.html.erb: 1
-app/views/layouts/projection.html.erb: 2
 app/views/layouts/public_plan.html.erb: 1
 app/views/login_codes/code.html.erb: 2
 app/views/login_codes/dead.html.erb: 2
@@ -704,18 +703,12 @@ app/views/schedule_entries/minutes/_suggestions.html.erb: 3
 app/views/schedule_entries/next_editions/new.html.erb: 2
 app/views/schedule_entries/pages/new.html.erb: 1
 app/views/schedule_entries/projections/_stream.html.erb: 8
-app/views/schedule_entries/projections/show.html.erb: 2
 app/views/schedule_entries/registration_forms/edit.html.erb: 1
 app/views/schedule_entries/registrations/_section.html.erb: 1
 app/views/schedule_entries/registrations/index.html.erb: 1
-app/views/schedule_entries/show.html.erb: 64
 app/views/schedule_entries/timesheets/_section.html.erb: 7
-app/views/schedule_entries/transcripts/_play.html.erb: 2
 app/views/schedule_entries/transcripts/_section.html.erb: 10
 app/views/schedule_entries/transcripts/_stream.html.erb: 7
-app/views/schedule_entries/transcripts/_voice_contact.html.erb: 3
-app/views/schedule_entries/transcripts/show.html.erb: 2
-app/views/schedule_entries/transcripts/voices.html.erb: 8
 app/views/search/index.html.erb: 7
 app/views/search/jump.html.erb: 4
 app/views/semos_mailer/flags_to_review.html.erb: 1

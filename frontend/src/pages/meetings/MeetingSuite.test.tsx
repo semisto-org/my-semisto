@@ -210,15 +210,15 @@ describe("Meeting page, the rest of v1", () => {
       transcript: {
         present: true, status: "ready", status_label: "transcrit sur le serveur · 12 min", ready: true, audio_name: "reunion.m4a", duration_label: "1 h 32",
         voices_total: 2, voices_attributed: 1, processing_since: null, unavailable: false, failure: null,
-        voices_url: "/schedule_entries/40/transcript/voices", download_url: "/schedule_entries/40/transcript/download",
+        voices_url: "/app/meetings/40/voices", download_url: "/api/v1/recordings/40/transcript/download",
       },
     });
     renderPage();
     const section = within(await screen.findByRole("region", { name: "Enregistrement et transcript" }));
     expect(section.getByTestId("meeting-transcript-chips")).toHaveTextContent("État : transcrit sur le serveur · 12 min");
     expect(section.getByText("Voix attribuées · 1/2")).toBeInTheDocument();
-    expect(section.getByRole("link", { name: "Télécharger le fichier" })).toHaveAttribute("href", "/schedule_entries/40/transcript/download");
-    expect(section.getByRole("link", { name: "Attribuer les voix" })).toHaveAttribute("href", "/schedule_entries/40/transcript/voices");
+    expect(section.getByRole("link", { name: "Télécharger le fichier" })).toHaveAttribute("href", "/api/v1/recordings/40/transcript/download");
+    expect(section.getByRole("link", { name: "Attribuer les voix" })).toHaveAttribute("href", "/meetings/40/voices");
     const lire = section.getByRole("button", { name: "Lire le transcript" });
     press(lire);
     const titre = await section.findByRole("heading", { name: "Le transcript · 2 répliques · 2 voix" });
@@ -249,7 +249,7 @@ describe("Meeting page, the rest of v1", () => {
       transcript: {
         present: true, status: "failed", status_label: "la transcription a échoué", ready: false, audio_name: null, duration_label: null,
         voices_total: 0, voices_attributed: 0, processing_since: null, unavailable: false, failure: "Le serveur n'a pas réussi à lire ce fichier audio.",
-        voices_url: "/schedule_entries/40/transcript/voices", download_url: null,
+        voices_url: "/app/meetings/40/voices", download_url: null,
       },
     });
     renderPage();

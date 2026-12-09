@@ -79,20 +79,6 @@ class ScheduleWebTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=logistics-section]", 0
   end
 
-  test "la fiche d'événement n'affiche la logistique que dans Academy" do
-    academy = Recording.compose!(bucket: academy_schedule.bucket, creator: @user, parent: academy_schedule,
-                                 recordable: ScheduleEntry.new(starts_at: 3.days.from_now, meeting_point: "8h30 au parking"),
-                                 title: "Sortie forêt-jardin")
-    get schedule_entry_path(academy)
-    assert_select "[data-testid=event-logistics]", 1
-
-    projecto = Recording.compose!(bucket: @project, creator: @user, parent: @schedule,
-                                  recordable: ScheduleEntry.new(starts_at: 3.days.from_now, meeting_point: "8h30 au parking"),
-                                  title: "Réunion de cercle")
-    get schedule_entry_path(projecto)
-    assert_select "[data-testid=event-logistics]", 0
-  end
-
   test "création d'un événement avec logistique complète" do
     animatrice = @hub.contacts.create!(kind: "person", first_name: "Iris", last_name: "Formatrice")
     post schedule_schedule_entries_path(@schedule), params: { schedule_entry: {
@@ -269,49 +255,6 @@ class ScheduleWebTest < ActionDispatch::IntegrationTest
   # Décision Michael du 2026-07-31, après avoir vu son Basecamp : la fiche en page
   # pleine est essentielle. Le clic dans la grille ouvrait une modale.
 
-  test "la page d'un événement porte sa date, son auteur et ses actions" do
-    entry = ScheduleEntry.new(starts_at: Date.new(2026, 7, 1).in_time_zone.change(hour: 9))
-    rec = Recording.compose!(bucket: @project, creator: @user, parent: @schedule,
-                             recordable: entry, title: "Atelier taille")
-
-    get schedule_entry_path(rec)
-    assert_response :success
-
-    assert_select "[data-testid=event-date-chip]", 1, "la pastille de date, comme chez Basecamp"
-    assert_select "[data-testid=event-author]", { text: /#{Regexp.escape(@user.display_name)}/ }
-    # Les gestes ont quitté le contenu pour la barre permanente (leur
-    # `.perma-toolbar`) : bookmark, « Modifier », puis le ···.
-    assert_select "[data-testid=perma-toolbar] [data-testid=pt-bookmark]", 1
-    assert_select "[data-testid=perma-toolbar] [data-testid=event-edit]", 1
-    # ISC-172 — la gestion vient désormais du partial partagé : mêmes testids que
-    # sur un document ou un message, parce que c'est le même bloc.
-    assert_select "[data-testid=copy-link]", 1
-    assert_select "[data-testid=change-log]", 1
-    assert_select "[data-testid=notified]", 1
-    assert_select "[data-testid=spine-archive]", 1
-    assert_select "[data-testid=spine-trash]", 1
-    assert_select "[data-testid=bubble-preset]", 0 # « Remonter » supprimé (2026-11-16)
-    assert_select "[data-testid=event-add-to-calendar]", 1, "« Ajouter à mon agenda… », comme sur leur fiche"
-    # Basecamp affiche « With : Nobody's been invited » plutôt que de cacher la
-    # ligne : « personne » est une réponse, l'absence de ligne n'en est pas une.
-    assert_select "[data-testid=event-no-participants]", 1
-  end
-
-  test "un événement de plusieurs jours porte DEUX pastilles et sa durée" do
-    entry = ScheduleEntry.new(starts_at: Date.new(2026, 8, 3).in_time_zone.change(hour: 9),
-                              ends_at: Date.new(2026, 8, 6).in_time_zone.change(hour: 17))
-    rec = Recording.compose!(bucket: @project, creator: @user, parent: @schedule,
-                             recordable: entry, title: "Chantier de plantation")
-
-    get schedule_entry_path(rec)
-
-    # Relevé sur la fiche de Basecamp : « Aug 9 – Aug 15 », deux pastilles. Une
-    # seule sur un chantier d'une semaine ne dit que son début.
-    assert_select "[data-testid=event-date-chip] > div", 2
-    assert_select "[data-testid=event-when]", { text: /4 jours/ },
-      "lire deux dates et compter de tête est le travail que la fiche doit éviter"
-  end
-
   # ISC-449 — l'événement était le DERNIER recordable de Projecto sans fil de
   # commentaires, alors que la spine le lui donne et que Basecamp propose
   # « Add your comment… » sous chaque événement.
@@ -321,16 +264,9 @@ class ScheduleWebTest < ActionDispatch::IntegrationTest
     rec = Recording.compose!(bucket: @project, creator: @user, parent: @schedule,
                              recordable: entry, title: "Atelier")
 
-    get schedule_entry_path(rec)
-    assert_select "form[action=?]", schedule_entry_comments_path(rec), 1,
-      "le composeur de commentaire doit être là"
-
     assert_difference -> { Recording.where(recordable_type: "Comment").count }, 1 do
       post schedule_entry_comments_path(rec), params: { comment: { body: "On se retrouve au verger." } }
     end
-
-    get schedule_entry_path(rec)
-    assert_match "On se retrouve au verger.", response.body
   end
 
   # ── Le choix d'affichage se souvient (ISC-163) ─────────────────────────────

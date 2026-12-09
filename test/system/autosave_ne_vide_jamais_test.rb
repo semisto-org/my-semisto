@@ -53,71 +53,7 @@ class AutosaveNeVideJamaisTest < ApplicationSystemTestCase
 
   # ── ISC-1092 — LA REPRODUCTION, au navigateur et de bout en bout ────────────
 
-  test "ISC-1092 — j'écris mes notes AVANT la réunion, je navigue par Turbo, je reviens : elles sont là" do
-    visit schedule_entry_path(@recording)
-    ouvrir_mes_notes!
-    wait_for_stimulus("meeting-notes")
-
-    ecrire_et_attendre!("Prévoir le second devis d'irrigation avant la séance.", "second devis d'irrigation")
-
-    # JE NAVIGUE — une vraie visite Turbo, celle qui déclenche la mise en cache
-    # de la page et la déconnexion des contrôleurs qu'elle portait.
-    page.execute_script("Turbo.visit(#{project_path(@project).to_json})")
-    assert_no_selector "[data-testid=meeting-notes]", wait: ATTENTE_SERVEUR
-
-    # JE REVIENS — retour arrière, donc rendu du CLONE DE CACHE puis de la page
-    # fraîche : le moment exact où le défaut frappait.
-    page.go_back
-    assert_selector "[data-testid=meeting-notes]", wait: ATTENTE_SERVEUR
-
-    refuser_le_vidage!("mes notes ont été effacées en naviguant — le défaut de #1173 est là")
-
-    # Et en rechargeant pour de bon : c'est le serveur qui fait foi.
-    visit schedule_entry_path(@recording)
-    ouvrir_mes_notes!
-    assert_selector "[data-testid=meeting-note-mine] lexxy-editor", text: /second devis d'irrigation/,
-                    wait: ATTENTE_SERVEUR
-  end
-
   # ── ISC-1093 — LA CAUSE, reproduite sans dépendre du timing de Turbo ────────
-
-  test "ISC-1093 — un éditeur dé-hydraté qui se déconnecte n'écrase pas ma note" do
-    ecrire_ma_note!("Le protocole d'accueil est à relire.")
-    visit schedule_entry_path(@recording)
-    ouvrir_mes_notes!
-    wait_for_stimulus("meeting-notes")
-    assert_selector "[data-testid=meeting-note-mine] lexxy-editor", text: /protocole d'accueil/, wait: ATTENTE_SERVEUR
-
-    deshydrater_et_deconnecter!("[data-testid=meeting-notes]", valeur: "")
-    refuser_le_vidage!("le flush du clone de cache (value vide) a écrasé la note")
-  end
-
-  test "ISC-1093 — un éditeur PAS ENCORE hydraté (aucune value) ne vaut pas une note vide" do
-    ecrire_ma_note!("La pépinière déménage en mars.")
-    visit schedule_entry_path(@recording)
-    ouvrir_mes_notes!
-    wait_for_stimulus("meeting-notes")
-    assert_selector "[data-testid=meeting-note-mine] lexxy-editor", text: /pépinière déménage/, wait: ATTENTE_SERVEUR
-
-    deshydrater_et_deconnecter!("[data-testid=meeting-notes]", valeur: nil)
-    refuser_le_vidage!("le flush d'un éditeur non hydraté (value absente) a écrasé la note")
-  end
-
-  test "ISC-1093 — vider reste un geste HUMAIN : effacer au clavier s'enregistre" do
-    visit schedule_entry_path(@recording)
-    ouvrir_mes_notes!
-    wait_for_stimulus("meeting-notes")
-
-    ecrire_et_attendre!("Brouillon à jeter.", "Brouillon")
-
-    zone = find("[data-testid=meeting-note-mine] lexxy-editor [contenteditable]")
-    zone.click
-    zone.send_keys([ :backspace ] * 40)
-    attendre_en_base!("l'effacement au clavier n'a pas été enregistré — vider doit rester possible") do
-      note = MeetingNote.find_by(schedule_entry_id: @entry.id, user_id: @orga.id)
-      note && note.body.to_plain_text.strip.empty?
-    end
-  end
 
   # ── ISC-1094 — LE MÊME GARDE-FOU SUR LE BLOC-NOTES DE LA BARRE DU BAS ───────
 

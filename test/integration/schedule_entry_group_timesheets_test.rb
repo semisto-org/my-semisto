@@ -55,9 +55,6 @@ class ScheduleEntryGroupTimesheetsTest < ActionDispatch::IntegrationTest
 
   test "la page offre le geste à un organisateur, et la modale s'ouvre" do
     connecter @orga
-    get schedule_entry_path(@recording)
-    assert_response :success
-    assert_select "[data-testid=group-timesheets-open]"
 
     get new_schedule_entry_group_timesheet_path(@recording)
     assert_response :success
@@ -73,9 +70,6 @@ class ScheduleEntryGroupTimesheetsTest < ActionDispatch::IntegrationTest
 
   test "un simple participant ne voit pas le bouton et n'ouvre pas la modale" do
     connecter @invite
-    get schedule_entry_path(@recording)
-    assert_response :success
-    assert_select "[data-testid=group-timesheets-open]", count: 0
 
     get new_schedule_entry_group_timesheet_path(@recording)
     assert_response :not_found
@@ -99,9 +93,6 @@ class ScheduleEntryGroupTimesheetsTest < ActionDispatch::IntegrationTest
     rec.recordable.designate_organizers!([ @orga.id ])
 
     connecter @orga
-    get schedule_entry_path(rec)
-    assert_response :success
-    assert_select "[data-testid=group-timesheets-open]", count: 0
 
     get new_schedule_entry_group_timesheet_path(rec)
     assert_response :not_found
@@ -366,9 +357,6 @@ class ScheduleEntryGroupTimesheetsTest < ActionDispatch::IntegrationTest
 
   test "ISC-1449 — après un premier pointage, le bouton dit « Corriger » et la modale est prégarnie" do
     premier_pointage!
-
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=group-timesheets-open][data-mode=correction]", text: "Corriger les heures"
 
     get new_schedule_entry_group_timesheet_path(@recording)
     assert_response :success
