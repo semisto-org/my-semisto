@@ -28,7 +28,7 @@ module Api
 
       def load_annuaire
         return if performed?
-        @annuaire = AnnuaireMembres.new(current_member, impersonation: impersonating?)
+        @annuaire = AnnuaireMembres.new(member_actor, impersonation: impersonating?)
         return render_error("no_member", :not_found) if @annuaire.introuvable?
         render_error("not_a_member", :forbidden) unless @annuaire.autorise?
       end

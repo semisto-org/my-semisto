@@ -15,7 +15,7 @@ module Api
       before_action -> { require_scope!(:projecto) }
 
       def index
-        screen = TrainerSpaceScreen.new(current_member, impersonation: impersonation?)
+        screen = TrainerSpaceScreen.new(member_actor, impersonation: impersonation?)
         return render_error("no_member", :not_found) if screen.not_found?
         return render_error("not_a_member", :forbidden) unless screen.allowed?
         return render_error("not_a_trainer", :not_found) unless screen.trainer?
@@ -24,7 +24,7 @@ module Api
       end
 
       def show
-        screen = TrainerSpaceScreen.new(current_member, impersonation: impersonation?)
+        screen = TrainerSpaceScreen.new(member_actor, impersonation: impersonation?)
         return render_error("no_member", :not_found) if screen.not_found?
         return render_error("not_a_member", :forbidden) unless screen.allowed?
 

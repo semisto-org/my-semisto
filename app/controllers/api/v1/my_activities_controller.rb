@@ -28,7 +28,7 @@ module Api
                  with: -> { render_error("rate_limited", :too_many_requests, message: I18n.t("my_semisto.academy.carpooling.errors.rate_limited")) }
 
       def index
-        screen = MemberActivitiesScreen.new(current_member, impersonation: impersonation?)
+        screen = MemberActivitiesScreen.new(member_actor, impersonation: impersonation?)
         return render_error("no_member", :not_found) if screen.not_found?
         return render_error("not_a_member", :forbidden) unless screen.allowed?
         render json: { member_activities: screen.as_json }

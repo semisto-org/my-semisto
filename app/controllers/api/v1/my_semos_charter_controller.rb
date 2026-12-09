@@ -51,7 +51,7 @@ module Api
 
       def load_semos
         return if performed?
-        @semos = MesSemos.new(current_member)
+        @semos = MesSemos.new(member_actor)
         return render_error("asbl_members_only", :forbidden) if @semos.reserve?
         render_error("not_open", :not_found, message: I18n.t("my_semisto.semos.not_open")) unless @semos.charter
       end
@@ -66,7 +66,7 @@ module Api
       end
 
       def done(message, status)
-        @semos = MesSemos.new(current_member)
+        @semos = MesSemos.new(member_actor)
         render json: { my_semos_charter: charter_json, message: message }, status: status
       end
 

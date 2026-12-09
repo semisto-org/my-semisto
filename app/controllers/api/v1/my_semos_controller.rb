@@ -31,7 +31,7 @@ module Api
 
       def load_semos
         return if performed?
-        @semos = MesSemos.new(current_member)
+        @semos = MesSemos.new(member_actor)
         render_error("asbl_members_only", :forbidden) if @semos.reserve?
       end
     end

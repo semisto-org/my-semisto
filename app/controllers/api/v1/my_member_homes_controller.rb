@@ -34,7 +34,7 @@ module Api
 
       private
 
-      def accueil = AccueilMembre.new(current_member, impersonation: impersonating?)
+      def accueil = AccueilMembre.new(member_actor, impersonation: impersonating?)
 
       def load_accueil
         return if performed?

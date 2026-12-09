@@ -12,7 +12,7 @@ module Api
       before_action -> { require_scope!(:projecto) }
 
       def show
-        herbier = HerbierMembre.new(current_member, impersonation: impersonating?)
+        herbier = HerbierMembre.new(member_actor, impersonation: impersonating?)
         return render_error("no_member", :not_found) if herbier.introuvable?
         return render_error("not_a_member", :forbidden) unless herbier.autorise?
         render json: { herbarium: herbier.as_json }

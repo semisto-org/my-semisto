@@ -58,7 +58,7 @@ module Api
 
       def load_guide
         return if performed?
-        @semos = MesSemos.new(current_member)
+        @semos = MesSemos.new(member_actor)
         return render_error("asbl_members_only", :forbidden) if @semos.reserve?
         return render_error("not_open", :not_found, message: I18n.t("my_semisto.semos.not_open")) unless @semos.policy
         @guide = SemosGuide.new(@semos.policy)

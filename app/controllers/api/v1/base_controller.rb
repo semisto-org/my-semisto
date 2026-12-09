@@ -108,6 +108,11 @@ module Api
       # du `User` de la session d'équipe (sa fiche liée, comme le portail).
       def current_member = Current.member || Current.user&.member
 
+      # Ce qu'on passe aux modèles d'écran de l'espace membre (`MemberActor`) : le
+      # `User` d'une session d'équipe (ses droits de hub comptent), sinon la fiche
+      # de la session du portail. Jamais le `User` d'une fiche qui n'en a pas prouvé un.
+      def member_actor = Current.user || Current.member
+
       # Une prise d'identité en cours : celle de l'équipe (`ImpersonationSession`)
       # ou celle du portail (cookie de prise d'identité d'une session membre).
       def impersonating? = Current.impersonation.present? || (member_session? && @current_api_token.impersonation?)
@@ -165,7 +170,7 @@ module Api
         hubs = @current_api_token.hubs
         chosen = request.headers["X-Hub-Id"].presence
         Current.hub = (chosen ? hubs.find_by(id: chosen) : hubs.order(:id).first)
-        return render_error("hub_required", :unprocessable_content) if chosen && Current.hub.nil?
+        render_error("hub_required", :unprocessable_content) if chosen && Current.hub.nil?
       end
 
       def current_hub = Current.hub

@@ -199,7 +199,7 @@ module Api
       end
 
       def load_space
-        @space = ExperienceSpaceScreen.new(current_member, impersonation: impersonation?)
+        @space = ExperienceSpaceScreen.new(member_actor, impersonation: impersonation?)
         return render_error("no_member", :not_found) if @space.not_found?
         return render_error("not_a_member", :forbidden) unless @space.allowed?
         render_error("not_a_trainer", :not_found) unless @space.trainer?

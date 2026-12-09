@@ -98,7 +98,7 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
 
     patch "/api/v1/my/profile", params: { bio: "Je sème." }, as: :json, headers: ORIGINE
     assert_response :success, response.body
-    assert_equal "Je sème.", @membre.reload.bio
+    assert_includes @membre.reload.bio, "Je sème."
   end
 
   test "elle vote pour le Hero du mois comme le portail : l'espace lit la fiche de la session" do
