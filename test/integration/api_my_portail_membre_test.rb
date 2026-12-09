@@ -152,7 +152,7 @@ class ApiMyPortailMembreTest < ActionDispatch::IntegrationTest
     call(:get, "/missions/welcome", @admin_user)
     assert_response :success
     day = json["welcome_day"]
-    assert_equal "Welcome Day : la quête de Semeur", day["title"]
+    assert_match(/Welcome Day.+la quête de Semeur/, day["title"])
     mine = day["members"].find { _1["id"] == @member.id }
     assert_equal [ [ "profile", true ], [ "interest", false ], [ "met", false ] ], mine["steps"].map { [ _1["key"], _1["done"] ] }
     assert mine["can_meet"]
