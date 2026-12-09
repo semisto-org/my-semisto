@@ -194,4 +194,163 @@ class ApiReportsTest < ActionDispatch::IntegrationTest
     get "/api/v1/reports/timesheets"
     assert_response :unauthorized
   end
+
+  # La Frise (v1 reports#lineup) : mêmes bornes, mêmes jalons, même visibilité.
+  test "lineup draws a bar with its milestones, window centred on the day" do
+    add_todo("Jalon planté", due_on: Date.current + 3)
+    add_todo("Hors fenêtre", due_on: Date.current + 400)
+
+    get "/api/v1/reports/lineup", headers: @auth
+    assert_response :success
+    body = JSON.parse(response.body)
+    assert_equal 8, body["weeks"]
+    assert_equal Date.current.iso8601, body["on"]
+    assert_equal (Date.current - 4.weeks).beginning_of_week.iso8601, body["from"]
+    barre = body["bars"].find { |b| b.dig("project", "id") == @project.id }
+    assert_equal [ "Jalon planté" ], barre["milestones"].map { |m| m["title"] }
+    assert_equal "todo", barre["milestones"].first["kind"]
+    assert_equal (Date.current + 3).iso8601, barre["starts_on"]
+    assert barre["width_percent"].between?(1, 100)
+    assert body["today_percent"].between?(0, 100)
+  end
+
+  test "lineup clamps weeks, survives a bad date, and omits projects with nothing dated" do
+    add_todo("Sans échéance")
+
+    get "/api/v1/reports/lineup", headers: @auth, params: { weeks: 500, on: "pas-une-date" }
+    assert_response :success
+    body = JSON.parse(response.body)
+    assert_equal 26, body["weeks"]
+    assert_equal Date.current.iso8601, body["on"]
+    assert_empty body["bars"]
+
+    get "/api/v1/reports/lineup", headers: @auth, params: { weeks: 1 }
+    assert_equal 2, JSON.parse(response.body)["weeks"]
+  end
+
+  test "lineup mirrors Reports::LineupQuery for the bearer, never a project I cannot see" do
+    autre = users(:two)
+    prive = Project.create!(hub: @hub, name: "Privé", kind: "circle", creator: autre, access: "invite_only")
+    prive.project_memberships.create!(user: autre)
+    set = prive.install_tool!(kind: "todoset", creator: autre).root_recording
+    liste = Recording.compose!(bucket: prive, creator: autre, parent: set, recordable: Todolist.new, title: "Cachée")
+    Recording.compose!(bucket: prive, creator: autre, parent: liste, recordable: Todo.new(due_on: Date.current + 1), title: "Invisible")
+    add_todo("Visible", due_on: Date.current + 1)
+
+    get "/api/v1/reports/lineup", headers: @auth
+    from = Date.parse(JSON.parse(response.body)["from"])
+    to = Date.parse(JSON.parse(response.body)["to"])
+    attendu = Reports::LineupQuery.new(user: @user, hub: @hub, from: from, to: to).bars.map { |b| b.project.id }
+    assert_equal attendu.sort, JSON.parse(response.body)["bars"].map { |b| b.dig("project", "id") }.sort
+  end
+
+  # Le rapport Finances (v1 reports#finance) : tout membre du hub, en HT.
+  def finance_expense(cents, poles: [], project: nil, date: Date.current)
+    e = @hub.expenses.create!(name: "Achat", amount_excl_vat_cents: cents, invoice_date: date)
+    poles.each { |p| e.expense_poles.create!(pole: p) }
+    e.allocations.create!(project: project, amount_cents: cents) if project
+    e
+  end
+
+  test "finance totals the year, splits poles evenly and announces expenses without a pole" do
+    design = @hub.poles.create!(label: "Design Lab", position: 1)
+    academy = @hub.poles.create!(label: "Academy", position: 2)
+    finance_expense(20_000, poles: [ design, academy ], project: @project)
+    finance_expense(50_000)
+    @hub.revenues.create!(name: "Vente", amount_excl_vat_cents: 100_000, date: Date.current, pole: design)
+
+    get "/api/v1/reports/finance", headers: @auth, params: { year: Date.current.year }
+    assert_response :success
+    body = JSON.parse(response.body)
+    assert_equal 100_000, body["total_revenues_cents"]
+    assert_equal 70_000, body["total_expenses_cents"]
+    assert_equal 30_000, body["balance_cents"]
+    assert_equal 50_000, body["unallocated_expenses_cents"]
+    assert_equal [ "Design Lab", "Academy" ], body["by_pole"].map { |l| l["label"] }
+    assert_equal 10_000, body["by_pole"].first["expenses_cents"]
+    assert_equal 90_000, body["by_pole"].first["balance_cents"]
+    assert_equal [ "Verger rapporté" ], body["by_project"].map { |l| l["label"] }
+    assert_includes body["years"], Date.current.year
+  end
+
+  test "finance filters by year and offers only the years that moved plus the current one" do
+    finance_expense(70_000, date: Date.new(Date.current.year - 2, 6, 1))
+
+    get "/api/v1/reports/finance", headers: @auth
+    body = JSON.parse(response.body)
+    assert_equal Date.current.year, body["year"]
+    assert_equal 0, body["total_expenses_cents"]
+    assert_equal [ Date.current.year, Date.current.year - 2 ], body["years"]
+
+    get "/api/v1/reports/finance", headers: @auth, params: { year: Date.current.year - 2 }
+    assert_equal 70_000, JSON.parse(response.body)["total_expenses_cents"]
+  end
+
+  test "finance is open to any member of the hub, as in v1, and never reads another hub" do
+    Membership.find_by!(user: @user, hub: @hub).update_column(:role, "member")
+    finance_expense(10_000)
+    autre_hub = hubs(:catalunya)
+    autre_hub.expenses.create!(name: "Ailleurs", amount_excl_vat_cents: 99_000, invoice_date: Date.current)
+
+    get "/api/v1/reports/finance", headers: @auth
+    assert_response :success
+    assert_equal 10_000, JSON.parse(response.body)["total_expenses_cents"]
+  end
+
+  # La Hilltop View (v1 reports#index) : les Hill Charts du hub sur une page.
+  def suivre_et_photographier(position: 40, anciennete: nil)
+    @liste.recordable.update!(tracked_on_hill: true, hill_position: position, hill_color: "#15803d")
+    snap = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
+                              recordable: HillChartSnapshot.new(positions: { @liste.id.to_s => position }))
+    snap.update_column(:created_at, anciennete) if anciennete
+    snap
+  end
+
+  test "hilltop lists the project with a recent update and its tracked lists" do
+    suivre_et_photographier
+
+    get "/api/v1/reports/hilltop", headers: @auth
+    assert_response :success
+    body = JSON.parse(response.body)
+    assert_equal 90, body["window_days"]
+    carte = body["cards"].find { |c| c.dig("project", "id") == @project.id }
+    assert_equal @todoset.id, carte["todoset_id"]
+    assert_equal [ { "id" => @liste.id, "title" => "Plantation", "position" => 40, "color" => "#15803d" } ], carte["lists"]
+    assert carte["updated_at"].present?
+  end
+
+  test "hilltop leaves out a project whose last update is older than 90 days, or with no tracked list" do
+    suivre_et_photographier(anciennete: 100.days.ago)
+    get "/api/v1/reports/hilltop", headers: @auth
+    assert_empty JSON.parse(response.body)["cards"]
+
+    @liste.recordable.update!(tracked_on_hill: false)
+    Recording.compose!(bucket: @project, creator: @user, parent: @todoset, recordable: HillChartSnapshot.new(positions: {}))
+    get "/api/v1/reports/hilltop", headers: @auth
+    assert_empty JSON.parse(response.body)["cards"]
+  end
+
+  test "hilltop never shows a project I cannot read" do
+    autre = users(:two)
+    prive = Project.create!(hub: @hub, name: "Privé", kind: "circle", creator: autre, access: "invite_only")
+    prive.project_memberships.create!(user: autre)
+    set = prive.install_tool!(kind: "todoset", creator: autre).root_recording
+    liste = Recording.compose!(bucket: prive, creator: autre, parent: set, recordable: Todolist.new, title: "Cachée")
+    liste.recordable.update!(tracked_on_hill: true, hill_position: 10)
+    Recording.compose!(bucket: prive, creator: autre, parent: set, recordable: HillChartSnapshot.new(positions: { liste.id.to_s => 10 }))
+    suivre_et_photographier
+
+    get "/api/v1/reports/hilltop", headers: @auth
+    ids = JSON.parse(response.body)["cards"].map { |c| c.dig("project", "id") }
+    assert_includes ids, @project.id
+    attendu = Project.readable_in_hub(@user, @hub).pluck(:id)
+    assert_empty ids - attendu
+  end
+
+  test "lineup, finance and hilltop require a token" do
+    %w[lineup finance hilltop].each do |nom|
+      get "/api/v1/reports/#{nom}"
+      assert_response :unauthorized
+    end
+  end
 end
