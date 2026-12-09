@@ -109,6 +109,9 @@ export function ReseauHubs() {
             <Link to="/network/impersonations" className={`inline-flex min-h-11 items-center ${lien}`} data-testid="network-impersonations-link">
               Prendre l'identité d'un utilisateur
             </Link>
+            <Link to="/network/people-merges" className={`inline-flex min-h-11 items-center ${lien}`} data-testid="network-people-merges-link">
+              Fusionner des personnes
+            </Link>
           </p>
 
           {/* ISC-1173 : si le jeton GitHub est posé et sur quel dépôt il pointe, jamais sa valeur. */}

@@ -3478,6 +3478,8 @@ fr:
   # Réseau (superadmin) : gestion des hubs + stats agrégées (#130) et
   # impersonation auditée d'un admin de hub (#131).
   network:
+    people_merges:
+      impersonation_refused: "Pendant une prise d'identité, on ne fusionne pas de comptes : quitte d'abord la prise d'identité, puis fusionne en ton nom propre."
     impersonation:
       # #1241 — la cible n'est plus « un admin » : c'est n'importe quel utilisateur.
       title: "Prendre l'identité d'un utilisateur"

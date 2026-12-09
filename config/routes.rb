@@ -2738,6 +2738,10 @@ end
       get "my/missions", to: "my_missions#index"
       get "my/missions/journey", to: "my_missions#journey"
       patch "my/missions/week", to: "my_missions#week"
+      get "my/missions/proposal", to: "my_missions#proposal_form"
+      post "my/missions/proposals", to: "my_missions#propose"
+      get "my/missions/positioning", to: "my_missions#positioning"
+      patch "my/missions/positioning", to: "my_missions#update_positioning"
       get "my/missions/:id", to: "my_missions#show"
       post "my/missions/:id/interest", to: "my_missions#interest"
       delete "my/missions/:id/interest", to: "my_missions#withdraw_interest"
@@ -3351,6 +3355,9 @@ end
       # le journal, la recherche et le démarrage, superadmin + scope `network`.
       namespace :network do
         resources :impersonations, only: %i[index create]
+        # v2 : « Fusionner des personnes » (v1 /adminland/people_merges), superadmin,
+        # geste d'écran, refusé en prise d'identité.
+        resources :people_merges, only: %i[index create]
       end
       # La sortie et le repli du bandeau, HORS garde superadmin comme en v1 : la
       # personne impersonée doit pouvoir sortir depuis n'importe quel écran.
