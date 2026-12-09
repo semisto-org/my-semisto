@@ -304,6 +304,18 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "création d'une carte : un sgid d'un autre corps n'est pas attaché, un fichier d'un autre est refusé" do
+    etranger = ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: "secret.png", content_type: "image/png")
+    write :post, "/api/v1/card_columns/#{work.id}/cards", { title: "Neuve", content: %(<p>a</p><action-text-attachment sgid="#{etranger.attachable_sgid}"></action-text-attachment>) }
+    assert_response :created
+    c = Recording.where(recordable_type: "Card", title: "Neuve").last
+    assert_equal 0, c.recordable.content.body.attachments.size
+    assert_not_includes c.recordable.content.to_s, "secret.png"
+    write :post, "/api/v1/card_columns/#{work.id}/cards", { title: "Refusée", content: %(<action-text-attachment signed-id="#{envoi(user: @other)}"></action-text-attachment>) }
+    assert_response :unprocessable_content
+    assert_equal "invalid_signed_id", erreur
+  end
+
   test "des notes à pièce non-fichier (filet) ne s'offrent pas à l'éditeur de l'app" do
     c = card(work, "Greffer", content: "<p>Avant</p>")
     ActionText::RichText.where(record: c.recordable).update_all(

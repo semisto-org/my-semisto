@@ -192,7 +192,7 @@ describe("La page d'un lien cloud", () => {
     expect(notes).not.toContain("contenteditable");
   });
 
-  it("des notes à contenu non gardé : le lien vers la modification de l'ancienne version, et aucun autre", async () => {
+  it("des notes à contenu non gardé : le lien vers la modification de l'ancienne version, et le lien général reste", async () => {
     const l = structuredClone(LIEN);
     l.edit = { notes_editable: false, notes_source_html: null, services: SERVICES };
     stub({ lien: l });
@@ -200,7 +200,14 @@ describe("La page d'un lien cloud", () => {
     await screen.findByRole("heading", { level: 1, name: "Relevé du géomètre" });
     fireEvent.click(screen.getByRole("button", { name: "Modifier ce lien" }));
     expect(await screen.findByRole("link", { name: "Modifier les notes dans l'ancienne version" })).toHaveAttribute("href", "/cloud_links/303/edit");
-    expect(screen.queryByRole("link", { name: "Ouvrir dans l'ancienne version" })).toBeNull();
+    expect(screen.getByRole("link", { name: /^Ouvrir dans l'ancienne version : modifier ou retirer un commentaire/ })).toHaveAttribute("href", "/ouvrir/recording/303");
+  });
+
+  it("le lien vers l'ancienne version est là sans condition, avec ce qu'on y trouve", async () => {
+    stub();
+    renderPage("/projets/7/documents/lien/303");
+    await screen.findByRole("heading", { level: 1, name: "Relevé du géomètre" });
+    expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version : modifier ou retirer un commentaire, y réagir, notes vocales, références" })).toHaveAttribute("href", "/ouvrir/recording/303");
   });
 
   it("modifier : une adresse refusée par le serveur marque le champ", async () => {

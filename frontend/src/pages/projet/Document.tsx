@@ -188,13 +188,11 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
 
       <GestesDeLElement recordingId={doc.id} hubId={donnees.projet.hub_id} annoncer={annoncer} nom="ce document" />
 
-      {(doc.note_vocale || donnees.commentaires.some((c) => c.note_vocale)) && (
-        <p className="m-0 flex justify-end">
-          <a href={ouvrirRecording(doc.id)} className={lienDiscret}>
-            Ouvrir dans l'ancienne version pour écouter les notes vocales
-          </a>
-        </p>
-      )}
+      <p className="m-0 flex justify-end">
+        <a href={ouvrirRecording(doc.id)} className={lienDiscret}>
+          Ouvrir dans l'ancienne version : modifier ou retirer un commentaire, y réagir, notes vocales, références
+        </a>
+      </p>
 
       <Commentaires cible={cible} annoncer={annoncer} texte={texte} setTexte={setTexte} />
     </>

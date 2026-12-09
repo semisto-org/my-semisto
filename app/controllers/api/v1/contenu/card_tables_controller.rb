@@ -57,10 +57,13 @@ module Api
         # POST /card_columns/{id}/cards — `subtasks: [{ title, due_on, assignee_ids }]`.
         def create_card
           column = recording_of!("CardColumn", params[:card_column_id])
+          contenu = params[:content].nil? ? nil : CorpsRicheAvecPieces.resoudre(params[:content].to_s, user: Current.user, hub: Current.hub)
           card = Card.post!(column, creator: Current.user, title: params.require(:title), due_on: params[:due_on],
-                                    content: params[:content], assignee_ids: params[:assignee_ids],
+                                    content: contenu, assignee_ids: params[:assignee_ids],
                                     subtasks: subtask_rows)
           render_recording(card, status: :created)
+        rescue ApiDirectUpload::Refused => e
+          render_error(e.code, :unprocessable_content, field: "content")
         end
 
         # PATCH /cards/{id} — titre, échéance, contenu, assignés, par clé présente.

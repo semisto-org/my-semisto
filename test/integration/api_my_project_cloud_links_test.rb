@@ -204,6 +204,34 @@ class ApiMyProjectCloudLinksTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "titre seul : mention et image distante conservées, les notes ne sont pas réécrites" do
+    p = projet("Verger")
+    l = lien(p, "https://exemple.org/plan", notes: "<p>Avant</p>")
+    brut = %(<p>Merci </p><action-text-attachment content-type="application/vnd.actiontext.mention" content="&lt;span&gt;@Julie&lt;/span&gt;"></action-text-attachment><action-text-attachment url="https://exemple.org/photo.png" content-type="image/png"></action-text-attachment>)
+    ActionText::RichText.where(record: l.recordable).update_all(body: brut)
+    avant = l.recordable.reload.notes.body.to_html
+    assert_includes avant, "photo.png"
+    patch "#{base(p)}/#{l.id}", params: { title: "Plan du verger" }, headers: ORIGINE, as: :json
+    assert_response :success
+    assert_equal "Plan du verger", l.reload.title
+    assert_equal avant, l.recordable.reload.notes.body.to_html
+  end
+
+  test "ajouter : un sgid d'un autre corps n'est pas attaché aux notes du nouveau lien" do
+    p = projet("Verger")
+    etranger = ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: "secret.png", content_type: "image/png")
+    post base(p), params: { vault_id: @coffre.id, url: "https://exemple.org/plan", notify: "none",
+                            notes: %(<p>a</p><action-text-attachment sgid="#{etranger.attachable_sgid}"></action-text-attachment>) }, headers: ORIGINE, as: :json
+    assert_response :created
+    r = Recording.find(JSON.parse(response.body).dig("cloud_link", "id"))
+    assert_equal 0, r.recordable.notes.body.attachments.size
+    assert_not_includes r.recordable.notes.to_s, "secret.png"
+    post base(p), params: { vault_id: @coffre.id, url: "https://exemple.org/plan", notify: "none",
+                            notes: %(<action-text-attachment signed-id="#{envoi(user: @autre)}"></action-text-attachment>) }, headers: ORIGINE, as: :json
+    assert_response :unprocessable_content
+    assert_equal "invalid_signed_id", erreur
+  end
+
   test "des notes à pièce non-fichier (filet) restent à la v1 : 422 notes_not_editable" do
     p = projet("Verger")
     l = lien(p, "https://exemple.org/plan", notes: "<p>Avant</p>")

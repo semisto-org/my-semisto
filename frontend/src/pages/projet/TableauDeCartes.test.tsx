@@ -598,12 +598,12 @@ describe("Page d'une carte", () => {
     expect(String((ecritures()[0]!.body as { content: string }).content)).toContain('sgid="BAh7sgid"');
   });
 
-  it("des notes à contenu non gardé : lien vers la modification de l'ancienne version, et plus de lien général", async () => {
+  it("des notes à contenu non gardé : lien vers la modification de l'ancienne version, et le lien général reste", async () => {
     stub({ carte: { ...page, carte: { ...page.carte, content_editable: false, content_source_html: null } } });
     renderPage("/projets/7/cartes/2");
     await attendreFocus("heading", { level: 1 });
     expect(screen.getByRole("link", { name: /les modifier dans l'ancienne version/ })).toHaveAttribute("href", "/cards/2/edit");
-    expect(screen.queryByRole("link", { name: "Ouvrir dans l'ancienne version" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version : modifier ou retirer un commentaire, y réagir, références" })).toHaveAttribute("href", "/ouvrir/recording/2");
   });
 
   it("lecture seule : tout se lit, rien ne s'édite", async () => {

@@ -95,11 +95,17 @@ class CloudLink < ApplicationRecord
     recording
   end
 
+  NOTES_INCHANGEES = Object.new.freeze
+
   # #817 — corriger un lien : URL, service, notes et titre d'un seul tenant. Un
   # titre vidé retombe sur l'URL, comme à la création.
-  def revise!(actor:, url:, service:, notes:, title:)
+  # `notes:` absent laisse le texte tel quel (pas de réécriture : mentions et
+  # images distantes restent intactes).
+  def revise!(actor:, url:, service:, title:, notes: NOTES_INCHANGEES)
     transaction do
-      update!(url: url, service: service, notes: notes)
+      attrs = { url: url, service: service }
+      attrs[:notes] = notes unless notes.equal?(NOTES_INCHANGEES)
+      update!(attrs)
       recording.update!(title: title.to_s.strip.presence || self.url)
     end
     recording.record_event!(actor: actor, action: "updated")

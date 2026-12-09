@@ -34,11 +34,13 @@ module Api
           end
 
           recording = CloudLink.post!(composer.vault, creator: Current.user, url: UrlWeb.normaliser(params[:url]), service: service_param,
-                                                      notes: params[:notes].to_s, title: params[:title].to_s.strip,
+                                                      notes: CorpsRicheAvecPieces.resoudre(params[:notes].to_s, user: Current.user, hub: hub), title: params[:title].to_s.strip,
                                                       notify: params[:notify], notify_user_ids: params[:notify_user_ids])
           render json: { cloud_link: { id: recording.id } }, status: :created
         rescue DocumentComposer::NotWritable
           render_read_only_project
+        rescue ApiDirectUpload::Refused => e
+          render_error(e.code, :unprocessable_content, field: "notes")
         rescue ActiveRecord::RecordInvalid
           render_error("url_invalid", :unprocessable_content, field: "url")
         end
@@ -69,16 +71,13 @@ module Api
           next render_error("notes_not_editable", :unprocessable_content) if params.key?(:notes) && !page.notes_editable?
 
           link = page.lien.recordable
-          notes = if params.key?(:notes)
-            CorpsRicheAvecPieces.resoudre(params[:notes].to_s, user: Current.user, hub: hub, existants: CorpsRicheAvecPieces.sgids_de(link.notes))
-          else
-            link.notes&.to_trix_html
-          end
-          link.revise!(actor: Current.user,
-                       url: params.key?(:url) ? params[:url] : link.url,
+          revision = { url: params.key?(:url) ? params[:url] : link.url,
                        service: params.key?(:service) ? service_param : link.service,
-                       notes: notes,
-                       title: params.key?(:title) ? params[:title] : page.lien.title)
+                       title: params.key?(:title) ? params[:title] : page.lien.title }
+          if params.key?(:notes)
+            revision[:notes] = CorpsRicheAvecPieces.resoudre(params[:notes].to_s, user: Current.user, hub: hub, existants: CorpsRicheAvecPieces.sgids_de(link.notes))
+          end
+          link.revise!(actor: Current.user, **revision)
           render json: { project_cloud_link: LienCloudDuProjet.new(Current.user, project, hub, page.lien.id).as_json }
         rescue ApiDirectUpload::Refused => e
           render_error(e.code, :unprocessable_content, field: "notes")

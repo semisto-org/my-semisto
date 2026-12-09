@@ -1,5 +1,5 @@
 import type { QueryKey } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ApiError } from "../../api/client";
 import {
   useBoosterRecording,
@@ -129,6 +129,7 @@ export function Boosts({ boosts, cible, annoncer }: { boosts: FilDuRecording["bo
   const ecrire = Boolean(cible?.projet.writable && annoncer);
   const poser = useBoosterRecording(cible?.recordingId ?? 0, cible?.cles ?? []);
   const retirer = useRetirerBoost(cible?.recordingId ?? 0, cible?.cles ?? []);
+  const ids = useId();
   const [ouvert, setOuvert] = useState(false);
   const [texte, setTexte] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
@@ -215,7 +216,6 @@ export function Boosts({ boosts, cible, annoncer }: { boosts: FilDuRecording["bo
           <button
             ref={ouvrir}
             type="button"
-            aria-expanded={false}
             onClick={() => {
               setOuvert(true);
               window.setTimeout(() => premier.current?.focus());
@@ -258,13 +258,13 @@ export function Boosts({ boosts, cible, annoncer }: { boosts: FilDuRecording["bo
               </button>
             ))}
           </div>
-          <label htmlFor="boost-texte" className="text-sm font-bold text-loam-700">
+          <label htmlFor={`${ids}-texte`} className="text-sm font-bold text-loam-700">
             Ou écris un boost court
           </label>
           <div className="flex flex-wrap gap-2">
             <input
               ref={champ}
-              id="boost-texte"
+              id={`${ids}-texte`}
               value={texte}
               maxLength={BOOST_MAX}
               onChange={(e) => {
@@ -272,7 +272,7 @@ export function Boosts({ boosts, cible, annoncer }: { boosts: FilDuRecording["bo
                 if (erreur) setErreur(null);
               }}
               aria-invalid={erreur ? true : undefined}
-              aria-describedby={erreur ? "boost-aide boost-erreur" : "boost-aide"}
+              aria-describedby={erreur ? `${ids}-aide ${ids}-erreur` : `${ids}-aide`}
               className="min-h-11 w-40 min-w-0 rounded-lg border border-loam-300 bg-white px-3 focus-visible:outline-2 focus-visible:outline-brand-600"
             />
             <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
@@ -282,13 +282,13 @@ export function Boosts({ boosts, cible, annoncer }: { boosts: FilDuRecording["bo
               Annuler
             </button>
           </div>
-          <p id="boost-aide" className="m-0 text-xs text-loam-600">
+          <p id={`${ids}-aide`} className="m-0 text-xs text-loam-600">
             {BOOST_MAX} caractères au plus.
           </p>
         </form>
       )}
       {erreur && (
-        <p key={nErreur} id="boost-erreur" role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p key={nErreur} id={`${ids}-erreur`} role="alert" className="m-0 text-sm font-bold text-red-700">
           {erreur}
         </p>
       )}

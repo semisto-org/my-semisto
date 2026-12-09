@@ -114,8 +114,8 @@ describe("Page d'un message", () => {
     expect(within(article).getByRole("button", { name: "Suivre ce message" })).toHaveAttribute("aria-pressed", "false");
 
     expect(screen.getByRole("link", { name: /Tableau de messages/ })).toHaveAttribute("href", "/projets/7/messages");
-    // Un commentaire porte une note vocale : seul cas où l'ancienne version reste utile.
-    expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version pour écouter les notes vocales" })).toHaveAttribute("href", "/ouvrir/recording/101");
+    // Le lien vers l'ancienne version est toujours là : gestes d'un commentaire, notes vocales, « qui l'a lu ».
+    expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version : modifier ou retirer un commentaire, y réagir, notes vocales, qui l'a lu, références" })).toHaveAttribute("href", "/ouvrir/recording/101");
 
     const fil = screen.getByRole("region", { name: "Commentaires" });
     expect(within(fil).getByText("bêches").tagName).toBe("STRONG");
@@ -252,13 +252,13 @@ describe("Page d'un message", () => {
     expect(screen.getByLabelText("Ajouter un commentaire")).toHaveValue("Brouillon");
   });
 
-  it("sans note vocale, plus de lien vers l'ancienne version", async () => {
+  it("sans note vocale, le lien vers l'ancienne version reste", async () => {
     const sans = structuredClone(DONNEES);
     sans.commentaires = sans.commentaires.map((c) => ({ ...c, note_vocale: false }));
     stub(sans);
     renderPage("/projets/7/messages/101");
     await screen.findByRole("heading", { level: 1, name: "Plantation samedi" });
-    expect(screen.queryByRole("link", { name: /ancienne version/ })).toBeNull();
+    expect(screen.getByRole("link", { name: /^Ouvrir dans l'ancienne version : modifier ou retirer un commentaire/ })).toHaveAttribute("href", "/ouvrir/recording/101");
   });
 
   it("note vocale d'un commentaire : signalée", async () => {
