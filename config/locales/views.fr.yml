@@ -912,28 +912,6 @@ fr:
     poles: Pôles
     nova_skills: "Nova : skills"
     nova_usage_titre: "Nova : consommation de tokens"
-    nova_usage_taux: "Coûts affichés en € au taux %{rate} €/$ (tarifs Claude maintenus à la main)."
-    nova_usage_debut: Début
-    nova_usage_fin: Fin
-    nova_usage_filtrer: Filtrer
-    nova_usage_cout_total: Coût total
-    nova_usage_tokens_total: Total tokens
-    nova_usage_interactions: Interactions
-    nova_usage_entree: Entrée
-    nova_usage_sortie: Sortie
-    nova_usage_cache_w: Cache (écriture)
-    nova_usage_cache_r: Cache (lecture)
-    nova_usage_recherches_web: Recherches web
-    nova_usage_tendance: Tendance par jour
-    nova_usage_par_projet: Par projet
-    nova_usage_par_ping: Par conversation
-    nova_usage_par_modele: Par modèle
-    nova_usage_par_tache: Par tâche
-    nova_usage_par_utilisateur: Par utilisateur déclencheur
-    nova_usage_projet: Projet
-    nova_usage_ping: Message direct
-    nova_usage_modele: Modèle
-    nova_usage_tache: Tâche
     # Le POURQUOI d'un appel (#1327). Une tâche sans libellé se rend telle
     # quelle : la table n'a pas à être complète pour que le tableau soit juste.
     nova_usage_taches:
@@ -941,10 +919,6 @@ fr:
       drafting: Rédaction d'issue
       delivery: Livraison
       relay: Relais
-    nova_usage_utilisateur: Utilisateur
-    nova_usage_cout: Coût
-    nova_usage_aucun: Aucune consommation sur cette plage.
-    nova_usage_inconnu: "(inconnu)"
     groupes: Groupes
     supprimer_ce_groupe: Supprimer ce groupe ?
     cercle_design: Cercle Design

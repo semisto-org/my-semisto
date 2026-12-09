@@ -15,7 +15,7 @@ class CadreRechercheTest < ApplicationSystemTestCase
 
   test "le panneau de recherche se ferme au clic ailleurs et à Échap, même après un retour arrière" do
     sign_in_as @user
-    visit activity_path
+    visit activity_feed_path
 
     find("[data-testid=cadre-recherche]").click
     assert_selector panneau
@@ -29,9 +29,9 @@ class CadreRechercheTest < ApplicationSystemTestCase
 
     find("[data-testid=cadre-recherche]").click
     within(panneau) { first("a[href]").click }
-    assert_no_current_path activity_path
+    assert_no_current_path activity_feed_path
     go_back
-    assert_current_path activity_path
+    assert_current_path activity_feed_path
     assert_no_selector panneau
   end
 
@@ -41,7 +41,7 @@ class CadreRechercheTest < ApplicationSystemTestCase
   # voile floute toute la page, barre du cadre et My Bar comprises.
   test "la page se floute derrière le panneau de recherche" do
     sign_in_as @user
-    visit activity_path
+    visit activity_feed_path
 
     find("[data-testid=cadre-recherche]").click
     assert_selector panneau

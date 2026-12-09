@@ -77,7 +77,7 @@ class VitesseDesPagesTest < ActionDispatch::IntegrationTest
   # de membres par projet), les Rapports lisaient la dernière aiguille de
   # chaque projet à part. Le nombre de requêtes ne grandit plus avec le hub.
   test "l'Activité, les Rapports et les Archives coûtent autant de requêtes avec 3 ou 15 projets" do
-    pages = [ activity_path, reports_path, "/api/v1/my/project_archives" ]
+    pages = [ activity_feed_path, reports_path, "/api/v1/my/project_archives" ]
     pages.each { |p| get p }
     avant = pages.to_h { |p| [ p, requetes_de { get p } ] }
 

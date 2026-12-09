@@ -38,9 +38,9 @@ class AdresseUniqueTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-testid=cadre]"
     # Plus de catch-all du portail : un écran de l'app s'ouvre à sa place.
-    get "/activity"
+    get "/activity/feed"
     assert_response :success
-    assert_equal "/activity", request.path
+    assert_equal "/activity/feed", request.path
   end
 
   test "les liens de l'ancien portail mènent sous /my, requête comprise" do

@@ -84,6 +84,7 @@ import { CongesScolaires } from "../pages/CongesScolaires";
 import { MesHeures } from "../pages/MesHeures";
 import { ModifierTimesheet } from "../pages/ModifierTimesheet";
 import { ActiviteDuHub } from "../pages/ActiviteDuHub";
+import { Essentiel } from "../pages/Essentiel";
 import { ActiviteDeLaPersonne, MonActivite } from "../pages/MonActivite";
 import { TachesDeLaPersonne } from "../pages/TachesDeLaPersonne";
 import { Signets } from "../pages/Signets";
@@ -102,6 +103,7 @@ import { Categories as HubReglagesCategories } from "../pages/hub/Categories";
 import { Groupes as HubReglagesGroupes } from "../pages/hub/Groupes";
 import { FinancesSettings, GoogleCalendarSettings, LanguageSettings, TaxSettings, WelcomeScreenSettings } from "../pages/hub/SimpleSettings";
 import { NovaSettings } from "../pages/hub/NovaSettings";
+import { NovaUsage } from "../pages/hub/NovaUsage";
 import { ApiTokens } from "../pages/hub/ApiTokens";
 import { SettingsHome } from "../pages/hub/SettingsHome";
 import { ReassignWork } from "../pages/hub/ReassignWork";
@@ -145,11 +147,14 @@ import { PersonnesDuProjet } from "../pages/projet/PersonnesDuProjet";
 import { CorbeilleDuProjetPage, ElementsArchivesDuProjetPage } from "../pages/projet/ElementsDuProjet";
 import { ProjetsArchives } from "../pages/projet/ProjetsArchives";
 import { ReglagesDuProjet } from "../pages/projet/ReglagesDuProjet";
+import { ReglagesOutil } from "../pages/projet/ReglagesOutil";
 import { Taches as TachesDuProjet } from "../pages/projet/Taches";
 import { CollinePage } from "../pages/projet/Colline";
+import { InstantaneColline } from "../pages/projet/InstantaneColline";
 import { ModelesDeListe } from "../pages/projet/ModelesDeListe";
 import { AccueilDuProjet } from "../pages/projet/AccueilDuProjet";
 import { Activite as ActiviteDuProjet } from "../pages/projet/Activite";
+import { EssentielDuProjet } from "../pages/projet/EssentielDuProjet";
 import { Reporting as ReportingDuProjet } from "../pages/projet/Reporting";
 import { Documents } from "../pages/projet/Documents";
 import { Document as DocumentDuProjet } from "../pages/projet/Document";
@@ -259,8 +264,10 @@ export const routes = [
       { path: "projets/:id/corbeille", element: <CorbeilleDuProjetPage /> },
       { path: "projets/:id/elements-archives", element: <ElementsArchivesDuProjetPage /> },
       { path: "projets/:id/reglages", element: <ReglagesDuProjet /> },
+      { path: "projets/:id/reglages/outils/:outilId", element: <ReglagesOutil /> },
       { path: "projets/:id/taches", element: <TachesDuProjet /> },
       { path: "projets/:id/taches/hill-chart", element: <CollinePage /> },
+      { path: "projets/:id/taches/hill-chart/instantanes/:instantaneId", element: <InstantaneColline /> },
       { path: "projets/:id/taches/modeles", element: <ModelesDeListe /> },
       { path: "projets/:id/messages", element: <MessagesDuProjet /> },
       { path: "projets/:id/messages/nouveau", element: <NouveauMessage /> },
@@ -287,12 +294,14 @@ export const routes = [
       { path: "projets/:id/documents/liens/nouveau", element: <NouveauLienCloud /> },
       { path: "projets/:id/documents/dossiers/nouveau", element: <NouveauDossier /> },
       { path: "projets/:id/documents/dossier/:folderId/modifier", element: <ModifierDossier /> },
-      { path: "projets/:id/activite", element: <ActiviteDuProjet /> },
+      { path: "projets/:id/activite", element: <EssentielDuProjet /> },
+      { path: "projets/:id/activite/fil", element: <ActiviteDuProjet /> },
       { path: "projets/:id/reporting", element: <ReportingDuProjet /> },
       { path: "notifications", element: <PourToi /> },
       { path: "my/timesheets", element: <MesHeures /> },
       { path: "timesheets/:id/edit", element: <ModifierTimesheet /> },
-      { path: "activity", element: <ActiviteDuHub /> },
+      { path: "activity", element: <Essentiel /> },
+      { path: "activity/fil", element: <ActiviteDuHub /> },
       { path: "my/activity", element: <MonActivite /> },
       { path: "people/:id/activity", element: <ActiviteDeLaPersonne /> },
       { path: "people/:id/tasks", element: <TachesDeLaPersonne /> },
@@ -489,6 +498,7 @@ export const routes = [
       { path: "hub/settings/welcome-screen", element: <WelcomeScreenSettings /> },
       { path: "hub/settings/google-calendar", element: <GoogleCalendarSettings /> },
       { path: "hub/settings/nova", element: <NovaSettings /> },
+      { path: "hub/settings/nova-usage", element: <NovaUsage /> },
       { path: "hub/settings/api-tokens", element: <ApiTokens /> },
       { path: "hub/settings/reassign", element: <ReassignWork /> },
       { path: "hub/reglages/exports", element: <HubExports /> },

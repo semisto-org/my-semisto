@@ -17,8 +17,17 @@ export type Outil = {
   custom_name: string;
   default_name: string;
   url: string | null;
+  // Vide (aucun contenu à perdre) ou lien externe : l'outil peut quitter le projet.
   removable: boolean;
+  // Un lien externe ou une carte du Designer porte une adresse.
+  url_kind: boolean;
+  // La phrase d'un lien externe (null pour les autres outils).
+  description: string | null;
+  // Les cases que le modèle déclare pour ce type (`Tool::SETTING_DEFAULTS`).
+  reglages: ReglageDOutil[];
 };
+
+export type ReglageDOutil = { cle: string; actif: boolean; libelle: string; aide: string };
 
 export type ReglagesDuProjet = {
   projet: {
@@ -35,6 +44,8 @@ export type ReglagesDuProjet = {
     ends_on: string | null;
     nova_watch: boolean;
     pole_id: number | null;
+    // La variante carrée de l'image du projet, ou null : la pastille d'initiale reste le défaut.
+    image_url: string | null;
   };
   poles: { id: number; label: string }[];
   outils: Outil[];
@@ -102,6 +113,37 @@ export function useRenommerOutil(id: number, hubId: number) {
   return useMutation({
     mutationFn: ({ outilId, name, url }: { outilId: number; name: string; url?: string }) =>
       api(`/projects/${id}/tools/${outilId}`, { method: "PATCH", body: url === undefined ? { name } : { name, url }, hubId }),
+    onSuccess: relire,
+  });
+}
+
+// Les réglages d'UNE instance d'outil (`tools#edit` en v1) : le nom (vidé, il
+// retombe sur le défaut du hub), l'adresse et la phrase d'un lien externe, les
+// cases propres au type.
+export function useReglerOutil(id: number, hubId: number) {
+  const relire = useRelire(id);
+  return useMutation({
+    mutationFn: ({
+      outilId,
+      ...corps
+    }: {
+      outilId: number;
+      name: string;
+      url?: string;
+      description?: string;
+      settings?: Record<string, boolean>;
+    }) => api(`/projects/${id}/tools/${outilId}`, { method: "PATCH", body: corps, hubId }),
+    onSuccess: relire,
+  });
+}
+
+// L'image du projet : le fichier part d'abord en envoi direct (`signedId`), puis
+// se pose par PATCH /projects/:id ; `retirer` ramène la pastille d'initiale.
+export function useImageDuProjet(id: number, hubId: number) {
+  const relire = useRelire(id);
+  return useMutation({
+    mutationFn: (geste: { signedId: string } | { retirer: true }) =>
+      api(`/projects/${id}`, { method: "PATCH", body: "signedId" in geste ? { icon: geste.signedId } : { remove_icon: true }, hubId }),
     onSuccess: relire,
   });
 }
