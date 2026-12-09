@@ -62,6 +62,16 @@ class ApiGestesDeLElementTest < ActionDispatch::IntegrationTest
     assert_nil json["public_link"]
   end
 
+  test "« Prévenus » n'est pas offert à qui ne peut pas écrire (la v1 n'affiche pas les abonnés en lecture seule)" do
+    Notification.create!(recipient: @autre, recording: @message, actor: @user, hub: @hub, kind: "mention")
+    @project.update!(access: "invite_only")
+    @project.project_memberships.where(user: @autre).destroy_all
+    get "/api/v1/recordings/#{@message.id}/gestures", headers: auth_for(@autre), as: :json
+    assert_response :success
+    assert_not json["writable"]
+    assert_nil json["notified"]
+  end
+
   test "un élément archivé et mis en avant offre de retirer la mise en avant, sans offrir de la poser" do
     # L'archivage lève la mise en avant (modèle) : on pose l'état résiduel à la
     # main (lignes d'avant la règle, importées) pour lire ce que l'API en dit.

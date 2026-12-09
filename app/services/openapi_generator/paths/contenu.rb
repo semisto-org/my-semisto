@@ -72,7 +72,7 @@ class OpenapiGenerator
           },
           "/recordings/{id}/gestures" => {
             "get" => op("What the more menu offers on a recording to me: movable, copyable, spotlightable, spotlighted, unspotlightable, shareable, " \
-                        "public_link, the destination projects (where I write, HQ first), the change log and notified (display names). " \
+                        "public_link, the destination projects (where I write, HQ first), the change log and notified (display names, null without write access). " \
                         "No write access to the project: no gesture offered, the log stays readable. 403 forbidden on an " \
                         "unpublished Playbook page you cannot edit", path("id"))
           },

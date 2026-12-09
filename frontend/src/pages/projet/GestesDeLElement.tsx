@@ -217,15 +217,17 @@ function Corps({ gestes, recordingId, hubId, annoncer, nom, apresDeplacement }: 
         </div>
       )}
 
-      <p data-testid="notified" className="m-0 text-sm text-loam-600">
-        {(gestes.notified ?? []).length > 0 ? (
-          <>
-            Prévenus : <span className="text-loam-800">{(gestes.notified ?? []).join(", ")}</span>
-          </>
-        ) : (
-          "Personne n'a été prévenu"
-        )}
-      </p>
+      {gestes.writable && gestes.notified && (
+        <p data-testid="notified" className="m-0 text-sm text-loam-600">
+          {gestes.notified.length > 0 ? (
+            <>
+              Prévenus : <span className="text-loam-800">{gestes.notified.join(", ")}</span>
+            </>
+          ) : (
+            "Personne n'a été prévenu"
+          )}
+        </p>
+      )}
 
       {erreur && (
         <p key={nErreur} role="alert" className="m-0 text-sm font-bold text-red-700">

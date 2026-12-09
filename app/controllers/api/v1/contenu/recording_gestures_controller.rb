@@ -41,7 +41,8 @@ module Api
             destinations: movable ? gesture_destinations(recording) : [],
             events: gesture_events(recording),
             # « Prévenus » de la v1 : qui a reçu une notification pour cet élément.
-            notified: recording.notified_users.map(&:display_name)
+            # Réservé à qui peut écrire (la v1 n'affiche pas les abonnés en lecture seule).
+            notified: writable ? recording.notified_users.map(&:display_name) : nil
           }
         end
 

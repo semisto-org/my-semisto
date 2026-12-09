@@ -24,8 +24,8 @@ export type GestesDuRecording = {
   public_link: LienPublic | null;
   destinations: { id: number; name: string; hq: boolean }[];
   events: EvenementDeLElement[];
-  // « Prévenus » : les noms de ceux qui ont reçu une notification.
-  notified: string[];
+  // « Prévenus » : les noms de ceux qui ont reçu une notification ; null sans droit d'écriture.
+  notified: string[] | null;
 };
 
 export const gestesKey = (recordingId: number) => ["recording-gestures", recordingId] as const;

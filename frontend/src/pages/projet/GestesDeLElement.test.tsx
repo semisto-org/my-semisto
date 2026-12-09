@@ -211,6 +211,7 @@ describe("Gestes communs d'un élément", () => {
     rendre();
     fireEvent.click(await screen.findByRole("button", { name: "Historique des modifications" }));
     expect(screen.getByRole("heading", { name: "Historique des modifications" })).toHaveFocus();
+    expect(screen.queryByTestId("notified")).toBeNull();
     expect(screen.getByText(/Julie Exemple a créé l'élément/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Fermer l'historique" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Historique des modifications" })).toHaveFocus());
