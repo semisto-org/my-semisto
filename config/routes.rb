@@ -2775,6 +2775,22 @@ end
       delete "my/missions/:id/interest", to: "my_missions#withdraw_interest"
       post "my/missions/:id/vote", to: "my_missions#vote"
       delete "my/missions/:id/vote", to: "my_missions#unvote"
+      # v2 : la coordination d'une mission (admins du hub, référent, Hero) :
+      # créer et corriger, accepter ou décliner une idée, l'équipe.
+      get "my/missions/new/form", to: "my_mission_admin#new_form"
+      post "my/missions", to: "my_mission_admin#create"
+      get "my/missions/:id/form", to: "my_mission_admin#edit_form"
+      patch "my/missions/:id", to: "my_mission_admin#update"
+      post "my/missions/:id/accept", to: "my_mission_admin#accept"
+      post "my/missions/:id/decline", to: "my_mission_admin#decline"
+      get "my/missions/:id/team", to: "my_mission_team#show"
+      post "my/missions/:id/assignments", to: "my_mission_team#assign"
+      delete "my/missions/:id/assignments/:assignment_id", to: "my_mission_team#unassign"
+      get "my/missions/:id/engagement", to: "my_mission_team#engagement"
+      post "my/missions/:id/engagement", to: "my_mission_team#accept_engagement"
+      post "my/missions/:id/project", to: "my_mission_team#link_project"
+      post "my/missions/:id/flags/:flag_id/clear", to: "my_mission_team#clear_flag"
+      patch "my/missions/:id/envelope", to: "my_mission_team#envelope"
       get "my/herbarium", to: "my_herbaria#show"
       # v2 : « Mes activités » (Academy, côté membre).
       get "my/trainer", to: "my_trainer#index"

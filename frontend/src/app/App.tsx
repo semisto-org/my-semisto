@@ -174,6 +174,9 @@ import { CarnetLiseuse } from "../pages/membre/CarnetLiseuse";
 import { AtelierCarnets } from "../pages/membre/AtelierCarnets";
 import { ProposerCarnet } from "../pages/membre/ProposerCarnet";
 import { SujetsDemandes } from "../pages/membre/SujetsDemandes";
+import { EngagementMission } from "../pages/membre/EngagementMission";
+import { FormulaireMission } from "../pages/membre/FormulaireMission";
+import { GererMission } from "../pages/membre/GererMission";
 import { MissionMembre } from "../pages/membre/MissionMembre";
 import { Missions } from "../pages/membre/Missions";
 import { ParcoursHero } from "../pages/membre/ParcoursHero";
@@ -306,9 +309,13 @@ export const routes = [
       { path: "member", element: <AccueilMembre /> },
       { path: "member/missions", element: <Missions /> },
       { path: "member/missions/journey", element: <ParcoursHero /> },
+      { path: "member/missions/new", element: <FormulaireMission /> },
       { path: "member/missions/propose", element: <ProposerMission /> },
       { path: "member/missions/positioning", element: <Positionnement /> },
       { path: "member/missions/:id", element: <MissionMembre /> },
+      { path: "member/missions/:id/edit", element: <FormulaireMission /> },
+      { path: "member/missions/:id/manage", element: <GererMission /> },
+      { path: "member/missions/:id/engagement", element: <EngagementMission /> },
       { path: "member/notebooks", element: <Carnets /> },
       { path: "member/notebooks/propose", element: <ProposerCarnet /> },
       { path: "member/notebooks/requests", element: <SujetsDemandes /> },

@@ -28,7 +28,7 @@ class OpenapiGenerator
   # Les surfaces ajoutées pour la parité interface ↔ API (MCP, 2026-10-05)
   # vivent chacune dans leur module (`OpenapiGenerator::Paths::*`) : six
   # domaines écrits en parallèle n'ont pas à se disputer ce seul littéral.
-  PATH_MODULES = %w[Contenu Projets Reunions Academy Administratio Reglages Semos Marketplace Missions EventRegistrations].freeze
+  PATH_MODULES = %w[Contenu Projets Reunions Academy Administratio Reglages Semos Marketplace Missions MissionsEquipe EventRegistrations].freeze
 
   # Fusion PAR VERBE : un module qui ajoute un `post` à un chemin déjà décrit
   # (`/academio/types`, `/administratio/expenses/{id}`…) ne doit pas effacer les verbes existants.
