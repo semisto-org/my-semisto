@@ -328,6 +328,26 @@ describe("Réglages du projet", () => {
     expect(appels.some((a) => a.method === "DELETE" && a.url.endsWith("/tools/99"))).toBe(true);
   });
 
+  it("ajouter une carte du Designer : champ d'adresse dédié, adresse manquante et adresse refusée dites sur le champ", async () => {
+    stub({
+      reglages: REGLAGES({ ajoutables: [{ kind: "designer_map", label: "Semisto Designer", url_required: true }, { kind: "card_table", label: "Tableau de cartes", url_required: false }] }),
+      ecriture: [{ error: { code: "invalid", messages: ["Url doit être l'adresse d'une carte du Semisto Designer."] } }, 422],
+    });
+    renderPage();
+    const onglets = await screen.findByRole("region", { name: "Onglets" });
+    expect(within(onglets).getByRole("option", { name: "Tableau de cartes" })).toBeInTheDocument();
+    fireEvent.change(within(onglets).getByLabelText("Outil"), { target: { value: "designer_map" } });
+    fireEvent.click(within(onglets).getByRole("button", { name: "Ajouter" }));
+    expect(await within(onglets).findByText("Colle l'adresse de la carte du Designer.")).toBeInTheDocument();
+
+    const url = within(onglets).getByLabelText("URL de la carte sur le Semisto Designer");
+    fireEvent.change(url, { target: { value: "https://exemple.org/x" } });
+    fireEvent.click(within(onglets).getByRole("button", { name: "Ajouter" }));
+    expect(await within(onglets).findByText(/doit être l'adresse d'une carte/)).toBeInTheDocument();
+    expect(url).toHaveAttribute("aria-invalid", "true");
+    await waitFor(() => expect(url).toHaveFocus());
+  });
+
   it("annuler le retrait d'un lien externe (bouton ou Échap) rend le focus à « Retirer … »", async () => {
     stub({
       reglages: REGLAGES({

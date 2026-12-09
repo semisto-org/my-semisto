@@ -51,11 +51,12 @@ class ReglagesDuProjet
     }
   end
 
-  # Un projet v2 se limite aux messages, aux tâches, aux documents, à la
-  # rétrospective (gardée en v2, décision de Michael du 2026-11-30) et aux liens
-  # externes : seuls ces outils s'ajoutent depuis l'écran (les autres restent
-  # dans l'ancienne version).
-  OUTILS_AJOUTABLES = %w[message_board todoset vault retrospective external_link].freeze
+  # Les outils qui s'ajoutent depuis l'écran : ceux que la v1 propose dans
+  # « Ajouter un outil » (messages, tâches, documents, tableau de cartes,
+  # reporting, rétrospective, carte du Designer, lien externe), filtrés par
+  # `dock_installable_kinds` (hub, projet de design). La carte du Designer et le
+  # lien externe demandent une adresse (`Tool::URL_KINDS`).
+  OUTILS_AJOUTABLES = %w[message_board todoset vault card_table reporting retrospective designer_map external_link].freeze
 
   private
 

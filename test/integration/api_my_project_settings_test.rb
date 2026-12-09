@@ -145,9 +145,13 @@ class ApiMyProjectSettingsTest < ActionDispatch::IntegrationTest
     assert_equal pole.id, r.dig("projet", "pole_id")
     assert r.dig("projet", "nova_watch")
     assert_equal [ [ pole.id, "Jardin" ] ], r["poles"].map { [ _1["id"], _1["label"] ] }
-    # Messages, tâches et documents sont posés : restent la rétrospective et le lien externe.
-    assert_equal %w[external_link retrospective], r["ajoutables"].map { _1["kind"] }.sort
+    # Messages, tâches et documents sont posés : restent le tableau de cartes, le
+    # reporting, la rétrospective, la carte du Designer et le lien externe.
+    assert_equal %w[card_table designer_map external_link reporting retrospective], r["ajoutables"].map { _1["kind"] }.sort
     assert r["ajoutables"].find { _1["kind"] == "external_link" }["url_required"]
+    assert r["ajoutables"].find { _1["kind"] == "designer_map" }["url_required"]
+    assert_not r["ajoutables"].find { _1["kind"] == "card_table" }["url_required"]
+    assert_not r["ajoutables"].find { _1["kind"] == "reporting" }["url_required"]
     assert_not r["ajoutables"].find { _1["kind"] == "retrospective" }["url_required"]
     vault = r["outils"].find { _1["kind"] == "vault" }
     assert_equal "Docs et fichiers", vault["default_name"]
@@ -221,6 +225,33 @@ class ApiMyProjectSettingsTest < ActionDispatch::IntegrationTest
     r = lire(@projet)["project_settings"]
     assert_equal 1, r["outils"].count { _1["kind"] == "retrospective" }
     assert_not_includes r["ajoutables"].map { _1["kind"] }, "retrospective"
+  end
+
+  test "un tableau de cartes et le reporting s'ajoutent une fois, puis sortent des outils ajoutables" do
+    %w[card_table reporting].each do |kind|
+      ecrire(:post, "/projects/#{@projet.id}/tools", kind: kind)
+      assert_response :created
+    end
+    r = lire(@projet)["project_settings"]
+    assert_equal 1, r["outils"].count { _1["kind"] == "card_table" }
+    assert_equal 1, r["outils"].count { _1["kind"] == "reporting" }
+    assert_not_includes r["ajoutables"].map { _1["kind"] }, "card_table"
+    assert_not_includes r["ajoutables"].map { _1["kind"] }, "reporting"
+  end
+
+  test "une carte du Designer s'ajoute avec son adresse ; sans adresse ou avec une autre adresse : 422" do
+    ecrire(:post, "/projects/#{@projet.id}/tools", kind: "designer_map")
+    assert_response :unprocessable_content
+    assert_equal "url_required", JSON.parse(response.body).dig("error", "code")
+
+    ecrire(:post, "/projects/#{@projet.id}/tools", kind: "designer_map", url: "https://exemple.org/pas-une-carte")
+    assert_response :unprocessable_content
+    assert_equal 0, @projet.tools.where(kind: "designer_map").count
+
+    ecrire(:post, "/projects/#{@projet.id}/tools", kind: "designer_map", url: "https://designer.semisto.org/maps/42")
+    assert_response :created
+    # Plusieurs cartes sont normales : l'outil reste ajoutable.
+    assert_includes lire(@projet)["project_settings"]["ajoutables"].map { _1["kind"] }, "designer_map"
   end
 
   test "l'accueil dit si les réglages s'ouvrent" do

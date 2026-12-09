@@ -12,8 +12,9 @@ import { Abonnes, Boosts, Commentaires, corpsRiche, dateEtHeure, type Annoncer, 
 // La page de discussion d'un instantané du Hill Chart, d'après la v1
 // (hill_chart_snapshots/show, ISC-142/145) : la colline telle qu'elle était,
 // l'auteur et la date, la note, « Suivre », les abonnés, puis le fil de
-// commentaires et son éditeur riche. Un instantané n'est jamais modifié ni
-// jeté (c'est de l'histoire) : seuls les commentaires s'écrivent.
+// commentaires et son composeur en texte simple (celui de toutes les pages
+// React). Un instantané n'est jamais modifié ni jeté (c'est de l'histoire) :
+// seuls les commentaires s'écrivent.
 
 export function InstantaneColline() {
   const { id, instantaneId } = useParams();

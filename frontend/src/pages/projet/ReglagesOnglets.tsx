@@ -264,7 +264,7 @@ function AjouterUnOutil({ r, annoncer, rendreAuTitre }: Section & { rendreAuTitr
     if (ajouter.isPending) return;
     setAlerte(null);
     if (choisi.url_required && !url.trim()) {
-      setErreurUrl("Colle l'adresse du lien.");
+      setErreurUrl(choisi.kind === "designer_map" ? "Colle l'adresse de la carte du Designer." : "Colle l'adresse du lien.");
       setNErreurs((n) => n + 1);
       return;
     }
@@ -280,7 +280,15 @@ function AjouterUnOutil({ r, annoncer, rendreAuTitre }: Section & { rendreAuTitr
           // avec son bouton, le focus revient au titre « Onglets ».
           if (choisi.kind !== "external_link" && r.ajoutables.length === 1) rendreAuTitre();
         },
-        onError: (err) => setAlerte(refus(err, `${choisi.label} n'a pas pu être ajouté.`)),
+        onError: (err) => {
+          // Une adresse refusée (pas une carte du Designer) se dit sur son champ.
+          if (choisi.url_required && err instanceof ApiError && err.status === 422 && err.code === "invalid") {
+            setErreurUrl(refus(err, "Cette adresse n'est pas valide."));
+            setNErreurs((n) => n + 1);
+            return;
+          }
+          setAlerte(refus(err, `${choisi.label} n'a pas pu être ajouté.`));
+        },
       },
     );
   };
@@ -311,7 +319,7 @@ function AjouterUnOutil({ r, annoncer, rendreAuTitre }: Section & { rendreAuTitr
       {choisi.url_required && (
         <div className="flex flex-col gap-1">
           <label htmlFor={`${ids}-url`} className={etiquette}>
-            Adresse du lien
+            {choisi.kind === "designer_map" ? "URL de la carte sur le Semisto Designer" : "Adresse du lien"}
           </label>
           <input
             ref={champUrl}

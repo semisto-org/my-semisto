@@ -14,6 +14,7 @@ import { aide, bouton, boutonSecondaire, carte, champ, etiquette, focus, useAler
 
 const erreurDeChamp = "m-0 text-sm font-bold text-red-700";
 const ADRESSE_MANQUANTE = "Colle l'adresse du lien.";
+const CARTE_MANQUANTE = "Colle l'adresse de la carte du Designer.";
 
 const refus = (e: unknown, defaut: string) => {
   if (!(e instanceof ApiError)) return defaut;
@@ -115,8 +116,8 @@ function Formulaire({ projetId, hubId, outil, retour }: { projetId: number; hubI
     e.preventDefault();
     if (regler.isPending) return;
     setAlerte(null);
-    if (lien && !url.trim()) {
-      setErreurUrl(ADRESSE_MANQUANTE);
+    if (outil.url_kind && !url.trim()) {
+      setErreurUrl(outil.kind === "designer_map" ? CARTE_MANQUANTE : ADRESSE_MANQUANTE);
       setNErreurs((n) => n + 1);
       return;
     }
@@ -131,7 +132,16 @@ function Formulaire({ projetId, hubId, outil, retour }: { projetId: number; hubI
       },
       {
         onSuccess: () => annoncer("Réglages de l'outil enregistrés."),
-        onError: (err) => setAlerte(refus(err, "Les réglages n'ont pas pu être enregistrés. Ta saisie est gardée.")),
+        onError: (err) => {
+          // Une adresse refusée (pas une carte du Designer) se dit sur son champ.
+          if (outil.url_kind && err instanceof ApiError && err.status === 422) {
+            const messages = (err.details as { error?: { messages?: string[] } }).error?.messages;
+            setErreurUrl(messages?.length ? messages.join(" ") : "Cette adresse n'est pas valide.");
+            setNErreurs((n) => n + 1);
+            return;
+          }
+          setAlerte(refus(err, "Les réglages n'ont pas pu être enregistrés. Ta saisie est gardée."));
+        },
       },
     );
   };

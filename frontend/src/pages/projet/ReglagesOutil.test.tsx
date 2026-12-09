@@ -16,6 +16,7 @@ const ME = {
 
 const BASE: Outil = { id: 71, kind: "message_board", name: "Tableau de messages", enabled: true, custom_name: "", default_name: "Tableau de messages", url: null, removable: true, url_kind: false, description: null, reglages: [] };
 const LIEN: Outil = { id: 72, kind: "external_link", name: "Drive", enabled: true, custom_name: "Drive", default_name: "https://exemple.org/a", url: "https://exemple.org/a", removable: true, url_kind: true, description: "Les devis.", reglages: [] };
+const CARTE: Outil = { id: 74, kind: "designer_map", name: "Carte", enabled: true, custom_name: "Carte", default_name: "Semisto Designer", url: "https://designer.semisto.org/maps/42", removable: true, url_kind: true, description: null, reglages: [] };
 const AVEC_CASE: Outil = { ...BASE, id: 73, kind: "campfire", name: "Salon", reglages: [{ cle: "auto_subscribe", actif: true, libelle: "Abonner les membres du projet", aide: "Décoché, personne n'est abonné d'office." }] };
 
 const REGLAGES = (outils: Outil[]): ReglagesDuProjet => ({
@@ -99,6 +100,27 @@ describe("Réglages d'un outil", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Description" }), { target: { value: "Les devis 2026." } });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(appels.find((a) => a.method === "PATCH")?.body).toEqual({ name: "Drive", url: "https://exemple.org/b", description: "Les devis 2026." }));
+  });
+
+  it("carte du Designer, adresse refusée par le serveur : erreur rattachée au champ, focus sur le champ", async () => {
+    const appels = stub([CARTE], { "PATCH /projects/7/tools/74": [{ error: { code: "invalid", messages: ["Url doit être l'adresse d'une carte du Semisto Designer."] } }, 422] });
+    renderPage("/projets/7/reglages/outils/74");
+    const adresse = await screen.findByRole("textbox", { name: "URL de la carte sur le Semisto Designer" });
+
+    fireEvent.change(adresse, { target: { value: " " } });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Colle l'adresse de la carte du Designer.");
+    expect(appels.some((a) => a.method === "PATCH")).toBe(false);
+
+    fireEvent.change(adresse, { target: { value: "https://exemple.org/pas-une-carte" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "PATCH")).toBe(true));
+    const erreur = await screen.findByText(/doit être l'adresse d'une carte du Semisto Designer/);
+    expect(erreur).toHaveAttribute("role", "alert");
+    expect(adresse).toHaveAttribute("aria-invalid", "true");
+    expect(adresse).toHaveAttribute("aria-describedby", erreur.id);
+    await waitFor(() => expect(adresse).toHaveFocus());
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
   });
 
   it("les cases du type : lues du serveur, décochées puis envoyées", async () => {
