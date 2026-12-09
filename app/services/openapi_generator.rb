@@ -4011,8 +4011,28 @@ class OpenapiGenerator
                      "event {ics_url, google_sync {state (synced|pending|failed), label, url} or null when the hub does not sync, page {id, title, url, excerpt (140 characters of plain text)} or null, can_create_page (writes in the project, no page yet; POST /recordings/{id}/page), " \
                      "registrations (only to who writes in the project, else null): {form: false, can_open} or {form: true, open, status_label, count, url}, " \
                      "logistics {meeting_point, accommodation_html, meals_html, packing_list, facilitators} or null outside an Academy project, " \
-                     "can_cancel and can_reinstate (writes in the project; POST and DELETE /recordings/{id}/cancel, never on a series), can_resync_google (hub sync on, organizer; POST /recordings/{id}/google_sync)}. " \
+                     "can_cancel and can_reinstate (writes in the project; POST and DELETE /recordings/{id}/cancel, never on a series), can_resync_google (hub sync on, organizer; POST /recordings/{id}/google_sync), " \
+                     "can_move (writes in the project and another project can take the event; GET /my/meetings/{id}/move_targets then PATCH /my/meetings/{id}/move), archived and can_archive (POST /recordings/{id}/archive and /restore), " \
+                     "spotlighted, can_spotlight, can_unspotlight (POST and DELETE /recordings/{id}/spotlight), can_close_comments (POST /my/meetings/{id}/close_comments and /reopen_comments), notified (names of who was notified)}. " \
                      "Also read by the event page /app/events/{id}. Rich text is sanitized HTML (the ActionText render).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/meetings/{id}/move_targets" => { "get" => {
+        "summary" => "The projects an event can move to (v1 « Déplacer vers… »): projects {id, name} where the bearer writes, in the hub, active, not a template, not Terranova Builder, Calendrier on, never the current project. " \
+                     "403 read_only_project unless the bearer writes in the event's project; 422 not_movable.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/meetings/{id}/move" => { "patch" => {
+        "summary" => "Move the event to another project of the move_targets list (same tool, children follow; an occurrence leaves its series). Returns {meeting} as the page reads it. " \
+                     "Param target_project_id. 403 read_only_project; 422 target_project_not_found when the project is not in move_targets (another hub, read only, archived); 422 not_movable.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/meetings/{id}/close_comments" => { "post" => {
+        "summary" => "Close the comments of the event (v1 « Clore les commentaires »; idempotent). Returns {meeting}. 403 read_only_project.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/meetings/{id}/reopen_comments" => { "post" => {
+        "summary" => "Reopen the comments of the event (idempotent). Returns {meeting}. 403 read_only_project.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/meetings/{id}/meet_presence" => { "get" => {

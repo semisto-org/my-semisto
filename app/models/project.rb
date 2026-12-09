@@ -492,6 +492,18 @@ class Project < ApplicationRecord
   # et `POST /api/v1/calendar/events` visent la même liste.
   def self.calendar_targets_for(user, hub) = accessible_to(user, hub).active.where(is_template: false).with_calendar
 
+  # Où un ÉVÉNEMENT peut être déplacé (v1 `shared/_recording_management`, #731) :
+  # les cibles du Calendrier hors Builder et hors projet actuel, et l'Agenda du
+  # hub (le QG) EN TÊTE s'il est actif, écrit par la personne et différent du
+  # projet actuel, même sans outil Calendrier (le déplacement l'installe).
+  def self.event_move_targets_for(user, hub, excluding:)
+    cibles = calendar_targets_for(user, hub).where.not(id: excluding).where.not(kind: "builder").order(:name).to_a
+    qg = hub.hq_project
+    return cibles unless qg && qg.status == "active" && qg.id != excluding && qg.writable_by?(user)
+
+    [ qg ] + (cibles - [ qg ])
+  end
+
   # OÙ UNE TÂCHE PEUT NAÎTRE d'un geste rapide (« Mes tâches » #1683, la tâche
   # d'une réunion 2026-11-11) : projets que je peux écrire, actifs, hors
   # gabarit, hors design (#1681), outil Tâches allumé. Les miens et ceux
