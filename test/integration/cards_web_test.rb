@@ -1,6 +1,8 @@
 require "test_helper"
 
 class CardsWebTest < ActionDispatch::IntegrationTest
+  FILET_HORIZONTAL = %(<p>Avant</p><action-text-attachment content-type="application/vnd.actiontext.horizontal-divider" content="&lt;hr&gt;"></action-text-attachment>).freeze
+
   setup do
     @user = users(:one)
     @other = users(:two)
@@ -65,6 +67,9 @@ class CardsWebTest < ActionDispatch::IntegrationTest
 
     post card_column_cards_path(@triage), params: { card: { title: "Éditée" } }
     card = Recording.where(recordable_type: "Card").order(:created_at).last
+    # « Modifier » vit dans l'app React : seule une carte à notes non-fichier garde le formulaire v1.
+    card.recordable.update!(content: "<p>Avant</p>")
+    ActionText::RichText.where(record: card.recordable).update_all(body: FILET_HORIZONTAL)
     get edit_card_path(card)
     assert_response :success
     assert_select "[data-controller~='subtask-rows']", false
@@ -190,9 +195,17 @@ class CardsWebTest < ActionDispatch::IntegrationTest
     assert_equal Date.new(2026, 7, 3), card.recordable.due_on
   end
 
-  test "the edit form renders with the card's current values (ISC-124)" do
+  test "l'écran de modification d'une carte est celui de l'app React" do
     post card_column_cards_path(@triage), params: { card: { title: "Bug", due_on: "2026-07-02" } }
     card = Recording.where(recordable_type: "Card").order(:created_at).last
+    get edit_card_path(card)
+    assert_redirected_to "/app/projets/#{card.bucket_id}/cartes/#{card.id}"
+  end
+
+  test "the edit form renders with the card's current values (ISC-124), for notes holding a non-file attachment" do
+    post card_column_cards_path(@triage), params: { card: { title: "Bug", due_on: "2026-07-02", content: "<p>Avant</p>" } }
+    card = Recording.where(recordable_type: "Card").order(:created_at).last
+    ActionText::RichText.where(record: card.recordable).update_all(body: FILET_HORIZONTAL)
     get edit_card_path(card)
     assert_response :success
     assert_select "input[name=?][value=?]", "card[title]", "Bug"

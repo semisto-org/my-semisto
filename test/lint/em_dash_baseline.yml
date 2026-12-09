@@ -1,4 +1,4 @@
-# 4090 em dashes left, file by file (no_em_dash_lint_test.rb).
+# 4067 em dashes left, file by file (no_em_dash_lint_test.rb).
 app/views/academio/_header.html.erb: 1
 app/views/academio/_nav.html.erb: 12
 app/views/academio/activities/_frise.html.erb: 1
@@ -590,8 +590,6 @@ app/views/projects/holder_contacts/show.html.erb: 4
 app/views/projects/holder_contacts/update.turbo_stream.erb: 2
 app/views/projects/index.html.erb: 25
 app/views/projects/new.html.erb: 2
-app/views/projects/people/_carried_by_groups.html.erb: 3
-app/views/projects/people/show.html.erb: 20
 app/views/projects/quotes/_document_terms.html.erb: 3
 app/views/projects/quotes/index.html.erb: 3
 app/views/projects/quotes/new.html.erb: 3

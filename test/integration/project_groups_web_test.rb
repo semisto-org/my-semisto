@@ -30,21 +30,6 @@ class ProjectGroupsWebTest < ActionDispatch::IntegrationTest
 
   # --- La grille et ses gestes ----------------------------------------------
 
-  test "la grille propose « Ajouter au projet » à un admin, et rien à un membre simple" do
-    connecte @admin
-    get project_people_path(@projet)
-    assert_response :success
-    assert_select "[data-testid=?]", "link-group"
-    assert_select "[data-testid=?]", "unlink-group", false
-
-    connecte @membre
-    get project_people_path(@projet)
-    assert_response :success
-    assert_select "[data-testid=?]", "project-groups" # la grille reste LISIBLE
-    assert_select "[data-testid=?]", "link-group", false
-    assert_select "[data-testid=?]", "unlink-group", false
-  end
-
   test "lier un groupe depuis l'écran fait entrer toutes ses personnes" do
     connecte @admin
     assert_difference -> { @projet.project_memberships.count }, 1 do
@@ -52,11 +37,6 @@ class ProjectGroupsWebTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to project_people_path(@projet)
     assert_includes @projet.reload.members, @groupie
-
-    get project_people_path(@projet)
-    assert_select "[data-testid=?]", "group-linked-badge"
-    assert_select "[data-testid=?]", "unlink-group"
-    assert_select "[data-testid=?]", "group-derived-count", /1 personne ici par ce groupe/
   end
 
   test "délier un groupe depuis l'écran retire les accès dérivés" do
@@ -98,14 +78,6 @@ class ProjectGroupsWebTest < ActionDispatch::IntegrationTest
 
   # --- Les bords -------------------------------------------------------------
 
-  test "un projet all_access n'offre pas la liaison et le dit en une phrase" do
-    @projet.update!(access: "all_access")
-    connecte @admin
-    get project_people_path(@projet)
-    assert_select "[data-testid=?]", "link-group", false
-    assert_select "[data-testid=?]", "project-groups-intro", /ouvert à tout le hub/
-  end
-
   test "les liaisons survivent à une bascule d'accès dans les deux sens" do
     connecte @admin
     post project_project_groups_path(@projet), params: { group_id: @groupe.id }
@@ -117,14 +89,6 @@ class ProjectGroupsWebTest < ActionDispatch::IntegrationTest
     assert_equal 1, @projet.project_groups.count
     assert_equal acces_avant, @projet.reload.member_ids.sort
     assert_not @projet.project_memberships.find_by(user: @groupie).direct
-  end
-
-  test "le dépliant « Ou choisir dans un groupe » a disparu de la boîte d'invitation" do
-    connecte @admin
-    get project_people_path(@projet)
-    assert_select "[data-testid=?]", "invite-people" # la boîte reste
-    assert_select "[data-testid=?]", "invite-from-group", false
-    assert_select "[data-testid=?]", "group-add-user", false
   end
 
   # --- Les e-mails (ISC-863) -------------------------------------------------
@@ -154,17 +118,6 @@ class ProjectGroupsWebTest < ActionDispatch::IntegrationTest
   end
 
   # --- ISC-862 : le retrait individuel dit la vérité ------------------------
-
-  test "l'écran nomme le groupe qui donne l'accès, au lieu d'offrir un retrait qui mentirait" do
-    connecte @admin
-    post project_project_groups_path(@projet), params: { group_id: @groupe.id }
-
-    get project_people_path(@projet)
-    assert_select "[data-testid=?]", "carried-by-groups"
-    assert_select "[data-testid=?]", "remove-from-group"
-    assert_select "[data-testid=?]", "unlink-group-from-member"
-    assert_match(/Cercle Design/, response.body)
-  end
 
   test "le retrait individuel d'une personne portée par un groupe est refusé, en nommant le groupe" do
     connecte @admin

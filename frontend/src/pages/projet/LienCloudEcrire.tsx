@@ -4,7 +4,7 @@ import { ApiError } from "../../api/client";
 import { useAjouterLienCloud, useComposeurLienCloud, type ComposeurLienCloud, type Service } from "../../api/projectCloudLink";
 import { lienDuDossier } from "../../api/projectDocument";
 import { type EditeurHandle } from "../messagerie/EditeurRiche";
-import { texteDe } from "../messagerie/riche";
+import { corpsVide } from "../messagerie/riche";
 import { useFocusApres } from "../hub/CadreReglages";
 import {
   aide,
@@ -41,7 +41,10 @@ export const refusLien = (e: unknown, defaut: string): { champ?: string; alerte?
     case "read_only_project":
       return { alerte: "Tu lis ce projet sans pouvoir y écrire." };
     case "notes_not_editable":
-      return { alerte: "Les notes de ce lien portent des pièces jointes : modifie-les dans l'ancienne version." };
+      return { alerte: "Les notes de ce lien portent un contenu que cet éditeur ne sait pas garder : modifie-les dans l'ancienne version." };
+    case "invalid_signed_id":
+    case "upload_incomplete":
+      return { alerte: "Un fichier joint n'est pas arrivé en entier. Retire-le puis joins-le de nouveau." };
     default:
       return { alerte: defaut };
   }
@@ -59,6 +62,8 @@ export function ChampsDuLien({
   champAdresse,
   services,
   notes,
+  televerser,
+  lienV1,
 }: {
   ids: string;
   valeurs: ValeursLien;
@@ -69,6 +74,10 @@ export function ChampsDuLien({
   champAdresse: React.RefObject<HTMLInputElement | null>;
   services: Service[];
   notes: { editeur: React.RefObject<EditeurHandle | null>; initial: string } | null;
+  // Les fichiers joints aux notes (à la modification) : voir EditeurRiche.
+  televerser?: (fichier: File) => Promise<string>;
+  // La modification dans l'ancienne version, pour des notes que cet éditeur ne garde pas.
+  lienV1?: string;
 }) {
   return (
     <>
@@ -128,10 +137,18 @@ export function ChampsDuLien({
         </p>
       </div>
       {notes ? (
-        <Corps ids={ids} editeur={notes.editeur} initial={notes.initial} libelle="Notes" />
+        <Corps ids={ids} editeur={notes.editeur} initial={notes.initial} libelle="Notes" televerser={televerser} />
       ) : (
         <p className="m-0 rounded-xl border border-loam-200 bg-loam-50 px-4 py-3 text-sm text-loam-700">
-          Les notes de ce lien portent des pièces jointes : elles se modifient dans l'ancienne version, pour ne pas les perdre.
+          Les notes de ce lien portent un contenu que cet éditeur ne sait pas garder : elles se modifient dans l'ancienne version, pour ne pas le perdre.
+          {lienV1 && (
+            <>
+              {" "}
+              <a href={lienV1} className={`font-bold text-brand-700 underline ${focus}`}>
+                Modifier les notes dans l'ancienne version
+              </a>
+            </>
+          )}
         </p>
       )}
     </>
@@ -141,7 +158,7 @@ export function ChampsDuLien({
 // Les notes à envoyer : un éditeur vide part vide.
 export const notesDe = (editeur: React.RefObject<EditeurHandle | null>, initial: string) => {
   const html = editeur.current?.html() ?? initial;
-  return texteDe(html) ? html : "";
+  return corpsVide(html) ? "" : html;
 };
 
 export function NouveauLienCloud() {

@@ -1088,7 +1088,7 @@ class OpenapiGenerator
                      "project cannot be opened, or when the message is trashed or outside its visible boards): projet {id, name, " \
                      "hub_id, archived, writable}, tableau {id, title, premier}, message {id, title, status, category, auteur, " \
                      "created_at, body_html (rendered by ActionText, sanitized), epingle, note_vocale}, commentaires [{id, auteur, " \
-                     "created_at, body_html, nature}], commentaires_clos, boosts [{id, content, auteur}], abonnes [{id, name}], abonne " \
+                     "created_at, body_html, nature}], commentaires_clos, boosts [{id, content, auteur, mine (my own, removable)}], abonnes [{id, name}], abonne " \
                      "(the bearer), edit (null unless I may edit it: author or hub admin, in a project I can write; else {body_editable (false only when " \
                      "the body carries a non-file attachment, kept in v1), body_source_html (sanitized, attached files kept as " \
                      "<action-text-attachment sgid filename ...>, or null), categories " \
@@ -1197,9 +1197,10 @@ class OpenapiGenerator
       } },
       "/my/projects/{project_id}/cards/{id}" => { "get" => {
         "summary" => "One card (the v1 card page): carte {id, title, due_on, on_hold, done, completed_at, auteur, assignees, content_html " \
-                     "(rendered by ActionText, sanitized), content_editable, content_source_html}, colonne, destinations (columns and On hold " \
+                     "(rendered by ActionText, sanitized), content_editable (false only when the notes carry a non-file attachment), content_source_html " \
+                     "(attached files kept as <action-text-attachment sgid filename ...>)}, colonne, destinations (columns and On hold " \
                      "zones to move to), position, sous_taches, evenements (dated moves), the thread, personnes (empty when read only). " \
-                     "Gestures stay on PATCH /cards/{id}, PATCH /recordings/{id}/column, /recordings/{id}/subtasks, PATCH /todos/{id}, " \
+                     "Gestures stay on PATCH /cards/{id} (content keeps, takes via <action-text-attachment signed-id> and drops attached files; 422 invalid_signed_id / upload_incomplete), PATCH /recordings/{id}/column, /recordings/{id}/subtasks, PATCH /todos/{id}, " \
                      "/comments, /subscription and DELETE /recordings/{id}.",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
@@ -1212,8 +1213,8 @@ class OpenapiGenerator
                      "group and parent_todo ({id, title} or null), todo {id, title, status, completed, completed_at, completer, creator, " \
                      "created_at, due_on, notes_html (rendered by ActionText, sanitized), notes_editable (false when the notes hold " \
                      "attachments), assignees, completion_watchers, recurrence {role, label, series, instances} or null}, subtasks " \
-                     "[{id, title, completed, due_on, assignees}], comments [{id, author, created_at, body_html, voice_note}], boosts, " \
-                     "subscribers, subscribed (the bearer), people (who can be assigned; empty when read only). Gestures stay on " \
+                     "[{id, title, completed, due_on, assignees}], comments [{id, author, created_at, body_html, voice_note}], comments_closed, " \
+                     "boosts [{id, content, author, mine}], subscribers, subscribed (the bearer), people (who can be assigned; empty when read only). Gestures stay on " \
                      "PATCH /todos/{id}, /recordings/{id}/subtasks, /comments, /subscription, /move, /copy and DELETE /recordings/{id}, " \
                      "with the project's hub in X-Hub-Id.",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
@@ -1434,8 +1435,10 @@ class OpenapiGenerator
         },
         "patch" => {
           "summary" => "Edit a cloud link (v1 cloud_links#update, CloudLink#revise!): url, title, service, notes; absent keys keep " \
-                       "their value. 403 read_only_project; 422 url_required, url_invalid, invalid (service), notes_not_editable. " \
-                       "Answers the link page, as GET.",
+                       "their value. The notes keep their attached files (<action-text-attachment sgid>), take new ones (<action-text-attachment " \
+                       "signed-id> from POST /direct_uploads; 422 invalid_signed_id / upload_incomplete if not the bearer's in this hub) and drop the " \
+                       "ones they no longer carry. 403 read_only_project; 422 url_required, url_invalid, invalid (service), notes_not_editable " \
+                       "(notes with a non-file attachment, kept in v1). Answers the link page, as GET.",
           "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }, { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
           "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
             "type" => "object",
@@ -1487,13 +1490,19 @@ class OpenapiGenerator
       "/my/projects/{project_id}/people" => { "get" => {
         "summary" => "The « Personnes » screen of a project (v1 projects/people#show), resolved like the project home. projet {id, name, " \
                      "hub_id, access, hq}; membres (humans, by name): id, name, role (admin|member, the project role), createur, moi, " \
-                     "admin_hub (hub admin, said apart from the project role), groupes (linked groups carrying the person), " \
+                     "email (the person's address), admin_hub (hub admin, said apart from the project role), groupes [{id, name}] (linked groups carrying the person; a hub admin takes them out with DELETE /hub_settings/groups/{id}/members/{user_id}), " \
                      "retrait (null when removable by me, else not_allowed, owner (the creator, never offered to others), last_member, " \
                      "last_project_admin or carried_by_groups); mes_notifications (my ProjectMembership#notify, null when not a member); " \
                      "peut_ajouter (I write the project); admin_du_hub (invite by e-mail, " \
                      "change roles, remove others); candidats [{id, name}] (hub people not in the project, when peut_ajouter); " \
-                     "admins_du_hub [{id, name}] (whom to ask, when I am not one). Gestures: POST /projects/{id}/people, " \
-                     "POST /projects/{id}/invitations, DELETE /projects/{id}/people/{user_id}, PATCH /my/hub/reglages/projets/{id}/members/{user_id}/role, PATCH /projects/{id}/notifications.",
+                     "admins_du_hub [{id, name}] (whom to ask, when I am not one); sourdine per member (my « Shhh » on that person, never on me); groupes_du_hub [{id, name, handle, lie, membres, derives_ici, apercu}] (the hub's groups, linked or not to the project); peut_gerer_groupes (hub admin: create, link, unlink); peut_changer_acces (hub admin, never the HQ nor the Builder). Gestures: POST /projects/{id}/people, " \
+                     "POST /projects/{id}/invitations, DELETE /projects/{id}/people/{user_id}, PATCH /my/hub/reglages/projets/{id}/members/{user_id}/role, PATCH /projects/{id}/notifications, POST /hub_settings/groups (create a group), DELETE /hub_settings/groups/{id}/members/{user_id} (take a person out of a group), POST /projects/{id}/groups and DELETE /projects/{id}/groups/{group_id} (link, unlink), POST /mutes and DELETE /mutes/{user_id} (« Shhh »), POST /my/messaging/pings (write to a person).",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/projects/{project_id}/people/access" => { "patch" => {
+        "summary" => "Switch a project between invite_only and all_access from the « Personnes » screen (v1 projects/people#show access sentence). " \
+                     "Screen only (session cookie, 403 screen_only for a token), hub admins only (403 forbidden), never the HQ nor the Builder " \
+                     "(422 hq_access_fixed, builder_access_fixed), 422 invalid_access for another value. Body {access}. Returns the same project_people as the GET.",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/projects/{project_id}/trash" => { "get" => {
@@ -5013,7 +5022,8 @@ class OpenapiGenerator
           "summary" => "Update name, description, color, status (active|archived only), pole_id, featured, the two design axes " \
                        "and the three design fields (next_step, received_on, area_m2). " \
                        "`design_phase` is REFUSED here (422 use_phase_transitions), see POST /projects/{id}/phase_transitions. time_tracking_enabled is hub-admins-only (403 time_tracking_admin_only otherwise). " \
-                       "A project member whose role is member (« Membre ») gets 403 project_admins_only: settings belong to the project's admins and the hub admins.",
+                       "A project member whose role is member (« Membre ») gets 403 project_admins_only: settings belong to the project's admins and the hub admins. " \
+                       "Writing `access` is a screen gesture: a bearer token gets 403 screen_only (like PATCH /my/projects/{project_id}/people/access).",
           "parameters" => [
             { "name" => "name", "in" => "query", "schema" => { "type" => "string" } },
             { "name" => "description", "in" => "query", "schema" => { "type" => "string" } },

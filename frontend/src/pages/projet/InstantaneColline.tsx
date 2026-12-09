@@ -144,7 +144,7 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
         )}
         {s.note_html && <div className={`${corpsRiche} mt-4`} dangerouslySetInnerHTML={{ __html: s.note_html }} />}
 
-        <Boosts boosts={donnees.boosts} />
+        <Boosts boosts={donnees.boosts} cible={cible} annoncer={annoncer} />
 
         <Abonnes cible={cible} annoncer={annoncer} />
       </article>

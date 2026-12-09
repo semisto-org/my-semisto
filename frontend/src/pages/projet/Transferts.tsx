@@ -312,7 +312,7 @@ function Lecteur({ donnees, titre, annoncer, texte, setTexte }: PropsLecteur) {
             </ul>
           </section>
         )}
-        <Boosts boosts={donnees.boosts} />
+        <Boosts boosts={donnees.boosts} cible={cible} annoncer={annoncer} />
         <Abonnes cible={cible} annoncer={annoncer} />
       </article>
       <Commentaires cible={cible} annoncer={annoncer} texte={texte} setTexte={setTexte} reponseA={donnees.can_reply ? forward.from_email : null} />

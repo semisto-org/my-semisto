@@ -47,7 +47,8 @@ export type ProjectTodo = {
   };
   subtasks: TodoSubtask[];
   comments: TodoComment[];
-  boosts: { id: number; content: string; author: Person | null }[];
+  boosts: { id: number; content: string; author: Person | null; mine?: boolean }[];
+  comments_closed?: boolean;
   subscribers: Person[];
   subscribed: boolean;
   people: { id: number; name: string }[];
