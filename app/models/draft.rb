@@ -1,4 +1,5 @@
 class Draft < ApplicationRecord
+  include PiecesRichesSures # corps riche : pièces triées à l'écriture, quelle que soit la porte
   has_rich_text :body
   KINDS = %w[message document].freeze
   # ISC-159 — miroir des trois modes du bloc « En publiant, prévenir… ».

@@ -83,26 +83,5 @@ module FilDuRecording
   # Le HTML source assaini, pièces jointes comprises (`<action-text-attachment>`),
   # chacune décrite pour l'éditeur (nom, taille, type, et l'adresse d'une image) :
   # ActionText ne stocke que le sgid, le reste vient du fichier.
-  def source_html_avec_pieces(rich_text)
-    sanitizer = Rails::HTML5::SafeListSanitizer
-    html = ActionController::Base.helpers.sanitize(
-      rich_text&.body&.to_html.to_s,
-      tags: sanitizer.allowed_tags.to_a + [ ActionText::Attachment.tag_name ],
-      attributes: sanitizer.allowed_attributes.to_a + [ "sgid", "caption", "presentation" ]
-    )
-    return html unless html.include?(ActionText::Attachment.tag_name)
-
-    fragment = Nokogiri::HTML5.fragment(html)
-    fragment.css(ActionText::Attachment.tag_name).each do |noeud|
-      blob = GlobalID::Locator.locate_signed(noeud["sgid"].to_s, for: ActionText::Attachable::LOCATOR_NAME)
-      next noeud.remove unless blob.is_a?(ActiveStorage::Blob)
-
-      noeud.attribute_nodes.each { noeud.remove_attribute(_1.name) unless %w[sgid caption presentation].include?(_1.name) }
-      noeud["filename"] = blob.filename.to_s
-      noeud["filesize"] = blob.byte_size.to_s
-      noeud["content-type"] = blob.content_type.to_s
-      noeud["url"] = Rails.application.routes.url_helpers.rails_blob_path(blob, only_path: true) if blob.image?
-    end
-    fragment.to_html
-  end
+  def source_html_avec_pieces(rich_text) = CorpsRicheAvecPieces.source_html(rich_text)
 end

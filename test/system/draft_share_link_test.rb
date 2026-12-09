@@ -16,7 +16,7 @@ class DraftShareLinkTest < ApplicationSystemTestCase
 
   test "demander le lien depuis la liste, puis relire le brouillon" do
     sign_in_as @user
-    visit drafts_path(ancienne: 1)
+    visit drafts_path(v1: 1)
 
     assert_selector "[data-testid=draft-share]"
     assert_no_selector "[data-testid=draft-copy-link]"

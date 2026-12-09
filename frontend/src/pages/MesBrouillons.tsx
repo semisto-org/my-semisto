@@ -16,7 +16,8 @@ import { useFocusALArrivee } from "./projet/annonceDArrivee";
 // continue, se publie (`Draft#publish!`) ou se supprime ; un brouillon
 // programmé se déprogramme (il reste alors un brouillon). Le partage pour
 // relecture se demande ici (le lien se copie, il s'ouvre en React). Seule la
-// page « Nouveau brouillon » (sans destination) reste en v1.
+// page « Nouveau brouillon » (sans destination) et la reprise d'un brouillon
+// sans destination ont leur page ici (`/brouillons/nouveau`, `/brouillons/:id`).
 
 const sansAccents = (t: string) =>
   t
@@ -26,7 +27,7 @@ const sansAccents = (t: string) =>
 
 const nom = (b: MonBrouillon) => b.title?.trim() || (b.kind === "message" ? "Message sans titre" : "Document sans titre");
 const genre = (b: MonBrouillon) => (b.kind === "message" ? "Message" : "Document");
-const ou = (b: MonBrouillon) => (b.destination ? [b.destination.project, b.destination.place].filter(Boolean).join(" › ") : "Destination disparue");
+const ou = (b: MonBrouillon) => (b.destination ? [b.destination.project, b.destination.place].filter(Boolean).join(" › ") : "Sans destination");
 const quand = (iso: string) => {
   const jour = dateLongue(jourDe(iso));
   return `le ${jour.charAt(0).toLowerCase()}${jour.slice(1)} à ${heure(iso)}`;
@@ -384,9 +385,9 @@ export function MesBrouillons() {
       )}
       <p className="m-0 text-sm text-loam-600">
         Un brouillon sans destination s'écrit dans{" "}
-        <a href="/drafts?ancienne=1" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
-          Nouveau brouillon (ancienne version)
-        </a>
+        <Link to="/brouillons/nouveau" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+          Nouveau brouillon
+        </Link>
       </p>
     </div>
   );

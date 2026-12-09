@@ -15,6 +15,7 @@ import {
 import { useAlertText, useAnnouncer } from "../lib/announce";
 import { ConfirmationEnLigne } from "../ui/ConfirmationEnLigne";
 import { RichText } from "../components/RichText";
+import { envoyerFichier } from "../api/envoiDirect";
 import { EditeurRiche } from "./messagerie/EditeurRiche";
 import { bouton, carte, focus } from "./academy/CadreAcademy";
 import { useFocusALArrivee } from "./projet/annonceDArrivee";
@@ -424,17 +425,20 @@ export function withCheckMarks(html: string): string {
   return doc.body.innerHTML;
 }
 
-// A note the app's editor cannot keep whole (anything outside its allow-list): it is
-// read here and written in the v1 screen. No editor, so nothing is ever saved.
+// A note the app's editor cannot keep whole (alignment, a code block's language,
+// superscripts, an attachment that is not a file…): it is read here and written in
+// the v1 screen. No editor, so nothing is ever saved. Checklists, attached files,
+// tables and highlights are NOT in this case: the editor keeps them.
 function ReadOnlyPad({ tab }: { tab: NoteTab }) {
   return (
     <div className="flex min-w-0 flex-col gap-3 p-4" data-testid="notes-readonly">
       <p className="m-0 rounded-lg bg-loam-50 px-3 py-2 text-sm text-loam-800" id={`note-${tab.id}-why`}>
-        Cette note contient une mise en forme que l'éditeur de l'app ne sait pas encore garder (cases à cocher, pièces jointes, tableaux,
-        surlignage…) : tu la lis ici et tu la modifies dans l'ancienne version.
+        Cette note contient une mise en forme que l'éditeur de l'app ne sait pas encore garder (alignement, langage d'un bloc de code,
+        exposants…) : tu la lis ici et tu la modifies dans l'ancienne version. Les cases à cocher, fichiers joints, tableaux et
+        surlignage se modifient ici.
       </p>
       <a
-        href={`/my/notes?tab=${tab.id}`}
+        href={`/my/notes?ancienne=1&tab=${tab.id}`}
         className={`${bouton} self-start border border-loam-900/15 bg-white text-loam-800`}
         aria-describedby={`note-${tab.id}-why`}
         data-testid="notes-edit-in-v1"
@@ -503,6 +507,8 @@ function Pad({ tab, discarded }: { tab: NoteTab; discarded: MutableRefObject<num
         labelledBy={tabId(tab.id)}
         placeholder="Note quelque chose…"
         hauteur="min-h-[50vh]"
+        avance
+        televerser={(f) => envoyerFichier(f, { hubId: null })}
         initial={initial.current}
         describedBy={error ? "note-save-error" : undefined}
         onChange={(html) => {

@@ -140,7 +140,7 @@ class DocumentSchedulingTest < ActionDispatch::IntegrationTest
   test "un document programmé se voit comme tel, avec sa date" do
     schedule!(publish_at: 1.day.from_now)
 
-    get drafts_path(ancienne: 1)
+    get drafts_path(v1: 1)
     assert_response :success
     assert_select "[data-testid='draft-scheduled']", 1
     assert_select "[data-testid='draft-unschedule']", 1

@@ -141,6 +141,7 @@ import { MarketplaceOrder } from "../pages/marketplace/MarketplaceOrder";
 import { MarketplaceOrders } from "../pages/marketplace/MarketplaceOrders";
 import { Messagerie } from "../pages/messagerie/Messagerie";
 import { MesNotes } from "../pages/MesNotes";
+import { BrouillonLibre } from "../pages/BrouillonLibre";
 import { MesTaches } from "../pages/MesTaches";
 import { BrouillonPartage } from "../pages/BrouillonPartage";
 import { MesBrouillons } from "../pages/MesBrouillons";
@@ -328,6 +329,8 @@ export const routes = [
       { path: "everything/:screen", element: <ToutEcran /> },
       { path: "boosts", element: <MesBoosts /> },
       { path: "brouillons", element: <MesBrouillons /> },
+      { path: "brouillons/nouveau", element: <BrouillonLibre /> },
+      { path: "brouillons/:id", element: <BrouillonLibre /> },
       { path: "brouillons/partage/:jeton", element: <BrouillonPartage /> },
       { path: "account", element: <CompteProfil /> },
       { path: "account/password", element: <CompteMotDePasse /> },

@@ -1,6 +1,6 @@
 # Ce que l'éditeur riche des écrans React sait relire et renvoyer (`BALISES` de
 # frontend/src/pages/messagerie/riche.ts). Un corps qui porte autre chose (pièce
-# jointe, image, filet, surlignage, tableau, h5, exposant, span stylé de Lexxy)
+# qui n'est pas un fichier, filet, surlignage, tableau, h5, exposant, span stylé de Lexxy)
 # se modifie dans l'ancienne version : le passer par l'éditeur le dépouillerait
 # en silence, et l'enregistrer écrirait le corps abîmé.
 #
@@ -13,8 +13,10 @@ module EditeurRiche
   def self.relisible?(contenu)
     contenu = contenu.body if contenu.is_a?(ActionText::RichText)
     return true if contenu.nil?
-    return false if contenu.attachments.any?
+    # Un fichier joint (une pièce du stockage) traverse l'éditeur : il le garde,
+    # en joint et en retire. Une pièce d'une autre nature reste en v1.
+    return false unless contenu.attachments.all? { _1.attachable.is_a?(ActiveStorage::Blob) }
 
-    Nokogiri::HTML5.fragment(contenu.to_html).css("*").all? { |n| BALISES.include?(n.name) }
+    Nokogiri::HTML5.fragment(contenu.to_html).css("*").all? { |n| BALISES.include?(n.name) || n.name == ActionText::Attachment.tag_name }
   end
 end
