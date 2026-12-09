@@ -240,8 +240,8 @@ class ApiMyProjectTodolistTest < ActionDispatch::IntegrationTest
     etrangere = blob_png("autre.png")
     ecrire(:post, "/api/v1/todosets/#{@todoset.id}/todolists", { title: "Été", description: %(<p>Plan</p><action-text-attachment sgid="#{etrangere.attachable_sgid}"></action-text-attachment><action-text-attachment signed-id="#{envoi_direct}"></action-text-attachment>) })
     assert_response :created
-    liste = Todolist.find_by!(title: "Été")
-    assert_equal %w[carte.txt], liste.description.body.attachments.map { _1.attachable.filename.to_s }
+    creee = Recording.find_by!(recordable_type: "Todolist", title: "Été")
+    assert_equal %w[carte.txt], creee.recordable.description.body.attachments.map { _1.attachable.filename.to_s }
   end
 
   test "une description avec un tableau : l'éditeur ne la reprend pas, ni son HTML source" do
