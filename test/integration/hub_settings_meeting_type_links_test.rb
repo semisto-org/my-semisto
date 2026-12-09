@@ -39,10 +39,10 @@ class HubSettingsMeetingTypeLinksTest < ActionDispatch::IntegrationTest
     assert_equal [ 1, 0 ], types.map { |t| t["liens"].size }
   end
 
-  test "sans type, l'écran le dit et offre de créer le premier" do
+  test "sans type, l'API rend une liste vide (état vide de l'écran)" do
     @type.destroy!
     connecter @admin
-    assert_equal [], types_api, "l'écran affiche son état vide et offre de créer le premier"
+    assert_equal [], types_api, "aucun type : liste vide"
   end
 
   test "un membre non admin est refusé partout" do

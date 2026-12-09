@@ -178,6 +178,11 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       get chemin
       assert_response :success, chemin
     end
+
+    # L'écran React renvoie ici (v1_edit_url) quand le corps d'un savoir porte une pièce jointe.
+    savoir = @hub.nova_skills.create!(title: "Tarifs", body: "x")
+    get edit_hub_settings_nova_skill_path(savoir)
+    assert_response :success, "nova_skills#edit reste servi"
   end
 
   test "Réglages du hub : un type de réunion d'un autre hub ou inconnu reste un 404, jamais une redirection" do
