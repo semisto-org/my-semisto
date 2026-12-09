@@ -3070,6 +3070,29 @@ end
       patch "my/administratif/produits/:id", to: "my_administratif_produits#update"
       delete "my/administratif/produits/:id", to: "my_administratif_produits#destroy"
       patch "my/administratif/produits/:id/champ", to: "my_administratif_produits#champ"
+      # v2 : les factures de vente (tableau, fiche, brouillon, gestes d'argent) et le
+      # message des factures envoyées par e-mail. Mêmes gestes que l'écran v1.
+      get "my/administratif/factures", to: "my_administratif_factures#index"
+      get "my/administratif/factures/formulaire", to: "my_administratif_factures#formulaire"
+      get "my/administratif/factures/acomptes", to: "my_administratif_factures#advances"
+      get "my/administratif/factures/acheteurs/:id", to: "my_administratif_factures#acheteur", constraints: { id: /\d+/ }
+      post "my/administratif/factures", to: "my_administratif_factures#create"
+      get "my/administratif/factures/:id", to: "my_administratif_factures#show", constraints: { id: /\d+/ }
+      patch "my/administratif/factures/:id", to: "my_administratif_factures#update", constraints: { id: /\d+/ }
+      delete "my/administratif/factures/:id", to: "my_administratif_factures#destroy", constraints: { id: /\d+/ }
+      patch "my/administratif/factures/:id/champ", to: "my_administratif_factures#champ", constraints: { id: /\d+/ }
+      post "my/administratif/factures/:id/emettre", to: "my_administratif_factures#issue", constraints: { id: /\d+/ }
+      post "my/administratif/factures/:id/envoyer", to: "my_administratif_factures#deliver", constraints: { id: /\d+/ }
+      post "my/administratif/factures/:id/marquer-envoyee", to: "my_administratif_factures#mark_sent", constraints: { id: /\d+/ }
+      post "my/administratif/factures/:id/demarquer-envoyee", to: "my_administratif_factures#unmark_sent", constraints: { id: /\d+/ }
+      post "my/administratif/factures/:id/actualiser-envoi", to: "my_administratif_factures#refresh_delivery", constraints: { id: /\d+/ }
+      post "my/administratif/factures/:id/note-de-credit", to: "my_administratif_factures#credit_note", constraints: { id: /\d+/ }
+      post "my/administratif/factures/:id/dupliquer", to: "my_administratif_factures#duplicate", constraints: { id: /\d+/ }
+      get "my/administratif/modeles-factures", to: "my_administratif_modeles_factures#index"
+      get "my/administratif/modeles-factures/modele", to: "my_administratif_modeles_factures#show"
+      post "my/administratif/modeles-factures/apercu", to: "my_administratif_modeles_factures#apercu_texte"
+      put "my/administratif/modeles-factures", to: "my_administratif_modeles_factures#upsert"
+      delete "my/administratif/modeles-factures", to: "my_administratif_modeles_factures#destroy"
       get "my/administratif/ventes", to: "my_administratif_ventes#index"
       get "my/administratif/ventes/formulaire", to: "my_administratif_ventes#formulaire"
       post "my/administratif/ventes", to: "my_administratif_ventes#create"
@@ -3199,6 +3222,8 @@ end
       get "my/academy/types/:id", to: "my_academy_types#show"
       get "my/academy/types/:id/workflow", to: "my_academy_types#workflow"
       get "my/academy/types/:id/sessions", to: "my_academy_types#sessions"
+      # v2 : le modèle de coûts d'un type (le calculateur de `academio/types/:id/edit`).
+      get "my/academy/types/:id/couts", to: "my_academy_types#couts"
       # v2 : l'onglet « Annuaire » de l'Academy (lentille `academio`) :
       # participant·es, formateur·rices, lieux et Réseau Academy.
       get "my/academy/annuaire/participants", to: "my_academy_annuaire#participants"

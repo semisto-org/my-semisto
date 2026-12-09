@@ -31,6 +31,8 @@ import { Budget as AdministratifBudget } from "../pages/administratif/Budget";
 import { Volontaires as AdministratifVolontaires } from "../pages/administratif/Volontaires";
 import { Produits as AdministratifProduits } from "../pages/administratif/Produits";
 import { Ventes as AdministratifVentes } from "../pages/administratif/Ventes";
+import { Factures as AdministratifFactures } from "../pages/administratif/Factures";
+import { ModelesFactures as AdministratifModelesFactures } from "../pages/administratif/ModelesFactures";
 import { Assemblees as AdministratifAssemblees } from "../pages/administratif/Assemblees";
 import { Gouvernance as AdministratifGouvernance } from "../pages/administratif/Gouvernance";
 import { Activites as AcademyActivites } from "../pages/academy/Activites";
@@ -46,6 +48,7 @@ import { TypeFiche as AcademyTypeFiche } from "../pages/academy/TypeFiche";
 import { TypeNouveau as AcademyTypeNouveau } from "../pages/academy/TypeNouveau";
 import { Types as AcademyTypes } from "../pages/academy/Types";
 import { TypeWorkflow as AcademyTypeWorkflow } from "../pages/academy/TypeWorkflow";
+import { TypeCouts as AcademyTypeCouts } from "../pages/academy/TypeCouts";
 import { TypeSessions as AcademyTypeSessions } from "../pages/academy/TypeSessions";
 import { Formateurs as AcademyFormateurs } from "../pages/academy/annuaire/Formateurs";
 import { Lieux as AcademyLieux } from "../pages/academy/annuaire/Lieux";
@@ -79,6 +82,7 @@ import { ExperienceFormateurs as AcademyExperienceFormateurs } from "../pages/ac
 import { ExperienceRepartition as AcademyExperienceRepartition } from "../pages/academy/ExperienceRepartition";
 import { CongesScolaires } from "../pages/CongesScolaires";
 import { MesHeures } from "../pages/MesHeures";
+import { ModifierTimesheet } from "../pages/ModifierTimesheet";
 import { ActiviteDuHub } from "../pages/ActiviteDuHub";
 import { ActiviteDeLaPersonne, MonActivite } from "../pages/MonActivite";
 import { TachesDeLaPersonne } from "../pages/TachesDeLaPersonne";
@@ -279,6 +283,7 @@ export const routes = [
       { path: "projets/:id/reporting", element: <ReportingDuProjet /> },
       { path: "notifications", element: <PourToi /> },
       { path: "my/timesheets", element: <MesHeures /> },
+      { path: "timesheets/:id/edit", element: <ModifierTimesheet /> },
       { path: "activity", element: <ActiviteDuHub /> },
       { path: "my/activity", element: <MonActivite /> },
       { path: "people/:id/activity", element: <ActiviteDeLaPersonne /> },
@@ -378,6 +383,7 @@ export const routes = [
       { path: "academy/types/new", element: <AcademyTypeNouveau /> },
       { path: "academy/types/:id", element: <AcademyTypeFiche /> },
       { path: "academy/types/:id/workflow", element: <AcademyTypeWorkflow /> },
+      { path: "academy/types/:id/couts", element: <AcademyTypeCouts /> },
       { path: "academy/types/:id/sessions", element: <AcademyTypeSessions /> },
       { path: "academy/annuaire", element: <AcademyParticipants /> },
       { path: "academy/annuaire/participants", element: <Navigate to="/academy/annuaire" replace /> },
@@ -445,6 +451,8 @@ export const routes = [
       { path: "administratif/echeancier", element: <AdministratifEcheancier /> },
       { path: "administratif/produits", element: <AdministratifProduits /> },
       { path: "administratif/ventes", element: <AdministratifVentes /> },
+      { path: "administratif/factures", element: <AdministratifFactures /> },
+      { path: "administratif/modeles-factures", element: <AdministratifModelesFactures /> },
       { path: "administratif/caisse", element: <AdministratifCaisse /> },
       { path: "administratif/volontaires", element: <AdministratifVolontaires /> },
       { path: "administratif/peppol", element: <AdministratifPeppol /> },
