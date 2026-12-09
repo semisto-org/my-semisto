@@ -1487,13 +1487,13 @@ class OpenapiGenerator
       "/my/projects/{project_id}/people" => { "get" => {
         "summary" => "The « Personnes » screen of a project (v1 projects/people#show), resolved like the project home. projet {id, name, " \
                      "hub_id, access, hq}; membres (humans, by name): id, name, role (admin|member, the project role), createur, moi, " \
-                     "admin_hub (hub admin, said apart from the project role), groupes (linked groups carrying the person), " \
+                     "email (the person's address), admin_hub (hub admin, said apart from the project role), groupes [{id, name}] (linked groups carrying the person; a hub admin takes them out with DELETE /hub_settings/groups/{id}/members/{user_id}), " \
                      "retrait (null when removable by me, else not_allowed, owner (the creator, never offered to others), last_member, " \
                      "last_project_admin or carried_by_groups); mes_notifications (my ProjectMembership#notify, null when not a member); " \
                      "peut_ajouter (I write the project); admin_du_hub (invite by e-mail, " \
                      "change roles, remove others); candidats [{id, name}] (hub people not in the project, when peut_ajouter); " \
                      "admins_du_hub [{id, name}] (whom to ask, when I am not one); sourdine per member (my « Shhh » on that person, never on me); groupes_du_hub [{id, name, handle, lie, membres, derives_ici, apercu}] (the hub's groups, linked or not to the project); peut_gerer_groupes (hub admin: create, link, unlink); peut_changer_acces (hub admin, never the HQ nor the Builder). Gestures: POST /projects/{id}/people, " \
-                     "POST /projects/{id}/invitations, DELETE /projects/{id}/people/{user_id}, PATCH /my/hub/reglages/projets/{id}/members/{user_id}/role, PATCH /projects/{id}/notifications, POST /hub_settings/groups (create a group), POST /projects/{id}/groups and DELETE /projects/{id}/groups/{group_id} (link, unlink), POST /mutes and DELETE /mutes/{user_id} (« Shhh »), POST /my/messaging/pings (write to a person).",
+                     "POST /projects/{id}/invitations, DELETE /projects/{id}/people/{user_id}, PATCH /my/hub/reglages/projets/{id}/members/{user_id}/role, PATCH /projects/{id}/notifications, POST /hub_settings/groups (create a group), DELETE /hub_settings/groups/{id}/members/{user_id} (take a person out of a group), POST /projects/{id}/groups and DELETE /projects/{id}/groups/{group_id} (link, unlink), POST /mutes and DELETE /mutes/{user_id} (« Shhh »), POST /my/messaging/pings (write to a person).",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/projects/{project_id}/people/access" => { "patch" => {
@@ -5012,7 +5012,8 @@ class OpenapiGenerator
           "summary" => "Update name, description, color, status (active|archived only), pole_id, featured, the two design axes " \
                        "and the three design fields (next_step, received_on, area_m2). " \
                        "`design_phase` is REFUSED here (422 use_phase_transitions), see POST /projects/{id}/phase_transitions. time_tracking_enabled is hub-admins-only (403 time_tracking_admin_only otherwise). " \
-                       "A project member whose role is member (« Membre ») gets 403 project_admins_only: settings belong to the project's admins and the hub admins.",
+                       "A project member whose role is member (« Membre ») gets 403 project_admins_only: settings belong to the project's admins and the hub admins. " \
+                       "Writing `access` is a screen gesture: a bearer token gets 403 screen_only (like PATCH /my/projects/{project_id}/people/access).",
           "parameters" => [
             { "name" => "name", "in" => "query", "schema" => { "type" => "string" } },
             { "name" => "description", "in" => "query", "schema" => { "type" => "string" } },

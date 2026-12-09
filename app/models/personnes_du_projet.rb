@@ -65,14 +65,16 @@ class PersonnesDuProjet
     admins_hub = hub.memberships.where(role: "admin").pluck(:user_id).to_set
     adhesions.map(&:user).select(&:human?).sort_by { |u| [ u.first_name.to_s, u.last_name.to_s ] }.map do |u|
       pm = adhesions.find { |a| a.user_id == u.id }
-      porteurs = groupes.select { |g| g.users.any? { |m| m.id == u.id } }.map(&:name).sort
+      porteurs = groupes.select { |g| g.users.any? { |m| m.id == u.id } }.sort_by(&:name)
       moi = u.id == user.id
       {
-        id: u.id, name: u.full_name, role: pm.role, createur: projet.creator_id == u.id, moi: moi,
+        id: u.id, name: u.full_name, email: u.email_address, role: pm.role, createur: projet.creator_id == u.id, moi: moi,
         admin_hub: admins_hub.include?(u.id),
         # Ma sourdine sur cette personne (« Shhh », v1 `mutes`) ; jamais sur moi.
         sourdine: !moi && muets.include?(u.id),
-        groupes: porteurs,
+        # Les groupes liés qui portent l'accès : l'admin du hub sort la personne
+        # de l'un d'eux (DELETE /hub_settings/groups/{id}/members/{user_id}).
+        groupes: porteurs.map { |g| { id: g.id, name: g.name } },
         # Pourquoi le retrait n'est pas possible, s'il ne l'est pas (nil sinon).
         retrait: motif_de_retrait(u, moi, porteurs)
       }
@@ -85,8 +87,9 @@ class PersonnesDuProjet
   def groupes_du_hub
     lies = projet.project_groups.pluck(:group_id).to_set
     derivees = projet.project_memberships.derivees.pluck(:user_id).to_set
+    du_hub = hub.memberships.pluck(:user_id).to_set
     hub.groups.order(:name).preload(:users).map do |g|
-      humains = g.users.select(&:human?)
+      humains = g.users.select { |u| u.human? && du_hub.include?(u.id) }
       {
         id: g.id, name: g.name, handle: g.handle, lie: lies.include?(g.id),
         membres: humains.size, derives_ici: humains.count { |u| derivees.include?(u.id) },

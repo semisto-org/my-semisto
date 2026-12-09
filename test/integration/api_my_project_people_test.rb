@@ -159,8 +159,57 @@ class ApiMyProjectPeopleTest < ActionDispatch::IntegrationTest
     GroupMembership.create!(group: groupe, user: @candidate)
     ProjectGroup.create!(project: @projet, group: groupe)
     membre = lire["membres"].find { _1["id"] == @candidate.id }
-    assert_equal [ "Équipe verger" ], membre["groupes"]
+    assert_equal [ { "id" => groupe.id, "name" => "Équipe verger" } ], membre["groupes"]
     assert_equal "carried_by_groups", membre["retrait"]
+  end
+
+  test "l'adresse e-mail de chaque membre est donnée (donnée de la v1)" do
+    r = lire
+    assert_equal @autre.email_address, r["membres"].find { _1["id"] == @autre.id }["email"]
+    assert_equal @moi.email_address, r["membres"].find { _1["id"] == @moi.id }["email"]
+  end
+
+  test "sortir une personne d'un groupe : admin du hub seul ; le groupe porteur se lit puis la sortie se relit" do
+    groupe = @hub.groups.create!(name: "Équipe verger")
+    GroupMembership.create!(group: groupe, user: @candidate)
+    ProjectGroup.lier!(project: @projet, group: groupe)
+
+    ecrire(:delete, "/hub_settings/groups/#{groupe.id}/members/#{@candidate.id}")
+    assert_response :forbidden
+    assert GroupMembership.exists?(group: groupe, user: @candidate)
+
+    admin_du_hub!
+    assert_equal [ groupe.id ], lire["membres"].find { _1["id"] == @candidate.id }["groupes"].map { _1["id"] }
+    ecrire(:delete, "/hub_settings/groups/#{groupe.id}/members/#{@candidate.id}")
+    assert_response :no_content
+    assert_not GroupMembership.exists?(group: groupe, user: @candidate)
+    assert_not_includes lire["membres"].map { _1["id"] }, @candidate.id
+  end
+
+  test "sortir du groupe la seule personne qui porte le projet : 422 member_protected, dite avec ses messages" do
+    admin_du_hub!
+    seul = Current.set(user: @autre, hub: @hub) do
+      p = Project.create!(hub: @hub, name: "Seul", kind: "circle", creator: @autre, access: "invite_only")
+      p
+    end
+    groupe = @hub.groups.create!(name: "Porteurs")
+    GroupMembership.create!(group: groupe, user: @candidate)
+    ProjectGroup.lier!(project: seul, group: groupe)
+    seul.project_memberships.where.not(user_id: @candidate.id).delete_all
+    ecrire(:delete, "/hub_settings/groups/#{groupe.id}/members/#{@candidate.id}")
+    assert_response :unprocessable_content
+    assert_equal "member_protected", JSON.parse(response.body).dig("error", "code")
+    assert JSON.parse(response.body).dig("error", "messages").present?
+  end
+
+  test "les groupes du hub ne comptent ni n'aperçoivent une personne sortie du hub" do
+    groupe = @hub.groups.create!(name: "Équipe verger")
+    GroupMembership.create!(group: groupe, user: @candidate)
+    sorti = User.create!(email_address: "sorti@exemple.org", password: "password", first_name: "Sam", last_name: "Sorti")
+    GroupMembership.create!(group: groupe, user: sorti)
+    g = lire["groupes_du_hub"].find { _1["name"] == "Équipe verger" }
+    assert_equal 1, g["membres"]
+    assert_equal [ "Camille Candidate" ], g["apercu"]
   end
 
   test "un projet d'un autre hub : 404 ; sans session : 401" do

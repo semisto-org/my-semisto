@@ -16,6 +16,7 @@ export type MotifRetrait = "not_allowed" | "owner" | "last_member" | "last_proje
 export type MembreDuProjet = {
   id: number;
   name: string;
+  email: string;
   role: RoleProjet;
   createur: boolean;
   moi: boolean;
@@ -23,7 +24,8 @@ export type MembreDuProjet = {
   admin_hub: boolean;
   // Ma sourdine (« Shhh ») sur cette personne ; toujours faux sur moi.
   sourdine: boolean;
-  groupes: string[];
+  // Les groupes liés qui portent l'accès de cette personne.
+  groupes: { id: number; name: string }[];
   retrait: MotifRetrait | null;
 };
 
@@ -163,6 +165,18 @@ export function useSourdine(id: number, hubId: number) {
   return useMutation({
     mutationFn: ({ userId, muet }: { userId: number; muet: boolean }) =>
       muet ? api("/mutes", { method: "POST", body: { muted_id: userId }, hubId }) : api(`/mutes/${userId}`, { method: "DELETE", hubId }),
+    onSettled: relire,
+  });
+}
+
+// Sortir une personne d'un groupe du hub (v1 `remove_member_hub_settings_group_path`),
+// admin du hub : DELETE /hub_settings/groups/:group_id/members/:user_id. Le serveur
+// refuse (422 member_protected) quand un projet lié resterait sans humain.
+export function useSortirDuGroupe(id: number, hubId: number) {
+  const relire = useRelire(id);
+  return useMutation({
+    mutationFn: ({ groupId, userId }: { groupId: number; userId: number }) =>
+      api(`/hub_settings/groups/${groupId}/members/${userId}`, { method: "DELETE", hubId }),
     onSettled: relire,
   });
 }
