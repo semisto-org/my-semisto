@@ -301,7 +301,8 @@ class ApiMyAdministratifComptoirTest < ActionDispatch::IntegrationTest
 
     get VENTES
     lignes = response.parsed_body.dig("administratif_ventes", "lignes")
-    assert_equal [ true, false ].sort, lignes.map { _1.dig("buyer", "contact") }.sort
+    assert_equal 2, lignes.size
+    assert_equal 1, lignes.count { _1.dig("buyer", "contact") }, "un acheteur contact, une vente comptoir"
   end
 
   test "la barre mène aux écrans v2 du comptoir" do
