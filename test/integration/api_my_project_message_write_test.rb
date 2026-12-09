@@ -11,7 +11,8 @@ require "test_helper"
 # - publier passe par `Message.post!` : catégorie, « qui est prévenu » ;
 # - le brouillon et la publication programmée retiennent tableau et catégorie ;
 # - modifier suit `Message#editable_by?` (auteur ou admin du hub), et la page
-#   n'offre le corps à l'éditeur que s'il n'a pas de pièce jointe ;
+#   offre le corps à l'éditeur avec ses fichiers joints (gardés, neufs par
+#   envoi direct, retirés), sans jamais attacher le fichier d'un autre ;
 # - épingler plafonne à dix par tableau (422 pin_cap) ;
 # - un lecteur (projet sur invitation dont je ne suis pas) est refusé en 403
 #   read_only_project partout ; un tableau inconnu ou un hub étranger, 404.
@@ -149,27 +150,82 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
     assert_equal "Pas à moi", autre.reload.title
   end
 
-  test "un admin du hub modifie le message d'un autre ; une pièce jointe garde le corps hors de l'éditeur" do
+  def envoi(user: @moi, hub: @hub, nom: "carte.txt", octets: "carte du verger")
+    blob = ApiDirectUpload.reserve!(user: user, hub: hub, filename: nom, byte_size: octets.bytesize,
+                                    checksum: OpenSSL::Digest::MD5.base64digest(octets), content_type: "text/plain")
+    blob.upload(StringIO.new(octets))
+    blob.signed_id
+  end
+
+  def pieces(m) = m.recordable.reload.body.body.attachments.map { _1.attachable.filename.to_s }
+
+  test "un admin du hub modifie le message d'un autre ; les fichiers joints se gardent, s'ajoutent et se retirent" do
     memberships(:one_wallonie).update_column(:role, "admin")
     p = projet("Verger")
     blob = ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: "plan.png", content_type: "image/png")
     m = poster(p, "Le plan", corps: %(<p>Voici :</p><action-text-attachment sgid="#{blob.attachable_sgid}"></action-text-attachment>))
     get "#{base(p)}/#{m.id}"
     edit = JSON.parse(response.body).dig("project_message", "edit")
-    assert_equal false, edit["body_editable"]
-    assert_nil edit["body_source_html"]
+    assert edit["body_editable"], "un fichier joint se reprend dans l'éditeur"
+    source = Nokogiri::HTML5.fragment(edit["body_source_html"])
+    assert_equal 1, source.css("action-text-attachment[sgid]").size
+    assert_equal "plan.png", source.at_css("action-text-attachment")["filename"]
+    assert_nil source.at_css("action-text-attachment")["content"]
 
+    # Le titre seul ne touche pas au corps.
     patch "#{base(p)}/#{m.id}", params: { title: "Le plan du verger" }, headers: ORIGINE, as: :json
     assert_response :success
-    assert_equal "Le plan du verger", m.reload.title
-    assert_equal 1, m.recordable.reload.body.body.attachments.size
+    assert_equal [ "plan.png" ], pieces(m)
 
-    # Un PATCH direct du corps perdrait la pièce jointe : refusé, rien ne bouge.
-    patch "#{base(p)}/#{m.id}", params: { title: "Écrasé", body: "<p>Sans le plan</p>" }, headers: ORIGINE, as: :json
+    # Le corps renvoyé tel que l'éditeur l'a repris garde la pièce, et en prend une neuve.
+    patch "#{base(p)}/#{m.id}", params: { body: edit["body_source_html"] + %(<action-text-attachment signed-id="#{envoi}" filename="carte.txt"></action-text-attachment>) },
+                                headers: ORIGINE, as: :json
+    assert_response :success
+    assert_equal %w[plan.png carte.txt], pieces(m)
+
+    # Un corps sans la pièce la retire.
+    patch "#{base(p)}/#{m.id}", params: { body: "<p>Sans le plan</p>" }, headers: ORIGINE, as: :json
+    assert_response :success
+    assert_equal [], pieces(m)
+  end
+
+  test "un fichier qui n'est pas à moi, ou d'un autre hub, ou un sgid étranger au corps, ne s'attache pas" do
+    memberships(:one_wallonie).update_column(:role, "admin")
+    p = projet("Verger")
+    m = poster(p, "Le plan")
+
+    patch "#{base(p)}/#{m.id}", params: { body: %(<p>x</p><action-text-attachment signed-id="#{envoi(user: @autre)}"></action-text-attachment>) }, headers: ORIGINE, as: :json
+    assert_response :unprocessable_content
+    assert_equal "invalid_signed_id", erreur
+
+    patch "#{base(p)}/#{m.id}", params: { body: %(<p>x</p><action-text-attachment signed-id="#{envoi(hub: hubs(:catalunya))}"></action-text-attachment>) }, headers: ORIGINE, as: :json
+    assert_response :unprocessable_content
+    assert_equal "invalid_signed_id", erreur
+
+    # Un fichier réservé mais jamais envoyé.
+    vide = ApiDirectUpload.reserve!(user: @moi, hub: @hub, filename: "x.txt", byte_size: 3, checksum: OpenSSL::Digest::MD5.base64digest("abc"), content_type: "text/plain")
+    patch "#{base(p)}/#{m.id}", params: { body: %(<p>x</p><action-text-attachment signed-id="#{vide.signed_id}"></action-text-attachment>) }, headers: ORIGINE, as: :json
+    assert_response :unprocessable_content
+    assert_equal "upload_incomplete", erreur
+
+    # Le sgid d'un fichier qui n'est pas dans CE corps est écarté sans bruit.
+    etranger = ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: "secret.png", content_type: "image/png")
+    patch "#{base(p)}/#{m.id}", params: { body: %(<p>ok</p><action-text-attachment sgid="#{etranger.attachable_sgid}"></action-text-attachment>) }, headers: ORIGINE, as: :json
+    assert_response :success
+    assert_equal [], pieces(m)
+    assert_includes m.recordable.reload.body.to_s, "ok"
+  end
+
+  test "une pièce qui n'est pas un fichier garde le corps à la v1 : 422 body_not_editable" do
+    memberships(:one_wallonie).update_column(:role, "admin")
+    p = projet("Verger")
+    m = poster(p, "Filet", corps: %(<p>Avant</p><action-text-attachment content-type="application/vnd.actiontext.horizontal-divider" content="&lt;hr&gt;"></action-text-attachment>))
+    m.recordable.body.body.attachments.each { |a| assert_not a.attachable.is_a?(ActiveStorage::Blob) }
+    get "#{base(p)}/#{m.id}"
+    assert_equal false, JSON.parse(response.body).dig("project_message", "edit", "body_editable")
+    patch "#{base(p)}/#{m.id}", params: { body: "<p>Écrasé</p>" }, headers: ORIGINE, as: :json
     assert_response :unprocessable_content
     assert_equal "body_not_editable", erreur
-    assert_equal "Le plan du verger", m.reload.title
-    assert_equal 1, m.recordable.reload.body.body.attachments.size
   end
 
   test "épingler et désépingler, dix au plus par tableau" do

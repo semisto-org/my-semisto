@@ -334,7 +334,41 @@ describe("Modifier un message", () => {
     await waitFor(() => expect(statut()).toHaveTextContent("Message mis à jour."));
   });
 
-  it("un corps avec pièces jointes reste hors de l'éditeur : seul le titre part", async () => {
+  it("un message avec un fichier joint : le fichier se reprend, se retire, et l'enregistrement renvoie le texte sans lui", async () => {
+    const message = structuredClone(MESSAGE);
+    message.edit = {
+      body_editable: true,
+      body_source_html: `<p>Voici le plan.</p><action-text-attachment sgid="SG1" filename="plan.png" content-type="image/png" filesize="2048"></action-text-attachment>`,
+      categories: COMPOSEUR.categories,
+    };
+    const appels = stub({ message });
+    renderPage("/projets/7/messages/101/modifier");
+    await screen.findByRole("textbox", { name: "Titre" });
+    expect(screen.getByRole("button", { name: "Joindre un fichier" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Retirer le fichier plan.png" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "PATCH")).toBe(true));
+    const corps = appels.find((a) => a.method === "PATCH")?.body?.body as string;
+    expect(corps).toContain("Voici le plan.");
+    expect(corps).not.toContain("action-text-attachment");
+  });
+
+  it("le fichier gardé repart avec son sgid", async () => {
+    const message = structuredClone(MESSAGE);
+    message.edit = {
+      body_editable: true,
+      body_source_html: `<p>Texte</p><action-text-attachment sgid="SG1" filename="plan.png" content-type="image/png"></action-text-attachment>`,
+      categories: COMPOSEUR.categories,
+    };
+    const appels = stub({ message });
+    renderPage("/projets/7/messages/101/modifier");
+    await screen.findByRole("textbox", { name: "Titre" });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "PATCH")).toBe(true));
+    expect(appels.find((a) => a.method === "PATCH")?.body?.body).toContain(`sgid="SG1"`);
+  });
+
+  it("un contenu que l'éditeur ne sait pas garder reste hors de l'éditeur : seul le titre part", async () => {
     const message = structuredClone(MESSAGE);
     message.edit = { body_editable: false, body_source_html: null, categories: COMPOSEUR.categories };
     const appels = stub({ message });

@@ -50,26 +50,25 @@ class MessageDuProjet
 
   # « Modifier » (`messages#edit`) : offert là où l'écran l'offre, à l'auteur
   # ou à un admin du hub (`Message#editable_by?`), dans un projet où j'écris.
-  # Le corps ne se reprend dans l'éditeur de l'app que s'il ne porte aucune
-  # pièce jointe (fichier, image, mention) : l'éditeur ne sait pas les garder,
-  # et réécrire le corps les perdrait. Le titre et la catégorie, eux, bougent
-  # toujours.
+  # Le corps se reprend dans l'éditeur de l'app avec ses fichiers joints (il les
+  # garde, en insère, en retire). Seule une pièce d'une autre nature (un contenu
+  # de l'éditeur v1) le garde à la v1. Le titre et la catégorie bougent toujours.
   def edit(writable)
     m = message.recordable
     return nil unless writable && m.editable_by?(user)
 
     {
       body_editable: body_editable?,
-      body_source_html: (source_html(m.body) if body_editable?),
+      body_source_html: (source_html_avec_pieces(m.body) if body_editable?),
       categories: MessageComposer.categories_for(projet, user, keep: m.message_category).map { |c| categorie(c) }
     }
   end
 
   public
 
-  # Le corps se réécrit sans rien perdre : il ne porte aucune pièce jointe. La
+  # Le corps se réécrit sans rien perdre : ses pièces sont des fichiers. La
   # même règle garde le PATCH (`my_project_messages#update`), pas seulement l'écran.
-  def body_editable? = source_editable?(message.recordable.body)
+  def body_editable? = source_editable_avec_pieces?(message.recordable.body)
 
   private
 

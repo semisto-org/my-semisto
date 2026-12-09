@@ -58,4 +58,24 @@ module FilDuRecording
 
   # Le HTML source, assaini, que l'éditeur reprend (l'éditeur assainit encore).
   def source_html(rich_text) = ActionController::Base.helpers.sanitize(rich_text&.body&.to_html.to_s)
+
+  # Un corps riche qui se reprend AVEC ses pièces jointes (messages et documents
+  # de projet) : l'éditeur de l'app garde les fichiers existants, en insère et en
+  # retire. Il suffit que chaque pièce soit un fichier du stockage ; une pièce
+  # d'une autre nature (un contenu de l'éditeur v1) reste réservée à la v1.
+  def source_editable_avec_pieces?(rich_text)
+    contenu = rich_text&.body
+    contenu.nil? || contenu.attachments.all? { _1.attachable.is_a?(ActiveStorage::Blob) }
+  end
+
+  # Le HTML source assaini, pièces jointes comprises (`<action-text-attachment>`
+  # et ses attributs, sans `content` qui porterait du HTML).
+  def source_html_avec_pieces(rich_text)
+    sanitizer = Rails::HTML5::SafeListSanitizer
+    ActionController::Base.helpers.sanitize(
+      rich_text&.body&.to_html.to_s,
+      tags: sanitizer.allowed_tags.to_a + [ ActionText::Attachment.tag_name ],
+      attributes: sanitizer.allowed_attributes.to_a + (ActionText::Attachment::ATTRIBUTES - [ "content" ])
+    )
+  end
 end

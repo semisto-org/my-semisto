@@ -43,12 +43,12 @@ class DocumentDuProjet
       },
       versions: versions,
       **fil(document, user),
-      edit: (writable ? { body_editable: body_editable?, body_source_html: (source_html(doc.body) if body_editable?) } : nil)
+      edit: (writable ? { body_editable: body_editable?, body_source_html: (source_html_avec_pieces(doc.body) if body_editable?) } : nil)
     }
   end
 
   # La même règle garde le PATCH (`my_project_documents#update`).
-  def body_editable? = source_editable?(document.recordable.body)
+  def body_editable? = source_editable_avec_pieces?(document.recordable.body)
 
   private
 

@@ -48,18 +48,12 @@ class DocumentEditorTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: "Charte du cercle"
   end
 
-  test "l'écran de modification porte le MÊME champ titre que la création" do
+  test "l'écran de modification est celui de l'app React" do
     document = Recording.compose!(bucket: @project, creator: @user, parent: @vault,
                                   recordable: Document.new, title: "Charte")
 
-    get new_vault_document_path(@vault)
-    creation = css_select("[data-testid='document-title']").first["class"]
-
     get edit_document_path(document)
-    assert_response :success
-    edition = css_select("[data-testid='document-title']").first
-    assert_equal creation, edition["class"], "deux façons d'écrire le même titre, c'est une de trop"
-    assert_equal "Charte", edition["value"]
+    assert_redirected_to "/app/projets/#{@project.id}/documents/document/#{document.id}/modifier"
   end
 
   # L'éditeur est bien monté, avec son texte d'attente — et, depuis le mandat

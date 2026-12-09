@@ -65,10 +65,10 @@ class EditeurPartoutTest < ActionDispatch::IntegrationTest
     }
     message = Recording.where(recordable_type: "Message").order(:created_at).last
 
+    # La correction se fait dans l'app React, qui relit le corps tel quel
+    # (`body_source_html`, gardé par api_my_project_messages_test).
     get edit_message_path(message)
-    assert_response :success
-    assert_select "lexxy-editor[name=?]", "message[body]"
-    assert_select "lexxy-editor[value*=?]", "franc"
+    assert_redirected_to "/app/projets/#{@project.id}/messages/#{message.id}/modifier"
   end
 
   test "le corps d'un document s'édite dans l'éditeur partagé, valeur relue" do
@@ -77,9 +77,7 @@ class EditeurPartoutTest < ActionDispatch::IntegrationTest
     document = Recording.where(recordable_type: "Document").order(:created_at).last
 
     get edit_document_path(document)
-    assert_response :success
-    assert_barres_appariees
-    assert_select "lexxy-editor[toolbar=document_body_toolbar][value*=?]", "règles"
+    assert_redirected_to "/app/projets/#{@project.id}/documents/document/#{document.id}/modifier"
   end
 
   test "le fil de commentaires du spine compose en Lexxy, et un tableau traverse" do

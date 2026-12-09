@@ -13,7 +13,8 @@ import {
 import { champDateHeure } from "../../lib/dates";
 import { ouvrirRecording } from "../../lib/v1";
 import { type EditeurHandle } from "../messagerie/EditeurRiche";
-import { texteDe } from "../messagerie/riche";
+import { corpsVide, texteDe } from "../messagerie/riche";
+import { envoyerFichier } from "../../api/envoiDirect";
 import {
   ChampProgrammation,
   ChampTitre,
@@ -43,9 +44,11 @@ import {
 // nouveau message, « En publiant, prévenir… » (les abonnés du projet, des
 // personnes précises ou personne). Publier, enregistrer le brouillon ou
 // programmer la publication : les trois gestes de la v1, au même endroit.
-// La note vocale et les pièces jointes restent dans l'ancienne version ; un
-// message qui en porte garde son corps hors de l'éditeur (le titre et la
-// catégorie se modifient quand même).
+// La note vocale reste dans l'ancienne version (un message qui en porte une y garde
+// aussi sa correction). À la correction, les fichiers joints du texte se gardent,
+// se joignent (envoi direct) et se retirent ; seul un contenu que l'éditeur ne sait
+// pas garder (hors fichiers) renvoie le texte à l'ancienne version, le titre et la
+// catégorie se modifiant quand même.
 
 const NEWS_TITRE = "Une nouvelle pour tous les membres";
 const NEWS_TEXTE =
@@ -405,9 +408,13 @@ function FormulaireModifier({
     }
     setErreurs({});
     setAlerte(null);
+    if (editeur.current?.enCours()) {
+      setAlerte("Un fichier est encore en cours d'envoi : attends qu'il soit joint avant d'enregistrer.");
+      return;
+    }
     const html = edit.body_editable ? (editeur.current?.html() ?? initial) : undefined;
     modifier.mutate(
-      { title: titre.trim(), categoryId: categorie ? Number(categorie) : null, body: html === undefined ? undefined : texteDe(html) ? html : "" },
+      { title: titre.trim(), categoryId: categorie ? Number(categorie) : null, body: html === undefined ? undefined : corpsVide(html) ? "" : html },
       {
         onSuccess: () => navigate(pageDuMessage, { state: { annonce: "Message mis à jour." } }),
         onError: (err) => setAlerte(refusServeur(err, "Le message n'a pas pu être enregistré. Ton texte est gardé.", "message")),
@@ -430,10 +437,10 @@ function FormulaireModifier({
         champTitre={champTitre}
       />
       {edit.body_editable ? (
-        <Corps ids={ids} editeur={editeur} initial={initial} />
+        <Corps ids={ids} editeur={editeur} initial={initial} televerser={(f) => envoyerFichier(f, { hubId: donnees.projet.hub_id })} />
       ) : (
         <div className="flex flex-col gap-1 rounded-xl border border-loam-200 bg-loam-50 px-4 py-3 text-sm text-loam-700">
-          <p className="m-0">Ce message porte des pièces jointes : son texte se modifie dans l'ancienne version, pour ne pas les perdre.</p>
+          <p className="m-0">Ce message porte un contenu que cet éditeur ne sait pas garder : son texte se modifie dans l'ancienne version, pour ne pas le perdre.</p>
           <p className="m-0">
             <a href={ouvrirRecording(messageId)} className={`font-bold text-brand-700 underline ${focus}`}>
               Modifier le texte dans l'ancienne version
