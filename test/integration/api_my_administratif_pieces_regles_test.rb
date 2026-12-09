@@ -280,16 +280,16 @@ class ApiMyAdministratifPiecesReglesTest < ActionDispatch::IntegrationTest
 
     par_nom = depenses["lignes"].index_by { _1["name"] }
     assert_nil par_nom["Terreau bio 40L"]["cloture"]
-    cloture = par_nom["Facture 2025"]["cloture"]
+    cloture = depenses(exercice: annee - 1)["lignes"].find { _1["id"] == ancienne.id }["cloture"]
     assert_equal passe.label, cloture["exercice"]
     assert_equal Expense::FISCAL_FREE_ATTRIBUTES, cloture["libres"]
     assert_includes cloture["libres"], "status"
     assert_not_includes cloture["libres"], "amount_excl_vat"
 
     recette("Vente ouverte")
-    par_nom = recettes["lignes"].index_by { _1["name"] }
-    assert_nil par_nom["Vente ouverte"]["cloture"]
-    assert_equal [ passe.label, Revenue::FISCAL_FREE_ATTRIBUTES ], par_nom[ancienne_recette.name]["cloture"].values_at("exercice", "libres")
+    assert_nil recettes["lignes"].find { _1["name"] == "Vente ouverte" }["cloture"]
+    ligne = recettes(exercice: annee - 1)["lignes"].find { _1["id"] == ancienne_recette.id }
+    assert_equal [ passe.label, Revenue::FISCAL_FREE_ATTRIBUTES ], ligne["cloture"].values_at("exercice", "libres")
     assert ancienne.reload.fiscal_locked?
   end
 
