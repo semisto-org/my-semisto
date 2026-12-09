@@ -69,10 +69,34 @@ describe("Frise, Finances et Collines du hub", () => {
     await waitFor(() => expect(router.state.location.search).toBe("?weeks=12&on=2027-01-06"));
     await waitFor(() => expect(urls.at(-1)).toBe("/api/v1/reports/lineup?weeks=12&on=2027-01-06"));
     fireEvent.click(screen.getByTestId("frise-precedent"));
-    await waitFor(() => expect(router.state.location.search).toBe("?weeks=12&on=2026-11-11")); // le faux serveur répond toujours « on = 2026-12-09 »
+    await waitFor(() => expect(router.state.location.search).toBe("?weeks=12&on=2026-12-09")); // le centre se lit dans l'adresse (2027-01-06 moins 28 jours)
     fireEvent.click(screen.getByTestId("frise-aujourdhui"));
     await waitFor(() => expect(router.state.location.search).toBe("?weeks=12"));
   });
+
+  it("frise : après un échec, le focus reste sur → et ← / → restent utilisables", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => {
+      const ok = (b: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(b), { status: s }));
+      if (url.endsWith("/me")) return ok({ me: { id: 1, name: "L", first_name: "L", last_name: "M", email: "l@exemple.org", kind: "member", current_hub: { id: 1, name: "H" }, hubs: [], grants: [], apercu_rapports: true } });
+      const sommaire = repondreSommaireVide(url);
+      if (sommaire) return sommaire;
+      return url.includes("on=2027-01-06") ? ok({ error: { code: "boom" } }, 500) : ok(frise([barre]));
+    }));
+    const router = renderPage("/rapports/frise?on=2026-12-09");
+    await attendreFocus("heading", { level: 1, name: "Frise" });
+    const suivant = screen.getByTestId("frise-suivant");
+    suivant.focus();
+    fireEvent.click(suivant);
+    expect(await screen.findByTestId("rapports-echec", {}, { timeout: 8000 })).toHaveTextContent("Impossible de charger ce rapport");
+    expect(screen.getByTestId("frise-suivant")).toBe(suivant);
+    expect(suivant).toBeEnabled();
+    expect(suivant).toHaveFocus();
+    expect(screen.getByTestId("frise-precedent")).toBeEnabled();
+    fireEvent.click(screen.getByTestId("frise-precedent"));
+    await waitFor(() => expect(router.state.location.search).toBe("?on=2026-12-09"));
+    fireEvent.click(suivant);
+    await waitFor(() => expect(router.state.location.search).toBe("?on=2027-01-06"));
+  }, 20000);
 
   it("frise : l'état vide dit pourquoi", async () => {
     stub({ "/reports/lineup": frise([]) });
@@ -111,6 +135,26 @@ describe("Frise, Finances et Collines du hub", () => {
     expect(within(screen.getByTestId("finances-academy")).getByRole("link", { name: "Ouvrir le bilan Academy" })).toHaveAttribute("href", "/academy/reporting/finances");
     expect(screen.getByRole("combobox", { name: "Exercice" })).toHaveValue("2026");
   });
+
+  it("finances : après un échec au changement d'exercice, le sélecteur reste monté et le focus n'est pas sur BODY", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => {
+      const ok = (b: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(b), { status: s }));
+      if (url.endsWith("/me")) return ok({ me: { id: 1, name: "L", first_name: "L", last_name: "M", email: "l@exemple.org", kind: "member", current_hub: { id: 1, name: "H" }, hubs: [], grants: [], apercu_rapports: true } });
+      const sommaire = repondreSommaireVide(url);
+      if (sommaire) return sommaire;
+      return url.includes("year=2025") ? ok({ error: { code: "boom" } }, 500) : ok(finances);
+    }));
+    const router = renderPage("/rapports/finances?year=2026");
+    await attendreFocus("heading", { level: 1, name: "Finances" });
+    const champ = screen.getByRole("combobox", { name: "Exercice" });
+    champ.focus();
+    fireEvent.change(champ, { target: { value: "2025" } });
+    fireEvent.keyDown(champ, { key: "Enter" });
+    await waitFor(() => expect(router.state.location.search).toBe("?year=2025"));
+    expect(await screen.findByTestId("rapports-echec", {}, { timeout: 8000 })).toHaveTextContent("Impossible de charger ce rapport");
+    expect(screen.getByRole("combobox", { name: "Exercice" })).toBeInTheDocument();
+    expect(document.body).not.toBe(document.activeElement);
+  }, 20000);
 
   it("finances : l'état vide des tableaux, sans note quand tout est rattaché", async () => {
     stub({ "/reports/finance": { ...finances, by_pole: [], by_project: [], unallocated_expenses_cents: 0 } });

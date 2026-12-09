@@ -15,7 +15,7 @@ module Reports
   #     double-compterait, et la somme des pôles ne vaudrait plus le total global.
   #     L'écran annonce cette convention plutôt que de la cacher.
   class FinanceQuery
-    Line = Struct.new(:label, :expenses_cents, :revenues_cents, keyword_init: true) do
+    Line = Struct.new(:label, :expenses_cents, :revenues_cents, :project_id, keyword_init: true) do
       def balance_cents = revenues_cents - expenses_cents
     end
 
@@ -67,7 +67,7 @@ module Reports
 
       projects = @hub.projects.where(id: (exp.keys + rev.keys).uniq).index_by(&:id)
       projects.values.sort_by(&:name).map do |project|
-        Line.new(label: project.name, expenses_cents: exp[project.id] || 0, revenues_cents: rev[project.id] || 0)
+        Line.new(label: project.name, expenses_cents: exp[project.id] || 0, revenues_cents: rev[project.id] || 0, project_id: project.id)
       end
     end
   end

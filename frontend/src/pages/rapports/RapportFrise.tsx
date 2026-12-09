@@ -1,6 +1,6 @@
 import { Link, useSearchParams } from "react-router";
 import { useFrise, type BarreFrise } from "../../api/rapports";
-import { ajouterJours } from "../../lib/dates";
+import { ajouterJours, jourDe } from "../../lib/dates";
 import { Echec } from "../../ui/Echec";
 import { carte, CadreRapport, dateLongue, enEchec, focus, saisie } from "./commun";
 
@@ -21,10 +21,13 @@ export function RapportFrise() {
   const on = /^\d{4}-\d{2}-\d{2}$/.test(params.get("on") ?? "") ? params.get("on")! : undefined;
   const requete = useFrise(on, semaines);
   const d = requete.data;
-  const aller = (centre: string | null) =>
+  // Le centre se lit dans l'adresse (ou au jour du hub), pas dans la réponse :
+  // après un échec il n'y a plus de réponse, et les flèches doivent rester utilisables.
+  const centre = on ?? jourDe(new Date());
+  const aller = (jour: string | null) =>
     setParams((p) => {
       const n = new URLSearchParams(p);
-      if (centre) n.set("on", centre);
+      if (jour) n.set("on", jour);
       else n.delete("on");
       return n;
     });
@@ -38,14 +41,14 @@ export function RapportFrise() {
   return (
     <CadreRapport titre="Frise" intro="Ce qui est en jeu à travers les projets, sur les semaines passées et à venir." pret={!!d} cle="frise" occupe={requete.isPlaceholderData}>
       <div className="flex flex-wrap items-end gap-2" role="group" aria-label="Fenêtre de la frise">
-        <button type="button" className={bouton} disabled={!d} onClick={() => d && aller(ajouterJours(d.on, -PAS_EN_JOURS))} data-testid="frise-precedent">
+        <button type="button" className={bouton} onClick={() => aller(ajouterJours(centre, -PAS_EN_JOURS))} data-testid="frise-precedent">
           <span aria-hidden="true">←</span>
           <span className="sr-only">Quatre semaines plus tôt</span>
         </button>
         <button type="button" className={bouton} onClick={() => aller(null)} data-testid="frise-aujourdhui">
           Aujourd'hui
         </button>
-        <button type="button" className={bouton} disabled={!d} onClick={() => d && aller(ajouterJours(d.on, PAS_EN_JOURS))} data-testid="frise-suivant">
+        <button type="button" className={bouton} onClick={() => aller(ajouterJours(centre, PAS_EN_JOURS))} data-testid="frise-suivant">
           <span aria-hidden="true">→</span>
           <span className="sr-only">Quatre semaines plus tard</span>
         </button>
@@ -107,7 +110,9 @@ function Ligne({ barre: b, aujourdhui }: { barre: BarreFrise; aujourdhui: number
         ))}
       </div>
       <details className="text-sm text-loam-700">
-        <summary className={`inline-flex min-h-11 cursor-pointer items-center font-bold ${focus}`}>Voir les jalons</summary>
+        <summary className={`inline-flex min-h-11 cursor-pointer items-center font-bold ${focus}`}>
+          Voir les jalons<span className="sr-only"> de {b.project.name}</span>
+        </summary>
         <ul className="m-0 flex list-none flex-col gap-1 p-0 pb-2">
           {b.milestones.map((m, i) => (
             <li key={i} className="[overflow-wrap:anywhere]" data-testid="frise-jalon-texte">

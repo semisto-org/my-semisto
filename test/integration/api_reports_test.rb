@@ -297,6 +297,27 @@ class ApiReportsTest < ActionDispatch::IntegrationTest
     assert_equal 10_000, JSON.parse(response.body)["total_expenses_cents"]
   end
 
+  test "finance par projet : un projet que je ne peux pas lire s'agrège sous « Autres projets », totaux inchangés" do
+    Membership.find_by!(user: @user, hub: @hub).update_column(:role, "member")
+    autre = users(:two)
+    prive = Project.create!(hub: @hub, name: "Chantier confidentiel", kind: "circle", creator: autre, access: "invite_only")
+    prive.project_memberships.create!(user: autre)
+    prive2 = Project.create!(hub: @hub, name: "Autre secret", kind: "circle", creator: autre, access: "invite_only")
+    prive2.project_memberships.create!(user: autre)
+    finance_expense(20_000, project: @project)
+    finance_expense(30_000, project: prive)
+    finance_expense(5_000, project: prive2)
+
+    get "/api/v1/reports/finance", headers: @auth
+    assert_response :success
+    body = JSON.parse(response.body)
+    assert_equal 55_000, body["total_expenses_cents"]
+    assert_equal [ "Verger rapporté", "Autres projets" ], body["by_project"].map { |l| l["label"] }
+    assert_equal [ 20_000, 35_000 ], body["by_project"].map { |l| l["expenses_cents"] }
+    assert_not_includes response.body, "Chantier confidentiel"
+    assert_not_includes response.body, "Autre secret"
+  end
+
   # La Hilltop View (v1 reports#index) : les Hill Charts du hub sur une page.
   def suivre_et_photographier(position: 40, anciennete: nil)
     @liste.recordable.update!(tracked_on_hill: true, hill_position: position, hill_color: "#15803d")

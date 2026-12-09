@@ -138,7 +138,7 @@ module Api
           balance_cents: query.balance_cents.to_i,
           unallocated_expenses_cents: query.unallocated_expenses_cents.to_i,
           by_pole: query.by_pole.map { |l| finance_line_json(l) },
-          by_project: query.by_project.map { |l| finance_line_json(l) }
+          by_project: finance_by_project_json(query.by_project)
         }
       end
 
@@ -176,6 +176,24 @@ module Api
         annees = Current.hub.expenses.distinct.pluck(Arel.sql("EXTRACT(YEAR FROM invoice_date)::int")) +
                  Current.hub.revenues.distinct.pluck(Arel.sql("EXTRACT(YEAR FROM date)::int"))
         (annees.compact + [ Date.current.year ]).uniq.sort.reverse
+      end
+
+      AUTRES_PROJETS = "Autres projets".freeze
+
+      # Par prudence, comme le rapport « Mes feuilles de temps » : le nom et les
+      # montants d'un projet ne sortent que s'il m'est lisible (`readable_in_hub`).
+      # Les autres s'agrègent sous une seule ligne « Autres projets » : les totaux
+      # du rapport ne changent pas, seule la ventilation se tait.
+      def finance_by_project_json(lines)
+        lisibles = Project.readable_in_hub(Current.user, Current.hub).where(id: lines.map(&:project_id)).pluck(:id).to_set
+        visibles, autres = lines.partition { |l| lisibles.include?(l.project_id) }
+        json = visibles.map { |l| finance_line_json(l) }
+        if autres.any?
+          json << finance_line_json(Reports::FinanceQuery::Line.new(
+            label: AUTRES_PROJETS, expenses_cents: autres.sum { |l| l.expenses_cents.to_i }, revenues_cents: autres.sum { |l| l.revenues_cents.to_i }
+          ))
+        end
+        json
       end
 
       def finance_line_json(line)

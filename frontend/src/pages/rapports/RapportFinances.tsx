@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useFinances, type LigneFinances } from "../../api/rapports";
 import { Echec } from "../../ui/Echec";
@@ -22,35 +23,38 @@ export function RapportFinances() {
   const annee = /^\d{4}$/.test(params.get("year") ?? "") ? params.get("year")! : undefined;
   const requete = useFinances(annee);
   const d = requete.data;
+  // Le sélecteur reste monté après un échec : on garde les dernières années reçues.
+  const dernieresAnnees = useRef<number[]>([]);
+  if (d) dernieresAnnees.current = d.years;
+  const anneeCourante = String(d?.year ?? annee ?? new Date().getFullYear());
+  const annees = dernieresAnnees.current.length > 0 ? dernieresAnnees.current : [Number(anneeCourante)];
 
   return (
     <CadreRapport titre="Finances" intro="Recettes, dépenses et solde de l'exercice : global, par pôle et par projet. Montants hors TVA." pret={!!d} cle="finances" occupe={requete.isPlaceholderData}>
-      {d && (
-        <ListeCherchable
-          etiquette="Exercice"
-          etiquetteVisible="text-sm font-bold text-loam-800"
-          options={d.years.map((a) => ({ valeur: String(a), libelle: String(a) }))}
-          valeur={String(d.year)}
-          onChoisir={(v) => setParams((p) => { const n = new URLSearchParams(p); n.set("year", v); return n; }, { replace: true })}
-          testId="finances-annee"
-        />
-      )}
+      <ListeCherchable
+        etiquette="Exercice"
+        etiquetteVisible="text-sm font-bold text-loam-800"
+        options={annees.map((a) => ({ valeur: String(a), libelle: String(a) }))}
+        valeur={anneeCourante}
+        onChoisir={(v) => setParams((p) => { const n = new URLSearchParams(p); n.set("year", v); return n; }, { replace: true })}
+        testId="finances-annee"
+      />
       {enEchec(requete) ? (
         <Echec quoi="ce rapport" requete={requete} testId="rapports-echec" />
       ) : !d ? null : (
         <>
           <dl className="m-0 grid gap-4 sm:grid-cols-3">
-            <div className={`${carte} p-5`}>
-              <dd className="m-0 text-2xl font-black text-loam-900" data-testid="finances-recettes">{euros(d.total_revenues_cents)}</dd>
+            <div className={`${carte} flex flex-col-reverse p-5`}>
               <dt className="text-sm text-loam-600">Recettes</dt>
+              <dd className="m-0 text-2xl font-black text-loam-900" data-testid="finances-recettes">{euros(d.total_revenues_cents)}</dd>
             </div>
-            <div className={`${carte} p-5`}>
-              <dd className="m-0 text-2xl font-black text-loam-900" data-testid="finances-depenses">{euros(d.total_expenses_cents)}</dd>
+            <div className={`${carte} flex flex-col-reverse p-5`}>
               <dt className="text-sm text-loam-600">Dépenses</dt>
+              <dd className="m-0 text-2xl font-black text-loam-900" data-testid="finances-depenses">{euros(d.total_expenses_cents)}</dd>
             </div>
-            <div className={`${carte} p-5`}>
-              <dd className={`m-0 text-2xl font-black ${teinte(d.balance_cents)}`} data-testid="finances-solde">{euros(d.balance_cents)}</dd>
+            <div className={`${carte} flex flex-col-reverse p-5`}>
               <dt className="text-sm text-loam-600">Solde</dt>
+              <dd className={`m-0 text-2xl font-black ${teinte(d.balance_cents)}`} data-testid="finances-solde">{euros(d.balance_cents)}</dd>
             </div>
           </dl>
           <Tableau titre="Par pôle" lignes={d.by_pole} testId="finances-par-pole" />
