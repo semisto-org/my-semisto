@@ -99,11 +99,11 @@ class AdministratioDupliquerPieceTest < ActionDispatch::IntegrationTest
   test "la fiche et la page d'édition proposent « Dupliquer »" do
     ex = @hub.expenses.create!(name: "X", amount_excl_vat_euros: "10", vat_rate: "0", payment_type: "bank_transfer", status: "processing")
     rev = @hub.revenues.create!(name: "Y", amount_excl_vat_euros: "10", vat_rate: "0", status: "draft")
-    get administratio_expense_path(ex)
+    get administratio_expense_path(ex), headers: { "Turbo-Frame" => "document_modal" }
     assert_select "a[data-testid=expense-detail-duplicate][href=?]", new_administratio_expense_path(dupliquer: ex.id)
     get edit_administratio_expense_path(ex)
     assert_select "a[data-testid=expense-edit-duplicate][href=?]", new_administratio_expense_path(dupliquer: ex.id)
-    get administratio_revenue_path(rev)
+    get administratio_revenue_path(rev), headers: { "Turbo-Frame" => "document_modal" }
     assert_select "a[data-testid=revenue-detail-duplicate][href=?]", new_administratio_revenue_path(dupliquer: rev.id)
     get edit_administratio_revenue_path(rev)
     assert_select "a[data-testid=revenue-edit-duplicate][href=?]", new_administratio_revenue_path(dupliquer: rev.id)

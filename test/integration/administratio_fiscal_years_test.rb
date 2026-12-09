@@ -58,7 +58,7 @@ class AdministratioFiscalYearsTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=fiscal-year-closed]"
     assert_select "[data-testid=fiscal-year-kpi-expenses]", text: /100,00/
 
-    get administratio_expense_path(piece)
+    get administratio_expense_path(piece), headers: { "Turbo-Frame" => "document_modal" }
     assert_select "[data-testid=piece-deletion-locked][data-reason=fiscal-year]"
 
     delete administratio_expense_path(piece), params: { deletion_reason: "doublon" }

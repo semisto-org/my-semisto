@@ -187,6 +187,27 @@ export function useTableauPieces<L extends { id: number; name?: string | null }>
   const retourApres = useRef<number | null | undefined>(undefined);
   const cleListes = ["administratif", cle];
 
+  // « J » et « K » passent à la pièce suivante et à la précédente quand le
+  // tiroir en montre une (comme en v1) ; jamais pendant une saisie ni avec un
+  // modificateur. Le focus reste là où il est : le tiroir change de pièce.
+  const ouverte = Number(params.get("piece")) || null;
+  const lignes = liste?.lignes;
+  useEffect(() => {
+    if (!ouverte || !lignes || params.get("mode")) return;
+    const touche = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || (e.key !== "j" && e.key !== "k")) return;
+      const cible = e.target as HTMLElement | null;
+      if (cible?.closest("input, textarea, select, [contenteditable=true], [role=combobox]")) return;
+      const i = lignes.findIndex((r) => r.id === ouverte);
+      const voisin = lignes[i + (e.key === "j" ? 1 : -1)];
+      if (i < 0 || !voisin) return;
+      e.preventDefault();
+      naviguer(avec(ecran.base, params, { piece: String(voisin.id), mode: null, dupliquer: null }), { replace: true });
+    };
+    document.addEventListener("keydown", touche);
+    return () => document.removeEventListener("keydown", touche);
+  }, [ouverte, lignes, params, naviguer, ecran.base]);
+
   // Le choix de colonnes suit tout de suite, sans relire la liste.
   const poserColonnes = (c: Colonnes) => client.setQueriesData<ListeRangees<L>>({ queryKey: cleListes }, (d) => (d ? { ...d, colonnes: c } : d));
   const fermerTiroir = () => naviguer(avec(ecran.base, params, { piece: null, mode: null, dupliquer: null }), { replace: true });

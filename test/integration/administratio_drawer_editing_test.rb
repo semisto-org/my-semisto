@@ -33,10 +33,6 @@ class AdministratioDrawerEditingTest < ActionDispatch::IntegrationTest
     get administratio_expense_path(ex), headers: FRAME
     assert_select "a[data-testid=expense-detail-edit][data-turbo-frame=document_modal][href=?]", edit_administratio_expense_path(ex)
     assert_select "a[data-testid=expense-detail-edit][target]", count: 0
-
-    # En page pleine, le lien reste une navigation de page.
-    get administratio_expense_path(ex)
-    assert_select "a[data-testid=expense-detail-edit][data-turbo-frame=_top]"
   end
 
   test "le formulaire d'une dépense s'ouvre dans le panneau, la page pleine reste" do
@@ -132,9 +128,4 @@ class AdministratioDrawerEditingTest < ActionDispatch::IntegrationTest
     assert_select "turbo-stream[action=replace][target=document_modal] template [data-testid=revenue-detail-modal]"
   end
 
-  test "la rangée ouvre le formulaire dans le panneau" do
-    depense
-    get administratio_expenses_path(filtres: "aucun")
-    assert_select "a[data-testid=edit-expense][data-turbo-frame=document_modal]"
-  end
 end

@@ -27,13 +27,6 @@ class AdministratioEditionEnLigneTest < ActionDispatch::IntegrationTest
                             payment_method: "bank_transfer", date: Date.current, structure: @semisto }.merge(attrs))
   end
 
-  test "la liste rend les cellules éditables" do
-    depense
-    get administratio_expenses_path
-    %w[category poles status payment-date].each { |c| assert_select "[data-testid=expense-cell-#{c}][data-controller~=cellule]" }
-    assert_select "datalist#expense-category-options"
-  end
-
   test "dépense : catégorie, statut, date de paiement et pôles s'enregistrent, la rangée seule revient" do
     ex = depense
     patch champ_administratio_expense_path(ex), params: { field: "category", value: " Matériel " }, headers: STREAM
@@ -84,9 +77,6 @@ class AdministratioEditionEnLigneTest < ActionDispatch::IntegrationTest
     ex = depense(invoice_date: Date.new(2025, 6, 1))
     year = @hub.fiscal_years.create!(structure: @semisto, starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31))
     year.update_columns(status: "closed")
-    get administratio_expenses_path(exercice: 2025) # la pièce est de l'exercice 2025 (2026-10-22)
-    assert_select "[data-testid=expense-cell-category][data-verrouillee=true]"
-    assert_select "[data-testid=expense-cell-status][data-controller~=cellule]"
     patch champ_administratio_expense_path(ex), params: { field: "category", value: "Autre" }, headers: STREAM
     assert_response :unprocessable_entity
     assert_equal "", ex.reload.category
@@ -102,8 +92,6 @@ class AdministratioEditionEnLigneTest < ActionDispatch::IntegrationTest
   test "recette : le client se choisit parmi les contacts du hub, et se détache" do
     rev = recette
     client = @hub.contacts.create!(kind: "organisation", organisation_name: "Commune d'Yvoir")
-    get administratio_revenues_path
-    assert_select "[data-testid=revenue-cell-contact][data-controller~=cellule] [data-controller~=contact-picker]"
     patch champ_administratio_revenue_path(rev), params: { field: "contact_id", value: client.id }, headers: STREAM
     assert_response :success
     assert_equal client, rev.reload.contact
@@ -131,17 +119,10 @@ class AdministratioEditionEnLigneTest < ActionDispatch::IntegrationTest
 
     year = @hub.fiscal_years.create!(structure: @semisto, starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31))
     year.update_columns(status: "closed")
-    get administratio_revenues_path(exercice: 2025)
-    assert_select "[data-testid=revenue-cell-contact][data-verrouillee=true]"
     client = @hub.contacts.create!(kind: "organisation", organisation_name: "Client")
     patch champ_administratio_revenue_path(rev), params: { field: "contact_id", value: client.id }, headers: STREAM
     assert_response :unprocessable_entity
     assert_nil rev.reload.contact_id
   end
 
-  test "le libellé porte son infobulle" do
-    depense(name: "Un très long libellé de dépense")
-    get administratio_expenses_path
-    assert_select "[data-testid=expense-name][data-controller~=infobulle]"
-  end
 end

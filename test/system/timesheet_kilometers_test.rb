@@ -45,9 +45,6 @@ class TimesheetKilometersTest < ApplicationSystemTestCase
 
     # 4. La dépense, « prête au paiement » dans Administratio.
     assert_equal "ready_for_payment", note.expense.status
-    visit administratio_expenses_path
-    assert_text note.expense.name
-    screenshot_fullpage("749-depense-prete")
 
     # 5. Le paiement met à jour la dépense LIÉE, sans doublon.
     avant = Expense.count

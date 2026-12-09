@@ -653,6 +653,37 @@ describe("Administratif, Dépenses", () => {
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Dépense créée depuis la facture. Complète le pôle et la catégorie."));
   });
 
+  it("J et K passent à la pièce suivante et précédente quand le tiroir en montre une, jamais pendant une saisie", async () => {
+    stub();
+    const router = renderPage("/administratif/depenses?piece=1");
+    await screen.findByTestId("fiche-depense");
+    fireEvent.keyDown(document.body, { key: "j" });
+    await waitFor(() => expect(new URLSearchParams(router.state.location.search).get("piece")).toBe("2"));
+    fireEvent.keyDown(document.body, { key: "j" });
+    expect(new URLSearchParams(router.state.location.search).get("piece")).toBe("2");
+    fireEvent.keyDown(document.body, { key: "k" });
+    await waitFor(() => expect(new URLSearchParams(router.state.location.search).get("piece")).toBe("1"));
+    const champ = screen.getByLabelText("Recherche", { selector: "input" });
+    fireEvent.keyDown(champ, { key: "j" });
+    expect(new URLSearchParams(router.state.location.search).get("piece")).toBe("1");
+  });
+
+  it("le menu Exercice propose les années, garde la recherche et lâche les filtres de période", async () => {
+    const liste = { ...LISTE, contexte: { ...LISTE.contexte, exercices: [{ annee: 2026, cloture: false }, { annee: 2025, cloture: true }] } };
+    stub({ liste });
+    renderPage("/administratif/depenses?exercice=2026&q=terreau&quarter=2026-T1&piece=1");
+    await screen.findByTestId("tableau");
+    const menu = screen.getByTestId("exercice");
+    fireEvent.click(within(menu).getByRole("button", { name: /Exercice/ }));
+    const cible = within(menu).getByRole("link", { name: /Exercice 2025/ });
+    expect(cible).toHaveTextContent("Clôturé");
+    const href = new URL(cible.getAttribute("href")!, "http://x");
+    expect(href.searchParams.get("exercice")).toBe("2025");
+    expect(href.searchParams.get("q")).toBe("terreau");
+    expect(href.searchParams.get("quarter")).toBeNull();
+    expect(href.searchParams.get("piece")).toBeNull();
+  });
+
   describe("les filtres retenus d'une visite à l'autre (mémoire partagée avec la v1)", () => {
     const filtresEnvoyes = (appels: Appel[]) => appels.filter((a) => a.method === "PUT" && a.url.endsWith("/filtres/depenses")).map((a) => JSON.parse(a.body!).filtres);
 

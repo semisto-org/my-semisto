@@ -25,13 +25,6 @@ class AdministratioPeppolInvoicesTest < ActionDispatch::IntegrationTest
                                     payment_date: Date.new(2026, 9, 25))
   end
 
-  test "les Dépenses portent le bouton « Récupérer les factures Peppol » et le compte des factures à traiter" do
-    get administratio_expenses_path
-    assert_response :success
-    assert_select "[data-testid=peppol-recuperer]", text: /#{I18n.t("administratio.peppol_invoices.recuperer")}/
-    assert_select "a[data-testid=peppol-a-traiter][href=?]", administratio_peppol_invoices_path
-  end
-
   test "la file montre la facture, ce que Billit sait, et la dépense du relevé en tête" do
     get administratio_peppol_invoices_path
     assert_response :success

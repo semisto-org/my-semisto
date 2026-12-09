@@ -44,7 +44,7 @@ import { Tableau, type DefinitionColonne } from "./Tableau";
 import { Tiroir } from "./Tiroir";
 import { Empty } from "../../ui/Empty";
 
-// v2 : les Dépenses d'Administratif (v1 `administratio/expenses`). Les onglets
+// v2 : les Dépenses d'Administratif (v1 `administratio/expenses`, dont la liste et la fiche redirigent ici ; les filtres sont retenus d'une visite à l'autre, `useFiltresMemorises`). Les onglets
 // de statut comptés dans les autres filtres, les filtres de la v1 (mêmes
 // paramètres d'adresse), le tableau aux colonnes choisies par la personne et
 // aux cellules qui se modifient sur place, ses totaux sur tout le filtre, et le
