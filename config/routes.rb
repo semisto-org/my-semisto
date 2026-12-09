@@ -2860,6 +2860,14 @@ end
       get "my/projects/new", to: "my_projects#new"
       # v2 : l'onglet « Tâches » d'un projet (son todoset), le projet pris dans mes hubs.
       get "my/projects/:project_id/todoset", to: "my_project_todosets#show"
+      # v2 : le Hill Chart d'un projet (colline, mise à jour, suivi des listes).
+      get "my/projects/:project_id/hill_chart", to: "my_project_hill_charts#show"
+      post "my/projects/:project_id/hill_chart/updates", to: "my_project_hill_charts#create"
+      post "my/projects/:project_id/hill_chart/lists/:id/tracking", to: "my_project_hill_charts#track"
+      delete "my/projects/:project_id/hill_chart/lists/:id/tracking", to: "my_project_hill_charts#untrack"
+      # v2 : « Utiliser un modèle de liste… » dans le todoset d'un projet.
+      get "my/projects/:project_id/todolist_templates", to: "my_project_template_copies#index"
+      post "my/projects/:project_id/template_copies", to: "my_project_template_copies#create"
       # v2 : l'onglet « Messages » d'un projet, résolu dans le hub du projet.
       get "my/projects/:project_id/messages", to: "my_project_messages#index"
       get "my/projects/:project_id/messages/new", to: "my_project_messages#new"
