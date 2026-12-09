@@ -301,6 +301,20 @@ class ApiMyMissionCoordinationTest < ActionDispatch::IntegrationTest
     assert_equal I18n.t("missions.hours.cleared"), json["notice"]
   end
 
+  test "en session du portail (sans User d'équipe), le référent voit ses propres heures marquées own, pas de bouton ok" do
+    @member.update!(portal_enabled: true)
+    @mission.update!(referent: @member)
+    flag = semos_flag_for(@member)
+    reset!
+    get "/my/auth/verify", params: { token: MySemisto::Token.login_link(@member) }
+    assert cookies[:my_semisto_session].present?
+
+    get "/api/v1/my/missions/#{@mission.id}/team"
+    assert_response :success, response.body
+    assert_equal [ true ], json.dig("mission_team", "hours", "flags").map { _1["own"] }
+    assert_equal "pending", flag.reload.status
+  end
+
   test "un admin qui a ses propres heures retenues ne se les valide pas non plus ; un jeton, l'écran seul" do
     @mission.update!(referent: @member)
     flag = semos_flag_for(@admin)

@@ -14,6 +14,9 @@ module Api
     # l'écran seul (403 `screen_only` pour un jeton), refusés en prise d'identité
     # (403 `impersonation_refused`).
     class MyMarketplaceReviewController < BaseController
+      # v2 : ouvert à la session du portail (espace membre), voir BaseController.
+      serves_member_session!
+
       before_action -> { require_scope!(:projecto) }
       before_action :set_page
       before_action :require_moderator!
@@ -42,7 +45,7 @@ module Api
       private
 
       def set_page
-        @member = Current.user.member
+        @member = current_member
         return render_error("not_a_member", :forbidden) unless @member&.asbl_member?
         @page = MarketplaceListingPage.new(@member)
       end
@@ -56,7 +59,7 @@ module Api
         return if performed?
         require_screen!
         return if performed?
-        render_error("impersonation_refused", :forbidden, message: I18n.t("marketplace.impersonation_refused")) if Current.impersonation
+        render_error("impersonation_refused", :forbidden, message: I18n.t("marketplace.impersonation_refused")) if impersonating?
       end
 
       def set_listing

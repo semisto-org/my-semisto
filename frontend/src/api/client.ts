@@ -34,11 +34,20 @@ export type ApiOptions = {
 // s'affiche. `reload()` et non `assign(pathname)` : un chemin « //x » serait lu
 // comme une autre adresse.
 const RELOAD_KEY = "api:401-reload";
-export function redirectToLogin(location: Location = window.location, storage: Storage = window.sessionStorage) {
+// Une personne entrée par le portail (page marquée `session-kind` = member_only)
+// dont le lien a expiré repart du portail (/my/login), pas de la connexion
+// d'équipe (/session/new) où elle n'a pas de compte.
+export function redirectToLogin(
+  location: Location = window.location,
+  storage: Storage = window.sessionStorage,
+  doc: Document = document,
+) {
   const last = Number(storage.getItem(RELOAD_KEY) ?? 0);
   if (Date.now() - last < 60_000) return;
   storage.setItem(RELOAD_KEY, String(Date.now()));
-  location.reload();
+  const membreSeul = doc.querySelector('meta[name="session-kind"]')?.getAttribute("content") === "member_only";
+  if (membreSeul) location.assign("/my/login");
+  else location.reload();
 }
 
 export async function api<T>(path: string, options: ApiOptions = {}): Promise<T> {

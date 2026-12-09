@@ -6,10 +6,13 @@ module Api
     # membre de l'association : 403 `not_a_member`, sauf en prise d'identité,
     # comme la v1. Un jeton doit porter `projecto`.
     class MyHerbariaController < BaseController
+      # v2 : ouvert à la session du portail (espace membre), voir BaseController.
+      serves_member_session!
+
       before_action -> { require_scope!(:projecto) }
 
       def show
-        herbier = HerbierMembre.new(Current.user, impersonation: Current.impersonation.present?)
+        herbier = HerbierMembre.new(member_actor, impersonation: impersonating?)
         return render_error("no_member", :not_found) if herbier.introuvable?
         return render_error("not_a_member", :forbidden) unless herbier.autorise?
         render json: { herbarium: herbier.as_json }

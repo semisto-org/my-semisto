@@ -1,0 +1,142 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeQueryClient, routes } from "./App";
+import { estEcranMembre } from "./ShellMembre";
+import { estSessionMembreSeule } from "../api/me";
+
+// Une session du portail (« membre seulement ») : la barre n'a que l'espace
+// membre. Personnes fictives.
+const MEMBRE = {
+  me: {
+    id: 7, session_kind: "member_only", name: "Camille Portail", first_name: "Camille", last_name: "Portail",
+    email: "camille.portail@exemple.org", kind: "member", current_hub: { id: 1, name: "Semisto Wallonie" },
+    hubs: [], grants: [], espace_membre: true, espace_formateur: true, espace_experience: false,
+    superadmin: false, apercu_rapports: false, impersonation: null,
+  },
+};
+const EQUIPE = {
+  me: {
+    id: 1, name: "Léa Martin", first_name: "Léa", last_name: "Martin", email: "lea@exemple.org", kind: "member",
+    current_hub: { id: 1, name: "Semisto Wallonie" }, hubs: [{ id: 1, name: "Semisto Wallonie", role: "member", default: true }],
+    grants: ["academio", "administratio"], espace_membre: true,
+  },
+};
+
+const MENUS_D_EQUIPE = ["Projets", "Messagerie", "Agenda", "Mes tâches", "Academy", "Administratif", "Finances", "Contacts", "Recherche", "Mon compte", "Compte et réglages", "Plus", "Outils d'équipe", "Pour toi"];
+
+function repondre(me: unknown, appels: string[] = []) {
+  return vi.fn().mockImplementation((url: string) => {
+    appels.push(String(url));
+    if (String(url).endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(me), { status: 200 }));
+    return Promise.resolve(new Response(JSON.stringify({ error: { code: "not_found" } }), { status: 404 }));
+  });
+}
+
+function renderAt(path: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  render(
+    <QueryClientProvider client={makeQueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  return router;
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  document.head.querySelectorAll('meta[name="session-kind"]').forEach((m) => m.remove());
+});
+
+describe("la barre d'une session du portail", () => {
+  it("n'a que l'espace membre, les Semos, la marketplace et le profil : aucun menu d'équipe", async () => {
+    vi.stubGlobal("fetch", repondre(MEMBRE));
+    renderAt("/member");
+    await screen.findByTestId("shell-membre");
+    for (const nom of ["Espace membre", "Mes Semos", "Marketplace", "Mon profil"]) {
+      expect(screen.getAllByRole("link", { name: nom }).length, nom).toBeGreaterThan(0);
+    }
+    expect(screen.getAllByRole("button", { name: "Me déconnecter" }).length).toBeGreaterThan(0);
+    for (const nom of MENUS_D_EQUIPE) {
+      expect(screen.queryByRole("link", { name: nom }), nom).toBeNull();
+      expect(screen.queryByRole("button", { name: nom }), nom).toBeNull();
+    }
+  });
+
+  it("ne fait AUCUN appel d'équipe : ni messagerie, ni notifications", async () => {
+    const appels: string[] = [];
+    vi.stubGlobal("fetch", repondre(MEMBRE, appels));
+    renderAt("/member");
+    await screen.findByTestId("shell-membre");
+    await waitFor(() => expect(appels.some((a) => a.endsWith("/me"))).toBe(true));
+    expect(appels.filter((a) => /messagerie|pings|notifications|projects|chats/.test(a))).toEqual([]);
+  });
+
+  it("choisit la barre d'après le HTML, avant même la réponse de /me", () => {
+    const meta = document.createElement("meta");
+    meta.name = "session-kind";
+    meta.content = "member_only";
+    document.head.appendChild(meta);
+    // /me ne répond jamais : la barre est déjà celle de l'espace membre.
+    vi.stubGlobal("fetch", vi.fn().mockReturnValue(new Promise(() => {})));
+    renderAt("/member");
+    expect(screen.getByTestId("shell-membre")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Projets" })).toBeNull();
+  });
+
+  it("ramène une adresse d'équipe tapée à la main à l'espace membre", async () => {
+    vi.stubGlobal("fetch", repondre(MEMBRE));
+    const router = renderAt("/projets");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/member"));
+    router.navigate("/administratif/factures");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/member"));
+    router.navigate("/semos");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/semos"));
+  });
+
+  it("se déconnecte par l'API du portail et suit la porte de sortie", async () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    const f = vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+      if (String(url).endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(MEMBRE), { status: 200 }));
+      if (String(url).endsWith("/my/session") && init?.method === "DELETE") return Promise.resolve(new Response(JSON.stringify({ redirect: "/my/login" }), { status: 200 }));
+      return Promise.resolve(new Response("{}", { status: 404 }));
+    });
+    vi.stubGlobal("fetch", f);
+    renderAt("/member");
+    fireEvent.click((await screen.findAllByRole("button", { name: "Me déconnecter" }))[0]!);
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/my/login"));
+    vi.unstubAllGlobals();
+  });
+
+  it("dit qu'une prise d'identité du portail se lit seule", async () => {
+    vi.stubGlobal("fetch", repondre({ me: { ...MEMBRE.me, portal_impersonation: true } }));
+    renderAt("/member");
+    expect(await screen.findByTestId("bandeau-lecture-seule")).toHaveTextContent("lecture seule");
+  });
+
+  it("ne change rien pour une session d'équipe : tous ses menus restent", async () => {
+    vi.stubGlobal("fetch", repondre(EQUIPE));
+    renderAt("/");
+    await waitFor(() => expect(screen.getAllByRole("link", { name: "Academy" }).length).toBeGreaterThan(0));
+    expect(screen.getAllByRole("link", { name: "Projets" }).length).toBeGreaterThan(0);
+    expect(screen.queryByTestId("shell-membre")).toBeNull();
+  });
+});
+
+describe("les helpers de la session du portail", () => {
+  it("ne reconnaît que les écrans de l'espace membre", () => {
+    for (const ok of ["/member", "/member/missions/hero-month", "/semos/send", "/marketplace/orders/3", "/news/9"]) expect(estEcranMembre(ok), ok).toBe(true);
+    for (const non of ["/", "/projets", "/academy", "/administratif", "/account", "/network/hubs", "/membership"]) expect(estEcranMembre(non), non).toBe(false);
+  });
+
+  it("lit la session dans /me, sinon dans le HTML", () => {
+    const doc = document.implementation.createHTMLDocument("x");
+    expect(estSessionMembreSeule(undefined, doc)).toBe(false);
+    doc.head.innerHTML = '<meta name="session-kind" content="member_only">';
+    expect(estSessionMembreSeule(undefined, doc)).toBe(true);
+    expect(estSessionMembreSeule({ ...EQUIPE.me, session_kind: "team" } as never, doc)).toBe(false);
+    expect(estSessionMembreSeule(MEMBRE.me as never, doc)).toBe(true);
+  });
+});

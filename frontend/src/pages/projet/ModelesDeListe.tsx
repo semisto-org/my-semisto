@@ -90,7 +90,7 @@ export function ModelesDeListe() {
             Tu refais souvent les mêmes tâches ? Un modèle de liste les range une fois pour toutes, et tu le déposes dans n'importe quel projet.
           </p>
           {donnees.can_manage &&
-            (me.data?.current_hub.id === donnees.projet.hub_id ? (
+            (me.data?.current_hub?.id === donnees.projet.hub_id ? (
               <a href="/hub_settings/todolist_templates" className={`inline-flex min-h-11 items-center self-start font-bold text-brand-700 underline ${focus}`}>
                 Créer un modèle dans les réglages du hub
               </a>

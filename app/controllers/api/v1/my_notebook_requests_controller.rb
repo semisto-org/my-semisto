@@ -13,6 +13,9 @@ module Api
     # Chaque geste rend la liste à jour ; tous sont refusés en prise d'identité.
     # Une demande hors de mes hubs : 404.
     class MyNotebookRequestsController < BaseController
+      # v2 : ouvert à la session du portail (espace membre), voir BaseController.
+      serves_member_session!
+
       include CarnetsApi
 
       before_action :refuse_impersonation, except: :index

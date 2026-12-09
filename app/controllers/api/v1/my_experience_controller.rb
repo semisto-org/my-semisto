@@ -12,6 +12,9 @@ module Api
     # (403 `screen_only` pour un jeton), refusé en prise d'identité, et 10 par
     # heure et par personne, comme la v1.
     class MyExperienceController < BaseController
+      # v2 : ouvert à la session du portail (espace membre), voir BaseController.
+      serves_member_session!
+
       before_action -> { require_scope!(:projecto) }
       before_action :load_space
       before_action :load_session, only: %i[show email conversation write attendance save_attendance expenses create_expense destroy_expense]
@@ -19,10 +22,10 @@ module Api
       before_action :require_screen!, only: %i[email write create_expense destroy_expense]
       before_action :refuse_impersonation!, only: %i[email write save_attendance create_expense destroy_expense]
       rate_limit to: 10, within: 1.hour, only: :email, store: MySemisto::CarpoolingParticipants::Cadence, name: "experience-email",
-                 by: -> { Current.user&.id || request.remote_ip },
+                 by: -> { Current.user&.id || (current_member && "membre-#{current_member.id}") || request.remote_ip },
                  with: -> { render_error("rate_limited", :too_many_requests, message: I18n.t("my_semisto.experience.email.too_many")) }
       rate_limit to: 30, within: 1.hour, only: :write, store: MySemisto::CarpoolingParticipants::Cadence, name: "experience-relais",
-                 by: -> { Current.user&.id || request.remote_ip },
+                 by: -> { Current.user&.id || (current_member && "membre-#{current_member.id}") || request.remote_ip },
                  with: -> { render_error("rate_limited", :too_many_requests, message: I18n.t("my_semisto.experience.email.too_many")) }
 
       def index
@@ -153,7 +156,7 @@ module Api
         render_not_found unless @relay&.open?
       end
 
-      def impersonation? = Current.impersonation.present?
+      def impersonation? = impersonating?
 
       def t_exp(key) = I18n.t("my_semisto.experience.expenses.#{key}")
 
@@ -196,7 +199,7 @@ module Api
       end
 
       def load_space
-        @space = ExperienceSpaceScreen.new(Current.user, impersonation: impersonation?)
+        @space = ExperienceSpaceScreen.new(member_actor, impersonation: impersonation?)
         return render_error("no_member", :not_found) if @space.not_found?
         return render_error("not_a_member", :forbidden) unless @space.allowed?
         render_error("not_a_trainer", :not_found) unless @space.trainer?

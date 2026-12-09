@@ -5,7 +5,14 @@ module Api
     # hubs et rôle par hub, grants d'interface, et les scopes EFFECTIFS du
     # jeton courant (portés ∩ droits réels — la matière d'ISC-372).
     class MeController < BaseController
+      # v2 : la session du portail (membre, parfois sans `User`) lit CE point pour
+      # savoir qui elle est et ce que l'app lui ouvre. Seul contrôleur dont la
+      # réponse change de forme : voir `show_member_session`.
+      serves_member_session!
+
       def show
+        return show_member_session if member_session?
+
         user = Current.user
         render json: {
           me: {
@@ -20,6 +27,7 @@ module Api
             last_name: user.last_name,
             email: user.email_address,
             secondary_emails: user.member ? user.member.secondary_emails.confirmed.pluck(:email) : [], # 2026-10-21
+            session_kind: "team",
             kind: user.kind,
             current_hub: { id: Current.hub.id, name: Current.hub.name },
             hubs: user.memberships.includes(:hub).map { |m|
@@ -53,6 +61,40 @@ module Api
       end
 
       private
+
+      # La session du portail : l'identité de la FICHE, aucun hub d'équipe, aucun
+      # grant, aucune lentille. `session_kind: "member_only"` est ce qui fait
+      # cacher à l'app tous ses menus d'équipe ; la sécurité, elle, est au
+      # serveur (`member_session_only`), jamais dans ce drapeau.
+      def show_member_session
+        member = Current.member
+        ouvert = impersonating? || member.asbl_member?
+        render json: {
+          me: {
+            id: member.id,
+            session_kind: "member_only",
+            name: member.display_name,
+            first_name: member.first_name,
+            last_name: member.last_name,
+            email: member.email,
+            secondary_emails: member.secondary_emails.confirmed.pluck(:email),
+            kind: "member",
+            current_hub: Current.hub && { id: Current.hub.id, name: Current.hub.name },
+            hubs: [],
+            grants: [],
+            espace_membre: true,
+            espace_formateur: ouvert && MySemisto::TrainerActivities.for(member).any?,
+            espace_experience: ouvert && ExperienceTrainer.for_member(member).exists?,
+            superadmin: false,
+            apercu_rapports: false,
+            # Pas de bandeau d'équipe (aucune `ImpersonationSession`) : une prise
+            # d'identité du portail se lit seule, et se quitte en se déconnectant.
+            impersonation: nil,
+            portal_impersonation: impersonating?,
+            token: { name: current_api_token.name, hub_id: nil, scopes_carried: [], effective_scopes: [] }
+          }
+        }
+      end
 
       def impersonation_json
         imp = Current.impersonation

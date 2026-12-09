@@ -11,6 +11,9 @@ module Api
     # `impersonation_refused`, « une carte se fait à l'image de son membre »).
     # Un jeton doit porter `projecto`, comme l'accueil membre.
     class MyMemberCardController < BaseController
+      # v2 : ouvert à la session du portail (espace membre), voir BaseController.
+      serves_member_session!
+
       before_action -> { require_scope!(:projecto) }
       before_action :load_member
 
@@ -22,7 +25,7 @@ module Api
       end
 
       def update
-        if Current.impersonation.present?
+        if impersonating?
           return render_error("impersonation_refused", :forbidden, message: I18n.t("my_semisto.card.impersonation_refused"))
         end
 
@@ -40,7 +43,7 @@ module Api
       private
 
       def screen
-        MemberCardScreen.new(@member, directory_url: directory_url, impersonation: Current.impersonation.present?).as_json
+        MemberCardScreen.new(@member, directory_url: directory_url, impersonation: impersonating?).as_json
       end
 
       # La fiche de l'annuaire du portail, comme `my_semisto_card_profile_url` :
@@ -52,9 +55,9 @@ module Api
 
       def load_member
         return if performed?
-        @member = Current.user.member
+        @member = current_member
         return render_error("no_member", :not_found) unless @member
-        render_error("not_a_member", :forbidden) unless Current.impersonation.present? || @member.asbl_member?
+        render_error("not_a_member", :forbidden) unless impersonating? || @member.asbl_member?
       end
     end
   end

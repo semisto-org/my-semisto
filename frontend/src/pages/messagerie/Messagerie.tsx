@@ -116,7 +116,7 @@ export function Messagerie({ vue = null }: { vue?: Vue | null }) {
             <label className="flex flex-col gap-1 text-sm font-bold text-loam-600">
               Hub
               <select
-                value={String(hubId ?? sommaire.data?.hub.id ?? me.data?.current_hub.id ?? "")}
+                value={String(hubId ?? sommaire.data?.hub.id ?? me.data?.current_hub?.id ?? "")}
                 onChange={(e) => setParams({ hub: e.target.value })}
                 className="min-h-11 rounded-lg border border-loam-900/15 bg-white px-3 text-[15px] font-normal text-loam-900 focus-visible:outline-2 focus-visible:outline-brand-600"
               >

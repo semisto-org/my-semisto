@@ -50,6 +50,10 @@ class ApiDirectUpload
   # `purpose` : l'usage de la pièce qui reçoit le fichier. Un blob réservé pour
   # un usage ne s'attache qu'à cet usage ; un blob ordinaire s'attache partout.
   def self.blob_for!(signed_id, user:, hub:, purpose: nil)
+    # Une session du portail n'a pas de `User` (nil) : elle ne réserve pas
+    # d'envoi direct et ne peut donc en réclamer aucun. Refus nommé, jamais une erreur.
+    raise Refused, "invalid_signed_id" if user.nil? || hub.nil?
+
     blob = ActiveStorage::Blob.find_signed(signed_id.to_s)
     owner = blob&.metadata&.dig("api_upload")
     raise Refused, "invalid_signed_id" unless owner && owner["user_id"] == user.id && owner["hub_id"] == hub.id

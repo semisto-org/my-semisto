@@ -151,7 +151,7 @@ export function ProjetsArchives() {
                         </span>
                       )}
                     </div>
-                    {!me.data || me.data.current_hub.id === d.hub.id ? (
+                    {!me.data || me.data.current_hub?.id === d.hub.id ? (
                       <Link to="/hub/reglages/trash" className={`${bouton} bg-white text-brand-800 ring-1 ring-inset ring-brand-300`}>
                         Restaurer depuis la corbeille du hub
                       </Link>

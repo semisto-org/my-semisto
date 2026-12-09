@@ -15,6 +15,9 @@ module Api
     # modèle. Les photos arrivent par l'envoi direct (`POST /direct_uploads`),
     # et leur contenu est relu : une photo doit en être une.
     class MyMarketplaceListingsController < BaseController
+      # v2 : ouvert à la session du portail (espace membre), voir BaseController.
+      serves_member_session!
+
       before_action -> { require_scope!(:projecto) }
       before_action :set_page
       before_action :require_writer!, only: %i[create update archive republish]
@@ -59,7 +62,7 @@ module Api
 
       def set_page
         return if performed?
-        @member = Current.user.member
+        @member = current_member
         return render_error("not_a_member", :forbidden) unless @member&.asbl_member?
         @page = MarketplaceListingPage.new(@member)
       end
@@ -68,7 +71,7 @@ module Api
         return if performed?
         require_screen!
         return if performed?
-        render_error("impersonation_refused", :forbidden, message: I18n.t("marketplace.impersonation_refused")) if Current.impersonation
+        render_error("impersonation_refused", :forbidden, message: I18n.t("marketplace.impersonation_refused")) if impersonating?
       end
 
       def set_own_listing

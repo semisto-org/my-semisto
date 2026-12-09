@@ -199,9 +199,14 @@ class MySemistoAuthTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/login"
   end
 
-  test "a portal cookie does NOT authenticate the internal API" do
+  # 2026-12-09 : la session du portail ouvre l'API de l'ESPACE MEMBRE (voir
+  # api_member_session_test), jamais l'API d'équipe : refus nommé, pas une session.
+  test "a portal cookie does NOT open the internal (team) API" do
     sign_in_portal # pose le cookie du portail
     get "/api/v1/members" # sans Bearer
+    assert_response :forbidden
+    assert_equal "member_session_only", JSON.parse(response.body).dig("error", "code")
+    get "/api/v1/members", headers: { "Authorization" => "Bearer faux" }
     assert_response :unauthorized
   end
 
