@@ -148,26 +148,4 @@ class EventMinutesTest < ActionDispatch::IntegrationTest
   end
 
   # ── Le compte-rendu doit se LIRE, pas seulement s'écrire ───────────────────
-
-  test "le compte-rendu s'affiche sur la fiche de l'événement" do
-    entry = ScheduleEntry.new(starts_at: @day.in_time_zone.change(hour: 9))
-    rec = Recording.compose!(bucket: @project, creator: @user, parent: @schedule,
-                             recordable: entry, title: "Assemblée")
-    entry.update!(minutes: "<div>Décision : on ouvre la pépinière le samedi.</div>")
-
-    get schedule_entry_path(rec)
-    assert_response :success
-    assert_select "[data-testid=event-minutes-body]", 1,
-      "un compte-rendu qu'on ne peut pas lire ne sert à rien"
-    assert_match "on ouvre la pépinière le samedi", response.body
-  end
-
-  test "sans compte-rendu, la fiche ne montre pas de bloc vide" do
-    entry = ScheduleEntry.new(starts_at: @day.in_time_zone.change(hour: 9))
-    rec = Recording.compose!(bucket: @project, creator: @user, parent: @schedule,
-                             recordable: entry, title: "Point rapide")
-
-    get schedule_entry_path(rec)
-    assert_select "[data-testid=event-minutes-body]", 0
-  end
 end

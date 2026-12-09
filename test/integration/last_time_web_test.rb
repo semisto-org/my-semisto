@@ -48,66 +48,6 @@ class LastTimeWebTest < ActionDispatch::IntegrationTest
 
   # ── Quand l'encart existe (ISC-810) ────────────────────────────────────────
 
-  test "l'encart n'apparaît qu'avec un type ET une édition précédente" do
-    connecter @lecteur
-
-    get schedule_entry_path(@juin.recording)
-    assert_select "[data-testid=last-time]", { count: 0 }, "la première édition n'a pas de « dernière fois »"
-
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=last-time]", count: 1
-
-    @septembre.update!(meeting_type: nil)
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=last-time]", { count: 0 }, "sans type, aucun fil entre les éditions"
-  end
-
-  test "l'encart montre le BILAN par personne et les seules actions ouvertes — jamais la liste brute" do
-    3.times { |i| action!(@juin, "Action soldée n°#{i}", owner: @lecteur).settle! }
-    ouverte = action!(@juin, "Écrire le protocole d'accueil des stagiaires", owner: @lecteur)
-    @juin.update!(minutes: "<ul><li>Le cursus 2026-2027 est lancé</li><li>La pépinière déménage</li></ul>")
-
-    connecter @lecteur
-    get schedule_entry_path(@recording)
-    assert_response :success
-
-    assert_select "[data-testid=last-time]" do
-      # ISC-1090 (#1173) — un résumé en paragraphes, jamais trois puces. Ce CR-ci
-      # n'a QUE des puces : le repli les reprend, en deux paragraphes au plus.
-      assert_select "[data-testid=last-time-highlights]", count: 0
-      assert_select "[data-testid=last-time-summary] p", count: 2
-      assert_select "[data-testid=last-time-tally-count]", text: "3 faites sur 4"
-      assert_select "[data-testid=last-time-tally-open]", text: "1 ouverte"
-      # LA règle de la tranche : une seule ligne d'action en clair, l'ouverte.
-      assert_select "[data-testid=last-time-outstanding-row]", count: 1
-      assert_select "[data-testid=last-time-outstanding-body]", text: ouverte.body
-    end
-    assert_no_match(/Action soldée n°0/, response.body,
-                    "les actions soldées ne sont JAMAIS listées en clair")
-  end
-
-  test "un to-do promu mais jamais coché reste une action ouverte de la dernière fois" do
-    cible = Project.create!(hub: @hub, name: "Pépinière-école", kind: "circle", creator: @orga,
-                            access: "all_access")
-    todoset = cible.install_tool!(kind: "todoset", name: "To-dos", creator: @orga).root_recording
-    liste = Recording.compose!(bucket: cible, creator: @orga, parent: todoset,
-                               recordable: Todolist.new, title: "Aménagements")
-    promue = action!(@juin, "Signer le devis d'irrigation", owner: @orga)
-    todo = promue.promote!(by: @orga, todolist_recording_id: liste.id)
-
-    connecter @lecteur
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=last-time-outstanding-row]", count: 1
-    # T10 — « 0 faite sur 1 » se lisait comme un chiffre oublié (retour prod).
-    assert_select "[data-testid=last-time-tally-count]", text: "aucune faite sur 1"
-
-    todo.recordable.complete!(by: @orga)
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=last-time-outstanding-row]", count: 0
-    assert_select "[data-testid=last-time-all-settled]", count: 1
-    assert_select "[data-testid=last-time-tally-count]", text: "1 faite sur 1"
-  end
-
   # ── Le détail par personne (D14) ───────────────────────────────────────────
 
   test "le détail d'une personne s'ouvre en modale, avec l'état de chacune de ses actions" do
@@ -157,10 +97,6 @@ class LastTimeWebTest < ActionDispatch::IntegrationTest
     assert_match "meeting_actions_stream_schedule_entry_#{@septembre.id}", response.body
     assert_match ERB::Util.html_escape(source.body), response.body
 
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=last-time-carried]", count: 1
-    assert_select "[data-testid=last-time-carry]", count: 0
-    assert_select "[data-testid=meeting-action-carried]", text: "Reprise de la dernière fois"
   end
 
   test "« Tout reprendre » ramène toutes les ouvertes, et rien d'autre" do

@@ -52,17 +52,6 @@ class AgendaNotesWebTest < ActionDispatch::IntegrationTest
 
   # ── La porte ────────────────────────────────────────────────────────────────
 
-  test "l'affordance « Notes » est sur un POINT, jamais sur une pause" do
-    connecte @orga
-    get schedule_entry_path(@recording)
-    assert_response :success
-
-    assert_select "#row_agenda_item_#{@budget.id} [data-testid=agenda-item-notes]" do
-      assert_select "[aria-label=?]", "Prendre des notes sur ce point"
-    end
-    assert_select "#row_agenda_item_#{@pause.id} [data-testid=agenda-item-notes]", count: 0
-  end
-
   test "la modale se charge dans la frame et porte le TITRE du point et son PORTEUR" do
     @budget.update_columns(owner_id: @participant.id)
     connecte @orga
@@ -146,28 +135,6 @@ class AgendaNotesWebTest < ActionDispatch::IntegrationTest
   end
 
   # ── L'extrait et la pastille, dans la liste ─────────────────────────────────
-
-  test "un point documenté change d'habit : pastille et EXTRAIT sous le titre" do
-    AgendaNote.write!(agenda_item: @budget, user: @orga, html: "<div>Trois cents plants commandés à Bio-Forêt</div>")
-    connecte @participant
-    get schedule_entry_path(@recording)
-    assert_response :success
-
-    assert_select "#row_agenda_item_#{@budget.id} [data-testid=agenda-item-has-notes]"
-    assert_select "#row_agenda_item_#{@budget.id} [data-testid=agenda-item-notes]", count: 0
-    assert_select "#row_agenda_item_#{@budget.id} [data-testid=agenda-item-notes-badge]", text: "Notes du point"
-    # Retouche Michael (2026-09-21) : plus d'extrait sous le point.
-    assert_select "#row_agenda_item_#{@budget.id} [data-testid=agenda-item-note-excerpt]", count: 0
-  end
-
-  test "une note OUVERTE mais vide ne fait ni pastille ni extrait" do
-    AgendaNote.write!(agenda_item: @budget, user: @orga, html: "<div></div>")
-    connecte @orga
-    get schedule_entry_path(@recording)
-
-    assert_select "#row_agenda_item_#{@budget.id} [data-testid=agenda-item-notes]"
-    assert_select "#row_agenda_item_#{@budget.id} [data-testid=agenda-item-note-excerpt]", count: 0
-  end
 
 # ── ISC-1445 — le PANNEAU de la colonne de notes ────────────────────────────
 

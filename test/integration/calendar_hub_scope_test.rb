@@ -418,14 +418,6 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
 
   # ── ISC-1081 — cliquer mène quelque part, et rien ne s'y écrit ──────────────
 
-  test "ISC-1081 la fiche d'un événement d'un projet non membre s'ouvre" do
-    rec = evenement(@collectif, titre: "Weekly Academy")
-
-    get schedule_entry_path(rec)
-    assert_response :success
-    assert_match "Weekly Academy", response.body
-  end
-
   test "ISC-1081 « Ajouter à mon agenda » reste disponible — c'est une lecture" do
     rec = evenement(@collectif, titre: "Weekly Academy")
 

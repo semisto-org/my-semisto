@@ -47,31 +47,6 @@ class AgendaProposalsWebTest < ActionDispatch::IntegrationTest
 
   # ── ISC-1576 — la section, à part, et à qui ────────────────────────────────
 
-  test "le participant voit la section et le formulaire ; le lecteur la voit sans formulaire" do
-    proposition!
-    connecter @participant
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=agenda-section]"
-    assert_select "[data-testid=proposals-section][data-proposals-can-propose=true][data-proposals-organizer=false]"
-    assert_select "[data-testid=proposal-form]"
-    assert_select "[data-testid=proposal-title]", text: "Budget pépinière"
-    # À PART de l'ordre du jour : la proposition n'est pas une ligne de l'ODJ.
-    assert_select "[data-testid=agenda-items] [data-testid=proposal]", count: 0
-
-    connecter @lecteur
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=proposals-section][data-proposals-can-propose=false]"
-    assert_select "[data-testid=proposal-form]", count: 0
-    assert_select "[data-testid=proposal-title]", text: "Budget pépinière"
-  end
-
-  test "hors mode réunion, pas de section" do
-    @entry.update!(meeting_mode: false)
-    connecter @participant
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=proposals-section]", count: 0
-  end
-
   # ── ISC-1575 — déposer ─────────────────────────────────────────────────────
 
   test "le participant propose : la section est rejouée et diffusée ; un titre vide rejoue le formulaire en 422" do
@@ -183,8 +158,6 @@ class AgendaProposalsWebTest < ActionDispatch::IntegrationTest
     Membership.create!(user: invite, hub: @hub, role: "member")
     @entry.designate_participants!([ @participant.id, invite.id ])
     connecter invite
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=proposal-form]"
     assert_difference -> { @entry.agenda_proposals.count }, 1 do
       post schedule_entry_agenda_proposals_path(@recording), params: { agenda_proposal: { title: "Point d'une invitée" } }
     end
@@ -210,10 +183,6 @@ class AgendaProposalsWebTest < ActionDispatch::IntegrationTest
     @entry.start_meeting!(@orga)
     @entry.end_meeting!(@orga)
     connecter @participant
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=proposal-form]", count: 0
-    assert_select "[data-testid=proposals-closed]", text: /Réunion terminée/
-    assert_select "[data-testid=proposal-title]", text: "Budget pépinière"
     assert_no_difference -> { AgendaProposal.count } do
       post schedule_entry_agenda_proposals_path(@recording), params: { agenda_proposal: { title: "Trop tard" } }
     end

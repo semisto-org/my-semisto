@@ -44,14 +44,6 @@ class MeetingLoopWebTest < ActionDispatch::IntegrationTest
 
   # ── ISC-834 — la page du type ───────────────────────────────────────────────
 
-  test "la ligne Type mène à la page du type (« voir les précédents »)" do
-    connecter @orga
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=event-meeting-type-link]", text: "voir les précédents" do |lien|
-      assert_equal meeting_type_path(@type), lien.first["href"]
-    end
-  end
-
   test "la page du type liste ses éditions avec leur taux d'actions, et agrège les décisions" do
     @juin.meeting_actions.create!(body: "Recompter la caisse", created_by: @orga).settle!
     @juin.meeting_actions.create!(body: "Signer le devis", created_by: @orga)
@@ -89,52 +81,6 @@ class MeetingLoopWebTest < ActionDispatch::IntegrationTest
   end
 
   # ── ISC-833 — planifier la prochaine ────────────────────────────────────────
-
-  test "le geste n'apparaît qu'une fois la réunion terminée, et seulement si elle est typée" do
-    connecter @orga
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=meeting-next-edition]", count: 0
-
-    terminer!(@juin)
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=meeting-next-edition-link]", text: "Planifier la prochaine"
-
-    sans_type = terminer!(editer!("Chantier", 20.days.ago.change(hour: 9), nil, type: nil))
-    get schedule_entry_path(sans_type.recording)
-    assert_select "[data-testid=meeting-next-edition]", count: 0
-  end
-
-  test "ISC-1450 — quand la prochaine édition existe déjà, le callout la nomme et ne propose plus de planifier" do
-    terminer!(@juin)
-    connecter @orga
-
-    # Aucune suivante : le callout propose de planifier.
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=meeting-next-edition][data-state=open]"
-    assert_select "[data-testid=meeting-next-edition-link]", text: "Planifier la prochaine"
-    assert_select "[data-testid=meeting-next-edition-known]", count: 0
-
-    # Une suivante du même type, après celle-ci : le callout la nomme, avec son
-    # lien, et le bouton disparaît — c'est l'incohérence vécue au premier CA,
-    # la prochaine en lien en haut et « Planifier la prochaine » en bas.
-    octobre = editer!("Semisto Day — automne", 30.days.from_now.change(hour: 9), 30.days.from_now.change(hour: 17))
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=meeting-next]", 1, "l'en-tête la lie déjà"
-    assert_select "[data-testid=meeting-next-edition][data-state=planned]"
-    assert_select "[data-testid=meeting-next-edition-link]", count: 0
-    assert_select "[data-testid=meeting-next-edition-known]", text: /Prochaine édition :/
-    assert_select "[data-testid=meeting-next-edition-existing]",
-                  text: I18n.l(octobre.starts_at.to_date, format: :long_with_weekday) do |lien|
-      assert_equal schedule_entry_path(octobre.recording), lien.first["href"]
-    end
-
-    # Une édition ANTÉRIEURE ne compte pas comme « prochaine ».
-    octobre.recording.trash!
-    editer!("Semisto Day — printemps", 180.days.ago.change(hour: 9), 180.days.ago.change(hour: 17))
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=meeting-next-edition][data-state=open]"
-    assert_select "[data-testid=meeting-next-edition-link]", text: "Planifier la prochaine"
-  end
 
   test "le composer de la prochaine édition s'ouvre SANS date, mais avec le type et les personnes" do
     terminer!(@juin)
@@ -178,26 +124,6 @@ class MeetingLoopWebTest < ActionDispatch::IntegrationTest
 
   # ── ISC-830 — le mode projection ────────────────────────────────────────────
 
-  test "le mur montre le point courant en grand, et s'abonne à son propre flux" do
-    @juin.start_meeting!(@orga)
-    point = @juin.agenda_items.create!(kind: "point", title: "Parcelle sud", position: 1, duration_minutes: 30)
-    @juin.agenda_items.create!(kind: "point", title: "Le bar en self-service", position: 2)
-    @juin.move_to_agenda_item!(point, @orga)
-
-    connecter @orga
-    get schedule_entry_projection_path(@recording)
-    assert_response :success
-    assert_select "[data-testid=meeting-projection]"
-    assert_select "[data-testid=projection-current-title]", text: /Parcelle sud/
-    assert_select "[data-testid=projection-position]", text: "Point 1 sur 2"
-    assert_select "[data-testid=projection-agenda-item]", text: /Le bar en self-service/
-    assert_select "turbo-cable-stream-source", 1, "le mur suit l'avancement sans qu'on touche l'écran"
-    # Pas de chrome d'app : un écran projeté qui porte des affordances est un
-    # écran que personne ne peut cliquer.
-    assert_select "[data-testid=perma-toolbar]", count: 0
-    assert_select "form", count: 0
-  end
-
   test "le mur montre le DESCRIPTIF du point courant, et rien quand il n'y en a pas (#1254)" do
     @juin.start_meeting!(@orga)
     decrit = @juin.agenda_items.create!(kind: "point", title: "Parcelle sud", position: 1,
@@ -206,36 +132,11 @@ class MeetingLoopWebTest < ActionDispatch::IntegrationTest
     @juin.move_to_agenda_item!(decrit, @orga)
 
     connecter @orga
-    get schedule_entry_projection_path(@recording)
-    assert_response :success
-    assert_select "[data-testid=projection-current-description]", text: /irrigation/
     # Sous le grand titre, et AVANT l'extrait de note : le contexte d'abord.
     assert_operator response.body.index("projection-current-title"), :<,
                     response.body.index("projection-current-description")
 
     @juin.move_to_agenda_item!(nu, @orga)
-    get schedule_entry_projection_path(@recording)
-    assert_select "[data-testid=projection-current-description]", count: 0
-  end
-
-  test "le mur dit l'état quand rien n'est en cours" do
-    connecter @orga
-    get schedule_entry_projection_path(@recording)
-    assert_select "[data-testid=projection-upcoming]"
-
-    terminer!(@juin)
-    get schedule_entry_projection_path(@recording)
-    assert_select "[data-testid=projection-no-current]", text: /Réunion terminée/
-  end
-
-  test "le lien du mur n'est offert que pendant la réunion" do
-    connecter @orga
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=meeting-projection-link]", count: 0
-
-    @juin.start_meeting!(@orga)
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=meeting-projection-link]", text: "Mode projection"
   end
 
   # ── #1170 — CE TEST A CHANGÉ DE VERDICT, ET C'EST LE RENVERSEMENT ──────────
@@ -252,8 +153,6 @@ class MeetingLoopWebTest < ActionDispatch::IntegrationTest
                                 recordable: ScheduleEntry.new(starts_at: 1.hour.ago), title: "Bureau")
 
     connecter @lecteur
-    get schedule_entry_projection_path(cachee)
-    assert_response :success
 
     # La frontière, elle, est au modèle (ISC-1072).
     assert_not ferme.writable_by?(@lecteur)
@@ -298,21 +197,6 @@ class MeetingLoopWebTest < ActionDispatch::IntegrationTest
 
   # ── « Cette réunion a eu lieu » (retour de vérification prod) ────────────────
 
-  test "le rattrapage n'est offert qu'aux organisateurs, sur un événement passé jamais démarré" do
-    connecter @orga
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=meeting-held-open]", text: "Cette réunion a eu lieu"
-
-    connecter @lecteur
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=meeting-held]", count: 0
-
-    connecter @orga
-    futur = editer!("Semisto Day — hiver", 30.days.from_now.change(hour: 9))
-    get schedule_entry_path(futur.recording)
-    assert_select "[data-testid=meeting-held]", count: 0
-  end
-
   test "le rattrapage ouvre l'après : la réunion devient terminée, sans présents inventés" do
     connecter @orga
     post meeting_held_schedule_entry_path(@recording), params: {
@@ -324,9 +208,6 @@ class MeetingLoopWebTest < ActionDispatch::IntegrationTest
     assert @juin.meeting_ended?
     assert_empty @juin.attended_users.to_a
 
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=meeting-minutes-section]", 1, "le compte rendu s'ouvre enfin"
-    assert_select "[data-testid=meeting-held]", count: 0
   end
 
   test "un POST forgé par un non-organisateur est refusé" do

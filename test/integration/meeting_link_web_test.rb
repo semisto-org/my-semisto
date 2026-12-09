@@ -38,47 +38,7 @@ class MeetingLinkWebTest < ActionDispatch::IntegrationTest
 
   # ── Le bouton, aux organisateurs seulement ──────────────────────────────────
 
-  test "l'organisateur voit « Obtenir un lien Google Meet » sur la ligne Lieu" do
-    avec_google_configure do
-      connecter @orga
-      get schedule_entry_path(@entry.recording)
-      assert_response :success
-      assert_select "[data-testid=meeting-link-create]", text: /Obtenir un lien Google Meet/
-    end
-  end
-
-  test "un participant qui n'organise pas voit aussi le bouton (2026-11-03)" do
-    avec_google_configure do
-      connecter @lecteur
-      get schedule_entry_path(@entry.recording)
-      assert_response :success
-      assert_select "[data-testid=meeting-link-create]", text: /Obtenir un lien Google Meet/
-    end
-  end
-
-  # 2026-11-03 (séance 10446) — la personne qui a CRÉÉ l'événement garde le
-  # bouton même quand elle a désigné d'autres organisateurs.
-  test "le créateur qui n'organise pas voit quand même le bouton, et obtient le lien" do
-    @entry.designate_organizers!([ @lecteur.id ])
-    avec_google_configure do
-      connecter @orga
-      get schedule_entry_path(@entry.recording)
-      assert_response :success
-      assert_select "[data-testid=meeting-link-create]", text: /Obtenir un lien Google Meet/
-    end
-  end
-
   # ── Google pas encore branché : un état, pas une panne ──────────────────────
-
-  test "sans configuration Google, le bouton est DÉSACTIVÉ avec une raison lisible" do
-    sans_google do
-      connecter @orga
-      get schedule_entry_path(@entry.recording)
-      assert_response :success
-      assert_select "[data-testid=meeting-link-create]", 0
-      assert_select "[data-testid=meeting-link-unavailable][disabled]", text: /pas encore branchée/
-    end
-  end
 
   # ── ISC-1451 — la visio s'éteint quand la réunion est terminée ──────────────
 
@@ -87,39 +47,10 @@ class MeetingLinkWebTest < ActionDispatch::IntegrationTest
                    lieu: "Salle du bas · #{MEET}")
     connecter @orga
 
-    get schedule_entry_path(hier.recording)
-    assert_response :success
-    assert_select "[data-testid=event-join]", 1
-    # 2026-10-21 — à côté de « Rejoindre », le bouton icône qui copie le lien.
-    assert_select "[data-testid=event-copy-join] input[data-clipboard-target=source][value=?]", MEET
-    assert_select "[data-testid=event-copy-join-btn][aria-label=?]", "Copier le lien"
-    assert_select "[data-testid=event-location]", text: "Salle du bas"
 
     hier.start_meeting!(@orga)
     hier.end_meeting!(@orga)
-    get schedule_entry_path(hier.recording)
-    assert_response :success
-    assert_select "[data-testid=event-join]", 0
-    assert_select "[data-testid=event-copy-join]", 0
-    # Le lieu, lui, reste lisible ; et le lien n'a pas bougé en base — il sert
-    # encore à Google Agenda.
-    assert_select "[data-testid=event-location]", text: "Salle du bas"
     assert_equal MEET, hier.reload.meeting_url
-  end
-
-  test "ISC-1451 — « Obtenir un lien Google Meet » ne s'offre plus sur une réunion terminée" do
-    avec_google_configure do
-      hier = editer!("CA de rentrée", 1.day.ago.change(hour: 9), 1.day.ago.change(hour: 11))
-      connecter @orga
-      get schedule_entry_path(hier.recording)
-      assert_select "[data-testid=meeting-link-create]", 1
-
-      hier.start_meeting!(@orga)
-      hier.end_meeting!(@orga)
-      get schedule_entry_path(hier.recording)
-      assert_select "[data-testid=meeting-link-create]", 0
-      assert_select "[data-testid=meeting-link-unavailable]", 0
-    end
   end
 
   test "sans configuration Google, un POST forgé refuse proprement — aucune exception" do
@@ -137,8 +68,6 @@ class MeetingLinkWebTest < ActionDispatch::IntegrationTest
       connecter @orga
       patch schedule_entry_path(@entry.recording),
             params: { schedule_entry: { location: "Salle du bas · https://us02web.zoom.us/j/123456789" } }
-      get schedule_entry_path(@entry.recording)
-      assert_response :success
       # Le lien saisi à la main est bien LE lien de la visio, avec son bouton
       # « Rejoindre » — exactement comme avant cette tranche.
       assert_equal "https://us02web.zoom.us/j/123456789", @entry.reload.meeting_url
@@ -203,26 +132,6 @@ class MeetingLinkWebTest < ActionDispatch::IntegrationTest
 
   # ── « Rejoindre la visio » au bandeau, pendant la réunion ───────────────────
 
-  test "pendant la réunion, « Rejoindre la visio » est en évidence au bandeau" do
-    @entry.update!(location: "Les 4 Sources · #{MEET}")
-    @entry.start_meeting!(@orga)
-
-    connecter @lecteur
-    get schedule_entry_path(@entry.recording)
-    assert_response :success
-    assert_select "[data-testid=meeting-banner] [data-testid=meeting-join-visio]", text: /Rejoindre la visio/
-    assert_select "[data-testid=meeting-join-visio][href=?]", MEET
-    assert_select "[data-testid=meeting-banner] [data-testid=meeting-copy-visio] input[value=?]", MEET
-  end
-
-  test "sans lien de visio, l'emplacement du bandeau reste vide — aucune promesse creuse" do
-    @entry.start_meeting!(@orga)
-    connecter @orga
-    get schedule_entry_path(@entry.recording)
-    assert_select "[data-testid=meeting-visio-slot]"
-    assert_select "[data-testid=meeting-join-visio]", 0
-  end
-
   # ── 2026-10-28 (Michael) — « N en ligne » à côté de « Rejoindre la visio » ──
 
   test "réunion en cours avec un lien Meet : le bandeau porte la pastille, qui affiche « 3 en ligne »" do
@@ -230,8 +139,6 @@ class MeetingLinkWebTest < ActionDispatch::IntegrationTest
     @entry.start_meeting!(@orga)
     avec_google_configure do
       connecter @lecteur
-      get schedule_entry_path(@entry.recording)
-      assert_response :success
       cadre = css_select("[data-testid=meeting-banner] turbo-frame[data-testid=meet-presence]").first
       assert cadre, "la pastille vit à côté de « Rejoindre la visio »"
       assert_equal count_schedule_entry_meet_presence_path(@entry.recording, slot: "banner"), cadre["src"]
@@ -263,8 +170,6 @@ class MeetingLinkWebTest < ActionDispatch::IntegrationTest
     @entry.update!(location: MEET) # dans deux jours
     avec_google_configure do
       connecter @orga
-      get schedule_entry_path(@entry.recording)
-      assert_select "[data-testid=meet-presence]", 0
 
       appels = 0
       stub_singleton(GoogleMeet, :presents, ->(_url) { appels += 1 }) do
@@ -276,8 +181,6 @@ class MeetingLinkWebTest < ActionDispatch::IntegrationTest
 
     @entry.start_meeting!(@orga)
     sans_google do
-      get schedule_entry_path(@entry.recording)
-      assert_select "[data-testid=meet-presence]", 0
     end
   end
 

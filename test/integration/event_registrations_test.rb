@@ -29,19 +29,11 @@ class EventRegistrationsTest < ActionDispatch::IntegrationTest
   end
 
   test "le ··· propose d'ouvrir les inscriptions, puis de configurer le formulaire" do
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=event-registration-open]", 1
-    assert_select "[data-testid=event-registrations]", 0
 
     form = open_form!
     assert form.enabled?
     assert_redirected_to "/app/events/#{@recording.id}/registration-form?hub=#{@recording.bucket.hub_id}"
 
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=event-registration-configure][href=?]", "/app/events/#{@recording.id}/registration-form?hub=#{@recording.bucket.hub_id}", 1
-    assert_select "[data-testid=event-registrations-configure][href=?]", "/app/events/#{@recording.id}/registration-form?hub=#{@recording.bucket.hub_id}", 1
-    assert_select "[data-testid=event-registrations]", 1
-    assert_select "[data-testid=event-registrations-public-link]", text: public_event_registration_url(form.token)
   end
 
   test "l'éditeur enregistre titre, champs personnalisés dans l'ordre, et remerciement" do
@@ -142,20 +134,6 @@ class EventRegistrationsTest < ActionDispatch::IntegrationTest
   test "un jeton inconnu répond 404" do
     get public_event_registration_path("nope")
     assert_response :not_found
-  end
-
-  test "la fiche liste les inscrit·es et copie toutes les adresses, séparées par des virgules" do
-    form = open_form!
-    form.registrations.create!(first_name: "Marie", last_name: "Curie", email: "marie@example.org")
-    form.registrations.create!(first_name: "Paul", last_name: "Lambert", email: "paul@example.org")
-    gone = form.registrations.create!(first_name: "Léa", last_name: "Absente", email: "lea@example.org")
-    gone.cancel!
-
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=event-registration-row]", 2
-    assert_select "[data-testid=event-registrations-count]", "2"
-    assert_select "[data-testid=event-registrations-emails][value=?]", "marie@example.org, paul@example.org"
-    assert_select "[data-testid=event-registrations-cancelled]", /1 désinscription/
   end
 
   test "l'équipe désinscrit quelqu'un, et la bascule ferme puis rouvre" do

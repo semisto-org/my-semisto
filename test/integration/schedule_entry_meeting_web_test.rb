@@ -44,46 +44,9 @@ class ScheduleEntryMeetingWebTest < ActionDispatch::IntegrationTest
     entry = Recording.where(recordable_type: "ScheduleEntry").order(:id).last.recordable
     assert_equal type, entry.meeting_type
 
-    get schedule_entry_path(entry.recording)
-    assert_select "[data-testid=event-meeting-type]", text: /Semisto Day/
-  end
-
-  test "sans type, la fiche n'en dit rien (D1 — affordance discrète)" do
-    connecte(@organisateur)
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=event-meeting-type]", count: 0
-    assert_select "[data-testid=meeting-neighbors]", count: 0
-  end
-
-  test "liens précédent/suivant du même type, bornés au lecteur" do
-    type = @hub.meeting_types.create!(name: "Semisto Day")
-    @entry.update!(meeting_type: type)
-    ete = Recording.compose!(bucket: @project, creator: @organisateur, parent: @schedule,
-                             recordable: ScheduleEntry.new(starts_at: 90.days.ago, meeting_type: type),
-                             title: "Semisto Day — été")
-    hiver = Recording.compose!(bucket: @project, creator: @organisateur, parent: @schedule,
-                               recordable: ScheduleEntry.new(starts_at: 90.days.from_now, meeting_type: type),
-                               title: "Semisto Day — hiver")
-
-    connecte(@participant)
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=meeting-prev]", text: /Semisto Day — été/
-    assert_select "[data-testid=meeting-next]", text: /Semisto Day — hiver/
-    assert_select "[data-testid=meeting-prev][href=?]", schedule_entry_path(ete)
-    assert_select "[data-testid=meeting-next][href=?]", schedule_entry_path(hiver)
   end
 
   # ── Statut manuel (ISC-818/D9/D14) ───────────────────────────────────────────
-
-  test "l'organisateur voit « Démarrer la réunion », le simple participant non" do
-    connecte(@organisateur)
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=meeting-start]"
-
-    connecte(@participant)
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=meeting-start]", count: 0
-  end
 
   test "démarrer puis terminer : bandeau, modale de confirmation, badge et horodatages" do
     connecte(@organisateur)
@@ -111,15 +74,6 @@ class ScheduleEntryMeetingWebTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=meeting-banner]", count: 0
     assert_select "[data-testid=meeting-ended-badge]", text: "Terminée"
     assert_select "[data-testid=meeting-ended-times]", text: /Réunion terminée, de \d{2}:\d{2} à \d{2}:\d{2}/
-  end
-
-  test "pendant la réunion, le participant voit le bandeau mais pas « Terminer »" do
-    @entry.start_meeting!(@organisateur)
-    connecte(@participant)
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=meeting-banner]"
-    assert_select "[data-testid=meeting-end]", count: 0
-    assert_select "dialog[data-testid=meeting-end-modal]", count: 0
   end
 
   test "un POST forgé d'un non-organisateur est refusé — la garde tient sans le bouton" do

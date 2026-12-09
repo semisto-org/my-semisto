@@ -92,7 +92,7 @@ class MeetingPageResource
         last_time: derniere_fois(entry, viewer, tient),
         # Le transcript en lecture (v1 `transcripts/_stream`) : son état, ses
         # voix ; les répliques se lisent par `GET /recordings/:id/transcript`.
-        transcript: (transcript(entry, recording) if reunion && !entry.cancelled? && (entry.meeting_ended? || entry.meeting_transcript)),
+        transcript: (transcript(entry, recording, viewer, project) if reunion && !entry.cancelled? && (entry.meeting_ended? || entry.meeting_transcript)),
         # Les séparateurs « Pendant / Après la réunion » du fil se dérivent des
         # horodatages, comme en v1.
         thread_separators: HELPERS.meeting_thread_separators(entry).map { |sep| { label: sep[:label], at: sep[:at].iso8601(3) } },
@@ -563,9 +563,13 @@ class MeetingPageResource
       }
     end
 
-    def transcript(entry, recording)
+    def transcript(entry, recording, viewer, project)
       tr = entry.meeting_transcript
       return { present: false } unless tr
+      # Le détail technique d'un échec (sortie brute de ffmpeg / whisper) : aux
+      # admins du hub seulement, comme à l'écran v1 (#1075).
+      admin = viewer.memberships.find_by(hub_id: project&.hub_id)&.admin? ? true : false
+      echoue = tr.failed? || tr.unavailable?
 
       {
         present: true,
@@ -579,8 +583,16 @@ class MeetingPageResource
         processing_since: (HELPERS.transcript_duration(tr.processing_elapsed_seconds) if tr.processing?),
         unavailable: tr.unavailable?,
         failure: (I18n.t(tr.failure_key) if tr.failed?),
-        voices_url: "/schedule_entries/#{recording.id}/transcript/voices",
-        download_url: ("/schedule_entries/#{recording.id}/transcript/download" if tr.ready?)
+        # Les adresses de l'écran React ; l'écoute et le fichier se servent par l'API.
+        voices_url: "/app/meetings/#{recording.id}/voices",
+        download_url: ("/api/v1/recordings/#{recording.id}/transcript/download" if tr.ready?),
+        # Relancer : après un échec, ou le jour où la chaîne serveur arrive, et
+        # seulement s'il y a un enregistrement à retranscrire.
+        can_retry: (echoue && tr.audio.attached? ? true : false),
+        error_detail: (tr.error_detail.presence if admin && echoue),
+        # Déposer un nouveau transcript pendant une transcription est refusé :
+        # l'écran le dit au lieu d'offrir le geste.
+        busy: tr.busy?
       }
     end
 

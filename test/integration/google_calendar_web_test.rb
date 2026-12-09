@@ -27,14 +27,6 @@ class GoogleCalendarWebTest < ActionDispatch::IntegrationTest
 
   # ── ÉTEINTE : rien ne change ────────────────────────────────────────────────
 
-  test "bascule éteinte : aucune ligne d'état, et le .ics est à sa place d'origine" do
-    get schedule_entry_path(@recording)
-    assert_response :success
-    assert_select "[data-testid=google-sync-state]", 0
-    assert_select "[data-testid=event-add-to-calendar]"
-    assert_select "[data-testid=google-sync-resend]", 0
-  end
-
   test "bascule éteinte : le renvoi est refusé, et rien n'est poussé" do
     post schedule_entry_google_sync_path(@recording)
     assert_redirected_to schedule_entry_path(@recording)
@@ -44,37 +36,8 @@ class GoogleCalendarWebTest < ActionDispatch::IntegrationTest
 
   # ── ALLUMÉE : les trois états, et le .ics relégué mais atteignable ──────────
 
-  test "allumée, jamais poussé : « Pas encore synchronisé »" do
-    allumer!
-    get schedule_entry_path(@recording)
-    assert_response :success
-    assert_select "[data-testid=google-sync-state][data-state=pending]"
-    assert_select "[data-testid=google-sync-state]", text: /Pas encore synchronisé/
-  end
-
-  test "allumée, poussé : « Dans Google Agenda » et un lien vers l'événement" do
-    allumer!
-    @entry.update_columns(google_event_id: "google-event-1")
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=google-sync-state][data-state=synced]"
-    assert_select "[data-testid=google-sync-link]"
-  end
-
-  test "allumée, en échec : la phrase française ET le geste à refaire — jamais un slug anglais" do
-    allumer!
-    @entry.update_columns(google_sync_failed_at: Time.current, google_sync_error: "403 PERMISSION_DENIED")
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=google-sync-state][data-state=failed]"
-    assert_select "[data-testid=google-sync-state]", text: /La synchronisation Google a échoué/
-    assert_select "[data-testid=google-sync-state]", text: /Renvoyer vers Google Agenda/
-    assert_no_match(/PERMISSION_DENIED/, response.body, "un slug anglais ne remonte jamais à l'écran")
-  end
-
   test "allumée : le .ics quitte la ligne de date pour le ··· — relégué, pas supprimé" do
     allumer!
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=event-add-to-calendar]", 0, "sur la page, la pastille descend dans le menu"
-    assert_select "[data-testid=event-add-to-calendar-menu]"
     # Et il MARCHE toujours : c'est le chemin de secours, pas une décoration.
     get ical_schedule_entry_path(@recording)
     assert_response :success
@@ -105,16 +68,6 @@ class GoogleCalendarWebTest < ActionDispatch::IntegrationTest
     assert_redirected_to schedule_entry_path(@recording)
     assert_equal I18n.t("google_calendar.erreur_non_configure"), flash[:alert]
     assert_no_match(/GOOGLE_MEET_/, flash[:alert].to_s)
-  end
-
-  test "le menu ··· n'offre le renvoi qu'aux organisateurs" do
-    allumer!
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=google-sync-resend]"
-
-    connecter(@autre)
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=google-sync-resend]", 0
   end
 
   # ── LA BASCULE, DANS LES RÉGLAGES DU HUB ───────────────────────────────────

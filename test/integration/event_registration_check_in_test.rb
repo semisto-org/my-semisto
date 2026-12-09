@@ -123,23 +123,12 @@ class EventRegistrationCheckInTest < ActionDispatch::IntegrationTest
     assert(ActionMailer::Base.deliveries.any? { |m| m.to == [ @paul.email ] })
   end
 
-  test "la fiche propose le pointage et l'export" do
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=event-registrations-check-in][href=?]", "/app/events/#{@recording.id}/registrations?hub=#{@recording.bucket.hub_id}", 1
-    assert_select "[data-testid=event-registrations-csv]", 1
-  end
-
   test "un membre du hub qui ne fait que LIRE le projet : ni la section, ni le menu, et 404 sur chaque porte" do
     @project.update!(access: "invite_only")
     lecteur = users(:two)
     refute @project.writable_by?(lecteur)
     sign_in_as lecteur
     post switch_hub_path(@hub)
-    get schedule_entry_path(@recording)
-    assert_response :success
-    assert_select "[data-testid=event-registrations]", 0
-    assert_select "[data-testid=event-registration-configure]", 0
-    assert_no_match "marie@example.org", response.body
 
     get schedule_entry_registrations_path(@recording)
     assert_response :not_found

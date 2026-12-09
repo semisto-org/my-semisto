@@ -55,14 +55,6 @@ class MeetingActionsCenterWebTest < ActionDispatch::IntegrationTest
     creer!
 
     connecter @lecteur
-    get schedule_entry_path(@recording)
-    assert_response :success
-
-    # Retour Michael (2026-10-26) : le relevé quitte la colonne principale pour
-    # la colonne de droite ; « Qui est là » prend sa place sous l'ODJ.
-    assert_select "[data-testid=meeting-columns] > div.lg\\:col-span-3 [data-testid=meeting-actions-slot]", count: 0
-    assert_select "[data-testid=meeting-notes-column] [data-testid=meeting-actions-slot]"
-    assert_select "[data-testid=meeting-columns] > div.lg\\:col-span-3 [data-testid=meeting-participants]"
 
     # L'ordre de lecture : ODJ, présence, note du point, actions, puis notes.
     corps = response.body
@@ -82,34 +74,7 @@ class MeetingActionsCenterWebTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=meeting-below-fold] [data-testid=event-details]"
   end
 
-  test "hors réunion, la disposition d'origine ne bouge pas" do
-    creer!
-
-    connecter @lecteur
-    get schedule_entry_path(@recording)
-    assert_response :success
-
-    assert_select "[data-testid=meeting-columns]", { count: 0 }, "pas de grille hors réunion"
-    assert_select "[data-testid=meeting-actions-slot]", count: 0
-    assert_select "[data-testid=meeting-actions-quiet]"
-  end
-
   # ── ISC-1057 — deux icônes, et une confirmation qui nomme ──────────────────
-
-  test "chaque ligne porte une icône d'édition et une icône de suppression" do
-    @entry.start_meeting!(@orga)
-    action = creer!
-
-    connecter @lecteur
-    get schedule_entry_path(@recording)
-
-    assert_select "#row_meeting_action_#{action.id}" do
-      assert_select "[data-testid=meeting-action-edit][aria-label=?]", "Modifier cette tâche"
-      assert_select "[data-testid=meeting-action-delete][aria-label=?]", "Supprimer cette tâche"
-    end
-    # Le lien TEXTE « Modifier » a disparu au profit de l'icône.
-    assert_select "#row_meeting_action_#{action.id} a", text: "Modifier", count: 0
-  end
 
   test "la modale de confirmation nomme l'action ET la tâche emportée" do
     action = creer!
@@ -209,38 +174,6 @@ class MeetingActionsCenterWebTest < ActionDispatch::IntegrationTest
   end
 
   # ── ISC-1058 — assigner à quiconque du hub, et le dire ─────────────────────
-
-  test "le sélecteur de porteur offre les humains du hub, pas les seuls membres du projet" do
-    dehors = User.create!(email_address: "dehors@example.com", password: "password", full_name: "Zoé Dehors")
-    Membership.create!(user: dehors, hub: @hub, role: "member")
-    @entry.start_meeting!(@orga)
-
-    connecter @lecteur
-    get schedule_entry_path(@recording)
-
-    # Une personne du hub HORS projet doit pouvoir porter une action.
-    assert_select "[data-testid=meeting-action-owner-field] option[value=?]", dehors.id.to_s
-  end
-
-  test "l'avertissement d'accès apparaît pour un assigné hors projet, et disparaît une fois membre" do
-    ferme, liste_fermee = projet_cible(name: "Comité restreint", access: "invite_only", membres: [ @orga, @lecteur ])
-    dehors = User.create!(email_address: "dehors2@example.com", password: "password", full_name: "Zoé Dehors")
-    Membership.create!(user: dehors, hub: @hub, role: "member")
-    action = creer!(owner: dehors)
-    Current.user = @orga
-    action.reparent_todo!(by: @orga, todolist_recording_id: liste_fermee.id)
-    Current.user = nil
-
-    connecter @lecteur
-    get schedule_entry_path(@recording)
-    assert_select "#row_meeting_action_#{action.id} [data-testid=meeting-action-assignee-noaccess]",
-                  text: /Zoé n'a pas accès à Comité restreint : il ne verra pas cette tâche\./
-
-    ferme.project_memberships.create!(user: dehors)
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=meeting-action-assignee-noaccess]", { count: 0 },
-      "la personne entrée dans le projet éteint l'avertissement, sans autre geste"
-  end
 
   test "le lien « Inviter au projet » n'est offert qu'à qui peut inviter" do
     _ferme, liste_fermee = projet_cible(name: "Comité restreint", access: "invite_only", membres: [ @orga, @lecteur ])

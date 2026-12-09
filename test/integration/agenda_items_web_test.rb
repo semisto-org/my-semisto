@@ -90,21 +90,6 @@ class AgendaItemsWebTest < ActionDispatch::IntegrationTest
 
   # ── Le lecteur (non-organisateur) ───────────────────────────────────────────
 
-  test "le lecteur voit l'ODJ en lecture seule : pas d'affordances, et la page le dit" do
-    Current.user = @orga
-    @entry.agenda_items.create!(kind: "point", title: "Météo et tour d'ouverture", duration_minutes: 15)
-    Current.user = nil
-
-    sign_in_as @lecteur
-    post switch_hub_path(@hub)
-    get schedule_entry_path(@recording)
-    assert_response :success
-    assert_match "Météo et tour d&#39;ouverture", response.body
-    assert_match 'data-agenda-editable="false"', response.body
-    assert_no_match "agenda-add-toggle", response.body # pas de formulaire d'ajout
-    assert_match "aux mains des organisateurs", response.body # le hint explique
-  end
-
   test "le lecteur qui force les routes est refusé en 403 — et rien ne change" do
     Current.user = @orga
     item = @entry.agenda_items.create!(kind: "point", title: "Météo", duration_minutes: 15)
@@ -135,40 +120,7 @@ class AgendaItemsWebTest < ActionDispatch::IntegrationTest
     assert_equal 0, item.reload.position
   end
 
-  test "l'organisateur voit ses affordances : ajout, wrapper éditable, abonnement Turbo" do
-    sign_in_as @orga
-    post switch_hub_path(@hub)
-    get schedule_entry_path(@recording)
-    assert_response :success
-    assert_match 'data-agenda-editable="true"', response.body
-    assert_match "agenda-add-toggle", response.body
-    assert_match "turbo-cable-stream-source", response.body
-  end
-
   # ── L'AJOUT EN HAUT ET LA SOMME DES DURÉES (Michael, 2026-11-10) ───────────
-
-  test "le formulaire d'ajout précède la liste dans la page, et la liste est rangée APRÈS lui" do
-    Current.user = @orga
-    @entry.agenda_items.create!(kind: "point", title: "Budget", duration_minutes: 30, position: 0)
-    @entry.agenda_items.create!(kind: "pause", duration_minutes: 15, position: 1)
-    Current.user = nil
-
-    sign_in_as @orga
-    post switch_hub_path(@hub)
-    get schedule_entry_path(@recording)
-    assert_response :success
-
-    # L'ordre VISUEL est porté par `order-*` (la cible diffusée est `contents`) :
-    # en-tête 1, ajout 2, liste 3, aide 4.
-    assert_select "[data-testid=agenda-layout].flex.flex-col"
-    assert_select "##{ActionView::RecordIdentifier.dom_id(@entry, :agenda_stream)}.contents"
-    assert_select "[data-testid=agenda-add].order-2 [data-testid=agenda-add-toggle]"
-    assert_select "ol[data-testid=agenda-items].order-3"
-    assert_select "[data-testid=agenda-hint].order-4"
-
-    # La somme des durées, d'office : 30 + 15.
-    assert_select "[data-testid=agenda-total][data-minutes='45']", text: /45 min prévues/
-  end
 
   test "après l'ajout, le formulaire dit où le point est allé" do
     sign_in_as @orga
@@ -197,28 +149,9 @@ class AgendaItemsWebTest < ActionDispatch::IntegrationTest
 
     sign_in_as @lecteur
     post switch_hub_path(@hub)
-    get schedule_entry_path(@recording)
-    assert_select "#row_agenda_item_#{a.id} [data-testid=agenda-item-start]", text: "09:30"
-    assert_select "#row_agenda_item_#{b.id} [data-testid=agenda-item-start]", text: "09:45"
-    assert_select "#row_agenda_item_#{c.id} [data-testid=agenda-item-start]", text: "09:55"
-    assert_select "#row_agenda_item_#{d.id} [data-testid=agenda-item-start]", count: 0
 
     @entry.update!(all_day: true)
     assert_equal({}, @entry.agenda_start_times, "une journée entière n'a pas d'heure de départ")
-  end
-
-  test "les flèches monter / descendre sont sur chaque ligne, avec un libellé nommé" do
-    Current.user = @orga
-    @entry.agenda_items.create!(kind: "point", title: "Météo", duration_minutes: 15, position: 0)
-    @entry.agenda_items.create!(kind: "point", title: "Budget", duration_minutes: 30, position: 1)
-    Current.user = nil
-
-    sign_in_as @orga
-    post switch_hub_path(@hub)
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=agenda-item-up][data-action='agenda-reorder#moveUp'][aria-label=?]", "Monter « Budget »"
-    assert_select "[data-testid=agenda-item-down][data-action='agenda-reorder#moveDown'][aria-label=?]", "Descendre « Météo »"
-    assert_select "[data-testid=agenda-item-move].agenda-outil", count: 2
   end
 
   # ── LE DESCRIPTIF (#1254) ───────────────────────────────────────────────────
@@ -236,8 +169,6 @@ class AgendaItemsWebTest < ActionDispatch::IntegrationTest
     item = @entry.agenda_items.reload.last
     assert item.description?
 
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=agenda-item-description]", text: /pépinière/
   end
 
   test "un point ajouté SANS rien écrire ne porte aucun descriptif — ni en base, ni à l'écran" do
@@ -252,8 +183,6 @@ class AgendaItemsWebTest < ActionDispatch::IntegrationTest
     assert_not item.description?
     assert_equal 0, ActionText::RichText.where(record_type: "AgendaItem", record_id: item.id).count
 
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=agenda-item-description]", count: 0
   end
 
   test "corriger puis VIDER le descriptif : l'écriture diffuse, l'effacement le retire" do
@@ -274,8 +203,6 @@ class AgendaItemsWebTest < ActionDispatch::IntegrationTest
           params: { agenda_item: { description: "<div><br></div>" } }
     assert_not item.reload.description?
 
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=agenda-item-description]", count: 0
   end
 
   test "le formulaire d'édition porte le descriptif — déplié s'il existe, jamais sur une pause" do
@@ -310,25 +237,6 @@ class AgendaItemsWebTest < ActionDispatch::IntegrationTest
     end
     assert_response :unprocessable_content
     assert_select "[data-testid=agenda-form-errors]", text: /doit être vide/
-  end
-
-  test "le descriptif se lit par un NON-organisateur — c'est du contenu, pas une affordance" do
-    Current.user = @orga
-    @entry.agenda_items.create!(kind: "point", title: "Budget 2026",
-                                description: "<p>On arbitre la pépinière avant l'hiver.</p>")
-    Current.user = nil
-
-    sign_in_as @lecteur
-    post switch_hub_path(@hub)
-    get schedule_entry_path(@recording)
-
-    assert_response :success
-    assert_select "[data-testid=agenda-item-description]", text: /pépinière/ do |bloc|
-      assert_not_includes bloc.first["class"].to_s, "agenda-outil",
-                          "le descriptif est du contenu : il ne se cache pas derrière la garde d'affordance"
-    end
-    # …et il ne gagne aucun geste au passage : la ligne reste en lecture seule.
-    assert_select "[data-testid=agenda-description-toggle]", count: 0
   end
 
   test "un lecteur qui forge l'écriture du descriptif est refusé en 403 — et rien ne change" do

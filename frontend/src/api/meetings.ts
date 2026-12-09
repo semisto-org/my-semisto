@@ -110,6 +110,12 @@ export type TranscriptState =
       failure: string | null;
       voices_url: string;
       download_url: string | null;
+      // Relancer la transcription : après un échec, s'il y a un enregistrement.
+      can_retry?: boolean;
+      // Le détail technique d'un échec, aux administrateurs du hub seulement.
+      error_detail?: string | null;
+      // Une transcription est en file ou en cours : on ne redépose pas.
+      busy?: boolean;
     };
 
 export type TranscriptLine = { speaker: string; speaker_name: string; text: string; start?: number | null };
@@ -323,8 +329,12 @@ export type ThreadData = {
 
 const valid = (id: string | undefined) => !!id && /^\d+$/.test(id);
 
-export function useMeeting(id: string | undefined) {
+// `live` : le mur de projection relit la page toutes les 5 secondes, personne
+// ne touchant l'ordinateur de la salle pendant la réunion.
+export const PROJECTION_MS = 5_000;
+export function useMeeting(id: string | undefined, live = false) {
   return useQuery({
+    refetchInterval: live ? PROJECTION_MS : false,
     queryKey: ["meetings", "page", id],
     queryFn: ({ signal }) => api<{ meeting: MeetingPage }>(`/my/meetings/${encodeURIComponent(id ?? "")}`, { signal }).then((r) => r.meeting),
     enabled: valid(id),
@@ -500,6 +510,84 @@ export function useTranscript(id: number, enabled: boolean) {
     retry: false,
   });
 }
+
+// What the voices screen reads in one call (GET /recordings/:id/transcript/attribution):
+// the speakers and lines, who can receive a voice (hub humans carrying the event,
+// those who attended first), the outside people already met, and several telling
+// excerpts per voice. The lists come from the model as they are.
+export type VoiceSpeaker = {
+  id: number;
+  label: string;
+  voice_label: string;
+  user_id: number | null;
+  contact_id: number | null;
+  display_name: string;
+  attributed: boolean;
+  recognized: boolean;
+};
+export type VoiceLine = { speaker: string; speaker_name: string; text: string; start?: number | null };
+export type VoicePerson = { value: string; label: string; attended?: boolean };
+export type VoiceAttribution = {
+  transcript: { id: number; audio_attached: boolean; voices_total: number; voices_attributed: number; speakers: VoiceSpeaker[]; lines: VoiceLine[] };
+  people: VoicePerson[];
+  contacts: VoicePerson[];
+  excerpts: Record<string, { text: string; start: number | null; rank: number }[]>;
+};
+
+export function useVoiceAttribution(id: string | undefined) {
+  return useQuery({
+    queryKey: ["meetings", "attribution", id],
+    queryFn: ({ signal }) => api<{ attribution: VoiceAttribution }>(`/recordings/${id}/transcript/attribution`, { signal }).then((r) => r.attribution),
+    enabled: valid(id),
+    retry: false,
+  });
+}
+
+// One voice at a time, at every change: closing the tab midway costs nothing.
+// `designation` is « user:12 », « contact:7 » or null to detach. The refusal
+// comes back to the screen, which puts the previous choice back.
+export function useAttributeVoice(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { speakerId: number; designation: string | null }) =>
+      api<{ transcript: VoiceAttribution["transcript"] }>(`/recordings/${id}/transcript/voices`, { method: "PATCH", body: { voices: { [v.speakerId]: v.designation } } }),
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: ["meetings", "attribution", id] });
+      void client.invalidateQueries({ queryKey: ["meetings", "transcript", Number(id)] });
+      void client.invalidateQueries({ queryKey: ["meetings", "page", id] });
+    },
+  });
+}
+
+// An outside person (no account) created and given the voice in one gesture.
+export function useAddVoiceContact(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { speakerId: number; fullName: string; email: string }) =>
+      api<{ contact: { id: number; display_name: string } }>(`/recordings/${id}/transcript/contact`, {
+        method: "POST",
+        body: { speaker_id: v.speakerId, full_name: v.fullName, ...(v.email.trim() ? { email: v.email.trim() } : {}) },
+      }),
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: ["meetings", "attribution", id] });
+      void client.invalidateQueries({ queryKey: ["meetings", "transcript", Number(id)] });
+      void client.invalidateQueries({ queryKey: ["meetings", "page", id] });
+    },
+  });
+}
+
+// Depositing: the recording (multipart, the server transcribes it), or a
+// transcript already made (the file's text or the pasted text, read by the
+// server), and starting the server transcription again.
+export const useDepositAudio = (id: number) =>
+  useGesture(id, (fichier: File) => {
+    const corps = new FormData();
+    corps.append("audio", fichier);
+    return api(`/recordings/${id}/transcript/audio`, { method: "POST", body: corps });
+  });
+export const useDepositTranscript = (id: number) =>
+  useGesture(id, (texte: string) => api(`/recordings/${id}/transcript`, { method: "POST", body: { transcript: texte } }));
+export const useRetryTranscript = (id: number) => useGesture(id, () => api(`/recordings/${id}/transcript/retry`, { method: "POST" }));
 
 // The thread and the boosts of the meeting, through the doors every recording has.
 // The thread under a recording (comments, boosts), on the doors every recording

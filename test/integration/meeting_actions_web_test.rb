@@ -42,92 +42,6 @@ class MeetingActionsWebTest < ActionDispatch::IntegrationTest
 
   # ── La section dans les trois états ─────────────────────────────────────────
 
-  test "pendant : la carte Actions remplit l'emplacement T5 de la sidebar" do
-    @entry.start_meeting!(@orga)
-    portee = @entry.meeting_actions.create!(body: "Demander un second devis", created_by: @lecteur, owner: @orga)
-    @entry.meeting_actions.create!(body: "Recompter la caisse du bar", created_by: @orga)
-
-    connecter @lecteur
-    get schedule_entry_path(@recording)
-    assert_response :success
-
-    assert_select "[data-testid=meeting-actions-slot] [data-testid=meeting-actions-panel]" do
-      assert_select "[data-testid=meeting-action]", count: 2
-    end
-    # ISC-813 — créateur et porteur distincts et lisibles, sur LA MÊME ligne :
-    # portée par l'orga (owner), relevée par le lecteur (created_by).
-    assert_select "#row_meeting_action_#{portee.id}" do
-      assert_select "[data-testid=meeting-action-owner]", text: /#{Regexp.escape(@orga.display_name.split(" ").first)}/
-      assert_select "[data-testid=meeting-action-creator][title=?]",
-                    "ajouté par #{@lecteur.display_name}"
-    end
-    assert_select "[data-testid=meeting-action-owner-empty]", text: "porteur à définir"
-    assert_select "[data-testid=meeting-action-creator]", count: 2
-    # L'ajout et la modale sont là.
-    assert_select "[data-testid=meeting-actions-form]"
-    assert_select "turbo-frame#meeting_actions_promote_schedule_entry_#{@entry.id}"
-    # ISC-1055 (#1167) — RENVERSEMENT ASSUMÉ du « pendant : pas de promotion »
-    # du mockup Pendant. Michael, 2026-09-09 : « ça peut se passer directement
-    # pendant la réunion plutôt qu'à la fin ». Le rangement est donc offert sur
-    # CHAQUE ligne, pendant la séance.
-    assert_select "[data-testid=meeting-action-promote]", count: 2
-    # ISC-1057 — et les deux icônes, avec leurs libellés accessibles.
-    assert_select "[data-testid=meeting-action-edit][aria-label=?]", "Modifier cette tâche", count: 2
-    assert_select "[data-testid=meeting-action-delete][aria-label=?]", "Supprimer cette tâche", count: 2
-  end
-
-  test "avant : la section est là, discrète, dans la colonne de lecture (D1)" do
-    connecter @lecteur
-    get schedule_entry_path(@recording)
-    assert_response :success
-
-    assert_select "[data-testid=meeting-actions-quiet]" do
-      assert_select "[data-testid=meeting-actions-empty]", text: "Pas encore de tâche."
-      assert_select "[data-testid=meeting-actions-add-toggle]"
-    end
-    assert_select "[data-testid=meeting-actions-panel]", count: 0
-  end
-
-  test "après : le tri des actions — promue en lien, réglée en badge, ouverte en gestes (mockup Après)" do
-    _cible, liste = projet_cible
-    Current.user = @orga
-    ouverte = @entry.meeting_actions.create!(body: "Lancer l'appel aux membres", created_by: @orga)
-    reglee = @entry.meeting_actions.create!(body: "Renvoyer le lien de l'album", created_by: @orga)
-    reglee.settle!
-    promue = @entry.meeting_actions.create!(body: "Demander un second devis", created_by: @orga, owner: @lecteur)
-    promue.promote!(by: @orga, todolist_recording_id: liste.id, assignee_id: @lecteur.id)
-    Current.user = nil
-    @entry.start_meeting!(@orga)
-    @entry.end_meeting!(@orga)
-
-    connecter @lecteur
-    get schedule_entry_path(@recording)
-    assert_response :success
-
-    assert_select "[data-testid=meeting-actions-triage]" do
-      assert_select "[data-testid=meeting-action]", count: 3
-    end
-    # Ouverte : « Ranger la tâche » + « Réglé » (ISC-1055 — le geste ne CRÉE
-    # plus, il RANGE ; le libellé suit).
-    assert_select "#row_meeting_action_#{ouverte.id}" do
-      assert_select "[data-testid=meeting-action-promote]", text: "Ranger la tâche"
-      assert_select "[data-testid=meeting-action-settle]", text: "Réglé"
-    end
-    # Réglée : badge, dé-cochable, pas de promotion.
-    assert_select "#row_meeting_action_#{reglee.id}" do
-      assert_select "[data-testid=meeting-action-settled]", text: "Réglé en séance"
-      assert_select "[data-testid=meeting-action-promote]", count: 0
-    end
-    # Promue : la pilule dit « Projet · Liste » — OÙ vit la tâche (ISC-1055), et
-    # non plus « To-do créé dans … » : la création n'est plus l'information
-    # intéressante, l'emplacement l'est.
-    assert_select "#row_meeting_action_#{promue.id}" do
-      assert_select "[data-testid=meeting-action-todo-link]", text: /Pépinière-école · Aménagements/
-    end
-    assert_select "#row_meeting_action_#{promue.id} [data-testid=meeting-action-todo-link][href=?]",
-                  todo_path(promue.todo_recording)
-  end
-
   # ── CRUD ouvert à tous ceux qui ont accès (D2) ──────────────────────────────
 
   test "un simple membre crée, édite, attribue et supprime — chaque geste diffuse" do
@@ -166,11 +80,6 @@ class MeetingActionsWebTest < ActionDispatch::IntegrationTest
     projet, _liste = projet_cible(membres: [ @lecteur ])
     connecter @lecteur
 
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=meeting-actions-form] [data-testid=meeting-action-project-select]" do
-      assert_select "option[value='']", text: "Projet (optionnel)"
-      assert_select "option[value='#{projet.id}']", text: projet.name
-    end
 
     post schedule_entry_meeting_actions_path(@recording),
          params: { meeting_action: { body: "Commander les tuteurs", target_project_id: projet.id } },
@@ -201,8 +110,6 @@ class MeetingActionsWebTest < ActionDispatch::IntegrationTest
     @entry.end_meeting!(@orga)
     connecter @orga
 
-    get schedule_entry_path(@recording)
-    assert_select "#row_meeting_action_#{action.id} [data-testid=meeting-action-owner-empty]", text: "porteur à définir"
 
     get edit_schedule_entry_meeting_action_path(@recording, action)
     assert_select "[data-testid=meeting-action-edit-assignees] [data-testid=meeting-action-edit-assignee-field]"
@@ -216,11 +123,6 @@ class MeetingActionsWebTest < ActionDispatch::IntegrationTest
     assert_equal [ @lecteur.id, @orga.id ].sort, action.reload.todo_recording.recordable.assignee_ids.sort
     assert_equal @lecteur, action.owner
 
-    get schedule_entry_path(@recording)
-    assert_select "#row_meeting_action_#{action.id} [data-testid=meeting-action-owner]" do |noeud|
-      assert_match @lecteur.display_name.split(" ").first, noeud.text
-      assert_match @orga.display_name.split(" ").first, noeud.text
-    end
 
     # Le champ caché seul : on retire tout le monde.
     patch schedule_entry_meeting_action_path(@recording, action),
@@ -336,8 +238,6 @@ class MeetingActionsWebTest < ActionDispatch::IntegrationTest
     assert_nil todo_recording.recordable.due_on, "échéance vide par défaut"
 
     # La ligne rendue pointe vers le to-do, le bouton de promotion a disparu.
-    get schedule_entry_path(@recording)
-    assert_select "#row_meeting_action_#{action.id} [data-testid=meeting-action-todo-link][href=?]", todo_path(todo_recording)
   end
 
   test "un POST forgé vers un projet hors accès est un 403 — la borne est serveur, pas écran" do

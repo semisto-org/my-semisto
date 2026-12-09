@@ -79,36 +79,10 @@ class ScheduleCancellationWebTest < ActionDispatch::IntegrationTest
 
   # ── Le geste ────────────────────────────────────────────────────────────────
 
-  test "le ··· de la page porte « Annuler l'événement… », puis « Rétablir l'événement »" do
-    get schedule_entry_path(@recording)
-    assert_response :success
-    assert_select "[data-testid=event-cancel-open]", 1
-    assert_select "[data-testid=event-cancel-reason]", 1
-    assert_select "[data-testid=event-reinstate]", 0
-    assert_select "[data-testid=event-cancel-open]", text: "Annuler l'événement…"
-
-    @entry.cancel!(@user)
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=event-reinstate]", 1
-    assert_select "[data-testid=event-cancel-open]", 0
-    assert_select "[data-testid=event-reinstate]", text: "Rétablir l'événement"
-  end
-
   test "la barre d'actions de la MODALE porte le même geste" do
     get schedule_entry_path(@recording), headers: { "Turbo-Frame" => "schedule_modal" }
     assert_response :success
     assert_select "[data-testid=event-cancel-open]", 1
-  end
-
-  test "un PARENT DE SÉRIE n'expose pas le geste — on annule depuis une occurrence" do
-    serie = Recording.compose!(bucket: @project, creator: @user, parent: @schedule,
-                               recordable: ScheduleEntry.new(starts_at: 3.days.from_now,
-                                                             recurrence: "weekly", recurrence_role: "series"),
-                               title: "Point hebdo")
-    get schedule_entry_path(serie)
-    assert_response :success
-    assert_select "[data-testid=event-cancel-open]", 0
-    assert_select "[data-testid=event-reinstate]", 0
   end
 
   test "POST annule, DELETE rétablit, et les deux le disent en français" do
@@ -184,25 +158,6 @@ class ScheduleCancellationWebTest < ActionDispatch::IntegrationTest
   end
 
   # ── La fiche ────────────────────────────────────────────────────────────────
-
-  test "la fiche porte le bandeau, le titre barré, aucun geste de réunion, et son fil ouvert" do
-    @entry.designate_organizers!([ @user.id ])
-    @entry.cancel!(@user, reason: "Trop peu d'inscrits")
-
-    get schedule_entry_path(@recording)
-    assert_response :success
-    assert_select "[data-testid=event-cancelled-banner]", 1
-    assert_select "[data-testid=event-cancelled-reason]", text: "Trop peu d'inscrits"
-    assert_select "[data-testid=event-title].line-through", 1
-    # Les gestes de réunion s'effacent…
-    assert_select "[data-testid=meeting-start]", 0
-    assert_select "[data-testid=meeting-link-create]", 0
-    assert_select "[data-testid=meeting-held]", 0
-    # … « Modifier » reste (changer la date puis rétablir = le report), et le fil
-    # de commentaires aussi — c'est là qu'on discute du report.
-    assert_select "[data-testid=event-edit]", minimum: 1
-    assert_select "[data-testid=comment-form]", minimum: 1
-  end
 
   test "la MODALE de la fiche porte le bandeau elle aussi" do
     @entry.cancel!(@user)

@@ -169,6 +169,20 @@ export function refusal(error: unknown): string {
       return "Ce document Word est vide.";
     case "param_missing":
       return "Choisis d'abord un document Word.";
+    case "invalid_transcript":
+      return "Ce n'est pas un transcript au format { speaker, text }.";
+    case "transcript_processing":
+      return "La transcription est en cours : attends qu'elle finisse avant de redéposer.";
+    case "audio_missing":
+      return "Choisis un fichier audio à déposer.";
+    case "no_audio":
+      return "Il n'y a pas d'enregistrement à retranscrire.";
+    case "not_a_participant":
+      return "Cette personne ne fait pas partie du hub.";
+    case "speaker_not_found":
+      return "Cette voix n'appartient pas à ce transcript : la page vient d'être relue.";
+    case "transcript_not_found":
+      return "Ce transcript n'existe plus : la page vient d'être relue.";
     case "rate_limited":
       return "Trop de demandes d'affilée. Réessaie dans quelques minutes.";
     case "google_meet_error":

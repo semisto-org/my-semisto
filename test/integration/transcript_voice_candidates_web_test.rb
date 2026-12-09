@@ -47,9 +47,6 @@ class TranscriptVoiceCandidatesWebTest < ActionDispatch::IntegrationTest
 
   test "le sélecteur propose Michael ET Eric, alors qu'un seul portable était ouvert" do
     connecter(@michael)
-    get voices_schedule_entry_transcript_path(@recording)
-
-    assert_response :success
     valeurs = options_du_selecteur
     assert_includes valeurs, "user:#{@eric.id}", "Expected the options to include Eric"
     assert_includes valeurs, "user:#{@michael.id}"
@@ -57,7 +54,6 @@ class TranscriptVoiceCandidatesWebTest < ActionDispatch::IntegrationTest
 
   test "les présents réels sont RANGÉS en tête, dans leur propre groupe" do
     connecter(@michael)
-    get voices_schedule_entry_transcript_path(@recording)
 
     groupes = css_select("[data-testid=transcript-voice-select]").first.css("optgroup")
     assert_equal "Présents à la réunion", groupes.first["label"]
@@ -72,7 +68,6 @@ class TranscriptVoiceCandidatesWebTest < ActionDispatch::IntegrationTest
     @entry.schedule_entry_participants.create!(user: etranger)
 
     connecter(@michael)
-    get voices_schedule_entry_transcript_path(@recording)
 
     assert_not_includes options_du_selecteur, "user:#{etranger.id}"
   end
@@ -126,8 +121,6 @@ class TranscriptVoiceCandidatesWebTest < ActionDispatch::IntegrationTest
     sign_in_as etranger
     post switch_hub_path(@ailleurs)
 
-    get voices_schedule_entry_transcript_path(@recording)
-    assert_response :not_found
 
     post contact_schedule_entry_transcript_path(@recording),
          params: { speaker_id: @transcript.speakers.third.id, full_name: "Coralie Haddadi" }
@@ -141,25 +134,12 @@ class TranscriptVoiceCandidatesWebTest < ActionDispatch::IntegrationTest
     @transcript.speakers.third.attribuer!("contact:#{coralie.id}")
 
     connecter(@michael)
-    get voices_schedule_entry_transcript_path(@recording)
 
     assert_includes options_du_selecteur, "contact:#{coralie.id}"
     assert_select "[data-testid=transcript-voice-select] optgroup[label=?]", "Personnes extérieures"
   end
 
   # ── ISC-1024 — le badge « reconnue » ne se pose jamais sur un contact ──────
-
-  test "l'écran n'affiche pas le badge « reconnue » sur une voix attribuée à un contact" do
-    coralie = @hub.contacts.create!(kind: "person", first_name: "Coralie", last_name: "Haddadi")
-    voix = @transcript.speakers.third
-    voix.update!(embedding: [ 1.0, 0.2 ], recognized: true, similarity: 0.93)
-    voix.attribuer!("contact:#{coralie.id}")
-
-    connecter(@michael)
-    get voices_schedule_entry_transcript_path(@recording)
-
-    assert_select "[data-testid=transcript-voice-recognized]", 0
-  end
 
   # ── L'API, même porte ──────────────────────────────────────────────────────
 

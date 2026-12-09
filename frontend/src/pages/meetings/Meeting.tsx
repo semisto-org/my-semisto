@@ -28,8 +28,8 @@ import { MeetingTranscript } from "./MeetingTranscript";
 // clock of the running meeting and of its current point, the group's hours,
 // leaving the meeting mode and deleting are here too, and so are moving the
 // event to another project, archiving it, spotlighting it and closing its
-// comments. The only gestures left on the v1 screen, which a meeting links to,
-// are the voices of the transcript and the projection wall.
+// comments, depositing the transcript and naming its voices (`/meetings/:id/voices`)
+// and the projection wall (`/meetings/:id/projection`). Nothing is left on v1.
 
 const STATUS: Record<string, { label: string; className: string }> = {
   upcoming: { label: "À venir", className: "bg-loam-100 text-loam-700" },
@@ -138,13 +138,18 @@ function Page({ m }: { m: MeetingPage }) {
         {m.can_organize && m.meeting_mode && !m.cancelled && <MeetingState m={m} feedback={feedback} />}
       </header>
 
-      {m.meeting_mode && (
-        <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-loam-50 px-4 py-3 text-loam-700" data-testid="meeting-v1">
-          Pour attribuer les voix du transcript ou projeter la réunion :
-          <a href={m.url_v1} className={`inline-flex min-h-11 items-center font-bold text-brand-700 ${lien}`}>
-            Ouvrir l'écran complet
+      {m.meeting_mode && m.status === "running" && (
+        <div>
+          <a
+            href={`/app/meetings/${m.id}/projection`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${bouton} border-2 border-brand-600 bg-white text-brand-700`}
+            data-testid="meeting-projection-link"
+          >
+            Mode projection<span className="sr-only"> (s'ouvre dans un nouvel onglet)</span>
           </a>
-        </p>
+        </div>
       )}
 
       <dl className={`${carte} m-0 grid gap-x-6 gap-y-3 p-5 sm:grid-cols-[max-content_1fr]`} data-testid="meeting-facts">
@@ -207,7 +212,7 @@ function Page({ m }: { m: MeetingPage }) {
       <MeetingNotes m={m} feedback={feedback} />
       <MeetingTasks m={m} feedback={feedback} />
       {m.status === "running" && <MeetingLastTime m={m} feedback={feedback} />}
-      <MeetingTranscript m={m} />
+      <MeetingTranscript m={m} feedback={feedback} />
       {m.meeting_mode && m.status === "ended" && <MeetingMinutes m={m} feedback={feedback} />}
       <MeetingComments m={m} feedback={feedback} />
       <MeetingManage m={m} feedback={feedback} />

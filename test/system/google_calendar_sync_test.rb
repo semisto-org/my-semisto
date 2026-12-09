@@ -37,40 +37,6 @@ class GoogleCalendarSyncTest < ApplicationSystemTestCase
     assert_not GoogleCalendarSync.enabled?(@hub.reload)
   end
 
-  test "la fiche d'un événement dit où en est son miroir Google" do
-    entry = evenement!
-    GoogleCalendarSync.store!(@hub, true)
-
-    visit schedule_entry_path(entry.recording)
-    assert_selector "[data-testid=google-sync-state]", text: "Pas encore synchronisé"
-    screenshot_fullpage("google-calendar-fiche-en-attente")
-
-    entry.update_columns(google_event_id: "un-identifiant-google")
-    visit schedule_entry_path(entry.recording)
-    assert_selector "[data-testid=google-sync-state]", text: "Dans Google Agenda"
-    assert_selector "[data-testid=google-sync-link]"
-    screenshot_fullpage("google-calendar-fiche-synchronise")
-
-    entry.update_columns(google_sync_failed_at: Time.current, google_sync_error: "403 PERMISSION_DENIED")
-    visit schedule_entry_path(entry.recording)
-    assert_selector "[data-testid=google-sync-state]", text: "La synchronisation Google a échoué"
-    assert_text "Renvoyer vers Google Agenda"
-    assert_no_text "PERMISSION_DENIED"
-    screenshot_fullpage("google-calendar-fiche-echec")
-  end
-
-  test "le ··· range le .ics à côté du renvoi — relégué, jamais supprimé" do
-    entry = evenement!
-    GoogleCalendarSync.store!(@hub, true)
-
-    visit schedule_entry_path(entry.recording)
-    assert_no_selector "[data-testid=event-add-to-calendar]", visible: :all
-    js_click("[data-testid=overflow-trigger]", match: :first)
-    assert_selector "[data-testid=event-add-to-calendar-menu]", text: "Ajouter à mon agenda"
-    assert_selector "[data-testid=google-sync-resend]", text: "Renvoyer vers Google Agenda"
-    screenshot_fullpage("google-calendar-menu")
-  end
-
   private
 
   def evenement!

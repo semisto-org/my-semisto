@@ -177,7 +177,7 @@ class OpenapiGenerator
             },
             "post" => {
               "summary" => "Upload an already-made transcript as JSON lines [{speaker, text}] (`lines`). " \
-                           "422 invalid_transcript; 409 transcript_processing. Audio upload is not exposed.",
+                           "422 invalid_transcript; 409 transcript_processing. Audio goes through `transcript/audio`.",
               "parameters" => [ RECORDING_ID ]
             }
           },
@@ -193,6 +193,34 @@ class OpenapiGenerator
               "summary" => "Attribute a voice (`speaker_id`) to an OUTSIDE person created on the fly (`full_name`, " \
                            "`email?`) — the contact is found or created in the transcript's hub. 404 " \
                            "transcript_not_found / speaker_not_found; 422 name_missing; 422 not_a_participant.",
+              "parameters" => [ RECORDING_ID ]
+            }
+          },
+          "/recordings/{recording_id}/transcript/attribution" => {
+            "get" => {
+              "summary" => "What the 'attribute voices' screen reads in one call: the transcript, the people who can " \
+                           "receive a voice (`people`: hub humans carrying the event, `attended` first-class), the " \
+                           "outside people already met (`contacts`) and several telling excerpts per voice (`excerpts`). " \
+                           "404 transcript_not_found; 422 not_a_meeting.",
+              "parameters" => [ RECORDING_ID ]
+            }
+          },
+          "/recordings/{recording_id}/transcript/audio" => {
+            "get" => {
+              "summary" => "The recording, for listening line by line: redirects to a short-lived service URL. " \
+                           "404 transcript_not_found / no_audio.",
+              "parameters" => [ RECORDING_ID ]
+            },
+            "post" => {
+              "summary" => "Upload the recording (multipart, field `audio`); the server transcribes it (job). 201. " \
+                           "422 audio_missing; 409 transcript_processing.",
+              "parameters" => [ RECORDING_ID ]
+            }
+          },
+          "/recordings/{recording_id}/transcript/download" => {
+            "get" => {
+              "summary" => "The transcript as a JSON file [{speaker, speaker_name, text}] with the attributed names. " \
+                           "404 transcript_not_found.",
               "parameters" => [ RECORDING_ID ]
             }
           },

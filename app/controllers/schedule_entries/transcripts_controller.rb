@@ -49,9 +49,9 @@ module ScheduleEntries
       renvoyer(notice: t("meeting_transcript.flash_transcript_depose"))
     end
 
-    # La modale de LECTURE (ISC-824) — réplique par réplique, voix nommées.
+    # La lecture du transcript vit sur la fiche React de la réunion.
     def show
-      @lines = @transcript.resolved_lines
+      redirect_to "/app/meetings/#{@recording.id}"
     end
 
     # L'ÉCRAN d'ATTRIBUTION (#1109, ISC-1015) — une PAGE, plus une modale.
@@ -68,11 +68,7 @@ module ScheduleEntries
     # et `attended_candidate_ids` viennent du MODÈLE tels quels ; la page les
     # range, elle ne les décide pas.
     def voices
-      @candidates = @transcript.candidates
-      @contact_candidates = @transcript.contact_candidates
-      @attended_ids = @transcript.attended_candidate_ids
-      @lines = @transcript.resolved_lines
-      @speakers = @transcript.speakers.to_a
+      redirect_to "/app/meetings/#{@recording.id}/voices"
     end
 
     # Le geste : l'humain tranche (D16). Chaque attribution confirmée enrôle ou
