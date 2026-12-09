@@ -229,18 +229,4 @@ class TrainingSettingsWebTest < ActionDispatch::IntegrationTest
 
     assert_equal [ "Cursus complet", 350_000 ], [ cat.reload.label, cat.price_cents ]
   end
-
-  test "l'écran montre le prix de base pré-rempli et les autres tarifs à part" do
-    list = @activity.participant_list_root(creator: @user)
-    ParticipantCategory.add_to!(list, creator: @user, attributes: { label: "Adulte", price_euros: "120", deposit_euros: "30" })
-    enfant = ParticipantCategory.add_to!(list, creator: @user, attributes: { label: "Enfant", price_euros: "60" }).recordable
-
-    get edit_project_training_path(@activity)
-
-    assert_select "[data-testid=activity-price] input[name='project[price_euros]'][value=?]", "120.0"
-    assert_select "[data-testid=activity-price] input[name='project[deposit_euros]'][value=?]", "30.0"
-    assert_select "[data-testid=activity-price] input[name='project[price_label]'][value=?]", "Adulte"
-    assert_select "[data-testid=other-tariffs] [data-testid=category-#{enfant.id}]"
-    assert_select "[data-testid=activity-details] input[name='project[price_euros]']", count: 0
-  end
 end

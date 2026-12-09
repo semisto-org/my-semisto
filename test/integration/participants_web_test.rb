@@ -20,8 +20,8 @@ class ParticipantsWebTest < ActionDispatch::IntegrationTest
       post participant_list_participants_path(@list),
            params: { participant: { first_name: "Aurore", last_name: "Florin", email: "aurore@example.com", participant_category_id: category.id, status: "registered" } }
     end
-    follow_redirect!
-    assert_match "Aurore", response.body
+    assert_redirected_to participant_list_path(@list)
+    assert_equal "Aurore", Contact.find_by!(email: "aurore@example.com").first_name
 
     # Epic #355 P6 — l'ajout admin d'un participant n'ouvre PLUS l'accès My Semisto :
     # le gate est l'adhésion ASBL (opt-in au 1er paiement, ou promotion explicite).

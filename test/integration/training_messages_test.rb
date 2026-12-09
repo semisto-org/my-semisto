@@ -162,7 +162,7 @@ class TrainingMessagesTest < ActionDispatch::IntegrationTest
 
     delete participant_list_catch_up_path(@list, eve)
     assert_empty ActionMailer::Base.deliveries
-    assert_nil TrainingMessage.last.recipients.find_by(participant: eve.recordable)
+    assert TrainingMessage.last.recipients.find_by(participant: eve.recordable).excluded, "ignorée : plus proposée au rattrapage"
   end
 
   test "repartir d'un email d'une autre session de la MÊME activité" do
