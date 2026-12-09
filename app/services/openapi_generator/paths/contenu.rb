@@ -71,7 +71,7 @@ class OpenapiGenerator
             "delete" => op("Unsubscribe someone from a recording", path("id"), path("user_id"))
           },
           "/recordings/{id}/gestures" => {
-            "get" => op("What the "more" menu offers on a recording to me: movable, copyable, spotlightable, spotlighted, shareable, " \
+            "get" => op("What the more menu offers on a recording to me: movable, copyable, spotlightable, spotlighted, shareable, " \
                         "public_link, the destination projects (where I write, HQ first) and the change log. No write access to " \
                         "the project: no gesture offered, the log stays readable", path("id"))
           },
