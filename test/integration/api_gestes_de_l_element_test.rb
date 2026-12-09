@@ -63,8 +63,9 @@ class ApiGestesDeLElementTest < ActionDispatch::IntegrationTest
   end
 
   test "un élément archivé et mis en avant offre de retirer la mise en avant, sans offrir de la poser" do
-    post "/api/v1/recordings/#{@message.id}/spotlight", headers: @auth, as: :json
-    @message.reload.archive!
+    # L'archivage lève la mise en avant (modèle) : on pose l'état résiduel à la
+    # main (lignes d'avant la règle, importées) pour lire ce que l'API en dit.
+    @message.update_columns(status: "archived", archived_at: Time.current, spotlighted_at: Time.current, spotlighted_by_id: @user.id)
     get "/api/v1/recordings/#{@message.id}/gestures", headers: @auth, as: :json
     assert_response :success
     assert json["spotlighted"]
