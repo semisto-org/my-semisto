@@ -45,15 +45,6 @@ class AcademioIdeasWebTest < ActionDispatch::IntegrationTest
     assert IdeaNote.exists?(idea.id)
   end
 
-  # Retour terrain du 2026-10-05 (Michael) : la promotion passe par une modale
-  # qui confirme et laisse corriger le nom. Un clic isolé ne crée plus rien.
-  test "le carnet confirme la promotion dans une modale, nom prérempli (page v1 redirigée vers React : le contenu se prouve par l'API)" do
-    idea = @hub.idea_notes.create!(title: "Atelier vannerie")
-    get academio_ideas_path
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
-  end
-
   test "le nom choisi dans la modale devient celui de l'activité, les notes ses notes" do
     idea = @hub.idea_notes.create!(title: "Atelier vannerie", notes: "<p>Osier et <strong>saule</strong>.</p>")
     post promote_academio_idea_path(idea), params: { name: "  Vannerie sauvage — printemps  " }
@@ -151,48 +142,4 @@ class AcademioIdeasWebTest < ActionDispatch::IntegrationTest
     assert_equal 0, @hub.idea_notes.count
   end
 
-  # 2026-10-07 (Michael) — RETROUVER une note du carnet.
-  test "la recherche lit titre, notes riches, texte brut, catégorie et tags, sans accents (page v1 redirigée vers React : le contenu se prouve par l'API)" do
-    @hub.idea_notes.create!(title: "Greffe en fente", tags: %w[printemps arbres])
-    @hub.idea_notes.create!(title: "Atelier", notes: "<p>Taille des <strong>pêchers</strong></p>")
-    @hub.idea_notes.create!(title: "Vieille idée", content: "Vannerie d'osier")
-    @hub.idea_notes.create!(title: "Visite", category: "Découverte")
-    hubs(:catalunya).idea_notes.create!(title: "Greffe catalana")
-
-    { "greffe" => [ "Greffe en fente" ], "PECHERS" => [ "Atelier" ], "osier" => [ "Vieille idée" ],
-      "decouverte" => [ "Visite" ], "greffe printemps" => [ "Greffe en fente" ],
-      "greffe osier" => [], "strong" => [] }.each do |q, attendus|
-      get academio_ideas_path(q: q)
-      assert_response :redirect
-      assert_match %r{/app/}, response.location
-    get academio_ideas_path(q: "greffe")
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
-    end
-  end
-
-  test "les filtres catégorie et tag, et les pastilles des cartes qui y mènent (page v1 redirigée vers React : le contenu se prouve par l'API)" do
-    @hub.idea_notes.create!(title: "Greffe", category: "Stage", tags: %w[printemps])
-    @hub.idea_notes.create!(title: "Taille", category: "stage", tags: %w[hiver])
-    @hub.idea_notes.create!(title: "Visite", category: "Découverte", tags: %w[printemps])
-
-    get academio_ideas_path
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
-    get academio_ideas_path(category: "STAGE")
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
-    get academio_ideas_path(tag: "printemps", category: "Découverte")
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
-    get academio_ideas_path(q: "introuvable")
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
-  end
-
-  test "un carnet vide n'affiche pas de barre de recherche (page v1 redirigée vers React : le contenu se prouve par l'API)" do
-    get academio_ideas_path
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
-  end
 end

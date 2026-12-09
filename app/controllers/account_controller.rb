@@ -223,8 +223,9 @@ class AccountController < ApplicationController
 
   def api_tokens
     # Un jeton qu'un envoi v1 vient de créer ne se lit qu'ici, une fois (le message
-    # du flash porte le secret) : on ne le perd pas dans la redirection.
-    return redirige_vers_react if flash.empty?
+    # du flash porte le secret) : on ne le perd pas dans la redirection. Seule la
+    # clé dédiée au secret le dit ; n'importe quel autre flash redirige.
+    return redirige_vers_react unless flash[:api_token_secret]
 
     @section = :api_tokens
     @tokens = Current.user.api_tokens.order(created_at: :desc)
@@ -249,7 +250,8 @@ class AccountController < ApplicationController
     )
     # Le secret n'est lisible qu'ici, une fois : il n'est stocké qu'en empreinte.
     redirect_to api_tokens_account_path,
-                notice: t("flash.api_tokens.created", token: token.raw_token)
+                notice: t("flash.api_tokens.created", token: token.raw_token),
+                flash: { api_token_secret: true }
   end
 
   def revoke_api_token

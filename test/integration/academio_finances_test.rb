@@ -29,18 +29,6 @@ class AcademioFinancesTest < ActionDispatch::IntegrationTest
       payment_method: "bank_transfer", status: "received", project: @activity)
   end
 
-  test "le bilan agrège recettes, dépenses et solde net par activité (page v1 redirigée vers React : le contenu se prouve par l'API)" do
-    get academio_finances_path
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
-  end
-
-  test "le bilan groupe par type d'activité (page v1 redirigée vers React : le contenu se prouve par l'API)" do
-    get academio_finances_path
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
-  end
-
   test "le service calcule les bons montants" do
     report = Academio::FinancialReport.new(@hub)
     row = report.rows.find { |r| r[:activity] == @activity }

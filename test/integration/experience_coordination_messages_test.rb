@@ -40,16 +40,6 @@ class ExperienceCoordinationMessagesTest < ActionDispatch::IntegrationTest
     MySemisto::AuthThrottle.reset!
   end
 
-  test "la coordination voit le fil dans Academio, marqué « À répondre » (page v1 redirigée vers React : le contenu se prouve par l'API)" do
-    connecte!(@user)
-    get academio_experience_conversations_path
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
-    get academio_experience_conversation_path(@relay)
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
-  end
-
   test "la coordination répond : l'inscrit reçoit au nom de la coordination, le formateur en copie cachée" do
     connecte!(@user)
     sent = capture_emails do

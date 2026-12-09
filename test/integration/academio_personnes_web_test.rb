@@ -37,40 +37,6 @@ class AcademioPersonnesWebTest < ActionDispatch::IntegrationTest
                        recordable: SessionFeedback.new(schedule_entry: seance.recordable, rating: 5, contact: @lea), title: "Retour")
   end
 
-  test "l'onglet Annuaire ouvre les participant·es, avec retours et solde dû (page v1 redirigée vers React : le contenu se prouve par l'API)" do
-    get academio_participants_path
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
-  end
-
-  # 2026-10-21 — le cursus 2026-2027 annulé, acomptes remboursés : ses inscrit·es
-  # « devaient » encore le prix plein dans Personnes. Une session annulée n'attend rien.
-  test "une session annulée ne laisse aucun solde dû (page v1 redirigée vers React : le contenu se prouve par l'API)" do
-    @focus.update!(academy_status: "cancelled")
-
-    get academio_participants_path
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
-    get academio_contact_path(@lea)
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
-  end
-
-  test "les formateur·rices : prochaine session et sessions animées (page v1 redirigée vers React : le contenu se prouve par l'API)" do
-    @focus.update!(facilitator_ids: [ @christophe.id ])
-    @ancienne.update!(facilitator_ids: [ @christophe.id ])
-
-    get academio_facilitators_path
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
-  end
-
-  test "les lieux : sessions à venir et passées (page v1 redirigée vers React : le contenu se prouve par l'API)" do
-    get academio_venues_path
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
-  end
-
   # 2026-10-28 (Michael) — « comment j'ajoute des personnes à l'annuaire de
   # formateurs ? » : un bouton, qui crée le contact étiqueté « formateur·rice ».
   test "Ajouter un·e formateur·rice crée un contact qui apparaît tout de suite dans la liste" do
@@ -86,28 +52,6 @@ class AcademioPersonnesWebTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/my/academy/annuaire/formateurs"
     assert_match "Nora", response.body
-  end
-
-  test "Ajouter un lieu, depuis Annuaire › Lieux, ouvre le formulaire de Réglages › Lieux (page v1 redirigée vers React : le contenu se prouve par l'API)" do
-    get academio_venues_path
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
-    get academio_locations_path(new: 1)
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
-    get academio_locations_path
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
-  end
-
-  test "la fiche d'une personne porte son historique Academy (page v1 redirigée vers React : le contenu se prouve par l'API)" do
-    @focus.update!(facilitator_ids: [ @christophe.id ])
-    get academio_contact_path(@lea)
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
-    get academio_contact_path(@christophe)
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
   end
 
 

@@ -17,18 +17,6 @@ class AcademioNewSessionWebTest < ActionDispatch::IntegrationTest
     @lieu = @hub.training_locations.create!(name: "Les 4 Sources")
   end
 
-  test "sans type, la page propose les types du hub (page v1 redirigée vers React : le contenu se prouve par l'API)" do
-    get new_academio_activity_path
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
-  end
-
-  test "le formulaire est pré-rempli d'après le type (page v1 redirigée vers React : le contenu se prouve par l'API)" do
-    get new_academio_activity_path(training_type_id: @type.id)
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
-  end
-
   # 2026-12-01 (Mohammad) — un type sans tarif par défaut NI modèle de coûts
   # (souvent aussi sans workflow) faisait une erreur 500 : le prix calculé
   # valait `false`, et `euros(false)` cassait. Le formulaire s'ouvre, prix vide,

@@ -183,13 +183,6 @@ class FormsDs252Test < ActionDispatch::IntegrationTest
 
   # ── 4. Nouveau contact ────────────────────────────────────────────────────
 
-  test "nouveau contact : labels au-dessus de chaque champ, placeholders réservés aux exemples (page v1 redirigée vers React : le contenu se prouve par l'API)" do
-    InterfaceGrant.create!(user: @user, interface: "contacto", hub: @hub)
-    get new_contacto_contact_path
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
-  end
-
   # ── 5 & 6. Transactions : saisie rapide + page « Formulaire complet » liée ─
 
   test "grand livre : montant vide (placeholder 0,00), labels DS, formulaire complet lié" do

@@ -27,18 +27,6 @@ class AcademioWebTest < ActionDispatch::IntegrationTest
     @other = Project.create!(hub: @hub, name: "Jardin des Sources", kind: "design", creator: @user)
   end
 
-  test "the Academio activities list (no coming-soon skeleton) (page v1 redirigée vers React : le contenu se prouve par l'API)" do
-    get academio_activities_path
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
-  end
-
-  test "the frise lists academy sessions across the hub (page v1 redirigée vers React : le contenu se prouve par l'API)" do
-    get academio_activities_path
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
-  end
-
   # ISC-840 — la fiche d'une SESSION a quitté la lentille : sa carte mène à la
   # page de son outil « Formation », dans le projet. Depuis l'étape 6 de la
   # refonte, `academio/activities/:id` est la page d'une ACTIVITÉ du catalogue
@@ -49,17 +37,6 @@ class AcademioWebTest < ActionDispatch::IntegrationTest
 
     get academio_activity_path(@activity)
     assert_response :not_found
-  end
-
-  # Repli : une activité sans son outil ne peut pas mener à une page qui n'existe
-  # pas — la carte retombe sur le projet, d'où l'outil est visible.
-  test "an activity without its Formation tool falls back to the project page (page v1 redirigée vers React : le contenu se prouve par l'API)" do
-    orpheline = Project.create!(hub: @hub, name: "Atelier sans outil", kind: "academy", creator: @user)
-    orpheline.project_memberships.create!(user: @user)
-
-    get academio_activities_path
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
   end
 
   test "a user without the academio grant is refused" do
@@ -92,59 +69,6 @@ class AcademioWebTest < ActionDispatch::IntegrationTest
                                                      ends_at: 4.days.from_now.change(hour: 17)),
                        title: "Séance annulée")
     activity
-  end
-
-  test "le widget « Prochaines sessions » ignore les séances d'une activité annulée (page v1 redirigée vers React : le contenu se prouve par l'API)" do
-    cancelled_activity_with_session
-
-    get academio_activity_path(taille)
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
-  end
-
-  # ISC-1038 (#1161) — une SÉANCE annulée (l'événement lui-même, pas l'activité)
-  # sort de la frise : elle ne doit pas annoncer une journée qui n'aura pas lieu.
-  test "la frise ignore une SÉANCE annulée, et la reprend au rétablissement (page v1 redirigée vers React : le contenu se prouve par l'API)" do
-    @session.recordable.cancel!(@user)
-    get academio_activities_path
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
-  end
-
-  test "la frise ignore les séances d'une activité annulée (page v1 redirigée vers React : le contenu se prouve par l'API)" do
-    cancelled_activity_with_session
-
-    get academio_activities_path
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
-  end
-
-  # 2026-10-28 — les sessions passées (faites ou annulées) se retrouvent repliées
-  # sous les sessions à venir, sur la page Activités.
-  test "les sessions passées sont repliées sous celles à venir (page v1 redirigée vers React : le contenu se prouve par l'API)" do
-    passee = Project.create!(hub: @hub, name: "Formation greffe", kind: "academy", creator: @user, academy_status: "done")
-    passee.project_memberships.create!(user: @user)
-
-    get academio_activities_path
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
-  end
-
-  test "lever l'annulation fait réapparaître les séances, sans purge ni intervention (page v1 redirigée vers React : le contenu se prouve par l'API)" do
-    activity = cancelled_activity_with_session
-
-    get academio_activity_path(taille)
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
-  end
-
-  test "hub isolation: an academy activity from another hub is not listed (page v1 redirigée vers React : le contenu se prouve par l'API)" do
-    other_hub = hubs(:catalunya)
-    Project.create!(hub: other_hub, name: "Formation Catalane", kind: "academy", creator: @user)
-
-    get academio_activities_path
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
   end
 
   # Retour terrain du 2026-10-05 : la coordination ne trouvait aucun geste pour
@@ -181,16 +105,6 @@ class AcademioWebTest < ActionDispatch::IntegrationTest
   end
 
   # ── Refonte, étape 6 — le CATALOGUE d'Activités ────────────────────────────
-
-  # 2026-10-28 (Michael) — la page Activités montre les SESSIONS directement,
-  # rangées ou non sous un type ; les deux gestes d'ajout sont en tête.
-  test "Activités montre les sessions et offre les deux ajouts (page v1 redirigée vers React : le contenu se prouve par l'API)" do
-    @activity.update!(training_type: taille, starts_on: 3.days.from_now.to_date)
-
-    get academio_activities_path
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
-  end
 
   test "« Ajouter un type d'activité » ouvre le formulaire complet et mène à sa page" do
     get new_academio_type_path

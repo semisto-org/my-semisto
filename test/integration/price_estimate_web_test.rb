@@ -124,10 +124,4 @@ class PriceEstimateWebTest < ActionDispatch::IntegrationTest
     assert_equal "type", JSON.parse(response.body).dig("price_estimate", "source")
   end
 
-  test "« Ajouter une activité » : TVA à 21 % et prix du modèle de coûts par défaut (page v1 redirigée vers React : le contenu se prouve par l'API)" do
-    @type.save_cost_model!(participants: 12, margin_percent: 30, lines: LINES)
-    get new_academio_activity_path(training_type_id: @type.id)
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
-  end
 end

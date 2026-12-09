@@ -70,11 +70,13 @@ class CadreEcransTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=cadre-services]", 1
   end
 
-  test "dans le cadre, l'Academy (layout des lentilles) replie l'en-tête (page v1 redirigée vers React : le contenu se prouve par l'API)" do
+  # La page des tâches d'Academy reste servie par la v1 (son écran React est incomplet) : elle porte le layout des lentilles.
+  test "dans le cadre, l'Academy (layout des lentilles) replie l'en-tête" do
     InterfaceGrant.find_or_create_by!(user: @michael, interface: "academio", hub: @hub)
-    get academio_activities_path
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
+    get academio_tasks_path
+    assert_response :success
+    assert_select "header[data-tn-entete=shell].lg\\:hidden", 1
+    assert_select "[data-testid=cadre-services]", 1
   end
 
   # F8 : la lentille Finances est en v2 ; son adresse v1 y mène, requête comprise.

@@ -64,14 +64,6 @@ class PotCommunTest < ActionDispatch::IntegrationTest
 
   # ── Lentille Academy, Réglages, Finances ────────────────────────────────────
 
-  test "la lentille Academy résume le pot commun et l'annonce par activité (page v1 redirigée vers React : le contenu se prouve par l'API)" do
-    InterfaceGrant.create!(user: @admin, hub: @hub, interface: "academio", granted_by: @admin)
-    connecte!(@admin)
-    get academio_finances_path
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
-  end
-
   test "Réglages › Pôles : poser une règle, refuser de retirer celle qui a servi" do
     connecte!(@admin)
     get hub_settings_poles_path

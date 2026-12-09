@@ -33,6 +33,7 @@ class AcademioBreadcrumbWebTest < ActionDispatch::IntegrationTest
   # (voir `RedirectionReact`), qui porte son propre fil.
   def pages
     [
+      [ academio_tasks_path, %w[Academy Tâches] ],
       [ edit_academio_idea_path(@idee), %w[Academy Idées] ],
       [ edit_academio_contact_path(@contact), [ "Academy", "Annuaire", @contact.display_name ] ],
       [ academio_documents_path, %w[Academy Documents] ],
@@ -51,14 +52,5 @@ class AcademioBreadcrumbWebTest < ActionDispatch::IntegrationTest
       assert_equal attendu.join(" › "), fil.first, path
       assert_select "[data-testid=perma-crumbs] a[href=?]", academio_root_path, { text: "Academy" }, path
     end
-  end
-
-  test "les liens de retour maison ont disparu au profit du fil (page v1 redirigée vers React : le contenu se prouve par l'API)" do
-    get academio_activity_path(@type)
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
-    get edit_academio_location_path(@lieu)
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
   end
 end

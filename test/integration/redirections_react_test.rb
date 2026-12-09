@@ -35,7 +35,6 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       [ "academio/activities#index", academio_activities_path(debut: "2027-03"), "/app/academy?debut=2027-03" ],
       [ "academio/activities#show", academio_activity_path(@type), "/app/academy/types/#{@type.id}/sessions" ],
       [ "academio/activities#new", new_academio_activity_path(training_type_id: @type.id), "/app/academy/nouvelle?type=#{@type.id}" ],
-      [ "academio/tasks#index", academio_tasks_path(session_id: 12, filtre: "miennes"), "/app/academy/taches?filtre=miennes&session_id=12" ],
       [ "academio/reporting#show", academio_reporting_path, "/app/academy/reporting/remplissage" ],
       [ "academio/finances#show", academio_finances_path, "/app/academy/reporting/finances" ],
       [ "academio/locations#index", academio_locations_path, "/app/academy/reglages/lieux" ],
@@ -84,10 +83,20 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_equal (RedirectionReact::ENTREES.keys - [ "academio/experience_conversations#show" ]).sort, lignes.map(&:first).sort
   end
 
-  test "le fil d'une conversation Experience : id du hub redirigé, inconnu ou d'un autre hub en 404" do
-    get academio_experience_conversation_path(0)
-    assert_response :not_found
+  test "le fil d'une conversation Experience : id du hub redirigé vers son fil React" do
+    relais = relais_experience!("Lou")
+    get academio_experience_conversation_path(relais)
+    assert_redirected_to "/app/academy/experience/messages/#{relais.id}"
     assert_equal "/app/academy/experience/messages/42", RedirectionReact.chemin("academio/experience_conversations#show", {}, id: 42)
+  end
+
+  test "le fil d'une conversation Experience d'un autre hub ou inconnu reste un 404" do
+    d_ailleurs = relais_experience!("Zoé")
+    d_ailleurs.update_columns(hub_id: @other_hub.id)
+    [ academio_experience_conversation_path(d_ailleurs), academio_experience_conversation_path(0) ].each do |chemin|
+      get chemin
+      assert_response :not_found, chemin
+    end
   end
 
   test "sans grant, la lentille refuse : jamais une redirection vers l'écran React" do
@@ -112,8 +121,12 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     type = @other_hub.training_types.create!(name: "Ailleurs")
     lieu = @other_hub.training_locations.create!(name: "Là-bas")
     autre = @other_hub.contacts.create!(kind: "person", first_name: "Zoé", email: "zoe@exemple.org")
+    type_experience = @other_hub.training_types.create!(name: "Experience ailleurs", experience: true)
+    creneau = @other_hub.experience_slots.create!(training_type: type_experience, date: Date.new(2027, 4, 10),
+                                                  start_time: "10:00", end_time: "14:00")
     [ academio_activity_path(type), edit_academio_location_path(lieu), academio_contact_path(autre),
-      contacto_contact_path(autre), edit_academio_experience_slot_path(0) ].each do |chemin|
+      contacto_contact_path(autre), edit_academio_experience_slot_path(creneau),
+      new_contacto_merge_path(contact_id: autre.id) ].each do |chemin|
       get chemin
       assert_response :not_found, chemin
     end
@@ -134,6 +147,10 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_response :success
     get academio_documents_path
     assert_response :success
+    # Les tâches d'Academy : l'écran React n'a pas renommer, glisser ni « Nouvelle liste »,
+    # et son lien « nouvelle liste » mène ici : rediriger ferait une boucle.
+    get academio_tasks_path
+    assert_response :success
   end
 
   test "une écriture v1 continue de répondre comme avant (pas de redirection vers React)" do
@@ -152,5 +169,56 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_response :success # le secret du flash s'y lit une fois
     get api_tokens_account_path
     assert_redirected_to "/app/account/api_tokens"
+  end
+
+  test "un autre flash que le secret d'un jeton ne retient pas la page des jetons" do
+    post api_tokens_account_path, params: { api_token: { name: "Sans droit", scopes: [] } } # refus : alert, pas de secret
+    assert_redirected_to api_tokens_account_path
+    follow_redirect!
+    assert_redirected_to "/app/account/api_tokens"
+  end
+
+  test "le refus d'un formulaire v1 gardé traverse la redirection et se lit dans l'app React" do
+    html_avant = SpaController.html_path
+    SpaController.html_path = file_fixture("spa.html")
+    assert_no_difference -> { @hub.idea_notes.count } do
+      post academio_ideas_path, params: { idea_note: { title: "" } }
+    end
+    assert_redirected_to academio_ideas_path
+    refus = flash[:alert]
+    assert_predicate refus, :present?
+    follow_redirect! # la page v1 redirige à son tour vers React
+    assert_redirected_to "/app/academy/idees"
+    follow_redirect!
+    assert_response :success
+    meta = Nokogiri::HTML(response.body).at_css('meta[name="flash-alert"]')
+    assert meta, "l'écran React reçoit le refus"
+    assert_equal refus, meta["content"]
+  ensure
+    SpaController.html_path = html_avant
+  end
+
+  private
+
+  # Le fil relais d'un inscrit d'une session Experience du hub courant (une proposition retenue, un·e formateur·rice).
+  def relais_experience!(prenom)
+    @activite_experience ||= begin
+      jour = 1.year.from_now.to_date
+      jour += (6 - jour.wday) % 7 # un samedi, comme les dates Experience
+      creneau = @hub.experience_slots.create!(training_type: @slot.training_type, date: jour, start_time: "09:30", end_time: "15:30")
+      formateur = @hub.contacts.create!(kind: "person", first_name: "Jean", last_name: "Greffeur", email: "jean@exemple.org")
+      accord = @hub.experience_agreements.create!(body: "Art.")
+      proposition = @hub.experience_proposals.new(experience_slot: creneau, experience_trainer: ExperienceTrainer.for_contact!(hub: @hub, contact: formateur),
+                                                  title: "Greffer ses fruitiers", summary: "Une journée.", min_participants: 3, max_participants: 12,
+                                                  price_euros: "60", billing_name: "Jean", billing_number: "BE01")
+      proposition.accept_agreement!(accord)
+      proposition.save!
+      proposition.select!(by: @user)
+    end
+    contact = @hub.contacts.create!(kind: "person", first_name: prenom, last_name: "Inscrit·e", email: "#{prenom.downcase}@exemple.org")
+    liste = @activite_experience.participant_list_root(creator: @user)
+    participant = Recording.compose!(bucket: @activite_experience, creator: @user, parent: liste,
+                                     recordable: Participant.new(contact: contact, status: "registered"), title: contact.display_name).recordable
+    ExperienceRelay.for_participant(participant)
   end
 end

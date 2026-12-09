@@ -124,6 +124,27 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "tâches : une session datée seulement par ses séances porte leurs dates, et le filtre de session la retrouve" do
+    du = Date.current + 90
+    seances = en_coulisse do
+      p = Project.create!(hub: @hub, name: "Focus par séances", kind: "academy", academy_status: "planned", registration_mode: "closed",
+                          creator: @autre, access: "invite_only")
+      p.project_memberships.create!(user: @autre)
+      p.project_memberships.create!(user: @moi)
+      calendrier = p.install_tool!(kind: "schedule", name: "Calendrier", creator: @autre).root_recording
+      Recording.compose!(bucket: p, creator: @autre, parent: calendrier,
+                         recordable: ScheduleEntry.new(starts_at: du.in_time_zone.change(hour: 9), ends_at: (du + 4).in_time_zone.change(hour: 17)),
+                         title: "Séance")
+      p
+    end
+    tache!(seances, "Réserver la salle")
+
+    t = lire("/api/v1/my/academy/tasks", session_id: seances.id)["academy_tasks"]
+    bloc = t["projets"].sole
+    assert_equal [ du.iso8601, (du + 4).iso8601 ], bloc.values_at("du", "au")
+    assert_equal seances.id, t.dig("filtre", "session_id")
+  end
+
   test "tâches : « Les miennes » ne garde que les tâches assignées, et retire un projet sans tâche à soi" do
     tot = session!("Taille d'hiver", jour: Date.current + 10)
     tard = session!("Greffe d'avril", jour: Date.current + 60)

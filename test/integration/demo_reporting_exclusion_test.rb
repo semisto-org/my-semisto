@@ -29,18 +29,6 @@ class DemoReportingExclusionTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  test "le reporting Academy ignore l'activité de démonstration et garde la vraie (page v1 redirigée vers React : le contenu se prouve par l'API)" do
-    get academio_reporting_path
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
-  end
-
-  test "le catalogue des activités, lui, montre bien la démonstration (page v1 redirigée vers React : le contenu se prouve par l'API)" do
-    get academio_activities_path
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
-  end
-
   # Le total d'heures du hub, sur l'écran Rapports. Le pointage de démonstration
   # est posé ici à la main plutôt que par le semeur : ce test doit rougir même si
   # le semeur change de contenu.

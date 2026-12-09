@@ -60,6 +60,12 @@ class AcademioDepositSeatsWebTest < ActionDispatch::IntegrationTest
     assert_equal 5, @cat.reload.spots_left, "le même chiffre que le formulaire public"
   end
 
+  test "le Remplissage compte les mêmes places : 3 prises, 2 en attente d'acompte" do
+    travel_to(AUJOURDHUI)
+    comptes = Academio::SeatCounts.by_activity([ @activity.id ])[@activity.id]
+    assert_equal [ 3, 2 ], [ comptes.taken, comptes.awaiting ]
+  end
+
   test "une réservation de moins de 24 h réduit les places libres" do
     travel_to(AUJOURDHUI)
     fraiche = inscrire("Zoé", "Pressée")
@@ -71,14 +77,6 @@ class AcademioDepositSeatsWebTest < ActionDispatch::IntegrationTest
   test "la page v1 de la formation mène à l'écran React de la session" do
     get participant_list_path(@list_rec)
     assert_redirected_to "/app/academy/sessions/#{@list_rec.id}"
-  end
-
-  test "le Remplissage d'Academio compte les mêmes places (page v1 redirigée vers React : le contenu se prouve par l'API)" do
-    travel_to(AUJOURDHUI)
-    InterfaceGrant.create!(user: @user, interface: "academio", hub: @hub)
-    get academio_reporting_path
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
   end
 
   # ── LE GESTE MANUEL ────────────────────────────────────────────────────────

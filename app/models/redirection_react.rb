@@ -9,7 +9,8 @@
 # Ne figurent PAS ici, et restent servies par la v1 : les écritures (POST, PATCH,
 # DELETE), les exports et fichiers, les fragments Turbo, les pages ouvertes depuis
 # un e-mail sans connexion, et les pages dont l'écran React renvoie lui-même vers
-# la v1 (texte riche avec pièces jointes, formulaires « nouveau » du carnet).
+# la v1 (texte riche avec pièces jointes, formulaires « nouveau » du carnet, tâches
+# d'Academy : l'écran React n'a pas encore renommer, glisser, « Nouvelle liste » ni les menus).
 # `test/integration/redirections_react_test.rb` parcourt cette table.
 module RedirectionReact
   ACADEMY = "/app/academy".freeze
@@ -23,7 +24,6 @@ module RedirectionReact
     "academio/activities#index" => ->(p, _id) { avec(ACADEMY, p, "debut") },
     "academio/activities#show" => ->(_p, id) { "#{ACADEMY}/types/#{id}/sessions" },
     "academio/activities#new" => ->(p, _id) { avec("#{ACADEMY}/nouvelle", p, "type" => "training_type_id") },
-    "academio/tasks#index" => ->(p, _id) { avec("#{ACADEMY}/taches", p, "session_id", "filtre") },
     "academio/reporting#show" => ->(_p, _id) { "#{ACADEMY}/reporting/remplissage" },
     "academio/finances#show" => ->(_p, _id) { "#{ACADEMY}/reporting/finances" },
     "academio/locations#index" => ->(p, _id) { avec("#{ACADEMY}/reglages/lieux", p, "new") },

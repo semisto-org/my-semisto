@@ -76,6 +76,15 @@ class ApiMyContactsFicheTest < ActionDispatch::IntegrationTest
     assert_equal false, o["onglet_acces"], "jamais pour une organisation"
   end
 
+  test "la fiche : un LinkedIn javascript: déjà en base n'est jamais servi comme lien, un https l'est" do
+    @lea.update_columns(linkedin_url: "javascript:alert(document.cookie)")
+    assert_nil fiche(@lea).dig("contact", "linkedin")
+    assert_not_includes response.body, "\"linkedin\":\"javascript"
+
+    @lea.update_columns(linkedin_url: "https://www.linkedin.com/in/lea")
+    assert_equal "https://www.linkedin.com/in/lea", fiche(@lea).dig("contact", "linkedin")
+  end
+
   test "l'historique Academy n'apparaît qu'à qui a aussi la lentille Academy" do
     projet = Project.create!(hub: @hub, name: "Concevoir sa forêt comestible", kind: "academy", creator: @moi,
                              starts_on: 20.days.from_now.to_date, ends_on: 20.days.from_now.to_date, access: "invite_only")

@@ -133,13 +133,4 @@ class HubSettingsSchoolHolidaysTest < ActionDispatch::IntegrationTest
     assert_match "Congé de détente", css_select("[data-testid=agenda-school-holiday]").map(&:text).join
   end
 
-  # La frise d'Academy lit toujours les mêmes congés (2026-10-28).
-  test "la frise d'Academy annonce toujours les congés scolaires (page v1 redirigée vers React : le contenu se prouve par l'API)" do
-    InterfaceGrant.create!(user: @admin, interface: "academio", hub: @hub)
-    @hub.training_holidays.create!(date: Date.current + 3, label: "Vacances de Pâques")
-
-    get academio_activities_path
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
-  end
 end

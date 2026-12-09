@@ -179,7 +179,7 @@ class AccountWebTest < ActionDispatch::IntegrationTest
     assert_select "#notifications_launcher[data-controller~=app-badge][data-app-badge-count-value]"
   end
 
-  # #137 — radio « Quand ? » (24/7 ou heures de travail).
+  # #137 : radio « Quand ? » (24/7 ou heures de travail).
   test "choosing 24/7 turns quiet hours off; choosing work-hours turns them on" do
     sign_in_as @user
     patch notifications_account_path, params: { user: {

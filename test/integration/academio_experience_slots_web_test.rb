@@ -48,20 +48,6 @@ class AcademioExperienceSlotsWebTest < ActionDispatch::IntegrationTest
     assert_not ExperienceSlot.exists?(slot.id)
   end
 
-  test "une date attribuée se détache sur fond vert ; une date ouverte reste neutre, tag gris (page v1 redirigée vers React : le contenu se prouve par l'API)" do
-    type = @hub.training_types.create!(name: "Semisto Experience", experience: true)
-    attrs = { training_type: type, training_location: @lieu, start_time: "09:30", end_time: "15:30" }
-    @hub.experience_slots.create!(attrs.merge(date: Date.new(2027, 2, 13)))
-    @hub.experience_slots.create!(attrs.merge(date: Date.new(2027, 3, 13))).update_columns(status: "assigned")
-
-    # Date figée : la date ouverte de février 2027 a son délai de propositions
-    # au 13/11/2026 (3 mois avant) ; passé ce jour, elle n'est plus « ouverte ».
-    travel_to Time.zone.local(2026, 10, 12, 10)
-    get academio_experience_slots_path(year: 2027)
-    assert_response :redirect
-    assert_match %r{/app/}, response.location
-  end
-
   test "une date refusée revient avec l'erreur ; une date d'un autre hub est introuvable" do
     type = @hub.training_types.create!(name: "Semisto Experience", experience: true)
     post academio_experience_slots_path, params: { experience_slot: {

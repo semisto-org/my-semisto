@@ -19,7 +19,7 @@ import { ACCENT, AccesReserve, Ariane, bouton, carte, ErreurChargement, Formulai
 // d'après l'écran v1 `/academio/experience` : les années, l'ouverture d'une
 // date (repliée derrière le bouton d'en-tête), les deuxièmes samedis d'un
 // geste, et une ligne par date regroupée par mois. Les volets formateur·rices,
-// convention et répartition ont leur page ; les messages restent en v1.
+// convention, répartition et messages ont leur page.
 
 export type EtatRetour = { annonce?: string; date?: number };
 
