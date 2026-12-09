@@ -66,7 +66,7 @@ module Api
 
       def authenticate_api_token!
         raw = request.headers["Authorization"].to_s[/\ABearer (.+)\z/, 1]
-        @current_api_token = raw ? ApiToken.authenticate(raw) : (session_api_token || member_api_token)
+        @current_api_token = raw ? ApiToken.authenticate(raw) : (session_api_token || (member_api_token unless performed?))
         return if performed?
         return render_error("unauthorized", :unauthorized) unless @current_api_token
         Current.user = @current_api_token.user

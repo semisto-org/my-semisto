@@ -44,6 +44,25 @@ describe("api", () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
+  it("renvoie une session du portail expirée vers /my/login, pas vers la connexion d'équipe", async () => {
+    sessionStorage.clear();
+    const reload = vi.fn();
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, reload, assign });
+    const meta = document.createElement("meta");
+    meta.name = "session-kind";
+    meta.content = "member_only";
+    document.head.appendChild(meta);
+    try {
+      vi.stubGlobal("fetch", reply(401, { error: { code: "unauthorized" } }));
+      await expect(api("/me")).rejects.toBeInstanceOf(ApiError);
+      expect(assign).toHaveBeenCalledWith("/my/login");
+      expect(reload).not.toHaveBeenCalled();
+    } finally {
+      meta.remove();
+    }
+  });
+
   it("refuse une réponse 200 qui n'est pas du JSON (page d'un proxy)", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("<html>proxy</html>", { status: 200 })));
     await expect(api("/me")).rejects.toMatchObject({ status: 200, code: "invalid_json" });

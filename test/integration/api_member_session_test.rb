@@ -259,6 +259,26 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
   end
 
+  test "la valeur brute du cookie, rejouée après 30 jours, ne rouvre rien : l'expiration est dans le cookie signé" do
+    entrer_par_le_portail
+    brut = cookies[:my_semisto_session]
+    assert brut.present?
+    travel 31.days
+    # Le jar de rack-test jette lui-même un cookie expiré : on rejoue la valeur à la main.
+    reset!
+    get "/api/v1/me", headers: { "Cookie" => "my_semisto_session=#{brut}" }
+    assert_response :unauthorized
+  end
+
+  test "une session d'équipe, le cookie du portail et une écriture d'une autre origine : 403 cross_origin, jamais un double rendu" do
+    entrer_par_le_portail
+    sign_in_as users(:one)
+    patch "/api/v1/my/profile", params: { bio: "Je sème." }, as: :json, headers: { "Origin" => "https://pirate.example" }
+    assert_response :forbidden
+    assert_equal "cross_origin", code
+    assert_nil @membre.reload.bio.presence
+  end
+
   test "la porte est relue à chaque requête : une adhésion retirée ferme l'API" do
     entrer_par_le_portail
     get "/api/v1/my/member_home"
@@ -319,15 +339,188 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
   end
 
   # ── Un nouveau contrôleur d'équipe est fermé par défaut ──────────────────
-  test "tout contrôleur de l'API qui ne se déclare pas pour l'espace membre est fermé" do
+  # La liste CLOSE de ce que la session du portail ouvre. Toute ouverture (un
+  # contrôleur de plus, une route de plus sur l'un d'eux) fait échouer ce banc
+  # et se relit en sécurité. Une regex de « lentilles d'équipe » ne reconnaissait
+  # pas tous les noms (MyAcademy*, MyAdministratif*, MyFinances, MyHubReglages) :
+  # on gèle donc les noms eux-mêmes.
+  OUVERTS = %w[
+    Api::V1::MeController
+    Api::V1::MyActivitiesController
+    Api::V1::MyAssembliesController
+    Api::V1::MyDirectoryController
+    Api::V1::MyExperienceController
+    Api::V1::MyHerbariaController
+    Api::V1::MyHeroMonthController
+    Api::V1::MyMarketplaceController
+    Api::V1::MyMarketplaceListingsController
+    Api::V1::MyMarketplaceOrdersController
+    Api::V1::MyMarketplaceReviewController
+    Api::V1::MyMemberCardController
+    Api::V1::MyMemberHomesController
+    Api::V1::MyMembershipController
+    Api::V1::MyMissionAdminController
+    Api::V1::MyMissionLifeController
+    Api::V1::MyMissionTeamController
+    Api::V1::MyMissionsController
+    Api::V1::MyNewsController
+    Api::V1::MyNotebookProposalsController
+    Api::V1::MyNotebookRequestsController
+    Api::V1::MyNotebookWorkshopController
+    Api::V1::MyNotebooksController
+    Api::V1::MyProfileController
+    Api::V1::MySemosCharterController
+    Api::V1::MySemosController
+    Api::V1::MySemosGuideController
+    Api::V1::MySemosOutletsController
+    Api::V1::MySemosTransfersController
+    Api::V1::MySessionController
+    Api::V1::MyTrainerController
+    Api::V1::MyWelcomeDayController
+  ].freeze
+
+  ROUTES_OUVERTES = %w[
+    api/v1/me#show
+    api/v1/my_activities#album
+    api/v1/my_activities#carpooling
+    api/v1/my_activities#carpooling_contact
+    api/v1/my_activities#create_documents
+    api/v1/my_activities#destroy_document
+    api/v1/my_activities#feedback
+    api/v1/my_activities#index
+    api/v1/my_activities#show
+    api/v1/my_assemblies#show
+    api/v1/my_directory#index
+    api/v1/my_directory#show
+    api/v1/my_experience#attendance
+    api/v1/my_experience#conversation
+    api/v1/my_experience#create_expense
+    api/v1/my_experience#destroy_expense
+    api/v1/my_experience#email
+    api/v1/my_experience#expenses
+    api/v1/my_experience#index
+    api/v1/my_experience#save_attendance
+    api/v1/my_experience#show
+    api/v1/my_experience#write
+    api/v1/my_herbaria#show
+    api/v1/my_hero_month#show
+    api/v1/my_hero_month#vote
+    api/v1/my_marketplace#index
+    api/v1/my_marketplace_listings#archive
+    api/v1/my_marketplace_listings#create
+    api/v1/my_marketplace_listings#edit
+    api/v1/my_marketplace_listings#new
+    api/v1/my_marketplace_listings#republish
+    api/v1/my_marketplace_listings#show
+    api/v1/my_marketplace_listings#update
+    api/v1/my_marketplace_orders#accept
+    api/v1/my_marketplace_orders#cancel
+    api/v1/my_marketplace_orders#create
+    api/v1/my_marketplace_orders#index
+    api/v1/my_marketplace_orders#pay
+    api/v1/my_marketplace_orders#receive
+    api/v1/my_marketplace_orders#refuse
+    api/v1/my_marketplace_orders#show
+    api/v1/my_marketplace_review#approve
+    api/v1/my_marketplace_review#index
+    api/v1/my_marketplace_review#withdraw
+    api/v1/my_member_card#show
+    api/v1/my_member_card#update
+    api/v1/my_member_homes#join_directory
+    api/v1/my_member_homes#show
+    api/v1/my_member_homes#snooze_directory_invite
+    api/v1/my_membership#full_member_request
+    api/v1/my_membership#show
+    api/v1/my_mission_admin#accept
+    api/v1/my_mission_admin#create
+    api/v1/my_mission_admin#decline
+    api/v1/my_mission_admin#edit_form
+    api/v1/my_mission_admin#new_form
+    api/v1/my_mission_admin#update
+    api/v1/my_mission_life#complete
+    api/v1/my_mission_life#create_update
+    api/v1/my_mission_life#destroy_update
+    api/v1/my_mission_life#handover
+    api/v1/my_mission_life#pause
+    api/v1/my_mission_life#remove
+    api/v1/my_mission_life#renew
+    api/v1/my_mission_life#resume
+    api/v1/my_mission_life#thank
+    api/v1/my_mission_team#accept_engagement
+    api/v1/my_mission_team#assign
+    api/v1/my_mission_team#clear_flag
+    api/v1/my_mission_team#engagement
+    api/v1/my_mission_team#envelope
+    api/v1/my_mission_team#link_project
+    api/v1/my_mission_team#show
+    api/v1/my_mission_team#unassign
+    api/v1/my_missions#index
+    api/v1/my_missions#interest
+    api/v1/my_missions#journey
+    api/v1/my_missions#positioning
+    api/v1/my_missions#proposal_form
+    api/v1/my_missions#propose
+    api/v1/my_missions#show
+    api/v1/my_missions#unvote
+    api/v1/my_missions#update_positioning
+    api/v1/my_missions#vote
+    api/v1/my_missions#week
+    api/v1/my_missions#withdraw_interest
+    api/v1/my_news#show
+    api/v1/my_notebook_proposals#create
+    api/v1/my_notebook_proposals#destroy
+    api/v1/my_notebook_proposals#manuscript
+    api/v1/my_notebook_requests#create
+    api/v1/my_notebook_requests#destroy
+    api/v1/my_notebook_requests#index
+    api/v1/my_notebook_requests#unvote
+    api/v1/my_notebook_requests#vote
+    api/v1/my_notebook_workshop#index
+    api/v1/my_notebook_workshop#step
+    api/v1/my_notebooks#index
+    api/v1/my_notebooks#show
+    api/v1/my_notebooks#thank
+    api/v1/my_profile#heroes
+    api/v1/my_profile#internship
+    api/v1/my_profile#remove_avatar
+    api/v1/my_profile#show
+    api/v1/my_profile#update
+    api/v1/my_profile#visibility
+    api/v1/my_semos#entries
+    api/v1/my_semos#show
+    api/v1/my_semos_charter#accept
+    api/v1/my_semos_charter#activate
+    api/v1/my_semos_charter#show
+    api/v1/my_semos_guide#index
+    api/v1/my_semos_guide#show
+    api/v1/my_semos_outlets#buy
+    api/v1/my_semos_outlets#show
+    api/v1/my_semos_transfers#create
+    api/v1/my_semos_transfers#show
+    api/v1/my_session#destroy
+    api/v1/my_trainer#index
+    api/v1/my_trainer#show
+    api/v1/my_welcome_day#met
+    api/v1/my_welcome_day#show
+  ].freeze
+
+  test "la liste des contrôleurs ouverts à la session du portail est close" do
     Rails.application.eager_load!
     ouverts = Api::V1::BaseController.descendants.select(&:member_session_served).map(&:name)
-    assert_includes ouverts, "Api::V1::MeController"
-    assert_includes ouverts, "Api::V1::MyMemberHomesController"
+    assert_equal OUVERTS.sort, ouverts.sort,
+                 "toute ouverture se relit en sécurité : un contrôleur qui appelle serves_member_session! doit être ajouté ici après relecture"
     refute_includes ouverts, "Api::V1::ProjectsController"
     refute_includes ouverts, "Api::V1::RecordingsController"
     refute_includes ouverts, "Api::V1::DirectUploadsController"
-    assert_empty ouverts.grep(/Administratio|Financio|Academio|HubSettings|Network|Conception/),
-                 "aucune lentille d'équipe n'est ouverte à la session du portail"
+  end
+
+  test "la liste des routes que la session du portail ouvre est close" do
+    chemins = OUVERTS.map { _1.underscore.delete_suffix("_controller") }
+    routes = Rails.application.routes.routes.filter_map do |route|
+      controleur = route.defaults[:controller]
+      "#{controleur}##{route.defaults[:action]}" if chemins.include?(controleur)
+    end
+    assert_equal ROUTES_OUVERTES.sort, routes.uniq.sort,
+                 "toute ouverture se relit en sécurité : une route de plus sur un contrôleur ouvert au portail est un geste de plus pour la session membre"
   end
 end
