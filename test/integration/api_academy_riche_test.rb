@@ -128,7 +128,7 @@ class ApiAcademyRicheTest < ActionDispatch::IntegrationTest
           params: { actions: [ { id: cible.id, kind: "email", title: "B", subject: "B", recipients: %w[participants], body: "<p>B</p>#{balise(voisine.body.body.attachables.first)}" } ] }
     assert_response :success
     assert_equal [], pieces(cible.reload.body), "seules les pièces de CETTE action se gardent"
-    assert_equal %w[voisin.png], pieces(voisine)
+    assert_equal %w[voisin.png], pieces(voisine.body)
   end
 
   # ── Notes d'un contact ────────────────────────────────────────────────────
