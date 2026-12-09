@@ -1,5 +1,5 @@
-import { useRef, useState, type ReactNode } from "react";
-import { Link, useParams } from "react-router";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Link, useLocation, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useEquipeMission, useGesteEquipe, type EquipeDeMission, type GesteEquipe } from "../../api/missionCoordination";
 import { refusCarnet } from "../../api/notebooks";
@@ -53,11 +53,28 @@ function Contenu({ id, e }: { id: string; e: EquipeDeMission }) {
   const geste = useGesteEquipe(id);
   const [annonce, annoncer] = useAnnouncer();
   const [alerte, setAlerte, cleAlerte] = useAlertText();
+  const enVol = useRef(false);
+  const { hash } = useLocation();
+
+  // Le lien « Revoir les heures » arrive sur `#heures` : la page défile jusqu'au
+  // bloc et y pose le focus (le titre), au lieu de rester en haut.
+  useEffect(() => {
+    if (hash !== "#heures") return;
+    const titre = document.getElementById("heures-titre");
+    titre?.focus();
+    titre?.scrollIntoView?.({ block: "start" });
+  }, [hash]);
 
   // Un geste : la phrase de la v1 est annoncée ; un refus dit son motif.
   // Le focus ne reste jamais sur le corps de la page : si le bouton qui a servi
   // a disparu (la dernière place prise, un ok donné), il va au titre du bloc.
-  const faire = async (g: GesteEquipe, bloc: string) => {
+  // `surRefus` : un refus du serveur qui se rattache à un champ (l'enveloppe)
+  // est rendu là, pas dans l'alerte du haut. Un second clic pendant que le
+  // premier geste est en vol est ignoré (`aria-disabled` n'empêche pas le clic) :
+  // la ref est posée AVANT l'await.
+  const faire = async (g: GesteEquipe, bloc: string, surRefus?: (message: string) => void) => {
+    if (enVol.current) return null;
+    enVol.current = true;
     setAlerte(null);
     try {
       const r = await geste.mutateAsync(g);
@@ -68,8 +85,12 @@ function Contenu({ id, e }: { id: string; e: EquipeDeMission }) {
       }, 0);
       return r.notice;
     } catch (err) {
-      setAlerte(refusCarnet(err, "Le geste n'a pas abouti. Réessaie.").message);
+      const message = refusCarnet(err, "Le geste n'a pas abouti. Réessaie.").message;
+      if (surRefus) surRefus(message);
+      else setAlerte(message);
       return null;
+    } finally {
+      enVol.current = false;
     }
   };
 
@@ -95,7 +116,7 @@ function Contenu({ id, e }: { id: string; e: EquipeDeMission }) {
   );
 }
 
-type Faire = (g: GesteEquipe, bloc: string) => Promise<string | null>;
+type Faire = (g: GesteEquipe, bloc: string, surRefus?: (message: string) => void) => Promise<string | null>;
 
 function Bloc({ id, titre, children }: { id: string; titre: string; children: ReactNode }) {
   return (
@@ -169,7 +190,11 @@ function Equipe({ e, faire, enCours }: { e: EquipeDeMission; faire: Faire; enCou
           data-testid="mission-assign-form"
           onSubmit={(ev) => {
             ev.preventDefault();
-            if (!choisi) return setManque(true);
+            if (!choisi) {
+              setManque(true);
+              document.getElementById("gerer-confier")?.focus();
+              return;
+            }
             setManque(false);
             void faire({ geste: "assign", member_id: Number(choisi) }, "equipe").then((ok) => ok && setChoisi(""));
           }}
@@ -185,11 +210,11 @@ function Equipe({ e, faire, enCours }: { e: EquipeDeMission; faire: Faire; enCou
             }}
             inputId="gerer-confier"
             invalid={manque}
-            describedBy="gerer-confier-aide"
+            describedBy={manque ? "gerer-confier-erreur gerer-confier-aide" : "gerer-confier-aide"}
             testId="mission-assign"
           />
           {manque && (
-            <p role="alert" className="m-0 text-sm font-semibold text-danger-700">
+            <p id="gerer-confier-erreur" role="alert" className="m-0 text-sm font-semibold text-danger-700">
               Choisis un membre.
             </p>
           )}
@@ -217,7 +242,9 @@ function Projet({ e, faire, enCours }: { e: EquipeDeMission; faire: Faire; enCou
     <Bloc id="projet" titre="Projet de la mission">
       {projet ? (
         <p className="m-0 text-sm text-loam-700" data-testid="gerer-projet-lie">
-          <strong className="text-loam-900">{projet.name}</strong>
+          <Link to={`/projets/${projet.id}`} className="inline-flex min-h-11 items-center font-semibold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600" data-testid="mission-project-link">
+            {projet.name}
+          </Link>
           <span className="block text-xs text-loam-600">Les Heroes y pointent leurs heures en «{" "}Semos{" "}».</span>
         </p>
       ) : (
@@ -233,7 +260,11 @@ function Projet({ e, faire, enCours }: { e: EquipeDeMission; faire: Faire; enCou
             className="mt-4 flex flex-col gap-2"
             onSubmit={(ev) => {
               ev.preventDefault();
-              if (!choisi) return setManque(true);
+              if (!choisi) {
+                setManque(true);
+                document.getElementById("gerer-projet-choix")?.focus();
+                return;
+              }
               setManque(false);
               void faire({ geste: "project", project_id: Number(choisi) }, "projet");
             }}
@@ -249,10 +280,11 @@ function Projet({ e, faire, enCours }: { e: EquipeDeMission; faire: Faire; enCou
               }}
               inputId="gerer-projet-choix"
               invalid={manque}
+              describedBy={manque ? "gerer-projet-erreur" : undefined}
               testId="mission-project-pick"
             />
             {manque && (
-              <p role="alert" className="m-0 text-sm font-semibold text-danger-700">
+              <p id="gerer-projet-erreur" role="alert" className="m-0 text-sm font-semibold text-danger-700">
                 Choisis un projet.
               </p>
             )}
@@ -273,6 +305,7 @@ function Heures({ e, faire, enCours }: { e: EquipeDeMission; faire: Faire; enCou
   const [valeur, setValeur] = useState(h.envelope === null ? "" : String(h.envelope).replace(".", ","));
   const champRef = useRef<HTMLInputElement>(null);
   const [vide, setVide] = useState(false);
+  const [refus, setRefus] = useState<string | null>(null);
   const nombre = h.flags.length;
 
   return (
@@ -326,7 +359,11 @@ function Heures({ e, faire, enCours }: { e: EquipeDeMission; faire: Faire; enCou
             return;
           }
           setVide(false);
-          void faire({ geste: "envelope", hours_envelope: valeur.trim().replace(",", ".") }, "heures");
+          setRefus(null);
+          void faire({ geste: "envelope", hours_envelope: valeur.trim().replace(",", ".") }, "heures", (message) => {
+            setRefus(message);
+            champRef.current?.focus();
+          });
         }}
       >
         <div>
@@ -339,8 +376,8 @@ function Heures({ e, faire, enCours }: { e: EquipeDeMission; faire: Faire; enCou
             inputMode="decimal"
             className={`${champ} w-32`}
             value={valeur}
-            aria-invalid={vide || undefined}
-            aria-describedby={vide ? "gerer-enveloppe-erreur" : h.only_enlarge ? "gerer-enveloppe-aide" : undefined}
+            aria-invalid={vide || refus ? true : undefined}
+            aria-describedby={[vide ? "gerer-enveloppe-erreur" : null, refus ? "gerer-enveloppe-refus" : null, h.only_enlarge ? "gerer-enveloppe-aide" : null].filter(Boolean).join(" ") || undefined}
             onChange={(ev) => setValeur(ev.target.value)}
           />
         </div>
@@ -350,6 +387,11 @@ function Heures({ e, faire, enCours }: { e: EquipeDeMission; faire: Faire; enCou
         {vide && (
           <p id="gerer-enveloppe-erreur" role="alert" className="m-0 basis-full text-sm font-semibold text-danger-700">
             Indique un nombre d'heures.
+          </p>
+        )}
+        {refus && (
+          <p id="gerer-enveloppe-refus" role="alert" className="m-0 basis-full text-sm font-semibold text-danger-700">
+            {refus}
           </p>
         )}
         {h.only_enlarge && (

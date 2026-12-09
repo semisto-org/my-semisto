@@ -9,14 +9,15 @@ module Api
     #
     # La mission écrite est celle du modèle (`Mission`, `assign_rows`) : rien
     # n'est réécrit ici. Accepter ou décliner une idée écrit à la personne qui
-    # l'a proposée (e-mail) : geste de l'écran (`require_screen!`, 403
+    # l'a proposée (e-mail) : geste de l'écran. Créer et corriger aussi (l'enveloppe
+    # d'heures et le référent touchent aux Semos) : (`require_screen!`, 403
     # `screen_only` pour un jeton). Refusés en prise d'identité.
     class MyMissionAdminController < BaseController
       include MyMissionsAccess
 
       before_action :refuse_impersonation!, except: %i[new_form edit_form]
       before_action :require_admin!
-      before_action :require_screen!, only: %i[accept decline]
+      before_action :require_screen!, only: %i[create update accept decline]
       before_action :load_mission, only: %i[edit_form update accept decline]
 
       def new_form

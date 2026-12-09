@@ -30,11 +30,11 @@ class OpenapiGenerator
                          "starts_on, ends_on, places, hours_envelope, location_kind, location, first_step, referent_id, hub_id (one I administer, else the first), " \
                          "outcomes [{id?, title, achieved}], indicators [{id?, name, unit, target, value}], photos [{id?, caption, image (a signed_id of /direct_uploads)}]}, " \
                          "default_referent}. A list sent replaces the whole list (a row keeps its id to stay). 201 with member_mission and notice; " \
-                         "422 invalid with message and fields {attribute => message}.",
+                         "422 invalid with message and fields {attribute => message}. Needs the screen session (403 screen_only for a Bearer token).",
             "requestBody" => body(%w[mission default_referent])
           } },
           "/my/missions/{id}" => { "patch" => {
-            "summary" => "Correct a mission (v1 MissionsController#update)." + ADMIN + " Same body as POST /my/missions. Returns member_mission and notice; 422 invalid.",
+            "summary" => "Correct a mission (v1 MissionsController#update)." + ADMIN + " Same body as POST /my/missions. Needs the screen session (403 screen_only for a Bearer token). Returns member_mission and notice; 422 invalid.",
             "parameters" => ID, "requestBody" => body(%w[mission default_referent])
           } },
           "/my/missions/{id}/accept" => { "post" => {
@@ -71,7 +71,7 @@ class OpenapiGenerator
             },
             "post" => {
               "summary" => "Accept my engagement (v1 MissionTeamController#accept): body {engagement: true}, else 422 engagement_required. I become a Hero and join the mission's project." \
-                           " Same origin for a session. 403 impersonation_refused while impersonating. Returns member_mission, mission_team and notice.",
+                           " Legally binding (law of 3 July 2005): needs the screen session (403 screen_only for a Bearer token). Same origin for a session. 403 impersonation_refused while impersonating. Returns member_mission, mission_team and notice.",
               "parameters" => ID, "requestBody" => body(%w[engagement])
             }
           },

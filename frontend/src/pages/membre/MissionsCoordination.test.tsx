@@ -166,6 +166,51 @@ describe("Publier ou corriger une mission", () => {
     expect(corps.mission.hub_id).toBeUndefined();
   });
 
+  describe("les lignes ordonnables gardent le focus", () => {
+    const avecResultats = (...titres: string[]) =>
+      stub((url) =>
+        url === "/api/v1/my/missions/7/form"
+          ? { body: { mission_form: { ...FORMULAIRE, mission: { ...FORMULAIRE.mission, id: 7, title: "Tenir", outcomes: titres.map((t, i) => ({ id: i + 1, title: t, achieved: false })) } } } }
+          : undefined,
+      );
+
+    it("Descendre puis Monter : le focus suit la même flèche à la nouvelle place, même au bout de la liste", async () => {
+      avecResultats("Un inventaire", "Un atelier");
+      renderPage("/member/missions/7/edit");
+      fireEvent.click(await screen.findByRole("button", { name: "Descendre : Un inventaire" }));
+      // Arrivé en dernière place : le bouton est aria-disabled mais garde le focus.
+      await waitFor(() => expect(screen.getByRole("button", { name: "Descendre : Un inventaire" })).toHaveFocus());
+      expect(screen.getByRole("button", { name: "Descendre : Un inventaire" })).toHaveAttribute("aria-disabled", "true");
+      fireEvent.click(screen.getByRole("button", { name: "Monter : Un inventaire" }));
+      await waitFor(() => expect(screen.getByRole("button", { name: "Monter : Un inventaire" })).toHaveFocus());
+      // Monter vers la 1re place : la flèche devient inerte sans perdre le focus.
+      fireEvent.click(screen.getByRole("button", { name: "Monter : Un inventaire" }));
+      await waitFor(() => expect(document.activeElement).not.toBe(document.body));
+      expect(screen.getByRole("button", { name: "Monter : Un inventaire" })).toHaveAttribute("aria-disabled", "true");
+      // Une flèche inerte ne déplace rien.
+      fireEvent.click(screen.getByRole("button", { name: "Monter : Un inventaire" }));
+      expect(screen.getAllByRole("textbox", { name: /^Résultat/ }).length).toBeGreaterThan(0);
+    });
+
+    it("Retirer la dernière ligne : le focus va à la ligne d'avant ; plus aucune ligne : au bouton Ajouter", async () => {
+      avecResultats("Un inventaire", "Un atelier");
+      renderPage("/member/missions/7/edit");
+      fireEvent.click(await screen.findByRole("button", { name: "Retirer : Un atelier" }));
+      await waitFor(() => expect(document.activeElement).not.toBe(document.body));
+      expect(within(screen.getByTestId("mission-outcomes-fieldset")).getByDisplayValue("Un inventaire")).toHaveFocus();
+      fireEvent.click(screen.getByRole("button", { name: "Retirer : Un inventaire" }));
+      await waitFor(() => expect(screen.getByTestId("mission-outcomes-fieldset-ajouter")).toHaveFocus());
+    });
+  });
+
+  it("le référent déjà par défaut du hub arrive avec la case « par défaut » cochée", async () => {
+    stub((url) =>
+      url === "/api/v1/my/missions/7/form" ? { body: { mission_form: { ...FORMULAIRE, mission: { ...FORMULAIRE.mission, id: 7, title: "Tenir", referent_id: 12 } } } } : undefined,
+    );
+    renderPage("/member/missions/7/edit");
+    expect(await screen.findByTestId("mission-default-referent-input")).toBeChecked();
+  });
+
   it("un membre qui n'administre pas le hub n'a pas de formulaire", async () => {
     stub((url) => (url === "/api/v1/my/missions/new/form" ? { status: 404, body: { error: { code: "not_found" } } } : undefined));
     renderPage("/member/missions/new");
@@ -247,6 +292,55 @@ describe("Gérer l'équipe et les heures", () => {
     expect(screen.getAllByTestId("mission-flag")).toHaveLength(2);
   });
 
+  it("un double clic sur « Créer le projet » n'envoie qu'un seul POST", async () => {
+    const appels = gestes({ "POST /my/missions/7/project": { body: { member_mission: MISSION, mission_team: EQUIPE, notice: "La mission est reliée au projet." } } });
+    renderPage("/member/missions/7/manage");
+    const bouton = await screen.findByRole("button", { name: "Créer le projet de la mission" });
+    fireEvent.click(bouton);
+    fireEvent.click(bouton);
+    await waitFor(() => expect(screen.getByTestId("gerer-notice")).toBeInTheDocument());
+    expect(appels.filter((a) => a.method === "POST" && a.url.endsWith("/project"))).toHaveLength(1);
+  });
+
+  it("« Choisis un membre » et « Choisis un projet » sont reliés à leur champ et reçoivent le focus", async () => {
+    gestes();
+    renderPage("/member/missions/7/manage");
+    fireEvent.click(await screen.findByRole("button", { name: "Confier la mission" }));
+    const membre = screen.getByRole("combobox", { name: "Confier la mission à" });
+    expect(membre).toHaveAccessibleDescription(/Choisis un membre\./);
+    expect(membre).toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: "Relier" }));
+    const projet = screen.getByRole("combobox", { name: "Ou relier un projet existant" });
+    expect(projet).toHaveAccessibleDescription("Choisis un projet.");
+    expect(projet).toHaveFocus();
+  });
+
+  it("un refus du serveur sur le temps prévu se rattache au champ : aria-invalid, description, focus, aide gardée", async () => {
+    const equipe = { ...EQUIPE, hours: { ...EQUIPE.hours!, only_enlarge: true } };
+    stub((url, method) => {
+      if (url === "/api/v1/my/missions/7/team") return { body: { mission_team: equipe } };
+      if (method === "PATCH") return { status: 422, body: { error: { code: "only_enlarge", message: "Tu peux seulement agrandir le temps prévu." } } };
+      return undefined;
+    });
+    renderPage("/member/missions/7/manage");
+    const champ = await screen.findByRole("textbox", { name: "Temps prévu par mois (h)" });
+    fireEvent.change(champ, { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Mettre à jour" }));
+    await waitFor(() => expect(champ).toHaveAttribute("aria-invalid", "true"));
+    expect(champ).toHaveAccessibleDescription(/Tu peux seulement agrandir le temps prévu\./);
+    expect(champ).toHaveAccessibleDescription(/Un référent peut agrandir/);
+    expect(champ).toHaveFocus();
+    expect(screen.queryByTestId("gerer-alerte")).toBeNull();
+  });
+
+  it("le projet lié est un lien vers le projet ; #heures place le focus sur le bloc des heures", async () => {
+    stub((url) => (url === "/api/v1/my/missions/7/team" ? { body: { mission_team: { ...EQUIPE, mission: { ...EQUIPE.mission, project: { id: 3, name: "Grainothèque" } } } } } : undefined));
+    renderPage("/member/missions/7/manage#heures");
+    const lien = await screen.findByRole("link", { name: "Grainothèque" });
+    expect(lien).toHaveAttribute("href", "/projets/3");
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Les heures" })).toHaveFocus());
+  });
+
   it("règle le temps prévu : la virgule devient un point ; un champ vide est refusé sur place", async () => {
     const appels = gestes({ "PATCH /my/missions/7/envelope": { body: { member_mission: MISSION, mission_team: EQUIPE, notice: "Le temps prévu est à jour." } } });
     renderPage("/member/missions/7/manage");
@@ -311,6 +405,36 @@ describe("Mon engagement", () => {
     fireEvent.click(screen.getByRole("button", { name: "J'accepte et je deviens Hero" }));
     await waitFor(() => expect(appels).toContainEqual({ url: "/api/v1/my/missions/7/engagement", method: "POST", body: { engagement: true } }));
     expect(await screen.findByTestId("mission-engagement-done")).toHaveTextContent("Bienvenue parmi les Heroes.");
+  });
+
+  it("après « J'accepte », la relecture passe à « active » : la phrase et « Voir ma mission » restent, le focus aussi", async () => {
+    let accepte = false;
+    stub((url, method) => {
+      if (url !== "/api/v1/my/missions/7/engagement") return undefined;
+      if (method === "POST") {
+        accepte = true;
+        return { body: { member_mission: MISSION, mission_team: EQUIPE, notice: "Bienvenue parmi les Heroes." } };
+      }
+      return { body: { engagement: accepte ? { ...ENGAGEMENT, state: "active", accepted: "Engagement accepté le 9 décembre 2026." } : ENGAGEMENT } };
+    });
+    renderPage("/member/missions/7/engagement");
+    fireEvent.click(await screen.findByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "J'accepte et je deviens Hero" }));
+    expect(await screen.findByTestId("mission-engagement-done")).toHaveTextContent("Bienvenue parmi les Heroes.");
+    await waitFor(() => expect(screen.getByRole("link", { name: "Voir ma mission" })).toHaveFocus());
+    // Laisser la relecture (état « active ») arriver : rien ne bouge.
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.getByTestId("mission-engagement-done")).toHaveTextContent("Bienvenue parmi les Heroes.");
+    expect(screen.getByRole("link", { name: "Voir ma mission" })).toHaveFocus();
+    expect(document.activeElement).not.toBe(document.body);
+  });
+
+  it("l'alerte de la case est reliée à la case par aria-describedby", async () => {
+    stub((url) => (url === "/api/v1/my/missions/7/engagement" ? { body: { engagement: ENGAGEMENT } } : undefined));
+    renderPage("/member/missions/7/engagement");
+    fireEvent.click(await screen.findByRole("button", { name: "J'accepte et je deviens Hero" }));
+    await screen.findByRole("alert");
+    expect(screen.getByRole("checkbox")).toHaveAccessibleDescription(/Coche la case/);
   });
 
   it("une fois accepté, la note se relit sans formulaire", async () => {

@@ -139,6 +139,20 @@ class ApiMyMissionCoordinationTest < ActionDispatch::IntegrationTest
     assert_equal "La mission est à jour.", json["notice"]
   end
 
+  test "un jeton ne crée ni ne corrige une mission : l'écran seul (enveloppe et référent restent)" do
+    avant = [ @mission.hours_envelope, @mission.referent_id ]
+    with_token(:patch, "/#{@mission.id}", @admin_user, mission: { hours_envelope: 99 })
+    assert_response :forbidden
+    assert_equal "screen_only", code
+    assert_equal avant, [ @mission.reload.hours_envelope, @mission.referent_id ]
+
+    compte = Mission.count
+    with_token(:post, "", @admin_user, mission: { title: "Par jeton" })
+    assert_response :forbidden
+    assert_equal "screen_only", code
+    assert_equal compte, Mission.count
+  end
+
   # ── Accepter ou décliner une idée ────────────────────────────────────────
   def idee!(**attrs)
     Mission.create!({ hub: @hub, title: "Un atelier de greffe", places: 1, duration_kind: "one_off", status: "proposed",
@@ -200,6 +214,11 @@ class ApiMyMissionCoordinationTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "pending", json.dig("engagement", "state")
     assert_match(/3 juillet 2005/, json.dig("engagement", "note").map { _1["text"] }.join(" "))
+
+    with_token(:post, "/#{@mission.id}/engagement", @user, engagement: true)
+    assert_response :forbidden
+    assert_equal "screen_only", code, "l'acceptation a valeur légale : l'écran seul"
+    assert assignment.reload.pending?
 
     call(:post, "/#{@mission.id}/engagement", @user, engagement: false)
     assert_response :unprocessable_content

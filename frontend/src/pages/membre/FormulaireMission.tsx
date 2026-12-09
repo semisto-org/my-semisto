@@ -101,7 +101,8 @@ function Corps({ f, id }: { f: Formulaire; id: string | null }) {
   const [lieuType, setLieuType] = useState(m.location_kind);
   const [lieu, setLieu] = useState(m.location);
   const [referent, setReferent] = useState<number | null>(m.referent_id);
-  const [referentParDefaut, setReferentParDefaut] = useState(false);
+  // Comme la v1 : cochée d'office quand le référent est déjà le défaut du hub.
+  const [cocheDefaut, setReferentParDefaut] = useState<boolean | null>(null);
   const [premierPas, setPremierPas] = useState(m.first_step);
   const [resultats, setResultats] = useState<Resultat[]>(() =>
     m.outcomes.length > 0 ? m.outcomes.map((o) => ({ ...o, cle: nouvelleCle() })) : [{ cle: nouvelleCle(), title: "", achieved: false }],
@@ -118,6 +119,7 @@ function Corps({ f, id }: { f: Formulaire; id: string | null }) {
   );
   const hubs = useMemo(() => f.hubs.map((h) => ({ valeur: String(h.id), libelle: h.name })), [f.hubs]);
   const parDefaut = f.default_referents[String(hub)];
+  const referentParDefaut = cocheDefaut ?? (referent !== null && referent === parDefaut?.id);
 
   const champErreur = (nom: string) => erreurs[nom];
   const decrit = (nom: string, aide?: boolean) => [aide ? `${uid}-${nom}-aide` : null, champErreur(nom) ? `${uid}-${nom}-erreur` : null].filter(Boolean).join(" ") || undefined;
@@ -480,7 +482,7 @@ function Corps({ f, id }: { f: Formulaire; id: string | null }) {
               <span className="size-16 flex-none rounded-lg bg-brand-50" aria-hidden="true" />
             )}
             {!l.id && (
-              <label className={`${piluleClaire} cursor-pointer`}>
+              <label className={`${piluleClaire} cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-600`}>
                 {l.url ? "Changer la photo" : "Choisir une photo"}
                 <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" className="sr-only" onChange={(e) => void photoChoisie(l.cle, e)} data-testid="mission-photo-file" />
               </label>
@@ -561,9 +563,17 @@ function Rangees<T extends { cle: string }>({
 }) {
   const [annonce, setAnnonce] = useState("");
   const conteneur = useRef<HTMLDivElement>(null);
-  const bouton = "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-loam-200 px-3 text-sm font-semibold text-loam-700 hover:border-brand-600 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600 disabled:opacity-40";
-  const focaliserLigne = (i: number) =>
-    window.setTimeout(() => (conteneur.current?.querySelectorAll<HTMLElement>("[data-ligne]")[i]?.querySelector<HTMLElement>("input, button"))?.focus(), 0);
+  const bouton = "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-loam-200 px-3 text-sm font-semibold text-loam-700 hover:border-brand-600 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600 aria-disabled:opacity-40";
+  const ajouterBouton = useRef<HTMLButtonElement>(null);
+  // Le focus ne reste jamais sur un bouton démonté : la même flèche de la ligne
+  // à sa nouvelle place (elle reste focalisable, `aria-disabled`), la ligne
+  // voisine après un retrait, « Ajouter » quand il ne reste plus rien.
+  const focaliserLigne = (i: number, geste?: string) =>
+    window.setTimeout(() => {
+      const ligne = conteneur.current?.querySelectorAll<HTMLElement>("[data-ligne]")[i];
+      const cible = (geste ? ligne?.querySelector<HTMLElement>(`[data-geste="${geste}"]`) : null) ?? ligne?.querySelector<HTMLElement>("input, button") ?? ajouterBouton.current;
+      cible?.focus();
+    }, 0);
 
   const deplacer = (i: number, pas: number) => {
     const j = i + pas;
@@ -574,6 +584,7 @@ function Rangees<T extends { cle: string }>({
       return copie;
     });
     setAnnonce(`${nom(lignes[i]!, i)} : position ${j + 1} sur ${lignes.length}.`);
+    focaliserLigne(j, pas < 0 ? "monter" : "descendre");
   };
   const retirer = (i: number) => {
     const retire = nom(lignes[i]!, i);
@@ -591,10 +602,10 @@ function Rangees<T extends { cle: string }>({
           <div key={l.cle} data-ligne className="flex flex-wrap items-end gap-2 rounded-xl border border-loam-200 p-2">
             {children(l, (p) => setLignes((tout) => tout.map((x) => (x.cle === l.cle ? { ...x, ...p } : x))), i)}
             <span className="ml-auto inline-flex flex-wrap gap-1">
-              <button type="button" className={bouton} disabled={i === 0} aria-label={`Monter : ${nom(l, i)}`} onClick={() => deplacer(i, -1)}>
+              <button type="button" className={bouton} data-geste="monter" aria-disabled={i === 0 || undefined} aria-label={`Monter : ${nom(l, i)}`} onClick={() => deplacer(i, -1)}>
                 <span aria-hidden="true">↑</span>
               </button>
-              <button type="button" className={bouton} disabled={i === lignes.length - 1} aria-label={`Descendre : ${nom(l, i)}`} onClick={() => deplacer(i, 1)}>
+              <button type="button" className={bouton} data-geste="descendre" aria-disabled={i === lignes.length - 1 || undefined} aria-label={`Descendre : ${nom(l, i)}`} onClick={() => deplacer(i, 1)}>
                 <span aria-hidden="true">↓</span>
               </button>
               <button type="button" className={bouton} aria-label={`Retirer : ${nom(l, i)}`} onClick={() => retirer(i)}>
@@ -605,6 +616,7 @@ function Rangees<T extends { cle: string }>({
         ))}
       </div>
       <button
+        ref={ajouterBouton}
         type="button"
         className={`${piluleClaire} mt-3`}
         disabled={maximum !== undefined && lignes.length >= maximum}

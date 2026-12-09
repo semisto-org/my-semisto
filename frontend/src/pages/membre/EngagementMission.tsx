@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useAccepterEngagement, useEngagement } from "../../api/missionCoordination";
@@ -17,6 +17,9 @@ import { Echec, refusMembre } from "./Missions";
 export function EngagementMission() {
   const { id = "" } = useParams();
   const requete = useEngagement(id);
+  // Le « fait » vit ici : la relecture de l'engagement le passe à « active » et
+  // démonterait le bloc (et son focus) si l'état restait dans `Accepter`.
+  const [fait, setFait] = useState<string | null>(null);
   const h1 = useRef<HTMLHeadingElement>(null);
   useFocusALArrivee(requete.data ? `engagement-${id}` : echecInitial(requete) ? `engagement-${id}-echec` : null, h1);
   const code = requete.error instanceof ApiError ? requete.error.code : null;
@@ -45,7 +48,7 @@ export function EngagementMission() {
               </div>
             ))}
           </article>
-          {e.state === "pending" ? <Accepter id={id} tick={e.tick} /> : <p className="m-0 rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-800" data-testid="mission-engagement-done">{e.accepted}</p>}
+          {fait || e.state === "active" ? <Fait id={id} texte={fait ?? e.accepted} juste={fait !== null} /> : <Accepter id={id} tick={e.tick} onFait={setFait} />}
         </>
       ) : echecInitial(requete) ? (
         (refusMembre(code) ?? <Echec quoi="la note d'engagement" relire={() => requete.refetch()} enCours={requete.isFetching} essai={requete.errorUpdateCount} />)
@@ -58,13 +61,31 @@ export function EngagementMission() {
   );
 }
 
-function Accepter({ id, tick }: { id: string; tick: string }) {
+function Fait({ id, texte, juste }: { id: string; texte: string | null; juste: boolean }) {
+  const lien = useRef<HTMLAnchorElement>(null);
+  // La relecture peut monter ce bloc avant que « fait » soit posé : le focus
+  // suit donc le passage à « juste », pas seulement le montage.
+  useEffect(() => {
+    if (juste) lien.current?.focus();
+  }, [juste]);
+  return (
+    <div className="flex flex-col gap-3">
+      <p role="status" className="m-0 rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-800" data-testid="mission-engagement-done">
+        {texte}
+      </p>
+      <Link to={`/member/missions/${id}`} ref={lien} className={`${pilulePleine} self-start`}>
+        Voir ma mission
+      </Link>
+    </div>
+  );
+}
+
+function Accepter({ id, tick, onFait }: { id: string; tick: string; onFait: (notice: string) => void }) {
   const accepter = useAccepterEngagement(id);
   const [coche, setCoche] = useState(false);
   const [alerte, setAlerte, cleAlerte] = useAlertText();
   const case_ = useRef<HTMLInputElement>(null);
   const bouton = useRef<HTMLButtonElement>(null);
-  const [fait, setFait] = useState<string | null>(null);
 
   const envoyer = async () => {
     if (accepter.isPending) return;
@@ -76,25 +97,13 @@ function Accepter({ id, tick }: { id: string; tick: string }) {
     setAlerte(null);
     try {
       const r = await accepter.mutateAsync();
-      setFait(r.notice);
+      onFait(r.notice);
     } catch (err) {
       setAlerte(refusCarnet(err, "Ton engagement n'a pas pu être enregistré. Réessaie.").message);
       bouton.current?.focus();
     }
   };
 
-  if (fait) {
-    return (
-      <div className="flex flex-col gap-3">
-        <p role="status" className="m-0 rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-800" data-testid="mission-engagement-done">
-          {fait}
-        </p>
-        <Link to={`/member/missions/${id}`} className={`${pilulePleine} self-start`} autoFocus>
-          Voir ma mission
-        </Link>
-      </div>
-    );
-  }
   return (
     <form
       noValidate
@@ -106,12 +115,12 @@ function Accepter({ id, tick }: { id: string; tick: string }) {
       }}
     >
       {alerte && (
-        <p key={cleAlerte} role="alert" className="m-0 text-sm font-semibold text-danger-700">
+        <p key={cleAlerte} id="engagement-alerte" role="alert" className="m-0 text-sm font-semibold text-danger-700">
           {alerte}
         </p>
       )}
       <label className="inline-flex min-h-11 items-start gap-2 text-sm text-loam-800">
-        <input ref={case_} type="checkbox" className="mt-0.5 size-5" checked={coche} onChange={(ev) => setCoche(ev.target.checked)} aria-invalid={alerte && !coche ? true : undefined} data-testid="mission-engagement-box" />
+        <input ref={case_} type="checkbox" className="mt-0.5 size-5" checked={coche} onChange={(ev) => setCoche(ev.target.checked)} aria-invalid={alerte && !coche ? true : undefined} aria-describedby={alerte ? "engagement-alerte" : undefined} data-testid="mission-engagement-box" />
         <span>{tick}</span>
       </label>
       <div>

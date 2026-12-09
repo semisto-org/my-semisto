@@ -28,7 +28,7 @@ module Api
       before_action :load_mission
       before_action :require_mission_admin!, only: %i[assign unassign link_project]
       before_action :require_reviewer!, only: %i[clear_flag envelope]
-      before_action :require_screen!, only: %i[assign link_project clear_flag envelope]
+      before_action :require_screen!, only: %i[assign accept_engagement link_project clear_flag envelope]
       before_action :require_team_access!, only: :show
 
       rescue_from SemosFlag::OwnFlag do |e|
