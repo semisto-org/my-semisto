@@ -141,5 +141,4 @@ class AdministratioTableauAirtableTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal [ @jardin.id ], ex.reload.allocations.map(&:project_id)
   end
-
 end

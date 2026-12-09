@@ -127,5 +127,4 @@ class AdministratioDrawerEditingTest < ActionDispatch::IntegrationTest
     assert_select "turbo-stream[action=replace][target=?]", "rangee_revenue_#{rev.id}"
     assert_select "turbo-stream[action=replace][target=document_modal] template [data-testid=revenue-detail-modal]"
   end
-
 end

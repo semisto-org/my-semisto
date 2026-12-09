@@ -124,5 +124,4 @@ class AdministratioEditionEnLigneTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     assert_nil rev.reload.contact_id
   end
-
 end
