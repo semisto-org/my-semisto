@@ -172,8 +172,10 @@ class ApiMyNotificationsTest < ActionDispatch::IntegrationTest
 
   # --- L'historique du hub (v1 `notifications#index`) --------------------------
 
+  # Le hub de l'historique est le hub courant : X-Hub-Id le dit (la personne est
+  # membre de Wallonie et de Catalunya).
   def historique
-    get "/api/v1/my/notifications/history"
+    get "/api/v1/my/notifications/history", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
     JSON.parse(response.body)["notifications_history"]
   end
@@ -224,7 +226,8 @@ class ApiMyNotificationsTest < ActionDispatch::IntegrationTest
     liste2 = autre_projet.install_tool!(kind: "todoset", name: "Tâches", creator: @moi).root_recording
     a = notif(tache("Verger"), "comment")
     b = notif(tache("Potager", projet: autre_projet, parent: liste2), "comment")
-    post "/api/v1/notifications/read_all", params: { group: @projet.id.to_s }, as: :json, headers: { "Origin" => "http://www.example.com" }
+    post "/api/v1/notifications/read_all", params: { group: @projet.id.to_s }, as: :json,
+                                           headers: { "Origin" => "http://www.example.com", "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
     assert_equal 1, JSON.parse(response.body)["marked_read"]
     assert a.reload.read?
