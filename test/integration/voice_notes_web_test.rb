@@ -72,7 +72,7 @@ class VoiceNotesWebTest < ActionDispatch::IntegrationTest
     message = conversation.ping_messages.last
     assert message.voice_note.attached?
 
-    get ping_path(conversation)
+    get messagerie_ping_path(conversation)
     assert_select "[data-testid=voice-note-player]"
   end
 
@@ -80,7 +80,7 @@ class VoiceNotesWebTest < ActionDispatch::IntegrationTest
 
   test "the campfire composer exposes the mic button" do
     chat = @project.install_tool!(kind: "campfire", name: "Chat", creator: @user).root_recording
-    get campfire_path(chat)
+    get messagerie_salon_path(chat)
     assert_select "[data-testid=voice-record-button]"
   end
 end

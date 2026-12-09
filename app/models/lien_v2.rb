@@ -16,6 +16,10 @@ module LienV2
   }.freeze
 
   def self.app_path(recording)
+    # 2026-12 : le chat d'un projet n'a plus d'écran à lui, sa conversation est
+    # un canal de la Messagerie (`/app/messagerie/canal/:id`, id du recording).
+    return "/messagerie/canal/#{recording.id}" if recording.recordable_type == "Campfire"
+
     segment = APP_PATHS[recording.recordable_type]
     return nil unless segment
     return nil if recording.recordable_type == "Todo" && !in_todoset?(recording)

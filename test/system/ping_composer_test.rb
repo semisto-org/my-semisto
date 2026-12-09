@@ -43,7 +43,7 @@ class PingComposerTest < ApplicationSystemTestCase
 
   test "the emoji picker inserts into the composer" do
     sign_in_as @user
-    visit ping_path(@conversation)
+    visit messagerie_ping_path(@conversation)
 
     # #865 — le composer a migré vers Lexxy (#597) : le champ s'appelle
     # `ping_message[rich_body]` et se pilote par son `contenteditable`.
@@ -82,7 +82,7 @@ class PingComposerTest < ApplicationSystemTestCase
 
   test "a mention is visibly highlighted in the thread" do
     sign_in_as @user
-    visit ping_path(@conversation)
+    visit messagerie_ping_path(@conversation)
 
     # Une @mention résolue est un LIEN vers la fiche de la personne
     # (`ChatFormattingHelper#mention_link_html`), au même surlignage.
@@ -93,7 +93,7 @@ class PingComposerTest < ApplicationSystemTestCase
   # contre la régression exacte qu'on vient de corriger.
   test "the composer renders no raw ERB" do
     sign_in_as @user
-    visit ping_path(@conversation)
+    visit messagerie_ping_path(@conversation)
 
     assert_no_text "<%"
     assert_no_text "render \"shared/emoji_picker\""
@@ -102,7 +102,7 @@ class PingComposerTest < ApplicationSystemTestCase
   test "the composer is usable on mobile" do
     sign_in_as @user
     resize_to_mobile if respond_to?(:resize_to_mobile)
-    visit ping_path(@conversation)
+    visit messagerie_ping_path(@conversation)
 
     assert_selector "[data-testid=ping-composer-field]"
     assert_selector "[data-testid=emoji-toggle]"

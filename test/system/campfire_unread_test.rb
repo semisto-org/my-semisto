@@ -69,14 +69,14 @@ class CampfireUnreadSystemTest < ApplicationSystemTestCase
     visit root_path
     assert_selector "[data-testid=card-tool-unread-dot]"
 
-    visit campfire_path(@chat)
+    visit messagerie_salon_path(@chat)
     assert_selector "[data-testid=chat-room]"
     assert_no_selector "[data-testid=my-bar-pings-badge]", wait: ATTENTE_SERVEUR
   end
 
   test "salon OUVERT ET VISIBLE : une ligne qui arrive se marque lue toute seule" do
     sign_in_as @un
-    visit campfire_path(@chat)
+    visit messagerie_salon_path(@chat)
     assert_selector "[data-testid=chat-room]"
     avant = marqueur
     assert_not_nil avant, "prémisse : l'ouverture a posé le marqueur"
@@ -93,7 +93,7 @@ class CampfireUnreadSystemTest < ApplicationSystemTestCase
 
   test "onglet en ARRIÈRE-PLAN : rien n'est marqué lu, et l'en-tête s'allume" do
     sign_in_as @un
-    visit campfire_path(@chat)
+    visit messagerie_salon_path(@chat)
     assert_selector "[data-testid=chat-room]"
     avant = marqueur
 

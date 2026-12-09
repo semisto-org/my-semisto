@@ -35,7 +35,7 @@ class NovaPingReplyJob < ApplicationJob
   # son contexte de capture (même donnée que celle captée par la modale, B2).
   def source_du_ping(conversation)
     NovaTools::Source.new(
-      label: "un ping", route: "pings#show",
-      path: Rails.application.routes.url_helpers.ping_path(conversation))
+      label: "un ping", route: "messagerie#ping",
+      path: Messagerie::Liens.direct(conversation))
   end
 end
