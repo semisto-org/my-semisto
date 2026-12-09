@@ -3,6 +3,8 @@ require "test_helper"
 # Epic #355 (P6) — My Semisto : gate adhésion, carte « Mon adhésion » du profil,
 # demande « devenir effectif » (+ emails), accès aux fichiers d'AG par période.
 class MySemistoMembershipTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   include ActionMailer::TestHelper
 
   setup do
@@ -268,7 +270,7 @@ class MySemistoMembershipTest < ActionDispatch::IntegrationTest
     sign_in_portal
     get "/my/profile"
     assert_select "[data-testid=profile-tab-profile][aria-current=page]"
-    assert_select "[data-testid=profile-tab-membership][href=?]", "/my/membership"
+    assert_select "[data-testid=profile-tab-membership][href=?]", "/membership"
     get "/my/membership"
     assert_response :success
     assert_select "h1", text: I18n.t("my_semisto.profile.title")

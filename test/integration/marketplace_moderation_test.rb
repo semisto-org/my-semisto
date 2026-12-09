@@ -5,6 +5,8 @@ require "test_helper"
 # pot commun pour l'auteur, 5 par mois au plus) ou la retire avec un motif
 # envoyé à l'auteur. Le badge tombe si le titre ou le type change.
 class MarketplaceModerationTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   include ActionMailer::TestHelper
 
   setup do

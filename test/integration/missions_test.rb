@@ -4,6 +4,8 @@ require "test_helper"
 # hub publient et corrigent ; les membres lisent et disent « Ça m'intéresse »
 # avec un petit mot publié sur la mission.
 class MissionsTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   setup do
     MySemisto::AuthThrottle.reset!
     @hub = hubs(:wallonie)
@@ -189,7 +191,7 @@ class MissionsTest < ActionDispatch::IntegrationTest
   test "l'entrée « Food Forest Heroes » est dans la navigation des membres" do
     sign_in_portal(@member)
     get "/my/missions"
-    assert_select "a[href='/my/missions']", text: /Food Forest Heroes/
+    assert_select "a[href='/missions']", text: /Food Forest Heroes/
   end
   test "le hub produit Terranova n'est pas un hub de missions, et pas de « Voter » sans candidat" do
     product = Hub.product!

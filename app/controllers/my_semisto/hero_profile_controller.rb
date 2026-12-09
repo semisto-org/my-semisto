@@ -8,6 +8,8 @@ module MySemisto
     before_action :require_asbl_member!
 
     def show
+      return if redirige_vers_react
+
       @profile = HeroProfile.new(current_member)
     end
 

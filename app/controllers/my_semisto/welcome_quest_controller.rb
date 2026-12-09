@@ -8,6 +8,8 @@ module MySemisto
     before_action :set_admin_hubs
 
     def index
+      return if redirige_vers_react
+
       @q = params[:q].to_s.strip.first(80)
       members = Member.where(id: MemberEnrollment.associatives.where(hub_id: @admin_hub_ids).select(:member_id))
       members = members.where("unaccent(lower(members.name)) LIKE unaccent(lower(?))", "%#{Member.sanitize_sql_like(@q)}%") if @q.present?

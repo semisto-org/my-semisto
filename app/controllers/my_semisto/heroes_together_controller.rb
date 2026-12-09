@@ -24,6 +24,8 @@ module MySemisto
     def hero_month
       @hub = Hub.where(id: @hub_ids).find_by(id: params[:hub_id]) || Hub.where(id: @hub_ids).order(:name).first
       return head(:not_found) unless @hub
+      return if redirige_vers_react(hub_id: @hub.id)
+
       @hubs = Hub.where(id: @hub_ids).order(:name).to_a
       @hero_month = HeroOfTheMonth.new(@hub)
       @my_vote = @hero_month.vote_of(current_member)

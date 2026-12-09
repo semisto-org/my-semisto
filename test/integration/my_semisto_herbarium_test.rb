@@ -3,6 +3,8 @@ require "test_helper"
 # 2026-11-04 — MON HERBIER (refonte « forêt comestible ») : un tampon par
 # activité vécue, rangé par année, et les cercles vides des rendez-vous à venir.
 class MySemistoHerbariumTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   setup do
     MySemisto::AuthThrottle.reset!
     @member = members(:one_member)
@@ -52,15 +54,15 @@ class MySemistoHerbariumTest < ActionDispatch::IntegrationTest
     assert_response :success
 
     assert_select "[data-testid=herbier-compteurs]", text: /3\s+tampons cueillis/
-    assert_select "[data-testid=herbier-annee-2025] a[data-testid=herbier-tampon][href='/my/academy/#{greffe.id}']" do
+    assert_select "[data-testid=herbier-annee-2025] a[data-testid=herbier-tampon][href='/academy/#{greffe.id}']" do
       assert_select ".hb-stamp__year", "2025"
       assert_select ".hb-stamp__title", "Greffer ses fruitiers"
     end
     assert_select "[data-testid=herbier-annee-#{Date.current.year}]" do
-      assert_select "a.hb-stamp--academy[href='/my/academy/#{taille.id}']"
-      assert_select "a.hb-stamp--heroes[href='/my/missions/#{rhisnes.id}']"
+      assert_select "a.hb-stamp--academy[href='/academy/#{taille.id}']"
+      assert_select "a.hb-stamp--heroes[href='/missions/#{rhisnes.id}']"
     end
-    assert_select "[data-testid=herbier-section-a-cueillir] a[data-testid=herbier-a-cueillir][href='/my/academy/#{welcome.id}']",
+    assert_select "[data-testid=herbier-section-a-cueillir] a[data-testid=herbier-a-cueillir][href='/academy/#{welcome.id}']",
                   text: /#{Regexp.escape(I18n.t("my_semisto.herbarium.collect_on", date: I18n.l(welcome.starts_on, format: "%-d %B")))}/
   end
 
@@ -96,9 +98,9 @@ class MySemistoHerbariumTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=accueil-herbier]" do
       assert_select "[data-controller~=herbarium-strip] [data-testid=herbier-tampon]", 1
       assert_select "[data-controller~=herbarium-strip] [data-testid=herbier-a-cueillir]", 1
-      assert_select "a[data-testid=accueil-herbier-ouvrir][href='/my/herbarium']"
+      assert_select "a[data-testid=accueil-herbier-ouvrir][href='/herbarium']"
     end
-    assert_select "[data-testid=accueil-strate-herbacees] a[href='/my/herbarium']", text: /1 activité vécue/
+    assert_select "[data-testid=accueil-strate-herbacees] a[href='/herbarium']", text: /1 activité vécue/
   end
 
   test "un herbier vide invite à vivre une première activité" do
@@ -121,7 +123,7 @@ class MySemistoHerbariumTest < ActionDispatch::IntegrationTest
     activity("Taille des petits fruits", Date.current - 10)
     sign_in_portal
     get "/my/academy"
-    assert_select "a[data-testid=academy-herbier][href='/my/herbarium']"
+    assert_select "a[data-testid=academy-herbier][href='/herbarium']"
   end
 
   test "sur le host dédié, l'herbier ne fuit aucun chemin /my" do

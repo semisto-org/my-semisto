@@ -3,6 +3,8 @@ require "test_helper"
 # 2026-10-23 — « Remercier Patrick » au bas d'un carnet (Michael) : 0,1 Semos du
 # lecteur vers les auteurs, à parts égales, une fois par lecteur et par carnet.
 class CarnetsThanksTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   include ActionMailer::TestHelper
 
   setup do
@@ -97,7 +99,7 @@ class CarnetsThanksTest < ActionDispatch::IntegrationTest
     CarnetThank.delete_all
     sign_in_portal(author!("Sans Portefeuille", wallet: false))
     get "/my/notebooks/#{other.id}"
-    assert_select "[data-testid=carnet-thanks-no-wallet] a[href=?]", "/my/semos"
+    assert_select "[data-testid=carnet-thanks-no-wallet] a[href=?]", "/semos"
   end
 
   test "le partage : le reste va aux premiers auteurs" do

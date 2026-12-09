@@ -4,6 +4,7 @@ require "application_system_test_case"
 # et shell membre (sidebar 5 entrées dont « Mes Semos (bientôt) » désactivée,
 # header mobile). Capture desktop + mobile pour la PR.
 class MySemistoShellTest < ApplicationSystemTestCase
+  include PortailEnBancSysteme
   setup do
     @member = Member.create!(email: "marie.portail@example.com", name: "Marie Dupont", locale: "fr")
     @member.member_enrollments.create!(hub: hubs(:wallonie)) # gate ASBL #355 (#696)

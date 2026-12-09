@@ -5,6 +5,8 @@ require "test_helper"
 # graphiste ; chacun prévenu par email), et DEMANDENT des sujets, pour
 # lesquels les autres votent.
 class CarnetsPhase2Test < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   include ActionMailer::TestHelper
 
   setup do
@@ -62,7 +64,7 @@ class CarnetsPhase2Test < ActionDispatch::IntegrationTest
   test "un membre propose un SUJET, sans document : à son nom, relecteurs prévenus, suivi dans « Mes propositions »" do
     sign_in_portal(@two)
     get "/my/notebooks"
-    assert_select "a[data-testid=carnets-propose][href=?]", "/my/notebooks/propose"
+    assert_select "a[data-testid=carnets-propose][href=?]", "/notebooks/propose"
     assert_select "[data-testid=carnets-workshop]", 0 # pas de l'équipe
     get "/my/notebooks/propose"
     assert_response :success
@@ -129,7 +131,7 @@ class CarnetsPhase2Test < ActionDispatch::IntegrationTest
     # Le relecteur ouvre l'atelier depuis les Carnets, voit le sujet et de quoi joindre l'auteur.
     sign_in_portal(reviewer)
     get "/my/notebooks"
-    assert_select "a[data-testid=carnets-workshop][href=?]", "/my/notebooks/workshop"
+    assert_select "a[data-testid=carnets-workshop][href=?]", "/notebooks/workshop"
     get "/my/notebooks/workshop"
     assert_response :success
     assert_select "[data-testid=workshop-group-review] [data-testid=workshop-item][data-stage=topic_proposed]", 1
@@ -379,7 +381,7 @@ class CarnetsPhase2Test < ActionDispatch::IntegrationTest
 
     sign_in_portal(@two)
     get "/my/notebooks/requests"
-    assert_select "[data-testid=carnet-requests-fulfilled] a[href=?]", "/my/notebooks/#{carnet.id}"
+    assert_select "[data-testid=carnet-requests-fulfilled] a[href=?]", "/notebooks/#{carnet.id}"
     # Une demande résolue ne prend plus de votes.
     post "/my/notebooks/requests/#{request.id}/vote"
     assert_equal 1, request.reload.votes_count

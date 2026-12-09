@@ -11,8 +11,8 @@ import "../../styles/espace-membre.css";
 // la recherche et les chantiers (dans l'adresse), la quête de Semeur, « Pour
 // toi », les missions à pourvoir, le rendez-vous de la semaine, les idées et
 // leur « +1 », puis les missions en cours, accomplies, et les archivées pour
-// l'admin. Proposer une idée, mon parcours, mon positionnement et tout ce qui
-// est d'admin s'ouvrent encore dans le portail v1.
+// l'admin. La page d'une mission (ses gestes d'admin) et la création ou la
+// modification d'une mission (photos) restent dans le portail v1.
 
 export const NBSP = " ";
 export const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600";
