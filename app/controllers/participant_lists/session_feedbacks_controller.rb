@@ -18,19 +18,15 @@ module ParticipantLists
   # La SOUMISSION PAR LE MEMBRE (auteur lié, unicité séance × participant) est la
   # Phase 9 — HORS PÉRIMÈTRE.
   class SessionFeedbacksController < ApplicationController
+    include VersEcranReact
+
     before_action :require_hub
     before_action :set_list
 
     # Retours groupés par séance + formulaire de saisie (note, commentaire,
     # recommandation, séance choisie parmi les séances de la formation).
     def index
-      @session_recs = session_recordings.to_a
-      @feedbacks_by_session = visible_recordings.active
-                                                .where(recordable_type: "SessionFeedback", bucket_id: @activity.id)
-                                                .includes(recordable: :contact)
-                                                .order(created_at: :desc)
-                                                .to_a
-                                                .group_by { |rec| rec.recordable.schedule_entry_id }
+      vers_ecran_react(@list, "retours")
     end
 
     def create
@@ -64,17 +60,6 @@ module ParticipantLists
       # Un outil Participants posé sur un cercle n'a pas de séances à noter : la
       # sous-page n'existe que pour une activité `kind: academy`.
       raise ActiveRecord::RecordNotFound unless @activity.academy?
-    end
-
-    # Séances de la formation (ScheduleEntry datées) — ordre chrono, le même que la
-    # page de l'outil : on retrouve ses repères d'un écran à l'autre.
-    def session_recordings
-      visible_recordings.active
-                        .where(recordable_type: "ScheduleEntry", bucket_id: @activity.id)
-                        .joins("JOIN schedule_entries se ON se.id = recordings.recordable_id")
-                        .where("se.starts_at IS NOT NULL")
-                        .order(Arel.sql("se.starts_at ASC"))
-                        .preload(:recordable)
     end
 
     # Une seule séance à noter — re-scopée hub ET activité (anti-fuite inter-hubs/activités).

@@ -40,11 +40,6 @@ class PaymentPlansWebTest < ActionDispatch::IntegrationTest
     post mark_paid_payment_installment_path(first)
     assert first.reload.payment.paid?
 
-    get participant_list_path(@participant_rec.parent)
-    assert_response :success
-    assert_select "[data-testid=plan-installment][data-state=paid]", 1
-    assert_select "[data-testid=installment-unmark-paid]", 1
-
     assert_enqueued_email_with AcademyMailer, :payment_plan, args: [ plan ] do
       post deliver_payment_plans_path(participant_recording_id: @participant_rec.id)
     end

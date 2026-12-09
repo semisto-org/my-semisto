@@ -41,43 +41,21 @@ class AcademioPackDuoWebTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  # ── LES TROIS MONTANTS DU RÉSUMÉ ───────────────────────────────────────────
+  # ── LE RÉSUMÉ ET LES LIGNES ────────────────────────────────────────────────
+  # Le résumé (attendu, encaissé, reste) et les états de paiement sont ceux de
+  # l'écran React (api_my_academy_session_test) ; l'adresse v1 y mène. Les
+  # montants, eux, se prouvent sur le modèle.
 
-  test "le résumé compte 4 640 € attendus, 1 800 € encaissés, 2 840 € de reste" do
+  test "la page v1 de la formation mène à l'écran React" do
     get participant_list_path(@list_rec)
-    assert_response :success
-
-    # 3 × 980 € (Jules, Valère, Cécile) + 1 700 € (le duo) — le siège de Patricia est
-    # DANS le duo, celui d'Octave aussi. Sur le commit de base : 6 600 €.
-    assert_select "[data-testid=plist-summary]" do
-      assert_select "[data-testid=summary-collected]", text: /1\s*800,00/
-      assert_select "[data-testid=summary-outstanding]", text: /2\s*840,00/
-    end
-    assert_match CGI.escapeHTML(I18n.t("academio.plist.summary_expected", expected: "4 640,00 €")), response.body
+    assert_redirected_to "/app/academy/sessions/#{@list_rec.id}"
   end
-
-  test "le libellé du reste distingue l'acompte reçu du rien reçu" do
-    get participant_list_path(@list_rec)
-    # Sur le commit de base : « 5 inscriptions n'ont pas soldé » — Patricia, qui a tout
-    # payé, et Octave, dont la place est payée, étaient accusés avec les autres.
-    assert_select "[data-testid=activity-outstanding]", text: "1 acompte reçu · 2 sans paiement"
-  end
-
-  # ── LES LIGNES ─────────────────────────────────────────────────────────────
 
   test "la principale du duo est SOLDÉE, l'accompagnant est COUVERT PAR LE PACK" do
-    get participant_list_path(@list_rec)
-
     assert_equal PRIX_DUO, patricia.expected_cents, "le siège n'est pas facturé en plus du pack"
     assert_equal PRIX_DUO, patricia.paid_cents
     assert_equal 0, olivier.expected_cents, "sa place est dans le pack de Patricia"
     assert_equal patricia.id, olivier.companion_of_participant_id
-
-    assert_select "[data-testid=payment-state]", text: I18n.t("academio.plist.payment_state.settled")
-    assert_select "[data-testid=payment-state]",
-      text: I18n.t("academio.plist.payment_state.covered", name: "Patricia Fischbach")
-    # Personne n'est « Rien reçu » à tort : il en reste exactement deux (Valère, Cécile).
-    assert_select "[data-testid=payment-state]", text: /\A#{I18n.t("academio.plist.payment_state.unpaid")}/, count: 2
   end
 
   # ── LE BLOC PACKS ──────────────────────────────────────────────────────────
@@ -94,12 +72,6 @@ class AcademioPackDuoWebTest < ActionDispatch::IntegrationTest
     doublon.reload # le lien participant → recording vient d'être posé hors de l'objet
     doublon.registration_packs.create!(training_pack: @pack, quantity: 1)
 
-    get edit_project_training_path(@activity)
-    assert_select "[data-testid=activity-packs]" do
-      assert_select "[data-testid=pack-selection]", count: 1
-      assert_select "[data-testid=pack-revenue]", text: /1\s*700,00/
-    end
-    assert_match CGI.escapeHTML(I18n.t("training.packs.sales", count: 1)), response.body
     # …et l'attendu ne bouge pas d'un centime.
     assert_equal 464_000, Academio::ExpectedRevenue.new(@hub, [ @activity.id ]).total_cents
   end

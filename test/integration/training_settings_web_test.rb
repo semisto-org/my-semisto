@@ -25,16 +25,17 @@ class TrainingSettingsWebTest < ActionDispatch::IntegrationTest
     @activity.project_memberships.create!(user: @user)
   end
 
-  test "l'écran de réglages expose les champs riches + le bouton d'application du gabarit" do
+  # Les champs, le gabarit et les listes de l'écran « Réglages de la formation » sont
+  # ceux de l'écran React `/app/academy/sessions/:id/reglages`
+  # (api_my_academy_reglages_test) ; l'adresse v1 y mène, ou au projet quand la
+  # session n'a pas d'outil Formation.
+  test "les Réglages v1 mènent à l'écran React" do
     get edit_project_training_path(@activity)
-    assert_response :success
-    assert_select "[data-testid=activity-classification]"
-    assert_select "[data-testid=activity-details]"
-    assert_select "[data-testid=field-price]"
-    assert_select "[data-testid=field-status]"
-    assert_select "[data-testid=field-checklist]"
-    assert_select "[data-testid=facilitators-field]"
-    assert_select "[data-testid=apply-template]" # type présent
+    assert_redirected_to project_path(@activity)
+
+    liste = @activity.participant_list_root(creator: @user)
+    get edit_project_training_path(@activity)
+    assert_redirected_to "/app/academy/sessions/#{liste.id}/reglages"
   end
 
   test "enregistre les détails riches (statut, tarifs en euros→cents, hébergement, checklist)" do
@@ -61,24 +62,17 @@ class TrainingSettingsWebTest < ActionDispatch::IntegrationTest
 
   test "« Animateurs » propose les contacts de l'annuaire Academy, pas les utilisateurs" do
     hors_annuaire = @hub.contacts.create!(kind: "person", first_name: "Hors", last_name: "Annuaire")
-    get edit_project_training_path(@activity)
 
-    assert_select "[data-testid=facilitators-field]" do |champ|
-      html = champ.to_s
-      assert_includes html, @formatrice.display_name
-      assert_not_includes html, hors_annuaire.display_name
-      assert_not_includes html, @user.email_address
-    end
+    proposes = Contact.animateurs_proposables(@hub, @activity.facilitator_ids)
+    assert_includes proposes, @formatrice
+    assert_not_includes proposes, hors_annuaire
   end
 
-  test "un animateur déjà choisi hors de l'annuaire reste visible" do
+  test "un animateur déjà choisi hors de l'annuaire reste proposé" do
     hors_annuaire = @hub.contacts.create!(kind: "person", first_name: "Ancien", last_name: "Animateur")
     @activity.update!(facilitator_ids: [ hors_annuaire.id ])
-    get edit_project_training_path(@activity)
 
-    assert_select "[data-testid=facilitators-field]" do |champ|
-      assert_includes champ.to_s, hors_annuaire.display_name
-    end
+    assert_includes Contact.animateurs_proposables(@hub, @activity.facilitator_ids), hors_annuaire
   end
 
   test "un contact d'un autre hub n'est jamais résolu comme animateur" do
@@ -131,9 +125,6 @@ class TrainingSettingsWebTest < ActionDispatch::IntegrationTest
 
   # 2026-11-03 (Michael) — « Publiée » s'ajoute aux statuts d'une activité.
   test "le statut « Publiée » se choisit et s'enregistre" do
-    get edit_project_training_path(@activity)
-    assert_select "select[name='project[academy_status]'] option[value=published]", text: "Publiée"
-
     patch project_training_path(@activity), params: { project: { academy_status: "published" } }
     assert_response :redirect
     assert_equal "published", @activity.reload.academy_status
@@ -148,12 +139,6 @@ class TrainingSettingsWebTest < ActionDispatch::IntegrationTest
   end
 
   # Mandat Michael 2026-07-10 — section « Accès My Semisto » : ajout/retrait de contacts.
-  test "l'écran expose le champ d'accès My Semisto" do
-    get edit_project_training_path(@activity)
-    assert_response :success
-    assert_select "[data-testid=access-contacts-field]"
-  end
-
   test "enregistre puis retire les contacts d'accès My Semisto" do
     orga = @hub.contacts.create!(kind: "person", first_name: "Orga", last_name: "Nisateur", email: "orga@example.org")
     forma = @hub.contacts.create!(kind: "person", first_name: "Forma", last_name: "Teur", email: "forma@example.org")
@@ -179,7 +164,7 @@ class TrainingSettingsWebTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
 
     get edit_project_training_path(@activity)
-    assert_response :success
+    assert_response :redirect
 
     patch project_training_path(@activity), params: { project: { academy_status: "done" } }
     assert_response :redirect

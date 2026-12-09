@@ -11,6 +11,8 @@ module ParticipantLists
   # Porte Projecto, gardée par la visibilité du recording (`visible_recording!`),
   # comme les autres sous-pages : aucun grant. LECTURE PURE.
   class AnswersController < ApplicationController
+    include VersEcranReact
+
     before_action :require_hub
 
     def show
@@ -27,7 +29,7 @@ module ParticipantLists
                                .reject { |rec| rec.recordable.status == "cancelled" }
 
       respond_to do |format|
-        format.html
+        format.html { vers_ecran_react(@list, "reponses") }
         format.csv do
           send_data csv, type: "text/csv; charset=utf-8",
             filename: "reponses-#{@activity.name.parameterize}.csv"

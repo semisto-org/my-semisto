@@ -36,8 +36,6 @@ class DeleteConfirmationCoverageTest < ActiveSupport::TestCase
       "retirer SA photo de profil : réversible en la reposant (et la vue confirme déjà côté My Semisto)",
     "app/views/administratio/reconciliation/show.html.erb → reconcile_administratio_transaction_path" =>
       "dé-rapprocher une transaction : on défait un LIEN comptable, la transaction et la pièce restent",
-    "app/views/participant_lists/emails/_messages.html.erb → participant_list_catch_up_path" =>
-      "« Ignorer » un rattrapage (2026-10-24) : rien ne disparaît, on note seulement de ne plus proposer l'envoi",
     "app/views/boosts/index.html.erb → boost_notifications_path" =>
       "couper SES notifications de boost : un réglage personnel",
     "app/views/campfire_lines/_line.html.erb → remove_boost_campfire_campfire_line_path" =>

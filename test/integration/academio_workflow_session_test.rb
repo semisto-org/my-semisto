@@ -106,14 +106,8 @@ class AcademioWorkflowSessionTest < ActionDispatch::IntegrationTest
     assert run.done?, "pour le moteur, la tâche est posée"
     assert_equal "task_open", run.display_status
 
-    get participant_list_workflow_path(@list)
-    assert_select "[data-testid=workflow-run][data-status=task_open] [data-testid=workflow-run-status]", text: "À faire"
-    assert_select "[data-testid=workflow-run-status]", text: "Fait", count: 0
-
     run.todo.complete!(by: @user)
     assert_equal "done", run.reload.display_status
-    get participant_list_workflow_path(@list)
-    assert_select "[data-testid=workflow-run][data-status=done] [data-testid=workflow-run-status]", text: "Fait"
 
     run.todo.reopen!
     run.todo_recording.update!(status: "trashed")

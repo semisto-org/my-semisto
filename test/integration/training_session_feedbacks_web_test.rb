@@ -28,17 +28,11 @@ class TrainingSessionFeedbacksWebTest < ActionDispatch::IntegrationTest
     @session2 = compose_session("Session 2 — Greffe", 10.days.from_now.change(hour: 14))
   end
 
-  test "index renders a group per session and the capture form" do
+  # Les retours groupés par séance et le formulaire de saisie sont l'écran React
+  # `/app/academy/sessions/:id/retours` (api_academy_session_feedbacks_test).
+  test "l'adresse v1 des retours mène à l'écran React" do
     get participant_list_session_feedbacks_path(@training)
-    assert_response :success
-    assert_select "[data-testid=feedbacks-heading]"
-    assert_select "[data-testid=feedback-form]"
-    assert_select "[data-testid=feedback-session-group]", count: 2
-    assert_select "[data-testid=feedback-session-select] option", count: 2
-    # La sous-page rend dans le shell Projecto : elle porte le retour vers la
-    # page de l'outil, comme ses sœurs Bilan / Documents / Emails.
-    # Refonte, étape 6 — le retour à la formation est l'onglet « Inscrit·es ».
-    assert_select "a[data-testid=tab-inscrits][href=?]", "/app/academy/sessions/#{@training.id}"
+    assert_redirected_to "/app/academy/sessions/#{@training.id}/retours"
   end
 
   test "creating a feedback composes a project-scoped SessionFeedback parented to the session" do
@@ -67,17 +61,6 @@ class TrainingSessionFeedbacksWebTest < ActionDispatch::IntegrationTest
     assert_nil SessionFeedback.last.would_recommend
   end
 
-  test "a created feedback appears grouped under its session on the index" do
-    post participant_list_session_feedbacks_path(@training), params: {
-      schedule_entry_recording_id: @session1.id,
-      session_feedback: { rating: 5, comment: "Au top.", would_recommend: "1" }
-    }
-    get participant_list_session_feedbacks_path(@training)
-    assert_response :success
-    assert_select "[data-testid=feedback-row]", count: 1
-    assert_match "Au top.", response.body
-  end
-
   test "an invalid rating is rejected without creating a feedback" do
     assert_no_difference -> { SessionFeedback.count } do
       post participant_list_session_feedbacks_path(@training), params: {
@@ -88,22 +71,6 @@ class TrainingSessionFeedbacksWebTest < ActionDispatch::IntegrationTest
     assert_redirected_to participant_list_session_feedbacks_path(@training)
   end
 
-  # ISC-842 — la porte vers les retours mène désormais à la SOUS-PAGE.
-  test "the Formation tool page links to the feedbacks sub-page" do
-    get participant_list_path(@training)
-    assert_response :success
-    assert_select "a[data-testid=open-feedbacks][href=?]", participant_list_session_feedbacks_path(@training)
-  end
-
-  test "empty state when the activity has no session" do
-    empty = Project.create!(hub: @hub, name: "Nouvelle activité", kind: "academy", creator: @user)
-    empty.project_memberships.create!(user: @user)
-    get participant_list_session_feedbacks_path(empty.participant_list_root(creator: @user))
-    assert_response :success
-    assert_select "[data-testid=feedbacks-empty]"
-    assert_select "[data-testid=feedback-form]", count: 0
-  end
-
   # ISC-838 — appartenance au projet, pas grant.
   test "a project member without the academio grant may open and write the feedbacks" do
     membre = users(:two)
@@ -112,7 +79,7 @@ class TrainingSessionFeedbacksWebTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
 
     get participant_list_session_feedbacks_path(@training)
-    assert_response :success
+    assert_redirected_to "/app/academy/sessions/#{@training.id}/retours"
 
     assert_difference -> { SessionFeedback.count }, 1 do
       post participant_list_session_feedbacks_path(@training), params: {

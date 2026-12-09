@@ -21,18 +21,13 @@ class TrainingsController < ApplicationController
   # s'empilaient sous le contenu vivant (« 1 400 px de formulaires avant le
   # contenu réel », passe CDO 2026-07-06).
   def edit
-    load_referentials
-    @list_rec = @activity.training_root
-    tariffs = @list_rec&.recordable&.categories || []
-    @base_tariff = tariffs.first
-    @other_tariffs = tariffs.drop(1)
-    # Les packs se règlent ici, sous les tarifs : mêmes données que la page de l'outil.
-    if @list_rec
-      @categories = @list_rec.children.where(recordable_type: "ParticipantCategory").active.order(:created_at)
-      @packs = @list_rec.children.where(recordable_type: "TrainingPack").active.includes(:recordable).order(:created_at).to_a
-      @participants = @list_rec.children.where(recordable_type: "Participant").active
-                               .includes(recordable: :contact).order(:created_at).to_a
-    end
+    # v2 (2026-12) : « Réglages de la formation » est dans l'app React
+    # (`/app/academy/sessions/:id/reglages`). Sans outil Formation, la session n'a
+    # pas d'écran de réglages : le projet reste le point d'accueil.
+    root = @activity.training_root
+    return redirect_to project_path(@activity) unless root
+
+    redirect_to helpers.academy_session_v2_path(root, "reglages")
   end
 
   def update
@@ -94,27 +89,6 @@ class TrainingsController < ApplicationController
     edit_project_training_path(@activity)
   end
 
-  def load_referentials
-    @training_types = current_hub.training_types.order(:name)
-    @training_locations = current_hub.training_locations.order(:name)
-    # Animateurs : des CONTACTS (2026-10-07) — l'annuaire Academy, plus ceux déjà choisis.
-    @facilitator_candidates = Contact.animateurs_proposables(current_hub, @activity.facilitator_ids)
-    # Accès My Semisto accordés : les CONTACTS personnes du hub (organisateur,
-    # formateur…). On inclut aussi les contacts déjà sélectionnés qui ne seraient
-    # pas des personnes, pour ne jamais masquer un accès existant.
-    @access_contacts = current_hub.contacts
-                                  .where("kind = 'person' OR id = ANY(ARRAY[?]::bigint[])", @activity.access_contact_ids.presence || [ 0 ])
-                                  .order(:first_name, :last_name, :organisation_name)
-  end
-
-  # Blank ("" du select « Aucun ») → nil : détache le lien. La validation
-  # `training_refs_in_same_hub` du modèle refuse un référentiel d'un autre hub,
-  # même si l'id était forgé hors du select (isolation stricte au modèle).
-  #
-  # L'Aperçu modifie aussi le NOM et les DATES de la session sur place : mêmes
-  # champs, même règle que la page « Modifier le projet » (#806 — une date vidée
-  # efface la date). Ils ne passent que par cette porte web ; l'API garde les
-  # siens (`PATCH /projects/:id`).
   SESSION_FIELDS = %i[name starts_on ends_on].freeze
 
   def activity_params
