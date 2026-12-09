@@ -251,6 +251,29 @@ describe("Réglages du hub : Personnes et rôles", () => {
     await attendreFocus("heading", { name: "Ajouter des personnes au hub" });
   });
 
+  it("« Mettre dans des projets » rouvre l'étape pour une personne déjà du hub (v1 invitation_assignments/new)", async () => {
+    const appels = stub({ reponses: { "POST /api/v1/hub_settings/invitation_assignments": [{ user_ids: [2], project_ids: [101] }, 201] } });
+    renderPage();
+    await screen.findByText("Tom Dupont");
+    fireEvent.click(within(ligne("Tom Dupont")).getByRole("button", { name: "Actions pour Tom Dupont" }));
+    fireEvent.click(within(ligne("Tom Dupont")).getByRole("button", { name: "Mettre dans des projets" }));
+    const titre = await screen.findByRole("heading", { name: "Et maintenant, dans quels projets ?" });
+    await waitFor(() => expect(titre).toHaveFocus());
+    expect(screen.getByText("1 personne du hub.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Verger partagé" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter aux projets" }));
+    await waitFor(() => expect(annonce()).toHaveTextContent("Projets rejoints : 1."));
+    expect(appels.find((a) => a.url.endsWith("/invitation_assignments"))?.body).toEqual({ user_ids: [2], project_ids: [101] });
+    await attendreFocus("heading", { name: "Ajouter des personnes au hub" });
+  });
+
+  it("l'adresse ?affecter= ignore une personne qui n'est pas du hub", async () => {
+    stub();
+    renderPage("/hub/reglages/personnes?affecter=999");
+    await screen.findByText("Tom Dupont");
+    expect(screen.queryByRole("heading", { name: "Et maintenant, dans quels projets ?" })).toBeNull();
+  });
+
   it("inviter sans adresse : l'erreur sur le champ, rien n'est envoyé", async () => {
     const appels = stub();
     renderPage();

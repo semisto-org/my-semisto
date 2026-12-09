@@ -20,7 +20,9 @@
     <div class="text-loam-700"><%= nav_icon("users", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500"><%= t("ui.groupes") %></div>
   <% end %>
-  <%= link_to hub_settings_finance_categories_path, class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-finance-categories-link" } do %>
+  <%# v2 : le référentiel se règle dans Administratif › Catégories (React), qui exige le grant
+      `administratio` ; l'admin du hub sans ce grant garde l'écran v1, qui n'exigeait que l'admin. %>
+  <%= link_to (Current.user&.granted?("administratio") ? "/app/administratif/categories" : hub_settings_finance_categories_path), class: "rounded-xl border border-loam-200 bg-white p-5 hover:shadow", data: { testid: "hub-settings-finance-categories-link" } do %>
     <div class="text-loam-700"><%= nav_icon("reporting", size: 30) %></div>
     <div class="mt-1 text-sm text-loam-500"><%= t("hub_settings.finance_categories.title") %></div>
   <% end %>

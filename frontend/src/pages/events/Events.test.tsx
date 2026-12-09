@@ -205,6 +205,22 @@ describe("Ajouter l'événement", () => {
     expect(screen.getByLabelText("Date de début")).not.toHaveAttribute("aria-invalid");
   });
 
+  it("« Planifier la prochaine » fills the type, the title and the people from the edition, and leaves the date empty", async () => {
+    serve({ nouveau: { ...NEW, target: "11", prefill: { title: "Réunion d'équipe", meeting_type_id: 5, organizer_ids: [1], participant_ids: [1, 2] } } });
+    renderAt("/events/new?hub=1&target_project_id=11&next_from=40");
+    expect(await screen.findByLabelText("Titre")).toHaveValue("Réunion d'équipe");
+    expect(screen.getByLabelText("Date de début")).toHaveValue("");
+    press(screen.getByRole("button", { name: "Ajouter l'événement" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Choisis la date de début.");
+    expect(screen.getByLabelText("Date de début")).toHaveFocus();
+  });
+
+  it("« Planifier la prochaine » keeps the all-day choice of the previous edition", async () => {
+    serve({ nouveau: { ...NEW, target: "11", prefill: { title: "Journée", meeting_type_id: 5, all_day: true, organizer_ids: [], participant_ids: [] } } });
+    renderAt("/events/new?hub=1&target_project_id=11&next_from=40");
+    expect(await screen.findByTestId("event-all-day")).toBeChecked();
+  });
+
   it("« Répéter » opens its section on the menu, the custom settings follow the choice, the cross gives it up", async () => {
     const calls = serve();
     renderAt("/events/new");
