@@ -6,6 +6,7 @@ module HubSettings
   # pourtant que les droits qu'on a déjà (ISC-372).
   class ApiTokensController < BaseController
     def index
+      return redirige_vers_react
       @tokens = ApiToken.where(hub: current_hub).includes(:user).order(created_at: :desc)
     end
 

@@ -84,6 +84,79 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     ]
   end
 
+  # [clé de la table, route v1, chemin React attendu] : les Réglages du hub (admins du hub).
+  def lignes_reglages
+    [
+      [ "hub_settings/poles#index", hub_settings_poles_path, "/app/hub/reglages/poles" ],
+      [ "hub_settings/message_categories#index", hub_settings_message_categories_path, "/app/hub/reglages/categories-messages" ],
+      [ "hub_settings/exports#index", hub_settings_exports_path, "/app/hub/reglages/exports" ],
+      [ "hub_settings/email_deliveries#index", hub_settings_email_deliveries_path(q: "lou", kind: "sign_in", status: "sent", page: 2),
+        "/app/hub/reglages/emails?kind=sign_in&page=2&q=lou&status=sent" ],
+      [ "hub_settings/marketplace#show", hub_settings_marketplace_path, "/app/hub/reglages/marketplace" ],
+      [ "hub_settings/carnets#index", hub_settings_carnets_path, "/app/hub/reglages/notebooks" ],
+      [ "hub_settings/carnet_team#show", hub_settings_carnet_team_path, "/app/hub/reglages/notebook-team" ],
+      [ "hub_settings/carnet_requests#index", hub_settings_carnet_requests_path, "/app/hub/reglages/notebook-requests" ],
+      [ "hub_settings/fiscality#show", hub_settings_fiscality_path, "/app/hub/settings/taxes" ],
+      [ "hub_settings/finances#show", hub_settings_finances_path, "/app/hub/settings/finances" ],
+      [ "hub_settings/welcome_screen#show", hub_settings_welcome_screen_path, "/app/hub/settings/welcome-screen" ],
+      [ "hub_settings/google_calendar#index", hub_settings_google_calendar_path, "/app/hub/settings/google-calendar" ],
+      [ "hub_settings/api_tokens#index", hub_settings_api_tokens_path, "/app/hub/settings/api-tokens" ]
+    ]
+  end
+
+  test "chaque page v1 des Réglages du hub redirige vers son écran React, en gardant ses filtres" do
+    lignes_reglages.each do |cle, v1, react|
+      get v1
+      assert_redirected_to react, "#{cle} (#{v1})"
+    end
+  end
+
+  test "Réglages du hub : sans être admin du hub courant, le refus reste un refus (jamais l'écran React)" do
+    autre = users(:two) # membre de Wallonie ; admin de Catalunya : ce droit ne vaut pas ici
+    Membership.find_or_create_by!(user: autre, hub: @other_hub) { |m| m.role = "admin" }
+    sign_out
+    sign_in_as autre
+    post switch_hub_path(@hub)
+    lignes_reglages.each do |cle, v1, _|
+      get v1
+      assert_redirected_to root_path, "#{cle} : un simple membre ne passe pas"
+    end
+  end
+
+  test "Réglages du hub : sans connexion, la porte d'entrée" do
+    sign_out
+    lignes_reglages.each do |cle, v1, _|
+      get v1
+      assert_redirected_to new_session_path, cle
+    end
+  end
+
+  test "Réglages du hub : ce que l'écran React ne couvre pas reste servi par la v1" do
+    [ hub_settings_trash_path, hub_settings_templates_path, archived_hub_settings_templates_path,
+      hub_settings_todolist_templates_path, hub_settings_new_reassignment_path,
+      hub_settings_people_path, hub_settings_groups_path,
+      hub_settings_projects_path, hub_settings_tools_path, hub_settings_finance_categories_path ].each do |chemin|
+      get chemin
+      assert_response :success, chemin
+    end
+  end
+
+  test "un refus d'un formulaire v1 des Réglages traverse la redirection et se lit dans l'app React" do
+    html_avant = SpaController.html_path
+    SpaController.html_path = file_fixture("spa.html")
+    patch hub_settings_marketplace_path, params: { monthly_reward_cap: "-1" }
+    assert_redirected_to hub_settings_marketplace_path
+    refus = flash[:alert]
+    assert_predicate refus, :present?
+    follow_redirect!
+    assert_redirected_to "/app/hub/reglages/marketplace"
+    follow_redirect!
+    assert_response :success
+    assert_equal refus, Nokogiri::HTML(response.body).at_css('meta[name="flash-alert"]')["content"]
+  ensure
+    SpaController.html_path = html_avant
+  end
+
   test "chaque page v1 de la liste redirige vers son écran React, en gardant ses paramètres" do
     lignes.each do |cle, v1, react|
       get v1
@@ -92,7 +165,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   end
 
   test "la table RedirectionReact n'a pas d'entrée sans ligne ici, ni l'inverse (sauf les fils, testés à part)" do
-    assert_equal (RedirectionReact::ENTREES.keys - [ "academio/experience_conversations#show" ]).sort, lignes.map(&:first).sort
+    assert_equal (RedirectionReact::ENTREES.keys - [ "academio/experience_conversations#show" ]).sort, (lignes + lignes_reglages).map(&:first).sort
   end
 
   test "le fil d'une conversation Experience : id du hub redirigé vers son fil React" do

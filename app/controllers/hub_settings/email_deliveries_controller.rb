@@ -8,6 +8,7 @@ module HubSettings
   # personnes de CE hub (membres, comptes, contacts), rien d'autre.
   class EmailDeliveriesController < BaseController
     def index
+      return redirige_vers_react
       @q = params[:q].to_s.strip
       @status = params[:status].presence_in(EmailDelivery::STATUSES)
       @sign_in_only = params[:kind] == "sign_in"

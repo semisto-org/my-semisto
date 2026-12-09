@@ -239,6 +239,17 @@ class ApiMyHubSettingsTest < ActionDispatch::IntegrationTest
     assert_nil ailleurs.reload.revoked_at
   end
 
+  test "api_tokens : dit quand chaque jeton a servi pour la dernière fois, ou qu'il n'a jamais servi" do
+    servi = ApiToken.create!(user: @membre, hub: @hub, name: "Script", scopes: %w[projecto])
+    servi.update_column(:last_used_at, 3.hours.ago)
+    jamais = ApiToken.create!(user: @membre, hub: @hub, name: "Jamais", scopes: %w[projecto])
+
+    get "#{BASE}/api_tokens"
+    lignes = corps["hub_api_tokens"]["tokens"].index_by { |x| x["id"] }
+    assert_match(/Dernière utilisation : il y a environ 3 heures/, lignes[servi.id]["last_used"])
+    assert_equal "Jamais utilisé", lignes[jamais.id]["last_used"]
+  end
+
   test "révoquer : une requête d'une autre origine avec le cookie est refusée" do
     jeton = ApiToken.create!(user: @membre, hub: @hub, name: "outil (essai)")
     delete "#{BASE}/api_tokens/#{jeton.id}", headers: { "Origin" => "https://ailleurs.example" }

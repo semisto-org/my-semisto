@@ -4,6 +4,7 @@ module HubSettings
   # récompenses (0,1 Semos par annonce validée, 5 par mois par défaut).
   class MarketplaceController < BaseController
     def show
+      return redirige_vers_react
       @candidates = Carnet.author_candidates(current_hub)
       @moderators = MarketplaceModerator.members_for(current_hub).to_a
       @cap = MarketplaceReward.monthly_cap(current_hub)

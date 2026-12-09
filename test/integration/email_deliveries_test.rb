@@ -118,27 +118,9 @@ class EmailDeliveriesTest < ActionDispatch::IntegrationTest
 
   # ── L'écran ────────────────────────────────────────────────────────────────
 
-  test "l'écran liste les emails des personnes du hub, filtre par adresse, et cache les autres" do
-    EmailDelivery.record!(mailer: "MySemistoMailer", action: "login_link", recipients: [ "one@example.com" ], status: "sent")
-    EmailDelivery.record_skipped!(kind: "LoginCodesMailer#sign_in", recipient: "two@example.com", reason: "rate_limited")
-    EmailDelivery.record!(mailer: "PasswordsMailer", action: "reset", recipients: [ "etranger@example.com" ], status: "sent")
-
+  test "la page d'accueil des Réglages mène au journal des emails" do
     sign_in_as(@admin)
     post switch_hub_path(@hub)
-    get hub_settings_email_deliveries_path
-    assert_response :success
-    assert_select "[data-testid=email-delivery-row]", 2
-    assert_includes response.body, "one@example.com"
-    assert_includes response.body, "Lien de connexion My Semisto"
-    assert_includes response.body, "Non envoyé"
-    assert_not_includes response.body, "etranger@example.com"
-
-    get hub_settings_email_deliveries_path(q: "two@")
-    assert_select "[data-testid=email-delivery-row]", 1
-
-    get hub_settings_email_deliveries_path(status: "sent")
-    assert_select "[data-testid=email-delivery-row][data-status=sent]", 1
-
     get hub_settings_root_path
     assert_select "[data-testid=hub-settings-email-deliveries-link]"
   end
@@ -146,7 +128,7 @@ class EmailDeliveriesTest < ActionDispatch::IntegrationTest
   test "un simple membre n'a pas accès à l'écran" do
     sign_in_as(@membre)
     get hub_settings_email_deliveries_path
-    assert_response :redirect
+    assert_redirected_to root_path
   end
 
   test "isolation : un email vers une personne d'un AUTRE hub est invisible" do

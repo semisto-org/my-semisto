@@ -174,8 +174,9 @@ class MarketplaceModerationTest < ActionDispatch::IntegrationTest
     get "/hub_settings"
     assert_select "[data-testid=hub-settings-marketplace-link]"
     get "/hub_settings/marketplace"
-    assert_response :success
-    assert_select "[data-testid=marketplace-cap][value='5']"
+    assert_redirected_to "/app/hub/reglages/marketplace"
+    get "/api/v1/my/hub/reglages/marketplace"
+    assert_equal 5, response.parsed_body["hub_reglages_marketplace"]["monthly_reward_cap"], "le plafond par défaut"
 
     patch "/hub_settings/marketplace", params: { moderator_ids: [ @moderator.id, "" ], monthly_reward_cap: "3" }
     assert_redirected_to "/hub_settings/marketplace"
@@ -183,8 +184,7 @@ class MarketplaceModerationTest < ActionDispatch::IntegrationTest
     assert_equal 3, MarketplaceReward.monthly_cap(@hub.reload)
 
     patch "/hub_settings/marketplace", params: { monthly_reward_cap: "-1" }
-    follow_redirect!
-    assert_match "Le plafond doit être un nombre entier", response.body
+    assert_match "Le plafond doit être un nombre entier", flash[:alert]
     assert_equal 3, MarketplaceReward.monthly_cap(@hub.reload)
   end
 end

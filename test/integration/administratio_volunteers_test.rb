@@ -53,8 +53,10 @@ class AdministratioVolunteersTest < ActionDispatch::IntegrationTest
   test "le plafond légal dans les réglages de fiscalité" do
     enter @admin
     @hub.update!(mileage_rate_cents: 99)
-    get hub_settings_fiscality_path
-    assert_select "[data-testid=fiscality-mileage-ceiling]", text: /imposable/
+    get "/api/v1/my/hub/settings/simple"
+    taxes = response.parsed_body["hub_simple_settings"]["taxes"]
+    assert taxes["mileage_ceiling"].present?
+    assert_equal true, taxes["above_ceiling"], "au-dessus du plafond légal, l'écran le dit"
   end
 
   test "l'API" do

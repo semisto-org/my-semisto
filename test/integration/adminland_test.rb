@@ -69,24 +69,16 @@ class AdminlandTest < ActionDispatch::IntegrationTest
     token = ApiToken.create!(user: users(:two), hub: hubs(:wallonie),
                              name: "Site web", scopes: %w[projecto])
 
-    get hub_settings_api_tokens_path
-    assert_response :success
-
     delete revoke_hub_settings_api_token_path(token)
     assert token.reload.revoked_at.present?
   end
 
-  test "the admin token list shows when each token was last used" do
+  test "the v1 admin token list leads to the React screen" do
     sign_in_as users(:one)
     post switch_hub_path(hubs(:wallonie))
 
-    used = ApiToken.create!(user: users(:two), hub: hubs(:wallonie), name: "Script", scopes: %w[projecto])
-    used.update_column(:last_used_at, 3.hours.ago)
-    ApiToken.create!(user: users(:two), hub: hubs(:wallonie), name: "Jamais", scopes: %w[projecto])
-
     get hub_settings_api_tokens_path
-    assert_select "[data-testid=api-token-last-used]", text: /Dernière utilisation : il y a environ 3 heures/
-    assert_select "[data-testid=api-token-last-used]", text: /Jamais utilisé/
+    assert_redirected_to "/app/hub/settings/api-tokens"
   end
 
   # 1185 — "Send a login link": the people screen exposes a per-person button
