@@ -24,18 +24,20 @@ class AdministratioDocumentDetailTest < ActionDispatch::IntegrationTest
   end
 
   # ── Fiche de la pièce ────────────────────────────────────────────────────
-  test "l'URL directe d'une dépense rend une page pleine avec ses mouvements" do
+  test "la fiche d'une dépense (cadre Turbo) rend ses mouvements ; hors cadre, elle redirige vers le tiroir React" do
     reconcile(@expense, -12_100, "VIREMENT DELBARD FACT 2026-114")
     get administratio_expense_path(@expense), headers: { "Turbo-Frame" => "document_modal" }
     assert_response :success
-    assert_select "[data-testid=expense-detail-page]"
-    assert_select "[data-testid=expense-detail-modal]", false
+    assert_select "[data-testid=expense-detail-modal]"
     assert_select "[data-testid=document-transaction]", 1
     assert_select "[data-testid=document-reconcile-badge]", text: I18n.t("administratio.filters.settled")
     assert_match "VIREMENT DELBARD FACT 2026-114", response.body
     # La date en petit calendrier (jour en grand), le compte avec son logo.
     assert_select "[data-testid=document-transaction] [data-testid=calendrier-date]", text: /#{Date.current.day}/
     assert_select "[data-testid=document-transaction] [data-testid=compte-logo][data-logo=initiales][aria-label=?]", "Compte courant"
+
+    get administratio_expense_path(@expense)
+    assert_redirected_to "/app/administratif/depenses?piece=#{@expense.id}"
   end
 
   test "la requête turbo-frame rend la fiche en modale" do
