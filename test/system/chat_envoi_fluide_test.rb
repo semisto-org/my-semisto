@@ -47,7 +47,7 @@ class ChatEnvoiFluideTest < ApplicationSystemTestCase
   def champ_texte = find("#{CHAMP} [contenteditable]", visible: :all).text
 
   test "Entrée : le champ se vide tout de suite et le message est déjà dans le fil" do
-    visit ping_path(@conversation)
+    visit messagerie_ping_path(@conversation)
     saisir_dans_lediteur!(CHAMP, "on se voit jeudi")
     retenir_les_envois!
 
@@ -71,7 +71,7 @@ class ChatEnvoiFluideTest < ApplicationSystemTestCase
   end
 
   test "un envoi qui échoue rend le texte au champ" do
-    visit ping_path(@conversation)
+    visit messagerie_ping_path(@conversation)
     saisir_dans_lediteur!(CHAMP, "ne pas perdre ceci")
     retenir_les_envois!(echec: true)
 

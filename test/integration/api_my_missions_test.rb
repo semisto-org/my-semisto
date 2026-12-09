@@ -57,7 +57,7 @@ class ApiMyMissionsTest < ActionDispatch::IntegrationTest
     assert_equal [], d["archived"]
     assert_nil d["links"]["new"]
     assert_nil d["links"]["welcome"]
-    assert_equal "/my/missions/propose", d["links"]["propose"]
+    assert_equal "/app/member/missions/propose", d["links"]["propose"]
 
     carte = d["open"].first
     assert_equal({ "key" => "nursery_school", "label" => "Pépinière-école" }, carte["category"])

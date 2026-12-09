@@ -45,7 +45,7 @@ class CableConnectedStateTest < ApplicationSystemTestCase
   test "la condition est reproduite, puis réparée au démarrage" do
     sign_in_as @user
     masquer_les_constantes
-    visit campfire_path(@chat)
+    visit messagerie_salon_path(@chat)
 
     # `assert_equal []` et non `assert_empty` : Capybara redéfinit `assert_empty`
     # pour ses nœuds, et l'appliquer à un tableau part dans son moteur de sélecteurs.
@@ -61,7 +61,7 @@ class CableConnectedStateTest < ApplicationSystemTestCase
   test "l'adaptateur d'ActionCable garde ses constantes énumérables malgré tout" do
     sign_in_as @user
     masquer_les_constantes
-    visit campfire_path(@chat)
+    visit messagerie_salon_path(@chat)
     assert_selector "turbo-cable-stream-source", visible: :all, wait: 10
 
     vues = page.evaluate_script(<<~JS)

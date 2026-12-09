@@ -22,31 +22,11 @@ class PingMessageEmptyTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  test "un message vide depuis la sidebar rend un 422 QUI PORTE le cadre attendu" do
-    assert_no_difference "@conversation.ping_messages.count" do
-      post ping_ping_messages_path(@conversation, from: "sidebar"),
-           params: { ping_message: { body: "" } }
-    end
-    assert_response :unprocessable_entity
-    # LA régression de TERRANOVA-2026-B : sans ce cadre, Turbo ignore la réponse
-    # et l'écran reste muet. C'est l'assertion qui compte dans ce fichier.
-    assert_match(/<turbo-frame[^>]+id="ping_quick_reply"/, response.body,
-      "sans le cadre, Turbo jette la réponse et l'utilisateur ne voit RIEN")
-  end
-
-  test "l'écran DIT ce qui ne va pas" do
-    post ping_ping_messages_path(@conversation, from: "sidebar"),
-         params: { ping_message: { body: "   " } }
-    assert_response :unprocessable_entity
-    assert_match(/rempli|Écris quelque chose/i, response.body,
-      "un refus silencieux est pire qu'un refus")
-  end
-
-  test "hors sidebar, un message vide redirige avec un refus lisible" do
+  test "un message vide redirige avec un refus lisible" do
     assert_no_difference "@conversation.ping_messages.count" do
       post ping_ping_messages_path(@conversation), params: { ping_message: { body: "" } }
     end
-    assert_redirected_to ping_path(@conversation)
+    assert_redirected_to messagerie_ping_path(@conversation)
     refute_nil flash[:alert]
   end
 

@@ -47,6 +47,7 @@ module LienV2
     "RetrospectiveBoard" => ->(r) { "/projets/#{r.bucket_id}/retrospectives?board=#{r.id}" },
     # Un post-it vit sur une étape de sa rétro : le lien ouvre cette étape.
     "RetroNote"          => ->(r) { "/projets/#{r.bucket_id}/retrospectives/#{r.parent_id}?#{{ board: r.parent.parent_id, step: r.recordable.step }.to_query}" if r.parent&.recordable_type == "Retrospective" },
+    "Campfire"           => ->(r) { "/messagerie/canal/#{r.id}" },
     "Inbox"              => ->(r) { "/projets/#{r.bucket_id}/inboxes/#{r.id}" if outil_affiche?(r) },
     "InboxForward"       => ->(r) { "/projets/#{r.bucket_id}/forwards/#{r.id}" if outil_affiche?(r) },
     "PlaybookChapter"    => ->(r) { "/playbook/chapitres/#{r.id}" },
@@ -63,7 +64,6 @@ module LienV2
   # `LiensProfondsTest` exige que chaque type soit dans l'une des deux tables.
   SANS_ECRAN = {
     "BuilderRequest"    => "demande du Terranova Builder : lentille Builder, hors périmètre",
-    "Campfire"          => "salon : Campfire et Pings sont en cours de retrait",
     "Concept"           => "Design (scène Concept) : hors périmètre de la v2",
     "HillChartSnapshot" => "Hill Chart : écran React à venir (audit n° 4)",
     "Palette"           => "Design (palette) : hors périmètre de la v2",
@@ -75,6 +75,9 @@ module LienV2
   # Le chemin React (relatif à `/app`) de cet élément, ou nil.
   def self.app_path(recording)
     return nil unless recording.respond_to?(:recordable_type)
+    # 2026-12 : le chat d'un projet n'a plus d'écran à lui, sa conversation est
+    # un canal de la Messagerie (`/app/messagerie/canal/:id`, id du recording).
+    return "/messagerie/canal/#{recording.id}" if recording.recordable_type == "Campfire"
 
     construire = CHEMINS[recording.recordable_type]
     return nil unless construire && recording.bucket.is_a?(Project)

@@ -157,7 +157,7 @@ class LiensProfondsTest < ActionDispatch::IntegrationTest
     [ second, liste2, tache2 ].each { |r| assert_nil LienV2.app_path(r), r.recordable_type }
     [ "Todoset", "Todolist", "Todo" ].each { |t| assert LienV2.app_path(@elements[t]), t }
     get "/ouvrir/recording/#{tache2.id}"
-    assert_redirected_to my_task_open_path(tache2)
+    assert_redirected_to ApplicationController.helpers.my_task_open_path(tache2)
   end
 
   test "l'outil Tâches éteint : plus de page React pour ses tâches, le lien v1 est gardé" do

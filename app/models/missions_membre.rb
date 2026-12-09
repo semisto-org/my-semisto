@@ -9,9 +9,9 @@
 # (`HeroesWeek`, `HeroOfTheMonth`) et « Qui a semé » (`MissionContributions`)
 # sont ceux de la v1. Les phrases sont ses clés i18n (`missions.*`).
 #
-# Les gestes portés en v2 sont ceux du membre : « Ça m'intéresse » et le « +1 »
-# d'une idée. Les autres (proposer une idée, mon positionnement, mon parcours,
-# l'engagement et sa vie, les nouvelles, les mercis, tout ce qui est d'admin)
+# Les gestes portés en v2 sont ceux du membre : « Ça m'intéresse », le « +1 »
+# d'une idée, proposer une idée, mon positionnement et mon parcours. Les autres
+# (l'engagement et sa vie, les nouvelles, les mercis, tout ce qui est d'admin)
 # restent dans le portail v1 (/my/missions/…), vers lequel mènent les liens.
 class MissionsMembre
   include ActionView::Helpers::NumberHelper
@@ -117,8 +117,8 @@ class MissionsMembre
   def links
     {
       journey: "/app/member/missions/journey",
-      propose: "#{V1}/propose",
-      positioning: "#{V1}/positioning",
+      propose: "/app/member/missions/propose",
+      positioning: "/app/member/missions/positioning",
       welcome: admin? ? "#{V1}/welcome" : nil,
       new: admin? ? "#{V1}/new" : nil
     }

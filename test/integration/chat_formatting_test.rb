@@ -97,7 +97,7 @@ class ChatFormattingTest < ActionDispatch::IntegrationTest
   test "le message rendu porte bien la mise en forme" do
     post campfire_campfire_lines_path(@campfire), params: { campfire_line: { body: "avant **vendredi**" } }
 
-    get campfire_path(@campfire)
+    get messagerie_salon_path(@campfire)
     assert_select "[data-testid=campfire-line-body] strong", text: "vendredi"
   end
 
@@ -105,7 +105,7 @@ class ChatFormattingTest < ActionDispatch::IntegrationTest
   # sur un champ, pas sur une barre d'outils. Mesuré sur leur salon le
   # 2026-08-03 : `lexxy-toolbar` est en `display: none`, révélée par le « A ».
   test "la barre existe, repliée, derrière le bouton A" do
-    get campfire_path(@campfire)
+    get messagerie_salon_path(@campfire)
 
     assert_select "[data-testid=chat-format-toggle]", 1
     assert_select "lexxy-toolbar[data-testid=chat-format-bar][hidden]", 1
@@ -123,7 +123,7 @@ class ChatFormattingTest < ActionDispatch::IntegrationTest
   ].freeze
 
   test "la barre porte les dix outils, dans l'ordre relevé chez eux" do
-    get campfire_path(@campfire)
+    get messagerie_salon_path(@campfire)
 
     rendus = css_select("[data-testid=chat-format-bar] [data-testid^=chat-format-]")
       .map { |n| n["data-testid"] }
@@ -146,7 +146,7 @@ class ChatFormattingTest < ActionDispatch::IntegrationTest
   }.freeze
 
   test "chaque bouton de la barre porte sa commande Lexxy" do
-    get campfire_path(@campfire)
+    get messagerie_salon_path(@campfire)
 
     COMMANDES.each do |testid, commande|
       bouton = css_select("[data-testid=#{testid}]").first
@@ -159,7 +159,7 @@ class ChatFormattingTest < ActionDispatch::IntegrationTest
   # un filet `rgb(233,182,15)` sur fond `rgb(252,249,231)` et des `title` anglais
   # — les deux sont à eux.
   test "la barre parle français et ne porte aucune de leurs couleurs" do
-    get campfire_path(@campfire)
+    get messagerie_salon_path(@campfire)
 
     barre = css_select("[data-testid=chat-format-bar]").first.to_html
     assert_no_match(/233,\s*182,\s*15|252,\s*249,\s*231|#e9b60f|#fcf9e7/i, barre,
@@ -181,7 +181,7 @@ class ChatFormattingTest < ActionDispatch::IntegrationTest
     post campfire_campfire_lines_path(@campfire),
          params: { campfire_line: { rich_body: "<p>Rendez-vous <strong>vendredi</strong></p>" } }
 
-    get campfire_path(@campfire)
+    get messagerie_salon_path(@campfire)
     assert_select "[data-testid=campfire-line-body].tn-chat-rich strong", text: "vendredi"
   end
 
@@ -190,7 +190,7 @@ class ChatFormattingTest < ActionDispatch::IntegrationTest
   test "une ligne ancienne, corps texte seul, reste lisible après le passage" do
     ancienne = @campfire.recordable.lines.create!(creator: @user, body: "avant **vendredi**\n> il a dit oui")
 
-    get campfire_path(@campfire)
+    get messagerie_salon_path(@campfire)
 
     corps = css_select("##{ActionView::RecordIdentifier.dom_id(ancienne)} [data-testid=campfire-line-body]").first
     assert corps, "une ligne ancienne doit encore rendre son corps"
@@ -206,7 +206,7 @@ class ChatFormattingTest < ActionDispatch::IntegrationTest
     bot = @campfire.recordable.chatbots.create!(name: "GitHub", service: "github")
     ligne = bot.post_line("déploiement **terminé**")
 
-    get campfire_path(@campfire)
+    get messagerie_salon_path(@campfire)
     corps = css_select("##{ActionView::RecordIdentifier.dom_id(ligne)} [data-testid=campfire-line-body]").first
     assert_not_includes corps["class"].to_s, "tn-chat-rich"
     assert_equal 1, corps.css("strong").size

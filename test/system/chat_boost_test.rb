@@ -15,7 +15,7 @@ class ChatBoostTest < ApplicationSystemTestCase
 
   test "a chat line shows boost chips and the emoji grid in its ··· menu" do
     sign_in_as @user
-    visit campfire_path(@chat)
+    visit messagerie_salon_path(@chat)
     assert_selector "[data-testid=campfire-line]"
     assert_selector "[data-testid=chat-boost-chip]"
     # #596 — c'était `[data-testid=chat-boost-button]`, le 🙌 de survol de la

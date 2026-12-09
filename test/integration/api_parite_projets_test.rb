@@ -549,6 +549,17 @@ class ApiPariteProjetsTest < ActionDispatch::IntegrationTest
     ligne = Recording.find(json.dig("recording", "id"))
     assert_equal @membre.id, ligne.recordable.user_id
 
+    # L'écran de correction relit SA ligne, phase comprise ; celle d'un autre est introuvable.
+    ligne.recordable.update!(phase: "Plantation")
+    get "/api/v1/timesheets/#{ligne.id}", headers: @auth_membre
+    assert_response :success
+    lue = json["timesheet"]
+    assert_equal [ ligne.id, @projet.id, "2026-10-01", 3.0, "billable", "Plantation", "Taille", false, true ],
+                 [ lue["id"], lue.dig("project", "id"), lue["worked_on"], lue["hours"], lue["nature"], lue["phase"],
+                   lue["description"], lue["kilometers_locked"], lue["trashable"] ]
+    get "/api/v1/timesheets/#{ligne.id}", headers: @auth
+    assert_response :not_found
+
     patch "/api/v1/timesheets/#{ligne.id}", params: { hours: 4 }, headers: @auth_membre
     assert_response :success
     assert_equal 4, ligne.recordable.reload.hours.to_i

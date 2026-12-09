@@ -63,13 +63,13 @@ class ChatRichLinksTest < ActionDispatch::IntegrationTest
   def poser_message(html) = @conv.ping_messages.create!(creator: @auteur, rich_body: html)
 
   def corps_chat(ligne)
-    get campfire_path(@recording)
+    get messagerie_salon_path(@recording)
     assert_response :success
     corps(response.body, "##{ActionView::RecordIdentifier.dom_id(ligne)}", "campfire-line-body")
   end
 
   def corps_ping(message)
-    get ping_path(@conv)
+    get messagerie_ping_path(@conv)
     assert_response :success
     corps(response.body, "##{message.dom_id}", "ping-message-body")
   end

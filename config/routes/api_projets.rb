@@ -88,6 +88,7 @@ post   "recordings/:recording_id/chatbots/:id/regenerate", to: "chatbots#regener
 # ── Calendrier et pointages ─────────────────────────────────────────────────
 post  "calendar/events", to: "calendar_events#create"
 post  "timesheets",      to: "timesheet_entries#create"
+get   "timesheets/:id",  to: "timesheet_entries#show"
 patch "timesheets/:id",  to: "timesheet_entries#update"
 
 # ── Contacto ────────────────────────────────────────────────────────────────

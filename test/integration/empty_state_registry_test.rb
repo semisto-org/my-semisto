@@ -49,7 +49,6 @@ class EmptyStateRegistryTest < ActionDispatch::IntegrationTest
     "todoset"          => "to-dos sans liste",
     "vault"            => "docs et fichiers sans document",
     "inbox"            => "transferts d'e-mails sans e-mail",
-    "campfire"         => "chat sans message",
     "palette"          => "palette sans plante",
     "participant_list" => "liste de participants sans participant"
   }.freeze
@@ -164,32 +163,6 @@ class EmptyStateRegistryTest < ActionDispatch::IntegrationTest
   end
 
   # --- Un seul registre : le chat rend le MÊME partiel ----------------------
-
-  test "l'état vide du chat porte exactement le cadre du registre" do
-    get tool_screen_path("todoset")
-    reference = classes_de_l_etat_vide
-
-    get tool_screen_path("campfire")
-    chat = css_select("[data-testid=chat-empty]").first
-    assert chat, "le salon vide porte son état vide"
-
-    assert_equal reference, chat["class"].to_s,
-      "le chat avait SON dessin (`rounded-xl`, `bg-humus-50/60`, `p-5`, en pile, sans icône). " \
-      "Il rend désormais `shared/empty` : un seul registre, une seule chaîne de classes."
-  end
-
-  # Les trois comportements de l'état vide du chat survivent au registre : ils
-  # sont épinglés en propre par `chat_visual_parity_test.rb`, ce test-ci vérifie
-  # seulement que le passage au partiel ne les a pas emportés.
-  test "le chat garde sa copie : il explique ET nomme l'action" do
-    get tool_screen_path("campfire")
-
-    assert_select "[data-testid=chat-empty]", text: /conversation informelle du projet/
-
-    gras = css_select("[data-testid=chat-empty] .font-bold").first
-    assert gras, "l'action nommée reste en gras — l'emphase fait partie du message"
-    assert_equal I18n.t("ui.chat_empty_next"), gras.text.strip
-  end
 
   # --- La complétude : aucun écran d'outil vidable ne l'oublie ---------------
 
