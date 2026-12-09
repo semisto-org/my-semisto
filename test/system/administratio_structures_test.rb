@@ -1,6 +1,6 @@
 require "application_system_test_case"
 
-# Administratio — rattachement des pièces à une structure + TVA par structure.
+# Administratio : rattachement des pièces à une structure + TVA par structure.
 # (La liste des structures est en React : sa gestion se prouve par
 # `api_my_administratif_reglages_test.rb`.)
 class AdministratioStructuresTest < ApplicationSystemTestCase
