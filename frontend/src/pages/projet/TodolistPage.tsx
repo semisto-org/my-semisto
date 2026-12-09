@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
+import { GestesDeLElement } from "./GestesDeLElement";
 import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { projectTodosetKey, type TachesDuProjet } from "../../api/projectTodoset";
@@ -186,6 +187,8 @@ function Page({ donnees, projetId, titre, annoncer, texte, setTexte }: PropsPage
 
       {projet.writable && <Gestes donnees={donnees} projetId={projetId} titre={titre} annoncer={annoncer} />}
 
+      <GestesDeLElement recordingId={liste.id} hubId={projet.hub_id} annoncer={annoncer} nom="cette liste" />
+
       <p className="m-0 flex justify-end">
         <a href={ouvrirRecording(liste.id)} className={lienDiscret}>
           Ouvrir dans l'ancienne version
@@ -316,7 +319,8 @@ function Edition({ donnees, projetId, annoncer, fermer }: { donnees: ProjectTodo
 }
 
 // Le menu ••• de la page de liste v1, réduit ici à archiver ou restaurer. Ce
-// menu v1 offre aussi la Corbeille (et déplacer, copier) : ces gestes restent
+// menu v1 offre aussi la Corbeille (déplacer, copier et l'historique viennent de
+// `GestesDeLElement`) : la Corbeille reste
 // dans l'ancienne version, que le lien « Ouvrir dans l'ancienne version »
 // ouvre même quand la liste est archivée (`/ouvrir` accepte un objet archivé).
 function Gestes({

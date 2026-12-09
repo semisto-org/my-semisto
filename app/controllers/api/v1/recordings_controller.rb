@@ -1138,7 +1138,7 @@ module Api
         lecture = request.get? || %w[comments subscribe unsubscribe boost unboost bookmark unbookmark read].include?(action_name)
         permis = if recording.recordable_type == "PlaybookPage"
           if action_name == "restore" then Playbook.gestionnaire?(Current.user, hub)
-          elsif lecture then recording.recordable.visible_to?(Current.user)
+          elsif lecture then playbook_lisible?(recording)
           else recording.recordable.editable_by?(Current.user)
           end
         else

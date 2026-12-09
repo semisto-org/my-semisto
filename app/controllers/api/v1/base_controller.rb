@@ -150,6 +150,24 @@ module Api
       end
 
       def render_not_found = render_error("not_found", :not_found)
+
+      # Le Playbook, en LECTURE : une page non publiée ne se lit que si l'on en
+      # est éditeur (`PlaybookPage#visible_to?`). Une seule règle pour tout geste
+      # de lecture sur un recording (`recordings#garde_du_playbook`, `gestures`) :
+      # sans elle, un geste polymorphe contournerait la garde. Vrai hors Playbook.
+      def playbook_lisible?(recording)
+        return true unless recording&.recordable_type == "PlaybookPage"
+
+        recording.recordable.visible_to?(Current.user)
+      end
+
+      # 403 forbidden (comme la garde de `recordings`) quand `playbook_lisible?` est faux.
+      def garde_lecture_du_playbook(recording)
+        return true if playbook_lisible?(recording)
+
+        render_error("forbidden", :forbidden, type: recording.recordable_type)
+        false
+      end
       def render_read_only_project = render_error("read_only_project", :forbidden)
       def render_param_missing(e) = render_error("param_missing", :bad_request, param: e.param)
 

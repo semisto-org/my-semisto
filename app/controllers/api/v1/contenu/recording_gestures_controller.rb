@@ -10,6 +10,42 @@ module Api
         # propre, jamais pendant une prise d'identité (ni l'ouvrir, ni le rouvrir).
         before_action :refuse_impersonation!, only: %i[create_public_link update_public_link]
 
+        # Ce que le ••• de la v1 offre sur CET élément, à cette personne : un seul
+        # prédicat par geste, lu aux mêmes sources que l'écran (`movable?`,
+        # `copyable?`, `spotlightable_by?`, `Public::RecordingsController.shareable?`),
+        # les projets de destination (ceux où elle écrit, le QG en tête), le lien
+        # public et l'historique. Sans écriture dans le projet, aucun geste n'est
+        # offert : l'historique, lui, reste lisible, comme le fil de la v1.
+        def gestures
+          recording = openable_recordings.find(params[:id])
+          # Le Playbook : une page non publiée ne se lit pas (historique compris).
+          return unless garde_lecture_du_playbook(recording)
+
+          bucket = recording.bucket
+          writable = bucket.present? && bucket.writable_by?(Current.user)
+          movable = writable && recording.status == "active" && recording.movable?
+          link = writable ? recording.public_link : nil
+          render json: {
+            recording_id: recording.id,
+            writable: writable,
+            movable: movable,
+            copyable: movable && recording.copyable?,
+            spotlightable: recording.spotlightable_by?(Current.user),
+            spotlighted: recording.spotlighted?,
+            # Retirer la mise en avant reste possible sur un élément archivé
+            # (`spotlightable_by?` exige « actif », pas ce retrait).
+            unspotlightable: recording.spotlighted? && recording.spotlight_manageable_by?(Current.user),
+            shareable: writable && recording.status == "active" && Current.impersonation.nil? && Public::RecordingsController.shareable?(recording),
+            minutes_only: recording.recordable_type == "ScheduleEntry",
+            public_link: link && public_link_json(link)[:public_link],
+            destinations: movable ? gesture_destinations(recording) : [],
+            events: gesture_events(recording),
+            # « Prévenus » de la v1 : qui a reçu une notification pour cet élément.
+            # Réservé à qui peut écrire (la v1 n'affiche pas les abonnés en lecture seule).
+            notified: writable ? recording.notified_users.map(&:display_name) : nil
+          }
+        end
+
         # ISC-160 — clore les commentaires : le fil reste lisible, plus personne
         # n'ajoute. La règle vit à la naissance d'un Comment (spine).
         def close_comments
@@ -96,6 +132,19 @@ module Api
         end
 
         private
+
+        def gesture_destinations(recording)
+          Project.accessible_to(Current.user, Current.hub).where.not(id: recording.bucket_id).order(:name)
+                 .map { |p| { id: p.id, name: p.name, hq: p.hq? } }
+                 .sort_by { |d| d[:hq] ? 0 : 1 }
+        end
+
+        def gesture_events(recording)
+          # Sans « commented » : le commentaire est déjà dans le fil (`Recording#thread`).
+          Event.where(target_type: "Recording", target_id: recording.id).where.not(action: "commented")
+               .order(created_at: :desc).limit(100).includes(:actor)
+               .map { |e| { id: e.id, action: e.action, actor: e.actor&.full_name, created_at: e.created_at } }
+        end
 
         def refuse_impersonation!
           return if performed? || Current.impersonation.nil?

@@ -6,6 +6,7 @@
 # `…/bulk`) sont déclarés AVANT leurs voisins à `:id`.
 
 # ── Gestes de spine sur tout recording ─────────────────────────────────────────
+get    "recordings/:id/gestures",               to: "contenu/recording_gestures#gestures"
 post   "recordings/:id/close_comments",         to: "contenu/recording_gestures#close_comments"
 post   "recordings/:id/reopen_comments",        to: "contenu/recording_gestures#reopen_comments"
 post   "recordings/:id/subscribers",            to: "contenu/recording_gestures#add_subscriber"
