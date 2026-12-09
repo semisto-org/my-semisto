@@ -4908,7 +4908,7 @@ class OpenapiGenerator
                                "only when something is stuck. Any member who can write the project." },
             { "name" => "icon", "in" => "query", "schema" => { "type" => "string" },
               "description" => "The project's image: the signed_id of a direct upload reserved by me for this hub (POST /direct_uploads), " \
-                               "PNG, JPEG, WebP or GIF, 5 MB at most. Project admins only — 403 project_admins_only otherwise; " \
+                               "PNG, JPEG, WebP or GIF, 5 MB at most. Project admins only (403 project_admins_only otherwise); " \
                                "invalid_signed_id / upload_incomplete (422) for a foreign or unfinished upload." },
             { "name" => "remove_icon", "in" => "query", "schema" => { "type" => "boolean" },
               "description" => "true removes the image (the initial badge comes back). Project admins only. Not together with icon (422 icon_conflict)." }
