@@ -126,13 +126,13 @@ class AdministratioSalesInvoicesTest < ActionDispatch::IntegrationTest
   test "la fiche d'une recette propose d'émettre sa facture, puis y mène" do
     revenue = @hub.revenues.create!(name: "Vente de plants", amount_excl_vat_cents: 10_000, vat_rate: "6",
                                     date: Date.new(2026, 10, 6), status: "confirmed", contact: @client)
-    get administratio_revenue_path(revenue)
+    get administratio_revenue_path(revenue), headers: { "Turbo-Frame" => "document_modal" }
     assert_select "[data-testid=revenue-detail-issue-invoice]"
 
     invoice = @hub.sales_invoices.new.prefill_from(revenue)
     invoice.save!
     invoice.issue!(@user)
-    get administratio_revenue_path(revenue)
+    get administratio_revenue_path(revenue), headers: { "Turbo-Frame" => "document_modal" }
     assert_select "[data-testid=revenue-detail-invoice] a", text: /Facture 39/
   end
 
@@ -447,14 +447,14 @@ class AdministratioSalesInvoicesTest < ActionDispatch::IntegrationTest
   test "la fiche d'une recette qui porte une facture propose de dupliquer la facture" do
     revenue = @hub.revenues.create!(name: "Vente de plants", amount_excl_vat_cents: 10_000, vat_rate: "6",
                                     date: Date.new(2026, 10, 6), status: "confirmed", contact: @client)
-    get administratio_revenue_path(revenue)
+    get administratio_revenue_path(revenue), headers: { "Turbo-Frame" => "document_modal" }
     assert_select "[data-testid=revenue-detail-duplicate]"
     assert_select "[data-testid=revenue-detail-duplicate-invoice]", count: 0
 
     invoice = @hub.sales_invoices.new.prefill_from(revenue)
     invoice.save!
     invoice.issue!(@user)
-    get administratio_revenue_path(revenue)
+    get administratio_revenue_path(revenue), headers: { "Turbo-Frame" => "document_modal" }
     assert_select "[data-testid=revenue-detail-duplicate-invoice][href=?]", new_administratio_sales_invoice_path(duplicate: invoice.id)
     assert_select "[data-testid=revenue-detail-duplicate]", count: 0
   end

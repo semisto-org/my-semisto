@@ -26,13 +26,6 @@ class AdministratioPeppolInvoicesTest < ActionDispatch::IntegrationTest
                                     payment_date: Date.new(2026, 9, 25))
   end
 
-  test "les Dépenses portent le bouton « Récupérer les factures Peppol » et le compte des factures à traiter" do
-    get administratio_expenses_path
-    assert_response :success
-    assert_select "[data-testid=peppol-recuperer]", text: /#{I18n.t("administratio.peppol_invoices.recuperer")}/
-    assert_select "a[data-testid=peppol-a-traiter][href=?]", administratio_peppol_invoices_path
-  end
-
   test "rattacher : la dépense reçoit le PDF, la TVA et le fournisseur de la facture" do
     assert_no_difference -> { @hub.expenses.count } do
       post attach_administratio_peppol_invoice_path(@invoice), params: { expense_id: @banque.id }

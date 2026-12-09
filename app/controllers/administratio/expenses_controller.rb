@@ -4,66 +4,23 @@
 class Administratio::ExpensesController < Administratio::BaseController
   include Administratio::EditionEnLigne
   include Administratio::DrawerEditing
-  include Administratio::FiltresMemorises
-  memorise_filtres :depenses
   before_action :set_expense, only: %i[show edit update destroy remove_document champ]
   before_action :set_referentials, only: %i[new create edit update]
 
+  # La liste est en React (`/app/administratif/depenses`, API `my/administratif/depenses`) :
+  # mêmes filtres, mêmes noms de paramètres. La structure et la pièce ouverte sont
+  # celles que le HUB connaît : une structure ou une pièce d'ailleurs ne s'emporte pas.
   def index
-    @status = params[:status].presence
-    @query = params[:q].presence
-    @filter_structures = current_hub.structures.ordered
-    @filter_structure = @filter_structures.find_by(id: params[:structure_id])
-    # 2026-10-22 — l'exercice de la barre borne la liste ; le filtre trimestre
-    # ne propose que ses trimestres.
-    @exercice = exercice_periode
-    @quarters = VatReturn.quarters_for(current_hub).select { |q| @exercice.nil? || @exercice.cover?(q.range.first) }
-    @quarter = @quarters.detect { |q| q == VatReturn::Quarter.from_key(params[:quarter]) }
-    @filter_poles = current_hub.poles.where(enabled: true).order(:position)
-    @filter_pole = @filter_poles.find_by(id: params[:pole_id])
-    # Administratif façon Stripe, PR 3 — `base` porte tous les filtres SAUF le
-    # statut : les onglets comptent dans le filtre courant, comme chez Stripe.
-    @justificatif_manquant = params[:justificatif] == "manquant"
-    base = current_hub.expenses.search(@query).for_period(@exercice).for_period(@quarter&.range)
-    base = base.where(structure_id: @filter_structure.id) if @filter_structure
-    # #404 — filtre par pôle sur la source de vérité MULTI-pôles (`expense_poles`,
-    # cf. #386) : la dépense sort si N'IMPORTE LEQUEL de ses pôles correspond. Une
-    # sous-requête, pas une jointure : les totaux ci-dessous ne doivent pas doubler.
-    base = base.where(id: ExpensePole.where(pole_id: @filter_pole.id).select(:expense_id)) if @filter_pole
-    # PR 5a — « Sans pôle » : les lignes sans liseré de couleur se retrouvent.
-    @sans_pole = params[:pole_id] == "aucun"
-    base = base.where.missing(:expense_poles) if @sans_pole
-    base = filtre_montant(base)
-    # 2026-11-01 (Michael) — le filtre « Projet ventilé » (voir Recettes).
-    @filter_projects = projets_ventiles(ExpenseAllocation, :expense_id, current_hub.expenses)
-    @filter_project = @filter_projects.find { |p| p.id.to_s == params[:project_id].to_s }
-    base = base.where(id: ExpenseAllocation.where(project_id: @filter_project.id).select(:expense_id)) if @filter_project
-    # 2026-10-21 — la bascule « Sans justificatif » compte dans les AUTRES
-    # filtres (ni statut, ni la bascule elle-même) : le nombre ne bouge pas avec
-    # les onglets, et reste lisible une fois la bascule posée.
-    @sans_justificatif_count = base.sans_justificatif.count
-    base = base.sans_justificatif if @justificatif_manquant
-    @counts_by_status = base.group(:status).count
-    @count_all = @counts_by_status.values.sum
-    filtered = base.with_status(@status)
-    @total_ttc_cents = filtered.sum(:total_incl_vat_cents)   # totaux sur TOUT le filtre…
-    @total_ht_cents  = filtered.sum(:amount_excl_vat_cents)
-    @any_expense = @count_all.positive? || current_hub.expenses.exists?
-    # 2026-11-01 (Michael) — plus de pagination : tout le filtre sur une page, ses
-    # totaux en pied de tableau.
-    @total_count = filtered.count
-    @expenses = filtered.recent.includes(:poles, :lines, :supplier_contact, allocations: :project).with_attached_documents.to_a
-    @picker_projects = projets_proposables
-    @reconciled_counts = reconciled_counts_for(@expenses)
-    @reconciled_accounts = reconciled_accounts_for(@expenses)
-    @category_labels = FinanceCategory.labels_for(current_hub, "expense") # édition en ligne
-    @piece = current_hub.expenses.find_by(id: params[:piece]) if params[:piece].present? # PR 4 — panneau rouvert
+    redirige_vers_react(structure_id: current_hub.structures.find_by(id: params[:structure_id])&.id,
+                        piece: current_hub.expenses.find_by(id: params[:piece])&.id)
   end
 
   # Fiche de la pièce + les mouvements bancaires qui la soldent (#404). Rendue en
   # modale dans la liste (turbo-frame `document_modal`) ou en page pleine par URL
   # directe — la vue choisit selon `turbo_frame_request?`.
+  # Le panneau (Turbo Frame) reste servi ; la fiche en page est le tiroir React.
   def show
+    return redirige_vers_react(id: @expense.id) unless turbo_frame_request?
     load_reconciliation
   end
 

@@ -33,7 +33,7 @@ import {
   avec as avecBase,
   editables,
   jour,
-  lien,
+  useFiltresMemorises,
   useTableauPieces,
   useTitreFiche,
   type Aller,
@@ -44,7 +44,7 @@ import { Tableau, type DefinitionColonne } from "./Tableau";
 import { Tiroir } from "./Tiroir";
 import { Empty } from "../../ui/Empty";
 
-// v2 : les Dépenses d'Administratif (v1 `administratio/expenses`). Les onglets
+// v2 : les Dépenses d'Administratif (v1 `administratio/expenses`, dont la liste et la fiche redirigent ici ; les filtres sont retenus d'une visite à l'autre, `useFiltresMemorises`). Les onglets
 // de statut comptés dans les autres filtres, les filtres de la v1 (mêmes
 // paramètres d'adresse), le tableau aux colonnes choisies par la personne et
 // aux cellules qui se modifient sur place, ses totaux sur tout le filtre, et le
@@ -54,6 +54,7 @@ import { Empty } from "../../ui/Empty";
 
 const ECRAN: Ecran = {
   base: "/administratif/depenses",
+  memoire: "depenses",
   singulier: "dépense",
   pluriel: "dépenses",
   ventiles: "depenses",
@@ -74,7 +75,8 @@ export function Depenses() {
   const [params] = useSearchParams();
   const naviguer = useNavigate();
   const lentille = useLentilleAdministratif();
-  const requete = useDepenses(params, lentille === true);
+  const pret = useFiltresMemorises("depenses", lentille === true);
+  const requete = useDepenses(params, lentille === true && pret);
   const nouvelle = params.get("piece") === "nouvelle";
   const piece = nouvelle ? null : Number(params.get("piece")) || null;
   const modifier = params.get("mode") === "modifier";
@@ -104,11 +106,10 @@ export function Depenses() {
       sousTitre={(l) => [l.contexte.structure?.nom ?? "Toutes les structures", l.contexte.exercice ? `Exercice ${l.contexte.exercice}` : "Tous les exercices"].join(" · ")}
       actions={(l) => (
         <>
-          {l.peppol_a_traiter > 0 && (
-            <a href={l.liens.peppol} className={`${bouton} border border-[var(--color-pole-heroes)]/30 bg-[var(--color-pole-heroes-teinte)] text-[var(--color-pole-heroes)]`}>
-              {l.peppol_a_traiter === 1 ? "1 facture Peppol à traiter" : `${l.peppol_a_traiter} factures Peppol à traiter`}
-            </a>
-          )}
+          {/* La boîte Peppol se relève depuis son écran (v1 : le bouton « Récupérer » de la liste). */}
+          <a href={l.liens.peppol} className={`${bouton} border border-[var(--color-pole-heroes)]/30 bg-[var(--color-pole-heroes-teinte)] text-[var(--color-pole-heroes)]`}>
+            {l.peppol_a_traiter === 0 ? "Factures Peppol" : l.peppol_a_traiter === 1 ? "1 facture Peppol à traiter" : `${l.peppol_a_traiter} factures Peppol à traiter`}
+          </a>
           <Link to={avec(params, { piece: "nouvelle", mode: null, dupliquer: null })} className={`${bouton} bg-[var(--color-pole-heroes)] text-white`}>
             Nouvelle dépense
           </Link>
@@ -299,7 +300,7 @@ function TiroirDepense({
           onAnnuler={() => (id === null ? onFermer() : aller({ piece: String(id) }))}
         />
       ) : requete.data ? (
-        <Fiche fiche={requete.data} titreId={titreId} aller={aller} annoncer={annoncer} onFermer={onFermer} onSupprimee={() => onSupprimee(requete.data!.id)} />
+        <Fiche key={requete.data.id} fiche={requete.data} titreId={titreId} aller={aller} annoncer={annoncer} onFermer={onFermer} onSupprimee={() => onSupprimee(requete.data!.id)} />
       ) : (
         <ChargementFiche titreId={titreId} titre={titre ?? "Dépense"} erreur={requete.isError ? "Impossible de charger cette dépense." : null} onFermer={onFermer} />
       )}
@@ -354,9 +355,6 @@ function Fiche({
           <button type="button" onClick={() => aller({ piece: "nouvelle", dupliquer: String(fiche.id) })} className={`${bouton} border border-loam-200 bg-white text-loam-800`}>
             Dupliquer
           </button>
-          <a href={fiche.liens.page} className={`inline-flex min-h-11 items-center px-2 text-sm ${lien}`}>
-            Ouvrir en page
-          </a>
         </div>
       </header>
 

@@ -2643,6 +2643,19 @@ class OpenapiGenerator
                      "Requires administratio. contacts [{cle, libelle}], at most 20; an empty q gives the first 20.",
         "parameters" => [ { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
       } },
+      "/my/administratif/filtres/{liste}" => { "get" => {
+        "summary" => "The filters REMEMBERED for the expenses or revenues list (liste = depenses|recettes) in the current hub: the same memory as the v1 lists " \
+                     "(browser session, per hub and per list). Requires administratio. filtres {q, quarter, pole_id, project_id, justificatif, montant_min, montant_max, status} " \
+                     "(only those set; {} when nothing is remembered). 404 for another list name.",
+        "parameters" => [ { "name" => "liste", "in" => "path", "required" => true, "schema" => { "type" => "string", "enum" => %w[depenses recettes] } } ]
+      },
+        "put" => {
+          "summary" => "Remember the filters of the expenses or revenues list (replaces the memory of that list; an empty filtres forgets it). Requires administratio. " \
+                       "Only the known keys and non-empty strings are kept. Returns filtres as stored.",
+          "parameters" => [ { "name" => "liste", "in" => "path", "required" => true, "schema" => { "type" => "string", "enum" => %w[depenses recettes] } } ],
+          "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object",
+                             "properties" => { "filtres" => { "type" => "object", "additionalProperties" => { "type" => "string" } } } } } } }
+        } },
       "/my/administratif/projets" => { "get" => {
         "summary" => "Search the projects of the current hub for a Projet field, grouped by project type then sorted by name, accents folded (v1 shared/_project_field " \
                      "group_by: :kind). Requires administratio. groupes [{libelle, options [{cle, libelle}]}]. Active non-template projects; ventiles=depenses|recettes: " \

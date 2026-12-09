@@ -23,7 +23,7 @@ const LIBELLES: Record<string, string> = {
 
 const ligne = (id: number, name: string, extra: Partial<LigneRecette> = {}): LigneRecette => ({
   id, date: "2026-11-20", number: `R-2026-${id}`, allocation: false, pole: null, amount_excl_vat: 10_000, category: "Ventes", name,
-  client: { nom: "Ferme Exemple", url: "/administratio/suppliers/3" }, especes: false, project: [], vat_rate: "6 %", multi_taux: false,
+  client: { nom: "Ferme Exemple", url: "/administratio/suppliers/3" }, especes: false, project: [], vat_rate: "6 %", multi_taux: false, cloture: null,
   status: { cle: "confirmed", libelle: "À encaisser" }, received_at: null, payment_method: "Virement", total_incl_vat: 10_600, contribution: null,
   piece: { etat: "manquant", nombre: 0, url: null }, rapprochements: 0, comptes: [],
   valeurs: {
@@ -145,7 +145,8 @@ function stub({
   ecrire,
   listeApres,
   listePour,
-}: { grants?: string[]; liste?: ListeRecettes; fiche?: FicheRecette; formulaire?: FormulaireRecette; ecrire?: Ecriture; listeApres?: ListeRecettes; listePour?: (url: string) => ListeRecettes } = {}) {
+  retenus = {},
+}: { retenus?: Record<string, string>; grants?: string[]; liste?: ListeRecettes; fiche?: FicheRecette; formulaire?: FormulaireRecette; ecrire?: Ecriture; listeApres?: ListeRecettes; listePour?: (url: string) => ListeRecettes } = {}) {
   const appels: Appel[] = [];
   let ecrit = false;
   vi.stubGlobal(
@@ -156,11 +157,12 @@ function stub({
       if (url.endsWith("/me")) return ok(me(grants));
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (init?.method && init.method !== "GET" && !url.includes("/colonnes/")) ecrit = true;
+      if (init?.method && init.method !== "GET" && !url.includes("/colonnes/") && !url.includes("/filtres/")) ecrit = true;
       if (init?.method && init.method !== "GET" && ecrire) {
         const r = ecrire(url, init);
         if (r) return r;
       }
+      if (url.includes("/my/administratif/filtres/")) return ok({ filtres: init?.method === "PUT" ? JSON.parse(init.body as string).filtres : retenus });
       if (url.includes("/my/administratif/contacts?")) {
         const q = new URL(url, "http://x").searchParams.get("q") ?? "";
         return ok({ contacts: CONTACTS.filter((c) => c.libelle.toLowerCase().includes(q.toLowerCase())) });
@@ -278,6 +280,19 @@ describe("Administratif, Recettes", () => {
     fireEvent.submit(screen.getByTestId("panneau-cellule"));
     await waitFor(() => expect(champs).toEqual([{ url: "/api/v1/my/administratif/recettes/1/champ", corps: { field: "pole_id", value: "4" } }]));
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Modification enregistrée (pôle) pour « Vente de plants »."));
+  });
+
+  it("une recette d'un exercice clôturé : ses cellules figées le disent (infobulle), seules les libres s'ouvrent", async () => {
+    const libres = ["status", "received_at", "payment_method", "project_id", "pole_id"];
+    stub({ liste: { ...LISTE, lignes: [ligne(1, "Vente de plants", { cloture: { exercice: "2025", libres } })] } });
+    renderPage("/administratif/recettes");
+    await screen.findByTestId("tableau");
+    const rangee = screen.getAllByTestId("rangee")[0]!;
+    expect(within(rangee).queryByRole("button", { name: /modifier catégorie/ })).toBeNull();
+    expect(within(rangee).queryByRole("button", { name: /modifier libellé/ })).toBeNull();
+    expect(within(rangee).getAllByTitle("Exercice 2025 clôturé : ce champ est figé").length).toBeGreaterThan(0);
+    expect(within(rangee).getByRole("button", { name: /modifier pôle/ })).toBeInTheDocument();
+    expect(within(rangee).getByRole("button", { name: /modifier statut/ })).toBeInTheDocument();
   });
 
   it("le client d'une cellule se cherche : flèches, Entrée choisit, Échap rend le choix, Entrée enregistre", async () => {
@@ -445,5 +460,19 @@ describe("Administratif, Recettes", () => {
     renderPage("/administratif/recettes");
     expect(await screen.findByRole("alert")).toHaveTextContent("Accès réservé");
     expect(appels.some((a) => a.url.includes("/my/administratif"))).toBe(false);
+  });
+
+  it("les filtres retenus (mémoire partagée avec la v1) : rétablis sur l'adresse nue, retenus quand on filtre", async () => {
+    const appels = stub({ retenus: { pole_id: "4", q: "plants" } });
+    const router = renderPage("/administratif/recettes");
+    await screen.findByTestId("tableau");
+    const p = new URLSearchParams(router.state.location.search);
+    expect(p.get("pole_id")).toBe("4");
+    expect(p.get("q")).toBe("plants");
+    const lectures = appels.filter((a) => a.method === "GET" && /\/my\/administratif\/recettes(\?|$)/.test(a.url));
+    expect(lectures.every((a) => a.url.includes("q=plants"))).toBe(true);
+
+    await router.navigate("/administratif/recettes?status=draft");
+    await waitFor(() => expect(appels.some((a) => a.method === "PUT" && a.url.endsWith("/filtres/recettes") && JSON.parse(a.body!).filtres.status === "draft")).toBe(true));
   });
 });

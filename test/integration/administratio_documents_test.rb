@@ -88,17 +88,6 @@ class AdministratioDocumentsTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=revenue-document-preview]", /bon\.pdf/
   end
 
-  test "l'icône de la liste est verte dès qu'il y a au moins une pièce" do
-    get administratio_expenses_path
-    assert_select "[data-testid=expense-document-no]", minimum: 1
-
-    attach(@expense, "facture.pdf")
-    attach(@expense, "preuve.pdf")
-    get administratio_expenses_path
-    assert_select "[data-testid=expense-document-yes]"
-    assert_select "[data-testid=expense-document-count]", text: "2"
-  end
-
   test "une recette porte aussi plusieurs pièces jointes" do
     revenue = @hub.revenues.create!(name: "Formation", amount_excl_vat_euros: "100",
                                     vat_rate: "6", status: "received")

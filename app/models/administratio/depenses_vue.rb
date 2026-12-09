@@ -30,12 +30,13 @@ class Administratio::DepensesVue
     lignes = filtre.recent.includes(:poles, :lines, :supplier_contact, allocations: :project)
                    .with_attached_documents.limit(plafond).to_a
     rapprochees = self.class.rapprochements(lignes)
+    clotures = self.class.clotures(hub)
     total = filtre.count
     {
       filtres: filtres_json,
       onglets: onglets,
       colonnes: colonnes_json,
-      lignes: lignes.map { |e| self.class.ligne(e, *rapprochees.fetch(e.id, [ 0, [] ])) },
+      lignes: lignes.map { |e| self.class.ligne(e, *rapprochees.fetch(e.id, [ 0, [] ]), clotures) },
       total: total,
       plafond: plafond,
       tronque: total > plafond,
@@ -146,6 +147,21 @@ class Administratio::DepensesVue
   # La rangée d'UNE pièce, telle que l'édition en ligne la rend.
   def self.ligne_seule(e) = ligne(e, *rapprochements([ e ]).fetch(e.id, [ 0, [] ]))
 
+  # Les exercices clôturés du hub, lus une fois pour toute la liste (la règle de
+  # `FiscalYearGuarded#closed_fiscal_year`, sans une requête par rangée).
+  def self.clotures(hub) = FiscalYear.closed.where(structure_id: hub.structures.select(:id)).to_a
+
+  # Le verrou d'une pièce d'un exercice clôturé : l'exercice (« 2025 ») et les
+  # champs qui y restent libres (v1 `_cellule_editable` : l'infobulle « Exercice X
+  # clôturé » et `FISCAL_FREE_ATTRIBUTES`). nil : la pièce n'est pas figée.
+  def self.cloture(piece, clotures = nil)
+    date = piece.fiscal_date
+    annee = if clotures.nil? then piece.closed_fiscal_year
+    elsif date then clotures.find { |y| y.structure_id == piece.fiscal_structure_id && y.range.cover?(date) }
+    end
+    annee && { exercice: annee.label, libres: piece.class::FISCAL_FREE_ATTRIBUTES }
+  end
+
   # Par pièce (dépenses ou recettes) : [nombre de mouvements rapprochés, comptes
   # de ces mouvements] (v1 `reconciled_counts_for` / `reconciled_accounts_for`).
   def self.rapprochements(pieces)
@@ -167,7 +183,7 @@ class Administratio::DepensesVue
     { id: c.id, nom: c.name.to_s, logo: cle || "initiales", fond: logo[:fond], lettres: lettres }
   end
 
-  def self.ligne(e, rapprochements, comptes)
+  def self.ligne(e, rapprochements, comptes, clotures = nil)
     qui = e.supplier.presence || e.supplier_contact&.display_name
     {
       id: e.id,
@@ -193,6 +209,7 @@ class Administratio::DepensesVue
       rapprochements: rapprochements,
       comptes: comptes.map { |c| compte(c) },
       total_incl_vat: e.total_incl_vat_cents.to_i,
+      cloture: cloture(e, clotures),
       # Les valeurs brutes que les cellules éditables rouvrent.
       valeurs: {
         name: e.name.to_s,

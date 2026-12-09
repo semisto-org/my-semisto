@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { messageRefus, refusDe, type Option } from "../../api/administratif";
@@ -16,6 +16,7 @@ import {
 import { carte, focus } from "../academy/CadreAcademy";
 import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministratif";
 import { Annonce, boutonDanger, boutonPrincipal, boutonSecondaire, champ, etiquette, Section, useAnnonce, useErreur, usage } from "./ReglagesCommuns";
+import { ChoixCherche, chercheurLocal } from "./ChoixCherche";
 import { useRetourFocus } from "./Structures";
 
 // Administratif › Catégories (v1 `administratio/finance_categories`) : le
@@ -333,8 +334,9 @@ function Supprimer({ c, autres, gestes }: { c: Categorie; autres: Categorie[]; g
   const [envoi, setEnvoi] = useState(false);
   const e = useErreur();
   const id = useId();
+  const chercherAutres = useMemo(() => chercheurLocal(autres.map((a) => ({ cle: String(a.id), libelle: a.label }))), [autres]);
   useEffect(() => {
-    if (ouvert) document.getElementById(pieces ? `${id}-remplacante` : `${id}-confirmer`)?.focus();
+    if (ouvert) (pieces ? document.querySelector<HTMLElement>(`[id="${id}-remplacante"] input`) : document.getElementById(`${id}-confirmer`))?.focus();
   }, [ouvert, pieces, id]);
 
   if (pieces > 0 && autres.length === 0)
@@ -375,18 +377,15 @@ function Supprimer({ c, autres, gestes }: { c: Categorie; autres: Categorie[]; g
       {pieces ? (
         <label className={etiquette}>
           Supprimer « {c.label} » et déplacer {pieces === 1 ? "sa pièce" : `ses ${pieces} pièces`} vers
-          <select
-            id={`${id}-remplacante`}
-            value={remplacante}
-            onChange={(ev) => setRemplacante(Number(ev.target.value))}
-            className={`${champ} border-loam-200`}
-          >
-            {autres.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.label}
-              </option>
-            ))}
-          </select>
+          <div id={`${id}-remplacante`}>
+            <ChoixCherche
+              valeur={String(remplacante)}
+              libelle={autres.find((a) => a.id === remplacante)?.label ?? null}
+              chercher={chercherAutres}
+              etiquette={`Catégorie qui reçoit les pièces de « ${c.label} »`}
+              onChoisir={(cle) => setRemplacante(Number(cle))}
+            />
+          </div>
         </label>
       ) : (
         <p className="m-0 text-sm text-loam-800">Supprimer la catégorie « {c.label} » ?</p>
@@ -414,9 +413,9 @@ function Supprimer({ c, autres, gestes }: { c: Categorie; autres: Categorie[]; g
 function LigneHorsListe({ h, actives, gestes }: { h: HorsListe; actives: Categorie[]; gestes: Gestes }) {
   const client = useQueryClient();
   const [cible, setCible] = useState(actives[0]?.id ?? 0);
+  const chercherActives = useMemo(() => chercheurLocal(actives.map((a) => ({ cle: String(a.id), libelle: a.label }))), [actives]);
   const [envoi, setEnvoi] = useState(false);
   const e = useErreur();
-  const id = useId();
   const apres = (p: Promise<{ message: string }>) => {
     if (envoi) return;
     setEnvoi(true);
@@ -451,21 +450,14 @@ function LigneHorsListe({ h, actives, gestes }: { h: HorsListe; actives: Categor
           </button>
           {actives.length > 0 && (
             <>
-              <label className="sr-only" htmlFor={`${id}-cible`}>
-                Rattacher « {h.libelle} » à la catégorie
-              </label>
-              <select
-                id={`${id}-cible`}
-                value={cible}
-                onChange={(ev) => setCible(Number(ev.target.value))}
-                className={`${champ} w-auto max-w-56 border-loam-200`}
-              >
-                {actives.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.label}
-                  </option>
-                ))}
-              </select>
+              <ChoixCherche
+                valeur={String(cible)}
+                libelle={actives.find((a) => a.id === cible)?.label ?? null}
+                chercher={chercherActives}
+                etiquette={`Rattacher « ${h.libelle} » à la catégorie`}
+                onChoisir={(cle) => setCible(Number(cle))}
+                className="w-56 max-w-full"
+              />
               <button
                 type="button"
                 aria-label={`Rattacher « ${h.libelle} » à la catégorie choisie`}

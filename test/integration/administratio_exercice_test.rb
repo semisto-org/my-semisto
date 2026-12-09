@@ -17,46 +17,14 @@ class AdministratioExerciceTest < ActionDispatch::IntegrationTest
                           payment_type: "bank_transfer", invoice_date: le)
   end
 
-  test "sans choix, l'exercice en cours : la barre le dit et la liste s'y borne" do
-    depense("Facture de cette année", le: Date.new(@annee, 2, 1))
-    depense("Facture de l'an passé", le: Date.new(@annee - 1, 11, 1))
-    get administratio_expenses_path
-    assert_select "[data-testid=administratio-exercice-nom]", text: "Exercice #{@annee}"
-    assert_select "[data-testid=expense-row]", count: 1
-    assert_select "[data-testid=expense-row]", text: /cette année/
-  end
-
   test "le choix tient d'un écran à l'autre, et « tous les exercices » lève le filtre" do
-    depense("Facture de cette année", le: Date.new(@annee, 2, 1))
-    depense("Facture de l'an passé", le: Date.new(@annee - 1, 11, 1))
-    get administratio_revenues_path(exercice: @annee - 1)
-    get administratio_expenses_path
+    get administratio_reconciliation_path(exercice: @annee - 1)
+    get administratio_tva_path
     assert_select "[data-testid=administratio-exercice-nom]", text: "Exercice #{@annee - 1}"
-    assert_select "[data-testid=expense-row]", count: 1
-    assert_select "[data-testid=expense-row]", text: /an passé/
 
-    get administratio_expenses_path(exercice: "tous")
+    get administratio_reconciliation_path(exercice: "tous")
+    get administratio_tva_path
     assert_select "[data-testid=administratio-exercice-nom]", text: "Tous les exercices"
-    assert_select "[data-testid=expense-row]", count: 2
-  end
-
-  test "le menu propose les années, l'écran courant et lâche les filtres de période" do
-    depense("Ancienne", le: Date.new(@annee - 2, 5, 1))
-    get administratio_expenses_path(quarter: "#{@annee}-T1", q: "x")
-    assert_select "[data-testid=administratio-exercice-choix]", minimum: 4 do |liens|
-      cible = liens.find { |a| a.text.include?("Exercice #{@annee - 2}") }
-      assert cible
-      assert_match "exercice=#{@annee - 2}", cible["href"]
-      assert_match "q=x", cible["href"]
-      assert_no_match(/quarter=/, cible["href"])
-    end
-  end
-
-  test "le filtre trimestre ne propose que les trimestres de l'exercice" do
-    depense("Ancienne", le: Date.new(@annee - 1, 5, 1))
-    get administratio_expenses_path(exercice: @annee - 1)
-    assert_select "[data-testid=finance-quarter] option[value='#{@annee - 1}-T2']"
-    assert_select "[data-testid=finance-quarter] option[value='#{@annee}-T1']", count: 0
   end
 
   test "le rapprochement et son badge ne comptent que les mouvements de l'exercice" do
@@ -73,7 +41,7 @@ class AdministratioExerciceTest < ActionDispatch::IntegrationTest
     get administratio_tva_path(exercice: @annee)
     get administratio_tva_path(quarter: "#{@annee - 1}-T4")
     assert_select "[data-testid=administratio-exercice-nom]", text: "Exercice #{@annee - 1}"
-    get administratio_expenses_path
+    get administratio_reconciliation_path
     assert_select "[data-testid=administratio-exercice-nom]", text: "Exercice #{@annee - 1}"
   end
 
@@ -88,7 +56,7 @@ class AdministratioExerciceTest < ActionDispatch::IntegrationTest
     passe = structure.fiscal_years.find_by(starts_on: Date.new(@annee - 1, 1, 1)) ||
             FiscalYear.create!(hub: @hub, structure: structure, starts_on: Date.new(@annee - 1, 1, 1), ends_on: Date.new(@annee - 1, 12, 31))
     passe.update_columns(status: "closed")
-    get administratio_expenses_path(exercice: @annee - 1)
+    get administratio_reconciliation_path(exercice: @annee - 1)
     assert_select "[data-testid=administratio-exercice]", text: /Clôturé/
   end
 

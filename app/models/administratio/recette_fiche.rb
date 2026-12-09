@@ -52,7 +52,7 @@ class Administratio::RecetteFiche
       inscriptions: r.registration_income? ? true : false,
       ventilation: r.allocations.includes(:project).map { |a| { projet: a.project&.name, montant_cents: a.amount_cents.to_i } },
       justificatifs: r.documents.attachments.map do |a|
-        { id: a.id, nom: a.filename.to_s, url: CHEMINS.rails_blob_path(a, disposition: "inline", only_path: true) }
+        { id: a.id, nom: a.filename.to_s, type: a.content_type.to_s, url: CHEMINS.rails_blob_path(a, disposition: "inline", only_path: true) }
       end,
       justificatif_requis: r.justificatif_requis?,
       origine_interne: r.origine_interne.present? ? I18n.t("administratio.liste.justificatif.interne_titre.#{r.origine_interne}") : nil,

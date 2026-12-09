@@ -31,10 +31,6 @@ class TvaNonDeductibleSystemTest < ApplicationSystemTestCase
     assert_equal 2_420, expense.amount_excl_vat_cents
     assert_equal 0, expense.vat_cents
 
-    visit administratio_expenses_path
-    assert_selector "[data-testid=expense-vat-cell]", text: "TVA non déductible"
-    screenshot_responsive("tva-non-deductible-liste")
-
     visit administratio_tva_path(quarter: VatReturn::Quarter.of(expense.invoice_date).key)
     within("[data-testid=tva-breakdown]") { assert_text "TVA non déductible" }
     screenshot_fullpage("tva-non-deductible-page-tva")

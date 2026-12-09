@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { versSaisie } from "../../lib/montantSaisi";
 import { Link, useNavigate, useSearchParams } from "react-router";
@@ -21,6 +21,7 @@ import { bouton, carte, focus } from "../academy/CadreAcademy";
 import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministratif";
 import { champ, etiquette, secondaire } from "./FormulaireDepense";
 import { ChargementFiche, Fermer, LibelleOuvrant, OuvrirDetail, avec as avecBase, jour, lienDeRangee, useTitreFiche } from "./PiecesCommunes";
+import { ChoixCherche, chercheurLocal } from "./ChoixCherche";
 import { Tableau, type DefinitionColonne } from "./Tableau";
 import { Tiroir } from "./Tiroir";
 
@@ -638,6 +639,7 @@ function TiroirForfait({
       </span>
     ) : null;
 
+  const chercherMembres = useMemo(() => chercheurLocal(formulaire.membres.map((m) => ({ cle: String(m.id), libelle: m.nom }))), [formulaire.membres]);
   return (
     <Tiroir titreId={titreId} onFermer={onFermer}>
       <form noValidate onSubmit={(e) => void envoyer(e)} className="flex flex-col gap-4 p-6" data-testid="formulaire-forfait">
@@ -666,14 +668,14 @@ function TiroirForfait({
         )}
         <label className={etiquette}>
           Membre
-          <select value={v.user_id} onChange={(e) => setV({ ...v, user_id: e.target.value })} className={`${champ} border-loam-200`}>
-            <option value="">Autre personne (nom ci-dessous)</option>
-            {formulaire.membres.map((m) => (
-              <option key={m.id} value={String(m.id)}>
-                {m.nom}
-              </option>
-            ))}
-          </select>
+          <ChoixCherche
+            valeur={v.user_id}
+            libelle={formulaire.membres.find((m) => String(m.id) === v.user_id)?.nom ?? null}
+            chercher={chercherMembres}
+            vide="Autre personne (nom ci-dessous)"
+            etiquette="Membre"
+            onChoisir={(cle) => setV({ ...v, user_id: cle })}
+          />
         </label>
         {!v.user_id && (
           <div className="grid gap-4 sm:grid-cols-2">
