@@ -255,7 +255,7 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
   test "une pièce qui n'est pas un fichier garde le corps à la v1 : 422 body_not_editable" do
     memberships(:one_wallonie).update_column(:role, "admin")
     p = projet("Verger")
-    m = poster(p, "Filet", corps: %(<p>Avant</p><action-text-attachment content-type="application/vnd.actiontext.horizontal-divider" content="&lt;hr&gt;"></action-text-attachment>))
+    m = poster(p, "Filet", corps: %(<p>Avant</p><action-text-attachment content-type="text/html" content="&lt;hr&gt;"></action-text-attachment>))
     m.recordable.body.body.attachments.each { |a| assert_not a.attachable.is_a?(ActiveStorage::Blob) }
     get "#{base(p)}/#{m.id}"
     assert_equal false, JSON.parse(response.body).dig("project_message", "edit", "body_editable")

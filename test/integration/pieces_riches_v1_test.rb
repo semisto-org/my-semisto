@@ -4,7 +4,7 @@ require "test_helper"
 # pièces d'un corps riche comme l'API, et un texte qui porte une pièce que
 # l'éditeur de l'app ne sait pas garder (filet horizontal) reste modifiable en v1.
 class PiecesRichesV1Test < ActionDispatch::IntegrationTest
-  FILET = %(<p>Avant</p><action-text-attachment content-type="application/vnd.actiontext.horizontal-divider" content="&lt;hr&gt;"></action-text-attachment>).freeze
+  FILET = %(<p>Avant</p><action-text-attachment content-type="text/html" content="&lt;hr&gt;"></action-text-attachment>).freeze
 
   setup do
     @user = users(:one)
