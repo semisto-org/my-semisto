@@ -1,6 +1,7 @@
 require "test_helper"
+require_relative "../test_helpers/coda_test_helper"
 
-# Les pages v1 d'Academio, de Contacto et du Compte dont l'écran React existe
+# Les pages v1 d'Academio, de Contacto, d'Administratio et du Compte dont l'écran React existe
 # redirigent vers lui (`RedirectionReact`). Ce test parcourt la liste :
 #
 #   · chaque ligne : la route v1, le chemin React attendu, paramètres emportés ;
@@ -12,13 +13,15 @@ require "test_helper"
 #   · ce qui doit rester en v1 y reste (écritures, pages que l'écran React renvoie
 #     lui-même vers la v1, « nouveau » du carnet).
 class RedirectionsReactTest < ActionDispatch::IntegrationTest
+  include CodaTestHelper
+
   setup do
     @user = users(:one) # admin de Wallonie
     @hub = hubs(:wallonie)
     @other_hub = hubs(:catalunya)
     sign_in_as @user
     post switch_hub_path(@hub)
-    %w[academio contacto].each { |i| InterfaceGrant.create!(user: @user, interface: i, hub: @hub) }
+    %w[academio contacto administratio].each { |i| InterfaceGrant.create!(user: @user, interface: i, hub: @hub) }
 
     @type = @hub.training_types.create!(name: "Stage d'initiation")
     @lieu = @hub.training_locations.create!(name: "Naninne")
@@ -26,6 +29,8 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
                                           date: Date.new(2027, 2, 13), start_time: "09:30", end_time: "15:30")
     @contact = @hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Exemple", email: "lea@exemple.org")
     @contact.ranger_dans_academy!
+    @structure = Structure.default_for(@hub)
+    @import = coda_import_pour(@hub)
   end
 
   # [clé de la table, route v1, chemin React attendu]
@@ -63,6 +68,13 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       [ "contacto/contacts#new", new_contacto_contact_path(kind: "organisation"), "/app/contacts/nouveau?kind=organisation" ],
       [ "contacto/merges#new", new_contacto_merge_path(contact_id: @contact.id, q: "lea"), "/app/contacts/fusion?contact_id=#{@contact.id}&q=lea" ],
       [ "contacto/doublons#index", contacto_doublons_path, "/app/contacts/doublons" ],
+      [ "administratio/budgets#show", administratio_budget_path(structure_id: @structure.id, year: Date.current.year),
+        "/app/administratif/budget?annee=#{Date.current.year}&structure_id=#{@structure.id}" ],
+      [ "administratio/coda_imports#index", administratio_coda_imports_path, "/app/administratif/coda" ],
+      [ "administratio/coda_imports#show", administratio_coda_import_path(@import), "/app/administratif/coda?import=#{@import.id}" ],
+      [ "administratio/volunteers#index", administratio_volunteers_path(exercice: 2025), "/app/administratif/volontaires?exercice=2025" ],
+      [ "administratio/structures#index", administratio_structures_path, "/app/administratif/structures" ],
+      [ "administratio/finance_categories#index", administratio_finance_categories_path, "/app/administratif/categories" ],
       [ "account#show", account_path, "/app/account" ],
       [ "account#password", password_account_path, "/app/account/password" ],
       [ "account#language", language_account_path, "/app/account/language" ],
@@ -124,9 +136,10 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     type_experience = @other_hub.training_types.create!(name: "Experience ailleurs", experience: true)
     creneau = @other_hub.experience_slots.create!(training_type: type_experience, date: Date.new(2027, 4, 10),
                                                   start_time: "10:00", end_time: "14:00")
+    @import.update_columns(hub_id: @other_hub.id) # l'import de ce test appartient maintenant à l'autre hub
     [ academio_activity_path(type), edit_academio_location_path(lieu), academio_contact_path(autre),
       contacto_contact_path(autre), edit_academio_experience_slot_path(creneau),
-      new_contacto_merge_path(contact_id: autre.id) ].each do |chemin|
+      new_contacto_merge_path(contact_id: autre.id), administratio_coda_import_path(@import) ].each do |chemin|
       get chemin
       assert_response :not_found, chemin
     end
@@ -150,6 +163,30 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     # Les tâches d'Academy : l'écran React n'a pas renommer, glisser ni « Nouvelle liste »,
     # et son lien « nouvelle liste » mène ici : rediriger ferait une boucle.
     get academio_tasks_path
+    assert_response :success
+  end
+
+  test "une structure d'un autre hub ne s'emporte pas dans la redirection" do
+    ailleurs = @other_hub.structures.create!(name: "Ailleurs ASBL")
+    get administratio_budget_path(structure_id: ailleurs.id, year: Date.current.year)
+    assert_redirected_to "/app/administratif/budget?annee=#{Date.current.year}&structure_id=#{@structure.id}"
+    get administratio_volunteers_path(structure_id: ailleurs.id, exercice: 2025)
+    assert_redirected_to "/app/administratif/volontaires?exercice=2025"
+  end
+
+  test "Administratio : ce que l'écran React n'offre pas encore reste servi (listes aux filtres retenus, export, geste de dépôt)" do
+    # Les listes de Dépenses et de Recettes retiennent leurs filtres d'une visite à l'autre
+    # (`Administratio::FiltresMemorises`) : l'écran React ne le fait pas, la page v1 reste.
+    get administratio_expenses_path
+    assert_response :success
+    get administratio_revenues_path
+    assert_response :success
+    # L'export CSV des volontaires est un fichier.
+    get administratio_volunteers_path(format: :csv)
+    assert_response :success
+    assert_equal "text/csv", response.media_type
+    # Le dépôt d'un extrait CODA rend son aperçu v1 (POST).
+    post administratio_coda_imports_path, params: { cash_account_id: @import.cash_account_id, content: coda_extrait }
     assert_response :success
   end
 
@@ -199,6 +236,16 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  # Un import CODA du hub (une ligne), pour les adresses qui portent son id.
+  def coda_import_pour(hub)
+    banque = hub.cash_accounts.create!(name: "Banque Exemple", kind: "bank")
+    CodaImport.import!(cash_account: banque, text: coda_extrait, filename: "exemple.cod", user: @user)
+  end
+
+  def coda_extrait
+    coda_text([ { date: Date.new(2026, 10, 2), amount_cents: 10_00, name: "EXEMPLE", account: "BE68539007547034", communication: "x" } ])
+  end
 
   # Le fil relais d'un inscrit d'une session Experience du hub courant (une proposition retenue, un·e formateur·rice).
   def relais_experience!(prenom)

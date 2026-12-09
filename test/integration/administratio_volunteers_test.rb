@@ -22,21 +22,32 @@ class AdministratioVolunteersTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  test "l'écran, l'export et le cloisonnement" do
+  # L'écran est en React ; l'export CSV reste servi ici. Ce que l'écran montre (barème,
+  # une ligne par personne, plus de 2 000 km, un membre ne voit que sa ligne) est prouvé
+  # par `api_my_administratif_volontaires_test.rb`.
+  test "la page redirige vers React avec l'année, l'export CSV reste servi, le cloisonnement tient" do
     enter @admin
     get administratio_volunteers_path
-    assert_response :success
-    assert_select "[data-testid=volunteers-bareme]"
-    assert_select "[data-testid=volunteer-row]", 2
-    assert_select "[data-testid=volunteer-over-km]", 1
+    assert_redirected_to "/app/administratif/volontaires?exercice=#{@year}"
 
     get administratio_volunteers_path(format: :csv)
     assert_response :success
     assert_equal 3, response.body.lines.size
 
     enter @member
+    get administratio_volunteers_path(format: :csv)
+    assert_equal 2, response.body.lines.size, "un membre n'exporte que sa propre ligne"
     get administratio_volunteers_path
-    assert_select "[data-testid=volunteer-row]", 1
+    assert_redirected_to "/app/administratif/volontaires?exercice=#{@year}"
+  end
+
+  test "une structure d'un autre hub ne s'emporte pas ; la personne ouverte doit être dans la liste visible" do
+    enter @admin
+    autre = hubs(:catalunya).structures.create!(name: "Ailleurs ASBL")
+    get administratio_volunteers_path(structure_id: autre.id, piece: "user-0")
+    assert_redirected_to "/app/administratif/volontaires?exercice=#{@year}"
+    get administratio_volunteers_path(piece: "user-#{@member.id}")
+    assert_redirected_to "/app/administratif/volontaires?exercice=#{@year}&personne=user-#{@member.id}"
   end
 
   test "le plafond légal dans les réglages de fiscalité" do
@@ -62,8 +73,8 @@ class AdministratioVolunteersTest < ActionDispatch::IntegrationTest
                                                                                     days: 1, amount_euros: "40,00", purpose: "Plantation" } }
     allowance = @hub.volunteer_allowances.last
     assert_equal 40_00, allowance.amount_cents
-    follow_redirect!
-    assert_select "[data-testid=volunteer-row]", 3
+    assert_equal 3, VolontariatAnnuel.new(@hub, @year).rows.size, "Luc Exemple s'ajoute aux deux personnes"
+    assert_redirected_to administratio_volunteers_path(exercice: @year)
     # 2026-11-01 : le retrait vit dans le détail de la personne (panneau latéral).
     get administratio_volunteer_person_path(key: allowance.person_key), headers: { "Turbo-Frame" => "document_modal" }
     assert_select "[data-testid=allowance-delete]", 1

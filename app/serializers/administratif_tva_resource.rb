@@ -43,7 +43,7 @@ class AdministratifTvaResource
         intervat: intervat_url(restitution: @vat.declaration&.restitution_requested?),
         intervat_restitution: (intervat_url(restitution: true) if @vat.declaration.nil? && @vat.balance.negative?),
         depot: "/administratio/vat?#{{ quarter: quarter.key, structure_id: structure&.id }.compact.to_query}#depot",
-        structures: "/administratio/structures"
+        structures: "/app/administratif/structures"
       }
     }
   end
