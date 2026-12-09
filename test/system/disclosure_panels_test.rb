@@ -36,11 +36,7 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
     app/views/my_tasks/_quick_add.html.erb
     app/views/participant_lists/_participant_row.html.erb
     app/views/participant_lists/_payment_plan.html.erb
-    app/views/participant_lists/overviews/_field.html.erb
-    app/views/participant_lists/overviews/show.html.erb
     app/views/participant_lists/show.html.erb
-    app/views/participant_lists/tasks/show.html.erb
-    app/views/participant_lists/training_packs/_pack.html.erb
     app/views/schedule_entries/agenda_items/_description_field.html.erb
     app/views/schedule_entries/agenda_items/_section.html.erb
     app/views/schedule_entries/agenda_proposals/_section.html.erb
@@ -52,7 +48,6 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
     app/views/schedule_entries/timesheets/_section.html.erb
     app/views/schedule_entries/transcripts/_section.html.erb
     app/views/todosets/_new_list_form.html.erb
-    app/views/trainings/edit.html.erb
   ].freeze
 
   # `participant_lists/show` en porte trois à lui seul, `minutes/_section` deux
@@ -84,16 +79,16 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
   # (ajout + nouvelle liste), l'ajout rapide de « Mes tâches », l'échéancier
   # d'un inscrit (`_payment_plan`), la fiche « L'essentiel » d'une session
   # (`overviews/show` + un par champ) et ses tâches : 31.
-  # 2026-12 : la sous-page « Documents » d'une session est en React (son dépôt
-  # et son renommage replié partent avec `training_documents/`) : 29.
-  NOMBRE_DE_PANNEAUX = 29
+  # Décembre 2026 : l'Aperçu, les tâches, les Réglages et leurs packs sont passés
+  # dans l'app React (leurs vues v1 sont retirées) : six panneaux de moins, 25.
+  # Puis la sous-page « Documents » d'une session passe en React aussi (son
+  # dépôt et son renommage replié partent avec `training_documents/`) : 23.
+  NOMBRE_DE_PANNEAUX = 23
 
   # Le déclencheur de chaque panneau — c'est par lui qu'on le nomme au DOM, et la
   # liste dit ce que le balayage doit avoir rencontré.
   DECLENCHEURS = %w[
     academio-task-add
-    add-category
-    add-session-task
     agenda-add-toggle
     agenda-description-toggle
     collect-toggle
@@ -111,11 +106,8 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
     new-experience-trainer
     new-idea
     new-location
-    new-pack
-    pack-edit-toggle
     plan-edit-toggle
     proposal-add-toggle
-    sheet-note-edit
     todoset-new-list
   ].freeze
 
@@ -192,6 +184,12 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
     # ── Un projet ordinaire : les to-dos et l'événement (ODJ, notes, actions).
     @projet = Project.create!(hub: @hub, name: "Coordination", kind: "circle", creator: @user)
     @projet.project_memberships.create!(user: @user)
+    # Un outil Participants sur ce projet ordinaire : sa page reste en v1 (celle d'une
+    # formation est en React), avec une inscrite et son échéancier.
+    @liste_cercle = @projet.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
+    inscrite = Recording.compose!(bucket: @projet, creator: @user, parent: @liste_cercle, title: "Léa Martin",
+                                  recordable: Participant.new(contact: contact, status: "registered", source: "manual"))
+    PaymentPlan.create!(participant: inscrite.recordable)
     @todoset = @projet.install_tool!(kind: "todoset", name: "To-dos", creator: @user).root_recording
     agenda = @projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
     @evenement = Recording.compose!(bucket: @projet, creator: @user, parent: agenda,
@@ -263,9 +261,10 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
       # 2026-10-07 — le tarif a quitté la page de la formation : un prix de base se
       # règle dans les Réglages, où « Autres tarifs » garde son formulaire replié.
       # Le même jour, les packs l'ont suivi : ils se règlent sous le prix.
+      # (La page d'une formation est en React : l'écran v1 qui reste est celui d'un
+      # outil Participants posé sur un projet ordinaire.)
       [ "participant_lists#show — inscription + 1 ligne + son échéancier",
-        participant_list_path(@list), 3 ],
-      [ "trainings#edit — autres tarifs + section packs + 1 pack", edit_project_training_path(@activity), 3 ],
+        participant_list_path(@liste_cercle), 3 ],
       [ "todosets#show — nouvelle liste", todoset_path(@todoset), 1 ],
       [ "academio/experience_slots — nouveau créneau", academio_experience_slots_path, 1 ],
       [ "academio/experience_trainers — nouvel animateur", academio_experience_trainers_path, 1 ],
@@ -273,8 +272,6 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
       # formulaire partagé `todosets/_new_list_form` se mesure sur todosets#show.
       [ "academio/tasks — ajout", academio_tasks_path, 1 ],
       [ "my_tasks#index — ajout rapide", my_tasks_path, 1 ],
-      [ "participant_lists/overviews#show — la note + ses huit champs", participant_list_overview_path(@list), 9 ],
-      [ "participant_lists/tasks#show — ajout", participant_list_tasks_path(@list), 1 ],
       # AVANT la réunion : ODJ (section + ajout), notes (section + « Mes notes »),
       # tri des actions (section + ajout). Ni « la dernière fois », ni transcript,
       # ni compte rendu — ils n'ont pas encore d'objet.
@@ -318,58 +315,6 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
 
     assert_empty DECLENCHEURS - vus.uniq,
                  "le balayage n'a pas rencontré tous les déclencheurs attendus (vus : #{vus.uniq.sort.inspect})"
-  end
-
-  test "un disclosure fermé ne referme que SON panneau" do
-    sign_in_as @user
-    visit edit_project_training_path(@activity)
-    assert_selector "[data-testid=pack-edit-toggle]"
-
-    # La section « Packs » est un disclosure REPLIÉ (son panneau est le formulaire
-    # « Nouveau pack ») qui CONTIENT la liste des packs — donc le disclosure
-    # d'édition de chaque pack. C'est l'emboîtement exact du défaut.
-    assert_equal "false", ouverture("[data-testid=activity-packs]"),
-                 "la section des packs doit être repliée : sans ça, le banc ne prouve rien"
-
-    js_click("[data-testid=pack-edit-toggle]")
-
-    mesure = page.evaluate_script(<<~JS)
-      (() => {
-        const btn = document.querySelector('[data-testid=pack-edit-toggle]')
-        const enfant = btn.closest('[data-controller~="disclosure"]')
-        const parent = document.querySelector('[data-testid=activity-packs]')
-        const pan = enfant.querySelector(':scope > [data-disclosure-target="panel"]')
-        pan.scrollIntoView({ block: 'center' })
-        const cs = getComputedStyle(pan)
-        const r = pan.getBoundingClientRect()
-        const cible = document.elementFromPoint(r.left + Math.min(r.width / 2, 120), r.top + 8)
-        return {
-          openEnfant: enfant.getAttribute('data-disclosure-open-value'),
-          openParent: parent.getAttribute('data-disclosure-open-value'),
-          matchFermeAncetre: pan.matches('[data-controller~="disclosure"][data-disclosure-open-value="false"] .tn-acc-panel'),
-          visibility: cs.visibility,
-          rows: cs.gridTemplateRows,
-          hauteur: Math.round(r.height),
-          inert: pan.inert,
-          elementFromPoint: cible ? (cible.tagName + '.' + String(cible.className).slice(0, 30)) : 'null',
-          dansLePanneau: cible ? pan.contains(cible) : false
-        }
-      })()
-    JS
-
-    assert_equal "true", mesure["openEnfant"], "le contrôleur du pack n'a pas ouvert son panneau"
-    assert_equal "false", mesure["openParent"], "la section ne devait PAS s'ouvrir : le contournement absurde est justement celui-là"
-    # Le panneau matche ENCORE le vieux sélecteur descendant de son ancêtre fermé —
-    # c'est bien le même DOM qui rendait le défaut, seule la règle CSS a changé.
-    assert mesure["matchFermeAncetre"],
-           "l'emboîtement a disparu du balisage : ce banc ne prouve plus rien, refais-le sur un vrai cas imbriqué"
-    assert_equal false, mesure["inert"], "le panneau ouvert reste inaccessible au clavier"
-    assert_equal "visible", mesure["visibility"],
-                 "panneau ouvert mais CALCULÉ invisible — un disclosure fermé referme ses enfants (mesure : #{mesure.inspect})"
-    assert_operator mesure["hauteur"], :>, 0,
-                    "panneau ouvert de hauteur nulle (rows: #{mesure['rows']})"
-    assert mesure["dansLePanneau"],
-           "le point du panneau retombe sur #{mesure['elementFromPoint']} : rien n'y est cliquable"
   end
 
   private

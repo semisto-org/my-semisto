@@ -1128,6 +1128,15 @@ class OpenapiGenerator
                      "personnes (who can be picked to be notified).",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/projects/{project_id}/hill_chart/snapshots/{id}" => { "get" => {
+        "summary" => "The discussion page of one Hill Chart snapshot (v1 hill_chart_snapshots#show), resolved like the Tasks tab (404 when the " \
+                     "project cannot be opened, has no To-dos tool, or the snapshot is not under it). Requires projecto. " \
+                     "projet {id, name, hub_id, archived, writable}, todoset {id, title}, instantane {id, created_at, auteur, note_html, " \
+                     "commentaires, points [{liste_id, title, couleur, position}]}, commentaires, commentaires_clos, boosts, abonnes, abonne. " \
+                     "Comments and subscriptions stay on /recordings/{id}/…, with the project's hub in X-Hub-Id.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/projects/{project_id}/hill_chart/updates" => { "post" => {
         "summary" => "« Save this update » (v1 hill_charts#create, HillChartSnapshot.record!): positions { \"<liste_id>\": 0..100 } for the tracked lists, " \
                      "note (HTML), notify (subscribers by default, selected, none) and notify_user_ids. Answers the hill chart, as GET. " \
@@ -2829,6 +2838,15 @@ class OpenapiGenerator
                      "repos and network_repos [{id, url, enabled, has_token (whether an access token is stored; never the token)}], meeting_types [{id, name}], " \
                      "max_body}. Write with /hub_settings/nova_skills (create, update, toggle, approve, destroy) and /hub_settings/nova_skill_repos. " \
                      "Hub ADMINS only."
+      } },
+      "/my/hub/settings/nova_usage" => { "get" => {
+        "summary" => "Nova's consumption for the v2 screen (as v1 Adminland nova_usage), for the CURRENT hub only: hub_nova_usage {hub, navigation, " \
+                     "start_date, end_date (ISO; default the last 30 days; swapped when reversed, capped at 366 days), eur_per_usd, total and each " \
+                     "row {count, input, output, cache_creation, cache_read, total_tokens, web_search (requests, not tokens), cost_eur}, by_day " \
+                     "[{date, ...row}], peak_tokens, by_project, by_ping, by_model, by_task, by_user [{key, label (null when unknown), ...row}] sorted by " \
+                     "cost, most expensive first}. Hub ADMINS only (403 forbidden), scope projecto.",
+        "parameters" => [ { "name" => "start_date", "in" => "query", "required" => false, "schema" => { "type" => "string", "format" => "date" } },
+                          { "name" => "end_date", "in" => "query", "required" => false, "schema" => { "type" => "string", "format" => "date" } } ]
       } },
       "/my/hub/settings/api_tokens" => { "get" => {
         "summary" => "The API tokens of the hub, admin view (v1 /hub_settings/api_tokens): hub_api_tokens {hub, navigation, tokens [{id, name, owner, " \
@@ -4978,7 +4996,13 @@ class OpenapiGenerator
                                "Hub admins only — 403 featured_admin_only otherwise." },
             { "name" => "nova_watch", "in" => "query", "schema" => { "type" => "boolean" },
               "description" => "Nova's weekly watch: every Monday she reads the project and posts a message " \
-                               "only when something is stuck. Any member who can write the project." }
+                               "only when something is stuck. Any member who can write the project." },
+            { "name" => "icon", "in" => "query", "schema" => { "type" => "string" },
+              "description" => "The project's image: the signed_id of a direct upload reserved by me for this hub (POST /direct_uploads), " \
+                               "PNG, JPEG, WebP or GIF, 5 MB at most. Project admins only (403 project_admins_only otherwise); " \
+                               "invalid_signed_id / upload_incomplete (422) for a foreign or unfinished upload." },
+            { "name" => "remove_icon", "in" => "query", "schema" => { "type" => "boolean" },
+              "description" => "true removes the image (the initial badge comes back). Project admins only. Not together with icon (422 icon_conflict)." }
           ]
         }
       },

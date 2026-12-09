@@ -1,4 +1,4 @@
-# 4165 em dashes left, file by file (no_em_dash_lint_test.rb).
+# 4097 em dashes left, file by file (no_em_dash_lint_test.rb).
 app/views/academio/_header.html.erb: 1
 app/views/academio/_nav.html.erb: 12
 app/views/academio/activities/_frise.html.erb: 1
@@ -187,8 +187,6 @@ app/views/administratio/volunteers/_rangee.html.erb: 1
 app/views/administratio/volunteers/index.html.erb: 2
 app/views/administratio/volunteers/show.html.erb: 1
 app/views/adminland/dashboard/index.html.erb: 5
-app/views/adminland/nova_usage/_table.html.erb: 1
-app/views/adminland/nova_usage/index.html.erb: 3
 app/views/adminland/people_merges/new.html.erb: 1
 app/views/boosts/index.html.erb: 8
 app/views/builder/_nav.html.erb: 3
@@ -501,20 +499,8 @@ app/views/participant_lists/_participant_row.html.erb: 8
 app/views/participant_lists/_payment_plan.html.erb: 2
 app/views/participant_lists/_session_header.html.erb: 4
 app/views/participant_lists/_upcoming_emails.html.erb: 1
-app/views/participant_lists/answers/show.html.erb: 2
-app/views/participant_lists/attendances/show.html.erb: 4
-app/views/participant_lists/day_of/show.html.erb: 1
-app/views/participant_lists/emails/index.html.erb: 13
 app/views/participant_lists/finances/_experience_figures.html.erb: 1
-app/views/participant_lists/finances/show.html.erb: 10
-app/views/participant_lists/messages/new.html.erb: 3
-app/views/participant_lists/overviews/_field.html.erb: 1
-app/views/participant_lists/overviews/show.html.erb: 4
-app/views/participant_lists/session_feedbacks/index.html.erb: 3
-app/views/participant_lists/show.html.erb: 16
-app/views/participant_lists/tasks/show.html.erb: 1
-app/views/participant_lists/training_packs/_new_form.html.erb: 1
-app/views/participant_lists/training_packs/_pack.html.erb: 6
+app/views/participant_lists/show.html.erb: 14
 app/views/participants/_coordinates.html.erb: 2
 app/views/participants/_emails.html.erb: 2
 app/views/participants/_form_answers.html.erb: 3
@@ -845,7 +831,6 @@ app/views/todosets/_view_state_fields.html.erb: 1
 app/views/todosets/show.html.erb: 26
 app/views/tools/edit.html.erb: 3
 app/views/training_message_mailer/compose.html.erb: 1
-app/views/trainings/edit.html.erb: 9
 app/views/uploads/_media_player.html.erb: 3
 app/views/uploads/show.html.erb: 14
 app/views/uploads/transcripts/_actions.html.erb: 2

@@ -57,6 +57,10 @@ class ToolsController < ApplicationController
     return head :forbidden unless @project.manageable_by?(Current.user)
 
     @tool = @project.tools.find(params[:id])
+    # Les outils des onglets ont leur écran React (« Réglages de l'outil »). Le
+    # Chat et le Calendrier n'y sont pas (hors des onglets) : leurs réglages
+    # restent ici.
+    redirect_to "/app/projets/#{@project.id}/reglages/outils/#{@tool.id}" if @project.settings_tools(current_hub).exists?(id: @tool.id)
   end
 
   # 1076 — suppression d'un lien externe (DELETE dédié).

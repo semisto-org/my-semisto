@@ -103,6 +103,7 @@ import { Categories as HubReglagesCategories } from "../pages/hub/Categories";
 import { Groupes as HubReglagesGroupes } from "../pages/hub/Groupes";
 import { FinancesSettings, GoogleCalendarSettings, LanguageSettings, TaxSettings, WelcomeScreenSettings } from "../pages/hub/SimpleSettings";
 import { NovaSettings } from "../pages/hub/NovaSettings";
+import { NovaUsage } from "../pages/hub/NovaUsage";
 import { ApiTokens } from "../pages/hub/ApiTokens";
 import { SettingsHome } from "../pages/hub/SettingsHome";
 import { ReassignWork } from "../pages/hub/ReassignWork";
@@ -144,8 +145,10 @@ import { NouveauProjet } from "../pages/NouveauProjet";
 import { Projets } from "../pages/Projets";
 import { PersonnesDuProjet } from "../pages/projet/PersonnesDuProjet";
 import { ReglagesDuProjet } from "../pages/projet/ReglagesDuProjet";
+import { ReglagesOutil } from "../pages/projet/ReglagesOutil";
 import { Taches as TachesDuProjet } from "../pages/projet/Taches";
 import { CollinePage } from "../pages/projet/Colline";
+import { InstantaneColline } from "../pages/projet/InstantaneColline";
 import { ModelesDeListe } from "../pages/projet/ModelesDeListe";
 import { AccueilDuProjet } from "../pages/projet/AccueilDuProjet";
 import { Activite as ActiviteDuProjet } from "../pages/projet/Activite";
@@ -256,8 +259,10 @@ export const routes = [
       { path: "projets/:id", element: <AccueilDuProjet /> },
       { path: "projets/:id/personnes", element: <PersonnesDuProjet /> },
       { path: "projets/:id/reglages", element: <ReglagesDuProjet /> },
+      { path: "projets/:id/reglages/outils/:outilId", element: <ReglagesOutil /> },
       { path: "projets/:id/taches", element: <TachesDuProjet /> },
       { path: "projets/:id/taches/hill-chart", element: <CollinePage /> },
+      { path: "projets/:id/taches/hill-chart/instantanes/:instantaneId", element: <InstantaneColline /> },
       { path: "projets/:id/taches/modeles", element: <ModelesDeListe /> },
       { path: "projets/:id/messages", element: <MessagesDuProjet /> },
       { path: "projets/:id/messages/nouveau", element: <NouveauMessage /> },
@@ -488,6 +493,7 @@ export const routes = [
       { path: "hub/settings/welcome-screen", element: <WelcomeScreenSettings /> },
       { path: "hub/settings/google-calendar", element: <GoogleCalendarSettings /> },
       { path: "hub/settings/nova", element: <NovaSettings /> },
+      { path: "hub/settings/nova-usage", element: <NovaUsage /> },
       { path: "hub/settings/api-tokens", element: <ApiTokens /> },
       { path: "hub/settings/reassign", element: <ReassignWork /> },
       { path: "hub/reglages/exports", element: <HubExports /> },

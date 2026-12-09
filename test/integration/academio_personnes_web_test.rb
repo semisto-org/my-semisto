@@ -146,11 +146,9 @@ class AcademioPersonnesWebTest < ActionDispatch::IntegrationTest
     # The v2 session screen opens « Encaisser » on that row (`?collect=`).
     assert_equal "/app/academy/sessions/#{rec.parent_id}?collect=#{rec.id}", link["href"]
 
-    # The v1 row still honours the same parameter, for an old link.
+    # An old v1 link keeps its parameter on the way to the v2 screen.
     get participant_list_path(rec.parent_id, collect: rec.id)
-    assert_response :success
-    assert_select "#participant-#{rec.id}[data-disclosure-open-value=true]"
-    assert_select "[data-testid=participant-row][data-disclosure-open-value=false]", 0
+    assert_redirected_to "/app/academy/sessions/#{rec.parent_id}?collect=#{rec.id}"
   end
 
   private

@@ -384,13 +384,11 @@ class PublicInscriptionTest < ActionDispatch::IntegrationTest
     assert_equal 12000, participant.payments.last.amount_cents
   end
 
-  test "la page de l'outil Formation montre le lien d'inscription quand ouvert" do
+  test "la page de l'outil Formation v1 mène à l'écran React, qui porte le lien d'inscription" do
     sign_in_as @user
     post switch_hub_path(@hub)
     get participant_list_path(@activity.training_root)
-    assert_response :success
-    assert_select "[data-testid=activity-registration]"
-    assert_select "[data-testid=registration-link]"
+    assert_redirected_to "/app/academy/sessions/#{@activity.training_root.id}"
   end
 
   # 2026-11-04 : une séance de DEUX JOURS (immersion à Ketelbroek) n'affichait

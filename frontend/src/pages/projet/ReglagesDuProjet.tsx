@@ -1,7 +1,9 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
+import { envoyerFichier } from "../../api/envoiDirect";
 import { ApiError } from "../../api/client";
 import {
+  useImageDuProjet,
   useJeterProjet,
   useModifierProjet,
   useReglagesDuProjet,
@@ -21,8 +23,8 @@ import { aide, bouton, boutonSecondaire, carte, champ, Corps, etiquette, focus, 
 // menu ··· (l'accès, archiver ou désarchiver, la corbeille). Réservé aux admins
 // du projet et du hub (`Project#manageable_by?`) ; la corbeille aux seuls
 // admins du hub, jamais pour le QG. L'ordre et le nom des onglets, l'ajout d'un
-// outil, la veille de Nova, le pôle et les dates sont ici ; l'image du projet
-// et les réglages propres à chaque outil restent dans l'ancienne version.
+// outil, la veille de Nova, le pôle, les dates et l'image du projet sont ici ;
+// les réglages propres à chaque outil ont leur écran (`ReglagesOutil`).
 
 const erreurDeChamp = "m-0 text-sm font-bold text-red-700";
 const titreCarte = "m-0 text-lg font-black text-brand-800";
@@ -104,12 +106,22 @@ export function ReglagesDuProjet() {
 function Reglages({ r }: { r: Donnees }) {
   // Une seule zone d'annonce pour les gestes de l'écran : chaque succès est redit.
   const [annonce, annoncer] = useAnnouncer();
+  // Le retrait d'un outil (écran « Réglages de l'outil ») laisse son annonce ici.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const arrivee = (location.state as { annonce?: unknown } | null)?.annonce;
+  useEffect(() => {
+    if (typeof arrivee !== "string" || !arrivee) return;
+    annoncer(arrivee);
+    navigate(`${location.pathname}${location.search}`, { replace: true, state: null, preventScrollReset: true });
+  }, [arrivee, annoncer, navigate, location.pathname, location.search]);
   return (
     <>
       <p role="status" className="sr-only">
         {annonce}
       </p>
       <NomEtDescription r={r} annoncer={annoncer} />
+      <ImageDuProjet r={r} annoncer={annoncer} />
       <Acces r={r} annoncer={annoncer} />
       <Onglets r={r} annoncer={annoncer} />
       {(r.peut_archiver || r.peut_jeter) && <FinDeVie r={r} annoncer={annoncer} />}
@@ -118,6 +130,110 @@ function Reglages({ r }: { r: Donnees }) {
 }
 
 type Section = { r: Donnees; annoncer: (t: string) => void };
+
+const TYPES_IMAGE = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+const IMAGE_MAX = 5 * 1024 * 1024;
+
+// L'image du projet (v1 `projects/edit`, ISC-596) : la pastille d'initiale
+// reste le défaut ; on pose, remplace ou retire une image (PNG, JPEG, WebP ou
+// GIF, 5 Mo au plus). Le fichier part en envoi direct, puis se pose par PATCH.
+function ImageDuProjet({ r, annoncer }: Section) {
+  const ids = useId();
+  const image = useImageDuProjet(r.projet.id, r.projet.hub_id);
+  const fichier = useRef<HTMLInputElement>(null);
+  const choisir = useRef<HTMLButtonElement>(null);
+  const [envoi, setEnvoi] = useState(false);
+  const [alerte, setAlerte, nAlerte] = useAlerte();
+  const [cassee, setCassee] = useState(false);
+  const occupe = envoi || image.isPending;
+  const avec = Boolean(r.projet.image_url) && !cassee;
+  useEffect(() => setCassee(false), [r.projet.image_url]);
+
+  const rendreLeFocus = () => window.setTimeout(() => choisir.current?.focus());
+
+  const choisirFichier = async (f: File | undefined) => {
+    if (fichier.current) fichier.current.value = "";
+    if (!f || occupe) return;
+    setAlerte(null);
+    if (!TYPES_IMAGE.includes(f.type)) {
+      setAlerte("Image inchangée : choisis une image PNG, JPEG, WebP ou GIF.");
+      return rendreLeFocus();
+    }
+    if (f.size > IMAGE_MAX) {
+      setAlerte("Image inchangée : elle dépasse 5 Mo.");
+      return rendreLeFocus();
+    }
+    setEnvoi(true);
+    try {
+      const signedId = await envoyerFichier(f, { hubId: r.projet.hub_id });
+      await image.mutateAsync({ signedId });
+      annoncer("Image du projet enregistrée.");
+    } catch (e) {
+      setAlerte(refus(e, "Image inchangée : elle n'a pas pu être envoyée. Réessaie."));
+    } finally {
+      setEnvoi(false);
+      rendreLeFocus();
+    }
+  };
+
+  const retirer = () => {
+    if (occupe) return;
+    setAlerte(null);
+    image.mutate(
+      { retirer: true },
+      {
+        onSuccess: () => {
+          annoncer("Image du projet retirée.");
+          rendreLeFocus();
+        },
+        onError: (e) => setAlerte(refus(e, "L'image n'a pas pu être retirée. Réessaie.")),
+      },
+    );
+  };
+
+  return (
+    <section aria-labelledby={`${ids}-titre`} data-testid="project-icon-setting" className={`${carte} flex flex-col gap-3`}>
+      <h2 id={`${ids}-titre`} className={titreCarte}>
+        Image du projet
+      </h2>
+      <div className="flex flex-wrap items-center gap-4">
+        {avec ? (
+          <img src={r.projet.image_url ?? undefined} alt="" onError={() => setCassee(true)} className="h-16 w-16 flex-none rounded-xl object-cover" data-testid="project-icon-image" />
+        ) : (
+          <span aria-hidden="true" className="inline-flex h-16 w-16 flex-none items-center justify-center rounded-xl bg-brand-600 text-2xl font-bold text-white" data-testid="project-icon-fallback">
+            {r.projet.name.trim().charAt(0).toUpperCase()}
+          </span>
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            ref={fichier}
+            id={`${ids}-fichier`}
+            type="file"
+            accept={TYPES_IMAGE.join(",")}
+            className="sr-only"
+            tabIndex={-1}
+            aria-label="Fichier de l'image du projet"
+            onChange={(e) => void choisirFichier(e.target.files?.[0])}
+          />
+          <button ref={choisir} type="button" aria-disabled={occupe || undefined} onClick={() => !occupe && fichier.current?.click()} className={boutonSecondaire}>
+            {envoi || image.isPending ? "Envoi…" : r.projet.image_url ? "Remplacer l'image" : "Choisir une image"}
+          </button>
+          {r.projet.image_url && (
+            <button type="button" aria-disabled={occupe || undefined} onClick={retirer} className={`${bouton} text-red-800 underline`}>
+              Retirer l'image
+            </button>
+          )}
+        </div>
+      </div>
+      <p className={aide}>Sans image, la pastille d'initiale reste. PNG, JPEG, WebP ou GIF, 5 Mo au plus.</p>
+      {alerte && (
+        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-red-700">
+          {alerte}
+        </p>
+      )}
+    </section>
+  );
+}
 
 function NomEtDescription({ r, annoncer }: Section) {
   const ids = useId();

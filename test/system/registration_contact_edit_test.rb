@@ -44,11 +44,6 @@ class RegistrationContactEditTest < ApplicationSystemTestCase
     assert_equal "0470 12 34 56", @contact.reload.phone
     assert_equal "Namur", @contact.region
     capture_390("registration-coordinates-edit")
-
-    visit participant_list_path(@list)
-    assert_selector "[data-testid=participant-phone]", text: "0470 12 34 56"
-    assert_selector "[data-testid=participant-email]", text: "aurore@example.com"
-    capture_390("registration-list-contact-line")
   end
 
   private

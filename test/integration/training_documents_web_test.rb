@@ -82,25 +82,6 @@ class TrainingDocumentsWebTest < ActionDispatch::IntegrationTest
     assert_equal I18n.t("training.documents.added", count: 1), flash[:notice]
   end
 
-  # ── ISC-851 — la porte de l'outil et son compte ────────────────────────────
-  test "la page de l'outil porte la porte « Documents » avec le compte des actifs" do
-    add_document(@activity, name: "Un")
-    add_document(@activity, name: "Deux")
-
-    get participant_list_path(@list)
-    assert_response :success
-    assert_select "a[data-testid=open-documents][href=?]", "/app/academy/sessions/#{@list.id}/documents"
-    assert_select "[data-testid=documents-door-count]", text: "2"
-  end
-
-  test "un document retiré ne compte plus sur la porte" do
-    doc = add_document(@activity, name: "Un")
-    doc.recording.trash!
-
-    get participant_list_path(@list)
-    assert_select "[data-testid=documents-door-count]", text: "0"
-  end
-
   # ── ISC-850 — le dépôt (cœur partagé avec le portail) ──────────────────────
   test "dépose deux fichiers d'un coup, en « équipe », dans le bucket du projet" do
     assert_difference -> { TrainingDocument.count }, 2 do

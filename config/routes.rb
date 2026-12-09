@@ -1583,10 +1583,11 @@ end
       collection { get :archived }
     end
 
-    # #875 — la conso Nova MONTE dans Adminland (elle deviendra multi-hubs) :
+    # #875: la conso Nova a été montée dans Adminland, puis portée en React
+    # (`/app/hub/settings/nova-usage`, API `/api/v1/my/hub/settings/nova_usage`) :
     # ce qui reste ici n'est qu'une redirection, pour les liens déjà en
-    # circulation.
-    get "nova_usage", to: redirect("/adminland/nova_usage")
+    # circulation. La plage de dates (`start_date`, `end_date`) suit.
+    get "nova_usage", to: redirect { |_p, req| [ "/app/hub/settings/nova-usage", req.query_string.presence ].compact.join("?") }
     resource :fiscality, only: [ :show, :update ], controller: "fiscality" # ISC-222 — taux TVA par hub
     # #1045 (ISC-918) — l'interrupteur de l'écran d'accueil public. Réservé aux
     # admins du hub par `HubSettings::BaseController`, comme tout ce namespace.
@@ -1611,10 +1612,11 @@ end
   namespace :adminland do
     get "/", to: "dashboard#index", as: :root
 
-    # ISC-105→116 — la conso de tokens de Nova. Elle MONTE ici : c'est la
-    # dépense du réseau, elle a vocation à s'agréger sur tous les hubs.
-    # L'agrégation elle-même viendra après (hors périmètre de #875).
-    get "nova_usage", to: "nova_usage#index", as: :nova_usage
+    # ISC-105→116: la conso de tokens de Nova est en React
+    # (`/app/hub/settings/nova-usage`) ; l'adresse d'Adminland redirige, avec sa
+    # plage de dates. Le nom de route reste : des liens et des tests s'en servent.
+    get "nova_usage", as: :nova_usage,
+                      to: redirect { |_p, req| [ "/app/hub/settings/nova-usage", req.query_string.presence ].compact.join("?") }
 
     # « Merge people » (#549) — RESTE ici, et c'est un choix, pas un oubli : un
     # `User` est GLOBAL, une fusion peut donc porter sur deux comptes présents
@@ -2865,6 +2867,7 @@ end
       # v2 : le Hill Chart d'un projet (colline, mise à jour, suivi des listes).
       get "my/projects/:project_id/hill_chart", to: "my_project_hill_charts#show"
       post "my/projects/:project_id/hill_chart/updates", to: "my_project_hill_charts#create"
+      get "my/projects/:project_id/hill_chart/snapshots/:id", to: "my_project_hill_chart_snapshots#show", constraints: { id: /\d+/ }
       post "my/projects/:project_id/hill_chart/lists/:id/tracking", to: "my_project_hill_charts#track"
       delete "my/projects/:project_id/hill_chart/lists/:id/tracking", to: "my_project_hill_charts#untrack"
       # v2 : « Utiliser un modèle de liste… » dans le todoset d'un projet.
@@ -3124,6 +3127,7 @@ end
       get "my/hub/settings/overview", to: "my_hub_settings#overview"
       get "my/hub/settings/simple", to: "my_hub_settings#simple"
       get "my/hub/settings/nova", to: "my_hub_settings#nova"
+      get "my/hub/settings/nova_usage", to: "my_hub_settings#nova_usage"
       get "my/hub/settings/api_tokens", to: "my_hub_settings#api_tokens"
       delete "my/hub/settings/api_tokens/:id", to: "my_hub_settings#revoke_api_token", constraints: { id: /\d+/ }
       get "my/hub/settings/reassign", to: "my_hub_settings#reassign"

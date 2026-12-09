@@ -32,6 +32,7 @@ class LiensProfondsTest < ActionDispatch::IntegrationTest
       @elements["Todoset"] = racine.("todoset")
       @elements["Todolist"] = composer.(@elements["Todoset"], Todolist.new, "Chantier")
       @elements["Todo"] = composer.(@elements["Todolist"], Todo.new, "Planter")
+      @elements["HillChartSnapshot"] = composer.(@elements["Todoset"], HillChartSnapshot.new(positions: {}), "État de la colline")
       @elements["ScheduleEntry"] = composer.(racine.("schedule"), ScheduleEntry.new(starts_at: 3.days.from_now.change(hour: 9)), "Chantier collectif")
       @elements["RetrospectiveBoard"] = racine.("retrospective")
       @elements["Retrospective"] = Retrospective.start!(@elements["RetrospectiveBoard"], creator: @moi, title: "Rétro", kind: "end_of_project")
@@ -62,6 +63,7 @@ class LiensProfondsTest < ActionDispatch::IntegrationTest
       "Todo" => "/app/projets/#{p}/todos/#{@elements['Todo'].id}",
       "Todolist" => "/app/projets/#{p}/todolists/#{@elements['Todolist'].id}",
       "Todoset" => "/app/projets/#{p}/taches",
+      "HillChartSnapshot" => "/app/projets/#{p}/taches/hill-chart/instantanes/#{@elements['HillChartSnapshot'].id}",
       "ScheduleEntry" => "/app/events/#{@elements['ScheduleEntry'].id}",
       "Retrospective" => "/app/projets/#{p}/retrospectives/#{@elements['Retrospective'].id}?board=#{@elements['RetrospectiveBoard'].id}",
       "RetrospectiveBoard" => "/app/projets/#{p}/retrospectives?board=#{@elements['RetrospectiveBoard'].id}",
@@ -116,6 +118,17 @@ class LiensProfondsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "l'adresse v1 d'une mise à jour du Hill Chart mène à sa page React ; v1 gardée si l'outil Tâches est éteint" do
+    post switch_hub_path(@hub)
+    instantane = @elements["HillChartSnapshot"]
+    get hill_chart_snapshot_path(instantane)
+    assert_redirected_to "/app/projets/#{@projet.id}/taches/hill-chart/instantanes/#{instantane.id}"
+
+    Current.set(user: @moi, hub: @hub) { @projet.tools.find_by(kind: "todoset").update!(enabled: false) }
+    get hill_chart_snapshot_path(instantane)
+    assert_response :success
+  end
+
   test "les adresses v1 d'un check-in mènent au projet en React" do
     post switch_hub_path(@hub)
     get questionnaire_path(@elements["Questionnaire"])
@@ -160,8 +173,9 @@ class LiensProfondsTest < ActionDispatch::IntegrationTest
       [ l, Recording.compose!(bucket: @projet, creator: @moi, parent: l, recordable: Todo.new, title: "Tâche bis") ]
     end
     assert_equal @elements["Todoset"].id, TachesDuProjet.new(nil, @projet).todoset.id
-    [ second, liste2, tache2 ].each { |r| assert_nil LienV2.app_path(r), r.recordable_type }
-    [ "Todoset", "Todolist", "Todo" ].each { |t| assert LienV2.app_path(@elements[t]), t }
+    instantane2 = Current.set(user: @moi, hub: @hub) { Recording.compose!(bucket: @projet, creator: @moi, parent: second, recordable: HillChartSnapshot.new(positions: {}), title: "Bis") }
+    [ second, liste2, tache2, instantane2 ].each { |r| assert_nil LienV2.app_path(r), r.recordable_type }
+    [ "Todoset", "Todolist", "Todo", "HillChartSnapshot" ].each { |t| assert LienV2.app_path(@elements[t]), t }
     get "/ouvrir/recording/#{tache2.id}"
     assert_redirected_to @controller.view_context.my_task_open_path(tache2)
   end
@@ -169,7 +183,7 @@ class LiensProfondsTest < ActionDispatch::IntegrationTest
   test "l'outil Tâches éteint : plus de page React pour ses tâches, le lien v1 est gardé" do
     Current.set(user: @moi, hub: @hub) { @projet.tools.find_by(kind: "todoset").update!(enabled: false) }
     Current.reset
-    %w[Todoset Todolist Todo].each { |t| assert_nil LienV2.app_path(@elements[t]), t }
+    %w[Todoset Todolist Todo HillChartSnapshot].each { |t| assert_nil LienV2.app_path(@elements[t]), t }
   end
 
   test "un outil éteint ou masqué par le hub : messages, documents, cartes, boîtes gardent le lien v1" do

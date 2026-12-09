@@ -13,13 +13,13 @@ module ParticipantLists
   # `?seance=` en choisit une autre. Porte Projecto, gardée par la visibilité du
   # recording — aucun grant.
   class DayOfController < ApplicationController
+    include VersEcranReact
+
     before_action :require_hub
     before_action :set_session
 
     def show
-      @seances = seance_recordings.to_a
-      @seance = pick_seance
-      load_people
+      vers_ecran_react(@list, "jour-j", garder: %i[seance])
     end
 
     # Une arrivée : pas encore pointé·e → présent·e ; sinon bascule. On ne
@@ -64,18 +64,6 @@ module ParticipantLists
                         .where(recordable_type: "Participant", bucket_id: @activity.id)
                         .joins("JOIN participants p ON p.id = recordings.recordable_id")
                         .where(p: { status: Academio::SeatCounts::ENROLLED_STATUSES })
-    end
-
-    def pick_seance
-      if params[:seance].present?
-        found = @seances.find { |rec| rec.id.to_s == params[:seance].to_s }
-        return found if found
-      end
-      today = Date.current
-      span = ->(rec) { rec.recordable.starts_at.to_date..(rec.recordable.ends_at || rec.recordable.starts_at).to_date }
-      @seances.find { |rec| span.call(rec).cover?(today) } ||
-        @seances.find { |rec| rec.recordable.starts_at.to_date > today } ||
-        @seances.last
     end
 
     def load_people

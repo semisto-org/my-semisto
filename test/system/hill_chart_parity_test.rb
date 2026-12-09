@@ -259,14 +259,12 @@ class HillChartParityTest < ApplicationSystemTestCase
     # #1350 — c'est `js_click` : même geste, plus le garde de hit-testing (#1073)
     # et la reprise sur nœud périmé (#1344). Il vise par le texte depuis #1094.
     js_click :link, "Discuter"
-    # On force la page snapshot par son URL (« Hill Chart » est un sous-texte du h1
-    # « Historique du Hill Chart », donc un match de texte serait ambigu).
-    assert_current_path %r{/hill_chart_snapshots/\d+}, wait: ATTENTE_SERVEUR
-    assert_selector "lexxy-editor", wait: ATTENTE_SERVEUR                        # éditeur riche partagé
-    find("lexxy-editor [contenteditable]").click
-    find("lexxy-editor [contenteditable]").send_keys("Bien joué, on continue")
+    # La page de discussion est celle de React (`LienV2`) : la v1 y redirige.
+    assert_current_path %r{/app/projets/\d+/taches/hill-chart/instantanes/\d+}, wait: ATTENTE_SERVEUR
+    assert_selector "h1", text: "Hill Chart", wait: ATTENTE_SERVEUR
+    fill_in "Ajouter un commentaire", with: "Bien joué, on continue"
     click_button "Commenter"
-    assert_text "Bien joué, on continue"
+    assert_text "Bien joué, on continue", wait: ATTENTE_SERVEUR
     screenshot_responsive "hillchart-05-discuss"
   end
 

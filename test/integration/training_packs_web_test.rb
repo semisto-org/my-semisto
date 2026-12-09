@@ -31,28 +31,12 @@ class TrainingPacksWebTest < ActionDispatch::IntegrationTest
     @cat_red  = compose_category(@activity, "Réduit", price_cents: 15000)
   end
 
-  test "les packs se règlent dans les Réglages de la formation, sous le prix (hub-scopé, sans grant)" do
-    create_pack("Pack duo", 35000)
+  # Les packs se règlent dans l'écran React des prix
+  # (`/app/academy/sessions/:id/prix`, api_my_academy_prix_test) : les Réglages v1
+  # y mènent.
+  test "les Réglages v1 de la formation mènent à l'écran React" do
     get edit_project_training_path(@activity)
-    assert_response :success
-    assert_select "[data-testid=activity-packs]"
-    assert_select "[data-testid=pack-name]", text: "Pack duo"
-  end
-
-  test "l'onglet « Packs » n'existe plus — un pack n'a pas de sens hors de son activité" do
-    get participant_list_path(list_of(@activity))
-    assert_response :success
-    assert_select "[data-testid=academio-tab-packs]", count: 0
-  end
-
-  # ISC-842 — les formulaires de la section pointent l'outil, plus la lentille :
-  # aucune URL `/academio/` ne subsiste sur la page de l'outil.
-  test "les formulaires des packs pointent les routes de l'outil, pas academio" do
-    create_pack("Pack duo", 35000)
-    get edit_project_training_path(@activity)
-    assert_response :success
-    assert_select "form[action=?]", participant_list_training_packs_path(list_of(@activity))
-    assert_no_match %r{action="/academio/}, response.body
+    assert_redirected_to "/app/academy/sessions/#{list_of(@activity).id}/reglages"
   end
 
   # ISC-842 — un outil `participant_list` posé sur un CERCLE n'a pas de packs de
@@ -226,26 +210,6 @@ class TrainingPacksWebTest < ActionDispatch::IntegrationTest
     assert_equal 30000, pack.deposit_cents
   end
 
-  test "le panneau d'édition porte le champ acompte, pré-rempli, et la carte l'affiche" do
-    create_pack("Pack duo", 35000, deposit_cents: 30000)
-    get edit_project_training_path(@activity)
-    assert_response :success
-    assert_select "input[name=?][data-testid=pack-deposit-input][value=?]", "training_pack[deposit_euros]", "300.0"
-    assert_select "[data-testid=pack-deposit]", text: /300/
-  end
-
-  # Optionnel : un pack sans acompte s'édite comme avant, sans ligne de lecture qui
-  # afficherait « acompte 0,00 € ».
-  test "un pack sans acompte n'affiche pas d'acompte mais reste éditable" do
-    create_pack("Pack simple", 35000)
-    get edit_project_training_path(@activity)
-    assert_response :success
-    assert_select "[data-testid=pack-deposit]", count: 0
-    # Le testid distingue le champ du PANNEAU D'ÉDITION de celui du formulaire de
-    # création, qui vit sur la même page sous le même `name`.
-    assert_select "input[data-testid=pack-deposit-input][value=?]", "0.0"
-  end
-
   # L'isolation ne se contourne pas : le nesting reste la garde, y compris sur `#update`.
   test "isolation : éditer le pack d'un autre hub à travers une activité du hub courant est un 404" do
     other_hub = hubs(:catalunya)
@@ -265,16 +229,6 @@ class TrainingPacksWebTest < ActionDispatch::IntegrationTest
 
   # ── LE PRIX DE LA FORMATION (2026-10-07) — un prix de base, des packs. ─────────
 
-  test "la page de la formation n'a plus de section « Tarifs » : le prix s'y lit, se règle dans la v2" do
-    get participant_list_path(list_of(@activity))
-    assert_response :success
-    assert_select "[data-testid=add-category]", count: 0
-    assert_select "[data-testid=category-#{@cat_full.recordable.id}]", count: 0
-    assert_select "[data-testid=training-price]", text: /250,00\s€/
-    assert_select "[data-testid=training-price]", text: /1 autre tarif/
-    assert_select "[data-testid=edit-training-price][href=?]", "/app/academy/sessions/#{list_of(@activity).id}/prix"
-  end
-
   test "un seul prix : un pack se crée avec son nombre de personnes, en un geste" do
     @cat_red.trash!
     base = @cat_full.recordable
@@ -284,18 +238,6 @@ class TrainingPacksWebTest < ActionDispatch::IntegrationTest
     pack = TrainingPack.find_by!(name: "Duo")
     assert_equal 2, pack.seats
     assert_equal 5_000, pack.savings_cents, "2 × 250 € au lieu de 450 € : 50 € d'économie"
-
-    get edit_project_training_path(@activity)
-    assert_select "[data-testid=pack-composition]", text: /2 personnes/
-    assert_select "[data-testid=pack-seats-input][name=?]", "items[#{base.id}]"
-    assert_select "[data-testid=new-pack-seats]"
-  end
-
-  test "un seul prix : l'inscription manuelle le prend sans liste à choix" do
-    @cat_red.trash!
-    get participant_list_path(list_of(@activity))
-    assert_select "select[name='participant[participant_category_id]']", count: 0
-    assert_select "input[type=hidden][name='participant[participant_category_id]'][value=?]", @cat_full.id.to_s
   end
 
   private

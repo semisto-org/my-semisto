@@ -296,7 +296,8 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
       [ "hub_settings/poles#index",           hub_settings_poles_path ],
       [ "hub_settings/api_tokens#index",      hub_settings_api_tokens_path ],
       [ "hub_settings/nova_skill_repos#index", hub_settings_nova_skill_repos_path ],
-      [ "hub_settings/nova_usage#index",      adminland_nova_usage_path ],
+      # La conso Nova est en React depuis 2026-12 : ses adresses v1 redirigent
+      # vers `/app/hub/settings/nova-usage` (adminland_multihub_split_test).
 
       # ── Adminland ──
       [ "adminland/dashboard#index",   adminland_root_path ],
@@ -318,14 +319,10 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
       # ── Academio ──
       [ "academio/home#index",         academio_root_path ],
       [ "academio/activities#index",   academio_activities_path ],
-      # ISC-840 — `academio/activities#show` n'existe plus : la fiche est devenue
-      # la page de l'outil « Formation » du projet (`participant_lists#show`,
-      # déjà balayé plus haut) et ses réglages `trainings#edit`.
-      [ "trainings#edit",              edit_project_training_path(@activity) ],
-      # ISC-841/842 — les présences et les retours de séance ont eux aussi quitté
-      # la lentille : ce sont des sous-pages de l'outil, dans le shell Projecto.
-      [ "participant_lists/attendances#show",       participant_list_attendance_path(@training) ],
-      [ "participant_lists/session_feedbacks#index", participant_list_session_feedbacks_path(@training) ],
+      # ISC-840 : `academio/activities#show` n'existe plus. La page de l'outil
+      # « Formation » (`participant_lists#show`), ses réglages (`trainings#edit`) et
+      # ses sous-pages (présences, retours, e-mails, bilan…) vivent en React :
+      # leurs adresses v1 redirigent (training_tool_web_test).
       [ "academio/types#new",          new_academio_type_path ],
       [ "academio/tasks#index",        academio_tasks_path ],
       [ "academio/reporting#show",     academio_reporting_path ],

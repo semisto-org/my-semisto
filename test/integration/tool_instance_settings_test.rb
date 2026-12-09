@@ -50,12 +50,19 @@ class ToolInstanceSettingsTest < ActionDispatch::IntegrationTest
     assert_equal @hub.tool_name_for("message_board"), @board.display_name
   end
 
-  test "l'écran de réglages rend le nom courant et son défaut en repli" do
+  # L'écran des réglages d'une instance est celui de React (« Réglages de l'outil ») :
+  # la v1 y redirige pour les outils des onglets. Le nom courant, son défaut en
+  # repli et le retrait sont servis par l'API des réglages du projet.
+  test "l'adresse v1 des réglages d'un outil mène à son écran React" do
     get edit_project_tool_path(@project, @board)
-    assert_response :success
-    champ = css_select("[data-testid=tool-name-field]").sole
-    assert_nil champ["value"], "un outil non renommé a un champ VIDE, pas le défaut pré-rempli"
-    assert_equal @hub.tool_name_for("message_board"), champ["placeholder"]
+    assert_redirected_to "/app/projets/#{@project.id}/reglages/outils/#{@board.id}"
+  end
+
+  test "les réglages du projet donnent le nom courant et son défaut en repli" do
+    reglages = ReglagesDuProjet.new(@user, @project).as_json
+    outil = reglages[:outils].find { _1[:id] == @board.id }
+    assert_equal "", outil[:custom_name], "un outil non renommé n'a pas de nom propre"
+    assert_equal @hub.tool_name_for("message_board"), outil[:default_name]
   end
 
   test "les réglages du projet mènent aux réglages de chaque instance" do
@@ -122,14 +129,13 @@ class ToolInstanceSettingsTest < ActionDispatch::IntegrationTest
     assert_match(/contient du travail/, flash[:alert])
   end
 
-  test "l'écran de réglages n'offre pas le retrait d'un outil plein, et explique" do
+  test "les réglages du projet disent qu'un outil plein ne se retire pas" do
+    assert ReglagesDuProjet.new(@user, @project).as_json[:outils].find { _1[:id] == @board.id }[:removable]
+
     Recording.compose!(bucket: @project, creator: @user, parent: @board.root_recording,
                        recordable: Message.new, title: "Point météo")
 
-    get edit_project_tool_path(@project, @board)
-    assert_response :success
-    assert_select "[data-testid=tool-remove]", 0
-    assert_select "[data-testid=tool-remove-blocked]"
+    assert_not ReglagesDuProjet.new(@user, @project).as_json[:outils].find { _1[:id] == @board.id }[:removable]
   end
 
   # ── Le lien externe ─────────────────────────────────────────────────────────

@@ -81,11 +81,9 @@ class AcademioArgentWebTest < ActionDispatch::IntegrationTest
     assert_nil paul.create_balance_payment!
     assert_equal :nothing_to_remind, paul.remind_deposit!
 
+    # La page de la session vit dans l'app React : l'adresse v1 y mène.
     get participant_list_path(annulee.training_root)
-    assert_response :success
-    assert_select "[data-testid=summary-outstanding]", text: "–"
-    assert_match(/rien à encaisser/, response.body)
-    assert_select "[data-testid=participant-row]", text: /Activité annulée/
+    assert_redirected_to "/app/academy/sessions/#{annulee.training_root.id}"
   end
 
   private

@@ -108,20 +108,4 @@ class ParticipantCategoriesControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
     assert_equal "active", other.reload.status
   end
-
-  test "Réglages : chaque champ d'un autre tarif a son libellé, et un bouton Supprimer" do
-    other = add_other_tariff
-    sign_in_as @admin
-    post switch_hub_path(@wallonie)
-
-    get edit_project_training_path(@activity)
-
-    assert_response :success
-    assert_select "[data-testid=category-#{other.recordable.id}]" do
-      assert_select "label", text: "Prix (€)"
-      assert_select "label", text: "Acompte (€)"
-      assert_select "label", text: "Places max."
-      assert_select "[data-testid=delete-category]"
-    end
-  end
 end
