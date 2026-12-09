@@ -91,7 +91,7 @@ class CadreTest < ActionDispatch::IntegrationTest
   test "dans l'app, la barre du hub : titre, logo vers les projets, ni Accueil ni Projets ni Mes heures" do
     sign_in_as @michael
     post switch_hub_path(@hub)
-    get activity_path
+    get activity_feed_path
     assert_select "[data-testid=cadre] [data-testid=cadre-titre]", text: "Semisto Hub"
     assert_select "[data-testid=cadre] [data-testid=cadre-accueil][href=?]", "/"
     assert_select "[data-testid=cadre] [data-testid=cadre-accueil][aria-current]", 0
@@ -110,7 +110,7 @@ class CadreTest < ActionDispatch::IntegrationTest
   test "l'interrupteur « Membre / Hub » : le hub allumé dans l'app, l'espace membre vers le portail" do
     sign_in_as @michael
     post switch_hub_path(@hub)
-    get activity_path
+    get activity_feed_path
     assert_select "[data-testid=cadre] [data-testid=cadre-interrupteur]" do
       assert_select "[data-testid=cadre-interrupteur-hub][href=?][aria-current=true]", "/"
       assert_select "[data-testid=cadre-interrupteur-membre][href=?]", "/my"
@@ -239,7 +239,7 @@ class CadreTest < ActionDispatch::IntegrationTest
     InterfaceGrant.create!(user: @michael, interface: "financio", hub: @hub)
     sign_in_as @michael
     post switch_hub_path(@hub)
-    get activity_path
+    get activity_feed_path
     ordre = css_select("[data-testid=cadre] nav [data-testid^=cadre-section-]").map { |n| n["data-testid"].delete_prefix("cadre-section-") }
     assert_equal %w[travail tableaux gestion outils], ordre
     assert_select "[data-testid=cadre-acces-reserve]", 0

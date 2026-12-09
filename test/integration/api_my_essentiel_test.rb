@@ -33,12 +33,16 @@ class ApiMyEssentielTest < ActionDispatch::IntegrationTest
     end
   end
 
-  def outil(projet, kind) = projet.install_tool!(kind: kind, creator: projet.creator).root_recording
+  def outil(projet, kind)
+    Current.set(user: projet.creator, hub: projet.hub) { projet.install_tool!(kind: kind, creator: projet.creator).root_recording }
+  end
 
-  def message(titre, il_y_a:, projet: @projet, parent: @board, acteur: @moi)
-    r = Recording.compose!(bucket: projet, creator: acteur, parent: parent, title: titre, recordable: Message.new(body: "Corps de #{titre}"))
-    r.update_columns(created_at: il_y_a.ago)
-    r
+  def publier(titre, il_y_a:, projet: @projet, parent: @board, acteur: @moi)
+    Current.set(user: acteur, hub: projet.hub) do
+      r = Recording.compose!(bucket: projet, creator: acteur, parent: parent, title: titre, recordable: Message.new(body: "Corps de #{titre}"))
+      r.update_columns(created_at: il_y_a.ago)
+      r
+    end
   end
 
   def tache(titre, terminee_il_y_a: nil)
@@ -72,8 +76,8 @@ class ApiMyEssentielTest < ActionDispatch::IntegrationTest
   end
 
   test "l'essentiel de la période : messages, événements tenus, tâches terminées, heures, sans le bruit" do
-    message("Nouvelles de la semaine", il_y_a: 2.days)
-    message("Vieille annonce", il_y_a: 20.days)
+    publier("Nouvelles de la semaine", il_y_a: 2.days)
+    publier("Vieille annonce", il_y_a: 20.days)
     tache("Tâche terminée hier", terminee_il_y_a: 1.day)
     tache("Tâche seulement créée")
     passe = evenement("Réunion d'équipe", il_y_a: 3.days)
@@ -112,7 +116,7 @@ class ApiMyEssentielTest < ActionDispatch::IntegrationTest
   end
 
   test "la période élargit la fenêtre, une période inconnue retombe sur 7 jours" do
-    message("Vieille annonce", il_y_a: 20.days)
+    publier("Vieille annonce", il_y_a: 20.days)
     assert_equal true, lire(period: 7)["vide"]
     corps = lire(period: 30)
     assert_equal 30, corps["periode"]
@@ -125,8 +129,8 @@ class ApiMyEssentielTest < ActionDispatch::IntegrationTest
 
   test "filtre par projet et par personne, et les choix des filtres" do
     autre = creer_projet("Haie vive")
-    message("Ici", il_y_a: 1.day)
-    message("Là-bas", il_y_a: 1.day, projet: autre, parent: outil(autre, "message_board"), acteur: @autre)
+    publier("Ici", il_y_a: 1.day)
+    publier("Là-bas", il_y_a: 1.day, projet: autre, parent: outil(autre, "message_board"), acteur: @autre)
 
     tous = lire
     assert_equal [ "Ici", "Là-bas" ], tous["messages"].map { _1["titre"] }.sort
@@ -140,8 +144,8 @@ class ApiMyEssentielTest < ActionDispatch::IntegrationTest
 
   test "un filtre projet fermé, une personne d'un autre hub ou un filtre non scalaire est ignoré" do
     ferme = creer_projet("Standard fermé", membres: [])
-    message("Secret", il_y_a: 1.day, projet: ferme, parent: outil(ferme, "message_board"), acteur: @autre)
-    message("Visible", il_y_a: 1.day)
+    publier("Secret", il_y_a: 1.day, projet: ferme, parent: outil(ferme, "message_board"), acteur: @autre)
+    publier("Visible", il_y_a: 1.day)
     corps = lire(project_id: ferme.id)
     assert_nil corps.dig("filtres", "project_id")
     assert_equal [ "Visible" ], corps["messages"].map { _1["titre"] }
@@ -156,10 +160,10 @@ class ApiMyEssentielTest < ActionDispatch::IntegrationTest
 
   test "un projet sur invitation dont je ne suis pas membre reste invisible, un autre hub aussi" do
     ferme = creer_projet("Projet secret", membres: [])
-    message("Message confidentiel", il_y_a: 1.day, projet: ferme, parent: outil(ferme, "message_board"), acteur: @autre)
+    publier("Message confidentiel", il_y_a: 1.day, projet: ferme, parent: outil(ferme, "message_board"), acteur: @autre)
     ailleurs = hubs(:catalunya)
     autre_hub = creer_projet("Huerta", hub: ailleurs, membres: [])
-    message("Message d'ailleurs", il_y_a: 1.day, projet: autre_hub, parent: outil(autre_hub, "message_board"), acteur: @autre)
+    publier("Message d'ailleurs", il_y_a: 1.day, projet: autre_hub, parent: outil(autre_hub, "message_board"), acteur: @autre)
 
     lire(period: 30)
     assert_not_includes response.body, "Message confidentiel"
@@ -170,8 +174,8 @@ class ApiMyEssentielTest < ActionDispatch::IntegrationTest
 
   test "l'essentiel d'un projet est borné à ce projet" do
     autre = creer_projet("Haie vive")
-    message("Ici", il_y_a: 1.day)
-    message("Là-bas", il_y_a: 1.day, projet: autre, parent: outil(autre, "message_board"))
+    publier("Ici", il_y_a: 1.day)
+    publier("Là-bas", il_y_a: 1.day, projet: autre, parent: outil(autre, "message_board"))
     pointer(1, projet: autre)
 
     corps = lire_projet(@projet)

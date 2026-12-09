@@ -86,7 +86,8 @@ class ActivityDigestTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame#projet-activite [data-testid=feed-essentials-link]", 1
   end
 
-  test "un projet d'un autre hub ou fermé reste introuvable, avec ou sans cadre" do
+  test "un projet fermé dont on n'est pas membre reste introuvable, même dans le cadre" do
+    Membership.where(user: @user, hub: @hub).update_all(role: "member")
     get project_activity_path(@prive), headers: { "Turbo-Frame" => "projet-activite" }
     assert_response :not_found
   end
