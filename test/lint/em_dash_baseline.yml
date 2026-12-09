@@ -559,8 +559,6 @@ app/views/projects/analysis/_observations.html.erb: 2
 app/views/projects/analysis/_site.html.erb: 5
 app/views/projects/analysis/_soil.html.erb: 1
 app/views/projects/analysis/show.html.erb: 3
-app/views/projects/archived.html.erb: 2
-app/views/projects/archives.html.erb: 4
 app/views/projects/conception_editors/_annotation_thread.html.erb: 2
 app/views/projects/conception_editors/_annotations_list.html.erb: 2
 app/views/projects/conception_editors/_background_form.html.erb: 2
