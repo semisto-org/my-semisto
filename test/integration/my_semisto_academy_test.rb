@@ -7,6 +7,8 @@ require "test_helper"
 # droits sont enforced au niveau modèle (MySemisto::AccessibleActivities) : une
 # activité non accessible renvoie 404 (jamais 403).
 class MySemistoAcademyTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   setup do
     MySemisto::AuthThrottle.reset!
     @member    = members(:one_member) # one@example.com

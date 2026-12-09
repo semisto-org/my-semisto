@@ -6,6 +6,8 @@ require "test_helper"
 # d'un autre membre → 404 (jamais 403). Le domaine reste hub-scopé (P.1) ; le
 # portail agrège tous les hubs comme AccessibleActivities.
 class MySemistoNurseryTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   setup do
     MySemisto::AuthThrottle.reset!
     @member    = members(:one_member) # one@example.com (portal_enabled)

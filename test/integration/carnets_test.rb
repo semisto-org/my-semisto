@@ -4,6 +4,8 @@ require "test_helper"
 # Réglages, tout membre de l'association les télécharge dans My Semisto, et
 # l'API en est le miroir (admins du hub).
 class CarnetsTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   setup do
     MySemisto::AuthThrottle.reset!
     @hub = hubs(:wallonie)
@@ -117,7 +119,7 @@ class CarnetsTest < ActionDispatch::IntegrationTest
     assert_no_match "Brouillon secret", response.body
     assert_no_match "rails/active_storage", response.body
     assert_no_match online.pdf.filename.to_s, response.body
-    assert_select "a[data-testid=carnet-read][href=?]", "/my/notebooks/#{online.id}"
+    assert_select "a[data-testid=carnet-read][href=?]", "/notebooks/#{online.id}"
     assert_select "[data-testid=carnets-manage]", 0 # Two n'est pas admin
   end
 
@@ -127,7 +129,7 @@ class CarnetsTest < ActionDispatch::IntegrationTest
     get "/my/notebooks"
     cover = css_select("img[data-testid=carnet-cover-image]").first
     assert cover, "la carte devrait porter la couverture"
-    assert_equal "/my/notebooks/#{online.id}/cover", cover["src"]
+    assert_equal "/notebooks/#{online.id}/cover", cover["src"]
 
     get cover["src"]
     assert_response :success
@@ -160,7 +162,7 @@ class CarnetsTest < ActionDispatch::IntegrationTest
       get "/my/notebooks/#{online.id}"
     end
     assert_response :success
-    assert_select "[data-controller~=carnet-reader][data-carnet-reader-url-value=?]", "/my/notebooks/#{online.id}/read"
+    assert_select "[data-controller~=carnet-reader][data-carnet-reader-url-value=?]", "/notebooks/#{online.id}/read"
     assert_no_match "rails/active_storage", response.body
 
     get "/my/notebooks/#{online.id}/read", headers: { "Sec-Fetch-Dest" => "empty" }
@@ -208,7 +210,7 @@ class CarnetsTest < ActionDispatch::IntegrationTest
   test "la barre de My Semisto mène aux carnets" do
     sign_in_portal(@two)
     get "/my/notebooks"
-    assert_select "a[href='/my/notebooks']"
+    assert_select "a[href='/notebooks']"
   end
 
   # ── API ────────────────────────────────────────────────────────────────────

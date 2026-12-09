@@ -5,6 +5,8 @@ require "test_helper"
 # sont épinglées sur l'illustration, les racines disent l'adhésion ; puis les
 # billets, le bocal de Semos, les mercis de la semaine et les nouveaux visages.
 class MySemistoHomeTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   setup do
     MySemisto::AuthThrottle.reset!
     @member = members(:one_member)
@@ -147,7 +149,7 @@ class MySemistoHomeTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=accueil-merci]", 1 do
       assert_select ".mh-thank__who", text: /Léa à toi/
       assert_select "blockquote", text: "« Ta soupe nous a sauvé la matinée. »"
-      assert_select "a.mh-thank__mission[href=?]", "/my/missions/#{mission.id}"
+      assert_select "a.mh-thank__mission[href=?]", "/missions/#{mission.id}"
     end
     assert_select "[data-testid=accueil-nouveaux]" do
       assert_select "[data-testid=accueil-nouveau]", text: /Léa/

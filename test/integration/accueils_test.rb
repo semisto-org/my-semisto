@@ -4,6 +4,8 @@ require "test_helper"
 # l'accueil travail est supprimé : un membre actif arrive sur Projets, un membre
 # sans rôle d'équipe sur l'accueil de My Semisto.
 class AccueilsTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   setup do
     @hub = hubs(:wallonie)
     @moi = users(:one)
@@ -67,10 +69,11 @@ class AccueilsTest < ActionDispatch::IntegrationTest
   # « My Semisto » y mènent.
   test "le logo de la barre mène à l'accueil de My Semisto et s'y allume" do
     entrer
-    get "/my/from-app"
+    # Une page v1 du portail encore servie : l'accueil lui-même renvoie vers l'app React.
+    get "/my/from-app", params: { retour: "/my/profile" }
     follow_redirect!
     assert_response :success
-    assert_select "[data-testid=cadre] [data-testid=cadre-accueil][href=?][aria-current=page]", "/my"
+    assert_select "[data-testid=cadre] [data-testid=cadre-accueil][href=?]", "/my"
     assert_select "[data-testid=cadre] .my-nav-item[data-testid=cadre-accueil]", 0
     assert_select "[data-testid=accueil-bascule]", 0
     get "/my/profile"
@@ -90,9 +93,7 @@ class AccueilsTest < ActionDispatch::IntegrationTest
       c.email = member.email
     end
     activity.update!(access_contact_ids: [ contact.id ])
-    entrer
-    get "/my/from-app"
-    follow_redirect!
+    accueil_membre
     assert_select "[data-testid=accueil-billet]", text: /Taille des fruitiers/ do
       assert_select ".mh-countdown", I18n.t("my_semisto.home.tickets.in_days", count: 10)
     end
@@ -120,9 +121,7 @@ class AccueilsTest < ActionDispatch::IntegrationTest
     annulee = Recording.compose!(bucket: activity, creator: @moi, parent: schedule, title: "Annulée",
                                  recordable: ScheduleEntry.new(starts_at: (premier + 30).in_time_zone))
     annulee.recordable.update_columns(cancelled_at: Time.current)
-    entrer
-    get "/my/from-app"
-    follow_redirect!
+    accueil_membre
     assert_select "[data-testid=accueil-attend] h2", text: I18n.t("my_semisto.home.waiting.title")
     assert_select "[data-testid=accueil-billet]", text: /Focus sur mon jardin-forêt/ do
       assert_select ".mh-ticket__day", "8"
@@ -143,10 +142,11 @@ class AccueilsTest < ActionDispatch::IntegrationTest
     rec
   end
 
+  # L'accueil v1 reste servi sur l'adresse dédiée du portail : la session du portail
+  # de la personne l'y lit (sur /my, il renvoie vers l'app React).
   def accueil_membre
-    entrer
-    get "/my/from-app"
-    follow_redirect!
+    get "/my/auth/verify", params: { token: MySemisto::Token.login_link(@moi.member) }
+    get "/my"
     assert_response :success
   end
 
@@ -184,13 +184,13 @@ class AccueilsTest < ActionDispatch::IntegrationTest
     longue = nouvelle("Octobre en forêt", "<p>#{"Les plantations commencent au verger. " * 40}</p><p>Fin du message.</p>")
     accueil_membre
     assert_select "[data-testid=accueil-nouvelles-corps].max-h-60"
-    assert_select "[data-testid=accueil-nouvelles-suite][href=?]", "/my/news/#{longue.id}", text: /Lire la suite/
+    assert_select "[data-testid=accueil-nouvelles-suite][href=?]", "/news/#{longue.id}", text: /Lire la suite/
 
     get "/my/news/#{longue.id}"
     assert_response :success
     assert_select "[data-testid=nouvelle] h1", "Octobre en forêt"
     assert_select "[data-testid=nouvelle]", text: /Fin du message/
-    assert_select "[data-testid=nouvelle-retour][href=?]", "/my"
+    assert_select "[data-testid=nouvelle-retour][href=?]", "/"
   end
 
   test "une nouvelle courte se lit entière, sans « Lire la suite »" do

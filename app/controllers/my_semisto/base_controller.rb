@@ -8,6 +8,7 @@ module MySemisto
   class BaseController < ActionController::Base
     include MySemistoRouting
     include MySemistoSessionCookies
+    include RedirigeVersReact
 
     protect_from_forgery with: :exception
     layout "my_semisto"
@@ -101,6 +102,13 @@ module MySemisto
     def impersonating?
       cookies.signed[IMPERSONATION_COOKIE].present?
     end
+
+    # Les pages du portail dont l'écran React existe y renvoient (`RedirectionReact`,
+    # `redirige_vers_react`), sauf sur l'adresse dédiée du portail : l'app (/app)
+    # n'y est pas servie, une redirection mènerait à une adresse qui n'existe pas.
+    # La personne entre dans l'app par sa session du portail (`SpaController`) ; la
+    # prise d'identité, elle, y est en lecture seule (`MemberApiToken`).
+    def redirection_react_possible? = !on_dedicated_host?
 
     # Locale du portail : choix du membre → défaut app. Indépendant du tenancy hub.
     def switch_member_locale(&action)

@@ -29,7 +29,7 @@ class MySemistoLastSeenTest < ActionDispatch::IntegrationTest
     assert_nil @member.reload.last_seen_at, "le login seul ne dit encore rien d'une VISITE"
 
     get "/my"
-    assert_response :success
+    assert_redirected_to "/app/member" # la visite se pose avant que l'accueil renvoie vers l'app
     assert_not_nil @member.reload.last_seen_at
     assert_in_delta Time.current, @member.last_seen_at, 5.seconds
   end
@@ -44,7 +44,7 @@ class MySemistoLastSeenTest < ActionDispatch::IntegrationTest
     # de perf pour une donnée qu'on lit à la journée.
     travel 30.minutes do
       get "/my"
-      assert_response :success
+      assert_redirected_to "/app/member"
       assert_equal pose, @member.reload.last_seen_at
     end
 
@@ -62,7 +62,7 @@ class MySemistoLastSeenTest < ActionDispatch::IntegrationTest
     # La porte d'impersonation du portail : le jeton pose le cookie dédié.
     get "/my/auth/verify", params: { token: MySemisto::Token.generate_impersonation_token(@member) }
     get "/my"
-    assert_response :success
+    assert_redirected_to "/app/member"
 
     # Un admin qui ouvre le portail au nom de quelqu'un ne fabrique pas une
     # visite qui n'a pas eu lieu — sinon la donnée mentirait exactement là où on

@@ -7,6 +7,8 @@ module MySemisto
     def show
       @nouvelle = MySemisto::NouvellesDuMois.new(current_member).trouver(params[:id])
       raise ActiveRecord::RecordNotFound unless @nouvelle
+
+      redirige_vers_react(id: @nouvelle.id)
     end
   end
 end

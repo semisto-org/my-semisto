@@ -76,9 +76,9 @@ class MySemistoQuoteAcceptanceTest < ActionDispatch::IntegrationTest
 
     sign_in_holder
     get "/my"
-    assert_response :success
+    assert_redirected_to "/app/member", "l'accueil du membre est dans l'app, il n'est plus renvoyé vers son jardin"
     get "/my/directory"
-    assert_response :success
+    assert_redirected_to "/app/member/directory"
   end
 
   # ── La proposition ───────────────────────────────────────────────────────

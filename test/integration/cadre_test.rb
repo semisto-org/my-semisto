@@ -137,12 +137,14 @@ class CadreTest < ActionDispatch::IntegrationTest
 
   test "dans My Semisto, la barre de l'espace membre" do
     sign_in_as @michael
-    get "/my/from-app"
+    # Une page v1 du portail encore servie : l'accueil et l'annuaire renvoient vers l'app React.
+    get "/my/from-app", params: { retour: "/my/profile" }
     follow_redirect!
     assert_response :success
     assert_select "[data-testid=cadre]"
     assert_select "[data-testid=cadre] [data-testid=cadre-titre]", text: "My Semisto"
-    assert_select "[data-testid=cadre] [data-testid=cadre-accueil][href=?][aria-current=page]", "/my"
+    # L'accueil s'allume sur « /my » seul : voir « une racine ne s'allume qu'à son adresse exacte ».
+    assert_select "[data-testid=cadre] [data-testid=cadre-accueil][href=?]", "/my"
     assert_select "[data-testid=cadre] [data-testid=cadre-section-espace]"
     assert_select "[data-testid=cadre] [data-testid=cadre-directory][href=?]", "/my/directory"
     %w[travail tableaux outils gestion].each do |cle|
@@ -208,7 +210,7 @@ class CadreTest < ActionDispatch::IntegrationTest
   # est sur « Mon profil ».
   test "le pied de la barre vit hors de la zone qui défile, sans déconnexion" do
     sign_in_as @michael
-    get "/my/from-app"
+    get "/my/from-app", params: { retour: "/my/profile" }
     follow_redirect!
     assert_select "[data-testid=cadre] [data-testid=cadre-defilement].overflow-y-auto nav"
     assert_select "[data-testid=cadre] [data-testid=cadre-defilement] [data-testid=cadre-pied]", 0

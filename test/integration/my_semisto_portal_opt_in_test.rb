@@ -59,7 +59,7 @@ class MySemistoPortalOptInTest < ActionDispatch::IntegrationTest
   test "une session vivante est coupée à la requête suivante quand l'adhésion est retirée" do
     get "/my/auth/verify", params: { token: MySemisto::Token.login_link(@enabled) }
     get "/my"
-    assert_response :success, "le membre ASBL accède au portail"
+    assert_redirected_to "/app/member", "le membre ASBL accède au portail (son accueil est dans l'app)"
 
     @enabled.member_enrollments.destroy_all # l'admin retire l'adhésion
 
@@ -74,7 +74,7 @@ class MySemistoPortalOptInTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/my"
 
     get "/my"
-    assert_response :success, "l'impersonation échappe au gate adhésion (outil d'admin)"
+    assert_redirected_to "/app/member", "l'impersonation échappe au gate adhésion (outil d'admin)"
   end
 
   # ── Promotion admin sur la fiche contact (ex-toggle) ────────────────────────

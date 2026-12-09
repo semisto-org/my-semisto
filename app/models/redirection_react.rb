@@ -1,5 +1,5 @@
 # Les pages v1 (Hotwire) dont l'écran React existe déjà redirigent vers lui (Academio,
-# Contacto, Compte, Réglages du hub). Cette
+# Contacto, Compte, Réglages du hub, portail My Semisto). Cette
 # table est LA liste : chaque entrée dit, pour une action v1 qui rend une PAGE
 # (GET), le chemin React équivalent et les paramètres qu'on emporte (id, filtres,
 # onglet). Les contrôleurs v1 appellent `redirige_vers_react` APRÈS leur garde
@@ -12,6 +12,12 @@
 # un e-mail sans connexion, et les pages dont l'écran React renvoie lui-même vers
 # la v1 (texte riche avec pièces jointes, formulaires « nouveau » du carnet, tâches
 # d'Academy : l'écran React n'a pas encore renommer, glisser, « Nouvelle liste » ni les menus).
+# Portail My Semisto (`my_semisto/*`) : l'écran React s'ouvre par la session du portail
+# (`MemberApiToken`). Restent en v1 : la pépinière, « Mon jardin », la base botanique, les
+# pages dont l'écran React dépose un fichier (une session du portail n'a pas de `User` pour
+# réserver un envoi direct : photo de profil, formulaires de mission et d'annonce, documents
+# d'un formateur, justificatifs de frais, manuscrit et PDF des carnets), la page d'une mission
+# (« Autres gestes dans le portail ») et, sur l'adresse dédiée du portail, tout (l'app n'y est pas servie).
 # Administratif : les listes de Dépenses et de Recettes ne sont pas ici, leurs filtres se
 # retiennent d'une visite à l'autre en v1 et pas en React.
 # `test/integration/redirections_react_test.rb` parcourt cette table.
@@ -22,6 +28,10 @@ module RedirectionReact
   REGLAGES = "/app/hub/reglages".freeze
   REGLAGES_SIMPLES = "/app/hub/settings".freeze
   ADMINISTRATIF = "/app/administratif".freeze
+  MEMBRE = "/app/member".freeze
+  SEMOS = "/app/semos".freeze
+  MARKETPLACE = "/app/marketplace".freeze
+  NOUVELLES = "/app/news".freeze
 
   # « controller#action » => ->(params, id) { chemin React }
   ENTREES = {
@@ -94,7 +104,50 @@ module RedirectionReact
     "hub_settings/finances#show" => ->(_p, _id) { "#{REGLAGES_SIMPLES}/finances" },
     "hub_settings/welcome_screen#show" => ->(_p, _id) { "#{REGLAGES_SIMPLES}/welcome-screen" },
     "hub_settings/google_calendar#index" => ->(_p, _id) { "#{REGLAGES_SIMPLES}/google-calendar" },
-    "hub_settings/api_tokens#index" => ->(_p, _id) { "#{REGLAGES_SIMPLES}/api-tokens" }
+    "hub_settings/api_tokens#index" => ->(_p, _id) { "#{REGLAGES_SIMPLES}/api-tokens" },
+
+    # --- Portail My Semisto (session du portail : membres, Semos, marketplace) --
+    "my_semisto/dashboard#show" => ->(_p, _id) { MEMBRE },
+    "my_semisto/directory#show" => ->(_p, _id) { "#{MEMBRE}/directory" },
+    "my_semisto/directory#member" => ->(_p, id) { "#{MEMBRE}/directory/#{id}" },
+    "my_semisto/academy#index" => ->(_p, _id) { "#{MEMBRE}/activities" },
+    "my_semisto/academy#show" => ->(_p, id) { "#{MEMBRE}/activities/#{id}" },
+    "my_semisto/nouvelles#show" => ->(_p, id) { "#{NOUVELLES}/#{id}" },
+    "my_semisto/membership#show" => ->(_p, _id) { "#{MEMBRE}/membership" },
+    "my_semisto/member_card#show" => ->(_p, _id) { "#{MEMBRE}/card" },
+    "my_semisto/herbarium#show" => ->(_p, _id) { "#{MEMBRE}/herbarium" },
+    "my_semisto/assemblies#show" => ->(_p, id) { "#{MEMBRE}/assemblies/#{id}" },
+    "my_semisto/carnets#index" => ->(_p, _id) { "#{MEMBRE}/notebooks" },
+    "my_semisto/carnets#show" => ->(_p, id) { "#{MEMBRE}/notebooks/#{id}" },
+    "my_semisto/carnet_proposals#new" => ->(_p, _id) { "#{MEMBRE}/notebooks/propose" },
+    "my_semisto/carnet_requests#index" => ->(_p, _id) { "#{MEMBRE}/notebooks/requests" },
+    "my_semisto/carnet_workshop#index" => ->(_p, _id) { "#{MEMBRE}/notebooks/workshop" },
+    "my_semisto/missions#index" => ->(p, _id) { avec("#{MEMBRE}/missions", p, "q", "category") },
+    "my_semisto/mission_proposals#new" => ->(_p, _id) { "#{MEMBRE}/missions/propose" },
+    "my_semisto/hero_profile#show" => ->(_p, _id) { "#{MEMBRE}/missions/positioning" },
+    "my_semisto/hero_journey#show" => ->(_p, _id) { "#{MEMBRE}/missions/journey" },
+    # La v1 dit `hero-du-mois`, l'écran React `hero-month`. Le hub est celui que la garde a retenu.
+    "my_semisto/heroes_together#hero_month" => ->(p, _id) { avec("#{MEMBRE}/missions/hero-month", p, "hub_id") },
+    "my_semisto/welcome_quest#index" => ->(p, _id) { avec("#{MEMBRE}/missions/welcome", p, "q") },
+    "my_semisto/mission_team#engagement" => ->(_p, id) { "#{MEMBRE}/missions/#{id}/engagement" },
+    "my_semisto/trainer#index" => ->(_p, _id) { "#{MEMBRE}/trainer" },
+    "my_semisto/experience#index" => ->(_p, _id) { "#{MEMBRE}/experience" },
+    "my_semisto/experience#show" => ->(_p, id) { "#{MEMBRE}/experience/#{id}" },
+    "my_semisto/experience#conversation" => ->(p, id) { "#{MEMBRE}/experience/#{id}/messages/#{p["relais"].to_i}" },
+    "my_semisto/experience#attendance" => ->(_p, id) { "#{MEMBRE}/experience/#{id}/presences" },
+    "my_semisto/semos#show" => ->(_p, _id) { SEMOS },
+    "my_semisto/semos#charter" => ->(_p, _id) { "#{SEMOS}/charter" },
+    # La v1 dit `a` (le destinataire), l'écran React `to`.
+    "my_semisto/semos_transfers#new" => ->(p, _id) { avec("#{SEMOS}/send", p, "to" => "a") },
+    "my_semisto/semos_guide#index" => ->(p, _id) { avec("#{SEMOS}/guide", p, "q") },
+    # Le chapitre est celui que la garde a reconnu (`SemosGuide.chapter?`), jamais le brut de l'adresse.
+    "my_semisto/semos_guide#show" => ->(p, _id) { "#{SEMOS}/guide/#{ERB::Util.url_encode(p["chapitre"])}" },
+    "my_semisto/semos_outlets#show" => ->(_p, id) { "#{MARKETPLACE}/semisto/#{id}" },
+    "my_semisto/marketplace#index" => ->(p, _id) { avec(MARKETPLACE, p, "filter", "kind", "q") },
+    "my_semisto/marketplace#review" => ->(_p, _id) { "#{MARKETPLACE}/review" },
+    "my_semisto/marketplace#show" => ->(_p, id) { "#{MARKETPLACE}/#{id}" },
+    "my_semisto/marketplace_orders#index" => ->(_p, _id) { "#{MARKETPLACE}/orders" },
+    "my_semisto/marketplace_orders#show" => ->(p, id) { avec("#{MARKETPLACE}/orders/#{id}", p, "paid") }
   }.freeze
 
   class << self

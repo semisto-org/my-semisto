@@ -5,6 +5,7 @@ require "application_system_test_case"
 # portée par `test/integration/my_semisto_database_test.rb`, qui tourne en une
 # seconde ; ici on regarde ce que le membre voit.
 class MySemistoDatabaseTest < ApplicationSystemTestCase
+  include PortailEnBancSysteme
   setup do
     @member = Member.create!(email: "concepteur@example.com", name: "Alice Vermeulen", locale: "fr")
     @member.member_enrollments.create!(hub: hubs(:wallonie)) # le gate du portail

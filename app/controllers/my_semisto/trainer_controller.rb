@@ -15,6 +15,8 @@ module MySemisto
     before_action :require_trainer!
 
     def index
+      return if redirige_vers_react
+
       activities = trainer_activities.all
       ids = activities.map(&:id)
       sessions = ids.index_with { |id| [] }

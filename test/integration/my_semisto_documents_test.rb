@@ -6,6 +6,8 @@ require "test_helper"
 # upload, dépôt (201, uploaded_by, session valide/absente/cross-activité, nom,
 # 200 Mo), effets (1 Slack par dépôt, 1 job PDF par PDF) et suppression.
 class MySemistoDocumentsTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   include ActiveJob::TestHelper
 
   setup do

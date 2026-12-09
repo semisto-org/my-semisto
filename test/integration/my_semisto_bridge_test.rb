@@ -20,6 +20,9 @@ class MySemistoBridgeTest < ActionDispatch::IntegrationTest
     assert cookies[:my_semisto_session].present?, "le pont ouvre la session du portail"
 
     follow_redirect!
+    assert_redirected_to "/app/member" # l'accueil du portail est l'écran React, par la session du portail
+
+    get "/my/profile" # une page v1 encore servie : la barre dit qui est connecté
     assert_response :success
     assert_select "[data-testid=cadre-identity] .my-identity-name", text: @member.name
   end
@@ -62,7 +65,7 @@ class MySemistoBridgeTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/my"
     assert cookies[:my_semisto_impersonation].present?, "marquée comme prise d'identité"
     follow_redirect!
-    assert_response :success
+    assert_redirected_to "/app/member"
     assert_nil cible.member.reload.last_seen_at, "aucune visite fabriquée au nom de la cible"
   end
 
@@ -82,7 +85,7 @@ class MySemistoBridgeTest < ActionDispatch::IntegrationTest
     # 2026-10-28 — l'interrupteur « Membre / Hub » fait le passage.
     assert_select "[data-testid=cadre] [data-testid=cadre-interrupteur-membre][href=?]", "/my"
 
-    get "/my/from-app"
+    get "/my/from-app", params: { retour: "/my/profile" }
     follow_redirect!
     assert_select "[data-testid=cadre] [data-testid=cadre-interrupteur-hub][href=?]", "/"
   end
@@ -91,7 +94,7 @@ class MySemistoBridgeTest < ActionDispatch::IntegrationTest
     membre = Member.create!(email: "sans-compte@example.com", name: "Sans Compte", locale: "fr")
     MemberEnrollment.create!(member: membre, hub: @hub, status: "active")
     get "/my/auth/verify", params: { token: MySemisto::Token.login_link(membre) }
-    get "/my"
+    get "/my/profile"
     assert_response :success
     assert_select "[data-testid=my-to-terranova]", 0
   end

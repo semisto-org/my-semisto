@@ -6,6 +6,8 @@ require "action_mailbox/test_helper"
 # du formateur ; le formateur reçoit une copie cachée et retrouve la réponse
 # dans son fil My Semisto.
 class ExperienceCoordinationMessagesTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   include ActionMailbox::TestHelper
   include ActionMailer::TestHelper
 

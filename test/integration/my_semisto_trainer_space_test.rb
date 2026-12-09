@@ -5,6 +5,8 @@ require "test_helper"
 # qu'il voit (ressources partagées, activités, infos générales, dépôt), et que
 # « Mes formations » reste l'espace des participant·es.
 class MySemistoTrainerSpaceTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   setup do
     MySemisto::AuthThrottle.reset!
     @member   = members(:one_member) # one@example.com → users(:one)
@@ -74,8 +76,8 @@ class MySemistoTrainerSpaceTest < ActionDispatch::IntegrationTest
     assert_response :not_found
     get "/my/academy"
     assert_response :success
-    assert_select "a[href='/my/trainer']", 0
-    assert_select "a[href='/my/academy']"
+    assert_select "a[href='/trainer']", 0
+    assert_select "a[href='/academy']"
   end
 
   test "an activity trainer gets the trainer space instead of Mes formations" do
@@ -85,8 +87,8 @@ class MySemistoTrainerSpaceTest < ActionDispatch::IntegrationTest
 
     get "/my/trainer"
     assert_response :success
-    assert_select "a[href='/my/trainer']"
-    assert_select "a[href='/my/academy']", 0
+    assert_select "a[href='/trainer']"
+    assert_select "a[href='/academy']", 0
     assert_select "[data-testid=trainer-upcoming] [data-testid=trainer-activity-card]", text: /Taille fruitière/
 
     get "/my/academy"
@@ -117,8 +119,8 @@ class MySemistoTrainerSpaceTest < ActionDispatch::IntegrationTest
 
     get "/my/academy"
     assert_response :success
-    assert_select "a[href='/my/academy']"
-    assert_select "a[href='/my/trainer']"
+    assert_select "a[href='/academy']"
+    assert_select "a[href='/trainer']"
     get "/my/academy/#{followed.id}"
     assert_response :success
   end

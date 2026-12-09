@@ -104,12 +104,11 @@ class MySemistoAuthTest < ActionDispatch::IntegrationTest
   end
 
   # ── Vérification du lien (ISC-210.6) ───────────────────────────────────────
-  test "a valid token signs in and lands on the dashboard" do
+  test "a valid token signs in and lands on the dashboard, which is the member home of the app" do
     sign_in_portal
     assert_redirected_to "/my"
     follow_redirect!
-    assert_response :success
-    assert_select "#accueil-salut", text: /#{@member.name.split.first}/
+    assert_redirected_to "/app/member"
   end
 
   test "a valid token honours a safe redirect param" do
@@ -214,7 +213,7 @@ class MySemistoAuthTest < ActionDispatch::IntegrationTest
   test "logout without an app session purges the portal cookie" do
     sign_in_portal
     get "/my"
-    assert_response :success
+    assert_redirected_to "/app/member" # la session est ouverte : l'accueil, pas la porte
 
     delete "/my/logout"
     assert_redirected_to "/my/login"

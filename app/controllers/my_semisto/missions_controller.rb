@@ -18,6 +18,8 @@ module MySemisto
     before_action :set_referent_candidates, only: %i[new create edit update]
 
     def index
+      return if redirige_vers_react
+
       @category = params[:category].presence_in(Mission::CATEGORIES)
       @q = params[:q].to_s.strip.first(100)
       scope = Mission.where(hub_id: @hub_ids).in_category(@category).matching(@q)

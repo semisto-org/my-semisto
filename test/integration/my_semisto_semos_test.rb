@@ -5,6 +5,8 @@ require "test_helper"
 # hub n'a de règle, rien ne change pour le membre (carte d'attente, entrée
 # « bientôt »).
 class MySemistoSemosTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   setup do
     MySemisto::AuthThrottle.reset!
     @member = members(:one_member)
@@ -28,7 +30,7 @@ class MySemistoSemosTest < ActionDispatch::IntegrationTest
     get "/my"
     assert_body I18n.t("my_semisto.wallet.balance")
     # Le cadre ne propose « Mes Semos » qu'une fois les Semos ouverts.
-    assert_select "a.my-nav-item[href='/my/semos']", 0
+    assert_select "a.my-nav-item[href='/semos']", 0
     assert_select "[data-testid=cadre-semos]", 0
     assert_select "[data-testid=semos-wallet-card]", 0
 
@@ -43,8 +45,8 @@ class MySemistoSemosTest < ActionDispatch::IntegrationTest
     open_semos!
     sign_in_portal
     get "/my"
-    assert_select "a.my-nav-item[href='/my/semos']", 0
-    assert_select "[data-testid=cadre-pied] a[data-testid=cadre-semos][href='/my/semos'][aria-label=?]",
+    assert_select "a.my-nav-item[href='/semos']", 0
+    assert_select "[data-testid=cadre-pied] a[data-testid=cadre-semos][href='/semos'][aria-label=?]",
                   I18n.t("cadre.semos.activer")
     assert_select "[data-testid=cadre-semos-solde]", 0
     assert_select "[data-testid=semos-wallet-card]", text: /#{I18n.t("my_semisto.dashboard_wallet.activate")}/

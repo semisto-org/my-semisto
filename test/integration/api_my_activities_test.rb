@@ -556,4 +556,22 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     assert_equal "impersonation_refused", body.dig("error", "code")
   end
+
+  # Repris de `MySemistoAuthorizationMatrixTest` (ISC-215), dont la page v1 renvoie
+  # désormais vers l'écran React : l'avis d'un·e autre inscrit·e ne sort jamais dans MA fiche.
+  test "l'avis d'un autre inscrit n'apparaît jamais dans ma fiche" do
+    a = enroll(create_activity("Partagée", Date.new(2026, 11, 1), Date.new(2026, 11, 20)))
+    passee = add_session(a, "Les outils", Time.zone.local(2026, 11, 1, 9)).recordable
+    autre_user = users(:two)
+    enroll(a, member: autre_user.member)
+
+    sign_in_as autre_user
+    avis(a, passee, rating: 5, would_recommend: true, comment: "SECRET-DE-B")
+    assert_response :created
+
+    sign_in_as @user
+    f = fiche(a)
+    assert_not_includes response.body, "SECRET-DE-B"
+    assert_equal [ { "state" => "open" } ], f["sessions"].map { _1["feedback"] }, "mon avis reste à donner : celui de B n'est pas le mien"
+  end
 end
