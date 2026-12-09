@@ -176,6 +176,8 @@ import { GererMission } from "../pages/membre/GererMission";
 import { MissionMembre } from "../pages/membre/MissionMembre";
 import { Missions } from "../pages/membre/Missions";
 import { ParcoursHero } from "../pages/membre/ParcoursHero";
+import { Positionnement } from "../pages/membre/Positionnement";
+import { ProposerMission } from "../pages/membre/ProposerMission";
 import { MonAdhesion } from "../pages/membre/MonAdhesion";
 import { AssembleeMembre } from "../pages/membre/AssembleeMembre";
 import { MonHerbier } from "../pages/membre/MonHerbier";
@@ -302,6 +304,8 @@ export const routes = [
       { path: "member/missions", element: <Missions /> },
       { path: "member/missions/journey", element: <ParcoursHero /> },
       { path: "member/missions/new", element: <FormulaireMission /> },
+      { path: "member/missions/propose", element: <ProposerMission /> },
+      { path: "member/missions/positioning", element: <Positionnement /> },
       { path: "member/missions/:id", element: <MissionMembre /> },
       { path: "member/missions/:id/edit", element: <FormulaireMission /> },
       { path: "member/missions/:id/manage", element: <GererMission /> },

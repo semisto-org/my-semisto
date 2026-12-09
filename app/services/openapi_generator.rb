@@ -1740,6 +1740,36 @@ class OpenapiGenerator
         "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "properties" => {
           "week_intention" => { "type" => "string", "nullable" => true }, "heroes_weekly_email" => { "type" => "boolean" } } } } } }
       } },
+      "/my/missions/proposal" => { "get" => {
+        "summary" => "The « Proposer une mission » form (v1 /my/missions/propose): member_mission_proposal {hubs [{id, nom}] (only when I belong to several), " \
+                     "chantiers [{cle, libelle}], durees [{cle, libelle}], intro}. 404 no_member, 403 not_a_member, 404 without a hub; " \
+                     "403 impersonation_refused while impersonating, like v1."
+      } },
+      "/my/missions/proposals" => { "post" => {
+        "summary" => "Propose a mission idea (v1 MissionProposalsController#create): title (required, 120 max), description (HTML), category, duration_kind " \
+                     "(one_off|role), hub_id (one of mine, else my first hub). It is saved as « Proposée » and the hub admins get an email. 201 {id, lien, notice}; " \
+                     "422 invalid with field and message. Same origin for a session; 403 impersonation_refused while impersonating.",
+        "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "required" => [ "title" ], "properties" => {
+          "title" => { "type" => "string" }, "description" => { "type" => "string" }, "category" => { "type" => "string" },
+          "duration_kind" => { "type" => "string", "enum" => Mission::DURATION_KINDS }, "hub_id" => { "type" => "integer" } } } } } }
+      } },
+      "/my/missions/positioning" => {
+        "get" => {
+          "summary" => "« Mon positionnement » (v1 /my/missions/positioning), the Welcome Day questionnaire: member_positioning {path, chantiers [], time, duration, " \
+                       "location, profession, attracted, contributions, message, hero_alerts, max_chantiers, text_limit, lecture_seule (true while impersonating), textes (the v1 questionnaire sentences: intro, legends *_label, chantiers_hint, field labels, alerts, submit), " \
+                       "choix {paths, chantiers, times, durations: [{cle, libelle}]}}. 404 no_member, 403 not_a_member unless impersonating."
+        },
+        "patch" => {
+          "summary" => "Save my positioning (v1 HeroProfileController#update). Every questionnaire field is taken from the request (one left out is cleared); " \
+                       "hero_alerts changes only when sent. More than max_chantiers: 422 too_many_chantiers (field chantiers), nothing written. " \
+                       "Returns member_positioning, notice and lien. Same origin for a session; 403 impersonation_refused while impersonating.",
+          "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "properties" => {
+            "path" => { "type" => "string" }, "chantiers" => { "type" => "array", "items" => { "type" => "string" } },
+            "time" => { "type" => "string" }, "duration" => { "type" => "string" }, "location" => { "type" => "string" },
+            "profession" => { "type" => "string" }, "attracted" => { "type" => "string" }, "contributions" => { "type" => "string" },
+            "message" => { "type" => "string" }, "hero_alerts" => { "type" => "boolean" } } } } } }
+        }
+      },
       "/my/missions" => { "get" => {
         "summary" => "« Food Forest Heroes », the volunteer missions of the member space, as v1 /my/missions reads them for MY member record: " \
                      "missions of my hubs (Mission.hub_ids_for), searchable (q) and filtered by chantier (category). 404 no_member, 403 not_a_member " \
