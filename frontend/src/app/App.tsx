@@ -84,6 +84,9 @@ import { ActiviteDeLaPersonne, MonActivite } from "../pages/MonActivite";
 import { TachesDeLaPersonne } from "../pages/TachesDeLaPersonne";
 import { Signets } from "../pages/Signets";
 import { Tout, ToutEcran } from "../pages/Tout";
+import { Rapports, RapportAVenir, RapportEnRetard, RapportNonAssignes } from "../pages/rapports/Rapports";
+import { RapportDebit } from "../pages/rapports/RapportDebit";
+import { RapportTimesheets } from "../pages/rapports/RapportTimesheets";
 import { MesBoosts } from "../pages/MesBoosts";
 import { JetonsApi as CompteJetons, MotDePasse as CompteMotDePasse } from "../pages/compte/CompteSecurite";
 import { Langue as CompteLangue, Notifications as CompteNotifications, Preferences as ComptePreferences, Profil as CompteProfil } from "../pages/compte/Compte";
@@ -208,6 +211,7 @@ import { Sondages } from "../pages/outils/Sondages";
 import { Outils } from "../pages/outils/Outils";
 import { Chatbots } from "../pages/chats/Chatbots";
 import { ModifierSondage, NouveauSondage } from "../pages/outils/FormulaireSondage";
+import { Bienvenue } from "../pages/bienvenue/Bienvenue";
 import { Shell } from "./Shell";
 import { PlaybookAccueil, PlaybookChapitre, PlaybookHistorique, PlaybookPage } from "../pages/playbook/Playbook";
 import { PlaybookChapitreModifier, PlaybookChapitreNouveau, PlaybookCorbeille, PlaybookPageModifier, PlaybookPageNouvelle } from "../pages/playbook/PlaybookEcrire";
@@ -271,6 +275,12 @@ export const routes = [
       { path: "people/:id/tasks", element: <TachesDeLaPersonne /> },
       { path: "bookmarks", element: <Signets /> },
       { path: "everything", element: <Tout /> },
+      { path: "rapports", element: <Rapports /> },
+      { path: "rapports/a-venir", element: <RapportAVenir /> },
+      { path: "rapports/retards", element: <RapportEnRetard /> },
+      { path: "rapports/non-assignes", element: <RapportNonAssignes /> },
+      { path: "rapports/debit", element: <RapportDebit /> },
+      { path: "rapports/timesheets", element: <RapportTimesheets /> },
       { path: "everything/:screen", element: <ToutEcran /> },
       { path: "boosts", element: <MesBoosts /> },
       { path: "brouillons", element: <MesBrouillons /> },
@@ -431,6 +441,7 @@ export const routes = [
       { path: "administratif/gouvernance", element: <AdministratifGouvernance /> },
       { path: "administratif/membres/promouvoir", element: <AdministratifPromouvoir /> },
       { path: "administratif/membres/bareme", element: <AdministratifBareme /> },
+      { path: "bienvenue/:etape?", element: <Bienvenue /> },
       { path: "conges-scolaires", element: <CongesScolaires /> },
       { path: "hub/reglages", element: <Navigate to="/hub/reglages/personnes" replace /> },
       { path: "hub/reglages/personnes", element: <HubReglagesPersonnes /> },

@@ -2074,6 +2074,13 @@ class OpenapiGenerator
                      "otherwise. Requires projecto. Read only.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/welcome" => { "get" => {
+        "summary" => "The welcome tour of a newcomer (v1 /welcome/projects and /welcome/tour/{step}), read from the bearer's current hub: " \
+                     "person {id, name, first_name}, projects [{id, name, pole {label, color} or null}] (the ones open to the bearer), " \
+                     "nova {name, projects_count, skills [titles]}, tools {project {id, name} or null, items [{id, kind, name}]} (the dock of " \
+                     "the bearer's richest project, with the hub's own names), meeting_types [{id, name}]. 404 not_found while the hub's welcome " \
+                     "screen is off. Requires projecto. Read only."
+      } },
       "/my/membership" => { "get" => {
         "summary" => "« Mon adhésion » (v1 /my/membership), the third tab of « Mon profil ». Requires projecto. Association members only " \
                      "(403 not_a_member, except while impersonating); 404 no_member. member_membership {enrollments [{id, hub (named only when " \
@@ -4469,6 +4476,8 @@ class OpenapiGenerator
                                  "linked back to the message) and mark it done. Idempotent. 201 + { saved_message, personal_reminder }." }
       },
       # ISC-39 — les rapports de travail, miroir des écrans /reports (même visibilité).
+      "/reports/overview" => { "get" => { "summary" => "Hub synthesis (v1 reports#index): total_hours and hours per readable active project, as visible to the bearer" } },
+      "/reports/timesheets" => { "get" => { "summary" => "Timesheets by person and by project over a range (from, to, person_id, project_id; default last 30 days), with the billable / volunteer split and its ratio. Same query as v1 reports#timesheets, visible_to the bearer" } },
       "/reports/upcoming" => { "get" => { "summary" => "Dated open work inside the horizon (within_days, default 14)" } },
       "/reports/overdue" => { "get" => { "summary" => "Late work grouped by lateness (today, this_week, last_week, older)" } },
       "/reports/unassigned" => { "get" => { "summary" => "Open work with nobody on it" } },

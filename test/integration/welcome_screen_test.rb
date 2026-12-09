@@ -130,7 +130,7 @@ class WelcomeScreenTest < ActionDispatch::IntegrationTest
     allumer!
     post welcome_identify_path(@attendue)
     post welcome_password_path, params: { password: "chouette-mot-de-passe", password_confirmation: "chouette-mot-de-passe" }
-    assert_redirected_to welcome_projects_path
+    assert_redirected_to "/app/bienvenue"
 
     assert @attendue.reload.authenticate("chouette-mot-de-passe"), "le mot de passe posé doit être celui du compte"
     assert @attendue.last_seen_at.present?, "ISC-921 — last_seen_at est posé dans la requête qui valide"
@@ -138,9 +138,14 @@ class WelcomeScreenTest < ActionDispatch::IntegrationTest
     # Elle a quitté la liste : c'est ce qui referme la fenêtre toute seule.
     assert_not WelcomeScreen.pending(@hub).exists?(id: @attendue.id)
 
-    # Et la session est bien ouverte : l'écran suivant est servi.
-    get welcome_projects_path
+    # Et la session est bien ouverte : l'API de la visite répond, et les
+    # anciennes adresses de la visite mènent à l'écran React.
+    get "/api/v1/my/welcome"
     assert_response :success
+    get welcome_projects_path
+    assert_redirected_to "/app/bienvenue"
+    get welcome_discover_path("nova")
+    assert_redirected_to "/app/bienvenue"
   end
 
   test "une confirmation qui ne concorde pas ne pose rien" do
@@ -149,53 +154,6 @@ class WelcomeScreenTest < ActionDispatch::IntegrationTest
     post welcome_password_path, params: { password: "un-mot-de-passe", password_confirmation: "un-autre" }
     assert_response :unprocessable_entity
     assert WelcomeScreen.pending(@hub).exists?(id: @attendue.id), "elle reste en attente"
-  end
-
-  # ── ISC-922 — Le parcours montre ses VRAIS projets ────────────────────────
-  test "deux personnes voient deux listes de projets" do
-    allumer!
-    projet = Project.create!(hub: @hub, name: "Jardin des Fraises", kind: "circle",
-                             creator: @admin, access: "invite_only")
-    ProjectMembership.create!(project: projet, user: @attendue)
-
-    entrer!(@attendue)
-    get welcome_projects_path
-    assert_response :success
-    assert_match "Jardin des Fraises", @response.body
-
-    autre = creer_membre(@hub, "autre@example.com", "Emma Autre")
-    entrer!(autre)
-    get welcome_projects_path
-    assert_response :success
-    assert_no_match "Jardin des Fraises", @response.body
-  end
-
-  # ── ISC-923 — Trois écrans de découverte, sautables ───────────────────────
-  test "les trois découvertes se servent, et une étape inconnue est un 404" do
-    allumer!
-    entrer!(@attendue)
-
-    %w[nova tools meeting].each do |etape|
-      get welcome_discover_path(etape)
-      assert_response :success, "l'écran de découverte #{etape} doit se servir"
-    end
-
-    get welcome_discover_path("licorne")
-    assert_response :not_found
-  end
-
-  # ── ISC-924 — L'arrivée est une fête, et elle ne revient pas ──────────────
-  test "la fête est servie une fois, puis ne revient plus" do
-    allumer!
-    entrer!(@attendue)
-
-    post welcome_finish_path
-    assert_redirected_to root_path
-    follow_redirect!
-    assert_match "welcome-celebration", @response.body
-
-    get root_path
-    assert_no_match "welcome-celebration", @response.body
   end
 
   private

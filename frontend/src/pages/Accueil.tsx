@@ -1,10 +1,11 @@
-import type { ReactNode } from "react";
+import { type ReactNode } from "react";
 import { Link } from "react-router";
 import { useHome, type Home, type HomeTask } from "../api/home";
 import { useMe } from "../api/me";
 import { dateLongue, echeance, ecartEnJours, heure, ilYa, jourCourt, semos } from "../lib/dates";
 import { ouvrirMention, ouvrirRecording } from "../lib/v1";
 import { Avatar } from "../ui/Avatar";
+import { FeteDArrivee, TITRE_ACCUEIL } from "./bienvenue/Bienvenue";
 
 // L'accueil unique de My Semisto (décision 2026-11-30) : une page pour tout le
 // monde, qui s'adapte à ce que la personne fait. Cinq blocs, « agir,
@@ -22,7 +23,18 @@ const ligne =
 const discret = "m-0 text-sm text-loam-500";
 const lienFort = "mt-1 inline-flex min-h-11 items-center text-[15px] font-bold text-brand-600 underline-offset-2 hover:underline";
 
+// La fête d'arrivée (fin de la visite d'accueil) passe avant le chargement : elle
+// ne dépend d'aucune donnée.
 export function Accueil() {
+  return (
+    <>
+      <FeteDArrivee />
+      <AccueilCorps />
+    </>
+  );
+}
+
+function AccueilCorps() {
   const me = useMe();
   const home = useHome();
 
@@ -49,7 +61,7 @@ export function Accueil() {
   return (
     <div className="flex max-w-[1120px] flex-col gap-10 pb-10">
       <header>
-        <h1 className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600">
+        <h1 id={TITRE_ACCUEIL} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
           {prenom ? `Bonjour ${prenom}` : "Bonjour"}
         </h1>
         <p className="mt-1.5 text-[15px] text-loam-500">{dateLongue(h.date)}</p>
