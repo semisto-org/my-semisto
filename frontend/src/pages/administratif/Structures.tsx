@@ -11,7 +11,7 @@ import {
   type Structure,
   type VueStructures,
 } from "../../api/administratifReglages";
-import { carte, focus } from "../academy/CadreAcademy";
+import { carte, focus, Lien } from "../academy/CadreAcademy";
 import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministratif";
 import { lien } from "./PiecesCommunes";
 import { Annonce, boutonDanger, boutonPrincipal, boutonSecondaire, champ, etiquette, Section, useAnnonce, useErreur, usage } from "./ReglagesCommuns";
@@ -297,9 +297,9 @@ function FormulaireStructure({ s, vue, fermer }: { s: Structure; vue: VueStructu
         <button type="button" onClick={() => fermer(null)} className={boutonSecondaire}>
           Annuler
         </button>
-        <a href={vue.liens.messages_factures} className={`${lien} inline-flex min-h-11 items-center text-sm`}>
+        <Lien url={vue.liens.messages_factures} className={`${lien} inline-flex min-h-11 items-center text-sm`}>
           Le message des factures envoyées par courriel
-        </a>
+        </Lien>
       </div>
     </form>
   );
