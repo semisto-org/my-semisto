@@ -37,12 +37,6 @@ module Api
       def create
         # #731 — le QG ne se crée pas par l'API : il naît de `Hub#ensure_hq!`,
         # unique par hub. Refus franc plutôt que retombée silencieuse.
-        # Qui peut écrire le projet n'en change pas l'accès par un jeton : la bascule
-        # est un geste de l'écran, comme `PATCH /my/projects/:id/people/access`.
-        if params.key?(:access)
-          require_screen!
-          return if performed?
-        end
         return render_error("hq_reserved", :unprocessable_content) if params[:kind].to_s == "hq"
         # ISC-1131 — le projet du Terranova Builder non plus : il est le
         # singleton GLOBAL du produit, composé par `Project.builder`.
@@ -83,6 +77,12 @@ module Api
         design_only = update_params.keys.any? && (update_params.keys.map(&:to_s) - ConceptionWriteAccess::MEMBER_FIELDS).empty?
         unless project.manageable_by?(Current.user) || coordination || design_only
           return render_error("project_admins_only", :forbidden)
+        end
+        # Qui peut écrire le projet n'en change pas l'accès par un jeton : la bascule
+        # est un geste de l'écran, comme `PATCH /my/projects/:id/people/access`.
+        if params.key?(:access)
+          require_screen!
+          return if performed?
         end
         # #731 — même refus qu'à la création : un client qui envoie `kind: hq`
         # doit l'entendre, pas voir son paramètre ignoré en silence.
