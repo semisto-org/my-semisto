@@ -70,6 +70,11 @@ class OpenapiGenerator
           "/recordings/{id}/subscribers/{user_id}" => {
             "delete" => op("Unsubscribe someone from a recording", path("id"), path("user_id"))
           },
+          "/recordings/{id}/gestures" => {
+            "get" => op("What the "more" menu offers on a recording to me: movable, copyable, spotlightable, spotlighted, shareable, " \
+                        "public_link, the destination projects (where I write, HQ first) and the change log. No write access to " \
+                        "the project: no gesture offered, the log stays readable", path("id"))
+          },
           "/recordings/{id}/public_link" => {
             "post" => op("Get (create or reactivate) the public link of a recording. Like the screen: 404 unless you write in its " \
                          "project; 422 not_shareable for what the public page cannot show (only a Document, a Message, " \

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { GestesDeLElement } from "./GestesDeLElement";
 import { Link, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import {
@@ -20,7 +21,8 @@ import { Abonnes, Boosts, Commentaires, corpsRiche, dateEtHeure, type Annoncer, 
 // l'auteur et la date, le corps riche (pièces jointes comprises), les boosts,
 // les abonnés et le fil de commentaires. Ici on lit, on commente, on suit, et,
 // dans un projet où l'on écrit, on modifie (auteur ou admin du hub), épingle,
-// archive ou met à la corbeille, comme le menu ••• de la v1. Déplacer, copier,
+// archive ou met à la corbeille, comme le menu ••• de la v1. Déplacer, copier, mettre en
+// avant, lien public et historique viennent de `GestesDeLElement` (partagé) ;
 // booster, clore les commentaires et les notes vocales restent dans l'ancienne
 // version.
 
@@ -187,6 +189,8 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
       </article>
 
       {donnees.projet.writable && <Gestes donnees={donnees} titre={titre} annoncer={annoncer} />}
+
+      <GestesDeLElement recordingId={message.id} hubId={donnees.projet.hub_id} annoncer={annoncer} nom="ce message" />
 
       <p className="m-0 flex justify-end">
         <a href={ouvrirRecording(message.id)} className={lienDiscret}>
