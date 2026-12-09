@@ -4,6 +4,7 @@ require "application_system_test_case"
 # navigateur : la carte de « Mes Semos » (heures d'avant, progression, prochain
 # crédit) et le bloc du tableau de bord Finances. Captures desktop + mobile.
 class SemosHistorySystemTest < ApplicationSystemTestCase
+  include PortailEnBancSysteme
   include FinancioTestHelper
 
   setup do

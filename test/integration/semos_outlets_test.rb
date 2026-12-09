@@ -5,6 +5,8 @@ require "test_helper"
 # le catalogue et remet ou annule les bons dans Réglages, et l'API en est le
 # miroir (sans l'achat, qui reste un geste du membre).
 class SemosOutletsTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   setup do
     MySemisto::AuthThrottle.reset!
     travel_to Time.zone.local(2026, 10, 20, 12, 0)
@@ -63,20 +65,20 @@ class SemosOutletsTest < ActionDispatch::IntegrationTest
     @hub.semos_outlets.create!(pole: @nursery, title: "Retiré", price_cents: 100, active: false)
     sign_in_portal
     get "/my/semos"
-    assert_select "[data-testid=semos-spend-link][href='/my/marketplace?filter=semisto']"
+    assert_select "[data-testid=semos-spend-link][href='/marketplace?filter=semisto']"
 
     get "/my/marketplace?filter=semisto"
     assert_response :success
     assert_select "[data-testid=marketplace-outlet]", 2
     assert_select "[data-testid=marketplace-outlet]", text: /Retiré/, count: 0
-    assert_select "[data-testid=marketplace-outlet] a[href='/my/marketplace/semisto/#{@day.id}']"
+    assert_select "[data-testid=marketplace-outlet] a[href$='/marketplace/semisto/#{@day.id}']"
     assert_body "Ton solde\u00A0: 5 Semos. Avec le découvert, tu peux dépenser jusqu'à 10 Semos."
     assert_select "[data-testid=semos-redemptions]"
 
     get "/my/marketplace/semisto/#{@plant.id}"
     assert_response :success
     assert_select "[data-testid=semos-outlet-cap]", text: /il t'en reste 30/
-    assert_select "[data-testid=semos-outlet-form][action='/my/marketplace/semisto/#{@plant.id}/buy']"
+    assert_select "[data-testid=semos-outlet-form][action$='/marketplace/semisto/#{@plant.id}/buy']"
     get "/my/marketplace/semisto/#{@day.id}"
     assert_select "[data-testid=semos-outlet-stock]", text: "Plus que 3 en Semos"
 

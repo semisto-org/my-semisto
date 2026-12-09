@@ -5,6 +5,7 @@ require "application_system_test_case"
 # manual), fiche plante-page, panier serveur, confirmation de commande, « Mes
 # commandes ». Une commande active est présente (bandeau catalogue + carte accueil).
 class MySemistoNurseryTest < ApplicationSystemTestCase
+  include PortailEnBancSysteme
   setup do
     @member  = Member.create!(email: "jeanne.pepiniere@example.com", name: "Jeanne Roux", locale: "fr", portal_enabled: true)
     @member.member_enrollments.create!(hub: hubs(:wallonie)) # gate ASBL #355 (#696)

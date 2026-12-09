@@ -5,6 +5,7 @@ require "application_system_test_case"
 # navigateur : toggle annuaire optimiste (le texte change) et ajout d'un tag au
 # clavier. Nominatim n'est PAS appelé (coordonnées seedées via les champs cachés).
 class MySemistoProfileTest < ApplicationSystemTestCase
+  include PortailEnBancSysteme
   setup do
     @member = Member.create!(
       email: "jeanne.portail@example.com", name: "Jeanne Roux", locale: "fr",

@@ -3,6 +3,8 @@ require "test_helper"
 # 2026-11-04 — Food Forest Heroes, étape 5 : un membre propose une mission,
 # les autres la soutiennent d'un « +1 », un admin la valide ou la classe.
 class MissionProposalsTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   include ActionMailer::TestHelper
 
   setup do

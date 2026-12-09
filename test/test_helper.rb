@@ -18,6 +18,8 @@ require_relative "test_helpers/wcag_contrast_helper"
 require_relative "test_helpers/word_import_test_helper"
 require_relative "test_helpers/builder_github_test_helper"
 require_relative "test_helpers/financio_test_helper"
+require_relative "test_helpers/portail_en_banc_systeme"
+require_relative "test_helpers/portail_sur_hote_dedie"
 
 # ── #1191 — LE RAMASSAGE DES BASES DE TEST ORPHELINES ────────────────────────
 #

@@ -4,6 +4,8 @@ require "test_helper"
 # recto à l'image du membre (plante, couleur de fruit, phrase), verso avec
 # l'adhésion, le QR de sa fiche et ses tampons.
 class MySemistoMemberCardTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   setup do
     MySemisto::AuthThrottle.reset!
     @member = members(:one_member)
@@ -119,7 +121,7 @@ class MySemistoMemberCardTest < ActionDispatch::IntegrationTest
   test "les racines de l'accueil mènent à la carte" do
     sign_in_portal
     get "/my"
-    assert_select "[data-testid=accueil-carte][href='/my/card']"
+    assert_select "[data-testid=accueil-carte][href='/card']"
   end
 
   test "sans adhésion à l'ASBL, pas de carte" do

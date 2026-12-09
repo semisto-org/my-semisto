@@ -22,6 +22,9 @@ module MySemisto
     before_action :set_moderated_listing, only: %i[approve withdraw]
 
     def index
+      # Les filtres « moyen de paiement » et « validées » n'existent pas dans l'écran React.
+      return if params[:pay].blank? && params[:validated].blank? && redirige_vers_react
+
       @kind = params[:kind].presence_in(MarketplaceListing::KINDS)
       @mine = params[:filter] == "mine"
       @semisto = params[:filter] == "semisto"
@@ -44,11 +47,15 @@ module MySemisto
       @moderator = moderates?(@listing)
       @open_order = @listing.orders.open.find_by(buyer: current_member)
       return head(:not_found) if @listing.archived? && !@listing.authored_by?(current_member)
-      head(:not_found) if @listing.withdrawn? && !@listing.authored_by?(current_member) && !@moderator
+      return head(:not_found) if @listing.withdrawn? && !@listing.authored_by?(current_member) && !@moderator
+
+      redirige_vers_react(id: @listing.id)
     end
 
     def review
       return head(:not_found) if @moderated_hub_ids.empty?
+      return if redirige_vers_react
+
       @listings = review_scope.includes(:member, photos_attachments: :blob).order(:published_at, :id)
     end
 

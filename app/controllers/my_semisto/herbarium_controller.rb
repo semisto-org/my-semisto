@@ -6,6 +6,8 @@ module MySemisto
     before_action :require_asbl_member!
 
     def show
+      return if redirige_vers_react
+
       @herbarium = Herbarium.new(current_member)
     end
   end

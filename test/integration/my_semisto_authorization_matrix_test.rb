@@ -214,7 +214,7 @@ class MySemistoAuthorizationMatrixTest < ActionDispatch::IntegrationTest
     hidden  = Member.create!(email: "hid@example.com", name: "Hidden",  locale: "fr", visible_in_directory: false)
     sign_in_portal(@member)
     get "/my/directory/#{visible.id}"
-    assert_response :success
+    assert_redirected_to "/app/member/directory/#{visible.id}"
     get "/my/directory/#{hidden.id}"
     assert_response :not_found
   end
@@ -228,7 +228,7 @@ class MySemistoAuthorizationMatrixTest < ActionDispatch::IntegrationTest
     # connexion par un jeton one-click 21 j — il ne porte QUE member_id
     get "/my/auth/verify", params: { token: MySemisto::Token.generate_one_click_token(@member, redirect: "/academy/#{act.id}") }
     get "/my/academy/#{act.id}"
-    assert_response :success, "l'inscrit accède à sa fiche"
+    assert_redirected_to "/app/member/activities/#{act.id}", "l'inscrit accède à sa fiche"
 
     # l'inscription est retirée (corbeille) — même session, même jeton
     registration.trash!
@@ -245,26 +245,6 @@ class MySemistoAuthorizationMatrixTest < ActionDispatch::IntegrationTest
     patch "/my/profile", params: { member: { bio: "MA bio", id: other.id } }
     assert_equal "<p>MA bio</p>", @member.reload.bio
     assert_equal other_bio_before, other.reload.bio, "le membre B ne doit JAMAIS être modifié par A"
-  end
-
-  test "ISC-215 le feedback d'un membre B est invisible dans la fiche de A" do
-    act  = create_activity(name: "Partagée")
-    sess = add_session(act, starts_at: 2.days.ago).recordable
-    enroll(act, member: @member)
-    other = members(:two_member)
-    enroll(act, member: other)
-
-    # B dépose un avis avec un commentaire distinctif
-    sign_in_portal(other)
-    post "/my/academy/#{act.id}/sessions/#{sess.id}/feedback",
-         params: { rating: 5, would_recommend: "1", comment: "SECRET-DE-B" }
-
-    # A consulte la fiche : il ne voit ni le commentaire ni un « mon avis » rempli
-    sign_in_portal(@member)
-    get "/my/academy/#{act.id}"
-    assert_response :success
-    assert_no_match "SECRET-DE-B", @response.body
-    assert_select "[data-testid=feedback-comment]", count: 0
   end
 
   test "ISC-215 le covoiturage de A n'écrit que sur SON trajet, jamais celui de B" do

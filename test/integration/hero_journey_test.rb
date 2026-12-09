@@ -4,6 +4,8 @@ require "test_helper"
 # présence et les missions vécues (jamais les heures), les badges se posent une
 # fois, le compteur des mois où l'on a semé ne redescend jamais.
 class HeroJourneyTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   setup do
     MySemisto::AuthThrottle.reset!
     @hub = hubs(:wallonie)

@@ -5,6 +5,8 @@ require "test_helper"
 # appartenir à l'activité (sinon 404). Blanc = efface (AC-6) ; lien non-URL rejeté
 # (AC-7). Reprend la matrice album AC-1→8 (plan §4).
 class MySemistoPhotoAlbumTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   setup do
     MySemisto::AuthThrottle.reset!
     @member   = members(:one_member)

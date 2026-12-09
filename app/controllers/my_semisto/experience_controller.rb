@@ -30,6 +30,8 @@ module MySemisto
       trainers = ExperienceTrainer.for_member(current_member).includes(:hub, :contact)
       raise ActiveRecord::RecordNotFound if trainers.empty?
 
+      return if redirige_vers_react
+
       @trainers = trainers.to_a
       @propose_urls = @trainers.to_h { |t| [ t.id, propose_url(t) ] }
       proposals = ExperienceProposal.where(experience_trainer_id: @trainers.map(&:id))
@@ -43,6 +45,8 @@ module MySemisto
     end
 
     def show
+      return if redirige_vers_react(id: @activity.id)
+
       load_registrants
       @broadcasts = @activity.experience_broadcasts.recent_first.limit(20)
       @broadcast = ExperienceBroadcast.new
@@ -82,6 +86,8 @@ module MySemisto
     end
 
     def conversation
+      return if redirige_vers_react(id: @activity.id, relais: @relay.id)
+
       @messages = @relay.experience_messages.chronological.last(100)
       @message = ExperienceMessage.new
     end
@@ -103,6 +109,8 @@ module MySemisto
     end
 
     def attendance
+      return if redirige_vers_react(id: @activity.id)
+
       load_attendance
     end
 

@@ -5,6 +5,8 @@ require "test_helper"
 # parts), sa clôture sur la page Bilan, le pot du projet, et le décompte que
 # le formateur lit dans My Semisto.
 class ExperienceDecompteTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   include FinancioTestHelper
 
   setup do

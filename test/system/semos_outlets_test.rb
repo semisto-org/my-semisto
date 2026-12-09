@@ -4,6 +4,7 @@ require "application_system_test_case"
 # le membre achète un plant après avoir coché la confirmation et reçoit son bon ;
 # l'admin pose le catalogue ratifié et remet le bon. Captures desktop + mobile.
 class SemosOutletsSystemTest < ApplicationSystemTestCase
+  include PortailEnBancSysteme
   setup do
     @admin = users(:one)
     @hub = @admin.memberships.order(:created_at, :id).first.hub
