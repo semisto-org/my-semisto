@@ -186,7 +186,7 @@ class BoostsParityTest < ApplicationSystemTestCase
     # Ping : le composer riche expose un 🚀 Boost sur chaque message (ISC-184 ping).
     convo = PingConversation.one_on_one(hub: @hub, users: [ @user, @other ])
     convo.ping_messages.create!(creator: @other, body: "Coucou")
-    visit ping_path(convo)
+    visit messagerie_ping_path(convo)
     # #865 — l'affordance de boost d'un ping vit dans le menu ··· du message, pas
     # sur un bouton dédié : c'est ce qu'énonce ISC-184 (« dans Chat/Pings via
     # ••• → 🚀 Boost »). Le test visait un bouton qu'aucune vue n'a jamais rendu ;
@@ -200,7 +200,7 @@ class BoostsParityTest < ApplicationSystemTestCase
     # documenté (le backend boost/remove_boost existe, mais rien ne le surface).
     chat_root = @project.install_tool!(kind: "campfire", name: "Chat", creator: @user).root_recording
     chat_root.recordable.lines.create!(creator: @other, body: "Salut le chat")
-    visit campfire_path(chat_root)
+    visit messagerie_salon_path(chat_root)
     assert_text "Salut le chat", wait: ATTENTE_SERVEUR
     within "[data-testid=campfire-line]", match: :first do
       assert_no_selector "button[aria-label*='oost']" # aucun bouton de boost sur une ligne de chat

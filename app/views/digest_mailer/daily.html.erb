@@ -7,8 +7,8 @@
     Les lignes sont celles de la section « À lire » de l'accueil (#1263) — même
     objet (`ReadingQueue`), mêmes comptes, même règle d'extrait : le contenu d'un
     fichier ne fuit jamais, on dit qu'un fichier a été partagé.
-    Chaque ligne mène DANS la conversation : `ping_url` rend la conversation en
-    page pleine (un mail n'a pas de barre latérale à ouvrir), `campfire_url` le
+    Chaque ligne mène DANS la conversation : la Messagerie rend la conversation (adresses de
+    `Messagerie::Liens`, un mail n'a pas de barre latérale à ouvrir) et le
     salon — l'ouverture pose le « lu » et la ligne disparaît du prochain mail. %>
 <% if @digest.waiting.any? %>
   <p style="<%= tn_mail(:section) %>margin-top:8px;"><%= t("mailers.digest.waiting_heading") %></p>
@@ -22,7 +22,7 @@
       <% file.pings.each do |ligne| %>
         <tr>
           <td style="<%= tn_mail(:ligne) %><%= tn_mail_police %>">
-            <a href="<%= ping_url(ligne.conversation) %>" style="<%= tn_mail(:lien) %>"><%= ligne.conversation.title_for(@user) %></a>
+            <a href="<%= root_url.chomp("/") + Messagerie::Liens.direct(ligne.conversation) %>" style="<%= tn_mail(:lien) %>"><%= ligne.conversation.title_for(@user) %></a>
             <span style="<%= tn_mail(:retard) %>padding-left:4px;"><%= t("mailers.digest.waiting_ping_count", count: ligne.count) %></span>
             <br>
             <%# Un ping à deux porte déjà le nom de l'autre en titre : le répéter
@@ -39,7 +39,7 @@
       <% file.chats.each do |ligne| %>
         <tr>
           <td style="<%= tn_mail(:ligne) %><%= tn_mail_police %>">
-            <a href="<%= campfire_url(ligne.recording) %>" style="<%= tn_mail(:lien) %>"><%= ligne.project.name %></a>
+            <a href="<%= root_url.chomp("/") + Messagerie::Liens.salon(ligne.recording) %>" style="<%= tn_mail(:lien) %>"><%= ligne.project.name %></a>
             <span style="<%= tn_mail(:pastille) %>"><%= t("mailers.digest.waiting_chat") %></span>
             <span style="<%= tn_mail(:retard) %>padding-left:4px;"><%= t("mailers.digest.waiting_ping_count", count: ligne.count) %></span>
             <br>

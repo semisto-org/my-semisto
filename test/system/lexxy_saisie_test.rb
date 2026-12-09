@@ -45,7 +45,7 @@ class LexxySaisieTest < ApplicationSystemTestCase
   # écrire — et c'est la démonstration : ce banc rougirait si l'on remettait
   # l'ancien geste dans `saisir_dans_lediteur!`.
   test "sans plage de sélection, le geste d'avant n'écrit rien — c'est la cause" do
-    visit ping_path(@conversation)
+    visit messagerie_ping_path(@conversation)
     editeur_pret!(CHAMP)
 
     mesure = page.evaluate_script(<<~JS, "à jeudi")
@@ -67,7 +67,7 @@ class LexxySaisieTest < ApplicationSystemTestCase
 
   # Le geste D'APRÈS, joué dans le MÊME état. Il écrit, et l'éditeur le sait.
   test "sans plage de sélection, saisir_dans_lediteur! écrit quand même" do
-    visit ping_path(@conversation)
+    visit messagerie_ping_path(@conversation)
     editeur_pret!(CHAMP)
     page.execute_script("window.getSelection().removeAllRanges()")
 
@@ -86,7 +86,7 @@ class LexxySaisieTest < ApplicationSystemTestCase
   # `frapper_dans_lediteur!` évitait par un `innerHTML = ""` écrit dans le dos de
   # Lexical).
   test "rejouer la saisie remplace, ne double pas" do
-    visit ping_path(@conversation)
+    visit messagerie_ping_path(@conversation)
     editeur_pret!(CHAMP)
 
     3.times { saisir_dans_lediteur!(CHAMP, "à jeudi") }
@@ -105,7 +105,7 @@ class LexxySaisieTest < ApplicationSystemTestCase
   # L'attribut est posé par Lexical lui-même dans `setRootElement`, la fonction
   # qui enregistre aussi ses écouteurs : c'est le signal « l'éditeur écoute ».
   test "l'éditeur est déclaré prêt sur le signal de Lexical, pas sur le nœud" do
-    visit ping_path(@conversation)
+    visit messagerie_ping_path(@conversation)
     editeur_pret!(CHAMP)
 
     assert_selector "#{CHAMP} [contenteditable][data-lexical-editor=true]", visible: :all

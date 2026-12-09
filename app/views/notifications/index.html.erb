@@ -29,7 +29,7 @@
     <h2 class="border-b border-loam-100 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("ui.pings") %></h2>
     <% @pings.each do |c| %>
       <% unread = c.unread_for?(Current.user) %>
-      <%= link_to ping_path(c), class: "flex items-center gap-2 border-b border-loam-100 px-4 py-2 text-sm last:border-0 hover:bg-loam-50 #{'font-semibold text-loam-800' if unread}" do %>
+      <%= link_to Messagerie::Liens.direct(c), class: "flex items-center gap-2 border-b border-loam-100 px-4 py-2 text-sm last:border-0 hover:bg-loam-50 #{'font-semibold text-loam-800' if unread}" do %>
         <span class="h-2 w-2 shrink-0 rounded-full <%= unread ? 'bg-brand-600' : 'bg-transparent' %>" aria-hidden="true"></span>
         <span><%= c.title_for(Current.user) %></span>
       <% end %>
