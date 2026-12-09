@@ -21,6 +21,7 @@ import { texteDe } from "../messagerie/riche";
 import { useAnnonceDArrivee } from "./annonceDArrivee";
 import { useFocusApres } from "../hub/CadreReglages";
 import { aide, bouton, boutonSecondaire, champ, ChampTitre, Corps, etiquette, focus, lienDiscret, useAlerte } from "./ecriture";
+import { GestesDeLElement } from "./GestesDeLElement";
 import { Abonnes, Boosts, Commentaires, corpsRiche, dateEtHeure, type Annoncer, type Cible } from "./FilDuRecording";
 
 // La page d'un fichier d'un coffre « Docs & fichiers », d'après la v1
@@ -29,8 +30,9 @@ import { Abonnes, Boosts, Commentaires, corpsRiche, dateEtHeure, type Annoncer, 
 // taille, la légende et les notes, « Renommer ou annoter », « Remplacer par
 // une nouvelle version », les versions d'avant, les boosts, les abonnés et le
 // fil. Les liens de fichier sont signés et expirent : la page les relit.
-// La transcription d'un fichier audio, déplacer, copier, booster et le lien
-// public restent dans l'ancienne version.
+// La transcription d'un fichier audio, booster et la clôture des
+// commentaires restent dans l'ancienne version (déplacer, copier, lien public
+// et historique viennent de `GestesDeLElement`).
 
 const NOM_MANQUANT = "Donne un nom à ce fichier.";
 const refusFichier = (e: unknown, defaut: string) => {
@@ -273,6 +275,8 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
       {projet.writable && <Remplacer donnees={donnees} annoncer={annoncer} />}
 
       <Versions versions={donnees.versions} />
+
+      <GestesDeLElement recordingId={fichier.id} hubId={projet.hub_id} annoncer={annoncer} nom="ce fichier" />
 
       <p className="m-0 flex justify-end">
         <a href={ouvrirRecording(fichier.id)} className={lienDiscret}>

@@ -195,14 +195,15 @@ class CardTableWebTest < ActionDispatch::IntegrationTest
     assert_equal [ work.archived_at ], cards.map(&:archived_at).uniq
 
     # La surface d'archivés du projet — celle qui existait déjà — les montre tous.
-    get archived_project_path(@project)
+    get "/api/v1/my/projects/#{@project.id}/archived"
     assert_response :success
-    assert_select "[data-testid=archived-item]", text: /#{work.title}/
-    # Les cartes y sont lisibles, décalées sous leur colonne, sans bouton propre.
-    assert_select "[data-testid=archived-child]", 2
-    assert_includes response.body, "Carte A"
-    assert_includes response.body, "Carte B"
-    assert_select "[data-testid=archived-child] [data-testid=archived-restore]", 0
+    elements = JSON.parse(response.body)["project_archived"]["elements"]
+    assert_includes elements.map { _1["title"] }, work.title
+    # Les cartes y sont lisibles, décalées sous leur colonne (`avec_parent`, sans bouton propre).
+    enfants = elements.select { _1["avec_parent"] }
+    assert_equal [ "Carte A", "Carte B" ], enfants.map { _1["title"] }.sort
+    assert_equal [ work.title ], enfants.map { _1["avec_parent"] }.uniq
+    assert_nil elements.find { _1["title"] == work.title }["avec_parent"]
   end
 
   test "the board links to the archive only when a column is archived (ISC-363)" do
@@ -256,12 +257,12 @@ class CardTableWebTest < ActionDispatch::IntegrationTest
     delete card_column_path(work) # corbeille (colonne vide — régime existant)
     assert_equal "trashed", work.reload.status
 
-    get archived_project_path(@project)
+    get "/api/v1/my/projects/#{@project.id}/archived"
     assert_response :success
-    assert_select "[data-testid=archived-item]", text: /#{work.title}/, count: 0
-    get trash_project_path(@project)
+    assert_not_includes JSON.parse(response.body)["project_archived"]["elements"].map { _1["title"] }, work.title
+    get "/api/v1/my/projects/#{@project.id}/trash"
     assert_response :success
-    assert_includes response.body, work.title
+    assert_includes JSON.parse(response.body)["project_trash"]["elements"].map { _1["title"] }, work.title
     # …et le tableau ne propose pas le lien d'archive pour une colonne à la corbeille.
     get card_table_path(@table)
     assert_select "[data-testid=archived-columns-link]", 0
@@ -276,9 +277,9 @@ class CardTableWebTest < ActionDispatch::IntegrationTest
     foreign.archive_with_children!
 
     # Depuis MON hub, la surface d'archivés de MON projet ne la montre pas…
-    get archived_project_path(@project)
+    get "/api/v1/my/projects/#{@project.id}/archived"
     assert_response :success
-    assert_select "[data-testid=archived-item]", text: /#{foreign.title}/, count: 0
+    assert_not_includes JSON.parse(response.body)["project_archived"]["elements"].map { _1["id"] }, foreign.id
     # …et je ne peux pas la restaurer en forgeant la requête.
     patch restore_recording_path(foreign)
     assert_response :not_found

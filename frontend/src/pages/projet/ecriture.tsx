@@ -61,7 +61,10 @@ export const refusServeur = (e: unknown, defaut: string, genre: Genre) => {
     case "publish_at_past":
       return "Cette date est déjà passée : choisis une date et une heure à venir.";
     case "body_not_editable":
-      return `Le texte de ce ${genre} porte des pièces jointes : modifie-le dans l'ancienne version.`;
+      return `Le texte de ce ${genre} porte un contenu que cet éditeur ne sait pas garder : modifie-le dans l'ancienne version.`;
+    case "invalid_signed_id":
+    case "upload_incomplete":
+      return "Un fichier joint n'est pas arrivé en entier. Retire-le puis joins-le de nouveau.";
     default:
       return defaut;
   }
@@ -209,6 +212,7 @@ export function Corps({
   erreur,
   cle = 0,
   onChange,
+  televerser,
 }: {
   ids: string;
   editeur: React.RefObject<EditeurHandle | null>;
@@ -217,6 +221,8 @@ export function Corps({
   erreur?: string;
   cle?: number;
   onChange?: (html: string) => void;
+  // Les fichiers joints : voir EditeurRiche.
+  televerser?: (fichier: File) => Promise<string>;
 }) {
   return (
     <div className="flex flex-col gap-1">
@@ -232,6 +238,7 @@ export function Corps({
         describedBy={erreur ? `${ids}-corps-erreur` : undefined}
         invalid={Boolean(erreur)}
         onChange={onChange}
+        televerser={televerser}
       />
       {erreur && (
         <p key={cle} id={`${ids}-corps-erreur`} role="alert" className={erreurDeChamp}>

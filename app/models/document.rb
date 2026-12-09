@@ -1,5 +1,6 @@
 class Document < ApplicationRecord
   include Recordable
+  include PiecesRichesSures # corps riche : pièces triées à l'écriture, v1 comprise
   include BodyMentions # #786 — citer quelqu'un dans le corps le prévient, abonné ou non
   include HasVoiceNote # note vocale (#110, parité 1056 — « partout où l'on tape »)
   has_rich_text :body

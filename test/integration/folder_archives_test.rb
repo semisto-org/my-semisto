@@ -29,17 +29,21 @@ class FolderArchivesTest < ActionDispatch::IntegrationTest
 
   test "la page des archivés filtrée par dossier ne montre que les siens" do
     get archives_projects_path(folder_id: @folder.id)
-    assert_response :success
+    assert_redirected_to "/app/projets/archives?dossier=#{@folder.id}"
 
-    assert_select "[data-testid=archived-project-row]", 1
-    # Le fil d'Ariane dit le dossier — un lien vers sa page, pas du texte accentué.
-    assert_select "nav a[href=?]", folder_path(@folder), 1
+    get "/api/v1/my/project_archives", params: { folder_id: @folder.id }
+    assert_response :success
+    corps = JSON.parse(response.body)["project_archives"]
+    assert_equal 1, corps["archives"].size
+    assert_equal @folder.id, corps["dossier"]["id"]
   end
 
   test "un folder_id d'un autre hub est un 404" do
     autre = hubs(:catalunya).folders.create!(name: "Ailleurs")
 
     get archives_projects_path(folder_id: autre.id)
+    assert_response :not_found
+    get "/api/v1/my/project_archives", params: { folder_id: autre.id }
     assert_response :not_found
   end
 

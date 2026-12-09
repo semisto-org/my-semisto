@@ -285,7 +285,7 @@ class MessageBoardWebTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=perma-toolbar] [data-testid=message-edit][href=?]", edit_message_path(recording)
 
     get edit_message_path(recording)
-    assert_response :success
+    assert_redirected_to "/app/projets/#{@project.id}/messages/#{recording.id}/modifier"
 
     question = MessageCategory.find_by!(bucket: @project, name: I18n.t("message_categories.defaults.question"))
     patch message_path(recording), params: { message: { title: "Récolte", message_category_id: question.id, body: "<div>trois semaines</div>" } }

@@ -1089,8 +1089,9 @@ class OpenapiGenerator
                      "hub_id, archived, writable}, tableau {id, title, premier}, message {id, title, status, category, auteur, " \
                      "created_at, body_html (rendered by ActionText, sanitized), epingle, note_vocale}, commentaires [{id, auteur, " \
                      "created_at, body_html, nature}], commentaires_clos, boosts [{id, content, auteur}], abonnes [{id, name}], abonne " \
-                     "(the bearer), edit (null unless I may edit it: author or hub admin, in a project I can write; else {body_editable (false when " \
-                     "the body carries attachments, which the app's editor cannot keep), body_source_html (sanitized, or null), categories " \
+                     "(the bearer), edit (null unless I may edit it: author or hub admin, in a project I can write; else {body_editable (false only when " \
+                     "the body carries a non-file attachment, kept in v1), body_source_html (sanitized, attached files kept as " \
+                     "<action-text-attachment sgid filename ...>, or null), categories " \
                      "[{id, label, news}]}). Gestures stay on POST /recordings/{id}/comments, /read, /subscription, /archive, /restore and " \
                      "DELETE /recordings/{id} (trash), with the project's hub in X-Hub-Id.",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
@@ -1099,7 +1100,10 @@ class OpenapiGenerator
         "patch" => {
           "summary" => "Edit a message (v1 messages#update, Message#revise!): only the keys sent change. Author or hub admin only " \
                        "(403 not_editable); 403 read_only_project, 403 category_reserved, 422 title_required for an empty title, " \
-                       "422 body_not_editable when body is sent for a message whose body carries attachments (edit.body_editable false). " \
+                       "422 body_not_editable when body is sent for a message whose body carries a non-file attachment (edit.body_editable false). " \
+                       "The body keeps its attached files (<action-text-attachment sgid>), takes new ones (<action-text-attachment " \
+                       "signed-id> from POST /direct_uploads; 422 invalid_signed_id / upload_incomplete if not the bearer's in this hub) " \
+                       "and drops the ones it no longer carries. " \
                        "Answers the message page, as GET.",
           "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                             { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
@@ -1291,7 +1295,8 @@ class OpenapiGenerator
                        "{id, name, hub_id, archived, writable}, dossier {id, title} (its folder), document {id, title, status, auteur, " \
                        "created_at, body_html (rendered by ActionText, sanitized), note_vocale}, versions [{id, auteur, created_at, " \
                        "body_html}] (newest first), commentaires, commentaires_clos, boosts, abonnes, abonne, edit (null unless I can " \
-                       "write in the project; else {body_editable (false when the body carries attachments), body_source_html}). " \
+                       "write in the project; else {body_editable (false only when the body carries a non-file attachment), body_source_html (attached files kept " \
+                       "as <action-text-attachment sgid ...>)}). " \
                        "Gestures stay on POST /recordings/{id}/comments, /read, /subscription, /archive, /restore and DELETE " \
                        "/recordings/{id}, with the project's hub in X-Hub-Id.",
           "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }, { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
@@ -1299,7 +1304,10 @@ class OpenapiGenerator
         "patch" => {
           "summary" => "Edit a document (v1 documents#update, Document#revise!: the previous version is kept). 403 " \
                        "read_only_project, 422 title_required for an empty title, 422 body_not_editable when body is sent for a document " \
-                       "whose body carries attachments. Answers the document page, as GET.",
+                       "whose body carries a non-file attachment. The body keeps its attached files (<action-text-attachment sgid>), " \
+                       "takes new ones (<action-text-attachment signed-id> from POST /direct_uploads; 422 invalid_signed_id / " \
+                       "upload_incomplete if not the bearer's in this hub) and drops the ones it no longer carries. " \
+                       "Answers the document page, as GET.",
           "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }, { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
           "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
             "type" => "object",
@@ -1487,6 +1495,26 @@ class OpenapiGenerator
                      "admins_du_hub [{id, name}] (whom to ask, when I am not one). Gestures: POST /projects/{id}/people, " \
                      "POST /projects/{id}/invitations, DELETE /projects/{id}/people/{user_id}, PATCH /my/hub/reglages/projets/{id}/members/{user_id}/role, PATCH /projects/{id}/notifications.",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/projects/{project_id}/trash" => { "get" => {
+        "summary" => "The trash of a project (v1 projects#trash), for members of the project, all-access projects and hub admins (404 otherwise). " \
+                     "projet {id, name, hub_id}; retention_jours (the automatic purge delay); elements, most recently trashed first: " \
+                     "id, title (a comment is named by its excerpt), kind, trashed_at; tronque. Restore with POST /recordings/{id}/restore. " \
+                     "There is no permanent deletion here, as in v1: the purge is automatic.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/projects/{project_id}/archived" => { "get" => {
+        "summary" => "The archived items of a project (v1 projects#archived), same access as the trash. projet {id, name, hub_id}; " \
+                     "elements: id, title, kind, archived_at, avec_parent (the title of the parent archived in the same gesture, else null; " \
+                     "only the parent is restored, the child comes back with it); tronque. Restore with POST /recordings/{id}/restore.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/project_archives" => { "get" => {
+        "summary" => "« Projets archivés » of the current hub (v1 projects#archives). hub {id, name}; dossier (filter by folder_id, a folder of " \
+                     "another hub is a 404); admin_du_hub; corbeille_jours; archives: archived non-template projects I can open " \
+                     "(id, name, dossier, peut_desarchiver = I manage the project, pole_color = the pole hex colour; unarchive with PATCH /projects/{id} status active); " \
+                     "corbeille: trashed projects, hub admins only (restored from the hub trash).",
+        "parameters" => [ { "name" => "folder_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
       } },
       "/my/projects/{project_id}/settings" => { "get" => {
         "summary" => "The « Réglages du projet » screen (v1 projects#edit and the ··· toggles), resolved like the project home. " \

@@ -70,8 +70,11 @@ module Api
       end
 
       # Edit (`documents#update`, `Document#revise!`: the previous version is
-      # kept). A body that carries attachments cannot be rewritten from here
-      # (422 body_not_editable): the app's editor would drop them.
+      # kept). The body keeps its attached files, takes new ones (a direct upload,
+      # `<action-text-attachment signed-id>`) and drops the ones the editor
+      # removed (422 invalid_signed_id / upload_incomplete for a file that is not
+      # the bearer's in this hub). A body with a non-file attachment (v1 editor
+      # content) stays in v1: 422 body_not_editable.
       def update
         in_project_hub do |project, hub|
           page = DocumentDuProjet.new(Current.user, project, hub, params[:id])
@@ -80,8 +83,16 @@ module Api
           next render_error("body_not_editable", :unprocessable_content) if params.key?(:body) && !page.body_editable?
 
           doc = page.document.recordable
-          doc.revise!(author: Current.user, title: params[:title], body: params.key?(:body) ? params[:body].to_s : doc.body&.body)
+          body = if params.key?(:body)
+            # Les fichiers joints : gardés, neufs (envoi direct) ou retirés.
+            CorpsRicheAvecPieces.resoudre(params[:body].to_s, user: Current.user, hub: hub, existants: CorpsRicheAvecPieces.sgids_de(doc.body))
+          else
+            doc.body&.body
+          end
+          doc.revise!(author: Current.user, title: params[:title], body: body)
           render json: { project_document: DocumentDuProjet.new(Current.user, project, hub, page.document.id).as_json }
+        rescue ApiDirectUpload::Refused => e
+          render_error(e.code, :unprocessable_content, field: "body")
         end
       end
 

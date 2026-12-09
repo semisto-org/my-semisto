@@ -43,6 +43,8 @@ export function Projets() {
   const epingles = visibles.filter((p) => p.starred && !p.archived);
   const actifs = visibles.filter((p) => !p.starred && !p.archived);
   const archives = visibles.filter((p) => p.archived);
+  // Un lien « Gérer… » par hub qui a des projets archivés : la page lit ?hub=.
+  const hubsDesArchives = (donnees?.hubs ?? []).filter((h) => archives.some((p) => p.hub_id === h.id));
   const filtre = hubsEteints.size > 0;
   const motif = recherche.trim();
   // Ce que dit la zone d'annonce pendant une recherche : le nombre trouvé.
@@ -187,6 +189,15 @@ export function Projets() {
                 Projets archivés
               </summary>
               <div className="mt-3">
+                <ul className="m-0 mb-2 flex list-none flex-wrap gap-x-4 p-0">
+                  {hubsDesArchives.map((h) => (
+                    <li key={h.id}>
+                      <Link to={`/projets/archives?hub=${h.id}`} className="inline-flex min-h-11 items-center text-sm font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600">
+                        Gérer les projets archivés{plusieursHubs ? ` (${h.name})` : ""}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
                 <Grille projets={archives} {...commun} />
               </div>
             </details>

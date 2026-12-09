@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { GestesDeLElement } from "./GestesDeLElement";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { CommentCard } from "../../components/CommentCard";
@@ -297,6 +298,8 @@ function Page({ data, heading, announce }: { data: ProjectTodo; heading: React.R
       </article>
 
       {ctx.writable && <Gestures ctx={ctx} />}
+
+      <GestesDeLElement recordingId={todo.id} hubId={ctx.hubId} annoncer={ctx.announce} nom="cette tâche" />
 
       <p className="m-0 flex justify-end">
         <a href={ouvrirRecording(todo.id)} className={quiet}>
