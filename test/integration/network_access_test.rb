@@ -52,8 +52,10 @@ class NetworkAccessTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid='cadre-network']", false
     assert_select "[data-testid='jump-impersonations']", { minimum: 1 }
 
-    get adminland_root_path
-    assert_select "[data-testid='adminland-network-link'][href=?]", network_hubs_path
+    # Adminland est en React : l'API dit si la porte « Réseau » s'ouvre (superadmin).
+    get "/api/v1/my/hub/settings/adminland"
+    assert_response :success
+    assert_equal true, JSON.parse(response.body).dig("hub_adminland", "superadmin")
   end
 
   test "un non-superadmin ne voit ni l'entrée réseau ni le lien" do
@@ -64,8 +66,9 @@ class NetworkAccessTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid='cadre-network']", false
     assert_select "[data-testid='jump-impersonations']", false
 
-    get adminland_root_path
-    assert_select "[data-testid='adminland-network-link']", false
+    get "/api/v1/my/hub/settings/adminland"
+    assert_response :success
+    assert_equal false, JSON.parse(response.body).dig("hub_adminland", "superadmin")
   end
 
   # ── La garde vit au CONTRÔLEUR, pas dans la vue ─────────────────────────

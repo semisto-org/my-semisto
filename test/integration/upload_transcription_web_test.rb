@@ -163,7 +163,7 @@ class UploadTranscriptionWebTest < ActionDispatch::IntegrationTest
   test "la notification « prête » se lit dans « Hey ! » et mène au document" do
     transcription = prete!
 
-    get notifications_path
+    get panneau_notifications_path
     assert_response :success
     assert_select "[data-testid=notif-item]", minimum: 1
     assert_select "a[href=?]", open_notification_path(Notification.where(kind: "upload_transcript_ready").sole)
@@ -175,7 +175,7 @@ class UploadTranscriptionWebTest < ActionDispatch::IntegrationTest
     transcription = UploadTranscription.lancer!(upload: @audio.recordable, by: @user)
     transcription.mark_failed!(:ffmpeg_failed, "ffmpeg: Invalid data found when processing input")
 
-    get notifications_path
+    get panneau_notifications_path
     assert_response :success
     assert_select "[data-testid=notif-transcript-hint]", text: /Réexporte-le en MP3 ou en WAV/
     assert_not_includes response.body, "Invalid data found when processing input",

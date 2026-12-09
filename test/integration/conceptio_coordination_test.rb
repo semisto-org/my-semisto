@@ -600,7 +600,7 @@ class ConceptioCoordinationTest < ActionDispatch::IntegrationTest
     calendrier = [ response.status, response.body.scan(/Beauvechain/).size ]
     get reports_path
     rapports = [ response.status, response.body.scan(/Beauvechain/).size ]
-    get notifications_path
+    get panneau_notifications_path
     notifications = [ response.status, response.body.scan(/Beauvechain/).size ]
     get "/api/v1/projects", headers: auth
     api = JSON.parse(response.body)["projects"].map { |p| p["id"] }.sort

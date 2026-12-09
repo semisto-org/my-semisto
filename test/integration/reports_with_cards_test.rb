@@ -25,10 +25,10 @@ class ReportsWithCardsTest < ActionDispatch::IntegrationTest
     @colonnes = @table.children.where(recordable_type: "CardColumn").order(:position, :created_at).to_a
   end
 
-  test "les quatre rapports s'ouvrent quand le hub contient une carte" do
+  test "les rapports s'ouvrent quand le hub contient une carte" do
     carte("Réparer la serre", @colonnes.first, due_on: Date.current + 2, assignee: @user)
 
-    %i[upcoming_report_path overdue_report_path unassigned_report_path person_assignments_report_path].each do |route|
+    %i[upcoming_report_path overdue_report_path unassigned_report_path].each do |route|
       get send(route)
       assert_response :success, "#{route} tombe dès qu'une carte existe"
     end

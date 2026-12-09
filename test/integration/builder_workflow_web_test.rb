@@ -284,7 +284,7 @@ class BuilderWorkflowWebTest < ActionDispatch::IntegrationTest
     demande.recordable.reject_resolution!(by: @membre)
 
     connecter(@batisseur)
-    get notifications_path
+    get panneau_notifications_path
     assert_response :success
     assert_select "[data-testid=notif-builder-status]", { text: /rouverte/i },
       "« ce n'est pas réglé » n'est pas la même nouvelle que « ça avance »"

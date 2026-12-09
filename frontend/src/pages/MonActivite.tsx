@@ -51,7 +51,7 @@ function libelles(nom: string | null, jours?: number) {
 export const PERIODES = [7, 30, 90] as const;
 const PERIODE_PAR_DEFAUT = 30;
 
-function periodeDe(valeur: string | null): number {
+export function periodeDe(valeur: string | null): number {
   const n = Number(valeur);
   return (PERIODES as readonly number[]).includes(n) ? n : PERIODE_PAR_DEFAUT;
 }
@@ -72,7 +72,7 @@ export function MonActivite({ personne }: { personne?: PersonneVisee } = {}) {
   const requete = useMonActivite(q, personne);
   const h1 = useRef<HTMLHeadingElement>(null);
   const idFiltre = useId();
-  useFocusALArrivee(requete.data ? "mon-activite" : null, h1);
+  useFocusALArrivee(requete.data && !personne?.enRapport ? "mon-activite" : null, h1);
 
   // Le filtre part quand on cesse de taper, et vit dans l'adresse (partageable,
   // rechargeable) ; le reste de l'adresse (le hub) est gardé.
@@ -104,10 +104,14 @@ export function MonActivite({ personne }: { personne?: PersonneVisee } = {}) {
   const titre = personne && !qui ? "Activité" : l.titre;
 
   return (
-    <div className="flex min-w-0 max-w-3xl flex-col gap-5 pb-10">
-      <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 [overflow-wrap:anywhere] focus:outline-none">
-        {titre}
-      </h1>
+    <div className={`flex min-w-0 flex-col gap-5 ${personne?.enRapport ? "" : "max-w-3xl pb-10"}`}>
+      {personne?.enRapport ? (
+        <h2 className="m-0 text-xl font-black text-loam-900 [overflow-wrap:anywhere]">{titre}</h2>
+      ) : (
+        <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 [overflow-wrap:anywhere] focus:outline-none">
+          {titre}
+        </h1>
+      )}
       {personne && qui && !qui.me && (
         <p className="m-0">
           <Link

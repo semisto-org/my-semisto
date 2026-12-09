@@ -103,19 +103,13 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
 
   # ── Le tri, et les liens ───────────────────────────────────────────────────
 
-  test "le tableau de bord d'Adminland ne montre plus que ce qui traverse les hubs" do
+  # Le tableau de bord d'Adminland est en React (`/app/hub/settings/adminland`) : son
+  # contenu (les chiffres, les administrateurs, la porte du réseau) est prouvé par
+  # `api_my_hub_settings_test` et par vitest ; l'adresse v1 y mène.
+  test "le tableau de bord d'Adminland redirige vers l'écran React" do
     connecte @admin
     get adminland_root_path
-    assert_response :success
-
-    assert_select "[data-testid=adminland-nova-usage-link][href=?]", "/app/hub/settings/nova-usage", 1
-    assert_select "[data-testid=adminland-people-merge-link]", 1
-    # Et plus rien de mono-hub.
-    %w[adminland-trash-link adminland-projects-link adminland-templates-link
-       adminland-exports-link adminland-tool-names-link adminland-message-categories-link
-       adminland-reassign-link adminland-todolist-templates-link].each do |repere|
-      assert_select "[data-testid=#{repere}]", 0, "#{repere} : écran mono-hub encore affiché dans Adminland"
-    end
+    assert_redirected_to "/app/hub/settings/adminland"
   end
 
   test "le tableau de bord des Paramètres du hub mène à tout ce qui est descendu" do
@@ -145,7 +139,7 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
                    /adminland/message_categories /adminland/reassignments/new
                    /adminland/exports /adminland/groups /hub_settings/nova_usage]
 
-    [ root_path, adminland_root_path, hub_settings_root_path ].each do |page|
+    [ root_path, hub_settings_root_path ].each do |page|
       get page
       assert_response :success
       disparues.each do |morte|

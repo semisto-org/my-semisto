@@ -38,7 +38,7 @@ class BuilderNotificationsTest < ActionDispatch::IntegrationTest
 
     sign_in_as @auteur
     post switch_hub_path(@wallonie)
-    get notifications_path
+    get panneau_notifications_path
     assert_response :success
     assert_includes response.body, "Un filtre par pôle"
     assert_select "[data-testid=notif-item]", minimum: 1
@@ -54,7 +54,7 @@ class BuilderNotificationsTest < ActionDispatch::IntegrationTest
 
     sign_in_as @catalan
     post switch_hub_path(@catalunya)
-    get notifications_path
+    get panneau_notifications_path
     assert_response :success
     assert_includes response.body, "Un filtre par pôle"
   end
@@ -92,7 +92,7 @@ class BuilderNotificationsTest < ActionDispatch::IntegrationTest
 
     sign_in_as @auteur
     post switch_hub_path(@wallonie)
-    get notifications_path
+    get panneau_notifications_path
     assert_select "a[href=?]", open_notification_path(Notification.where(recipient: @auteur).last),
       minimum: 1
     # Et la porte d'ouverture mène bien à la fiche, par le deep link de la spine.
@@ -148,7 +148,7 @@ class BuilderNotificationsTest < ActionDispatch::IntegrationTest
 
     sign_in_as @auteur
     post switch_hub_path(@wallonie)
-    get notifications_path
+    get panneau_notifications_path
     assert_response :success
     assert_select "[data-testid=notif-builder-status]", text: /Planifié/
     assert_select "[data-testid=notif-builder-note]", text: /prochaines semaines/
@@ -160,7 +160,7 @@ class BuilderNotificationsTest < ActionDispatch::IntegrationTest
 
     sign_in_as @auteur
     post switch_hub_path(@wallonie)
-    get notifications_path
+    get panneau_notifications_path
     assert_select "[data-testid=notif-builder-status]", text: /Refusé : Le calendrier vient/
   end
 
@@ -170,7 +170,7 @@ class BuilderNotificationsTest < ActionDispatch::IntegrationTest
 
     sign_in_as @auteur
     post switch_hub_path(@wallonie)
-    get notifications_path
+    get panneau_notifications_path
     assert_select "[data-testid=notif-builder-ask]", minimum: 1
   end
 

@@ -42,6 +42,24 @@ class NotificationsPersonnelles
     }
   end
 
+  # L'HISTORIQUE d'UN hub (v1 `notifications#index`, #1083) : « Nouveautés pour
+  # toi » (non lues) et « Précédentes » (lues), 100 lignes chacune, les plus
+  # récentes d'abord. Contrairement à « Pour toi », une ligne par notification
+  # (pas par fil), le hub est celui qu'on regarde, rien n'est écarté sauf la
+  # Messagerie (elle a son badge, comme en v1 : `outside_messaging`). Toujours
+  # MES notifications, dans CE hub (plus celles sans hub, comme `in_hub`).
+  HISTORIQUE_MAX = 100
+
+  def historique(hub)
+    base = Notification.where(recipient: user).in_hub(hub).outside_messaging
+                       .includes(:actor, recording: [ :bucket, :recordable ]).recent
+    {
+      hub: { id: hub.id, name: hub.name },
+      nouveautes: base.unread.limit(HISTORIQUE_MAX).map { |n| ligne_historique(n) },
+      precedentes: base.read.limit(HISTORIQUE_MAX).map { |n| ligne_historique(n) }
+    }
+  end
+
   # Ce que « Pour toi » montre, non lu : la base de tout geste « lu ».
   def mes_non_lues
     Notification.where(recipient: user, read_at: nil)
@@ -121,6 +139,44 @@ class NotificationsPersonnelles
       created_at: n.created_at.iso8601,
       count: lot.size
     }
+  end
+
+  # Une ligne d'historique : la ligne de « Pour toi » (un lot d'une seule
+  # notification) et ce qu'il faut pour agir dessus : son id, lue ou non, son
+  # groupe (le projet, comme « Nouveautés pour toi » en v1).
+  def ligne_historique(n)
+    ligne([ n ]).merge(id: n.id, lue: n.read?, groupe: n.group_key, arretable: n.recording_id.present?,
+                       indice: indice(n), brief: brief(n))
+  end
+
+  # Le petit texte sous la ligne (`shared/_notification_item`) : la cause d'un
+  # échec de transcription ou le geste qui reste, l'appel à sujets d'une
+  # réunion, la note d'une demande qui n'est pas refusée (le refus la porte déjà
+  # dans le complément). Dérivé à l'affichage, jamais copié.
+  def indice(n)
+    h = ApplicationController.helpers
+    h.notification_transcript_hint(n).presence ||
+      h.notification_upload_transcript_hint(n).presence ||
+      (I18n.t("meeting_topics.invite") if n.kind == "meeting_topics") ||
+      note_de_demande(n)
+  end
+
+  def note_de_demande(n)
+    return nil unless n.kind == "builder_status"
+
+    a = ApplicationController.helpers.builder_status_notification(n)
+    return nil if a.nil? || a[:reopened] || a[:declined] || a[:note].blank?
+
+    "« #{a[:note]} »"
+  end
+
+  # Le rappel J-5 enrichi d'une réunion : la phrase et le lien vers l'ordre du
+  # jour de l'événement, ou nil.
+  def brief(n)
+    h = ApplicationController.helpers
+    b = h.notification_meeting_brief(n) or return nil
+    { phrase: h.meeting_brief_sentence(b),
+      url: Rails.application.routes.url_helpers.schedule_entry_path(n.recording, anchor: "ordre-du-jour") }
   end
 
   # « Julie et Tom ont commenté » : les phrases de `notifications.kinds` sont

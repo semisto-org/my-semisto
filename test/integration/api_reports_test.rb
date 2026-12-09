@@ -80,6 +80,19 @@ class ApiReportsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "people lists the human members of the hub, the bearer flagged" do
+    get "/api/v1/reports/people", headers: @auth
+    assert_response :success
+    people = JSON.parse(response.body)["people"]
+    assert_includes people.map { |p| p["id"] }, @user.id
+    assert_equal [ @user.id ], people.select { |p| p["me"] }.map { |p| p["id"] }
+    assert people.all? { |p| p["display_name"].present? }
+    # Jamais quelqu'un d'un autre hub.
+    seul = User.create!(full_name: "Hors Hub", email_address: "hors-hub@exemple.org", password: "password123")
+    get "/api/v1/reports/people", headers: @auth
+    assert_not_includes JSON.parse(response.body)["people"].map { |p| p["id"] }, seul.id
+  end
+
   test "throughput returns one point per day with clamped params" do
     get "/api/v1/reports/throughput", headers: @auth, params: { days: 7, kind: "todo" }
     assert_response :success
