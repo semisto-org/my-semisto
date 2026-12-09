@@ -84,6 +84,7 @@ import { CongesScolaires } from "../pages/CongesScolaires";
 import { MesHeures } from "../pages/MesHeures";
 import { ModifierTimesheet } from "../pages/ModifierTimesheet";
 import { ActiviteDuHub } from "../pages/ActiviteDuHub";
+import { Essentiel } from "../pages/Essentiel";
 import { ActiviteDeLaPersonne, MonActivite } from "../pages/MonActivite";
 import { TachesDeLaPersonne } from "../pages/TachesDeLaPersonne";
 import { Signets } from "../pages/Signets";
@@ -151,6 +152,7 @@ import { InstantaneColline } from "../pages/projet/InstantaneColline";
 import { ModelesDeListe } from "../pages/projet/ModelesDeListe";
 import { AccueilDuProjet } from "../pages/projet/AccueilDuProjet";
 import { Activite as ActiviteDuProjet } from "../pages/projet/Activite";
+import { EssentielDuProjet } from "../pages/projet/EssentielDuProjet";
 import { Reporting as ReportingDuProjet } from "../pages/projet/Reporting";
 import { Documents } from "../pages/projet/Documents";
 import { Document as DocumentDuProjet } from "../pages/projet/Document";
@@ -287,12 +289,14 @@ export const routes = [
       { path: "projets/:id/documents/liens/nouveau", element: <NouveauLienCloud /> },
       { path: "projets/:id/documents/dossiers/nouveau", element: <NouveauDossier /> },
       { path: "projets/:id/documents/dossier/:folderId/modifier", element: <ModifierDossier /> },
-      { path: "projets/:id/activite", element: <ActiviteDuProjet /> },
+      { path: "projets/:id/activite", element: <EssentielDuProjet /> },
+      { path: "projets/:id/activite/fil", element: <ActiviteDuProjet /> },
       { path: "projets/:id/reporting", element: <ReportingDuProjet /> },
       { path: "notifications", element: <PourToi /> },
       { path: "my/timesheets", element: <MesHeures /> },
       { path: "timesheets/:id/edit", element: <ModifierTimesheet /> },
-      { path: "activity", element: <ActiviteDuHub /> },
+      { path: "activity", element: <Essentiel /> },
+      { path: "activity/fil", element: <ActiviteDuHub /> },
       { path: "my/activity", element: <MonActivite /> },
       { path: "people/:id/activity", element: <ActiviteDeLaPersonne /> },
       { path: "people/:id/tasks", element: <TachesDeLaPersonne /> },

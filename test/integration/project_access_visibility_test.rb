@@ -146,7 +146,7 @@ class ProjectAccessVisibilityTest < ActionDispatch::IntegrationTest
   end
 
   test "un écran sans projet ne qualifie rien" do
-    get activity_path
+    get activity_feed_path
     assert_response :success
     assert_select "[data-testid=pt-project-access]", 0
   end
