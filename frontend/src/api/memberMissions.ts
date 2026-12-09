@@ -60,6 +60,8 @@ export type Mission = {
   id: number;
   title: string;
   admin: boolean;
+  hub_id: number;
+  can_complete: boolean;
   member_visible: boolean;
   status: Libelle;
   category: Libelle | null;
@@ -76,6 +78,12 @@ export type Mission = {
     mentor: string | null;
     renewal_due: boolean;
     paused_until: string | null;
+    active: boolean;
+    paused: boolean;
+    can_act: boolean;
+    pause_min: string;
+    pause_max: string;
+    pause_default: string;
   } | null;
   photos: { url: string; caption: string | null; alt: string }[];
   description_html: string;
@@ -84,7 +92,11 @@ export type Mission = {
   updates: {
     can_post: boolean;
     post_href: string;
-    items: { id: number; author: Omit<Personne, "id"> & { id?: number }; date: string; body_html: string; photo_url: string | null }[];
+    can_act: boolean;
+    prompt: string;
+    photo_types: string[];
+    photo_max_bytes: number;
+    items: { id: number; can_delete: boolean; author: Omit<Personne, "id"> & { id?: number }; date: string; body_html: string; photo_url: string | null }[];
   };
   details: { duration: string; location: string; remote: boolean; places: string; envelope: string | null };
   referent: (Personne & { href: string }) | null;
@@ -93,7 +105,7 @@ export type Mission = {
   team: {
     places: string;
     manage_href: string | null;
-    heroes: (Personne & { active: boolean; status: string; mentor: string | null; thank_href: string | null; thank_label: string })[];
+    heroes: (Personne & { assignment_id: number; can_thank: boolean; can_remove: boolean; active: boolean; status: string; mentor: string | null; thank_href: string | null; thank_label: string })[];
     thanks_count: number;
     thanks: { line: string; note: string | null }[];
     past: { name: string; line: string; removal_reason: string | null; handover_note: string | null }[];

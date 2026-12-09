@@ -1,4 +1,0 @@
-<%# La réponse de `campfire_lines#menu` : le cadre que la ligne attend, garni. %>
-<%= turbo_frame_tag dom_id(line, en_fil ? :menu_fil : :menu), target: "_top" do %>
-  <%= render "campfire_lines/menu", line: line, campfire: campfire, en_fil: en_fil, ecriture: ecriture, modifiable: modifiable, supprimable: supprimable %>
-<% end %>

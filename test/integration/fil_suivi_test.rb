@@ -2,9 +2,8 @@ require "test_helper"
 
 # « Ne plus suivre ce fil » (Michael, 2026-10-28, « comme sur Slack ») : les
 # réponses ne notifient plus qui a cessé de suivre, une @mention passe quand
-# même, répondre dans le fil le fait suivre de nouveau, le fil quitte la vue
-# « Fils ». Côté écran : le bouton du panneau et son bandeau. Côté API :
-# POST/DELETE /thread_unfollows.
+# même, répondre dans le fil le fait suivre de nouveau. Côté API :
+# POST/DELETE /thread_unfollows (le bouton du panneau de la Messagerie React).
 class FilSuiviTest < ActionDispatch::IntegrationTest
   setup do
     @hub = hubs(:wallonie)
@@ -22,24 +21,16 @@ class FilSuiviTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  test "ne plus suivre : le bouton, le bandeau, et les réponses ne me notifient plus" do
-    get messagerie_salon_fil_path(@salon, @racine)
-    assert_select "[data-testid=fil-suivi]", text: /Ne plus suivre/
-    assert_select "[data-testid=fil-non-suivi]", 0
-
-    post messagerie_salon_fil_unfollow_path(@salon, @racine)
-    assert_redirected_to messagerie_salon_fil_path(@salon, @racine)
+  test "ne plus suivre : les réponses ne me notifient plus, et suivre de nouveau les rétablit" do
+    ThreadUnfollow.unfollow!(@moi, @racine)
     assert ThreadUnfollow.unfollowed?(@moi, @racine)
-    follow_redirect!
-    assert_select "[data-testid=fil-suivi]", text: /Suivre le fil/
-    assert_select "[data-testid=fil-non-suivi]", text: /Tu ne suis plus ce fil/
 
     Notification.delete_all
     @lignes.create!(creator: @autre, body: "Oui, 9 h", thread_parent: @racine, also_in_channel: false)
     assert_not Notification.where(recording: @salon, recipient: @moi).exists?, "un fil qu'on ne suit plus ne notifie plus"
     assert_not_includes @racine.participants_du_fil, @moi
 
-    delete messagerie_salon_fil_unfollow_path(@salon, @racine)
+    ThreadUnfollow.follow!(@moi, @racine)
     assert_not ThreadUnfollow.unfollowed?(@moi, @racine)
     Notification.delete_all
     @lignes.create!(creator: @autre, body: "Ou vendredi", thread_parent: @racine, also_in_channel: false)
@@ -55,40 +46,20 @@ class FilSuiviTest < ActionDispatch::IntegrationTest
 
   test "répondre dans le fil le fait suivre de nouveau" do
     ThreadUnfollow.unfollow!(@moi, @racine)
-    post campfire_campfire_lines_path(@salon), params: { campfire_line: { body: "Finalement jeudi", thread_parent_id: @racine.id } },
-                                               headers: { "Referer" => "http://www.example.com#{messagerie_salon_fil_path(@salon, @racine)}" }
+    entetes = { "Authorization" => "Bearer #{ApiToken.create!(user: @moi, hub: @hub, name: "fils", scopes: %w[projecto]).raw_token}" }
+    post "/api/v1/recordings/#{@salon.id}/lines", params: { body: "Finalement jeudi", thread_parent_id: @racine.id }, headers: entetes, as: :json
+    assert_response :created
     assert_not ThreadUnfollow.unfollowed?(@moi, @racine)
   end
 
-  test "un fil qu'on ne suit plus quitte la vue Fils" do
-    @lignes.create!(creator: @autre, body: "Oui, 9 h", thread_parent: @racine)
-    get messagerie_fils_path
-    assert_select "[data-testid=messagerie-fil]", 1
-    ThreadUnfollow.unfollow!(@moi, @racine)
-    get messagerie_fils_path
-    assert_select "[data-testid=messagerie-fil]", 0
-  end
-
-  test "dans un message direct aussi, et un fil d'ailleurs est un 404" do
+  test "dans un message direct aussi" do
     ping = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
     racine = ping.ping_messages.create!(creator: @autre, body: "Le devis ?")
     ping.ping_messages.create!(creator: @moi, body: "Demain", thread_parent: racine)
-    post messagerie_ping_fil_unfollow_path(ping, racine)
-    assert_redirected_to messagerie_ping_fil_path(ping, racine)
+    ThreadUnfollow.unfollow!(@moi, racine)
     assert ThreadUnfollow.unfollowed?(@moi, racine)
     reponse = ping.ping_messages.create!(creator: @autre, body: "Merci", thread_parent: racine, also_in_channel: false)
     assert_not_includes reponse.notification_recipients, @moi
-
-    post messagerie_salon_fil_unfollow_path(@salon, racine.id + 10_000)
-    assert_response :not_found
-  end
-
-  test "qui n'a rien écrit dans le fil ne voit pas le bouton" do
-    tiers_racine = @lignes.create!(creator: @autre, body: "Autre sujet")
-    @lignes.create!(creator: @autre, body: "Seul", thread_parent: tiers_racine)
-    get messagerie_salon_fil_path(@salon, tiers_racine)
-    assert_select "[data-testid=fil-panneau]"
-    assert_select "[data-testid=fil-suivi]", 0
   end
 
   test "API : ne plus suivre puis suivre de nouveau" do

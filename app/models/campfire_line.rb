@@ -100,18 +100,10 @@ class CampfireLine < ApplicationRecord
   # change seulement, pour ne pas bloquer une retouche d'une ligne ancienne.
   validate :citation_dans_le_salon, if: -> { reply_to_id.present? && will_save_change_to_reply_to_id? }
 
-  # Real-time via Solid Cable + Turbo Streams — PREPEND, pas append.
-  #
-  # La liste est en `flex-direction: column-reverse` (le mécanisme d'ancrage
-  # relevé chez Basecamp : la conversation colle au bas sans une ligne de JS).
-  # Dans cette direction, le PREMIER enfant du DOM se rend EN BAS — un `append`
-  # ferait donc apparaître les nouveaux messages EN HAUT, à rebours du fil.
+  # Temps réel : un signal JSON par changement (`Messagerie::Diffusion`), que la
+  # Messagerie React lit pour se rafraîchir.
   after_create_commit :diffuser_creation
 
-  # #797 — le salon est « streamy » : une correction ou une suppression
-  # disparaît pour tout le monde sans rechargement, un boost apparaît en direct.
-  # Les pings avaient les trois diffusions depuis toujours ; le chat n'avait que
-  # la création.
   after_update_commit :diffuser_remplacement
   after_destroy_commit :diffuser_retrait
 
@@ -456,23 +448,13 @@ def notify_room_subscribers(reveil: false)
     recording.notify!(kind: "chat", actor: creator, recipients: destinataires, coalesce: CHAT_COALESCE)
   end
 
-  # Le partial de la ligne est rendu PAR UTILISATEUR (`Current.user` décide du
-  # menu ··· et du ✕ d'une pastille). Une diffusion sert un seul HTML à tout le
-  # monde : hors requête, `Current.user` est nul, donc les items « à soi »
-  # (modifier, supprimer, retirer sa réaction) n'y figurent pas. Ils reviennent
-  # au premier rendu de page. L'écart est assumé : servir un HTML par abonné
-  # coûterait une diffusion par personne pour un menu qui se rouvre de toute
-  # façon. `campfire:` est passé explicitement — le partial en a besoin pour les
-  # chemins de boost, et sans lui la rangée de réactions ne se rend pas du tout.
+  # Le temps réel de la Messagerie (React) : un signal JSON par changement
+  # (`Messagerie::Diffusion`, journalise ses pannes). La diffusion Turbo de la
+  # ligne rendue en HTML (`campfire_lines/_line`) est RETIRÉE avec la Messagerie
+  # v1 (2026-12) : plus aucun écran ne s'abonne au flux du salon.
   def diffuser_remplacement
-    broadcast_replace_to campfire, target: dom_id, partial: "campfire_lines/line",
-                         locals: { line: self, campfire: campfire.recording }
-  ensure
-    # v2 : le signal JSON, APRÈS la v1 (`Messagerie::Diffusion` journalise ses pannes).
     Messagerie::Diffusion.message!(self, :modifie)
   end
-
-  def dom_id = ActionView::RecordIdentifier.dom_id(self)
 
   def notifier_le_boost(booster)
     return if creator.nil? || creator == booster || creator.ai?
@@ -483,32 +465,16 @@ def notify_room_subscribers(reveil: false)
     recording.notify!(kind: "boost", actor: booster, recipients: [ creator ], coalesce: 3.hours)
   end
 
-  # #1444 — une réponse de fil arrive dans le panneau du fil ; dans le flux
-  # principal seulement si elle y est envoyée aussi.
   def diffuser_creation
-    if dans_le_flux?
-      broadcast_prepend_to campfire, target: "campfire_lines", partial: "campfire_lines/line",
-                           locals: { line: self, campfire: campfire.recording }
-    end
-    return unless reponse_de_fil?
-
-    broadcast_append_to [ thread_parent, :fil ], target: "fil_reponses_#{thread_parent_id}", partial: "campfire_lines/line",
-                        locals: { line: self, campfire: campfire.recording, en_fil: true }
-  ensure
-    # v2 : le signal JSON, APRÈS la v1 (`Messagerie::Diffusion` journalise ses pannes).
     Messagerie::Diffusion.message!(self, :cree)
   end
 
+  # Une réponse de fil retirée change le résumé de sa racine (« N réponses »).
   def diffuser_retrait
-    broadcast_remove_to campfire, target: dom_id
-    return unless reponse_de_fil?
-
-    broadcast_remove_to [ thread_parent, :fil ], target: "fil_#{dom_id}"
-    thread_parent.reload.diffuser_racine
+    thread_parent.reload.diffuser_racine if reponse_de_fil?
   rescue ActiveRecord::RecordNotFound
     nil
   ensure
-    # v2 : le signal JSON, APRÈS la v1 (`Messagerie::Diffusion` journalise ses pannes).
     Messagerie::Diffusion.message!(self, :retire)
   end
 

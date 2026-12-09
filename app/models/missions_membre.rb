@@ -10,9 +10,11 @@
 # sont ceux de la v1. Les phrases sont ses clés i18n (`missions.*`).
 #
 # Les gestes portés en v2 sont ceux du membre : « Ça m'intéresse », le « +1 »
-# d'une idée, proposer une idée, mon positionnement et mon parcours. Les autres
-# (l'engagement et sa vie, les nouvelles, les mercis, tout ce qui est d'admin)
-# restent dans le portail v1 (/my/missions/…), vers lequel mènent les liens.
+# d'une idée, proposer une idée, mon positionnement, mon parcours, la vie d'une
+# mission (nouvelles, pause, « Je continue », relais, retrait d'un Hero,
+# « Mission accomplie », mercis : `Api::V1::MyMissionLifeController`). Les
+# autres (l'engagement, le parrainage, tout ce qui reste d'admin) restent dans
+# le portail v1 (/my/missions/…), vers lequel mènent les liens.
 class MissionsMembre
   include ActionView::Helpers::NumberHelper
   include MissionsHelper
@@ -81,7 +83,9 @@ class MissionsMembre
       id: mission.id,
       title: mission.title,
       admin: admin,
+      hub_id: mission.hub_id,
       member_visible: mission.member_visible?,
+      can_complete: admin && !impersonation? && (mission.open? || mission.filled?),
       status: status(mission),
       category: category(mission),
       first_step: mission.first_step?,
@@ -238,6 +242,12 @@ class MissionsMembre
       referent: mission.referent ? t("missions.kit.referent", name: mission.referent.display_name) : t("missions.kit.no_referent"),
       mentor: assignment.mentor ? t("missions.together.kit_mentor", name: assignment.mentor.display_name) : nil,
       renewal_due: assignment.active? && assignment.renewal_due?,
+      active: assignment.active?,
+      paused: assignment.paused?,
+      can_act: !impersonation?,
+      pause_min: (@today + 1).iso8601,
+      pause_max: (@today + MissionAssignment::MAX_PAUSE).iso8601,
+      pause_default: (@today + 1.month).iso8601,
       paused_until: assignment.paused? ? t("missions.life.paused_until", date: l(assignment.paused_until, format: :long)) : nil
     }
   end
@@ -262,9 +272,14 @@ class MissionsMembre
     {
       can_post: can_post,
       post_href: "#{V1}/#{mission.id}#nouvelles",
+      can_act: !impersonation?,
+      prompt: t(mission.updated_this_month?(@today) ? "missions.updates.prompt_more" : "missions.updates.prompt", month: l(@today, format: "%B")),
+      photo_types: MissionUpdate::PHOTO_TYPES,
+      photo_max_bytes: MissionUpdate::MAX_PHOTO,
       items: items.map do |u|
         {
           id: u.id,
+          can_delete: !impersonation? && (u.author_id == member.id || admin),
           author: u.author ? person(u.author) : { name: t("missions.updates.someone"), initials: "?", avatar_url: nil },
           date: l(u.created_at.to_date, format: :long),
           body_html: html(u.body),
@@ -289,6 +304,9 @@ class MissionsMembre
         else t("missions.team.awaiting_engagement")
         end
         person(a.member).merge(
+          assignment_id: a.id,
+          can_thank: a.active? && a.member_id != member.id && !impersonation?,
+          can_remove: admin && a.active? && !impersonation?,
           active: a.active?,
           status: status,
           mentor: a.mentor ? t("missions.together.mentored_by", name: a.mentor.display_name) : nil,

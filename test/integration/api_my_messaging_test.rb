@@ -216,16 +216,12 @@ class ApiMyMessagingTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
   end
 
-  test "écrire « @Prénom » crée la mention et la notification, et la ligne est diffusée au salon" do
+  test "écrire « @Prénom » crée la mention et la notification" do
     @autre.update!(full_name: "Julie Exemple")
     verger = salon(projet("Verger"))
-    flux = Turbo::StreamsChannel.send(:stream_name_from, verger.recordable)
-    diffusions = capture_broadcasts(flux) do
-      assert_difference -> { Notification.where(recipient: @autre, kind: "mention").count }, 1 do
-        post "/api/v1/my/messaging/channels/#{verger.id}/messages", params: { body: "@Julie tu as les tuteurs ?" }, headers: ORIGINE, as: :json
-      end
+    assert_difference -> { Notification.where(recipient: @autre, kind: "mention").count }, 1 do
+      post "/api/v1/my/messaging/channels/#{verger.id}/messages", params: { body: "@Julie tu as les tuteurs ?" }, headers: ORIGINE, as: :json
     end
-    assert diffusions.any? { |d| d.to_s.include?("tu as les tuteurs") }, "la ligne arrive en direct chez les lecteurs v1"
     assert_response :created
     assert_equal [ @autre.id ], CampfireLine.find(json.dig("message", "id")).mentions.pluck(:mentioned_user_id)
   end

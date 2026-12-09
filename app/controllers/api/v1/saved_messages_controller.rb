@@ -6,7 +6,7 @@ module Api
     # `projecto`. Garder un message demande de pouvoir le lire (salon visible,
     # conversation dont on est) ; une marque qui n'est pas à soi répond 404.
     class SavedMessagesController < BaseController
-      GARDES_MAX = MessagerieController::GARDES_MAX
+      GARDES_MAX = 200
 
       before_action :set_saved, only: %i[show update destroy task]
 

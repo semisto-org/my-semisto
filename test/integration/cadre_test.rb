@@ -223,7 +223,7 @@ class CadreTest < ActionDispatch::IntegrationTest
   test "« Outils d'équipe » dans « Outils » pour tout membre de l'équipe" do
     sign_in_as @equipier
     post switch_hub_path(@hub)
-    get messagerie_path
+    get calendar_path
     # La page « Outils d'équipe » est en React : l'entrée y mène directement.
     assert_select "[data-testid=cadre] [data-testid=cadre-section-outils] a[data-testid=cadre-outils_equipe][href=?]", "/app/outils"
     assert_select "[data-testid=cadre] a[data-testid=cadre-sondages]", 0

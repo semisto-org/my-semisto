@@ -17,7 +17,7 @@ import { Echec, refusMembre } from "./Missions";
 // reçoit un e-mail), retirer un appel pas encore accepté, relier ou créer le
 // projet où les Heroes pointent, dire ok à des heures au-delà du temps prévu,
 // régler le temps prévu. Les admins du hub voient tout ; le référent, les
-// heures. Le départ d'un Hero (pause, relais, retrait) reste dans le portail.
+// heures. Le départ d'un Hero (pause, relais, retrait) se fait sur la page de la mission.
 
 export function GererMission() {
   const { id = "" } = useParams();

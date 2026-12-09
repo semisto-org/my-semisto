@@ -267,8 +267,8 @@ class ApiMyMessagingGestesTest < ActionDispatch::IntegrationTest
     secret = privee.ping_messages.create!(creator: @autre, body: "Code du portail : secret")
     conv = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
 
-    # La porte v1 ne stocke plus un id d'ailleurs.
-    post ping_ping_messages_path(conv), params: { ping_message: { body: "Et ça ?", reply_to_id: secret.id } }, headers: ORIGINE
+    # L'API ne stocke pas un id d'ailleurs.
+    post "/api/v1/my/messaging/pings/#{conv.id}/messages", params: { body: "Et ça ?", reply_to_id: secret.id }, headers: ORIGINE, as: :json
     assert_nil conv.ping_messages.order(:id).last.reply_to_id
 
     # Le modèle refuse une citation d'une autre conversation.

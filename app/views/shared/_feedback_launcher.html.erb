@@ -19,7 +19,7 @@
 <% cadre = local_assigns.fetch(:cadre, false) %>
 <% destinataire = User.feedback_recipient %>
 <% if destinataire && Current.user && destinataire != Current.user && User.pingable_by(Current.user, current_hub).exists?(destinataire.id) %>
-  <%= button_to pings_path(user_id: destinataire.id, from: "messagerie"),
+  <%= button_to pings_path(user_id: destinataire.id),
         form: { data: { turbo_frame: "_top" }, class: cadre ? "w-full" : nil },
         data: { testid: cadre ? "cadre-feedback" : "feedback-launcher" },
         title: t("ui.feedback_hint", name: destinataire.full_name.to_s.split.first),

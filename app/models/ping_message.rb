@@ -35,29 +35,8 @@ class PingMessage < ApplicationRecord
   # Vérifié quand la citation change seulement (une retouche d'un message ancien passe).
   validate :citation_dans_la_conversation, if: -> { reply_to_id.present? && will_save_change_to_reply_to_id? }
 
-  # Real-time (ISC-64): prepend on create, replace on edit, remove on delete —
-  # so an edit/delete reflects "for everyone" instantly.
-  #
-  # PREPEND et non append depuis le registre chat (2026-08-17) : le fil est en
-  # `column-reverse` comme le Campfire — le PREMIER enfant du DOM se rend EN BAS.
-  # Un append poserait le nouveau message tout en HAUT de l'écran.
-  #
-  # DEUX SURFACES, DEUX DIFFUSIONS (#868). Une conversation se lit à deux
-  # endroits — la page pleine et le panneau de la sidebar — et ce n'est pas le
-  # même balisage : bulle à 75 % d'un côté, ligne compacte d'un panneau de
-  # 320 px de l'autre. Une diffusion unique ne pouvait donc pas servir les deux.
-  #
-  # Elles diffèrent sur trois points, tous mesurés et tous nécessaires :
-  #   — le PARTIEL (`ping_messages/message` vs `ping_messages/compact`) ;
-  #   — le SENS (prepend en page pleine, dont le fil est en `column-reverse` ;
-  #     append dans le panneau, dont le fil est en ordre naturel) ;
-  #   — l'IDENTIFIANT (`ping_message_42` vs `sidebar_ping_message_42`). Le
-  #     préfixe n'est pas cosmétique : la sidebar vit sur TOUTES les pages, y
-  #     compris `/pings/:id`, donc le même message peut exister deux fois dans
-  #     le même document. Sans préfixe, un `replace` n'en toucherait qu'un.
-  #
-  # Une diffusion dont la cible est absente du document est un non-événement :
-  # celle du panneau ne coûte rien à qui lit la page pleine, et l'inverse.
+  # Real-time (ISC-64) : un signal à la création, à l'édition et au retrait, pour que
+  # la Messagerie les reflète « pour tout le monde » aussitôt (cf. `diffuser_*`).
   after_create_commit  :diffuser_creation
   after_update_commit  :diffuser_edition
   after_destroy_commit :diffuser_retrait
@@ -176,51 +155,27 @@ class PingMessage < ApplicationRecord
 
   private
 
+  # Le temps réel de la Messagerie (React) : un signal JSON par changement
+  # (`Messagerie::Diffusion`, journalise ses pannes). Les diffusions Turbo du
+  # message rendu en HTML (`ping_messages/_message`, `_compact`) sont RETIRÉES avec
+  # la Messagerie v1 et la réponse rapide de la barre (2026-12) : plus aucun
+  # écran ne s'abonne au flux de la conversation.
   def diffuser_creation
-    # #1444 — une réponse de fil arrive dans le panneau du fil ; dans le flux
-    # (et la barre des pings) seulement si elle y est envoyée aussi.
-    if reponse_de_fil?
-      broadcast_append_to [ thread_parent, :fil ], target: "fil_reponses_#{thread_parent_id}",
-                          partial: "ping_messages/message", locals: { message: self, en_fil: true }
-      return unless also_in_channel?
-    end
-    broadcast_prepend_to ping_conversation, target: "ping_messages",
-                         partial: "ping_messages/message", locals: { message: self }
-    broadcast_append_to  ping_conversation, target: "sidebar_ping_messages",
-                         partial: "ping_messages/compact", locals: { message: self }
-    # L'état vide vient d'être démenti : sans ce retrait, « Démarre la
-    # conversation » resterait affiché au-dessus du message qui l'a démenti.
-    # Cible absente après le premier message = non-événement.
-    broadcast_remove_to ping_conversation, target: "ping_empty"
-    broadcast_remove_to ping_conversation, target: "sidebar_ping_empty"
-  ensure
-    # v2 : le signal JSON, APRÈS la v1 (`Messagerie::Diffusion` journalise ses pannes).
     Messagerie::Diffusion.message!(self, :cree)
   end
 
   def diffuser_edition
-    broadcast_replace_to ping_conversation, target: dom_id,
-                         partial: "ping_messages/message", locals: { message: self }
-    broadcast_replace_to ping_conversation, target: sidebar_dom_id,
-                         partial: "ping_messages/compact", locals: { message: self }
-  ensure
-    # v2 : le signal JSON, APRÈS la v1 (`Messagerie::Diffusion` journalise ses pannes).
     Messagerie::Diffusion.message!(self, :modifie)
   end
 
+  # Une réponse de fil retirée change le résumé de sa racine (« N réponses »).
   def diffuser_retrait
-    broadcast_remove_to ping_conversation, target: dom_id
-    broadcast_remove_to ping_conversation, target: sidebar_dom_id
     if reponse_de_fil? && (racine = PingMessage.find_by(id: thread_parent_id))
-      broadcast_remove_to [ racine, :fil ], target: "fil_#{dom_id}"
       racine.diffuser_racine
     end
   ensure
-    # v2 : le signal JSON, APRÈS la v1 (`Messagerie::Diffusion` journalise ses pannes).
     Messagerie::Diffusion.message!(self, :retire)
   end
-
-  def sidebar_dom_id = "sidebar_ping_message_#{id}"
 
   # Un éditeur riche laissé vide n'est pas vide au sens d'ActiveRecord (Lexxy
   # rend `<p><br></p>`) : ActionText construit quand même l'enregistrement et
@@ -266,7 +221,7 @@ class PingMessage < ApplicationRecord
         user: user,
         title: I18n.t("app.name"),
         body: "#{creator.display_name} · #{push_excerpt}",
-        path: Rails.application.routes.url_helpers.messagerie_ping_path(ping_conversation)
+        path: Messagerie::Liens.direct(ping_conversation)
       )
     end
   end
