@@ -14,9 +14,14 @@
 # LA GARDE COURT AVANT TOUT : `require_welcome_screen` est le premier
 # `before_action` du contrôleur, et il lève `RecordNotFound` — donc 404 plat,
 # jamais une page vide ni un message qui annoncerait l'existence de l'écran.
+#
+# v2 : les trois premières portes (la liste, la confirmation, le mot de passe)
+# sont des pages publiques et restent rendues ici. Ce qui suit le mot de passe,
+# ses projets, les trois découvertes et la fête, est l'écran React `/app/bienvenue`
+# (`GET /api/v1/my/welcome`) : les anciennes adresses y renvoient.
 class WelcomeController < ApplicationController
-  # Les trois écrans de découverte, dans l'ordre voulu (ISC-923).
-  ETAPES = %w[nova tools meeting].freeze
+  # L'écran React de la visite d'accueil.
+  VISITE = "/app/bienvenue".freeze
 
   # Les trois premières portes sont publiques : on n'a pas encore de mot de
   # passe, donc pas de session. Le reste du parcours suppose la session ouverte
@@ -89,62 +94,17 @@ class WelcomeController < ApplicationController
       # `session[:hub_id]`, et sans ce repère un futur multi-hub atterrirait
       # dans le premier hub venu.
       session[:hub_id] = WelcomeScreen.hub_for(@person)&.id
-      redirect_to welcome_projects_path
+      redirect_to VISITE
     else
       flash.now[:alert] = t("welcome.password.error")
       render :password, status: :unprocessable_entity
     end
   end
 
-  # ISC-922 — SES projets, pas un exemple. Deux personnes voient deux listes.
-  def projects
-    @person = Current.user
-    # `accessible_to` porte la règle d'accès de toute l'app (ISC-444) ; on la
-    # borne aux projets qu'on ouvre vraiment — actifs, pas des gabarits — comme
-    # le fait l'accueil, pour que la promesse tienne au clic.
-    @projects = Project.accessible_to(Current.user, current_hub)
-                       .active.where(is_template: false)
-                       .includes(:pole).order(:name).to_a
-  end
-
-  # ISC-923 — trois écrans nourris du réel. Aucune capture figée : le dépôt a
-  # déplacé la barre latérale, les outils et le fil d'activité le 2 septembre,
-  # une image d'aujourd'hui mentirait dans trois semaines. Chaque écran
-  # interroge donc la base du hub au moment où il se rend.
-  def discover
-    @step = params[:step].to_s
-    raise ActiveRecord::RecordNotFound unless ETAPES.include?(@step)
-
-    @position = ETAPES.index(@step)
-    suivante = ETAPES[@position + 1]
-    @next_path = suivante ? welcome_discover_path(suivante) : nil
-
-    case @step
-    when "nova"    then charger_nova
-    when "tools"   then charger_outils
-    when "meeting" then charger_reunions
-    end
-  end
-
-  # La fin du parcours — par les trois écrans ou par « Passer », c'est le même
-  # endroit (ISC-923) et la même fête (ISC-924).
-  #
-  # LE DRAPEAU N'EST PAS UN FLASH, ET C'EST MESURÉ. « Passer » et « C'est
-  # parti ! » sont des `button_to` : Turbo poste, puis SUIT la redirection avec
-  # l'en-tête turbo-stream. Le serveur sert alors l'accueil une PREMIÈRE fois
-  # (`Processing by ProjectsController#index as TURBO_STREAM`) — réponse que
-  # Turbo jette, parce qu'elle est du HTML complet — puis Turbo refait une
-  # visite normale (`as HTML`), qui est celle que la personne voit.
-  #
-  # Un flash est consommé par la première de ces deux requêtes. La fête serait
-  # donc rendue dans une réponse jetée, et l'écran que la personne regarde
-  # n'aurait rien : PERSONNE ne verrait la fête en production. Le drapeau vit
-  # donc en session, et c'est le rendu HTML — le seul qui s'affiche — qui le
-  # consomme (voir `ProjectsController#index`).
-  def finish
-    session[:welcome_celebration] = true
-    redirect_to root_path
-  end
+  # ISC-922/923 : les anciennes adresses de la visite (projets, trois
+  # découvertes) mènent à l'écran React, qui les porte toutes.
+  def projects = redirect_to(VISITE)
+  def discover = redirect_to(VISITE)
 
   private
 
@@ -168,30 +128,5 @@ class WelcomeController < ApplicationController
     raise ActiveRecord::RecordNotFound if id.blank?
 
     personne_en_attente!(id)
-  end
-
-  def charger_nova
-    @nova = User.nova
-    # Ce que Nova sait DANS CE HUB — les savoirs écrits par l'équipe (ISC-618),
-    # pas une liste de promesses.
-    @nova_skills = NovaSkill.savoirs.enabled.where(hub_id: [ current_hub&.id, nil ]).order(:title).limit(6).to_a
-    @nova_projects = Project.accessible_to(Current.user, current_hub).active.where(is_template: false).count
-  end
-
-  def charger_outils
-    # Un VRAI projet de cette personne : celui qui porte le plus d'outils, à
-    # défaut le QG du hub. On montre son dock tel qu'il est, avec les noms que
-    # le hub a choisis (`Hub#tool_name_for`) et sans les outils qu'il a éteints
-    # (`Tool.visible`).
-    candidats = Project.accessible_to(Current.user, current_hub).active.where(is_template: false)
-                       .includes(:tools).order(:name).to_a
-    @project = candidats.max_by { |p| p.tools.select { |t| t.shown?(current_hub) }.size } || current_hub&.hq_project
-    @tools = @project ? @project.tools.select { |t| t.shown?(current_hub) }.sort_by { |t| [ t.position || 0, t.id ] } : []
-  end
-
-  def charger_reunions
-    # Les types de réunion RÉELS du hub : « Semisto Day » et ses sœurs, ou rien
-    # — et alors l'écran le dit plutôt que d'inventer un exemple.
-    @meeting_types = current_hub ? current_hub.meeting_types.order(:name).limit(6).to_a : []
   end
 end
