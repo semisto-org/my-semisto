@@ -1089,8 +1089,9 @@ class OpenapiGenerator
                      "hub_id, archived, writable}, tableau {id, title, premier}, message {id, title, status, category, auteur, " \
                      "created_at, body_html (rendered by ActionText, sanitized), epingle, note_vocale}, commentaires [{id, auteur, " \
                      "created_at, body_html, nature}], commentaires_clos, boosts [{id, content, auteur}], abonnes [{id, name}], abonne " \
-                     "(the bearer), edit (null unless I may edit it: author or hub admin, in a project I can write; else {body_editable (false when " \
-                     "the body carries attachments, which the app's editor cannot keep), body_source_html (sanitized, or null), categories " \
+                     "(the bearer), edit (null unless I may edit it: author or hub admin, in a project I can write; else {body_editable (false only when " \
+                     "the body carries a non-file attachment, kept in v1), body_source_html (sanitized, attached files kept as " \
+                     "<action-text-attachment sgid filename ...>, or null), categories " \
                      "[{id, label, news}]}). Gestures stay on POST /recordings/{id}/comments, /read, /subscription, /archive, /restore and " \
                      "DELETE /recordings/{id} (trash), with the project's hub in X-Hub-Id.",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
@@ -1099,7 +1100,10 @@ class OpenapiGenerator
         "patch" => {
           "summary" => "Edit a message (v1 messages#update, Message#revise!): only the keys sent change. Author or hub admin only " \
                        "(403 not_editable); 403 read_only_project, 403 category_reserved, 422 title_required for an empty title, " \
-                       "422 body_not_editable when body is sent for a message whose body carries attachments (edit.body_editable false). " \
+                       "422 body_not_editable when body is sent for a message whose body carries a non-file attachment (edit.body_editable false). " \
+                       "The body keeps its attached files (<action-text-attachment sgid>), takes new ones (<action-text-attachment " \
+                       "signed-id> from POST /direct_uploads; 422 invalid_signed_id / upload_incomplete if not the bearer's in this hub) " \
+                       "and drops the ones it no longer carries. " \
                        "Answers the message page, as GET.",
           "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                             { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
@@ -1291,7 +1295,8 @@ class OpenapiGenerator
                        "{id, name, hub_id, archived, writable}, dossier {id, title} (its folder), document {id, title, status, auteur, " \
                        "created_at, body_html (rendered by ActionText, sanitized), note_vocale}, versions [{id, auteur, created_at, " \
                        "body_html}] (newest first), commentaires, commentaires_clos, boosts, abonnes, abonne, edit (null unless I can " \
-                       "write in the project; else {body_editable (false when the body carries attachments), body_source_html}). " \
+                       "write in the project; else {body_editable (false only when the body carries a non-file attachment), body_source_html (attached files kept " \
+                       "as <action-text-attachment sgid ...>)}). " \
                        "Gestures stay on POST /recordings/{id}/comments, /read, /subscription, /archive, /restore and DELETE " \
                        "/recordings/{id}, with the project's hub in X-Hub-Id.",
           "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }, { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
@@ -1299,7 +1304,10 @@ class OpenapiGenerator
         "patch" => {
           "summary" => "Edit a document (v1 documents#update, Document#revise!: the previous version is kept). 403 " \
                        "read_only_project, 422 title_required for an empty title, 422 body_not_editable when body is sent for a document " \
-                       "whose body carries attachments. Answers the document page, as GET.",
+                       "whose body carries a non-file attachment. The body keeps its attached files (<action-text-attachment sgid>), " \
+                       "takes new ones (<action-text-attachment signed-id> from POST /direct_uploads; 422 invalid_signed_id / " \
+                       "upload_incomplete if not the bearer's in this hub) and drops the ones it no longer carries. " \
+                       "Answers the document page, as GET.",
           "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }, { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
           "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
             "type" => "object",
