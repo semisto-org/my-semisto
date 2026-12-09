@@ -42,11 +42,24 @@ class MessageDuProjet
       tableau: { id: tableau.id, title: tableau.title, premier: tableau == @tableaux.first },
       message: corps_du_message,
       **fil(message, user),
+      lecteurs: lecteurs,
       edit: edit(writable)
     }
   end
 
   private
+
+  # « Vu par » et « Pas encore vu » (`shared/_readers`, que la v1 ne rend que sur
+  # la page d'un message) : la règle vit dans `RecordingReaders` (auteur et Nova
+  # exclus, la seconde liste réservée aux membres du projet, ou au hub pour le
+  # QG). La visite en cours est déjà notée quand on arrive ici.
+  def lecteurs
+    lecteurs = RecordingReaders.new(message)
+    {
+      vus: lecteurs.vus.map { |l| { id: l.user.id, name: l.user.display_name, first_seen_at: l.first_seen_at.iso8601 } },
+      pas_vus: lecteurs.pas_vus.map { |u| { id: u.id, name: u.display_name } }
+    }
+  end
 
   # « Modifier » (`messages#edit`) : offert là où l'écran l'offre, à l'auteur
   # ou à un admin du hub (`Message#editable_by?`), dans un projet où j'écris.
