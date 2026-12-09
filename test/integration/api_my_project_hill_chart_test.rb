@@ -247,4 +247,44 @@ class ApiMyProjectHillChartTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     assert_equal "impersonation_refused", JSON.parse(response.body).dig("error", "code")
   end
+
+  # ── La page de discussion d'un instantané ──────────────────────────────────
+
+  def instantane(note: nil, positions: { @printemps.id.to_s => 30 })
+    en_coulisse { HillChartSnapshot.record!(@todoset, actor: @autre, dragged: positions, note: note, notify: "none") }
+    @todoset.children.where(recordable_type: "HillChartSnapshot").order(:created_at).last
+  end
+
+  def lire_instantane(snap, projet_id: @projet.id)
+    get "/api/v1/my/projects/#{projet_id}/hill_chart/snapshots/#{snap.id}"
+  end
+
+  test "un instantané : l'auteur, la note, les points, le fil de commentaires" do
+    snap = instantane(note: "<p>On a défriché</p>")
+    en_coulisse { Recording.compose!(bucket: @projet, creator: @autre, parent: snap, recordable: Comment.new(body: "<p>Bien joué</p>")) }
+    lire_instantane(snap)
+    assert_response :success
+    page = JSON.parse(response.body)["project_hill_chart_snapshot"]
+    assert_equal [ @projet.id, true ], [ page.dig("projet", "id"), page.dig("projet", "writable") ]
+    assert_equal @todoset.id, page.dig("todoset", "id")
+    assert_equal [ snap.id, @autre.display_name, 1 ], [ page.dig("instantane", "id"), page.dig("instantane", "auteur", "name"), page.dig("instantane", "commentaires") ]
+    assert_includes page.dig("instantane", "note_html"), "On a défriché"
+    assert_equal [ [ @printemps.id, "Printemps", 30 ] ], page.dig("instantane", "points").map { [ _1["liste_id"], _1["title"], _1["position"] ] }
+    assert_equal [ "Bien joué" ], page["commentaires"].map { Nokogiri::HTML5.fragment(_1["body_html"]).text.strip }
+    assert_equal false, page["commentaires_clos"]
+  end
+
+  test "un instantané d'un autre projet, d'un autre hub ou inconnu : 404" do
+    snap = instantane
+    autre_projet, = projet("Potager", membre: true)
+    lire_instantane(snap, projet_id: autre_projet.id)
+    assert_response :not_found
+    lire_instantane(snap, projet_id: 0)
+    assert_response :not_found
+    get "/api/v1/my/projects/#{@projet.id}/hill_chart/snapshots/0"
+    assert_response :not_found
+    etranger, = projet("Plantilla", hub: hubs(:catalunya))
+    lire_instantane(snap, projet_id: etranger.id)
+    assert_response :not_found
+  end
 end

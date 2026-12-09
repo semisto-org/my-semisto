@@ -47,6 +47,9 @@ module LienV2
     "RetrospectiveBoard" => ->(r) { "/projets/#{r.bucket_id}/retrospectives?board=#{r.id}" },
     # Un post-it vit sur une étape de sa rétro : le lien ouvre cette étape.
     "RetroNote"          => ->(r) { "/projets/#{r.bucket_id}/retrospectives/#{r.parent_id}?#{{ board: r.parent.parent_id, step: r.recordable.step }.to_query}" if r.parent&.recordable_type == "Retrospective" },
+    # La page de discussion d'un instantané du Hill Chart : il vit sous LE todoset
+    # que lisent les pages React (sa racine est son parent).
+    "HillChartSnapshot"  => ->(r) { "/projets/#{r.bucket_id}/taches/hill-chart/instantanes/#{r.id}" if todoset_lisible?(r.parent) },
     "Campfire"           => ->(r) { "/messagerie/canal/#{r.id}" },
     "Inbox"              => ->(r) { "/projets/#{r.bucket_id}/inboxes/#{r.id}" if outil_affiche?(r) },
     "InboxForward"       => ->(r) { "/projets/#{r.bucket_id}/forwards/#{r.id}" if outil_affiche?(r) },
@@ -65,7 +68,6 @@ module LienV2
   SANS_ECRAN = {
     "BuilderRequest"    => "demande du Terranova Builder : lentille Builder, hors périmètre",
     "Concept"           => "Design (scène Concept) : hors périmètre de la v2",
-    "HillChartSnapshot" => "Hill Chart : écran React à venir (audit n° 4)",
     "Palette"           => "Design (palette) : hors périmètre de la v2",
     "ParticipantList"   => "Academy (liste de participants) : ses écrans React sont clés par la session, pas par le recording",
     "Quote"             => "Design (devis) : hors périmètre de la v2",

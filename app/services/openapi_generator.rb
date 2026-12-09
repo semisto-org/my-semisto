@@ -1128,6 +1128,15 @@ class OpenapiGenerator
                      "personnes (who can be picked to be notified).",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/projects/{project_id}/hill_chart/snapshots/{id}" => { "get" => {
+        "summary" => "The discussion page of one Hill Chart snapshot (v1 hill_chart_snapshots#show), resolved like the Tasks tab (404 when the " \
+                     "project cannot be opened, has no To-dos tool, or the snapshot is not under it). Requires projecto. " \
+                     "projet {id, name, hub_id, archived, writable}, todoset {id, title}, instantane {id, created_at, auteur, note_html, " \
+                     "commentaires, points [{liste_id, title, couleur, position}]}, commentaires, commentaires_clos, boosts, abonnes, abonne. " \
+                     "Comments and subscriptions stay on /recordings/{id}/…, with the project's hub in X-Hub-Id.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/projects/{project_id}/hill_chart/updates" => { "post" => {
         "summary" => "« Save this update » (v1 hill_charts#create, HillChartSnapshot.record!): positions { \"<liste_id>\": 0..100 } for the tracked lists, " \
                      "note (HTML), notify (subscribers by default, selected, none) and notify_user_ids. Answers the hill chart, as GET. " \
