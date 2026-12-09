@@ -13,6 +13,12 @@ class CloudLinkEditTest < ApplicationSystemTestCase
     @lien = Recording.compose!(bucket: @projet, creator: @user, parent: @vault,
                                recordable: CloudLink.new(url: "https://exemple.test/faute"),
                                title: "Tableur de suivi")
+    # « Modifier » vit dans l'app React ; la v1 garde les notes à pièce non-fichier
+    # (filet horizontal), qui exercent ici le formulaire Hotwire.
+    @lien.recordable.update!(notes: "<p>Avant</p>")
+    ActionText::RichText.where(record: @lien.recordable).update_all(
+      body: %(<p>Avant</p><action-text-attachment content-type="application/vnd.actiontext.horizontal-divider" content="&lt;hr&gt;"></action-text-attachment>)
+    )
     sign_in_as @user
   end
 

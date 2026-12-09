@@ -158,12 +158,6 @@ class NettoyageEcrans1031Test < ActionDispatch::IntegrationTest
     assert_select "[data-testid=pt-project-access]", 1, "le QG dit son accès comme les autres"
   end
 
-  test "ISC-905 : l'écran d'arrivée garde son titre — c'est la barre qui se raccourcit" do
-    get project_people_path(@project)
-    assert_response :success
-    assert_select "h1", text: /Qui participe/
-  end
-
   test "ISC-905 : la clé `ui.pt_invite_people` est partie parce que plus rien ne la lit" do
     assert_nil I18n.t("ui.pt_invite_people", default: nil)
   end

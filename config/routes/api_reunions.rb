@@ -11,7 +11,6 @@
 # lieu », lien de visio, poussée Google, annulation (`/recordings/{id}/…`),
 # bascule du mode réunion (`PATCH /recordings/{id}` avec `meeting_mode`), ODJ,
 # notes, propositions, relevé d'actions, heures du groupe, compte rendu Nova.
-# Le dépôt d'AUDIO d'un transcript reste exclu (fichier, multipart).
 
 # Le composer riche d'un événement (portée récurrente comprise) —
 # `ScheduleEntryComposition`, le même que l'écran et que le calendrier du hub.
@@ -60,6 +59,14 @@ post "recordings/:recording_id/recap_summary", to: "recap_summaries#create", as:
 # le chemin s'appelle `retry`, l'action `relance`, comme à l'écran.)
 post "recordings/:recording_id/transcript/contact", to: "transcripts#contact", as: :reunions_transcript_contact
 post "recordings/:recording_id/transcript/retry", to: "transcripts#relance", as: :reunions_transcript_retry
+# L'écran React « Attribuer les voix » et le dépôt d'audio : ce que l'écran v1
+# faisait par formulaire. Le dépôt d'audio est multipart (le fichier voyage tel
+# quel, pas en JSON) ; l'écoute et le téléchargement se servent sous la même
+# frontière que la page (cookie de session ou jeton).
+get  "recordings/:recording_id/transcript/attribution", to: "transcripts#attribution", as: :reunions_transcript_attribution
+post "recordings/:recording_id/transcript/audio", to: "transcripts#audio", as: :reunions_transcript_audio_deposit
+get  "recordings/:recording_id/transcript/audio", to: "transcripts#audio_file", as: :reunions_transcript_audio
+get  "recordings/:recording_id/transcript/download", to: "transcripts#download", as: :reunions_transcript_download
 
 # 2026-11-27 (Michael) — l'INSCRIPTION PUBLIQUE à un événement : le formulaire
 # (ouvrir, configurer, fermer) et les inscriptions (lire, pointer, désinscrire).

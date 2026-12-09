@@ -263,8 +263,7 @@ class GestesDecritureLectureSeuleTest < ActionDispatch::IntegrationTest
         "liste de tâches" => todolist_path(@todolist),
         "tâche" => todo_path(@todo),
         "document" => document_path(@document),
-        "carte" => card_path(@carte),
-        "événement" => schedule_entry_path(@evenement)
+        "carte" => card_path(@carte)
       }.to_a
     end
 

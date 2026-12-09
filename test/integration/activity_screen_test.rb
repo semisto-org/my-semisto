@@ -167,20 +167,6 @@ class ActivityScreenTest < ActionDispatch::IntegrationTest
       "la pastille abrège (« SEP / 2 ») — l'infobulle rend l'année et le jour de la semaine"
   end
 
-  # La pastille est la MÊME que celle de la fiche d'événement : un seul partial,
-  # deux appelants. Deux dessins auraient divergé au premier ajustement.
-  test "la fiche d'événement rend la même pastille" do
-    schedule = @cursus.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
-    recording = Recording.compose!(bucket: @cursus, creator: @user, parent: schedule,
-      recordable: ScheduleEntry.new(starts_at: 2.days.from_now.change(hour: 10),
-                                    ends_at: 2.days.from_now.change(hour: 12)),
-      title: "Visite de terrain")
-
-    get schedule_entry_path(recording)
-    assert_response :success
-    assert_select "[data-testid=date-chip]", minimum: 1
-  end
-
   # ── ISC-874 — « N PERSONNES ACTIVES » MONTRE LES PERSONNES ─────────────────
 
   test "le compte de personnes actives est suivi de leurs visages" do

@@ -160,7 +160,7 @@ function Fil({ donnees, projetId, annoncer, texte, setTexte }: { donnees: NonNul
   };
   return (
     <section aria-label="Discussion de la colonne" className="flex flex-col gap-4">
-      <Boosts boosts={donnees.boosts} />
+      <Boosts boosts={donnees.boosts} cible={cible} annoncer={annoncer} />
       <Abonnes cible={cible} annoncer={annoncer} />
       <Commentaires cible={cible} annoncer={annoncer} texte={texte} setTexte={setTexte} />
     </section>

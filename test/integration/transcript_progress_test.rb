@@ -35,28 +35,30 @@ class TranscriptProgressTest < ActionDispatch::IntegrationTest
   def page!
     sign_in_as @membre
     post switch_hub_path(@hub)
-    get schedule_entry_path(@recording)
+    # La fiche vit dans l'app React : l'état se lit dans `GET /api/v1/my/meetings/:id`.
+    get "/api/v1/my/meetings/#{@recording.id}"
     assert_response :success
+    @etat = JSON.parse(response.body).dig("meeting", "transcript")
   end
 
   test "pendant le traitement, la pastille dit la tranche EN COURS sur le total du plan" do
     en_cours!(faites: 4)
     page!
 
-    assert_select "[data-testid=transcript-status]", text: "transcription en cours… · tranche 5 sur 22"
+    assert_equal "transcription en cours… · tranche 5 sur 22", @etat["status_label"]
   end
 
   test "la dernière tranche acquise, l'assemblage en cours lit encore « 22 sur 22 », jamais « 23 »" do
     en_cours!(faites: 22)
     page!
 
-    assert_select "[data-testid=transcript-status]", text: "transcription en cours… · tranche 22 sur 22"
+    assert_equal "transcription en cours… · tranche 22 sur 22", @etat["status_label"]
   end
 
   test "sans plan encore (conversion en cours), la pastille reste « transcription en cours… »" do
     page!
 
-    assert_select "[data-testid=transcript-status]", text: "transcription en cours…"
+    assert_equal "transcription en cours…", @etat["status_label"]
   end
 
   # #1092 — DEPUIS QUAND. Une transcription de deux heures qui n'affiche rien
@@ -67,15 +69,15 @@ class TranscriptProgressTest < ActionDispatch::IntegrationTest
     @transcript.update!(processing_started_at: 2.hours.ago - 12.minutes)
     page!
 
-    assert_select "[data-testid=transcript-processing-since]", text: /En cours depuis 2 h 12/
+    assert_match(/2 h 12/, @etat["processing_since"])
   end
 
   test "la mention « depuis » disparaît dès que le transcript quitte l'état en cours" do
     @transcript.mark_failed!(:worker_lost, "worker tué")
     page!
 
-    assert_select "[data-testid=transcript-processing-since]", count: 0
-    assert_select "[data-testid=transcript-failed-reason]", text: /Le serveur a été redémarré pendant le traitement/
+    assert_nil @etat["processing_since"]
+    assert_match(/Le serveur a été redémarré pendant le traitement/, @etat["failure"])
   end
 
   test "chaque tranche acquise se diffuse à tous les lecteurs, par le flux existant" do

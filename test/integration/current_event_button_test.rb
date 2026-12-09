@@ -193,23 +193,6 @@ class CurrentEventButtonTest < ActionDispatch::IntegrationTest
 
   # ── ISC-1271 — pas de bouton sur la page de l'événement lui-même ────────────
 
-  test "sur la page de l'événement en cours, le bouton n'est pas rendu" do
-    recording = evenement
-
-    get schedule_entry_path(recording)
-    assert_response :success
-    assert_select "a[data-testid=current-event-link]", 0
-  end
-
-  test "sur la page d'un AUTRE événement, le bouton reste rendu" do
-    en_cours = evenement(titre: "Réunion en cours")
-    autre = evenement(debut: 5.hours.from_now, fin: 6.hours.from_now, titre: "Plus tard")
-
-    get schedule_entry_path(autre)
-    assert_response :success
-    assert_select "a[data-testid=current-event-link][href=?]", schedule_entry_path(en_cours)
-  end
-
   # 2026-10-28 (Michael : « les pastilles réunion en cours ne s'affichent pas
   # quand on est dans une autre lentille de l'app ») — le layout des lentilles
   # rend le même bouton que le layout `application`.
@@ -223,15 +206,6 @@ class CurrentEventButtonTest < ActionDispatch::IntegrationTest
   end
 
   # ── ISC-1273 — là où il ne vit pas ──────────────────────────────────────────
-
-  test "AUCUN bouton sur le mur de projection" do
-    recording = evenement
-
-    get schedule_entry_projection_path(recording)
-    assert_response :success
-    assert_select "[data-testid=current-event-dock]", 0,
-      "un bouton qui bat toutes les 20 secondes sur un écran projeté en réunion serait une plaie"
-  end
 
   test "AUCUN bouton sur l'écran de connexion" do
     evenement

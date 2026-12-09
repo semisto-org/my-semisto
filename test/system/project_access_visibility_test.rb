@@ -12,33 +12,14 @@ class ProjectAccessVisibilityTest < ApplicationSystemTestCase
     sign_in_as @user
   end
 
-  test "le header dit le mode, et la phrase de « Qui participe » le bascule" do
+  test "le header dit le mode et mène à « Personnes »" do
     visit project_path(@project)
     assert_selector "[data-testid=pt-project-access][data-state=invite_only]", text: "Sur invitation"
     screenshot_fullpage("744-header-sur-invitation")
 
-    # Le libellé du header MÈNE à la phrase — c'est tout son intérêt.
-    js_click "[data-testid=pt-project-access]"
-    assert_current_path project_people_path(@project)
-    assert_selector "[data-testid=access-sentence]", text: /Ce projet est sur invitation/
-    screenshot_fullpage("744-phrase-sur-invitation")
-
-    # La bascule, en lien dans la phrase. Le PATCH redirige vers la page du
-    # projet : on attend CE signal d'écran avant de lire la base — sinon on lit
-    # avant que la requête soit arrivée.
-    js_click "[data-testid=toggle-access]"
-    assert_selector "[data-testid=pt-project-access][data-state=all_access]", text: "Tout le hub"
-    assert_equal "all_access", @project.reload.access
-
-    visit project_people_path(@project)
-    assert_selector "[data-testid=access-sentence]", text: /Ce projet est accessible à tout le hub/
-    screenshot_fullpage("744-phrase-tout-le-hub")
-
-    # Retour, dans l'autre sens.
-    visit project_people_path(@project)
-    js_click "[data-testid=toggle-access]"
-    assert_selector "[data-testid=pt-project-access][data-state=invite_only]", text: "Sur invitation"
-    assert_equal "invite_only", @project.reload.access
+    # La bascule vit maintenant sur l'écran React « Personnes » (vitest et
+    # api_my_project_people_test) ; ici on épingle le libellé du header.
+    assert_selector "[data-testid=pt-project-people][href='#{project_people_path(@project)}']"
   end
 
   test "un écran d'OUTIL porte le même libellé, dans son fil" do

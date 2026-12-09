@@ -125,6 +125,8 @@ import { ExperienceMessages as AcademyExperienceMessages } from "../pages/academ
 import { ExperienceFil as AcademyExperienceFil } from "../pages/academy/ExperienceFil";
 import { Agenda } from "../pages/Agenda";
 import { Meeting } from "../pages/meetings/Meeting";
+import { MeetingProjection } from "../pages/meetings/MeetingProjection";
+import { MeetingVoices } from "../pages/meetings/MeetingVoices";
 import { EventEdit, EventNew } from "../pages/events/Events";
 import { FormulaireInscription } from "../pages/events/FormulaireInscription";
 import { InscriptionsEvenement } from "../pages/events/Inscriptions";
@@ -255,6 +257,7 @@ export const routes = [
       { path: "meetings", element: <Meetings /> },
       { path: "meetings/types/:id", element: <MeetingType /> },
       { path: "meetings/:id", element: <Meeting /> },
+      { path: "meetings/:id/voices", element: <MeetingVoices /> },
       { path: "events/new", element: <EventNew /> },
       { path: "events/:eventId/edit", element: <EventEdit /> },
       { path: "events/:eventId/registration-form", element: <FormulaireInscription /> },
@@ -533,6 +536,8 @@ export const routes = [
       { path: "*", element: <Introuvable /> },
     ],
   },
+  // Le mur de projection : plein écran, sans barre ni menu (v1 : layout « projection »).
+  { path: "/meetings/:id/projection", element: <MeetingProjection />, errorElement: <Erreur /> },
 ];
 
 export function makeQueryClient() {

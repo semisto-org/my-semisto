@@ -47,81 +47,9 @@ class EventTimesheetsWebTest < ActionDispatch::IntegrationTest
 
   # ── Le bloc, et pour qui ────────────────────────────────────────────────────
 
-  test "ISC-1457 — la fiche liste les lignes rattachées, avec leur total" do
-    ligne!(@orga, entry: @entry, hours: 2.5, note: "CA de rentrée", km: 12)
-    ligne!(@invite, entry: @entry, hours: 1.5)
-    connecter @orga
-
-    get schedule_entry_path(@recording)
-    assert_response :success
-    assert_select "[data-testid=event-timesheets-section]"
-    assert_select "[data-testid=event-timesheet-row]", 2
-    assert_select "[data-testid=event-timesheets-count]", text: /4 h/
-    assert_select "[data-testid=event-timesheet-km]", text: /12/
-    assert_select "[data-testid=event-timesheets-empty]", false
-  end
-
-  test "ISC-1457 — un simple participant, non organisateur, voit le bloc" do
-    ligne!(@orga, entry: @entry)
-    connecter @invite
-
-    get schedule_entry_path(@recording)
-    assert_response :success
-    assert_select "[data-testid=event-timesheet-row]", 1
-    # … et le geste de pointage collectif, lui, reste fermé : deux surfaces
-    # distinctes, deux règles distinctes.
-    assert_select "[data-testid=group-timesheets-open]", false
-  end
-
-  test "ISC-1457 — un événement PASSÉ et vide le dit, au lieu de se taire" do
-    connecter @orga
-
-    get schedule_entry_path(@recording)
-    assert_response :success
-    assert_select "[data-testid=event-timesheets-empty]"
-    assert_select "[data-testid=event-timesheets-delete-hint]"
-  end
-
-  test "ISC-1457 — un événement À VENIR et vide ne porte aucun bloc" do
-    futur = evenement!("Chantier participatif", debut: 10.days.from_now.change(hour: 9))
-    connecter @orga
-
-    get schedule_entry_path(futur)
-    assert_response :success
-    assert_select "[data-testid=event-timesheets-section]", false
-  end
-
   # ── Présumées : montrées, jamais mélangées ──────────────────────────────────
 
-  test "ISC-1458 — les présumées ont leur bloc, hors du total" do
-    ligne!(@orga, entry: @entry, hours: 2.5)
-    ligne!(@invite, hours: 8, note: "tout autre chose")
-    connecter @orga
-
-    get schedule_entry_path(@recording)
-    assert_response :success
-    assert_select "[data-testid=event-timesheet-row]", 1
-    assert_select "[data-testid=event-timesheet-presumed-row]", 1
-    assert_select "[data-testid=event-timesheets-presumed-hint]"
-    # 2,5 h et non 10,5 h : une présomption ne s'additionne pas à un fait.
-    assert_select "[data-testid=event-timesheets-count]", text: /2,5 h/
-  end
-
   # ── ISC-1459/1460 — modifier une ligne depuis la fiche, et y revenir ────────
-
-  test "ISC-1459 — « Modifier » ne s'offre que sur ses propres lignes" do
-    ligne!(@invite, entry: @entry)
-    connecter @orga
-
-    get schedule_entry_path(@recording)
-    assert_response :success
-    assert_select "[data-testid=event-timesheet-row]", 1
-    assert_select "[data-testid=event-timesheet-edit]", false
-
-    connecter @invite
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=event-timesheet-edit]", 1
-  end
 
   test "ISC-1460 — l'édition lancée depuis la fiche y revient" do
     rec = ligne!(@orga, entry: @entry, hours: 2.5)
@@ -179,40 +107,4 @@ class EventTimesheetsWebTest < ActionDispatch::IntegrationTest
   end
 
   # ── Retour Michael (2026-10-26) — réunion terminée : dans « Participants » ──
-
-  test "réunion terminée : les heures rattachées vivent sur la ligne de chaque participant" do
-    @entry.update!(meeting_started_at: @entry.starts_at, meeting_ended_at: @entry.starts_at + 2.hours)
-    ligne!(@orga, entry: @entry, hours: 2, km: 12)
-    connecter @orga
-
-    get schedule_entry_path(@recording)
-    assert_response :success
-    # Plus de liste séparée : la ligne de l'organisateur porte ses heures…
-    assert_select "[data-testid=event-timesheets-linked]", false
-    assert_select "[data-testid=meeting-participant][data-user-id='#{@orga.id}'] [data-testid=event-timesheet-row]" do
-      assert_select "[data-testid=event-timesheet-km]", text: /12/
-      # « Modifier » rendu côté requête pour SA ligne (data-mine posé).
-      assert_select "[data-testid=event-timesheet-edit]", 1
-    end
-    assert_select "[data-testid=meeting-participant][data-user-id='#{@orga.id}'] [data-testid=event-timesheet-row][data-mine]"
-    # … celle de l'invité, qui n'a rien pointé, le dit.
-    assert_select "[data-testid=meeting-participant][data-user-id='#{@invite.id}'] [data-testid=meeting-participant-no-hours]"
-    assert_select "[data-testid=meeting-participants] [data-testid=event-timesheets-count]", text: /2 h/
-    # Aucune présumée : la section de bas de page ne se rend pas.
-    assert_select "[data-testid=event-timesheets-section]", false
-  end
-
-  test "réunion terminée : la ligne d'autrui ne se marque pas comme sienne, et les présumées gardent leur bloc" do
-    @entry.update!(meeting_started_at: @entry.starts_at, meeting_ended_at: @entry.starts_at + 2.hours)
-    ligne!(@orga, entry: @entry, hours: 2)
-    ligne!(@invite, hours: 1) # même projet, même jour, sans rattachement
-    connecter @invite
-
-    get schedule_entry_path(@recording)
-    assert_response :success
-    assert_select "[data-testid=meeting-participant][data-user-id='#{@orga.id}'] [data-testid=event-timesheet-row]:not([data-mine])"
-    assert_select "[data-testid=event-timesheets-section]"
-    assert_select "[data-testid=event-timesheet-presumed-row]", 1
-    assert_select "[data-testid=event-timesheet-row]", 1
-  end
 end

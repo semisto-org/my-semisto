@@ -34,14 +34,9 @@ class FormulaireInscriptionV2Test < ApplicationSystemTestCase
   def deborde? = page.evaluate_script("document.documentElement.scrollWidth > document.documentElement.clientWidth")
   def editeur = "/app/events/#{@event.id}/registration-form?hub=#{@hub.id}"
 
-  test "ouvrir depuis la fiche, écrire, ajouter un choix, réordonner, enregistrer" do
+  test "ouvrir l'éditeur, écrire, ajouter un choix, réordonner, enregistrer" do
     sign_in_as @moi
     bascule_sur_le_hub!
-    visit schedule_entry_path(@event)
-    # Le ··· de la fiche : on déplie ses panneaux, comme overflow_menu_test.
-    page.execute_script("document.querySelectorAll('[data-overflow-menu-target=panel]').forEach((p) => { p.hidden = false; p.classList.add('is-open') })")
-    js_click("[data-testid=event-registration-open]")
-    assert_current_path editeur, wait: ATTENTE_SERVEUR
     en_mobile(largeur: 390, hauteur: 800) do
       visit editeur
       titre = find("[data-testid=form-builder-title]", wait: ATTENTE_SERVEUR)

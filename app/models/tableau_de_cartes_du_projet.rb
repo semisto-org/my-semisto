@@ -101,8 +101,8 @@ class TableauDeCartesDuProjet
         auteur: personne(rec.creator), created_at: rec.created_at.iso8601,
         assignees: c.assignees.map { personne(_1) },
         content_html: html(c.content, "h1" => "h2"),
-        content_editable: source_editable?(c.content),
-        content_source_html: (source_html(c.content) if source_editable?(c.content))
+        content_editable: source_editable_avec_pieces?(c.content),
+        content_source_html: (source_html_avec_pieces(c.content) if source_editable_avec_pieces?(c.content))
       },
       destinations: colonnes.flat_map do |col|
         k = col.recordable

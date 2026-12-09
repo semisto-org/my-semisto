@@ -30,22 +30,6 @@ class PublicMinutesTest < ActionDispatch::IntegrationTest
     @entry.reload
   end
 
-  test "sans compte rendu, la réunion ne propose aucun lien public" do
-    get schedule_entry_path(@recording)
-    assert_response :success
-    assert_select "[data-testid='public-link-control']", 0
-    assert_select "[data-testid='send-to-someone']", 0
-  end
-
-  test "avec un compte rendu, la section le propose, sans case « commentaires »" do
-    ecrire!
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid='meeting-minutes-section'] [data-testid='public-link-control']", 1
-    assert_select "[data-testid='public-link-minutes-hint']", 1
-    assert_select "[data-testid='public-link-control'] input[name='include_comments']", 0
-    assert_select "[data-testid='send-to-someone'][href='#public-link']", 1
-  end
-
   test "la personne extérieure lit le compte rendu, et rien d'autre de la réunion" do
     ecrire!
     @recording.comment!(creator: @orga, body: "<p>Commentaire interne</p>")

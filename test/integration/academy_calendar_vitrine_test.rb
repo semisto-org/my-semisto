@@ -80,8 +80,6 @@ class AcademyCalendarVitrineTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     get project_path(@session)
     assert_response :not_found
-    get schedule_entry_path(@seance)
-    assert_response :not_found
     get project_path(@cercle)
     assert_response :success
   end

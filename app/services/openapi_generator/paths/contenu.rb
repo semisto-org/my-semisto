@@ -228,7 +228,7 @@ class OpenapiGenerator
                          query("subtasks", "array", nil, items: "object"))
           },
           "/cards/{id}" => {
-            "patch" => op("Edit a card (present keys only)", path("id"), query("title"), query("due_on"),
+            "patch" => op("Edit a card (present keys only). content keeps its attached files (<action-text-attachment sgid>), takes new ones (<action-text-attachment signed-id> from POST /direct_uploads) and drops the ones it no longer carries; 422 invalid_signed_id / upload_incomplete", path("id"), query("title"), query("due_on"),
                           query("content"), query("assignee_ids", "array", nil, items: "integer"))
           },
           "/questionnaires/{questionnaire_id}/questions" => {
