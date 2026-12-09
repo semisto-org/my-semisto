@@ -73,7 +73,6 @@ module Api
           recurrence_label: serie.recurring? ? serie.recurrence_label : nil,
           meeting_mode: entry.meeting_mode?,
           meeting_type_id: entry.meeting_type_id,
-          all_day: entry.all_day?,
           organizer_ids: entry.organizer_ids,
           participant_ids: entry.participant_ids,
           project_id: projet_actuel.id,
@@ -103,6 +102,7 @@ module Api
         {
           title: entry.meeting_type.name,
           meeting_type_id: entry.meeting_type_id,
+          all_day: entry.all_day?,
           organizer_ids: entry.organizer_ids,
           participant_ids: entry.participant_ids
         }
