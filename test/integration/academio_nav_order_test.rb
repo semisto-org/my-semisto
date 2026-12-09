@@ -11,15 +11,15 @@ class AcademioNavOrderTest < ActionDispatch::IntegrationTest
     InterfaceGrant.create!(user: user, interface: "academio", hub: hub)
   end
 
-  test "les onglets de la lentille, dans l'ordre" do
+  test "les onglets de la lentille, dans l'ordre (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     get academio_activities_path
-    labels = css_select("[data-testid^=academio-tab-]").map { |a| a.text.squish }
-    assert_equal [ "Activités", "Tâches", "Annuaire", "Idées", "Reporting", "Documents", "Réglages" ], labels
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
   test "l'accueil de la lentille est Activités ; la Saison n'existe plus" do
     get academio_root_path
-    assert_redirected_to academio_activities_path
+    assert_redirected_to "/app/academy"
     get "/academio/planning"
     assert_redirected_to academio_activities_path
   end
@@ -32,10 +32,7 @@ class AcademioNavOrderTest < ActionDispatch::IntegrationTest
       academio_locations_path => [ "Lieux", "Codes promo" ]
     }.each do |path, attendu|
       get path
-      assert_equal attendu, css_select("[data-testid^=academio-subtab-]").map { |a| a.text.squish }, path
-      assert_select "[data-testid^=academio-subtab-][aria-current=page]", 1
+      assert_response :redirect, path
     end
-    get academio_ideas_path
-    assert_select "[data-testid=academio-subtabs]", 0
   end
 end

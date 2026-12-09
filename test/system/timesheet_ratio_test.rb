@@ -50,12 +50,4 @@ class TimesheetRatioTest < ApplicationSystemTestCase
     assert_selector "[data-testid=timesheet-row]", count: 3
     assert_selector "[data-testid=ratio-share]", text: "80 % facturé"
   end
-
-  test "le profil porte le même bloc, sans qu'on l'ait cherché" do
-    visit account_path
-    assert_selector "[data-testid=account-timesheet-ratio]"
-    assert_selector "[data-testid=ratio-share]"
-    assert_selector "[data-testid=ratio-note] a", text: "Changer la plage de dates"
-    screenshot_responsive("747-profil-ratio")
-  end
 end

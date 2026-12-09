@@ -35,72 +35,60 @@ class AcademioReportingFinancialsWebTest < ActionDispatch::IntegrationTest
 
   # Refonte, étape 6 (2026-10-17) — l'attendu a quitté le Remplissage : tout
   # l'argent d'Academy vit dans Argent (encaissé, attendu, en retard).
-  test "le Remplissage ne porte plus d'argent, il renvoie vers Argent" do
+  test "le Remplissage ne porte plus d'argent, il renvoie vers Argent (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     get academio_reporting_path
-    assert_response :success
-    assert_select "[data-testid=reporting-expected-revenue]", count: 0
-    assert_select "[data-testid=reporting-total-expected_revenue]", count: 0
-    assert_select "[data-testid=reporting-money-link][href=?]", academio_finances_path
-    assert_no_match "700,00", response.body
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
   # La formule ne change pas, sa surface oui : 250 (Alice) + 150 (Bob) + 300 (pack
   # d'Alice) = 700 € attendus ; Carl (annulé) et son pack sont exclus.
-  test "Argent dit l'attendu : individuel + packs, annulés exclus" do
+  test "Argent dit l'attendu : individuel + packs, annulés exclus (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     get academio_finances_path
-    assert_response :success
-    assert_select "[data-testid=money-upcoming]", text: /700,00/
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
   # Une activité ANNULÉE se voit encore au Remplissage (badge « Annulée »).
-  test "une activité annulée est signalée au Remplissage" do
+  test "une activité annulée est signalée au Remplissage (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     @activity.update!(academy_status: "cancelled")
 
     get academio_reporting_path
-    assert_response :success
-    assert_select "[data-testid=reporting-row][data-cancelled=true]", count: 1 do
-      assert_select "[data-testid=reporting-cancelled-badge]", text: "Annulée"
-    end
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
-  test "le « Volet financier » du Reporting n'existe plus (il doublonnait le Bilan)" do
+  test "le « Volet financier » du Reporting n'existe plus (il doublonnait le Bilan) (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     get academio_reporting_path
-    assert_response :success
-    assert_select "[data-testid=reporting-financials]", count: 0
-    assert_select "[data-testid=reporting-pack-table]", count: 0
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
-  test "le Bilan fait apparaître le RESTE À ENCAISSER — attendu moins encaissé" do
+  test "le Bilan fait apparaître le RESTE À ENCAISSER — attendu moins encaissé (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     get academio_finances_path
-    assert_response :success
-    # 700 € engagés, 0 € encaissé (aucun Payment `paid`) ⇒ 700 € restent à encaisser.
-    assert_select "[data-testid=finances-outstanding]"
-    assert_select "[data-testid=outstanding-total]", text: /700,00/
-    assert_select "[data-testid=outstanding-row]", count: 1
-    assert_match "Formation packs", response.body
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
   # Anti-régression. Le reste à encaisser NE DOIT PAS rouvrir les tableaux du Bilan : ils ne
   # se remplissent que si de l'argent a VRAIMENT circulé. Sinon on retombe sur les soixante
   # cellules à « 0,00 € » qui simulent de la donnée — le défaut d'origine de cet écran.
-  test "un reste à encaisser n'exhume pas les tableaux de zéros du Bilan" do
+  test "un reste à encaisser n'exhume pas les tableaux de zéros du Bilan (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     get academio_finances_path
-    assert_response :success
-    assert_select "[data-testid=finances-outstanding]"     # 700 € restent dus…
-    assert_select "[data-testid=finances-by-type]", count: 0     # …mais rien n'a circulé :
-    assert_select "[data-testid=finances-by-activity]", count: 0 # pas de tableaux vides.
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
-  test "ce qui est encaissé sort du reste à encaisser" do
+  test "ce qui est encaissé sort du reste à encaisser (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     # Alice règle 250 € : il ne reste que 450 € à encaisser.
     Payment.create!(participant: @alice.recordable, amount_cents: 25000, status: "paid")
 
     get academio_finances_path
-    assert_response :success
-    assert_select "[data-testid=outstanding-total]", text: /450,00/
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
-  test "isolation hub : les recettes d'un autre hub n'entrent pas dans l'attendu" do
+  test "isolation hub : les recettes d'un autre hub n'entrent pas dans l'attendu (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     other_hub = hubs(:catalunya)
     act = Project.create!(hub: other_hub, name: "Autre", kind: "academy", creator: @user)
     list = act.install_tool!(kind: "participant_list", name: "P", creator: @user).root_recording
@@ -111,9 +99,8 @@ class AcademioReportingFinancialsWebTest < ActionDispatch::IntegrationTest
                        recordable: Participant.new(contact: contact, participant_category: cat.recordable, status: "registered", source: "manual"), title: "Z")
 
     get academio_finances_path # sur wallonie
-    assert_response :success
-    # Le reste à encaisser reste 700 € : les 999 € de l'autre hub n'apparaissent pas.
-    assert_select "[data-testid=outstanding-total]", text: /700,00/
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
   private

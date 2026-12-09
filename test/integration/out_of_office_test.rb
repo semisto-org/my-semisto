@@ -54,15 +54,9 @@ class OutOfOfficeTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
   end
 
-  test "l'écran des préférences porte le formulaire et rappelle l'absence en cours" do
+  test "l'écran des préférences est en React : la v1 y renvoie" do
     get preferences_account_path
-    assert_select "[data-testid=account-away-from]"
-    assert_select "[data-testid=account-away-current]", 0
-
-    @user.update!(away_from: Date.current, away_until: Date.current + 3)
-    get preferences_account_path
-    assert_select "[data-testid=account-away-current]"
-    assert_select "[data-testid=account-away-clear]"
+    assert_redirected_to "/app/account/preferences"
   end
 
   # ── AC 2 : le badge, pendant la période et pas avant ─────────────────────

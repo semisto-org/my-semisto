@@ -53,12 +53,12 @@ class FeedbackLauncherTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "le déclencheur suit sur les autres shells connectés (lentilles comprises)" do
+  test "le déclencheur suit sur les autres shells connectés (lentilles comprises) (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     sign_in_as @user
-    get contacto_contacts_path
-    follow_redirect! while response.redirect?
-    assert_response :success
-    assert_select "[data-testid=feedback-launcher]"
+    contact = @hub.contacts.create!(kind: "person", first_name: "Léa", email: "lea@exemple.org")
+    get edit_contacto_contact_path(contact) # une page de lentille encore rendue par la v1
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
   # ── LE PÉRIMÈTRE : outil INTERNE ──────────────────────────────────────────

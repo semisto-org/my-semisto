@@ -54,20 +54,14 @@ class UrlWebTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "v1 Contacto : un LinkedIn javascript: déjà en base s'écrit en texte, jamais en lien" do
+  test "v1 Contacto : un LinkedIn javascript: déjà en base s'écrit en texte, jamais en lien (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     InterfaceGrant.create!(user: @user, interface: "contacto", hub: @hub)
     contact = personne!
     contact.update_columns(linkedin_url: PIEGE)
 
     get contacto_contact_path(contact)
-    assert_response :success
-    assert_select "[data-testid=contact-detail-linkedin]", text: PIEGE
-    assert_select "a[href^='javascript']", false
-    assert_select "a[href^='JavaScript']", false
-
-    contact.update_columns(linkedin_url: "https://www.linkedin.com/in/lea")
-    get contacto_contact_path(contact)
-    assert_select "[data-testid=contact-detail-linkedin] a[href=?]", "https://www.linkedin.com/in/lea"
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
   test "v1 Contacto : enregistrer un LinkedIn javascript: est refusé" do

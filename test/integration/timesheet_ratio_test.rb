@@ -189,24 +189,10 @@ class TimesheetRatioTest < ActionDispatch::IntegrationTest
   end
 
   # ── Le profil ──────────────────────────────────────────────────────────
-  test "le profil porte le bloc EN PERMANENCE, sur l'année en cours" do
-    heure(hours: 6, billable: true, worked_on: Date.current)
-    heure(hours: 2, billable: false, worked_on: Date.current)
-    # Hors de l'année en cours : ne doit pas compter.
-    heure(hours: 50, billable: false, worked_on: Date.current.beginning_of_year - 1.day)
-
+  test "le profil est en React : la v1 y renvoie, le ratio de l'année se lit dans l'API du compte" do
     get account_path
-    assert_response :success
-    assert_select "[data-testid=account-timesheet-ratio]"
-    assert_select "[data-testid=ratio-share]", text: I18n.t("ui.ratio_part_facturee", percent: 75)
-    # Et le chemin pour changer la plage.
-    assert_select "[data-testid=ratio-note] a[href=?]", my_timesheets_path
-  end
-
-  test "le profil rend le bloc même sans aucune heure — c'est une réponse" do
-    get account_path
-    assert_response :success
-    assert_select "[data-testid=account-timesheet-ratio]"
-    assert_select "[data-testid=ratio-empty]"
+    assert_redirected_to "/app/account"
+    # Le ratio de l'année en cours (6 h facturées, 2 h bénévoles = 75 %, hors année exclu)
+    # est prouvé par `api_account_page_test` (GET /api/v1/account, `timesheet_ratio`).
   end
 end

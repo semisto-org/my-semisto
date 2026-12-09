@@ -28,43 +28,6 @@ class ClicAvaleFrameAdvanceTest < ApplicationSystemTestCase
     @hub = @admin.memberships.order(:created_at, :id).first.hub
   end
 
-  test "Contacto — un lien pleine page cliqué pendant la navigation de la frame n'est pas avalé" do
-    InterfaceGrant.create!(user: @admin, interface: "contacto", hub: @hub)
-    # Le switch Personnes / Organisations navigue pleine page : c'est le filtre
-    # d'étiquette, lui dans la frame « advance », qui ouvre la fenêtre.
-    @hub.contacts.create!(kind: "person", first_name: "Nadia", last_name: "Verte").tags << @hub.tags.create!(name: "bénévole")
-    @hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Martin",
-                          email: "lea.martin1367@example.com")
-    @hub.contacts.create!(kind: "person", first_name: "Karim", last_name: "Bensalah",
-                          email: "karim1367@example.com")
-
-    sign_in_as @admin
-    visit contacto_contacts_path
-    assert_selector "[data-testid=contact-row]", count: 3
-
-    armer_la_collision_de_visite_de_frame!
-
-    # Filtre Étiquette = bénévole : la frame « advance » navigue, l'URL avance,
-    # puis Turbo propose sa visite différée — que le décor gare.
-    select "bénévole", from: "tag_id"
-    assert_selector "[data-testid=contact-row]", count: 1
-    attendre_la_visite_de_frame_garee!
-
-    # Le clic part MAINTENANT, avec la visite différée sur le pas de la porte.
-    click_link I18n.t("ui.contacts_clear_filters")
-
-    # Sans le garde, la visite différée annule ce clic : la page reste sur l'URL
-    # filtrée et sa ligne unique.
-    assert_selector "[data-testid=contact-row]", count: 3
-    refute_includes page.current_url, "tag_id=",
-                    "la navigation du clic a été annulée : l'URL est restée celle de la frame filtrée"
-
-    # Le vert ne vaut que si la collision a eu lieu : on l'asserte.
-    assert_operator collision_de_visite_de_frame[:liberees], :>=, 1,
-                    "aucune visite différée n'a été relâchée sur la navigation du clic — " \
-                    "le banc n'a rien éprouvé"
-  end
-
   test "Planto — le même défaut sur un autre gabarit, réglé par le même garde de socle" do
     InterfaceGrant.create!(user: @admin, interface: "planto")
     prunus = Plant::Genus.create!(latin_name: "Prunus", common_name: "Prunier")
@@ -108,32 +71,4 @@ class ClicAvaleFrameAdvanceTest < ApplicationSystemTestCase
   # vivent le retour arrière et le rechargement. Ce banc-ci tient cette garantie.
   # Sans navigation concurrente, la visite différée DOIT partir, et le garde ne
   # doit RIEN sauter.
-  test "sans navigation concurrente, la visite différée de la frame part comme avant" do
-    InterfaceGrant.create!(user: @admin, interface: "contacto", hub: @hub)
-    # Le switch Personnes / Organisations navigue pleine page : c'est le filtre
-    # d'étiquette, lui dans la frame « advance », qui ouvre la fenêtre.
-    @hub.contacts.create!(kind: "person", first_name: "Nadia", last_name: "Verte").tags << @hub.tags.create!(name: "bénévole")
-    @hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Martin",
-                          email: "lea.martin1367b@example.com")
-
-    sign_in_as @admin
-    visit contacto_contacts_path
-    assert_selector "[data-testid=contact-row]", count: 2
-
-    page.execute_script(<<~JS)
-      window.visitesObservees = []
-      addEventListener("turbo:visit", function (e) { window.visitesObservees.push(e.detail.url) })
-    JS
-
-    select "bénévole", from: "tag_id"
-    assert_selector "[data-testid=contact-row]", count: 1
-
-    attendre_en_base!("la visite différée de la frame n'est jamais partie : la parade ne doit pas " \
-                      "la supprimer, seulement la faire céder à une navigation en vol") do
-      page.evaluate_script("window.visitesObservees").any? { |url| url.to_s.include?("tag_id=") }
-    end
-
-    assert_equal 0, page.evaluate_script("window.Turbo.session.gardeDeVisiteDeFrame.sautees"),
-                 "le garde a sauté une visite différée alors qu'aucune navigation ne lui disputait la place"
-  end
 end

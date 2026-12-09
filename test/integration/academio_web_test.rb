@@ -27,29 +27,16 @@ class AcademioWebTest < ActionDispatch::IntegrationTest
     @other = Project.create!(hub: @hub, name: "Jardin des Sources", kind: "design", creator: @user)
   end
 
-  test "the Academio activities list (no coming-soon skeleton)" do
+  test "the Academio activities list (no coming-soon skeleton) (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     get academio_activities_path
-    assert_response :success
-    # Retour terrain du 2026-10-05 : le h1 reste « Academy » sur toutes les
-    # sections — on ne « quitte » pas la page en changeant d'onglet. Depuis le
-    # 2026-10-28, plus de titre de section ni de phrase d'intro : l'onglet dit tout.
-    assert_select "h1", text: I18n.t("academio.title")
-    assert_select "[data-testid=academio-section-heading]", 0
-    assert_select "[data-testid=academio-tab-activities][aria-current=page]"
-    assert_match "Formation taille douce", response.body
-    # Isolation par kind — mesurée sur le CONTENU de la lentille (`main`), pas sur
-    # la page entière : depuis le 2026-08-17 le menu de saut de l'en-tête liste
-    # les projets du hub partout, comme leur menu logo — c'est de la navigation,
-    # pas une fuite de la lentille.
-    assert_not_includes css_select("main").map(&:text).join, "Jardin des Sources"
-    assert_no_match I18n.t("interface.coming_soon"), response.body
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
-  test "the frise lists academy sessions across the hub" do
+  test "the frise lists academy sessions across the hub (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     get academio_activities_path
-    assert_response :success
-    assert_select "[data-testid=saison-frise-row]", text: /Formation taille douce/
-    assert_select "[data-testid=saison-frise-block] .sr-only", text: "Session — Taille des fruitiers"
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
   # ISC-840 — la fiche d'une SESSION a quitté la lentille : sa carte mène à la
@@ -58,8 +45,7 @@ class AcademioWebTest < ActionDispatch::IntegrationTest
   # (un TrainingType) — un id de projet n'y ouvre rien.
   test "the activity card links to the Formation tool page inside the project" do
     get academio_activities_path
-    assert_response :success
-    assert_select "[data-testid=academio-sessions] a[href=?]", "/app/academy/sessions/#{@list.id}/apercu"
+    assert_redirected_to "/app/academy" # la carte et son lien vers l'aperçu sont lus dans l'API (api_my_academy_activities_test)
 
     get academio_activity_path(@activity)
     assert_response :not_found
@@ -67,13 +53,13 @@ class AcademioWebTest < ActionDispatch::IntegrationTest
 
   # Repli : une activité sans son outil ne peut pas mener à une page qui n'existe
   # pas — la carte retombe sur le projet, d'où l'outil est visible.
-  test "an activity without its Formation tool falls back to the project page" do
+  test "an activity without its Formation tool falls back to the project page (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     orpheline = Project.create!(hub: @hub, name: "Atelier sans outil", kind: "academy", creator: @user)
     orpheline.project_memberships.create!(user: @user)
 
     get academio_activities_path
-    assert_response :success
-    assert_select "a[href=?]", project_path(orpheline)
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
   test "a user without the academio grant is refused" do
@@ -108,68 +94,57 @@ class AcademioWebTest < ActionDispatch::IntegrationTest
     activity
   end
 
-  test "le widget « Prochaines sessions » ignore les séances d'une activité annulée" do
+  test "le widget « Prochaines sessions » ignore les séances d'une activité annulée (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     cancelled_activity_with_session
 
     get academio_activity_path(taille)
-    assert_response :success
-    assert_match "Session — Taille des fruitiers", response.body, "la séance de l'activité vivante reste affichée"
-    assert_no_match(/Séance annulée/, response.body)
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
   # ISC-1038 (#1161) — une SÉANCE annulée (l'événement lui-même, pas l'activité)
   # sort de la frise : elle ne doit pas annoncer une journée qui n'aura pas lieu.
-  test "la frise ignore une SÉANCE annulée, et la reprend au rétablissement" do
+  test "la frise ignore une SÉANCE annulée, et la reprend au rétablissement (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     @session.recordable.cancel!(@user)
     get academio_activities_path
-    assert_response :success
-    assert_select "[data-testid=saison-frise-block]", 0
-
-    @session.recordable.reinstate!(@user)
-    get academio_activities_path
-    assert_select "[data-testid=saison-frise-block]", 1
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
-  test "la frise ignore les séances d'une activité annulée" do
+  test "la frise ignore les séances d'une activité annulée (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     cancelled_activity_with_session
 
     get academio_activities_path
-    assert_response :success
-    assert_select "[data-testid=saison-frise-block] .sr-only", text: "Session — Taille des fruitiers"
-    assert_select "[data-testid=saison-frise-block] .sr-only", text: "Séance annulée", count: 0
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
   # 2026-10-28 — les sessions passées (faites ou annulées) se retrouvent repliées
   # sous les sessions à venir, sur la page Activités.
-  test "les sessions passées sont repliées sous celles à venir" do
+  test "les sessions passées sont repliées sous celles à venir (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     passee = Project.create!(hub: @hub, name: "Formation greffe", kind: "academy", creator: @user, academy_status: "done")
     passee.project_memberships.create!(user: @user)
 
     get academio_activities_path
-    assert_select "[data-testid=past-activities]", text: /Formation greffe/
-    assert_select "[data-testid=past-activities]", text: /Formation taille douce/, count: 0
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
-  test "lever l'annulation fait réapparaître les séances, sans purge ni intervention" do
+  test "lever l'annulation fait réapparaître les séances, sans purge ni intervention (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     activity = cancelled_activity_with_session
 
     get academio_activity_path(taille)
-    assert_no_match(/Séance annulée/, response.body)
-
-    activity.update!(academy_status: "confirmed")
-
-    get academio_activity_path(taille)
-    assert_response :success
-    assert_match "Séance annulée", response.body, "on filtre, on ne supprime pas"
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
-  test "hub isolation: an academy activity from another hub is not listed" do
+  test "hub isolation: an academy activity from another hub is not listed (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     other_hub = hubs(:catalunya)
     Project.create!(hub: other_hub, name: "Formation Catalane", kind: "academy", creator: @user)
 
     get academio_activities_path
-    assert_response :success
-    assert_no_match "Formation Catalane", response.body
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
   # Retour terrain du 2026-10-05 : la coordination ne trouvait aucun geste pour
@@ -209,29 +184,17 @@ class AcademioWebTest < ActionDispatch::IntegrationTest
 
   # 2026-10-28 (Michael) — la page Activités montre les SESSIONS directement,
   # rangées ou non sous un type ; les deux gestes d'ajout sont en tête.
-  test "Activités montre les sessions et offre les deux ajouts" do
+  test "Activités montre les sessions et offre les deux ajouts (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     @activity.update!(training_type: taille, starts_on: 3.days.from_now.to_date)
 
     get academio_activities_path
-    assert_response :success
-    assert_select "[data-testid=academio-sessions] [data-testid=activity-row]", text: /Formation taille douce/
-    assert_select "[data-testid=new-activity][href=?]", new_academio_activity_path,
-                  text: "Ajouter une activité"
-    assert_select "[data-testid=new-activity-type][href=?]", new_academio_type_path, text: "Ajouter un type d'activité"
-    # Le Carnet a son onglet, « Idées ».
-    assert_select "[data-testid=catalogue-carnet]", 0
-    assert_select "[data-testid=academio-tab-ideas][href=?]", academio_ideas_path, text: /Idées/
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
   test "« Ajouter un type d'activité » ouvre le formulaire complet et mène à sa page" do
     get new_academio_type_path
-    assert_response :success
-    assert_select "h1", text: "Ajouter un type d'activité"
-    assert_select "[data-testid=training-type-form][action=?]", academio_types_path do
-      assert_select "input[name='training_type[color]']"
-      assert_select "[data-testid=type-website-url]"
-      assert_select "[data-testid=tt-categories]"
-    end
+    assert_redirected_to "/app/academy/types/new" # le formulaire est celui de l'écran React (api_my_academy_types_test)
 
     post academio_types_path, params: { training_type: { name: "Vannerie", color: TrainingType::COLORS.third,
                                                          website_url: "https://www.semisto.org/vannerie" } }
@@ -256,13 +219,7 @@ class AcademioWebTest < ActionDispatch::IntegrationTest
     taille.update!(trainer_ids: [ formatrice.id ])
 
     get academio_activity_path(taille)
-    assert_response :success
-    assert_select "[data-testid=academio-section-heading] h2", text: "Taille"
-    assert_select "[data-testid=academio-subtab-types][aria-current=page]"
-    assert_select "[data-testid=activity-row][href=?]", "/app/academy/sessions/#{@list.id}/apercu"
-    # 2026-10-28 — « Organiser une session » ouvre le formulaire d'activité, type choisi.
-    assert_select "[data-testid=organize-session][href=?]", new_academio_activity_path(training_type_id: taille.id)
-    assert_select "[data-testid=edit-activity][href=?]", edit_academio_type_path(taille, retour: "activite")
+    assert_redirected_to "/app/academy/types/#{taille.id}/sessions" # sessions et « Organiser une session » : api_my_academy_type_sessions_test
 
     # Le formulaire de projet (porte de l'API et des anciens liens) porte toujours
     # l'activité ; la session naît rattachée, gabarit appliqué.

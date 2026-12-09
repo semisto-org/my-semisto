@@ -226,4 +226,24 @@ class ApiMyContactsTest < ActionDispatch::IntegrationTest
   ensure
     ContactsListe::Cadence.backend = nil
   end
+  test "la dernière visite : le plus récent du portail et de l'app ; « jamais venu » pour un accès jamais utilisé ; « promouvoir » pour un non-membre" do
+    membre = Member.create!(email: "visiteuse@exemple.org", name: "Visiteuse Portail")
+    membre.update_column(:last_seen_at, 3.days.ago)
+    visiteuse = personne!("Visiteuse", "Portail", email: "visiteuse@exemple.org", member: membre)
+    users(:two).member.update_column(:last_seen_at, 20.days.ago)
+    users(:two).update_column(:last_seen_at, 2.hours.ago)
+    interne = personne!("Compte", "Interne", email: users(:two).member.email) # résolu par e-mail, sans lien
+    sans = personne!("Sans", "Acces", email: "rien@exemple.org")
+    jamais_membre = Member.create!(email: "jamais@exemple.org", name: "Jamais Venue")
+    MemberEnrollment.create!(member: jamais_membre, hub: @hub, status: "active", joined_on: Date.current)
+    jamais = personne!("Jamais", "Venue", email: "jamais@exemple.org", member: jamais_membre)
+
+    lignes = lire["lignes"].index_by { |l| l["id"] }
+    assert_in_delta 3.days.ago.to_i, Time.zone.parse(lignes[visiteuse.id]["derniere_visite"]).to_i, 60
+    assert_in_delta 2.hours.ago.to_i, Time.zone.parse(lignes[interne.id]["derniere_visite"]).to_i, 60
+    assert_nil lignes[sans.id]["derniere_visite"], "le contact sans accès n'affiche pas de date"
+    assert_equal "promouvoir", lignes[sans.id]["acces"], "un non-membre avec e-mail : le bouton « Promouvoir en membre »"
+    assert lignes[jamais.id]["jamais_venu"], "un membre avec accès qui n'est jamais venu : « Jamais »"
+    assert_not lignes[visiteuse.id]["jamais_venu"]
+  end
 end

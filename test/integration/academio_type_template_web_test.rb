@@ -14,11 +14,10 @@ class AcademioTypeTemplateWebTest < ActionDispatch::IntegrationTest
     @type = @hub.training_types.create!(name: "Stage d'initiation")
   end
 
-  test "la liste des types donne accès à l'éditeur de gabarit" do
+  test "la liste des types donne accès à l'éditeur de gabarit (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     get academio_types_path
-    assert_response :success
-    assert_select "[data-testid=type-edit-template][href=?]", edit_academio_type_path(@type)
-    assert_select "[data-testid=type-template-summary]"
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
   test "l'éditeur de gabarit rend tous les champs" do

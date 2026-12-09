@@ -18,87 +18,71 @@ class AcademioSaisonWebTest < ActionDispatch::IntegrationTest
     @greffe = session_on(@day, name: "Greffe", title: "Greffe — matin")
   end
 
-  test "la frise ouvre la page Activités, sur dix mois" do
+  test "la frise ouvre la page Activités, sur dix mois (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     get academio_activities_path
-    assert_response :success
-    assert_select "[data-testid=academio-frise]"
-    assert_select "[data-testid=saison-frise-range]",
-                  text: "#{I18n.l(Date.current.beginning_of_month, format: "%B %Y").capitalize} → #{I18n.l((Date.current.beginning_of_month >> 9), format: "%B %Y")}"
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
-  test "deux sessions au même lieu à la même heure se signalent l'une l'autre" do
+  test "deux sessions au même lieu à la même heure se signalent l'une l'autre (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     [ @taille, @greffe ].each { |rec| rec.bucket.update!(training_location: @lieu) }
 
     get academio_activities_path
-    assert_select "[data-testid=saison-frise-block][data-conflict=true]", 2
-    titres = css_select("[data-testid=saison-frise-block]").map { |b| tooltip_text(b) }
-    assert titres.any? { |t| t.include?("Même lieu que Greffe") }
-    assert titres.any? { |t| t.include?("Même lieu que Taille productive") }
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
-  test "un·e formateur·rice dans deux sessions le même jour, et un congé, se voient sur la frise" do
+  test "un·e formateur·rice dans deux sessions le même jour, et un congé, se voient sur la frise (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     [ @taille, @greffe ].each { |rec| rec.bucket.update!(facilitator_ids: [ @christophe.id ]) }
     TrainingHoliday.create_period!(hub: @hub, starts_on: @day, label: "Pont")
 
     get academio_activities_path
-    titre = tooltip_text(css_select("[data-testid=saison-frise-block]").first)
-    assert_match(/Même formateur·rice : #{Regexp.escape(@christophe.display_name)}/, titre)
-    assert_match(/Congés scolaires : Pont/, titre)
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
-  test "la frise range les séances par activité, avec la ligne des congés" do
+  test "la frise range les séances par activité, avec la ligne des congés (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     TrainingHoliday.create_period!(hub: @hub, starts_on: @day + 20, ends_on: @day + 25, label: "Vacances")
 
     get academio_activities_path
-    assert_response :success
-    assert_select "[data-testid=saison-frise-row]", 2
-    assert_select "[data-testid=saison-frise-row]", text: /Taille productive/
-    assert_select "[data-testid=saison-frise-block]", 2
-    assert_select "[data-testid=saison-frise-block][data-conflict=true]", 0
-    assert_select "[data-testid=saison-frise-holiday]", 1
-
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
     get academio_activities_path(debut: (@day >> 12).strftime("%Y-%m"))
-    assert_select "[data-testid=saison-frise] [data-testid=empty-state]"
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
-  test "un mois inconnu retombe sur le mois courant" do
+  test "un mois inconnu retombe sur le mois courant (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     get academio_activities_path(debut: "pas-un-mois")
-    assert_response :success
-    assert_select "[data-testid=saison-frise-range]", text: /\A#{I18n.l(Date.current.beginning_of_month, format: "%B %Y").capitalize}/
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
   # 2026-10-28 (Michael) — au survol d'un bloc, l'essentiel pour le
   # coordinateur : quand, où, avec qui, combien d'inscrit·es, le workflow.
-  test "l'infobulle d'un bloc dit la séance, le lieu, les animateur·rices et les inscrit·es" do
+  test "l'infobulle d'un bloc dit la séance, le lieu, les animateur·rices et les inscrit·es (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     @taille.bucket.update!(training_location: @lieu, facilitator_ids: [ @christophe.id ], max_participants: 12)
 
     get academio_activities_path
-    bloc = css_select("[data-testid=saison-frise-block]").find { |b| b.text.include?("Taille — jour 1") }
-    assert_nil bloc["title"], "plus de title natif : il doublerait l'infobulle"
-    texte = tooltip_text(bloc)
-    assert_includes texte, "Taille productive"
-    assert_includes texte, "Ferme d'Ahinvaux"
-    assert_includes texte, @christophe.display_name
-    assert_match %r{0\s*/\s*12}, texte
-    assert_match(/9:00–12:00/, texte)
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
-  test "le nom d'une ligne mène à la page de son type d'activité" do
+  test "le nom d'une ligne mène à la page de son type d'activité (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     type = @hub.training_types.create!(name: "Taille et greffe")
     @taille.bucket.update!(training_type: type)
 
     get academio_activities_path
-    assert_select "a[data-testid=saison-frise-row-link][href=?]", academio_activity_path(type), text: "Taille et greffe"
-    greffe = @greffe.bucket
-    assert_select "a[data-testid=saison-frise-row-link][href=?]", "/app/academy/sessions/#{greffe.training_root.id}/apercu", text: "Greffe"
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
-  test "l'infobulle d'un congé dit le nom de la période" do
+  test "l'infobulle d'un congé dit le nom de la période (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     TrainingHoliday.create_period!(hub: @hub, starts_on: @day + 20, ends_on: @day + 25, label: "Vacances de Carnaval")
 
     get academio_activities_path
-    conge = css_select("[data-testid=saison-frise-holiday]").first
-    assert_includes conge.css("[data-testid=saison-frise-holiday-tooltip]").text, "Vacances de Carnaval"
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
   private

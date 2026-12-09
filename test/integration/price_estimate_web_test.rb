@@ -40,10 +40,8 @@ class PriceEstimateWebTest < ActionDispatch::IntegrationTest
 
   test "la page de l'activité mène au modèle de coûts, avec son prix" do
     get academio_activity_path(@type)
-    assert_select "[data-testid=activity-cost-model][href=?]", edit_academio_type_path(@type, retour: "activite", anchor: "price-calculator")
+    assert_redirected_to "/app/academy/types/#{@type.id}/sessions" # le prix TVAC du modèle sur la page : api_my_academy_type_sessions_test
     @type.save_cost_model!(participants: 12, margin_percent: 30, lines: LINES)
-    get academio_activity_path(@type)
-    assert_select "[data-testid=activity-cost-model]", text: /150,00/
     get edit_academio_type_path(@type)
     assert_select "[data-testid=jump-cost-model][href=?]", "#price-calculator"
   end
@@ -126,12 +124,10 @@ class PriceEstimateWebTest < ActionDispatch::IntegrationTest
     assert_equal "type", JSON.parse(response.body).dig("price_estimate", "source")
   end
 
-  test "« Ajouter une activité » : TVA à 21 % et prix du modèle de coûts par défaut" do
+  test "« Ajouter une activité » : TVA à 21 % et prix du modèle de coûts par défaut (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     @type.save_cost_model!(participants: 12, margin_percent: 30, lines: LINES)
     get new_academio_activity_path(training_type_id: @type.id)
-    assert_response :success
-    assert_select "input[name='session[vat_rate]'][value=?]", "21"
-    assert_select "[data-testid=new-session-price][value=?]", "150"
-    assert_select "[data-testid=new-session-seats][value=?]", "12"
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 end

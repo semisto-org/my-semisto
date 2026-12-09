@@ -15,12 +15,9 @@ class ContactoDoublonsTest < ActionDispatch::IntegrationTest
                                      received_at: Date.new(2026, 7, 27))
   end
 
-  test "la page liste le groupe et propose la fiche qui porte la recette" do
+  test "la page redirige vers l'écran React des doublons (groupes et fiche proposée : api_my_contacts_fusion_test)" do
     get contacto_doublons_path
-    assert_response :success
-    assert_select "[data-testid=groupe-doublons]", minimum: 1
-    assert_select "input[type=radio][name=garder_id][value='#{@stripe.id}'][checked]"
-    assert_select "input[type=checkbox][value='#{@ancien.id}'][checked]"
+    assert_redirected_to "/app/contacts/doublons"
   end
 
   test "fusionner le groupe garde la fiche choisie et y range la recette" do

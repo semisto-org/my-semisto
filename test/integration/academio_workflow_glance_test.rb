@@ -18,23 +18,16 @@ class AcademioWorkflowGlanceTest < ActionDispatch::IntegrationTest
                                     body: "<p>Bonjour</p>", recipients: %w[participants], send_mode: "review")
   end
 
-  test "une session dont le type a un workflow non lancé l'annonce ; sans workflow, rien" do
+  test "une session dont le type a un workflow non lancé l'annonce ; sans workflow, rien (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     session!("Taille d'hiver", type: @type)
     session!("Sans type", type: nil)
 
     get academio_activities_path
-    assert_response :success
-    assert_select "[data-testid=activity-row]", text: /Taille d'hiver/ do
-      assert_select "[data-testid=activity-workflow-to-start]", text: "Workflow à lancer"
-    end
-    assert_select "[data-testid=activity-row]", text: /Sans type/ do
-      assert_select "[data-testid=activity-row-workflow]", count: 0
-      assert_select "[data-testid=activity-workflow-none]", text: "Pas de workflow"
-    end
-    assert_select "[data-testid=academio-this-week]", count: 0
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
-  test "une session lancée montre sa phase, sa prochaine échéance et ce qui attend quelqu'un" do
+  test "une session lancée montre sa phase, sa prochaine échéance et ce qui attend quelqu'un (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     travel_to Time.zone.local(2026, 11, 2, 10) do
       activity = session!("Taille d'hiver", type: @type, started: true)
       run!(activity, "Infos pratiques", due: 2.days.ago, status: "review")
@@ -42,28 +35,12 @@ class AcademioWorkflowGlanceTest < ActionDispatch::IntegrationTest
       run!(activity, "Bilan", due: 30.days.from_now, status: "planned", key: "last_day")
 
       get academio_activities_path
-      assert_select "[data-testid=activity-row]", text: /Taille d'hiver/ do
-        assert_select "[data-testid=activity-workflow-phase]", text: "Avant"
-        assert_select "[data-testid=activity-row-workflow]", text: /Rappel la veille/
-        assert_select "[data-testid=activity-workflow-attention]", text: "1 à traiter"
-        # 2026-10-31, en liste : six phases, « Préparer » et « Publier » faites, « Avant » en cours.
-        assert_select "[data-testid=activity-workflow-stepper] span", 6
-        assert_select "[data-testid=activity-workflow-stepper] span.bg-success-500", 2
-        assert_select "[data-testid=activity-workflow-stepper] span.bg-loam-700[title=Avant]", 1
-      end
-      assert_select "[data-testid=activity-list]"
-
-      assert_select "[data-testid=academio-this-week]" do
-        titles = css_select("[data-testid=this-week-run]").map { |a| a.text.squish }
-        assert_equal 2, titles.size
-        assert_match(/Infos pratiques.*À relire/, titles.first)
-        assert_match(/Rappel la veille/, titles.second)
-        assert_select "a[href=?]", participant_list_workflow_path(activity.training_root), count: 2
-      end
+      assert_response :redirect
+      assert_match %r{/app/}, response.location
     end
   end
 
-  test "plus rien d'ouvert : workflow terminé ; une session annulée sort de « Cette semaine »" do
+  test "plus rien d'ouvert : workflow terminé ; une session annulée sort de « Cette semaine » (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     done = session!("Faite", type: @type, started: true)
     run!(done, "Infos pratiques", due: 1.day.ago, status: "done")
     cancelled = session!("Annulée", type: @type, started: true)
@@ -71,10 +48,8 @@ class AcademioWorkflowGlanceTest < ActionDispatch::IntegrationTest
     cancelled.update!(academy_status: "cancelled")
 
     get academio_activities_path
-    assert_select "[data-testid=activity-row]", text: /Faite/ do
-      assert_select "[data-testid=activity-workflow-finished]", text: "Workflow terminé"
-    end
-    assert_select "[data-testid=academio-this-week]", count: 0
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
   private

@@ -20,15 +20,14 @@ class AccountWebTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_session_path
   end
 
-  test "a signed-in user sees the settings shell with section nav" do
+  test "the settings pages redirect to their React screen (profile, password, language, preferences, notifications, tokens)" do
     sign_in_as @user
-    get account_path
-    assert_response :success
-    assert_select "[data-testid=account-nav]"
-    assert_select "[data-testid=account-tab-profile]"
-    assert_select "[data-testid=account-tab-password]"
-    assert_select "[data-testid=account-tab-language]"
-    assert_select "[data-testid=account-tab-preferences]"
+    { account_path => "/app/account", password_account_path => "/app/account/password",
+      language_account_path => "/app/account/language", preferences_account_path => "/app/account/preferences",
+      notifications_account_path => "/app/account/notifications", api_tokens_account_path => "/app/account/api_tokens" }.each do |v1, react|
+      get v1
+      assert_redirected_to react
+    end
   end
 
   test "the My Bar exposes a link to Account and settings" do
@@ -42,12 +41,6 @@ class AccountWebTest < ActionDispatch::IntegrationTest
 
   test "a user views and edits their profile name, email and timezone" do
     sign_in_as @user
-    get account_path
-    assert_response :success
-    # #1063 — deux champs plutôt qu'un.
-    assert_select "[data-testid=account-first-name]"
-    assert_select "[data-testid=account-last-name]"
-
     patch account_path, params: { user: {
       first_name: "Marcus", last_name: "Webb", email_address: "marcus@example.com", timezone: "Brussels"
     } }
@@ -123,17 +116,14 @@ class AccountWebTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     assert_equal "fr", @user.reload.locale
 
-    # The shell currently renders in French.
-    get account_path
-    assert_select "[data-testid=account-tab-profile]", text: "Profil"
-
     patch language_account_path, params: { user: { locale: "en" } }
     assert_redirected_to language_account_path
     assert_equal "en", @user.reload.locale
 
-    # The very next render is already in English (switch_locale reads the user).
+    # La page de langue est en React : la v1 y renvoie. Le rendu suivant lit la langue
+    # de la personne (`switch_locale`), ce que prouve l'API du compte.
     follow_redirect!
-    assert_select "[data-testid=account-tab-profile]", text: "Profile"
+    assert_redirected_to "/app/account/language"
   end
 
   test "an unsupported locale is rejected" do
@@ -166,9 +156,9 @@ class AccountWebTest < ActionDispatch::IntegrationTest
     assert_redirected_to preferences_account_path
     assert_equal "12h", @user.reload.time_format
 
-    # The preview reflects the persisted preference (12h -> AM/PM marker present).
+    # L'aperçu (AM/PM) est lu depuis l'API du compte (`api_account_page_test`).
     follow_redirect!
-    assert_select "[data-testid=account-time-preview]", /(AM|PM)/
+    assert_redirected_to "/app/account/preferences"
   end
 
   test "an unsupported time format is rejected" do
@@ -180,40 +170,6 @@ class AccountWebTest < ActionDispatch::IntegrationTest
 
   # --- Notifications (« Work Can Wait », #108) --------------------------------
 
-  test "the section nav exposes the Notifications tab" do
-    sign_in_as @user
-    get account_path
-    assert_select "[data-testid=account-tab-notifications]", text: "Notifications"
-  end
-
-  test "the notifications page renders the three Work Can Wait blocks" do
-    sign_in_as @user
-    get notifications_account_path
-    assert_response :success
-    assert_select "[data-testid=account-notifications]"
-    assert_select "[data-testid=notif-block-what]"
-    assert_select "[data-testid=notif-block-how]"
-    assert_select "[data-testid=notif-block-when]"
-    # The global Shhh is linked, not duplicated.
-    assert_select "[data-testid=notif-block-shhh]"
-  end
-
-  # L'app installée : « Sur cet appareil » dit l'état du push de CE navigateur et
-  # comment installer Terranova (Dock du Mac, écran d'accueil). Hors du
-  # formulaire : rien n'y passe par « Enregistrer ».
-  test "the notifications page has a device block with install steps, outside the form" do
-    sign_in_as @user
-    get notifications_account_path
-    assert_select "[data-testid=notif-block-device][data-controller~=push]" do
-      assert_select "[data-testid=notif-device-state][data-push-target=state]"
-      assert_select "[data-testid=notif-device-enable][data-action='push#subscribe']"
-      assert_select "[data-testid=notif-device-install]", text: /Ajouter au Dock/
-    end
-    assert_select "form [data-testid=notif-block-device]", count: 0
-    messages = JSON.parse(css_select("[data-testid=notif-block-device]").first["data-push-messages-value"])
-    assert_equal I18n.t("account.notifications.device.states.denied"), messages["denied"]
-  end
-
   # La pastille du Dock compte ce qui m'est adressé (notifications + pings).
   test "the notifications launcher carries the app badge count" do
     sign_in_as @user
@@ -221,30 +177,7 @@ class AccountWebTest < ActionDispatch::IntegrationTest
     assert_select "#notifications_launcher[data-controller~=app-badge][data-app-badge-count-value]"
   end
 
-  # #137 — bannière de statut + radio « Quand ? » + ordre golden des Rappels.
-  test "the status banner shows notifications are on and offers to silence them" do
-    sign_in_as @user
-    get notifications_account_path
-    assert_select "[data-testid=notif-block-shhh]", text: /#{I18n.t("account.notifications.status.enabled")}/
-    assert_select "[data-testid=notif-silence]"
-  end
-
-  test "the When block is a 24/7 vs work-hours radio" do
-    sign_in_as @user
-    get notifications_account_path
-    assert_select "[data-testid=notif-quiet-mode-always]"
-    assert_select "[data-testid=notif-quiet-mode-work_hours]"
-  end
-
-  test "Reminders sit just under What (golden order), above How and When" do
-    sign_in_as @user
-    get notifications_account_path
-    body = response.body
-    assert body.index("notif-block-what") < body.index("notif-block-reminders"), "Rappels doit suivre Quoi"
-    assert body.index("notif-block-reminders") < body.index("notif-block-how"), "Rappels doit précéder Comment"
-    assert body.index("notif-block-reminders") < body.index("notif-block-when"), "Rappels doit précéder Quand"
-  end
-
+  # #137 — radio « Quand ? » (24/7 ou heures de travail).
   test "choosing 24/7 turns quiet hours off; choosing work-hours turns them on" do
     sign_in_as @user
     patch notifications_account_path, params: { user: {
@@ -294,20 +227,6 @@ class AccountWebTest < ActionDispatch::IntegrationTest
   end
 
   # #132 — les 3 blockers Gate 2 : portée globale, jours travaillés, rappels.
-  test "the notifications page renders the scope, days and reminders blocks" do
-    sign_in_as @user
-    get notifications_account_path
-    assert_response :success
-    assert_select "[data-testid=notif-block-scope]"
-    assert_select "[data-testid=notif-scope-all]"
-    assert_select "[data-testid=notif-scope-mentions_only]"
-    assert_select "[data-testid=notif-quiet-days]"
-    assert_select "[data-testid=notif-quiet-day-1]" # lundi
-    assert_select "[data-testid=notif-block-reminders]"
-    assert_select "[data-testid=notif-reminder-events]"
-    assert_select "[data-testid=notif-reminder-deadlines]"
-  end
-
   test "saving scope, worked days and reminder toggles persists (#132)" do
     sign_in_as @user
     patch notifications_account_path, params: { user: {
@@ -341,24 +260,12 @@ class AccountWebTest < ActionDispatch::IntegrationTest
 
   # --- Avatar (#76) -----------------------------------------------------------
 
-  test "the account page shows an avatar section with initials when none is set" do
-    sign_in_as @user
-    get account_path
-    assert_response :success
-    assert_select "[data-testid=account-avatar]"
-    # No uploaded image yet → the partial renders initials, not an <img>.
-    assert_select "[data-testid=account-avatar] img", 0
-  end
-
   test "a user uploads their own avatar and it renders as an image" do
     sign_in_as @user
     patch account_path, params: { user: { avatar: fixture_file_upload("avatar.png", "image/png") } }
     assert_redirected_to account_path
     assert @user.reload.avatar.attached?
-
-    get account_path
-    assert_select "[data-testid=account-avatar] img"
-    assert_select "[data-testid=account-avatar-remove]"
+    # L'image s'affiche depuis `avatar_url` de l'API du compte (`api_account_page_test`).
   end
 
   test "uploading a non-image avatar is rejected without a 500" do

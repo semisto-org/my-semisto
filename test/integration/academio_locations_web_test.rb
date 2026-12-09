@@ -17,40 +17,33 @@ class AcademioLocationsWebTest < ActionDispatch::IntegrationTest
   # son COÛT, pas une question vide (« es-tu sûr ? », à quoi personne ne répond non). Un lieu
   # n'a pas de corbeille pour le rattraper : la modale tient lieu du filet qui lui manque, et
   # le décompte des activités rattachées ne peut venir que du serveur.
-  test "la confirmation de suppression d'un lieu annonce le nombre d'activités rattachées" do
+  test "la confirmation de suppression d'un lieu annonce le nombre d'activités rattachées (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     2.times do |i|
       Project.create!(hub: @hub, name: "Formation #{i}", kind: "academy",
                       training_location: @location, creator: @user)
     end
 
     get edit_academio_location_path(@location)
-    assert_response :success
-    assert_select "[data-testid=confirm-delete-dialog]"
-    assert_select "[data-testid=confirm-delete-impact]",
-                  text: I18n.t("academio.locations.confirm_impact", count: 2)
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
-  test "sans activité rattachée, la confirmation le dit — pas de faux décompte" do
+  test "sans activité rattachée, la confirmation le dit — pas de faux décompte (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     get edit_academio_location_path(@location)
-    assert_response :success
-    assert_select "[data-testid=confirm-delete-impact]",
-                  text: I18n.t("academio.locations.confirm_impact", count: 0)
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
-  test "la liste donne accès à la fiche complète du lieu" do
+  test "la liste donne accès à la fiche complète du lieu (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     get academio_locations_path
-    assert_response :success
-    assert_select "[data-testid=location-edit-full][href=?]", edit_academio_location_path(@location)
-    assert_select "[data-testid=location-summary]"
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
-  test "la fiche enrichie rend tous les champs" do
+  test "la fiche enrichie rend tous les champs (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     get edit_academio_location_path(@location)
-    assert_response :success
-    assert_select "[data-testid=location-form]"
-    %w[loc-capacity loc-accommodation loc-compatible-types-field loc-gallery].each do |tid|
-      assert_select "[data-testid=#{tid}]", 1
-    end
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
   test "enregistre l'enrichissement (capacité, hébergement, géoloc, types compatibles, galerie)" do

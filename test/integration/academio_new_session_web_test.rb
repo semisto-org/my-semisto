@@ -17,27 +17,16 @@ class AcademioNewSessionWebTest < ActionDispatch::IntegrationTest
     @lieu = @hub.training_locations.create!(name: "Les 4 Sources")
   end
 
-  test "sans type, la page propose les types du hub" do
+  test "sans type, la page propose les types du hub (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     get new_academio_activity_path
-    assert_response :success
-    assert_select "h1", text: "Nouvelle activité"
-    assert_select "[data-testid=new-session-type-#{@type.id}][href=?]", new_academio_activity_path(training_type_id: @type.id)
-    assert_select "[data-testid=new-session-form]", 0
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
-  test "le formulaire est pré-rempli d'après le type" do
+  test "le formulaire est pré-rempli d'après le type (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     get new_academio_activity_path(training_type_id: @type.id)
-    assert_response :success
-    assert_select "[data-testid=new-session-form][action=?]", academio_activities_path do
-      assert_select "input[type=hidden][name='session[training_type_id]'][value=?]", @type.id.to_s
-      assert_select "[data-testid=new-session-name][value=?]", "Stage court"
-      assert_select "[data-testid=new-session-price][value=?]", "350"
-      assert_select "[data-testid=new-session-deposit][value=?]", "100"
-      assert_select "[data-testid=new-session-seats][value=?]", "14"
-      assert_select "input[type=hidden][name='session[facilitator_ids][]'][value=?]", @formatrice.id.to_s
-      assert_select "[data-session-days-target=rows] [data-testid=new-session-day-date]", 1
-      assert_select "[data-testid=new-session-location] option[value=?]", @lieu.id.to_s
-    end
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
   # 2026-12-01 (Mohammad) — un type sans tarif par défaut NI modèle de coûts
@@ -49,10 +38,7 @@ class AcademioNewSessionWebTest < ActionDispatch::IntegrationTest
     assert nu.cost_model.blank?
 
     get new_academio_activity_path(training_type_id: nu.id)
-    assert_response :success
-    assert_select "[data-testid=new-session-price]" do |inputs|
-      assert inputs.first["value"].blank?
-    end
+    assert_redirected_to "/app/academy/nouvelle?type=#{nu.id}" # le formulaire vide d'un type nu : api_my_academy_nouvelle_test
 
     assert_difference -> { @hub.projects.where(kind: "academy").count }, 1 do
       post academio_activities_path, params: { session: {
@@ -129,9 +115,6 @@ class AcademioNewSessionWebTest < ActionDispatch::IntegrationTest
   test "isolation : un type ou un lieu d'un autre hub n'est pas accepté" do
     ailleurs = hubs(:catalunya).training_types.create!(name: "Poda")
     lieu_ailleurs = hubs(:catalunya).training_locations.create!(name: "Lleida")
-
-    get new_academio_activity_path(training_type_id: ailleurs.id)
-    assert_select "[data-testid=new-session-form]", 0
 
     assert_no_difference -> { Project.count } do
       post academio_activities_path, params: { session: { training_type_id: ailleurs.id, name: "Poda", registration_mode: "open" } }

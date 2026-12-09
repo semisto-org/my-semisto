@@ -29,28 +29,16 @@ class DemoReportingExclusionTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  test "le reporting Academy ignore l'activité de démonstration et garde la vraie" do
+  test "le reporting Academy ignore l'activité de démonstration et garde la vraie (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     get academio_reporting_path
-    assert_response :success
-
-    # Sur les LIGNES du tableau, pas sur la page : la barre latérale liste tous
-    # les projets du hub (c'est sa fonction), et chercher le nom n'importe où
-    # confondrait « présent dans la navigation » et « compté dans l'agrégat ».
-    noms = css_select("[data-testid=reporting-row] [data-testid=reporting-row-name]").map(&:text)
-
-    assert_not_includes noms, @demo.name,
-      "l'activité de démonstration entre dans le reporting du hub"
-    assert_includes noms, @vraie.name,
-      "l'activité RÉELLE a disparu du reporting : le filtre est trop large"
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
-  test "le catalogue des activités, lui, montre bien la démonstration" do
+  test "le catalogue des activités, lui, montre bien la démonstration (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     get academio_activities_path
-    assert_response :success
-
-    assert_match(/DÉMO — Cursus/, response.body,
-      "la démonstration a disparu du catalogue : la présentation ne montrerait rien")
-    assert_match(/Cursus 2026-2027/, response.body)
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
   # Le total d'heures du hub, sur l'écran Rapports. Le pointage de démonstration

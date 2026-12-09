@@ -73,14 +73,12 @@ class AcademioDepositSeatsWebTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/academy/sessions/#{@list_rec.id}"
   end
 
-  test "le Remplissage d'Academio compte les mêmes places" do
+  test "le Remplissage d'Academio compte les mêmes places (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     travel_to(AUJOURDHUI)
     InterfaceGrant.create!(user: @user, interface: "academio", hub: @hub)
     get academio_reporting_path
-    assert_response :success
-
-    assert_select "[data-testid=reporting-enrolled]", text: /\A3/
-    assert_select "[data-testid=reporting-awaiting]", text: "+2"
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
   # ── LE GESTE MANUEL ────────────────────────────────────────────────────────

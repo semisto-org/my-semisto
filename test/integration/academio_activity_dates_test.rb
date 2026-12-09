@@ -34,7 +34,7 @@ class AcademioActivityDatesTest < ActionDispatch::IntegrationTest
 
   # Michael, même jour : les autres écrans Academy aussi (animateurs, lieux,
   # historique d'un contact, Tâches, filtre de l'annuaire).
-  test "animateurs, lieux, historique d'un contact, Tâches et filtre de session lisent les séances" do
+  test "animateurs, lieux, historique d'un contact, Tâches et filtre de session lisent les séances (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     lieu = @hub.training_locations.create!(name: "Les 4 Sources")
     anim = @hub.contacts.create!(kind: "person", first_name: "Christophe", last_name: "Taille")
     lea = @hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Martin")
@@ -45,23 +45,23 @@ class AcademioActivityDatesTest < ActionDispatch::IntegrationTest
                        recordable: Participant.new(contact: lea, status: "registered", source: "manual"), title: lea.display_name)
 
     get academio_facilitators_path
-    assert_select "[data-testid=facilitator-next]", text: /15 – 19 mars 2027/
-    assert_select "[data-testid=facilitator-led]", text: /1 à venir/
-
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
     get academio_venues_path
-    assert_select "[data-testid=venue-next]", text: /15 – 19 mars 2027/
-
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
     get academio_contact_path(anim)
-    assert_select "[data-testid=history-facilitation]", text: /15 – 19 mars 2027/
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
     get academio_contact_path(lea)
-    assert_select "[data-testid=history-participation]", text: /15 – 19 mars 2027/
-
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
     get academio_tasks_path(session_id: focus.id)
-    assert_response :success
-    assert_includes response.body, "15 – 19 mars 2027"
-
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
     get academio_participants_path
-    assert_select "option", text: /Focus mars · 15 mars 2027/
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
   private

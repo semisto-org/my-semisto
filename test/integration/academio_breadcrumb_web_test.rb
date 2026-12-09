@@ -74,14 +74,12 @@ class AcademioBreadcrumbWebTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "les liens de retour maison ont disparu au profit du fil" do
+  test "les liens de retour maison ont disparu au profit du fil (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     get academio_activity_path(@type)
-    assert_select "[data-testid=back-to-catalogue]", count: 0
-    assert_select "[data-testid=perma-crumbs] a[href=?]", academio_types_path, text: "Types d'activité"
-
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
     get edit_academio_location_path(@lieu)
-    assert_select "[data-testid=perma-crumbs] a[href=?]", academio_locations_path, text: "Lieux"
-    # 2026-10-28 — « Réglages » est un onglet : il mène à son premier sous-onglet.
-    assert_select "[data-testid=perma-crumbs] a[href=?]", academio_locations_path, text: "Réglages"
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 end

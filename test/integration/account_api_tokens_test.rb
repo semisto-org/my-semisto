@@ -23,7 +23,7 @@ class AccountApiTokensTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
 
     get api_tokens_account_path
-    assert_response :success, "la page des jetons doit être atteignable sans être admin"
+    assert_redirected_to "/app/account/api_tokens", "la page des jetons doit être atteignable sans être admin"
 
     post api_tokens_account_path, params: { api_token: { name: "terranova-cli", scopes: %w[projecto] } }
     assert_redirected_to api_tokens_account_path
@@ -61,22 +61,22 @@ class AccountApiTokensTest < ActionDispatch::IntegrationTest
   test "the form offers only the scopes the user actually holds" do
     sign_in_as @member
     post switch_hub_path(@hub)
-    get api_tokens_account_path
+    get "/api/v1/account/api_tokens"
+    assert_response :success
+    json = JSON.parse(response.body)
 
-    assert_select "input[name='api_token[scopes][]'][value=projecto]", 1
-    assert_select "input[name='api_token[scopes][]'][value=administratio]", 0,
-      "un scope sans grant ne doit pas être proposé"
-    assert_select "[data-testid=scopes-out-of-reach]", 1,
-      "ce qui est hors de portée est dit, pas caché"
+    assert_includes json["grantable_scopes"], "projecto"
+    assert_not_includes json["grantable_scopes"], "administratio", "un scope sans grant ne doit pas être proposé"
+    assert_includes json["out_of_reach"], "administratio", "ce qui est hors de portée est dit, pas caché"
   end
 
   test "the form reflects a grant as soon as it is posted" do
     grant!(@member, :administratio, hub: @hub)
     sign_in_as @member
     post switch_hub_path(@hub)
-    get api_tokens_account_path
+    get "/api/v1/account/api_tokens"
 
-    assert_select "input[name='api_token[scopes][]'][value=administratio]", 1
+    assert_includes JSON.parse(response.body)["grantable_scopes"], "administratio"
   end
 
   test "asking for a scope one does not hold does not grant it" do
@@ -108,7 +108,7 @@ class AccountApiTokensTest < ActionDispatch::IntegrationTest
 
     sign_in_as @member
     post switch_hub_path(@hub)
-    get api_tokens_account_path
+    get "/api/v1/account/api_tokens"
     assert_response :success
     assert_match "à moi", response.body
     assert_no_match(/à l'autre/, response.body)
@@ -122,10 +122,10 @@ class AccountApiTokensTest < ActionDispatch::IntegrationTest
     assert_not_nil mine.reload.revoked_at
   end
 
-  test "the tokens tab is part of the account nav" do
+  test "the tokens page is part of the account screens (redirects to React)" do
     sign_in_as @member
-    get account_path
-    assert_select "[data-testid=account-tab-api_tokens]"
+    get api_tokens_account_path
+    assert_redirected_to "/app/account/api_tokens"
   end
 
   # ── Ce que /hub_settings garde, et ce qu'il perd ───────────────────────────

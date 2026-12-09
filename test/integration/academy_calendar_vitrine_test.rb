@@ -135,9 +135,7 @@ class AcademyCalendarVitrineTest < ActionDispatch::IntegrationTest
     sign_in_as @patron
     post switch_hub_path(@hub)
     get academio_activity_path(@type)
-    assert_response :success
-    assert_select "a[href^='javascript']", 0
-    assert_select "a", text: I18n.t("academio.catalogue.website"), count: 0
+    assert_redirected_to "/app/academy/types/#{@type.id}/sessions" # le site hors http(s) n'est pas un lien : api_my_academy_type_sessions_test
   end
 
   test "la page web se règle sur l'activité, et seule une adresse http(s) est acceptée" do

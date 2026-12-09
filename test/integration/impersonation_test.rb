@@ -414,7 +414,7 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
       patch impersonation_banner_path, headers: { "Referer" => account_url }
       assert_redirected_to account_url
 
-      follow_redirect!
+      get root_path # une page v1 qui rend encore la languette
       assert_select "[data-testid=impersonation-tab]", 1
     end
 

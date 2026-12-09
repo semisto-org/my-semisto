@@ -55,8 +55,8 @@ class InternshipsTest < ActionDispatch::IntegrationTest
     assert @contact.member.internship_invited?
     assert @contact.member.portal_reachable?, "l'invitation ouvre le portail, sinon la personne n'a pas où répondre"
 
-    get contacto_contact_path(@contact)
-    assert_select "[data-testid=contact-internship-status]", text: /pas encore disponible/
+    get "/api/v1/my/contacts/#{@contact.id}"
+    assert_match "pas encore disponible", response.body
   end
 
   test "l'e-mail d'invitation ne part que si on coche la seconde case" do

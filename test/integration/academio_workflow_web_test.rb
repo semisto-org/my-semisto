@@ -22,9 +22,10 @@ class AcademioWorkflowWebTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=workflow-roles] select#type_roles_coordination option[selected]", text: users(:two).full_name
   end
 
-  test "la page de l'activité mène au workflow" do
+  test "la page de l'activité mène au workflow (page v1 redirigée vers React : le contenu se prouve par l'API)" do
     get academio_activity_path(@type)
-    assert_select "[data-testid=activity-workflow][href=?]", academio_type_workflow_path(@type)
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
   test "un workflow vide propose le déroulé conseillé, qui pose les six phases" do

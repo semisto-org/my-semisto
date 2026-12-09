@@ -16,9 +16,7 @@ class AcademioPromoCodesWebTest < ActionDispatch::IntegrationTest
 
   test "créer un code au prix final, activé pour une activité" do
     get academio_promo_codes_path
-    assert_response :success
-    assert_select "[data-testid=academio-subtab-promo_codes][aria-current=page]"
-    assert_select "[data-testid=promo-activity][value='#{@activity.id}']"
+    assert_redirected_to "/app/academy/reglages/codes-promo"
 
     assert_difference -> { @hub.promo_codes.count }, 1 do
       post academio_promo_codes_path, params: { promo_code: {
@@ -32,9 +30,8 @@ class AcademioPromoCodesWebTest < ActionDispatch::IntegrationTest
     assert_equal 79_000, code.amount_cents
     assert_equal [ @activity.id ], code.activity_ids
 
-    get academio_promo_codes_path
-    assert_select "[data-testid=promo-code-title]", text: "FOCUS790"
-    assert_select "[data-testid=promo-code-summary]", text: /790/
+    get "/api/v1/my/academy/codes-promo"
+    assert_match "FOCUS790", response.body
   end
 
   test "un code d'un autre hub n'est pas joignable" do
@@ -59,6 +56,6 @@ class AcademioPromoCodesWebTest < ActionDispatch::IntegrationTest
     assert_redirected_to edit_academio_promo_code_path(code)
 
     get academio_finances_path
-    assert_select "[data-testid=finances-discounts]", text: /190/
+    assert_redirected_to "/app/academy/reporting/finances" # les remises du Bilan : api_my_academy_reporting_test
   end
 end
