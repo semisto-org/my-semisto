@@ -1,7 +1,6 @@
 require "test_helper"
 
-# v2 : chaque geste qui diffuse déjà du HTML Turbo pour la v1 diffuse aussi un
-# signal JSON (`Messagerie::Diffusion`) : nouveaux messages, modifications,
+# v2 : chaque geste du chat diffuse un signal JSON (`Messagerie::Diffusion`) : nouveaux messages, modifications,
 # suppressions, réactions, réponses de fil, compteurs de la colonne, et
 # « … écrit ». Le signal ne porte aucun contenu : le client relit avec ses droits.
 class MessagerieDiffusionTest < ActionDispatch::IntegrationTest
@@ -121,7 +120,7 @@ class MessagerieDiffusionTest < ActionDispatch::IntegrationTest
     Messagerie::Ecrit::Cadence.backend = nil
   end
 
-  test "une panne du cable ne casse ni l'écriture ni la v1 : elle est journalisée" do
+  test "une panne du cable ne casse l'écriture : elle est journalisée" do
     rapports = []
     abonne = Object.new
     abonne.define_singleton_method(:report) { |erreur, **| rapports << erreur }
@@ -130,7 +129,7 @@ class MessagerieDiffusionTest < ActionDispatch::IntegrationTest
     d.alias_method :signaler_message_ok, :signaler_message
     d.define_method(:signaler_message) { |*| raise "cable injoignable" }
     ligne = nil
-    assert_turbo_stream_broadcasts(@salon.recordable) { ligne = dire("Malgré la panne") }
+    ligne = dire("Malgré la panne")
     assert ligne.persisted?
     assert rapports.any? { _1.message == "cable injoignable" }
   ensure
