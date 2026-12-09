@@ -4,7 +4,7 @@ require "test_helper"
 # pièces d'un corps riche comme l'API, et un texte qui porte une pièce que
 # l'éditeur de l'app ne sait pas garder (filet horizontal) reste modifiable en v1.
 class PiecesRichesV1Test < ActionDispatch::IntegrationTest
-  FILET = %(<p>Avant</p><action-text-attachment content-type="text/html" content="&lt;hr&gt;"></action-text-attachment>).freeze
+  FILET = %(<p>Avant</p><action-text-attachment content-type="application/vnd.actiontext.horizontal-divider" content="&lt;hr&gt;"></action-text-attachment>).freeze
 
   setup do
     @user = users(:one)
@@ -16,19 +16,21 @@ class PiecesRichesV1Test < ActionDispatch::IntegrationTest
     @board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
     @vault = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
     @message = Recording.compose!(bucket: @project, creator: @user, parent: @board, recordable: Message.new, title: "Filet")
-    @message.recordable.update!(body: FILET)
+    @message.recordable.update!(body: "<p>Avant</p>")
+    ActionText::RichText.where(record: @message.recordable).update_all(body: FILET) # corps déjà stocké, hors tri
     @document = Recording.compose!(bucket: @project, creator: @user, parent: @vault, recordable: Document.new, title: "Filet")
-    @document.recordable.update!(body: FILET)
+    @document.recordable.update!(body: "<p>Avant</p>")
+    ActionText::RichText.where(record: @document.recordable).update_all(body: FILET)
   end
 
   test "un message au filet horizontal se modifie en v1 : 200, pas de renvoi vers React" do
-    assert @message.recordable.body.body.attachments.any?
+    assert Message.find(@message.recordable.id).body.body.attachments.any?
     get edit_message_path(@message)
     assert_response :success
   end
 
   test "un document au filet horizontal se modifie en v1 : 200, pas de renvoi vers React" do
-    assert @document.recordable.body.body.attachments.any?
+    assert Document.find(@document.recordable.id).body.body.attachments.any?
     get edit_document_path(@document)
     assert_response :success
   end
