@@ -16,12 +16,30 @@ class TrashWebTest < ActionDispatch::IntegrationTest
     patch trash_recording_path(@message)
     assert_equal "trashed", @message.reload.status
 
-    get trash_project_path(@project)
-    assert_response :success
-    assert_match "À jeter", response.body
+    assert_equal [ "À jeter" ], corbeille_api["elements"].map { _1["title"] }
 
     patch restore_recording_path(@message)
     assert_equal "active", @message.reload.status
+  end
+
+  # La page v1 est portée en React : l'adresse redirige, la lecture vit dans l'API.
+  test "les pages v1 de la corbeille et des archives redirigent vers l'app React" do
+    get trash_project_path(@project)
+    assert_redirected_to "/app/projets/#{@project.id}/corbeille"
+    get archived_project_path(@project)
+    assert_redirected_to "/app/projets/#{@project.id}/elements-archives"
+  end
+
+  def corbeille_api
+    get "/api/v1/my/projects/#{@project.id}/trash"
+    assert_response :success
+    JSON.parse(response.body)["project_trash"]
+  end
+
+  def archives_api
+    get "/api/v1/my/projects/#{@project.id}/archived"
+    assert_response :success
+    JSON.parse(response.body)["project_archived"]
   end
 
   # 1133 — archiver (distinct de la corbeille) + vue des archivés + restauration.
@@ -34,12 +52,8 @@ class TrashWebTest < ActionDispatch::IntegrationTest
     assert_equal "archived", @message.reload.status
 
     # Il apparaît dans la vue « Archivés » (pas dans la corbeille).
-    get archived_project_path(@project)
-    assert_response :success
-    assert_select "[data-testid=archived-item]", 1
-    assert_match "À jeter", response.body
-    get trash_project_path(@project)
-    assert_no_match(/À jeter/, response.body)
+    assert_equal [ "À jeter" ], archives_api["elements"].map { _1["title"] }
+    assert_empty corbeille_api["elements"]
 
     # Restauration → actif + archived_at nettoyé.
     patch restore_recording_path(@message)
@@ -54,18 +68,12 @@ class TrashWebTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?][data-testid=project-archived-link]", archived_project_path(@project)
   end
 
-  # #251 — état vide enrichi d'une phrase de contexte FR sur Archivés.
-  test "the empty archived page shows a context hint" do
-    get archived_project_path(@project)
-    assert_response :success
-    assert_match I18n.t("ui.archived_empty"), response.body
-    assert_match I18n.t("ui.archived_empty_hint"), response.body
-  end
-
-  # #251 — état vide enrichi sur la Corbeille (sans chiffre : aucune règle de purge en code).
-  test "the empty trash page shows a context hint" do
-    get trash_project_path(@project)
-    assert_response :success
-    assert_match I18n.t("ui.corbeille_vide_hint"), response.body
+  # Les états vides sont dits par l'écran React ; l'API rend des listes vides et
+  # l'échéance de la purge (annoncée à l'écran : un filet qui expire doit le dire).
+  test "la corbeille et les archives vides sont des listes vides, avec l'échéance de la purge" do
+    assert_empty archives_api["elements"]
+    vide = corbeille_api
+    assert_empty vide["elements"]
+    assert_equal TrashPurgeJob::RETENTION.in_days.to_i, vide["retention_jours"]
   end
 end

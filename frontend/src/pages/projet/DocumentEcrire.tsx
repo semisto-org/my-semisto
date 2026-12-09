@@ -13,9 +13,9 @@ import {
   type NouveauDocument as Envoi,
 } from "../../api/projectDocument";
 import { champDateHeure } from "../../lib/dates";
-import { ouvrirRecording } from "../../lib/v1";
 import { type EditeurHandle } from "../messagerie/EditeurRiche";
-import { texteDe } from "../messagerie/riche";
+import { corpsVide, texteDe } from "../messagerie/riche";
+import { envoyerFichier } from "../../api/envoiDirect";
 import {
   ChampProgrammation,
   ChampTitre,
@@ -308,9 +308,13 @@ function FormulaireModifier({
     }
     setErreurs({});
     setAlerte(null);
+    if (editeur.current?.enCours()) {
+      setAlerte("Un fichier est encore en cours d'envoi : attends qu'il soit joint avant d'enregistrer.");
+      return;
+    }
     const html = edit.body_editable ? (editeur.current?.html() ?? initial) : undefined;
     modifier.mutate(
-      { title: titre.trim(), body: html === undefined ? undefined : texteDe(html) ? html : "" },
+      { title: titre.trim(), body: html === undefined ? undefined : corpsVide(html) ? "" : html },
       {
         onSuccess: () => navigate(pageDuDocument, { state: { annonce: "Document mis à jour." } }),
         onError: (err) => setAlerte(refusServeur(err, "Le document n'a pas pu être enregistré. Ton texte est gardé.", "document")),
@@ -322,12 +326,12 @@ function FormulaireModifier({
     <form noValidate onSubmit={enregistrer} className={`${carte} flex flex-col gap-5`}>
       <ChampTitre ids={ids} titre={titre} setTitre={setTitre} erreur={erreurs.titre} cle={nErreurs} occupe={occupe} champTitre={champTitre} />
       {edit.body_editable ? (
-        <Corps ids={ids} editeur={editeur} initial={initial} libelle="Document" />
+        <Corps ids={ids} editeur={editeur} initial={initial} libelle="Document" televerser={(f) => envoyerFichier(f, { hubId: donnees.projet.hub_id })} />
       ) : (
         <div className="flex flex-col gap-1 rounded-xl border border-loam-200 bg-loam-50 px-4 py-3 text-sm text-loam-700">
-          <p className="m-0">Ce document porte des pièces jointes : son texte se modifie dans l'ancienne version, pour ne pas les perdre.</p>
+          <p className="m-0">Ce document porte un contenu que cet éditeur ne sait pas garder : son texte se modifie dans l'ancienne version, pour ne pas le perdre.</p>
           <p className="m-0">
-            <a href={ouvrirRecording(documentId)} className={`font-bold text-brand-700 underline ${focus}`}>
+            <a href={`/documents/${documentId}/edit`} className={`font-bold text-brand-700 underline ${focus}`}>
               Modifier le texte dans l'ancienne version
             </a>
           </p>

@@ -297,9 +297,9 @@ class TrashPurgeTest < ActionDispatch::IntegrationTest
   test "l'écran corbeille annonce l'échéance — un filet qui expire doit le dire" do
     message = compose_message
     message.trash!
-    get trash_project_path(@project)
+    get "/api/v1/my/projects/#{@project.id}/trash"
     assert_response :success
-    assert_includes response.body, I18n.t("ui.corbeille_purge_30j"),
-      "sans l'annonce, la purge serait une surprise destructive"
+    assert_equal TrashPurgeJob::RETENTION.in_days.to_i, JSON.parse(response.body)["project_trash"]["retention_jours"],
+      "sans l'échéance, la purge serait une surprise destructive"
   end
 end

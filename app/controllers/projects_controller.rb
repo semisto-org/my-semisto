@@ -304,19 +304,17 @@ class ProjectsController < ApplicationController
     @non_members = current_hub.users.where.not(id: @project.member_ids).par_nom
   end
 
+  # La corbeille et les éléments archivés d'un projet vivent dans l'app React
+  # (`/app/projets/:id/corbeille`, `/app/projets/:id/elements-archives`). La garde
+  # de `set_project` reste devant : un projet fermé ou d'un autre hub répond 404,
+  # jamais une redirection qui confirmerait qu'il existe.
   def trash
-    # #782 — `:parent` préchargé : un commentaire jeté se nomme par son extrait
-    # ET par le titre de ce qu'il commentait, sinon la liste dit « Comment ».
-    @trashed = @project.recordings.where(status: "trashed")
-                       .preload(:recordable, :parent).order(trashed_at: :desc)
+    redirect_to "/app/projets/#{@project.id}/corbeille"
   end
 
   # 1133 — vue des enregistrements archivés du projet (parité Basecamp).
   def archived
-    # ISC-363 — `id: :asc` en second critère : un parent est créé avant ses enfants,
-    # donc une colonne archivée en bloc apparaît AVANT ses cartes, ce qui rend le
-    # décalage visuel lisible (ordre autrement indéfini, même `archived_at`).
-    @archived = @project.recordings.where(status: "archived").preload(:recordable, :parent).order(archived_at: :desc, id: :asc)
+    redirect_to "/app/projets/#{@project.id}/elements-archives"
   end
 
   def update
@@ -421,27 +419,12 @@ class ProjectsController < ApplicationController
     redirect_back fallback_location: project_path(@project), notice: t("flash.projects.icon_removed")
   end
 
-  # « Projets archivés » du hub (parité Basecamp : les archivés gardent une
-  # porte — liste sobre + Désarchiver). Même règle d'accès que l'accueil.
-  # `folder_id` filtre sur un dossier (le lien discret de la page dossier) —
-  # résolu dans le hub courant : un id étranger est un 404, pas une fuite.
+  # « Projets archivés » du hub : l'écran est dans l'app React
+  # (`/app/projets/archives`). `folder_id` est résolu dans le hub courant avant la
+  # redirection : un id étranger reste un 404, pas une fuite.
   def archives
-    @folder = current_hub.folders.find(params[:folder_id]) if params[:folder_id].present?
-    # Vitesse (2026-10-20) — même règle que `visible?`, lue en SQL.
-    scope = Project.accessible_to(Current.user, current_hub).where(status: "archived", is_template: false)
-    scope = scope.where(folder_id: @folder.id) if @folder
-    @projects = scope.includes(:pole, :folder).order(:name).to_a
-    # #807 — la corbeille des projets partage la porte des archivés (« archivés
-    # ET corbeille », comme leur bascule). RÉSERVÉE aux admins du hub : un projet
-    # corbeillé n'est visible de personne d'autre, l'annoncer ici le trahirait.
-    @trashed_projects =
-      if current_membership&.admin?
-        base = current_hub.projects.trashed.where(is_template: false)
-        base = base.where(folder_id: @folder.id) if @folder
-        base.includes(:pole, :folder).order(trashed_at: :desc, name: :asc).to_a
-      else
-        []
-      end
+    dossier = current_hub.folders.find(params[:folder_id]) if params[:folder_id].present?
+    redirect_to dossier ? "/app/projets/archives?dossier=#{dossier.id}" : "/app/projets/archives"
   end
 
   # #904 — le refus se VOIT : on revient d'où l'on vient avec une alerte, jamais

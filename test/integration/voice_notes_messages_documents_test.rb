@@ -42,14 +42,16 @@ class VoiceNotesMessagesDocumentsTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=voice-note-player]"
   end
 
-  test "le composeur de message expose le micro, à la création comme à la correction" do
+  test "le composeur de message expose le micro, et la correction sans note passe par React" do
     get new_message_board_message_path(board)
     assert_select "[data-testid=voice-record-button]"
 
     message = Recording.compose!(bucket: @project, creator: @user, parent: board,
                                  recordable: Message.new, title: "Sujet")
+    # Sans note vocale, la correction vit dans l'app React ; avec une note, elle
+    # reste dans la v1 (voir le test suivant).
     get edit_message_path(message)
-    assert_select "[data-testid=voice-record-button]"
+    assert_redirected_to "/app/projets/#{@project.id}/messages/#{message.id}/modifier"
   end
 
   test "corriger un message attache une note vocale, puis la case la retire" do
@@ -83,14 +85,14 @@ class VoiceNotesMessagesDocumentsTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=voice-note-player]"
   end
 
-  test "le composeur de document expose le micro, à la création comme à la correction" do
+  test "le composeur de document expose le micro, et la correction sans note passe par React" do
     get new_vault_document_path(vault)
     assert_select "[data-testid=voice-record-button]"
 
     document = Recording.compose!(bucket: @project, creator: @user, parent: vault,
                                   recordable: Document.new, title: "Procédure")
     get edit_document_path(document)
-    assert_select "[data-testid=voice-record-button]"
+    assert_redirected_to "/app/projets/#{@project.id}/documents/document/#{document.id}/modifier"
   end
 
   test "corriger un document attache une note vocale, puis la case la retire" do

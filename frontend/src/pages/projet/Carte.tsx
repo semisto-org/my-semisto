@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { GestesDeLElement } from "./GestesDeLElement";
 import { Link, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import {
@@ -146,6 +147,8 @@ function Contenu({ ctx }: { ctx: Ctx }) {
 
       {ctx.writable && <Archiver ctx={ctx} cles={cible.cles} />}
       {ctx.writable && <Corbeille ctx={ctx} />}
+      <GestesDeLElement recordingId={carte.id} hubId={ctx.hubId} annoncer={ctx.annoncer} nom="cette carte" />
+
       <p className="m-0 flex justify-end">
         <a href={ouvrirRecording(carte.id)} className={discret}>
           Ouvrir dans l'ancienne version
@@ -685,9 +688,9 @@ function Historique({ ctx }: { ctx: Ctx }) {
   );
 }
 
-// Archiver ou restaurer la carte, comme le menu ••• de la v1. Les autres gestes de
-// ce menu (déplacer ou copier vers un autre projet, mettre en avant, fermer les
-// commentaires, lien public, historique des modifications) restent à l'ancienne version.
+// Archiver ou restaurer la carte, comme le menu ••• de la v1. Déplacer, copier, mettre en
+// avant, lien public et historique viennent de `GestesDeLElement` (partagé) ;
+// fermer les commentaires reste à l'ancienne version.
 function Archiver({ ctx, cles }: { ctx: Ctx; cles: Cible["cles"] }) {
   const { carte } = ctx.page;
   const archive = carte.status === "archived";

@@ -93,10 +93,13 @@ class ProjectArchivingTest < ActionDispatch::IntegrationTest
     range.update!(status: "archived")
 
     get archives_projects_path
-    assert_response :success
+    assert_redirected_to "/app/projets/archives"
 
-    assert_select "[data-testid=archived-project-row]", 1
-    assert_select "[data-testid=archived-project-row] form[action=?]", project_path(range), 1
+    get "/api/v1/my/project_archives"
+    assert_response :success
+    archives = JSON.parse(response.body)["project_archives"]["archives"]
+    assert_equal [ range.id ], archives.map { _1["id"] }
+    assert archives.first["peut_desarchiver"], "Désarchiver est offert à qui gère le projet"
   end
 
   test "désarchiver ramène le projet en actif et là d'où l'on vient" do
