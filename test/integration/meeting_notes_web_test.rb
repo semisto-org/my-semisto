@@ -66,75 +66,10 @@ class MeetingNotesWebTest < ActionDispatch::IntegrationTest
 
   # ── L'écran : mon éditeur, les autres en lecture + modale ──────────────────
 
-  test "la page rend mon éditeur, la ligne et la modale de lecture de la note d'un autre" do
-    note_de(@deux, "<div>Second devis à demander à la coopérative de Ciney.</div>")
-
-    connecte(@un)
-    get schedule_entry_path(@recording)
-    assert_response :success
-
-    # Mon éditeur (Lexxy) et sa ligne d'état.
-    assert_select "[data-testid=meeting-note-mine]"
-    assert_select "lexxy-editor[data-testid=meeting-note-editor]"
-    assert_select "[data-testid=meeting-note-status]"
-
-    # La note de l'autre : sa ligne (avatar + « Notes de … » + chevron) et sa
-    # modale de lecture, larges d'une colonne, contenu déjà rendu.
-    assert_select "[data-testid=meeting-note-row][data-note-user='#{@deux.id}']"
-    assert_select "[data-testid=meeting-notes-others] h2", text: "Autres prises de notes"
-    assert_select "[data-testid=meeting-note-modal]" do
-      assert_select "[data-testid=meeting-note-modal-content]", text: /Second devis à demander/
-    end
-    assert_match "Notes de #{@deux.display_name.split(" ").first}", response.body
-
-    # Le masquage de MA propre ligne est paramétré par MON id (règle CSS du
-    # wrapper par utilisateur — le HTML diffusé reste identique pour tous).
-    assert_match "[data-note-user=\"#{@un.id}\"] { display: none; }", response.body
-  end
-
-  test "sans réunion en cours ni contenu, la section est discrète (dépliant) ; pleine dès qu'une note existe" do
-    connecte(@un)
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=meeting-notes-toggle]" # le dépliant discret (D1)
-    assert_select "[data-testid=meeting-notes] h2", text: "Mes notes", count: 0
-
-    note_de(@deux, "<div>Plan de la parcelle affiché au mur.</div>")
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=meeting-notes-toggle]", count: 0
-    assert_select "[data-testid=meeting-notes] h2", text: "Mes notes"
-  end
-
-  test "pendant la réunion, la section est pleine d'office" do
-    @entry.designate_organizers!([ @un.id ])
-    @entry.start_meeting!(@un)
-
-    connecte(@deux)
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=meeting-notes-toggle]", count: 0
-    assert_select "[data-testid=meeting-notes] h2", text: "Mes notes"
-  end
-
   # ── ISC-1047→1049 (#1162) — IMPORTER SES NOTES DEPUIS WORD ─────────────────
 
   def docx(nom = "notes-reunion-word.docx", type: WordImport::CONTENT_TYPE)
     Rack::Test::UploadedFile.new(Rails.root.join("test/fixtures/files", nom), type)
-  end
-
-  test "le lien d'import est offert partout où l'éditeur est rendu" do
-    connecte(@un)
-
-    # Événement ordinaire : l'éditeur (et donc le lien) est derrière le dépliant.
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=meeting-note-import]"
-    assert_select "[data-testid=meeting-note-import-modal]"
-    # Pas de choix ajouter/remplacer tant que la note est vide.
-    assert_select "[data-testid=meeting-note-import-mode-replace]", count: 0
-
-    # Une note qui dit déjà quelque chose : le choix apparaît.
-    note_de(@un, "<div>Déjà écrit à la main.</div>")
-    get schedule_entry_path(@recording)
-    assert_select "[data-testid=meeting-note-import-mode-append]"
-    assert_select "[data-testid=meeting-note-import-mode-replace]"
   end
 
   test "l'import crée ma note, diffuse comme l'autosave, et renvoie l'éditeur rempli" do

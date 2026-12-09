@@ -109,19 +109,6 @@ class ScheduleEntryOrganizersTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=organizers-input]"
   end
 
-  test "la fiche dit « Organisé par … », et se tait quand personne n'organise" do
-    recording = creer_evenement(organizer_ids: [ @autre.id ])
-    get schedule_entry_path(recording)
-    assert_response :success
-    assert_select "[data-testid=event-organizers]"
-    assert_match I18n.t("ui.cal_organized_by"), response.body
-    assert_match @autre.display_name, response.body
-
-    sans = creer_evenement
-    get schedule_entry_path(sans)
-    assert_select "[data-testid=event-organizers]", 0
-  end
-
   # ── L'API ──────────────────────────────────────────────────────────────
   test "l'API expose les organisateurs et accepte les ids en écriture" do
     recording = creer_evenement

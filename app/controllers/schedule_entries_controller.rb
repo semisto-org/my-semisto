@@ -25,10 +25,14 @@ class ScheduleEntriesController < ApplicationController
     redirect_to schedule_entry_path(@recording), alert: t("flash.schedule_entries.not_a_meeting")
   end
 
-  # Détail d'un événement (art. 1120) — modale au clic sur une entrée du
-  # calendrier, ou page permalien hors frame. Le rendu (modale vs page pleine)
-  # est choisi par la vue selon `turbo_frame_request?`.
+  # Détail d'un événement (art. 1120). La modale au clic sur une entrée du
+  # calendrier v1 (Turbo Frame) reste rendue ici ; la page permalien vit dans
+  # l'app React (`/app/meetings/:id` pour une réunion, `/app/events/:id` sinon),
+  # après la garde de la spine (`set_entry`) : un événement introuvable ou d'un
+  # autre hub reste un 404, jamais une redirection.
   def show
+    return redirect_to(@entry.meeting_mode? ? "/app/meetings/#{@recording.id}" : "/app/events/#{@recording.id}") unless turbo_frame_request?
+
     @members = @schedule_recording.bucket.people_candidates # #876
     # ISC-449 — le fil hérité de la spine. Il manquait : l'événement était le
     # dernier recordable de Projecto sans commentaires, alors que Basecamp propose

@@ -43,6 +43,12 @@ class MeetingPageResource
         # la garde du modèle (`organized_by?`) ET le droit d'écrire au projet.
         can_organize: organise,
         can_write: tient,
+        # « Cette réunion a eu lieu » (v1 `meeting_held`) : le rattrapage d'un
+        # événement passé que personne n'a démarré, aux organisateurs, sur un
+        # événement non annulé. `held_defaults` préremplit le début et la fin
+        # réels (les horaires prévus, en heure locale `AAAA-MM-JJThh:mm`).
+        can_record_past_meeting: (organise && !entry.cancelled? && entry.can_record_past_meeting? ? true : false),
+        held_defaults: (horaires_prevus(entry) if organise && !entry.cancelled? && entry.can_record_past_meeting?),
         status: (statut(entry) if reunion),
         # L'horloge de la réunion (v1 `meeting-clock`, bandeau « En réunion
         # depuis … ») : l'instant du démarrage, la durée prévue de l'événement
@@ -69,7 +75,12 @@ class MeetingPageResource
         my_note: (ma_note(entry, viewer) if tient),
         actions: entry.meeting_actions.includes(:owner, :created_by, todo_recording: %i[recordable bucket parent]).map { |a| action(a, viewer) },
         task_targets: (cibles(viewer, project.hub) if tient),
-        minutes: (compte_rendu(entry) if reunion && entry.meeting_ended? && entry.minutes?),
+        # Le compte rendu se lit dès qu'il existe, réunion à venir, en cours ou
+        # terminée, comme en v1 (`show` l.339/412 : `_details`, `skip_minutes:
+        # meeting_ended?`). Le lien public l'accompagne pour qui écrit au projet,
+        # sauf sur une réunion TERMINÉE, dont la section du compte rendu
+        # (`minutes_gestures`) le porte.
+        minutes: (compte_rendu(recording, entry, ecrit: ecrit, avec_lien: !(reunion && entry.meeting_ended?)) if entry.minutes?),
         # Les gestes du compte rendu, une fois la réunion terminée (v1
         # `minutes/_section`) : l'écrire ou le retoucher (quiconque écrit au
         # projet), le demander à Nova (`minutes_requestable_by?`), re-prévenir les
@@ -92,7 +103,7 @@ class MeetingPageResource
         last_time: derniere_fois(entry, viewer, tient),
         # Le transcript en lecture (v1 `transcripts/_stream`) : son état, ses
         # voix ; les répliques se lisent par `GET /recordings/:id/transcript`.
-        transcript: (transcript(entry, recording) if reunion && !entry.cancelled? && (entry.meeting_ended? || entry.meeting_transcript)),
+        transcript: (transcript(entry, recording, viewer, project) if reunion && !entry.cancelled? && (entry.meeting_ended? || entry.meeting_transcript)),
         # Les séparateurs « Pendant / Après la réunion » du fil se dérivent des
         # horodatages, comme en v1.
         thread_separators: HELPERS.meeting_thread_separators(entry).map { |sep| { label: sep[:label], at: sep[:at].iso8601(3) } },
@@ -462,9 +473,15 @@ class MeetingPageResource
       { link: link && { active: link.active, path: Rails.application.routes.url_helpers.public_recording_path(link.token) } }
     end
 
-    def compte_rendu(entry)
+    def horaires_prevus(entry)
+      format = "%Y-%m-%dT%H:%M"
+      { started_at: entry.starts_at&.in_time_zone&.strftime(format), ended_at: (entry.ends_at || entry.starts_at)&.in_time_zone&.strftime(format) }
+    end
+
+    def compte_rendu(recording, entry, ecrit: false, avec_lien: false)
       {
         html: entry.minutes.to_s,
+        public_link: (lien_public(recording) if avec_lien && ecrit && Public::RecordingsController.shareable?(recording)),
         by_nova: entry.nova_minutes?,
         retouched: entry.nova_minutes_retouched?,
         template: entry.nova_minutes_template.presence,
@@ -563,9 +580,13 @@ class MeetingPageResource
       }
     end
 
-    def transcript(entry, recording)
+    def transcript(entry, recording, viewer, project)
       tr = entry.meeting_transcript
       return { present: false } unless tr
+      # Le détail technique d'un échec (sortie brute de ffmpeg / whisper) : aux
+      # admins du hub seulement, comme à l'écran v1 (#1075).
+      admin = viewer.memberships.find_by(hub_id: project&.hub_id)&.admin? ? true : false
+      echoue = tr.failed? || tr.unavailable?
 
       {
         present: true,
@@ -579,8 +600,16 @@ class MeetingPageResource
         processing_since: (HELPERS.transcript_duration(tr.processing_elapsed_seconds) if tr.processing?),
         unavailable: tr.unavailable?,
         failure: (I18n.t(tr.failure_key) if tr.failed?),
-        voices_url: "/schedule_entries/#{recording.id}/transcript/voices",
-        download_url: ("/schedule_entries/#{recording.id}/transcript/download" if tr.ready?)
+        # Les adresses de l'écran React ; l'écoute et le fichier se servent par l'API.
+        voices_url: "/app/meetings/#{recording.id}/voices",
+        download_url: ("/api/v1/recordings/#{recording.id}/transcript/download" if tr.ready?),
+        # Relancer : après un échec, ou le jour où la chaîne serveur arrive, et
+        # seulement s'il y a un enregistrement à retranscrire.
+        can_retry: (echoue && tr.audio.attached? ? true : false),
+        error_detail: (tr.error_detail.presence if admin && echoue),
+        # Déposer un nouveau transcript pendant une transcription est refusé :
+        # l'écran le dit au lieu d'offrir le geste.
+        busy: tr.busy?
       }
     end
 

@@ -88,9 +88,8 @@ class MyBarTraysTest < ApplicationSystemTestCase
     assert_selector "[data-testid=tray-row]", text: "Chantier au verger", wait: ATTENTE_SERVEUR
     js_click "[data-testid=tray-row]", text: "Chantier au verger"
 
-    assert_current_path schedule_entry_path(entree), wait: ATTENTE_SERVEUR
-    refute_content_missing!
-    assert_text "Chantier au verger"
+    # La fiche vit dans l'app React : l'adresse v1 y redirige.
+    assert_current_path "/app/events/#{entree.id}", wait: ATTENTE_SERVEUR
   end
 
   test "une ligne des signets ouvre l'élément mis en signet" do

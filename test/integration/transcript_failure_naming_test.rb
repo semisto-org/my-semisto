@@ -41,9 +41,12 @@ class TranscriptFailureNamingTest < ActionDispatch::IntegrationTest
     @transcript.mark_failed!(code, detail)
   end
 
+  # La fiche vit dans l'app React : elle lit `GET /api/v1/my/meetings/:id`, où le
+  # transcript porte sa phrase d'échec et, aux seuls admins du hub, le détail.
   def page!
-    get schedule_entry_path(@recording)
+    get "/api/v1/my/meetings/#{@recording.id}"
     assert_response :success
+    @etat = JSON.parse(response.body).dig("meeting", "transcript")
   end
 
   # ── ISC-980 : chaque code dit ce qui s'est passé ────────────────────────────
@@ -67,11 +70,8 @@ class TranscriptFailureNamingTest < ActionDispatch::IntegrationTest
       connecter(@admin)
       page!
 
-      attendue = I18n.t("meeting_transcript.echec.#{code}")
-      assert_includes response.body, ERB::Util.html_escape(attendue),
+      assert_equal I18n.t("meeting_transcript.echec.#{code}"), @etat["failure"],
         "la phrase propre à #{code} devrait être rendue"
-      # L'invitation à relancer reste — après le diagnostic, pas à sa place.
-      assert_includes response.body, ERB::Util.html_escape(I18n.t("meeting_transcript.echec_hint"))
     end
   end
 
@@ -89,9 +89,9 @@ class TranscriptFailureNamingTest < ActionDispatch::IntegrationTest
     connecter(@admin)
     page!
 
-    assert_includes response.body, ERB::Util.html_escape(I18n.t("meeting_transcript.echec.inconnu"))
-    assert_not_includes response.body, "translation missing"
-    assert_not_includes response.body, "meeting_transcript.echec"
+    assert_equal I18n.t("meeting_transcript.echec.inconnu"), @etat["failure"]
+    assert_not_includes @etat["failure"], "translation missing"
+    assert_not_includes @etat["failure"], "meeting_transcript.echec"
   end
 
   test "failure_key ne rend jamais une clé absente du catalogue" do
@@ -108,8 +108,7 @@ class TranscriptFailureNamingTest < ActionDispatch::IntegrationTest
     connecter(@admin)
     page!
 
-    assert_select "[data-testid=transcript-error-detail]"
-    assert_includes response.body, "moov atom not found"
+    assert_equal "moov atom not found", @etat["error_detail"]
   end
 
   test "un membre simple voit la phrase mais pas la trace du serveur" do
@@ -117,8 +116,8 @@ class TranscriptFailureNamingTest < ActionDispatch::IntegrationTest
     connecter(@membre)
     page!
 
-    assert_includes response.body, ERB::Util.html_escape(I18n.t("meeting_transcript.echec.ffmpeg_failed"))
-    assert_select "[data-testid=transcript-error-detail]", false
+    assert_equal I18n.t("meeting_transcript.echec.ffmpeg_failed"), @etat["failure"]
+    assert_nil @etat["error_detail"]
     assert_not_includes response.body, "moov atom not found"
   end
 
@@ -127,7 +126,7 @@ class TranscriptFailureNamingTest < ActionDispatch::IntegrationTest
     connecter(@admin)
     page!
 
-    assert_select "[data-testid=transcript-error-detail]", false
+    assert_nil @etat["error_detail"]
   end
 
   # ── ISC-982 : l'API rend le détail, sous la même garde ──────────────────────
