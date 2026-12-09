@@ -277,7 +277,7 @@ function TiroirRecette({
           onAnnuler={() => (id === null ? onFermer() : aller({ piece: String(id) }))}
         />
       ) : requete.data ? (
-        <Fiche fiche={requete.data} titreId={titreId} aller={aller} annoncer={annoncer} onFermer={onFermer} onSupprimee={() => onSupprimee(requete.data!.id)} />
+        <Fiche key={requete.data.id} fiche={requete.data} titreId={titreId} aller={aller} annoncer={annoncer} onFermer={onFermer} onSupprimee={() => onSupprimee(requete.data!.id)} />
       ) : (
         <ChargementFiche titreId={titreId} titre={titre ?? "Recette"} erreur={requete.isError ? "Impossible de charger cette recette." : null} onFermer={onFermer} />
       )}

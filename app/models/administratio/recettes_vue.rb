@@ -26,12 +26,13 @@ class Administratio::RecettesVue
     lignes = filtre.recent.includes(:pole, :contact, :lines, allocations: :project)
                    .with_attached_documents.limit(plafond).to_a
     rapprochees = D.rapprochements(lignes)
+    clotures = D.clotures(hub)
     total = filtre.count
     {
       filtres: filtres_json,
       onglets: onglets,
       colonnes: D.colonnes_json(Administratio::TableColumns.for(user, TABLE), TABLE),
-      lignes: lignes.map { |r| self.class.ligne(r, *rapprochees.fetch(r.id, [ 0, [] ])) },
+      lignes: lignes.map { |r| self.class.ligne(r, *rapprochees.fetch(r.id, [ 0, [] ]), clotures) },
       total: total,
       plafond: plafond,
       tronque: total > plafond,
@@ -132,7 +133,7 @@ class Administratio::RecettesVue
 
   def self.pole(r) = r.pole && { id: r.pole.id, nom: r.pole.label, couleur: H.pole_color_of(r.pole) }
 
-  def self.ligne(r, rapprochements, comptes)
+  def self.ligne(r, rapprochements, comptes, clotures = nil)
     {
       id: r.id,
       date: r.date&.iso8601,
@@ -154,6 +155,7 @@ class Administratio::RecettesVue
       rapprochements: rapprochements,
       comptes: comptes.map { |c| D.compte(c) },
       total_incl_vat: r.total_incl_vat_cents.to_i,
+      cloture: D.cloture(r, clotures),
       # #388 — la part reversée au fonctionnement, sous le TTC.
       contribution: r.contribution_cents.to_i.positive? ? r.contribution_cents.to_i : nil,
       # Les valeurs brutes que les cellules éditables rouvrent.

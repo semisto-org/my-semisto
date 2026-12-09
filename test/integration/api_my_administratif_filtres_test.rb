@@ -47,6 +47,14 @@ class ApiMyAdministratifFiltresTest < ActionDispatch::IntegrationTest
     assert_equal({}, response.parsed_body["filtres"])
   end
 
+  test "une valeur trop longue est plafonnée : la session ne déborde pas" do
+    put chemin("depenses"), params: { filtres: { q: "x" * 5_000 } }, as: :json, headers: MEME_ORIGINE
+    assert_response :success
+    assert_equal Administratio::MemoireFiltres::LONGUEUR_MAX, response.parsed_body.dig("filtres", "q").length
+    get chemin("depenses")
+    assert_equal Administratio::MemoireFiltres::LONGUEUR_MAX, response.parsed_body.dig("filtres", "q").length
+  end
+
   test "retenir sans filtre oublie la liste" do
     put chemin("depenses"), params: { filtres: { q: "terreau" } }, as: :json, headers: MEME_ORIGINE
     put chemin("depenses"), params: { filtres: {} }, as: :json, headers: MEME_ORIGINE

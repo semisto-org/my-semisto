@@ -153,6 +153,8 @@ export type LigneDepense = {
   amount_excl_vat: number;
   vat_rate: string;
   multi_taux: boolean;
+  // Une pièce d'un exercice clôturé : l'exercice et les champs qui y restent libres.
+  cloture: ExerciceClos | null;
   status: { cle: string; libelle: string };
   payment_date: string | null;
   payment_type: string;
@@ -290,6 +292,9 @@ export function useDepenses(params: URLSearchParams, actif: boolean) {
     placeholderData: keepPreviousData,
   });
 }
+
+// Le verrou d'une pièce d'un exercice clôturé (v1 : « Exercice X clôturé »).
+export type ExerciceClos = { exercice: string; libres: string[] };
 
 // ── La mémoire des filtres (GET/PUT /my/administratif/filtres/:liste) ───────
 // Même mémoire que les listes v1 (la session, par hub et par liste).
@@ -545,6 +550,7 @@ export type LigneRecette = JustificatifLigne & {
   project: string[];
   vat_rate: string;
   multi_taux: boolean;
+  cloture: ExerciceClos | null;
   status: { cle: string; libelle: string };
   received_at: string | null;
   payment_method: string;

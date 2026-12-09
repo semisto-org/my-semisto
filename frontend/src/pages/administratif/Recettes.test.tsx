@@ -23,7 +23,7 @@ const LIBELLES: Record<string, string> = {
 
 const ligne = (id: number, name: string, extra: Partial<LigneRecette> = {}): LigneRecette => ({
   id, date: "2026-11-20", number: `R-2026-${id}`, allocation: false, pole: null, amount_excl_vat: 10_000, category: "Ventes", name,
-  client: { nom: "Ferme Exemple", url: "/administratio/suppliers/3" }, especes: false, project: [], vat_rate: "6 %", multi_taux: false,
+  client: { nom: "Ferme Exemple", url: "/administratio/suppliers/3" }, especes: false, project: [], vat_rate: "6 %", multi_taux: false, cloture: null,
   status: { cle: "confirmed", libelle: "À encaisser" }, received_at: null, payment_method: "Virement", total_incl_vat: 10_600, contribution: null,
   piece: { etat: "manquant", nombre: 0, url: null }, rapprochements: 0, comptes: [],
   valeurs: {
@@ -280,6 +280,19 @@ describe("Administratif, Recettes", () => {
     fireEvent.submit(screen.getByTestId("panneau-cellule"));
     await waitFor(() => expect(champs).toEqual([{ url: "/api/v1/my/administratif/recettes/1/champ", corps: { field: "pole_id", value: "4" } }]));
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Modification enregistrée (pôle) pour « Vente de plants »."));
+  });
+
+  it("une recette d'un exercice clôturé : ses cellules figées le disent (infobulle), seules les libres s'ouvrent", async () => {
+    const libres = ["status", "received_at", "payment_method", "project_id", "pole_id"];
+    stub({ liste: { ...LISTE, lignes: [ligne(1, "Vente de plants", { cloture: { exercice: "2025", libres } })] } });
+    renderPage("/administratif/recettes");
+    await screen.findByTestId("tableau");
+    const rangee = screen.getAllByTestId("rangee")[0]!;
+    expect(within(rangee).queryByRole("button", { name: /modifier catégorie/ })).toBeNull();
+    expect(within(rangee).queryByRole("button", { name: /modifier libellé/ })).toBeNull();
+    expect(within(rangee).getAllByTitle("Exercice 2025 clôturé : ce champ est figé").length).toBeGreaterThan(0);
+    expect(within(rangee).getByRole("button", { name: /modifier pôle/ })).toBeInTheDocument();
+    expect(within(rangee).getByRole("button", { name: /modifier statut/ })).toBeInTheDocument();
   });
 
   it("le client d'une cellule se cherche : flèches, Entrée choisit, Échap rend le choix, Entrée enregistre", async () => {

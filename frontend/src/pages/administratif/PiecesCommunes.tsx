@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
-import { chercherProjets, euros, lireFiltresRetenus, retenirFiltres, type ListeMemorisee, messageRefus, refusDe, type Colonnes, type EvenementJournal, type JustificatifLigne, type ListePieces } from "../../api/administratif";
+import { chercherProjets, euros, lireFiltresRetenus, retenirFiltres, type ListeMemorisee, messageRefus, refusDe, type Colonnes, type EvenementJournal, type ExerciceClos, type JustificatifLigne, type ListePieces } from "../../api/administratif";
 import { bouton, carte, focus } from "../academy/CadreAcademy";
 import { CelluleEditable, type Editeur, type Valeur } from "./CelluleEditable";
 import { ChoixCherche } from "./ChoixCherche";
@@ -71,7 +71,8 @@ export function avecFiltres(ecran: Ecran, params: URLSearchParams, changements: 
   const base = avec(ecran.base, params, changements);
   if (!ecran.memoire) return base;
   const p = new URLSearchParams(base.split("?")[1] ?? "");
-  if (CLES_RETENUES.some((c) => p.get(c))) return base;
+  // Dès qu'un filtre est présent, le marqueur n'a plus de raison d'être.
+  if (CLES_RETENUES.some((c) => p.get(c))) return avec(ecran.base, p, { [MARQUEUR]: null });
   return avec(ecran.base, p, { [MARQUEUR]: "aucun" });
 }
 
@@ -81,11 +82,14 @@ export function avecFiltres(ecran: Ecran, params: URLSearchParams, changements: 
 export function useFiltresMemorises(liste: ListeMemorisee, actif: boolean): boolean {
   const [params] = useSearchParams();
   const naviguer = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, key } = useLocation();
   const nue = !porteFiltres(params);
   const derniere = useRef<string | null>(null);
+  // Chaque arrivée sur une adresse nue relit la mémoire (la clé de navigation
+  // est dans la clé de requête) : une lecture gardée d'une visite précédente
+  // rétablirait des filtres périmés.
   const lecture = useQuery({
-    queryKey: ["administratif", "filtres", liste],
+    queryKey: ["administratif", "filtres", liste, key],
     queryFn: ({ signal }) => lireFiltresRetenus(liste, signal),
     enabled: actif && nue,
     staleTime: 0,
@@ -93,20 +97,35 @@ export function useFiltresMemorises(liste: ListeMemorisee, actif: boolean): bool
     retry: false,
   });
   const retenus = lecture.data;
-  const aRetablir = nue && retenus !== undefined && Object.keys(retenus).length > 0;
-
-  useEffect(() => {
-    if (!aRetablir || !retenus) return;
-    const p = new URLSearchParams(params);
+  const quelqueChose = retenus !== undefined && Object.keys(retenus).length > 0;
+  // Ce qu'on rétablit : les clés connues, non vides, sans le trimestre quand
+  // l'adresse porte un exercice (un autre exercice n'a pas le même trimestre,
+  // comme la v1).
+  const exercice = params.get("exercice");
+  const ensemble: Record<string, string> = {};
+  if (retenus)
     for (const [cle, valeur] of Object.entries(retenus)) {
       if (!(CLES_RETENUES as readonly string[]).includes(cle) || !valeur) continue;
-      // Un autre exercice n'a pas le même trimestre (comme la v1).
-      if (cle === "quarter" && p.get("exercice")) continue;
-      p.set(cle, valeur);
+      if (cle === "quarter" && exercice) continue;
+      ensemble[cle] = valeur;
     }
-    derniere.current = JSON.stringify(Object.fromEntries(CLES_RETENUES.filter((c) => p.get(c)).map((c) => [c, p.get(c)])));
+  const aRetablir = nue && lecture.isSuccess && Object.keys(ensemble).length > 0;
+  // Quelque chose était retenu mais rien ne se rétablit : la mémoire est vidée.
+  const aOublier = nue && lecture.isSuccess && quelqueChose && !aRetablir;
+
+  useEffect(() => {
+    if (!aRetablir) return;
+    const p = new URLSearchParams(params);
+    for (const [cle, valeur] of Object.entries(ensemble)) p.set(cle, valeur);
+    // L'adresse rétablie porte l'ensemble réduit : le PUT ci-dessous le retient.
     naviguer(`${pathname}?${p.toString()}`, { replace: true });
-  }, [aRetablir]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [aRetablir, key]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!aOublier) return;
+    derniere.current = "{}";
+    retenirFiltres(liste, {}).catch(() => undefined);
+  }, [aOublier, key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const lues = JSON.stringify(Object.fromEntries(CLES_RETENUES.filter((c) => params.get(c)).map((c) => [c, params.get(c)])));
   useEffect(() => {
@@ -195,9 +214,11 @@ export function useTableauPieces<L extends { id: number; name?: string | null }>
   useEffect(() => {
     if (!ouverte || !lignes || params.get("mode")) return;
     const touche = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || (e.key !== "j" && e.key !== "k")) return;
+      if (e.defaultPrevented || e.repeat || e.metaKey || e.ctrlKey || e.altKey || (e.key !== "j" && e.key !== "k")) return;
       const cible = e.target as HTMLElement | null;
-      if (cible?.closest("input, textarea, select, [contenteditable=true], [role=combobox]")) return;
+      // Jamais pendant une saisie, ni dans un formulaire (la confirmation d'une
+      // suppression en est un : changer de pièce l'abandonnerait).
+      if (cible?.isContentEditable || cible?.closest("input, textarea, select, form, [contenteditable=''], [contenteditable=true], [role=combobox]")) return;
       const i = lignes.findIndex((r) => r.id === ouverte);
       const voisin = lignes[i + (e.key === "j" ? 1 : -1)];
       if (i < 0 || !voisin) return;
@@ -259,7 +280,7 @@ export function useTableauPieces<L extends { id: number; name?: string | null }>
 // Fabrique les cellules éditables d'un tableau : le champ de la liste blanche
 // v1, l'éditeur, et la raison quand la cellule est figée (plusieurs taux,
 // plusieurs projets), dite en texte.
-export function editables<L extends { id: number }>(libelles: Record<string, string>, cellule: Omit<Cellules<L, unknown>, "options">) {
+export function editables<L extends { id: number; cloture?: ExerciceClos | null }>(libelles: Record<string, string>, cellule: Omit<Cellules<L, unknown>, "options">) {
   const libelle = (c: string) => libelles[c] ?? c;
   return (
     colonne: string,
@@ -279,10 +300,13 @@ export function editables<L extends { id: number }>(libelles: Record<string, str
     } = {},
   ) =>
     (d: L) => {
-      const raison = figee?.(d);
+      // Une pièce d'un exercice clôturé : seuls les champs libres se modifient
+      // (v1 `_cellule_editable` : `FISCAL_FREE_ATTRIBUTES`, infobulle « Exercice X clôturé »).
+      const libre = champ === "pole_ids" ? "pole_id" : champ;
+      const raison = (d.cloture && !d.cloture.libres.includes(libre) ? `Exercice ${d.cloture.exercice} clôturé : ce champ est figé` : null) ?? figee?.(d);
       if (raison)
         return (
-          <span className="min-w-0 truncate">
+          <span className="min-w-0 truncate" title={raison}>
             {affichage(d)}
             <span className="sr-only"> ({raison})</span>
           </span>
@@ -688,7 +712,7 @@ export function Justificatifs({ fiche, apres }: { fiche: { justificatifs: { id: 
 
 // La pièce jointe en grand dans la fiche (v1 `_document_viewer`) : l'image en
 // entier, le PDF dans le lecteur du navigateur, un autre type sans aperçu (le
-// lien « nouvel onglet » reste au-dessus). À partir de deux pièces, des onglets
+// lien « nouvel onglet » reste au-dessus). À partir de deux pièces, des boutons
 // passent de l'une à l'autre.
 function Visionneuse({ pieces }: { pieces: { id: number; nom: string; url: string; type?: string }[] }) {
   const [courante, setCourante] = useState(0);
@@ -697,13 +721,13 @@ function Visionneuse({ pieces }: { pieces: { id: number; nom: string; url: strin
   return (
     <div className="mt-2 flex flex-col overflow-hidden rounded-lg border border-loam-100 bg-loam-50" data-testid="visionneuse">
       {pieces.length > 1 && (
-        <div role="tablist" aria-label="Pièces jointes" className="flex flex-wrap gap-1.5 border-b border-loam-100 bg-white px-3 py-2">
+        <div role="group" aria-label="Pièces jointes" className="flex flex-wrap gap-1.5 border-b border-loam-100 bg-white px-3 py-2">
           {pieces.map((q, i) => (
             <button
               key={q.id}
               type="button"
-              role="tab"
-              aria-selected={i === courante}
+              aria-pressed={i === courante}
+              aria-label={`Pièce ${i + 1} : ${q.nom}`}
               onClick={() => setCourante(i)}
               className={`inline-flex min-h-11 max-w-[12rem] items-center truncate rounded-full border px-3 text-xs font-medium ${focus} ${
                 i === courante ? "border-brand-600 bg-brand-600 text-white" : "border-loam-200 bg-white text-loam-700"

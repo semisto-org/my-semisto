@@ -267,6 +267,32 @@ class ApiMyAdministratifPiecesReglesTest < ActionDispatch::IntegrationTest
     assert_equal false, exercices.find { _1["annee"] == annee }["cloture"]
   end
 
+  test "chaque rangée dit son exercice clôturé et les champs qui y restent libres (v1 : cellule verrouillée)" do
+    annee = Date.current.year
+    structure = Structure.default_for(@hub)
+    FiscalYear.ensure_for(structure, through: Date.new(annee, 12, 31))
+    ancienne = depense("Facture 2025", date: Date.new(annee - 1, 5, 1))
+    ancienne_recette = @hub.revenues.create!(name: "Vente 2025", amount_excl_vat_euros: "10", vat_rate: "0", status: "confirmed",
+                                              payment_method: "bank_transfer", date: Date.new(annee - 1, 5, 1))
+    passe = structure.fiscal_years.find_by(starts_on: Date.new(annee - 1, 1, 1)) ||
+            FiscalYear.create!(hub: @hub, structure: structure, starts_on: Date.new(annee - 1, 1, 1), ends_on: Date.new(annee - 1, 12, 31))
+    passe.update_columns(status: "closed")
+
+    par_nom = depenses["lignes"].index_by { _1["name"] }
+    assert_nil par_nom["Terreau bio 40L"]["cloture"]
+    cloture = par_nom["Facture 2025"]["cloture"]
+    assert_equal passe.label, cloture["exercice"]
+    assert_equal Expense::FISCAL_FREE_ATTRIBUTES, cloture["libres"]
+    assert_includes cloture["libres"], "status"
+    assert_not_includes cloture["libres"], "amount_excl_vat"
+
+    recette("Vente ouverte")
+    par_nom = recettes["lignes"].index_by { _1["name"] }
+    assert_nil par_nom["Vente ouverte"]["cloture"]
+    assert_equal [ passe.label, Revenue::FISCAL_FREE_ATTRIBUTES ], par_nom[ancienne_recette.name]["cloture"].values_at("exercice", "libres")
+    assert ancienne.reload.fiscal_locked?
+  end
+
   test "une structure sans dépense, un hub sans dépense : le contexte le dit" do
     autre = structures(:yggdrasil)
     l = depenses(structure_id: autre.id)
