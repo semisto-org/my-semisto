@@ -86,6 +86,7 @@ class ApiMyProjectMessageTest < ActionDispatch::IntegrationTest
     assert_equal "internal", c["nature"]
 
     assert_equal [ "👏" ], corps["boosts"].map { _1["content"] }
+    assert_equal [ false ], corps["boosts"].map { _1["mine"] } # le boost d'un autre ne se retire pas
     assert_includes corps["abonnes"].map { _1["id"] }, @autre.id
     assert_not corps["abonne"]
     assert_not corps["commentaires_clos"]

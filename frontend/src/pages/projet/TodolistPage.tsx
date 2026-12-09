@@ -177,7 +177,7 @@ function Page({ donnees, projetId, titre, annoncer, texte, setTexte }: PropsPage
             )}
           </>
         )}
-        <Boosts boosts={donnees.boosts} />
+        <Boosts boosts={donnees.boosts} cible={cible} annoncer={annoncer} />
         <Abonnes cible={cible} annoncer={annoncer} />
       </article>
 

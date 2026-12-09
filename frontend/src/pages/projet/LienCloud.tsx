@@ -4,7 +4,7 @@ import { ApiError } from "../../api/client";
 import { projectCloudLinkKey, useLienCloudDuProjet, useModifierLienCloud, type LienCloudDuProjet } from "../../api/projectCloudLink";
 import { lienDuDossier, LISTES_DOCUMENTS, useMarquerDocumentLu } from "../../api/projectDocument";
 import { useArchiverRecording, useCorbeilleRecording } from "../../api/recordingThread";
-import { ouvrirRecording } from "../../lib/v1";
+import { envoyerFichier } from "../../api/envoiDirect";
 import { Avatar } from "../../ui/Avatar";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { type EditeurHandle } from "../messagerie/EditeurRiche";
@@ -19,8 +19,8 @@ import { ADRESSE_MANQUANTE, ChampsDuLien, notesDe, refusLien, type ValeursLien }
 // (cloud_links/show, ISC-152) : le titre, l'auteur et la date, « Ouvrir le
 // lien » (le fichier vit dans le service externe), le service, l'adresse, les
 // notes, « Modifier ce lien » (#817), les boosts, les abonnés et le fil. Une
-// adresse qui n'est pas web s'écrit sans lien. Booster reste dans l'ancienne
-// version ; déplacer, copier et l'historique viennent de `GestesDeLElement`.
+// adresse qui n'est pas web s'écrit sans lien. Booster et clore les commentaires viennent du fil ; déplacer, copier
+// et l'historique, de `GestesDeLElement`.
 
 export function LienCloud() {
   const { id, linkId } = useParams();
@@ -177,7 +177,7 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
 
         {lien.notes_html && <div className={`${corpsRiche} mt-4`} dangerouslySetInnerHTML={{ __html: lien.notes_html }} />}
 
-        <Boosts boosts={donnees.boosts} />
+        <Boosts boosts={donnees.boosts} cible={cible} annoncer={annoncer} />
 
         <Abonnes cible={cible} annoncer={annoncer} />
       </article>
@@ -188,18 +188,12 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
 
       <GestesDeLElement recordingId={lien.id} hubId={projet.hub_id} annoncer={annoncer} nom="ce lien" />
 
-      <p className="m-0 flex justify-end">
-        <a href={ouvrirRecording(lien.id)} className={lienDiscret}>
-          Ouvrir dans l'ancienne version
-        </a>
-      </p>
-
       <Commentaires cible={cible} annoncer={annoncer} texte={texte} setTexte={setTexte} />
     </>
   );
 }
 
-// « Modifier ce lien » : l'adresse, le titre, le service et les notes, en place.
+// « Modifier ce lien » : l'adresse, le titre, le service et les notes (fichiers joints compris), en place.
 // Le formulaire se replie ; il s'ouvre au bouton, focus sur l'adresse, et le
 // focus revient au bouton après l'enregistrement.
 function Modifier({ donnees, edit, annoncer }: { donnees: LienCloudDuProjet; edit: NonNullable<LienCloudDuProjet["edit"]>; annoncer: Annoncer }) {
@@ -242,6 +236,10 @@ function Modifier({ donnees, edit, annoncer }: { donnees: LienCloudDuProjet; edi
     if (occupe) return;
     setAlerte(null);
     if (!valeurs.url.trim()) return refuserAdresse(ADRESSE_MANQUANTE);
+    if (edit.notes_editable && editeur.current?.enCours()) {
+      setAlerte("Un fichier est encore en cours d'envoi : attends qu'il soit joint avant d'enregistrer.");
+      return;
+    }
     setErreur(undefined);
     modifier.mutate(
       {
@@ -287,6 +285,8 @@ function Modifier({ donnees, edit, annoncer }: { donnees: LienCloudDuProjet; edi
             champAdresse={champAdresse}
             services={edit.services}
             notes={edit.notes_editable ? { editeur, initial } : null}
+            lienV1={`/cloud_links/${lien.id}/edit`}
+            televerser={(f) => envoyerFichier(f, { hubId: projet.hub_id })}
           />
           <div className="flex flex-wrap items-center gap-3">
             <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>

@@ -176,6 +176,33 @@ describe("La page d'un lien cloud", () => {
     await waitFor(() => expect(statut()).toHaveTextContent("Lien mis à jour."));
   });
 
+  it("modifier : les notes gardent leur fichier joint, qui part par son sgid", async () => {
+    const l = structuredClone(LIEN);
+    const piece = `<action-text-attachment sgid="BAh7sgid" content-type="application/pdf" filename="releve.pdf" filesize="4096"></action-text-attachment>`;
+    l.edit = { notes_editable: true, notes_source_html: `<p>La version signée.</p>${piece}`, services: SERVICES };
+    const appels = stub({ lien: l, refus: {} });
+    renderPage("/projets/7/documents/lien/303");
+    await screen.findByRole("heading", { level: 1, name: "Relevé du géomètre" });
+    fireEvent.click(screen.getByRole("button", { name: "Modifier ce lien" }));
+    expect(await screen.findByText("releve.pdf (4 Ko)")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "PATCH")).toBe(true));
+    const notes = String(appels.find((a) => a.method === "PATCH")?.body?.notes);
+    expect(notes).toContain('sgid="BAh7sgid"');
+    expect(notes).not.toContain("contenteditable");
+  });
+
+  it("des notes à contenu non gardé : le lien vers la modification de l'ancienne version, et aucun autre", async () => {
+    const l = structuredClone(LIEN);
+    l.edit = { notes_editable: false, notes_source_html: null, services: SERVICES };
+    stub({ lien: l });
+    renderPage("/projets/7/documents/lien/303");
+    await screen.findByRole("heading", { level: 1, name: "Relevé du géomètre" });
+    fireEvent.click(screen.getByRole("button", { name: "Modifier ce lien" }));
+    expect(await screen.findByRole("link", { name: "Modifier les notes dans l'ancienne version" })).toHaveAttribute("href", "/cloud_links/303/edit");
+    expect(screen.queryByRole("link", { name: "Ouvrir dans l'ancienne version" })).toBeNull();
+  });
+
   it("modifier : une adresse refusée par le serveur marque le champ", async () => {
     stub({ refus: { "PATCH /my/projects/7/cloud_links/303": { status: 422, code: "url_invalid" } } });
     renderPage("/projets/7/documents/lien/303");

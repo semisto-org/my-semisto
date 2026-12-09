@@ -585,6 +585,27 @@ describe("Page d'une carte", () => {
     expect(ecritures()[1]!.body).toEqual({ due_on: "" });
   });
 
+  it("les notes gardent leur fichier joint : « Modifier » le reprend, l'enregistrement le renvoie par son sgid", async () => {
+    const piece = `<action-text-attachment sgid="BAh7sgid" content-type="application/pdf" filename="guide.pdf" filesize="4096"></action-text-attachment>`;
+    const { ecritures } = stub({ carte: { ...page, carte: { ...page.carte, content_source_html: `<p>Voir le guide</p>${piece}` } } });
+    renderPage("/projets/7/cartes/2");
+    await attendreFocus("heading", { level: 1 });
+    await userEvent.click(screen.getByRole("button", { name: /Modifier.*les notes/ }));
+    expect(await screen.findByText("guide.pdf (4 Ko)")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(ecritures()).toHaveLength(1));
+    expect(ecritures()[0]).toMatchObject({ url: expect.stringContaining("/cards/2"), method: "PATCH" });
+    expect(String((ecritures()[0]!.body as { content: string }).content)).toContain('sgid="BAh7sgid"');
+  });
+
+  it("des notes à contenu non gardé : lien vers la modification de l'ancienne version, et plus de lien général", async () => {
+    stub({ carte: { ...page, carte: { ...page.carte, content_editable: false, content_source_html: null } } });
+    renderPage("/projets/7/cartes/2");
+    await attendreFocus("heading", { level: 1 });
+    expect(screen.getByRole("link", { name: /les modifier dans l'ancienne version/ })).toHaveAttribute("href", "/cards/2/edit");
+    expect(screen.queryByRole("link", { name: "Ouvrir dans l'ancienne version" })).toBeNull();
+  });
+
   it("lecture seule : tout se lit, rien ne s'édite", async () => {
     stub({ carte: { ...page, projet: { ...page.projet, read_only: true, writable: false }, personnes: [] } });
     renderPage("/projets/7/cartes/2");

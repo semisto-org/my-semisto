@@ -23,8 +23,8 @@ import { Abonnes, Boosts, Commentaires, corpsRiche, dateEtHeure, type Annoncer, 
 // dans un projet où l'on écrit, on modifie (auteur ou admin du hub), épingle,
 // archive ou met à la corbeille, comme le menu ••• de la v1. Déplacer, copier, mettre en
 // avant, lien public et historique viennent de `GestesDeLElement` (partagé) ;
-// booster, clore les commentaires et les notes vocales restent dans l'ancienne
-// version.
+// booster et clore les commentaires viennent du fil ; les notes vocales restent dans
+// l'ancienne version (le lien n'apparaît que s'il y en a une).
 
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
@@ -183,7 +183,7 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
         )}
         {message.note_vocale && <p className="m-0 mt-3 text-sm text-loam-700">Ce message porte une note vocale : écoute-la dans l'ancienne version.</p>}
 
-        <Boosts boosts={donnees.boosts} />
+        <Boosts boosts={donnees.boosts} cible={cible} annoncer={annoncer} />
 
         <Abonnes cible={cible} annoncer={annoncer} />
       </article>
@@ -192,11 +192,13 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
 
       <GestesDeLElement recordingId={message.id} hubId={donnees.projet.hub_id} annoncer={annoncer} nom="ce message" />
 
-      <p className="m-0 flex justify-end">
-        <a href={ouvrirRecording(message.id)} className={lienDiscret}>
-          Ouvrir dans l'ancienne version
-        </a>
-      </p>
+      {(message.note_vocale || donnees.commentaires.some((c) => c.note_vocale)) && (
+        <p className="m-0 flex justify-end">
+          <a href={ouvrirRecording(message.id)} className={lienDiscret}>
+            Ouvrir dans l'ancienne version pour écouter les notes vocales
+          </a>
+        </p>
+      )}
 
       <Commentaires cible={cible} annoncer={annoncer} texte={texte} setTexte={setTexte} />
     </>

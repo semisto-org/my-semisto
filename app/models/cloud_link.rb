@@ -3,6 +3,7 @@
 # the shared spine (comments, boosts, trash, move/copy, public link, change log).
 class CloudLink < ApplicationRecord
   include Recordable
+  include PiecesRichesSures # notes riches : pièces triées à l'écriture, v1 comprise
   has_rich_text :notes
 
   validates :url, presence: true

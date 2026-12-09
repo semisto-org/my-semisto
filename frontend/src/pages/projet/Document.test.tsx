@@ -138,8 +138,18 @@ describe("La page d'un document", () => {
     const historique = screen.getByRole("region", { name: "Historique (1)" });
     expect(within(historique).getByText(/Version de/)).toHaveTextContent("Julie Exemple");
     expect(within(historique).getByText("Premier jet du plan.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/301");
+    // Sans note vocale, plus rien ne renvoie à l'ancienne version.
+    expect(screen.queryByRole("link", { name: /ancienne version/ })).toBeNull();
     await waitFor(() => expect(appels.find((a) => a.url.endsWith("/recordings/301/read"))).toMatchObject({ method: "POST", hub: "3" }));
+  });
+
+  it("un document à note vocale garde un lien vers l'ancienne version pour l'écouter", async () => {
+    const vocal = structuredClone(DOCUMENT);
+    vocal.document.note_vocale = true;
+    stub({ document: vocal });
+    renderPage("/projets/7/documents/document/301");
+    await screen.findByRole("heading", { level: 1, name: "Plan de plantation" });
+    expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version pour écouter les notes vocales" })).toHaveAttribute("href", "/ouvrir/recording/301");
   });
 
   it("suivre le document : bouton nommé pour un document, annoncé, dans le hub du projet", async () => {

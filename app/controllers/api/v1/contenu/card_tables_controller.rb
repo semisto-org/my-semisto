@@ -64,10 +64,21 @@ module Api
         end
 
         # PATCH /cards/{id} — titre, échéance, contenu, assignés, par clé présente.
+        # Le contenu garde ses fichiers joints (`<action-text-attachment sgid>`), en
+        # prend de neufs (`signed-id`, de `POST /direct_uploads`) et lâche ceux qu'il
+        # ne porte plus ; 422 invalid_signed_id / upload_incomplete pour un fichier
+        # qui n'est pas celui de la personne dans ce hub.
         def update_card
           card = recording_of!("Card", params[:id])
-          card.recordable.revise!(present_keys(:title, :due_on, :content, :assignee_ids))
+          champs = present_keys(:title, :due_on, :content, :assignee_ids)
+          if champs.key?(:content)
+            champs[:content] = CorpsRicheAvecPieces.resoudre(champs[:content], user: Current.user, hub: Current.hub,
+                                                                               existants: CorpsRicheAvecPieces.sgids_de(card.recordable.content))
+          end
+          card.recordable.revise!(champs)
           render_recording(card.reload)
+        rescue ApiDirectUpload::Refused => e
+          render_error(e.code, :unprocessable_content, field: "content")
         end
 
         private

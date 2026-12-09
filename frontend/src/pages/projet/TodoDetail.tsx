@@ -22,6 +22,7 @@ import {
   type TodoUpdateResult,
 } from "../../api/projectTodo";
 import { dateLongue, FUSEAU } from "../../lib/dates";
+import { Boosts, CloreLesCommentaires } from "./FilDuRecording";
 import { ouvrirRecording } from "../../lib/v1";
 import { Avatar } from "../../ui/Avatar";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
@@ -34,7 +35,7 @@ import { useAlertText } from "../../lib/announce";
 // it, assignees, « Quand c'est fait », due date, recurrence, notes, subtasks,
 // boosts, subscribers and comments; then move, copy and trash. Here everything
 // is read and written except what stays in the old version (one link at the
-// foot of the page): the recurrence rule, notes holding attachments, boosting,
+// foot of the page): the recurrence rule, notes holding attachments,
 // voice notes, and editing, trashing or reacting to a comment.
 
 // Focus moves once React has committed: a trigger swapped by the reload is the
@@ -242,16 +243,11 @@ function Page({ data, heading, announce }: { data: ProjectTodo; heading: React.R
           </p>
         )}
 
-        {data.boosts.length > 0 && (
-          <ul aria-label="Boosts" className="m-0 mt-4 flex list-none flex-wrap gap-2 p-0">
-            {data.boosts.map((b) => (
-              <li key={b.id} className="inline-flex items-center gap-1 rounded-full bg-loam-50 px-2.5 py-1 text-sm ring-1 ring-inset ring-loam-200">
-                <span>{b.content}</span>
-                <span className="text-xs text-loam-700 [overflow-wrap:anywhere]">{b.author?.name ?? "Quelqu'un"}</span>
-              </li>
-            ))}
-          </ul>
-        )}
+        <Boosts
+          boosts={data.boosts.map((b) => ({ id: b.id, content: b.content, auteur: b.author, mine: b.mine }))}
+          cible={{ projet: { hub_id: ctx.hubId, writable: ctx.writable }, recordingId: todo.id, cles: [projectTodoKey(data.project.id, todo.id)], genre: "tâche" }}
+          annoncer={ctx.announce}
+        />
 
         <dl className="m-0 mt-6 flex flex-col gap-5">
           <PeopleField ctx={ctx} kind="assignees" />
@@ -1220,9 +1216,18 @@ function Comments({ ctx }: { ctx: Ctx }) {
 
   return (
     <section aria-labelledby="t-comments" className="flex flex-col gap-3">
-      <h2 ref={heading} id="t-comments" tabIndex={-1} className="m-0 text-lg font-bold text-loam-900 outline-none">
-        Commentaires
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 ref={heading} id="t-comments" tabIndex={-1} className="m-0 text-lg font-bold text-loam-900 outline-none">
+          Commentaires
+        </h2>
+        {ctx.writable && (
+          <CloreLesCommentaires
+            cible={{ projet: { hub_id: ctx.hubId, writable: ctx.writable }, recordingId: data.todo.id, cles: [projectTodoKey(data.project.id, data.todo.id)], genre: "tâche" }}
+            clos={Boolean(data.comments_closed)}
+            annoncer={ctx.announce}
+          />
+        )}
+      </div>
       {data.comments.length === 0 ? (
         <p className="m-0 text-loam-600">Aucun commentaire.</p>
       ) : (
@@ -1243,7 +1248,10 @@ function Comments({ ctx }: { ctx: Ctx }) {
           ))}
         </ol>
       )}
-      {ctx.writable && (
+      {ctx.writable && data.comments_closed && (
+        <p className="m-0 rounded-lg border border-loam-200 bg-loam-50 px-3 py-2 text-sm text-loam-700">Les commentaires sont clos.</p>
+      )}
+      {ctx.writable && !data.comments_closed && (
         <form onSubmit={submit} className="flex flex-col gap-2" noValidate>
           <span id="todo-comment-label" className="text-sm font-bold text-loam-800">
             Ajouter un commentaire

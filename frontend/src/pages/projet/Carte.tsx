@@ -18,13 +18,13 @@ import {
 } from "../../api/projectCardTable";
 import { useAlertText, useAnnouncer } from "../../lib/announce";
 import { useRefus } from "../hub/CadreReglages";
-import { ouvrirRecording } from "../../lib/v1";
 import { Avatar } from "../../ui/Avatar";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { Echec, echecInitial } from "../../ui/Echec";
 import { ChoixPersonnes } from "../academy/Reglages";
 import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
-import { texteDe } from "../messagerie/riche";
+import { corpsVide } from "../messagerie/riche";
+import { envoyerFichier } from "../../api/envoiDirect";
 import { useArchiverRecording } from "../../api/recordingThread";
 import { useAnnonceDArrivee } from "./annonceDArrivee";
 import { Abonnes, Boosts, Commentaires, corpsRiche, dateEtHeure, type Cible } from "./FilDuRecording";
@@ -134,7 +134,7 @@ function Contenu({ ctx }: { ctx: Ctx }) {
             Terminée le <time dateTime={carte.completed_at}>{dateEtHeure(carte.completed_at)}</time>
           </p>
         )}
-        <Boosts boosts={page.boosts} />
+        <Boosts boosts={page.boosts} cible={cible} annoncer={ctx.annoncer} />
         <dl className="m-0 mt-6 flex flex-col gap-5">
           <Colonne ctx={ctx} />
           <Assignation ctx={ctx} />
@@ -149,11 +149,6 @@ function Contenu({ ctx }: { ctx: Ctx }) {
       {ctx.writable && <Corbeille ctx={ctx} />}
       <GestesDeLElement recordingId={carte.id} hubId={ctx.hubId} annoncer={ctx.annoncer} nom="cette carte" />
 
-      <p className="m-0 flex justify-end">
-        <a href={ouvrirRecording(carte.id)} className={discret}>
-          Ouvrir dans l'ancienne version
-        </a>
-      </p>
       <Historique ctx={ctx} />
       <Commentaires cible={cible} annoncer={ctx.annoncer} texte={texte} setTexte={setTexte} />
     </>
@@ -487,6 +482,7 @@ function Notes({ ctx }: { ctx: Ctx }) {
               initial={carte.content_source_html ?? ""}
               describedBy={erreur ? "carte-notes-erreur" : undefined}
               onEchap={() => (fermer(), true)}
+              televerser={(f) => envoyerFichier(f, { hubId: ctx.hubId })}
             />
           </div>
           {erreur && (
@@ -500,8 +496,12 @@ function Notes({ ctx }: { ctx: Ctx }) {
               aria-disabled={enCours || undefined}
               onClick={() => {
                 if (enCours) return;
+                if (editeur.current?.enCours()) {
+                  setErreur("Un fichier est encore en cours d'envoi : attends qu'il soit joint avant d'enregistrer.");
+                  return;
+                }
                 const html = editeur.current?.html() ?? "";
-                enregistrer({ content: texteDe(html) ? html : "" }, "Notes enregistrées.", fermer, setErreur);
+                enregistrer({ content: corpsVide(html) ? "" : html }, "Notes enregistrées.", fermer, setErreur);
               }}
               className={principal}
             >
@@ -527,8 +527,8 @@ function Notes({ ctx }: { ctx: Ctx }) {
                 )}
               </button>
             ) : (
-              <a href={ouvrirRecording(carte.id)} className={discret}>
-                Ces notes portent des pièces jointes : les modifier dans l'ancienne version
+              <a href={`/cards/${carte.id}/edit`} className={discret}>
+                Ces notes portent un contenu que cet éditeur ne sait pas garder : les modifier dans l'ancienne version
               </a>
             ))}
         </>
@@ -690,7 +690,7 @@ function Historique({ ctx }: { ctx: Ctx }) {
 
 // Archiver ou restaurer la carte, comme le menu ••• de la v1. Déplacer, copier, mettre en
 // avant, lien public et historique viennent de `GestesDeLElement` (partagé) ;
-// fermer les commentaires reste à l'ancienne version.
+// booster et clore les commentaires viennent du fil (`Boosts`, `Commentaires`).
 function Archiver({ ctx, cles }: { ctx: Ctx; cles: Cible["cles"] }) {
   const { carte } = ctx.page;
   const archive = carte.status === "archived";

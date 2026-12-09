@@ -256,4 +256,62 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
     assert_nil c.reload.recordable.due_on
     assert_empty c.recordable.assignees
   end
+
+  def envoi(user: @me, hub: @hub, octets: "carte du verger")
+    blob = ApiDirectUpload.reserve!(user: user, hub: hub, filename: "carte.txt", byte_size: octets.bytesize,
+                                    checksum: OpenSSL::Digest::MD5.base64digest(octets), content_type: "text/plain")
+    blob.upload(StringIO.new(octets))
+    blob.signed_id
+  end
+
+  def erreur = JSON.parse(response.body).dig("error", "code")
+
+  test "les notes d'une carte gardent leurs fichiers joints, en prennent de neufs et les retirent" do
+    blob = ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: "plan.png", content_type: "image/png")
+    c = card(work, "Greffer", content: %(<p>Voici :</p><action-text-attachment sgid="#{blob.attachable_sgid}"></action-text-attachment>))
+
+    get "/api/v1/my/projects/#{@project.id}/cards/#{c.id}"
+    carte = JSON.parse(response.body).dig("project_card", "carte")
+    assert carte["content_editable"]
+    assert_equal 1, Nokogiri::HTML5.fragment(carte["content_source_html"]).css("action-text-attachment[sgid][filename='plan.png']").size
+
+    write :patch, "/api/v1/cards/#{c.id}", { content: carte["content_source_html"] + %(<action-text-attachment signed-id="#{envoi}"></action-text-attachment>) }
+    assert_response :success
+    assert_equal %w[plan.png carte.txt], c.recordable.reload.content.body.attachments.map { _1.attachable.filename.to_s }
+
+    write :patch, "/api/v1/cards/#{c.id}", { content: "<p>Sans pièce</p>" }
+    assert_response :success
+    assert_equal 0, c.recordable.reload.content.body.attachments.size
+
+    write :patch, "/api/v1/cards/#{c.id}", { content: %(<action-text-attachment signed-id="#{envoi(user: @other)}"></action-text-attachment>) }
+    assert_response :unprocessable_content
+    assert_equal "invalid_signed_id", erreur
+  end
+
+  test "le filtre des pièces d'une carte ne se contourne pas : sgid d'ailleurs, figure Trix, url javascript" do
+    c = card(work, "Greffer")
+    etranger = ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: "secret.png", content_type: "image/png")
+    sgid = etranger.attachable_sgid
+    {
+      "sgid d'ailleurs" => %(<p>a</p><action-text-attachment sgid="#{sgid}"></action-text-attachment>),
+      "figure data-trix-attachment" => %(<p>b</p><figure data-trix-attachment='{"sgid":"#{sgid}","contentType":"image/png"}'></figure>),
+      "url javascript" => %(<p>c</p><action-text-attachment url="javascript:alert(1)" content-type="image/png"></action-text-attachment>)
+    }.each do |cas, corps|
+      write :patch, "/api/v1/cards/#{c.id}", { content: corps }
+      assert_response :success, cas
+      assert_equal 0, c.reload.recordable.content.body.attachments.size, "#{cas} : aucune pièce attachée"
+      assert_not_includes c.recordable.content.to_s, "secret.png", cas
+    end
+  end
+
+  test "des notes à pièce non-fichier (filet) ne s'offrent pas à l'éditeur de l'app" do
+    c = card(work, "Greffer", content: "<p>Avant</p>")
+    ActionText::RichText.where(record: c.recordable).update_all(
+      body: %(<p>Avant</p><action-text-attachment content-type="application/vnd.actiontext.horizontal-divider" content="&lt;hr&gt;"></action-text-attachment>)
+    )
+    get "/api/v1/my/projects/#{@project.id}/cards/#{c.id}"
+    carte = JSON.parse(response.body).dig("project_card", "carte")
+    assert_equal false, carte["content_editable"]
+    assert_nil carte["content_source_html"]
+  end
 end

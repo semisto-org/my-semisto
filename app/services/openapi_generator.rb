@@ -1088,7 +1088,7 @@ class OpenapiGenerator
                      "project cannot be opened, or when the message is trashed or outside its visible boards): projet {id, name, " \
                      "hub_id, archived, writable}, tableau {id, title, premier}, message {id, title, status, category, auteur, " \
                      "created_at, body_html (rendered by ActionText, sanitized), epingle, note_vocale}, commentaires [{id, auteur, " \
-                     "created_at, body_html, nature}], commentaires_clos, boosts [{id, content, auteur}], abonnes [{id, name}], abonne " \
+                     "created_at, body_html, nature}], commentaires_clos, boosts [{id, content, auteur, mine (my own, removable)}], abonnes [{id, name}], abonne " \
                      "(the bearer), edit (null unless I may edit it: author or hub admin, in a project I can write; else {body_editable (false only when " \
                      "the body carries a non-file attachment, kept in v1), body_source_html (sanitized, attached files kept as " \
                      "<action-text-attachment sgid filename ...>, or null), categories " \
@@ -1197,9 +1197,10 @@ class OpenapiGenerator
       } },
       "/my/projects/{project_id}/cards/{id}" => { "get" => {
         "summary" => "One card (the v1 card page): carte {id, title, due_on, on_hold, done, completed_at, auteur, assignees, content_html " \
-                     "(rendered by ActionText, sanitized), content_editable, content_source_html}, colonne, destinations (columns and On hold " \
+                     "(rendered by ActionText, sanitized), content_editable (false only when the notes carry a non-file attachment), content_source_html " \
+                     "(attached files kept as <action-text-attachment sgid filename ...>)}, colonne, destinations (columns and On hold " \
                      "zones to move to), position, sous_taches, evenements (dated moves), the thread, personnes (empty when read only). " \
-                     "Gestures stay on PATCH /cards/{id}, PATCH /recordings/{id}/column, /recordings/{id}/subtasks, PATCH /todos/{id}, " \
+                     "Gestures stay on PATCH /cards/{id} (content keeps, takes via <action-text-attachment signed-id> and drops attached files; 422 invalid_signed_id / upload_incomplete), PATCH /recordings/{id}/column, /recordings/{id}/subtasks, PATCH /todos/{id}, " \
                      "/comments, /subscription and DELETE /recordings/{id}.",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
@@ -1212,8 +1213,8 @@ class OpenapiGenerator
                      "group and parent_todo ({id, title} or null), todo {id, title, status, completed, completed_at, completer, creator, " \
                      "created_at, due_on, notes_html (rendered by ActionText, sanitized), notes_editable (false when the notes hold " \
                      "attachments), assignees, completion_watchers, recurrence {role, label, series, instances} or null}, subtasks " \
-                     "[{id, title, completed, due_on, assignees}], comments [{id, author, created_at, body_html, voice_note}], boosts, " \
-                     "subscribers, subscribed (the bearer), people (who can be assigned; empty when read only). Gestures stay on " \
+                     "[{id, title, completed, due_on, assignees}], comments [{id, author, created_at, body_html, voice_note}], comments_closed, " \
+                     "boosts [{id, content, author, mine}], subscribers, subscribed (the bearer), people (who can be assigned; empty when read only). Gestures stay on " \
                      "PATCH /todos/{id}, /recordings/{id}/subtasks, /comments, /subscription, /move, /copy and DELETE /recordings/{id}, " \
                      "with the project's hub in X-Hub-Id.",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
@@ -1434,8 +1435,10 @@ class OpenapiGenerator
         },
         "patch" => {
           "summary" => "Edit a cloud link (v1 cloud_links#update, CloudLink#revise!): url, title, service, notes; absent keys keep " \
-                       "their value. 403 read_only_project; 422 url_required, url_invalid, invalid (service), notes_not_editable. " \
-                       "Answers the link page, as GET.",
+                       "their value. The notes keep their attached files (<action-text-attachment sgid>), take new ones (<action-text-attachment " \
+                       "signed-id> from POST /direct_uploads; 422 invalid_signed_id / upload_incomplete if not the bearer's in this hub) and drop the " \
+                       "ones they no longer carry. 403 read_only_project; 422 url_required, url_invalid, invalid (service), notes_not_editable " \
+                       "(notes with a non-file attachment, kept in v1). Answers the link page, as GET.",
           "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }, { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
           "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
             "type" => "object",
