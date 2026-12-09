@@ -21,6 +21,14 @@ class CardsController < ApplicationController
 
   def edit
     @card = visible_recording!("Card", params[:id])
+    # « Modifier » vit dans l'app React (titre, échéance, assignés, notes et fichiers
+    # joints, en place sur la page de la carte). La v1 garde les projets Academy et
+    # les notes à pièce non-fichier (filet, fichier supprimé, image distante) : l'éditeur
+    # de l'app ne saurait pas la garder.
+    unless @card.bucket&.kind == "academy" || !FilDuRecording.source_editable_avec_pieces?(@card.recordable.content)
+      return redirect_to("/app/projets/#{@card.bucket_id}/cartes/#{@card.id}")
+    end
+
     @members = @card.bucket.assignable_users
   end
 

@@ -230,7 +230,7 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
     entry
   end
 
-  test "les 16 panneaux du dépôt sont enfants directs de leur disclosure" do
+  test "les panneaux du dépôt sont enfants directs de leur disclosure" do
     # ── Le cliquet de source : la liste des écrans à mesurer est-elle encore
     # complète ? (Un panneau ajouté ailleurs échapperait au balayage DOM.)
     #
@@ -271,27 +271,7 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
       # Une « Nouvelle liste » par session listée : aucune ne l'est ici, et le
       # formulaire partagé `todosets/_new_list_form` se mesure sur todosets#show.
       [ "academio/tasks — ajout", academio_tasks_path, 1 ],
-      [ "my_tasks#index — ajout rapide", my_tasks_path, 1 ],
-      # AVANT la réunion : ODJ (section + ajout), notes (section + « Mes notes »),
-      # tri des actions (section + ajout). Ni « la dernière fois », ni transcript,
-      # ni compte rendu — ils n'ont pas encore d'objet.
-      # #1254 — un panneau de plus sur les deux écrans : le descriptif replié du
-      # formulaire d'AJOUT de l'ODJ (l'édition inline, elle, n'est pas ouverte ici).
-      # Retouche Michael (2026-09-21) : la SECTION de l'ODJ ne se replie plus —
-      # un panneau de moins sur les deux écrans (son formulaire d'ajout, lui,
-      # se replie toujours).
-      # ISC-1576 — et « Proposer un point » (les propositions, sous l'ODJ) sur l'écran
-      # AVANT seulement : une réunion terminée ne reçoit plus de proposition
-      # (décision Michael du 2026-09-29), l'écran « après » garde donc ses 11.
-      [ "schedule_entries#show (avant) — ODJ + notes + actions, sections et formulaires",
-        schedule_entry_path(@evenement), 7 ],
-      # APRÈS : les quatre précédentes plus « la dernière fois », le transcript,
-      # le compte rendu (section + éditeur manuel).
-      # ISC-1457 — … plus « Heures pointées », qui se rend même VIDE dès que
-      # l'événement est PASSÉ. L'écran « avant » ne la porte pas : sur un
-      # événement à venir sans ligne, la section ne se rend pas du tout.
-      [ "schedule_entries#show (après) — les cinq sections repliables + leurs formulaires",
-        schedule_entry_path(@termine.recording), 11 ]
+      [ "my_tasks#index — ajout rapide", my_tasks_path, 1 ]
     ]
 
     vus = []

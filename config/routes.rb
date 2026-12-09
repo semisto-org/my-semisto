@@ -2940,6 +2940,8 @@ end
       get "my/projects/:project_id/home", to: "my_project_homes#show"
       # v2 : « Les personnes du projet », résolues dans le hub du projet.
       get "my/projects/:project_id/people", to: "my_project_people#show"
+      # v2 : la bascule d'accès (invite_only / all_access) de l'écran « Personnes ».
+      patch "my/projects/:project_id/people/access", to: "my_project_people#access"
       # v2 : la corbeille et les éléments archivés d'un projet (restaurer : POST /recordings/{id}/restore).
       get "my/projects/:project_id/trash", to: "my_project_trash#trash"
       get "my/projects/:project_id/archived", to: "my_project_trash#archived"

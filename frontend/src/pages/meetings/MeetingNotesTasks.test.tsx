@@ -149,6 +149,31 @@ describe("Meeting notes", () => {
     await waitFor(() => expect(said()).toHaveTextContent("Tes notes sont enregistrées."));
   });
 
+  // ISC-1093 : « une sauvegarde de fond ne vide jamais une note ». Quitter la page sans
+  // avoir touché à la note n'écrit RIEN (le serveur garde la sienne) ; quitter avec une
+  // frappe en attente la laisse partir, et vider reste un geste que l'on fait.
+  it("leaving the page with a note I did not touch writes nothing, so nothing can empty it", async () => {
+    const calls = serve({}, { ...BASE, my_note: { id: 6, html: "<p>Prévoir le second devis.</p>", updated_label: "1 décembre 2026 à 10:12" } });
+    renderPage();
+    const editeur = await screen.findByRole("textbox", { name: "Mes notes" });
+    expect(editeur).toHaveTextContent("Prévoir le second devis.");
+    cleanup();
+    await new Promise((r) => setTimeout(r, 400));
+    expect(calls.filter((c) => c.path === "/recordings/40/meeting_notes")).toEqual([]);
+  });
+
+  it("leaving with typing still pending sends those last words, not an empty note", async () => {
+    const calls = serve({}, { ...BASE, my_note: { id: 6, html: "<p>Avant.</p>", updated_label: "1 décembre 2026 à 10:12" } });
+    renderPage();
+    const editeur = await screen.findByRole("textbox", { name: "Mes notes" });
+    editeur.innerHTML = "<p>Avant, puis la suite.</p>";
+    fireEvent.input(editeur);
+    cleanup();
+    await waitFor(() => expect(calls.filter((c) => c.path === "/recordings/40/meeting_notes").length).toBeGreaterThan(0));
+    const envoyes = calls.filter((c) => c.path === "/recordings/40/meeting_notes").map((c) => (c.body as { body: string }).body);
+    expect(envoyes.every((b) => b.includes("la suite"))).toBe(true);
+  });
+
   it("typing saves on its own after a pause; a failure is said without taking the caret", async () => {
     const calls = serve({ "POST /recordings/40/meeting_notes": [500, "unknown"] });
     renderPage();

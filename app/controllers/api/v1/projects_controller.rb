@@ -78,6 +78,12 @@ module Api
         unless project.manageable_by?(Current.user) || coordination || design_only
           return render_error("project_admins_only", :forbidden)
         end
+        # Qui peut écrire le projet n'en change pas l'accès par un jeton : la bascule
+        # est un geste de l'écran, comme `PATCH /my/projects/:id/people/access`.
+        if params.key?(:access)
+          require_screen!
+          return if performed?
+        end
         # #731 — même refus qu'à la création : un client qui envoie `kind: hq`
         # doit l'entendre, pas voir son paramètre ignoré en silence.
         return render_error("hq_reserved", :unprocessable_content) if params[:kind].to_s == "hq"

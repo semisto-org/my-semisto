@@ -21,7 +21,6 @@ class MyBarLayoutsTest < ActionDispatch::IntegrationTest
   # PERSONNEL d'un membre du hub.
   LAYOUTS_SANS_BARRE = {
     "editor" => "l'éditeur de conception plein écran — on y travaille sur un plan, pas dans l'app",
-    "projection" => "le mur de la salle — personne ne clique dessus",
     "my_semisto" => "le portail membres — ce n'est pas l'app interne",
     "my_semisto_auth" => "la connexion du portail membres",
     "public" => "les écrans publics, sans utilisateur connecté",

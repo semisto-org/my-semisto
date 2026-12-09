@@ -86,20 +86,6 @@ class MeetingEndedNoticeWebTest < ActionDispatch::IntegrationTest
 
   # ── La page (ISC-864) ───────────────────────────────────────────────────────
 
-  test "pendant la réunion la page rend la cible, VIDE" do
-    @entry.start_meeting!(@orga)
-    sign_in_as @lecteur
-    post switch_hub_path(@hub)
-
-    get schedule_entry_path(@recording)
-    assert_response :success
-    assert_select "##{ActionView::RecordIdentifier.dom_id(@entry, :meeting_ended_notice)}" do |cible|
-      assert_empty cible.first.children.to_s.strip, "la cible reste vide tant que la réunion tourne"
-    end
-    assert_select "[data-testid=meeting-banner]", 1, "le bandeau « réunion en cours » est le repère d'état"
-    assert_select "[data-testid=meeting-ended-notice]", false, "aucune bannière avant la fin"
-  end
-
   # ── La garde anti-rechargement imposé (ISC-865) ─────────────────────────────
   #
   # Une règle de comportement qu'un test de rendu ne peut pas tenir : elle porte

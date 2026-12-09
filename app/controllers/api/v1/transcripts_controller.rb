@@ -27,11 +27,82 @@ module Api
       rescue_from MeetingTranscriptSpeaker::NotAParticipant, with: :not_a_participant
       rescue_from MeetingTranscript::NoAudio, with: :no_audio
 
+      # Le dépôt d'un enregistrement : un plafond et des types, côté serveur (le
+      # `accept` de l'écran n'est qu'un confort). Une réunion de plusieurs heures
+      # tient dans 2 Go ; au-delà ou hors audio/vidéo, 422 nommé.
+      AUDIO_MAX_OCTETS = 2.gigabytes
+      AUDIO_TYPES = %r{\A(audio/|video/|application/ogg\z)}
+
+      # Lire un transcript est ouvert à qui OUVRE l'événement (le même droit que la
+      # page, lecteur non membre du projet compris) ; l'écrire, le relancer ou
+      # nommer ses voix reste réservé à la spine (`visible_recordings`).
+      LECTURES = %w[show attribution audio_file download].freeze
+
       def show
         transcript = entry.meeting_transcript
         return render_error("transcript_not_found", :not_found) if transcript.nil?
 
         render json: { transcript: serialize(transcript) }
+      end
+
+      # Le dépôt d'AUDIO, pour l'écran React (multipart, `audio`) : même méthode
+      # de modèle que l'écran v1 (`deposer_audio!`), même job ensuite. Le serveur
+      # ne refuse pas un dépôt parce que la chaîne n'est pas installée : c'est le
+      # job qui le constate et pose l'état. 422 `audio_missing` sans fichier,
+      # 409 `transcript_processing` pendant une transcription.
+      def audio
+        fichier = params[:audio]
+        return render_error("audio_missing", :unprocessable_content) unless fichier.respond_to?(:original_filename)
+        return render_error("audio_too_large", :unprocessable_content, max_bytes: AUDIO_MAX_OCTETS) if fichier.size > AUDIO_MAX_OCTETS
+        return render_error("audio_type_invalid", :unprocessable_content) unless AUDIO_TYPES.match?(fichier.content_type.to_s)
+
+        transcript = MeetingTranscript.deposer_audio!(entry: entry, by: Current.user, fichier: fichier)
+        TranscriptionJob.perform_later(transcript.id)
+        render json: { transcript: serialize(transcript.reload) }, status: :created
+      end
+
+      # L'enregistrement, pour l'écoute réplique par réplique : une URL de
+      # service à durée de vie courte, derrière la même frontière que la page.
+      def audio_file
+        transcript = entry.meeting_transcript
+        return render_error("transcript_not_found", :not_found) if transcript.nil?
+        return render_error("no_audio", :not_found) unless transcript.audio.attached?
+
+        ActiveStorage::Current.url_options = { protocol: request.protocol, host: request.host, port: request.optional_port }
+        redirect_to transcript.audio.url(expires_in: 1.hour, disposition: "inline"), allow_other_host: true
+      end
+
+      # Le fichier tel qu'on le redéposerait ailleurs : la forme plate
+      # `{speaker, text}`, avec les noms attribués.
+      def download
+        transcript = entry.meeting_transcript
+        return render_error("transcript_not_found", :not_found) if transcript.nil?
+
+        send_data JSON.pretty_generate(transcript.resolved_lines),
+                  filename: "transcript-#{params[:recording_id]}.json", type: "application/json",
+                  disposition: "attachment"
+      end
+
+      # Ce que l'écran « Attribuer les voix » lit en un appel : le transcript,
+      # les personnes proposables (humains du hub qui portent l'événement, les
+      # présents d'abord), les personnes sans compte déjà rencontrées, et pour
+      # chaque voix plusieurs répliques parlantes. Les listes viennent du MODÈLE
+      # telles quelles : l'écran ne décide de rien.
+      def attribution
+        transcript = entry.meeting_transcript
+        return render_error("transcript_not_found", :not_found) if transcript.nil?
+
+        vus = transcript.attended_candidate_ids
+        render json: {
+          attribution: {
+            transcript: serialize(transcript),
+            people: transcript.candidates.map { |u| { value: "user:#{u.id}", label: u.display_name, attended: vus.include?(u.id) } },
+            contacts: transcript.contact_candidates.map { |c| { value: "contact:#{c.id}", label: c.display_name } },
+            excerpts: transcript.speakers.to_h do |v|
+              [ v.id, v.extraits.map { |x| { text: x["text"], start: x["start"], rank: x["rang"] } } ]
+            end
+          }
+        }
       end
 
       # D8 — le dépôt d'un transcript déjà fait, au format plat `[{speaker,
@@ -122,8 +193,8 @@ module Api
       end
 
       def entry
-        @entry ||= visible_recordings.where(recordable_type: "ScheduleEntry")
-                                     .find(params[:recording_id]).recordable
+        portee = LECTURES.include?(action_name) ? openable_recordings : visible_recordings
+        @entry ||= portee.where(recordable_type: "ScheduleEntry").find(params[:recording_id]).recordable
       end
 
       def serialize(transcript)

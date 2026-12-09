@@ -19,13 +19,16 @@ class PermaToolbarCompletenessTest < ActionDispatch::IntegrationTest
     BuilderRequest
     Card CardColumn CardTable CloudLink Document HillChartSnapshot Inbox
     InboxForward Message MessageBoard Palette ParticipantList Concept Question
-    Questionnaire ScheduleEntry Todo Todolist Todoset Upload Vault
+    Questionnaire Todo Todolist Todoset Upload Vault
     RetrospectiveBoard Retrospective
   ].freeze
 
   # Écrans qui ne la portent PAS ENCORE — dette, avec sa raison. Vide : les 22
   # types à page dédiée la portent. Une entrée ici doit dire pourquoi.
   PENDING = {
+    # 2026-12 : la fiche d'un événement et d'une réunion vit dans l'app React ;
+    # `GET /schedule_entries/:id` y redirige, sans vue propre.
+    "ScheduleEntry" => "adresse v1 qui redirige vers l'app React, sans vue propre",
     # 2026-12 — le chat n'a plus d'écran : `GET /campfires/:id` redirige vers la
     # Messagerie (`/app/messagerie/canal/:id`), sans vue propre.
     "Campfire" => "route de redirection vers la Messagerie, sans vue propre",

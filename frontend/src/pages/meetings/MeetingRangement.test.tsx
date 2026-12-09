@@ -228,9 +228,11 @@ describe("Le menu de la fiche d'événement (v2) : déplacer, archiver, mettre e
     expect(screen.getByTestId("meeting-notified")).toHaveTextContent("Personne n'a été prévenu.");
   });
 
-  it("garde le renvoi vers la v1 pour les voix du transcript et la projection d'une réunion", async () => {
-    stub(avec({}, { meeting_mode: true }));
+  it("ne renvoie plus rien vers la v1 : le mur de projection s'ouvre d'ici pendant la réunion", async () => {
+    stub(avec({}, { meeting_mode: true, status: "running", started_at: new Date().toISOString() }));
     renderPage("/meetings/40");
-    expect(await screen.findByTestId("meeting-v1")).toHaveTextContent("Pour attribuer les voix du transcript ou projeter la réunion");
+    expect(await screen.findByRole("heading", { level: 1, name: "Chantier participatif" })).toBeInTheDocument();
+    expect(screen.queryByTestId("meeting-v1")).toBeNull();
+    expect(screen.getByTestId("meeting-projection-link")).toHaveAttribute("href", "/app/meetings/40/projection");
   });
 });

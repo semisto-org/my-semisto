@@ -68,10 +68,13 @@ module Api
         # POST /vaults/{id}/cloud_links — ISC-157.
         def create_cloud_link
           vault = recording_of!("Vault", params[:vault_id])
+          notes = params[:notes].nil? ? nil : CorpsRicheAvecPieces.resoudre(params[:notes].to_s, user: Current.user, hub: Current.hub)
           recording = CloudLink.post!(vault, creator: Current.user, url: params[:url], service: params[:service],
-                                             notes: params[:notes], title: params[:title],
+                                             notes: notes, title: params[:title],
                                              notify: params[:notify], notify_user_ids: params[:notify_user_ids])
           render_recording(recording, status: :created)
+        rescue ApiDirectUpload::Refused => e
+          render_error(e.code, :unprocessable_content, field: "notes")
         end
 
         # PATCH /cloud_links/{id} — #817. Les clés absentes gardent leur valeur

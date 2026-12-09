@@ -1,5 +1,6 @@
 # Les pièces d'un corps riche de la Messagerie (CampfireLine, PingMessage) et des
-# messages et documents de projet (Message, Document),
+# messages et documents de projet (Message, Document), des cartes (Card) et des liens
+# cloud (CloudLink),
 # triées à l'ÉCRITURE, quelle que soit la porte : écran v1, API v1, API v2.
 #
 # Une balise `<action-text-attachment>` sans sgid devient, au rendu, une
@@ -40,8 +41,9 @@ module PiecesRichesSures
   private
 
   def ecarter_les_pieces_douteuses
-    # `has_rich_text :rich_body` (messagerie) ou `:body` (messages et documents de projet).
-    nom = %i[rich_text_rich_body rich_text_body].find { self.class.reflect_on_association(_1) }
+    # `has_rich_text :rich_body` (messagerie), `:body` (messages et documents de
+    # projet), `:content` (cartes) ou `:notes` (liens cloud).
+    nom = %i[rich_text_rich_body rich_text_body rich_text_content rich_text_notes].find { self.class.reflect_on_association(_1) }
     riche = nom && association(nom).target
     return unless riche.is_a?(ActionText::RichText) && riche.will_save_change_to_body?
 
