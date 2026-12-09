@@ -31,6 +31,27 @@ module Api
         render_error("invalid", :unprocessable_content, messages: [ e.message ])
       end
 
+      # ISC-1449 — LA CORRECTION du lot, par la même porte que la modale de
+      # l'écran : `PATCH /recordings/{id}/timesheets`. Mêmes gardes (au modèle),
+      # même corps que le POST ; les lignes déjà pointées sont mises à jour, les
+      # nouvelles personnes ajoutées, les personnes absentes de `people` mises à
+      # la corbeille du projet. Répond `{ updated, created, trashed }` en nombres.
+      def update
+        bilan = entry.update_group_timesheets!(
+          by: Current.user, hours: params[:hours],
+          description: params[:description], people: people_param
+        )
+        render json: { updated: bilan[:updated].size, created: bilan[:created].size, trashed: bilan[:trashed].size }
+      rescue ScheduleEntry::NotOrganizerError
+        render_error("not_organizer", :forbidden)
+      rescue ScheduleEntry::TimeTrackingDisabledError
+        render_error("time_tracking_disabled", :unprocessable_content)
+      rescue ScheduleEntry::MeetingStateError
+        render_error("meeting_state", :unprocessable_content)
+      rescue ScheduleEntry::GroupTimesheetError => e
+        render_error("invalid", :unprocessable_content, messages: [ e.message ])
+      end
+
       private
 
       def entry

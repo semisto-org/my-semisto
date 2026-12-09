@@ -42,6 +42,8 @@ export type AgendaPoint = {
   state: "current" | "covered" | "pause" | "pending";
   description_html: string | null;
   note_html: string | null;
+  // Depuis quand la réunion est sur ce point (l'horloge du point courant) ; null ailleurs.
+  current_since?: string | null;
   // La note du point se réécrit pour quiconque écrit au projet, sauf sur une pause.
   can_note?: boolean;
   note_source?: string | null;
@@ -134,6 +136,35 @@ export type MeetingEvent = {
   can_cancel: boolean;
   can_reinstate: boolean;
   can_resync_google: boolean;
+  // « Activer / Désactiver le mode réunion » : aux organisateurs, jamais pendant la réunion.
+  // `meeting_data` : il y a de l'ordre du jour, un transcript ou un compte rendu à masquer.
+  can_toggle_meeting_mode?: boolean;
+  meeting_data?: boolean;
+  // « Supprimer » (les droits de Modifier) ; `in_series` : la portée se choisit.
+  can_delete?: boolean;
+  in_series?: boolean;
+};
+
+// La modale « Pointer les heures » : ses défauts, comme la v1 les prégarnit.
+export type GroupTimesheetPerson = {
+  id: number;
+  name: string;
+  logged: boolean;
+  checked: boolean;
+  kilometers: number;
+  billable: boolean;
+  beyond_package: boolean;
+};
+export type GroupTimesheet = {
+  project_name: string;
+  tracking_enabled: boolean;
+  can_open_settings: boolean;
+  day_label: string;
+  correction: boolean;
+  hours: number | null;
+  note: string;
+  note_max: number;
+  people: GroupTimesheetPerson[];
 };
 
 export type MeetingPage = {
@@ -165,6 +196,10 @@ export type MeetingPage = {
   owner_options: Person[];
   people: Person[];
   status: "upcoming" | "running" | "ended" | null;
+  // L'horloge de la réunion en cours : son démarrage et la durée prévue (seuils orange et rouge).
+  started_at?: string | null;
+  planned_minutes?: number | null;
+  group_timesheet?: GroupTimesheet | null;
   type: { id: number; name: string; url: string } | null;
   previous: Neighbour | null;
   next: Neighbour | null;
@@ -301,6 +336,24 @@ export const useCreateMeetingLink = (id: number) => useGesture(id, () => api(`/r
 export const useRegenerateSummary = (id: number) => useGesture(id, () => api(`/recordings/${id}/recap_summary`, { method: "POST" }));
 export const useCreateMinutesLink = (id: number) => useGesture(id, () => api(`/recordings/${id}/public_link`, { method: "POST" }));
 export const useToggleMinutesLink = (id: number) => useGesture(id, (active: boolean) => api(`/recordings/${id}/public_link`, { method: "PATCH", body: { active } }));
+// « Quitter le mode réunion » (et le reprendre) : la valeur voulue, jamais une bascule.
+export const useMeetingMode = (id: number) =>
+  useGesture(id, (enabled: boolean) => api(`/recordings/${id}`, { method: "PATCH", body: { meeting_mode: enabled } }));
+export type GroupTimesheetSend = {
+  hours: number;
+  description: string;
+  people: { user_id: number; kilometers: number; billable: boolean; beyond_package: boolean }[];
+};
+// Pointer les heures du groupe : un lot neuf (POST), ou la correction du lot (PATCH).
+export const useGroupTimesheet = (id: number) =>
+  useGesture(id, ({ correction, ...body }: GroupTimesheetSend & { correction: boolean }) =>
+    api<{ recordings?: unknown[]; updated?: number; created?: number; trashed?: number }>(`/recordings/${id}/timesheets`, { method: correction ? "PATCH" : "POST", body }),
+  );
+// Supprimer la réunion (à la corbeille), selon la portée sur une série.
+export const useDeleteMeeting = (id: number) =>
+  useMutation({
+    mutationFn: (scope: "this" | "following" | "all") => api<void>(`/recordings/${id}/schedule_entry?recurring_scope=${scope}`, { method: "DELETE" }),
+  });
 export const useEndMeeting = (id: number) => useGesture(id, () => api(`/recordings/${id}/meeting_end`, { method: "POST" }));
 export const useAddPoint = (id: number) =>
   useGesture(id, (f: PointFields) => api<{ agenda_item: { id: number } }>(`/recordings/${id}/agenda_items`, { method: "POST", body: f }));

@@ -6,11 +6,14 @@ import { bouton, carte, focus } from "../academy/CadreAcademy";
 import { Breadcrumb, CopierLeLien, LoadState, UsefulLinks, useFeedback, useRefocus, type Feedback } from "./Common";
 import { EventExtras, EventLogistics } from "./EventExtras";
 import { MeetingAgenda } from "./MeetingAgenda";
+import { RunningSince } from "./MeetingClock";
 import { MeetingLastTime } from "./MeetingLastTime";
+import { MeetingManage } from "./MeetingManage";
 import { MeetingMinutes } from "./MeetingMinutes";
 import { MeetingNotes } from "./MeetingNotes";
 import { MeetingProposals } from "./MeetingProposals";
 import { MeetingTasks } from "./MeetingTasks";
+import { MeetingTimesheet } from "./MeetingTimesheet";
 import { MeetingBoosts, MeetingComments } from "./MeetingThread";
 import { MeetingTranscript } from "./MeetingTranscript";
 
@@ -21,9 +24,10 @@ import { MeetingTranscript } from "./MeetingTranscript";
 // transcript (read only) and the minutes (once the meeting has ended). Its organizers start and end the meeting and hold the
 // agenda here; whoever writes in the project keeps their notes and triages the
 // tasks, and, once it has ended, writes the minutes or asks Nova for them. The
-// remaining gestures (moving, copying or archiving the meeting, the group's
-// hours, the voices of the transcript, the projection wall) still live on the v1
-// screen, which the page links to.
+// clock of the running meeting and of its current point, the group's hours,
+// leaving the meeting mode and deleting are here too. The remaining gestures
+// (moving, copying or archiving the meeting, the voices of the transcript, the
+// projection wall) still live on the v1 screen, which the page links to.
 
 const STATUS: Record<string, { label: string; className: string }> = {
   upcoming: { label: "À venir", className: "bg-loam-100 text-loam-700" },
@@ -80,6 +84,7 @@ function Page({ m }: { m: MeetingPage }) {
             </Link>
           )}
           {status && <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${status.className}`}>{status.label}</span>}
+          {m.status === "running" && m.started_at && <RunningSince since={m.started_at} planned={m.planned_minutes} />}
         </div>
         <h1 id="meeting-title" data-focus="meeting-title" tabIndex={-1} className={`m-0 break-words outline-none text-[clamp(1.75rem,5vw,2.5rem)] font-extrabold leading-tight text-encre ${m.cancelled ? "line-through decoration-2" : ""}`}>{m.title}</h1>
         {(m.creator || m.recurrence_label) && (
@@ -128,8 +133,8 @@ function Page({ m }: { m: MeetingPage }) {
 
       <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-loam-50 px-4 py-3 text-loam-700" data-testid="meeting-v1">
         {m.meeting_mode
-          ? "Pour déplacer, copier, archiver ou supprimer la réunion, la quitter du mode réunion, régler l'horloge du point courant, pointer les heures du groupe, attribuer les voix du transcript ou la projeter :"
-          : "Pour déplacer, copier ou archiver l'événement, pointer des heures ou passer en mode réunion :"}
+          ? "Pour déplacer, copier ou archiver la réunion, attribuer les voix du transcript ou la projeter :"
+          : "Pour déplacer, copier ou archiver l'événement :"}
         <a href={m.url_v1} className={`inline-flex min-h-11 items-center font-bold text-brand-700 ${lien}`}>
           Ouvrir l'écran complet
         </a>
@@ -177,6 +182,7 @@ function Page({ m }: { m: MeetingPage }) {
       )}
 
       <EventExtras m={m} feedback={feedback} />
+      <MeetingTimesheet m={m} feedback={feedback} />
 
       {m.notes_html && (
         <Section id="meeting-description" title="Notes">
@@ -196,6 +202,7 @@ function Page({ m }: { m: MeetingPage }) {
       <MeetingTranscript m={m} />
       {m.meeting_mode && m.status === "ended" && <MeetingMinutes m={m} feedback={feedback} />}
       <MeetingComments m={m} feedback={feedback} />
+      <MeetingManage m={m} feedback={feedback} />
     </>
   );
 }

@@ -1,0 +1,316 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { makeQueryClient, routes } from "../../app/App";
+import type { MeetingPage } from "../../api/meetings";
+import { repondreSommaireVide } from "../../test/sommaireVide";
+
+const ME = {
+  me: {
+    id: 1, name: "Léa Martin", first_name: "Léa", last_name: "Martin", email: "lea@exemple.org", kind: "member",
+    current_hub: { id: 1, name: "Semisto Wallonie" },
+    hubs: [{ id: 1, name: "Semisto Wallonie", role: "member", default: true }],
+    grants: [],
+  },
+};
+
+const BASE: MeetingPage = {
+  id: 40,
+  title: "Chantier participatif",
+  url_v1: "/schedule_entries/40",
+  project: { id: 11, name: "Chantiers", url: "/app/projets/11" },
+  when_label: "Samedi 12 décembre 2026, 9 h 00 à 16 h 00",
+  location: "Le verger",
+  video_url: null,
+  meeting_link_offer: null,
+  meet_presence: false,
+  notes_html: "<div>Prévoir des bottes.</div>",
+  cancelled: null,
+  meeting_mode: false,
+  can_organize: false,
+  can_write: true,
+  owner_options: [],
+  people: [],
+  status: null,
+  type: null,
+  previous: null,
+  next: null,
+  organizers: [],
+  participants: [],
+  attendees: [],
+  agenda: [],
+  meeting_notes: [],
+  actions: [],
+  my_note: null,
+  task_targets: null,
+  minutes: null,
+  minutes_gestures: null,
+  creator: "Léa Martin", recurrence_label: null, ended_times: null, type_links: [], last_time: null, transcript: null,
+  comments: [], comments_closed: false, can_comment: false, thread_separators: [], boosts: [], can_boost: false, proposals: null,
+  subscription: { sentence: "Personne ne sera prévenu quand quelqu'un commentera.", subscribers: [], subscribed: false, can_subscribe: false, candidates: [] },
+  event: {
+    ics_url: "/schedule_entries/40/ical",
+    google_sync: { state: "synced", label: "Dans Google Agenda", url: "https://calendar.exemple.org/e/1" },
+    page: null,
+    can_create_page: true,
+    registrations: { form: true, open: true, status_label: "Inscriptions ouvertes", count: 3, url: "/app/events/40/registrations?hub=1" },
+    logistics: null,
+    can_cancel: false,
+    can_reinstate: false,
+    can_resync_google: false,
+  },
+};
+
+type Appel = { url: string; method: string; body?: string };
+
+// `apres` : la fiche relue après une écriture réussie.
+function stub(meeting: MeetingPage, ecritures: Record<string, unknown> = {}, apres?: MeetingPage) {
+  const calls: Appel[] = [];
+  let lue = meeting;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      calls.push({ url, method, body: typeof init?.body === "string" ? init.body : undefined });
+      const ok = (corps: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(corps), { status: s }));
+      if (url.endsWith("/me")) return ok(ME);
+      const sommaire = repondreSommaireVide(url);
+      if (sommaire) return sommaire;
+      const chemin = url.replace(/^\/api\/v1/, "");
+      if (method !== "GET") {
+        if (!(chemin in ecritures)) return ok({ error: { code: "not_found" } }, 404);
+        const corps = ecritures[chemin];
+        if (corps && typeof corps === "object" && "error" in corps) return ok(corps, 502);
+        if (apres) lue = apres;
+        return ok(corps, 201);
+      }
+      if (chemin === "/my/meetings/40") return ok({ meeting: lue });
+      return ok({ error: { code: "not_found" } }, 404);
+    }),
+  );
+  return { calls };
+}
+
+function renderPage(entree: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [entree] });
+  render(
+    <QueryClientProvider client={makeQueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  return router;
+}
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+
+const EVENT: MeetingPage = {
+  ...BASE,
+  title: "Réunion d'équipe : décembre",
+  meeting_mode: true,
+  can_organize: true,
+  status: "running",
+  started_at: new Date(Date.now() - 42 * 60000).toISOString(),
+  planned_minutes: 120,
+  agenda: [
+    { id: 1, kind: "point", title: "Budget", duration_minutes: 25, owner: null, owner_id: null, state: "current", current_since: new Date(Date.now() - 20 * 60000).toISOString(), description_html: null, note_html: null },
+    { id: 2, kind: "point", title: "Verger", duration_minutes: 30, owner: null, owner_id: null, state: "pending", description_html: null, note_html: null },
+  ],
+  event: { ...BASE.event, registrations: null, google_sync: null, can_toggle_meeting_mode: true, meeting_data: true, can_delete: true, in_series: false },
+};
+
+const FINIE: MeetingPage = {
+  ...EVENT,
+  status: "ended",
+  started_at: null,
+  planned_minutes: null,
+  agenda: [],
+  group_timesheet: {
+    project_name: "Chantiers",
+    tracking_enabled: true,
+    can_open_settings: false,
+    day_label: "samedi 12 décembre 2026",
+    correction: false,
+    hours: 2.5,
+    note: "Réunion d'équipe : décembre",
+    note_max: 140,
+    people: [
+      { id: 1, name: "Léa Martin", logged: false, checked: true, kilometers: 0, billable: true, beyond_package: false },
+      { id: 2, name: "Tom Exemple", logged: false, checked: true, kilometers: 0, billable: true, beyond_package: false },
+    ],
+  },
+};
+
+describe("L'horloge de la réunion", () => {
+  it("dit depuis quand on est en réunion et où en est le point courant", async () => {
+    stub(EVENT);
+    renderPage("/meetings/40");
+    expect(await screen.findByTestId("meeting-running-since")).toHaveTextContent("En réunion depuis 42 min");
+    expect(screen.getByTestId("agenda-item-duration")).toHaveTextContent("20 min / 25 min");
+    expect(screen.getByTestId("agenda-item-duration")).toHaveAttribute("data-tone", "alerte");
+  });
+
+  it("passe au rouge une fois le temps prévu dépassé", async () => {
+    const en_retard = { ...EVENT, agenda: [{ ...EVENT.agenda[0]!, current_since: new Date(Date.now() - 31 * 60000).toISOString() }, EVENT.agenda[1]!] };
+    stub(en_retard);
+    renderPage("/meetings/40");
+    const pilule = await screen.findByTestId("agenda-item-duration");
+    expect(pilule).toHaveTextContent("31 min / 25 min");
+    expect(pilule).toHaveAttribute("data-tone", "depassement");
+    expect(pilule).toHaveTextContent("temps prévu dépassé");
+  });
+
+  it("avance toute seule, à la demi-minute", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+    try {
+      stub(EVENT);
+      renderPage("/meetings/40");
+      await vi.waitFor(() => expect(screen.getByTestId("meeting-running-since")).toHaveTextContent("42 min"));
+      await act(async () => {
+        vi.advanceTimersByTime(60000);
+      });
+      expect(screen.getByTestId("meeting-running-since")).toHaveTextContent("En réunion depuis 43 min");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("Quitter le mode réunion et supprimer", () => {
+  it("demande confirmation quand il y a de quoi masquer, puis désactive le mode", async () => {
+    const hors = { ...EVENT, status: "ended" as const, meeting_mode: false, agenda: [], started_at: null };
+    const { calls } = stub({ ...EVENT, status: "ended", started_at: null, agenda: [] }, { "/recordings/40": { recording: { id: 40 } } }, hors);
+    renderPage("/meetings/40");
+    fireEvent.click(await screen.findByRole("button", { name: "Quitter le mode réunion" }));
+    expect(calls.some((c) => c.method === "PATCH")).toBe(false);
+    const confirm = screen.getByTestId("meeting-mode-confirm");
+    expect(confirm).toHaveTextContent("Rien n'est supprimé");
+    fireEvent.click(within(confirm).getByRole("button", { name: "Oui, quitter le mode réunion" }));
+    await waitFor(() => expect(calls.find((c) => c.method === "PATCH")?.body).toBe(JSON.stringify({ meeting_mode: false })));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Passer en mode réunion" })).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId("meeting-announce")).toHaveTextContent("Le mode réunion est désactivé"));
+  });
+
+  it("n'offre rien pendant la réunion ni à qui ne peut pas", async () => {
+    stub({ ...EVENT, event: { ...EVENT.event, can_toggle_meeting_mode: false, can_delete: false } });
+    renderPage("/meetings/40");
+    await screen.findByTestId("meeting-running-since");
+    expect(screen.queryByTestId("meeting-manage")).toBeNull();
+  });
+
+  it("dit le refus du serveur et garde le focus sur le bouton", async () => {
+    stub({ ...EVENT, event: { ...EVENT.event, meeting_data: false } }, { "/recordings/40": { error: { code: "meeting_running" } } });
+    renderPage("/meetings/40");
+    fireEvent.click(await screen.findByRole("button", { name: "Quitter le mode réunion" }));
+    expect(await screen.findByTestId("meeting-alert")).toHaveTextContent("termine-la avant de quitter le mode réunion");
+  });
+
+  it("supprime la réunion après confirmation, puis retourne à l'agenda", async () => {
+    const { calls } = stub({ ...EVENT, status: "ended", started_at: null, agenda: [] }, { "/recordings/40/schedule_entry?recurring_scope=this": {} });
+    const router = renderPage("/meetings/40");
+    fireEvent.click(await screen.findByRole("button", { name: "Supprimer la réunion" }));
+    expect(calls.some((c) => c.method === "DELETE")).toBe(false);
+    const confirm = screen.getByTestId("meeting-delete-confirm");
+    expect(confirm).toHaveTextContent("Supprimer cette réunion ?");
+    fireEvent.click(within(confirm).getByRole("button", { name: "Oui, supprimer" }));
+    await waitFor(() => expect(calls.some((c) => c.method === "DELETE" && c.url.endsWith("/recordings/40/schedule_entry?recurring_scope=this"))).toBe(true));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/agenda"));
+  });
+
+  it("sur une série, offre les trois portées", async () => {
+    const { calls } = stub({ ...EVENT, status: "ended", started_at: null, agenda: [], event: { ...EVENT.event, in_series: true } }, { "/recordings/40/schedule_entry?recurring_scope=all": {} });
+    renderPage("/meetings/40");
+    expect(await screen.findByRole("button", { name: "Supprimer cet événement" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Supprimer celui-ci et les suivants" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Supprimer toute la série" }));
+    expect(screen.getByTestId("meeting-delete-confirm")).toHaveTextContent("Supprimer toute la série ?");
+    fireEvent.click(within(screen.getByTestId("meeting-delete-confirm")).getByRole("button", { name: "Oui, supprimer" }));
+    await waitFor(() => expect(calls.some((c) => c.method === "DELETE" && c.url.endsWith("recurring_scope=all"))).toBe(true));
+  });
+});
+
+describe("Les heures du groupe", () => {
+  it("pointe un lot neuf : défauts prégarnis, une durée, des kilomètres par personne", async () => {
+    const { calls } = stub(FINIE, { "/recordings/40/timesheets": { recordings: [{}, {}] } });
+    renderPage("/meetings/40");
+    fireEvent.click(await screen.findByRole("button", { name: "Remplir les timesheets" }));
+    expect(screen.getByTestId("group-timesheets-day")).toHaveTextContent("samedi 12 décembre 2026");
+    expect(screen.getByTestId("group-timesheets-hours")).toHaveValue("2,5");
+    expect(screen.getByTestId("group-timesheets-note")).toHaveValue("Réunion d'équipe : décembre");
+    fireEvent.change(screen.getByTestId("group-timesheets-km-2"), { target: { value: "18" } });
+    fireEvent.click(screen.getByTestId("group-timesheets-volunteer-2"));
+    expect(screen.queryByTestId("group-timesheets-beyond-2")).toBeNull();
+    fireEvent.click(screen.getByTestId("group-timesheets-beyond-1"));
+    fireEvent.click(screen.getByTestId("group-timesheets-submit"));
+    await waitFor(() => expect(calls.find((c) => c.method === "POST")).toBeDefined());
+    expect(JSON.parse(calls.find((c) => c.method === "POST")!.body!)).toEqual({
+      hours: 2.5,
+      description: "Réunion d'équipe : décembre",
+      people: [
+        { user_id: 1, kilometers: 0, billable: true, beyond_package: true },
+        { user_id: 2, kilometers: 18, billable: false, beyond_package: false },
+      ],
+    });
+    await waitFor(() => expect(screen.getByTestId("meeting-announce")).toHaveTextContent("2 lignes pointées."));
+  });
+
+  it("refuse une durée vide et personne de coché, avec la phrase sous le champ", async () => {
+    const { calls } = stub(FINIE, { "/recordings/40/timesheets": {} });
+    renderPage("/meetings/40");
+    fireEvent.click(await screen.findByRole("button", { name: "Remplir les timesheets" }));
+    fireEvent.change(screen.getByTestId("group-timesheets-hours"), { target: { value: "" } });
+    fireEvent.click(screen.getByTestId("group-timesheets-submit"));
+    const duree = screen.getByTestId("group-timesheets-hours");
+    expect(duree).toHaveAttribute("aria-invalid", "true");
+    expect(duree).toHaveFocus();
+    expect(screen.getByText("Indique une durée supérieure à zéro.")).toBeInTheDocument();
+    fireEvent.change(duree, { target: { value: "1" } });
+    fireEvent.click(screen.getByTestId("group-timesheets-check-1"));
+    fireEvent.click(screen.getByTestId("group-timesheets-check-2"));
+    fireEvent.click(screen.getByTestId("group-timesheets-submit"));
+    expect(screen.getByText("Coche au moins une personne.")).toBeInTheDocument();
+    expect(calls.some((c) => c.method === "POST")).toBe(false);
+  });
+
+  it("corrige un lot existant par PATCH et dit ce qui a bougé", async () => {
+    const corrige: MeetingPage = {
+      ...FINIE,
+      group_timesheet: {
+        ...FINIE.group_timesheet!,
+        correction: true,
+        people: [
+          { id: 1, name: "Léa Martin", logged: true, checked: true, kilometers: 12, billable: true, beyond_package: false },
+          { id: 2, name: "Tom Exemple", logged: false, checked: false, kilometers: 0, billable: true, beyond_package: false },
+        ],
+      },
+    };
+    const { calls } = stub(corrige, { "/recordings/40/timesheets": { updated: 1, created: 0, trashed: 0 } });
+    renderPage("/meetings/40");
+    fireEvent.click(await screen.findByRole("button", { name: "Corriger les heures" }));
+    expect(screen.getByTestId("group-timesheets-correction-hint")).toBeInTheDocument();
+    expect(screen.getByTestId("group-timesheets-km-1")).toHaveValue("12");
+    expect(screen.getByTestId("group-timesheets-already")).toHaveTextContent("déjà pointé");
+    fireEvent.click(screen.getByTestId("group-timesheets-submit"));
+    await waitFor(() => expect(calls.find((c) => c.method === "PATCH")).toBeDefined());
+    await waitFor(() => expect(screen.getByTestId("meeting-announce")).toHaveTextContent("1 ligne mise à jour."));
+  });
+
+  it("dit que le suivi du temps est coupé et n'offre rien à envoyer", async () => {
+    stub({ ...FINIE, group_timesheet: { ...FINIE.group_timesheet!, tracking_enabled: false } });
+    renderPage("/meetings/40");
+    fireEvent.click(await screen.findByRole("button", { name: "Remplir les timesheets" }));
+    expect(screen.getByTestId("group-timesheets-tracking-off")).toHaveTextContent("Le suivi du temps est désactivé sur « Chantiers »");
+    expect(screen.queryByTestId("group-timesheets-submit")).toBeNull();
+  });
+
+  it("ne se montre pas à qui n'organise pas", async () => {
+    stub({ ...FINIE, group_timesheet: null });
+    renderPage("/meetings/40");
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByTestId("group-timesheets")).toBeNull();
+  });
+});

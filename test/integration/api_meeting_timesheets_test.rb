@@ -156,4 +156,34 @@ class ApiMeetingTimesheetsTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_match(/facturable/, Array(JSON.parse(response.body).dig("error", "messages")).join(" "))
   end
+
+  # ISC-1449 — la correction du lot, par la même porte que la modale de l'écran.
+  test "PATCH corrige le lot : met à jour, ajoute, met à la corbeille" do
+    post "/api/v1/recordings/#{@recording.id}/timesheets", headers: @auth_orga,
+         params: { hours: 2.5, description: "Semisto Day", people: [ { user_id: @orga.id }, { user_id: @invite.id, kilometers: 2 } ] }
+    assert_response :created
+
+    patch "/api/v1/recordings/#{@recording.id}/timesheets", headers: @auth_orga,
+          params: { hours: 3, description: "Semisto Day, corrigé", people: [ { user_id: @invite.id, kilometers: 18, billable: false } ] }
+    assert_response :success
+    assert_equal({ "updated" => 1, "created" => 0, "trashed" => 1 }, JSON.parse(response.body))
+
+    ligne = lignes.joins(:recording).merge(Recording.active).find_by!(user_id: @invite.id)
+    assert_equal [ 3.0, 18, false, "Semisto Day, corrigé" ], [ ligne.hours.to_f, ligne.kilometers, ligne.billable?, ligne.description ]
+    assert_nil lignes.joins(:recording).merge(Recording.active).find_by(user_id: @orga.id), "the unticked person's line is in the trash"
+  end
+
+  test "PATCH : un participant n'est pas un organisateur (403 not_organizer)" do
+    patch "/api/v1/recordings/#{@recording.id}/timesheets", headers: @auth_invite,
+          params: { hours: 2, people: [ { user_id: @invite.id } ] }
+    assert_response :forbidden
+    assert_equal "not_organizer", JSON.parse(response.body).dig("error", "code")
+  end
+
+  test "PATCH : personne de coché est un 422 invalid" do
+    patch "/api/v1/recordings/#{@recording.id}/timesheets", headers: @auth_orga, params: { hours: 2, people: [] }
+    assert_response :unprocessable_content
+    assert_equal "invalid", JSON.parse(response.body).dig("error", "code")
+  end
 end
+

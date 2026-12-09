@@ -1,0 +1,277 @@
+import { useId, useRef, useState, type FormEvent } from "react";
+import { Link } from "react-router";
+import { useGroupTimesheet, type GroupTimesheet, type MeetingPage } from "../../api/meetings";
+import { bouton, carte, focus } from "../academy/CadreAcademy";
+import { refusal, useRefocus, type Feedback } from "./Common";
+
+// « Remplir les timesheets » at the end of a meeting, after the v1 group
+// timesheet modal (#1140, ISC-1449): one duration and one note for everyone,
+// kilometers and nature (Facturable / Semos, and « Heures hors forfait client »)
+// per person. The organizers see it once the meeting is behind us. As long as no
+// line exists for the meeting it logs a new batch; as soon as one exists, the
+// same form corrects it: the people already logged are ticked, and unticking
+// one trashes their line (reversible). The day is the meeting's, not editable.
+
+const champ = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-[15px] text-loam-900 placeholder:text-loam-500 ${focus}`;
+const primaire = `${bouton} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
+const neutre = `${bouton} border border-loam-900/15 bg-white text-loam-700`;
+
+type Ligne = { checked: boolean; km: string; billable: boolean; beyond: boolean };
+
+export function MeetingTimesheet({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
+  const t = m.group_timesheet;
+  const [ouvert, setOuvert] = useState(false);
+  const refocus = useRefocus();
+  if (!t) return null;
+  return (
+    <section aria-labelledby="meeting-timesheet-title" className="flex flex-col gap-3" data-testid="group-timesheets">
+      <h2 id="meeting-timesheet-title" className="m-0 text-xl font-extrabold text-loam-800">
+        Heures de la réunion
+      </h2>
+      {!ouvert && (
+        <div>
+          <button type="button" data-focus="timesheet-open" aria-expanded={false} onClick={() => setOuvert(true)} className={`${bouton} border-2 border-brand-600 bg-white text-brand-700`} data-testid="group-timesheets-open">
+            {t.correction ? "Corriger les heures" : "Remplir les timesheets"}
+          </button>
+        </div>
+      )}
+      {ouvert && (
+        <Formulaire
+          m={m}
+          t={t}
+          feedback={feedback}
+          onClose={() => {
+            setOuvert(false);
+            refocus("timesheet-open");
+          }}
+        />
+      )}
+    </section>
+  );
+}
+
+const pluriel = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? plusieurs : un}`;
+
+function Formulaire({ m, t, feedback, onClose }: { m: MeetingPage; t: GroupTimesheet; feedback: Feedback; onClose: () => void }) {
+  const envoyer = useGroupTimesheet(m.id);
+  const id = useId();
+  const [heures, setHeures] = useState(t.hours === null ? "" : String(t.hours).replace(".", ","));
+  const [note, setNote] = useState(t.note);
+  const [lignes, setLignes] = useState<Record<number, Ligne>>(() =>
+    Object.fromEntries(t.people.map((p) => [p.id, { checked: p.checked, km: p.kilometers ? String(p.kilometers) : "", billable: p.billable, beyond: p.billable && p.beyond_package }])),
+  );
+  const [erreur, setErreur] = useState<{ champ: "hours" | "people" | "server"; texte: string } | null>(null);
+  const champHeures = useRef<HTMLInputElement>(null);
+  const premiere = useRef<HTMLInputElement>(null);
+  const alerte = useRef<HTMLParagraphElement>(null);
+
+  const maj = (pid: number, v: Partial<Ligne>) => setLignes((l) => ({ ...l, [pid]: { ...l[pid]!, ...v } }));
+
+  if (!t.tracking_enabled)
+    return (
+      <div className={`${carte} flex flex-col items-start gap-3 p-4`} data-testid="group-timesheets-tracking-off">
+        <p className="m-0 text-loam-800">Le suivi du temps est désactivé sur « {t.project_name} » : rien ne peut être pointé ici.</p>
+        {t.can_open_settings && m.project && (
+          <Link to={m.project.url.replace(/^\/app/, "")} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+            Ouvrir les réglages du projet
+          </Link>
+        )}
+        <button type="button" data-focus="timesheet-close" onClick={onClose} className={neutre}>
+          Fermer
+        </button>
+      </div>
+    );
+
+  const soumettre = (ev: FormEvent) => {
+    ev.preventDefault();
+    if (envoyer.isPending) return;
+    feedback.clear();
+    const duree = Number(heures.replace(",", "."));
+    const choisies = t.people.filter((p) => lignes[p.id]!.checked);
+    if (!(duree > 0)) {
+      setErreur({ champ: "hours", texte: "Indique une durée supérieure à zéro." });
+      champHeures.current?.focus();
+      return;
+    }
+    if (choisies.length === 0) {
+      setErreur({ champ: "people", texte: "Coche au moins une personne." });
+      premiere.current?.focus();
+      return;
+    }
+    setErreur(null);
+    envoyer.mutate(
+      {
+        correction: t.correction,
+        hours: duree,
+        description: note.trim(),
+        people: choisies.map((p) => {
+          const l = lignes[p.id]!;
+          return { user_id: p.id, kilometers: Number(l.km) || 0, billable: l.billable, beyond_package: l.billable && l.beyond };
+        }),
+      },
+      {
+        onSuccess: (r) => {
+          if (t.correction) {
+            const morceaux = [
+              r.updated ? pluriel(r.updated, "ligne mise à jour", "lignes mises à jour") : null,
+              r.created ? pluriel(r.created, "ajoutée", "ajoutées") : null,
+              r.trashed ? pluriel(r.trashed, "mise à la corbeille", "mises à la corbeille") : null,
+            ].filter(Boolean);
+            feedback.announce(`${morceaux.join(", ") || "Rien n'a changé"}.`);
+          } else {
+            feedback.announce(`${pluriel(r.recordings?.length ?? choisies.length, "ligne pointée", "lignes pointées")}.`);
+          }
+          onClose();
+        },
+        onError: (err) => {
+          setErreur({ champ: "server", texte: refusal(err) });
+          window.setTimeout(() => alerte.current?.focus(), 0);
+        },
+      },
+    );
+  };
+
+  const erreurHeures = erreur?.champ === "hours" ? erreur.texte : null;
+  const erreurPersonnes = erreur?.champ === "people" ? erreur.texte : null;
+  return (
+    <form onSubmit={soumettre} noValidate className={`${carte} flex flex-col gap-4 p-4`} aria-labelledby={`${id}-titre`} data-testid="group-timesheets-form">
+      <div>
+        <h3 id={`${id}-titre`} className="m-0 text-lg font-extrabold text-loam-900">
+          {t.correction ? "Corriger les heures de la réunion" : "Remplir les timesheets de la réunion"}
+        </h3>
+        <p className="m-0 mt-1 text-sm text-loam-600" data-testid="group-timesheets-day">
+          Journée du {t.day_label} : les heures s'inscrivent à cette date.
+        </p>
+        {t.correction && (
+          <p className="m-0 mt-2 text-sm text-loam-700" data-testid="group-timesheets-correction-hint">
+            Les lignes déjà pointées sont reprises ci-dessous : corrige-les, ajoute quelqu'un, ou décoche une personne pour mettre sa ligne à la corbeille.
+          </p>
+        )}
+      </div>
+      {erreur?.champ === "server" && (
+        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 rounded-lg bg-danger-50 px-3 py-2 text-sm font-bold text-danger-700 outline-none" data-testid="group-timesheets-error">
+          {erreur.texte}
+        </p>
+      )}
+      <div className="grid gap-4 sm:grid-cols-[9rem_1fr]">
+        <label className="flex min-w-0 flex-col gap-1 text-sm font-bold text-loam-700">
+          Durée (h), pour tout le monde
+          <input
+            ref={champHeures}
+            type="text"
+            inputMode="decimal"
+            value={heures}
+            onChange={(c) => setHeures(c.target.value)}
+            aria-invalid={erreurHeures ? true : undefined}
+            aria-describedby={erreurHeures ? `${id}-heures-err` : undefined}
+            className={`${champ} tabular-nums`}
+            data-testid="group-timesheets-hours"
+          />
+          {erreurHeures && (
+            <span id={`${id}-heures-err`} className="font-bold text-danger-700">
+              {erreurHeures}
+            </span>
+          )}
+        </label>
+        <label className="flex min-w-0 flex-col gap-1 text-sm font-bold text-loam-700">
+          Note
+          <input value={note} onChange={(c) => setNote(c.target.value)} maxLength={t.note_max} autoComplete="off" className={champ} data-testid="group-timesheets-note" />
+        </label>
+      </div>
+
+      <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0" aria-describedby={erreurPersonnes ? `${id}-people-err` : undefined}>
+        <legend className="p-0 text-xs font-bold uppercase tracking-[0.1em] text-loam-600">Qui pointe</legend>
+        {erreurPersonnes && (
+          <p id={`${id}-people-err`} role="alert" className="m-0 text-sm font-bold text-danger-700">
+            {erreurPersonnes}
+          </p>
+        )}
+        {t.people.length === 0 && (
+          <p className="m-0 rounded-lg bg-loam-50 px-3 py-2.5 text-sm text-loam-600" data-testid="group-timesheets-empty">
+            Ni invité ni présent relevé sur cette réunion : il n'y a personne à pointer.
+          </p>
+        )}
+        <ul className="m-0 flex list-none flex-col divide-y divide-loam-100 p-0" data-testid="group-timesheets-people">
+          {t.people.map((p, i) => {
+            const l = lignes[p.id]!;
+            return (
+              <li key={p.id} className="flex flex-col gap-2 py-2.5" data-testid="group-timesheets-person" data-user-id={p.id}>
+                <label className="inline-flex min-h-11 min-w-0 items-center gap-2">
+                  <input
+                    ref={i === 0 ? premiere : undefined}
+                    type="checkbox"
+                    checked={l.checked}
+                    onChange={(c) => maj(p.id, { checked: c.target.checked })}
+                    className="h-5 w-5 flex-none"
+                    data-testid={`group-timesheets-check-${p.id}`}
+                  />
+                  <span className="min-w-0 flex-1 break-words text-sm font-bold text-loam-900" data-testid="group-timesheets-name">
+                    {p.name}
+                  </span>
+                  {p.logged && (
+                    <span className="flex-none rounded-full bg-loam-100 px-2 py-0.5 text-xs font-medium text-loam-600" data-testid="group-timesheets-already">
+                      déjà pointé
+                    </span>
+                  )}
+                </label>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pl-7">
+                  <label className="flex items-center gap-1.5 text-xs font-medium text-loam-600">
+                    Trajet · km
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={l.km}
+                      onChange={(c) => maj(p.id, { km: c.target.value.replace(/[^0-9]/g, "") })}
+                      placeholder="0"
+                      className={`${champ} w-24 tabular-nums`}
+                      data-testid={`group-timesheets-km-${p.id}`}
+                    />
+                  </label>
+                  <fieldset className="m-0 flex items-center gap-1 border-0 p-0">
+                    <legend className="sr-only">Nature de la prestation de {p.name}</legend>
+                    {[
+                      [true, "Facturable"],
+                      [false, "Semos"],
+                    ].map(([valeur, libelle]) => (
+                      <label key={String(valeur)} className={`inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border px-3 text-xs font-bold ${l.billable === valeur ? "border-encre bg-encre text-white" : "border-loam-300 text-loam-700"}`}>
+                        <input
+                          type="radio"
+                          name={`${id}-nature-${p.id}`}
+                          checked={l.billable === valeur}
+                          onChange={() => maj(p.id, { billable: valeur as boolean, beyond: valeur ? l.beyond : false })}
+                          className="sr-only"
+                          data-testid={`group-timesheets-${valeur ? "billable" : "volunteer"}-${p.id}`}
+                        />
+                        {libelle}
+                      </label>
+                    ))}
+                  </fieldset>
+                  {l.billable && (
+                    <label className="inline-flex min-h-11 items-center gap-2 text-xs text-loam-700">
+                      <input type="checkbox" checked={l.beyond} onChange={(c) => maj(p.id, { beyond: c.target.checked })} className="h-5 w-5 flex-none" data-testid={`group-timesheets-beyond-${p.id}`} />
+                      Heures hors forfait client
+                    </label>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        {t.people.length > 0 && (
+          <p className="m-0 text-xs text-loam-600" data-testid="group-timesheets-km-help">
+            Kilomètres aller-retour, pas des heures : la durée se règle une fois, en haut, pour tout le monde.
+          </p>
+        )}
+      </fieldset>
+
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" aria-disabled={envoyer.isPending || undefined} className={primaire} data-testid="group-timesheets-submit">
+          {envoyer.isPending ? "Envoi…" : t.correction ? "Enregistrer les corrections" : "Remplir les timesheets"}
+        </button>
+        <button type="button" data-focus="timesheet-close" onClick={onClose} className={neutre}>
+          Annuler
+        </button>
+      </div>
+    </form>
+  );
+}

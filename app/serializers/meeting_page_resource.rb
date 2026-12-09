@@ -44,6 +44,12 @@ class MeetingPageResource
         can_organize: organise,
         can_write: tient,
         status: (statut(entry) if reunion),
+        # L'horloge de la réunion (v1 `meeting-clock`, bandeau « En réunion
+        # depuis … ») : l'instant du démarrage, la durée prévue de l'événement
+        # (le seuil orange à cinq minutes, rouge au-delà). Sans heure de fin,
+        # pas de seuil.
+        started_at: (entry.meeting_started_at&.iso8601 if reunion && entry.meeting_running?),
+        planned_minutes: (entry.event_duration_minutes if reunion && entry.meeting_running?),
         type: entry.meeting_type&.then { |t| { id: t.id, name: t.name, url: "/app/meetings/types/#{t.id}" } },
         previous: (voisine(entry.previous_meeting(viewer)) if reunion),
         next: (voisine(entry.next_meeting(viewer)) if reunion),
@@ -97,7 +103,13 @@ class MeetingPageResource
         # comme en réunion) : le fichier .ics, l'état de la synchro Google, la
         # page de l'événement (l'ouvrir, ou la créer pour qui écrit au projet) et
         # les inscriptions publiques, à qui écrit au projet seulement (#226).
-        event: evenement(recording, entry, ecrit, viewer)
+        event: evenement(recording, entry, ecrit, viewer),
+        # « Remplir les timesheets » / « Corriger les heures » (v1
+        # `group_timesheets`, #1140, ISC-1449) : aux organisateurs, une fois la
+        # réunion derrière nous. La modale se prégarnit de ce bloc ; l'envoi
+        # passe par `POST` (premier pointage) ou `PATCH` (correction) sur
+        # `/recordings/:id/timesheets`.
+        group_timesheet: (feuilles_du_groupe(recording, entry, viewer) if ecrit)
         # Le fil hérité de la spine (v1 `shared/comment_thread`), ouvert même sur
         # une réunion annulée (c'est là qu'on discute du report), fermé à qui ne
         # fait que lire le projet et sur un fil clos ; les boosts et les abonnés.
@@ -124,7 +136,54 @@ class MeetingPageResource
         can_reinstate: ecrit && entry.cancelled?,
         # « Renvoyer vers Google Agenda » (v1 `_menu`) : la bascule du hub
         # allumée, aux organisateurs seulement.
-        can_resync_google: ecrit && GoogleCalendarSync.enabled?(entry.google_sync_hub) && entry.actionable_by?(viewer)
+        can_resync_google: ecrit && GoogleCalendarSync.enabled?(entry.google_sync_hub) && entry.actionable_by?(viewer),
+        # « Activer / Désactiver le mode réunion » (v1 `_menu`, ISC-1255) : aux
+        # organisateurs, jamais pendant la réunion. `meeting_data` dit s'il y a
+        # de la matière à masquer (ordre du jour, transcript, compte rendu) :
+        # la confirmation ne se pose que dans ce cas, dans le sens « désactiver ».
+        can_toggle_meeting_mode: ecrit && !entry.meeting_running? && entry.actionable_by?(viewer),
+        meeting_data: entry.meeting_data?,
+        # « Supprimer » (v1 `_menu`) : les droits de Modifier. Sur une série ou
+        # une occurrence, la portée se choisit (`in_series`).
+        can_delete: ecrit,
+        in_series: entry.instance? || entry.series?
+      }
+    end
+
+    # Le bloc de la modale « Pointer les heures » : les mêmes défauts que la v1
+    # (`GroupTimesheetsController#new` et `#pregarnir_depuis_les_lignes`), pour
+    # que l'écran React n'invente aucune règle.
+    def feuilles_du_groupe(recording, entry, viewer)
+      return nil unless entry.group_timesheets_available? && entry.organized_by?(viewer)
+
+      projet = recording.bucket
+      lignes = entry.group_timesheets_logged.to_a.uniq(&:user_id)
+      par_personne = lignes.index_by(&:user_id)
+      correction = lignes.any?
+      heures = lignes.map(&:hours).uniq
+      notes = lignes.map { |l| l.description.to_s }.uniq
+      defauts = entry.group_timesheet_default_ids.to_set
+      {
+        project_name: projet.name,
+        tracking_enabled: projet.time_tracking_enabled?,
+        can_open_settings: projet.hub.memberships.exists?(user_id: viewer.id, role: "admin"),
+        day_label: I18n.l(entry.group_timesheet_day, format: :long_with_weekday),
+        correction: correction,
+        hours: (correction ? (heures.one? ? heures.first.to_f : nil) : entry.group_timesheet_hours),
+        note: (correction && notes.one? ? notes.first : entry.group_timesheet_default_note),
+        note_max: Timesheet::NOTE_MAX,
+        people: entry.group_timesheet_people.map do |u|
+          ligne = par_personne[u.id]
+          {
+            id: u.id,
+            name: u.display_name,
+            logged: ligne.present?,
+            checked: (correction ? ligne.present? : defauts.include?(u.id)),
+            kilometers: ligne ? ligne.kilometers.to_i : 0,
+            billable: ligne ? ligne.billable? : true,
+            beyond_package: ligne ? ligne.beyond_package? : false
+          }
+        end
       }
     end
 
@@ -218,6 +277,9 @@ class MeetingPageResource
           owner: item.owner&.display_name,
           owner_id: item.owner_id,
           state: item.state.to_s,
+          # L'horloge du point courant (v1 `meeting-clock` sur la pilule de durée) :
+          # depuis quand on y est ; null pour les autres points.
+          current_since: (entry.current_agenda_item_since&.iso8601 if item.state.to_s == "current"),
           description_html: (item.rich_text_description.to_s if item.description?),
           note_html: (item.note.body.to_s if item.note?),
           # La note du point se réécrit dans l'éditeur par `PUT …/note` : ouverte à
