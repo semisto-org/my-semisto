@@ -138,8 +138,18 @@ describe("La page d'un document", () => {
     const historique = screen.getByRole("region", { name: "Historique (1)" });
     expect(within(historique).getByText(/Version de/)).toHaveTextContent("Julie Exemple");
     expect(within(historique).getByText("Premier jet du plan.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/301");
+    // Sans note vocale, le lien vers l'ancienne version reste (gestes d'un commentaire, références).
+    expect(screen.getByRole("link", { name: /^Ouvrir dans l'ancienne version : modifier ou retirer un commentaire/ })).toHaveAttribute("href", "/ouvrir/recording/301");
     await waitFor(() => expect(appels.find((a) => a.url.endsWith("/recordings/301/read"))).toMatchObject({ method: "POST", hub: "3" }));
+  });
+
+  it("un document à note vocale garde le lien vers l'ancienne version, notes vocales comprises", async () => {
+    const vocal = structuredClone(DOCUMENT);
+    vocal.document.note_vocale = true;
+    stub({ document: vocal });
+    renderPage("/projets/7/documents/document/301");
+    await screen.findByRole("heading", { level: 1, name: "Plan de plantation" });
+    expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version : modifier ou retirer un commentaire, y réagir, notes vocales, références" })).toHaveAttribute("href", "/ouvrir/recording/301");
   });
 
   it("suivre le document : bouton nommé pour un document, annoncé, dans le hub du projet", async () => {

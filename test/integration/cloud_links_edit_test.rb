@@ -9,6 +9,8 @@ require "test_helper"
 # formulaire ne la posait. Elle était vide partout, et rien ne distinguait un
 # lien Drive d'un lien Figma dans un coffre qui en compte trente.
 class CloudLinksEditTest < ActionDispatch::IntegrationTest
+  FILET = %(<p>Avant</p><action-text-attachment content-type="application/vnd.actiontext.horizontal-divider" content="&lt;hr&gt;"></action-text-attachment>).freeze
+
   setup do
     @user = users(:one)
     @hub = hubs(:wallonie)
@@ -57,7 +59,14 @@ class CloudLinksEditTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "l'écran d'édition rend les valeurs courantes" do
+  test "l'écran de modification est celui de l'app React" do
+    get edit_cloud_link_path(@lien)
+    assert_redirected_to "/app/projets/#{@projet.id}/documents/lien/#{@lien.id}"
+  end
+
+  test "des notes à pièce non-fichier (filet) se modifient encore en v1 : pas de renvoi vers React" do
+    @lien.recordable.update!(notes: "<p>Avant</p>")
+    ActionText::RichText.where(record: @lien.recordable).update_all(body: FILET) # corps déjà stocké, hors tri
     get edit_cloud_link_path(@lien)
     assert_response :success
     assert_equal "https://exemple.test/faute", css_select("[data-testid=cloud-link-url]").sole["value"]
@@ -89,7 +98,7 @@ class CloudLinksEditTest < ActionDispatch::IntegrationTest
     # elle, est refusée au modèle. Masquer l'écran n'aurait jamais été la
     # frontière : c'est le 403 ci-dessous qui l'est.
     get edit_cloud_link_path(@lien)
-    assert_response :success
+    assert_redirected_to "/app/projets/#{@projet.id}/documents/lien/#{@lien.id}"
 
     patch cloud_link_path(@lien), params: { cloud_link: { url: "https://detourne.test" } }
     assert_response :forbidden

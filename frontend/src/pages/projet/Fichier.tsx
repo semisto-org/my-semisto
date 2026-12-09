@@ -30,9 +30,9 @@ import { Abonnes, Boosts, Commentaires, corpsRiche, dateEtHeure, type Annoncer, 
 // taille, la légende et les notes, « Renommer ou annoter », « Remplacer par
 // une nouvelle version », les versions d'avant, les boosts, les abonnés et le
 // fil. Les liens de fichier sont signés et expirent : la page les relit.
-// La transcription d'un fichier audio, booster et la clôture des
-// commentaires restent dans l'ancienne version (déplacer, copier, lien public
-// et historique viennent de `GestesDeLElement`).
+// La transcription d'un fichier audio et les notes vocales restent dans l'ancienne
+// version ; booster et clore les commentaires viennent du fil (déplacer, copier,
+// lien public et historique, de `GestesDeLElement`).
 
 const NOM_MANQUANT = "Donne un nom à ce fichier.";
 const refusFichier = (e: unknown, defaut: string) => {
@@ -263,7 +263,7 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
           </p>
         )}
 
-        <Boosts boosts={donnees.boosts} />
+        <Boosts boosts={donnees.boosts} cible={cible} annoncer={annoncer} />
 
         <Abonnes cible={cible} annoncer={annoncer} />
       </article>
@@ -280,7 +280,7 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
 
       <p className="m-0 flex justify-end">
         <a href={ouvrirRecording(fichier.id)} className={lienDiscret}>
-          Ouvrir dans l'ancienne version
+          Ouvrir dans l'ancienne version : modifier ou retirer un commentaire, y réagir, notes vocales, références
         </a>
       </p>
 

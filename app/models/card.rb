@@ -1,5 +1,6 @@
 class Card < ApplicationRecord
   include Recordable
+  include PiecesRichesSures # corps riche : pièces triées à l'écriture, v1 comprise
   include BodyMentions # #786 — citer quelqu'un dans le corps le prévient, abonné ou non
   mentions_in :content
   has_rich_text :content

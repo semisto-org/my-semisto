@@ -57,17 +57,31 @@ module Api
         # POST /card_columns/{id}/cards — `subtasks: [{ title, due_on, assignee_ids }]`.
         def create_card
           column = recording_of!("CardColumn", params[:card_column_id])
+          contenu = params[:content].nil? ? nil : CorpsRicheAvecPieces.resoudre(params[:content].to_s, user: Current.user, hub: Current.hub)
           card = Card.post!(column, creator: Current.user, title: params.require(:title), due_on: params[:due_on],
-                                    content: params[:content], assignee_ids: params[:assignee_ids],
+                                    content: contenu, assignee_ids: params[:assignee_ids],
                                     subtasks: subtask_rows)
           render_recording(card, status: :created)
+        rescue ApiDirectUpload::Refused => e
+          render_error(e.code, :unprocessable_content, field: "content")
         end
 
         # PATCH /cards/{id} — titre, échéance, contenu, assignés, par clé présente.
+        # Le contenu garde ses fichiers joints (`<action-text-attachment sgid>`), en
+        # prend de neufs (`signed-id`, de `POST /direct_uploads`) et lâche ceux qu'il
+        # ne porte plus ; 422 invalid_signed_id / upload_incomplete pour un fichier
+        # qui n'est pas celui de la personne dans ce hub.
         def update_card
           card = recording_of!("Card", params[:id])
-          card.recordable.revise!(present_keys(:title, :due_on, :content, :assignee_ids))
+          champs = present_keys(:title, :due_on, :content, :assignee_ids)
+          if champs.key?(:content)
+            champs[:content] = CorpsRicheAvecPieces.resoudre(champs[:content], user: Current.user, hub: Current.hub,
+                                                                               existants: CorpsRicheAvecPieces.sgids_de(card.recordable.content))
+          end
+          card.recordable.revise!(champs)
           render_recording(card.reload)
+        rescue ApiDirectUpload::Refused => e
+          render_error(e.code, :unprocessable_content, field: "content")
         end
 
         private

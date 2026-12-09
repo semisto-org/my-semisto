@@ -23,6 +23,12 @@ class CloudLinksController < ApplicationController
   # notes et service s'éditent maintenant.
   def edit
     @cloud_link = visible_recording!("CloudLink", params[:id])
+    # « Modifier ce lien » vit dans l'app React (adresse, titre, service, notes et
+    # fichiers joints). La v1 garde les projets Academy et les notes à pièce
+    # non-fichier, que l'éditeur de l'app ne saurait pas garder.
+    return if @cloud_link.bucket&.kind == "academy" || !FilDuRecording.source_editable_avec_pieces?(@cloud_link.recordable.notes)
+
+    redirect_to "/app/projets/#{@cloud_link.bucket_id}/documents/lien/#{@cloud_link.id}"
   end
 
   def update
