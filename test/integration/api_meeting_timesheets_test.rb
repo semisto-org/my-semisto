@@ -186,4 +186,3 @@ class ApiMeetingTimesheetsTest < ActionDispatch::IntegrationTest
     assert_equal "invalid", JSON.parse(response.body).dig("error", "code")
   end
 end
-
