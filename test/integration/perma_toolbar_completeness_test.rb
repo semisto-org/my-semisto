@@ -17,7 +17,7 @@ class PermaToolbarCompletenessTest < ActionDispatch::IntegrationTest
   # Écrans qui portent la barre aujourd'hui.
   WITH_TOOLBAR = %w[
     BuilderRequest
-    Campfire Card CardColumn CardTable CloudLink Document HillChartSnapshot Inbox
+    Card CardColumn CardTable CloudLink Document HillChartSnapshot Inbox
     InboxForward Message MessageBoard Palette ParticipantList Concept Question
     Questionnaire ScheduleEntry Todo Todolist Todoset Upload Vault
     RetrospectiveBoard Retrospective
@@ -26,6 +26,9 @@ class PermaToolbarCompletenessTest < ActionDispatch::IntegrationTest
   # Écrans qui ne la portent PAS ENCORE — dette, avec sa raison. Vide : les 22
   # types à page dédiée la portent. Une entrée ici doit dire pourquoi.
   PENDING = {
+    # 2026-12 — le chat n'a plus d'écran : `GET /campfires/:id` redirige vers la
+    # Messagerie (`/app/messagerie/canal/:id`), sans vue propre.
+    "Campfire" => "route de redirection vers la Messagerie, sans vue propre",
     # V1.x T3 (D7) — `GET /quotes/:id` REDIRIGE (aucune vue à lui) : la barre
     # est portée par la fiche du devis, sous son design.
     "Quote" => "route canonique de redirection, sans vue propre : la barre vit sur la fiche sous son design",

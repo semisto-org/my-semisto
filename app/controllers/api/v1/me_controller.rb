@@ -37,6 +37,8 @@ module Api
             grants: InterfaceGrant.where(user: user).where(hub: [ Current.hub, nil ]).pluck(:interface).sort,
             # v2 : l'entrée « Prendre l'identité » de l'app (v1 : menu de saut, superadmins seuls).
             superadmin: user.superadmin?,
+            # v2 : l'entrée « Rapports » du hub, aperçu réservé aux mêmes comptes que le menu v1.
+            apercu_rapports: user.preview_screens?,
             # ISC-239 : le bandeau permanent de l'app : pour QUI l'on agit, dans quel
             # hub, et s'il est replié (même état de session que la v1, ISC-1364).
             impersonation: impersonation_json,

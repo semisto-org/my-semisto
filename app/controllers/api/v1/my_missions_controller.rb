@@ -13,6 +13,11 @@ module Api
     # idée (`MissionProposalsController#vote` / `#unvote`). En prise d'identité,
     # ils sont refusés (403 `impersonation_refused`), comme en v1.
     #
+    # « Proposer une mission » (`MissionProposalsController#new` / `#create`) et
+    # « Mon positionnement » (`HeroProfileController`) : `EcrireAuxMissions`.
+    # Proposer est refusé en prise d'identité, même pour ouvrir le formulaire,
+    # comme la v1 ; le positionnement se lit alors sans s'écrire.
+    #
     # « Mon parcours » (`ParcoursDuHero`, v1 `HeroJourneyController#show`) :
     # l'ouvrir inscrit les badges mérités, sauf en prise d'identité. « Ma
     # semaine » (`HeroesTogetherController#week`) : l'intention privée et
@@ -21,7 +26,8 @@ module Api
       before_action -> { require_scope!(:projecto) }
       before_action :load_missions
       before_action :load_mission, only: %i[show interest withdraw_interest vote unvote]
-      before_action :refuse_impersonation!, only: %i[interest withdraw_interest vote unvote week]
+      before_action :refuse_impersonation!, only: %i[interest withdraw_interest vote unvote week proposal_form propose update_positioning]
+      before_action :require_hubs!, only: %i[proposal_form propose]
 
       def index
         render json: { member_missions: @missions.index(q: params[:q], category: params[:category]) }
@@ -84,9 +90,53 @@ module Api
         render json: { member_journey: ParcoursDuHero.new(@missions.member.reload).as_json, notice: I18n.t("missions.together.week_saved") }
       end
 
+      def proposal_form
+        render json: { member_mission_proposal: ecrire.formulaire_idee }
+      end
+
+      def propose
+        attrs = params.permit(*Mission::PROPOSAL_ATTRIBUTES).to_h
+        return render_error("invalid", :unprocessable_content) unless attrs.values.all? { _1.nil? || _1.is_a?(String) }
+
+        mission = ecrire.proposer(attrs, hub_id: params[:hub_id])
+        if mission.errors.any?
+          champ = mission.errors.attribute_names.first
+          return render_error("invalid", :unprocessable_content, field: champ.to_s, message: mission.errors.full_messages.uniq.to_sentence)
+        end
+        render json: { id: mission.id, lien: "/app/member/missions/#{mission.id}", notice: I18n.t("missions.proposals.created") }, status: :created
+      end
+
+      def positioning
+        render json: { member_positioning: ecrire.positionnement(lecture_seule: impersonation?) }
+      end
+
+      # Comme la v1 : tous les champs du questionnaire sont repris de ce qui est
+      # reçu (un champ absent s'efface) ; au-delà de trois chantiers, 422 et rien
+      # n'est écrit. `hero_alerts` ne change que s'il est envoyé.
+      def update_positioning
+        champs = params.permit(:path, :time, :duration, *HeroProfile::TEXTS, chantiers: []).to_h
+        unless champs.except("chantiers").values.all? { _1.nil? || _1.is_a?(String) }
+          return render_error("invalid", :unprocessable_content)
+        end
+        alertes = params.key?(:hero_alerts) ? ActiveModel::Type::Boolean.new.cast(params[:hero_alerts]) == true : nil
+        unless ecrire.positionner!(champs.with_indifferent_access, hero_alerts: alertes)
+          return render_error("too_many_chantiers", :unprocessable_content, field: "chantiers",
+                              message: I18n.t("missions.positioning.too_many", max: HeroProfile::MAX_CHANTIERS))
+        end
+        render json: { member_positioning: EcrireAuxMissions.new(@missions.member.reload).positionnement,
+                       notice: I18n.t("missions.positioning.saved"), lien: "/app/member/missions" }
+      end
+
       private
 
       def impersonation? = Current.impersonation.present?
+      def ecrire = @ecrire ||= EcrireAuxMissions.new(@missions.member)
+
+      # `MissionProposalsController#set_hub_ids` : sans hub où proposer, 404.
+      def require_hubs!
+        return if performed?
+        render_not_found if ecrire.hub_ids.empty?
+      end
 
       def load_missions
         return if performed?

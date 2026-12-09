@@ -25,7 +25,7 @@ class VoiceRecorderAffordanceTest < ActionDispatch::IntegrationTest
   end
 
   test "le geste d'abandon EXISTE, et il se lit comme un bouton" do
-    get ping_path(@conversation)
+    get messagerie_ping_path(@conversation)
     assert_response :success
 
     annuler = css_select("[data-testid=voice-cancel-button]").first
@@ -42,7 +42,7 @@ class VoiceRecorderAffordanceTest < ActionDispatch::IntegrationTest
   end
 
   test "aucune seconde croix ne vient concurrencer celle de la sidebar" do
-    get ping_path(@conversation)
+    get messagerie_ping_path(@conversation)
     # Deux ✕ de sens différent à proximité, c'est le défaut d'origine.
     annuler = css_select("[data-testid=voice-cancel-button]").first
     refute_includes annuler.text, "✕"
@@ -50,7 +50,7 @@ class VoiceRecorderAffordanceTest < ActionDispatch::IntegrationTest
   end
 
   test "« Retirer » n'est plus un lien gris de la taille d'une mention légale" do
-    get ping_path(@conversation)
+    get messagerie_ping_path(@conversation)
     retirer = css_select("[data-testid=voice-discard-button]").first
     assert retirer, "le geste d'après-arrêt doit rester"
     classes = retirer["class"].to_s
@@ -69,7 +69,7 @@ class VoiceRecorderAffordanceTest < ActionDispatch::IntegrationTest
 
   test "le composer PLEIN ÉCRAN reçoit la même amélioration" do
     # Même partial : la garde vaut de vérifier que la surface le rend bien.
-    get ping_path(@conversation)
+    get messagerie_ping_path(@conversation)
     assert_select "[data-testid=voice-cancel-button]", 1
     assert_select "[data-testid=voice-discard-button]", 1
   end

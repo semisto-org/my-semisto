@@ -65,7 +65,7 @@ class PersonCardTest < ActionDispatch::IntegrationTest
     ligne = recording.recordable.lines.create!(creator: @moi, rich_body: "<div>Merci @Mohammad Fichier pour la liste</div>")
     assert_equal [ @autre ], ligne.mentions.map(&:mentioned_user)
 
-    get campfire_path(recording)
+    get messagerie_salon_path(recording)
     assert_response :success
     html = Nokogiri::HTML4(response.body).css("##{ActionView::RecordIdentifier.dom_id(ligne)}").first
 
@@ -84,7 +84,7 @@ class PersonCardTest < ActionDispatch::IntegrationTest
   test "dans un ping en texte brut, la @mention ouvre la fiche" do
     conv = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
     message = conv.ping_messages.create!(creator: @moi, body: "Salut @Mohammad, tu as vu ?")
-    get ping_path(conv)
+    get messagerie_ping_path(conv)
     assert_response :success
     html = Nokogiri::HTML4(response.body).css("##{message.dom_id}").first
     mention = html&.css("a[data-testid=mention-link]")&.first

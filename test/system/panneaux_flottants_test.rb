@@ -135,7 +135,7 @@ class PanneauxFlottantsTest < ApplicationSystemTestCase
 
   test "#1280 — le ··· du premier message d'un salon s'affiche en entier, pas rogné par le fil" do
     sign_in_as @user
-    visit campfire_path(@chat)
+    visit messagerie_salon_path(@chat)
     assert_selector "[data-testid=campfire-line]"
 
     ouvrir_le_menu_du_salon!
@@ -146,7 +146,7 @@ class PanneauxFlottantsTest < ApplicationSystemTestCase
 
   test "#1280 — à 390 px aussi, le ··· du premier message tient tout entier" do
     sign_in_as @user
-    visit campfire_path(@chat)
+    visit messagerie_salon_path(@chat)
     assert_selector "[data-testid=campfire-line]"
 
     en_mobile do |viewport|

@@ -65,10 +65,10 @@ class BoostsPageTest < ActionDispatch::IntegrationTest
     # L'ANCRE compte autant que l'écran : un salon rend ses cent dernières
     # lignes, atterrir en haut laisserait chercher le message à la main.
     assert_select "[data-testid=boost-card-link][href=?]",
-                  campfire_path(@campfire, anchor: "campfire_line_#{ligne.id}")
+                  Messagerie::Liens.salon(@campfire, message: ligne.id)
     assert_select "[data-testid=boost-card]", 1
 
-    get campfire_path(@campfire)
+    get messagerie_salon_path(@campfire)
     assert_response :success
     assert_select "##{'campfire_line_' + ligne.id.to_s}"
   end
@@ -80,9 +80,9 @@ class BoostsPageTest < ActionDispatch::IntegrationTest
     get boosts_path
     assert_response :success
     assert_select "[data-testid=boost-card-link][href=?]",
-                  ping_path(@conversation, anchor: "ping_message_#{message.id}")
+                  Messagerie::Liens.direct(@conversation, message: message.id)
 
-    get ping_path(@conversation)
+    get messagerie_ping_path(@conversation)
     assert_response :success
     assert_select "##{'ping_message_' + message.id.to_s}"
   end

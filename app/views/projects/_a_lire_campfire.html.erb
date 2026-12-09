@@ -7,7 +7,7 @@
     `campfires#show` marque lu, survoler ne doit rien lire.
 
     locals : ligne (ReadingQueue::ChatRow) %>
-<%= link_to campfire_path(ligne.recording),
+<%= link_to Messagerie::Liens.salon(ligne.recording),
       class: "flex items-start gap-3 px-4 py-3 transition hover:bg-canvas",
       title: ligne.project.name,
       data: { turbo_prefetch: false, testid: "a-lire-campfire" } do %>

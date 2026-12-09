@@ -472,7 +472,7 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
       [ @superadmin, @target ].each { |u| projet.project_memberships.create!(user: u) }
       salon = projet.install_tool!(kind: "campfire", name: "Chat", creator: @superadmin).root_recording
 
-      get campfire_path(salon)
+      get messagerie_salon_path(salon)
       assert_response :success
       assert_select "body[class*='flex h-dvh flex-col']", 1
       assert_select "#impersonation-banner[class*=flex-none]", 1

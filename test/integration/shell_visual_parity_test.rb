@@ -19,7 +19,8 @@ class ShellVisualParityTest < ActionDispatch::IntegrationTest
   # Designer) n'ont pas d'écran — ils sortent de l'app ; `reporting` a son
   # propre espace.
   # Le Calendrier n'a plus d'écran : il renvoie au calendrier du hub (2026-10-29).
-  TOOLS_WITH_SCREEN = (Tool::KINDS - Tool::URL_KINDS - %w[reporting] - Tool::OFF_TAB_KINDS).freeze
+  # Le chat n'a plus d'écran d'outil (2026-12) : `/campfires/:id` redirige vers la Messagerie.
+  TOOLS_WITH_SCREEN = (Tool::KINDS - Tool::URL_KINDS - %w[reporting campfire] - Tool::OFF_TAB_KINDS).freeze
 
   setup do
     @user = users(:one)
@@ -132,16 +133,6 @@ class ShellVisualParityTest < ActionDispatch::IntegrationTest
     assert_empty hors_regle,
       "Écrans qui inventent leur propre échelle de titre : #{hors_regle.map(&:first).join(', ')}. " \
       "Remède : `<h1 class=\"<%= screen_title_class %>\">` — la règle vit dans ApplicationHelper."
-  end
-
-  test "seul le chat se passe de titre" do
-    sans_titre = TOOLS_WITH_SCREEN.reject do |kind|
-      get tool_screen_path(kind)
-      css_select("h1").any?
-    end
-
-    assert_equal [ "campfire" ], sans_titre,
-      "mesuré chez eux : le chat est le seul écran d'outil sans H1"
   end
 
   # --- La complétude : aucune LENTILLE ne l'oublie non plus -------------------
