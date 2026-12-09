@@ -36,7 +36,9 @@ module Api
         in_project_hub do |project, hub|
           composer = DocumentComposer.new(Current.user, project, hub, vault_id: params[:vault_id])
           draft = brouillon_repris(hub, "document", composer.vault)
-          next reprendre_brouillon(draft, hub, publie: :document) if draft
+          next reprendre_brouillon(draft, hub, publie: :document, destination: composer.vault) if draft
+
+          resoudre_les_fichiers_du_corps(hub)
 
           case params[:commit_action].presence || "publish"
           when "publish"
@@ -57,6 +59,8 @@ module Api
           end
         rescue DocumentComposer::NotWritable
           render_read_only_project
+        rescue ApiDirectUpload::Refused => e
+          render_error(e.code, :unprocessable_content, field: "body")
         end
       end
 
@@ -97,6 +101,13 @@ module Api
       end
 
       private
+
+      # New text: only the files I sent myself in this hub attach; a foreign sgid is dropped.
+      def resoudre_les_fichiers_du_corps(hub)
+        return unless params[:body].is_a?(String)
+
+        params[:body] = CorpsRicheAvecPieces.resoudre(params[:body], user: Current.user, hub: hub)
+      end
 
       def save_draft(composer, hub, publish_at:)
         return render_error("body_required", :unprocessable_content) if Nokogiri::HTML5.fragment(params[:body].to_s).text.strip.empty?

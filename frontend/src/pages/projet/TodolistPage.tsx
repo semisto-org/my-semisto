@@ -226,6 +226,9 @@ function Edition({ donnees, projetId, annoncer, fermer }: { donnees: ProjectTodo
   const [nom, setNom] = useState(liste.title);
   const [erreur, setErreur] = useState<string | null>(null);
   const [nErreur, setNErreur] = useState(0);
+  // Un fichier encore en route : le message se rattache à l'éditeur, pas au nom.
+  const [erreurEditeur, setErreurEditeur] = useState<string | null>(null);
+  const [nErreurEditeur, setNErreurEditeur] = useState(0);
   const champNom = useRef<HTMLInputElement>(null);
   const editeur = useRef<EditeurHandle>(null);
   const editable = Boolean(edit?.description_editable);
@@ -244,7 +247,14 @@ function Edition({ donnees, projetId, annoncer, fermer }: { donnees: ProjectTodo
     e.preventDefault();
     if (enregistrer.isPending) return;
     const titre = nom.trim();
+    setErreurEditeur(null);
     if (!titre) return echouer("Donne un nom à la liste.");
+    if (editable && editeur.current?.enCours()) {
+      setErreurEditeur("Un fichier est encore en cours d'envoi : attends qu'il soit joint avant d'enregistrer.");
+      setNErreurEditeur((n) => n + 1);
+      editeur.current.focus();
+      return;
+    }
     enregistrer.mutate(
       { hubId: projet.hub_id, title: titre, description: editable ? (editeur.current?.html() ?? "") : undefined },
       {
@@ -299,6 +309,8 @@ function Edition({ donnees, projetId, annoncer, fermer }: { donnees: ProjectTodo
           editeur={editeur}
           initial={edit?.description_source_html ?? ""}
           libelle="Description (facultative)"
+          erreur={erreurEditeur ?? undefined}
+          cle={nErreurEditeur}
           televerser={(f) => envoyerFichier(f, { hubId: projet.hub_id })}
         />
       ) : (

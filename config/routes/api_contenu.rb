@@ -35,6 +35,7 @@ delete "message_boards/:message_board_id/categories/:category_id", to: "contenu/
 get    "drafts",                to: "contenu/drafts#index"
 get    "drafts/shared/:token",  to: "contenu/drafts#shared"
 post   "drafts",                to: "contenu/drafts#create"
+get    "drafts/:id",            to: "contenu/drafts#show", constraints: { id: /\d+/ }
 patch  "drafts/:id",            to: "contenu/drafts#update"
 delete "drafts/:id",            to: "contenu/drafts#destroy"
 post   "drafts/:id/publish",    to: "contenu/drafts#publish"

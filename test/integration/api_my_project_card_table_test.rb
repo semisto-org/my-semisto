@@ -85,6 +85,51 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
     assert_equal 1, page["archivees"]
   end
 
+  test "archived columns are listed with their cards, and reopening one brings the cards back with it" do
+    extra = backstage { CardColumn.add_to!(@table, creator: @other, title: "Hiver") }
+    card(extra, "Tailler")
+    card(extra, "Pailler")
+    backstage { extra.archive_with_children! }
+
+    page = read
+    assert_equal 1, page["archivees"]
+    archivee = page["colonnes_archivees"].sole
+    assert_equal [ extra.id, "Hiver", 2 ], archivee.values_at("id", "name", "cartes")
+    assert archivee["archived_at"].present?
+    assert_not_includes page["colonnes"].map { _1["id"] }, extra.id
+
+    write(:post, "/api/v1/recordings/#{extra.id}/restore")
+    assert_response :success
+    page = read
+    assert_equal 0, page["archivees"]
+    assert_empty page["colonnes_archivees"]
+    reouverte = page["colonnes"].find { _1["id"] == extra.id }
+    assert_equal %w[Tailler Pailler].sort, reouverte["cartes"].map { _1["title"] }.sort
+  end
+
+  test "an archived column counts only the cards that reopening brings back" do
+    extra = backstage { CardColumn.add_to!(@table, creator: @other, title: "Hiver") }
+    seule = card(extra, "Rangée avant")
+    card(extra, "Tailler")
+    backstage { seule.update!(status: "archived", archived_at: 2.days.ago) }
+    backstage { extra.archive_with_children! }
+    autre = backstage { CardColumn.add_to!(@table, creator: @other, title: "Été") }
+    card(autre, "Arroser")
+    backstage { autre.archive_with_children! }
+
+    lignes = read["colonnes_archivees"].to_h { [ _1["name"], _1["cartes"] ] }
+    assert_equal({ "Hiver" => 1, "Été" => 1 }, lignes)
+  end
+
+  test "archived columns of another table or project are never listed" do
+    autre_projet, autre_table = project("Potager", member: true)
+    extra = backstage { CardColumn.add_to!(autre_table, creator: @other, title: "Secrète") }
+    backstage { extra.archive_with_children! }
+
+    assert_empty read["colonnes_archivees"]
+    assert_equal 1, read(autre_table, project: autre_projet)["colonnes_archivees"].size
+  end
+
   test "on hold cards carry their state, and the collapse is mine alone" do
     en_cours = work
     backstage { en_cours.recordable.update!(on_hold_enabled: true) }

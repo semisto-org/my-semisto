@@ -25,7 +25,7 @@ class VitesseDesPagesTest < ActionDispatch::IntegrationTest
   test "le panneau des notifications n'est plus rendu sur chaque page : un frame le charge à l'ouverture" do
     3.times { Notification.create!(recipient: @moi, actor: @autre, recording: @message, kind: "comment", hub: @hub) }
 
-    get drafts_path(ancienne: 1)
+    get drafts_path(v1: 1)
     assert_response :success
     assert_select "[data-testid=notifications-sidebar] turbo-frame#notifications_sidebar_corps[loading=lazy][src=?]",
       panneau_notifications_path, 1
@@ -38,8 +38,8 @@ class VitesseDesPagesTest < ActionDispatch::IntegrationTest
   end
 
   test "le nombre de requêtes d'une page ne grandit plus avec les notifications ni les visages" do
-    get drafts_path(ancienne: 1) # chauffe (caches de schéma, session)
-    avant = requetes_de { get drafts_path(ancienne: 1) }
+    get drafts_path(v1: 1) # chauffe (caches de schéma, session)
+    avant = requetes_de { get drafts_path(v1: 1) }
 
     40.times { Notification.create!(recipient: @moi, actor: @autre, recording: @message, kind: "comment", hub: @hub) }
     5.times do |i|
@@ -47,7 +47,7 @@ class VitesseDesPagesTest < ActionDispatch::IntegrationTest
       Membership.create!(user: u, hub: @hub)
       @projet.project_memberships.create!(user: u)
     end
-    apres = requetes_de { get drafts_path(ancienne: 1) }
+    apres = requetes_de { get drafts_path(v1: 1) }
 
     assert_equal avant, apres, "une page légère paie le même nombre de requêtes, quel que soit le volume autour"
   end
@@ -59,15 +59,15 @@ class VitesseDesPagesTest < ActionDispatch::IntegrationTest
     sign_in_as membre
     post switch_hub_path(@hub)
 
-    get drafts_path(ancienne: 1)
-    requetes = requetes_sql { get drafts_path(ancienne: 1) }
+    get drafts_path(v1: 1)
+    requetes = requetes_sql { get drafts_path(v1: 1) }
     assert_empty requetes.grep(/FROM "users" INNER JOIN "project_memberships"/),
       "la visibilité se lit en SQL (`accessible_to`), pas en chargeant les membres de chaque projet"
   end
 
   test "le cadre pose ses questions une fois, même rendu deux fois (barre et tiroir)" do
-    get drafts_path(ancienne: 1)
-    requetes = requetes_sql { get drafts_path(ancienne: 1) }
+    get drafts_path(v1: 1)
+    requetes = requetes_sql { get drafts_path(v1: 1) }
     assert_operator requetes.grep(/\ASELECT [^(]*FROM "interface_grants"/).size, :<=, 1,
       "les droits d'app se lisent en une requête, pas une par app ni par rendu du cadre"
   end

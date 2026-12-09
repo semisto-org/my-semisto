@@ -10,10 +10,17 @@ module Api
         # POST /todosets/{id}/todolists
         def create
           todoset = recording_of!("Todoset", params[:todoset_id])
+          # La description d'une liste neuve passe par la même porte que celle d'une
+          # liste corrigée : un fichier neuf est le mien et celui de ce hub, une
+          # pièce vue ailleurs (un sgid) n'entre jamais.
+          description = params[:description]
+          description = CorpsRicheAvecPieces.resoudre(description.to_s, user: Current.user, hub: Current.hub) if description.present?
           list = Todolist.add_to!(todoset, creator: Current.user, title: params.require(:title),
-                                           description: params[:description],
+                                           description: description,
                                            track_on_hill: bool(params[:track_on_hill]))
           render_recording(list, status: :created)
+        rescue ApiDirectUpload::Refused => e
+          render_error(e.code, :unprocessable_content, field: "description")
         end
 
         # PATCH /todolists/{id} — titre et description (`rename!`), et/ou la

@@ -111,7 +111,7 @@ describe("Mes brouillons", () => {
     expect(doc).toHaveTextContent("Semisto Catalunya");
     const ancien = within(liste).getByRole("link", { name: /^Ancien/ });
     expect(ancien).toHaveAttribute("href", "/ouvrir/brouillon/7");
-    expect(ancien).toHaveTextContent("Destination disparue");
+    expect(ancien).toHaveTextContent("Sans destination");
     expect(ancien).toHaveTextContent("(ancienne version)");
     await attendreFocus("heading", { level: 1, name: "Mes brouillons" });
   });
@@ -220,9 +220,9 @@ describe("Mes brouillons", () => {
     await attendreFocus("button", { name: "Copier le lien de relecture de « Compte rendu »" });
   });
 
-  it("« Nouveau brouillon » (sans destination) mène encore à la v1", async () => {
+  it("« Nouveau brouillon » (sans destination) a sa page React", async () => {
     stub([brouillon(5, "Compte rendu")]);
     renderPage("/brouillons");
-    expect(await screen.findByRole("link", { name: "Nouveau brouillon (ancienne version)" })).toHaveAttribute("href", "/drafts?ancienne=1");
+    expect(await screen.findByRole("link", { name: "Nouveau brouillon" })).toHaveAttribute("href", "/brouillons/nouveau");
   });
 });

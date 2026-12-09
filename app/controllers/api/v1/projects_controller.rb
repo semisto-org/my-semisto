@@ -51,12 +51,20 @@ module Api
         # les timesheets (Michael, 2026-10-28, `projects/new` en v1). Basculer
         # ensuite reste un geste d'admin du hub (`update`).
 
-        project = current_hub.projects.new(project_params.merge(creator: Current.user))
+        attributs = project_params.to_h
+        # La description garde ses fichiers joints comme à la correction : un
+        # fichier neuf est le mien et celui de ce hub, un sgid n'entre jamais.
+        if attributs[:description].present?
+          attributs[:description] = CorpsRicheAvecPieces.resoudre(attributs[:description].to_s, user: Current.user, hub: Current.hub)
+        end
+        project = current_hub.projects.new(attributs.merge(creator: Current.user))
         project.save!
         project.project_memberships.find_or_create_by!(user: Current.user)
         install_tools(project)
 
         render json: ProjectResource.new(project.reload).serialize, status: :created
+      rescue ApiDirectUpload::Refused => e
+        render_error(e.code, :unprocessable_content, field: "description")
       end
 
       # Un projet se corrige et s'archive — la reprise Notion en a besoin pour ranger

@@ -136,6 +136,35 @@ describe("Mes notes", () => {
     expect(await screen.findByRole("textbox", { name: "Mes notes" })).toHaveTextContent("Tout de suite");
   });
 
+  it("a note with checklist, attached file, table and highlight opens in the editor and is saved without loss", async () => {
+    const RICH =
+      '<p>Avant l\'hiver</p><ul><li role="checkbox" aria-checked="true">Pailler les buttes</li><li role="checkbox" aria-checked="false">Tailler les haies</li></ul>' +
+      '<action-text-attachment sgid="BAhsgid" filename="plan.txt" filesize="4" content-type="text/plain"></action-text-attachment>' +
+      '<table><tbody><tr><th>Arbre</th><th>Nombre</th></tr><tr><td>Pommier</td><td>3</td></tr></tbody></table>' +
+      '<p><mark style="background-color: rgba(229, 223, 6, 0.3)">à surveiller</mark></p>';
+    const calls = serve({}, tab(1, "Mes notes", 0, RICH));
+    renderPage();
+    const panel = await screen.findByRole("tabpanel", { name: "Mes notes" });
+    const editor = await within(panel).findByRole("textbox", { name: "Mes notes" });
+    expect(within(panel).queryByTestId("notes-readonly")).toBeNull();
+    expect(editor.querySelectorAll("li[role=checkbox]")).toHaveLength(2);
+    expect(editor.querySelector("li[aria-checked=true]")).toHaveTextContent("Pailler les buttes");
+    expect(editor.querySelector("table")).toHaveTextContent("Pommier");
+    expect(editor.querySelector("mark")).toHaveTextContent("à surveiller");
+    expect(screen.getByText("plan.txt (4 octets)")).toBeInTheDocument();
+
+    // Ticking the second task saves the whole note: nothing else changes.
+    const second = editor.querySelectorAll("li[role=checkbox]")[1] as HTMLElement;
+    fireEvent.click(second);
+    await waitFor(() => expect(writes(calls)).toHaveLength(1), { timeout: 3000 });
+    const sent = String((writes(calls)[0]!.body as { body: string }).body);
+    expect(sent).toContain('<li role="checkbox" aria-checked="true">Tailler les haies</li>');
+    expect(sent).toContain('<li role="checkbox" aria-checked="true">Pailler les buttes</li>');
+    expect(sent).toContain('<action-text-attachment sgid="BAhsgid"');
+    expect(sent).toContain("<table><tbody><tr><th>Arbre</th><th>Nombre</th></tr><tr><td>Pommier</td><td>3</td></tr></tbody></table>");
+    expect(sent).toContain('<mark style="background-color: rgba(229, 223, 6, 0.3)">à surveiller</mark>');
+  });
+
   it("a v1 note with a checklist and an attachment opens read-only, sends nothing, and points to the v1 screen", async () => {
     const calls = serve({}, v1Tab());
     renderPage();
@@ -145,7 +174,7 @@ describe("Mes notes", () => {
     expect(body).toHaveTextContent("☐ Tailler les haies");
     expect(within(panel).queryByRole("textbox")).toBeNull();
     const link = within(panel).getByRole("link", { name: "Modifier dans l'ancienne version" });
-    expect(link).toHaveAttribute("href", "/my/notes?tab=1");
+    expect(link).toHaveAttribute("href", "/my/notes?ancienne=1&tab=1");
     expect(link).toHaveAccessibleDescription(/mise en forme que l'éditeur de l'app ne sait pas encore garder/);
 
     // Typing anywhere, then leaving the tab and coming back: nothing is written.

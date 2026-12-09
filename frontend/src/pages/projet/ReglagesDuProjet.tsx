@@ -16,6 +16,7 @@ import { ListeCherchable } from "../../ui/ListeCherchable";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { type EditeurHandle } from "../messagerie/EditeurRiche";
 import { corpsVide } from "../messagerie/riche";
+import { RichText } from "../../components/RichText";
 import { aide, bouton, boutonSecondaire, carte, champ, Corps, etiquette, focus, lienDiscret, useAlerte } from "./ecriture";
 
 // « Réglages du projet », d'après la v1 : l'écran `projects/edit` (le nom et la
@@ -41,6 +42,9 @@ const refus = (e: unknown, defaut: string) => {
       return "Le quartier général ne s'archive pas et ne se jette pas.";
     case "hq_access_fixed":
       return "Le quartier général reste ouvert à tout le hub.";
+    case "invalid_signed_id":
+    case "upload_incomplete":
+      return "Un fichier joint n'est pas arrivé en entier. Retire-le puis joins-le de nouveau.";
     case "read_only_project":
       return "Tu lis ce projet sans pouvoir y écrire.";
     default: {
@@ -271,6 +275,12 @@ function NomEtDescription({ r, annoncer }: Section) {
       return;
     }
     setErreurNom(null);
+    // Comme un message : un fichier encore en route n'est pas joint, enregistrer
+    // maintenant le perdrait.
+    if (r.projet.description_editable && editeur.current?.enCours()) {
+      setAlerte("Un fichier est encore en cours d'envoi : attends qu'il soit joint avant d'enregistrer.");
+      return;
+    }
     if (debut && fin && fin < debut) {
       setErreurFin("La fin du projet ne peut pas précéder son début.");
       setNErreurs((n) => n + 1);
@@ -345,6 +355,7 @@ function NomEtDescription({ r, annoncer }: Section) {
         ) : (
           <div className="flex flex-col gap-1">
             <p className="m-0 text-sm text-loam-700">La description porte une mise en forme ou un contenu que cet écran ne sait pas garder : modifie-la dans l'ancienne version.</p>
+            {r.projet.description_html && <RichText html={r.projet.description_html} data-testid="description-lecture" />}
             <p className="m-0">
               <a href={`/projects/${r.projet.id}/edit`} className={lienDiscret}>
                 Modifier la description dans l'ancienne version

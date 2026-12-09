@@ -11,6 +11,7 @@ import {
   useOrdonnerColonnes,
   useRegler,
   useReplier,
+  useRouvrirColonne,
   useTableauDeCartes,
   type CarteResume,
   type Colonne,
@@ -19,7 +20,6 @@ import {
 } from "../../api/projectCardTable";
 import { useAnnouncer } from "../../lib/announce";
 import { useAnnonceDArrivee } from "./annonceDArrivee";
-import { ouvrirProjet } from "../../lib/v1";
 import { Avatar } from "../../ui/Avatar";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { Echec, echecInitial } from "../../ui/Echec";
@@ -133,6 +133,65 @@ export function TableauDeCartes() {
         <p role="status" className="text-loam-500">
           Chargement du tableau…
         </p>
+      )}
+    </div>
+  );
+}
+
+// Les colonnes archivées du tableau (v1 : « Colonnes archivées (n) », qui menait aux
+// archives du projet) : on les voit ici et on les rouvre avec leurs cartes. Il faut
+// pouvoir écrire dans le projet ; un projet en lecture les montre sans bouton.
+function ColonnesArchivees({ ctx }: { ctx: Ctx }) {
+  const { donnees, projetId, hubId, writable } = ctx;
+  const [ouvert, setOuvert] = useState(false);
+  const rouvrir = useRouvrirColonne(projetId);
+  const liste = donnees.colonnes_archivees;
+  const id = useId();
+  return (
+    <div className="flex min-w-0 flex-col gap-2" data-testid="colonnes-archivees">
+      <button
+        type="button"
+        data-archivees-bascule
+        aria-expanded={ouvert}
+        aria-controls={`${id}-liste`}
+        onClick={() => setOuvert((o) => !o)}
+        className={discret}
+      >
+        Colonnes archivées ({liste.length})
+      </button>
+      {ouvert && (
+        <ul id={`${id}-liste`} aria-label="Colonnes archivées" className="m-0 flex list-none flex-col gap-2 p-0">
+          {liste.map((c) => (
+            <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-loam-200 bg-white px-3 py-1">
+              <span className="min-w-0 break-words font-bold text-loam-900 [overflow-wrap:anywhere]">{c.name}</span>
+              <span className="text-sm text-loam-600">{c.cartes === 0 ? "Aucune carte" : c.cartes === 1 ? "1 carte" : `${c.cartes} cartes`}</span>
+              {writable && (
+                <button
+                  type="button"
+                  aria-disabled={rouvrir.isPending || undefined}
+                  aria-label={`Rouvrir la colonne « ${c.name} »`}
+                  onClick={() => {
+                    if (rouvrir.isPending) return;
+                    ctx.erreur(null);
+                    rouvrir.mutate(
+                      { hubId, id: c.id },
+                      {
+                        onSuccess: () => {
+                          ctx.annoncer(`Colonne « ${c.name} » rouverte avec ses cartes.`);
+                          ctx.focusPage(`[data-colonne-lien="${c.id}"]`, "[data-archivees-bascule]");
+                        },
+                        onError: (e) => ctx.erreur(refus(e, "La colonne n'a pas pu être rouverte. Réessaie.")),
+                      },
+                    );
+                  }}
+                  className={secondaire}
+                >
+                  Rouvrir
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );
@@ -282,11 +341,7 @@ function Page({ donnees, projetId, titre, annoncer }: { donnees: Tableau; projet
             Ajouter une carte
           </Link>
         )}
-        {donnees.archivees > 0 && (
-          <a href={ouvrirProjet(donnees.projet.id)} className={discret}>
-            Colonnes archivées ({donnees.archivees}), dans l'ancienne version
-          </a>
-        )}
+        {donnees.colonnes_archivees.length > 0 && <ColonnesArchivees ctx={ctx} />}
       </div>
 
       {ctx.filtre !== "" && (

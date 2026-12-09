@@ -34,6 +34,8 @@ class TableauDeCartesDuProjet
     cartes = Recording.where(recordable_type: "Card", parent_id: colonnes.map(&:id)).active
                       .order(:position, :created_at).includes(recordable: :assignees).to_a
     sous_taches = Recording.subtask_counts_for(cartes.map(&:id))
+    archivees = table.children.where(recordable_type: "CardColumn", status: "archived").order(:archived_at, :id).includes(:recordable).to_a
+    cartes_rouvertes = cartes_que_rouvrir_ramene(archivees)
     repliees = ColumnCollapse.where(user_id: user.id, recording_id: colonnes.map(&:id)).pluck(:recording_id).to_set
     guetteurs = Subscription.where(subscribable_type: "Recording", subscribable_id: colonnes.map(&:id)).includes(:user).group_by(&:subscribable_id)
     par_colonne = cartes.group_by(&:parent_id)
@@ -47,7 +49,8 @@ class TableauDeCartesDuProjet
           cartes: (par_colonne[c.id] || []).map { |r| carte_resume(r, sous_taches) }
         )
       end,
-      archivees: table.children.where(recordable_type: "CardColumn", status: "archived").count,
+      archivees: archivees.size,
+      colonnes_archivees: archivees.map { colonne_archivee_json(_1, cartes_rouvertes[_1.id] || 0) },
       couleurs: CardColumn::COLORS,
       personnes: personnes
     }
@@ -146,6 +149,30 @@ class TableauDeCartesDuProjet
       holdable: k.holdable?, collapsible: k.collapsible?, collapsed: k.collapsible? && repliees.include?(c.id),
       guetteurs: (guetteurs[c.id] || []).filter_map { personne(_1.user) },
       guette: (guetteurs[c.id] || []).any? { _1.user_id == user.id }
+    }
+  end
+
+  # Les cartes que « Rouvrir » ramène avec chaque colonne rangée : celles archivées
+  # AU MÊME instant qu'elle (`restore_with_children!`), pas une carte rangée seule
+  # avant. Une seule requête pour toutes les colonnes.
+  def cartes_que_rouvrir_ramene(colonnes)
+    return {} if colonnes.empty?
+
+    quand = colonnes.to_h { [ _1.id, _1.archived_at ] }
+    compte = Hash.new(0)
+    Recording.where(parent_id: quand.keys, recordable_type: "Card", status: "archived").pluck(:parent_id, :archived_at).each do |parent_id, a|
+      compte[parent_id] += 1 if a.present? && a == quand[parent_id]
+    end
+    compte
+  end
+
+  # Une colonne rangée : de quoi la reconnaître et la rouvrir (`POST
+  # /recordings/:id/restore` la ramène avec ses cartes, d'un même rangement).
+  def colonne_archivee_json(c, cartes)
+    {
+      id: c.id, name: c.recordable.display_name, color: c.recordable.color,
+      archived_at: c.archived_at&.iso8601,
+      cartes: cartes
     }
   end
 

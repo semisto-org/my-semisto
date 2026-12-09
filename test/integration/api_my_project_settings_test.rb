@@ -412,4 +412,33 @@ class ApiMyProjectSettingsTest < ActionDispatch::IntegrationTest
     assert_equal "invalid_signed_id", erreur["code"]
     assert_equal "description", erreur["field"]
   end
+
+  def en_bearer(verbe, chemin, params)
+    jeton = ApiToken.create!(user: @moi, hub: @hub, name: "admin", scopes: %w[projecto])
+    sign_out
+    send(verbe, "/api/v1#{chemin}", params: params, as: :json, headers: { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s })
+  end
+
+  test "PATCH /projects/{id} par jeton Bearer : un sgid étranger est retiré, un fichier réservé dans un autre hub est refusé" do
+    etrangere = blob_png("autre.png")
+    en_bearer(:patch, "/projects/#{@projet.id}", description: %(<p>x</p><action-text-attachment sgid="#{etrangere.attachable_sgid}"></action-text-attachment>))
+    assert_response :success
+    assert_equal 0, @projet.reload.description.body.attachments.size
+
+    autre_hub = hubs(:catalunya)
+    blob = ApiDirectUpload.reserve!(user: @moi, hub: autre_hub, filename: "ailleurs.txt", byte_size: 3,
+                                    checksum: OpenSSL::Digest::MD5.base64digest("abc"), content_type: "text/plain")
+    blob.upload(StringIO.new("abc"))
+    en_bearer(:patch, "/projects/#{@projet.id}", description: %(<p>y</p><action-text-attachment signed-id="#{blob.signed_id}"></action-text-attachment>))
+    assert_response :unprocessable_content
+    assert_equal "invalid_signed_id", JSON.parse(response.body).dig("error", "code")
+  end
+
+  test "POST /projects : la description passe par la même porte, un sgid étranger est retiré" do
+    etrangere = blob_png("autre.png")
+    ecrire(:post, "/projects", name: "Neuf", kind: "circle", description: %(<p>Plan</p><action-text-attachment sgid="#{etrangere.attachable_sgid}"></action-text-attachment><action-text-attachment signed-id="#{envoi_direct}"></action-text-attachment>))
+    assert_response :created
+    neuf = Project.find(JSON.parse(response.body)["project"]["id"])
+    assert_equal %w[carte.txt], neuf.description.body.attachments.map { _1.attachable.filename.to_s }
+  end
 end

@@ -55,7 +55,9 @@ module Api
         dans_le_hub_du_projet do |projet, hub|
           composer = MessageComposer.new(Current.user, projet, hub, board_id: params[:board_id])
           draft = brouillon_repris(hub, "message", composer.board)
-          next reprendre_brouillon(draft, hub, publie: :message) if draft
+          next reprendre_brouillon(draft, hub, publie: :message, destination: composer.board) if draft
+
+          resoudre_les_fichiers_du_corps(hub)
 
           case params[:commit_action].presence || "publish"
           when "publish" then publish(composer)
@@ -73,6 +75,8 @@ module Api
           render_read_only_project
         rescue Message::CategoryReserved
           render_error("category_reserved", :forbidden)
+        rescue ApiDirectUpload::Refused => e
+          render_error(e.code, :unprocessable_content, field: "body")
         end
       end
 
@@ -126,6 +130,14 @@ module Api
       end
 
       private
+
+      # Les fichiers d'un texte neuf : seuls ceux que j'ai envoyés moi-même dans ce
+      # hub s'attachent ; tout sgid étranger est retiré.
+      def resoudre_les_fichiers_du_corps(hub)
+        return unless params[:body].is_a?(String)
+
+        params[:body] = CorpsRicheAvecPieces.resoudre(params[:body], user: Current.user, hub: hub)
+      end
 
       def publish(composer)
         return render_error("title_required", :unprocessable_content) if params[:title].blank?

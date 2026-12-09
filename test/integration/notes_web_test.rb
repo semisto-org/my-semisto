@@ -109,10 +109,19 @@ class NotesWebTest < ActionDispatch::IntegrationTest
     assert_includes rendu, %(__lexicallisttype="check")
   end
 
-  test "la page pleine /my/notes rend le même pad (repli du raccourci clavier)" do
+  test "la page pleine /my/notes vit en React ; ?ancienne=1 garde la page v1" do
+    get my_notes_path
+    assert_redirected_to "/app/notes"
+    get my_notes_path(tab: 12)
+    assert_redirected_to "/app/notes?tab=12"
+    get my_notes_path(tab: "x\"><script>")
+    assert_redirected_to "/app/notes"
+  end
+
+  test "la page v1 (?ancienne=1) rend le même pad (repli du raccourci clavier)" do
     patch my_notes_path, params: { note: { body: "<p>Greffes d'automne</p>" } }
 
-    get my_notes_path
+    get my_notes_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=notes-pad]", 1
     assert_select "lexxy-editor[value*=?]", "automne"

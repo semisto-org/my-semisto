@@ -142,7 +142,11 @@ class OpenapiGenerator
                         path("token"))
           },
           "/drafts/{id}" => {
-            "patch" => op("Edit one of my drafts (present keys only; empty publish_at unschedules)",
+            "get" => op("Read one of my drafts: hub_id, editable_here (false when the app editor cannot read the body), body with its attached files (`<action-text-attachment sgid>`), destination {id, title, project_id, project} or null", path("id")),
+            "patch" => op("Edit one of my drafts (present keys only; empty publish_at unschedules). The body keeps its attached files " \
+                          "(`<action-text-attachment sgid>` kept, `signed-id` of a direct upload of mine attached, any other removed, including an " \
+                          "attachment with no sgid: GET never returns one). Refused to the screen session when the app editor cannot read the " \
+                          "body (GET `editable_here: false`): 422 not_editable_here",
                           path("id"), query("title"), query("body"), query("message_category_id", "integer"),
                           query("publish_at"), *notify_params),
             "delete" => op("Delete one of my drafts", path("id"))
@@ -376,8 +380,11 @@ class OpenapiGenerator
           },
           "/my/notes" => {
             "get" => op("Read my personal notes for this hub (first tab as `note`, every tab in `tabs`)"),
-            "put" => op("Replace the body of one of my notes (first tab when `id` is omitted). A note whose body holds markup " \
-                        "the app editor would strip (`editable_here: false`) is refused to the screen session (422 not_editable_here)",
+            "put" => op("Replace the body of one of my notes (first tab when `id` is omitted). The body keeps its attached files " \
+                        "(`<action-text-attachment sgid>` kept, `signed-id` of a direct upload of mine attached, any other removed; 422 invalid_signed_id / " \
+                        "upload_incomplete). An attachment with no sgid (a rule, a remote image, inline content) is removed too: GET never returns one, so " \
+                        "a client that must keep it edits the note in the v1 editor. Tables, highlights and checklists round-trip. A note whose body holds markup the app editor would " \
+                        "strip (`editable_here: false`, e.g. alignment, code language) is refused to the screen session (422 not_editable_here)",
                         query("body", "string", nil, required: true),
                         query("id", "integer", nil))
           },
@@ -386,7 +393,7 @@ class OpenapiGenerator
                          query("title", "string", nil))
           },
           "/my/notes/tabs/{id}" => {
-            "patch" => op("Rename one of my notes (title, cut to 60 characters; blank is 422 title_blank) and/or replace its body. Returns {note}",
+            "patch" => op("Rename one of my notes (title, cut to 60 characters; blank is 422 title_blank) and/or replace its body (same attachment rules as PUT /my/notes: an attachment with no sgid is removed). Returns {note}",
                           path("id"), query("title", "string", nil), query("body", "string", nil)),
             "delete" => op("Delete one of my notes. The last one stays (422 last_note). Returns {tabs}", path("id"))
           },
