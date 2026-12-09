@@ -36,7 +36,7 @@ class GroupMentionChatTest < ApplicationSystemTestCase
 
     # Vue par la personne citée : le salon, puis la notification qu'elle a reçue.
     sign_in_as @citee
-    visit campfire_path(@campfire.recording)
+    visit messagerie_salon_path(@campfire.recording)
     assert_text "on se retrouve à 14 h au verger"
     screenshot_fullpage("798-chat-mention-groupe")
 

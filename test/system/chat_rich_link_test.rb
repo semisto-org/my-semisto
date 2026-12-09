@@ -26,7 +26,7 @@ class ChatRichLinkTest < ApplicationSystemTestCase
 
   test "cliquer un lien riche ouvre un onglet et LAISSE LE FIL EN PLACE" do
     sign_in_as @user
-    visit campfire_path(@chat)
+    visit messagerie_salon_path(@chat)
     assert_selector "[data-testid=campfire-line]", wait: ATTENTE_SERVEUR
 
     lien = find("[data-testid=campfire-line-body] a")

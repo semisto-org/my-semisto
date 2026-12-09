@@ -194,7 +194,7 @@ class ApiMyMessagingRicheTest < ActionDispatch::IntegrationTest
     post campfire_campfire_lines_path(@salon), params: { campfire_line: { rich_body: "<p>Gigogne v1</p>#{gigogne}" } }
     assert_response :redirect
     assert_not_includes CampfireLine.where(campfire: @salon.recordable).order(:id).last.rich_body.body.to_html, "javascript"
-    get campfire_path(@salon)
+    get messagerie_salon_path(@salon)
     assert_response :success
 
     filet = '<action-text-attachment content-type="text/html" content="&lt;hr&gt;"></action-text-attachment>'
@@ -207,7 +207,7 @@ class ApiMyMessagingRicheTest < ActionDispatch::IntegrationTest
     ligne = CampfireLine.find(json.dig("message", "id"))
     gigogne = '<action-text-attachment content-type="text/html" content="&lt;action-text-attachment url=&quot;javascript:alert(7)&quot; content-type=&quot;image/png&quot;&gt;&lt;/action-text-attachment&gt;"></action-text-attachment>'
     ActionText::RichText.where(record: ligne).update_all(body: "<div><p>Ancienne</p>#{gigogne}</div>")
-    get campfire_path(@salon)
+    get messagerie_salon_path(@salon)
     assert_response :success
     assert_includes response.body, "Ancienne"
     get "/api/v1/my/messaging/channels/#{@salon.id}"
@@ -236,13 +236,13 @@ class ApiMyMessagingRicheTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/messaging/channels/#{@salon.id}"
     assert_response :success
     assert(json["messages"].any? { _1["corps_html"].to_s.include?("Piégée") })
-    get campfire_path(@salon)
+    get messagerie_salon_path(@salon)
     assert_response :success
     assert_includes response.body, "Piégée"
 
     get "/api/v1/my/messaging/pings/#{conv.id}"
     assert_response :success
-    get ping_path(conv)
+    get messagerie_ping_path(conv)
     assert_response :success
     assert_includes response.body, "Ping piégé"
   end

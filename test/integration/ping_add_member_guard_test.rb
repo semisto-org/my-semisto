@@ -23,7 +23,7 @@ class PingAddMemberGuardTest < ActionDispatch::IntegrationTest
     assert_no_difference "@conversation.participants.count" do
       post add_member_ping_path(@conversation), params: { user_id: "" }
     end
-    assert_redirected_to ping_path(@conversation)
+    assert_redirected_to messagerie_ping_path(@conversation)
     refute_nil flash[:alert], "l'utilisateur doit VOIR le refus"
   end
 
@@ -31,7 +31,7 @@ class PingAddMemberGuardTest < ActionDispatch::IntegrationTest
     assert_difference "@conversation.reload.participants.count", 1 do
       post add_member_ping_path(@conversation), params: { user_id: @autre.id }
     end
-    assert_redirected_to ping_path(@conversation)
+    assert_redirected_to messagerie_ping_path(@conversation)
   end
 
   test "une couverture vide ne change rien et ne casse rien" do

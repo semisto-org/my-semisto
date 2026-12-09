@@ -55,28 +55,12 @@ class SpeculativeGetTest < ActionDispatch::IntegrationTest
 
   # ── Une conversation de ping ───────────────────────────────────────────────
 
-  test "précharger le panneau d'une conversation ne la marque PAS lue" do
-    [ TURBO, BROWSER ].each do |entetes|
-      @conv.ping_participants.where(user: @moi).update_all(last_read_at: nil)
-      get quick_reply_ping_path(@conv), headers: entetes
-      assert_response :success
-      assert @conv.reload.unread_for?(@moi), "préchargé avec #{entetes.keys.first}, le ping reste non lu"
-    end
-  end
-
-  test "OUVRIR le panneau marque toujours la conversation lue" do
-    @conv.ping_participants.where(user: @moi).update_all(last_read_at: nil)
-    get quick_reply_ping_path(@conv)
-    assert_response :success
-    assert_not @conv.reload.unread_for?(@moi)
-  end
-
   test "précharger la page pleine d'un ping ne la marque PAS lue, l'ouvrir si" do
     @conv.ping_participants.where(user: @moi).update_all(last_read_at: nil)
-    get ping_path(@conv), headers: TURBO
+    get messagerie_ping_path(@conv), headers: TURBO
     assert @conv.reload.unread_for?(@moi)
 
-    get ping_path(@conv)
+    get messagerie_ping_path(@conv)
     assert_not @conv.reload.unread_for?(@moi)
   end
 

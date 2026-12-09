@@ -32,7 +32,7 @@ class DigestWaitingTest < ActionMailer::TestCase
     corps = mail.html_part.body.to_s
     assert_includes corps, "Ce qui t&#39;attend"
     assert_includes corps, "Tu peux relire le devis de Barsy ?"
-    assert_includes corps, Rails.application.routes.url_helpers.ping_url(conv, **ActionMailer::Base.default_url_options)
+    assert_includes corps, Rails.application.routes.url_helpers.root_url(**ActionMailer::Base.default_url_options).chomp("/") + Messagerie::Liens.direct(conv)
     refute_includes corps, "Dans tes projets", "sans activité, pas de section d'activité vide"
     assert_includes mail.text_part.body.to_s, "Tu peux relire le devis de Barsy ?"
   end
@@ -53,7 +53,7 @@ class DigestWaitingTest < ActionMailer::TestCase
     corps = mail.html_part.body.to_s
     assert_operator corps.index("On se voit jeudi pour la serre ?"), :<, corps.index(ERB::Util.html_escape("Programme d'automne")),
       "ce qui attend une réponse passe avant ce qui s'est passé"
-    assert_includes corps, Rails.application.routes.url_helpers.campfire_url(salon, **ActionMailer::Base.default_url_options)
+    assert_includes corps, Rails.application.routes.url_helpers.root_url(**ActionMailer::Base.default_url_options).chomp("/") + Messagerie::Liens.salon(salon)
   end
 
   test "rien en attente : le sujet reste celui de l'activité" do

@@ -219,7 +219,7 @@ class SearchWebTest < ActionDispatch::IntegrationTest
     # Le lien mène à LA LIGNE, pas au salon en général : une conversation de six
     # mois sans ancre, c'est un résultat qu'il faut re-chercher à la main.
     assert_select "[data-testid=search-conversation-result][href=?]",
-      campfire_path(chat, anchor: "campfire_line_#{ligne.id}")
+      Messagerie::Liens.salon(chat, message: ligne.id)
     assert_select "[data-testid=search-conversation-excerpt]", /sarrasin/i
     assert_match @user.display_name, response.body
   end
@@ -286,7 +286,7 @@ class SearchWebTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-testid=search-conversation-result]", 1
     assert_select "[data-testid=search-conversation-result][href=?]",
-      ping_path(conversation, anchor: message.dom_id)
+      Messagerie::Liens.direct(conversation, message: message.id)
   end
 
   test "#801 — un ping ne remonte PAS pour qui n'y participe pas" do

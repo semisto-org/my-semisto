@@ -42,10 +42,8 @@ class PingsSidebarOnlyTest < ActionDispatch::IntegrationTest
   # ── L'écran plein a disparu, sans laisser de trou ──────────────────────────
 
   test "GET /pings ne rend plus l'écran mais redirige vers la Messagerie" do
-    get pings_path
-    assert_redirected_to messagerie_path
-    follow_redirect!
-    assert_response :success, "l'ancienne URL ne laisse pas un 404 nu"
+    get "/pings"
+    assert_redirected_to "/app/messagerie"
   end
 
   test "la My Bar mène à la Messagerie" do
@@ -58,25 +56,19 @@ class PingsSidebarOnlyTest < ActionDispatch::IntegrationTest
     conv = PingConversation.one_on_one(hub: @hub, users: [ @admin, @membre ])
     conv.ping_messages.create!(creator: @membre, body: "Bonjour")
 
-    get ping_path(conv)
+    get messagerie_ping_path(conv)
     assert_response :success
     assert_match "Bonjour", response.body
-
-    get files_ping_path(conv)
-    assert_response :success
   end
 
-  test "démarrer un ping depuis la barre ne passe par aucun écran" do
+  test "démarrer un ping mène à la conversation dans la Messagerie" do
     assert_difference -> { PingConversation.count }, 1 do
       post pings_path(from: "sidebar"), params: { user_ids: [ @membre.id ] }
     end
     conv = PingConversation.order(:id).last
-    # La suite est le PANNEAU de conversation (rendu dans le frame de la barre),
-    # pas l'écran plein : c'est `quick_reply`, pas `ping_path`.
-    assert_redirected_to quick_reply_ping_path(conv)
-    follow_redirect!
-    assert_response :success
-    assert_select "turbo-frame#ping_quick_reply, [data-testid=ping-quick-reply]", { minimum: 1 }
+    # 2026-12 : plus de panneau de réponse rapide ni de page `/pings/:id`, la
+    # suite est la conversation de la Messagerie.
+    assert_redirected_to "/app/messagerie/direct/#{conv.id}"
   end
 
   test "un ping de groupe se crée depuis la barre" do

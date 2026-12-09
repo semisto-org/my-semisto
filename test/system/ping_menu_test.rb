@@ -41,7 +41,7 @@ class PingMenuTest < ApplicationSystemTestCase
   end
 
   def ouvrir_le_menu!
-    visit ping_path(@conversation)
+    visit messagerie_ping_path(@conversation)
     # #1350 — c'est `js_click` : il amène l'élément à l'écran, vérifie que c'est
     # bien lui qui reçoit les clics là (#1073), et refait la capture si le nœud
     # meurt entre-temps (#1344).

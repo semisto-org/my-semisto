@@ -104,20 +104,20 @@ class MessagerieTest < ActionDispatch::IntegrationTest
     # Depuis l'écran de l'outil, rien ne change.
     post campfire_campfire_lines_path(chat), params: { campfire_line: { body: "Re" } },
          headers: { "Referer" => "http://www.example.com#{campfire_path(chat)}" }
-    assert_redirected_to campfire_path(chat)
+    assert_redirected_to messagerie_salon_path(chat)
   end
 
   test "un referer étranger ne détourne jamais la redirection" do
     chat = salon(projet("Chantier"))
     post campfire_campfire_lines_path(chat), params: { campfire_line: { body: "Salut" } },
          headers: { "Referer" => "https://evil.example#{messagerie_salon_path(chat)}" }
-    assert_redirected_to campfire_path(chat)
+    assert_redirected_to messagerie_salon_path(chat)
 
     # Ni vers un AUTRE salon de la Messagerie que celui où l'on écrit.
     autre = salon(projet("Ailleurs"))
     post campfire_campfire_lines_path(chat), params: { campfire_line: { body: "Salut" } },
          headers: { "Referer" => "http://www.example.com#{messagerie_salon_path(autre)}" }
-    assert_redirected_to campfire_path(chat)
+    assert_redirected_to messagerie_salon_path(chat)
   end
 
   test "un message direct s'ouvre dans le panneau et répondre y ramène" do
@@ -180,16 +180,6 @@ class MessagerieTest < ActionDispatch::IntegrationTest
 
     get messagerie_salon_path(chat)
     assert_select "[data-testid=ping-unread-divider]", 0, "tout est lu au second passage"
-  end
-
-  test "l'écran de l'outil Chat ne pose pas de trait" do
-    chat = salon(projet("Chantier"))
-    chat.recordable.lines.create!(creator: @autre, body: "Ancienne", created_at: 2.hours.ago)
-    CampfireRead.touch_read(user: @moi, campfire: chat.recordable, at: 1.hour.ago)
-    chat.recordable.lines.create!(creator: @autre, body: "Nouvelle")
-
-    get campfire_path(chat)
-    assert_select "[data-testid=ping-unread-divider]", 0
   end
 
   test "un projet à plusieurs salons nomme chaque canal par son salon" do

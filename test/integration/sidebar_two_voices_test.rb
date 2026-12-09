@@ -53,54 +53,6 @@ class SidebarTwoVoicesTest < ActionDispatch::IntegrationTest
 
   # ── ISC-903 — les deux voix ────────────────────────────────────────────────
 
-  test "le fil du panneau distingue ce qu'on écrit de ce qu'on reçoit" do
-    conv = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
-    recu   = conv.ping_messages.create!(creator: @autre, body: "Tu passes ce midi ?")
-    envoye = conv.ping_messages.create!(creator: @moi, body: "Oui, vers 12 h 30.")
-
-    get quick_reply_ping_path(conv)
-    assert_response :success
-
-    ligne_recue  = css_select("#sidebar_ping_message_#{recu.id}").first
-    ligne_envoyee = css_select("#sidebar_ping_message_#{envoye.id}").first
-    assert ligne_recue && ligne_envoyee, "les deux messages sont rendus"
-
-    # Le CAMP. `data-mine` est le seul commutateur : tout le dessin en découle.
-    assert_nil ligne_recue["data-mine"], "un message reçu reste à gauche"
-    assert ligne_envoyee.attributes.key?("data-mine"), "son propre message passe à droite"
-
-    # Les deux lignes portent la même mécanique de rattrapage temps réel.
-    [ ligne_recue, ligne_envoyee ].each do |ligne|
-      assert_includes ligne["class"].split, "tn-ping-line"
-      assert_includes ligne["data-controller"].to_s.split, "own-message"
-    end
-    assert_equal @autre.id.to_s, ligne_recue["data-own-message-creator-id-value"]
-    assert_equal @moi.id.to_s, ligne_envoyee["data-own-message-creator-id-value"]
-
-    # La BULLE existe des deux côtés, bornée en largeur, et n'est plus l'aplat du
-    # canvas : `bg-loam-50` était la teinte EXACTE de la page.
-    bulles = css_select("[data-testid=sidebar-ping-bubble]")
-    assert_equal 2, bulles.size
-    bulles.each do |bulle|
-      classes = bulle["class"].split
-      assert_includes classes, "bg-loam-100"
-      assert_not_includes classes, "bg-loam-50"
-      assert_includes classes, "max-w-[78%]", "une bulle pleine largeur ne se range plus d'un côté"
-    end
-
-    # L'AVATAR de l'auteur, des deux côtés — le partial partagé le rend avec le
-    # nom de la personne en `title`. Il se range à droite pour soi, par le CSS.
-    assert_select "#sidebar_ping_message_#{recu.id} > span.flex-none > span[title=?]", @autre.display_name, 1
-    assert_select "#sidebar_ping_message_#{envoye.id} > span.flex-none > span[title=?]", @moi.display_name, 1
-
-    # Le NOM et l'HEURE. Les deux libellés d'auteur sont rendus — la diffusion
-    # temps réel ne sait pas encore qui lira, c'est le CSS qui choisit.
-    assert_select "#sidebar_ping_message_#{recu.id} .tn-ping-author", text: @autre.display_name
-    assert_select "#sidebar_ping_message_#{envoye.id} .tn-ping-author-me", text: "Moi"
-    assert_select "#sidebar_ping_message_#{recu.id} .tn-ping-meta", 1
-    assert_select "#sidebar_ping_message_#{envoye.id} .tn-ping-meta", 1
-  end
-
   test "la page pleine du ping range elle aussi les deux camps, sans rien perdre" do
     conv = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
     recu   = conv.ping_messages.create!(creator: @autre, body: "On se voit demain ?")
@@ -108,7 +60,7 @@ class SidebarTwoVoicesTest < ActionDispatch::IntegrationTest
     recu.boost!(booster: @moi, content: "🙌")
     envoye.boost!(booster: @autre, content: "👍")
 
-    get ping_path(conv)
+    get messagerie_ping_path(conv)
     assert_response :success
 
     assert_nil css_select("##{recu.dom_id}").first["data-mine"]
@@ -129,24 +81,6 @@ class SidebarTwoVoicesTest < ActionDispatch::IntegrationTest
     # L'édition et la suppression restent réservées à ses propres messages.
     assert_select "##{envoye.dom_id} [data-testid=ping-message-edit-form]", 1
     assert_select "##{recu.dom_id} [data-testid=ping-message-edit-form]", 0
-  end
-
-  # ISC-903 — « les séparateurs de jour existants sont conservés ». Ils vivent
-  # dans le fil, entre les bulles : ranger les bulles à deux camps ne devait pas
-  # les emporter.
-  test "les séparateurs de jour et le trait des non-lus survivent au rangement" do
-    conv = PingConversation.one_on_one(hub: @hub, users: [ @moi, @autre ])
-    avant_hier = conv.ping_messages.create!(creator: @moi, body: "Je passe jeudi")
-    avant_hier.update_columns(created_at: 2.days.ago, updated_at: 2.days.ago)
-    conv.ping_messages.create!(creator: @autre, body: "Parfait")
-
-    get ping_path(conv)
-    assert_select "[data-testid=ping-day-divider]", 2, "un en-tête par journée du fil"
-
-    # Le trait « nouveaux messages » du panneau, lui aussi entre deux bulles.
-    conv.ping_participants.find_by(user: @moi).update!(last_read_at: 3.days.ago)
-    get quick_reply_ping_path(conv)
-    assert_select "[data-testid=ping-unread-divider]", 1
   end
 
   test "le lecteur est nommé dans la page, faute de quoi la diffusion ne peut pas se corriger" do
