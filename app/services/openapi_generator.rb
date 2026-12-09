@@ -1484,8 +1484,14 @@ class OpenapiGenerator
                      "last_project_admin or carried_by_groups); mes_notifications (my ProjectMembership#notify, null when not a member); " \
                      "peut_ajouter (I write the project); admin_du_hub (invite by e-mail, " \
                      "change roles, remove others); candidats [{id, name}] (hub people not in the project, when peut_ajouter); " \
-                     "admins_du_hub [{id, name}] (whom to ask, when I am not one). Gestures: POST /projects/{id}/people, " \
-                     "POST /projects/{id}/invitations, DELETE /projects/{id}/people/{user_id}, PATCH /my/hub/reglages/projets/{id}/members/{user_id}/role, PATCH /projects/{id}/notifications.",
+                     "admins_du_hub [{id, name}] (whom to ask, when I am not one); sourdine per member (my « Shhh » on that person, never on me); groupes_du_hub [{id, name, handle, lie, membres, derives_ici, apercu}] (the hub's groups, linked or not to the project); peut_gerer_groupes (hub admin: create, link, unlink); peut_changer_acces (hub admin, never the HQ nor the Builder). Gestures: POST /projects/{id}/people, " \
+                     "POST /projects/{id}/invitations, DELETE /projects/{id}/people/{user_id}, PATCH /my/hub/reglages/projets/{id}/members/{user_id}/role, PATCH /projects/{id}/notifications, POST /hub_settings/groups (create a group), POST /projects/{id}/groups and DELETE /projects/{id}/groups/{group_id} (link, unlink), POST /mutes and DELETE /mutes/{user_id} (« Shhh »), POST /my/messaging/pings (write to a person).",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/projects/{project_id}/people/access" => { "patch" => {
+        "summary" => "Switch a project between invite_only and all_access from the « Personnes » screen (v1 projects/people#show access sentence). " \
+                     "Screen only (session cookie, 403 screen_only for a token), hub admins only (403 forbidden), never the HQ nor the Builder " \
+                     "(422 hq_access_fixed, builder_access_fixed), 422 invalid_access for another value. Body {access}. Returns the same project_people as the GET.",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/projects/{project_id}/settings" => { "get" => {

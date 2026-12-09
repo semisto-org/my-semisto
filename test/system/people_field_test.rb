@@ -100,36 +100,6 @@ class PeopleFieldTest < ApplicationSystemTestCase
     assert_eventually([ "Maïlys Vanloo", "Mohammad Weberling" ]) { @todo.recordable.reload.assignees.map(&:full_name).sort }
   end
 
-  test "« Qui participe » d'un projet : le même champ, avec l'invitation par e-mail" do
-    sign_in_as @moi
-    visit project_people_path(@projet)
-    assert_selector "[data-testid='invite-people-input']", wait: ATTENTE_SERVEUR
-    screenshot_fullpage("876-projet-qui-participe")
-
-    # C'est la seule surface où une adresse inconnue devient une option.
-    tape "[data-testid='invite-people-input']", "inconnu@exemple.org"
-    assert_selector "[data-testid='invite-people-list'] [role=option]", text: "inconnu@exemple.org"
-  end
-
-  test "le repli sans JS reste soumettable : le <select multiple> est là et porte le bon name" do
-    # Sans le contrôleur connecté, c'est le `<select multiple>` qui soumet. On le
-    # vérifie à la SOURCE : il est dans le DOM, il porte le bon `name`, et c'est
-    # bien le contrôleur qui le masque — pas le serveur qui l'omet.
-    sign_in_as @moi
-    visit project_people_path(@projet)
-    assert_selector "[data-testid='invite-people-input']", wait: ATTENTE_SERVEUR
-
-    presence = page.evaluate_script(<<~JS)
-      (() => {
-        const s = document.querySelector("[data-testid='invite-people-fallback']")
-        return s ? { name: s.getAttribute("name"), multiple: s.multiple, disabled: s.disabled } : null
-      })()
-    JS
-    assert_equal "user_ids[]", presence["name"]
-    assert presence["multiple"], "le secours est bien un choix MULTIPLE"
-    assert presence["disabled"], "…et il est neutralisé une fois le JS connecté, pour ne pas doubler le lot"
-  end
-
   # Saisie déterministe dans le combobox : on pose la valeur et on émet `input`,
   # exactement ce que fait une frappe. Le clavier headless perd des caractères —
   # le « @ » d'une adresse en particulier (même cause que `js_fill`).

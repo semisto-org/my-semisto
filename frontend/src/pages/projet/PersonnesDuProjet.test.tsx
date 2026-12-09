@@ -18,9 +18,9 @@ const ME = {
 const DONNEES = (extra: Partial<PersonnesDuProjet> = {}): PersonnesDuProjet => ({
   projet: { id: 7, name: "Verger des Sources", hub_id: 3, access: "invite_only", hq: false },
   membres: [
-    { id: 1, name: "Léa Martin", role: "member", createur: false, moi: true, admin_hub: false, groupes: [], retrait: null },
-    { id: 2, name: "Julie Durand", role: "admin", createur: true, moi: false, admin_hub: false, groupes: [], retrait: "not_allowed" },
-    { id: 3, name: "Marc Lenoir", role: "member", createur: false, moi: false, admin_hub: true, groupes: [], retrait: "not_allowed" },
+    { id: 1, name: "Léa Martin", role: "member", createur: false, moi: true, admin_hub: false, sourdine: false, groupes: [], retrait: null },
+    { id: 2, name: "Julie Durand", role: "admin", createur: true, moi: false, admin_hub: false, sourdine: false, groupes: [], retrait: "not_allowed" },
+    { id: 3, name: "Marc Lenoir", role: "member", createur: false, moi: false, admin_hub: true, sourdine: false, groupes: [], retrait: "not_allowed" },
   ],
   mes_notifications: true,
   peut_ajouter: true,
@@ -30,6 +30,12 @@ const DONNEES = (extra: Partial<PersonnesDuProjet> = {}): PersonnesDuProjet => (
     { id: 6, name: "Zoé Zèbre" },
   ],
   admins_du_hub: [{ id: 9, name: "Alix Admin" }],
+  groupes_du_hub: [
+    { id: 11, name: "Cercle design", handle: "cercle-design", lie: false, membres: 2, derives_ici: 0, apercu: ["Camille Candidate", "Zoé Zèbre"] },
+    { id: 12, name: "Équipe verger", handle: "equipe-verger", lie: true, membres: 1, derives_ici: 1, apercu: ["Marc Lenoir"] },
+  ],
+  peut_gerer_groupes: false,
+  peut_changer_acces: false,
   ...extra,
 });
 
@@ -52,7 +58,7 @@ function stub(d: PersonnesDuProjet = DONNEES(), reponses: Record<string, [unknow
       if (url.endsWith("/my/projects/7/people")) return json({ project_people: etat });
       if (method === "POST" && url.endsWith("/projects/7/people")) {
         const c = etat.candidats.find((x) => x.id === body.user_id)!;
-        etat = { ...etat, candidats: etat.candidats.filter((x) => x.id !== c.id), membres: [...etat.membres, { id: c.id, name: c.name, role: "member", createur: false, moi: false, admin_hub: false, groupes: [], retrait: "not_allowed" }] };
+        etat = { ...etat, candidats: etat.candidats.filter((x) => x.id !== c.id), membres: [...etat.membres, { id: c.id, name: c.name, role: "member", createur: false, moi: false, admin_hub: false, sourdine: false, groupes: [], retrait: "not_allowed" }] };
         return json({ added: c.id }, 201);
       }
       if (method === "POST" && url.endsWith("/projects/7/invitations")) return json({ added: [...body.user_ids, 99], failed: ["pas-une-adresse"] }, 201);
@@ -65,11 +71,38 @@ function stub(d: PersonnesDuProjet = DONNEES(), reponses: Record<string, [unknow
         etat = { ...etat, mes_notifications: body.notify };
         return json({ project_id: 7, notify: body.notify });
       }
-      if (method === "DELETE") {
+      if (method === "DELETE" && /people\/\d+$/.test(url)) {
         const uid = Number(url.match(/people\/(\d+)$/)?.[1]);
         etat = { ...etat, membres: etat.membres.filter((m) => m.id !== uid) };
         return Promise.resolve(new Response(null, { status: 204 }));
       }
+      if (method === "PATCH" && url.endsWith("/my/projects/7/people/access")) {
+        etat = { ...etat, projet: { ...etat.projet, access: body.access } };
+        return json({ project_people: etat });
+      }
+      if (method === "POST" && url.endsWith("/hub_settings/groups")) {
+        etat = { ...etat, groupes_du_hub: [...etat.groupes_du_hub, { id: 13, name: body.name, handle: "nouveau", lie: false, membres: 0, derives_ici: 0, apercu: [] }] };
+        return json({ group: { id: 13 } }, 201);
+      }
+      if (method === "POST" && url.endsWith("/projects/7/groups")) {
+        etat = { ...etat, groupes_du_hub: etat.groupes_du_hub.map((g) => (g.id === body.group_id ? { ...g, lie: true } : g)) };
+        return json({ linked: body.group_id }, 201);
+      }
+      if (method === "DELETE" && /\/projects\/7\/groups\/(\d+)$/.test(url)) {
+        const gid = Number(url.match(/groups\/(\d+)$/)?.[1]);
+        etat = { ...etat, groupes_du_hub: etat.groupes_du_hub.map((g) => (g.id === gid ? { ...g, lie: false } : g)) };
+        return Promise.resolve(new Response(null, { status: 204 }));
+      }
+      if (method === "POST" && url.endsWith("/mutes")) {
+        etat = { ...etat, membres: etat.membres.map((m) => (m.id === body.muted_id ? { ...m, sourdine: true } : m)) };
+        return json({ muted: true }, 201);
+      }
+      if (method === "DELETE" && /\/mutes\/(\d+)$/.test(url)) {
+        const uid = Number(url.match(/mutes\/(\d+)$/)?.[1]);
+        etat = { ...etat, membres: etat.membres.map((m) => (m.id === uid ? { ...m, sourdine: false } : m)) };
+        return json({ muted: false });
+      }
+      if (method === "POST" && url.endsWith("/my/messaging/pings")) return json({ conversation: { lieu: "direct", id: 55 } }, 201);
       if (url.includes("/my/projects?vue=")) return json({ my_projects: { vue: "miens", hubs: [], projets: [] } });
       return json({}, 404);
     }),
@@ -251,7 +284,6 @@ describe("Personnes du projet", () => {
     await screen.findByRole("region", { name: "Membres du projet" });
     expect(screen.queryByRole("link", { name: "Changer le rôle dans le hub" })).not.toBeInTheDocument();
     expect(screen.getByText(/Seuls les admins du hub ajoutent ou retirent quelqu'un ici\..*demande à Alix Admin, Bea Bos et Cleo Cap\./)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Groupes et options avancées (ancienne version)" })).toHaveAttribute("href", "/projects/7/people");
   });
 
   it("mes notifications pour ce projet se coupent et se rallument, annoncé, avec le hub du projet", async () => {
@@ -275,5 +307,127 @@ describe("Personnes du projet", () => {
     renderPage();
     await screen.findByRole("region", { name: "Membres du projet" });
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+  });
+
+  it("l'admin du hub bascule l'accès après confirmation, annoncé, le focus revient au bouton", async () => {
+    const appels = stub(DONNEES({ peut_changer_acces: true, admin_du_hub: true }));
+    renderPage();
+    const bascule = await screen.findByRole("button", { name: "Passer en accès à tout le hub" });
+    fireEvent.click(bascule);
+    const groupe = await screen.findByRole("group", { name: /Ouvrir ce projet à tout le hub/ });
+    fireEvent.click(within(groupe).getByRole("button", { name: "Ouvrir à tout le hub" }));
+    await waitFor(() => expect(statut()).toHaveTextContent("Le projet est maintenant accessible à tout le hub."));
+    const patch = appels.find((a) => a.method === "PATCH" && a.url.endsWith("/people/access"))!;
+    expect(patch.body).toEqual({ access: "all_access" });
+    expect(patch.hub).toBe("3");
+    const retour = await screen.findByRole("button", { name: "Passer sur invitation" });
+    await waitFor(() => expect(retour).toHaveFocus());
+  });
+
+  it("Annuler la bascule ne change rien ; sans droit, pas de bascule", async () => {
+    const appels = stub(DONNEES({ peut_changer_acces: true }));
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Passer en accès à tout le hub" }));
+    fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
+    expect(appels.some((a) => a.method === "PATCH")).toBe(false);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Passer en accès à tout le hub" })).toHaveFocus());
+    cleanup();
+    stub(DONNEES());
+    renderPage();
+    await screen.findByRole("region", { name: "Membres du projet" });
+    expect(screen.queryByRole("button", { name: /Passer/ })).not.toBeInTheDocument();
+  });
+
+  it("un refus de la bascule se dit en alerte", async () => {
+    stub(DONNEES({ peut_changer_acces: true }), { "PATCH /my/projects/7/people/access": [{ error: { code: "forbidden" } }, 403] });
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Passer en accès à tout le hub" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ouvrir à tout le hub" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Seul·e un·e admin du hub change l'accès");
+  });
+
+  it("les groupes : lecture pour un membre, recherche par nom", async () => {
+    stub();
+    renderPage();
+    const region = await screen.findByRole("region", { name: "Groupes" });
+    expect(within(region).getByText("Cercle design")).toBeInTheDocument();
+    expect(within(region).getByText("Dans ce projet")).toBeInTheDocument();
+    expect(within(region).queryByRole("button", { name: /au projet|du projet/ })).not.toBeInTheDocument();
+    expect(within(region).queryByLabelText("Nouveau groupe")).not.toBeInTheDocument();
+    fireEvent.change(within(region).getByRole("searchbox", { name: "Chercher un groupe" }), { target: { value: "verger" } });
+    expect(within(region).queryByText("Cercle design")).not.toBeInTheDocument();
+    expect(within(region).getByText("Équipe verger")).toBeInTheDocument();
+    fireEvent.change(within(region).getByRole("searchbox"), { target: { value: "zzz" } });
+    expect(within(region).getByText("Aucun groupe ne correspond.")).toBeInTheDocument();
+  });
+
+  it("l'admin du hub lie un groupe puis le délie, avec confirmation, et le hub du projet", async () => {
+    const appels = stub(DONNEES({ peut_gerer_groupes: true, admin_du_hub: true }));
+    renderPage();
+    const region = await screen.findByRole("region", { name: "Groupes" });
+    fireEvent.click(within(region).getByRole("button", { name: /Ajouter au projet\s*: Cercle design/ }));
+    fireEvent.click(within(region).getByRole("button", { name: "Ajouter le groupe" }));
+    await waitFor(() => expect(statut()).toHaveTextContent("Le groupe « Cercle design » est ajouté au projet."));
+    const post = appels.find((a) => a.method === "POST" && a.url.endsWith("/projects/7/groups"))!;
+    expect(post.body).toEqual({ group_id: 11 });
+    expect(post.hub).toBe("3");
+    const retirer = await within(region).findByRole("button", { name: /Retirer du projet\s*: Cercle design/ });
+    await waitFor(() => expect(retirer).toHaveFocus());
+    fireEvent.click(retirer);
+    fireEvent.click(within(region).getByRole("button", { name: "Retirer le groupe" }));
+    await waitFor(() => expect(statut()).toHaveTextContent("Le groupe « Cercle design » est retiré du projet."));
+    expect(appels.some((a) => a.method === "DELETE" && a.url.endsWith("/projects/7/groups/11"))).toBe(true);
+  });
+
+  it("projet ouvert à tout le hub : les groupes se lisent sans bouton", async () => {
+    stub(DONNEES({ peut_gerer_groupes: true, projet: { id: 7, name: "Verger des Sources", hub_id: 3, access: "all_access", hq: false } }));
+    renderPage();
+    const region = await screen.findByRole("region", { name: "Groupes" });
+    expect(within(region).getByText(/ouvert à tout le hub/)).toBeInTheDocument();
+    expect(within(region).queryByRole("button", { name: /au projet|du projet/ })).not.toBeInTheDocument();
+  });
+
+  it("l'admin du hub crée un groupe ; un nom vide est refusé sur le champ", async () => {
+    const appels = stub(DONNEES({ peut_gerer_groupes: true }));
+    renderPage();
+    const region = await screen.findByRole("region", { name: "Groupes" });
+    fireEvent.click(within(region).getByRole("button", { name: "Créer" }));
+    const champ = within(region).getByLabelText("Nouveau groupe");
+    expect(champ).toHaveAttribute("aria-invalid", "true");
+    expect(champ).toHaveFocus();
+    expect(appels.some((a) => a.method === "POST")).toBe(false);
+    fireEvent.change(champ, { target: { value: "Les semis" } });
+    fireEvent.click(within(region).getByRole("button", { name: "Créer" }));
+    await waitFor(() => expect(statut()).toHaveTextContent("Le groupe « Les semis » est créé."));
+    expect(appels.find((a) => a.url.endsWith("/hub_settings/groups"))!.body).toEqual({ name: "Les semis" });
+    expect(await within(region).findByText("Les semis")).toBeInTheDocument();
+  });
+
+  it("la sourdine d'une personne se met et se lève, annoncée ; jamais sur soi", async () => {
+    const appels = stub();
+    renderPage();
+    const liste = await screen.findByRole("region", { name: "Membres du projet" });
+    const toi = within(liste).getByText("Léa Martin").closest("li")!;
+    expect(within(toi).queryByRole("button", { name: /Sourdine/ })).not.toBeInTheDocument();
+    const julie = within(liste).getByText("Julie Durand").closest("li")!;
+    fireEvent.click(within(julie).getByRole("button", { name: /Sourdine pour Julie Durand/ }));
+    await waitFor(() => expect(statut()).toHaveTextContent("Julie Durand est en sourdine."));
+    expect(appels.find((a) => a.method === "POST" && a.url.endsWith("/mutes"))!.body).toEqual({ muted_id: 2 });
+    const bouton = await within(liste).findByRole("button", { name: /Sourdine pour Julie Durand/ });
+    await waitFor(() => expect(bouton).toHaveAttribute("aria-pressed", "true"));
+    fireEvent.click(bouton);
+    await waitFor(() => expect(statut()).toHaveTextContent("Les notifications de Julie Durand sont réactivées."));
+  });
+
+  it("écrire à une personne ouvre la conversation directe dans le hub du projet", async () => {
+    const appels = stub();
+    const router = renderPage();
+    const liste = await screen.findByRole("region", { name: "Membres du projet" });
+    const julie = within(liste).getByText("Julie Durand").closest("li")!;
+    fireEvent.click(within(julie).getByRole("button", { name: "Écrire à Julie Durand" }));
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/messag/));
+    const post = appels.find((a) => a.url.endsWith("/my/messaging/pings"))!;
+    expect(post.body).toEqual({ user_ids: [2] });
+    expect(post.hub).toBe("3");
   });
 });

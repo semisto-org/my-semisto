@@ -41,31 +41,4 @@ class ProjectMembersBlockTest < ActionDispatch::IntegrationTest
     # Les avatars y sont : c'est ce qui remplace le bloc retiré.
     assert lien.css("img, span").any?, "la barre doit porter les avatars des membres"
   end
-
-  test "la sourdine et « Pinguer » ont suivi sur la page « Qui participe »" do
-    get project_people_path(@project)
-    assert_response :success
-    # Sur les AUTRES, jamais sur soi : on ne se met pas soi-même en sourdine et
-    # on ne se pingue pas soi-même. (Nova est membre de tout projet — d'où le
-    # compte dérivé plutôt qu'un littéral.)
-    autres = @project.members.count - 1
-    assert_operator autres, :>=, 2
-    assert_select "[data-testid=mute-from-people]", autres
-    assert_select "[data-testid=ping-from-project]", autres
-  end
-
-  test "la sourdine posée depuis « Qui participe » bascule pour de bon" do
-    post mutes_path(muted_id: @autre.id)
-    assert @user.reload.mutes?(@autre)
-    get project_people_path(@project)
-    # Une fois en sourdine, c'est le geste INVERSE qui est offert.
-    assert_select "[data-testid=unmute-from-people]", 1
-    assert_select "[data-testid=mute-from-people]", @project.members.count - 2
-  end
-
-  test "les intitulés de la sourdine sont en i18n, plus écrits en dur" do
-    get project_people_path(@project)
-    titres = css_select("[data-testid=mute-from-people]").map { |b| b["title"] }
-    assert_includes titres, I18n.t("ui.pp_mute", name: @autre.display_name)
-  end
 end

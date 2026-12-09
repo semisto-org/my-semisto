@@ -21,8 +21,21 @@ export type MembreDuProjet = {
   moi: boolean;
   // Admin du HUB, dit à part du rôle dans le projet.
   admin_hub: boolean;
+  // Ma sourdine (« Shhh ») sur cette personne ; toujours faux sur moi.
+  sourdine: boolean;
   groupes: string[];
   retrait: MotifRetrait | null;
+};
+
+export type GroupeDuHub = {
+  id: number;
+  name: string;
+  handle: string;
+  lie: boolean;
+  membres: number;
+  // Combien de ses personnes sont dans le projet PAR ce groupe.
+  derives_ici: number;
+  apercu: string[];
 };
 
 export type PersonnesDuProjet = {
@@ -34,6 +47,11 @@ export type PersonnesDuProjet = {
   admin_du_hub: boolean;
   candidats: { id: number; name: string }[];
   admins_du_hub: { id: number; name: string }[];
+  groupes_du_hub: GroupeDuHub[];
+  // Admin du hub : créer un groupe, le lier au projet, le délier.
+  peut_gerer_groupes: boolean;
+  // Admin du hub, jamais le QG : la bascule invitation / tout le hub.
+  peut_changer_acces: boolean;
 };
 
 const cle = (id: number) => ["project-people", id] as const;
@@ -104,6 +122,47 @@ export function useMesNotifications(id: number, hubId: number) {
   return useMutation({
     mutationFn: (notify: boolean) =>
       api<{ notify: boolean }>(`/projects/${id}/notifications`, { method: "PATCH", body: { notify }, hubId }).then((r) => r.notify),
+    onSettled: relire,
+  });
+}
+
+// La bascule d'accès : geste de l'écran (PATCH /my/projects/:id/people/access).
+export function useChangerAcces(id: number, hubId: number) {
+  const relire = useRelire(id);
+  return useMutation({
+    mutationFn: (access: "invite_only" | "all_access") =>
+      api(`/my/projects/${id}/people/access`, { method: "PATCH", body: { access }, hubId }),
+    onSuccess: relire,
+  });
+}
+
+// Créer un groupe du hub (POST /hub_settings/groups), puis le lier au projet
+// (POST /projects/:id/groups) ou le délier (DELETE /projects/:id/groups/:group_id).
+export function useCreerGroupe(id: number, hubId: number) {
+  const relire = useRelire(id);
+  return useMutation({
+    mutationFn: (name: string) => api<{ group: { id: number } }>("/hub_settings/groups", { method: "POST", body: { name }, hubId }),
+    onSuccess: relire,
+  });
+}
+
+export function useLierGroupe(id: number, hubId: number) {
+  const relire = useRelire(id);
+  return useMutation({
+    mutationFn: ({ groupId, lier }: { groupId: number; lier: boolean }) =>
+      lier
+        ? api(`/projects/${id}/groups`, { method: "POST", body: { group_id: groupId }, hubId })
+        : api(`/projects/${id}/groups/${groupId}`, { method: "DELETE", hubId }),
+    onSettled: relire,
+  });
+}
+
+// « Shhh » : mettre une personne en sourdine, ou la réactiver (POST /mutes, DELETE /mutes/:user_id).
+export function useSourdine(id: number, hubId: number) {
+  const relire = useRelire(id);
+  return useMutation({
+    mutationFn: ({ userId, muet }: { userId: number; muet: boolean }) =>
+      muet ? api("/mutes", { method: "POST", body: { muted_id: userId }, hubId }) : api(`/mutes/${userId}`, { method: "DELETE", hubId }),
     onSettled: relire,
   });
 }

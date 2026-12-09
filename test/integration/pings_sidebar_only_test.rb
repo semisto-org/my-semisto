@@ -33,15 +33,15 @@ class PingsSidebarOnlyTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/messagerie"
   end
 
-  test "le point d'accès depuis un projet est toujours là" do
+  test "le point d'accès depuis un projet vit sur l'écran React « Personnes »" do
     projet = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @admin)
     projet.project_memberships.find_or_create_by!(user: @admin)
     projet.project_memberships.find_or_create_by!(user: @membre)
 
+    # L'écran v1 redirige vers React, où chaque autre membre a « Écrire à… »
+    # (POST /api/v1/my/messaging/pings, couvert par api_my_messaging_*).
     get project_people_path(projet)
-    assert_response :success
-    assert_select "[data-testid=ping-from-project]", { minimum: 1 }
-    assert_match I18n.t("ui.ping_person", name: @membre.display_name), response.body
+    assert_redirected_to "/app/projets/#{projet.id}/personnes"
   end
 
   # ── L'API n'est pas emportée par le retrait de l'écran ─────────────────────

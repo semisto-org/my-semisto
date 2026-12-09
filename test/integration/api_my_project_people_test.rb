@@ -172,4 +172,121 @@ class ApiMyProjectPeopleTest < ActionDispatch::IntegrationTest
     lire
     assert_response :unauthorized
   end
+
+  # --- Groupes, sourdine, bascule d'accès (v1 projects/people#show) ---------
+
+  test "la sourdine se lit par personne, jamais sur moi, et suit POST/DELETE /mutes" do
+    assert_equal false, lire["membres"].find { _1["id"] == @autre.id }["sourdine"]
+    ecrire(:post, "/mutes", muted_id: @autre.id)
+    assert_response :created
+    r = lire
+    assert_equal true, r["membres"].find { _1["id"] == @autre.id }["sourdine"]
+    assert_equal false, r["membres"].find { _1["id"] == @moi.id }["sourdine"]
+    ecrire(:delete, "/mutes/#{@autre.id}")
+    assert_equal false, lire["membres"].find { _1["id"] == @autre.id }["sourdine"]
+  end
+
+  test "les groupes du hub : liés ou non, combien de personnes sont là par eux, rien d'un autre hub" do
+    admin_du_hub!
+    lie = @hub.groups.create!(name: "Équipe verger")
+    GroupMembership.create!(group: lie, user: @candidate)
+    libre = @hub.groups.create!(name: "Cercle design")
+    GroupMembership.create!(group: libre, user: @admin)
+    hubs(:catalunya).groups.create!(name: "Cercle étranger")
+    ProjectGroup.lier!(project: @projet, group: lie)
+
+    r = lire
+    assert_equal true, r["peut_gerer_groupes"]
+    noms = r["groupes_du_hub"].map { _1["name"] }
+    assert_equal [ "Cercle design", "Équipe verger" ], noms
+    g = r["groupes_du_hub"].find { _1["name"] == "Équipe verger" }
+    assert_equal [ true, 1, 1, [ "Camille Candidate" ] ], [ g["lie"], g["membres"], g["derives_ici"], g["apercu"] ]
+    assert_equal false, r["groupes_du_hub"].find { _1["name"] == "Cercle design" }["lie"]
+  end
+
+  test "lier et délier un groupe par l'API : admin du hub seulement" do
+    groupe = @hub.groups.create!(name: "Équipe verger")
+    GroupMembership.create!(group: groupe, user: @candidate)
+    assert_equal false, lire["peut_gerer_groupes"]
+    ecrire(:post, "/projects/#{@projet.id}/groups", group_id: groupe.id)
+    assert_response :forbidden
+    admin_du_hub!
+    ecrire(:post, "/projects/#{@projet.id}/groups", group_id: groupe.id)
+    assert_response :created
+    assert_includes @projet.reload.member_ids, @candidate.id
+    ecrire(:delete, "/projects/#{@projet.id}/groups/#{groupe.id}")
+    assert_response :no_content
+    assert_not_includes @projet.reload.member_ids, @candidate.id
+  end
+
+  test "créer un groupe depuis l'écran : admin du hub seulement" do
+    ecrire(:post, "/hub_settings/groups", name: "Les semis")
+    assert_response :forbidden
+    admin_du_hub!
+    assert_difference -> { @hub.groups.count }, 1 do
+      ecrire(:post, "/hub_settings/groups", name: "Les semis")
+    end
+    assert_response :created
+  end
+
+  test "la bascule d'accès : lue pour l'admin du hub seul, jamais pour le QG" do
+    assert_equal false, lire["peut_changer_acces"]
+    admin_du_hub!
+    assert_equal true, lire["peut_changer_acces"]
+    qg = @hub.ensure_hq!(@moi)
+    assert_equal false, lire(qg)["peut_changer_acces"]
+  end
+
+  test "PATCH people/access : l'admin du hub bascule dans les deux sens, la réponse porte l'état" do
+    admin_du_hub!
+    ecrire(:patch, "/my/projects/#{@projet.id}/people/access", access: "all_access")
+    assert_response :success
+    assert_equal "all_access", @projet.reload.access
+    assert_equal "all_access", JSON.parse(response.body)["project_people"]["projet"]["access"]
+    ecrire(:patch, "/my/projects/#{@projet.id}/people/access", access: "invite_only")
+    assert_equal "invite_only", @projet.reload.access
+  end
+
+  test "PATCH people/access : refusé à qui n'est pas admin du hub, même admin du projet" do
+    @projet.project_memberships.find_by(user: @moi).update!(role: "admin")
+    ecrire(:patch, "/my/projects/#{@projet.id}/people/access", access: "all_access")
+    assert_response :forbidden
+    assert_equal "invite_only", @projet.reload.access
+  end
+
+  test "PATCH people/access : valeur inconnue 422, QG et Builder restent ouverts, autre hub 404" do
+    admin_du_hub!
+    ecrire(:patch, "/my/projects/#{@projet.id}/people/access", access: "secret")
+    assert_response :unprocessable_content
+    assert_equal "invalid_access", JSON.parse(response.body)["error"]["code"]
+    qg = @hub.ensure_hq!(@moi)
+    ecrire(:patch, "/my/projects/#{qg.id}/people/access", access: "invite_only")
+    assert_response :unprocessable_content
+    assert_equal "hq_access_fixed", JSON.parse(response.body)["error"]["code"]
+    assert_equal "all_access", qg.reload.access
+    ailleurs = Project.create!(hub: hubs(:catalunya), name: "Catalan", kind: "circle", creator: @autre)
+    memberships(:one_catalunya).delete
+    ecrire(:patch, "/my/projects/#{ailleurs.id}/people/access", access: "all_access")
+    assert_response :not_found
+  end
+
+  test "PATCH people/access est un geste de l'écran : un jeton Bearer est refusé" do
+    admin_du_hub!
+    jeton = ApiToken.create!(user: @moi, hub: @hub, name: "admin")
+    sign_out
+    patch "/api/v1/my/projects/#{@projet.id}/people/access", params: { access: "all_access" }, as: :json,
+          headers: { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s }
+    assert_response :forbidden
+    assert_equal "screen_only", JSON.parse(response.body)["error"]["code"]
+    assert_equal "invite_only", @projet.reload.access
+  end
+
+  test "la v1 « Personnes » redirige vers l'écran React, et un projet fermé reste un 404" do
+    post switch_hub_path(@hub)
+    get "/projects/#{@projet.id}/people"
+    assert_redirected_to "/app/projets/#{@projet.id}/personnes"
+    ailleurs = Project.create!(hub: hubs(:catalunya), name: "Catalan", kind: "circle", creator: @autre)
+    get "/projects/#{ailleurs.id}/people"
+    assert_response :not_found
+  end
 end

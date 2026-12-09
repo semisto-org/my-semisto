@@ -47,16 +47,6 @@ class UserNameSurfacesTest < ActionDispatch::IntegrationTest
     assert_not_includes doc.text, "Michael Brasseur"
   end
 
-  test "la pastille d'avatar garde DEUX initiales, tirées du nom complet" do
-    get project_people_path(@projet)
-    assert_response :success
-    doc = Nokogiri::HTML(response.body)
-
-    pastilles = doc.css("[data-testid=project-members] span").map { |s| s.text.strip }
-    assert_includes pastilles, "MV", "les initiales de « Marie-Claire Van den Berg », pas « MA »"
-    assert_includes pastilles, "MB", "les initiales de « Michael Brasseur », pas « MI »"
-  end
-
   test "une @mention propose le PRÉNOM" do
     get mentions_path(format: :json), params: { q: "marie" }
     assert_response :success
@@ -94,13 +84,6 @@ class UserNameSurfacesTest < ActionDispatch::IntegrationTest
     get hub_settings_people_path
     assert_response :success
     assert_includes Nokogiri::HTML(response.body).text, "Marie-Claire Van den Berg"
-  end
-
-  test "« Qui participe » affiche le NOM COMPLET" do
-    get project_people_path(@projet)
-    assert_response :success
-    membres = Nokogiri::HTML(response.body).at_css("[data-testid=project-members]").text
-    assert_includes membres, "Marie-Claire Van den Berg"
   end
 
   # ── ISC-966 — l'invitation en masse accepte les deux formes ───────────────

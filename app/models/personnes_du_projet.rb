@@ -36,13 +36,24 @@ class PersonnesDuProjet
       peut_ajouter: peut_ajouter?,
       admin_du_hub: admin_du_hub?,
       candidats: peut_ajouter? ? candidats : [],
-      admins_du_hub: admin_du_hub? ? [] : admins_du_hub
+      admins_du_hub: admin_du_hub? ? [] : admins_du_hub,
+      # Les groupes du hub (grille de `projects/people#show`) : lecture pour qui
+      # voit l'écran, gestes (créer, lier, délier) pour les admins du hub.
+      groupes_du_hub: groupes_du_hub,
+      peut_gerer_groupes: admin_du_hub?,
+      # La bascule d'accès de la phrase « Ce projet est… » : admin du hub, jamais
+      # le QG ni le Builder (`Project#force_hq_all_access`).
+      peut_changer_acces: peut_changer_acces?
     }
   end
 
   private
 
   def admin_du_hub? = @admin_du_hub ||= Membership.exists?(user_id: user.id, hub_id: hub.id, role: "admin")
+
+  def peut_changer_acces? = admin_du_hub? && !(projet.hq? || projet.builder?)
+
+  def muets = @muets ||= user.muted_user_ids.to_set
 
   def peut_ajouter? = !projet.read_only_for?(user)
 
@@ -59,9 +70,27 @@ class PersonnesDuProjet
       {
         id: u.id, name: u.full_name, role: pm.role, createur: projet.creator_id == u.id, moi: moi,
         admin_hub: admins_hub.include?(u.id),
+        # Ma sourdine sur cette personne (« Shhh », v1 `mutes`) ; jamais sur moi.
+        sourdine: !moi && muets.include?(u.id),
         groupes: porteurs,
         # Pourquoi le retrait n'est pas possible, s'il ne l'est pas (nil sinon).
         retrait: motif_de_retrait(u, moi, porteurs)
+      }
+    end
+  end
+
+  # Même lecture que `Api::V1::Projects::GroupsController#index` et que la grille
+  # de la v1 : lié ou non, et « combien de ses personnes sont ici PAR ce groupe »
+  # (les appartenances dérivées, pas celles invitées en propre).
+  def groupes_du_hub
+    lies = projet.project_groups.pluck(:group_id).to_set
+    derivees = projet.project_memberships.derivees.pluck(:user_id).to_set
+    hub.groups.order(:name).preload(:users).map do |g|
+      humains = g.users.select(&:human?)
+      {
+        id: g.id, name: g.name, handle: g.handle, lie: lies.include?(g.id),
+        membres: humains.size, derives_ici: humains.count { |u| derivees.include?(u.id) },
+        apercu: humains.sort_by { |u| [ u.first_name.to_s, u.last_name.to_s ] }.first(6).map(&:full_name)
       }
     end
   end
