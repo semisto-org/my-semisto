@@ -1,6 +1,8 @@
 require "application_system_test_case"
 
-# Administratio — gestion des structures + rattachement des pièces + TVA par structure.
+# Administratio : rattachement des pièces à une structure + TVA par structure.
+# (La liste des structures est en React : sa gestion se prouve par
+# `api_my_administratif_reglages_test.rb`.)
 class AdministratioStructuresTest < ApplicationSystemTestCase
   setup do
     @user = users(:one)
@@ -8,22 +10,6 @@ class AdministratioStructuresTest < ApplicationSystemTestCase
     InterfaceGrant.create!(user: @user, interface: "administratio", hub: @hub)
     # Le hub de test (Catalunya) n'a qu'une structure par défaut : en ajouter une 2e.
     @franchise = @hub.structures.create!(name: "Pépinière ASBL", vat_regime: "franchise", position: 1)
-  end
-
-  test "gérer les structures : liste, badges, ajout" do
-    sign_in_as @user
-    visit administratio_structures_path
-    assert_selector "[data-testid=administratio-tab-structures][aria-current=page]"
-    assert_selector "[data-testid=structure-item]", count: 2
-    assert_text I18n.t("administratio.structures.default_badge")
-    assert_text I18n.t("administratio.structures.regime.franchise")
-
-    within "[data-testid=structure-new-form]" do
-      js_fill "structure[name]", "SRL Nouvelle"
-      find("input[type=submit]").click
-    end
-    assert_selector "[data-testid=structure-item]", count: 3
-    assert_text "SRL Nouvelle"
   end
 
   test "le formulaire de dépense propose la structure (défaut pré-sélectionné)" do

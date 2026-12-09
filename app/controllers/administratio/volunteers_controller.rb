@@ -13,10 +13,14 @@ class Administratio::VolunteersController < Administratio::BaseController
   before_action :charger_liste
 
   def index
-    @members = current_hub.users.order(:first_name, :last_name).to_a if @admin
-    @piece = params[:piece].presence if @list.rows.any? { |row| row.key == params[:piece] }
     respond_to do |format|
-      format.html
+      # L'écran est en React (`/app/administratif/volontaires`) : la structure et
+      # l'année sont celles que `charger_liste` a retenues ; une personne qui n'est
+      # pas dans la liste visible de la personne connectée n'ouvre rien.
+      format.html do
+        personne = params[:piece].presence if @list.rows.any? { |row| row.key == params[:piece] }
+        redirige_vers_react(structure_id: @filter_structure&.id, exercice: @year, piece: personne)
+      end
       format.csv do
         send_data "﻿#{@list.to_csv}", type: "text/csv; charset=utf-8",
                                           filename: "defraiements-volontaires-#{@year}.csv"
