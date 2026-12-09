@@ -21,6 +21,8 @@ export type Me = {
   espace_experience?: boolean;
   // L'entrée « Prendre l'identité » (v1 : menu de saut, superadmins seuls).
   superadmin?: boolean;
+  // L'entrée « Rapports » (aperçu du menu v1, comptes de préversion).
+  apercu_rapports?: boolean;
   // ISC-239 : pendant une prise d'identité : pour qui l'on agit, dans quel hub,
   // et si le bandeau est replié en languette (même état de session que la v1).
   impersonation?: { target_name: string; hub_name: string; collapsed: boolean } | null;

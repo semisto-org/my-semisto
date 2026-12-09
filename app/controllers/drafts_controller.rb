@@ -3,7 +3,15 @@ class DraftsController < ApplicationController
   before_action :require_hub
   before_action :set_draft, only: [ :edit, :update, :destroy, :publish, :unschedule ]
 
+  # La liste vit en React (`/app/brouillons`). L'écran v1 ne reste atteignable que
+  # par `?ancienne=1` : « Nouveau brouillon » sans destination et le choix du
+  # tableau d'un brouillon d'avant #787, que la liste React ne sait pas faire.
   def index
+    if params[:ancienne].blank?
+      flash.keep
+      return redirect_to("/app/brouillons")
+    end
+
     @drafts = Current.user.drafts.where(hub: current_hub).order(updated_at: :desc)
                          .with_rich_text_body.includes(:message_category)
     # Le `select` de tableau ne sert PLUS qu'aux brouillons d'avant #787/#788, ceux
@@ -29,7 +37,7 @@ class DraftsController < ApplicationController
     if draft.save
       redirect_to drafts_path, notice: t("flash.drafts.saved")
     else
-      redirect_to drafts_path, alert: draft.errors.full_messages.to_sentence
+      redirect_to drafts_path(ancienne: 1), alert: draft.errors.full_messages.to_sentence
     end
   end
 
@@ -86,7 +94,8 @@ class DraftsController < ApplicationController
     return head(:not_found) unless destination
     return head(:not_found) unless visible_recordings.exists?(id: destination.id)
 
-    @destination = destination
+    # La relecture se lit en React ; l'API y rejoue les mêmes deux verrous.
+    redirect_to @draft.share_path
   end
 
   def destroy
@@ -128,7 +137,7 @@ class DraftsController < ApplicationController
     # Brouillon d'avant #787 : pas de destination enregistrée, on accepte encore
     # celle que le `select` de la liste envoie.
     adopt_legacy_board if @draft.homeless?
-    return redirect_to(drafts_path, alert: t("flash.drafts.needs_destination")) if @draft.homeless?
+    return redirect_to(drafts_path(ancienne: 1), alert: t("flash.drafts.needs_destination")) if @draft.homeless?
 
     # La destination doit rester visible pour MOI : la garde de `publish!` regarde
     # l'accès au projet, celle-ci la porte du recording (isolation de hub incluse).
@@ -137,7 +146,7 @@ class DraftsController < ApplicationController
     recording = @draft.publish!
     # `publish!` rend `nil` quand l'auteur a perdu l'accès au projet entre-temps :
     # le brouillon est désarmé, pas détruit — le contenu appartient à son auteur.
-    return redirect_to(drafts_path, alert: t("flash.drafts.destination_gone")) if recording.nil?
+    return redirect_to(drafts_path(ancienne: 1), alert: t("flash.drafts.destination_gone")) if recording.nil?
 
     redirect_to recording_redirect_path(recording), notice: t("flash.drafts.published")
   end

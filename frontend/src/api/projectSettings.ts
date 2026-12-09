@@ -9,6 +9,17 @@ import { api } from "./client";
 
 export type AccesProjet = "invite_only" | "all_access";
 
+export type Outil = {
+  id: number;
+  kind: string;
+  name: string;
+  enabled: boolean;
+  custom_name: string;
+  default_name: string;
+  url: string | null;
+  removable: boolean;
+};
+
 export type ReglagesDuProjet = {
   projet: {
     id: number;
@@ -20,8 +31,16 @@ export type ReglagesDuProjet = {
     archived: boolean;
     description_editable: boolean;
     description_html: string | null;
+    starts_on: string | null;
+    ends_on: string | null;
+    nova_watch: boolean;
+    pole_id: number | null;
   };
-  outils: { id: number; kind: string; name: string; enabled: boolean }[];
+  poles: { id: number; label: string }[];
+  outils: Outil[];
+  // Les outils qu'on peut encore ajouter : messages, tâches, documents (un
+  // seul chacun) et les liens externes (autant qu'on veut).
+  ajoutables: { kind: string; label: string; url_required: boolean }[];
   peut_archiver: boolean;
   peut_jeter: boolean;
   corbeille_jours: number;
@@ -49,7 +68,16 @@ function useRelire(id: number) {
     ]);
 }
 
-export type ChampsProjet = { name?: string; description?: string; access?: AccesProjet; status?: "active" | "archived" };
+export type ChampsProjet = {
+  name?: string;
+  description?: string;
+  access?: AccesProjet;
+  status?: "active" | "archived";
+  starts_on?: string;
+  ends_on?: string;
+  nova_watch?: boolean;
+  pole_id?: number | null;
+};
 
 export function useModifierProjet(id: number, hubId: number) {
   const relire = useRelire(id);
@@ -64,6 +92,46 @@ export function useAfficherOutil(id: number, hubId: number) {
   return useMutation({
     mutationFn: ({ outilId, enabled }: { outilId: number; enabled: boolean }) =>
       api(`/projects/${id}/tools/${outilId}`, { method: "PATCH", body: { enabled }, hubId }),
+    onSuccess: relire,
+  });
+}
+
+// Renommer un onglet (un nom vidé retombe sur le nom du hub) ou changer l'adresse d'un lien.
+export function useRenommerOutil(id: number, hubId: number) {
+  const relire = useRelire(id);
+  return useMutation({
+    mutationFn: ({ outilId, name, url }: { outilId: number; name: string; url?: string }) =>
+      api(`/projects/${id}/tools/${outilId}`, { method: "PATCH", body: url === undefined ? { name } : { name, url }, hubId }),
+    onSuccess: relire,
+  });
+}
+
+// L'ordre des onglets : tous les outils du projet, dans l'ordre voulu.
+export function useOrdonnerOutils(id: number, hubId: number) {
+  const relire = useRelire(id);
+  return useMutation({
+    mutationFn: (ids: number[]) =>
+      api(`/projects/${id}/tools/reorder`, {
+        method: "PATCH",
+        body: { order: ids.map((outilId, position) => ({ id: outilId, column: 0, position })) },
+        hubId,
+      }),
+    onSuccess: relire,
+  });
+}
+
+export function useAjouterOutil(id: number, hubId: number) {
+  const relire = useRelire(id);
+  return useMutation({
+    mutationFn: (corps: { kind: string; name?: string; url?: string }) => api(`/projects/${id}/tools`, { method: "POST", body: corps, hubId }),
+    onSuccess: relire,
+  });
+}
+
+export function useRetirerOutil(id: number, hubId: number) {
+  const relire = useRelire(id);
+  return useMutation({
+    mutationFn: (outilId: number) => api(`/projects/${id}/tools/${outilId}`, { method: "DELETE", hubId }),
     onSuccess: relire,
   });
 }

@@ -49,6 +49,11 @@ class ApiMesBrouillonsTest < ActionDispatch::IntegrationTest
     assert_equal({ "project_id" => @projet.id, "project" => "Verger", "place" => @tableau.title }, lignes[message.id]["destination"])
     assert_equal [ false, "/ouvrir/brouillon/#{sans_destination.id}" ], lignes[sans_destination.id].values_at("v2", "url")
     assert_equal "Le verger avance.", lignes[message.id]["extrait"]
+    assert_nil lignes[message.id]["share_url"], "pas de lien tant qu'il n'a pas été demandé"
+    message.share!
+    get "/api/v1/my/drafts"
+    ligne = corps.dig("my_drafts", "brouillons").find { _1["id"] == message.id }
+    assert_equal "/app/brouillons/partage/#{message.share_token}?hub=#{@hub.id}", ligne["share_url"]
   end
 
   test "le composeur de message rouvre MON brouillon de CE tableau ; 404 sinon" do
