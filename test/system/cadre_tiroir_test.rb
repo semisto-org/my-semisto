@@ -11,7 +11,7 @@ class CadreTiroirSystemTest < ApplicationSystemTestCase
     Membership.find_or_create_by!(user: @user, hub: hubs(:wallonie)) { |m| m.role = "member" }
   end
 
-  test "sur téléphone, le menu ouvre la navigation du cadre et mène à la Messagerie" do
+  test "sur téléphone, le menu ouvre la navigation du cadre et mène à une entrée" do
     sign_in_as @user
     en_mobile do
       visit root_path
@@ -21,9 +21,9 @@ class CadreTiroirSystemTest < ApplicationSystemTestCase
       find("[data-testid=cadre-tiroir-ouvrir]").click
       within("[data-testid=cadre-tiroir]") do
         assert_selector "[data-testid=cadre-accueil][href='/']"
-        find("[data-testid=cadre-activite]").click
+        find("[data-testid=cadre-agenda]").click
       end
-      assert_current_path "/app/activity"
+      assert_current_path "/calendar"
       assert_no_selector "[data-testid=cadre-tiroir]"
 
       find("[data-testid=cadre-tiroir-ouvrir]").click

@@ -8,7 +8,7 @@ class ActivityController < ApplicationController
   include EventCursor
 
   before_action :require_hub
-  before_action :load_filter_choices
+  before_action :load_filter_choices, except: :index
 
   # 2026-10-28 (Michael) — L'ESSENTIEL, lecture par défaut. « Quelqu'un qui
   # revient de vacances après 2 semaines » : ce qui a été publié, ce qui a eu

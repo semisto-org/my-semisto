@@ -65,6 +65,13 @@ export function ActiviteDuHub() {
     };
   }
   const jours = useMemo(() => recoller(pages.flatMap((p) => p.jours)), [pages]);
+  const lienEssentiel = (() => {
+    const suite = new URLSearchParams();
+    if (projet) suite.set("project_id", projet);
+    if (personne) suite.set("person_id", personne);
+    const requeteUrl = suite.toString();
+    return requeteUrl ? `/activity?${requeteUrl}` : "/activity";
+  })();
   const filtre = projet !== "" || personne !== "" || q.trim() !== "";
 
   // Le résultat d'un filtre se dit à voix haute.
@@ -98,7 +105,7 @@ export function ActiviteDuHub() {
           Activité
         </h1>
         <p className="m-0">
-          <Link to="/activity" className="inline-flex min-h-11 items-center text-[15px] font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600">
+          <Link to={lienEssentiel} className="inline-flex min-h-11 items-center text-[15px] font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600">
             <span aria-hidden="true">←</span>&nbsp;L'essentiel
           </Link>
         </p>

@@ -240,6 +240,11 @@ function LigneEvenement({ evenement: e, avecProjets }: { evenement: EvenementTen
             <span className="text-xs text-loam-500" title={e.personnes.map((p) => p.name).join(", ")}>
               {e.personnes.length} {e.presents ? pluriel(e.personnes.length, "présent", "présents") : pluriel(e.personnes.length, "invité", "invités")}
             </span>
+            <ul className="sr-only" aria-label={e.presents ? "Présents" : "Invités"}>
+              {e.personnes.map((p) => (
+                <li key={p.id}>{p.name}</li>
+              ))}
+            </ul>
           </>
         ) : (
           <span className="text-xs text-loam-500">Personne n'était inscrit</span>
@@ -269,8 +274,10 @@ function GroupeTaches({ groupe, max, avecProjets }: { groupe: { projet: Pastille
       </ul>
       {reste.length > 0 && (
         <details className="group">
-          <summary className={`${lienSouligne} inline-flex min-h-11 cursor-pointer list-none items-center px-1.5 text-sm text-brand-700 group-open:hidden`}>
-            {reste.length === 1 ? "Voir l'autre tâche" : `Voir les ${reste.length} autres`}
+          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 px-1.5 text-sm font-bold text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600">
+            <span aria-hidden="true" className="transition-transform group-open:rotate-90">›</span>
+            <span className="group-open:hidden">{reste.length === 1 ? "Voir l'autre tâche" : `Voir les ${reste.length} autres`}</span>
+            <span className="hidden group-open:inline">Masquer</span>
           </summary>
           <ul className="m-0 list-none p-0">
             {reste.map((t) => (

@@ -142,6 +142,20 @@ describe("L'essentiel du hub", () => {
     expect(within(groupe).getByRole("link", { name: /Forêt comestible d'Erpent/ }).getAttribute("href")).toBe("/projets/7");
   });
 
+  it("« Voir les N autres » reste visible et garde le focus une fois ouvert, et dit « Masquer »", async () => {
+    stub(() => hub());
+    renderPage("/activity");
+    const groupe = await screen.findByTestId("essentiel-taches-projet");
+    const resume = within(groupe).getByText("Voir les 2 autres").closest("summary") as HTMLElement;
+    expect(resume.className).not.toContain("group-open:hidden");
+    resume.focus();
+    fireEvent.click(resume);
+    await waitFor(() => expect(resume.closest("details")?.hasAttribute("open")).toBe(true));
+    expect(document.activeElement).not.toBe(document.body);
+    expect(document.activeElement).toBe(resume);
+    expect(within(resume).getByText("Masquer")).toBeTruthy();
+  });
+
   it("la période et les filtres passent dans l'URL et la requête", async () => {
     const appels = stub(() => hub());
     const router = renderPage("/activity");

@@ -192,6 +192,13 @@ describe("Activité du hub", () => {
     expect(screen.getByRole("button", { name: "Effacer les filtres" })).toBeTruthy();
   });
 
+  it("« ← L'essentiel » garde le projet et la personne", async () => {
+    stub(() => PAGE_1);
+    renderPage("/activity/fil?project_id=7&person_id=2&q=plant");
+    await screen.findByRole("heading", { level: 2, name: /2 décembre 2026/ });
+    expect(screen.getByRole("link", { name: /L'essentiel/ }).getAttribute("href")).toBe("/activity?project_id=7&person_id=2");
+  });
+
   it("états vides : sans filtre, puis filtré", async () => {
     stub(() => VIDE);
     renderPage();
