@@ -298,7 +298,8 @@ class ApiReportsTest < ActionDispatch::IntegrationTest
   end
 
   test "finance par projet : un projet que je ne peux pas lire s'agrège sous « Autres projets », totaux inchangés" do
-    Membership.find_by!(user: @user, hub: @hub).update_column(:role, "member")
+    # « Ses projets » : la porte `readable_in_hub` se resserre sur ce dont je suis membre.
+    Membership.find_by!(user: @user, hub: @hub).update_columns(role: "member", projects_access: "own")
     autre = users(:two)
     prive = Project.create!(hub: @hub, name: "Chantier confidentiel", kind: "circle", creator: autre, access: "invite_only")
     prive.project_memberships.create!(user: autre)
