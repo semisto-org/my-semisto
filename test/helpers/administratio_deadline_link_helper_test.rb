@@ -19,6 +19,11 @@ class AdministratioDeadlineLinkHelperTest < ActionView::TestCase
                  deadline_link_path([ :administratio_budget_path, { structure_id: 4, year: 2027 } ])
   end
 
+  test "la gouvernance d'une structure s'ouvre dans l'écran v2 de la Gouvernance" do
+    assert_equal "/app/administratif/gouvernance?structure_id=4",
+                 deadline_link_path([ :administratio_governance_path, { structure_id: 4 } ])
+  end
+
   test "un subside ouvre sa fiche dans l'écran v2 des Subsides" do
     hub = hubs(:wallonie)
     structure = structures(:semisto_asbl)

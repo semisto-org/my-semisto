@@ -69,6 +69,35 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     assert_equal @hub.id, c["hub"]["id"]
   end
 
+  test "new avec next_from : prérempli du type et des personnes de l'édition terminée, date laissée vide" do
+    type = @hub.meeting_types.create!(name: "Cercle du verger")
+    rec = Recording.compose!(bucket: @projet, creator: @moi, parent: @calendrier, title: "Cercle du verger : octobre",
+                             recordable: ScheduleEntry.new(starts_at: 3.days.ago, ends_at: 3.days.ago + 1.hour, meeting_type: type))
+    entry = rec.recordable
+    entry.designate_organizers!([ @moi.id ])
+    entry.designate_participants!([ @moi.id, @collegue.id ])
+
+    get "/api/v1/my/events/new", params: { next_from: rec.id }
+    assert_nil response.parsed_body.dig("composer", "prefill"), "an edition that has not ended offers nothing"
+
+    entry.update_columns(meeting_started_at: 3.days.ago, meeting_ended_at: 3.days.ago + 1.hour)
+    get "/api/v1/my/events/new", params: { next_from: rec.id }
+    c = response.parsed_body["composer"]
+    assert_equal "Cercle du verger", c.dig("prefill", "title")
+    assert_equal type.id, c.dig("prefill", "meeting_type_id")
+    assert_equal [ @moi.id ], c.dig("prefill", "organizer_ids")
+    assert_equal [ @moi.id, @collegue.id ].sort, c.dig("prefill", "participant_ids").sort
+    assert_equal @projet.id.to_s, c["target"], "the next edition goes to the same calendar"
+    assert_equal false, c.dig("prefill", "all_day")
+
+    entry.update_columns(all_day: true)
+    get "/api/v1/my/events/new", params: { next_from: rec.id }
+    assert_equal true, response.parsed_body.dig("composer", "prefill", "all_day"), "an all-day edition is followed by an all-day edition"
+
+    get "/api/v1/my/events/new"
+    assert_nil response.parsed_body.dig("composer", "prefill")
+  end
+
   test "new : une cible hors de mes calendriers retombe sur l'agenda du hub" do
     ailleurs = Project.create!(hub: @hub, name: "Fermé", kind: "circle", creator: @collegue, access: "invite_only")
     ailleurs.project_memberships.create!(user: @collegue)

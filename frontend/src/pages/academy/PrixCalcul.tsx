@@ -15,6 +15,7 @@ const ARRONDI = 500;
 // Ce que la v1 dit après chaque geste (`price_estimate.flash`).
 const ENREGISTRE = "Calcul du prix enregistré.";
 const REPARTI = "Le calcul repart du modèle de coûts du type.";
+const MODELE_ENREGISTRE = "Modèle de coûts enregistré.";
 
 type Ligne = { cle: string; kind: string; per: "session" | "participant"; label: string; quantity: string; unit: string };
 
@@ -100,7 +101,22 @@ function lignesDe(calcul: Calcul): Ligne[] {
   }));
 }
 
-export function BlocCalcul({ page, occupe, agir, echos }: { page: PagePrix; occupe: boolean; agir: Agir; echos: (cle: string) => { refus: string | null; ok: string } }) {
+// `modele` : le même calculateur règle le modèle de coûts d'un TYPE d'activité
+// (`/academy/types/:id/couts`). Là, pas de session : ni prix actuel, ni « Appliquer
+// ce prix » ; un seul bouton enregistre le modèle.
+export function BlocCalcul({
+  page,
+  occupe,
+  agir,
+  echos,
+  modele = false,
+}: {
+  page: Pick<PagePrix, "calcul" | "base">;
+  occupe: boolean;
+  agir: Agir;
+  echos: (cle: string) => { refus: string | null; ok: string };
+  modele?: boolean;
+}) {
   const c = page.calcul;
   const e = c.estimation;
   const ids = useId();
@@ -119,14 +135,14 @@ export function BlocCalcul({ page, occupe, agir, echos }: { page: PagePrix; occu
   useEffect(() => {
     if (dernier.current === c) return;
     dernier.current = c;
-    if (source !== "session") {
+    if (source !== "session" || modele) {
       setLignes(lignesDe(c));
       setParticipants(c.estimation.participants ? String(c.estimation.participants) : "");
       setMarge(virgule(c.estimation.margin_percent));
-      setPratique("");
+      setPratique(modele ? versChamp(c.estimation.practiced_price_incl_vat_cents ?? 0) : "");
       setErreurs({});
     }
-  }, [c, source]);
+  }, [c, source, modele]);
 
   useEffect(() => {
     const id = aFocaliser.current;
@@ -208,14 +224,16 @@ export function BlocCalcul({ page, occupe, agir, echos }: { page: PagePrix; occu
   const envoyer = (ev: FormEvent<HTMLFormElement>) => {
     ev.preventDefault();
     if (occupe) return;
-    const appliquer = (ev.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "appliquer";
+    const appliquer = !modele && (ev.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "appliquer";
     const lus = champs();
     if (!lus) return;
     agir(
       { geste: "calcul", champs: lus, appliquer },
       appliquer
         ? (rep) => `Prix de la session mis à ${euros((rep as { applied?: { price_cents?: number } }).applied?.price_cents ?? 0)} TVAC.`
-        : ENREGISTRE,
+        : modele
+          ? MODELE_ENREGISTRE
+          : ENREGISTRE,
       "calcul",
       "prix-calcul",
     );
@@ -240,16 +258,18 @@ export function BlocCalcul({ page, occupe, agir, echos }: { page: PagePrix; occu
   const grille = "sm:grid-cols-[minmax(0,1fr)_7.5rem_8.5rem_6.5rem_2.75rem]";
 
   return (
-    <Bloc id="prix-calcul" titre="Calcul du prix">
+    <Bloc id="prix-calcul" titre={modele ? "Coûts habituels et prix conseillé" : "Calcul du prix"}>
       <p className="m-0 text-sm text-loam-600">Montants HTVA : la TVA de nos achats se récupère.</p>
+      {(c.source || (c.repartir && !confirmeRepartir)) && (
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-800">
-        <span>{c.source}</span>
+        {c.source && <span>{c.source}</span>}
         {c.repartir && !confirmeRepartir && (
           <button id={`${ids}-repartir`} type="button" onClick={() => setConfirmeRepartir(true)} className={`inline-flex min-h-11 items-center font-semibold underline ${focus}`}>
             Repartir du modèle du type
           </button>
         )}
       </div>
+      )}
       {confirmeRepartir && (
         <div className="flex flex-wrap items-center gap-3 rounded-lg bg-danger-50 p-3">
           <p id={`${ids}-question`} tabIndex={-1} className="m-0 min-w-0 text-sm font-semibold text-danger-700 outline-none">
@@ -490,17 +510,21 @@ export function BlocCalcul({ page, occupe, agir, echos }: { page: PagePrix; occu
             )}
           </dl>
 
-          {page.base && <p className="m-0 text-xs text-loam-600">Prix actuel de la session : {eur(page.base.prix_cents)}</p>}
+          {!modele && page.base && <p className="m-0 text-xs text-loam-600">Prix actuel de la session : {eur(page.base.prix_cents)}</p>}
 
           <div className="flex flex-col gap-2 border-t border-brand-100 pt-3">
-            <button type="submit" value="appliquer" aria-disabled={occupe} aria-describedby={`${ids}-appliquer-aide`} className={`${principal} w-full`}>
-              Appliquer ce prix
-            </button>
-            <p id={`${ids}-appliquer-aide`} className={aide}>
-              Le prix pratiqué (ou, à défaut, le prix conseillé) devient le prix de base de la session, celui que paient les inscrit·es.
-            </p>
-            <button type="submit" value="enregistrer" aria-disabled={occupe} className={`${secondaire} w-full`}>
-              Enregistrer le calcul
+            {!modele && (
+              <>
+                <button type="submit" value="appliquer" aria-disabled={occupe} aria-describedby={`${ids}-appliquer-aide`} className={`${principal} w-full`}>
+                  Appliquer ce prix
+                </button>
+                <p id={`${ids}-appliquer-aide`} className={aide}>
+                  Le prix pratiqué (ou, à défaut, le prix conseillé) devient le prix de base de la session, celui que paient les inscrit·es.
+                </p>
+              </>
+            )}
+            <button type="submit" value="enregistrer" aria-disabled={occupe} className={`${modele ? principal : secondaire} w-full`}>
+              {modele ? "Enregistrer le modèle de coûts" : "Enregistrer le calcul"}
             </button>
             <Fait message={echo.ok} />
             <Refus message={echo.refus} />

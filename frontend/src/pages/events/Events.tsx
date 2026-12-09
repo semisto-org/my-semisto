@@ -48,7 +48,7 @@ export function EventNew() {
   const [params, setParams] = useSearchParams();
   const hubParam = Number(params.get("hub")) || null;
   const date = /^\d{4}-\d{2}-\d{2}$/.test(params.get("date") ?? "") ? params.get("date") : null;
-  const composer = useEventComposerNew(hubParam, date, params.get("target_project_id"));
+  const composer = useEventComposerNew(hubParam, date, params.get("target_project_id"), /^\d+$/.test(params.get("next_from") ?? "") ? params.get("next_from") : null);
   const h1 = useTitreFocus(Boolean(composer.data));
   return (
     <div className="flex max-w-[1100px] flex-col gap-6 pb-10">
@@ -118,7 +118,17 @@ function Nouveau({ c, changerDeHub }: { c: EventComposerNew; changerDeHub: (id: 
     <EventForm
       isNew
       before={choixDuHub}
-      initial={{ title: "", starts: c.starts, ends: c.ends, allDay: false, meetingMode: true, meetingTypeId: null, organizerIds: [], participantIds: [] }}
+      initial={{
+        title: c.prefill?.title ?? "",
+        // The next edition's date is left empty on purpose: the composer asks for it.
+        starts: c.prefill ? { date: "", time: c.starts.time } : c.starts,
+        ends: c.prefill ? { date: "", time: c.ends.time } : c.ends,
+        allDay: c.prefill?.all_day ?? false,
+        meetingMode: true,
+        meetingTypeId: c.prefill?.meeting_type_id ?? null,
+        organizerIds: c.prefill?.organizer_ids ?? [],
+        participantIds: c.prefill?.participant_ids ?? [],
+      }}
       people={c.people}
       meetingTypes={c.meeting_types}
       meetingTypesAdmin={c.meeting_types_admin}

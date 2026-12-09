@@ -42,8 +42,8 @@ class AcademyTypeSessionsResource
       catalogue: "/app/academy/types",
       fiche: "/app/academy/types/#{t.id}",
       workflow: "/app/academy/types/#{t.id}/workflow",
-      # Le calculateur du modèle de coûts reste un écran v1 (comme sur la fiche).
-      modele_couts: CHEMINS.edit_academio_type_path(t, retour: "activite", anchor: "price-calculator"),
+      # Le calculateur du modèle de coûts a son écran v2 (comme sur la fiche).
+      modele_couts: "/app/academy/types/#{t.id}/couts",
       organiser: "/app/academy/nouvelle?type=#{t.id}"
     }
   end

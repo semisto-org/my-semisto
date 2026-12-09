@@ -4,6 +4,8 @@ import {
   useAddPoint,
   useCoverPoint,
   useEditPoint,
+  useFinishPoint,
+  useMoveToPoint,
   useRemovePoint,
   useReorderPoints,
   type AgendaPoint,
@@ -14,6 +16,7 @@ import { RichText } from "../../components/RichText";
 import { ListeCherchable } from "../../ui/ListeCherchable";
 import { bouton, carte, focus } from "../academy/CadreAcademy";
 import { useRefocus, type Feedback } from "./Common";
+import { PointNote } from "./PointNote";
 
 // The agenda of a meeting, read by everyone and held by its organizers, after
 // the v1 agenda section: add a point or a break at the end, edit it, move it up
@@ -42,11 +45,37 @@ export function MeetingAgenda({ m, feedback }: { m: MeetingPage; feedback: Feedb
   const [edition, setEdition] = useState<number | null>(null);
   const [suppression, setSuppression] = useState<number | null>(null);
   const [ajout, setAjout] = useState(false);
+  const [note, setNote] = useState<number | null>(null);
+  const enCours = organise && m.status === "running" && !m.cancelled;
 
   const reorder = useReorderPoints(m.id);
   const cover = useCoverPoint(m.id);
   const remove = useRemovePoint(m.id);
-  const occupe = reorder.isPending || cover.isPending || remove.isPending;
+  const passer = useMoveToPoint(m.id);
+  const terminer = useFinishPoint(m.id);
+  const occupe = reorder.isPending || cover.isPending || remove.isPending || passer.isPending || terminer.isPending;
+
+  const allerAuPoint = (p: AgendaPoint) => {
+    if (occupe) return;
+    passer.mutate(p.id, {
+      onSuccess: () => {
+        feedback.announce(`On passe à « ${p.title} ».`);
+        refocus(`${p.id}-finish`);
+      },
+      onError: feedback.fail,
+    });
+  };
+
+  const finirLePoint = (p: AgendaPoint) => {
+    if (occupe) return;
+    terminer.mutate(undefined, {
+      onSuccess: () => {
+        feedback.announce(`« ${p.title} » est terminé.`);
+        titre.current?.focus();
+      },
+      onError: feedback.fail,
+    });
+  };
 
   const deplacer = (p: AgendaPoint, sens: -1 | 1) => {
     const i = points.findIndex((x) => x.id === p.id);
@@ -144,12 +173,49 @@ export function MeetingAgenda({ m, feedback }: { m: MeetingPage; feedback: Feedb
                   </span>
                 </div>
                 {p.description_html && <RichText html={p.description_html} level={4} className="mt-1 text-loam-700" />}
-                {p.note_html && (
+                {p.note_html && note !== p.id && (
                   <div className="mt-3 border-l-4 border-brand-200 pl-3">
                     <p className="m-0 text-xs font-bold uppercase tracking-[0.1em] text-loam-600">Note du point</p>
                     <RichText html={p.note_html} level={4} />
                   </div>
                 )}
+                {note === p.id && (
+                  <PointNote
+                    m={m}
+                    point={p}
+                    feedback={feedback}
+                    onClose={() => {
+                      setNote(null);
+                      refocus(`${p.id}-note`);
+                    }}
+                  />
+                )}
+                {(p.can_note && note !== p.id) || enCours ? (
+                  <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label={`Note et avancement de « ${p.title} »`}>
+                    {enCours && p.state === "current" && (
+                      <button type="button" data-focus={`${p.id}-finish`} aria-disabled={occupe || undefined} onClick={() => finirLePoint(p)} className={`${petit} border-2 border-brand-600 text-brand-700`}>
+                        Terminer ce point{" "}<span className="sr-only">« {p.title} »</span>
+                      </button>
+                    )}
+                    {enCours && p.state !== "current" && (
+                      <button type="button" data-focus={`${p.id}-current`} aria-disabled={occupe || undefined} onClick={() => allerAuPoint(p)} className={`${petit} border-2 border-brand-600 text-brand-700`}>
+                        Passer à ce point{" "}<span className="sr-only">« {p.title} »</span>
+                      </button>
+                    )}
+                    {p.can_note && note !== p.id && (
+                      <button
+                        type="button"
+                        data-focus={`${p.id}-note`}
+                        onClick={() => {
+                          setNote(p.id);
+                        }}
+                        className={petit}
+                      >
+                        {p.note_html ? "Modifier la note du point" : "Écrire la note du point"}{" "}<span className="sr-only">« {p.title} »</span>
+                      </button>
+                    )}
+                  </div>
+                ) : null}
                 {organise && (
                   <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label={`Gestes sur « ${p.title} »`}>
                     {p.kind === "point" && (

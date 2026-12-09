@@ -43,14 +43,16 @@ export function redirectToLogin(location: Location = window.location, storage: S
 
 export async function api<T>(path: string, options: ApiOptions = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
-  if (options.body !== undefined) headers["Content-Type"] = "application/json";
+  // A file travels as multipart: the browser sets the boundary itself.
+  const fichier = typeof FormData !== "undefined" && options.body instanceof FormData;
+  if (options.body !== undefined && !fichier) headers["Content-Type"] = "application/json";
   if (options.hubId) headers["X-Hub-Id"] = String(options.hubId);
   if (options.idempotencyKey) headers["Idempotency-Key"] = options.idempotencyKey;
 
   const response = await fetch(`/api/v1${path}`, {
     method: options.method ?? "GET",
     headers,
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    body: options.body === undefined ? undefined : fichier ? (options.body as FormData) : JSON.stringify(options.body),
     credentials: "same-origin",
     signal: options.signal,
     keepalive: options.keepalive,
