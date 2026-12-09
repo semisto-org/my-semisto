@@ -25,7 +25,7 @@ class ReglagesDuProjetTest < ActiveSupport::TestCase
     assert editable?("<h2>Étapes</h2><ul><li>Planter</li><li>Pailler</li></ul><blockquote>Note</blockquote>")
   end
 
-  test "une balise que l'éditeur perdrait : renvoyé vers l'ancienne version, sans HTML" do
+  test "une balise que l'éditeur perdrait : renvoyé vers l'ancienne version, la description reste lisible assainie" do
     [
       "<p>Avant</p><hr><p>Après</p>",
       "<p>Un mot <mark>surligné</mark>.</p>",
@@ -35,7 +35,8 @@ class ReglagesDuProjetTest < ActiveSupport::TestCase
       "<p><span style=\"color: red\">Rouge</span></p>"
     ].each do |html|
       assert_not editable?(html), html
-      assert_nil ReglagesDuProjet.new(@moi, @projet).as_json.dig(:projet, :description_html), html
+      assert_nil ReglagesDuProjet.new(@moi, @projet).as_json.dig(:projet, :description_source_html), html
+      assert_not_nil ReglagesDuProjet.new(@moi, @projet).as_json.dig(:projet, :description_html), html
     end
   end
 end

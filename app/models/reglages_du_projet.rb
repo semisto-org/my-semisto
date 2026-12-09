@@ -6,9 +6,10 @@
 # un réglage : la garde est `Project#manageable_by?` (admin du hub ou « Admin
 # du projet »), lue par le contrôleur avant de rendre quoi que ce soit.
 #
-# - le nom et la description (le HTML source que l'éditeur reprend ; une
-#   description qui porte des pièces jointes ne s'édite pas ici, comme un
-#   message) ;
+# - le nom et la description (le HTML source que l'éditeur reprend, fichiers
+#   joints compris ; une description que l'éditeur ne sait pas relire, un
+#   tableau par exemple, ne s'édite pas ici : elle se lit, assainie, avec le
+#   lien vers la v1) ;
 # - l'accès (`invite_only` / `all_access`) ;
 # - les outils : les onglets de la v1 (`Project#settings_tools`), chacun
 #   affiché ou masqué ;
@@ -35,7 +36,8 @@ class ReglagesDuProjet
         hq: projet.hq?,
         archived: projet.status == "archived",
         description_editable: description_editable?,
-        description_html: (description_html if description_editable?),
+        description_html: description_html,
+        description_source_html: (source_html_avec_pieces(projet.description) if description_editable?),
         starts_on: projet.starts_on&.iso8601,
         ends_on: projet.ends_on&.iso8601,
         nova_watch: projet.nova_watch,
@@ -96,8 +98,11 @@ class ReglagesDuProjet
   end
 
   # La description passe par l'éditeur de l'écran seulement s'il sait la
-  # relire (`EditeurRiche`) ; sinon elle se modifie dans l'ancienne version.
-  def description_editable? = EditeurRiche.relisible?(projet.description)
+  # relire, fichiers joints compris (`EditeurRiche`) ; sinon elle se modifie
+  # dans l'ancienne version.
+  def description_editable? = EditeurRiche.relisible_avec_pieces?(projet.description)
+
+  def source_html_avec_pieces(rich_text) = CorpsRicheAvecPieces.source_html(rich_text)
 
   def description_html = ActionController::Base.helpers.sanitize(projet.description&.body&.to_html.to_s)
 

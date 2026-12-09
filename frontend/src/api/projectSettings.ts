@@ -40,6 +40,8 @@ export type ReglagesDuProjet = {
     archived: boolean;
     description_editable: boolean;
     description_html: string | null;
+    // Le même corps avec ses fichiers joints (`<action-text-attachment sgid>`) : ce que l'éditeur reprend.
+    description_source_html?: string | null;
     starts_on: string | null;
     ends_on: string | null;
     nova_watch: boolean;
