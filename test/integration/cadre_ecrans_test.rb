@@ -56,23 +56,6 @@ class CadreEcransTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=cadre-services]", 1
   end
 
-  test "dans le cadre, la Messagerie replie l'en-tête et porte ses services dans la barre" do
-    get messagerie_path
-    assert_response :success
-
-    # L'en-tête reste dans la page pour le téléphone, replié sur grand écran.
-    assert_select "header[data-tn-entete=shell].lg\\:hidden", 1
-    assert_select "header [data-testid=notif-launcher]", 1
-
-    assert_select "[data-testid=cadre] [data-testid=cadre-services]", 1 do
-      assert_select "[data-testid=cadre-recherche]", 1
-    end
-    # 2026-10-27 — les notifications ont quitté la barre pour la My Bar.
-    assert_select "[data-testid=my-bar] #notifications_launcher_cadre[data-testid=cadre-notifications]", 1
-    assert_select "[data-testid=cadre] [data-testid=cadre-feedback]", 1
-    assert_select "header [data-testid=feedback-launcher]", 1
-  end
-
   test "dans le cadre, le calendrier du hub replie l'en-tête" do
     get calendar_path
     assert_response :success
@@ -121,7 +104,7 @@ class CadreEcransTest < ActionDispatch::IntegrationTest
   test "dans le cadre, Administratif replie l'en-tête et porte ses services en haut" do
     InterfaceGrant.find_or_create_by!(user: @michael, interface: "administratio", hub: @hub)
     # La racine mène à l'accueil v2 ; un écran v1 de la lentille porte le cadre.
-    get administratio_overview_path
+    get administratio_caisse_path
     assert_response :success
     assert_select "header[data-tn-entete=shell].lg\\:hidden", 1
     assert_select "[data-testid=administratio-barre-haut] [data-testid=cadre-recherche]", 1

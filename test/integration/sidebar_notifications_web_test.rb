@@ -59,22 +59,6 @@ class SidebarNotificationsWebTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=notif-empty]", { minimum: 1 }, "empty 'all caught up' state"
   end
 
-  test "le sélecteur liste les personnes pingables et ouvre la conversation en page" do
-    get composer_pings_path
-    assert_response :success
-    assert_select "turbo-frame#ping_composer" do
-      assert_select "[data-testid=ping-composer-form][data-turbo-frame=_top]", 1
-      assert_select "input[name='user_ids[]']", { minimum: 1 }
-      assert_select "[data-testid=ping-composer-send]", 1
-    end
-  end
-
-  test "« Écrire à… » ouvre la conversation dans la Messagerie" do
-    post pings_path(from: "sidebar"), params: { user_ids: [ @two.id ] }
-    conversation = PingConversation.order(:id).last
-    assert_redirected_to "/app/messagerie/direct/#{conversation.id}"
-  end
-
   # ISC-194 — anatomy of a notification: actor + title + meta (when · project · hub) +
   # unread marker. Clicking opens the full context (link to the recording's project).
   test "ISC-194 — a notification renders actor, title, meta and an unread marker" do

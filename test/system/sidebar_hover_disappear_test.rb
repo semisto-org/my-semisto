@@ -69,18 +69,4 @@ class SidebarHoverDisappearTest < ApplicationSystemTestCase
            "la notification a disparu sous le curseur — c'est le défaut de #872"
     assert_not cible.reload.read?, "survoler n'est pas lire : la notification reste non lue"
   end
-
-  test "survoler une conversation de la Messagerie ne la marque pas lue" do
-    sign_in_as @moi
-    visit messagerie_path
-    assert_selector "[data-testid=messagerie-direct][data-unread='1']", wait: ATTENTE_SERVEUR
-
-    survole "[data-testid=messagerie-direct]"
-    sleep 2
-
-    assert @conv.reload.unread_for?(@moi),
-           "survoler une ligne n'ouvre pas la conversation — elle reste non lue"
-    assert page.has_selector?("[data-testid=messagerie-direct] [data-testid=messagerie-non-lus]", wait: 0),
-           "…et son compte de non-lus tient"
-  end
 end

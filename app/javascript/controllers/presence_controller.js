@@ -5,7 +5,7 @@ import { Controller } from "@hotwired/stimulus"
 // Posé une fois dans le layout : tant que la page est VISIBLE, il poste au
 // serveur au plus une fois par minute (`intervalle`). La réponse dit lesquelles
 // des personnes affichées sont en ligne, et la pastille verte de chacune
-// (`[data-presence-user-id]`, cf. messagerie/_sommaire) s'allume ou s'éteint
+// (`[data-presence-user-id]`, pastille « en ligne » d'une page v1) s'allume ou s'éteint
 // sans recharger la page.
 //
 // Le dernier battement vit au niveau du MODULE, pas du contrôleur : une visite

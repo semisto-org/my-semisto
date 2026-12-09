@@ -26,12 +26,66 @@ module Messagerie::Liens
   # demandé et le message visé (`?autour=` de la Messagerie v1 ou `?message=`).
   # Le reste de la query (`reply_to`, `edit`, `window`) n'a plus de sens.
   def depuis_ancienne_adresse(lieu, id, query)
+    message, hub = message_et_hub(query)
+    lieu == :salon ? salon(id, message: message, hub: hub) : direct(id, message: message, hub: hub)
+  end
+
+  # L'accueil de la Messagerie, hub demandé gardé (`/messaging`).
+  def accueil(hub: nil)
+    query = { hub: hub }.compact.to_query
+    "#{RACINE}#{"?#{query}" if query.present?}"
+  end
+
+  # Le panneau d'un fil ouvert à droite de sa conversation.
+  def fil(lieu, cible, racine, hub: nil)
+    id = cible.respond_to?(:id) ? cible.id : cible
+    racine_id = racine.respond_to?(:id) ? racine.id : racine
+    query = { hub: hub }.compact.to_query
+    "#{RACINE}/#{lieu}/#{id}/fil/#{racine_id}#{"?#{query}" if query.present?}"
+  end
+
+  # La vue « Fils » de la colonne.
+  def fils(hub: nil)
+    vue_react("fils", hub: hub)
+  end
+
+  # La vue « Gardés de côté » ; `traites: true` pour ceux qu'on a traités.
+  def gardes(traites: false, hub: nil)
+    vue_react("gardes", hub: hub, statut: (traites ? "traites" : nil))
+  end
+
+  # Une ancienne adresse de la Messagerie v1 (`/messaging/...`) : on garde le
+  # hub, le message visé (`?message=` ou `?autour=`) et l'état « traités » de
+  # la vue des gardés (`?status=completed`) ; le reste n'a plus de sens.
+  def depuis_messaging(query, lieu: nil, id: nil, fil: nil, vue: nil)
+    message, hub = message_et_hub(query)
+    if vue == :fils
+      fils(hub: hub)
+    elsif vue == :gardes
+      gardes(traites: query["status"].to_s == "completed", hub: hub)
+    elsif lieu.nil?
+      accueil(hub: hub)
+    else
+      lieu_react = lieu == :salon ? "canal" : "direct"
+      return fil(lieu_react, id, fil, hub: hub) if fil.to_s.match?(/\A\d+\z/)
+
+      chemin(lieu_react, id, message: message, hub: hub)
+    end
+  end
+
+  def message_et_hub(query)
     message = query["message"].presence || query["autour"].presence
     message = nil unless message.to_s.match?(/\A\d+\z/)
     hub = query["hub"].presence
     hub = nil unless hub.to_s.match?(/\A\d+\z/)
-    lieu == :salon ? salon(id, message: message, hub: hub) : direct(id, message: message, hub: hub)
+    [ message, hub ]
   end
+
+  def vue_react(nom, hub:, statut: nil)
+    query = { hub: hub, statut: statut }.compact.to_query
+    "#{RACINE}/#{nom}#{"?#{query}" if query.present?}"
+  end
+  private_class_method :vue_react
 
   def chemin(lieu, cible, message:, hub:)
     id = cible.respond_to?(:id) ? cible.id : cible

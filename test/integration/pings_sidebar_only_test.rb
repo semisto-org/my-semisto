@@ -26,58 +26,11 @@ class PingsSidebarOnlyTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  test "aucune conversation d'un autre hub ne paraît dans la Messagerie" do
-    etranger = User.create!(email_address: "cat771@terranova.test", password: "password-cat-1234", full_name: "Cat")
-    Membership.create!(user: etranger, hub: @autre_hub, role: "member")
-    Membership.find_or_create_by!(user: @admin, hub: @autre_hub).update!(role: "admin")
-    ailleurs = PingConversation.one_on_one(hub: @autre_hub, users: [ @admin, etranger ])
-    ici = PingConversation.one_on_one(hub: @hub, users: [ @admin, @membre ])
-
-    get messagerie_path
-    assert_select "[data-testid=messagerie-direct]", 1
-    assert_select "[data-testid=messagerie-direct][href=?]", messagerie_ping_path(ici), 1
-    assert_select "[data-testid=messagerie-direct][href=?]", messagerie_ping_path(ailleurs), 0
-  end
-
   # ── L'écran plein a disparu, sans laisser de trou ──────────────────────────
 
   test "GET /pings ne rend plus l'écran mais redirige vers la Messagerie" do
     get "/pings"
     assert_redirected_to "/app/messagerie"
-  end
-
-  test "la My Bar mène à la Messagerie" do
-    get root_path
-    assert_select "a[data-testid=my-bar-pings][href=?]", messagerie_path(nouveau: 1), 1
-    assert_select "[data-testid=my-bar-pings][aria-label=?]", I18n.t("ui.pings_2")
-  end
-
-  test "la conversation garde son écran" do
-    conv = PingConversation.one_on_one(hub: @hub, users: [ @admin, @membre ])
-    conv.ping_messages.create!(creator: @membre, body: "Bonjour")
-
-    get messagerie_ping_path(conv)
-    assert_response :success
-    assert_match "Bonjour", response.body
-  end
-
-  test "démarrer un ping mène à la conversation dans la Messagerie" do
-    assert_difference -> { PingConversation.count }, 1 do
-      post pings_path(from: "sidebar"), params: { user_ids: [ @membre.id ] }
-    end
-    conv = PingConversation.order(:id).last
-    # 2026-12 : plus de panneau de réponse rapide ni de page `/pings/:id`, la
-    # suite est la conversation de la Messagerie.
-    assert_redirected_to "/app/messagerie/direct/#{conv.id}"
-  end
-
-  test "un ping de groupe se crée depuis la barre" do
-    assert_difference -> { PingConversation.count }, 1 do
-      post pings_path(from: "sidebar"), params: { user_ids: [ @membre.id, @tiers.id ], name: "Équipe verger" }
-    end
-    conv = PingConversation.order(:id).last
-    assert_equal "Équipe verger", conv.name
-    assert conv.group?
   end
 
   test "le point d'accès depuis un projet est toujours là" do
@@ -152,18 +105,5 @@ class PingsSidebarOnlyTest < ActionDispatch::IntegrationTest
            params: { user_ids: [ @tiers.id ], body: "On s'y met ?" }
     end
     assert_response :created
-  end
-
-  # La règle est écrite UNE fois : l'écran et l'API lisent la même.
-  test "l'écran et l'API lisent la même règle" do
-    Membership.find_or_create_by!(user: @membre, hub: @hub).update_column(:role, "member")
-    sign_in_as @membre
-    post switch_hub_path(@hub)
-
-    get composer_pings_path
-    proposes = css_select("input[name='user_ids[]']").map { |i| i["value"].to_i }.sort
-    autorises = User.pingable_by(@membre, @hub).pluck(:id).sort
-    assert_equal autorises, proposes,
-      "le sélecteur propose exactement ce que le modèle autorise — sinon l'un des deux ment"
   end
 end

@@ -19,8 +19,10 @@ class ShellVisualParityTest < ActionDispatch::IntegrationTest
   # Designer) n'ont pas d'écran — ils sortent de l'app ; `reporting` a son
   # propre espace.
   # Le Calendrier n'a plus d'écran : il renvoie au calendrier du hub (2026-10-29).
-  # Le chat n'a plus d'écran d'outil (2026-12) : `/campfires/:id` redirige vers la Messagerie.
-  TOOLS_WITH_SCREEN = (Tool::KINDS - Tool::URL_KINDS - %w[reporting campfire] - Tool::OFF_TAB_KINDS).freeze
+  # Les check-ins (outil caché, 2026-12-04) n'ont plus d'écran v1 : leurs adresses
+  # redirigent vers le projet en React. Le chat n'a plus d'écran d'outil (2026-12) :
+  # `/campfires/:id` redirige vers la Messagerie.
+  TOOLS_WITH_SCREEN = (Tool::KINDS - Tool::URL_KINDS - %w[reporting questionnaire campfire] - Tool::OFF_TAB_KINDS).freeze
 
   setup do
     @user = users(:one)
@@ -166,7 +168,7 @@ class ShellVisualParityTest < ActionDispatch::IntegrationTest
     COQUILLES_PROPRES.each do |key|
       # La racine d'Administratif mène à l'accueil React (v2) ; la barre se lit
       # sur un écran v1 encore servi.
-      atteindre key == "administratio" ? "/administratio/overview" : Interface.path(key)
+      atteindre key == "administratio" ? "/administratio/cash" : Interface.path(key)
       assert response.successful?, key
       assert_select "[data-testid=administratio-barre] [aria-current=page]", minimum: 1
       assert_select "[data-testid=perma-toolbar]", 0

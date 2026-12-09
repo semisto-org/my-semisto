@@ -13,7 +13,6 @@ require "test_helper"
 # (`has_rich_text :rich_body`, table polymorphe d'ActionText) ; aucune migration
 # ne touche `campfire_lines`, et AUCUNE ligne déjà écrite ne bouge.
 class CampfireLineRichBodyTest < ActiveSupport::TestCase
-  include ActionCable::TestHelper
   include ActiveJob::TestHelper
 
   setup do
@@ -125,43 +124,4 @@ class CampfireLineRichBodyTest < ActiveSupport::TestCase
       @campfire.lines.create!(creator: @user, body: "@nova peux-tu résumer ?")
     end
   end
-
-  # ── La diffusion temps réel ────────────────────────────────────────────────
-  #
-  # C'EST le piège connu du passage à ActionText : le partiel se rend hors
-  # requête, en contexte de job, sans local `campfire` et avec `Current.user`
-  # nul. Un rendu riche qui marche dans la page et casse dans le stream ne se
-  # voit qu'à l'usage, une fois déployé.
-  test "une ligne riche est diffusée, et son HTML riche arrive dans le stream" do
-    ligne = nil
-
-    assert_broadcasts(@campfire.to_gid_param, 1) do
-      ligne = @campfire.lines.create!(creator: @user, rich_body: "<p>Voilà la <em>parcelle</em></p>")
-    end
-
-    diffuse = dernier_stream
-    assert_includes diffuse, "campfire_line_#{ligne.id}"
-    assert_includes diffuse, "<em>parcelle</em>",
-      "le rendu ActionText hors requête est le piège : il casse sans rien dire dans la page"
-    assert_includes diffuse, "tn-chat-rich"
-  end
-
-  # La contrepartie : une ligne ANCIENNE diffusée passe toujours par `chat_body`.
-  test "une ligne texte diffusée garde son rendu legacy" do
-    assert_broadcasts(@campfire.to_gid_param, 1) do
-      @campfire.lines.create!(creator: @user, body: "avant **vendredi**")
-    end
-
-    diffuse = dernier_stream
-    assert_includes diffuse, "<strong>vendredi</strong>"
-    assert_not_includes diffuse, "tn-chat-rich"
-  end
-
-  private
-
-  # Le canal stocke ses messages ENCODÉS en JSON : chercher « <em> » dans la
-  # charge brute ne trouve rien, on n'y lit que des « \u003cem\u003e ». Un test
-  # qui compare la mauvaise forme passe au vert ou au rouge pour de mauvaises
-  # raisons ; on décode avant d'assener.
-  def dernier_stream = ActiveSupport::JSON.decode(broadcasts(@campfire.to_gid_param).last)
 end

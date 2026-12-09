@@ -1821,6 +1821,68 @@ class OpenapiGenerator
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
         }
       },
+      # v2 : la vie d'une mission, côté membre (MyMissionLifeController).
+      "/my/missions/{id}/updates" => { "post" => {
+        "summary" => "Post a news item on a mission (v1 MissionLifeController#create_update): body (rich HTML, required) and an optional photo (signed_id of " \
+                     "POST /direct_uploads, an image of 10 MB at most). A Hero, the referent or a hub admin only (404 otherwise); 422 mission_closed once the " \
+                     "mission is completed or archived. Returns member_mission and notice. Same origin for a session. 403 impersonation_refused while impersonating.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "content" => { "application/json" => { "schema" => {
+          "type" => "object", "required" => [ "body" ], "properties" => { "body" => { "type" => "string" }, "photo" => { "type" => "string" } }
+        } } } }
+      } },
+      "/my/missions/{id}/updates/{update_id}" => { "delete" => {
+        "summary" => "Delete a news item (v1 MissionLifeController#destroy_update): its author, or a hub admin. Returns member_mission and notice. 403 impersonation_refused while impersonating.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] + [ { "name" => "update_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/missions/{id}/pause" => {
+        "post" => {
+          "summary" => "A Hero takes a break (v1 MissionLifeController#pause): until (ISO date, tomorrow to three months ahead, else 422 invalid). Returns member_mission and notice. " \
+                       "404 unless I carry the mission. 403 impersonation_refused while impersonating.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+          "requestBody" => { "content" => { "application/json" => { "schema" => {
+            "type" => "object", "required" => [ "until" ], "properties" => { "until" => { "type" => "string", "format" => "date" } }
+          } } } }
+        },
+        "delete" => {
+          "summary" => "End my break (v1 MissionLifeController#resume). Returns member_mission and notice. 403 impersonation_refused while impersonating.",
+          "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+        }
+      },
+      "/my/missions/{id}/renew" => { "post" => {
+        "summary" => "« Je continue » (v1 MissionLifeController#renew): a role is renewed every six months. Screen only (403 screen_only for a token). " \
+                     "Returns member_mission and notice. 403 impersonation_refused while impersonating.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/missions/{id}/handover" => { "post" => {
+        "summary" => "Hand the mission over (v1 MissionLifeController#handover): my place reopens, my history stays; handover_note (2000 chars) is for the team. " \
+                     "Emails the team. Screen only (403 screen_only for a token). Returns member_mission and notice. 403 impersonation_refused while impersonating.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "content" => { "application/json" => { "schema" => {
+          "type" => "object", "properties" => { "handover_note" => { "type" => "string", "maxLength" => 2000 } }
+        } } } }
+      } },
+      "/my/missions/{id}/assignments/{assignment_id}/remove" => { "post" => {
+        "summary" => "A hub admin removes a Hero (v1 MissionLifeController#remove): reason (private, 2000 chars) is shown to admins only; in public the person « a passé le relais ». " \
+                     "Screen only. 404 for a non-admin. Returns member_mission and notice. 403 impersonation_refused while impersonating.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] + [ { "name" => "assignment_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "content" => { "application/json" => { "schema" => {
+          "type" => "object", "properties" => { "reason" => { "type" => "string", "maxLength" => 2000 } }
+        } } } }
+      } },
+      "/my/missions/{id}/complete" => { "post" => {
+        "summary" => "A hub admin declares the mission accomplished (v1 MissionLifeController#complete): every Hero gets a thank-you email. Only an open or filled mission " \
+                     "(422 mission_closed, 422 already_completed). Screen only. 404 for a non-admin. Returns member_mission and notice. 403 impersonation_refused while impersonating.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/missions/{id}/thanks" => { "post" => {
+        "summary" => "Thank a Hero of the mission (v1 HeroesTogetherController#thank): to_member_id (an active Hero, 404 otherwise; never myself, 422 invalid) and a note of 280 characters at most. " \
+                     "Returns member_mission and notice. 403 impersonation_refused while impersonating.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "content" => { "application/json" => { "schema" => {
+          "type" => "object", "required" => [ "to_member_id" ], "properties" => { "to_member_id" => { "type" => "integer" }, "note" => { "type" => "string", "maxLength" => 280 } }
+        } } } }
+      } },
       "/my/member_home/directory_join" => { "post" => {
         "summary" => "Join the member directory (v1 /my/directory/join): my member record becomes visible_in_directory. Returns member_home. Same origin for a session. 403 impersonation_refused while impersonating."
       } },
@@ -4658,6 +4720,9 @@ class OpenapiGenerator
       "/reports/assignments" => { "get" => { "summary" => "Someone's open work (person_id, defaults to the bearer): person {id, name, display_name, me}, " \
                                                        "items [{id, kind todo|card, title, due_on, project {id, name}, assignees [{id, name, display_name}]}]. " \
                                                        "404 person_not_found outside the hub." } },
+      "/reports/lineup" => { "get" => { "summary" => "The Frise (v1 reports#lineup): projects with dated work on a window of `weeks` (2..26, default 8) centred on `on`; bars {project, starts_on, ends_on, offset_percent, width_percent, milestones [{date, title, kind todo|card|event, percent}]}, visible_to the bearer" } },
+      "/reports/finance" => { "get" => { "summary" => "Finance report of a year (`year`, default current), in cents excl. VAT: totals, balance, expenses without a pole, by pole and by project. Same query and same right as v1 reports#finance (any member of the hub)" } },
+      "/reports/hilltop" => { "get" => { "summary" => "Hilltop View: the Hill Charts of the hub on one page, projects whose Hill Chart was updated in the last 90 days, with their tracked lists {id, title, position, color}, visible_to the bearer" } },
       "/reports/throughput" => { "get" => { "summary" => "Added vs completed per day (days 7..365, kind all|todo|card)" } },
       # ISC-438 — l'adhésion ASBL (admin du hub) : la campagne 2027 passera par ici, plus par des scripts runner.
       "/asbl/fees" => { "get" => { "summary" => "Membership fees (filters: status pending|paid, member_enrollment_id)" } },

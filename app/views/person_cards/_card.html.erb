@@ -50,7 +50,7 @@
 
   <nav class="border-t border-white/15 px-2 py-2" data-testid="person-card-actions">
     <% if pingable %>
-      <%= button_to pings_path, params: { user_id: person.id, from: "messagerie" }, form: { data: { turbo_frame: "_top" } },
+      <%= button_to pings_path, params: { user_id: person.id }, form: { data: { turbo_frame: "_top" } },
             class: "#{lien} w-full font-semibold !text-white bg-white/10", data: { testid: "person-card-ping" } do %>
         <%= t("person_card.autres.ping") %>
       <% end %>
