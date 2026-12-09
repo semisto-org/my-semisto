@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { attendreFocus } from "../../test/attentes";
 import { renderPage } from "../../test/hubSettings";
 import { repondreSommaireVide } from "../../test/sommaireVide";
@@ -38,9 +38,17 @@ const barre = {
 };
 
 describe("Frise, Finances et Collines du hub", () => {
+  // Le centre de la frise est « aujourd'hui » : on fige l'horloge (Date seule, les minuteries restent réelles
+  // pour waitFor), sinon les dates attendues glissent d'un jour chaque nuit.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-09T12:00:00Z"));
+  });
+
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+    vi.useRealTimers();
   });
 
   it("frise : une ligne par projet, jalons en texte, repère d'aujourd'hui, fenêtre", async () => {
