@@ -47,7 +47,7 @@ export function useRestaurer(id: number, hubId: number) {
   });
 }
 
-export type LigneProjet = { id: number; name: string; dossier: string | null; peut_desarchiver: boolean };
+export type LigneProjet = { id: number; name: string; dossier: string | null; pole_color: string; peut_desarchiver: boolean };
 export type ArchivesDesProjets = {
   hub: { id: number; name: string };
   dossier: { id: number; name: string } | null;
@@ -57,11 +57,12 @@ export type ArchivesDesProjets = {
   corbeille: (LigneProjet & { trashed_at: string | null })[];
 };
 
-export function useArchivesDesProjets(dossier: string | null) {
+// `hubId` : le hub dont on veut les archives (X-Hub-Id), sinon le hub courant.
+export function useArchivesDesProjets(dossier: string | null, hubId: number | null = null) {
   return useQuery<ArchivesDesProjets>({
-    queryKey: ["project-archives", dossier],
+    queryKey: ["project-archives", dossier, hubId],
     queryFn: ({ signal }) =>
-      api<{ project_archives: ArchivesDesProjets }>(`/my/project_archives${dossier ? `?folder_id=${encodeURIComponent(dossier)}` : ""}`, { signal }).then(
+      api<{ project_archives: ArchivesDesProjets }>(`/my/project_archives${dossier ? `?folder_id=${encodeURIComponent(dossier)}` : ""}`, { signal, hubId }).then(
         (r) => r.project_archives,
       ),
     retry: false,

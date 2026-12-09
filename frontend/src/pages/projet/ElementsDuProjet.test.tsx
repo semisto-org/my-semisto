@@ -18,7 +18,7 @@ const PROJET = { id: 7, name: "Verger des Sources", hub_id: 3 };
 
 type Appel = { url: string; method: string; hub: string | null };
 
-function stub(corps: Record<string, unknown>, refus: Record<string, number> = {}) {
+function stub(corps: Record<string, unknown>, refus: Record<string, number> = {}, codeRefus = "read_only_project") {
   const appels: Appel[] = [];
   let etat = structuredClone(corps) as Record<string, any>;
   vi.stubGlobal(
@@ -30,7 +30,7 @@ function stub(corps: Record<string, unknown>, refus: Record<string, number> = {}
       const json = (c: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(c), { status }));
       const chemin = url.replace(/^.*\/api\/v1/, "");
       if (url.endsWith("/me")) return json(ME);
-      if (refus[`${method} ${chemin}`]) return json({ error: { code: "read_only_project" } }, refus[`${method} ${chemin}`]);
+      if (refus[`${method} ${chemin}`]) return json({ error: { code: codeRefus } }, refus[`${method} ${chemin}`]);
       if (method === "POST" && /\/recordings\/(\d+)\/restore$/.test(url)) {
         const id = Number(url.match(/recordings\/(\d+)\/restore/)![1]);
         for (const cle of ["project_trash", "project_archived"]) {
@@ -157,15 +157,15 @@ describe("Projets archivés du hub", () => {
 
   const ARCHIVES = (extra = {}) => ({
     project_archives: {
-      hub: { id: 3, name: "Semisto Wallonie" },
+      hub: { id: 1, name: "Semisto Wallonie" },
       dossier: null,
       admin_du_hub: true,
       corbeille_jours: 30,
       archives: [
-        { id: 31, name: "Chantier rangé", dossier: "Vergers", peut_desarchiver: true },
-        { id: 32, name: "Autre chantier", dossier: null, peut_desarchiver: false },
+        { id: 31, name: "Chantier rangé", dossier: "Vergers", pole_color: "#2f6b4f", peut_desarchiver: true },
+        { id: 32, name: "Autre chantier", dossier: null, pole_color: "#5b5781", peut_desarchiver: false },
       ],
-      corbeille: [{ id: 33, name: "Projet jeté", dossier: null, peut_desarchiver: true, trashed_at: "2026-12-01T10:00:00Z" }],
+      corbeille: [{ id: 33, name: "Projet jeté", dossier: null, pole_color: "#5b5781", peut_desarchiver: true, trashed_at: "2026-12-01T10:00:00Z" }],
       ...extra,
     },
   });
@@ -191,9 +191,37 @@ describe("Projets archivés du hub", () => {
     renderPage("/projets/archives?dossier=5");
     fireEvent.click(await screen.findByRole("button", { name: "Désarchiver Chantier rangé" }));
     await waitFor(() => expect(screen.queryByText("Chantier rangé")).toBeNull());
-    expect(appels.some((a) => a.method === "PATCH" && a.url.endsWith("/projects/31") && a.hub === "3")).toBe(true);
+    expect(appels.some((a) => a.method === "PATCH" && a.url.endsWith("/projects/31") && a.hub === "1")).toBe(true);
     expect(appels.some((a) => a.url.includes("/my/project_archives?folder_id=5"))).toBe(true);
     expect(await screen.findByText("Projet « Chantier rangé » désarchivé.")).toBeTruthy();
     await attendreFocus("heading", { level: 1, name: "Projets archivés" });
+  });
+
+  it("dit quand un projet a été jeté, et rend le dossier au fil d'Ariane", async () => {
+    stub(ARCHIVES({ dossier: { id: 5, name: "Vergers" } }));
+    renderPage("/projets/archives?dossier=5");
+    await screen.findByText("Projet jeté");
+    expect(screen.getByText(/jeté le/).textContent).toContain("1 décembre 2026");
+    const lien = screen.getByRole("link", { name: "Vergers" });
+    expect(lien.getAttribute("href")).toBe("/folders/5");
+  });
+
+  it("lit ?hub= : archives de ce hub, nom du hub, et pas de corbeille à ouvrir depuis un autre hub", async () => {
+    const appels = stub(ARCHIVES({ hub: { id: 3, name: "Semisto Bretagne" } }));
+    renderPage("/projets/archives?hub=3");
+    expect(await screen.findByText("Chantier rangé")).toBeTruthy();
+    expect(screen.getByText("Semisto Bretagne")).toBeTruthy();
+    expect(appels.some((a) => a.url.includes("/my/project_archives") && a.hub === "3")).toBe(true);
+    expect(screen.queryByRole("link", { name: "Restaurer depuis la corbeille du hub" })).toBeNull();
+    expect(screen.getByText(/passe sur le hub « Semisto Bretagne »/)).toBeTruthy();
+  });
+
+  it("dit un refus project_admins_only sans inviter à réessayer", async () => {
+    stub(ARCHIVES(), { "PATCH /projects/31": 403 }, "project_admins_only");
+    renderPage("/projets/archives");
+    fireEvent.click(await screen.findByRole("button", { name: "Désarchiver Chantier rangé" }));
+    const alerte = await screen.findByRole("alert");
+    expect(alerte.textContent).toContain("Seuls les admins");
+    expect(alerte.textContent).not.toContain("Réessaie");
   });
 });

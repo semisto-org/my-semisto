@@ -32,7 +32,10 @@ class ArchivesDesProjets
   def archives
     portee = Project.accessible_to(user, hub).where(status: "archived", is_template: false)
     portee = portee.where(folder_id: dossier.id) if dossier
-    portee.includes(:pole, :folder).order(:name).to_a
+    liste = portee.includes(:pole, :folder).order(:name).to_a
+    # Une seule lecture : les projets dont je suis admin (pas deux requêtes par projet).
+    @geres = @admin ? Set.new : ProjectMembership.where(user_id: user.id, project_id: liste.map(&:id), role: "admin").pluck(:project_id).to_set
+    liste
   end
 
   def corbeille
@@ -48,7 +51,8 @@ class ArchivesDesProjets
       id: projet.id,
       name: projet.name,
       dossier: projet.folder&.name,
-      peut_desarchiver: @admin || projet.manageable_by?(user)
+      pole_color: ApplicationController.helpers.pole_color_of(projet.pole),
+      peut_desarchiver: @admin || @geres.include?(projet.id)
     }
   end
 end

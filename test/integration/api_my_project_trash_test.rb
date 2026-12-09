@@ -129,6 +129,7 @@ class ApiMyProjectTrashTest < ActionDispatch::IntegrationTest
     assert_equal [ "Géré", "Ouvert" ], r["archives"].map { _1["name"] }
     assert_equal [ true, false ], r["archives"].map { _1["peut_desarchiver"] }
     assert_equal "Vergers", r["archives"].first["dossier"]
+    assert_match(/\A#[0-9a-f]{6}\z/, r["archives"].first["pole_color"])
     assert_empty r["corbeille"]
 
     filtre = lire("/my/project_archives?folder_id=#{dossier.id}", "project_archives")

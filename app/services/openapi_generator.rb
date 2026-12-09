@@ -1504,7 +1504,7 @@ class OpenapiGenerator
       "/my/project_archives" => { "get" => {
         "summary" => "« Projets archivés » of the current hub (v1 projects#archives). hub {id, name}; dossier (filter by folder_id, a folder of " \
                      "another hub is a 404); admin_du_hub; corbeille_jours; archives: archived non-template projects I can open " \
-                     "(id, name, dossier, peut_desarchiver = I manage the project; unarchive with PATCH /projects/{id} status active); " \
+                     "(id, name, dossier, peut_desarchiver = I manage the project, pole_color = the pole hex colour; unarchive with PATCH /projects/{id} status active); " \
                      "corbeille: trashed projects, hub admins only (restored from the hub trash).",
         "parameters" => [ { "name" => "folder_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
       } },

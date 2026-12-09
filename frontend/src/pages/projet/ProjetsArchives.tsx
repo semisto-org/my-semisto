@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
+import { useMe } from "../../api/me";
 import { useArchivesDesProjets, useDesarchiver, type LigneProjet } from "../../api/projectTrash";
 import { useAnnouncer } from "../../lib/announce";
 import { bouton, carte, focus, useAlerte } from "./ecriture";
@@ -10,10 +11,15 @@ import { bouton, carte, focus, useAlerte } from "./ecriture";
 // gère le projet, et, pour les admins du hub seulement, les projets à la
 // corbeille, qui se restaurent depuis la corbeille du hub.
 
+const dateJour = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "long", year: "numeric" }).format(new Date(iso));
+
 export function ProjetsArchives() {
   const [params] = useSearchParams();
   const dossier = params.get("dossier");
-  const requete = useArchivesDesProjets(dossier);
+  const hubParam = Number(params.get("hub"));
+  const hubDemande = Number.isInteger(hubParam) && hubParam > 0 ? hubParam : null;
+  const requete = useArchivesDesProjets(dossier, hubDemande);
+  const me = useMe();
   const d = requete.data;
   const desarchiver = useDesarchiver(d?.hub.id ?? 0);
   const [annonce, annoncer] = useAnnouncer();
@@ -37,7 +43,12 @@ export function ProjetsArchives() {
         annoncer(`Projet « ${p.name} » désarchivé.`);
         setApres(true);
       },
-      onError: () => setAlerte(`« ${p.name} » n'a pas pu être désarchivé. Réessaie.`),
+      onError: (e) =>
+        setAlerte(
+          e instanceof ApiError && e.code === "project_admins_only"
+            ? `Seuls les admins du projet « ${p.name} » ou du hub peuvent le désarchiver.`
+            : `« ${p.name} » n'a pas pu être désarchivé. Réessaie.`,
+        ),
     });
   };
 
@@ -48,11 +59,19 @@ export function ProjetsArchives() {
           <span aria-hidden="true">←</span>
           Projets
         </Link>
-        {d?.dossier && <span className="text-loam-600">{d.dossier.name}</span>}
+        {d?.dossier && (
+          <>
+            <span aria-hidden="true" className="text-loam-400">›</span>
+            <a href={`/folders/${d.dossier.id}`} className={`inline-flex min-h-11 items-center font-bold text-brand-700 hover:underline ${focus}`}>
+              {d.dossier.name}
+            </a>
+          </>
+        )}
       </nav>
       <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-brand-600 focus:outline-none">
         Projets archivés
       </h1>
+      {d && <p className="m-0 text-sm font-bold text-loam-700">{d.hub.name}</p>}
       <p className="m-0 max-w-xl text-sm text-loam-700">Les projets rangés restent retrouvables et réversibles : on vient les chercher ici, pas y vivre.</p>
       <p role="status" className="sr-only">
         {annonce}
@@ -90,6 +109,7 @@ export function ProjetsArchives() {
             <ul className="m-0 flex list-none flex-col divide-y divide-loam-100 p-0">
               {d.archives.map((p) => (
                 <li key={p.id} className="flex flex-wrap items-center gap-3 py-2" data-testid="archived-project-row">
+                  <span aria-hidden="true" className="h-2.5 w-2.5 flex-none rounded-full" style={{ background: p.pole_color }} />
                   <div className="min-w-0 flex-1">
                     <Link to={`/projets/${p.id}`} className={`inline-flex min-h-11 items-center font-bold text-loam-900 hover:text-brand-700 ${focus}`}>
                       {p.name}
@@ -122,10 +142,22 @@ export function ProjetsArchives() {
               <ul className="m-0 flex list-none flex-col divide-y divide-loam-100 p-0">
                 {d.corbeille.map((p) => (
                   <li key={p.id} className="flex flex-wrap items-center gap-3 py-2" data-testid="trashed-project-row">
-                    <span className="min-w-0 flex-1 font-bold text-loam-700 [overflow-wrap:anywhere]">{p.name}</span>
-                    <Link to="/hub/reglages/trash" className={`${bouton} bg-white text-brand-800 ring-1 ring-inset ring-brand-300`}>
-                      Restaurer depuis la corbeille du hub
-                    </Link>
+                    <span aria-hidden="true" className="h-2.5 w-2.5 flex-none rounded-full" style={{ background: p.pole_color }} />
+                    <div className="min-w-0 flex-1">
+                      <span className="font-bold text-loam-700 [overflow-wrap:anywhere]">{p.name}</span>
+                      {p.trashed_at && (
+                        <span className="ml-2 text-xs text-loam-600">
+                          jeté le <time dateTime={p.trashed_at}>{dateJour(p.trashed_at)}</time>
+                        </span>
+                      )}
+                    </div>
+                    {!me.data || me.data.current_hub.id === d.hub.id ? (
+                      <Link to="/hub/reglages/trash" className={`${bouton} bg-white text-brand-800 ring-1 ring-inset ring-brand-300`}>
+                        Restaurer depuis la corbeille du hub
+                      </Link>
+                    ) : (
+                      <span className="max-w-xs text-sm text-loam-600">Pour le restaurer, passe sur le hub « {d.hub.name} » : la corbeille est celle du hub courant.</span>
+                    )}
                   </li>
                 ))}
               </ul>
