@@ -6,6 +6,12 @@ import { makeQueryClient, routes } from "../../app/App";
 import type { ReglagesDuProjet } from "../../api/projectSettings";
 import { attendreFocus } from "../../test/attentes";
 
+// L'envoi direct : les octets ne partent pas en test, le fichier « perdu… » échoue.
+vi.mock("../../api/envoiDirect", async (original) => ({
+  ...(await original<typeof import("../../api/envoiDirect")>()),
+  envoyerFichier: vi.fn((file: File) => (file.name.startsWith("perdu") ? Promise.reject(new Error("réseau")) : Promise.resolve(`signed-${file.name}`))),
+}));
+
 const ME = {
   me: {
     id: 1, name: "Léa Martin", first_name: "Léa", last_name: "Martin", email: "lea@exemple.org", kind: "member",
@@ -19,13 +25,13 @@ const REGLAGES = (extra: Partial<ReglagesDuProjet> = {}, projet: Partial<Reglage
   projet: {
     id: 7, name: "Verger des Sources", hub_id: 2, kind: "Standard", access: "invite_only", hq: false, archived: false,
     description_editable: true, description_html: "<p>Un verger <strong>haute tige</strong>.</p>",
-    starts_on: null, ends_on: null, nova_watch: false, pole_id: null, ...projet,
+    starts_on: null, ends_on: null, nova_watch: false, pole_id: null, image_url: null, ...projet,
   },
   poles: [],
   ajoutables: [],
   outils: [
-    { id: 71, kind: "message_board", name: "Tableau de messages", enabled: true, custom_name: "", default_name: "Tableau de messages", url: null, removable: false },
-    { id: 72, kind: "vault", name: "Docs et fichiers", enabled: false, custom_name: "", default_name: "Docs et fichiers", url: null, removable: false },
+    { id: 71, kind: "message_board", name: "Tableau de messages", enabled: true, custom_name: "", default_name: "Tableau de messages", url: null, removable: false, url_kind: false, description: null, reglages: [] },
+    { id: 72, kind: "vault", name: "Docs et fichiers", enabled: false, custom_name: "", default_name: "Docs et fichiers", url: null, removable: false, url_kind: false, description: null, reglages: [] },
   ],
   peut_archiver: true,
   peut_jeter: false,
@@ -50,7 +56,7 @@ function stub(etat: { reglages?: ReglagesDuProjet; refus?: [unknown, number]; ec
       if (url.endsWith("/my/projects/7/settings")) return etat.refus ? json(...etat.refus) : json({ project_settings: r });
       if (method !== "GET" && etat.ecriture) return json(...etat.ecriture);
       if (method === "PATCH" && url.endsWith("/projects/7")) {
-        r = { ...r, projet: { ...r.projet, ...(body.access ? { access: body.access } : {}), ...(body.status ? { archived: body.status === "archived" } : {}), ...(body.name ? { name: body.name } : {}) } };
+        r = { ...r, projet: { ...r.projet, ...(body.access ? { access: body.access } : {}), ...(body.status ? { archived: body.status === "archived" } : {}), ...(body.name ? { name: body.name } : {}), ...(body.icon ? { image_url: "/rails/image.png" } : {}), ...(body.remove_icon ? { image_url: null } : {}) } };
         return json({ project: { id: 7 } });
       }
       if (method === "PATCH" && url.endsWith("/projects/7/tools/reorder")) {
@@ -59,7 +65,7 @@ function stub(etat: { reglages?: ReglagesDuProjet; refus?: [unknown, number]; ec
         return Promise.resolve(new Response(null, { status: 204 }));
       }
       if (method === "POST" && url.endsWith("/projects/7/tools")) {
-        r = { ...r, outils: [...r.outils, { id: 99, kind: body.kind, name: body.name ?? body.url, enabled: true, custom_name: body.name ?? "", default_name: body.url, url: body.url, removable: true }] };
+        r = { ...r, outils: [...r.outils, { id: 99, kind: body.kind, name: body.name ?? body.url, enabled: true, custom_name: body.name ?? "", default_name: body.url, url: body.url, removable: true, url_kind: true, description: null, reglages: [] }] };
         return json({ tool: { id: 99 } }, 201);
       }
       if (method === "DELETE" && /\/projects\/7\/tools\/\d+$/.test(url)) {
@@ -326,8 +332,8 @@ describe("Réglages du projet", () => {
     stub({
       reglages: REGLAGES({
         outils: [
-          { id: 71, kind: "message_board", name: "Tableau de messages", enabled: true, custom_name: "", default_name: "Tableau de messages", url: null, removable: false },
-          { id: 98, kind: "external_link", name: "Plan du site", enabled: true, custom_name: "Plan du site", default_name: "https://exemple.org/plan", url: "https://exemple.org/plan", removable: true },
+          { id: 71, kind: "message_board", name: "Tableau de messages", enabled: true, custom_name: "", default_name: "Tableau de messages", url: null, removable: false, url_kind: false, description: null, reglages: [] },
+          { id: 98, kind: "external_link", name: "Plan du site", enabled: true, custom_name: "Plan du site", default_name: "https://exemple.org/plan", url: "https://exemple.org/plan", removable: true, url_kind: true, description: null, reglages: [] },
         ],
       }),
     });
@@ -358,5 +364,55 @@ describe("Réglages du projet", () => {
     const section = await screen.findByRole("region", { name: "Accès" });
     fireEvent.click(within(section).getByRole("button", { name: "Passer en accès à tout le hub" }));
     expect(await within(section).findByRole("alert")).toHaveTextContent("Seuls les admins du projet, ou du hub, changent ses réglages.");
+  });
+
+  describe("L'image du projet", () => {
+    const fichier = (nom = "verger.png", type = "image/png", taille = 1000) => {
+      const f = new File(["x"], nom, { type });
+      Object.defineProperty(f, "size", { value: taille });
+      return f;
+    };
+    const choisir = (f: File) => fireEvent.change(screen.getByLabelText("Fichier de l'image du projet"), { target: { files: [f] } });
+
+    it("sans image : la pastille d'initiale ; une image choisie est envoyée puis posée dans le hub du projet", async () => {
+      const appels = stub();
+      renderPage();
+      const bouton = await screen.findByRole("button", { name: "Choisir une image" });
+      expect(screen.getByTestId("project-icon-fallback")).toHaveTextContent("V");
+      expect(screen.queryByRole("button", { name: "Retirer l'image" })).not.toBeInTheDocument();
+      choisir(fichier());
+      expect(await screen.findByRole("button", { name: "Remplacer l'image" })).toBeInTheDocument();
+      const patch = appels.find((a) => a.method === "PATCH" && a.url.endsWith("/projects/7") && (a.body as { icon?: string }).icon);
+      expect(patch?.body).toEqual({ icon: "signed-verger.png" });
+      expect(patch?.hub).toBe("2");
+      expect(screen.getByTestId("project-icon-image")).toHaveAttribute("src", "/rails/image.png");
+      await waitFor(() => expect(statut()).toHaveTextContent("Image du projet enregistrée."));
+      await waitFor(() => expect(screen.getByRole("button", { name: "Remplacer l'image" })).toHaveFocus());
+      expect(bouton).toBeTruthy();
+    });
+
+    it("retirer l'image : le geste part, la pastille revient et le focus reste sur un bouton", async () => {
+      const appels = stub({ reglages: REGLAGES({}, { image_url: "/rails/image.png" }) });
+      renderPage();
+      fireEvent.click(await screen.findByRole("button", { name: "Retirer l'image" }));
+      await screen.findByRole("button", { name: "Choisir une image" });
+      expect(appels.find((a) => (a.body as { remove_icon?: boolean } | undefined)?.remove_icon)?.hub).toBe("2");
+      expect(screen.getByTestId("project-icon-fallback")).toBeInTheDocument();
+      await waitFor(() => expect(statut()).toHaveTextContent("Image du projet retirée."));
+      await waitFor(() => expect(screen.getByRole("button", { name: "Choisir une image" })).toHaveFocus());
+    });
+
+    it("un fichier qui n'est pas une image, trop gros ou perdu en route : refusé, rien n'est posé", async () => {
+      const appels = stub();
+      renderPage();
+      await screen.findByRole("button", { name: "Choisir une image" });
+      choisir(fichier("note.pdf", "application/pdf"));
+      expect(await screen.findByRole("alert")).toHaveTextContent("choisis une image PNG, JPEG, WebP ou GIF");
+      choisir(fichier("grosse.png", "image/png", 6 * 1024 * 1024));
+      await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("dépasse 5 Mo"));
+      choisir(fichier("perdu.png"));
+      await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("n'a pas pu être envoyée"));
+      expect(appels.some((a) => a.method === "PATCH" && (a.body as { icon?: string }).icon)).toBe(false);
+    });
   });
 });

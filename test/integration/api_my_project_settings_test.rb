@@ -152,7 +152,7 @@ class ApiMyProjectSettingsTest < ActionDispatch::IntegrationTest
     vault = r["outils"].find { _1["kind"] == "vault" }
     assert_equal "Docs et fichiers", vault["default_name"]
     assert_equal "", vault["custom_name"]
-    assert_not vault["removable"]
+    assert_equal @projet.tools.find(vault["id"]).removable?, vault["removable"]
   end
 
   test "dates, pôle et veille de Nova : un champ date vidé efface la date" do
@@ -239,5 +239,90 @@ class ApiMyProjectSettingsTest < ActionDispatch::IntegrationTest
     sign_out
     lire(@projet)
     assert_response :unauthorized
+  end
+
+  # ── L'image du projet ──────────────────────────────────────────────────────
+
+  PNG = File.binread(Rails.root.join("test/fixtures/files/avatar.png")).freeze
+
+  def envoi(octets = PNG, nom: "verger.png", type: "image/png", user: @moi, hub: @hub)
+    blob = ApiDirectUpload.reserve!(user: user, hub: hub, filename: nom, byte_size: octets.bytesize,
+                                    checksum: OpenSSL::Digest::MD5.base64digest(octets), content_type: type)
+    blob.upload(StringIO.new(octets))
+    blob.signed_id
+  end
+
+  test "l'image : posée par un envoi direct, lue dans les réglages, remplacée puis retirée" do
+    assert_nil lire(@projet).dig("project_settings", "projet", "image_url")
+
+    ecrire(:patch, "/projects/#{@projet.id}", icon: envoi)
+    assert_response :success
+    assert @projet.reload.icon.attached?
+    assert_match(%r{\A/}, lire(@projet).dig("project_settings", "projet", "image_url"))
+
+    ancien = @projet.icon.blob_id
+    ecrire(:patch, "/projects/#{@projet.id}", icon: envoi(PNG, nom: "autre.png"))
+    assert_response :success
+    assert_not_equal ancien, @projet.reload.icon.blob_id
+
+    ecrire(:patch, "/projects/#{@projet.id}", remove_icon: true)
+    assert_response :success
+    assert_not @projet.reload.icon.attached?
+    assert_nil lire(@projet).dig("project_settings", "projet", "image_url")
+  end
+
+  test "l'image : un fichier qui n'est pas une image, ou un envoi qui n'est pas le mien, est refusé" do
+    ecrire(:patch, "/projects/#{@projet.id}", icon: envoi("du texte", nom: "note.txt", type: "text/plain"))
+    assert_response :unprocessable_content
+    assert_not @projet.reload.icon.attached?
+
+    ecrire(:patch, "/projects/#{@projet.id}", icon: envoi(PNG, user: @autre))
+    assert_response :unprocessable_content
+    assert_equal "invalid_signed_id", JSON.parse(response.body).dig("error", "code")
+    assert_not @projet.reload.icon.attached?
+  end
+
+  test "l'image : un Membre du projet ne la change pas" do
+    membre = projet("Haie", role: "member")
+    ecrire(:patch, "/projects/#{membre.id}", icon: envoi)
+    assert_response :forbidden
+    assert_not membre.reload.icon.attached?
+  end
+
+  # ── Les réglages d'une instance d'outil ────────────────────────────────────
+
+  test "un outil : son nom, l'adresse et la phrase d'un lien externe se règlent, les cases du type se lisent" do
+    messages = @projet.tools.find_by!(kind: "message_board")
+    ecrire(:post, "/projects/#{@projet.id}/tools", kind: "external_link", name: "Drive", url: "https://exemple.org/a")
+    lien = @projet.tools.find_by!(kind: "external_link")
+
+    outils = lire(@projet)["project_settings"]["outils"]
+    rendu = outils.find { _1["id"] == lien.id }
+    assert_equal [ true, "" ], [ rendu["url_kind"], rendu["description"] ]
+    assert_equal [ false, nil, [] ], outils.find { _1["id"] == messages.id }.values_at("url_kind", "description", "reglages")
+
+    ecrire(:patch, "/projects/#{@projet.id}/tools/#{lien.id}", name: "Drive Semisto", url: "https://exemple.org/b", description: "Les devis 2026.")
+    assert_response :success
+    lien.reload
+    assert_equal [ "Drive Semisto", "https://exemple.org/b", "Les devis 2026." ], [ lien.name, lien.url, lien.description ]
+    assert_equal "Les devis 2026.", lire(@projet)["project_settings"]["outils"].find { _1["id"] == lien.id }["description"]
+
+    ecrire(:patch, "/projects/#{@projet.id}/tools/#{lien.id}", url: "")
+    assert_response :unprocessable_content
+    assert_equal "https://exemple.org/b", lien.reload.url
+  end
+
+  test "un outil vide se retire, un outil qui porte du travail se refuse sous un code nommé" do
+    messages = @projet.tools.find_by!(kind: "message_board")
+    assert lire(@projet)["project_settings"]["outils"].find { _1["id"] == messages.id }["removable"]
+    Current.set(user: @autre, hub: @hub) do
+      Recording.compose!(bucket: @projet, creator: @autre, parent: messages.root_recording, recordable: Message.new, title: "Point météo")
+    end
+    assert_not lire(@projet)["project_settings"]["outils"].find { _1["id"] == messages.id }["removable"]
+
+    ecrire(:delete, "/projects/#{@projet.id}/tools/#{messages.id}")
+    assert_response :unprocessable_content
+    assert_equal "tool_not_empty", JSON.parse(response.body).dig("error", "code")
+    assert @projet.tools.exists?(messages.id)
   end
 end

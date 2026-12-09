@@ -140,6 +140,7 @@ import { NouveauProjet } from "../pages/NouveauProjet";
 import { Projets } from "../pages/Projets";
 import { PersonnesDuProjet } from "../pages/projet/PersonnesDuProjet";
 import { ReglagesDuProjet } from "../pages/projet/ReglagesDuProjet";
+import { ReglagesOutil } from "../pages/projet/ReglagesOutil";
 import { Taches as TachesDuProjet } from "../pages/projet/Taches";
 import { CollinePage } from "../pages/projet/Colline";
 import { InstantaneColline } from "../pages/projet/InstantaneColline";
@@ -252,6 +253,7 @@ export const routes = [
       { path: "projets/:id", element: <AccueilDuProjet /> },
       { path: "projets/:id/personnes", element: <PersonnesDuProjet /> },
       { path: "projets/:id/reglages", element: <ReglagesDuProjet /> },
+      { path: "projets/:id/reglages/outils/:outilId", element: <ReglagesOutil /> },
       { path: "projets/:id/taches", element: <TachesDuProjet /> },
       { path: "projets/:id/taches/hill-chart", element: <CollinePage /> },
       { path: "projets/:id/taches/hill-chart/instantanes/:instantaneId", element: <InstantaneColline /> },

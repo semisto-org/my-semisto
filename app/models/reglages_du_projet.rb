@@ -12,6 +12,7 @@
 # - l'accès (`invite_only` / `all_access`) ;
 # - les outils : les onglets de la v1 (`Project#settings_tools`), chacun
 #   affiché ou masqué ;
+# - l'image du projet, les réglages propres à chaque outil ;
 # - les dates, la veille de Nova, le pôle ; l'ajout d'un outil (messages,
 #   tâches, documents, lien externe), le nom, l'ordre et le retrait d'un lien ;
 # - archiver, désarchiver (jamais le QG) et jeter (admin du hub seulement,
@@ -38,7 +39,8 @@ class ReglagesDuProjet
         starts_on: projet.starts_on&.iso8601,
         ends_on: projet.ends_on&.iso8601,
         nova_watch: projet.nova_watch,
-        pole_id: projet.pole_id
+        pole_id: projet.pole_id,
+        image_url: image_url
       },
       poles: hub.poles.where(enabled: true).order(:position).map { |po| { id: po.id, label: po.label } },
       outils: outils,
@@ -61,8 +63,27 @@ class ReglagesDuProjet
     @outils ||= projet.settings_tools(hub).map do |t|
       { id: t.id, kind: t.kind, name: t.display_name, enabled: t.enabled,
         custom_name: t.name.to_s, default_name: t.default_name,
-        url: (t.url if t.url_kind?), removable: t.url_kind? }
+        url: (t.url if t.url_kind?), removable: t.removable?,
+        # Les réglages propres à l'instance (`tools#edit` en v1, #808 / #825) :
+        # l'adresse et le libellé d'un lien externe ou d'une carte du Designer,
+        # la phrase d'un lien externe, et les cases que le modèle déclare pour ce
+        # type (`Tool::SETTING_DEFAULTS`) avec leurs libellés.
+        url_kind: t.url_kind?,
+        description: (t.description.to_s if t.kind == "external_link"),
+        reglages: t.setting_keys.map do |cle|
+          { cle: cle, actif: t.setting(cle) != false,
+            libelle: I18n.t("tool_settings.#{cle}.label"), aide: I18n.t("tool_settings.#{cle}.hint") }
+        end }
     end
+  end
+
+  # L'image du projet (`projects#edit` en v1, ISC-596) : la variante carrée que
+  # sert la pastille, ou nil (la pastille d'initiale colorée par pôle reste le défaut).
+  def image_url
+    return nil unless projet.icon.attached?
+
+    chemins = Rails.application.routes.url_helpers
+    projet.icon.variable? ? chemins.rails_representation_path(projet.icon_variant, only_path: true) : chemins.rails_blob_path(projet.icon, only_path: true)
   end
 
   # Un outil unique ne s'ajoute qu'une fois ; les liens externes, à volonté.

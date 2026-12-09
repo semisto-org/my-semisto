@@ -16,19 +16,28 @@ class ToolInstanceSettingsTest < ApplicationSystemTestCase
     sign_in_as @user
   end
 
+  # Attend qu'un bloc renvoie une valeur truthy (le PATCH de l'écran React a abouti en base).
+  def wait_until(timeout: ATTENTE_SERVEUR)
+    deadline = Time.now + timeout
+    loop do
+      result = yield
+      return result if result
+      return nil if Time.now > deadline
+      sleep 0.1
+    end
+  end
+
   test "éditer un lien externe depuis les réglages du projet : titre, adresse et description" do
-    visit edit_project_path(@project)
-    js_click "[data-testid=tool-settings-#{@lien.id}]"
+    visit "/app/projets/#{@project.id}/reglages"
+    click_link "Réglages de Drive"
 
-    assert_selector "[data-testid=tool-settings-form]"
-    js_fill "tool_name", "Drive Semisto"
-    js_fill "tool_description", "Les devis 2026."
+    assert_selector "h1", text: "Réglages de l'outil", wait: ATTENTE_SERVEUR
+    fill_in "Nom", with: "Drive Semisto"
+    fill_in "Description", with: "Les devis 2026."
     screenshot_fullpage("808-reglages-de-l-outil")
-    js_submit "[data-testid=tool-settings-submit]"
+    click_button "Enregistrer"
 
-    assert_selector "[data-testid=project-tabs-settings]"
-    @lien.reload
-    assert_equal "Drive Semisto", @lien.name
+    assert wait_until(timeout: ATTENTE_SERVEUR) { @lien.reload.name == "Drive Semisto" }, "le nom est enregistré"
     assert_equal "Les devis 2026.", @lien.description
 
     visit project_path(@project)
@@ -38,15 +47,12 @@ class ToolInstanceSettingsTest < ApplicationSystemTestCase
   test "renommer un outil métier depuis les réglages du projet, et voir l'onglet suivre" do
     tableau = @project.install_tool!(kind: "message_board", creator: @user)
 
-    visit edit_project_path(@project)
-    js_click "[data-testid=tool-settings-#{tableau.id}]"
+    visit "/app/projets/#{@project.id}/reglages/outils/#{tableau.id}"
+    assert_selector "h1", text: "Réglages de l'outil", wait: ATTENTE_SERVEUR
+    fill_in "Nom", with: "Les annonces du verger"
+    click_button "Enregistrer"
 
-    assert_selector "[data-testid=tool-settings-form]"
-    js_fill "tool_name", "Les annonces du verger"
-    js_submit "[data-testid=tool-settings-submit]"
-
-    assert_selector "[data-testid=project-tabs-settings]"
-    assert_equal "Les annonces du verger", tableau.reload.name
+    assert wait_until(timeout: ATTENTE_SERVEUR) { tableau.reload.name == "Les annonces du verger" }, "le nom est enregistré"
     visit project_path(@project)
     assert_selector "a[data-testid=project-tab-#{tableau.id}]", text: "Les annonces du verger"
   end
