@@ -114,7 +114,7 @@ module Api
       # par moi pour le hub de la mission. Même règle de type et de taille que la v1.
       def attach_photo(update)
         return if params[:photo].blank?
-        blob = ApiDirectUpload.blob_for!(params[:photo].to_s, user: Current.user, hub: @mission.hub)
+        blob = ApiDirectUpload.blob_for!(params[:photo].to_s, **upload_owner, hub: @mission.hub, purpose: "mission_update_photo")
         update.photo.attach(blob)
       end
 

@@ -48,7 +48,14 @@ class OpenapiGenerator
                        "(POST/PATCH /administratio/expenses|revenues). 422 invalid_upload | invalid_purpose | too_large (#{ApiDirectUpload::MAX_BYTES / 1.megabyte} MB, " \
                        "#{ApiDirectUpload::PURPOSES.map { |k, v| "#{v / 1.megabyte} MB for purpose #{k}" }.join(", ")}); " \
                        "a file reserved with a purpose attaches only to that use (training_document: POST /my/activities/{id}/documents); " \
-                       "on the piece, 422 invalid_signed_id (not reserved by you for this hub) | upload_incomplete (bytes not PUT yet)",
+                       "on the piece, 422 invalid_signed_id (not reserved by you for this hub) | upload_incomplete (bytes not PUT yet). " \
+                       "The member-space session (portal magic link, often with NO user) reserves too, in the name of the MEMBER and only with a `purpose` " \
+                       "of the member list (#{ApiDirectUpload::MEMBER_PURPOSES.join(", ")}; 422 invalid_purpose otherwise, none included), " \
+                       "same size cap (#{ApiDirectUpload::MAX_BYTES / 1.megabyte} MB, then the screen's own limit when it attaches), " \
+                       "#{ApiDirectUpload::MEMBER_RESERVATIONS_PER_WINDOW} reservations per 10 minutes per member (429 rate_limited), 403 impersonation_refused " \
+                       "while impersonating, 403 cross_origin from another origin. A member's signed_id attaches only for the same member, the same hub " \
+                       "and the same purpose (avatar: PATCH /my/profile; listing photos: /my/marketplace/listings; mission news photo; " \
+                       "expense receipt: /my/experience; notebook manuscript)",
           "requestBody" => {
             "required" => true,
             "content" => { "application/json" => { "schema" => {
@@ -58,7 +65,8 @@ class OpenapiGenerator
                 "byte_size" => { "type" => "integer", "description" => "Exact size in bytes (wc -c < file)" },
                 "checksum" => { "type" => "string", "description" => "Base64 MD5 of the file (openssl md5 -binary file | base64)" },
                 "content_type" => { "type" => "string", "description" => "MIME type; guessed from the filename when absent" },
-                "purpose" => { "type" => "string", "enum" => ApiDirectUpload::PURPOSES.keys, "description" => "Optional use of the file; raises the size cap for it" }
+                "purpose" => { "type" => "string", "enum" => ApiDirectUpload::PURPOSES.keys + ApiDirectUpload::MEMBER_PURPOSES,
+                               "description" => "Optional use of the file (raises the size cap for training_document); REQUIRED, from the member list, for a member-space session" }
               }
             } } }
           }

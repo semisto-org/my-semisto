@@ -107,7 +107,7 @@ module Api
       # fichier (Marcel s'y rabattrait quand les octets ne disent rien).
       def photo_blobs
         Array(params[:photos]).compact_blank.map do |signed_id|
-          blob = ApiDirectUpload.blob_for!(signed_id, user: Current.user, hub: current_hub)
+          blob = ApiDirectUpload.blob_for!(signed_id, **upload_owner, hub: current_hub, purpose: "marketplace_photo")
           head = blob.service.download_chunk(blob.key, 0...4096)
           sniffed = Marcel::MimeType.for(StringIO.new(head))
           unless MarketplaceListing::PHOTO_TYPES.include?(sniffed)

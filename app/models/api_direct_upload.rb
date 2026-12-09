@@ -18,7 +18,30 @@ class ApiDirectUpload
   # usage, et ne s'attache qu'à lui (`blob_for!`), jamais à une pièce bornée à 100 Mo.
   PURPOSES = { "training_document" => TrainingDocument::MAX_FILE_BYTES }.freeze
 
-  def self.max_bytes(purpose = nil) = purpose.present? ? PURPOSES.fetch(purpose.to_s) : MAX_BYTES
+  # Les usages qu'une session du PORTAIL (un membre, souvent sans `User`) peut
+  # réserver : un envoi par usage réel de l'espace membre, jamais « tout usage ».
+  # Même borne que pour l'équipe (`MAX_BYTES`) ; la borne propre à chaque écran
+  # (image, 15 Mo de justificatif…) se relit à l'attache, comme pour l'équipe.
+  # Un blob réservé pour l'un d'eux ne s'attache qu'à cet usage.
+  MEMBER_PURPOSES = %w[member_avatar marketplace_photo mission_update_photo expense_receipt notebook_manuscript].freeze
+
+  # Combien de réservations un membre fait en 10 minutes avant le refus 429
+  # (voir `DirectUploadsController`) : un téléversement d'écran en fait quelques-unes.
+  MEMBER_RESERVATIONS_PER_WINDOW = 30
+
+  # Le magasin du limiteur : le cache du Rails, sauf si un test lui en pose un.
+  module Cadence
+    class << self
+      attr_accessor :backend
+
+      def increment(...) = (backend || Rails.cache).increment(...)
+    end
+  end
+
+  def self.max_bytes(purpose = nil)
+    return MAX_BYTES if purpose.blank? || MEMBER_PURPOSES.include?(purpose.to_s)
+    PURPOSES.fetch(purpose.to_s)
+  end
 
   class Refused < StandardError
     attr_reader :code
@@ -29,13 +52,24 @@ class ApiDirectUpload
     end
   end
 
-  def self.reserve!(user:, hub:, filename:, byte_size:, checksum:, content_type:, purpose: nil)
+  # `user` : la personne d'une session d'équipe ou d'un jeton. Sans `User` (session
+  # du portail), `member` : le blob est réservé au nom du MEMBRE, et seulement pour
+  # un usage de `MEMBER_PURPOSES` (obligatoire).
+  def self.reserve!(user: nil, hub:, filename:, byte_size:, checksum:, content_type:, purpose: nil, member: nil)
+    raise Refused, "invalid_upload" if user.nil? && member.nil?
     byte_size = Integer(byte_size.to_s, exception: false)
     raise Refused, "invalid_upload" if filename.blank? || checksum.blank? || byte_size.nil? || byte_size <= 0
-    raise Refused, "invalid_purpose" if purpose.present? && !PURPOSES.key?(purpose.to_s)
+    allowed = user ? PURPOSES.keys + MEMBER_PURPOSES : MEMBER_PURPOSES
+    raise Refused, "invalid_purpose" if (purpose.blank? && user.nil?) || (purpose.present? && !allowed.include?(purpose.to_s))
     raise Refused, "too_large" if byte_size > max_bytes(purpose)
 
-    owner = { "user_id" => user.id, "hub_id" => hub.id }
+    if user
+      raise Refused, "invalid_upload" if hub.nil?
+      owner = { "user_id" => user.id, "hub_id" => hub.id }
+    else
+      # Un membre n'a pas forcément d'adhésion (porteur de jardin) : le hub peut être nil.
+      owner = { "member_id" => member.id, "hub_id" => hub&.id }
+    end
     owner["purpose"] = purpose.to_s if purpose.present?
 
     ActiveStorage::Blob.create_before_direct_upload!(
@@ -49,14 +83,22 @@ class ApiDirectUpload
   # hub, et dont les octets sont bien arrivés. Sinon un refus nommé.
   # `purpose` : l'usage de la pièce qui reçoit le fichier. Un blob réservé pour
   # un usage ne s'attache qu'à cet usage ; un blob ordinaire s'attache partout.
-  def self.blob_for!(signed_id, user:, hub:, purpose: nil)
-    # Une session du portail n'a pas de `User` (nil) : elle ne réserve pas
-    # d'envoi direct et ne peut donc en réclamer aucun. Refus nommé, jamais une erreur.
-    raise Refused, "invalid_signed_id" if user.nil? || hub.nil?
+  #
+  # Une session du portail n'a pas de `User` : elle réclame par `member:` les
+  # blobs réservés par CE membre (`member_id`), jamais ceux d'un `User`, et
+  # un blob de membre ne s'attache à la requête d'aucun `User`. Refus nommé,
+  # jamais une erreur.
+  def self.blob_for!(signed_id, user: nil, hub:, purpose: nil, member: nil)
+    raise Refused, "invalid_signed_id" if user.nil? && member.nil?
+    raise Refused, "invalid_signed_id" if user && hub.nil?
 
     blob = ActiveStorage::Blob.find_signed(signed_id.to_s)
     owner = blob&.metadata&.dig("api_upload")
-    raise Refused, "invalid_signed_id" unless owner && owner["user_id"] == user.id && owner["hub_id"] == hub.id
+    raise Refused, "invalid_signed_id" unless owner
+    mine = user ? owner["user_id"] == user.id : owner["member_id"] == member.id
+    raise Refused, "invalid_signed_id" unless mine && owner["hub_id"] == hub&.id
+    # Sans `User`, le blob DOIT porter un usage, et c'est celui de la pièce.
+    raise Refused, "invalid_signed_id" if user.nil? && owner["purpose"].blank?
     raise Refused, "invalid_signed_id" if owner["purpose"].present? && owner["purpose"] != purpose.to_s
     raise Refused, "upload_incomplete" unless blob.service.exist?(blob.key)
     blob

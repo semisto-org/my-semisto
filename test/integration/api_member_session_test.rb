@@ -124,8 +124,6 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
     post "/api/v1/recordings", params: { type: "Message" }, as: :json, headers: ORIGINE
     assert_response :forbidden
     assert_equal "member_session_only", code
-    post "/api/v1/direct_uploads", params: { filename: "a.png", byte_size: 10, checksum: "x" }, as: :json, headers: ORIGINE
-    assert_equal "member_session_only", code
   end
 
   test "un jeton Bearer d'équipe ou d'ailleurs n'est pas rattrapé par le cookie du portail" do
@@ -345,6 +343,7 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
   # pas tous les noms (MyAcademy*, MyAdministratif*, MyFinances, MyHubReglages) :
   # on gèle donc les noms eux-mêmes.
   OUVERTS = %w[
+    Api::V1::DirectUploadsController
     Api::V1::MeController
     Api::V1::MyActivitiesController
     Api::V1::MyAssembliesController
@@ -380,6 +379,7 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
   ].freeze
 
   ROUTES_OUVERTES = %w[
+    api/v1/direct_uploads#create
     api/v1/me#show
     api/v1/my_activities#album
     api/v1/my_activities#carpooling
@@ -511,7 +511,6 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
                  "toute ouverture se relit en sécurité : un contrôleur qui appelle serves_member_session! doit être ajouté ici après relecture"
     refute_includes ouverts, "Api::V1::ProjectsController"
     refute_includes ouverts, "Api::V1::RecordingsController"
-    refute_includes ouverts, "Api::V1::DirectUploadsController"
   end
 
   test "la liste des routes que la session du portail ouvre est close" do

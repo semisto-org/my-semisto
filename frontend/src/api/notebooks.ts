@@ -94,7 +94,7 @@ export function useEnvoyerDocument() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: ({ id, fichier, progres }: { id: number; fichier: File; progres?: (f: number) => void }) =>
-      envoyerFichier(fichier, { hubId: null, progres }).then((signedId) =>
+      envoyerFichier(fichier, { hubId: null, progres, usage: "notebook_manuscript" }).then((signedId) =>
         api<Geste>(`/my/notebooks/proposals/${id}/manuscript`, { method: "PATCH", body: { manuscript: signedId } }),
       ),
     onSuccess: (r) => client.setQueryData(cleCarnets, r.notebooks),

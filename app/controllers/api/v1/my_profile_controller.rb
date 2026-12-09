@@ -127,7 +127,7 @@ module Api
         return nil if signed_id.nil?
         return render_invalid_type unless signed_id.is_a?(String)
 
-        blob = ApiDirectUpload.blob_for!(signed_id, user: Current.user, hub: current_hub)
+        blob = ApiDirectUpload.blob_for!(signed_id, **upload_owner, hub: current_hub, purpose: "member_avatar")
         sniffed = Marcel::MimeType.for(StringIO.new(blob.service.download_chunk(blob.key, 0...4096)))
         unless MemberProfileScreen::AVATAR_TYPES.include?(sniffed) && blob.byte_size <= MemberProfileScreen::AVATAR_MAX_BYTES
           message = I18n.t("my_semisto.profile.avatar.invalid")
