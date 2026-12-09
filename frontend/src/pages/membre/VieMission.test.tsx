@@ -165,6 +165,17 @@ describe("La vie d'une mission", () => {
     expect(screen.getByTestId("mission-handover-submit")).toBeDisabled();
   });
 
+  it("en prise d'identité, écrire une nouvelle est désactivé, dit pourquoi et n'envoie rien", async () => {
+    const { calls } = stub({ ...BASE, updates: { ...BASE.updates, can_act: false } });
+    renderPage("/member/missions/7");
+    const form = await screen.findByTestId("mission-update-form");
+    expect(within(form).getByTestId("mission-update-impersonation")).toBeInTheDocument();
+    expect(within(form).getByTestId("mission-update-photo")).toBeDisabled();
+    expect(within(form).getByTestId("mission-update-submit")).toBeDisabled();
+    fireEvent.submit(form);
+    expect(calls.some((c) => c.method === "POST" || c.url.includes("direct_uploads"))).toBe(false);
+  });
+
   it("un geste refusé (403 screen_only) dit pourquoi, sans perdre la page", async () => {
     stub(BASE, { "POST /my/missions/7/renew": () => ({ status: 403, body: { error: { code: "screen_only" } } }) });
     renderPage("/member/missions/7");
@@ -225,6 +236,21 @@ describe("La vie d'une mission", () => {
     fireEvent.click(screen.getByTestId("mission-thank-submit"));
     expect(await screen.findByText("Ton merci est parti vers Noé.")).toBeInTheDocument();
     expect(calls.find((c) => c.url.endsWith("/thanks"))?.body).toEqual({ to_member_id: 3, note: "Merci pour samedi" });
+  });
+
+  it("le mot du merci est borné à 280, son compteur décrit le champ, et le panneau se referme après le merci", async () => {
+    stub({ ...BASE, assignment: null }, { "POST /my/missions/7/thanks": () => ({ mission: { ...BASE, assignment: null }, notice: "Ton merci est parti vers Noé." }) });
+    renderPage("/member/missions/7");
+    fireEvent.click(await screen.findByText("Dire merci à Noé"));
+    const note = screen.getByTestId("mission-thank-note");
+    expect(note).toHaveAttribute("maxlength", "280");
+    const compte = document.getElementById(note.getAttribute("aria-describedby")!.split(" ")[0]!)!;
+    expect(compte).toHaveTextContent("0 / 280");
+    fireEvent.change(note, { target: { value: "Merci" } });
+    fireEvent.click(screen.getByTestId("mission-thank-submit"));
+    expect(await screen.findByText("Ton merci est parti vers Noé.")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId("mission-thank")).not.toHaveAttribute("open"));
+    expect(screen.getByTestId("mission-thank-note")).toHaveValue("");
   });
 
   it("un merci de plus de 280 caractères n'est pas envoyé : le champ est signalé", async () => {

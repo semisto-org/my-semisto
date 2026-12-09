@@ -94,6 +94,8 @@ export function VieDuHero({ m, a }: { m: Mission; a: NonNullable<Mission["assign
   const champNote = useRef<HTMLTextAreaElement>(null);
   const relaisRef = useRef<HTMLButtonElement>(null);
   const retourRelais = useRef(false);
+  // Le champ date n'est « invalide » que pour le refus de la pause.
+  const [pauseRefusee, setPauseRefusee] = useState(false);
   useEffect(() => {
     if (confirmer || !retourRelais.current) return;
     retourRelais.current = false;
@@ -105,7 +107,14 @@ export function VieDuHero({ m, a }: { m: Mission; a: NonNullable<Mission["assign
 
   const pause = (e: FormEvent) => {
     e.preventDefault();
-    vie.lancer({ geste: "pause", until: jour }, "Ta pause n'a pas pu être enregistrée.", { apres: "mission-resume", surRefus: () => champJour.current?.focus() });
+    setPauseRefusee(false);
+    vie.lancer({ geste: "pause", until: jour }, "Ta pause n'a pas pu être enregistrée.", {
+      apres: "mission-resume",
+      surRefus: () => {
+        setPauseRefusee(true);
+        champJour.current?.focus();
+      },
+    });
   };
 
   return (
@@ -121,7 +130,7 @@ export function VieDuHero({ m, a }: { m: Mission; a: NonNullable<Mission["assign
             type="button"
             disabled={!a.can_act}
             aria-disabled={vie.geste.isPending || undefined}
-            onClick={() => vie.lancer({ geste: "renouveler" }, "Ton renouvellement n'a pas pu être enregistré.", { apres: "mission-vie-titre" })}
+            onClick={() => setPauseRefusee(false) ?? vie.lancer({ geste: "renouveler" }, "Ton renouvellement n'a pas pu être enregistré.", { apres: "mission-vie-titre" })}
             className={`${piluleFoncee} disabled:opacity-60`}
             data-testid="mission-renew"
           >
@@ -137,7 +146,7 @@ export function VieDuHero({ m, a }: { m: Mission; a: NonNullable<Mission["assign
             type="button"
             disabled={!a.can_act}
             aria-disabled={vie.geste.isPending || undefined}
-            onClick={() => vie.lancer({ geste: "reprendre" }, "Ton retour n'a pas pu être enregistré.", { apres: "mission-vie-titre" })}
+            onClick={() => setPauseRefusee(false) ?? vie.lancer({ geste: "reprendre" }, "Ton retour n'a pas pu être enregistré.", { apres: "mission-vie-titre" })}
             className={`${piluleClaire} disabled:opacity-60`}
             data-testid="mission-resume"
           >
@@ -169,7 +178,7 @@ export function VieDuHero({ m, a }: { m: Mission; a: NonNullable<Mission["assign
                   min={a.pause_min}
                   max={a.pause_max}
                   onChange={(e) => setJour(e.target.value)}
-                  aria-invalid={vie.refus ? true : undefined}
+                  aria-invalid={pauseRefusee && vie.refus ? true : undefined}
                   aria-describedby={refuse}
                   className={champ}
                   data-testid="mission-pause-until"
@@ -206,7 +215,7 @@ export function VieDuHero({ m, a }: { m: Mission; a: NonNullable<Mission["assign
                 libelle="Je passe le relais"
                 danger
                 envoi={vie.geste.isPending}
-                onConfirmer={() => vie.lancer({ geste: "relais", note }, "Ton relais n'a pas pu être enregistré.", { apres: "mission-titre", surRefus: () => setConfirmer(false) })}
+                onConfirmer={() => setPauseRefusee(false) ?? vie.lancer({ geste: "relais", note }, "Ton relais n'a pas pu être enregistré.", { apres: "mission-titre", surRefus: () => setConfirmer(false) })}
                 onAnnuler={() => {
                   retourRelais.current = true;
                   setConfirmer(false);
@@ -268,6 +277,7 @@ export function EcrireUneNouvelle({ m }: { m: Mission }) {
 
   const publier = async (e: FormEvent) => {
     e.preventDefault();
+    if (!u.can_act) return;
     if (envoi || vie.geste.isPending) return;
     setErreur(null);
     const html = editeur.current?.html() ?? "";
@@ -299,6 +309,11 @@ export function EcrireUneNouvelle({ m }: { m: Mission }) {
       <p id={`${ids}-titre`} tabIndex={-1} className="m-0 text-sm text-loam-700 focus:outline-none">
         {u.prompt}
       </p>
+      {!u.can_act && (
+        <p className="m-0 text-sm text-loam-600" data-testid="mission-update-impersonation">
+          Tu regardes My Semisto à la place d'un membre : publier une nouvelle est un geste du membre.
+        </p>
+      )}
       <Retour refus={vie.refus} id={`${ids}-refus`} />
       <Corps ids={ids} editeur={editeur} initial="" libelle="Tes nouvelles" erreur={erreur?.champ === "corps" ? erreur.texte : undefined} cle={erreur?.n ?? 0} />
       <div className="flex flex-col gap-1">
@@ -310,6 +325,7 @@ export function EcrireUneNouvelle({ m }: { m: Mission }) {
           ref={photoRef}
           id={`${ids}-photo`}
           type="file"
+          disabled={!u.can_act}
           accept={u.photo_types.join(",")}
           onChange={(e) => choisir(e.target.files?.[0] ?? null)}
           aria-invalid={erreur?.champ === "photo" ? true : undefined}
@@ -323,7 +339,7 @@ export function EcrireUneNouvelle({ m }: { m: Mission }) {
           </p>
         )}
       </div>
-      <button type="submit" aria-disabled={envoi || vie.geste.isPending || undefined} className={`${piluleFoncee} self-start aria-disabled:opacity-60`} data-testid="mission-update-submit">
+      <button type="submit" disabled={!u.can_act} aria-disabled={envoi || vie.geste.isPending || undefined} className={`${piluleFoncee} self-start disabled:opacity-60 aria-disabled:opacity-60`} data-testid="mission-update-submit">
         {envoi ? "Envoi de la photo…" : "Publier"}
       </button>
     </form>
@@ -416,10 +432,22 @@ export function GestesDuHero({ m, h }: { m: Mission; h: NonNullable<Mission["tea
   );
 }
 
-function Panneau({ resume: titre, testId, children }: { resume: string; testId: string; children: ReactNode }) {
+function Panneau({ resume: titre, testId, children, ouvert, onToggle, label }: { resume: string; testId: string; label?: string; children: ReactNode; ouvert?: boolean; onToggle?: (ouvert: boolean) => void }) {
   return (
-    <details className="max-w-full" data-testid={testId}>
-      <summary className={`${resume} text-xs font-bold text-brand-700`}>{titre}</summary>
+    <details className="max-w-full" data-testid={testId} open={ouvert}>
+      <summary
+        aria-label={label}
+        onClick={
+          onToggle &&
+          ((e) => {
+            e.preventDefault();
+            onToggle(!ouvert);
+          })
+        }
+        className={`${resume} text-xs font-bold text-brand-700`}
+      >
+        {titre}
+      </summary>
       {children}
     </details>
   );
@@ -430,6 +458,7 @@ function Remercier({ m, h }: { m: Mission; h: NonNullable<Mission["team"]>["hero
   const ids = useId();
   const [note, setNote] = useState("");
   const champNote = useRef<HTMLInputElement>(null);
+  const [ouvert, setOuvert] = useState(false);
   const trop = note.length > 280;
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
@@ -437,10 +466,17 @@ function Remercier({ m, h }: { m: Mission; h: NonNullable<Mission["team"]>["hero
       champNote.current?.focus();
       return;
     }
-    vie.lancer({ geste: "remercier", toMemberId: h.id, note }, "Ton merci n'a pas pu être envoyé.", { apres: "mission-titre", surRefus: () => champNote.current?.focus() });
+    vie.lancer({ geste: "remercier", toMemberId: h.id, note }, "Ton merci n'a pas pu être envoyé.", {
+      apres: "mission-titre",
+      surRefus: () => champNote.current?.focus(),
+      surSucces: () => {
+        setNote("");
+        setOuvert(false);
+      },
+    });
   };
   return (
-    <Panneau resume={h.thank_label} testId="mission-thank">
+    <Panneau resume={h.thank_label} testId="mission-thank" ouvert={ouvert} onToggle={setOuvert}>
       <form onSubmit={envoyer} noValidate className="mt-1 flex flex-col gap-2">
         <label htmlFor={`${ids}-note`} className="text-xs font-semibold text-loam-700">
           Un petit mot (facultatif)
@@ -449,15 +485,16 @@ function Remercier({ m, h }: { m: Mission; h: NonNullable<Mission["team"]>["hero
           ref={champNote}
           id={`${ids}-note`}
           type="text"
+          maxLength={280}
           value={note}
           onChange={(e) => setNote(e.target.value)}
           placeholder="Ex. Merci pour l'accueil de samedi !"
           aria-invalid={trop || undefined}
-          aria-describedby={vie.refus ? `${ids}-refus` : undefined}
+          aria-describedby={[`${ids}-compte`, vie.refus ? `${ids}-refus` : null].filter(Boolean).join(" ")}
           className={champ}
           data-testid="mission-thank-note"
         />
-        <p className={`m-0 text-xs ${trop ? "font-bold text-danger-700" : "text-loam-600"}`}>{note.length} / 280 caractères</p>
+        <p id={`${ids}-compte`} className={`m-0 text-xs ${trop ? "font-bold text-danger-700" : "text-loam-600"}`}>{note.length} / 280 caractères</p>
         <Retour refus={vie.refus} id={`${ids}-refus`} />
         <button type="submit" aria-disabled={vie.geste.isPending || undefined} className={`${piluleFoncee} self-start aria-disabled:opacity-60`} data-testid="mission-thank-submit">
           Dire merci
@@ -480,7 +517,7 @@ function Retirer({ m, h }: { m: Mission; h: NonNullable<Mission["team"]>["heroes
     bouton.current?.focus();
   }, [confirmer]);
   return (
-    <Panneau resume="Retirer de la mission" testId="mission-remove">
+    <Panneau resume="Retirer de la mission" testId="mission-remove" label={`Retirer ${h.name} de la mission`}>
       <div className="mt-1 flex flex-col gap-2">
         <label htmlFor={`${ids}-motif`} className="text-xs font-semibold text-loam-700">
           Le motif (privé)
