@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
-import { V1Marketplace } from "../../api/myMarketplace";
 import { useListingStatus, useMarketplaceListing, type ListingPage } from "../../api/myMarketplaceListing";
 import { RichText } from "../../components/RichText";
 import { useAlertText, useAnnouncer } from "../../lib/announce";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
+import { ActionsDeModeration } from "./ActionsDeModeration";
 import { RequestForm } from "./RequestForm";
 
 // The page of a marketplace listing in v2, after the v1 screen
@@ -13,7 +13,7 @@ import { RequestForm } from "./RequestForm";
 // the top, the photos, the essentials (kind, status, price, place, quantity),
 // who offers it, and the description. The author corrects, withdraws and puts
 // it back online here; another member asks for it here (« Je prends »).
-// Moderating it stays on the v1 page for now: here, a link.
+// A moderator of the hub validates or withdraws it here too.
 
 const button =
   "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-bold no-underline focus-visible:outline-2 focus-visible:outline-brand-600";
@@ -191,13 +191,7 @@ function Listing({ l, titleRef }: { l: ListingPage; titleRef: RefObject<HTMLHead
             </p>
           )}
 
-          {l.moderator && (
-            <p className="m-0">
-              <a href={V1Marketplace.annonce(l.id)} className={link}>
-                Valider ou retirer cette annonce
-              </a>
-            </p>
-          )}
+          {l.moderator && <Moderation l={l} />}
 
           {l.mine && <OwnerActions l={l} />}
         </div>
@@ -212,6 +206,29 @@ function Listing({ l, titleRef }: { l: ListingPage; titleRef: RefObject<HTMLHead
         </section>
       )}
     </>
+  );
+}
+
+// Validate or withdraw (with a reason) as a moderator of the hub: the same
+// gestures as the « À relire » queue. The listing reloads afterwards; the
+// message is said and the focus stays on the title.
+function Moderation({ l }: { l: ListingPage }) {
+  const [message, announce] = useAnnouncer();
+  const note = useRef<HTMLParagraphElement>(null);
+  return (
+    <div className="flex flex-col gap-2" data-testid="marketplace-moderator">
+      <ActionsDeModeration
+        id={l.id}
+        validated={l.validated}
+        onFait={(notice) => {
+          announce(notice);
+          note.current?.focus();
+        }}
+      />
+      <p ref={note} tabIndex={-1} role="status" className={message ? "m-0 text-sm font-semibold text-success-700 focus:outline-none" : "sr-only"}>
+        {message}
+      </p>
+    </div>
   );
 }
 

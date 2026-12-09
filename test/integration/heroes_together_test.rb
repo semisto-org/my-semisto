@@ -53,7 +53,7 @@ class HeroesTogetherTest < ActionDispatch::IntegrationTest
     sheet!(2, Date.new(2026, 11, 10))
     sign_in_portal(@admin)
     get "/my/missions/hero-du-mois", params: { hub_id: @hub.id }
-    assert_select "[data-testid=hero-month-candidate]", text: /Mohammad Ali/
+    assert_redirected_to "/app/member/missions/hero-month?hub_id=#{@hub.id}", "la page v1 mène à l'écran React"
     post "/my/missions/hero-du-mois", params: { hub_id: @hub.id, candidate_id: @hero.id }
     assert_equal @hero, HeroMonthVote.sole.candidate
 

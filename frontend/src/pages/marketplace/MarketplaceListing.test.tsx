@@ -108,7 +108,7 @@ describe("Marketplace listing page", () => {
     const router = renderPage();
     const request = await screen.findByRole("region", { name: "Je prends" });
     expect(screen.queryByTestId("marketplace-owner-actions")).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Valider ou retirer cette annonce" })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("marketplace-moderator")).not.toBeInTheDocument();
     const quantity = within(request).getByRole("spinbutton", { name: "Quantité" });
     expect(quantity).toHaveAttribute("max", "5");
     fireEvent.change(quantity, { target: { value: "2" } });
@@ -177,10 +177,13 @@ describe("Marketplace listing page", () => {
     expect(within(request).queryByRole("button")).not.toBeInTheDocument();
   });
 
-  it("a moderator gets the v1 moderation link", async () => {
-    stub({ page: { ...PAGE, moderator: true } });
+  it("a moderator validates or withdraws here, no more v1 link", async () => {
+    stub({ page: { ...PAGE, moderator: true, validated: false } });
     renderPage();
-    expect(await screen.findByRole("link", { name: "Valider ou retirer cette annonce" })).toHaveAttribute("href", "/my/marketplace/5");
+    const moderation = await screen.findByTestId("marketplace-moderator");
+    expect(within(moderation).getByRole("button", { name: "Valider l'annonce" })).toBeInTheDocument();
+    expect(within(moderation).getByRole("button", { name: "Retirer l'annonce" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Valider ou retirer cette annonce" })).not.toBeInTheDocument();
   });
 
   it("not yet validated, archived, withdrawn: the v1 notice at the top, with the reason", async () => {

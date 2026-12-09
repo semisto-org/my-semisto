@@ -30,9 +30,10 @@ class WelcomeQuestTest < ActionDispatch::IntegrationTest
     assert_nil WelcomeQuest.new(@newcomer).badge
 
     sign_in_portal(@admin)
-    get "/my/missions/welcome"
-    assert_select "[data-testid=quest-member]", text: /Mohammad Ali/
+    get "/my/missions/welcome", params: { q: "Mohammad" }
+    assert_redirected_to "/app/member/missions/welcome?q=Mohammad", "la page v1 mène à l'écran React"
     post "/my/missions/welcome/#{@newcomer.id}/met"
+    assert_redirected_to "/app/member/missions/welcome"
     assert_match "gagne le badge Semeur", flash[:notice]
     badge = @newcomer.member_badges.sole
     assert_equal [ "semeur", @admin ], [ badge.key, badge.awarded_by ]

@@ -47,13 +47,11 @@ class MarketplaceModerationTest < ActionDispatch::IntegrationTest
     get "/my/marketplace"
     assert_select "[data-testid=marketplace-review-link]", text: /À relire \(1\)/
     get "/my/marketplace/review"
-    assert_select "[data-testid=marketplace-review-item]", 1
+    assert_redirected_to "/app/marketplace/review", "la file v1 mène à l'écran React"
 
     patch "/my/marketplace/#{listing.id}/approve", params: { from: "review" }
-    assert_redirected_to "/my/marketplace/review"
-    follow_redirect!
-    assert_match "Annonce validée. Mohammad Ali reçoit 0,1 Semos du pot commun.", response.body
-    assert_select "[data-testid=marketplace-review-empty]"
+    assert_redirected_to "/app/marketplace/review"
+    assert_equal "Annonce validée. Mohammad Ali reçoit 0,1 Semos du pot commun.", flash[:notice]
 
     listing.reload
     assert listing.validated?
@@ -82,8 +80,6 @@ class MarketplaceModerationTest < ActionDispatch::IntegrationTest
 
     own = listing!(@admin, title: "Greffons")
     sign_in_portal(@admin)
-    get "/my/marketplace/review"
-    assert_select "[data-testid=marketplace-review-item]", 1, "l'annonce de l'admin n'est pas dans sa file"
     patch "/my/marketplace/#{own.id}/approve"
     follow_redirect!
     assert_match "Tu ne modères pas tes propres annonces", response.body
