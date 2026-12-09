@@ -174,6 +174,8 @@ import { SujetsDemandes } from "../pages/membre/SujetsDemandes";
 import { MissionMembre } from "../pages/membre/MissionMembre";
 import { Missions } from "../pages/membre/Missions";
 import { ParcoursHero } from "../pages/membre/ParcoursHero";
+import { Positionnement } from "../pages/membre/Positionnement";
+import { ProposerMission } from "../pages/membre/ProposerMission";
 import { MonAdhesion } from "../pages/membre/MonAdhesion";
 import { AssembleeMembre } from "../pages/membre/AssembleeMembre";
 import { MonHerbier } from "../pages/membre/MonHerbier";
@@ -206,6 +208,7 @@ import { SemosCharter } from "../pages/semos/SemosCharter";
 import { SemosGuide, SemosGuideChapter } from "../pages/semos/SemosGuide";
 import { SemosOutlet } from "../pages/semos/SemosOutlet";
 import { NouvelleDuMois } from "../pages/membre/NouvelleDuMois";
+import { FusionPersonnes } from "../pages/network/FusionPersonnes";
 import { NovaReseau } from "../pages/network/NovaReseau";
 import { PrisesIdentite } from "../pages/network/PrisesIdentite";
 import { FicheHub, NouveauHubPage, ReseauHubs } from "../pages/network/Reseau";
@@ -299,6 +302,8 @@ export const routes = [
       { path: "member", element: <AccueilMembre /> },
       { path: "member/missions", element: <Missions /> },
       { path: "member/missions/journey", element: <ParcoursHero /> },
+      { path: "member/missions/propose", element: <ProposerMission /> },
+      { path: "member/missions/positioning", element: <Positionnement /> },
       { path: "member/missions/:id", element: <MissionMembre /> },
       { path: "member/notebooks", element: <Carnets /> },
       { path: "member/notebooks/propose", element: <ProposerCarnet /> },
@@ -350,6 +355,7 @@ export const routes = [
       { path: "outils", element: <Outils /> },
       { path: "outils/sondages", element: <Sondages /> },
       { path: "network/impersonations", element: <PrisesIdentite /> },
+      { path: "network/people-merges", element: <FusionPersonnes /> },
       { path: "chats/:id/chatbots", element: <Chatbots /> },
       { path: "outils/sondages/nouveau", element: <NouveauSondage /> },
       { path: "outils/sondages/:id", element: <Sondage /> },

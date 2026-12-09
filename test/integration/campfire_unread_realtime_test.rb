@@ -87,7 +87,7 @@ class CampfireUnreadRealtimeTest < ActionDispatch::IntegrationTest
     sign_in_as @moi
     post switch_hub_path(@hub)
 
-    diffusions = capture_broadcasts(flux(@moi)) { get campfire_path(@chat) }
+    diffusions = capture_broadcasts(flux(@moi)) { get messagerie_salon_path(@chat) }
 
     assert_equal 1, diffusions.size
     assert_not_includes charge_de(diffusions), "notif-launcher-dot",
@@ -97,7 +97,7 @@ class CampfireUnreadRealtimeTest < ActionDispatch::IntegrationTest
   test "le PATCH de re-pose rediffuse lui aussi" do
     sign_in_as @moi
     post switch_hub_path(@hub)
-    get campfire_path(@chat)
+    get messagerie_salon_path(@chat)
     ligne
 
     diffusions = capture_broadcasts(flux(@moi)) { patch read_campfire_path(@chat) }

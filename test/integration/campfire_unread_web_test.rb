@@ -58,7 +58,7 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
     ligne(chat)
 
     assert_difference -> { CampfireRead.where(user: @moi).count }, 1 do
-      get campfire_path(chat)
+      get messagerie_salon_path(chat)
     end
     assert_response :success
     assert_equal 0, Campfire.total_unread_for(@moi, @hub)
@@ -71,7 +71,7 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
     ligne(chat)
 
     assert_no_difference -> { CampfireRead.where(user: @moi).count } do
-      get campfire_path(chat), headers: PREFETCH
+      get messagerie_salon_path(chat), headers: PREFETCH
     end
     assert_equal 1, Campfire.total_unread_for(@moi, @hub),
       "survoler un lien ne lit rien — le non-lu doit être intact"
@@ -127,7 +127,7 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
   test "le salon ouvert, le lanceur s'éteint" do
     chat = salon(projet)
     ligne(chat)
-    get campfire_path(chat)
+    get messagerie_salon_path(chat)
 
     get root_path
     assert_select "[data-testid=notif-launcher-dot]", 0
@@ -170,7 +170,7 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
     get project_path(p)
     assert_select "[data-testid=project-chat-unread][title='3 non lus']", text: "3"
 
-    get campfire_path(chat)
+    get messagerie_salon_path(chat)
     get project_path(p)
     assert_select "[data-testid=project-chat-unread]", 0, "ouvert puis revenu : le compte a disparu"
   end

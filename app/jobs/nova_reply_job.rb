@@ -34,7 +34,7 @@ class NovaReplyJob < ApplicationJob
     recording = campfire.recording or return nil
 
     NovaTools::Source.new(
-      label: "le chat du projet « #{project&.name} »", route: "campfires#show",
-      path: Rails.application.routes.url_helpers.campfire_path(recording))
+      label: "le chat du projet « #{project&.name} »", route: "messagerie#salon",
+      path: Messagerie::Liens.salon(recording))
   end
 end

@@ -1,4 +1,4 @@
-# 4386 em dashes left, file by file (no_em_dash_lint_test.rb).
+# 4301 em dashes left, file by file (no_em_dash_lint_test.rb).
 app/views/academio/_header.html.erb: 1
 app/views/academio/_nav.html.erb: 12
 app/views/academio/activities/_frise.html.erb: 1
@@ -238,8 +238,6 @@ app/views/campfire_lines/_menu.html.erb: 13
 app/views/campfires/_archive.html.erb: 1
 app/views/campfires/_format_bar.html.erb: 4
 app/views/campfires/_room.html.erb: 21
-app/views/campfires/files.html.erb: 1
-app/views/campfires/show.html.erb: 8
 app/views/card_columns/_card_row.html.erb: 2
 app/views/card_columns/_form.html.erb: 1
 app/views/card_columns/new.html.erb: 1
@@ -542,12 +540,10 @@ app/views/person_cards/_card.html.erb: 1
 app/views/ping_messages/_compact.html.erb: 8
 app/views/ping_messages/_message.html.erb: 16
 app/views/ping_messages/_reply_quote.html.erb: 6
-app/views/pings/_composer.html.erb: 2
+app/views/pings/_composer.html.erb: 1
 app/views/pings/_conversation_face.html.erb: 3
-app/views/pings/_quick_reply.html.erb: 26
 app/views/pings/_room.html.erb: 7
 app/views/pings/_unread_divider.html.erb: 4
-app/views/pings/show.html.erb: 10
 app/views/planto/_gel.html.erb: 1
 app/views/planto/common_names/create.turbo_stream.erb: 1
 app/views/planto/common_names/destroy.turbo_stream.erb: 1
@@ -577,7 +573,7 @@ app/views/planto/varieties/show.html.erb: 1
 app/views/price_estimates/_calculator.html.erb: 1
 app/views/projects/_a_lire.html.erb: 7
 app/views/projects/_a_lire_campfire.html.erb: 5
-app/views/projects/_a_lire_ping.html.erb: 8
+app/views/projects/_a_lire_ping.html.erb: 5
 app/views/projects/_active_people.html.erb: 2
 app/views/projects/_chat_button.html.erb: 5
 app/views/projects/_directory_card.html.erb: 3

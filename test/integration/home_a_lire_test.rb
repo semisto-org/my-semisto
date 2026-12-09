@@ -172,7 +172,7 @@ class HomeALireTest < ActionDispatch::IntegrationTest
 
     get root_path
     lien = css_select("[data-testid=a-lire-campfire]").sole
-    assert_equal campfire_path(chat), lien["href"]
+    assert_equal Messagerie::Liens.salon(chat), lien["href"]
     assert_equal "false", lien["data-turbo-prefetch"]
     assert_match "Verger nord", lien.to_s
     assert_match "Chat", lien.to_s
@@ -181,7 +181,7 @@ class HomeALireTest < ActionDispatch::IntegrationTest
     assert_match "2", lien.at_css("[data-testid=a-lire-campfire-ball]").text
 
     # Ouvrir le salon pose le marqueur (#1262) : au retour, la ligne est partie.
-    get campfire_path(chat)
+    get messagerie_salon_path(chat)
     get root_path
     assert_select "[data-testid=a-lire-campfire]", 0
     assert_select "[data-testid=home-a-lire]", 0, "plus rien à lire : la section disparaît"

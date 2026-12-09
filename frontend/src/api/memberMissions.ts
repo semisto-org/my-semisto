@@ -190,3 +190,75 @@ export function useMaSemaine() {
     onSuccess: (r) => client.setQueryData(cleParcours, r.member_journey),
   });
 }
+
+// ── « Proposer une mission » (GET /my/missions/proposal, POST /my/missions/proposals)
+// et « Mon positionnement » (GET/PATCH /my/missions/positioning) ─────────────
+// app/models/ecrire_aux_missions.rb : les choix et les phrases de la v1.
+
+export type Choix = { cle: string; libelle: string };
+
+export type FormulaireIdee = { hubs: { id: number; nom: string }[]; chantiers: Choix[]; durees: Choix[]; intro: string };
+
+export type IdeeAEnvoyer = { title: string; description: string; category: string | null; duration_kind: string; hub_id?: number };
+
+export function useFormulaireIdee() {
+  return useQuery<FormulaireIdee>({
+    queryKey: [...cle, "proposal"],
+    queryFn: ({ signal }) => api<{ member_mission_proposal: FormulaireIdee }>("/my/missions/proposal", { signal }).then((r) => r.member_mission_proposal),
+  });
+}
+
+export function useProposerIdee() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (corps: IdeeAEnvoyer) => api<{ id: number; lien: string; notice: string }>("/my/missions/proposals", { method: "POST", body: corps }),
+    onSuccess: () => void client.invalidateQueries({ queryKey: [...cle, "list"] }),
+  });
+}
+
+export type Positionnement = {
+  path: string | null;
+  chantiers: string[];
+  time: string | null;
+  duration: string | null;
+  location: string;
+  profession: string;
+  attracted: string;
+  contributions: string;
+  message: string;
+  hero_alerts: boolean;
+  max_chantiers: number;
+  text_limit: number;
+  lecture_seule: boolean;
+  textes: Record<
+    | "intro" | "location" | "location_placeholder" | "profession" | "attracted" | "contributions" | "contributions_placeholder" | "message" | "alerts" | "submit"
+    | "path_label" | "chantiers_label" | "time_label" | "duration_label" | "chantiers_hint",
+    string
+  >;
+  choix: { paths: Choix[]; chantiers: Choix[]; times: Choix[]; durations: Choix[] };
+};
+
+export type PositionnementAEnvoyer = Pick<Positionnement, "path" | "chantiers" | "time" | "duration" | "location" | "profession" | "attracted" | "contributions" | "message" | "hero_alerts">;
+
+const clePositionnement = [...cle, "positioning"];
+
+export function usePositionnement() {
+  return useQuery<Positionnement>({
+    queryKey: clePositionnement,
+    queryFn: ({ signal }) => api<{ member_positioning: Positionnement }>("/my/missions/positioning", { signal }).then((r) => r.member_positioning),
+    staleTime: Infinity,
+  });
+}
+
+// « Pour toi » se lit sur la liste : elle est relue après un enregistrement.
+export function useEnregistrerPositionnement() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (corps: PositionnementAEnvoyer) =>
+      api<{ member_positioning: Positionnement; notice: string; lien: string }>("/my/missions/positioning", { method: "PATCH", body: corps }),
+    onSuccess: (r) => {
+      client.setQueryData(clePositionnement, r.member_positioning);
+      void client.invalidateQueries({ queryKey: [...cle, "list"] });
+    },
+  });
+}

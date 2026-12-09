@@ -94,48 +94,14 @@ class UnreadRealtimeTest < ActionDispatch::IntegrationTest
 
   # ── La lecture ─────────────────────────────────────────────────────────────
 
-  test "ouvrir la conversation dans la barre rediffuse les compteurs, éteints" do
-    @conversation.ping_messages.create!(creator: @autre, body: "Coucou")
-    sign_in_as @moi
-    post switch_hub_path(@hub)
-
-    diffusions = capture_broadcasts(flux(@moi)) do
-      get quick_reply_ping_path(@conversation)
-    end
-    assert_response :success
-
-    assert_equal 1, diffusions.size
-    charge = charge_de(diffusions)
-    assert_includes charge, "my_bar_pings", "la cible est rediffusée…"
-    assert_not_includes charge, "my-bar-pings-badge", "…sans sa boule : il n'y a plus rien à lire"
-    assert_not_includes charge, "notif-launcher-dot"
-  end
-
   test "la page pleine rediffuse elle aussi — tous les chemins passent par mark_read_for" do
     @conversation.ping_messages.create!(creator: @autre, body: "Coucou")
     sign_in_as @moi
     post switch_hub_path(@hub)
 
-    diffusions = capture_broadcasts(flux(@moi)) { get ping_path(@conversation) }
+    diffusions = capture_broadcasts(flux(@moi)) { get messagerie_ping_path(@conversation) }
     assert_response :success
     assert_equal 1, diffusions.size
-  end
-
-  # #872 — survoler n'est pas ouvrir. Turbo 8 précharge au survol ; le serveur
-  # refuse de muter sur une requête spéculative, et le nouveau chemin de
-  # diffusion ne doit pas rouvrir ce trou par la bande — une boule qui s'éteint
-  # au passage de la souris serait exactement le défaut rapporté par Mohammad.
-  test "#872 — un PRÉCHARGEMENT ne marque rien lu et ne diffuse rien" do
-    @conversation.ping_messages.create!(creator: @autre, body: "Coucou")
-    sign_in_as @moi
-    post switch_hub_path(@hub)
-
-    assert_no_broadcasts flux(@moi) do
-      get quick_reply_ping_path(@conversation), headers: { "X-Sec-Purpose" => "prefetch" }
-    end
-    assert_response :success
-    assert_nil @conversation.ping_participants.find_by(user: @moi).last_read_at
-    assert_equal 1, UnreadTally.for(@moi, @hub).pings
   end
 
   # ── Le dégradé : le rendu au chargement reste la vérité ────────────────────

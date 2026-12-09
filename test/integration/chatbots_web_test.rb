@@ -106,7 +106,7 @@ class ChatbotsWebTest < ActionDispatch::IntegrationTest
 
     sign_in_as @user
     post switch_hub_path(@hub)
-    get campfire_path(@campfire.recording)
+    get messagerie_salon_path(@campfire.recording)
 
     assert_response :success
     assert_match "GitHub", response.body, "le nom du chatbot apparaît, pas un User"
@@ -121,32 +121,12 @@ class ChatbotsWebTest < ActionDispatch::IntegrationTest
   # ── #247 — l'écran de gestion, en React depuis 2026-12 (`/app/chats/:id/chatbots`) ──
   # Les gestes passent par l'API (`/api/v1/recordings/:id/chatbots`, couverte par
   # api_parite_projets_test) ; l'écran reçoit en plus ce que la v1 affichait.
-  test "l'adresse v1 de l'écran mène à l'écran React ; le chat y renvoie" do
+  test "l'adresse v1 de l'écran mène à l'écran React" do
     sign_in_as @user
     post switch_hub_path(@hub)
 
     get campfire_chatbots_path(@campfire.recording)
     assert_redirected_to "/app/chats/#{@campfire.recording.id}/chatbots"
-    get campfire_path(@campfire.recording)
-    assert_select "a[href=?][data-testid=chatbots-link]", "/app/chats/#{@campfire.recording.id}/chatbots"
-  end
-
-  test "qui ne fait que lire le projet ne se voit pas proposer « Chatbots »" do
-    autre = users(:two)
-    memberships(:one_wallonie).update_column(:role, "member") # un admin du hub écrit partout
-    salon = Current.set(user: autre, hub: @hub) do
-      fermé = Project.create!(hub: @hub, name: "Standard fermé", kind: "circle", creator: autre, access: "invite_only")
-      fermé.project_memberships.find_or_create_by!(user: autre)
-      fermé.install_tool!(kind: "campfire", name: "Chat fermé", creator: autre).root_recording
-    end
-    sign_in_as @user
-    post switch_hub_path(@hub)
-
-    get campfire_path(salon)
-    assert_response :success
-    # La barre d'outils d'un lecteur n'a pas de menu du tout : l'entrée n'y est pas.
-    assert_select "[data-testid=pt-lecture-seule]"
-    assert_select "[data-testid=chatbots-link]", false
   end
 
   test "l'écran (session) reçoit le salon, son projet et l'URL de webhook de chaque bot ; un jeton, pas de secret" do

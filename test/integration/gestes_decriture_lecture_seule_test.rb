@@ -65,7 +65,10 @@ class GestesDecritureLectureSeuleTest < ActionDispatch::IntegrationTest
   # `designer_map` (`Tool::URL_KINDS`) sont des liens sortants : aucun n'a
   # d'écran d'outil à balayer. Les nommer ici plutôt que les omettre — un
   # silence ne se relit pas.
-  SANS_ECRAN = (Tool::URL_KINDS + %w[reporting]).freeze
+  # `campfire` : le chat n'a plus d'écran d'outil (2026-12), `/campfires/:id` redirige
+  # vers la Messagerie (la Messagerie v1 `/messaging` a ses propres gestes, tenus
+  # par `ProjectWriteGuarded` au modèle).
+  SANS_ECRAN = (Tool::URL_KINDS + %w[reporting campfire]).freeze
   # Le Calendrier n'a plus d'écran à lui (2026-10-29) : son adresse renvoie au
   # calendrier du hub. Sa racine reste installée (elle porte les événements).
   REDIRIGES = Tool::OFF_TAB_KINDS
@@ -75,7 +78,6 @@ class GestesDecritureLectureSeuleTest < ActionDispatch::IntegrationTest
     "card_table" => :card_table_path,
     "vault" => :vault_path,
     "questionnaire" => :questionnaire_path,
-    "campfire" => :campfire_path,
     "inbox" => :inbox_path,
     "participant_list" => :participant_list_path,
     "palette" => :palette_path,
