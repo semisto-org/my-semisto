@@ -133,8 +133,8 @@ function Page({ m }: { m: MeetingPage }) {
 
       <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-loam-50 px-4 py-3 text-loam-700" data-testid="meeting-v1">
         {m.meeting_mode
-          ? "Pour déplacer, copier ou archiver la réunion, attribuer les voix du transcript ou la projeter :"
-          : "Pour déplacer, copier ou archiver l'événement :"}
+          ? "Pour déplacer, copier ou archiver la réunion, attribuer les voix du transcript, la projeter ou voir les heures pointées :"
+          : "Pour déplacer, copier ou archiver l'événement, ou voir les heures pointées :"}
         <a href={m.url_v1} className={`inline-flex min-h-11 items-center font-bold text-brand-700 ${lien}`}>
           Ouvrir l'écran complet
         </a>

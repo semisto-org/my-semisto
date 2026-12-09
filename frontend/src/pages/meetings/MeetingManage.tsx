@@ -51,7 +51,7 @@ export function MeetingManage({ m, feedback }: { m: MeetingPage; feedback: Feedb
   const confirmerSuppression = (scope: Scope) => {
     if (supprimer.isPending) return;
     feedback.clear();
-    supprimer.mutate(scope, {
+    supprimer.mutate({ scope, hubId: m.next_edition?.hub_id }, {
       onSuccess: () => void navigate("/agenda", { state: { message: scope === "all" ? "Série supprimée." : "Événement supprimé." } }),
       onError: (err) => {
         setOuvert(null);

@@ -256,6 +256,21 @@ describe("Les heures du groupe", () => {
       ],
     });
     await waitFor(() => expect(screen.getByTestId("meeting-announce")).toHaveTextContent("2 lignes pointées."));
+    expect(screen.getByTestId("group-timesheets-confirmation")).toHaveTextContent("2 lignes pointées.");
+  });
+
+  it("pose le focus sur le formulaire d'heures à son ouverture, bouton démonté", async () => {
+    stub(FINIE, { "/recordings/40/timesheets": {} });
+    renderPage("/meetings/40");
+    fireEvent.click(await screen.findByRole("button", { name: "Remplir les timesheets" }));
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Remplir les timesheets de la réunion" })).toHaveFocus());
+  });
+
+  it("pose le focus sur la phrase quand le suivi est désactivé", async () => {
+    stub({ ...FINIE, group_timesheet: { ...FINIE.group_timesheet!, tracking_enabled: false } });
+    renderPage("/meetings/40");
+    fireEvent.click(await screen.findByRole("button", { name: "Remplir les timesheets" }));
+    await waitFor(() => expect(screen.getByTestId("group-timesheets-tracking-off").querySelector("p")).toHaveFocus());
   });
 
   it("refuse une durée vide et personne de coché, avec la phrase sous le champ", async () => {

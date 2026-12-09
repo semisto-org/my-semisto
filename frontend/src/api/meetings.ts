@@ -350,10 +350,14 @@ export const useGroupTimesheet = (id: number) =>
     api<{ recordings?: unknown[]; updated?: number; created?: number; trashed?: number }>(`/recordings/${id}/timesheets`, { method: correction ? "PATCH" : "POST", body }),
   );
 // Supprimer la réunion (à la corbeille), selon la portée sur une série.
-export const useDeleteMeeting = (id: number) =>
-  useMutation({
-    mutationFn: (scope: "this" | "following" | "all") => api<void>(`/recordings/${id}/schedule_entry?recurring_scope=${scope}`, { method: "DELETE" }),
+export const useDeleteMeeting = (id: number) => {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (d: { scope: "this" | "following" | "all"; hubId?: number }) =>
+      api<void>(`/recordings/${id}/schedule_entry?recurring_scope=${d.scope}`, { method: "DELETE", hubId: d.hubId }),
+    onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: ["agenda"] }), client.invalidateQueries({ queryKey: ["meetings"] })]),
   });
+};
 export const useEndMeeting = (id: number) => useGesture(id, () => api(`/recordings/${id}/meeting_end`, { method: "POST" }));
 export const useAddPoint = (id: number) =>
   useGesture(id, (f: PointFields) => api<{ agenda_item: { id: number } }>(`/recordings/${id}/agenda_items`, { method: "POST", body: f }));

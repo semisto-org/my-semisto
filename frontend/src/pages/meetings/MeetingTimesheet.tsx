@@ -2,6 +2,7 @@ import { useId, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { useGroupTimesheet, type GroupTimesheet, type MeetingPage } from "../../api/meetings";
 import { bouton, carte, focus } from "../academy/CadreAcademy";
+import { ApiError } from "../../api/client";
 import { refusal, useRefocus, type Feedback } from "./Common";
 
 // « Remplir les timesheets » at the end of a meeting, after the v1 group
@@ -21,6 +22,8 @@ type Ligne = { checked: boolean; km: string; billable: boolean; beyond: boolean 
 export function MeetingTimesheet({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
   const t = m.group_timesheet;
   const [ouvert, setOuvert] = useState(false);
+  const [confirmation, setConfirmation] = useState("");
+  const dire: Feedback = { ...feedback, announce: (texte) => { setConfirmation(texte); feedback.announce(texte); } };
   const refocus = useRefocus();
   if (!t) return null;
   return (
@@ -28,9 +31,18 @@ export function MeetingTimesheet({ m, feedback }: { m: MeetingPage; feedback: Fe
       <h2 id="meeting-timesheet-title" className="m-0 text-xl font-extrabold text-loam-800">
         Heures de la réunion
       </h2>
+      {confirmation && (
+        <p className="m-0 rounded-lg bg-brand-50 px-3 py-2 text-sm font-bold text-brand-700" data-testid="group-timesheets-confirmation">
+          {confirmation}
+        </p>
+      )}
       {!ouvert && (
         <div>
-          <button type="button" data-focus="timesheet-open" aria-expanded={false} onClick={() => setOuvert(true)} className={`${bouton} border-2 border-brand-600 bg-white text-brand-700`} data-testid="group-timesheets-open">
+          <button type="button" data-focus="timesheet-open" aria-expanded={false} onClick={() => {
+              setConfirmation("");
+              setOuvert(true);
+              refocus("timesheet-form");
+            }} className={`${bouton} border-2 border-brand-600 bg-white text-brand-700`} data-testid="group-timesheets-open">
             {t.correction ? "Corriger les heures" : "Remplir les timesheets"}
           </button>
         </div>
@@ -39,7 +51,7 @@ export function MeetingTimesheet({ m, feedback }: { m: MeetingPage; feedback: Fe
         <Formulaire
           m={m}
           t={t}
-          feedback={feedback}
+          feedback={dire}
           onClose={() => {
             setOuvert(false);
             refocus("timesheet-open");
@@ -48,6 +60,20 @@ export function MeetingTimesheet({ m, feedback }: { m: MeetingPage; feedback: Fe
       )}
     </section>
   );
+}
+
+// Les refus propres au pointage : la phrase du serveur pour « invalid », et sa
+// propre phrase quand la réunion n'est pas terminée (les autres gestes de la
+// page lisent « meeting_state » comme « la page a changé »).
+function refusPointage(err: unknown): string {
+  if (err instanceof ApiError) {
+    if (err.code === "meeting_state") return "La réunion n'est pas encore terminée.";
+    if (err.code === "invalid") {
+      const messages = (err.details as { error?: { messages?: unknown } }).error?.messages;
+      if (Array.isArray(messages) && typeof messages[0] === "string") return messages[0];
+    }
+  }
+  return refusal(err);
 }
 
 const pluriel = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? plusieurs : un}`;
@@ -70,7 +96,7 @@ function Formulaire({ m, t, feedback, onClose }: { m: MeetingPage; t: GroupTimes
   if (!t.tracking_enabled)
     return (
       <div className={`${carte} flex flex-col items-start gap-3 p-4`} data-testid="group-timesheets-tracking-off">
-        <p className="m-0 text-loam-800">Le suivi du temps est désactivé sur « {t.project_name} » : rien ne peut être pointé ici.</p>
+        <p data-focus="timesheet-form" tabIndex={-1} className="m-0 text-loam-800 outline-none">Le suivi du temps est désactivé sur « {t.project_name} » : rien ne peut être pointé ici.</p>
         {t.can_open_settings && m.project && (
           <Link to={m.project.url.replace(/^\/app/, "")} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
             Ouvrir les réglages du projet
@@ -124,7 +150,7 @@ function Formulaire({ m, t, feedback, onClose }: { m: MeetingPage; t: GroupTimes
           onClose();
         },
         onError: (err) => {
-          setErreur({ champ: "server", texte: refusal(err) });
+          setErreur({ champ: "server", texte: refusPointage(err) });
           window.setTimeout(() => alerte.current?.focus(), 0);
         },
       },
@@ -136,7 +162,7 @@ function Formulaire({ m, t, feedback, onClose }: { m: MeetingPage; t: GroupTimes
   return (
     <form onSubmit={soumettre} noValidate className={`${carte} flex flex-col gap-4 p-4`} aria-labelledby={`${id}-titre`} data-testid="group-timesheets-form">
       <div>
-        <h3 id={`${id}-titre`} className="m-0 text-lg font-extrabold text-loam-900">
+        <h3 id={`${id}-titre`} data-focus="timesheet-form" tabIndex={-1} className="m-0 text-lg font-extrabold text-loam-900 outline-none">
           {t.correction ? "Corriger les heures de la réunion" : "Remplir les timesheets de la réunion"}
         </h3>
         <p className="m-0 mt-1 text-sm text-loam-600" data-testid="group-timesheets-day">
@@ -233,7 +259,7 @@ function Formulaire({ m, t, feedback, onClose }: { m: MeetingPage; t: GroupTimes
                       [true, "Facturable"],
                       [false, "Semos"],
                     ].map(([valeur, libelle]) => (
-                      <label key={String(valeur)} className={`inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border px-3 text-xs font-bold ${l.billable === valeur ? "border-encre bg-encre text-white" : "border-loam-300 text-loam-700"}`}>
+                      <label key={String(valeur)} className={`inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border px-3 text-xs font-bold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-600 ${l.billable === valeur ? "border-encre bg-encre text-white" : "border-loam-300 text-loam-700"}`}>
                         <input
                           type="radio"
                           name={`${id}-nature-${p.id}`}

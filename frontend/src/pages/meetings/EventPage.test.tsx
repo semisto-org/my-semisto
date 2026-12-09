@@ -119,7 +119,7 @@ describe("La fiche d'un événement (v2)", () => {
     expect(screen.getByTestId("event-google-sync")).toHaveTextContent("Google Agenda : Dans Google Agenda");
     expect(screen.getByTestId("event-registrations")).toHaveTextContent("Inscriptions ouvertes · 3 inscriptions");
     expect(screen.getByRole("link", { name: "Voir les inscriptions" })).toHaveAttribute("href", "/events/40/registrations?hub=1");
-    expect(screen.getByTestId("meeting-v1")).toHaveTextContent("Pour déplacer, copier ou archiver l'événement");
+    expect(screen.getByTestId("meeting-v1")).toHaveTextContent("Pour déplacer, copier ou archiver l'événement, ou voir les heures pointées");
     expect(screen.queryByRole("list", { name: "Gestes sur l'événement" })).toBeNull();
     expect(screen.queryByTestId("event-logistics")).toBeNull();
   });

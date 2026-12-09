@@ -31,7 +31,7 @@ module Api
         render_error("invalid", :unprocessable_content, messages: [ e.message ])
       end
 
-      # ISC-1449 — LA CORRECTION du lot, par la même porte que la modale de
+      # ISC-1449: LA CORRECTION du lot, par la même porte que la modale de
       # l'écran : `PATCH /recordings/{id}/timesheets`. Mêmes gardes (au modèle),
       # même corps que le POST ; les lignes déjà pointées sont mises à jour, les
       # nouvelles personnes ajoutées, les personnes absentes de `people` mises à

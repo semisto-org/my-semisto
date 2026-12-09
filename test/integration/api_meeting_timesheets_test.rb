@@ -157,7 +157,7 @@ class ApiMeetingTimesheetsTest < ActionDispatch::IntegrationTest
     assert_match(/facturable/, Array(JSON.parse(response.body).dig("error", "messages")).join(" "))
   end
 
-  # ISC-1449 — la correction du lot, par la même porte que la modale de l'écran.
+  # ISC-1449: la correction du lot, par la même porte que la modale de l'écran.
   test "PATCH corrige le lot : met à jour, ajoute, met à la corbeille" do
     post "/api/v1/recordings/#{@recording.id}/timesheets", headers: @auth_orga,
          params: { hours: 2.5, description: "Semisto Day", people: [ { user_id: @orga.id }, { user_id: @invite.id, kilometers: 2 } ] }
