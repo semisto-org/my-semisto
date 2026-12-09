@@ -73,7 +73,7 @@ const FORMULAIRE: FormulaireFacture = {
 type Appel = { url: string; method: string; body?: string };
 type Ecriture = (url: string, init: RequestInit) => Promise<Response> | undefined;
 
-function stub({ grants = ["administratio"], fiches = { 1: BROUILLON, 2: EMISE } as Record<number, FicheFacture>, ecrire }: { grants?: string[]; fiches?: Record<number, FicheFacture>; ecrire?: Ecriture } = {}) {
+function stub({ grants = ["administratio"], fiches = { 1: BROUILLON, 2: EMISE } as Record<number, FicheFacture>, ecrire, formulaire = FORMULAIRE }: { grants?: string[]; fiches?: Record<number, FicheFacture>; ecrire?: Ecriture; formulaire?: FormulaireFacture } = {}) {
   const appels: Appel[] = [];
   vi.stubGlobal(
     "fetch",
@@ -87,7 +87,7 @@ function stub({ grants = ["administratio"], fiches = { 1: BROUILLON, 2: EMISE } 
         const r = ecrire(url, init);
         if (r) return r;
       }
-      if (url.includes("/my/administratif/factures/formulaire")) return ok({ formulaire: FORMULAIRE });
+      if (url.includes("/my/administratif/factures/formulaire")) return ok({ formulaire });
       if (url.includes("/my/administratif/factures/acheteurs/")) return ok({ acheteur: FICHE_BASE.acheteur });
       const m = url.match(/\/my\/administratif\/factures\/(\d+)$/);
       if (m) return ok({ facture: fiches[Number(m[1])] });
@@ -275,7 +275,7 @@ describe("Administratif, Factures", () => {
     stub({
       ecrire: (url) =>
         /\/my\/administratif\/factures$/.test(url)
-          ? Promise.resolve(new Response(JSON.stringify({ error: { code: "montant_illisible", messages: ["Prix unitaire ne se lit pas comme un montant"], champs: { "lines.unit_price_euros": ["illisible"] } } }), { status: 422 }))
+          ? Promise.resolve(new Response(JSON.stringify({ error: { code: "montant_illisible", messages: ["Lignes prix unitaire euros ne se lit pas comme un montant (par exemple 1 234,56)."], champs: { "lines.unit_price_euros": ["ne se lit pas comme un montant (par exemple 1 234,56)."] } } }), { status: 422 }))
           : undefined,
     });
     renderPage("/administratif/factures?piece=nouvelle");
@@ -286,6 +286,54 @@ describe("Administratif, Factures", () => {
     expect(alerte).toHaveTextContent("ne se lit pas comme un montant");
     await waitFor(() => expect(document.activeElement).toBe(alerte));
     expect(within(form).getByRole("textbox", { name: "Prix unitaire HT" })).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("depuis une recette : le corps envoyé porte from_revenue_id et les lignes du formulaire (une seule fois)", async () => {
+    const envois: Record<string, unknown>[] = [];
+    stub({
+      formulaire: {
+        ...FORMULAIRE,
+        valeurs: { ...FORMULAIRE.valeurs, title: "Atelier verger", contact_id: "9", contact: "Association Exemple", revenue_id: "77", revenue: "Atelier verger",
+          lignes: [{ id: null, kind: "item", description: "Atelier verger", quantity: "1", unit_price_euros: "500,00", vat_rate: "21", advance_revenue_id: null }] },
+      },
+      ecrire: (url, init) => {
+        if (!/\/my\/administratif\/factures$/.test(url)) return undefined;
+        envois.push(JSON.parse(init.body as string));
+        return Promise.resolve(new Response(JSON.stringify({ sales_invoice: { id: 5 } }), { status: 201 }));
+      },
+    });
+    renderPage("/administratif/factures?piece=nouvelle&recette=77");
+    const form = await screen.findByTestId("formulaire-facture");
+    await within(form).findByTestId("indice-recette");
+    fireEvent.click(within(form).getByRole("button", { name: "Enregistrer le brouillon" }));
+    await waitFor(() => expect(envois).toHaveLength(1));
+    expect(envois[0]).toMatchObject({ from_revenue_id: "77", title: "Atelier verger" });
+    const lignes = envois[0]!.lines as Record<string, unknown>[];
+    expect(lignes).toHaveLength(1);
+    expect(lignes[0]).toMatchObject({ description: "Atelier verger", unit_price_euros: "500,00", vat_rate: "21", position: 0 });
+  });
+
+  it("la fiche du client refusée par le serveur : le champ fautif est marqué et relié à son message", async () => {
+    stub({
+      ecrire: (url) =>
+        /\/my\/administratif\/fournisseurs\/9$/.test(url)
+          ? Promise.resolve(new Response(JSON.stringify({ error: { code: "invalid", messages: ["N° de TVA invalide"], champs: { vat_number: ["n'est pas un n° de TVA valide."] } } }), { status: 422 }))
+          : undefined,
+    });
+    renderPage("/administratif/factures?piece=nouvelle");
+    const form = await screen.findByTestId("formulaire-facture");
+    const client = within(form).getByRole("combobox", { name: "Client" });
+    fireEvent.focus(client);
+    fireEvent.change(client, { target: { value: "assoc" } });
+    fireEvent.click(await within(form).findByRole("option", { name: "Association Exemple" }));
+    await within(form).findByTestId("fiche-client");
+    fireEvent.click(within(form).getByRole("button", { name: "Modifier la fiche du client" }));
+    const edition = await within(form).findByTestId("edition-client");
+    fireEvent.click(within(edition).getByRole("button", { name: "Enregistrer la fiche" }));
+    expect(await within(edition).findByRole("alert")).toHaveTextContent("N° de TVA invalide");
+    const tva = await within(edition).findByRole("textbox", { name: /TVA|entreprise/i });
+    await waitFor(() => expect(tva).toHaveAttribute("aria-invalid", "true"));
+    expect(document.getElementById(tva.getAttribute("aria-describedby")!)).toHaveTextContent("n'est pas un n° de TVA valide");
   });
 
   it("depuis une recette : le brouillon est pré-rempli par la recette (paramètre recette) et le dit", async () => {

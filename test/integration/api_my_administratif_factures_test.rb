@@ -352,6 +352,66 @@ class ApiMyAdministratifFacturesTest < ActionDispatch::IntegrationTest
     assert json.dig("acheteur", "adresse_complete")
   end
 
+  test "émettre depuis une recette : le formulaire envoie ses lignes + from_revenue_id, une seule ligne, rattachée, au total de la recette" do
+    recette = @hub.revenues.create!(name: "Atelier verger (exemple)", category: "Prestations de services", structure: @asbl, contact: @client,
+                                    date: Date.new(2026, 3, 14), status: "received", vat_rate: "21", amount_excl_vat_cents: 50_000,
+                                    vat_cents: 10_500, total_incl_vat_cents: 60_500, preserve_totals: true)
+    ecrire(:post, FACTURES, from_revenue_id: recette.id, title: recette.name, structure_id: @asbl.id, contact_id: @client.id,
+                            lines: [ { kind: "item", description: recette.name, quantity: "1", unit_price_euros: "500,00", vat_rate: "21", position: 0 } ])
+    assert_response :created
+    facture = @hub.sales_invoices.find(json.dig("sales_invoice", "id"))
+    assert_equal recette.id, facture.revenue_id
+    assert_equal 1, facture.lines.count
+    assert_equal 60_500, facture.total_incl_vat_cents
+    assert_equal recette.total_incl_vat_cents, facture.total_incl_vat_cents
+
+    assert_no_difference -> { @hub.sales_invoices.count } do
+      ecrire(:post, FACTURES, from_revenue_id: 0, title: "X", structure_id: @asbl.id)
+    end
+    assert_response :not_found
+  end
+
+  test "un refus de brouillon rend aussi `champs` (erreurs par attribut) pour que l'écran les rattache au champ fautif" do
+    ecrire(:post, FACTURES, title: "Prix faux", structure_id: @asbl.id,
+                            lines: [ { kind: "item", description: "X", quantity: "1", unit_price_euros: "douze", vat_rate: "21" } ])
+    assert_response :unprocessable_content
+    assert_equal "montant_illisible", json.dig("error", "code")
+    cles = json.dig("error", "champs").keys
+    assert cles.any? { |k| k.match?(/\Alines\.unit_price_(euros|cents)\z/) }, "champs : #{cles.inspect}"
+
+    facture = brouillon
+    ecrire(:patch, "#{FACTURES}/#{facture.id}", lines: [ { kind: "item", description: "Y", quantity: "1", unit_price_euros: "douze", vat_rate: "21" } ])
+    assert_response :unprocessable_content
+    assert json.dig("error", "champs").keys.any? { |k| k.match?(/\Alines\.unit_price_(euros|cents)\z/) }
+  end
+
+  test "issue! sur une instance périmée : un seul numéro, une seule recette (un double POST /emettre ne crée pas de trou)" do
+    facture = brouillon
+    perimee = SalesInvoice.find(facture.id)
+    assert_difference -> { @hub.revenues.count }, 1 do
+      facture.issue!(@user)
+      assert_raises(SalesInvoice::NotIssuable) { perimee.issue!(@user) }
+    end
+    assert_equal 39, facture.reload.number
+    assert_equal 40, @asbl.reload.next_invoice_number
+  end
+
+  test "deliver! deux fois depuis des instances qui ont vu le même état : un seul envoi" do
+    particulier = @hub.contacts.create!(kind: "person", first_name: "Camille", last_name: "Exemple", email: "camille@exemple.org")
+    facture = brouillon("Atelier particulier", contact: particulier)
+    facture.issue!(@user)
+    premiere = SalesInvoice.find(facture.id)
+    seconde = SalesInvoice.find(facture.id)
+    assert_difference -> { ActionMailer::Base.deliveries.size }, 1 do
+      SalesInvoiceDelivery.new(premiere).deliver!(@user)
+      assert_raises(SalesInvoiceDelivery::NotSendable) { SalesInvoiceDelivery.new(seconde).deliver!(@user) }
+    end
+    # « Renvoyer » voulu : l'instance a relu l'envoi, elle peut renvoyer.
+    assert_difference -> { ActionMailer::Base.deliveries.size }, 1 do
+      SalesInvoiceDelivery.new(SalesInvoice.find(facture.id)).deliver!(@user)
+    end
+  end
+
   test "les acomptes d'un client sont proposés avec leurs lignes prêtes à poser" do
     recette = @hub.revenues.create!(name: "Acompte conception (exemple)", category: "Prestations de services", structure: @asbl, contact: @client,
                                     date: Date.new(2026, 3, 14), status: "received", vat_rate: "21", amount_excl_vat_cents: 50_000,

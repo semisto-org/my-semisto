@@ -36,7 +36,7 @@ const MODELE: FicheModele = { structure_id: 1, pole_id: 4, propre: true, subject
 
 type Appel = { url: string; method: string; body?: string };
 
-function stub(grants = ["administratio"]) {
+function stub(grants = ["administratio"], refusPut = false) {
   const appels: Appel[] = [];
   vi.stubGlobal(
     "fetch",
@@ -48,6 +48,7 @@ function stub(grants = ["administratio"]) {
       if (sommaire) return sommaire;
       if (url.includes("/modeles-factures/modele")) return ok({ modele: MODELE });
       if (url.includes("/modeles-factures/apercu")) return ok({ apercu: { ...APERCU, subject: "Aperçu à jour" } });
+      if (init?.method === "PUT" && refusPut) return ok({ error: { code: "invalid", messages: ["Objet doit être rempli"], champs: { subject: ["doit être rempli"] } } }, 422);
       if (init?.method === "PUT") return ok({ modele: { id: 6, subject: "x", body: "y", updated_at: "" } });
       if (init?.method === "DELETE") return ok(null, 204);
       if (url.includes("/my/administratif/modeles-factures")) return ok({ administratif_modeles_factures: LISTE });
@@ -94,6 +95,18 @@ describe("Administratif, Message des factures", () => {
     await waitFor(() => expect(appels.some((a) => a.method === "PUT")).toBe(true));
     const put = appels.find((a) => a.method === "PUT")!;
     expect(JSON.parse(put.body!)).toMatchObject({ structure_id: 1, pole_id: 4, subject: "Facture {numero}" });
+  });
+
+  it("un objet refusé par le serveur : l'erreur est rattachée au champ Objet", async () => {
+    stub(["administratio"], true);
+    renderPage("/administratif/modeles-factures?structure=1&pole=4");
+    const form = await screen.findByTestId("edition-modele");
+    const objet = within(form).getByRole("textbox", { name: /Objet/ });
+    fireEvent.change(objet, { target: { value: "" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Enregistrer le message" }));
+    expect(await within(form).findByRole("alert")).toHaveTextContent("Objet doit être rempli");
+    await waitFor(() => expect(objet).toHaveAttribute("aria-invalid", "true"));
+    expect(document.getElementById(objet.getAttribute("aria-describedby")!)).toHaveTextContent("doit être rempli");
   });
 
   it("revenir au message par défaut : confirmation, puis suppression", async () => {

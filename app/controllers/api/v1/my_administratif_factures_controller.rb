@@ -32,6 +32,33 @@ module Api
       before_action :set_invoice, only: FICHE
       before_action :drafts_only, only: %i[update destroy]
 
+      # Un brouillon neuf. Depuis une recette (`from_revenue_id`), la recette est
+      # rattachée MAIS les lignes viennent du formulaire (déjà pré-remplies par
+      # `formulaire?recette=`) : pas de `prefill_from`, sinon chaque ligne
+      # serait posée deux fois.
+      def create
+        invoice = current_hub.sales_invoices.new(created_by: Current.user)
+        if (revenue_id = params[:from_revenue_id]).present?
+          revenue = current_hub.revenues.find_by(id: revenue_id)
+          return render_error("not_found", :not_found, messages: [ "recette introuvable dans ce hub" ]) unless revenue
+          invoice.revenue = revenue
+        end
+        invoice.assign_attributes(invoice_params)
+        if invoice.save
+          render json: SalesInvoiceResource.new(invoice).serialize, status: :created
+        else
+          refus_facture(invoice)
+        end
+      end
+
+      def update
+        if @invoice.update(invoice_params)
+          render json: SalesInvoiceResource.new(@invoice).serialize
+        else
+          refus_facture(@invoice)
+        end
+      end
+
       # Le tableau : la coquille d'Administratif, les colonnes de la personne,
       # les onglets et leurs comptes, les lignes, les totaux (les notes de
       # crédit se retranchent). La v1 ne filtre ni par structure ni par exercice.
@@ -121,6 +148,14 @@ module Api
       private
 
       def exiger_ecran! = require_screen!
+
+      # Le refus d'un brouillon : le code nommé, les messages, et `champs` (les
+      # erreurs par attribut, ex. `lines.unit_price_euros`) pour que l'écran
+      # les rattache au champ fautif.
+      def refus_facture(facture)
+        render_error(code_invalide(facture), :unprocessable_content, messages: facture.errors.full_messages,
+                                                                      champs: facture.errors.to_hash.transform_keys(&:to_s))
+      end
 
       def refuser_prise_d_identite!
         return if performed? || Current.impersonation.nil?

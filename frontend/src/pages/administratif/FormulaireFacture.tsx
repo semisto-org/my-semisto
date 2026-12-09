@@ -476,6 +476,8 @@ function EditionClient({ acheteur, onFerme }: { acheteur: Acheteur; onFerme: (ma
   );
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [invalides, setInvalides] = useState<Record<string, string[]>>({});
+  const idErreurs = useId();
   const premier = useRef<HTMLInputElement>(null);
   const alerte = useRef<HTMLDivElement>(null);
   useEffect(() => premier.current?.focus(), []);
@@ -489,6 +491,7 @@ function EditionClient({ acheteur, onFerme }: { acheteur: Acheteur; onFerme: (ma
     if (envoi) return;
     setEnvoi(true);
     setErreur(null);
+    setInvalides({});
     modifierFournisseur(acheteur.id, valeurs).then(
       () => {
         client.invalidateQueries({ queryKey: ["administratif"] });
@@ -499,7 +502,9 @@ function EditionClient({ acheteur, onFerme }: { acheteur: Acheteur; onFerme: (ma
       },
       (err) => {
         setEnvoi(false);
-        setErreur(texteRefus(err, "La fiche n'a pas pu être enregistrée."));
+        const r = refusDe(err);
+        setInvalides(r.champs ?? {});
+        setErreur(messageRefus(r, "La fiche n'a pas pu être enregistrée."));
       },
     );
   };
@@ -511,20 +516,30 @@ function EditionClient({ acheteur, onFerme }: { acheteur: Acheteur; onFerme: (ma
           {erreur}
         </div>
       )}
-      {CHAMPS_CONTACT.map((c, i) => (
-        <label key={c} className={etiquette}>
-          {LIBELLES_CONTACT[c]}
-          <input
-            ref={i === 0 ? premier : undefined}
-            value={valeurs[c]}
-            onChange={(e) => setValeurs({ ...valeurs, [c]: e.target.value })}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") enregistrer(e as unknown as FormEvent);
-            }}
-            className={champ}
-          />
-        </label>
-      ))}
+      {CHAMPS_CONTACT.map((c, i) => {
+        const messages = invalides[c];
+        return (
+          <label key={c} className={etiquette}>
+            {LIBELLES_CONTACT[c]}
+            <input
+              ref={i === 0 ? premier : undefined}
+              value={valeurs[c]}
+              onChange={(e) => setValeurs({ ...valeurs, [c]: e.target.value })}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") enregistrer(e as unknown as FormEvent);
+              }}
+              aria-invalid={messages?.length ? true : undefined}
+              aria-describedby={messages?.length ? `${idErreurs}-${c}` : undefined}
+              className={champ}
+            />
+            {messages?.length ? (
+              <span id={`${idErreurs}-${c}`} className="font-normal text-danger-700">
+                {messages.join(" ")}
+              </span>
+            ) : null}
+          </label>
+        );
+      })}
       <p className="m-0 text-xs text-loam-700">Le n° d'entreprise sert d'adresse Peppol ; vide pour un particulier. Le courriel reçoit la facture quand le client n'est pas sur Peppol.</p>
       <div className="flex gap-2">
         <button type="button" onClick={(e) => enregistrer(e as unknown as FormEvent)} aria-disabled={envoi || undefined} className={`inline-flex min-h-11 items-center rounded-full bg-encre px-4 text-sm font-bold text-white ${focus}`}>

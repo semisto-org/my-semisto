@@ -10,6 +10,11 @@ module Api
     class MyAdministratifController < Administratio::BaseController
       include ::Administratio::EcranV2
 
+      # La fiche de facturation (destination Peppol / e-mail d'une facture) se
+      # corrige par l'écran seulement, et jamais en prise d'identité.
+      before_action :exiger_ecran!, only: :modifier_fournisseur
+      before_action :refuser_prise_d_identite!, only: :modifier_fournisseur
+
       # L'accueil : indicateurs, argent en suspens, « À traiter », échéances,
       # pièces récentes, et la coquille (barre, structures, exercices).
       def accueil
@@ -177,6 +182,13 @@ module Api
       end
 
       private
+
+      def exiger_ecran! = require_screen!
+
+      def refuser_prise_d_identite!
+        return if performed? || Current.impersonation.nil?
+        render_error("impersonation_refused", :forbidden, message: I18n.t("administratio.sales_invoices.impersonation_refused"))
+      end
 
       # La liste blanche de la v1 (`Administratio::ExpensesController#champs_en_ligne`).
       CHAMPS_DEPENSE = %w[category status payment_date pole_ids supplier_contact_id invoice_date name

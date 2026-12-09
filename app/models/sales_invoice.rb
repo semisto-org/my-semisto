@@ -390,7 +390,7 @@ class SalesInvoice < ApplicationRecord
   end
 
   # Émettre : numéro pris sous verrou de la structure (deux émissions simultanées
-  # ne peuvent pas recevoir le même numéro, et un échec plus loin rend le numéro
+  # ne peuvent pas recevoir le même numéro, et la facture est relue sous verrou, et un échec plus loin rend le numéro
   # par le rollback : jamais de trou), client figé, recette créée ou complétée,
   # PDF attaché à la facture ET à la recette.
   def issue!(user, on: Date.current)
@@ -399,6 +399,14 @@ class SalesInvoice < ApplicationRecord
 
     transaction do
       structure.lock!
+      # Sous verrou de la structure, on relit le statut de la facture elle-même :
+      # une instance périmée (double POST /emettre) croit encore à un brouillon,
+      # et un second passage prendrait un numéro de plus (trou) et écrirait une
+      # seconde recette. L'ordre des verrous (structure puis facture) est le même
+      # partout, donc pas d'interblocage.
+      unless self.class.unscoped.lock.where(id: id).pick(:status) == "draft"
+        raise NotIssuable, [ I18n.t("administratio.sales_invoices.blockers.not_draft") ]
+      end
       # Sous verrou (la structure et les recettes d'acompte citées) : une autre
       # facture a pu déduire le même acompte entre-temps.
       if !credit_note? && (ids = lines.select(&:advance?).filter_map(&:advance_revenue_id).uniq).any?

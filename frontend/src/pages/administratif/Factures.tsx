@@ -38,6 +38,12 @@ import {
 import { Tableau, type DefinitionColonne } from "./Tableau";
 import { Tiroir } from "./Tiroir";
 
+// La date du jour de la personne (calendrier local), pas celle de Greenwich : le soir, toISOString donnerait demain.
+function aujourdhuiLocal(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 // v2 : les factures de vente d'Administratif (v1 `administratio/invoices`) : un
 // tableau « façon Airtable » (colonnes choisies et ordonnées, objet et échéance
 // d'un brouillon corrigés sur place, totaux en pied, sans pagination) ; la
@@ -664,7 +670,7 @@ function Envoi({
   const manuel = fiche.delivery_channel === "manual";
   const envoyee = !!fiche.sent_at;
   const courriel = fiche.buyer.email.trim();
-  const [date, setDate] = useState(fiche.sent_at ? fiche.sent_at.slice(0, 10) : new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(fiche.sent_at ? fiche.sent_at.slice(0, 10) : aujourdhuiLocal());
   const [formulaire, setFormulaire] = useState(false);
   const declencheur = useRef<HTMLButtonElement>(null);
   const principal = `${bouton} bg-[var(--color-pole-heroes)] text-white aria-disabled:opacity-50`;
@@ -772,7 +778,7 @@ function Envoi({
               required
               value={date}
               min={fiche.issue_date ?? undefined}
-              max={new Date().toISOString().slice(0, 10)}
+              max={aujourdhuiLocal()}
               onChange={(e) => setDate(e.target.value)}
               className={`min-h-11 rounded-xl border border-loam-200 bg-white px-3 text-[15px] text-loam-900 ${focus}`}
             />

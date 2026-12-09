@@ -13,6 +13,7 @@ import {
   type ListeModeles,
   type PerimetreModele,
 } from "../../api/administratifFactures";
+import { messageRefus, refusDe } from "../../api/administratif";
 import { RichText } from "../../components/RichText";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { bouton, carte, focus } from "../academy/CadreAcademy";
@@ -177,6 +178,7 @@ function Editeur({
   const [apercu, setApercu] = useState<Apercu>(modele.apercu);
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [invalides, setInvalides] = useState<Record<string, string[]>>({});
   const [reinit, setReinit] = useState(false);
   const alerte = useRef<HTMLDivElement>(null);
   const reinitBouton = useRef<HTMLButtonElement>(null);
@@ -191,6 +193,7 @@ function Editeur({
     if (envoi) return;
     setEnvoi(true);
     setErreur(null);
+    setInvalides({});
     enregistrerModele(structure, pole, objet, corps.current).then(
       () => {
         annoncer("Message enregistré.");
@@ -198,7 +201,9 @@ function Editeur({
       },
       (err) => {
         setEnvoi(false);
-        setErreur(texteRefus(err, "Le message n'a pas pu être enregistré."));
+        const r = refusDe(err);
+        setInvalides(r.champs ?? {});
+        setErreur(messageRefus(r, "Le message n'a pas pu être enregistré."));
       },
     );
   };
@@ -229,7 +234,19 @@ function Editeur({
       )}
       <label className={etiquette}>
         Objet
-        <input value={objet} onChange={(e) => setObjet(e.target.value)} required className={champ} />
+        <input
+          value={objet}
+          onChange={(e) => setObjet(e.target.value)}
+          required
+          aria-invalid={invalides.subject?.length ? true : undefined}
+          aria-describedby={invalides.subject?.length ? `${uid}-objet-erreur` : undefined}
+          className={champ}
+        />
+        {invalides.subject?.length ? (
+          <span id={`${uid}-objet-erreur`} className="font-normal text-danger-700">
+            {invalides.subject.join(" ")}
+          </span>
+        ) : null}
       </label>
       <div className="flex flex-col gap-1">
         <span id={`${uid}-corps`} className="text-xs font-bold text-loam-600">
