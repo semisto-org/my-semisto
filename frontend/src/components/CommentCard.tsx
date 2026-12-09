@@ -43,6 +43,9 @@ function refus(e: unknown, g: Geste): string {
   const code = e instanceof ApiError ? e.code : null;
   if (code === "not_editable") return "Seul son auteur corrige ce commentaire.";
   if (code === "not_trashable") return "Seul son auteur met ce commentaire à la corbeille.";
+  if (code === "invalid_signed_id" || code === "upload_incomplete") return "Un fichier joint n'est pas arrivé en entier. Retire-le puis joins-le de nouveau.";
+  if (code === "body_required") return "Un commentaire ne peut pas être vide.";
+  if (code === "impersonation_refused") return "Ce geste se fait en son nom propre, pas pendant une prise d'identité.";
   if (code === "read_only_project") return "Tu ne fais que lire ce projet : le commentaire ne se change pas d'ici.";
   if (code === "boost_not_found") return "Cette réaction n'est plus là : la page vient d'être relue.";
   // A rewrite refused as invalid is the comment itself; otherwise a reaction.
@@ -59,8 +62,12 @@ export function CommentCard({
   extra,
   hubId,
   queryKey,
+  relire,
+  authorLink,
   announce,
   onTrashed,
+  sourceHtml,
+  televerser,
 }: {
   c: CommentMenuData;
   author: string;
@@ -70,10 +77,21 @@ export function CommentCard({
   extra?: ReactNode;
   hubId?: number;
   // The page that holds the thread, reread after each gesture.
-  queryKey: readonly unknown[];
+  queryKey?: readonly unknown[];
+  // Or, for a page that holds the thread in several queries, what rereads them.
+  relire?: () => unknown;
+  // The author's name as a link to their card, when the screen has one.
+  authorLink?: ReactNode;
   announce: (text: string) => void;
   // After a trash the comment is gone: the screen says where the focus goes.
   onTrashed: () => void;
+  // The editable source with its attached files (`source_html`). Absent: the
+  // rendered body is edited as is. `null`: the text carries something the
+  // editor cannot keep (a non-file attachment), so « Modifier » is not offered.
+  sourceHtml?: string | null;
+  // Present: the bar offers « Joindre un fichier » and pasted files are attached
+  // (direct upload, resolved by the server with the files already attached).
+  televerser?: (fichier: File) => Promise<string>;
 }) {
   const client = useQueryClient();
   const panneau = useId();
@@ -91,9 +109,10 @@ export function CommentCard({
 
   const geste = useMutation({
     mutationFn: (g: Geste) => api(g.path, { method: g.method, body: g.body, hubId }),
-    onSettled: () => client.invalidateQueries({ queryKey }),
+    onSettled: () => (relire ? relire() : client.invalidateQueries({ queryKey })),
   });
   const occupe = geste.isPending;
+  const peutModifier = c.can_edit && sourceHtml !== null;
 
   // A refusal takes the focus, once its text is on screen.
   useEffect(() => {
@@ -148,8 +167,13 @@ export function CommentCard({
 
   const enregistrer = () => {
     if (occupe) return;
+    if (editeur.current?.enCours()) {
+      setErreur("Un fichier est encore en cours d'envoi : attends qu'il soit joint avant d'enregistrer.");
+      setFocusAlerte((n) => n + 1);
+      return;
+    }
     const html = editeur.current?.html() ?? "";
-    if (!texteDe(html)) {
+    if (!texteDe(html) && !html.includes("action-text-attachment")) {
       setErreur("Un commentaire ne peut pas être vide.");
       setVide(true);
       editeur.current?.focus();
@@ -179,7 +203,7 @@ export function CommentCard({
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
           <p className="m-0 min-w-0 pt-3 text-xs text-loam-600 [overflow-wrap:anywhere]">
-            <span className="font-bold text-loam-800">{author}</span> · {meta}
+            {authorLink ?? <span className="font-bold text-loam-800">{author}</span>} · {meta}
           </p>
           {!edition && (
             <button
@@ -213,8 +237,9 @@ export function CommentCard({
                 ref={editeur}
                 id={`comment-edit-${c.id}`}
                 label="Modifier le commentaire"
-                initial={c.body_html ?? ""}
-                sansBarre
+                initial={sourceHtml ?? c.body_html ?? ""}
+                sansBarre={!televerser}
+                televerser={televerser}
                 invalid={vide || undefined}
                 describedBy={erreur ? `comment-error-${c.id}` : undefined}
                 onEchap={() => {
@@ -295,7 +320,7 @@ export function CommentCard({
                   ))}
                 </div>
               )}
-              {c.can_edit && (
+              {peutModifier && (
                 <button
                   type="button"
                   onClick={() => {

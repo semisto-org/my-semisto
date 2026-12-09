@@ -15,7 +15,7 @@ import { ouvrirRecording } from "../../lib/v1";
 import { Avatar } from "../../ui/Avatar";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { useAnnonceDArrivee } from "./annonceDArrivee";
-import { Abonnes, Boosts, Commentaires, corpsRiche, dateEtHeure, type Annoncer, type Cible } from "./FilDuRecording";
+import { Abonnes, Boosts, Commentaires, Lecteurs, corpsRiche, dateEtHeure, type Annoncer, type Cible } from "./FilDuRecording";
 
 // La page d'un message, d'après la v1 (messages/show) : la catégorie, le titre,
 // l'auteur et la date, le corps riche (pièces jointes comprises), les boosts,
@@ -23,7 +23,8 @@ import { Abonnes, Boosts, Commentaires, corpsRiche, dateEtHeure, type Annoncer, 
 // dans un projet où l'on écrit, on modifie (auteur ou admin du hub), épingle,
 // archive ou met à la corbeille, comme le menu ••• de la v1. Déplacer, copier, mettre en
 // avant, lien public et historique viennent de `GestesDeLElement` (partagé) ;
-// booster et clore les commentaires viennent du fil ; les notes vocales restent dans
+// « Vu par » se lit ici ; chaque commentaire a son menu ••• (modifier, réagir, signet, lien,
+// corbeille). Booster et clore les commentaires viennent du fil ; les notes vocales restent dans
 // l'ancienne version (lien toujours présent, avec ce qu'on y trouve).
 
 const bouton =
@@ -186,6 +187,8 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
         <Boosts boosts={donnees.boosts} cible={cible} annoncer={annoncer} />
 
         <Abonnes cible={cible} annoncer={annoncer} />
+
+        <Lecteurs lecteurs={donnees.lecteurs} />
       </article>
 
       {donnees.projet.writable && <Gestes donnees={donnees} titre={titre} annoncer={annoncer} />}

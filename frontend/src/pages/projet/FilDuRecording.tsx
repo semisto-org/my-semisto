@@ -1,6 +1,7 @@
-import type { QueryKey } from "@tanstack/react-query";
+import { useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import { ApiError } from "../../api/client";
+import { envoyerFichier } from "../../api/envoiDirect";
 import {
   useBoosterRecording,
   useClorreCommentaires,
@@ -9,10 +10,11 @@ import {
   useSuivreRecording,
   type CommentaireDuRecording,
   type FilDuRecording,
+  type LecteursDuRecording,
 } from "../../api/recordingThread";
+import { CommentCard } from "../../components/CommentCard";
 import { FUSEAU } from "../../lib/dates";
 import { NomDePersonne } from "../../components/NomDePersonne";
-import { Avatar } from "../../ui/Avatar";
 
 // Le fil d'une page v2 (un message, un document) : les boosts, les abonnés et
 // « Suivre », le fil de commentaires et son composeur. Les gestes passent par
@@ -444,7 +446,14 @@ export function Commentaires({ cible, annoncer, texte, setTexte, reponseA }: Pro
       ) : (
         <ol ref={liste} className="m-0 flex list-none flex-col gap-3 p-0">
           {cible.commentaires.map((c) => (
-            <Commentaire key={c.id} c={c} hubId={cible.projet.hub_id} />
+            <Commentaire
+              key={c.id}
+              c={c}
+              hubId={cible.projet.hub_id}
+              cles={cible.cles}
+              annoncer={annoncer}
+              onTrashed={() => titre.current?.focus()}
+            />
           ))}
         </ol>
       )}
@@ -506,27 +515,99 @@ export function Commentaires({ cible, annoncer, texte, setTexte, reponseA }: Pro
   );
 }
 
-function Commentaire({ c, hubId }: { c: CommentaireDuRecording; hubId: number }) {
+function Commentaire({
+  c, hubId, cles, annoncer, onTrashed,
+}: {
+  c: CommentaireDuRecording;
+  hubId: number;
+  cles: readonly QueryKey[];
+  annoncer: Annoncer;
+  onTrashed: () => void;
+}) {
   const auteur = c.auteur?.name ?? "Quelqu'un";
+  const client = useQueryClient();
   return (
-    <li tabIndex={-1} className="flex gap-3 rounded-xl border border-loam-200 bg-white p-4 focus-visible:outline-2 focus-visible:outline-brand-600">
-      <span aria-hidden="true" className="flex-none">
-        <Avatar name={auteur} size={32} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <div className="text-xs text-loam-600 [overflow-wrap:anywhere]">
-          {c.auteur?.id ? (
-            <NomDePersonne id={c.auteur.id} name={auteur} hubId={hubId} className="inline-flex min-h-11 items-center text-loam-800" />
-          ) : (
-            <span className="font-bold text-loam-800">{auteur}</span>
-          )}{" "}
-          · <time dateTime={c.created_at}>{dateEtHeure(c.created_at)}</time>
+    <CommentCard
+      c={{
+        id: c.id,
+        body_html: c.body_html,
+        boosts: c.boosts ?? [],
+        can_boost: c.can_boost ?? false,
+        can_edit: c.can_edit ?? false,
+        can_trash: c.can_trash ?? false,
+        bookmarked: c.bookmarked ?? false,
+        notified: c.notified ?? [],
+      }}
+      author={auteur}
+      authorLink={c.auteur?.id ? <NomDePersonne id={c.auteur.id} name={auteur} hubId={hubId} className="inline-flex min-h-11 items-center text-loam-800" /> : undefined}
+      meta={
+        <>
+          <time dateTime={c.created_at}>{dateEtHeure(c.created_at)}</time>
           {c.nature === "inbound" && <span className="ml-2 rounded bg-brand-100 px-1.5 py-0.5 font-bold text-brand-700">Réponse reçue par e-mail</span>}
           {c.nature === "reply" && <span className="ml-2 rounded bg-humus-100 px-1.5 py-0.5 font-bold text-humus-700">Envoyé par e-mail</span>}
-        </div>
-        {c.body_html && <div className={corpsRiche} dangerouslySetInnerHTML={{ __html: c.body_html }} />}
-        {c.note_vocale && <p className="m-0 mt-2 text-sm text-loam-700">Ce commentaire porte une note vocale : écoute-la dans l'ancienne version.</p>}
+        </>
+      }
+      body={c.body_html && <div className={corpsRiche} dangerouslySetInnerHTML={{ __html: c.body_html }} />}
+      extra={c.note_vocale && <p className="m-0 mt-2 text-sm text-loam-700">Ce commentaire porte une note vocale : écoute-la dans l'ancienne version.</p>}
+      hubId={hubId}
+      // Chaque geste relit la page, comme les autres gestes du fil.
+      relire={() => Promise.all(cles.map((queryKey) => client.invalidateQueries({ queryKey })))}
+      announce={annoncer}
+      onTrashed={onTrashed}
+      sourceHtml={c.source_html}
+      televerser={c.can_edit ? (f) => envoyerFichier(f, { hubId }) : undefined}
+    />
+  );
+}
+
+const jourCourt = (iso: string) =>
+  new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "short", timeZone: FUSEAU }).format(new Date(iso));
+
+// « Vu par » et « Pas encore vu » (v1 `shared/_readers`, sur la page d'un
+// message) : le compteur déplie les deux listes. La règle (auteur et Nova
+// exclus, les membres du projet seulement pour « Pas encore vu ») vient du
+// serveur, la page ne la refait pas.
+export function Lecteurs({ lecteurs }: { lecteurs: LecteursDuRecording | undefined }) {
+  if (!lecteurs || (lecteurs.vus.length === 0 && lecteurs.pas_vus.length === 0)) return null;
+  const { vus, pas_vus: pasVus } = lecteurs;
+  const resume =
+    vus.length > 0
+      ? `Vu par ${vus.length}${pasVus.length > 0 ? ` · ${pasVus.length} pas encore vu${pasVus.length > 1 ? "s" : ""}` : ""}`
+      : `Personne n'a encore vu ce message (sur ${pasVus.length})`;
+  return (
+    <details data-testid="lecteurs" className="mt-3 text-sm">
+      <summary className="inline-flex min-h-11 cursor-pointer items-center text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600">{resume}</summary>
+      <div className="mt-1 flex flex-col gap-2 rounded-xl border border-loam-200 bg-white p-3">
+        <section aria-label="Vu par">
+          <h3 className="m-0 text-xs font-bold uppercase tracking-wide text-loam-600">Vu par · {vus.length}</h3>
+          {vus.length === 0 ? (
+            <p className="m-0 text-loam-600">Personne</p>
+          ) : (
+            <ul className="m-0 mt-1 flex max-h-48 list-none flex-col gap-1 overflow-y-auto p-0">
+              {vus.map((v) => (
+                <li key={v.id} className="flex items-baseline justify-between gap-3 text-loam-800">
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{v.name}</span>
+                  <time dateTime={v.first_seen_at} title={`Vu pour la première fois le ${dateEtHeure(v.first_seen_at)}`} className="flex-none text-xs text-loam-600">
+                    {jourCourt(v.first_seen_at)}
+                  </time>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        {pasVus.length > 0 && (
+          <section aria-label="Pas encore vu">
+            <h3 className="m-0 text-xs font-bold uppercase tracking-wide text-loam-600">Pas encore vu · {pasVus.length}</h3>
+            <ul className="m-0 mt-1 flex max-h-48 list-none flex-col gap-1 overflow-y-auto p-0">
+              {pasVus.map((p) => (
+                <li key={p.id} className="text-loam-700 [overflow-wrap:anywhere]">
+                  {p.name}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
-    </li>
+    </details>
   );
 }

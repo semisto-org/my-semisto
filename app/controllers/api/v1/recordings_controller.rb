@@ -384,6 +384,12 @@ module Api
         if recordable.is_a?(Comment) && !recordable.editable_by?(Current.user)
           return render_error("not_editable", :forbidden, type: recording.recordable_type)
         end
+        # Un commentaire corrigé ne devient pas vide : sans texte ni fichier joint, il
+        # n'y a plus rien à lire (le geste voulu est la corbeille).
+        if recordable.is_a?(Comment) && params.key?(:body) &&
+           Nokogiri::HTML5.fragment(params[:body].to_s).text.strip.empty? && !params[:body].to_s.include?(ActionText::Attachment.tag_name)
+          return render_error("body_required", :unprocessable_content)
+        end
         # #157 — le texte d'un post-it de rétro est à son auteur : les autres le
         # votent (`voted`), ils ne le réécrivent pas. Seul le texte est gardé.
         if recordable.is_a?(RetroNote) && params.key?(:title) && !recordable.editable_by?(Current.user)
@@ -440,6 +446,9 @@ module Api
           return render_error("not_a_meeting", :unprocessable_content)
         rescue ScheduleEntry::UnknownMeetingType => e
           return render_error("unknown_meeting_type", :unprocessable_content, reason: e.message)
+        rescue ApiDirectUpload::Refused => e
+          # Un fichier joint à un commentaire qui n'est pas celui de cette personne.
+          return render_error(e.code, :unprocessable_content, field: "body")
         end
         recording.record_event!(actor: Current.user, action: "updated") if touched
         apply_completion(recording, recordable) if params.key?(:completed)
@@ -954,8 +963,12 @@ module Api
         if params.key?(:body) && recordable.respond_to?(:body)
           if recordable.is_a?(Comment)
             # Parité interface ↔ API — la correction d'un commentaire recalcule
-            # ses @mentions, comme à l'écran (`CommentPosting.edit!`).
-            CommentPosting.edit!(recording, actor: Current.user, body: params[:body], hub: Current.hub)
+            # ses @mentions, comme à l'écran (`CommentPosting.edit!`). Les fichiers
+            # joints que l'éditeur de l'app renvoie sont résolus comme pour un
+            # message : gardés, neufs (envoi direct) ou retirés.
+            corps = CorpsRicheAvecPieces.resoudre(params[:body], user: Current.user, hub: Current.hub,
+                                                                 existants: CorpsRicheAvecPieces.sgids_de(recordable.body))
+            CommentPosting.edit!(recording, actor: Current.user, body: corps, hub: Current.hub)
           else
             # Parité interface ↔ API — un document garde sa version d'avant.
             recordable.snapshot_version!(Current.user) if recordable.is_a?(Document)

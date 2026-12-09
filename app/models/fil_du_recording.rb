@@ -9,7 +9,7 @@
 module FilDuRecording
   def fil(recording, user)
     {
-      commentaires: commentaires_de(recording),
+      commentaires: commentaires_de(recording, user),
       commentaires_clos: recording.comments_closed?,
       boosts: recording.boosts.includes(:booster).order(:created_at).map do |b|
         { id: b.id, content: b.content, auteur: personne(b.booster), mine: b.removable_by?(user) }
@@ -31,17 +31,26 @@ module FilDuRecording
 
   private
 
-  def commentaires_de(recording)
-    recording.comments.includes(:creator, recordable: [ :rich_text_body, { voice_note_attachment: :blob } ]).map do |c|
+  # Chaque commentaire porte aussi ce que lit son menu ••• (`CommentMenuFields`,
+  # écrit une fois pour la réunion et la tâche : réactions, droits de corriger
+  # et de jeter lus sur les prédicats du modèle, signet, « Prévenus »), et, pour
+  # celui que je peux corriger, son texte source avec ses pièces jointes
+  # (`source_html`, nul quand une pièce n'est pas un fichier : elle reste à la v1).
+  def commentaires_de(recording, user = nil)
+    liste = recording.comments.includes(:creator, recordable: [ :rich_text_body, { voice_note_attachment: :blob } ]).to_a
+    menu = CommentMenuFields.new(liste, viewer: user, writable: user.present? && recording.bucket.writable_by?(user))
+    liste.map do |c|
       commentaire = c.recordable
+      champs = menu.for(c)
       {
         id: c.id,
         auteur: commentaire.inbound? ? { id: nil, name: commentaire.author_label } : personne(c.creator),
         created_at: c.created_at.iso8601,
         body_html: html(commentaire.body, "h1" => "h3", "h2" => "h3"),
         nature: commentaire.kind,
-        note_vocale: commentaire.voice_note.attached?
-      }
+        note_vocale: commentaire.voice_note.attached?,
+        source_html: (source_html_avec_pieces(commentaire.body) if champs[:can_edit] && source_editable_avec_pieces?(commentaire.body))
+      }.merge(champs)
     end
   end
 
