@@ -278,16 +278,15 @@ class ApiMyAdministratifPiecesReglesTest < ActionDispatch::IntegrationTest
             FiscalYear.create!(hub: @hub, structure: structure, starts_on: Date.new(annee - 1, 1, 1), ends_on: Date.new(annee - 1, 12, 31))
     passe.update_columns(status: "closed")
 
-    par_nom = depenses["lignes"].index_by { _1["name"] }
-    assert_nil par_nom["Terreau bio 40L"]["cloture"]
+    assert_nil depenses(exercice: annee)["lignes"].find { _1["id"] == @expense.id }["cloture"]
     cloture = depenses(exercice: annee - 1)["lignes"].find { _1["id"] == ancienne.id }["cloture"]
     assert_equal passe.label, cloture["exercice"]
     assert_equal Expense::FISCAL_FREE_ATTRIBUTES, cloture["libres"]
     assert_includes cloture["libres"], "status"
     assert_not_includes cloture["libres"], "amount_excl_vat"
 
-    recette("Vente ouverte")
-    assert_nil recettes["lignes"].find { _1["name"] == "Vente ouverte" }["cloture"]
+    ouverte = recette("Vente ouverte")
+    assert_nil recettes(exercice: annee)["lignes"].find { _1["id"] == ouverte.id }["cloture"]
     ligne = recettes(exercice: annee - 1)["lignes"].find { _1["id"] == ancienne_recette.id }
     assert_equal [ passe.label, Revenue::FISCAL_FREE_ATTRIBUTES ], ligne["cloture"].values_at("exercice", "libres")
     assert ancienne.reload.fiscal_locked?
