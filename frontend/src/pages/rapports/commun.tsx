@@ -6,8 +6,7 @@ import { useFocusALArrivee } from "../projet/annonceDArrivee";
 
 // Le cadre commun des rapports du hub (la barre `reports/_nav` de la v1) : un
 // titre qui prend le focus à l'arrivée, la barre des rapports, puis le contenu.
-// Les rapports pas encore refaits (Frise, Finances, activité et tâches d'une
-// personne) ouvrent la v1 par un rechargement complet, comme le reste de l'app.
+// Les rapports pas encore refaits (activité et tâches d'une personne) ouvrent la v1 par un rechargement complet, comme le reste de l'app.
 
 export const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
 export const carte = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
@@ -22,10 +21,11 @@ const ONGLETS: [string, string][] = [
   ["/rapports/non-assignes", "Non assignés"],
   ["/rapports/debit", "Débit"],
   ["/rapports/timesheets", "Feuilles de temps"],
+  ["/rapports/frise", "Frise"],
+  ["/rapports/finances", "Finances"],
+  ["/rapports/collines", "Collines"],
 ];
 const EN_V1: [string, string][] = [
-  ["/reports/lineup", "Frise"],
-  ["/reports/finance", "Finances"],
   ["/reports/assignments", "Tâches d'une personne"],
   ["/reports/activity", "Activité d'une personne"],
 ];

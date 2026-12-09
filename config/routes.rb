@@ -1408,9 +1408,11 @@ end
   get "reports/activity", to: "reports#person_activity", as: :person_activity_report
   get "reports/activity/page", to: "reports#person_activity_page", as: :person_activity_report_page # #802
   get "reports/throughput", to: "reports#throughput", as: :throughput_report
-  get "reports/finance", to: "reports#finance", as: :finance_report
+  # v2 : la Frise et le rapport Finances vivent en React ; leurs anciennes adresses
+  # (favoris, liens d'e-mail) y mènent, avec leurs filtres.
+  get "reports/finance", to: redirect { |_p, req| [ "/app/rapports/finances", req.params.slice("year").to_query.presence ].compact.join("?") }, as: :finance_report
   get "reports/timesheets", to: "reports#timesheets", as: :timesheets_report
-  get "reports/lineup", to: "reports#lineup", as: :lineup_report
+  get "reports/lineup", to: redirect { |_p, req| [ "/app/rapports/frise", req.params.slice("on", "weeks").to_query.presence ].compact.join("?") }, as: :lineup_report
   # #772 — « La totale » est un LANCEUR : `/everything` ne montre que quatre
   # cartes, et le contenu vit derrière elles, un écran par carte (relevé du
   # 2026-08-20, VISUAL-SPEC §23 ; décision Michael). Quatre routes nommées plutôt
@@ -3381,6 +3383,9 @@ end
         get :unassigned
         get :assignments
         get :throughput
+        get :lineup
+        get :finance
+        get :hilltop
       end
       # #344 — les projets sont la colonne vertébrale : sans eux, aucun recording ne
       # se compose. Index/show/create seulement (pas d'update/archivage par l'API).

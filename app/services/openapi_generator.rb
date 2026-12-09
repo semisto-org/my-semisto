@@ -4658,6 +4658,9 @@ class OpenapiGenerator
       "/reports/assignments" => { "get" => { "summary" => "Someone's open work (person_id, defaults to the bearer): person {id, name, display_name, me}, " \
                                                        "items [{id, kind todo|card, title, due_on, project {id, name}, assignees [{id, name, display_name}]}]. " \
                                                        "404 person_not_found outside the hub." } },
+      "/reports/lineup" => { "get" => { "summary" => "The Frise (v1 reports#lineup): projects with dated work on a window of `weeks` (2..26, default 8) centred on `on`; bars {project, starts_on, ends_on, offset_percent, width_percent, milestones [{date, title, kind todo|card|event, percent}]}, visible_to the bearer" } },
+      "/reports/finance" => { "get" => { "summary" => "Finance report of a year (`year`, default current), in cents excl. VAT: totals, balance, expenses without a pole, by pole and by project. Same query and same right as v1 reports#finance (any member of the hub)" } },
+      "/reports/hilltop" => { "get" => { "summary" => "Hilltop View: the Hill Charts of the hub on one page, projects whose Hill Chart was updated in the last 90 days, with their tracked lists {id, title, position, color}, visible_to the bearer" } },
       "/reports/throughput" => { "get" => { "summary" => "Added vs completed per day (days 7..365, kind all|todo|card)" } },
       # ISC-438 — l'adhésion ASBL (admin du hub) : la campagne 2027 passera par ici, plus par des scripts runner.
       "/asbl/fees" => { "get" => { "summary" => "Membership fees (filters: status pending|paid, member_enrollment_id)" } },
