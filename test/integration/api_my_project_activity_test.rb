@@ -4,7 +4,7 @@ require "test_helper"
 # Ce que ce banc gèle :
 # - le fil est celui de la v1 : les journées du plus récent au plus ancien,
 #   le silence entre deux journées, une ligne par objet touché avec qui et quoi,
-#   le lien vers la page React d'un message, vers la v1 (/ouvrir) sinon ;
+#   le lien vers la page React de l'élément (`LienV2`), vers la v1 (/ouvrir) sinon ;
 # - la pagination par curseur : la tranche suivante reprend où l'autre s'arrête,
 #   sans doublon ni trou, et la journée coupée s'annonce comme une suite ;
 # - un élément à la corbeille (ou sous un parent jeté) ne remonte pas ;
@@ -86,7 +86,7 @@ class ApiMyProjectActivityTest < ActionDispatch::IntegrationTest
     assert ligne["resume"].present?
 
     tache = jours.second["lignes"].find { _1["recording_id"] == liste.id }
-    assert_equal({ "v1" => "/ouvrir/recording/#{liste.id}" }, tache["lien"])
+    assert_equal({ "app" => "/projets/#{p.id}/todolists/#{liste.id}" }, tache["lien"])
     assert_nil corps["suite"], "moins d'une tranche : pas de suite"
   end
 

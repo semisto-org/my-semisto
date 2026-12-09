@@ -1,6 +1,6 @@
 require "test_helper"
 
-# #388 — la contribution au fonctionnement, de la saisie à la Vue d'ensemble.
+# #388 : la contribution au fonctionnement, de la saisie à la liste des recettes.
 class AdministratioContributionTest < ActionDispatch::IntegrationTest
   setup do
     @hub = hubs(:wallonie)
@@ -33,27 +33,5 @@ class AdministratioContributionTest < ActionDispatch::IntegrationTest
     end
     assert_response :unprocessable_entity
     assert_match "dépasser le TTC", response.body
-  end
-
-  test "la vue d'ensemble affiche le total des contributions de l'année" do
-    @hub.revenues.create!(name: "A", amount_excl_vat_euros: "100", vat_rate: "6",
-                          status: "received", date: Date.current, contribution_euros: "10")
-    @hub.revenues.create!(name: "B", amount_excl_vat_euros: "100", vat_rate: "6",
-                          status: "received", date: Date.current, contribution_euros: "25,50")
-    # Hors année en cours : ne doit pas compter.
-    @hub.revenues.create!(name: "Vieille", amount_excl_vat_euros: "100", vat_rate: "6",
-                          status: "received", date: Date.current - 2.years, contribution_euros: "99")
-
-    get administratio_overview_path
-    assert_response :success
-    assert_select "[data-testid=overview-contributions]", /35,50/
-  end
-
-  test "sans contribution, la vue d'ensemble n'affiche pas la ligne" do
-    @hub.revenues.create!(name: "Sans contribution", amount_excl_vat_euros: "100",
-                          vat_rate: "6", status: "received", date: Date.current)
-    get administratio_overview_path
-    assert_response :success
-    assert_select "[data-testid=overview-contributions]", count: 0
   end
 end

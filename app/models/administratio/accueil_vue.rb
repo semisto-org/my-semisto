@@ -336,6 +336,8 @@ class Administratio::AccueilVue
          administratio_transactions_path: "/app/administratif/mouvements",
          administratio_reconciliation_path: "/app/administratif/rapprochement",
          administratio_peppol_invoices_path: "/app/administratif/peppol",
+         administratio_sales_invoices_path: "/app/administratif/factures",
+         administratio_invoice_emails_path: "/app/administratif/modeles-factures",
          administratio_products_path: "/app/administratif/produits", administratio_sales_path: "/app/administratif/ventes",
          administratio_fiscal_years_path: "/app/administratif/exercices",
          administratio_members_path: "/app/administratif/membres",

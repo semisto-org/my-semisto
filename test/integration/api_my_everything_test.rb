@@ -76,7 +76,7 @@ class ApiMyEverythingTest < ActionDispatch::IntegrationTest
     c = e["items"].find { |i| i["id"] == carte.id }
     assert_equal false, c["completed"]
     assert_equal colonne.title, c["holder"]
-    assert_equal({ "v1" => "/ouvrir/recording/#{carte.id}" }, c["lien"])
+    assert_equal({ "app" => "/projets/#{@projet.id}/cartes/#{carte.id}" }, c["lien"])
     assert_equal 50, e["limit"]
   end
 

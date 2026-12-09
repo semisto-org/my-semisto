@@ -127,11 +127,7 @@ module MySemisto
       @referent_candidates = hub_members(@admin_hub_ids)
     end
 
-    def hub_members(hub_ids)
-      Member.where(id: MemberEnrollment.associatives.where(hub_id: hub_ids).select(:member_id))
-            .or(Member.where(id: User.joins(:memberships).where(memberships: { hub_id: hub_ids }).select(:member_id)))
-            .order(:name).to_a
-    end
+    def hub_members(hub_ids) = MissionEquipe.hub_members(hub_ids)
 
     def chosen_hub_id
       wanted = params.dig(:mission, :hub_id).to_i

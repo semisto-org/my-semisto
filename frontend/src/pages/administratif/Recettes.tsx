@@ -14,7 +14,7 @@ import {
   type ListeRecettes,
   type OptionsRecette,
 } from "../../api/administratif";
-import { bouton, focus } from "../academy/CadreAcademy";
+import { bouton, focus, Lien } from "../academy/CadreAcademy";
 import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministratif";
 import { FormulaireRecette } from "./FormulaireRecette";
 import {
@@ -327,9 +327,9 @@ function Fiche({
         <p className="m-0 mt-1 flex flex-wrap items-center gap-x-2 text-sm" data-testid="facture">
           {fiche.facture ? (
             <>
-              <a href={fiche.facture.url} className={`inline-flex min-h-11 items-center ${lien}`}>
+              <Lien url={fiche.facture.url} className={`inline-flex min-h-11 items-center ${lien}`}>
                 {fiche.facture.libelle}
-              </a>
+              </Lien>
               {envoi?.statut && (
                 <span className="text-xs text-loam-700">
                   {envoi.canal ? `${envoi.canal} : ` : ""}
@@ -339,9 +339,9 @@ function Fiche({
             </>
           ) : (
             fiche.emettre_facture && (
-              <a href={fiche.emettre_facture} className={`inline-flex min-h-11 items-center ${lien}`}>
+              <Lien url={fiche.emettre_facture} className={`inline-flex min-h-11 items-center ${lien}`}>
                 Émettre une facture
-              </a>
+              </Lien>
             )
           )}
           {fiche.peppol && <span className="rounded-md bg-loam-50 px-1.5 text-xs font-bold text-loam-700">Reprise de Billit (Peppol)</span>}
@@ -352,9 +352,9 @@ function Fiche({
           </button>
           {/* v1 : une recette facturée se duplique par sa facture (un brouillon neuf). */}
           {fiche.liens.dupliquer_facture ? (
-            <a href={fiche.liens.dupliquer_facture} className={secondaire}>
+            <Lien url={fiche.liens.dupliquer_facture} className={secondaire}>
               Dupliquer la facture
-            </a>
+            </Lien>
           ) : (
             <button type="button" onClick={() => aller({ piece: "nouvelle", dupliquer: String(fiche.id) })} className={secondaire}>
               Dupliquer

@@ -24,16 +24,14 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "une tâche d'un autre de mes hubs : le hub passe dans la session, puis la tâche s'ouvre" do
+  test "une tâche d'un autre de mes hubs : le hub passe dans la session, puis sa page React s'ouvre" do
     ailleurs = hubs(:catalunya)
     assert @moi.memberships.exists?(hub: ailleurs), "le décor : je suis membre des deux hubs"
-    _, tache = projet_avec_tache(hub: ailleurs, createur: @moi, membres: [ @moi ], titre: "Planter")
+    projet, tache = projet_avec_tache(hub: ailleurs, createur: @moi, membres: [ @moi ], titre: "Planter")
 
     get "/ouvrir/recording/#{tache.id}"
-    assert_response :redirect
+    assert_redirected_to "/app/projets/#{projet.id}/todos/#{tache.id}"
     assert_equal ailleurs.id, session[:hub_id]
-    follow_redirect!
-    assert_response :success
   end
 
   test "un événement d'un autre de mes hubs : le hub passe dans la session, puis sa fiche React s'ouvre" do
@@ -54,14 +52,14 @@ class OuvrirTest < ActionDispatch::IntegrationTest
   test "un projet : redirige vers sa page v1" do
     projet, = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi ], titre: "Tailler")
     get "/ouvrir/projet/#{projet.id}"
-    assert_redirected_to "/projects/#{projet.id}"
+    assert_redirected_to "/app/projets/#{projet.id}"
     assert_equal @hub.id, session[:hub_id]
   end
 
   test "vers=rapports : la page Rapports du projet, même garde" do
     projet, = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi ], titre: "Rapports")
     get "/ouvrir/projet/#{projet.id}", params: { vers: "rapports" }
-    assert_redirected_to "/projects/#{projet.id}/reporting"
+    assert_redirected_to "/app/projets/#{projet.id}/reporting"
     assert_equal @hub.id, session[:hub_id]
     projet.update_column(:kind, "academy")
     sign_in_as @autre
@@ -88,7 +86,7 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     get "/ouvrir/recording/#{tache.id}"
     assert_response :redirect
     get "/ouvrir/projet/#{projet.id}"
-    assert_redirected_to "/projects/#{projet.id}"
+    assert_redirected_to "/app/projets/#{projet.id}"
     assert_not projet.writable_by?(@autre), "lire n'ouvre pas l'écriture"
   end
 
@@ -120,17 +118,15 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     assert_nil sienne.reload.read_at
   end
 
-  test "une liste archivée s'ouvre dans la v1, qui la sert avec son bouton Restaurer" do
+  test "une liste archivée s'ouvre dans sa page React, qui la sert avec son bouton Restaurer" do
     ailleurs = hubs(:catalunya)
-    _, tache = projet_avec_tache(hub: ailleurs, createur: @moi, membres: [ @moi ], titre: "Pailler")
+    projet, tache = projet_avec_tache(hub: ailleurs, createur: @moi, membres: [ @moi ], titre: "Pailler")
     liste = tache.parent
     liste.archive!
 
     get "/ouvrir/recording/#{liste.id}"
-    assert_response :redirect
+    assert_redirected_to "/app/projets/#{projet.id}/todolists/#{liste.id}"
     assert_equal ailleurs.id, session[:hub_id]
-    follow_redirect!
-    assert_response :success
   end
 
   test "une liste à la corbeille : 404, comme un objet absent" do
@@ -190,7 +186,7 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     document = Current.set(user: @moi, hub: @hub) { Document.post!(coffre, creator: @moi, title: "Compte rendu", body: "Texte") }
 
     get "/ouvrir/recording/#{document.id}?geste=nouveau_document"
-    assert_redirected_to "/documents/#{document.id}"
+    assert_redirected_to "/app/projets/#{projet.id}/documents/document/#{document.id}"
     get "/ouvrir/recording/#{tache.id}?geste=nouveau_document"
     assert_response :redirect
     assert_not_includes response.location, "documents/new"
@@ -219,7 +215,7 @@ class OuvrirTest < ActionDispatch::IntegrationTest
 
     %w[nouveau_document nouveau_lien nouveau].each do |geste|
       get "/ouvrir/recording/#{coffre.id}?geste=#{geste}"
-      assert_redirected_to "/vaults/#{coffre.id}", geste
+      assert_redirected_to "/app/projets/#{projet.id}/documents/#{coffre.id}", geste
     end
   end
 
@@ -247,14 +243,15 @@ class OuvrirTest < ActionDispatch::IntegrationTest
       Retrospective.start!(board, creator: @moi, title: "Rétro de fin de projet", kind: "end_of_project")
     end
 
+    base = "/app/projets/#{retro.bucket_id}/retrospectives/#{retro.id}?board=#{retro.parent_id}"
     get "/ouvrir/recording/#{retro.id}?step=kiss"
-    assert_redirected_to "/retrospectives/#{retro.id}?step=kiss"
+    assert_redirected_to "#{base}&step=kiss"
     assert_equal @hub.id, session[:hub_id]
 
     get "/ouvrir/recording/#{retro.id}?step=observations"
-    assert_redirected_to "/retrospectives/#{retro.id}"
+    assert_redirected_to base
 
     get "/ouvrir/recording/#{retro.id}?step=//ailleurs.exemple.org"
-    assert_redirected_to "/retrospectives/#{retro.id}"
+    assert_redirected_to base
   end
 end

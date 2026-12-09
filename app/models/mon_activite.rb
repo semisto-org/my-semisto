@@ -108,13 +108,14 @@ class MonActivite
     end
   end
 
-  # Un message s'ouvre dans sa page React ; tout le reste au chemin même de la
-  # frise v1 (`activity_item_path`). Le fil ne parle que du hub de la session,
+  # Un élément dont l'écran React existe (`LienV2`) s'ouvre là ; tout le reste au
+  # chemin même de la frise v1 (`activity_item_path`). Le fil ne parle que du hub de la session,
   # donc ce chemin s'ouvre tel quel, et il couvre ce que la porte /ouvrir ne
   # couvre pas : un élément archivé, une fiche de l'annuaire (Contacto).
   def lien(evenement)
     cible = evenement.target
-    return { app: "/projets/#{cible.bucket_id}/messages/#{cible.id}" } if cible.is_a?(Recording) && cible.recordable_type == "Message"
+    app = cible.is_a?(Recording) ? LienV2.app_path(cible) : nil
+    return { app: app } if app
 
     chemin = chemins.activity_item_path(evenement)
     chemin ? { v1: chemin } : nil

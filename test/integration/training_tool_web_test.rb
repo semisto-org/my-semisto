@@ -97,7 +97,6 @@ class TrainingToolWebTest < ActionDispatch::IntegrationTest
       participant_list_tasks_path(@list),
       participant_list_attendance_path(@list),
       participant_list_session_feedbacks_path(@list),
-      participant_list_documents_path(@list),
       participant_list_emails_path(@list),
       participant_list_finances_path(@list) ].each do |chemin|
       get chemin
@@ -113,7 +112,7 @@ class TrainingToolWebTest < ActionDispatch::IntegrationTest
       assert_select "[data-testid=session-settings-tab][href=?]", "/app/academy/sessions/#{@list.id}/reglages"
       assert_select "[data-testid=tab-tasks][href=?]", participant_list_tasks_path(@list)
       assert_select "[data-testid=session-activity][href=?]", "/app/academy/types/#{@type.id}/sessions"
-      assert_select "[data-testid=open-documents][href=?]", participant_list_documents_path(@list)
+      assert_select "[data-testid=open-documents][href=?]", "/app/academy/sessions/#{@list.id}/documents"
       assert_select "[data-testid=open-finances][href=?]", participant_list_finances_path(@list)
     end
   end

@@ -72,9 +72,10 @@ class OutilsMasquesTest < ActionDispatch::IntegrationTest
       "un outil masqué ne doit pas garder sa tuile sur l'accueil du projet"
     assert_no_match(/Meteo equipe/, response.body)
 
-    # …et son écran reste joignable par lien direct : la donnée n'est pas murée.
+    # …et son adresse v1 mène au projet en React (pas d'écran React pour ce
+    # outil caché) : la donnée n'est pas détruite, l'écran v1 est retiré.
     get questionnaire_path(outil.root_recording)
-    assert_response :success
+    assert_redirected_to "/app/projets/#{@project.id}"
   end
 
   test "un outil non masqué garde sa tuile" do

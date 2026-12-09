@@ -268,9 +268,9 @@ function Liens({ d }: { d: MissionsMembre }) {
       )}
       {d.links.new && (
         <li>
-          <a href={d.links.new} className={piluleFoncee} data-testid="mission-new">
+          <Link to="/member/missions/new" className={piluleFoncee} data-testid="mission-new">
             Nouvelle mission
-          </a>
+          </Link>
         </li>
       )}
     </ul>

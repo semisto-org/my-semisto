@@ -16,6 +16,7 @@ import { RichText } from "../../components/RichText";
 import { ListeCherchable } from "../../ui/ListeCherchable";
 import { bouton, carte, focus } from "../academy/CadreAcademy";
 import { useRefocus, type Feedback } from "./Common";
+import { PointClock } from "./MeetingClock";
 import { PointNote } from "./PointNote";
 
 // The agenda of a meeting, read by everyone and held by its organizers, after
@@ -143,7 +144,9 @@ export function MeetingAgenda({ m, feedback }: { m: MeetingPage; feedback: Feedb
         <ol className="m-0 flex list-none flex-col gap-3 p-0" data-testid="meeting-agenda">
           {points.map((p, i) => {
             const state = POINT_STATE[p.state];
-            const meta = [p.duration_minutes ? `${p.duration_minutes} min` : null, p.owner].filter(Boolean).join(" · ");
+            // The current point of a running meeting lives: « 35 min / 25 min » (spent / planned).
+            const horloge = p.state === "current" && p.current_since && m.status === "running";
+            const meta = [horloge || !p.duration_minutes ? null : `${p.duration_minutes} min`, p.owner].filter(Boolean).join(" · ");
             if (edition === p.id)
               return (
                 <li key={p.id} className={`${carte} p-4`}>
@@ -165,6 +168,7 @@ export function MeetingAgenda({ m, feedback }: { m: MeetingPage; feedback: Feedb
                   <h3 className={`m-0 min-w-0 break-words text-base ${p.kind === "pause" ? "font-bold" : "font-extrabold"} ${p.state === "covered" ? "text-loam-600" : "text-loam-900"}`}>{p.title}</h3>
                   <span className="flex flex-wrap items-center gap-2 text-sm text-loam-600">
                     {meta}
+                    {horloge && <PointClock since={p.current_since!} planned={p.duration_minutes} />}
                     {state && (
                       <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${p.state === "current" ? "bg-success-50 text-success-700" : p.state === "covered" ? "bg-loam-100 text-loam-700" : "bg-humus-50 text-humus-700"}`}>
                         {state}

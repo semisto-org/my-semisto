@@ -70,20 +70,6 @@ class I18nEnumLabelsWebTest < ActionDispatch::IntegrationTest
     assert_select "option", text: "Email Forwards", count: 0
   end
 
-  test "Check-ins : la fréquence s'affiche « Hebdo », pas « weekly »" do
-    q = @project.install_tool!(kind: "questionnaire", name: "Check-ins", creator: @admin).root_recording
-    question = Recording.compose!(bucket: @project, creator: @admin, parent: q,
-      recordable: Question.new(frequency: "weekly"), title: "Ça va ?")
-
-    get questionnaire_path(q)
-    assert_response :success
-    assert_match "Hebdo", response.body
-
-    get question_path(question)
-    assert_response :success
-    assert_match "Hebdo", response.body
-  end
-
   test "Personnes et rôles : les selects rôle affichent Admin/Membre, pas les valeurs brutes" do
     get hub_settings_people_path
     assert_response :success

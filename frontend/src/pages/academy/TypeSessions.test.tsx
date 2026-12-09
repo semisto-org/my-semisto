@@ -27,7 +27,7 @@ const PAGE: PageType = {
   modele_couts: { prix_cents: 31000 },
   liens: {
     catalogue: "/app/academy/types", fiche: "/app/academy/types/4", workflow: "/app/academy/types/4/workflow",
-    modele_couts: "/academio/types/4/edit?retour=activite#price-calculator", organiser: "/app/academy/nouvelle?type=4",
+    modele_couts: "/app/academy/types/4/couts", organiser: "/app/academy/nouvelle?type=4",
   },
   a_venir: [
     {
@@ -105,7 +105,7 @@ describe("Academy › la page d'un type d'activité", () => {
     expect(within(autour).getByRole("link", { name: "Modifier la fiche" })).toHaveAttribute("href", "/academy/types/4");
     expect(within(autour).getByRole("link", { name: "Workflow, 9 étapes" })).toHaveAttribute("href", "/academy/types/4/workflow");
     const couts = within(autour).getByRole("link", { name: /Modèle de coûts/ });
-    expect(couts).toHaveAttribute("href", "/academio/types/4/edit?retour=activite#price-calculator");
+    expect(couts).toHaveAttribute("href", "/academy/types/4/couts");
     expect(couts.textContent).toMatch(/^Modèle de coûts, 310\s€ TVAC$/);
     expect(couts.children).toHaveLength(1);
 

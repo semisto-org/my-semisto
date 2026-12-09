@@ -29,87 +29,23 @@ class CheckinsWebTest < ActionDispatch::IntegrationTest
   end
 
   # ── ISC-23 — answer a question, it appears in the feed ──────────────────
-  test "answer a question and see it in the feed" do
+  test "answer a question" do
     question = make_question
     assert_difference -> { Answer.count }, 1 do
       post question_answers_path(question), params: { answer: { body: "<div>Planté des arbres</div>" } }
     end
-    follow_redirect!
-    assert_match "Planté des arbres", response.body
+    assert_redirected_to question_path(question)
   end
 
-  # 1099 — une réponse de check-in est boostable (barre de boost partagée).
-  test "une réponse de check-in expose la barre de boost et peut être boostée" do
+  # ── Check-ins (outil caché, sans écran React) : les adresses v1 mènent au projet ──
+  test "la liste et la question v1 redirigent vers le projet en React" do
     question = make_question
-    answer = Recording.compose!(bucket: @project, creator: @other, parent: question,
-                                recordable: Answer.new, title: "Réponse")
-    get question_path(question)
-    assert_response :success
-    assert_select "[data-testid=boost-bar]", minimum: 1
-    assert_select "[data-testid=boost-form] input[name=recording_id][value=?]", answer.id.to_s
-
-    assert_difference -> { answer.boosts.count }, 1 do
-      post boosts_path(recording_id: answer.id, content: "🙌")
-    end
-  end
-
-  # ── ISC-16 — list screen renders title + new-question + each question ───
-  test "list screen renders the check-ins title, the new-question affordance and questions" do
-    make_question(title: "Sur quoi tu bosses ?")
     get questionnaire_path(@questionnaire)
-    assert_response :success
-    assert_match "Check-ins", response.body
-    assert_match I18n.t("ui.nouvelle_question"), response.body
-    assert_match "Sur quoi tu bosses ?", response.body
-  end
-
-  # ── ISC-17 — list card shows a correct answer counter and last answer preview ──
-  test "list card shows the answer count and a preview of the last answer" do
-    question = make_question
-    post question_answers_path(question), params: { answer: { body: "<div>Première réponse</div>" } }
-    post question_answers_path(question), params: { answer: { body: "<div>Dernière réponse ici</div>" } }
-
-    get questionnaire_path(@questionnaire)
-    assert_response :success
-    assert_match "2", response.body                     # counter
-    assert_match "Dernière réponse ici", response.body  # last-answer preview
-  end
-
-  # ── ISC-18 — list shows responder avatars (initials pastille) ───────────
-  test "list shows responder avatars" do
-    question = make_question
-    post question_answers_path(question), params: { answer: { body: "<div>Une réponse</div>" } }
-    get questionnaire_path(@questionnaire)
-    assert_response :success
-    # Avatar partial renders an initials pastille with a background-color style.
-    assert_match "background-color", response.body
-  end
-
-  # ── ISC-19 — feed screen header + answers ───────────────────────────────
-  test "feed screen renders header and answers" do
-    question = make_question(title: "Sur quoi tu bosses ?")
-    post question_answers_path(question), params: { answer: { body: "<div>Ma réponse</div>" } }
+    assert_redirected_to "/app/projets/#{@project.id}"
     get question_path(question)
-    assert_response :success
-    assert_match "Sur quoi tu bosses ?", response.body
-    assert_match "Ma réponse", response.body
-    assert_match @user.display_name, response.body
-  end
-
-  # ── ISC-20 — feed empty state ───────────────────────────────────────────
-  test "feed screen shows the empty state when nobody has answered" do
-    question = make_question
-    get question_path(question)
-    assert_response :success
-    assert_match I18n.t("ui.checkin_empty"), response.body
-  end
-
-  # ── ISC-21 — feed has an answer composer ────────────────────────────────
-  test "feed screen shows the answer composer with a Répondre button" do
-    question = make_question
-    get question_path(question)
-    assert_response :success
-    assert_match I18n.t("ui.repondre"), response.body
+    assert_redirected_to "/app/projets/#{@project.id}"
+    get question_path(question, edition: 1)
+    assert_redirected_to "/app/projets/#{@project.id}"
   end
 
   # ── ISC-10 — opt out of a question ──────────────────────────────────────
@@ -160,24 +96,13 @@ class CheckinsWebTest < ActionDispatch::IntegrationTest
   end
 
   # 1051 — « Ne plus me poser cette question » / « Me la reposer » (stop-asking UI).
-  test "stop-asking : la page question expose le toggle d'opt-out et il bascule" do
+  test "stop-asking : le bouton d'opt-out bascule" do
     q = make_question
-
-    # Par défaut : bouton « Ne plus me poser cette question ».
-    get question_path(q)
-    assert_response :success
-    assert_select "[data-testid=checkin-stop-asking]", 1
-    assert_select "[data-testid=checkin-resume]", 0
 
     # Opt-out → crée la ligne CheckinOptout.
     assert_difference -> { CheckinOptout.count }, 1 do
       post question_optout_path(q)
     end
-
-    # Désormais : bouton « Me la reposer ».
-    get question_path(q)
-    assert_select "[data-testid=checkin-resume]", 1
-    assert_select "[data-testid=checkin-stop-asking]", 0
 
     # Reprendre → retire l'opt-out.
     assert_difference -> { CheckinOptout.count }, -1 do
@@ -192,11 +117,6 @@ class CheckinsWebTest < ActionDispatch::IntegrationTest
     question = Recording.where(recordable_type: "Question").order(:created_at).last
     assert_equal 14, question.recordable.ask_hour
     assert_equal [ @other.id ], QuestionParticipant.where(question_recording_id: question.id).pluck(:user_id)
-
-    # La page de la question annonce qui est interrogé et quand (§3.2).
-    get question_path(question)
-    assert_select "[data-testid=checkin-schedule]", text: /14 h/
-    assert_select "[data-testid=checkin-schedule]", text: /#{Regexp.escape(@other.display_name)}/
   end
 
   # Tous cochés = « tout le projet » : rien n'est matérialisé, la question
@@ -206,9 +126,6 @@ class CheckinsWebTest < ActionDispatch::IntegrationTest
          params: { question: { title: "Météo ?", frequency: "weekly", participant_ids: [ "", @user.id.to_s, @other.id.to_s ] } }
     question = Recording.where(recordable_type: "Question").order(:created_at).last
     assert_equal 0, QuestionParticipant.where(question_recording_id: question.id).count
-
-    get question_path(question)
-    assert_select "[data-testid=checkin-schedule]", text: /tout le projet/
   end
 
   # ── 1051 §3.6 — Edit : question, cadence, heure, participants ───────────
@@ -224,32 +141,14 @@ class CheckinsWebTest < ActionDispatch::IntegrationTest
     assert_equal [ @user.id ], QuestionParticipant.where(question_recording_id: q.id).pluck(:user_id)
   end
 
-  test "the edit card unfolds in place with the current values" do
-    q = make_question
-    get question_path(q, edition: 1)
-    assert_select "[data-testid=checkin-edit-card]" do
-      assert_select "input[name='question[title]'][value=?]", q.title
-      assert_select "select[name='question[ask_hour]']"
-    end
-  end
-
   # ── 1051 §3.6 — pause admin (« Ne plus poser cette question ») ──────────
-  test "pausing a question shows the badge everywhere and resuming clears it" do
+  test "pausing a question, then resuming it" do
     q = make_question
     patch question_path(q), params: { question: { paused: true } }
     assert q.recordable.reload.paused?
 
-    get question_path(q)
-    assert_select "[data-testid=checkin-paused-badge]"
-    assert_select "[data-testid=checkin-unpause]"
-
-    get questionnaire_path(@questionnaire)
-    assert_select "[data-testid=checkin-paused-badge]"
-
     patch question_path(q), params: { question: { paused: false } }
     assert_not q.recordable.reload.paused?
-    get question_path(q)
-    assert_select "[data-testid=checkin-paused-badge]", 0
   end
 
   # L'isolation : un membre du hub B ne peut pas éditer une question du hub A.
@@ -281,10 +180,9 @@ class CheckinsWebTest < ActionDispatch::IntegrationTest
     @project.tools.find_by(kind: "questionnaire").update!(enabled: false)
 
     get open_notification_path(notification)
-    assert_response :redirect
+    assert_redirected_to question_path(question)
     follow_redirect!
-    assert_response :success
-    assert_match "Ça va ?", response.body
+    assert_redirected_to "/app/projets/#{@project.id}"
     assert notification.reload.read?, "consommer, c'est lire — même sur un outil rangé"
   end
 
