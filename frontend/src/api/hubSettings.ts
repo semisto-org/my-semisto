@@ -119,6 +119,16 @@ export const useNovaUsage = (start: string | null, end: string | null, enabled =
     enabled,
   });
 
+// Adminland (v1 `/adminland`) : les chiffres du hub, ses administrateurs et, pour
+// un·e superadmin, la porte vers le réseau des hubs.
+export type Adminland = CadreReglages & {
+  members_count: number;
+  projects_count: number;
+  admins: { id: number; display_name: string }[];
+  superadmin: boolean;
+};
+export const useAdminland = (enabled = true) => useRead<Adminland>("adminland", "hub_adminland", enabled);
+
 export const useApiTokens = (enabled = true) => useRead<ApiTokensSettings>("api_tokens", "hub_api_tokens", enabled);
 
 // Tout geste relit les écrans des réglages (la langue change aussi `me`).

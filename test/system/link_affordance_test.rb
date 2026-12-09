@@ -69,8 +69,7 @@ class LinkAffordanceTest < ApplicationSystemTestCase
       [ project_path(@project), "projet" ],
       [ my_tasks_path, "mes tâches" ],
       [ my_activity_path, "mon activité" ],
-      [ my_bookmarks_path, "mes bookmarks" ],
-      [ adminland_root_path, "adminland" ] ].each do |chemin, nom|
+      [ my_bookmarks_path, "mes bookmarks" ] ].each do |chemin, nom|
       visit chemin
       cible = "main a:not([role]):not(.btn)"
       next unless has_selector?(cible, match: :first, wait: ATTENTE_SERVEUR)

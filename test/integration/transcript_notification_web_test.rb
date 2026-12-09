@@ -36,7 +36,7 @@ class TranscriptNotificationWebTest < ActionDispatch::IntegrationTest
   end
 
   def hey!
-    get notifications_path
+    get panneau_notifications_path
     assert_response :success
   end
 

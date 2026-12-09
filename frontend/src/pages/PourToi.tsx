@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { marquerLu, useMarquerLu, usePourToi, type LigneNotif } from "../api/myNotifications";
 import { ilYa } from "../lib/dates";
-import { ouvrirRecording, V1 } from "../lib/v1";
+import { Link } from "react-router";
+import { ouvrirRecording } from "../lib/v1";
 
 // « Pour toi », d'après la maquette adoptée le 2026-12-01 : deux blocs, tous
 // hubs réunis, sans onglets ni filtre de hub.
@@ -63,12 +64,12 @@ export function PourToi() {
         <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
           Pour toi
         </h1>
-        <a
-          href={V1.notifications}
+        <Link
+          to="/notifications/historique"
           className="inline-flex min-h-11 items-center text-sm font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600"
         >
           Tout l'historique
-        </a>
+        </Link>
       </header>
 
       <p role="status" className="sr-only">

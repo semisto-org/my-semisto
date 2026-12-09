@@ -169,4 +169,91 @@ class ApiMyNotificationsTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/notifications"
     assert_response :unauthorized
   end
+
+  # --- L'historique du hub (v1 `notifications#index`) --------------------------
+
+  # Le hub de l'historique est le hub courant : X-Hub-Id le dit (la personne est
+  # membre de Wallonie et de Catalunya).
+  def historique
+    get "/api/v1/my/notifications/history", headers: { "X-Hub-Id" => @hub.id.to_s }
+    assert_response :success
+    JSON.parse(response.body)["notifications_history"]
+  end
+
+  test "historique : non lues et lues, du hub, une ligne par notification, avec de quoi agir" do
+    a = notif(tache("Tailler"), "comment", quand: 3.minutes.ago)
+    notif(a.recording, "comment", quand: 2.minutes.ago)
+    lue = notif(tache("Déjà vu"), "todo_completed")
+    lue.update!(read_at: Time.current)
+    # Hors champ : la Messagerie (un salon), la notification d'un autre.
+    salon = @projet.install_tool!(kind: "campfire", name: "Chat", creator: @autre).root_recording
+    notif(salon, "chat")
+    notif(tache("Pour l'autre"), "mention", pour: @autre)
+
+    corps = historique
+    assert_equal @hub.id, corps["hub"]["id"]
+    assert_equal [ "Tailler", "Tailler" ], titres(corps["nouveautes"]), "une ligne par notification, pas par fil"
+    assert_equal [ "Déjà vu" ], titres(corps["precedentes"])
+    l = corps["nouveautes"].first
+    assert_equal false, l["lue"]
+    assert_equal true, l["arretable"]
+    assert_equal @projet.id.to_s, l["groupe"]
+    assert_equal "Verger", l["project"]
+    assert_equal true, corps["precedentes"].first["lue"]
+  end
+
+  test "historique : l'indice (appel aux points, note d'une demande) et le brief du rappel J-5 comme en v1" do
+    notif(tache("Réunion"), "meeting_topics")
+    planifiee = Recording.compose!(bucket: @projet, creator: @autre, title: "Export lent", recordable: BuilderRequest.new(kind: "bug", status: "planned"))
+    notif(planifiee, "builder_status")
+    type = @hub.meeting_types.create!(name: "Semisto Day")
+    agenda = @projet.install_tool!(kind: "schedule", name: "Agenda", creator: @moi).root_recording
+    reunion = Recording.compose!(bucket: @projet, creator: @moi, parent: agenda, title: "Semisto Day : automne",
+                                 recordable: ScheduleEntry.new(starts_at: 4.days.from_now, meeting_type: type))
+    reunion.recordable.agenda_items.create!(kind: "point", title: "Météo", position: 1)
+    notif(reunion, "reminder")
+    notif(tache("Simple"), "comment")
+
+    lignes = historique["nouveautes"].index_by { _1["title"] }
+    assert_equal I18n.t("meeting_topics.invite"), lignes["Réunion"]["indice"]
+    assert_nil lignes["Réunion"]["brief"]
+    assert_nil lignes["Simple"]["indice"]
+    assert_nil lignes["Simple"]["brief"]
+    brief = lignes["Semisto Day : automne"]["brief"]
+    assert_match(/1 point à l'ordre du jour/, brief["phrase"])
+    assert_equal "/schedule_entries/#{reunion.id}#ordre-du-jour", brief["url"]
+    assert_nil lignes["Semisto Day : automne"]["indice"]
+  end
+
+  test "historique : jamais un autre hub" do
+    ailleurs = hubs(:catalunya)
+    Notification.create!(recipient: @moi, actor: @autre, kind: "mention", hub: ailleurs, created_at: Time.current)
+    assert_empty historique["nouveautes"]
+  end
+
+  test "historique : 100 lignes par bloc au plus" do
+    r = tache("Fil long")
+    101.times { notif(r, "comment") }
+    assert_equal 100, historique["nouveautes"].size
+  end
+
+  test "historique : sans session, 401" do
+    delete session_path
+    get "/api/v1/my/notifications/history"
+    assert_response :unauthorized
+  end
+
+  test "tout marquer lu : un seul groupe (le projet) quand group est donné" do
+    autre_projet = Project.create!(hub: @hub, name: "Potager", kind: "circle", creator: @moi)
+    autre_projet.project_memberships.create!(user: @moi)
+    liste2 = autre_projet.install_tool!(kind: "todoset", name: "Tâches", creator: @moi).root_recording
+    a = notif(tache("Verger"), "comment")
+    b = notif(tache("Potager", projet: autre_projet, parent: liste2), "comment")
+    post "/api/v1/notifications/read_all", params: { group: @projet.id.to_s }, as: :json,
+                                           headers: { "Origin" => "http://www.example.com", "X-Hub-Id" => @hub.id.to_s }
+    assert_response :success
+    assert_equal 1, JSON.parse(response.body)["marked_read"]
+    assert a.reload.read?
+    assert_not b.reload.read?
+  end
 end

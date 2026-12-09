@@ -11,11 +11,12 @@ class AdminlandMultihubSplitSystemTest < ApplicationSystemTestCase
     @admin.update!(full_name: "Michael Brasseur")
   end
 
-  test "Adminland ne montre plus que le réseau ; les Paramètres du hub portent le reste" do
+  test "Adminland (React) ne montre plus que le réseau ; les Paramètres du hub portent le reste" do
     sign_in_as @admin
 
     visit adminland_root_path
-    assert_selector "[data-testid=adminland-nova-usage-link]"
+    assert_current_path "/app/hub/settings/adminland", wait: ATTENTE_SERVEUR
+    assert_selector "[data-testid=adminland-nova-usage-link]", wait: ATTENTE_SERVEUR
     assert_selector "[data-testid=adminland-people-merge-link]"
     assert_no_selector "[data-testid=adminland-trash-link]"
     screenshot_fullpage("875-adminland-reseau")

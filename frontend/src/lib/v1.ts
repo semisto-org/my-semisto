@@ -10,7 +10,6 @@ export const V1 = {
   mesTaches: "/my/tasks",
   agenda: "/calendar",
   projets: "/projects",
-  notifications: "/notifications",
   // « Mes heures » v1 : la plage de dates et le ratio sur n'importe quelle période.
   mesHeures: "/my/timesheets",
 } as const;

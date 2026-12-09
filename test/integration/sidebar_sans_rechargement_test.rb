@@ -156,20 +156,12 @@ class SidebarSansRechargementTest < ActionDispatch::IntegrationTest
     assert_response :redirect
   end
 
-  # ── ISC-1355 — une seule ligne, deux surfaces ──────────────────────────────
+  # ── ISC-1355 : une seule ligne, deux surfaces ──────────────────────────────
 
-  test "ISC-1355 — depuis « Hey ! », les mêmes flux visent des cibles présentes" do
+  test "ISC-1355 : depuis la sidebar, les mêmes flux visent des cibles présentes" do
     n = notifier
-    get notifications_path
-    assert_response :success
-    # Les cibles par SÉLECTEUR existent des deux côtés : la page, ici, et le
-    # corps de la sidebar du shell — chargé à l'ouverture depuis la Vitesse
-    # (2026-10-19), d'où la seconde requête.
-    assert_select "ul.notif-new-for-you-list", 1
-    assert_select "ul.notif-previous-list", 1
-    # La page ne porte pas les cibles par ID : elles sont à la sidebar seule.
-    assert_select "ul#notif_new_for_you_list", 0
-    assert_select "ul#notif_previous_list", 0
+    # L'écran « Hey ! » est en React : la ligne vit dans le corps de la sidebar du
+    # shell, chargé à l'ouverture depuis la Vitesse (2026-10-19).
     get panneau_notifications_path
     assert_select "ul.notif-new-for-you-list", 1
     assert_select "ul.notif-previous-list", 1
