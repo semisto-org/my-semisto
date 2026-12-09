@@ -337,7 +337,10 @@ describe("Administratif, Réglages", () => {
     await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("« Frais kilométriques » monte d'un cran."));
     expect(corps(ecritures(appels)[0]!)).toEqual({ direction: "up" });
 
-    fireEvent.change(screen.getByLabelText("Rattacher « Divers atelier » à la catégorie"), { target: { value: "10" } });
+    // La catégorie visée se cherche : on tape, on choisit dans la liste.
+    const cible = screen.getByRole("combobox", { name: "Rattacher « Divers atelier » à la catégorie" });
+    fireEvent.change(cible, { target: { value: "plan" } });
+    fireEvent.click(await screen.findByRole("option", { name: "Plants" }));
     fireEvent.click(screen.getByRole("button", { name: "Rattacher « Divers atelier » à la catégorie choisie" }));
     await waitFor(() => expect(ecritures(appels)).toHaveLength(2));
     expect(corps(ecritures(appels)[1]!)).toEqual({ from: "Divers atelier", into: 10 });
@@ -359,8 +362,9 @@ describe("Administratif, Réglages", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Modifier « Plants »" }));
     expect(document.activeElement).toBe(screen.getByLabelText("Libellé"));
     fireEvent.click(screen.getByRole("button", { name: "Supprimer" }));
-    const choix = screen.getByLabelText(/Supprimer « Plants » et déplacer ses 4 pièces vers/);
+    const choix = screen.getByRole("combobox", { name: /Catégorie qui reçoit les pièces de « Plants »/ });
     await waitFor(() => expect(document.activeElement).toBe(choix));
+    expect(screen.getByText(/Supprimer « Plants » et déplacer ses 4 pièces vers/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Supprimer et déplacer" }));
     await waitFor(() => expect(ecritures(appels)).toHaveLength(1));
     expect(ecritures(appels)[0]!).toMatchObject({ method: "DELETE" });

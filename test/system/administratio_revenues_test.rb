@@ -11,18 +11,7 @@ class AdministratioRevenuesTest < ApplicationSystemTestCase
     @hub.revenues.create!(name: "Prestation jardin-forêt", amount_excl_vat_euros: "1200", vat_rate: "21", category: "Prestations", status: "draft", payment_method: "bank_transfer", date: Date.current - 1)
   end
 
-  test "la liste des recettes rend le filtre, le tableau et ses totaux" do
-    sign_in_as @user
-    visit administratio_revenues_path
-    assert_no_selector "[data-testid=revenues-totals]"
-    assert_selector "[data-testid=revenues-table]"
-    assert_selector "[data-testid=administratio-tab-revenues][aria-current=page]"
-    assert_text "Subside Région wallonne"
-    assert_text "Espèces"
-    screenshot_responsive("administratio-recettes")
-  end
-
-  test "saisir une contribution au fonctionnement et la retrouver dans la liste" do
+  test "saisir une contribution au fonctionnement" do
     sign_in_as @user
     visit new_administratio_revenue_path
     js_fill "revenue[name]", "Formation jardin-forêt"
@@ -31,7 +20,6 @@ class AdministratioRevenuesTest < ApplicationSystemTestCase
     js_submit "[data-testid=revenue-submit]"
     assert_text "Formation jardin-forêt"
     assert_equal 1_250, @hub.revenues.find_by(name: "Formation jardin-forêt").contribution_cents
-    assert_selector "[data-testid=revenue-contribution-cell]", text: /12,50/
     screenshot_responsive("administratio-recette-contribution")
   end
 

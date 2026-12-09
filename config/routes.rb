@@ -3052,6 +3052,8 @@ end
       post "my/administratif/subsides/:id/pieces", to: "my_administratif_subsides#relier", constraints: { id: /\d+/ }
       delete "my/administratif/subsides/:id/pieces/:sorte/:piece_id", to: "my_administratif_subsides#detacher",
                                                                        constraints: { id: /\d+/, sorte: /tranches|depenses/, piece_id: /\d+/ }
+      get "my/administratif/filtres/:liste", to: "my_administratif_filtres#show"
+      put "my/administratif/filtres/:liste", to: "my_administratif_filtres#update"
       get "my/administratif/accueil", to: "my_administratif#accueil"
       get "my/administratif/depenses", to: "my_administratif#depenses"
       get "my/administratif/depenses/formulaire", to: "my_administratif#formulaire_depense"

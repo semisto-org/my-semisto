@@ -73,14 +73,6 @@ class AdministratioPieceJournalTest < ActionDispatch::IntegrationTest
     assert_raises(ActiveRecord::RecordNotUnique) { b.update_columns(piece_number: a.piece_number) }
   end
 
-  test "la liste et la fiche montrent le numéro de pièce" do
-    ex = expense!
-    get administratio_expenses_path
-    assert_select "[data-testid=expense-piece-number]", text: ex.piece_reference
-    get administratio_expense_path(ex)
-    assert_select "[data-testid=expense-detail-piece-number]", text: ex.piece_reference
-  end
-
   # ── Journal ─────────────────────────────────────────────────────────────────
 
   test "création, modification, ajout et retrait de justificatif passent au journal, avec qui et par où" do
@@ -114,7 +106,7 @@ class AdministratioPieceJournalTest < ActionDispatch::IntegrationTest
   test "la fiche montre l'historique de la pièce" do
     ex = expense!
     ex.update!(name: "Terreau bio")
-    get administratio_expense_path(ex)
+    get administratio_expense_path(ex), headers: { "Turbo-Frame" => "document_modal" }
     assert_select "[data-testid=piece-journal-event]", 2
     assert_select "[data-testid=piece-journal]", text: /Terreau bio/
   end
@@ -197,11 +189,11 @@ class AdministratioPieceJournalTest < ActionDispatch::IntegrationTest
 
   test "la fiche propose la suppression avec motif, ou dit pourquoi elle est impossible" do
     ex = expense!
-    get administratio_expense_path(ex)
+    get administratio_expense_path(ex), headers: { "Turbo-Frame" => "document_modal" }
     assert_select "[data-testid=piece-deletion-reason][required]"
     tx = CashAccount.caisse_for(@hub).transactions.create!(date: Date.current, amount_cents: -ex.total_incl_vat_cents)
     tx.reconcile_with!(ex)
-    get administratio_expense_path(ex)
+    get administratio_expense_path(ex), headers: { "Turbo-Frame" => "document_modal" }
     assert_select "[data-testid=piece-deletion-locked]"
     assert_select "[data-testid=piece-deletion-reason]", 0
   end

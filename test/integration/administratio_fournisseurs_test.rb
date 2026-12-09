@@ -147,17 +147,6 @@ class AdministratioFournisseursTest < ActionDispatch::IntegrationTest
     assert_includes ligne_ana.at_css("[data-testid=fournisseur-membre]").text, "Échue"
   end
 
-  test "le nom du fournisseur est cliquable dans les listes Dépenses et Recettes" do
-    depense("Facture", supplier: "Google")
-    depense("Abonnement", contact: @notion)
-    recette("Vente", contact: @notion)
-    get administratio_expenses_path
-    assert_select "a[data-testid=expense-supplier-link][href=?]", par_nom_administratio_fournisseurs_path(nom: "Google")
-    assert_select "a[data-testid=expense-supplier-link][href=?]", administratio_fournisseur_path(@notion)
-    get administratio_revenues_path
-    assert_select "a[data-testid=revenue-client-link][href=?]", administratio_fournisseur_path(@notion)
-  end
-
   test "un contact d'un autre hub reste introuvable" do
     autre = Hub.where.not(id: @hub.id).first.contacts.create!(kind: "organisation", organisation_name: "Ailleurs")
     get administratio_fournisseur_path(autre)

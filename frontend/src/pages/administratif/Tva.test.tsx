@@ -22,7 +22,7 @@ const depense = (id: number, libelle: string, extra: Partial<PieceDepense> = {})
   documents: [], justificatif_requis: true, origine_interne: null, origine_interne_libelle: null, ht: 10_000, tva: 2_100, tva_autoliquidee: 0, ttc: 12_100,
   numero: `D-2026-000${id}`, manques: [], verrouillee: false,
   champs: ["invoice_date", "contrepartie", "vat_number", "category", "pole_ids", "expense_type", "vat_rate", "billing_zone", "eu_vat_rate", "status"],
-  url: `/administratio/expenses/${id}`, ...extra,
+  url: `/app/administratif/depenses?piece=${id}`, ...extra,
 });
 
 const recette = (id: number, libelle: string, extra: Partial<PieceRecette> = {}): PieceRecette => ({
@@ -30,7 +30,7 @@ const recette = (id: number, libelle: string, extra: Partial<PieceRecette> = {})
   rubrique: "cotisations", rubrique_libelle: "Cotisations", categorie: null, pole: null, statut: "received", statut_libelle: "Encaissée",
   documents: [], justificatif_requis: false, origine_interne: "inscription", origine_interne_libelle: "Pièce interne : paiement d'inscription",
   ht: 5_000, tva: 0, ttc: 5_000, numero: null, manques: [], verrouillee: false,
-  champs: ["date", "contrepartie", "vat_number", "category", "pole_id", "legal_rubric", "vat_rate", "status"], url: `/administratio/revenues/${id}`, ...extra,
+  champs: ["date", "contrepartie", "vat_number", "category", "pole_id", "legal_rubric", "vat_rate", "status"], url: `/app/administratif/recettes?piece=${id}`, ...extra,
 });
 import { trouverDialogue } from "../../test/attentes";
 
@@ -111,7 +111,7 @@ const TVA: Tva = {
   },
   gestes: { corriger_pieces: true, deposer: true },
   liens: {
-    depenses: "/app/administratif/depenses?quarter=2026-T3", recettes: "/administratio/revenues?quarter=2026-T3", listing: "/administratio/vat/listing?structure_id=1",
+    depenses: "/app/administratif/depenses?quarter=2026-T3", recettes: "/app/administratif/recettes?quarter=2026-T3", listing: "/administratio/vat/listing?structure_id=1",
     intervat: "/administratio/vat/intervat?quarter=2026-T3&structure_id=1", intervat_restitution: "/administratio/vat/intervat?quarter=2026-T3&restitution=1&structure_id=1", depot: "/administratio/vat?quarter=2026-T3&structure_id=1#depot", structures: "/administratio/structures",
   },
 };
@@ -208,7 +208,7 @@ describe("Administratif, TVA du trimestre", () => {
     await screen.findByTestId("synthese");
     const plants = rangee("Plants de haie");
     expect(within(plants).getByTestId("repere")).toHaveTextContent("Sans justificatif");
-    expect(within(plants).getByRole("link", { name: /Manquant/ })).toHaveAttribute("href", "/administratio/expenses/1");
+    expect(within(plants).getByRole("link", { name: /Manquant/ })).toHaveAttribute("href", "/app/administratif/depenses?piece=1");
     expect(within(plants).getByRole("button", { name: /Aucune, Autoliquidation de « Plants de haie », modifier/ })).toBeInTheDocument();
     const google = rangee("Google Workspace");
     expect(within(google).getByRole("link", { name: /Justificatif/ })).toHaveAttribute("href", "/rails/active_storage/blobs/x/facture.pdf");
