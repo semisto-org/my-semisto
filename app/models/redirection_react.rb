@@ -11,14 +11,19 @@
 # un e-mail sans connexion, et les pages dont l'écran React renvoie lui-même vers
 # la v1 (texte riche avec pièces jointes, formulaires « nouveau » du carnet, tâches
 # d'Academy : l'écran React n'a pas encore renommer, glisser, « Nouvelle liste » ni les menus).
-# Administratif : les listes de Dépenses et de Recettes ne sont pas ici, leurs filtres se
-# retiennent d'une visite à l'autre en v1 et pas en React.
+# Administratif : les listes et les fiches (en page) de Dépenses et de Recettes sont ici ;
+# leur « nouveau » et leur « modifier » ne le sont pas (Rapprochement, TVA et la Caisse y
+# mènent avec `from_transaction`, que le tiroir React n'a pas). La fiche en panneau (Turbo
+# Frame) reste servie.
 # `test/integration/redirections_react_test.rb` parcourt cette table.
 module RedirectionReact
   ACADEMY = "/app/academy".freeze
   CONTACTS = "/app/contacts".freeze
   COMPTE = "/app/account".freeze
   ADMINISTRATIF = "/app/administratif".freeze
+  # Les paramètres d'une liste de pièces (Dépenses, Recettes), les mêmes des deux côtés ;
+  # `filtres=aucun` dit « liste volontairement sans filtre » (la mémoire ne la remplace pas).
+  LISTE_PIECES = %w[structure_id exercice status q quarter pole_id project_id justificatif montant_min montant_max piece filtres].freeze
 
   # « controller#action » => ->(params, id) { chemin React }
   ENTREES = {
@@ -61,6 +66,10 @@ module RedirectionReact
     # --- Administratio (lentille Administratif) --------------------------------
     # Les paramètres de cadre (structure, exercice) sont ceux que la garde du
     # contrôleur a RETENUS (structure du hub, année), passés à `redirige_vers_react`.
+    "administratio/expenses#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/depenses", p, *LISTE_PIECES) },
+    "administratio/expenses#show" => ->(_p, id) { "#{ADMINISTRATIF}/depenses?#{{ piece: id }.to_query}" },
+    "administratio/revenues#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/recettes", p, *LISTE_PIECES) },
+    "administratio/revenues#show" => ->(_p, id) { "#{ADMINISTRATIF}/recettes?#{{ piece: id }.to_query}" },
     "administratio/budgets#show" => ->(p, _id) { avec("#{ADMINISTRATIF}/budget", p, "structure_id", "annee") },
     "administratio/coda_imports#index" => ->(_p, _id) { "#{ADMINISTRATIF}/coda" },
     "administratio/coda_imports#show" => ->(_p, id) { "#{ADMINISTRATIF}/coda?#{{ import: id }.to_query}" },

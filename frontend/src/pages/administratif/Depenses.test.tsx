@@ -264,6 +264,24 @@ describe("Administratif, Dépenses", () => {
     expect(dernier.order.indexOf("name")).toBe(3);
   });
 
+  it("la fiche montre les justificatifs en grand (image, PDF), avec des onglets de pièce à partir de deux", async () => {
+    const fiche = {
+      ...FICHE,
+      justificatif_requis: false,
+      justificatifs: [
+        { id: 5, nom: "facture.pdf", url: "/rails/active_storage/blobs/a/facture.pdf", type: "application/pdf" },
+        { id: 6, nom: "photo.png", url: "/rails/active_storage/blobs/b/photo.png", type: "image/png" },
+      ],
+    };
+    stub({ fiche });
+    renderPage("/administratif/depenses?piece=1");
+    const visionneuse = await screen.findByTestId("visionneuse");
+    expect(within(visionneuse).getByTitle("facture.pdf")).toHaveAttribute("src", "/rails/active_storage/blobs/a/facture.pdf");
+    fireEvent.click(within(visionneuse).getByRole("tab", { name: "Pièce 2" }));
+    expect(within(visionneuse).getByRole("img", { name: "photo.png" })).toHaveAttribute("src", "/rails/active_storage/blobs/b/photo.png");
+    expect(within(visionneuse).getByRole("tab", { name: "Pièce 2" })).toHaveAttribute("aria-selected", "true");
+  });
+
   it("le tiroir : la fiche s'ouvre par le lien, se ferme par Fermer et rend le focus", async () => {
     stub();
     const router = renderPage("/administratif/depenses");

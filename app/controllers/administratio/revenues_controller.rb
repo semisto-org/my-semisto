@@ -3,60 +3,20 @@
 class Administratio::RevenuesController < Administratio::BaseController
   include Administratio::EditionEnLigne
   include Administratio::DrawerEditing
-  include Administratio::FiltresMemorises
-  memorise_filtres :recettes
   before_action :set_revenue, only: %i[show edit update destroy remove_document champ]
   before_action :set_referentials, only: %i[new create edit update]
 
+  # La liste est en React (`/app/administratif/recettes`, API `my/administratif/recettes`) :
+  # mêmes filtres, mêmes noms de paramètres (voir `ExpensesController#index`).
   def index
-    @status = params[:status].presence
-    @query = params[:q].presence
-    @filter_structures = current_hub.structures.ordered
-    @filter_structure = @filter_structures.find_by(id: params[:structure_id])
-    # 2026-10-22 — l'exercice de la barre borne la liste ; le filtre trimestre
-    # ne propose que ses trimestres.
-    @exercice = exercice_periode
-    @quarters = VatReturn.quarters_for(current_hub).select { |q| @exercice.nil? || @exercice.cover?(q.range.first) }
-    @quarter = @quarters.detect { |q| q == VatReturn::Quarter.from_key(params[:quarter]) }
-    @filter_poles = current_hub.poles.where(enabled: true).order(:position)
-    @filter_pole = @filter_poles.find_by(id: params[:pole_id])
-    @sans_pole = params[:pole_id] == "aucun"
-    @justificatif_manquant = params[:justificatif] == "manquant"
-    # Administratif façon Stripe, PR 5a — même modèle que Dépenses : `base` porte
-    # tous les filtres SAUF le statut, les onglets comptent dans le filtre courant.
-    base = current_hub.revenues.search(@query).for_period(@exercice).for_period(@quarter&.range)
-    base = base.where(structure_id: @filter_structure.id) if @filter_structure
-    base = base.where(pole_id: @filter_pole.id) if @filter_pole
-    base = base.where(pole_id: nil) if @sans_pole
-    base = filtre_montant(base)
-    # 2026-11-01 (Michael) — le filtre « Projet ventilé » : la recette sort si
-    # UNE de ses ventilations vise le projet (sous-requête : pas de doublon).
-    @filter_projects = projets_ventiles(RevenueAllocation, :revenue_id, current_hub.revenues)
-    @filter_project = @filter_projects.find { |p| p.id.to_s == params[:project_id].to_s }
-    base = base.where(id: RevenueAllocation.where(project_id: @filter_project.id).select(:revenue_id)) if @filter_project
-    # 2026-10-21 — voir Dépenses ; une recette d'origine interne n'est pas comptée.
-    @sans_justificatif_count = base.sans_justificatif.count
-    base = base.sans_justificatif if @justificatif_manquant
-    @counts_by_status = base.group(:status).count
-    @count_all = @counts_by_status.values.sum
-    filtered = base.with_status(@status)
-    @total_ttc_cents = filtered.sum(:total_incl_vat_cents)
-    @total_ht_cents  = filtered.sum(:amount_excl_vat_cents)
-    @any_revenue = @count_all.positive? || current_hub.revenues.exists?
-    # 2026-11-01 (Michael) — plus de pagination : tout le filtre sur une page, ses
-    # totaux en pied de tableau.
-    @total_count = filtered.count
-    @revenues = filtered.recent.includes(:pole, :contact, :lines, allocations: :project).with_attached_documents.to_a
-    @picker_projects = projets_proposables
-    @reconciled_counts = reconciled_counts_for(@revenues)
-    @reconciled_accounts = reconciled_accounts_for(@revenues)
-    @category_labels = FinanceCategory.labels_for(current_hub, "revenue") # édition en ligne
-    @piece = current_hub.revenues.find_by(id: params[:piece]) if params[:piece].present? # PR 4 — panneau rouvert
+    redirige_vers_react(structure_id: current_hub.structures.find_by(id: params[:structure_id])&.id,
+                        piece: current_hub.revenues.find_by(id: params[:piece])&.id)
   end
 
   # Fiche de la pièce + les mouvements bancaires qui la soldent (#404) — miroir de
   # `ExpensesController#show`.
   def show
+    return redirige_vers_react(id: @revenue.id) unless turbo_frame_request?
     load_reconciliation
   end
 

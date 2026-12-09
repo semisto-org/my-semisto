@@ -1,31 +1,11 @@
-<%# #404 — fiche d'une dépense. Deux rendus : panneau latéral (Turbo Frame
-    `document_modal`, au clic depuis la liste — Administratif façon Stripe, PR 4)
-    ou page pleine (URL directe, dégradé sans JS), justificatif à gauche. %>
+<%# #404 — fiche d'une dépense en panneau latéral (Turbo Frame `document_modal`). La
+    fiche en page est le tiroir React (`/app/administratif/...?piece=`) : le contrôleur y
+    redirige toute demande qui n'est pas un cadre Turbo. %>
 <% content_for :title, @expense.name %>
 <% attachments = @expense.documents.attachments.to_a %>
 <% detail_locals = { expense: @expense, transactions: @transactions, reconciled_cents: @reconciled_cents } %>
-<% if turbo_frame_request? %>
-  <%# Administratif façon Stripe, PR 4 — depuis la liste : la fiche en panneau latéral. %>
-  <%= render layout: "administratio/tiroir_piece",
-        locals: { labelledby: "expense-detail-title", testid: "expense-detail-modal", piece_id: @expense.id,
-                  url: administratio_expense_path(@expense) } do %>
-    <%= render "detail", **detail_locals, tiroir: true, attachments: attachments %>
-  <% end %>
-<% else %>
-  <%= render "administratio/header", current: :expenses,
-        title: t("administratio.expenses.title"), subtitle: t("administratio.expenses.subtitle") %>
-  <div class="mt-7 <%= attachments.any? ? "grid gap-6 lg:grid-cols-[minmax(0,1fr)_30rem]" : "max-w-2xl" %>">
-    <% if attachments.any? %>
-      <div class="flex h-[80vh] overflow-hidden rounded-2xl border border-loam-200/70 shadow-xs [&>section]:flex-1">
-        <%= render "administratio/document_viewer", attachments: attachments, testid_prefix: "expense" %>
-      </div>
-    <% end %>
-    <div class="self-start rounded-2xl border border-loam-200/70 bg-white p-5 shadow-xs" data-testid="expense-detail-page">
-      <%= render "detail", **detail_locals, tiroir: false %>
-      <div class="mt-3">
-        <%= link_to t("administratio.filters.back_to_list"), administratio_expenses_path,
-              class: "text-sm font-medium text-loam-500 underline-offset-2 hover:text-brand-700 hover:underline" %>
-      </div>
-    </div>
-  </div>
+<%= render layout: "administratio/tiroir_piece",
+      locals: { labelledby: "expense-detail-title", testid: "expense-detail-modal", piece_id: @expense.id,
+                url: administratio_expense_path(@expense) } do %>
+  <%= render "detail", **detail_locals, tiroir: true, attachments: attachments %>
 <% end %>

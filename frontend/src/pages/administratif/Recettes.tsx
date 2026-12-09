@@ -363,9 +363,6 @@ function Fiche({
               Dupliquer
             </button>
           )}
-          <a href={fiche.liens.page} className={`inline-flex min-h-11 items-center px-2 text-sm ${lien}`}>
-            Ouvrir en page
-          </a>
         </div>
       </header>
 

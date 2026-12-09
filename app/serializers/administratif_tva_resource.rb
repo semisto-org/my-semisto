@@ -33,9 +33,9 @@ class AdministratifTvaResource
       options: options_json,
       gestes: { corriger_pieces: true, deposer: @admin },
       liens: {
-        # Les dépenses ont leur écran v2 ; le reste ouvre la v1, au même trimestre.
+        # Les dépenses et les recettes ont leur écran v2 ; le reste ouvre la v1, au même trimestre.
         depenses: "/app/administratif/depenses?#{{ quarter: quarter.key, exercice: quarter.year, structure_id: structure&.id }.compact.to_query}",
-        recettes: "/administratio/revenues?quarter=#{quarter.key}",
+        recettes: "/app/administratif/recettes?#{{ quarter: quarter.key, exercice: quarter.year, structure_id: structure&.id }.compact.to_query}",
         listing: "/administratio/vat/listing?structure_id=#{structure&.id}",
         # Le fichier Intervat et l'inscription du dépôt restent des gestes de la v1.
         # Retélécharger reprend la restitution demandée au dépôt ; avant le dépôt,
@@ -248,7 +248,7 @@ class AdministratifTvaResource
       ht: e.amount_excl_vat_cents, tva: e.vat_cents, tva_autoliquidee: e.eu_vat_cents.to_i, ttc: e.total_incl_vat_cents,
       numero: (e.piece_reference if e.numbered?),
       manques: manques(e), verrouillee: e.fiscal_locked?, champs: champs(e, "expense"),
-      url: "/administratio/expenses/#{e.id}"
+      url: "/app/administratif/depenses?piece=#{e.id}"
     }
   end
 
@@ -264,7 +264,7 @@ class AdministratifTvaResource
       ht: r.amount_excl_vat_cents, tva: r.vat_cents, ttc: r.total_incl_vat_cents,
       numero: (r.piece_reference if r.numbered?),
       manques: manques(r), verrouillee: r.fiscal_locked?, champs: champs(r, "revenue"),
-      url: "/administratio/revenues/#{r.id}"
+      url: "/app/administratif/recettes?piece=#{r.id}"
     }
   end
 

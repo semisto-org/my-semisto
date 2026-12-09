@@ -683,7 +683,6 @@ function Visionneuse({ pieces }: { pieces: { id: number; nom: string; url: strin
               type="button"
               role="tab"
               aria-selected={i === courante}
-              title={q.nom}
               onClick={() => setCourante(i)}
               className={`inline-flex min-h-11 max-w-[12rem] items-center truncate rounded-full border px-3 text-xs font-medium ${focus} ${
                 i === courante ? "border-brand-600 bg-brand-600 text-white" : "border-loam-200 bg-white text-loam-700"

@@ -33,7 +33,6 @@ import {
   avec as avecBase,
   editables,
   jour,
-  lien,
   useFiltresMemorises,
   useTableauPieces,
   useTitreFiche,
@@ -107,11 +106,10 @@ export function Depenses() {
       sousTitre={(l) => [l.contexte.structure?.nom ?? "Toutes les structures", l.contexte.exercice ? `Exercice ${l.contexte.exercice}` : "Tous les exercices"].join(" · ")}
       actions={(l) => (
         <>
-          {l.peppol_a_traiter > 0 && (
-            <a href={l.liens.peppol} className={`${bouton} border border-[var(--color-pole-heroes)]/30 bg-[var(--color-pole-heroes-teinte)] text-[var(--color-pole-heroes)]`}>
-              {l.peppol_a_traiter === 1 ? "1 facture Peppol à traiter" : `${l.peppol_a_traiter} factures Peppol à traiter`}
-            </a>
-          )}
+          {/* La boîte Peppol se relève depuis son écran (v1 : le bouton « Récupérer » de la liste). */}
+          <a href={l.liens.peppol} className={`${bouton} border border-[var(--color-pole-heroes)]/30 bg-[var(--color-pole-heroes-teinte)] text-[var(--color-pole-heroes)]`}>
+            {l.peppol_a_traiter === 0 ? "Factures Peppol" : l.peppol_a_traiter === 1 ? "1 facture Peppol à traiter" : `${l.peppol_a_traiter} factures Peppol à traiter`}
+          </a>
           <Link to={avec(params, { piece: "nouvelle", mode: null, dupliquer: null })} className={`${bouton} bg-[var(--color-pole-heroes)] text-white`}>
             Nouvelle dépense
           </Link>
@@ -357,9 +355,6 @@ function Fiche({
           <button type="button" onClick={() => aller({ piece: "nouvelle", dupliquer: String(fiche.id) })} className={`${bouton} border border-loam-200 bg-white text-loam-800`}>
             Dupliquer
           </button>
-          <a href={fiche.liens.page} className={`inline-flex min-h-11 items-center px-2 text-sm ${lien}`}>
-            Ouvrir en page
-          </a>
         </div>
       </header>
 

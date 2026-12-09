@@ -1,11 +1,10 @@
 # La mémoire des filtres des listes Dépenses et Recettes : dans la session du
-# navigateur, par hub et par liste. Elle est LUE ET ÉCRITE par la v1
-# (`Administratio::FiltresMemorises`) et par l'écran React (API
-# `/my/administratif/filtres/:liste`) : tant que les deux vivent, ce que l'un
-# retient, l'autre le rend.
+# navigateur, par hub et par liste (la clé de session de l'ancienne liste v1, pour
+# que les filtres déjà retenus survivent à la bascule). Lue et écrite par l'écran
+# React (API `/my/administratif/filtres/:liste`).
 module Administratio::MemoireFiltres
   LISTES = %w[depenses recettes].freeze
-  CLES = (AdministratioListeHelper::LISTE_PARAMS - %w[structure_id] + %w[page]).freeze
+  CLES = (AdministratioListeHelper::LISTE_PARAMS - %w[structure_id]).freeze
   SESSION = :administratio_filtres
 
   module_function
