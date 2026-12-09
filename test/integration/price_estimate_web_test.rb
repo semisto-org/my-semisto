@@ -123,5 +123,4 @@ class PriceEstimateWebTest < ActionDispatch::IntegrationTest
     delete "/api/v1/projects/#{@activity.id}/training/price_estimate", headers: auth
     assert_equal "type", JSON.parse(response.body).dig("price_estimate", "source")
   end
-
 end

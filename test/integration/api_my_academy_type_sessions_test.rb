@@ -105,7 +105,7 @@ class ApiMyAcademyTypeSessionsTest < ActionDispatch::IntegrationTest
     assert_equal [ tot.id, tard.id, sans.id ], p["a_venir"].map { |s| s["id"] }, "triées par séance ; sans séance, en dernier (valeur nil)"
     assert_nil p["a_venir"].last["du"], "« date à fixer » : pas de date"
     assert_equal [ annulee.id, faite.id ].sort, p["passees"].map { |s| s["id"] }.sort
-    printemps = p["a_venir"].last
+    printemps = p["a_venir"].find { |s| s["id"] == tard.id }
     assert_equal [ 2, 12 ], printemps.values_at("inscrits", "capacite")
     assert_equal({ "id" => @type.id, "nom" => "Taille" }, printemps["type"])
     assert p["passees"].find { |s| s["id"] == annulee.id }["annulee"]

@@ -54,7 +54,6 @@ class AcademioPersonnesWebTest < ActionDispatch::IntegrationTest
     assert_match "Nora", response.body
   end
 
-
   # 2026-10-27 (demande de Mohammad) — la fiche de la personne montre l'échéancier
   # de chaque inscription (payé, à venir) et mène à « Encaisser », déplié.
   test "la fiche montre l'échéancier et mène à Encaisser dans la formation" do

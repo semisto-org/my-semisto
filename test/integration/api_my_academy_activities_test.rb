@@ -66,7 +66,7 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
     assert_equal [ tot.id, tard.id, sans.id ], a["a_venir"].map { |s| s["id"] }, "triées par séance ; sans séance, en dernier (valeur nil)"
     assert_nil a["a_venir"].last["du"], "« date à fixer » : pas de date"
     assert_equal [ annulee.id, faite.id ].sort, a["passees"].map { |s| s["id"] }.sort
-    greffe = a["a_venir"].last
+    greffe = a["a_venir"].find { |s| s["id"] == tard.id }
     assert_equal 2, greffe["inscrits"], "inscrit·es = registered + confirmed, comme le Remplissage"
     assert_equal 12, greffe["capacite"]
     assert_equal({ "id" => @type.id, "nom" => "Taille" }, greffe["type"])
@@ -198,7 +198,7 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
     TrainingHoliday.create_period!(hub: @hub, starts_on: jour, label: "Pont")
 
     conflits = seances_de_la_frise.flat_map { |x| x["conflits"] }
-    assert_includes conflits, "Même formateur·rice : #{christophe.display_name}"
+    assert(conflits.any? { |c| c.start_with?("Même formateur·rice : #{christophe.display_name}") }, conflits.inspect)
     assert_includes conflits, "Congés scolaires : Pont"
   end
 

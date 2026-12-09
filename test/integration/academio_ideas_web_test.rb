@@ -141,5 +141,4 @@ class AcademioIdeasWebTest < ActionDispatch::IntegrationTest
     assert_response :redirect # alerte, pas de création
     assert_equal 0, @hub.idea_notes.count
   end
-
 end

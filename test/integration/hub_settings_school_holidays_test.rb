@@ -132,5 +132,4 @@ class HubSettingsSchoolHolidaysTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=calendar-agenda] [data-testid=agenda-school-holiday]", minimum: 1
     assert_match "Congé de détente", css_select("[data-testid=agenda-school-holiday]").map(&:text).join
   end
-
 end
