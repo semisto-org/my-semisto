@@ -1185,7 +1185,7 @@ function Comments({ ctx }: { ctx: Ctx }) {
   const [focusLast, setFocusLast] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   // La note vocale du commentaire (v1 `shared/_voice_recorder`) : envoyée dès l'arrêt, elle part avec le texte, ou seule.
-  const note = useNoteVocale(ctx.hubId, ctx.announce);
+  const note = useNoteVocale(ctx.hubId, ctx.announce, "commentaire");
 
   // The comment just posted, once the page has reloaded: focus goes to it.
   useEffect(() => {

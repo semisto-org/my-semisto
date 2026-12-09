@@ -166,7 +166,7 @@ export type Pieces = ReturnType<typeof usePiecesAEnvoyer>;
 // ── La note vocale ─────────────────────────────────────────────────────────
 type EtatNote = "repos" | "enregistre" | "envoi" | "prete" | "erreur";
 
-export function useNoteVocale(hubId: number | null, dire: (phrase: string) => void) {
+export function useNoteVocale(hubId: number | null, dire: (phrase: string) => void, de: "message" | "commentaire" = "message") {
   const [etat, setEtat] = useState<EtatNote>("repos");
   const [secondes, setSecondes] = useState(0);
   const [url, setUrl] = useState<string | null>(null);
@@ -284,7 +284,7 @@ export function useNoteVocale(hubId: number | null, dire: (phrase: string) => vo
     setSignedId(null);
     setMessage(null);
     setEtat("repos");
-    dire("Note vocale retirée du message.");
+    dire(`Note vocale retirée du ${de}.`);
   };
 
   const vider = () => {

@@ -50,6 +50,8 @@ module FilDuRecording
   def self.references(recording, user)
     hub = Current.hub || recording.bucket.hub
     sources = recording.visible_references_for(user, hub).to_a
+    # Le projet et le parent de chaque ligne en une requête chacun, pas une par ligne.
+    ActiveRecord::Associations::Preloader.new(records: sources, associations: %i[bucket parent]).call
     cibles = sources.map { |ref| ref.recordable_type == "Comment" ? (ref.parent || ref) : ref }
     ouvrables = Recording.visible_to(user, hub).active.where(id: cibles.map(&:id)).pluck(:id).to_set
     sources.zip(cibles).filter_map do |ref, cible|

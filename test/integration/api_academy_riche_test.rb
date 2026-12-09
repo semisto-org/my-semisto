@@ -131,6 +131,17 @@ class ApiAcademyRicheTest < ActionDispatch::IntegrationTest
     assert_equal %w[voisin.png], pieces(voisine.body)
   end
 
+  test "workflow : la forme indexée des actions ne contourne pas la garde des pièces" do
+    etape = @type.workflow_steps.create!(title: "Infos", phase: "before", anchor: "first_day", offset_days: -7, at_time: "09:00")
+    voisine = etape.actions.create!(kind: "email", title: "A", subject: "A", body: "<p>A #{balise(fichier('voisin.png'))}</p>", recipients: %w[participants])
+    cible = etape.actions.create!(kind: "email", title: "B", subject: "B", body: "<p>B</p>", recipients: %w[participants])
+    patch "/api/v1/academio/types/#{@type.id}/workflow/steps/#{etape.id}", headers: ORIGINE, as: :json,
+          params: { actions: { "0" => { id: cible.id, kind: "email", title: "B", subject: "B", recipients: %w[participants], body: "<p>B</p>#{balise(voisine.body.body.attachables.first)}" } } }
+    assert_response :success
+    assert_equal [], pieces(cible.reload.body), "la forme indexée suit la même garde que le tableau"
+    assert_equal %w[voisin.png], pieces(voisine.body)
+  end
+
   # ── Notes d'un contact ────────────────────────────────────────────────────
 
   test "contact Academy : la fiche offre les notes avec leurs fichiers, l'écriture suit les mêmes règles" do

@@ -88,7 +88,15 @@ module Api
                         actions: [ :id, :_destroy, :kind, :position, :title, :assignee_role, :due_offset_days,
                                    :auto_check, :subject, :body, :send_mode, :catch_up, :duration_minutes, { recipients: [] } ])
                 .tap { |p| p[:actions_attributes] = p.delete(:actions) if p.key?(:actions) }
-                .tap { |p| p[:actions_attributes] = p[:actions_attributes].map { |a| corps_avec_pieces(a, step) } if p[:actions_attributes].is_a?(Array) }
+                .tap { |p| p[:actions_attributes] = actions_normalisees(p[:actions_attributes]).map { |a| corps_avec_pieces(a, step) } if p.key?(:actions_attributes) }
+        end
+
+        # Les actions arrivent en tableau ou en forme indexée ({ "0" => {...} }) :
+        # on les ramène toujours à un tableau pour que la garde des pièces
+        # s'applique aux deux formes.
+        def actions_normalisees(brut)
+          liste = brut.respond_to?(:values) ? brut.values : Array(brut)
+          liste.select { |a| a.respond_to?(:key?) }
         end
 
         # Le message d'une action : ses pièces gardées (celles de CETTE action),

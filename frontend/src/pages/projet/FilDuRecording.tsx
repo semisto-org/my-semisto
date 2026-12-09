@@ -411,7 +411,7 @@ export function Commentaires({ cible, annoncer, texte, setTexte, reponseA }: Pro
   const commenter = useCommenterRecording(cible.recordingId, cible.cles);
   // La note vocale du commentaire (v1 `shared/_voice_recorder`) : enregistrée,
   // envoyée tout de suite, elle part avec le texte, ou seule.
-  const note = useNoteVocale(cible.projet.hub_id, annoncer);
+  const note = useNoteVocale(cible.projet.hub_id, annoncer, "commentaire");
   const [erreur, setErreur] = useState<string | null>(null);
   // Change à chaque refus : la même phrase deux fois de suite est redite.
   const [nErreur, setNErreur] = useState(0);

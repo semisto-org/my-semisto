@@ -491,6 +491,10 @@ module Api
         # Messagerie ; son type est gardé par le modèle (`HasVoiceNote`).
         note = params[:voice_note].presence && ApiDirectUpload.blob_for!(params[:voice_note], user: Current.user, hub: Current.hub)
         raise ApiDirectUpload::Refused, "voice_note_too_large" if note && note.byte_size > VOICE_NOTE_MAX
+        # Le type se vérifie AVANT de poster : on ne crée pas un commentaire pour l'annuler.
+        if note && !(note.content_type.to_s.start_with?("audio/") || HasVoiceNote::ACCEPTED_AUDIO_TYPES.include?(note.content_type.to_s))
+          return render_error("invalid", :unprocessable_content, messages: [ I18n.t("errors.voice_note.invalid_type") ])
+        end
         return render_error("body_required", :unprocessable_content) if body.blank? && note.nil?
 
         # Parité interface ↔ API (2026-10-05) — le MÊME geste que l'écran
