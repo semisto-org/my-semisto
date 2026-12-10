@@ -28,6 +28,8 @@ class Administratio::ExercicesVue
   def as_json(*)
     {
       structure: { id: structure.id, nom: structure.name },
+      sous_titre: t("subtitle", structure: structure.name),
+      aide: t("index_hint"),
       admin: admin,
       exercices: FiscalYear.ensure_for(structure).reverse.map { |fy| ligne(fy) }
     }

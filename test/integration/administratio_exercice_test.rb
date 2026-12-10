@@ -18,13 +18,13 @@ class AdministratioExerciceTest < ActionDispatch::IntegrationTest
   end
 
   test "le choix tient d'un écran à l'autre, et « tous les exercices » lève le filtre" do
-    # La page TVA est celle de l'écran React : la barre se lit sur une autre page v1 encore servie (Subsides).
+    # La page TVA est celle de l'écran React : la barre se lit sur une autre page v1 encore servie (l'Échéancier, en `?ancienne=1`).
     get administratio_reconciliation_path(exercice: @annee - 1)
-    get administratio_subsidies_path
+    get administratio_deadlines_path(ancienne: 1)
     assert_select "[data-testid=administratio-exercice-nom]", text: "Exercice #{@annee - 1}"
 
     get administratio_reconciliation_path(exercice: "tous")
-    get administratio_subsidies_path
+    get administratio_deadlines_path(ancienne: 1)
     assert_select "[data-testid=administratio-exercice-nom]", text: "Tous les exercices"
 
     # La redirection de la page TVA emporte le choix retenu (l'année de la barre, ou `tous`).
@@ -57,7 +57,7 @@ class AdministratioExerciceTest < ActionDispatch::IntegrationTest
 
   # Les Membres (écran React) le disent aussi : `Membres.test.tsx`, « la barre dit que l'exercice n'est pas lu ici ».
   test "un écran sans date le dit" do
-    get administratio_subsidies_path
+    get new_administratio_sale_path # une page v1 encore servie, qui ne lit pas l'exercice
     assert_select "[data-testid=administratio-exercice]", text: /Non filtré ici/
   end
 

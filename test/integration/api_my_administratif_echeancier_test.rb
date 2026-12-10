@@ -55,6 +55,8 @@ class ApiMyAdministratifEcheancierTest < ActionDispatch::IntegrationTest
     assert_equal calendrier.items.map(&:id), echeances(e).map { |x| x["id"] }
     assert_equal calendrier.items.map { |i| i.state.to_s }, echeances(e).map { |x| x["etat"] }
     assert_equal 4, echeances(e).count { |x| x["cle"] == "vat_return" }
+    assert_equal 1, echeances(e).count { |x| x["cle"] == "client_listing" }
+    assert_equal 1, echeances(e).count { |x| x["cle"] == "general_assembly" }
     assert_equal({ "id" => @semisto.id, "nom" => @semisto.name }, e["structure"])
     assert_equal @annee, e["exercice"]["annee"]
     assert_equal @semisto.id, e.dig("contexte", "structure", "id")

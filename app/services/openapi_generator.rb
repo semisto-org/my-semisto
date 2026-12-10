@@ -3358,7 +3358,7 @@ class OpenapiGenerator
       "/my/administratif/exercices" => { "get" => {
         "summary" => "The fiscal years of one structure of the current hub, as the v1 /administratio/fiscal-years screen lists them (created on demand, calendar years); " \
                      "structure_id of another hub falls back to the hub's default structure. Requires administratio (403 insufficient_scope otherwise). " \
-                     "administratif_exercices {contexte, barre, structure {id, nom}, admin, exercices [{id, libelle, periode, annee, etat {cle (closed|to_close|current), libelle}, " \
+                     "administratif_exercices {contexte, barre, structure {id, nom}, sous_titre, aide, admin, exercices [{id, libelle, periode, annee, etat {cle (closed|to_close|current), libelle}, " \
                      "recettes_cents, depenses_cents, resultat_cents}]}.",
         "parameters" => %w[structure_id exercice].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
       } },

@@ -9,6 +9,10 @@ class Administratio::FiscalYearsController < Administratio::BaseController
   def index
     set_structure_filter(required: true)
     @structure = @filter_structure
+    # La liste est l'écran React (`/app/administratif/exercices`, qui crée à la demande les exercices
+    # manquants comme ici) : la structure est celle du hub que la garde vient de retenir.
+    return if redirige_vers_react(structure_id: @structure&.id)
+
     @fiscal_years = FiscalYear.ensure_for(@structure).reverse
   end
 

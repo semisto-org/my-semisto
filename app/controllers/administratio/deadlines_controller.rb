@@ -7,6 +7,14 @@ class Administratio::DeadlinesController < Administratio::BaseController
   before_action :set_deadline, only: %i[update destroy]
 
   def index
+    # L'échéancier est l'écran React (`/app/administratif/echeancier`) : mêmes obligations (le calcul est
+    # `AdministrativeCalendar`), mêmes gestes (fait, sans objet, « ne concerne pas la structure » pour tous
+    # les exercices, échéance propre) et obligations écartées. La structure (celle du hub, jamais celle d'un
+    # autre hub) et l'exercice sont ceux que la garde vient de retenir. Reste servie la page v1 sur
+    # `?ancienne=1` : c'est elle que mesurent les sondes de la lentille (barre, cadre, My Bar) et les bancs
+    # qui ont besoin d'une page v1 d'Administratif connectée.
+    return if params[:ancienne].blank? && redirige_vers_react(structure_id: @structure&.id, exercice: @year)
+
     @calendar = AdministrativeCalendar.new(@structure, @year)
   end
 

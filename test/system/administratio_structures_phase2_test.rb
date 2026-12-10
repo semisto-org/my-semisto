@@ -19,7 +19,7 @@ class AdministratioStructuresPhase2Test < ApplicationSystemTestCase
   # Le solde de chaque caisse l'est par `api_my_administratif_caisse_test.rb`.
   test "la structure se choisit en tête de la barre et l'écran la suit" do
     sign_in_as @user
-    visit administratio_deadlines_path
+    visit administratio_deadlines_path(ancienne: 1)
     assert_selector "details[data-testid=administratio-structure]"
     choisir_structure "Yggdrasil ASBL"
     assert_selector "[data-testid=administratio-structure-nom]", text: "Yggdrasil ASBL"

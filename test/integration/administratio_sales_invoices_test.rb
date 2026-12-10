@@ -23,28 +23,30 @@ class AdministratioSalesInvoicesTest < ActionDispatch::IntegrationTest
     @hub.sales_invoices.order(:id).last
   end
 
+  # Le formulaire, la fiche (aperçu, bouton d'émission), la liste et le formulaire d'une facture émise sont
+  # l'écran React : les pages v1 y mènent. Le PDF, lui, reste servi par Rails (jamais redirigé).
   test "écrire un brouillon, le voir, l'émettre" do
     get new_administratio_sales_invoice_path
-    assert_response :success
-    assert_select "[data-testid=sales-invoice-form]"
+    assert_redirected_to "/app/administratif/factures?piece=nouvelle"
 
     invoice = create_draft
     assert_redirected_to administratio_sales_invoice_path(invoice)
     assert_equal 36_300, invoice.total_incl_vat_cents
 
     get administratio_sales_invoice_path(invoice)
-    assert_select "[data-testid=sales-invoice-pdf] iframe"
-    assert_select "[data-testid=sales-invoice-issue]"
+    assert_redirected_to "/app/administratif/factures?piece=#{invoice.id}"
+    get edit_administratio_sales_invoice_path(invoice)
+    assert_redirected_to "/app/administratif/factures?mode=modifier&piece=#{invoice.id}"
 
     get pdf_administratio_sales_invoice_path(invoice)
     assert_equal "application/pdf", response.media_type
 
     post issue_administratio_sales_invoice_path(invoice)
+    assert_redirected_to administratio_sales_invoice_path(invoice)
     invoice.reload
     assert_equal 39, invoice.number
     assert invoice.revenue
-    follow_redirect!
-    assert_select "[data-testid=sales-invoice-download]"
+    assert invoice.pdf.attached?, "le fichier de l'émission est conservé (le lien de téléchargement)"
 
     get edit_administratio_sales_invoice_path(invoice)
     assert_redirected_to administratio_sales_invoice_path(invoice)
@@ -52,7 +54,7 @@ class AdministratioSalesInvoicesTest < ActionDispatch::IntegrationTest
     assert SalesInvoice.exists?(invoice.id)
 
     get administratio_sales_invoices_path
-    assert_select "[data-testid=sales-invoice-row]", 1
+    assert_redirected_to "/app/administratif/factures"
   end
 
   # 2026-11-03 : l'ordre choisi dans le formulaire (position) et les séparateurs.
@@ -67,13 +69,9 @@ class AdministratioSalesInvoicesTest < ActionDispatch::IntegrationTest
     assert_redirected_to administratio_sales_invoice_path(invoice)
     assert_equal [ "Plantation d'automne", "Plants", "Journée de formation" ], invoice.reload.lines.map(&:description)
     assert_equal 30_000 + 3_000, invoice.amount_excl_vat_cents
-
-    get edit_administratio_sales_invoice_path(invoice)
-    assert_select "[data-testid=sales-invoice-lines] > div" do |rows|
-      assert_equal %w[sales-invoice-section sales-invoice-line sales-invoice-line], rows.map { _1["data-testid"] }
-    end
-    assert_select "[data-testid=section-description][value=?]", "Plantation d'automne"
-    assert_select "[data-testid=add-invoice-section]"
+    # Ce que le formulaire remontre, dans cet ordre (l'écran React lit `valeurs.lignes` de l'API).
+    assert_equal %w[section item item], invoice.ordered_lines.map(&:kind)
+    assert_equal [ "Plantation d'automne", "Plants", "Journée de formation" ], invoice.ordered_lines.map(&:description)
   end
 
   # 2026-11-27 : « retirer » une ligne enregistrée coche son _destroy, ce qui
@@ -83,14 +81,8 @@ class AdministratioSalesInvoicesTest < ActionDispatch::IntegrationTest
     invoice.lines.create!(description: "Plants", quantity: 3, unit_price_euros: "10", vat_rate: "6", position: 1)
     kept, gone = invoice.lines.reload.to_a
 
-    get edit_administratio_sales_invoice_path(invoice)
-    assert_select "[data-testid=sales-invoice-lines] > div[data-testid=sales-invoice-line]", 2 do |rows|
-      rows.zip([ kept, gone ]).each do |row, line|
-        assert_select row, "input[type=hidden][name$='[id]'][value=?]", line.id.to_s
-      end
-    end
-    assert_select "[data-testid=sales-invoice-lines] > input[name$='[id]']", 0
-
+    # Le formulaire (React) lit l'id de chaque ligne dans `valeurs.lignes` de l'API (`api_my_administratif_factures_test.rb`,
+    # « la fiche ») et le renvoie avec `_destroy` : c'est ce que ce PATCH rejoue.
     patch administratio_sales_invoice_path(invoice), params: { sales_invoice: { lines_attributes: {
       "0" => { id: kept.id, _destroy: "0", position: "0" },
       "1" => { id: gone.id, _destroy: "1", position: "2" }
@@ -103,8 +95,7 @@ class AdministratioSalesInvoicesTest < ActionDispatch::IntegrationTest
   test "une adresse incomplète bloque l'émission, et le dit" do
     @client.update!(street: "")
     invoice = create_draft
-    get administratio_sales_invoice_path(invoice)
-    assert_select "[data-testid=sales-invoice-blockers]"
+    assert_includes invoice.issue_blocker_entries.map(&:first), "no_address"
     post issue_administratio_sales_invoice_path(invoice)
     assert_nil invoice.reload.number
   end
@@ -112,9 +103,17 @@ class AdministratioSalesInvoicesTest < ActionDispatch::IntegrationTest
   test "la facture d'une recette existante part de ses montants" do
     revenue = @hub.revenues.create!(name: "Inscription — Journée pour les pros", amount_excl_vat_cents: 14_050, vat_rate: "21",
                                     date: Date.new(2026, 10, 6), status: "received", received_at: Date.new(2026, 10, 6), contact: @client)
+    # Le formulaire pré-rempli (140,50) est l'écran React, qui lit l'API (« le formulaire ») : la page v1 y mène.
     get new_administratio_sales_invoice_path(revenue_id: revenue.id)
-    assert_select "[data-testid=sales-invoice-revenue-hint]"
-    assert_select "input[value='140,50']"
+    assert_redirected_to "/app/administratif/factures?piece=nouvelle&recette=#{revenue.id}"
+    assert_equal 14_050, @hub.sales_invoices.new.prefill_from(revenue).lines.first.unit_price_cents
+  end
+
+  test "la facture d'une recette d'un autre hub reste introuvable, rien n'est emporté" do
+    ailleurs = hubs(:catalunya).revenues.create!(name: "Ailleurs (exemple)", amount_excl_vat_cents: 1_000, vat_rate: "21",
+                                                 date: Date.new(2026, 10, 6), status: "received", received_at: Date.new(2026, 10, 6))
+    get new_administratio_sales_invoice_path(revenue_id: ailleurs.id)
+    assert_response :not_found
   end
 
   test "une facture d'un autre hub reste introuvable" do
@@ -210,18 +209,16 @@ class AdministratioSalesInvoicesTest < ActionDispatch::IntegrationTest
     invoice = create_draft.issue!(@user)
     with_recommand("POST /api/v1/c_42/send" => [ 200, SENT ],
                    "GET /api/v1/documents/doc_7" => [ 200, { "success" => true, "document" => { "deliveryStatus" => "delivered", "deliveries" => [] } } ]) do |stub|
-      get administratio_sales_invoice_path(invoice)
-      assert_select "[data-testid=sales-invoice-delivery]"
-      assert_select "[data-testid=sales-invoice-send]:not([disabled])"
+      assert_empty SalesInvoiceDelivery.new(invoice).blockers, "le bouton « Envoyer » est actif (send_blockers vide)"
 
       post deliver_administratio_sales_invoice_path(invoice)
       assert_redirected_to administratio_sales_invoice_path(invoice)
       assert_equal "Facture envoyée par email à compta@ateliervert.exemple.be.", flash[:notice]
       assert_nil stub.calls.find { _1[:path].end_with?("/send") }[:body]["recipient"]
 
-      follow_redirect!
-      assert_select "[data-testid=sales-invoice-delivery-status]", text: /En cours de livraison/
-      assert_select "[data-testid=sales-invoice-status]", text: /Envoyée/
+      invoice.reload
+      assert invoice.sent?
+      assert_equal [ "email", "pending" ], [ invoice.delivery_channel, invoice.delivery_status ]
 
       post refresh_delivery_administratio_sales_invoice_path(invoice)
       assert_equal "delivered", invoice.reload.delivery_status
@@ -234,29 +231,23 @@ class AdministratioSalesInvoicesTest < ActionDispatch::IntegrationTest
   test "un particulier sans adresse : la facture s'émet et part par email depuis My Semisto" do
     @client = @hub.contacts.create!(kind: "person", first_name: "Florence", last_name: "Mertens", email: "florence@example.be")
     invoice = create_draft
-    get administratio_sales_invoice_path(invoice)
-    assert_select "[data-testid=sales-invoice-blockers]", count: 0
+    assert_not_includes invoice.issue_blocker_entries.map(&:first), "no_address"
     post issue_administratio_sales_invoice_path(invoice)
     assert invoice.reload.issued?
 
     ActionMailer::Base.deliveries.clear
-    get administratio_sales_invoice_path(invoice)
-    assert_select "[data-testid=sales-invoice-send]:not([disabled])"
+    assert_empty SalesInvoiceDelivery.new(invoice).blockers
     post deliver_administratio_sales_invoice_path(invoice)
     assert_equal "Facture envoyée par email à florence@example.be.", flash[:notice]
     mail = ActionMailer::Base.deliveries.last
     assert_equal [ "florence@example.be" ], mail.to
     assert_equal [ invoice.pdf_filename ], mail.attachments.map(&:filename)
-    assert_equal "email", invoice.reload.delivery_channel
-    follow_redirect!
-    assert_select "[data-testid=sales-invoice-delivery-status]", text: /Livrée/
+    assert_equal [ "email", "delivered" ], [ invoice.reload.delivery_channel, invoice.delivery_status ]
   end
 
   test "sans clés Recommand, le bouton est grisé et la raison dite" do
     invoice = create_draft.issue!(@user)
-    get administratio_sales_invoice_path(invoice)
-    assert_select "[data-testid=sales-invoice-send][disabled]"
-    assert_select "[data-testid=sales-invoice-send-blockers]", text: /Recommand n'est pas configuré/
+    assert_match(/Recommand n'est pas configuré/, SalesInvoiceDelivery.new(invoice).blockers.join)
 
     post deliver_administratio_sales_invoice_path(invoice)
     assert_match(/Impossible d'envoyer/, flash[:alert])
@@ -267,8 +258,7 @@ class AdministratioSalesInvoicesTest < ActionDispatch::IntegrationTest
     with_recommand("POST /api/v1/c_42/send" => [ 400, { "success" => false, "errors" => { "document.lines.0.name" => [ "trop long" ] } } ]) do
       post deliver_administratio_sales_invoice_path(invoice)
       assert_match(/document.lines.0.name : trop long/, flash[:alert])
-      follow_redirect!
-      assert_select "[data-testid=sales-invoice-delivery-error]", text: /trop long/
+      assert_match(/trop long/, invoice.reload.delivery_error)
     end
   end
 
@@ -305,11 +295,6 @@ class AdministratioSalesInvoicesTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=sales-invoice-buyer-address][data-ok=true]", text: /Rue des Saules 4, 4000 Liège/
     assert_select "[data-testid=sales-invoice-buyer-email][data-ok=true]", text: /compta@ateliervert.exemple.be/
     assert_select "[data-testid=sales-invoice-buyer-edit][data-turbo-frame=buyer_modal]"
-
-    invoice = create_draft
-    get edit_administratio_sales_invoice_path(invoice)
-    assert_select "turbo-frame#sales-invoice-buyer[src=?]", administratio_invoice_buyer_path(@client)
-    assert_select "turbo-frame#buyer_modal"
   end
 
   test "sans n° de TVA, l'adresse manquante est facultative ; avec, elle est exigée" do
@@ -352,24 +337,21 @@ class AdministratioSalesInvoicesTest < ActionDispatch::IntegrationTest
   test "une facture émise se crédite depuis sa fiche : brouillon, émission, liens croisés" do
     invoice = create_draft
     post issue_administratio_sales_invoice_path(invoice)
-    get administratio_sales_invoice_path(invoice)
-    assert_select "[data-testid=sales-invoice-credit-note]"
 
     post credit_note_administratio_sales_invoice_path(invoice)
     note = @hub.sales_invoices.order(:id).last
     assert note.credit_note?
     assert_redirected_to edit_administratio_sales_invoice_path(note)
     get edit_administratio_sales_invoice_path(note)
-    assert_select "[data-testid=sales-invoice-credited]", text: /Facture 39/
+    assert_redirected_to "/app/administratif/factures?mode=modifier&piece=#{note.id}"
+    assert_match(/Facture 39/, note.credited_invoice.label)
 
     post issue_administratio_sales_invoice_path(note)
     assert_equal 40, note.reload.number
-    follow_redirect!
-    assert_select "[data-testid=sales-invoice-credited-link]", text: /Facture 39/
-    get administratio_sales_invoice_path(invoice)
-    assert_select "[data-testid=sales-invoice-credit-notes]", text: /Note de crédit 40/
-    get administratio_sales_invoice_path(note)
-    assert_select "[data-testid=sales-invoice-credit-note]", count: 0
+    # Les liens croisés (la note nomme sa facture, la facture liste ses notes) sont lus par l'écran React
+    # dans la fiche de l'API : `api_my_administratif_factures_test.rb`, « une note de crédit corrige une émise ».
+    assert_equal [ note ], invoice.reload.credit_notes.to_a
+    assert_match(/Note de crédit 40/, note.label)
   end
 
   test "l'API crée une note de crédit d'une facture émise, pas d'un brouillon" do
@@ -390,15 +372,10 @@ class AdministratioSalesInvoicesTest < ActionDispatch::IntegrationTest
     invoice.lines.create!(kind: "section", description: "Option", position: 5)
     post issue_administratio_sales_invoice_path(invoice)
     invoice.reload
-    get administratio_sales_invoice_path(invoice)
-    assert_select "[data-testid=sales-invoice-duplicate][href=?]", new_administratio_sales_invoice_path(duplicate: invoice.id)
-
+    # Le bouton « Dupliquer » et le formulaire repris sont l'écran React (`?dupliquer=`), qui lit l'API
+    # (« le formulaire » : titre, client et lignes repris) ; la page v1 y mène.
     get new_administratio_sales_invoice_path(duplicate: invoice.id)
-    assert_response :success
-    assert_select "h1", text: /Dupliquer une facture/
-    assert_select "[data-testid=bandeau-duplication]", text: /Facture 39/
-    assert_select "input[name='sales_invoice[title]'][value=?]", "Formation taille fruitière"
-    assert_select "input[value=?]", "Journée de formation"
+    assert_redirected_to "/app/administratif/factures?dupliquer=#{invoice.id}&piece=nouvelle"
 
     post administratio_sales_invoices_path, params: { sales_invoice: {
       title: "Formation taille fruitière (2e session)", structure_id: @structure.id, contact_id: @client.id,
@@ -438,8 +415,6 @@ class AdministratioSalesInvoicesTest < ActionDispatch::IntegrationTest
     invoice.issue!(@user)
     note = invoice.build_credit_note(@user)
     note.save!
-    get administratio_sales_invoice_path(note)
-    assert_select "[data-testid=sales-invoice-duplicate]", count: 0
     get new_administratio_sales_invoice_path(duplicate: note.id)
     assert_response :not_found
   end
@@ -486,8 +461,6 @@ class AdministratioSalesInvoicesTest < ActionDispatch::IntegrationTest
   test "une facture émise se marque envoyée hors My Semisto, avec sa date, et la mention se retire" do
     invoice = create_draft.issue!(@user, on: Date.current - 5)
     ActionMailer::Base.deliveries.clear
-    get administratio_sales_invoice_path(invoice)
-    assert_select "[data-testid=sales-invoice-mark-sent-form] input[type=date][name=sent_on]"
 
     post mark_sent_administratio_sales_invoice_path(invoice), params: { sent_on: (Date.current - 2).iso8601 }
     assert_redirected_to administratio_sales_invoice_path(invoice)
@@ -498,13 +471,7 @@ class AdministratioSalesInvoicesTest < ActionDispatch::IntegrationTest
     assert_nil invoice.delivery_status
     assert_equal @user, invoice.sent_by
     assert_empty ActionMailer::Base.deliveries, "rien ne part"
-    follow_redirect!
-    assert_select "[data-testid=sales-invoice-sent-manually]", text: /en dehors de My Semisto/
-    assert_select "[data-testid=sales-invoice-status]", text: /Envoyée/
-    assert_select "[data-testid=sales-invoice-unmark-sent]"
-
-    get administratio_sales_invoices_path
-    assert_select "[data-testid=sales-invoice-delivery-manual]", text: /Hors My Semisto/
+    # La mention « envoyée hors My Semisto » est lue par l'écran React (`delivery_channel: manual`).
 
     # Une date dans le futur ou avant l'émission est refusée.
     post mark_sent_administratio_sales_invoice_path(invoice), params: { sent_on: (Date.current + 1).iso8601 }
@@ -525,8 +492,6 @@ class AdministratioSalesInvoicesTest < ActionDispatch::IntegrationTest
 
     invoice = create_draft.issue!(@user)
     invoice.update!(sent_at: Time.current, delivery_channel: "email", delivery_status: "delivered", delivery_address: "x@example.be")
-    get administratio_sales_invoice_path(invoice)
-    assert_select "[data-testid=sales-invoice-mark-sent]", count: 0
     post mark_sent_administratio_sales_invoice_path(invoice)
     assert_equal "email", invoice.reload.delivery_channel
     post unmark_sent_administratio_sales_invoice_path(invoice)
@@ -561,10 +526,6 @@ class AdministratioSalesInvoicesTest < ActionDispatch::IntegrationTest
     assert_equal [ acompte.id ], found.map { _1["id"] }
     assert_equal "100,00", found.first["lines"].first["unit_price"]
 
-    get new_administratio_sales_invoice_path
-    assert_select "[data-testid=add-invoice-advance]"
-    assert_select "template[data-invoice-lines-target=advanceTemplate]"
-
     invoice = create_draft
     patch administratio_sales_invoice_path(invoice), params: { sales_invoice: { lines_attributes: {
       "1" => { kind: "advance", description: "Acompte déjà facturé", quantity: "1", unit_price_euros: "100,00", vat_rate: "21",
@@ -574,9 +535,8 @@ class AdministratioSalesInvoicesTest < ActionDispatch::IntegrationTest
     assert_equal 20_000, invoice.amount_excl_vat_cents
     assert_equal 24_200, invoice.total_incl_vat_cents
     assert_equal acompte, invoice.lines.find(&:advance?).advance_revenue
-
-    get edit_administratio_sales_invoice_path(invoice)
-    assert_select "[data-testid=sales-invoice-advance] [data-testid=advance-amount][value=?]", "100,00"
+    # Le formulaire (React) remontre l'acompte à 100,00 : `valeurs.lignes` de l'API.
+    assert_equal "100,00", Administratio::DepensesVue.saisie(invoice.ordered_lines.find(&:advance?).unit_price_cents)
   end
 
   # Relecture sécurité #83 : supprimer une recette citée comme acompte

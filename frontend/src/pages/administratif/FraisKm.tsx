@@ -20,6 +20,7 @@ import { lireMontant, versSaisie } from "../../lib/montantSaisi";
 import { bouton, carte, focus } from "../academy/CadreAcademy";
 import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministratif";
 import { CelluleEditable, type Editeur, type Valeur } from "./CelluleEditable";
+import { Journal } from "./PiecesCommunes";
 import { Tableau, type DefinitionColonne } from "./Tableau";
 import { Tiroir } from "./Tiroir";
 
@@ -54,6 +55,8 @@ const aujourdhui = () => new Date().toISOString().slice(0, 10);
 
 function avec(params: URLSearchParams, changements: Record<string, string | null>) {
   const p = new URLSearchParams(params);
+  // Le geste d'un lien v1 (`geste=corriger`) ne vaut que pour la note qu'il ouvre : aucun autre lien ne le porte.
+  p.delete("geste");
   for (const [cle, valeur] of Object.entries(changements)) {
     if (valeur === null || valeur === "") p.delete(cle);
     else p.set(cle, valeur);
@@ -153,6 +156,7 @@ export function FraisKm() {
             <TiroirNote
               id={piece}
               titre={l.lignes.find((n) => n.id === piece)?.reference ?? null}
+              gesteInitial={params.get("geste")}
               onFermer={() => naviguer(avec(params, { piece: null }), { replace: true })}
               onSupprimee={(id, reference) => {
                 retourApres.current = voisine(l.lignes, id);
@@ -229,11 +233,15 @@ type Cellules = {
   enregistrer: (n: LigneNoteKm, champ: string, colonne: string, valeur: Valeur) => Promise<unknown>;
 };
 
+const FIGEE = "Note déjà décidée : seul un admin la corrige";
+const KM_LIES = "Cette note est liée à une dépense : ses kilomètres et son tarif ne se modifient plus.";
+
 function definitions(liste: ListeFraisKm, params: URLSearchParams, cellule: Cellules): Record<string, DefinitionColonne<LigneNoteKm>> {
   // Une cellule se corrige sur place quand le serveur le permet à la personne
   // (`edit_fields`) ; sinon elle s'affiche, et la fiche dit pourquoi.
-  const editable = (champ: string, affichage: (n: LigneNoteKm) => ReactNode, valeur: (n: LigneNoteKm) => string, editeur: Editeur) => (n: LigneNoteKm) => {
-    if (!n.edit_fields.includes(champ)) return affichage(n);
+  // La cellule figée dit pourquoi au survol (comme la v1) : note décidée, ou kilomètres d'une note liée à sa dépense.
+  const editable = (champ: string, affichage: (n: LigneNoteKm) => ReactNode, valeur: (n: LigneNoteKm) => string, editeur: Editeur, figee?: (n: LigneNoteKm) => string) => (n: LigneNoteKm) => {
+    if (!n.edit_fields.includes(champ)) return figee ? <span title={figee(n)}>{affichage(n)}</span> : affichage(n);
     const colonne = liste.colonnes.libelles[champ] ?? champ;
     return (
       <CelluleEditable
@@ -261,13 +269,13 @@ function definitions(liste: ListeFraisKm, params: URLSearchParams, cellule: Cell
       ),
     },
     requester: { rendu: (n) => n.requester },
-    period: { rendu: editable("period", (n) => n.period, (n) => n.period ?? "", { type: "texte" }) },
+    period: { rendu: editable("period", (n) => n.period, (n) => n.period ?? "", { type: "texte" }, () => FIGEE) },
     journey: {
       rendu: editable("journey", (n) => n.journey && <span title={n.journey}>{n.journey.replace(/\s*\n\s*/g, " · ")}</span>, (n) => n.journey ?? "", { type: "texte" }),
     },
     kilometers: {
       droite: true,
-      rendu: editable("kilometers", (n) => km(n.kilometers), (n) => String(n.kilometers).replace(".", ","), { type: "montant" }),
+      rendu: editable("kilometers", (n) => km(n.kilometers), (n) => String(n.kilometers).replace(".", ","), { type: "montant" }, (n) => (n.edit_fields.includes("period") ? KM_LIES : FIGEE)),
       total: km(liste.totaux.kilometers),
     },
     rate: { droite: true, rendu: (n) => tarif(n.rate_cents) },
@@ -283,12 +291,14 @@ function definitions(liste: ListeFraisKm, params: URLSearchParams, cellule: Cell
 function TiroirNote({
   id,
   titre,
+  gesteInitial,
   onFermer,
   onSupprimee,
   retour,
 }: {
   id: number;
   titre: string | null;
+  gesteInitial: string | null;
   onFermer: () => void;
   onSupprimee: (id: number, reference: string) => void;
   retour: () => HTMLElement | null;
@@ -298,7 +308,7 @@ function TiroirNote({
   return (
     <Tiroir titreId={titreId} onFermer={onFermer} retour={retour}>
       {requete.data ? (
-        <Fiche note={requete.data} titreId={titreId} onFermer={onFermer} onSupprimee={onSupprimee} />
+        <Fiche note={requete.data} titreId={titreId} gesteInitial={gesteInitial} onFermer={onFermer} onSupprimee={onSupprimee} />
       ) : (
         <div className="flex flex-col gap-3 p-6">
           <div className="flex justify-end">
@@ -338,16 +348,22 @@ type Geste = null | "refuser" | "payer" | "corriger" | "supprimer";
 function Fiche({
   note,
   titreId,
+  gesteInitial,
   onFermer,
   onSupprimee,
 }: {
   note: FicheNoteKm;
   titreId: string;
+  gesteInitial: string | null;
   onFermer: () => void;
   onSupprimee: (id: number, reference: string) => void;
 }) {
   const client = useQueryClient();
-  const [geste, setGeste] = useState<Geste>(null);
+  // `?geste=corriger` ou `?geste=payer` (les anciennes pages « Modifier » et « Marquer payée ») ouvre le formulaire du
+  // geste, mais seulement si la personne peut le faire : sinon le tiroir s'ouvre sur la note, comme un lien partagé.
+  const [geste, setGeste] = useState<Geste>(() =>
+    gesteInitial === "corriger" && note.can.edit ? "corriger" : gesteInitial === "payer" && note.can.pay ? "payer" : null,
+  );
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [annonce, setAnnonce] = useState("");
@@ -583,6 +599,7 @@ function Fiche({
           )}
         </dl>
         {note.amount_locked && <p className="m-0 text-sm text-loam-700">Cette note est liée à une dépense : ses kilomètres et son tarif ne se modifient plus.</p>}
+        <Journal journal={note.journal} />
       </div>
     </article>
   );

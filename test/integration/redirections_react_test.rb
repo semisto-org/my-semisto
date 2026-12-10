@@ -48,6 +48,13 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     @assemblee = @hub.general_assemblies.create!(held_on: Date.current, title: "AG ordinaire")
     @exercice = @hub.fiscal_years.create!(structure: @structure, starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31))
     @fournisseur = @hub.contacts.create!(kind: "organisation", organisation_name: "Pépinière Exemple")
+    @subside = @hub.subsidies.create!(structure: @structure, title: "Haies 2026", funder_name: "SPW", status: "granted", granted_cents: 5_000_00)
+    @facture = @hub.sales_invoices.create!(structure: @structure, title: "Taille d'hiver",
+                                           lines_attributes: [ { description: "Journée", quantity: 1, unit_price_euros: "100,00", vat_rate: "21" } ])
+    @note_km = @hub.mileage_claims.create!(user: users(:two), kilometers: 40, period: "01-03/2026", structure: @structure)
+    @note_km_approuvee = @hub.mileage_claims.create!(user: users(:two), kilometers: 20, period: "04-06/2026", structure: @structure)
+    @note_km_approuvee.approve!(by: @user)
+    @an = Date.current.year
   end
 
   # [clé de la table, route v1, chemin React attendu]
@@ -143,6 +150,34 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
         "/app/administratif/exercices?fiche=#{@exercice.id}&structure_id=#{@structure.id}" ],
       [ "administratio/fiscal_years#annex", annexe_administratio_fiscal_year_path(@exercice),
         "/app/administratif/exercices?fiche=#{@exercice.id}&mode=annexe&structure_id=#{@structure.id}" ],
+      # Le reste d'Administratif : Exercices (la liste), Échéancier, Subsides, Factures de vente, Frais km. La structure est celle que
+      # la garde retient, l'exercice celui de la session ; la pièce ouverte une pièce du hub.
+      [ "administratio/fiscal_years#index", administratio_fiscal_years_path(structure_id: @structure.id),
+        "/app/administratif/exercices?structure_id=#{@structure.id}" ],
+      [ "administratio/deadlines#index", administratio_deadlines_path(structure_id: @structure.id, year: @an),
+        "/app/administratif/echeancier?exercice=#{@an}&structure_id=#{@structure.id}" ],
+      [ "administratio/subsidies#index", administratio_subsidies_path(piece: @subside.id),
+        "/app/administratif/subsides?piece=#{@subside.id}&structure_id=#{@structure.id}" ],
+      [ "administratio/subsidies#show", administratio_subsidy_path(@subside),
+        "/app/administratif/subsides?piece=#{@subside.id}&structure_id=#{@structure.id}" ],
+      [ "administratio/subsidies#new", new_administratio_subsidy_path(structure_id: @structure.id),
+        "/app/administratif/subsides?piece=nouveau&structure_id=#{@structure.id}" ],
+      [ "administratio/subsidies#edit", edit_administratio_subsidy_path(@subside),
+        "/app/administratif/subsides?mode=modifier&piece=#{@subside.id}&structure_id=#{@structure.id}" ],
+      [ "administratio/sales_invoices#index", administratio_sales_invoices_path(status: "draft", q: "taille", piece: @facture.id),
+        "/app/administratif/factures?piece=#{@facture.id}&q=taille&status=draft" ],
+      [ "administratio/sales_invoices#show", administratio_sales_invoice_path(@facture), "/app/administratif/factures?piece=#{@facture.id}" ],
+      [ "administratio/sales_invoices#new", new_administratio_sales_invoice_path(revenue_id: @recette.id),
+        "/app/administratif/factures?piece=nouvelle&recette=#{@recette.id}" ],
+      [ "administratio/sales_invoices#edit", edit_administratio_sales_invoice_path(@facture),
+        "/app/administratif/factures?mode=modifier&piece=#{@facture.id}" ],
+      [ "administratio/mileage_claims#index", administratio_mileage_claims_path(status: "approved", exercice: @an, piece: @note_km_approuvee.id),
+        "/app/administratif/frais-km?exercice=#{@an}&piece=#{@note_km_approuvee.id}&status=approved" ],
+      [ "administratio/mileage_claims#show", administratio_mileage_claim_path(@note_km), "/app/administratif/frais-km?piece=#{@note_km.id}" ],
+      [ "administratio/mileage_claims#edit", edit_administratio_mileage_claim_path(@note_km),
+        "/app/administratif/frais-km?geste=corriger&piece=#{@note_km.id}" ],
+      [ "administratio/mileage_claims#pay", pay_administratio_mileage_claim_path(@note_km_approuvee),
+        "/app/administratif/frais-km?geste=payer&piece=#{@note_km_approuvee.id}" ],
       # La page TVA d'un trimestre : structure, exercice et trimestre sont ceux que la garde retient ; l'onglet des pièces et le filtre
       # « À corriger » sont ceux de la v1.
       [ "administratio/tva#show", administratio_tva_path(quarter: "2026-T3", exercice: 2026, structure_id: @structure.id, onglet: "recettes", a_corriger: "1"),
@@ -1094,12 +1129,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   end
 
   test "Administratio, partie 2 : ce que l'écran React n'offre pas encore reste servi (pas de boucle)" do
-    # Rapprochement : raccourcis clavier ; Échéancier (page de mesure des sondes de lentilles) : obligations écartées « pour toujours » ;
-    # Exercices (la LISTE : seule la fiche d'un exercice redirige), Mouvements, Factures de vente, Subsides,
-    # Frais km : parité non prouvée.
-    [ administratio_reconciliation_path, administratio_deadlines_path,
-      administratio_fiscal_years_path, administratio_transactions_path, administratio_sales_invoices_path,
-      administratio_subsidies_path, administratio_mileage_claims_path,
+    # Rapprochement : raccourcis clavier ; Mouvements : parité non prouvée ; Échéancier : `?ancienne=1`, la page de mesure
+    # des sondes de lentilles (la page n'est plus l'écran de tous les jours, mais reste une page v1 d'Administratif).
+    [ administratio_reconciliation_path, administratio_deadlines_path(ancienne: 1), administratio_transactions_path,
       new_administratio_sale_path, edit_administratio_sale_path(@vente),
       edit_administratio_general_assembly_path(@assemblee), edit_administratio_product_path(@produit) ].each do |chemin|
       get chemin
@@ -1108,6 +1140,120 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     # La fiche d'une vente dans le panneau (Turbo Frame) reste servie.
     get administratio_sale_path(@vente), headers: { "Turbo-Frame" => "document_modal" }
     assert_response :success
+  end
+
+  test "Administratio, le reste : un subside, une facture ou une note d'un autre hub reste un 404, jamais une redirection" do
+    ailleurs = @other_hub.structures.create!(name: "Ailleurs ASBL")
+    subside_ailleurs = @other_hub.subsidies.create!(structure: ailleurs, title: "Ailleurs", status: "granted", granted_cents: 100_00)
+    facture_ailleurs = @other_hub.sales_invoices.create!(title: "Ailleurs")
+    recette_ailleurs = @other_hub.revenues.create!(name: "Ailleurs", amount_excl_vat_euros: "1", vat_rate: "0", status: "draft",
+                                                   payment_method: "bank_transfer")
+    emise_ailleurs = @other_hub.sales_invoices.create!(title: "Ailleurs émise", structure: ailleurs,
+                                                       lines_attributes: [ { description: "X", quantity: 1, unit_price_euros: "10,00", vat_rate: "21" } ])
+    emise_ailleurs.update_columns(status: "issued", number: 1, issue_date: Date.current)
+    note_ailleurs = @other_hub.mileage_claims.create!(user: @user, kilometers: 10, period: "2026", structure: ailleurs)
+    note_ailleurs.update_columns(status: "approved")
+    [ administratio_subsidy_path(subside_ailleurs), edit_administratio_subsidy_path(subside_ailleurs),
+      administratio_sales_invoice_path(facture_ailleurs), edit_administratio_sales_invoice_path(facture_ailleurs),
+      new_administratio_sales_invoice_path(duplicate: emise_ailleurs.id), new_administratio_sales_invoice_path(revenue_id: recette_ailleurs.id),
+      administratio_mileage_claim_path(note_ailleurs), edit_administratio_mileage_claim_path(note_ailleurs),
+      pay_administratio_mileage_claim_path(note_ailleurs) ].each do |chemin|
+      get chemin
+      assert_response :not_found, chemin
+    end
+  end
+
+  test "Administratio, le reste : une pièce ou une structure d'un autre hub, un onglet inconnu ne s'emportent pas" do
+    ailleurs = @other_hub.structures.create!(name: "Ailleurs ASBL")
+    subside_ailleurs = @other_hub.subsidies.create!(structure: ailleurs, title: "Ailleurs", status: "granted", granted_cents: 100_00)
+    facture_ailleurs = @other_hub.sales_invoices.create!(title: "Ailleurs")
+    note_ailleurs = @other_hub.mileage_claims.create!(user: @user, kilometers: 10, period: "2026", structure: ailleurs)
+
+    # Une structure d'ailleurs retombe sur celle du hub ; un subside d'ailleurs ne s'ouvre pas.
+    get administratio_subsidies_path(structure_id: ailleurs.id, piece: subside_ailleurs.id)
+    assert_redirected_to "/app/administratif/subsides?structure_id=#{@structure.id}"
+    get administratio_fiscal_years_path(structure_id: ailleurs.id)
+    assert_redirected_to "/app/administratif/exercices?structure_id=#{@structure.id}"
+    get administratio_deadlines_path(structure_id: ailleurs.id, year: @an)
+    assert_redirected_to "/app/administratif/echeancier?exercice=#{@an}&structure_id=#{@structure.id}"
+    get new_administratio_subsidy_path(structure_id: ailleurs.id)
+    assert_redirected_to "/app/administratif/subsides?piece=nouveau&structure_id=#{@structure.id}"
+
+    # Une facture d'ailleurs ne s'ouvre pas ; un onglet inconnu et une recherche qui n'est pas un texte simple tombent.
+    get administratio_sales_invoices_path(piece: facture_ailleurs.id, status: "paid", q: [ "x" ])
+    assert_redirected_to "/app/administratif/factures"
+    get administratio_sales_invoices_path(status: "issued", q: "  ")
+    assert_redirected_to "/app/administratif/factures?status=issued"
+
+    # Une note d'ailleurs ne s'ouvre pas, un onglet inconnu tombe, l'exercice « tous » voyage.
+    get administratio_mileage_claims_path(piece: note_ailleurs.id, status: "inconnu", exercice: "tous")
+    assert_redirected_to "/app/administratif/frais-km?exercice=tous"
+  end
+
+  test "Administratio, le reste : « Marquer payée » d'une note qui n'est pas approuvée revient à la note, jamais au geste" do
+    get pay_administratio_mileage_claim_path(@note_km)
+    assert_redirected_to administratio_mileage_claim_path(@note_km)
+    assert flash[:alert].present?
+  end
+
+  test "Administratio, le reste : « Marquer payée » est réservé aux admins du hub (le refus reste un refus)" do
+    sign_out
+    sign_in_as users(:two)
+    post switch_hub_path(@hub)
+    InterfaceGrant.create!(user: users(:two), interface: "administratio", hub: @hub)
+    get pay_administratio_mileage_claim_path(@note_km_approuvee)
+    assert_response :redirect
+    assert_no_match(/geste=payer/, response.location)
+    # Un membre n'ouvre pas non plus la note d'un autre : un 404, comme avant.
+    get administratio_mileage_claim_path(@hub.mileage_claims.create!(user: @user, kilometers: 5, period: "2026", structure: @structure))
+    assert_response :not_found
+  end
+
+  test "Administratio, le reste : le formulaire de facture emporte la facture dupliquée ou la recette, pas les deux" do
+    emise = @hub.sales_invoices.create!(title: "Atelier", structure: @structure,
+                                        lines_attributes: [ { description: "X", quantity: 1, unit_price_euros: "10,00", vat_rate: "21" } ])
+    emise.update_columns(status: "issued", number: 5, issue_date: Date.current)
+    get new_administratio_sales_invoice_path(duplicate: emise.id)
+    assert_redirected_to "/app/administratif/factures?dupliquer=#{emise.id}&piece=nouvelle"
+    get new_administratio_sales_invoice_path(duplicate: emise.id, revenue_id: @recette.id)
+    assert_redirected_to "/app/administratif/factures?dupliquer=#{emise.id}&piece=nouvelle"
+    # Une note de crédit ne se duplique pas : 404, comme avant.
+    note = emise.build_credit_note(@user)
+    note.save!
+    get new_administratio_sales_invoice_path(duplicate: note.id)
+    assert_response :not_found
+  end
+
+  test "Administratio, le reste : ?ancienne=1 garde l'Échéancier v1 servi ; les panneaux, le PDF et les écritures ne sont jamais redirigés" do
+    get administratio_deadlines_path(ancienne: 1)
+    assert_response :success
+    frame = { "Turbo-Frame" => "document_modal" }
+    get administratio_subsidy_path(@subside), headers: frame
+    assert_response :success
+    get edit_administratio_subsidy_path(@subside), headers: frame
+    assert_response :success
+    get administratio_sales_invoice_path(@facture), headers: frame
+    assert_response :success
+    get edit_administratio_sales_invoice_path(@facture), headers: frame
+    assert_response :success
+    get administratio_mileage_claim_path(@note_km), headers: frame
+    assert_response :success
+    get edit_administratio_mileage_claim_path(@note_km), headers: frame
+    assert_response :success
+    # Le PDF d'une facture, JSON des acomptes : jamais redirigés.
+    get pdf_administratio_sales_invoice_path(@facture)
+    assert_response :success
+    assert_equal "application/pdf", response.media_type
+    get advances_administratio_sales_invoices_path(contact_id: @fournisseur.id), as: :json
+    assert_response :success
+    # Une écriture reste une écriture (POST, puis redirection vers la fiche, qui mène à l'écran React avec son message).
+    post administratio_subsidies_path, params: { subsidy: { title: "Vergers", funder_name: "SPW", status: "requested", granted: "1 000" } }
+    nouveau = @hub.subsidies.order(:id).last
+    assert_equal "Vergers", nouveau.title
+    assert_redirected_to administratio_subsidy_path(nouveau)
+    get administratio_subsidy_path(nouveau)
+    assert_redirected_to "/app/administratif/subsides?piece=#{nouveau.id}&structure_id=#{@structure.id}"
+    assert flash[:notice].present?, "le message du geste survit à la redirection vers l'écran React"
   end
 
   test "ce que l'écran React renvoie lui-même vers la v1 reste servi (pas de boucle)" do

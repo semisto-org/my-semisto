@@ -122,6 +122,8 @@ describe("Administratif, Factures", () => {
     const [brouillon, emise, note] = within(tableau).getAllByTestId("rangee");
     expect(within(brouillon!).getByRole("button", { name: /modifier objet/i })).toBeInTheDocument();
     expect(within(emise!).queryByRole("button", { name: /modifier/i })).toBeNull();
+    // Le survol de l'objet d'une facture émise dit pourquoi il est figé (règle de la v1).
+    expect(within(emise!).getByTitle(/ne se corrige que par une note de crédit/)).toBeInTheDocument();
     expect(within(note!).getByText("-60,50 €")).toBeInTheDocument();
     const pied = within(tableau).getAllByRole("rowgroup").at(-1)!;
     expect(pied).toHaveTextContent("Total · 3 factures");
@@ -269,6 +271,69 @@ describe("Administratif, Factures", () => {
       lines: [{ kind: "item", description: "Plan de plantation", quantity: "1", unit_price_euros: "1 234,56", vat_rate: "21", position: 0 }],
     });
     await waitFor(() => expect(router.state.location.search).toBe("?piece=1"));
+  });
+
+  // Règles portées des bancs système v1 (« monter, descendre une ligne et ajouter un séparateur », « retirer deux
+  // lignes d'un brouillon les supprime vraiment ») : l'ordre de l'écran est celui qui part, et une ligne enregistrée
+  // retirée part avec son id et `_destroy`.
+  const ligneSaisie = (id: number, description: string) => ({ id, kind: "item" as const, description, quantity: "1", unit_price_euros: "100,00", vat_rate: "21", advance_revenue_id: null });
+  const BROUILLON_LIGNES: FicheFacture = {
+    ...BROUILLON,
+    valeurs: { ...FICHE_BASE.valeurs, title: "Jardin", issue_date: null, due_date: null,
+      lignes: [ligneSaisie(11, "Plantation printemps"), ligneSaisie(12, "Visite de suivi"), ligneSaisie(13, "Plantation automne"), ligneSaisie(14, "Paillage")] },
+  };
+
+  it("un brouillon : monter une ligne, ajouter un séparateur, l'ordre de l'écran est celui qui part", async () => {
+    const envois: Record<string, unknown>[] = [];
+    stub({
+      fiches: { 1: BROUILLON_LIGNES },
+      ecrire: (_url, init) => {
+        envois.push(JSON.parse(init.body as string));
+        return Promise.resolve(new Response(JSON.stringify({ sales_invoice: { id: 1 } })));
+      },
+    });
+    renderPage("/administratif/factures?piece=1&mode=modifier");
+    const form = await screen.findByTestId("formulaire-facture");
+    expect(within(form).getByRole("button", { name: /^Monter\s*la ligne 1$/ })).toBeDisabled();
+    expect(within(form).getByRole("button", { name: /^Descendre\s*la ligne 4$/ })).toBeDisabled();
+    // « Plantation automne » (3e) remonte d'un cran : avant la visite.
+    fireEvent.click(within(form).getByRole("button", { name: /^Monter\s*la ligne 3$/ }));
+    fireEvent.click(within(form).getByRole("button", { name: "Ajouter un séparateur" }));
+    const titre = await within(form).findByRole("textbox", { name: /^Titre de la section/ });
+    fireEvent.change(titre, { target: { value: "Suivi" } });
+    // Le séparateur est en fin de liste : on le monte d'un cran, avant « Paillage ».
+    fireEvent.click(within(form).getByRole("button", { name: /^Monter\s*la ligne 5$/ }));
+    fireEvent.click(within(form).getByRole("button", { name: "Enregistrer le brouillon" }));
+    await waitFor(() => expect(envois).toHaveLength(1));
+    const lines = envois[0]!.lines as { id?: number; kind: string; description: string; position: number }[];
+    expect(lines.map((l) => [l.kind, l.description, l.position])).toEqual([
+      ["item", "Plantation printemps", 0],
+      ["item", "Plantation automne", 1],
+      ["item", "Visite de suivi", 2],
+      ["section", "Suivi", 3],
+      ["item", "Paillage", 4],
+    ]);
+  });
+
+  it("un brouillon : retirer deux lignes enregistrées les envoie avec leur id et _destroy, et l'écran ne les montre plus", async () => {
+    const envois: Record<string, unknown>[] = [];
+    stub({
+      fiches: { 1: BROUILLON_LIGNES },
+      ecrire: (_url, init) => {
+        envois.push(JSON.parse(init.body as string));
+        return Promise.resolve(new Response(JSON.stringify({ sales_invoice: { id: 1 } })));
+      },
+    });
+    renderPage("/administratif/factures?piece=1&mode=modifier");
+    const form = await screen.findByTestId("formulaire-facture");
+    fireEvent.click(within(form).getByRole("button", { name: /^Retirer la ligne\s*4$/ }));
+    fireEvent.click(within(form).getByRole("button", { name: /^Retirer la ligne\s*2$/ }));
+    expect(within(form).getAllByTestId("ligne-item")).toHaveLength(2);
+    fireEvent.click(within(form).getByRole("button", { name: "Enregistrer le brouillon" }));
+    await waitFor(() => expect(envois).toHaveLength(1));
+    const lines = envois[0]!.lines as { id?: number; _destroy?: boolean }[];
+    expect(lines.filter((l) => l._destroy).map((l) => l.id).sort()).toEqual([12, 14]);
+    expect(lines.filter((l) => !l._destroy).map((l) => l.id)).toEqual([11, 13]);
   });
 
   it("un prix illisible refusé par le serveur : le message prend le focus, le champ est marqué", async () => {

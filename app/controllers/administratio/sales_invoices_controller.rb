@@ -22,6 +22,11 @@ class Administratio::SalesInvoicesController < Administratio::BaseController
   def index
     @tab = params[:status].presence_in(TABS)
     @query = params[:q].presence
+    @piece = current_hub.sales_invoices.find_by(id: params[:piece]) if params[:piece].present?
+    # La liste est l'écran React (`/app/administratif/factures`) : mêmes onglets, même recherche, même facture
+    # ouverte dans le tiroir. L'onglet est un onglet connu, la facture une facture du hub.
+    return if redirige_vers_react(status: @tab, q: @query, piece: @piece&.id)
+
     base = current_hub.sales_invoices.search(@query)
     @counts = base.group(:status).count
     @count_all = @counts.values.sum
@@ -33,7 +38,6 @@ class Administratio::SalesInvoicesController < Administratio::BaseController
     @footer_ht = scope.sum(Arel.sql("#{SIGNE} * sales_invoices.amount_excl_vat_cents"))
     @footer_ttc = scope.sum(Arel.sql("#{SIGNE} * sales_invoices.total_incl_vat_cents"))
     @invoices = scope.recent.includes(:contact, :structure, :revenue, :pole)
-    @piece = current_hub.sales_invoices.find_by(id: params[:piece]) if params[:piece].present?
   end
 
   # 2026-12-01 : les acomptes qu'on peut déduire pour ce client (JSON pour le
@@ -74,17 +78,26 @@ class Administratio::SalesInvoicesController < Administratio::BaseController
     render turbo_stream: flux, status: (erreur ? :unprocessable_entity : :ok)
   end
 
-  def show; end
+  # La fiche d'une facture est le tiroir React (`?piece=<id>`) ; le panneau (Turbo Frame) reste servi. Son PDF,
+  # son envoi (Peppol, courriel), « Marquer comme envoyée » et les autres gestes (POST) restent servis ici.
+  def show
+    redirige_vers_react(id: @invoice.id) unless turbo_frame_request?
+  end
 
   def new
-    if params[:duplicate].present?
-      # 2026-11-27 — « Dupliquer » : brouillon neuf pré-rempli depuis une facture.
-      @source = current_hub.sales_invoices.where(kind: "invoice").find(params[:duplicate])
+    # 2026-11-27, « Dupliquer » : brouillon neuf pré-rempli depuis une facture (jamais une note de crédit).
+    @source = current_hub.sales_invoices.where(kind: "invoice").find(params[:duplicate]) if params[:duplicate].present?
+    revenue = current_hub.revenues.find(params[:revenue_id]) if @source.nil? && params[:revenue_id].present?
+    # Le brouillon neuf est le tiroir `?piece=nouvelle` de la liste React, dupliqué ou prérempli depuis la
+    # facture ou la recette du hub que les `find` ci-dessus viennent de retrouver (404 sinon).
+    return if !turbo_frame_request? && redirige_vers_react(dupliquer: @source&.id, recette: revenue&.id)
+
+    if @source
       @invoice = @source.duplicata(Current.user)
     else
       @invoice = current_hub.sales_invoices.new(structure: Structure.default_for(current_hub))
-      if params[:revenue_id].present?
-        @invoice.prefill_from(current_hub.revenues.find(params[:revenue_id]))
+      if revenue
+        @invoice.prefill_from(revenue)
       else
         @invoice.lines.build(quantity: 1, vat_rate: current_hub.default_vat_rate)
       end
@@ -101,7 +114,11 @@ class Administratio::SalesInvoicesController < Administratio::BaseController
     end
   end
 
-  def edit; end
+  # « Modifier » (un brouillon : `drafts_only` renvoie une facture émise à sa fiche) est le formulaire du tiroir
+  # React (`?piece=<id>&mode=modifier`) ; le panneau (Turbo Frame) reste servi.
+  def edit
+    redirige_vers_react(id: @invoice.id) unless turbo_frame_request?
+  end
 
   def update
     if @invoice.update(invoice_params)

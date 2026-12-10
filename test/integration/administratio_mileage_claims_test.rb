@@ -41,17 +41,26 @@ class AdministratioMileageClaimsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "la liste rend l'en-tête et ne montre à un membre que SES notes" do
-    mine = claim_for(@member)
-    others = claim_for(@admin)
-
+  # La liste (un membre ne voit que SES notes, un admin toutes, sans pagination) est l'écran React :
+  # ces règles sont prouvées par `api_my_administratif_frais_km_test.rb` (« un membre ne voit que ses notes »,
+  # « toutes les notes s'affichent, sans pagination »). La page v1 y mène, sans rien emporter d'inventé.
+  test "la liste v1 mène à l'écran React, exercice et onglet emportés" do
     enter(@member)
-    get administratio_mileage_claims_path
-    assert_response :success
-    assert_select "h1", text: I18n.t("administratio.mileage_claims.title")
-    assert_select "[data-testid=mileage-claim-row]", count: 1
-    assert_match mine.reference, response.body
-    assert_no_match(/#{others.reference}\b/, response.body)
+    get administratio_mileage_claims_path(status: "approved", exercice: "tous")
+    assert_redirected_to "/app/administratif/frais-km?exercice=tous&status=approved"
+    get administratio_mileage_claims_path(status: "n'importe quoi")
+    assert_response :redirect
+    assert_no_match(/status=/, response.location)
+  end
+
+  test "un membre n'emporte pas la note d'un autre dans l'adresse de l'écran React" do
+    others = claim_for(@admin)
+    mine = claim_for(@member)
+    enter(@member)
+    get administratio_mileage_claims_path(piece: others.id)
+    assert_no_match(/piece=/, response.location, "la note d'un autre membre n'est pas portée")
+    get administratio_mileage_claims_path(piece: mine.id)
+    assert_match(/piece=#{mine.id}\b/, response.location)
   end
 
   test "la note d'un autre membre est INTROUVABLE (404), pas juste masquée" do
@@ -59,29 +68,6 @@ class AdministratioMileageClaimsTest < ActionDispatch::IntegrationTest
     enter(@member)
     get administratio_mileage_claim_path(others)
     assert_response :not_found
-  end
-
-  test "un admin voit toutes les notes du hub" do
-    claim_for(@member)
-    claim_for(@admin)
-    enter(@admin)
-    get administratio_mileage_claims_path
-    assert_response :success
-    assert_select "[data-testid=mileage-claim-row]", count: 2
-  end
-
-  # 2026-11-01 (Michael) — tableau « façon Airtable » : plus de pagination, toutes
-  # les notes du filtre, les plus anciennes comprises.
-  test "toutes les notes s'affichent, sans pagination" do
-    oldest = claim_for(@member)
-    oldest.update_columns(created_at: 2.years.ago)
-    Administratio::BaseController::PER_PAGE.times { claim_for(@member) }
-    enter(@admin)
-
-    get administratio_mileage_claims_path(exercice: "tous")
-    assert_select "[data-testid=mileage-claim-row]", count: Administratio::BaseController::PER_PAGE + 1
-    assert_select "[data-testid=pagination]", count: 0
-    assert_select "[data-testid=mileage-claim-reference]", text: oldest.reference
   end
 
   test "un admin approuve la note d'un membre ; un membre ne décide de rien" do
@@ -157,7 +143,7 @@ class AdministratioMileageClaimsTest < ActionDispatch::IntegrationTest
     claim = claim_for(@member)
     enter(@admin)
     get edit_administratio_mileage_claim_path(claim)
-    assert_response :success
+    assert_redirected_to "/app/administratif/frais-km?geste=corriger&piece=#{claim.id}"
 
     patch administratio_mileage_claim_path(claim),
           params: { mileage_claim: { kilometers: "95,5", rate_euros: "0,40", period: "Mars 2026", journey: "Yvoir → Namur" } }
@@ -170,8 +156,10 @@ class AdministratioMileageClaimsTest < ActionDispatch::IntegrationTest
 
     event = FinanceAuditEvent.for_piece(claim).where(action: "updated").sole
     assert_equal [ 100, 95.5 ], event.changeset["kilometers"].map(&:to_f)
-    get administratio_mileage_claim_path(claim)
-    assert_select "[data-testid=piece-journal-event]", minimum: 2
+    # Le journal de la note est celui du tiroir React : l'API le rend avec la fiche.
+    get "/api/v1/administratio/mileage_claims/#{claim.id}"
+    assert_response :success
+    assert_operator response.parsed_body.dig("mileage_claim", "journal").size, :>=, 2
   end
 
   test "une note liée à une dépense garde ses kilomètres ; le trajet reste corrigeable" do
@@ -193,7 +181,7 @@ class AdministratioMileageClaimsTest < ActionDispatch::IntegrationTest
     claim.approve!(by: @admin)
     enter(@member)
     get edit_administratio_mileage_claim_path(claim)
-    assert_redirected_to administratio_mileage_claim_path(claim)
+    assert_redirected_to administratio_mileage_claim_path(claim), "refusé : le membre est renvoyé à la note, jamais au geste « corriger »"
     patch administratio_mileage_claim_path(claim), params: { mileage_claim: { period: "x" } }
     assert_equal "01-03/2026", claim.reload.period
   end

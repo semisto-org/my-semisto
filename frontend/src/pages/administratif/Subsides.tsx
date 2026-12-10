@@ -361,7 +361,8 @@ function Fiche({
   const faits: [string, ReactNode][] = [
     ["Décision", jour(fiche.decided_on)],
     ["Période couverte", fiche.period_starts_on && fiche.period_ends_on ? `du ${jour(fiche.period_starts_on)} au ${jour(fiche.period_ends_on)}` : null],
-    ["Projet", fiche.project?.name ?? null],
+    // Le projet financé s'ouvre, comme le lien de la fiche v1.
+    ["Projet", fiche.project ? <Link to={`/projets/${fiche.project.id}`} className={`inline-flex min-h-11 items-center ${lien}`}>{fiche.project.name}</Link> : null],
     ["Pôle", fiche.pole],
     ["Structure", fiche.structure.nom],
   ];

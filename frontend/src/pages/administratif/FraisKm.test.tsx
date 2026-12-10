@@ -68,6 +68,7 @@ const fiche = (extra: Partial<FicheNoteKm> = {}): FicheNoteKm => ({
   id: 1, reference: "KM-1", requester: "Tom Exemple", requester_display_name: "Tom Exemple", period: "01-03/2026", journey: "Ciney vers Namur\nNamur vers Ciney",
   kilometers: 95.5, rate_cents: 42, amount_cents: 4_011, status: "submitted", decision_reason: null, decided_at: null, decided_by_name: null,
   decided_by_system: false, paid_on: null, amount_locked: false, expense: null,
+  journal: [{ id: 7, action: "updated", libelle: "Modifiée", quand: "2026-11-21T10:15:00Z", qui: "Léa Martin", source: "Écran", changements: [{ champ: "Kilomètres", avant: "100", apres: "95,5" }], motif: null, documents: [] }],
   can: { edit: true, decide: true, pay: false, delete: true, edit_fields: ["period", "kilometers"] }, ...extra,
 });
 
@@ -132,6 +133,16 @@ describe("Administratif, Frais kilométriques", () => {
     await waitFor(() => expect(router.state.location.search).toBe("?status=submitted"));
   });
 
+  it("une note décidée ne se corrige pas sur place : la cellule figée dit pourquoi au survol", async () => {
+    stub({ liste: { ...LISTE, lignes: [ligne(1, { edit_fields: [] }), ligne(2, { edit_fields: ["period"] })] } });
+    renderPage("/administratif/frais-km");
+    await screen.findByTestId("tableau");
+    const [decidee, liee] = screen.getAllByTestId("rangee");
+    expect(within(decidee!).queryByRole("button", { name: /modifier/i })).toBeNull();
+    expect(within(decidee!).getAllByTitle("Note déjà décidée : seul un admin la corrige").length).toBeGreaterThan(0);
+    expect(within(liee!).getByTitle(/liée à une dépense/)).toBeInTheDocument();
+  });
+
   it("une cellule se corrige sur place, par le geste de la v1, et c'est annoncé", async () => {
     const appels = stub();
     renderPage("/administratif/frais-km");
@@ -164,6 +175,8 @@ describe("Administratif, Frais kilométriques", () => {
     expect(screen.getByRole("dialog", { name: "KM-1" })).toBeInTheDocument();
     expect(within(f).getByText(/95,5 km × 0,42\s?€ par km/)).toBeInTheDocument();
     expect(within(f).getByText(/Namur vers Ciney/)).toBeInTheDocument();
+    // Le journal de la note (v1 `_piece_journal`) : le geste, son auteur, ce qui a changé.
+    expect(within(within(f).getByTestId("journal")).getByText("Modifiée")).toBeInTheDocument();
     const avant = appels.filter((a) => a.url.includes("/my/administratif/frais-km")).length;
     fireEvent.click(within(f).getByRole("button", { name: "Approuver" }));
     await waitFor(() => expect(ecritures(appels).map((a) => a.url)).toEqual(["/api/v1/administratio/mileage_claims/1/approve"]));
@@ -241,6 +254,28 @@ describe("Administratif, Frais kilométriques", () => {
     fireEvent.click(within(form).getByRole("button", { name: "Supprimer définitivement" }));
     expect(await within(f).findByRole("alert")).toHaveTextContent("Une note liée à une dépense ne se supprime pas.");
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("les anciennes pages « Modifier » et « Marquer payée » ouvrent le tiroir sur le geste, quand la personne peut le faire", async () => {
+    stub();
+    renderPage("/administratif/frais-km?piece=1&geste=corriger");
+    let f = await screen.findByTestId("fiche-note-km");
+    expect(within(f).getByRole("form", { name: "Corriger la note" })).toBeInTheDocument();
+
+    cleanup();
+    vi.unstubAllGlobals();
+    stub({ note: fiche({ status: "approved", can: { edit: false, decide: false, pay: true, delete: false, edit_fields: [] } }) });
+    renderPage("/administratif/frais-km?piece=1&geste=payer");
+    f = await screen.findByTestId("fiche-note-km");
+    expect(within(f).getByRole("form", { name: "Marquer la note payée" })).toBeInTheDocument();
+
+    // Sans le droit de payer, le geste du lien n'ouvre rien : la note s'ouvre seule.
+    cleanup();
+    vi.unstubAllGlobals();
+    stub({ note: fiche({ can: { edit: false, decide: false, pay: false, delete: false, edit_fields: [] } }) });
+    renderPage("/administratif/frais-km?piece=1&geste=payer");
+    f = await screen.findByTestId("fiche-note-km");
+    expect(within(f).queryByRole("form")).toBeNull();
   });
 
   it("un membre sans décision : ni Approuver ni Refuser ni Payer", async () => {

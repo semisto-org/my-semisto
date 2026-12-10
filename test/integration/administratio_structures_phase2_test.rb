@@ -16,7 +16,7 @@ class AdministratioStructuresPhase2Test < ActionDispatch::IntegrationTest
   # ── Sélecteurs visibles seulement si le hub tient plusieurs structures ───
   test "le sélecteur de structure n'apparaît pas dans un hub mono-structure" do
     @yggdrasil.destroy! # il ne reste que la structure par défaut
-    [ administratio_deadlines_path ].each do |path|
+    [ administratio_deadlines_path(ancienne: 1) ].each do |path|
       get path
       assert_response :success
       assert_select "details[data-testid=administratio-structure]", false, "pas de sélecteur attendu sur #{path}"
@@ -24,7 +24,7 @@ class AdministratioStructuresPhase2Test < ActionDispatch::IntegrationTest
   end
 
   test "le sélecteur de structure apparaît sur les écrans servis quand il y a plusieurs structures" do
-    [ administratio_deadlines_path ].each do |path|
+    [ administratio_deadlines_path(ancienne: 1) ].each do |path|
       get path
       assert_response :success
       assert_select "details[data-testid=administratio-structure]", true, "sélecteur attendu sur #{path}"
