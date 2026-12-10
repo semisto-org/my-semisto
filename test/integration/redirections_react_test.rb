@@ -258,7 +258,10 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     get new_hub_settings_invitation_assignment_path(user_ids: [ local.id, etranger.id, 0 ])
     assert_redirected_to "/app/hub/reglages/personnes?affecter=#{local.id}"
 
-    get new_hub_settings_invitation_assignment_path(user_ids: [ @user.id, local.id ])
+    # Des noms distincts : sans eux, `par_nom` ne départage pas deux personnes sans nom (ordre indéterminé).
+    @user.update_columns(first_name: "Anne", last_name: "Dubois")
+    local.update_columns(first_name: "Luc", last_name: "Martin")
+    get new_hub_settings_invitation_assignment_path(user_ids: [ local.id, @user.id ])
     dans_l_ordre = User.where(id: [ @user.id, local.id ]).par_nom.map(&:id).join(",") # l'ordre de l'étape v1 : par nom
     assert_redirected_to "/app/hub/reglages/personnes?#{{ affecter: dans_l_ordre }.to_query}"
 
