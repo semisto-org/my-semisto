@@ -58,9 +58,11 @@ class ProjectCalendarTabRemovedTest < ActionDispatch::IntegrationTest
   end
 
   test "un projet créé à l'écran reçoit toujours son calendrier, sans case à cocher" do
-    get new_project_path
-    assert_select "[data-testid=project-tool-schedule]", 0
-    assert_select "input[type=hidden][name='tools[]'][value=schedule]", 1
+    get "/api/v1/my/projects/new", headers: { "X-Hub-Id" => @hub.id.to_s }
+    assert_response :success
+    formulaire = JSON.parse(response.body)["new_project"]
+    assert_not_includes formulaire["outils"].map { _1["kind"] }, "schedule" # pas une case à cocher
+    assert_includes formulaire["outils_toujours"], "schedule" # mais envoyé avec le formulaire
 
     post projects_path, params: { project: { name: "Haie champêtre", kind: "circle" },
                                   tools: %w[message_board schedule] }

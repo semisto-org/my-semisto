@@ -55,8 +55,10 @@
 # d'un fichier (`uploads#show`) suit la même règle ; `?ancienne=1` la garde servie, et l'écran React y mène par
 # « Modifier dans l'ancienne version » pour deux gestes qu'il n'a pas : des notes qui portent une pièce que
 # l'éditeur de l'app ne garde pas, et le remplacement d'un fichier de plus de 100 Mo (borne de l'envoi direct).
-# `documents#edit` reste servi pour une note vocale ou une pièce non-fichier. Restent servis : l'annuaire des projets (React
-# n'a pas ses groupes par dossier et par type), les composeurs d'événement (modales Turbo du calendrier
+# `documents#edit` reste servi pour une note vocale ou une pièce non-fichier. « Nouveau projet » (sauf depuis une
+# lentille : `return_to`, `training_type_id`) et l'annuaire des projets (la vue « Tous les projets » de l'écran, groupée par
+# dossier puis par type) redirigent aussi. Restent servis : l'accueil `projects#index` (la file « À lire » n'a pas d'écran
+# React) et la page d'un projet `projects#show` (la porte /ouvrir/projet y ramène), les composeurs d'événement (modales Turbo du calendrier
 # v1, qui reste servi), les racines d'outil (mesurées par les sondes de lentilles : barre permanente, état vide) et les
 # fragments Turbo. Voir le corps de la PR pour l'inventaire des lots suivants.
 # `test/integration/redirections_react_test.rb` parcourt cette table.
@@ -237,6 +239,13 @@ module RedirectionReact
     "meeting_types#show" => ->(_p, id) { "#{REUNIONS}/types/#{id}" },
     # La page d'un dossier de projets : le hub est retenu par la garde (le dossier est cherché dans le hub courant).
     "folders#show" => ->(p, id) { avec("#{PROJETS}/dossiers/#{id}", p, "hub") },
+
+    # « Nouveau projet » : le type (`kind`) devient `type`, le hub est celui de la garde (jamais celui de la
+    # requête). Le contrôleur ne redirige pas une création lancée depuis une lentille (`return_to`,
+    # `training_type_id`) : l'écran React ne sait pas y ramener.
+    "projects#new" => ->(p, _id) { avec("#{PROJETS}/nouveau", p, "hub", "type" => "kind") },
+    # L'annuaire des projets : la vue « Tous les projets » de l'écran React ; `scope=mine` en est la vue par défaut.
+    "projects#directory" => ->(p, _id) { p["scope"] == "mine" ? PROJETS : "#{PROJETS}?vue=tous" },
 
     # --- Portail My Semisto (session du portail : membres, Semos, marketplace) --
     "my_semisto/dashboard#show" => ->(_p, _id) { MEMBRE },

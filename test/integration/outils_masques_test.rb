@@ -90,11 +90,14 @@ class OutilsMasquesTest < ActionDispatch::IntegrationTest
   end
 
   test "la création de projet n'offre ni n'installe Check-ins" do
-    get new_project_path
+    get "/api/v1/my/projects/new", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
+    formulaire = JSON.parse(response.body)["new_project"]
+    kinds = formulaire["outils"].map { _1["kind"] }
     assert_not_includes Project::PICKABLE_TOOLS.keys, "questionnaire"
-    assert_select "[data-testid=project-tool-questionnaire]", 0
-    assert_select "[data-testid=project-tool-todoset]", 1
+    assert_not_includes kinds, "questionnaire"
+    assert_not_includes formulaire["outils_toujours"], "questionnaire"
+    assert_includes kinds, "todoset"
 
     # Et le filtre du contrôleur tient même si la case est FORGÉE dans la requête :
     # une liste retirée du formulaire n'est pas une liste refusée par le serveur.

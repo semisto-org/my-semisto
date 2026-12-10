@@ -44,12 +44,14 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
 
   # Michael, 2026-10-28 — « Ce projet doit avoir des timesheets » à la création.
   test "Nouveau projet : un admin active les timesheets dès la création" do
-    get new_project_path
-    assert_select "[data-testid=project-time-tracking] input[type=checkbox][name='project[time_tracking_enabled]']", 1
-    # Hors design, la case part décochée ; pour un design, cochée (#1284).
-    assert_select "input[type=checkbox][name='project[time_tracking_enabled]'][checked]", 0
-    get new_project_path(kind: "design")
-    assert_select "input[type=checkbox][name='project[time_tracking_enabled]'][checked]", 1
+    # Le formulaire est celui de l'app React (`/app/projets/nouveau`) : la page v1 y redirige, et
+    # l'écran lit dans GET /api/v1/my/projects/new quels types naissent avec la case cochée (#1284).
+    # La case elle-même (cochée d'office pour un design, décochée sinon) est prouvée par
+    # `NouveauProjet.test.tsx` (« ?type= » et « la case des timesheets suit le type »).
+    get "/api/v1/my/projects/new", headers: { "X-Hub-Id" => @hub.id.to_s }
+    assert_response :success
+    formulaire = JSON.parse(response.body)["new_project"]
+    assert_equal %w[design], formulaire["types_avec_timesheets"]
 
     post projects_path, params: { project: { name: "Cercle pointable", kind: "circle", time_tracking_enabled: "1" } }
     assert Project.find_by(name: "Cercle pointable").time_tracking_enabled?
@@ -62,8 +64,11 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
   test "Nouveau projet : un membre non admin a aussi la case (Michael, 2026-10-28)" do
     sign_in_as users(:two)
     post switch_hub_path(@hub)
-    get new_project_path
-    assert_select "[data-testid=project-time-tracking] input[type=checkbox]", 1
+    # Un membre non admin lit le même formulaire (la case des timesheets y est : types_avec_timesheets).
+    get "/api/v1/my/projects/new", headers: { "X-Hub-Id" => @hub.id.to_s }
+    assert_response :success
+    formulaire = JSON.parse(response.body)["new_project"]
+    assert_equal %w[design], formulaire["types_avec_timesheets"]
 
     post projects_path, params: { project: { name: "Cercle d'un membre", kind: "circle", time_tracking_enabled: "1" } }
     projet = Project.find_by(name: "Cercle d'un membre")
@@ -161,12 +166,11 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
 
   # 1176 — picker d'outils à la création (parité Basecamp).
   test "le formulaire de création expose un picker d'outils" do
-    get new_project_path
+    get "/api/v1/my/projects/new", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
-    assert_select "[data-testid=project-tools-picker]", 1
-    assert_select "[data-testid=project-tool-message_board]", 1
-    assert_select "[data-testid=project-tool-todoset]", 1
-    assert_select "[data-testid=project-tool-card_table]", 1
+    formulaire = JSON.parse(response.body)["new_project"]
+    kinds = formulaire["outils"].map { _1["kind"] }
+    %w[message_board todoset card_table].each { |kind| assert_includes kinds, kind }
   end
 
   test "créer un projet avec des outils cochés les installe d'emblée" do

@@ -165,7 +165,10 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   def lignes_gestes
     [
       [ "meeting_types#show", meeting_type_path(@type_reunion), "/app/meetings/types/#{@type_reunion.id}" ],
-      [ "folders#show", folder_path(@dossier), "/app/projets/dossiers/#{@dossier.id}?hub=#{@hub.id}" ]
+      [ "folders#show", folder_path(@dossier), "/app/projets/dossiers/#{@dossier.id}?hub=#{@hub.id}" ],
+      # « Nouveau projet » : le type (`kind`) devient `type`, le hub est celui de la garde. L'annuaire est la vue « Tous les projets ».
+      [ "projects#new", new_project_path(kind: "design"), "/app/projets/nouveau?hub=#{@hub.id}&type=design" ],
+      [ "projects#directory", projects_directory_path, "/app/projets?vue=tous" ]
     ]
   end
 
@@ -227,6 +230,37 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     [ meeting_type_path(etranger), meeting_type_path(0) ].each do |chemin|
       get chemin
       assert_response :not_found, chemin
+    end
+  end
+
+  test "Projets : « Nouveau projet » emporte le type, jamais le hub de la requête ; l'annuaire garde son choix « Mes projets »" do
+    get new_project_path
+    assert_redirected_to "/app/projets/nouveau?hub=#{@hub.id}"
+    # Un hub forgé dans l'adresse n'est pas emporté : le projet naît dans le hub de la session.
+    get new_project_path(hub: @other_hub.id, kind: "design")
+    assert_redirected_to "/app/projets/nouveau?hub=#{@hub.id}&type=design"
+    # Un type qui n'est pas un texte simple ne voyage pas.
+    get "/projects/new?kind[]=design"
+    assert_redirected_to "/app/projets/nouveau?hub=#{@hub.id}"
+    get projects_directory_path(scope: "mine")
+    assert_redirected_to "/app/projets"
+  end
+
+  test "Projets : la création lancée depuis une lentille (return_to, training_type_id) reste servie par la v1, qui sait y ramener" do
+    get new_project_path(kind: "design", return_to: "conceptio")
+    assert_response :success
+    assert_select "input[type=hidden][name='project[kind]'][value=design]"
+    activite = @other_hub.training_types.create!(name: "Poda")
+    get new_project_path(kind: "academy", training_type_id: activite.id)
+    assert_response :success # l'activité d'un autre hub n'est pas rattachée : `academio_web_test` le prouve sur la page servie
+    assert_select "input[name='project[training_type_id]']", 0
+  end
+
+  test "Projets : l'accueil de la v1 (file « À lire ») et la page d'un projet (porte /ouvrir/projet) restent servis" do
+    decor_projets
+    [ projects_path, project_path(@projet) ].each do |chemin|
+      get chemin
+      assert_response :success, chemin
     end
   end
 
@@ -526,10 +560,10 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/projets/#{@projet.id}/documents/liens/nouveau?dossier=#{@coffre.id}"
   end
 
-  test "Projets : ce qui reste en v1 reste servi (racines d'outil, annuaire des projets)" do
+  test "Projets : ce qui reste en v1 reste servi (racines d'outil)" do
     decor_projets
     [ vault_path(@coffre), message_board_path(@tableau), todoset_path(@todoset), card_table_path(@cartes),
-      inbox_path(@boite), retrospective_board_path(@retros), projects_directory_path ].each do |chemin|
+      inbox_path(@boite), retrospective_board_path(@retros) ].each do |chemin|
       get chemin
       assert_response :success, chemin
     end

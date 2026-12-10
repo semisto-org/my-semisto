@@ -32,67 +32,30 @@ class ProjectsDirectoryTest < ActionDispatch::IntegrationTest
   end
 
   # ── L'annuaire ──────────────────────────────────────────────────────────────
-
-  test "l'annuaire liste TOUS les projets du hub, y compris ceux dont on n'est pas membre" do
+  #
+  # La page v1 est devenue la vue « Tous les projets » de l'écran React (`/app/projets?vue=tous`). Ce
+  # que l'annuaire v1 prouvait vit désormais là où les règles sont écrites :
+  #   · tous les projets du hub, y compris ceux dont on n'est pas membre ; archivés marqués ; ni
+  #     corbeille ni gabarit ; mes projets d'abord ; aucun projet d'un hub qu'on n'a pas
+  #       -> `api_my_projects_test` (« tous les projets », « ni corbeille ni gabarit », « rien d'un hub… »)
+  #   · le dossier d'abord (ordre posé à la main, groupe absent s'il est vide), le type ensuite, les
+  #     badges Membre / Ouvert à tous / Lecture seule / Archivé, la bascule Mes projets / Tous
+  #       -> `api_my_projects_test` (« les dossiers et les types de l'annuaire », « le badge… ») et
+  #          `Projets.test.tsx` (« l'annuaire : « Tous les projets » range par dossier… »)
+  #   · le filtre au clavier (nom et description, sans accents) -> `Projets.test.tsx`
+  test "l'annuaire redirige vers la vue « Tous les projets » de l'écran React ; « Mes projets » vers sa vue par défaut" do
     get projects_directory_path
-    assert_response :success
-    assert_match "Academy 2026-2027", response.body, "c'est tout le propos : pas de projet secret"
-    assert_match "Place du village", response.body
-    assert_match "Pépinière-école", response.body
-  end
-
-  test "les projets sont groupés : le dossier d'abord, le type ensuite" do
-    get projects_directory_path
-    assert_select "[data-testid=annuaire-groupe][data-group=folder-#{@dossier.id}]", 1
-    assert_select "[data-testid=annuaire-groupe][data-group=kind-circle]", 1
-  end
-
-  test "les archivés sont dans une section repliée, la corbeille n'est nulle part" do
-    get projects_directory_path
-    assert_select "[data-testid=annuaire-archives]", 1
-    assert_match "Hortifolies 2025", response.body
-    assert_no_match(/Doublon/, response.body, "#807 — un projet jeté n'est visible de personne")
-  end
-
-  test "chaque carte porte son badge d'état" do
-    get projects_directory_path
-    badges = css_select("[data-testid=annuaire-badge]").map { |n| n.text.strip }
-    assert_includes badges, "Membre"
-    assert_includes badges, "Ouvert à tous"
-    assert_includes badges, "Lecture seule"
-    assert_includes badges, "Archivé"
-  end
-
-  test "le champ de filtre et la bascule Mes projets / Tous sont là" do
-    get projects_directory_path
-    assert_select "[data-testid=annuaire-filtre]", 1
-    assert_select "[data-testid=annuaire-scope-all][data-state=on]", 1
-    assert_select "[data-testid=annuaire-scope-mine]", 1
-  end
-
-  test "la bascule « Mes projets » ne rend que les miens" do
+    assert_redirected_to "/app/projets?vue=tous"
     get projects_directory_path(scope: "mine")
-    assert_response :success
-    assert_match "Pépinière-école", response.body
-    assert_no_match(/Academy 2026-2027/, response.body)
+    assert_redirected_to "/app/projets"
+    get projects_directory_path(scope: "n-importe-quoi")
+    assert_redirected_to "/app/projets?vue=tous"
   end
 
-  test "le tri met mes projets en tête, DANS leur groupe" do
+  test "l'annuaire garde sa porte : sans connexion, la page demande l'identification au lieu de rediriger vers l'app" do
+    sign_out
     get projects_directory_path
-    # Le rangement prime sur le tri : les dossiers passent avant les groupes de
-    # type (un rangement explicite avant un rangement déduit). « Les projets dont
-    # on est membre d'abord » se joue donc DANS un groupe, pas au travers.
-    groupe = css_select("[data-testid=annuaire-groupe][data-group=kind-circle] [data-testid=annuaire-carte]")
-    ids = groupe.map { |n| n["data-project-id"].to_i }
-    assert_equal @mien.id, ids.first, "« les projets dont on est membre d'abord »"
-  end
-
-  test "aucune fuite inter-hubs : le projet d'un autre hub n'est pas dans l'annuaire" do
-    ailleurs = Project.create!(hub: hubs(:catalunya), name: "Horta comestible", kind: "circle",
-                               creator: @proprio, access: "all_access")
-    get projects_directory_path
-    assert_no_match(/Horta comestible/, response.body)
-    assert_not_nil ailleurs
+    assert_redirected_to new_session_path
   end
 
   # ── ISC-1074 — LA PAGE D'ACCUEIL NE BOUGE PAS ──────────────────────────────

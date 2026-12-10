@@ -42,16 +42,14 @@ class ConceptioWebTest < ActionDispatch::IntegrationTest
       assert_select "[data-testid=open-settings]", count: 0
     end
 
+    # Le type arrive dans l'adresse : la page v1 redirige vers l'écran React, qui le lit (`?type=`) et
+    # ne l'accepte que s'il figure dans la liste des types du formulaire (`NouveauProjet.test.tsx`,
+    # « ?type= » : posé, et inconnu ou « academy » retombe sur le défaut). Un `kind` inventé voyage
+    # tel quel : c'est l'écran qui le refuse, jamais un formulaire condamné à échouer.
     get new_project_path(kind: "design")
-    assert_response :success
-    assert_select "select[name='project[kind]'] option[selected][value=design]", { count: 1 },
-      "le type doit arriver posé — sinon le lien ne rend pas le service qu'il annonce"
-
-    # La liste des types reste la garde : un `kind` inventé n'ouvre pas un
-    # formulaire condamné à échouer.
+    assert_redirected_to "/app/projets/nouveau?hub=#{@hub.id}&type=design"
     get new_project_path(kind: "jardin-magique")
-    assert_response :success
-    assert_select "select[name='project[kind]'] option[selected][value=circle]", { count: 1 }
+    assert_redirected_to "/app/projets/nouveau?hub=#{@hub.id}&type=jardin-magique"
   end
 
   test "un jardin créé DEPUIS Conceptio revient dans Conceptio" do

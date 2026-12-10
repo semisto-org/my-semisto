@@ -148,6 +148,119 @@ class ApiMyProjectsTest < ActionDispatch::IntegrationTest
     assert_equal "miens", lire(vue: "n-importe")["vue"]
   end
 
+  # ── L'annuaire des projets (`projects#directory` en v1) : dossiers, types, badges ──────────────
+
+  test "les dossiers et les types de l'annuaire : l'ordre posé à la main, le type de chaque projet, tous les types dans l'ordre de Project::KINDS" do
+    second = @hub.folders.create!(name: "Second", icon: "🌳", position: 2)
+    premier = @hub.folders.create!(name: "Premier", position: 1)
+    vide = @hub.folders.create!(name: "Dossier vide")
+    @verger.update!(folder: second)
+    design = projet("Jardin", membre: true, kind: "design")
+    corps = lire(vue: "tous")
+    ordre = Folder.where(hub: @hub).ordered.pluck(:id)
+    assert_operator ordre.index(premier.id), :<, ordre.index(second.id), "l'ordre posé à la main"
+    assert_equal ordre, corps["dossiers"].select { _1["hub_id"] == @hub.id }.map { _1["id"] }, "l'ordre de Folder.ordered, tous les dossiers"
+    assert_includes corps["dossiers"].map { _1["id"] }, vide.id
+    assert_equal({ "id" => second.id, "hub_id" => @hub.id, "name" => "Second", "icon" => "🌳" }, corps["dossiers"].find { _1["id"] == second.id })
+    assert_equal Project::KINDS, corps["types"].map { _1["key"] }
+    assert_equal "Standard", corps["types"].find { _1["key"] == "circle" }["label"]
+    lignes = corps["projets"].to_h { [ _1["name"], _1 ] }
+    assert_equal second.id, lignes["Verger"]["folder_id"]
+    assert_equal "design", lignes["Jardin"]["kind_key"]
+    assert_nil lignes["Jardin"]["folder_id"]
+    assert_not_nil design
+  end
+
+  test "le dossier d'un autre hub n'est jamais dans la liste" do
+    ailleurs = hubs(:catalunya)
+    ailleurs.folders.create!(name: "Dossier catalan")
+    memberships(:one_catalunya).delete
+    noms_dossiers = lire(vue: "tous")["dossiers"].map { _1["name"] }
+    assert_not_includes noms_dossiers, "Dossier catalan"
+  end
+
+  test "le badge de l'annuaire : ouvert à tous se lit sur le projet, le membre aussi, l'archivé aussi" do
+    projet("Place du village", access: "all_access")
+    projet("Réservé", access: "invite_only")
+    projet("Rangé", membre: true).update!(status: "archived")
+    lignes = lire(vue: "tous")["projets"].to_h { [ _1["name"], _1 ] }
+    assert lignes["Place du village"]["ouvert"]
+    assert_not lignes["Place du village"]["member"]
+    assert_not lignes["Réservé"]["ouvert"]
+    assert lignes["Réservé"]["read_only"]
+    assert lignes["Verger"]["member"]
+    assert lignes["Rangé"]["archived"]
+  end
+
+  # ── L'accueil de la v1 (`projects#index`) : QG, mis en avant, personnes actives, modèles ────────
+
+  def accueil(params = {}) = lire(params)["accueil"]
+
+  test "l'accueil : le QG du hub, même quand je n'en suis pas membre, jamais dans mes projets sans l'être" do
+    hq = @hub.ensure_hq!(@autre)
+    corps = lire
+    assert_equal [ hq.id ], corps["accueil"]["qg"].map { _1["id"] }
+    assert corps["accueil"]["qg"].first["hq"]
+    assert_not_includes noms(corps), hq.name
+  end
+
+  test "l'accueil : les projets mis en avant que je vois, pas le QG, pas ceux sur invitation que je n'ai pas, pas les archivés" do
+    visible = projet("Academy", access: "all_access", featured: true)
+    projet("Secret", access: "invite_only", featured: true)
+    projet("Ancien pôle", access: "all_access", featured: true).update!(status: "archived")
+    projet("Ordinaire", access: "all_access")
+    hq = @hub.ensure_hq!(@autre)
+    hq.update_columns(featured: true)
+    mis = accueil["mis_en_avant"]
+    assert_equal [ visible.id ], mis.map { _1["id"] }
+    assert mis.first["featured"]
+    assert_not_includes mis.map { _1["id"] }, hq.id
+  end
+
+  test "l'accueil : les personnes actives des dernières 24 h, dans mes projets seulement, douze au plus avec le total vrai" do
+    ouvert = projet("Place du village", access: "all_access")
+    secret = projet("Secret", access: "invite_only")
+    Event.create!(bucket: ouvert, actor: @autre, action: "updated", target: ouvert)
+    Event.create!(bucket: secret, actor: @moi, action: "updated", target: secret)
+    ancien = Event.create!(bucket: ouvert, actor: @moi, action: "updated", target: ouvert)
+    ancien.update_columns(created_at: 2.days.ago)
+    actifs = accueil["actifs"]
+    assert_equal 1, actifs.size
+    assert_equal @hub.id, actifs.first["hub_id"]
+    assert_equal 1, actifs.first["total"]
+    assert_equal [ @autre.id ], actifs.first["personnes"].map { _1["id"] }
+  end
+
+  test "l'accueil : personne n'a bougé, la liste est vide" do
+    assert_equal [], accueil["actifs"]
+  end
+
+  test "l'accueil : les modèles actifs de mes hubs, jamais un modèle archivé ni d'un hub dont je ne suis pas" do
+    modele = projet("Modèle verger", is_template: true)
+    projet("Modèle archivé", is_template: true, status: "archived")
+    ailleurs = hubs(:catalunya)
+    catalan = Project.create!(hub: ailleurs, name: "Modèle catalan", kind: "circle", creator: @autre, is_template: true)
+    modeles = accueil["modeles"]
+    assert_includes modeles, { "id" => modele.id, "name" => "Modèle verger", "hub_id" => @hub.id }
+    assert_includes modeles.map { _1["id"] }, catalan.id # je suis membre du hub catalan : il est le mien
+    assert_not_includes modeles.map { _1["name"] }, "Modèle archivé"
+    memberships(:one_catalunya).delete
+    assert_not_includes accueil["modeles"].map { _1["id"] }, catalan.id
+  end
+
+  test "l'accueil : un projet que je ne peux pas ouvrir (invitation, hub étranger) n'y est jamais, et un gabarit n'est ni QG ni mis en avant" do
+    ailleurs = hubs(:catalunya)
+    memberships(:one_catalunya).delete
+    ailleurs.memberships.create!(user: @autre, role: "admin")
+    Current.set(user: @autre, hub: ailleurs) do
+      Project.create!(hub: ailleurs, name: "Pôle étranger", kind: "circle", creator: @autre, access: "all_access", featured: true)
+    end
+    projet("Modèle en avant", is_template: true, featured: true)
+    ids_noms = accueil["mis_en_avant"].map { _1["name"] }
+    assert_not_includes ids_noms, "Pôle étranger"
+    assert_not_includes ids_noms, "Modèle en avant"
+  end
+
   test "sans session : 401" do
     delete session_path
     get "/api/v1/my/projects"

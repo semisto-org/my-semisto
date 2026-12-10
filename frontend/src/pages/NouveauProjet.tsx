@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { ApiError } from "../api/client";
 import { useCreerDepuisModele, useCreerProjet, useFormulaireNouveauProjet, type FormulaireNouveauProjet } from "../api/newProject";
 import { useAnnouncer } from "../lib/announce";
@@ -18,8 +18,18 @@ const plat = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").to
 
 type Mode = "vierge" | "modele";
 
+const entierPositif = (v: string | null) => {
+  const n = Number(v);
+  return Number.isInteger(n) && n > 0 ? n : null;
+};
+
+// L'adresse peut déjà décider : `hub` (où naît le projet), `type` (le type du formulaire : « Nouveau
+// jardin-forêt » depuis Conceptio, `projects#new?kind=` en v1) et `modele` (« créer à partir d'un
+// modèle » de la liste des projets). Un type ou un modèle inconnu du hub retombe sur le défaut.
 export function NouveauProjet() {
-  const requete = useFormulaireNouveauProjet();
+  const [params] = useSearchParams();
+  const hubId = entierPositif(params.get("hub"));
+  const requete = useFormulaireNouveauProjet(hubId);
   const h1 = useRef<HTMLHeadingElement>(null);
   // Arriver sur l'écran pose le focus sur son titre (navigation dans l'app).
   useEffect(() => h1.current?.focus(), []);
@@ -37,7 +47,7 @@ export function NouveauProjet() {
         Nouveau projet
       </h1>
       {f ? (
-        <Formulaire f={f} />
+        <Formulaire f={f} typeDemande={params.get("type")} modeleDemande={entierPositif(params.get("modele"))} />
       ) : requete.isError ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger le formulaire.</p>
@@ -54,9 +64,10 @@ export function NouveauProjet() {
   );
 }
 
-function Formulaire({ f }: { f: FormulaireNouveauProjet }) {
+function Formulaire({ f, typeDemande, modeleDemande }: { f: FormulaireNouveauProjet; typeDemande: string | null; modeleDemande: number | null }) {
   const ids = useId();
-  const [mode, setMode] = useState<Mode>("vierge");
+  const modeleConnu = modeleDemande !== null && f.modeles.some((m) => m.id === modeleDemande);
+  const [mode, setMode] = useState<Mode>(modeleConnu ? "modele" : "vierge");
   const avecModeles = f.modeles.length > 0;
 
   return (
@@ -87,7 +98,7 @@ function Formulaire({ f }: { f: FormulaireNouveauProjet }) {
           </div>
         </fieldset>
       )}
-      {mode === "vierge" || !avecModeles ? <ProjetVierge f={f} /> : <DepuisUnModele f={f} />}
+      {mode === "vierge" || !avecModeles ? <ProjetVierge f={f} typeDemande={typeDemande} /> : <DepuisUnModele f={f} modeleDemande={modeleConnu ? modeleDemande : null} />}
     </>
   );
 }
@@ -101,15 +112,16 @@ const refus = (e: unknown, defaut: string) => {
   return messages?.length ? `${defaut} ${messages.join(" ")}` : defaut;
 };
 
-function ProjetVierge({ f }: { f: FormulaireNouveauProjet }) {
+function ProjetVierge({ f, typeDemande }: { f: FormulaireNouveauProjet; typeDemande: string | null }) {
   const ids = useId();
   const navigate = useNavigate();
   const creer = useCreerProjet();
   const champNom = useRef<HTMLInputElement>(null);
   const [nom, setNom] = useState("");
-  const [type, setType] = useState(f.type_par_defaut);
+  const typeDeDepart = typeDemande && f.types.some((t) => t.value === typeDemande) ? typeDemande : f.type_par_defaut;
+  const [type, setType] = useState(typeDeDepart);
   // La case suit le type tant qu'on n'y a pas touché (un design naît pointable).
-  const [timesheets, setTimesheets] = useState(f.types_avec_timesheets.includes(f.type_par_defaut));
+  const [timesheets, setTimesheets] = useState(f.types_avec_timesheets.includes(typeDeDepart));
   const [caseTouchee, setCaseTouchee] = useState(false);
   const [outils, setOutils] = useState<string[]>(() => f.outils.map((o) => o.kind));
   const [erreurNom, setErreurNom] = useState<string | null>(null);
@@ -241,13 +253,13 @@ function ProjetVierge({ f }: { f: FormulaireNouveauProjet }) {
   );
 }
 
-function DepuisUnModele({ f }: { f: FormulaireNouveauProjet }) {
+function DepuisUnModele({ f, modeleDemande }: { f: FormulaireNouveauProjet; modeleDemande: number | null }) {
   const ids = useId();
   const navigate = useNavigate();
   const creer = useCreerDepuisModele();
   const champRecherche = useRef<HTMLInputElement>(null);
   const [recherche, setRecherche] = useState("");
-  const [choisi, setChoisi] = useState<number | null>(null);
+  const [choisi, setChoisi] = useState<number | null>(modeleDemande);
   const [nom, setNom] = useState("");
   const [erreurModele, setErreurModele] = useState<string | null>(null);
   const [nErreurs, setNErreurs] = useState(0);

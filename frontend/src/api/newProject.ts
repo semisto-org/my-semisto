@@ -19,10 +19,12 @@ export type FormulaireNouveauProjet = {
 
 export type ProjetCree = { project: { id: number; name: string } };
 
-export function useFormulaireNouveauProjet() {
+// `hubId` : le hub où le projet naîtra (`?hub=` de l'adresse, d'où viennent la liste et les redirections
+// de la v1) ; sans lui, le hub courant.
+export function useFormulaireNouveauProjet(hubId: number | null = null) {
   return useQuery<FormulaireNouveauProjet>({
-    queryKey: ["new-project"],
-    queryFn: ({ signal }) => api<{ new_project: FormulaireNouveauProjet }>("/my/projects/new", { signal }).then((r) => r.new_project),
+    queryKey: ["new-project", hubId],
+    queryFn: ({ signal }) => api<{ new_project: FormulaireNouveauProjet }>("/my/projects/new", { signal, hubId }).then((r) => r.new_project),
   });
 }
 

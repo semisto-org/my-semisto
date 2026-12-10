@@ -84,9 +84,11 @@ class AcademioWebTest < ActionDispatch::IntegrationTest
 
     # Hors lentille, « Formation » n'est plus proposé (Michael, 2026-10-28) :
     # le type demandé retombe sur le défaut.
+    # La page v1 passe alors à l'écran React, qui retombe lui aussi sur le défaut pour « academy »
+    # (`NouveauProjet.test.tsx`, « ?type= inconnu ou academy »), et le type « Formation » n'est pas
+    # dans la liste de son formulaire (`api_my_projects_test`, « sans Formation ni QG »).
     get new_project_path(kind: "academy")
-    assert_select "select[name='project[kind]'] option[value=academy]", 0
-    assert_select "select[name='project[kind]'] option[selected][value=circle]"
+    assert_redirected_to "/app/projets/nouveau?hub=#{@hub.id}&type=academy"
 
     # Et un POST forgé hors d'Academy ne fait pas naître de formation.
     post projects_path, params: { project: { name: "Formation pirate", kind: "academy" } }

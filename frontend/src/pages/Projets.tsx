@@ -7,6 +7,7 @@ import { ilYa } from "../lib/dates";
 import { Avatar } from "../ui/Avatar";
 import { ListeCherchable } from "../ui/ListeCherchable";
 import { useAnnonceDArrivee } from "./projet/annonceDArrivee";
+import { BandeauQG, DepuisUnModele, MisEnAvant, PersonnesActives } from "./projet/BandeauxAccueil";
 
 // La liste des projets v2, d'après la maquette : « Mes projets » par défaut
 // (ceux dont je fais partie), « Tous les projets » pour parcourir le reste en
@@ -66,8 +67,19 @@ export function Projets() {
     setFocusDossier(null);
   }, [dossiers, focusDossier]);
 
-  const epingles = visibles.filter((p) => p.starred && !p.archived);
-  const actifs = visibles.filter((p) => !p.starred && !p.archived);
+  // Les bandeaux de l'accueil v1 (QG, projets mis en avant, personnes actives, modèles) coiffent
+  // « Mes projets » ; ils se taisent pendant une recherche, et dans « Tous les projets » (l'annuaire
+  // les range dans ses groupes). Un projet montré en haut ne revient pas dans les listes.
+  const accueil = donnees?.accueil;
+  const duHubAllume = <T extends { hub_id: number }>(l: T[] | undefined) => (l ?? []).filter((x) => !hubsEteints.has(x.hub_id));
+  const bandeaux = vue === "miens" && !recherche.trim();
+  const qgs = bandeaux ? duHubAllume(accueil?.qg) : [];
+  const enAvant = bandeaux ? duHubAllume(accueil?.mis_en_avant) : [];
+  const enHaut = new Set([...qgs, ...enAvant].map((p) => p.id));
+  const personnesActives = vue === "miens" ? duHubAllume(accueil?.actifs) : [];
+  const modeles = vue === "miens" ? duHubAllume(accueil?.modeles) : [];
+  const epingles = visibles.filter((p) => p.starred && !p.archived && !enHaut.has(p.id));
+  const actifs = visibles.filter((p) => !p.starred && !p.archived && !enHaut.has(p.id));
   const archives = visibles.filter((p) => p.archived);
   // Un lien « Gérer… » par hub qui a des projets archivés : la page lit ?hub=.
   const hubsDesArchives = (donnees?.hubs ?? []).filter((h) => archives.some((p) => p.hub_id === h.id));
@@ -301,6 +313,12 @@ export function Projets() {
         </div>
       )}
 
+      <PersonnesActives actifs={personnesActives} nomDuHub={nomDuHub} />
+      {qgs.map((p) => (
+        <BandeauQG key={p.id} projet={p} nomDuHub={nomDuHub} />
+      ))}
+      <MisEnAvant projets={enAvant} nomDuHub={nomDuHub} />
+
       {dossiers.length > 0 && (
         <section aria-labelledby="t-dossiers" className="flex flex-col gap-3">
           <h2 id="t-dossiers" className="m-0 text-xl font-black text-brand-800">
@@ -380,13 +398,23 @@ export function Projets() {
             Réessayer
           </button>
         </div>
-      ) : visibles.length === 0 ? (
+      ) : visibles.length === 0 && qgs.length === 0 && enAvant.length === 0 ? (
         <Vide vue={vue} recherche={recherche.trim()} voirTous={() => choisirVue("tous")} />
       ) : (
         <>
-          {epingles.length > 0 && <Groupe id="t-epingles" titre="Épinglés" projets={epingles} {...commun} />}
-          {actifs.length > 0 && (
-            <Groupe id="t-projets" titre={epingles.length > 0 ? "Les autres" : vue === "miens" ? "Mes projets" : "Tous les projets"} projets={actifs} {...commun} />
+          {vue === "tous" ? (
+            <GroupesAnnuaire
+              projets={visibles.filter((p) => !p.archived)}
+              dossiers={(donnees?.dossiers ?? []).filter((f) => !hubsEteints.has(f.hub_id))}
+              types={donnees?.types ?? []}
+              nomDuHub={nomDuHub}
+              commun={commun}
+            />
+          ) : (
+            <>
+              {epingles.length > 0 && <Groupe id="t-epingles" titre="Épinglés" projets={epingles} {...commun} />}
+              {actifs.length > 0 && <Groupe id="t-projets" titre={epingles.length > 0 ? "Les autres" : "Mes projets"} projets={actifs} {...commun} />}
+            </>
           )}
           {archives.length > 0 && (
             <details className="group">
@@ -410,7 +438,42 @@ export function Projets() {
           )}
         </>
       )}
+
+      <DepuisUnModele modeles={modeles} nomDuHub={nomDuHub} />
     </div>
+  );
+}
+
+// L'annuaire des projets (v1 `projects#directory`, « Tous les projets ») : les projets actifs que je
+// lis, rangés par dossier (dans l'ordre posé à la main, hub par hub) puis, pour ceux qui n'ont pas de
+// dossier, par type (dans l'ordre des types). Un groupe vide n'existe pas ; le compte est dans son titre.
+function GroupesAnnuaire({ projets, dossiers, types, nomDuHub, commun }: { projets: Projet[]; dossiers: { id: number; hub_id: number; name: string; icon: string | null }[]; types: { key: string; label: string }[]; nomDuHub: (id: number) => string | null; commun: Commun }) {
+  const groupes: { cle: string; titre: string; icone: string | null; projets: Projet[] }[] = [];
+  for (const f of dossiers) {
+    const lot = projets.filter((p) => p.hub_id === f.hub_id && p.folder_id === f.id);
+    if (lot.length === 0) continue;
+    const hub = nomDuHub(f.hub_id);
+    groupes.push({ cle: `folder-${f.id}`, titre: hub ? `${f.name} · ${hub}` : f.name, icone: f.icon, projets: lot });
+  }
+  const rangesIci = new Set(groupes.flatMap((g) => g.projets.map((p) => p.id)));
+  const sansDossier = projets.filter((p) => !rangesIci.has(p.id));
+  for (const t of types) {
+    const lot = sansDossier.filter((p) => p.kind_key === t.key);
+    if (lot.length > 0) groupes.push({ cle: `kind-${t.key}`, titre: t.label, icone: null, projets: lot });
+  }
+  return (
+    <>
+      {groupes.map((g) => (
+        <section key={g.cle} aria-labelledby={`t-${g.cle}`} data-testid="annuaire-groupe" data-group={g.cle} className="flex flex-col gap-3">
+          <h2 id={`t-${g.cle}`} className="m-0 flex items-center gap-2 text-xl font-black text-brand-800">
+            {g.icone && <span aria-hidden="true">{g.icone}</span>}
+            {g.titre}
+            <span className="text-sm font-normal text-loam-600">({g.projets.length})</span>
+          </h2>
+          <Grille projets={g.projets} {...commun} />
+        </section>
+      ))}
+    </>
   );
 }
 
@@ -676,10 +739,11 @@ function Carte({ p, nomDuHub, vue, basculerEpingle, occupe, rangement }: { p: Pr
           </div>
         )}
 
-        {(hub || p.read_only || p.archived || (vue === "tous" && p.member)) && (
+        {(hub || p.read_only || p.archived || (vue === "tous" && (p.member || p.ouvert))) && (
           <p className="m-0 flex flex-wrap gap-2">
             {vue === "tous" && p.member && <span className="rounded-full bg-feuille-500/15 px-2 py-0.5 text-xs font-bold text-feuille-700">Membre</span>}
             {hub && <span className="rounded-full bg-loam-100 px-2 py-0.5 text-xs font-bold text-loam-700">{hub}</span>}
+            {vue === "tous" && !p.member && !p.archived && p.ouvert && <span className="rounded-full bg-humus-100 px-2 py-0.5 text-xs font-bold text-humus-700">Ouvert à tous</span>}
             {p.read_only && <span className="rounded-full bg-humus-100 px-2 py-0.5 text-xs font-bold text-humus-700">Lecture seule</span>}
             {p.archived && <span className="rounded-full bg-loam-100 px-2 py-0.5 text-xs font-bold text-loam-700">Archivé</span>}
           </p>

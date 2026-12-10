@@ -93,10 +93,12 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
   test "le picker de création ne propose plus l'outil désactivé" do
     desactive "card_table"
 
-    get new_project_path
+    get "/api/v1/my/projects/new", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
-    assert_select "input[name=?][value=?]", "tools[]", "card_table", 0
-    assert_select "input[name=?][value=?]", "tools[]", "message_board", 1
+    formulaire = JSON.parse(response.body)["new_project"]
+    kinds = formulaire["outils"].map { _1["kind"] }
+    assert_not_includes kinds, "card_table"
+    assert_includes kinds, "message_board"
   end
 
   # Un formulaire resté ouvert AVANT la bascule poste encore la case cochée : la
