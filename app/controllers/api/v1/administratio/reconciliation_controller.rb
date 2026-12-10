@@ -170,7 +170,7 @@ module Api
 
         # La cible des liens de l'écran Rapprochement (`rapprochement_lien_piece`).
         def lien_piece(record)
-          Administratio::LiensReact.piece_rapprochee(record)
+          ::Administratio::LiensReact.piece_rapprochee(record)
         end
 
         # Les exercices clôturés du hub, par structure, lus une fois par requête.

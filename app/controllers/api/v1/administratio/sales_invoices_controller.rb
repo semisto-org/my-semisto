@@ -209,7 +209,7 @@ module Api
             pole: invoice.pole && { id: invoice.pole.id, name: invoice.pole.name },
             contact: invoice.contact && { id: invoice.contact.id, name: invoice.contact.display_name },
             revenue: invoice.revenue && { id: invoice.revenue.id, name: invoice.revenue.name, received: invoice.revenue.received?,
-                                          url: Administratio::LiensReact.recette(invoice.revenue.id) },
+                                          url: ::Administratio::LiensReact.recette(invoice.revenue.id) },
             credited_invoice: invoice.credited_invoice && { id: invoice.credited_invoice.id, label: invoice.credited_invoice.label },
             credit_notes: invoice.credit_notes.map { |n| { id: n.id, label: n.label, status: n.status, total_incl_vat_cents: n.total_incl_vat_cents } },
             creditable_cents: (invoice.creditable_cents if invoice.issued? && !invoice.credit_note?),

@@ -1931,7 +1931,9 @@ end
         post :conversion_invitations  # #413 — envoi n°2 : invitation volontaire (+ lien de paiement)
       end
       member do
-        get   :show, path: ""       # 2026-11-01 — la fiche, dans le panneau latéral du tableau
+        # La fiche, dans le panneau latéral du tableau. L'id est un nombre : sans cela, `/members/new`
+        # (« Ajouter un membre ») était pris pour la fiche d'un membre « new » et répondait 404.
+        get   :show, path: "", constraints: { id: /\d+/ } # 2026-11-01
         patch :champ, path: "field" # 2026-11-01 — une cellule du tableau
         get   :edit_type            # formulaire « changer le type » (adhérent↔effectif, daté)
         patch :change_type

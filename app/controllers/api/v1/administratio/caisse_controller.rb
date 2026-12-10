@@ -84,7 +84,7 @@ module Api
         # Les cibles du badge v1 (`transactions/_movements.html.erb`,
         # `AdministratioRapprochementHelper#rapprochement_lien_piece`).
         def lien_piece(doc)
-          Administratio::LiensReact.piece_rapprochee(doc)
+          ::Administratio::LiensReact.piece_rapprochee(doc)
         end
       end
     end

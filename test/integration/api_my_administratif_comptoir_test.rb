@@ -296,7 +296,7 @@ class ApiMyAdministratifComptoirTest < ActionDispatch::IntegrationTest
     get "#{VENTES}/#{lie.id}"
     acheteur = response.parsed_body.dig("vente", "acheteur")
     assert_equal true, acheteur["contact"]
-    assert_equal contacto_contact_path(contact), acheteur["url"]
+    assert_equal "/app/administratif/fournisseurs?contact=#{contact.id}", acheteur["url"]
     assert_match(/lambert/i, acheteur["nom"])
 
     get VENTES
