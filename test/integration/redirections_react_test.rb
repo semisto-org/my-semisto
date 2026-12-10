@@ -255,6 +255,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       [ "messages#new", new_message_board_message_path(@tableau), "#{base}/messages/nouveau?tableau=#{@tableau.id}" ],
       [ "documents#show", document_path(@document), "#{base}/documents/document/#{@document.id}" ],
       [ "documents#new", new_vault_document_path(@coffre), "#{base}/documents/nouveau?dossier=#{@coffre.id}" ],
+      [ "uploads#show", upload_path(@fichier), "#{base}/documents/fichier/#{@fichier.id}" ],
       [ "card_columns#show", card_column_path(@colonne), "#{base}/colonnes/#{@colonne.id}" ],
       [ "cards#show", card_path(@carte), "#{base}/cartes/#{@carte.id}" ],
       [ "inbox_forwards#show", inbox_forward_path(@transfert), "#{base}/forwards/#{@transfert.id}" ],
@@ -264,7 +265,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     ]
   end
 
-  test "les pages v1 des projets et de leurs outils (lots 1 à 4) redirigent vers leur écran React, avec l'adresse exacte" do
+  test "les pages v1 des projets et de leurs outils (lots 1 à 5) redirigent vers leur écran React, avec l'adresse exacte" do
     decor_projets
     lignes_projets.each do |cle, v1, react|
       get v1
@@ -345,6 +346,8 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/projets/#{@projet.id}/documents/document/#{@document.id}"
     get new_vault_document_path(@coffre, projet: autre.id)
     assert_redirected_to "/app/projets/#{@projet.id}/documents/nouveau?dossier=#{@coffre.id}"
+    get upload_path(@fichier, projet: autre.id)
+    assert_redirected_to "/app/projets/#{@projet.id}/documents/fichier/#{@fichier.id}"
     get new_message_board_message_path(@tableau, projet: autre.id)
     assert_redirected_to "/app/projets/#{@projet.id}/messages/nouveau?tableau=#{@tableau.id}"
     get retrospective_path(@retro, projet: autre.id, board: 0)
@@ -470,14 +473,120 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/projets/#{@projet.id}/documents/liens/nouveau?dossier=#{@coffre.id}"
   end
 
-  test "Projets : ce qui reste en v1 reste servi (racines d'outil, annuaire des projets, fichiers : lot suivant)" do
+  test "Projets : ce qui reste en v1 reste servi (racines d'outil, annuaire des projets)" do
     decor_projets
     [ vault_path(@coffre), message_board_path(@tableau), todoset_path(@todoset), card_table_path(@cartes),
-      inbox_path(@boite), retrospective_board_path(@retros), projects_directory_path,
-      upload_path(@fichier) ].each do |chemin|
+      inbox_path(@boite), retrospective_board_path(@retros), projects_directory_path ].each do |chemin|
       get chemin
       assert_response :success, chemin
     end
+  end
+
+  test "Projets : un fichier que l'écran React ne lit pas (corbeille, dossier à la corbeille, pièce d'un document) garde sa page v1" do
+    decor_projets
+    sous = Recording.compose!(bucket: @projet, creator: @user, parent: @coffre, recordable: Vault.new, title: "Archives")
+    dans_dossier = fichier_dans(@projet, sous)
+    jete = fichier_dans(@projet, @coffre)
+    piece = fichier_dans(@projet, @document)
+
+    # Un fichier d'un sous-dossier se lit en React.
+    get upload_path(dans_dossier)
+    assert_redirected_to "/app/projets/#{@projet.id}/documents/fichier/#{dans_dossier.id}"
+    # Une pièce attachée dans un document n'est sous aucun coffre : l'écran React répondrait 404.
+    get upload_path(piece)
+    assert_response :success
+    # Corbeille : lue en v1 (bandeau, restauration), pas par l'écran React.
+    jete.update!(status: "trashed", trashed_at: Time.current)
+    get upload_path(jete)
+    assert_response :success
+    sous.update!(status: "trashed", trashed_at: Time.current)
+    get upload_path(dans_dossier)
+    assert_response :success, "dans un dossier à la corbeille : hors de l'écran React"
+    # Un fichier archivé se lit en React (badge « Archivé »).
+    archive = fichier_dans(@projet, @coffre)
+    archive.archive!
+    get upload_path(archive)
+    assert_redirected_to "/app/projets/#{@projet.id}/documents/fichier/#{archive.id}"
+  end
+
+  test "Projets : ?ancienne=1 garde la page v1 d'un fichier, que l'écran React y renvoie (notes à pièce jointe, plus de 100 Mo)" do
+    decor_projets
+    get upload_path(@fichier)
+    assert_redirected_to "/app/projets/#{@projet.id}/documents/fichier/#{@fichier.id}"
+    get upload_path(@fichier, ancienne: 1)
+    assert_response :success
+    assert_select "[data-testid=upload-replace-form]", 1
+    assert_select "[data-testid=upload-edit-form]", 1
+
+    # La garde passe avant : un fichier d'un autre hub ou inconnu reste un 404 avec le paramètre aussi.
+    get upload_path(id: 0, ancienne: 1)
+    assert_response :not_found
+    ailleurs = Project.create!(hub: @other_hub, name: "Ailleurs", kind: "circle", creator: @user)
+    coffre = ailleurs.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    get upload_path(fichier_dans(ailleurs, coffre), ancienne: 1)
+    assert_response :not_found
+
+    # La porte de l'app (`/ouvrir`) y mène aussi, sans boucle, et sans le paramètre elle ouvre l'écran React.
+    get "/ouvrir/recording/#{@fichier.id}", params: { ancienne: 1 }
+    assert_redirected_to upload_path(@fichier, ancienne: 1)
+    get "/ouvrir/recording/#{@fichier.id}"
+    assert_redirected_to "/app/projets/#{@projet.id}/documents/fichier/#{@fichier.id}"
+  end
+
+  test "Projets : le fichier d'un projet modèle garde sa page v1 (l'écran React répondrait 404), sans boucle par /ouvrir" do
+    decor_projets
+    modele = Project.create!(hub: @hub, name: "Modèle verger", kind: "circle", creator: @user, is_template: true)
+    modele.project_memberships.create!(user: @user)
+    coffre = modele.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    fichier = fichier_dans(modele, coffre)
+    assert_nil LienV2.app_path(fichier)
+
+    get upload_path(fichier)
+    assert_response :success
+
+    get "/ouvrir/recording/#{fichier.id}"
+    assert_redirected_to upload_path(fichier)
+    get "/ouvrir/recording/#{fichier.id}", params: { ancienne: 1 }
+    assert_redirected_to upload_path(fichier, ancienne: 1)
+  end
+
+  test "Projets : /ouvrir/recording?ancienne=1 depuis un autre hub choisit le hub du projet et mène à la page v1 ; 404 pour un non-membre" do
+    decor_projets
+    assert @user.memberships.exists?(hub: @other_hub), "le décor suppose un utilisateur membre des deux hubs"
+    post switch_hub_path(@other_hub)
+    get "/ouvrir/recording/#{@fichier.id}", params: { ancienne: 1 }
+    assert_redirected_to upload_path(@fichier, ancienne: 1)
+    follow_redirect! # le hub du projet est posé dans la session : la page v1 est servie, pas un 404
+    assert_response :success
+    assert_select "[data-testid=upload-edit-form]", 1
+
+    # Non-membre : le projet est sur invitation, et la personne n'est que « Ses projets » dans le hub.
+    @projet.update!(access: "invite_only")
+    membre = users(:two)
+    Membership.find_by!(user: membre, hub: @hub).update!(role: "member", projects_access: "own")
+    sign_out
+    sign_in_as membre
+    post switch_hub_path(@hub)
+    get "/ouvrir/recording/#{@fichier.id}", params: { ancienne: 1 }
+    assert_response :not_found
+  end
+
+  test "Projets : enregistrer le formulaire v1 d'un fichier ramène à l'écran React, avec son message" do
+    decor_projets
+    html_avant = SpaController.html_path
+    SpaController.html_path = file_fixture("spa.html")
+    patch upload_path(@fichier), params: { upload: { title: "Plan 2027", caption: "v2", notes: "<p>Nouvelles notes</p>" } }
+    assert_redirected_to upload_path(@fichier)
+    message = flash[:notice]
+    assert_equal I18n.t("flash.uploads.updated"), message
+    assert_equal "Plan 2027", @fichier.reload.title
+    follow_redirect!
+    assert_redirected_to "/app/projets/#{@projet.id}/documents/fichier/#{@fichier.id}"
+    follow_redirect!
+    assert_response :success
+    assert_equal message, Nokogiri::HTML(response.body).at_css('meta[name="flash-notice"]')["content"]
+  ensure
+    SpaController.html_path = html_avant
   end
 
   test "chaque page v1 de la liste redirige vers son écran React, en gardant ses paramètres" do

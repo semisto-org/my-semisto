@@ -33,7 +33,7 @@ module LienV2
     # Un message, lui, trouve son tableau tout seul.
     "MessageBoard"       => ->(r) { "/projets/#{r.bucket_id}/messages?tableau=#{r.id}" if outil_affiche?(r) },
     "Document"           => ->(r) { "/projets/#{r.bucket_id}/documents/document/#{r.id}" if outil_affiche?(r) && dans_coffre_actif?(r) },
-    "Upload"             => ->(r) { "/projets/#{r.bucket_id}/documents/fichier/#{r.id}" if outil_affiche?(r) },
+    "Upload"             => ->(r) { "/projets/#{r.bucket_id}/documents/fichier/#{r.id}" if outil_affiche?(r) && dans_coffre_actif?(r) },
     "CloudLink"          => ->(r) { "/projets/#{r.bucket_id}/documents/lien/#{r.id}" if outil_affiche?(r) },
     "Vault"              => ->(r) { "/projets/#{r.bucket_id}/documents/#{r.id}" if outil_affiche?(r) },
     "Todo"               => ->(r) { "/projets/#{r.bucket_id}/todos/#{r.id}" if todoset_lisible?(r.ancestor_todoset) },
@@ -83,6 +83,8 @@ module LienV2
 
     construire = CHEMINS[recording.recordable_type]
     return nil unless construire && recording.bucket.is_a?(Project)
+    # Un projet modèle (gabarit) n'a aucun écran React : ses pages répondraient 404. L'élément garde sa page v1.
+    return nil if recording.bucket.is_template?
 
     construire.call(recording)
   end

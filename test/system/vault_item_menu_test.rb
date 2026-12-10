@@ -36,7 +36,7 @@ class VaultItemMenuTest < ApplicationSystemTestCase
   end
 
   test "renommer un fichier depuis sa page, en place" do
-    visit upload_path(@upload)
+    visit upload_path(@upload, ancienne: 1)
     assert_selector "h1", text: "scan0007.txt"
 
     # Le formulaire vit dans un `<details>` : on l'ouvre comme un humain.

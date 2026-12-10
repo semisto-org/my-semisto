@@ -31,7 +31,7 @@ class DocsFilesPagesTest < ApplicationSystemTestCase
     up.recordable.replace_with!(new_blob, author: @user)
 
     sign_in_as @user
-    visit upload_path(up)
+    visit upload_path(up, ancienne: 1)
 
     assert_selector "h1", text: "avatar", wait: ATTENTE_SERVEUR
     assert_selector "[data-testid='upload-preview'] img"                 # aperçu image inline

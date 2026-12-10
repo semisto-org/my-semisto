@@ -143,6 +143,11 @@ class OuvrirController < ApplicationController
       # La rétro React lit la même étape demandée (`?step=`).
       chemin = LienV2.app_url_path(recording)
       "#{chemin}#{chemin.include?('?') ? '&' : '?'}#{{ step: step }.to_query}"
+    elsif params[:ancienne].present? && recording.recordable_type == "Upload"
+      # « Modifier dans l'ancienne version » de l'écran React d'un fichier (notes à pièce jointe,
+      # remplacement de plus de 100 Mo) : la page v1, que `?ancienne=1` garde servie. Le hub est celui
+      # que la porte vient de poser.
+      helpers.upload_path(recording, ancienne: 1)
     elsif (react = LienV2.app_url_path(recording))
       # L'écran React existe (table `LienV2::CHEMINS`) : on y va. Le hub vient
       # d'être posé dans la session, que l'écran lit.

@@ -24,7 +24,7 @@ class UploadTranscriptionWebTest < ActionDispatch::IntegrationTest
   # ── ISC-1293 — OÙ L'ACTION SE TROUVE, ET OÙ ELLE NE SE TROUVE PAS ─────────
 
   test "l'action est rendue AU-DESSUS de « Renommer ou annoter ce fichier »" do
-    get upload_path(@audio)
+    get upload_path(@audio, ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=upload-transcription]", 1
@@ -37,14 +37,14 @@ class UploadTranscriptionWebTest < ActionDispatch::IntegrationTest
   end
 
   test "une image ne propose rien à transcrire" do
-    get upload_path(@image)
+    get upload_path(@image, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=upload-transcription]", 0
     assert_select "[data-testid=upload-transcribe]", 0
   end
 
   test "les libellés sont en français, aucun anglais Basecamp verbatim" do
-    get upload_path(@audio)
+    get upload_path(@audio, ancienne: 1)
     assert_select "[data-testid=upload-transcribe]", text: /Transcrire ce fichier audio/
   end
 
@@ -79,7 +79,7 @@ class UploadTranscriptionWebTest < ActionDispatch::IntegrationTest
     transcription.plan_slices!([ { "index" => 0, "start" => 0, "end" => 10 },
                                  { "index" => 1, "start" => 10, "end" => 20 } ], duration_seconds: 20)
 
-    get upload_path(@audio)
+    get upload_path(@audio, ancienne: 1)
     assert_select "[data-testid=upload-transcript-status]", text: /tranche 1 sur 2/
     assert_select "[data-testid=upload-transcribe-disabled]", 1
     assert_select "[data-testid=upload-transcribe]", 0
@@ -100,7 +100,7 @@ class UploadTranscriptionWebTest < ActionDispatch::IntegrationTest
     transcription = UploadTranscription.lancer!(upload: @audio.recordable, by: @user)
     transcription.mark_failed!(:whisper_failed, "code de sortie 1")
 
-    get upload_path(@audio)
+    get upload_path(@audio, ancienne: 1)
     assert_select "[data-testid=upload-transcript-failed-reason]",
                   text: /reconnaissance de la parole/
     assert_select "[data-testid=upload-transcribe-retry]", 1
@@ -115,7 +115,7 @@ class UploadTranscriptionWebTest < ActionDispatch::IntegrationTest
     transcription = UploadTranscription.lancer!(upload: @audio.recordable, by: @user)
     transcription.mark_unavailable!(detail: "whisper-cli, python")
 
-    get upload_path(@audio)
+    get upload_path(@audio, ancienne: 1)
     assert_select "[data-testid=upload-transcript-unavailable]", text: /whisper-cli/
     assert_select "[data-testid=upload-transcribe-retry]", 1
   end
@@ -130,7 +130,7 @@ class UploadTranscriptionWebTest < ActionDispatch::IntegrationTest
   test "prête : la pastille mène au document, et l'action devient « Retranscrire »" do
     transcription = prete!
 
-    get upload_path(@audio)
+    get upload_path(@audio, ancienne: 1)
     assert_select "a[data-testid=upload-transcript-document][href=?]",
                   document_path(transcription.document.recording), 1
     assert_select "[data-testid=upload-retranscribe]", 1
@@ -150,7 +150,7 @@ class UploadTranscriptionWebTest < ActionDispatch::IntegrationTest
     assert_not_equal premiere.id, seconde.id
     seconde.mark_ready!(lines: [ { "speaker" => "s0", "text" => "Seconde passe." } ])
 
-    get upload_path(@audio)
+    get upload_path(@audio, ancienne: 1)
     assert_select "[data-testid=upload-transcript-list] [data-testid=upload-transcript-list-item]", 2
     liens = css_select("[data-testid=upload-transcript-list-item]").map { |a| a["href"] }
     assert_equal [ document_path(seconde.reload.document.recording),

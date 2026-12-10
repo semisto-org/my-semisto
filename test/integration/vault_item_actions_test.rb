@@ -50,7 +50,7 @@ class VaultItemActionsTest < ActionDispatch::IntegrationTest
   end
 
   test "la page du fichier porte le formulaire d'édition, en place" do
-    get upload_path(@upload)
+    get upload_path(@upload, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=upload-edit-form]", 1
     assert_equal "scan0007.pdf", css_select("[data-testid=upload-title-field]").sole["value"]
@@ -60,7 +60,7 @@ class VaultItemActionsTest < ActionDispatch::IntegrationTest
   test "les notes s'affichent sur la page du fichier" do
     @upload.recordable.update!(notes: "<div>Feuille 3 uniquement.</div>")
 
-    get upload_path(@upload)
+    get upload_path(@upload, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=upload-notes]"
     assert_match(/Feuille 3 uniquement/, response.body)

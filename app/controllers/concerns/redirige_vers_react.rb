@@ -49,6 +49,7 @@ module RedirigeVersReact
   # (`CoffresDuProjet#rattache?`) et dont l'outil est affiché. Faux : l'écran React répondrait 404.
   def recording_du_coffre_lisible_en_react?(recording)
     return false if recording.status == "trashed" || !recording.bucket.is_a?(Project) || recording.bucket.kind == "academy"
+    return false if recording.bucket.is_template? # un gabarit n'a pas d'écran React (404)
     return false unless CoffresDuProjet.new(recording.bucket, current_hub).rattache?(recording)
 
     LienV2.outil_affiche?(recording)

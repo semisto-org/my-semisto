@@ -94,12 +94,12 @@ class UploadMediaPreviewTest < ApplicationSystemTestCase
     assert_in_delta 1.5, vitesse_du_media, 0.001
 
     # Rechargement de la MÊME page.
-    visit upload_path(@note)
+    visit upload_path(@note, ancienne: 1)
     assert_selector "[data-testid=playback-rate-1-5][aria-pressed=true]", wait: ATTENTE_SERVEUR
     assert_in_delta 1.5, vitesse_du_media, 0.001
 
     # Un AUTRE fichier : même vitesse, sans recliquer.
-    visit upload_path(autre)
+    visit upload_path(autre, ancienne: 1)
     assert_selector "[data-testid=playback-rate-1-5][aria-pressed=true]", wait: ATTENTE_SERVEUR
     assert_in_delta 1.5, vitesse_du_media, 0.001
 
@@ -180,7 +180,7 @@ class UploadMediaPreviewTest < ApplicationSystemTestCase
     # (trace de l'événement) et l'écran revenait à ×1.
     def ouvrir_le_lecteur(recording)
       page.execute_script("try { window.localStorage.removeItem('terranova:playback-rate') } catch (e) {}")
-      visit upload_path(recording)
+      visit upload_path(recording, ancienne: 1)
       assert_selector "[data-testid=upload-playback-rate]", wait: ATTENTE_SERVEUR
     end
 

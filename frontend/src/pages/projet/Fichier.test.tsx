@@ -229,6 +229,70 @@ describe("La page d'un fichier", () => {
     expect(await screen.findByText("Aperçu indisponible.")).toBeInTheDocument();
   });
 
+  it("audio et vidéo : un lecteur natif (tous les types lisibles) et la vitesse ×1, ×1,5, ×2, gardée pour toute l'app", async () => {
+    window.localStorage.removeItem("terranova:playback-rate");
+    for (const type of ["audio/mp4", "audio/mpeg", "audio/x-caf"]) {
+      const f = structuredClone(FICHIER);
+      f.fichier.file = signe("note.m4a", type);
+      stub({ fichier: f });
+      renderPage("/projets/7/documents/fichier/202");
+      await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
+      const lecteur = document.querySelector("audio");
+      expect(lecteur).toHaveAttribute("controls");
+      expect(lecteur).toHaveAttribute("preload", "metadata");
+      expect(lecteur).toHaveAttribute("src", signe("note.m4a").preview_url);
+      expect(screen.queryByText("Aperçu indisponible.")).not.toBeInTheDocument();
+      cleanup();
+    }
+    const video = structuredClone(FICHIER);
+    video.fichier.file = signe("visite.mp4", "video/quicktime");
+    stub({ fichier: video });
+    renderPage("/projets/7/documents/fichier/202");
+    await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
+    const v = document.querySelector("video");
+    expect(v).toHaveAttribute("controls");
+    expect(v).toHaveAttribute("playsinline");
+    expect(v).toHaveClass("max-h-[32rem]", "w-full");
+    expect(document.querySelector("audio")).toBeNull();
+
+    const groupe = screen.getByRole("group", { name: "Vitesse de lecture" });
+    const boutons = within(groupe).getAllByRole("button");
+    expect(boutons.map((b) => b.textContent)).toEqual(["×1", "×1,5", "×2"]);
+    expect(boutons.map((b) => b.getAttribute("aria-pressed"))).toEqual(["true", "false", "false"]);
+    boutons.forEach((b) => expect(b).toHaveClass("min-h-11", "min-w-11", "focus-visible:outline-offset-[-3px]"));
+    expect(boutons[0]).toHaveClass("focus-visible:outline-white");
+    expect(boutons[0]).not.toHaveClass("focus-visible:outline-brand-600");
+    expect(boutons[1]).toHaveClass("focus-visible:outline-brand-600");
+    expect(boutons[1]).not.toHaveClass("focus-visible:outline-white");
+    expect(boutons.map((b) => b.getAttribute("aria-label"))).toEqual(["Vitesse 1 fois", "Vitesse 1,5 fois", "Vitesse 2 fois"]);
+    fireEvent.click(within(groupe).getByRole("button", { name: "Vitesse 1,5 fois" }));
+    expect(within(groupe).getByRole("button", { name: "Vitesse 1,5 fois" })).toHaveAttribute("aria-pressed", "true");
+    expect(v?.playbackRate).toBe(1.5);
+    expect(window.localStorage.getItem("terranova:playback-rate")).toBe("1.5");
+    cleanup();
+
+    // Une autre page de fichier reprend la vitesse gardée ; une valeur trafiquée retombe sur ×1.
+    stub({ fichier: video });
+    renderPage("/projets/7/documents/fichier/202");
+    await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
+    expect(within(screen.getByRole("group", { name: "Vitesse de lecture" })).getByRole("button", { name: "Vitesse 1,5 fois" })).toHaveAttribute("aria-pressed", "true");
+    cleanup();
+    window.localStorage.setItem("terranova:playback-rate", "7");
+    stub({ fichier: video });
+    renderPage("/projets/7/documents/fichier/202");
+    await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
+    expect(within(screen.getByRole("group", { name: "Vitesse de lecture" })).getByRole("button", { name: "Vitesse 1 fois" })).toHaveAttribute("aria-pressed", "true");
+    window.localStorage.removeItem("terranova:playback-rate");
+  });
+
+  it("un PDF s'affiche en cadre intégré, sans lecteur ni vitesse", async () => {
+    stub();
+    renderPage("/projets/7/documents/fichier/202");
+    await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
+    expect(document.querySelector("embed[type='application/pdf']")).toHaveAttribute("src", signe("plan.pdf").preview_url);
+    expect(screen.queryByRole("group", { name: "Vitesse de lecture" })).not.toBeInTheDocument();
+  });
+
   it("renommer et légender : le formulaire s'ouvre au nom, enregistre et l'annonce ; un nom vide est refusé", async () => {
     const appels = stub();
     renderPage("/projets/7/documents/fichier/202");
@@ -279,6 +343,8 @@ describe("La page d'un fichier", () => {
     await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
     fireEvent.click(screen.getByRole("button", { name: "Renommer ou annoter" }));
     expect(screen.queryByRole("textbox", { name: "Notes" })).not.toBeInTheDocument();
+    // Le renvoi vers la v1 a un lien : la page v1 du fichier, que `?ancienne=1` garde servie.
+    expect(screen.getByRole("link", { name: "Modifier les notes dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/202?ancienne=1");
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(appels.some((a) => a.method === "PATCH")).toBe(true));
     expect(appels.find((a) => a.method === "PATCH")?.body).not.toHaveProperty("notes");
@@ -302,11 +368,15 @@ describe("La page d'un fichier", () => {
     expect(screen.getByRole("region", { name: "Versions d'avant (2)" })).toBeInTheDocument();
   });
 
-  it("remplacer par un fichier trop lourd : refusé avant tout envoi", async () => {
+  it("remplacer par un fichier trop lourd : refusé avant tout envoi, avec un lien vers l'ancienne version", async () => {
     stub();
     renderPage("/projets/7/documents/fichier/202");
     await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
     const region = screen.getByRole("region", { name: "Remplacer par une nouvelle version" });
+    expect(within(region).getByRole("link", { name: "Plus lourd ? Remplace-le dans l'ancienne version" })).toHaveAttribute(
+      "href",
+      "/ouvrir/recording/202?ancienne=1",
+    );
     const lourd = pdf("enorme.pdf");
     Object.defineProperty(lourd, "size", { value: 101 * 1024 * 1024 });
     choisir(within(region).getByLabelText("Nouvelle version"), [lourd]);
@@ -469,7 +539,7 @@ describe("La page d'un fichier", () => {
     stub();
     renderPage("/projets/7/documents/fichier/999");
     await screen.findByRole("heading", { level: 1, name: "Fichier introuvable" });
-    expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/999");
+    expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/999?ancienne=1");
   });
 });
 
