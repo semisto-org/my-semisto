@@ -55,33 +55,17 @@ class HubSettingsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "Anti ISC-206 — une seule implémentation : l'ancienne page redirige, la nouvelle rend" do
+  test "Anti ISC-206 : une seule implémentation : l'ancienne page redirige, et la liste vit dans l'écran React" do
     sign_in_admin
     # L'ancienne surface ne rend plus rien elle-même (redirection, pas de doublon).
     get adminland_people_path
     assert_response :redirect
-    # La seule implémentation vit sous /hub_settings.
+    # La seule implémentation est celle de l'écran React des Réglages du hub.
     get hub_settings_people_path
-    assert_response :success
-    assert_select "[data-testid=person-grants]"
+    assert_redirected_to "/app/hub/reglages/personnes"
   end
 
   # --- Gestion des InterfaceGrants dans « Personnes et rôles » ----------------
-
-  # ISC-858 — les cases « Accès aux interfaces » lisent la MÊME source que le
-  # sélecteur (`interface.<clé>`). Elles portaient leur propre liste de noms :
-  # deux listes, deux vérités, et c'est la seconde qu'on oublie de renommer.
-  test "les cases d'accès nomment les interfaces en français, sélecteur compris" do
-    sign_in_admin
-    get hub_settings_people_path
-    assert_response :success
-
-    libelles = css_select("[data-testid=person-grants] [data-testid^=grant-]").map { |n| n.text.strip }
-    [ "Finances", "Administratif", "Contacts", "Design Labs Dashboard", "Academy" ].each do |nom|
-      assert libelles.any? { |l| l.start_with?(nom) }, "« #{nom} » manque aux cases d'accès : #{libelles.inspect}"
-    end
-    assert_no_match(/Administratio\b|Contacto\b|\bPlanto\b|Conceptio\b|Academio\b/, response.body)
-  end
 
   test "un admin attribue un grant hub-scopé (tracé granted_by + hub) et un Event est écrit" do
     sign_in_admin
@@ -137,16 +121,6 @@ class HubSettingsTest < ActionDispatch::IntegrationTest
 
   # --- Interfaces retirées de la liste (Michael, 2026-10-27) ----------------
 
-  test "In Situ, Nurserio, Planto et Builder ne sont plus proposés dans « Accès aux interfaces »" do
-    sign_in_admin
-    get hub_settings_people_path
-    assert_response :success
-    assert_select "[data-testid=grant-financio]"
-    %w[in_situ nurserio planto builder].each do |iface|
-      assert_select "[data-testid=grant-#{iface}]", false, "#{iface} ne doit plus apparaître"
-    end
-  end
-
   test "une interface retirée ne s'attribue plus, et un grant existant reste intact" do
     sign_in_admin
     InterfaceGrant.create!(user: @member, interface: "nurserio", hub: @hub, granted_by: @admin)
@@ -156,23 +130,5 @@ class HubSettingsTest < ActionDispatch::IntegrationTest
       delete revoke_grant_hub_settings_person_path(@member_membership, interface: "nurserio")
     end
     assert @member.reload.granted?("nurserio", hub: @hub), "le grant existant n'est pas touché"
-  end
-
-  # --- Email de connexion + présence « Vu en ligne » -------------------------
-
-  test "« Personnes et rôles » affiche l'email de connexion et la présence « Vu en ligne »" do
-    sign_in_admin
-    @admin.update_column(:last_seen_at, 3.days.ago) # présence connue
-    @member.update_column(:last_seen_at, nil)       # jamais vu
-
-    get hub_settings_people_path
-    assert_response :success
-    # L'email DE CONNEXION (users.email_address) est rendu, distinctement.
-    assert_select "[data-testid=person-login-email]"
-    assert_match @admin.email_address, response.body
-    # Présence : temps relatif FR pour l'un, « jamais » pour l'autre.
-    assert_select "[data-testid=person-last-seen]"
-    assert_match "Vu en ligne : il y a", response.body
-    assert_match "Vu en ligne : jamais", response.body
   end
 end

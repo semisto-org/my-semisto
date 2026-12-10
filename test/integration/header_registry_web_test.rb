@@ -1,6 +1,6 @@
 require "test_helper"
 
-# #249 — les 9 écrans migrés adoptent le canon d'en-tête (shared/_interface_header :
+# #249 : les 8 écrans migrés adoptent le canon d'en-tête (shared/_interface_header :
 # eyebrow + grand titre plum text-4xl), fini le petit h1 text-2xl font-bold d'un
 # registre antérieur. On assert le NOUVEAU registre, jamais l'ancien.
 class HeaderRegistryWebTest < ActionDispatch::IntegrationTest
@@ -30,7 +30,7 @@ class HeaderRegistryWebTest < ActionDispatch::IntegrationTest
     assert_select "h1.text-2xl", false, "#{path} : plus de petit h1 text-2xl hors canon"
   end
 
-  test "les 9 écrans adoptent le registre d'en-tête canon (eyebrow + grand titre plum)" do
+  test "les 8 écrans adoptent le registre d'en-tête canon (eyebrow + grand titre plum)" do
     [
       new_project_path(return_to: "conceptio"), # sans return_to, la page est celle de l'app React
       document_path(@document),
@@ -39,8 +39,7 @@ class HeaderRegistryWebTest < ActionDispatch::IntegrationTest
       hub_settings_root_path,
       activity_feed_path,
       everything_path,
-      new_message_board_message_path(@board),
-      hub_settings_people_path
+      new_message_board_message_path(@board)
     ].each { |path| assert_canon_header(path) }
   end
 end

@@ -175,6 +175,10 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       [ "hub_settings/nova_skills#index", hub_settings_nova_skills_path, "/app/hub/settings/nova" ],
       [ "hub_settings/nova_skill_repos#index", hub_settings_nova_skill_repos_path, "/app/hub/settings/nova" ],
       [ "hub_settings/semos_outlets#index", hub_settings_semos_outlets_path, "/app/hub/reglages/semos-outlets" ],
+      # Personnes et rôles : la liste, et l'étape « dans quels projets ? » (`?affecter=`, les membres du hub seulement).
+      [ "hub_settings/people#index", hub_settings_people_path, "/app/hub/reglages/personnes" ],
+      [ "hub_settings/invitation_assignments#new", new_hub_settings_invitation_assignment_path(user_ids: [ users(:two).id ]),
+        "/app/hub/reglages/personnes?affecter=#{users(:two).id}" ],
       # Gestes isolés : la bibliothèque des modèles de liste.
       [ "hub_settings/todolist_templates#index", hub_settings_todolist_templates_path, "/app/hub/reglages/modeles-listes" ],
       [ "hub_settings/todolist_templates#show", hub_settings_todolist_template_path(@modele_liste), "/app/hub/reglages/modeles-listes" ]
@@ -221,7 +225,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
   test "Réglages du hub : ce que l'écran React ne couvre pas reste servi par la v1" do
     [ hub_settings_trash_path, hub_settings_templates_path, archived_hub_settings_templates_path,
-      hub_settings_new_reassignment_path, hub_settings_people_path, hub_settings_finance_categories_path,
+      hub_settings_new_reassignment_path, hub_settings_finance_categories_path,
       new_hub_settings_nova_skill_path ].each do |chemin|
       get chemin
       assert_response :success, chemin
@@ -231,6 +235,35 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     savoir = @hub.nova_skills.create!(title: "Tarifs", body: "x")
     get edit_hub_settings_nova_skill_path(savoir)
     assert_response :success, "nova_skills#edit reste servi"
+  end
+
+  test "l'étape « dans quels projets ? » n'emporte que les membres du hub : un compte d'un autre hub tombe, jamais emporté" do
+    etranger = User.create!(email_address: "ailleurs@exemple.org", first_name: "Ève", last_name: "Ailleurs", password: "secret-secret-1")
+    @other_hub.memberships.create!(user: etranger, role: "member")
+    local = users(:two)
+
+    get new_hub_settings_invitation_assignment_path(user_ids: [ etranger.id ])
+    assert_redirected_to "/app/hub/reglages/personnes", "aucun membre du hub : la liste, sans étape"
+
+    get new_hub_settings_invitation_assignment_path(user_ids: [ local.id, etranger.id, 0 ])
+    assert_redirected_to "/app/hub/reglages/personnes?affecter=#{local.id}"
+
+    get new_hub_settings_invitation_assignment_path(user_ids: [ @user.id, local.id ])
+    dans_l_ordre = User.where(id: [ @user.id, local.id ]).par_nom.map(&:id).join(",") # l'ordre de l'étape v1 : par nom
+    assert_redirected_to "/app/hub/reglages/personnes?#{{ affecter: dans_l_ordre }.to_query}"
+
+    get new_hub_settings_invitation_assignment_path
+    assert_redirected_to "/app/hub/reglages/personnes"
+  end
+
+  test "les gestes de Personnes et rôles restent en v1 : ils écrivent, puis renvoient à l'écran React avec leur message" do
+    membre = @hub.memberships.find_by!(user: users(:two))
+    patch role_hub_settings_person_path(membre), params: { role: "admin" }
+    assert_redirected_to hub_settings_people_path
+    assert_equal "admin", membre.reload.role
+    get hub_settings_people_path
+    assert_redirected_to "/app/hub/reglages/personnes"
+    assert flash[:notice].present?, "le message du geste survit à la redirection vers l'écran React"
   end
 
   test "un modèle de liste d'un autre hub, ou inconnu, reste un 404, jamais une redirection" do

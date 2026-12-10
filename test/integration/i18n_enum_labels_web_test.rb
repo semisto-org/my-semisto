@@ -73,14 +73,6 @@ class I18nEnumLabelsWebTest < ActionDispatch::IntegrationTest
     assert_select "option", text: "Email Forwards", count: 0
   end
 
-  test "Personnes et rôles : les selects rôle affichent Admin/Membre, pas les valeurs brutes" do
-    get hub_settings_people_path
-    assert_response :success
-    assert_select "option[value=member]", text: "Membre"
-    assert_select "option[value=admin]", text: "Admin"
-    assert_select "option", text: "member", count: 0
-  end
-
   test "Liste de participants : le statut s'affiche en FR" do
     list = @project.install_tool!(kind: "participant_list", name: "Participants", creator: @admin).root_recording
     contact = @hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "M")

@@ -72,6 +72,72 @@ class ApiMyHubReglagesTest < ActionDispatch::IntegrationTest
     assert p["projets"].all? { |pr| @hub.projects.active.where(is_template: false).exists?(pr["id"]) }
   end
 
+  # Règles portées de l'écran v1 « Personnes et rôles » (qui redirige maintenant vers l'écran React) :
+  # chaque ligne de ce que la v1 montrait par personne vient de cette réponse.
+  test "Personnes : le nom complet, l'e-mail de connexion et la présence « Vu en ligne » (jamais le prénom seul)" do
+    @membre.update!(first_name: "Marie-Claire", last_name: "Van den Berg")
+    @admin.update_column(:last_seen_at, 3.days.ago)
+    @membre.update_column(:last_seen_at, nil)
+
+    get "#{BASE}/personnes"
+    lignes = corps["hub_reglages_personnes"]["personnes"].index_by { |x| x["user_id"] }
+    assert_equal "Marie-Claire Van den Berg", lignes[@membre.id]["nom"]
+    assert_equal @membre.email_address, lignes[@membre.id]["email"], "l'e-mail DE CONNEXION, pas celui d'un contact"
+    assert_equal "Vu en ligne : jamais", lignes[@membre.id]["vu"]
+    assert_match(/\AVu en ligne : il y a /, lignes[@admin.id]["vu"])
+  end
+
+  test "Personnes : les accès offerts sont ceux que le hub gouverne, nommés en français, sans In Situ, Nurserio, Planto ni Builder" do
+    get "#{BASE}/personnes"
+    lentilles = corps["hub_reglages_personnes"]["lentilles"]
+    assert_equal({ "financio" => "Finances", "administratio" => "Administratif", "contacto" => "Contacts",
+                   "conceptio" => "Design Labs Dashboard", "academio" => "Academy" },
+                 lentilles.to_h { |l| [ l["cle"], l["libelle"] ] })
+    assert_empty(%w[in_situ nurserio planto builder] & lentilles.map { |l| l["cle"] })
+    assert_no_match(/Administratio\b|Contacto\b|\bPlanto\b|Conceptio\b|Academio\b/, lentilles.map { |l| l["libelle"] }.join(" "))
+  end
+
+  test "Personnes : « dans quels projets ? » offre les projets actifs du hub, ni modèle, ni archivé, ni d'un autre hub" do
+    actif = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @admin)
+    modele = Project.create!(hub: @hub, name: "Gabarit", kind: "circle", creator: @admin, is_template: true)
+    archive = Project.create!(hub: @hub, name: "Vieux chantier", kind: "circle", creator: @admin)
+    archive.archive!
+    ailleurs = Project.create!(hub: @autre_hub, name: "Chantier catalan", kind: "circle", creator: @admin)
+
+    get "#{BASE}/personnes"
+    ids = corps["hub_reglages_personnes"]["projets"].map { |pr| pr["id"] }
+    assert_includes ids, actif.id
+    assert_not_includes ids, modele.id
+    assert_not_includes ids, archive.id
+    assert_not_includes ids, ailleurs.id
+  end
+
+  test "Personnes : un avatar dont le fichier manque sur le disque ne fait pas échouer la liste (la pastille d'initiales prend le relais)" do
+    @membre.avatar.attach(io: file_fixture("avatar.png").open, filename: "avatar.png", content_type: "image/png")
+    blob = @membre.avatar.blob
+    blob.service.delete(blob.key) # orphelin : blob en base, fichier absent du disque
+
+    get "#{BASE}/personnes"
+    assert_response :success
+    ligne = corps["hub_reglages_personnes"]["personnes"].find { |x| x["user_id"] == @membre.id }
+    assert ligne["avatar_url"].present?, "l'adresse de l'image est donnée ; c'est l'écran qui retombe sur les initiales si elle échoue"
+  end
+
+  test "Personnes : la période calme est dite à l'écran avant d'inviter, et se lève après" do
+    travel_to Date.new(2026, 8, 25) do
+      sign_in_as @admin
+      post switch_hub_path(@hub)
+      get "#{BASE}/personnes"
+      assert_equal true, corps["hub_reglages_personnes"]["periode_calme"]
+    end
+    travel_to Date.new(2026, 9, 5) do
+      sign_in_as @admin
+      post switch_hub_path(@hub)
+      get "#{BASE}/personnes"
+      assert_equal false, corps["hub_reglages_personnes"]["periode_calme"]
+    end
+  end
+
   test "accorder puis retirer une lentille : même grant tracé, deux Event" do
     assert_difference -> { InterfaceGrant.count } => 1, -> { Event.where(action: "interface_grant_granted").count } => 1 do
       post "#{BASE}/personnes/#{@adhesion.id}/lentilles", params: { lentille: "administratio" }, headers: MEME_ORIGINE

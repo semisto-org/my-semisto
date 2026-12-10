@@ -298,21 +298,6 @@ class ConceptioCoordinationTest < ActionDispatch::IntegrationTest
     end
   end
 
-  # ── ISC-951 — l'écran qui attribue le grant dit ce qu'il donne ─────────────
-
-  test "ISC-951 : Adminland → Personnes porte la phrase qui dit la vérité du droit" do
-    connecter(@admin)
-    get hub_settings_people_path
-    assert_response :success
-
-    note = css_select("[data-testid=grant-conceptio-note]").first
-    assert note, "l'écran d'attribution doit porter la portée du grant"
-    assert_match I18n.t("interface.conceptio"), note.text
-    assert_match(/coordination/i, note.text)
-    assert_match(/tous les chantiers design/i, note.text)
-    assert_match(/étudiant/i, note.text, "et dire qu'un étudiant du cursus n'en a plus besoin")
-  end
-
   # ── ISC-952 — rien d'autre ne s'ouvre ──────────────────────────────────────
 
   test "ISC-952 : la spine rend EXACTEMENT la même chose avec et sans le grant" do
