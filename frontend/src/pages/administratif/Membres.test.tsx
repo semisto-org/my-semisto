@@ -386,4 +386,79 @@ describe("Administratif, Membres", () => {
     expect(within(section).queryByRole("button")).toBeNull();
     expect(within(section).queryByLabelText("Ajouter une adresse")).toBeNull();
   });
+
+  // ── Ce que la page v1 `administratio/members` montrait (redirigée vers cet écran) ──
+
+  it("la barre dit que l'exercice n'est pas lu ici, mais la structure se choisit et les filtres la gardent", async () => {
+    const deux = { ...LISTE, contexte: { ...LISTE.contexte, structures: [{ id: 1, nom: "Semisto ASBL" }, { id: 2, nom: "Yggdrasil ASBL" }], structure: { id: 2, nom: "Yggdrasil ASBL" } } };
+    stub({ liste: deux });
+    renderPage("/administratif/membres?structure_id=2");
+    await screen.findByTestId("tableau");
+    expect(screen.getByTestId("exercice")).toHaveTextContent("Non filtré ici");
+    expect(screen.getByTestId("structure")).toHaveTextContent("Filtre de cet écran");
+    expect(screen.getByTestId("structure")).not.toHaveTextContent("Non filtré ici");
+    // Les pastilles de type et de cotisation conservent la structure choisie.
+    const type = within(screen.getByRole("navigation", { name: "Filtrer par type" }));
+    expect(type.getByRole("link", { name: /^Tous/ })).toHaveAttribute("href", "/administratif/membres?structure_id=2");
+    expect(type.getByRole("link", { name: "Effectif 1" })).toHaveAttribute("href", "/administratif/membres?structure_id=2&membership_type=effectif");
+    expect(within(screen.getByRole("navigation", { name: "Filtrer par cotisation" })).getByRole("link", { name: "À régler 1" })).toHaveAttribute(
+      "href",
+      "/administratif/membres?structure_id=2&fee_status=pending",
+    );
+  });
+
+  it("une structure seule n'a pas de sélecteur ; plusieurs en ont un", async () => {
+    stub();
+    renderPage("/administratif/membres");
+    await screen.findByTestId("tableau");
+    expect(within(screen.getByTestId("structure")).queryByRole("button")).toBeNull();
+    cleanup();
+    vi.unstubAllGlobals();
+    stub({ liste: { ...LISTE, contexte: { ...LISTE.contexte, structures: [{ id: 1, nom: "Semisto ASBL" }, { id: 2, nom: "Yggdrasil ASBL" }] } } });
+    renderPage("/administratif/membres");
+    await screen.findByTestId("tableau");
+    expect(within(screen.getByTestId("structure")).getByRole("button")).toBeInTheDocument();
+  });
+
+  it("la cotisation créée mais non envoyée dit « À régler » sans « Demande envoyée » ; le rappel déjà parti est daté", async () => {
+    const attente = ligne(3, { member: "Cora Exemple", fee: { cle: "pending", libelle: "À régler", demande_le: null, payee_le: null, rappel_le: null } });
+    const envoyee = ligne(4, { member: "Dan Exemple", fee: { cle: "pending", libelle: "À régler", demande_le: "2026-07-18", payee_le: null, rappel_le: "2026-08-02" } });
+    const offerte = ligne(5, { member: "Eva Exemple", fee: { cle: "offered", libelle: "Offerte jusqu'au 31 déc. 2026", demande_le: null, payee_le: null, rappel_le: null }, fee_due: null });
+    stub({ liste: { ...LISTE, lignes: [attente, envoyee, offerte], total: 3 } });
+    renderPage("/administratif/membres");
+    await screen.findByTestId("tableau");
+    const [a, b, o] = screen.getAllByTestId("rangee");
+    expect(within(a!).getByText("À régler")).toBeInTheDocument();
+    expect(within(a!).queryByText(/Demande envoyée/)).toBeNull();
+    expect(within(a!).queryByText(/Payée le/)).toBeNull();
+    expect(within(b!).getByText("Demande envoyée le 18/07/2026")).toBeInTheDocument();
+    expect(within(b!).getByText("Rappel envoyé le 02/08/2026")).toBeInTheDocument();
+    expect(within(o!).getByText("Offerte jusqu'au 31 déc. 2026")).toBeInTheDocument();
+  });
+
+  it("le rappel : jamais proposé sans cotisation à régler ; une fois parti, la confirmation le dit", async () => {
+    stub({ membre: fiche({ a_regler: null, cotisation: { cle: "current", libelle: "En ordre" } }) });
+    renderPage("/administratif/membres?piece=1");
+    const f = await screen.findByTestId("fiche-membre");
+    expect(within(f).queryByRole("button", { name: "Envoyer un rappel" })).toBeNull();
+    expect(within(f).queryByRole("button", { name: "Marquer payée" })).toBeNull();
+    cleanup();
+    vi.unstubAllGlobals();
+    stub({ membre: fiche({ a_regler: { ...fiche().a_regler!, rappel_le: "2026-08-02" } }) });
+    renderPage("/administratif/membres?piece=1");
+    const g = await screen.findByTestId("fiche-membre");
+    fireEvent.click(within(g).getByRole("button", { name: "Envoyer un rappel" }));
+    expect(within(g).getByRole("form", { name: "Envoyer un rappel" }).textContent).toMatch(/Un rappel a déjà été envoyé le 02\/08\/2026/);
+  });
+
+  it("la liste filtrée sans résultat le dit ; un hub sans membre invite à en ajouter", async () => {
+    stub({ liste: { ...LISTE, lignes: [], total: 0, aucun: true } });
+    renderPage("/administratif/membres");
+    expect(await screen.findByTestId("liste-vide")).toHaveTextContent("Aucun membre pour l'instant");
+    cleanup();
+    vi.unstubAllGlobals();
+    stub({ liste: { ...LISTE, lignes: [], total: 0, filtres: { membership_type: "effectif", fee_status: null } } });
+    renderPage("/administratif/membres?membership_type=effectif");
+    expect(await screen.findByTestId("liste-vide")).toHaveTextContent("Aucun membre ne correspond à ces filtres.");
+  });
 });

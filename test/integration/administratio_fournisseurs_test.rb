@@ -21,57 +21,20 @@ class AdministratioFournisseursTest < ActionDispatch::IntegrationTest
     @hub.revenues.create!(name: nom, contact: contact, amount_excl_vat_euros: euros.to_s, vat_rate: "0", status: status, date: date)
   end
 
-  test "la page d'un contact rassemble ses dépenses (par contact ET par nom tapé) et ses recettes" do
-    depense("Abonnement mars", contact: @notion)
-    depense("Abonnement 2025", supplier: "notion labs ", date: Date.new(2025, 6, 1))
-    depense("Autre chose", supplier: "Google")
-    recette("Remboursement", contact: @notion)
-
-    get administratio_fournisseur_path(@notion, exercice: "tous") # tous les exercices (2026-10-22)
-    assert_response :success
-    assert_select "h1", text: "Notion Labs"
-    assert_select "[data-testid=fournisseur-role]", text: "Fournisseur et client"
-    assert_select "[data-testid=fournisseur-depenses] [data-testid=expense-row]", count: 2
-    assert_select "[data-testid=fournisseur-recettes] [data-testid=revenue-row]", count: 1
-    assert_no_match "Autre chose", response.body
-    assert_select "[data-testid=kpi-fournisseur-depenses]", text: "242,00 €"
-    assert_select "[data-testid=fournisseur-periode-ligne]", count: 2 # 2026 et 2025
-  end
-
-  test "l'année choisie restreint les chiffres et passe au détail par trimestre" do
-    depense("Mars", contact: @notion)
-    depense("2025", contact: @notion, date: Date.new(2025, 6, 1))
-    get administratio_fournisseur_path(@notion, annee: 2026)
-    assert_select "[data-testid=fournisseur-depenses] [data-testid=expense-row]", count: 1
-    assert_select "h2", text: "Par trimestre (2026)"
-    assert_select "[data-testid=fournisseur-periode-ligne]", count: 1, text: /T1/
-  end
-
-  test "à payer compte toutes les périodes ; les pièces sans justificatif se comptent" do
-    depense("Ancienne facture", contact: @notion, status: "ready_for_payment", date: Date.new(2024, 1, 5), vat: "0")
-    get administratio_fournisseur_path(@notion, annee: 2026)
-    assert_select "[data-testid=kpi-fournisseur-a-payer]", text: "100,00 €"
-    assert_select "[data-testid=kpi-fournisseur-justificatifs]", text: "1"
-  end
-
-  test "un nom tapé sans contact a sa page ; un nom qui désigne un contact y renvoie" do
+  # 2026-12-10 : la page d'UN fournisseur (`suppliers#show`, `#par_nom`) est le tiroir de l'écran React. Ses
+  # lectures (dépenses par contact ET par nom tapé, recettes, détail par année et par trimestre, à payer et
+  # justificatifs, nom tapé sans fiche, mouvements à rapprocher) sont prouvées par
+  # `api_my_administratif_fournisseurs_test.rb` et `Fournisseurs.test.tsx` ; la redirection (exercice, structure,
+  # 404 d'un autre hub, panneau Turbo Frame servi) par `redirections_react_test.rb`.
+  test "la page d'un fournisseur renvoie au tiroir React, le contact d'un nom unique y mène aussi" do
     depense("Billet", supplier: "SNCB")
     get par_nom_administratio_fournisseurs_path(nom: "sncb")
-    assert_response :success
-    assert_select "[data-testid=fournisseur-sans-fiche]"
-    assert_select "[data-testid=fournisseur-depenses] [data-testid=expense-row]", count: 1
+    assert_redirected_to "/app/administratif/fournisseurs?exercice=#{Date.current.year}&nom=sncb"
 
     get par_nom_administratio_fournisseurs_path(nom: "Notion Labs")
     assert_redirected_to administratio_fournisseur_path(@notion)
-  end
-
-  test "les mouvements à son nom qui attendent une pièce sont proposés au rapprochement" do
-    compte = @hub.cash_accounts.create!(name: "Triodos", kind: "bank")
-    compte.transactions.create!(date: Date.new(2026, 3, 11), amount_cents: -12_100, counterpart: "NOTION LABS, INC.", source: "manual", status: "unmatched")
-    compte.transactions.create!(date: Date.new(2026, 3, 11), amount_cents: -500, counterpart: "Boulangerie", source: "manual", status: "unmatched")
-    depense("Mars", contact: @notion)
-    get administratio_fournisseur_path(@notion)
-    assert_select "[data-testid=fournisseur-mouvements-a-rapprocher] [data-testid=fournisseur-mouvement]", count: 1
+    get administratio_fournisseur_path(@notion, annee: "")
+    assert_redirected_to "/app/administratif/fournisseurs?contact=#{@notion.id}&exercice=tous"
   end
 
   test "le répertoire regroupe contact et nom tapé, le plus lourd en tête" do
@@ -153,11 +116,11 @@ class AdministratioFournisseursTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "sur sa page, la colonne Fournisseur disparaît, y compris après une édition en ligne" do
+  # Le geste (édition en ligne d'une dépense depuis une page sans colonne Fournisseur, `sans_fournisseur`) est
+  # celui des listes v1 qui restent servies : la page d'un fournisseur n'existe plus en v1, le tiroir React ne
+  # montre jamais cette colonne.
+  test "l'édition en ligne d'une catégorie avec sans_fournisseur ne remet pas la colonne Fournisseur" do
     ex = depense("Abonnement", contact: @notion)
-    get administratio_fournisseur_path(@notion)
-    assert_select "[data-testid=fournisseur-depenses] [data-testid=expense-supplier-link]", false
-    assert_select "[data-testid=fournisseur-depenses] input[name=sans_fournisseur]"
     patch champ_administratio_expense_path(ex), params: { field: "category", value: "Logiciels", sans_fournisseur: "1" }, as: :turbo_stream
     assert_response :success
     assert_no_match "expense-supplier-link", response.body

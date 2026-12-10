@@ -42,9 +42,13 @@ class Administratio::SuppliersController < Administratio::BaseController
     @piece = current_hub.contacts.find_by(id: params[:piece]) if params[:piece].present?
   end
 
+  # La page d'un fournisseur est le tiroir de l'écran React (ventilation par période, pôle et
+  # catégorie, mouvements à rapprocher, toutes les pièces) ; le panneau (Turbo Frame) des listes
+  # v1 reste servi. Le contact est celui que le HUB connaît (404 sinon), avant toute redirection.
   def show
     contact = current_hub.contacts.find(params[:id])
     return tiroir(contact: contact) if drawer_request?
+    return if redirige_vers_react_fournisseur(id: contact.id)
     charger(contact: contact)
   end
 
@@ -55,6 +59,7 @@ class Administratio::SuppliersController < Administratio::BaseController
       return redirect_to administratio_fournisseur_path(contact, request.query_parameters.except("nom"))
     end
     return tiroir(nom: nom) if drawer_request?
+    return if redirige_vers_react_fournisseur(nom: nom)
     charger(nom: nom)
     render :show
   end
@@ -92,6 +97,14 @@ class Administratio::SuppliersController < Administratio::BaseController
   end
 
   private
+
+  # La structure et l'exercice sont ceux que la garde retient (jamais ceux d'un autre hub) ;
+  # « toutes les années » (`annee` vide) devient `exercice=tous`.
+  def redirige_vers_react_fournisseur(id: nil, nom: nil)
+    set_structure_filter
+    annee = annee_choisie
+    redirige_vers_react(id: id, structure_id: @filter_structure&.id, exercice: (annee || "tous"), nom: nom)
+  end
 
   def set_contact
     @contact = current_hub.contacts.find(params[:id])

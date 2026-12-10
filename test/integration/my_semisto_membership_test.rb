@@ -212,8 +212,8 @@ class MySemistoMembershipTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     InterfaceGrant.create!(user: users(:one), interface: "administratio", hub: @hub)
 
-    get administratio_members_path
-    assert_select "[data-testid=effectif-request-row]"
+    get "/api/v1/my/administratif/membres" # le bandeau des demandes de l'écran React vient de l'API de la liste
+    assert_includes response.parsed_body.dig("administratif_membres", "demandes").map { _1["id"] }, request.id
 
     assert_difference -> { @enrollment.membership_type_changes.count }, 1 do
       patch accept_administratio_effectif_request_path(request), params: { effective_on: "2026-09-12" }

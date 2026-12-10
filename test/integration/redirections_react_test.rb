@@ -47,6 +47,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
                                      items_attributes: [ { shop_product_id: @produit.id, quantity: 1 } ])
     @assemblee = @hub.general_assemblies.create!(held_on: Date.current, title: "AG ordinaire")
     @exercice = @hub.fiscal_years.create!(structure: @structure, starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31))
+    @fournisseur = @hub.contacts.create!(kind: "organisation", organisation_name: "Pépinière Exemple")
   end
 
   # [clé de la table, route v1, chemin React attendu]
@@ -117,6 +118,16 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       [ "administratio/sales#index", administratio_sales_path(exercice: "tous", piece: @vente.id),
         "/app/administratif/ventes?exercice=tous&piece=#{@vente.id}" ],
       [ "administratio/sales#show", administratio_sale_path(@vente), "/app/administratif/ventes?piece=#{@vente.id}" ],
+      # La page d'un fournisseur : le tiroir de l'écran Fournisseurs. `annee` devient `exercice` ; vide (« toutes les années »),
+      # `exercice=tous` ; absent, l'exercice retenu en session (testé à part, car il dépend des lignes qui précèdent).
+      [ "administratio/suppliers#show", administratio_fournisseur_path(@fournisseur, annee: Date.current.year),
+        "/app/administratif/fournisseurs?contact=#{@fournisseur.id}&exercice=#{Date.current.year}" ],
+      [ "administratio/suppliers#par_nom", par_nom_administratio_fournisseurs_path(nom: " Papeterie  Exemple ", annee: 2025, structure_id: @structure.id),
+        "/app/administratif/fournisseurs?exercice=2025&nom=Papeterie+Exemple&structure_id=#{@structure.id}" ],
+      # La liste des Membres : filtres de la v1 et membre ouvert (`piece`) ; `page` n'existe plus (plus de pagination).
+      [ "administratio/members#index", administratio_members_path(membership_type: "effectif", fee_status: "pending", structure_id: @structure.id,
+                                                                  piece: member_enrollments(:one_wallonie).id, page: 2),
+        "/app/administratif/membres?fee_status=pending&membership_type=effectif&piece=#{member_enrollments(:one_wallonie).id}&structure_id=#{@structure.id}" ],
       [ "administratio/members#new", new_administratio_member_path, "/app/administratif/membres?piece=nouveau" ],
       [ "administratio/fiscal_years#show", administratio_fiscal_year_path(@exercice),
         "/app/administratif/exercices?fiche=#{@exercice.id}&structure_id=#{@structure.id}" ],
@@ -850,11 +861,11 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
   test "Administratio, partie 2 : ce que l'écran React n'offre pas encore reste servi (pas de boucle)" do
     # Caisse : page de mesure des sondes de lentilles ; Rapprochement : raccourcis clavier ; Échéancier :
-    # obligations écartées « pour toujours » ; Exercices (la LISTE : seule la fiche d'un exercice redirige), Mouvements, Factures de vente, Membres, Subsides,
-    # Frais km, Fournisseurs : parité non prouvée, ou page de fournisseur que la v1 sert encore.
+    # obligations écartées « pour toujours » ; Exercices (la LISTE : seule la fiche d'un exercice redirige), Mouvements, Factures de vente, Subsides,
+    # Frais km, Fournisseurs (la liste ; la page d'UN fournisseur redirige) : parité non prouvée.
     [ administratio_caisse_path, administratio_reconciliation_path, administratio_deadlines_path,
       administratio_fiscal_years_path, administratio_transactions_path, administratio_sales_invoices_path,
-      administratio_members_path, administratio_subsidies_path, administratio_mileage_claims_path,
+      administratio_subsidies_path, administratio_mileage_claims_path,
       administratio_fournisseurs_path, new_administratio_sale_path, edit_administratio_sale_path(@vente),
       edit_administratio_general_assembly_path(@assemblee), edit_administratio_product_path(@produit) ].each do |chemin|
       get chemin
@@ -900,6 +911,55 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/administratif/depenses"
     get administratio_expenses_path(piece: @depense.id)
     assert_redirected_to "/app/administratif/depenses?piece=#{@depense.id}"
+  end
+
+  test "Administratio : la page d'un fournisseur garde l'exercice et la structure du hub, son panneau (Turbo Frame) reste servi" do
+    get administratio_fournisseur_path(@fournisseur, annee: "")
+    assert_redirected_to "/app/administratif/fournisseurs?contact=#{@fournisseur.id}&exercice=tous"
+    get administratio_fournisseur_path(@fournisseur, annee: 2024, structure_id: @structure.id)
+    assert_redirected_to "/app/administratif/fournisseurs?contact=#{@fournisseur.id}&exercice=2024&structure_id=#{@structure.id}"
+    ailleurs = @other_hub.structures.create!(name: "Ailleurs ASBL")
+    get administratio_fournisseur_path(@fournisseur, annee: 2024, structure_id: ailleurs.id)
+    assert_redirected_to "/app/administratif/fournisseurs?contact=#{@fournisseur.id}&exercice=2024"
+    # Un nom qui désigne UN contact du hub mène à son tiroir ; un autre nom reste un nom tapé.
+    get par_nom_administratio_fournisseurs_path(nom: "pépinière exemple")
+    assert_redirected_to administratio_fournisseur_path(@fournisseur)
+    # Le contact ou le nom d'un autre hub : 404, jamais une redirection qui dirait qu'il existe.
+    contact_ailleurs = @other_hub.contacts.create!(kind: "organisation", organisation_name: "Ailleurs SRL")
+    get administratio_fournisseur_path(contact_ailleurs)
+    assert_response :not_found
+    # Le panneau des listes v1 reste servi.
+    get administratio_fournisseur_path(@fournisseur), headers: { "Turbo-Frame" => "document_modal" }
+    assert_response :success
+    get par_nom_administratio_fournisseurs_path(nom: "Papeterie Exemple"), headers: { "Turbo-Frame" => "document_modal" }
+    assert_response :success
+    # Un nom vide revient à la liste.
+    get par_nom_administratio_fournisseurs_path(nom: " ")
+    assert_redirected_to administratio_fournisseurs_path
+  end
+
+  test "Administratio : la liste des Membres ne s'emporte que ce que le hub connaît ; ses panneaux, promotion et gestes restent servis" do
+    ailleurs = @other_hub.structures.create!(name: "Ailleurs ASBL")
+    adhesion_ailleurs = member_enrollments(:one_catalunya)
+    assert_equal @other_hub.id, adhesion_ailleurs.hub_id
+    get administratio_members_path(structure_id: ailleurs.id, piece: adhesion_ailleurs.id, membership_type: "inconnu", fee_status: "inconnue")
+    assert_redirected_to "/app/administratif/membres"
+    get administratio_members_path(membership_type: "adherent")
+    assert_redirected_to "/app/administratif/membres?membership_type=adherent"
+    # Le panneau d'un membre (Turbo Frame), la promotion de contacts et les pages de gestes restent servis.
+    adhesion = member_enrollments(:one_wallonie)
+    get administratio_member_path(adhesion), headers: { "Turbo-Frame" => "document_modal" }
+    assert_response :success
+    get administratio_member_path(adhesion)
+    assert_redirected_to administratio_members_path(piece: adhesion.id)
+    get from_contacts_administratio_members_path
+    assert_response :success
+    # Un geste qui revient à la liste y arrive avec son message, jusque dans l'écran React.
+    get edit_fee_administratio_member_path(adhesion) # aucune cotisation à régler : retour à la liste avec une alerte
+    assert_redirected_to administratio_members_path
+    follow_redirect!
+    assert_redirected_to "/app/administratif/membres"
+    assert flash[:alert].present?, "le message du geste traverse la redirection"
   end
 
   test "Administratio : la fiche en panneau (Turbo Frame), « nouveau » et « modifier » restent servis" do

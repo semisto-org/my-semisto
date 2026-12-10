@@ -366,18 +366,51 @@ export type FicheFournisseur = {
   derniere_piece: string | null;
   chiffres: {
     depenses_ttc: number;
+    depenses_ht: number;
     depenses_nb: number;
     recettes_ttc: number;
+    recettes_ht: number;
     recettes_nb: number;
     a_payer: number;
+    a_payer_nb: number;
     a_encaisser: number;
     sans_justificatif: number;
   };
-  facturation: { vat_number: string | null; email: string | null; adresse: string | null } | null;
+  facturation: { vat_number: string | null; email: string | null; phone: string | null; adresse: string | null } | null;
   // Les valeurs de la fiche de facturation (un contact du hub), pour « Modifier ».
   contact: ({ kind: string } & Record<ChampContact, string | null>) | null;
+  // Toutes les pièces (100 de chaque sorte au plus, comme la page v1), la plus récente d'abord.
   pieces: { type: "depense" | "recette"; id: number; date: string | null; libelle: string | null; montant_cents: number; url: string }[];
-  liens: { page: string | null };
+  pieces_total: { depenses: number; recettes: number };
+  // Par année, ou par trimestre quand un exercice est choisi (`periode` vaut alors « T1 »…).
+  par_periode: {
+    mode: "annee" | "trimestre";
+    annee: number | null;
+    lignes: FournisseurPeriode[];
+    total: { depenses_ht: number; depenses_tva: number; depenses_ttc: number; recettes_ttc: number; pieces: number } | null;
+  };
+  // HTVA ; une dépense sur plusieurs pôles s'y partage à parts égales.
+  repartition: { par_pole: FournisseurPart[]; par_categorie: FournisseurPart[] };
+  mouvements: { a_rapprocher: FournisseurMouvements; rapproches: FournisseurMouvements };
+  // Les années où le fournisseur a au moins une pièce, la plus récente d'abord.
+  annees: number[];
+  liens: { page: string | null; depenses: string; recettes: string; a_payer: string; sans_justificatif: string };
+};
+
+export type FournisseurPeriode = {
+  periode: string;
+  annee: number | null;
+  depenses_ht: number;
+  depenses_tva: number;
+  depenses_ttc: number;
+  depenses_nb: number;
+  recettes_ttc: number;
+  recettes_nb: number;
+};
+export type FournisseurPart = { pole_id?: number | null; couleur?: string; libelle: string; cents: number; nb: number };
+export type FournisseurMouvements = {
+  total: number;
+  lignes: { id: number; date: string | null; contrepartie: string | null; libelle: string | null; compte: string | null; montant_cents: number; url: string }[];
 };
 
 // Les paramètres de l'écran, ceux de la v1 (`roles[]` à choix multiple), sans
