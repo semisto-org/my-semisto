@@ -22,7 +22,7 @@ class AdministratioDeadlinesTest < ActionDispatch::IntegrationTest
   # Ici : la page v1 mène à l'écran React, avec la structure et l'exercice.
   test "the v1 screen leads to the React Échéancier, with the structure and the year" do
     get administratio_deadlines_path(structure_id: @semisto.id, year: @year)
-    assert_redirected_to "/app/administratif/echeancier?structure_id=#{@semisto.id}&exercice=#{@year}"
+    assert_redirected_to "/app/administratif/echeancier?exercice=#{@year}&structure_id=#{@semisto.id}"
   end
 
   test "check, not applicable, reopen" do

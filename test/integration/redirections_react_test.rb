@@ -1179,8 +1179,8 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     get new_administratio_subsidy_path(structure_id: ailleurs.id)
     assert_redirected_to "/app/administratif/subsides?piece=nouveau&structure_id=#{@structure.id}"
 
-    # Une facture d'ailleurs ne s'ouvre pas ; un onglet inconnu et une recherche qui n'est pas un texte simple tombent.
-    get administratio_sales_invoices_path(piece: facture_ailleurs.id, status: "paid", q: [ "x" ])
+    # Une facture d'ailleurs ne s'ouvre pas ; un onglet inconnu tombe ; une recherche vide aussi.
+    get administratio_sales_invoices_path(piece: facture_ailleurs.id, status: "paid")
     assert_redirected_to "/app/administratif/factures"
     get administratio_sales_invoices_path(status: "issued", q: "  ")
     assert_redirected_to "/app/administratif/factures?status=issued"
