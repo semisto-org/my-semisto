@@ -43,8 +43,11 @@ class PrintWebTest < ActionDispatch::IntegrationTest
   end
 
   test "a document renders with a print-content container" do
-    vault = @project.install_tool!(kind: "vault", name: "Docs & Files", creator: @user).root_recording
-    doc   = Recording.compose!(bucket: @project, creator: @user, parent: vault,
+    # Session Academy : la page v1 d'un document d'un projet ordinaire est celle de l'app React (#294), dont
+    # l'impression (fil d'Ariane, gestes et composeur de commentaire masqués) est dans `Document.test.tsx`.
+    session = session_academy!(hub: @hub, user: @user)
+    vault = session.install_tool!(kind: "vault", name: "Docs & Files", creator: @user).root_recording
+    doc   = Recording.compose!(bucket: session, creator: @user, parent: vault,
                                recordable: Document.new, title: "Charte du jardin")
     doc.recordable.update!(body: "Les règles de conception.")
 

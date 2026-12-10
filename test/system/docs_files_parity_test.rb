@@ -27,6 +27,13 @@ class DocsFilesParityTest < ApplicationSystemTestCase
     @project.project_memberships.create!(user: @other)
 
     @vault = @project.install_tool!(kind: "vault", name: "Docs & Files", creator: @user).root_recording
+
+    # Le composeur et la page d'un document d'un projet ordinaire sont ceux de l'app React (#294) : leurs
+    # preuves sont `Document.test.tsx` et `api_my_project_documents_test`. Ce banc mesure donc la v1 dans une
+    # session Academy, dont les pages de document restent servies.
+    @session = session_academy!(hub: @hub, user: @user)
+    @session.project_memberships.create!(user: @other)
+    @vault_session = @session.install_tool!(kind: "vault", name: "Docs & Files", creator: @user).root_recording
   end
 
   # ---- helpers -------------------------------------------------------------
@@ -73,8 +80,8 @@ class DocsFilesParityTest < ApplicationSystemTestCase
     assert_selector "lexxy-editor .lexxy-editor__content", text: text, wait: ATTENTE_SERVEUR
   end
 
-  def seed_document(title, body: "<div>Contenu</div>")
-    doc = Recording.compose!(bucket: @project, creator: @user, parent: @vault,
+  def seed_document(title, body: "<div>Contenu</div>", session: false)
+    doc = Recording.compose!(bucket: session ? @session : @project, creator: @user, parent: session ? @vault_session : @vault,
       recordable: Document.new, title: title)
     doc.recordable.update!(body: body)
     doc
@@ -102,7 +109,7 @@ class DocsFilesParityTest < ApplicationSystemTestCase
     # « Post this doc » (Créer) + « Save a draft » (Enregistrer le brouillon). On
     # navigue directement (la cible du lien du menu est déjà assertée ci-dessus) —
     # cliquer un lien dans un <details> ouvert en JS est peu fiable sous selenium.
-    visit new_vault_document_path(@vault)
+    visit new_vault_document_path(@vault_session)
     assert_selector "h1", text: "Nouveau document", wait: ATTENTE_SERVEUR
     assert_field "document[title]"
     assert_selector "lexxy-editor"                     # l'éditeur riche partagé (Lexxy, ISC-600)
@@ -116,7 +123,7 @@ class DocsFilesParityTest < ApplicationSystemTestCase
 
   test "posting a document creates a recording and shows it; the composer carries no Basecamp client-visibility block (ISC-147/148)" do
     sign_in_as @user
-    visit new_vault_document_path(@vault)
+    visit new_vault_document_path(@vault_session)
     assert_selector "h1", text: "Nouveau document", wait: ATTENTE_SERVEUR
 
     # ISC-148 (anti-clients) — le composer n'expose AUCUN bloc « Who should see this? »
@@ -145,7 +152,7 @@ class DocsFilesParityTest < ApplicationSystemTestCase
 
   test "Save a draft stores the document as a draft scoped to the vault instead of posting it (ISC-159)" do
     sign_in_as @user
-    visit new_vault_document_path(@vault)
+    visit new_vault_document_path(@vault_session)
     editeur_pret!
     js_fill "document[title]", "Idée de doc"
     fill_rich_editor "Notes de travail."                        # Draft valide le corps (presence)
@@ -154,12 +161,12 @@ class DocsFilesParityTest < ApplicationSystemTestCase
     # Deux submits dans le form (Créer / Enregistrer le brouillon) : on cible le
     # brouillon par son libellé exact pour soumettre commit_action=draft.
     js_click :button, "Enregistrer le brouillon"
-    assert_selector "h1", text: @vault.title, wait: ATTENTE_SERVEUR       # retour au vault (pas publié)
+    assert_selector "h1", text: @vault_session.title, wait: ATTENTE_SERVEUR       # retour au vault (pas publié)
 
     assert_equal before + 1, @user.drafts.reload.count
     draft = @user.drafts.order(:created_at).last
     assert_equal "document", draft.kind
-    assert_equal @vault.id, draft.vault_recording_id        # brouillon rattaché au vault (ISC-47)
+    assert_equal @vault_session.id, draft.vault_recording_id        # brouillon rattaché au vault (ISC-47)
     assert_nil Recording.find_by(title: "Idée de doc")      # rien de publié
     screenshot_responsive "docsfiles-04-draft-saved"
   end
@@ -229,7 +236,7 @@ class DocsFilesParityTest < ApplicationSystemTestCase
   # ---- ISC-156 / 160 : lien public + spine sur la page document ------------
 
   test "a document surfaces the shared spine inline — Get-a-public-link mints a copyable URL, boosts are present (ISC-156/160)" do
-    doc = seed_document("Note publique")
+    doc = seed_document("Note publique", session: true)
     sign_in_as @user
     visit document_path(doc)
     assert_selector "h1", text: "Note publique", wait: ATTENTE_SERVEUR
@@ -267,7 +274,7 @@ class DocsFilesParityTest < ApplicationSystemTestCase
   # ---- ISC-160 : historique de doc (versioning ActionText) -----------------
 
   test "editing a document keeps a body-version History section on its page (ISC-160 change log)" do
-    doc = seed_document("Charte", body: "<div>Version 1</div>")
+    doc = seed_document("Charte", body: "<div>Version 1</div>", session: true)
     doc.recordable.document_versions.create!(author: @user, body: "<div>Version 0</div>")
     sign_in_as @user
     visit document_path(doc)

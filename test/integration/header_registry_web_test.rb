@@ -15,8 +15,9 @@ class HeaderRegistryWebTest < ActionDispatch::IntegrationTest
     # une session Academy.
     @session = session_academy!(hub: @hub, user: @admin)
     @board = @session.install_tool!(kind: "message_board", name: "Annonces", creator: @admin).root_recording
-    @vault = @project.install_tool!(kind: "vault", name: "Docs", creator: @admin).root_recording
-    @document = Recording.compose!(bucket: @project, creator: @admin, parent: @vault,
+    # De même, la page d'un document (#294) : celle de la v1 se mesure dans une session Academy.
+    @vault = @session.install_tool!(kind: "vault", name: "Docs", creator: @admin).root_recording
+    @document = Recording.compose!(bucket: @session, creator: @admin, parent: @vault,
       recordable: Document.new, title: "Charte du jardin")
   end
 

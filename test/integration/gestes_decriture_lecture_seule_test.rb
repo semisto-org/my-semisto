@@ -265,11 +265,15 @@ class GestesDecritureLectureSeuleTest < ActionDispatch::IntegrationTest
     # prouve dans `api_my_project_message_write_test` (lecteur : 403 `read_only_project` partout), `project_read_only_test`
     # (`edit` absent de la page d'un message pour un lecteur), `api_my_project_message_test` (lecteur : lit, mais ne commente ni ne suit) et le vitest
     # `Message.test.tsx` (projet en lecture seule : ni composeur, ni Suivre, ni gestes, ni Modifier).
+    #
+    # Le document non plus (#294) : sa page v1 redirige vers l'app React, y compris pour un lecteur. Sa règle se
+    # prouve dans `api_my_project_documents_test` (lecteur : lit, `edit` nul, 403 `read_only_project` au composeur,
+    # à la publication et à la correction), `api_gestes_de_l_element_test` (le signet seul reste permis, aucun autre
+    # geste offert à qui n'est pas membre) et le vitest `Document.test.tsx` (lecteur : tout se lit, aucun geste).
     def ecrans_delement
       {
         "liste de tâches" => todolist_path(@todolist),
-        "tâche" => todo_path(@todo),
-        "document" => document_path(@document)
+        "tâche" => todo_path(@todo)
       }.to_a
     end
 

@@ -131,8 +131,10 @@ class SubscriptionBlockTest < ActionDispatch::IntegrationTest
   end
 
   test "le bloc se rend sur les autres écrans de la spine, pas seulement les tâches" do
-    coffre = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
-    doc = Recording.compose!(bucket: @project, creator: @user, parent: coffre,
+    # Session Academy : la page v1 d'un document d'un projet ordinaire est celle de l'app React (#294).
+    session = session_academy!(hub: @hub, user: @user)
+    coffre = session.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    doc = Recording.compose!(bucket: session, creator: @user, parent: coffre,
                              recordable: Document.new, title: "Note")
     get document_path(doc)
     assert_response :success

@@ -32,7 +32,7 @@ module LienV2
     # Le tableau voulu : l'onglet Messages lit `?tableau=` (le premier sinon).
     # Un message, lui, trouve son tableau tout seul.
     "MessageBoard"       => ->(r) { "/projets/#{r.bucket_id}/messages?tableau=#{r.id}" if outil_affiche?(r) },
-    "Document"           => ->(r) { "/projets/#{r.bucket_id}/documents/document/#{r.id}" if outil_affiche?(r) },
+    "Document"           => ->(r) { "/projets/#{r.bucket_id}/documents/document/#{r.id}" if outil_affiche?(r) && dans_coffre_actif?(r) },
     "Upload"             => ->(r) { "/projets/#{r.bucket_id}/documents/fichier/#{r.id}" if outil_affiche?(r) },
     "CloudLink"          => ->(r) { "/projets/#{r.bucket_id}/documents/lien/#{r.id}" if outil_affiche?(r) },
     "Vault"              => ->(r) { "/projets/#{r.bucket_id}/documents/#{r.id}" if outil_affiche?(r) },
@@ -123,6 +123,21 @@ module LienV2
   # Le todoset est-il celui que les pages React de tâches lisent ?
   def self.todoset_lisible?(todoset)
     todoset.present? && todoset.id == contexte(todoset.bucket).todoset_id
+  end
+
+  # Un élément du coffre remonte-t-il, de dossier (Vault) en dossier hors corbeille, jusqu'à la racine de
+  # son outil ? La page d'un événement (parent ScheduleEntry) ou un dossier à la corbeille : non, l'écran
+  # React ne le lit pas. Même règle que `RedirigeVersReact#recording_du_coffre_lisible_en_react?`.
+  def self.dans_coffre_actif?(recording)
+    courant = recording
+    CoffresDuProjet::PROFONDEUR_MAX.times do
+      parent = courant.parent
+      return true if parent.nil?
+      return false if parent.recordable_type != "Vault" || parent.status == "trashed"
+
+      courant = parent
+    end
+    false
   end
 
   # L'outil de cet élément est-il affiché (activé, offert par le hub) ?

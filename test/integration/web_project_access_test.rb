@@ -50,6 +50,16 @@ class WebProjectAccessTest < ActionDispatch::IntegrationTest
   test "a document of an invite_only project IS readable since #1170" do
     get document_path(@doc)
     assert_response :success
+
+    # Dans un coffre posé comme outil du projet, la page est celle de l'app React (#294) : la garde de lecture
+    # passe (la redirection ne part qu'APRÈS elle), et `api_my_project_documents_test` prouve que l'API la lit.
+    coffre = lu = nil
+    Current.set(user: @admin, hub: @hub) do
+      coffre = @private.install_tool!(kind: "vault", name: "Docs", creator: @admin).root_recording
+      lu = Recording.compose!(bucket: @private, creator: @admin, parent: coffre, recordable: Document.new, title: "Charte")
+    end
+    get document_path(lu)
+    assert_redirected_to "/app/projets/#{@private.id}/documents/document/#{lu.id}"
   end
 
   test "a message of an invite_only project IS readable since #1170" do

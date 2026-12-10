@@ -80,8 +80,11 @@ class TodosFinitionsTest < ActionDispatch::IntegrationTest
   end
 
   test "le ··· d'une page d'item confirme la corbeille PAR DÉFAUT" do
-    vault = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
-    doc = Recording.compose!(bucket: @project, creator: @user, parent: vault,
+    # Session Academy : la page v1 d'un document d'un projet ordinaire est celle de l'app React (#294), dont
+    # la corbeille confirmée est dans `Document.test.tsx` (« corbeille : la question nomme le groupe »).
+    session = session_academy!(hub: @hub, user: @user)
+    vault = session.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    doc = Recording.compose!(bucket: session, creator: @user, parent: vault,
                              recordable: Document.new, title: "Charte du lieu")
     get document_path(doc)
     assert_response :success

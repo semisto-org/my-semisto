@@ -226,8 +226,11 @@ class PublicLinksWebTest < ActionDispatch::IntegrationTest
 
   test "un document, lui, le propose toujours" do
     rec = create_document
-    get document_path(rec)
-    assert_select "[data-testid=public-link-control]", 1
+    # La page d'un document est celle de l'app React (#294) : elle offre le partage quand les gestes de
+    # l'élément le disent `shareable` (`GestesDeLElement.test.tsx` lit ce champ).
+    get "/api/v1/recordings/#{rec.id}/gestures"
+    assert_response :success
+    assert JSON.parse(response.body)["shareable"]
   end
 
   # Filet : si le rendu public apprend un type, le bouton doit apparaître tout

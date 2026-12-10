@@ -77,15 +77,13 @@ class VoiceNotesMessagesDocumentsTest < ActionDispatch::IntegrationTest
     document = Recording.find_by!(title: "Procédure d'accueil")
     assert document.recordable.voice_note.attached?, "le document publié doit porter sa note vocale"
 
-    follow_redirect!
-    assert_response :success
-    assert_select "[data-testid=voice-note-player]"
+    # La page du document est celle de l'app React (#294) : « la page la joue » se prouve dans
+    # `api_my_project_documents_test` (la page rend `note_vocale`) et `Document.test.tsx` (lecteur audio).
+    assert_redirected_to document_path(document)
   end
 
-  test "le composeur de document expose le micro, et la correction sans note passe par React" do
-    get new_vault_document_path(vault)
-    assert_select "[data-testid=voice-record-button]"
-
+  # Le micro du composeur est celui de l'app React (#294) : `Document.test.tsx` (La note vocale du document).
+  test "la correction d'un document sans note passe par React" do
     document = Recording.compose!(bucket: @project, creator: @user, parent: vault,
                                   recordable: Document.new, title: "Procédure")
     get edit_document_path(document)

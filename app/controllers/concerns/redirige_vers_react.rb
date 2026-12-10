@@ -34,6 +34,26 @@ module RedirigeVersReact
     redirige_vers_react(id: recording.id, projet: recording.bucket_id, **retenus)
   end
 
+  # Un élément du coffre « Docs & fichiers » (document, dossier) : l'écran React ne lit que ce qui
+  # remonte, hors corbeille, jusqu'à la racine d'un coffre visible du projet (`CoffresDuProjet`) ;
+  # le reste y répondrait 404, d'où la page v1 gardée. Même garde de session Academy et d'outil que
+  # `redirige_recording_vers_react`.
+  def redirige_recording_du_coffre_vers_react(recording, **retenus)
+    return false unless recording_du_coffre_lisible_en_react?(recording)
+
+    redirige_recording_vers_react(recording, **retenus)
+  end
+
+  # Le prédicat de la règle ci-dessus, partagé avec « Modifier » (`DocumentsController#edit`) : hors
+  # corbeille, dans un projet ordinaire (jamais une session Academy), rattaché à un coffre visible
+  # (`CoffresDuProjet#rattache?`) et dont l'outil est affiché. Faux : l'écran React répondrait 404.
+  def recording_du_coffre_lisible_en_react?(recording)
+    return false if recording.status == "trashed" || !recording.bucket.is_a?(Project) || recording.bucket.kind == "academy"
+    return false unless CoffresDuProjet.new(recording.bucket, current_hub).rattache?(recording)
+
+    LienV2.outil_affiche?(recording)
+  end
+
   # Par défaut, toute page v1 peut renvoyer vers l'app. Un contrôleur dont l'hôte
   # ne sert pas l'app (le portail sur son adresse dédiée) le redéfinit.
   def redirection_react_possible? = true

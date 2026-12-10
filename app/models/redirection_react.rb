@@ -35,12 +35,17 @@
 # (préremplissage `person_id`/`project_id` absent de l'écran React), les catégories financières du
 # hub (l'écran React exige le grant `administratio`, que l'admin du hub n'a pas forcément) et le
 # tableau de bord (ses tuiles).
-# Projets et leurs outils (lots 1 à 3) : la page d'un lien cloud, d'un message, d'un document, d'un
+# Projets et leurs outils (lots 1 à 4) : la page d'un lien cloud, d'un message, d'un document, d'un
 # fichier, d'une colonne, d'une carte, d'une rétrospective et d'un transfert d'e-mail, les composeurs
 # de message, de document, de lien cloud et de rétrospective, la colline (réglages, historique) et le
 # choix d'un modèle de liste. Ce sont des pages d'un RECORDING : `redirige_recording_vers_react` ne
 # redirige que si `LienV2` dit que l'écran React le lit (outil allumé, premier outil Tâches) et
-# que le projet n'est pas une session Academy. Restent servis : les pages dont l'écran React
+# que le projet n'est pas une session Academy. Un document ou un dossier de coffre exige de plus
+# `redirige_recording_du_coffre_vers_react` : l'écran React ne lit que ce qui remonte, hors corbeille, jusqu'à
+# la racine d'un coffre visible (la page d'un événement, un document à la corbeille restent en v1). La page
+# d'un fichier (`uploads#show`) reste servie : son formulaire de notes et son remplacement vivent dans la
+# page, et l'écran React renvoie lui-même vers la v1 pour des notes à pièce ou un fichier de plus de 100 Mo
+# (lot suivant). `documents#edit` reste servi pour une note vocale ou une pièce non-fichier. Restent servis : les pages dont l'écran React
 # renvoie lui-même vers la v1 (un fichier dont les notes portent une pièce que l'éditeur de l'app ne
 # garde pas, ou `?ancienne=1` : remplacer un fichier de plus de 100 Mo), l'annuaire des projets (React
 # n'a pas ses groupes par dossier et par type), les composeurs d'événement (modales Turbo du calendrier
@@ -156,6 +161,12 @@ module RedirectionReact
     # le lit en `?tableau=`). `projet` est celui du recording retrouvé dans le hub.
     "messages#show" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/messages/#{id}" },
     "messages#new" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/messages/nouveau?#{{ tableau: id }.to_query}" },
+
+    # --- Projets et leurs outils (lot 4 : documents) ------------------------------------
+    # La page d'un document, et son composeur dans un dossier (`id` est celui du dossier : l'écran React
+    # le lit en `?dossier=`). `projet` est celui du recording retrouvé dans le hub.
+    "documents#show" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/documents/document/#{id}" },
+    "documents#new" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/documents/nouveau?#{{ dossier: id }.to_query}" },
 
     # --- Compte ----------------------------------------------------------------
     "account#show" => ->(_p, _id) { COMPTE },

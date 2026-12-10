@@ -14,8 +14,13 @@ class DocumentSchedulingTest < ActionDispatch::IntegrationTest
     @vault = @project.install_tool!(kind: "vault", name: "Docs & Files", creator: @user).root_recording
   end
 
-  test "le composeur offre une date et un bouton Programmer" do
-    get new_vault_document_path(@vault)
+  # Le composeur d'un projet ordinaire est celui de l'app React (#294) : `Document.test.tsx` (« programmer : la
+  # date est exigée ; une date passée se dit sur le champ ») et `api_my_project_documents_test` (brouillon et
+  # programmation). Le composeur v1 reste servi pour une session Academy, où cette sonde le mesure.
+  test "le composeur v1 d'une session Academy offre une date et un bouton Programmer" do
+    session = session_academy!(hub: @hub, user: @user)
+    coffre = session.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    get new_vault_document_path(coffre)
     assert_response :success
     assert_select "[data-testid='publish-at']", 1
     assert_select "[data-testid='schedule-publication']", 1

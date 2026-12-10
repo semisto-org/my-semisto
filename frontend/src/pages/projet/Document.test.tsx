@@ -341,6 +341,27 @@ describe("Nouveau document", () => {
     expect(screen.getByText(/Le document reste un brouillon/)).toBeInTheDocument();
   });
 
+  it("« prévenir » : les trois choix à 44 px, la phrase des abonnés dit 0, 1 ou N personnes, abonnés par défaut", async () => {
+    // Le bloc de la v1 (`shared/_notify_chooser`, ISC-148) : jamais « 0 personne », jamais « la seule » au pluriel.
+    const cas: [ComposeurDocument["subscribers"], RegExp][] = [
+      [[], /Personne d'autre ne suit ce projet/],
+      [[JULIE], /La seule autre personne abonnée à ce projet/],
+      [[JULIE, TOM], /Les 2 personnes abonnées à ce projet/],
+    ];
+    for (const [abonnes, phrase] of cas) {
+      stub({ composeur: { ...COMPOSEUR, subscribers: abonnes } });
+      renderPage("/projets/7/documents/nouveau");
+      await screen.findByRole("textbox", { name: "Titre" });
+      expect(screen.getByRole("radio", { name: phrase })).toBeChecked();
+      for (const nom of [phrase, "Des personnes précises", "Ne prévenir personne"]) {
+        expect(screen.getByRole("radio", { name: nom }).closest("label")).toHaveClass("min-h-11");
+      }
+      expect(screen.queryByText(/\b0 personne/)).toBeNull();
+      cleanup();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("projet en lecture seule : pas de composeur", async () => {
     stub({ composeur: 403 });
     renderPage("/projets/7/documents/nouveau");
