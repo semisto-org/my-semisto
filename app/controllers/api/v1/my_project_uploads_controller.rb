@@ -50,8 +50,9 @@ module Api
         end
       end
 
-      # Rename and annotate (`uploads#update`): title, caption, notes. Notes that
-      # carry attachments cannot be rewritten from here (422 notes_not_editable).
+      # Rename and annotate (`uploads#update`): title, caption, notes. Notes keep their attachments
+      # of any kind (`CorpsRicheAvecPieces`); only a body the editor would strip
+      # (a raw video, an embedded frame) is refused (422 notes_not_editable).
       def update
         in_project_hub do |project, hub|
           page = FichierDuProjet.new(Current.user, project, hub, params[:id])
@@ -64,11 +65,14 @@ module Api
           Recording.transaction do
             recording.update!(title: params[:title].to_s.strip) if params.key?(:title)
             upload.caption = params[:caption].to_s.strip.presence if params.key?(:caption)
-            upload.notes = params[:notes].to_s if params.key?(:notes)
+            # Les pièces des notes : gardées, neuves (envoi direct) ou retirées.
+            upload.notes = CorpsRicheAvecPieces.resoudre(params[:notes].to_s, user: Current.user, hub: hub, existants: CorpsRicheAvecPieces.sgids_de(upload.notes)) if params.key?(:notes)
             upload.save!
           end
           recording.record_event!(actor: Current.user, action: "updated")
           render json: { project_upload: FichierDuProjet.new(Current.user, project, hub, recording.id).as_json }
+        rescue ApiDirectUpload::Refused => e
+          render_error(e.code, :unprocessable_content, field: "notes")
         end
       end
 

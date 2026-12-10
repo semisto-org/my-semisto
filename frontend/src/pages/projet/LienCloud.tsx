@@ -285,7 +285,6 @@ function Modifier({ donnees, edit, annoncer }: { donnees: LienCloudDuProjet; edi
             champAdresse={champAdresse}
             services={edit.services}
             notes={edit.notes_editable ? { editeur, initial } : null}
-            lienV1={`/cloud_links/${lien.id}/edit`}
             televerser={(f) => envoyerFichier(f, { hubId: projet.hub_id })}
           />
           <div className="flex flex-wrap items-center gap-3">

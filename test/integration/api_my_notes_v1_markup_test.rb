@@ -148,7 +148,9 @@ class ApiMyNotesV1MarkupTest < ActionDispatch::IntegrationTest
       %(<ul __lexicallisttype="check"><li value="1" role="checkbox" tabindex="-1" aria-checked="false">Semer</li><li value="2" role="checkbox" tabindex="-1" aria-checked="true">Pailler</li></ul>),
       %(<ol><li value="1">un</li><li value="2">deux</li></ol>),
       %(<figure class="lexxy-content__table-wrapper"><table class="lexxy-content__table"><tbody><tr><th class="lexxy-content__table-cell--header">A</th><td>b</td></tr></tbody></table></figure>),
-      %(<p><mark><span class="lexxy-content__highlight">surlignage de Lexxy</span></mark></p>)
+      %(<p><mark><span class="lexxy-content__highlight">surlignage de Lexxy</span></mark></p>),
+      "<h5>Petit titre</h5><h6>Plus petit</h6><hr>",
+      "<p>CO<sub>2</sub> et m<sup>2</sup></p>"
     ]
     editable.each do |html|
       @pad.update!(body: html)
@@ -159,8 +161,6 @@ class ApiMyNotesV1MarkupTest < ActionDispatch::IntegrationTest
   test "read-only: what the editor would strip" do
     v1_only = {
       "code language" => %(<pre data-language="ruby">puts 1</pre>),
-      "h5" => "<h5>Petit titre</h5>",
-      "sub/sup" => "<p>CO<sub>2</sub> et m<sup>2</sup></p>",
       "style" => %(<p style="text-align: center">centré</p>),
       "class" => %(<p class="lead">intro</p>),
       "visual class mixed with another" => %(<p><strong class="lexxy-content__bold lead">gras</strong></p>),
@@ -185,12 +185,16 @@ class ApiMyNotesV1MarkupTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "an editor-v1 horizontal rule (a piece that is not a file) keeps the note read-only" do
+  test "an editor-v1 horizontal rule (a piece that is not a file) keeps the note editable and comes back intact" do
     ActionText::RichText.where(record: @pad).update_all(body: %(<p>Avant</p><action-text-attachment content-type="application/vnd.actiontext.horizontal-divider" content="&lt;hr&gt;"></action-text-attachment>))
-    refute @pad.reload.editable_in_app?
-    put BASE, params: { id: @pad.id, body: "<p>écrasé</p>" }, headers: ORIGIN, as: :json
-    assert_response :unprocessable_content
-    assert_equal "not_editable_here", json.dig("error", "code")
+    assert @pad.reload.editable_in_app?
+    get BASE, as: :json
+    corps = tab(@pad.id)["body"]
+    assert_includes corps, "horizontal-divider"
+    put BASE, params: { id: @pad.id, body: corps.sub("Avant", "Après") }, headers: ORIGIN, as: :json
+    assert_response :success
+    assert_equal 1, @pad.reload.body.body.attachments.size
+    assert_includes @pad.body.body.to_html, "Après"
   end
 
   test "a read-only note is refused to the screen session, by either door, and survives" do

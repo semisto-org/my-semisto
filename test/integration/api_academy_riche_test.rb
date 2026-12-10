@@ -80,14 +80,22 @@ class ApiAcademyRicheTest < ActionDispatch::IntegrationTest
     assert_equal [], pieces(@type.notes), "un sgid qui n'est pas déjà dans ces notes est écarté sans bruit"
   end
 
-  test "type : des notes qui portent autre chose qu'un fichier restent à la v1" do
+  test "type : des notes qui portent autre chose qu'un fichier (un filet) se reprennent avec leur pièce" do
     @type.update!(notes: "<p>x</p>")
     ActionText::RichText.where(record: @type, name: "notes").update_all(body: DIVISEUR)
     get "/api/v1/my/academy/types/#{@type.id}"
     fiche = JSON.parse(response.body).fetch("academy_type")
+    assert fiche["notes_editable"]
+    assert_includes fiche["notes_source_html"], "vnd.actiontext"
+  end
+
+  test "type : des notes avec une vidéo brute restent en lecture" do
+    @type.update!(notes: "<p>x</p>")
+    ActionText::RichText.where(record: @type, name: "notes").update_all(body: %(<video src="https://exemple.org/v.mp4"></video>))
+    get "/api/v1/my/academy/types/#{@type.id}"
+    fiche = JSON.parse(response.body).fetch("academy_type")
     assert_equal false, fiche["notes_editable"]
     assert_nil fiche["notes_source_html"]
-    assert_equal "/academio/types/#{@type.id}/edit", fiche.dig("liens", "edition_v1")
   end
 
   test "type : sans le grant academio, l'écriture est refusée" do
@@ -168,9 +176,9 @@ class ApiAcademyRicheTest < ActionDispatch::IntegrationTest
     assert_equal [], pieces(@contact.notes)
   end
 
-  test "contact : des notes qui portent autre chose qu'un fichier restent à la v1" do
+  test "contact : des notes avec une vidéo brute restent en lecture" do
     @contact.update!(notes: "<p>x</p>")
-    ActionText::RichText.where(record: @contact, name: "notes").update_all(body: DIVISEUR)
+    ActionText::RichText.where(record: @contact, name: "notes").update_all(body: %(<video src="https://exemple.org/v.mp4"></video>))
     get "/api/v1/my/academy/contacts/#{@contact.id}/edit"
     f = JSON.parse(response.body).fetch("academy_contact_form")
     assert_equal false, f["notes_editable"]

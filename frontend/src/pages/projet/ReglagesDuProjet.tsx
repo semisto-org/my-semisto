@@ -354,13 +354,8 @@ function NomEtDescription({ r, annoncer }: Section) {
           />
         ) : (
           <div className="flex flex-col gap-1">
-            <p className="m-0 text-sm text-loam-700">La description porte une mise en forme ou un contenu que cet écran ne sait pas garder : modifie-la dans l'ancienne version.</p>
+            <p className="m-0 text-sm text-loam-700">La description porte un élément que cet écran ne sait pas garder (une vidéo ou un cadre intégré) : elle reste telle quelle.</p>
             {r.projet.description_html && <RichText html={r.projet.description_html} data-testid="description-lecture" />}
-            <p className="m-0">
-              <a href={`/projects/${r.projet.id}/edit`} className={lienDiscret}>
-                Modifier la description dans l'ancienne version
-              </a>
-            </p>
           </div>
         )}
         {r.poles.length > 0 && (

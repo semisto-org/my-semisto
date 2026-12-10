@@ -186,20 +186,39 @@ class ApiMyPlaybookEditionTest < ActionDispatch::IntegrationTest
     assert_equal "trashed", page.reload.status
   end
 
-  test "un texte qui porte une pièce jointe se modifie dans la v1" do
+  test "un texte qui porte une pièce jointe se reprend dans l'éditeur, pièce gardée par son sgid" do
     blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("GIF89a"), filename: "semeur.gif", content_type: "image/gif")
     @publiee.recordable.revise!(author: @admin, body: %(<p>Avant</p><action-text-attachment signed-id="#{blob.signed_id}"></action-text-attachment>))
     connecter @admin
     get "/api/v1/my/playbook/pages/#{@publiee.id}/edit"
     edit = json["playbook_page_edit"]
-    assert_not edit["corps"]["editable"]
-    assert_nil edit["corps"]["source_html"]
-    assert_equal "/playbook/pages/#{@publiee.id}/edit", edit["v1"]
+    assert edit["corps"]["editable"]
+    assert_includes edit["corps"]["source_html"], "sgid="
 
     # Sans `body`, le corps et ses pièces jointes restent.
     ecrire :patch, "/pages/#{@publiee.id}", { title: "Prise de décision", status: "published", key_page: false }
     assert_response :success
     assert_equal [ blob ], @publiee.recordable.reload.body.body.attachables
+
+    # Le texte corrigé, la pièce renvoyée : elle reste.
+    ecrire :patch, "/pages/#{@publiee.id}", { body: edit["corps"]["source_html"].sub("Avant", "Après") }
+    assert_response :success
+    assert_equal [ blob ], @publiee.recordable.reload.body.body.attachables
+
+    # Un sgid d'un fichier qui n'est pas dans cette page ne s'attache pas.
+    etranger = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("secret"), filename: "secret.txt", content_type: "text/plain")
+    ecrire :patch, "/pages/#{@publiee.id}", { body: %(<p>Autre</p><action-text-attachment sgid="#{etranger.attachable_sgid}"></action-text-attachment>) }
+    assert_response :success
+    assert_equal [], @publiee.recordable.reload.body.body.attachables
+  end
+
+  test "un texte avec une vidéo brute reste en lecture" do
+    ActionText::RichText.where(record: @publiee.recordable).update_all(body: %(<p>Avant</p><video src="https://exemple.org/v.mp4"></video>))
+    connecter @admin
+    get "/api/v1/my/playbook/pages/#{@publiee.id}/edit"
+    edit = json["playbook_page_edit"]
+    assert_not edit["corps"]["editable"]
+    assert_nil edit["corps"]["source_html"]
   end
 
   test "la corbeille : l'admin la lit et restaure, rien d'autre n'en sort" do

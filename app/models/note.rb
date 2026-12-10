@@ -41,14 +41,14 @@ class Note < ApplicationRecord
   # L'éditeur de l'app (v2) assainit ce qu'il reçoit (`assainir`, liste blanche
   # de frontend/src/pages/messagerie/riche.ts) : tout ce qui sort de cette liste
   # serait perdu au premier enregistrement. Ce test en est le miroir exact. La
-  # note n'est modifiable dans l'app que si CHAQUE pièce est un fichier du
-  # stockage et CHAQUE élément est dans la liste, sans attribut autre que ceux
+  # note n'est modifiable dans l'app que si CHAQUE élément est dans la liste, sans
+  # attribut autre que ceux
   # que l'éditeur garde : `href` sûr d'un lien, `colspan`/`rowspan` d'une
   # cellule, `style` de couleur d'un surlignage, `role`/`aria-checked` d'une
-  # case à cocher. Le reste (langage d'un bloc de code, h5/h6, exposants,
-  # alignement, tableau dimensionné…) se lit dans l'app et se modifie dans
-  # l'ancien panneau.
-  EDITOR_TAGS = %w[p br div strong b em i s u del strike a blockquote pre code ul ol li h1 h2 h3 h4
+  # case à cocher. Les pièces jointes, de toute nature, traversent l'éditeur
+  # (`CorpsRicheAvecPieces`). Le reste (langage d'un bloc de code, alignement,
+  # tableau dimensionné…) se lit dans l'app et reste tel quel.
+  EDITOR_TAGS = %w[p br div strong b em i s u del strike a blockquote pre code ul ol li h1 h2 h3 h4 h5 h6 sup sub hr
                    table thead tbody tfoot tr th td mark figure span].to_set.freeze
   SAFE_HREF = /\A\s*(https?:|mailto:)/i
   # Un style de surlignage : couleur du texte et du fond, valeurs sans piège.
@@ -71,7 +71,6 @@ class Note < ApplicationRecord
   def editable_in_app?
     contenu = body&.body
     return true if contenu.nil?
-    return false unless contenu.attachments.all? { _1.attachable.is_a?(ActiveStorage::Blob) }
 
     Nokogiri::HTML5.fragment(contenu.to_html.to_s).css("*").reject { _1.name == ActionText::Attachment.tag_name }.all? { |element| editor_keeps?(element) }
   end

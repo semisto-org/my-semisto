@@ -253,14 +253,15 @@ describe("La page d'un lien cloud", () => {
     expect(notes).not.toContain("contenteditable");
   });
 
-  it("des notes à contenu non gardé : le lien vers la modification de l'ancienne version", async () => {
+  it("des notes à contenu non gardé : dites telles quelles, sans renvoi", async () => {
     const l = structuredClone(LIEN);
     l.edit = { notes_editable: false, notes_source_html: null, services: SERVICES };
     stub({ lien: l });
     renderPage("/projets/7/documents/lien/303");
     await screen.findByRole("heading", { level: 1, name: "Relevé du géomètre" });
     fireEvent.click(screen.getByRole("button", { name: "Modifier ce lien" }));
-    expect(await screen.findByRole("link", { name: "Modifier les notes dans l'ancienne version" })).toHaveAttribute("href", "/cloud_links/303/edit");
+    expect(await screen.findByText(/elles restent telles quelles/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Modifier les notes dans l'ancienne version" })).not.toBeInTheDocument();
   });
 
   it("plus de lien général vers l'ancienne version : les gestes d'un commentaire, les références et les notes vocales sont ici", async () => {

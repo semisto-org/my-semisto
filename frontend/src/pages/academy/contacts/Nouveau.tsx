@@ -15,8 +15,7 @@ import { erreurTva, normaliserTva } from "../../../lib/numeroTva";
 import { texteEnHtml } from "../../../api/projectMessage";
 import { EditeurRiche } from "../../messagerie/EditeurRiche";
 import { envoyerFichier } from "../../../api/envoiDirect";
-import { assainir } from "../../messagerie/riche";
-import { notesEditables } from "../TypeFiche";
+import { assainir, corpsGardable } from "../../messagerie/riche";
 import { bouton, carte, focus, useLentille } from "../annuaire/Cadre";
 import { AccesReserve, ACCENT, Ariane, OngletsAcademy } from "./Commun";
 
@@ -139,7 +138,7 @@ export function Formulaire({ d, lentille = "academy" }: { d: FormulaireContact; 
   const notesRiches = edition || crm;
   const [v, setV] = useState<Champs>({ ...VIDE, ...d.valeurs });
   const notesHtml = useRef(d.notes_source_html ?? d.notes_html ?? "");
-  const riches = useMemo(() => d.notes_editable ?? notesEditables(d.notes_html ?? ""), [d.notes_editable, d.notes_html]);
+  const riches = useMemo(() => d.notes_editable ?? corpsGardable(d.notes_html ?? ""), [d.notes_editable, d.notes_html]);
   const [liees, setLiees] = useState<number[]>(d.organisations_liees ?? []);
   const [nouvelles, setNouvelles] = useState("");
   const [filtre, setFiltre] = useState("");
@@ -311,6 +310,7 @@ export function Formulaire({ d, lentille = "academy" }: { d: FormulaireContact; 
                 labelledBy="contact-notes-libelle"
                 initial={d.notes_source_html ?? d.notes_html ?? ""}
                 televerser={(f) => envoyerFichier(f, { hubId: null })}
+                avance
                 onChange={(html) => {
                   notesHtml.current = html;
                 }}
@@ -322,13 +322,10 @@ export function Formulaire({ d, lentille = "academy" }: { d: FormulaireContact; 
                 role="group"
                 aria-labelledby="contact-notes-libelle"
                 className="break-words rounded-lg border border-loam-900/10 bg-loam-50/60 px-3 py-2 text-[15px] text-loam-900"
-                dangerouslySetInnerHTML={{ __html: assainir(d.notes_html ?? "") }}
+                dangerouslySetInnerHTML={{ __html: assainir(d.notes_html ?? "", true) }}
               />
               <p className="m-0 text-xs text-loam-600">
-                Ces notes portent une mise en forme ou un contenu que cet écran ne sait pas garder.{" "}
-                <a href={d.edition_v1} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
-                  Modifier les notes dans l'ancienne interface
-                </a>
+                Ces notes portent un élément que cet écran ne sait pas garder (une vidéo ou un cadre intégré) : elles restent telles quelles.
               </p>
             </>
           )}

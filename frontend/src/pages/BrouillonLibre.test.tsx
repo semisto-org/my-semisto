@@ -171,12 +171,13 @@ describe("Reprendre un brouillon sans destination", () => {
     expect(await screen.findByRole("button", { name: "Joindre un fichier" })).toBeInTheDocument();
   });
 
-  it("un corps que l'éditeur ne sait pas relire se lit, avec un lien vers l'ancienne version", async () => {
-    const calls = serve({ "GET /api/v1/drafts/12": [200, { draft: { ...COMPLET.draft, body: "<h5>Petit titre</h5><p>Texte ancien</p>", editable_here: false } }] });
+  it("un corps que l'éditeur ne sait pas relire se lit, sans renvoi vers l'ancienne version", async () => {
+    const calls = serve({ "GET /api/v1/drafts/12": [200, { draft: { ...COMPLET.draft, body: "<details><p>Texte ancien</p></details>", editable_here: false } }] });
     renderPage("/brouillons/12?hub=1");
     const lecture = await screen.findByTestId("brouillon-lecture");
     expect(lecture).toHaveTextContent("Texte ancien");
-    expect(screen.getByTestId("brouillon-modifier-v1")).toHaveAttribute("href", "/drafts/12/edit");
+    expect(screen.queryByTestId("brouillon-modifier-v1")).toBeNull();
+    expect(screen.queryByRole("link", { name: /ancienne/ })).toBeNull();
     expect(screen.queryByRole("textbox", { name: "Texte du brouillon" })).toBeNull();
     expect(ecritures(calls)).toEqual([]);
   });

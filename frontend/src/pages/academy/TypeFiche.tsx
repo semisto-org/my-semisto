@@ -17,7 +17,7 @@ import { useMe } from "../../api/me";
 import { versSaisieCourte } from "../../lib/montantSaisi";
 import { EditeurRiche } from "../messagerie/EditeurRiche";
 import { envoyerFichier } from "../../api/envoiDirect";
-import { assainir } from "../messagerie/riche";
+import { assainir, corpsGardable } from "../messagerie/riche";
 import { ACCENT, AccesReserve, Ariane, bouton, carte, ErreurChargement, focus, Introuvable, Lien } from "./Entete";
 
 // La fiche d'un type d'activité, d'après l'écran v1 `/academio/types/:id/edit`
@@ -35,10 +35,11 @@ const aide = "m-0 text-sm text-loam-600";
 type LigneTarif = { cle: number; libelle: string; prix: string; acompte: string; places: string };
 type LignePack = { cle: number; nom: string; prix: string; acompte: string };
 
-// Repli quand le serveur ne dit pas si l'éditeur sait relire le corps
-// (`notes_editable`) : il ne garde ni image, ni tableau, ni filet. Des notes qui
-// en portent (ou que l'assainissement changerait) se lisent ici et se modifient
-// dans l'écran v1, sans repartir dans l'enregistrement.
+// Le texte d'un champ que l'éditeur sans pièces ni tableaux ne sait pas relire
+// (hébergement, repas, note interne : ni image, ni tableau, ni filet). Des notes
+// qui en portent (ou que l'assainissement changerait) se lisent ici, sans repartir
+// dans l'enregistrement. Les notes d'un type, d'un contact et les messages d'un
+// workflow, eux, passent par `corpsGardable` : l'éditeur y garde tout.
 const RICHE = /<(action-text-attachment|img|figure|table|hr)\b/i;
 export function notesEditables(html: string): boolean {
   if (!html.trim()) return true;
@@ -210,7 +211,7 @@ export function Formulaire({ fiche, onCree }: { fiche: GabaritType; onCree?: (id
   // (qui tomberait sur le body) ; elle s'en va au prochain changement du filtre.
   const [gardes, setGardes] = useState<number[]>(fiche.formateurs);
   const [emails, setEmails] = useState<Record<string, boolean>>(() => Object.fromEntries(fiche.emails.map((e) => [e.cle, e.actif])));
-  const editables = useMemo(() => fiche.notes_editable ?? notesEditables(fiche.notes), [fiche.notes_editable, fiche.notes]);
+  const editables = useMemo(() => fiche.notes_editable ?? corpsGardable(fiche.notes), [fiche.notes_editable, fiche.notes]);
   const [erreurNom, setErreurNom] = useState(false);
   const refNom = useRef<HTMLInputElement>(null);
   const [retrait, setRetrait] = useState("");
@@ -318,6 +319,7 @@ export function Formulaire({ fiche, onCree }: { fiche: GabaritType; onCree?: (id
               labelledBy="type-notes-label"
               initial={fiche.notes_source_html ?? fiche.notes}
               televerser={(f) => envoyerFichier(f, { hubId: null })}
+              avance
               describedBy="type-notes-aide"
               onChange={(html) => {
                 notes.current = html;
@@ -330,13 +332,10 @@ export function Formulaire({ fiche, onCree }: { fiche: GabaritType; onCree?: (id
               aria-labelledby="type-notes-label"
               role="group"
               className="break-words rounded-xl border border-loam-900/10 bg-loam-50/60 px-3 py-2 text-[15px] text-loam-900"
-              dangerouslySetInnerHTML={{ __html: assainir(fiche.notes) }}
+              dangerouslySetInnerHTML={{ __html: assainir(fiche.notes, true) }}
             />
             <p className={aide}>
-              Ces notes portent une mise en forme ou un contenu que cet écran ne sait pas garder.{" "}
-              <a href={fiche.liens.edition_v1 ?? ""} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
-                Modifier les notes dans l'ancienne interface
-              </a>
+              Ces notes portent un élément que cet écran ne sait pas garder (une vidéo ou un cadre intégré) : elles restent telles quelles.
             </p>
           </>
         )}

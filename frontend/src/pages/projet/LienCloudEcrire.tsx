@@ -41,7 +41,7 @@ export const refusLien = (e: unknown, defaut: string): { champ?: string; alerte?
     case "read_only_project":
       return { alerte: "Tu lis ce projet sans pouvoir y écrire." };
     case "notes_not_editable":
-      return { alerte: "Les notes de ce lien portent un contenu que cet éditeur ne sait pas garder : modifie-les dans l'ancienne version." };
+      return { alerte: "Les notes de ce lien portent un élément que cet éditeur ne sait pas garder (une vidéo ou un cadre intégré) : elles restent telles quelles." };
     case "invalid_signed_id":
     case "upload_incomplete":
       return { alerte: "Un fichier joint n'est pas arrivé en entier. Retire-le puis joins-le de nouveau." };
@@ -63,7 +63,6 @@ export function ChampsDuLien({
   services,
   notes,
   televerser,
-  lienV1,
 }: {
   ids: string;
   valeurs: ValeursLien;
@@ -76,8 +75,6 @@ export function ChampsDuLien({
   notes: { editeur: React.RefObject<EditeurHandle | null>; initial: string } | null;
   // Les fichiers joints aux notes (à la modification) : voir EditeurRiche.
   televerser?: (fichier: File) => Promise<string>;
-  // La modification dans l'ancienne version, pour des notes que cet éditeur ne garde pas.
-  lienV1?: string;
 }) {
   return (
     <>
@@ -140,15 +137,7 @@ export function ChampsDuLien({
         <Corps ids={ids} editeur={notes.editeur} initial={notes.initial} libelle="Notes" televerser={televerser} />
       ) : (
         <p className="m-0 rounded-xl border border-loam-200 bg-loam-50 px-4 py-3 text-sm text-loam-700">
-          Les notes de ce lien portent un contenu que cet éditeur ne sait pas garder : elles se modifient dans l'ancienne version, pour ne pas le perdre.
-          {lienV1 && (
-            <>
-              {" "}
-              <a href={lienV1} className={`font-bold text-brand-700 underline ${focus}`}>
-                Modifier les notes dans l'ancienne version
-              </a>
-            </>
-          )}
+          Les notes de ce lien portent un élément que cet éditeur ne sait pas garder (une vidéo ou un cadre intégré) : elles restent telles quelles.
         </p>
       )}
     </>

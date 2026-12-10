@@ -389,16 +389,15 @@ describe("Modifier un document", () => {
     await waitFor(() => expect(statut()).toHaveTextContent("Document mis à jour."));
   });
 
-  it("un corps avec pièces jointes reste hors de l'éditeur : seul le titre part", async () => {
+  it("un corps avec un élément que l'éditeur ne garde pas reste hors de l'éditeur : seul le titre part", async () => {
     const doc = structuredClone(DOCUMENT);
     doc.edit = { body_editable: false, body_source_html: null };
     const appels = stub({ document: doc });
     renderPage("/projets/7/documents/document/301/modifier");
     await screen.findByRole("textbox", { name: "Titre" });
     expect(screen.queryByRole("textbox", { name: "Document" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Modifier le texte dans l'ancienne version" })).toHaveAttribute("href", "/documents/301/edit");
-    // Le contour de focus est celui du design system (et non `window.focus` sérialisé).
-    expect(screen.getByRole("link", { name: "Modifier le texte dans l'ancienne version" })).toHaveClass("focus-visible:outline-2");
+    expect(screen.queryByRole("link", { name: /ancienne version/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/son texte reste tel quel/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(appels.some((a) => a.method === "PATCH")).toBe(true));
     expect(appels.find((a) => a.method === "PATCH")?.body).not.toHaveProperty("body");

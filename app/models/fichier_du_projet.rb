@@ -50,12 +50,12 @@ class FichierDuProjet
       versions: versions,
       voisins: { precedent: voisin(precedent), suivant: voisin(suivant) },
       **fil(fichier, user),
-      edit: (writable ? { notes_editable: notes_editable?, notes_source_html: (source_html(upload.notes) if notes_editable?) } : nil)
+      edit: (writable ? { notes_editable: notes_editable?, notes_source_html: (source_html_avec_pieces(upload.notes) if notes_editable?) } : nil)
     }
   end
 
   # La même règle garde le PATCH (`my_project_uploads#update`).
-  def notes_editable? = source_editable?(fichier.recordable.notes)
+  def notes_editable? = source_editable_avec_pieces?(fichier.recordable.notes)
 
   private
 

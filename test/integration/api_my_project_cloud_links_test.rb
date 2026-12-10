@@ -265,15 +265,25 @@ class ApiMyProjectCloudLinksTest < ActionDispatch::IntegrationTest
     assert_equal "invalid_signed_id", erreur
   end
 
-  test "des notes à pièce non-fichier (filet) restent à la v1 : 422 notes_not_editable" do
+  test "des notes à pièce non-fichier (filet) se reprennent et ressortent intactes" do
     p = projet("Verger")
     l = lien(p, "https://exemple.org/plan", notes: "<p>Avant</p>")
     ActionText::RichText.where(record: l.recordable).update_all(
       body: %(<p>Avant</p><action-text-attachment content-type="application/vnd.actiontext.horizontal-divider" content="&lt;hr&gt;"></action-text-attachment>)
     )
     edit = lire(p, l)["edit"]
-    assert_equal false, edit["notes_editable"]
-    assert_nil edit["notes_source_html"]
+    assert edit["notes_editable"]
+    assert_includes edit["notes_source_html"], "horizontal-divider"
+    patch "#{base(p)}/#{l.id}", params: { notes: edit["notes_source_html"].sub("Avant", "Après") }, headers: ORIGINE, as: :json
+    assert_response :success
+    assert_equal 1, l.recordable.reload.notes.body.attachments.size
+  end
+
+  test "des notes avec une vidéo brute restent à lecture seule : 422 notes_not_editable" do
+    p = projet("Verger")
+    l = lien(p, "https://exemple.org/plan", notes: "<p>Avant</p>")
+    ActionText::RichText.where(record: l.recordable).update_all(body: %(<p>Avant</p><video src="https://exemple.org/v.mp4"></video>))
+    assert_equal false, lire(p, l).dig("edit", "notes_editable")
     patch "#{base(p)}/#{l.id}", params: { notes: "<p>Écrasé</p>" }, headers: ORIGINE, as: :json
     assert_response :unprocessable_content
     assert_equal "notes_not_editable", erreur

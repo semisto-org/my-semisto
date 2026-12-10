@@ -165,7 +165,7 @@ describe("Réglages du projet", () => {
     const appels = stub({ reglages: REGLAGES({}, { description_editable: false, description_html: "<table><tr><td>Un tableau de plantes</td></tr></table>" }) });
     renderPage();
     await screen.findByRole("textbox", { name: "Nom" });
-    expect(screen.getByText(/La description porte une mise en forme ou un contenu/)).toBeInTheDocument();
+    expect(screen.getByText(/La description porte un élément que cet écran ne sait pas garder/)).toBeInTheDocument();
     expect(screen.getByTestId("description-lecture")).toHaveTextContent("Un tableau de plantes");
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(appels.find((a) => a.method === "PATCH")?.body).toEqual({ name: "Verger des Sources" }));

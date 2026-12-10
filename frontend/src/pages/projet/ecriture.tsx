@@ -70,7 +70,7 @@ export const refusServeur = (e: unknown, defaut: string, genre: Genre) => {
     case "publish_at_past":
       return "Cette date est déjà passée : choisis une date et une heure à venir.";
     case "body_not_editable":
-      return `Le texte de ce ${genre} porte un contenu que cet éditeur ne sait pas garder : modifie-le dans l'ancienne version.`;
+      return `Le texte de ce ${genre} porte un élément que cet éditeur ne sait pas garder (une vidéo ou un cadre intégré) : son texte reste tel quel.`;
     case "invalid_voice_note":
       return "Cette note vocale n'est pas un son que l'on sait lire. Enregistre-la de nouveau.";
     case "voice_note_too_large":
@@ -257,6 +257,7 @@ export function Corps({
         invalid={Boolean(erreur)}
         onChange={onChange}
         televerser={televerser}
+        avance
       />
       {erreur && (
         <p key={cle} id={`${ids}-corps-erreur`} role="alert" className={erreurDeChamp}>

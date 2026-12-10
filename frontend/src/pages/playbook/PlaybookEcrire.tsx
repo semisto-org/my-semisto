@@ -25,6 +25,7 @@ import {
 } from "../../api/playbook";
 import { useAlertText, useAnnouncer } from "../../lib/announce";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
+import { envoyerFichier } from "../../api/envoiDirect";
 import type { EditeurHandle } from "../messagerie/EditeurRiche";
 import { texteDe } from "../messagerie/riche";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
@@ -35,8 +36,9 @@ import { Attente, Cadre, numero, surtitre, titreH1 } from "./Playbook";
 // le modifier avec ses co-auteurs, son rang et sa corbeille
 // (playbook_chapters/edit), écrire ou modifier une page (playbook_pages/_form,
 // edit) et la corbeille des admins (playbook/corbeille). Les droits sont ceux
-// du serveur ; un texte qui porte des pièces jointes se modifie dans
-// l'ancienne version, qui seule sait les garder.
+// du serveur ; les pièces jointes d'un texte (images, vidéos liées, documents) se
+// gardent et se joignent dans l'éditeur ; seul un texte avec une vidéo brute ou un
+// cadre intégré reste en lecture.
 
 const erreurDeChamp = "m-0 text-sm font-bold text-red-700";
 const ADMINS = "Seuls les admins du hub gèrent les chapitres du Playbook.";
@@ -75,34 +77,20 @@ function EnTete({ retour, retourLibelle, titre, h1, sur }: { retour: string; ret
   );
 }
 
-// Le texte riche : dans l'éditeur, ou, s'il porte des pièces jointes, un lien
-// vers le formulaire de l'ancienne version.
-function TexteRiche({ ids, editeur, editable, initial, v1, libelle, aideTexte }: { ids: string; editeur: React.RefObject<EditeurHandle | null>; editable: boolean; initial: string; v1: string | null; libelle: string; aideTexte?: string }) {
+// Le texte riche : dans l'éditeur (pièces jointes comprises), ou, s'il porte un
+// élément que l'éditeur ne sait pas garder, en lecture.
+function TexteRiche({ ids, editeur, editable, initial, libelle, aideTexte }: { ids: string; editeur: React.RefObject<EditeurHandle | null>; editable: boolean; initial: string; libelle: string; aideTexte?: string }) {
   if (!editable)
     return (
       <div className="flex flex-col gap-1 rounded-xl border border-loam-200 bg-loam-50 px-4 py-3 text-sm text-loam-700">
         <p className="m-0 font-bold text-loam-800">{libelle}</p>
-        <p className="m-0">Ce texte porte des images, des vidéos ou des documents : il se modifie dans l'ancienne version, pour ne pas les perdre.</p>
-        {v1 && (
-          <p className="m-0">
-            <a href={v1} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
-              Modifier le texte dans l'ancienne version
-            </a>
-          </p>
-        )}
+        <p className="m-0">Ce texte porte un élément que l'éditeur ne sait pas garder (une vidéo brute ou un cadre intégré) : il reste tel quel.</p>
       </div>
     );
   return (
     <div className="flex flex-col gap-1">
-      <Corps ids={ids} editeur={editeur} initial={initial} libelle={libelle} />
+      <Corps ids={ids} editeur={editeur} initial={initial} libelle={libelle} televerser={(f) => envoyerFichier(f, { hubId: null })} />
       {aideTexte && <p className={aide}>{aideTexte}</p>}
-      {v1 && (
-        <p className="m-0">
-          <a href={v1} className={`inline-flex min-h-11 items-center text-sm font-bold text-brand-700 underline ${focus}`}>
-            Ajouter une image ou un document dans l'ancienne version
-          </a>
-        </p>
-      )}
     </div>
   );
 }
@@ -163,7 +151,7 @@ export function PlaybookChapitreNouveau() {
       ) : (
         <form noValidate onSubmit={envoyer} className={`${carte} flex flex-col gap-5`}>
           <ChampTitre ids={ids} titre={titre} setTitre={setTitre} erreur={erreurTitre} cle={nTitre} occupe={creer.isPending} champTitre={champTitre} />
-          <TexteRiche ids={ids} editeur={editeur} editable initial="" v1={null} libelle="Présentation du chapitre" />
+          <TexteRiche ids={ids} editeur={editeur} editable initial="" libelle="Présentation du chapitre" />
           <div className="flex flex-wrap items-center gap-3">
             <button type="submit" aria-disabled={creer.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
               {creer.isPending ? "Création…" : "Créer le chapitre"}
@@ -258,7 +246,7 @@ function FormulaireChapitre({ d }: { d: EditionChapitre }) {
   return (
     <form noValidate onSubmit={envoyer} className={`${carte} flex flex-col gap-5`}>
       <ChampTitre ids={ids} titre={titre} setTitre={setTitre} erreur={erreurTitre} cle={nTitre} occupe={modifier.isPending} champTitre={champTitre} />
-      <TexteRiche ids={ids} editeur={editeur} editable={d.description.editable} initial={initial} v1={d.v1} libelle="Présentation du chapitre" />
+      <TexteRiche ids={ids} editeur={editeur} editable={d.description.editable} initial={initial} libelle="Présentation du chapitre" />
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" aria-disabled={modifier.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
           {modifier.isPending ? "Enregistrement…" : "Enregistrer"}
@@ -508,7 +496,6 @@ export function PlaybookPageNouvelle() {
       <FormulairePage
         depart={{ title: "", status: "draft", key_page: false, review_on: null, author_ids: d.auteurs }}
         corps={{ editable: true, source_html: "" }}
-        v1={null}
         statuts={d.statuts}
         membres={d.membres}
         annuler={`/playbook/chapitres/${d.chapitre.id}`}
@@ -553,7 +540,6 @@ export function PlaybookPageModifier() {
       <FormulairePage
         depart={{ title: d.titre, status: d.statut, key_page: d.page_cle, review_on: d.revision_le, author_ids: d.auteurs }}
         corps={d.corps}
-        v1={d.v1}
         statuts={d.statuts}
         membres={d.membres}
         annuler={`/playbook/pages/${d.id}`}
@@ -572,7 +558,6 @@ type Faits = { onSuccess: (r: { lien: string; notice: string }) => void; onError
 function FormulairePage({
   depart,
   corps,
-  v1,
   statuts,
   membres,
   annuler,
@@ -581,7 +566,6 @@ function FormulairePage({
 }: {
   depart: PageAEcrire;
   corps: { editable: boolean; source_html: string | null };
-  v1: string | null;
   statuts: StatutPossible[];
   membres: Membre[];
   annuler: string;
@@ -646,9 +630,8 @@ function FormulairePage({
         editeur={editeur}
         editable={corps.editable}
         initial={initial}
-        v1={v1}
         libelle="Contenu"
-        aideTexte="Un lien YouTube ou Vimeo seul sur sa ligne devient la vidéo. Pour une image ou un document, enregistre d'abord ton texte : l'ancienne version ne reprend que ce qui est enregistré."
+        aideTexte="Un lien YouTube ou Vimeo seul sur sa ligne devient la vidéo. Une image ou un document se joint avec le bouton « Joindre un fichier » de la barre d'outils."
       />
 
       <fieldset className="m-0 flex flex-col gap-4 rounded-xl border border-loam-200 p-4">

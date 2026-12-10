@@ -8,19 +8,37 @@
 #   · `signed-id` : un fichier neuf, envoyé par `POST /api/v1/direct_uploads`. Le
 #     blob doit avoir été réservé par CETTE personne pour CE hub
 #     (`ApiDirectUpload.blob_for!`) ; il devient une vraie pièce ActionText ;
+#   · un contenu de l'éditeur v1 sans sgid (`content-type` en `application/vnd.actiontext.…`
+#     et son `content` : un filet horizontal) ou une image distante (`url`) : gardé
+#     s'il est EXACTEMENT celui qu'un corps portait déjà (clé `contenu:…` de
+#     `sgids_de`), jamais quand il est inventé ;
 #   · toute autre : retirée sans bruit, elle n'a jamais pu s'afficher.
 #
 # Une pièce absente du HTML renvoyé est une pièce retirée : ActionText la détache.
 module CorpsRicheAvecPieces
   TAG = ActionText::Attachment.tag_name
   GARDES = %w[sgid caption presentation].freeze
+  # Ce qu'un contenu sans sgid garde de ses attributs (le reste n'a pas de sens).
+  PIECE_INTROUVABLE = "Pièce jointe introuvable".freeze
+  GARDES_CONTENU = %w[content-type content url width height filename filesize caption presentation].freeze
+  TYPE_CONTENU = %r{\Aapplication/vnd\.actiontext\.}i
   # Le style d'un surlignage : couleur du texte et du fond, valeurs sans piège
   # (`var(--…)` du thème de l'éditeur v1 compris, que l'assainisseur effacerait).
   STYLE_SUR = /\A\s*(?:(?:background-color|color)\s*:\s*[#\w\s(),.%-]{1,60}\s*;?\s*)+\z/i
 
-  # Les sgid des pièces que ce rich text porte déjà.
+  # La clé d'une pièce SANS sgid (contenu de l'éditeur v1, image distante) : son
+  # type, son contenu et son adresse. Une pièce du même corps s'y reconnaît, une
+  # pièce inventée non.
+  def self.cle_de(noeud)
+    "contenu:" + Digest::SHA256.hexdigest([ noeud["content-type"], noeud["content"], noeud["url"] ].join("\0"))
+  end
+
+  # Ce que ce rich text porte déjà : les sgid de ses pièces, et la clé de chacune de
+  # celles qui n'en ont pas. C'est la seule liste de ce qui peut se garder.
   def self.sgids_de(rich_text)
-    Array(rich_text&.body&.attachments).filter_map { _1.node["sgid"].presence }
+    Array(rich_text&.body&.attachments).map(&:node).filter_map do |noeud|
+      noeud["sgid"].presence || (cle_de(noeud) if noeud["signed-id"].blank?)
+    end
   end
 
   # Lève `ApiDirectUpload::Refused` (invalid_signed_id, upload_incomplete) si un
@@ -43,6 +61,8 @@ module CorpsRicheAvecPieces
         # Gardée : seuls le sgid, la légende et la présentation survivent, le
         # reste (url, content, filename…) se relit du fichier à l'enregistrement.
         noeud.attribute_nodes.each { noeud.remove_attribute(_1.name) unless GARDES.include?(_1.name) }
+      elsif noeud["sgid"].blank? && noeud["signed-id"].blank? && existants.include?(cle_de(noeud))
+        noeud.attribute_nodes.each { noeud.remove_attribute(_1.name) unless GARDES_CONTENU.include?(_1.name) }
       else
         noeud.remove
       end
@@ -54,10 +74,10 @@ module CorpsRicheAvecPieces
   # chacune décrite pour l'éditeur (nom, taille, type, et l'adresse d'une image) :
   # ActionText ne stocke que le sgid, le reste vient du fichier. `avance` : le
   # texte d'une note garde aussi ses tableaux, son surlignage et ses cases à cocher.
-  def self.source_html(rich_text, avance: false)
+  def self.source_html(rich_text, avance: true)
     sanitizer = Rails::HTML5::SafeListSanitizer
     tags = sanitizer.allowed_tags.to_a + [ TAG ]
-    attributs = sanitizer.allowed_attributes.to_a + %w[sgid caption presentation]
+    attributs = sanitizer.allowed_attributes.to_a + %w[sgid caption presentation content-type content url]
     source = rich_text&.body&.to_html.to_s
     styles = []
     if avance
@@ -73,17 +93,46 @@ module CorpsRicheAvecPieces
 
     fragment = Nokogiri::HTML5.fragment(html)
     fragment.css(TAG).each do |noeud|
-      blob = GlobalID::Locator.locate_signed(noeud["sgid"].to_s, for: ActionText::Attachable::LOCATOR_NAME)
-      next noeud.remove unless blob.is_a?(ActiveStorage::Blob)
+      next decrire_une_piece_sans_sgid(noeud) if noeud["sgid"].blank?
 
+      attachable = localiser(noeud["sgid"])
       noeud.attribute_nodes.each { noeud.remove_attribute(_1.name) unless GARDES.include?(_1.name) }
-      noeud["filename"] = blob.filename.to_s
-      noeud["filesize"] = blob.byte_size.to_s
-      noeud["content-type"] = blob.content_type.to_s
-      noeud["url"] = Rails.application.routes.url_helpers.rails_blob_path(blob, only_path: true) if blob.image?
+      next noeud["filename"] = PIECE_INTROUVABLE unless attachable.is_a?(ActiveStorage::Blob)
+
+      noeud["filename"] = attachable.filename.to_s
+      noeud["filesize"] = attachable.byte_size.to_s
+      noeud["content-type"] = attachable.content_type.to_s
+      # L'adresse d'une image ou d'une note vocale : l'éditeur la montre ou la joue.
+      noeud["url"] = Rails.application.routes.url_helpers.rails_blob_path(attachable, only_path: true) if attachable.image? || attachable.audio?
     end
     fragment.to_html
   end
+
+  # La pièce d'un sgid, ou nil : un fichier purgé ou un sgid qui ne se lit plus reste
+  # un bloc de l'éditeur (nom `PIECE_INTROUVABLE`), que son sgid garde.
+  def self.localiser(sgid)
+    GlobalID::Locator.locate_signed(sgid.to_s, for: ActionText::Attachable::LOCATOR_NAME)
+  rescue ActiveRecord::RecordNotFound
+    nil
+  end
+  private_class_method :localiser
+
+  # Une pièce sans sgid : un contenu de l'éditeur v1 (son `content` ne porte pas une
+  # autre pièce) ou une image distante d'adresse sûre ; le reste part.
+  def self.decrire_une_piece_sans_sgid(noeud)
+    type = noeud["content-type"].to_s
+    contenu = noeud["content"].to_s
+    url = noeud["url"].to_s.strip
+    valide = if type.match?(TYPE_CONTENU)
+      contenu.present? && !contenu.match?(/action-text-attachment/i)
+    else
+      type.start_with?("image/") && url.match?(PiecesRichesSures::ADRESSE_SURE)
+    end
+    return noeud.remove unless valide
+
+    noeud.attribute_nodes.each { noeud.remove_attribute(_1.name) unless GARDES_CONTENU.include?(_1.name) }
+  end
+  private_class_method :decrire_une_piece_sans_sgid
 
   def self.remettre_les_styles(html, styles)
     fragment = Nokogiri::HTML5.fragment(html)

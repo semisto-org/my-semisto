@@ -171,9 +171,9 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
     category = MessageCategory.create!(bucket: @project, emoji: "💡", name: "Proposition")
     draft = Draft.create!(hub: @hub, user: @user, kind: "message", message_board_recording: @board,
                           message_category: category, notify_mode: "none",
-                          title: "En cours", body: "<div>Première moitié</div><hr>")
+                          title: "En cours", body: %(<div>Première moitié</div><video src="https://exemple.org/v.mp4"></video>))
 
-    # Un filet de l'éditeur v1 : l'éditeur de l'app ne le relit pas, la v1 garde la reprise.
+    # Une vidéo brute : l'éditeur de l'app ne la relit pas, la v1 garde la reprise.
     get edit_draft_path(draft)
     assert_response :success
     assert_select "[data-testid=draft-title][value=?]", "En cours"

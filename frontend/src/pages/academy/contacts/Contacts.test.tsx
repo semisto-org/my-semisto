@@ -398,10 +398,11 @@ describe("Academy, nouveau contact", () => {
     expect(corps).not.toHaveProperty("organisation_name");
   });
 
-  it("modifier : des notes avec pièce jointe se lisent ici, se modifient en v1, et ne repartent pas", async () => {
-    const appels = stub({ edition: { ...EDITION, notes_html: '<div>Plan <action-text-attachment sgid="x"></action-text-attachment></div>' } });
+  it("modifier : des notes avec une vidéo brute se lisent ici, restent telles quelles, et ne repartent pas", async () => {
+    const appels = stub({ edition: { ...EDITION, notes_html: '<div>Plan <video src="https://exemple.org/v.mp4"></video></div>' } });
     renderPage("/academy/contacts/5/edit");
-    expect(await screen.findByRole("link", { name: "Modifier les notes dans l'ancienne interface" })).toHaveAttribute("href", "/academio/contacts/5/edit");
+    expect(await screen.findByText(/elles restent telles quelles/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Modifier les notes dans l'ancienne interface" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(appels.some((a) => a.method === "PATCH")).toBe(true));
     expect((appels.find((a) => a.method === "PATCH")!.body as { contact: Record<string, unknown> }).contact).not.toHaveProperty("notes");

@@ -244,8 +244,15 @@ class ApiMyProjectTodolistTest < ActionDispatch::IntegrationTest
     assert_equal %w[carte.txt], creee.recordable.description.body.attachments.map { _1.attachable.filename.to_s }
   end
 
-  test "une description avec un tableau : l'éditeur ne la reprend pas, ni son HTML source" do
+  test "une description avec un tableau : l'éditeur la reprend et son HTML source garde le tableau" do
     l = liste("Printemps", description: "<table><tr><td>Pommier</td></tr></table>")
+    edit = lire(l.id)["edit"]
+    assert edit["description_editable"]
+    assert_includes edit["description_source_html"], "<table>"
+  end
+
+  test "une description avec une vidéo brute : l'éditeur ne la reprend pas, ni son HTML source" do
+    l = liste("Printemps", description: %(<p>x</p><video src="https://exemple.org/v.mp4"></video>))
     edit = lire(l.id)["edit"]
     assert_equal false, edit["description_editable"]
     assert_nil edit["description_source_html"]

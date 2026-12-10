@@ -202,12 +202,20 @@ class ApiMyProjectUploadsTest < ActionDispatch::IntegrationTest
     Current.set(user: @autre, hub: @hub) do
       f.recordable.update!(notes: %(<p>Voir :</p><action-text-attachment sgid="#{blob.attachable_sgid}"></action-text-attachment>))
     end
-    assert_equal false, lire(p, f).dig("edit", "notes_editable")
-    patch "#{base(p)}/#{f.id}", params: { notes: "<p>Sans croquis</p>" }, headers: ORIGINE, as: :json
-    assert_equal "notes_not_editable", erreur
+    edit = lire(p, f)["edit"]
+    assert edit["notes_editable"]
+    assert_includes edit["notes_source_html"], blob.attachable_sgid
+    # Le texte corrigé, la pièce gardée par son sgid.
+    patch "#{base(p)}/#{f.id}", params: { notes: edit["notes_source_html"].sub("Voir", "Revoir") }, headers: ORIGINE, as: :json
+    assert_response :success
+    assert_equal [ "croquis.png" ], f.recordable.reload.notes.body.attachments.map { _1.attachable.filename.to_s }
+    # Un sgid d'un fichier qui n'est pas dans ces notes ne s'attache pas.
+    etranger = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("secret"), filename: "secret.txt", content_type: "text/plain")
+    patch "#{base(p)}/#{f.id}", params: { notes: %(<p>Autre</p><action-text-attachment sgid="#{etranger.attachable_sgid}"></action-text-attachment>) }, headers: ORIGINE, as: :json
+    assert_response :success
+    assert_equal [], f.recordable.reload.notes.body.attachments.map { _1.attachable.filename.to_s }
     patch "#{base(p)}/#{f.id}", params: { title: "Plan du notaire" }, headers: ORIGINE, as: :json
     assert_response :success
-    assert_equal 1, f.recordable.reload.notes.body.attachments.size
   end
 
   test "remplacer : la version d'avant est gardée, téléchargeable" do
