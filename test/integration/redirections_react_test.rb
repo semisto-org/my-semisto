@@ -560,7 +560,13 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-testid=upload-edit-form]", 1
 
-    sign_in_as users(:two) # membre du hub, ni membre du projet
+    # Non-membre : le projet est sur invitation, et la personne n'est que « Ses projets » dans le hub.
+    @projet.update!(access: "invite_only")
+    membre = users(:two)
+    Membership.find_by!(user: membre, hub: @hub).update!(role: "member", projects_access: "own")
+    sign_out
+    sign_in_as membre
+    post switch_hub_path(@hub)
     get "/ouvrir/recording/#{@fichier.id}", params: { ancienne: 1 }
     assert_response :not_found
   end
