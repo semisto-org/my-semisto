@@ -318,7 +318,7 @@ class ApiMyAcademyContactsTest < ActionDispatch::IntegrationTest
     assert_includes f["notes_html"], "<strong>matin</strong>"
     assert_equal [ "Asbl Exemple", "Ferme Exemple" ], f["organisations"].map { |o| o["nom"] }, "le hub seulement, par nom"
     assert_equal [ ferme.id ], f["organisations_liees"]
-    assert_equal "/academio/contacts/#{@lea.id}/edit", f["edition_v1"]
+    assert_not f.key?("edition_v1"), "plus de renvoi vers l'édition v1"
 
     # La fiche y mène désormais.
     assert_equal "/app/academy/contacts/#{@lea.id}/edit", fiche(@lea).dig("contact", "modifier_url")

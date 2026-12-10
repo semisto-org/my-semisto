@@ -10,8 +10,11 @@
 # Ne figurent PAS ici, et restent servies par la v1 : les écritures (POST, PATCH,
 # DELETE), les exports et fichiers, les fragments Turbo, les pages ouvertes depuis
 # un e-mail sans connexion, et les pages dont l'écran React renvoie lui-même vers
-# la v1 (texte riche avec pièces jointes, formulaires « nouveau » du carnet, tâches
-# d'Academy : l'écran React n'a pas encore renommer, glisser, « Nouvelle liste » ni les menus).
+# la v1 (texte riche avec pièces jointes, tâches d'Academy : l'écran React n'a pas
+# encore renommer, glisser ni les menus). Academy : le carnet d'idées et les codes promo
+# (liste, « nouveau », fiche) sont ici ; restent servis le gabarit d'un type, son
+# workflow, l'édition d'un contact et les tâches (leurs écrans React existent, mais leur
+# parité n'est pas vérifiée page à page).
 # Portail My Semisto (`my_semisto/*`) : l'écran React s'ouvre par la session du portail
 # (`MemberApiToken`). Restent en v1 : la pépinière, « Mon jardin », la base botanique, les
 # pages dont l'écran React dépose un fichier (une session du portail n'a pas de `User` pour
@@ -86,8 +89,10 @@ module RedirectionReact
     "academio/locations#edit" => ->(_p, id) { "#{ACADEMY}/reglages/lieux/#{id}" },
     "academio/types#index" => ->(_p, _id) { "#{ACADEMY}/types" },
     "academio/types#new" => ->(_p, _id) { "#{ACADEMY}/types/new" },
-    "academio/promo_codes#index" => ->(_p, _id) { "#{ACADEMY}/reglages/codes-promo" },
-    "academio/ideas#index" => ->(p, _id) { avec("#{ACADEMY}/idees", p, "q", "category", "tag") },
+    "academio/promo_codes#index" => ->(p, _id) { p["nouveau"].present? ? "#{ACADEMY}/reglages/codes-promo/nouveau" : "#{ACADEMY}/reglages/codes-promo" },
+    "academio/promo_codes#edit" => ->(_p, id) { "#{ACADEMY}/reglages/codes-promo/#{id}" },
+    "academio/ideas#index" => ->(p, _id) { p["nouveau"].present? ? "#{ACADEMY}/idees/nouvelle" : avec("#{ACADEMY}/idees", p, "q", "category", "tag") },
+    "academio/ideas#edit" => ->(_p, id) { "#{ACADEMY}/idees/#{id}" },
     "academio/experience_slots#index" => ->(p, _id) { avec("#{ACADEMY}/experience", p, "year") },
     "academio/experience_slots#edit" => ->(_p, id) { "#{ACADEMY}/experience/#{id}" },
     "academio/experience_trainers#index" => ->(_p, _id) { "#{ACADEMY}/experience/formateurs" },

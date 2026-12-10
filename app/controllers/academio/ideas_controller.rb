@@ -10,8 +10,8 @@ module Academio
     # notes, catégorie, tags) et deux filtres, catégorie et tag. Même barre que
     # l'annuaire (formulaire GET hors de la Turbo Frame des résultats).
     def index
-      # Le carnet est en React ; « Noter une idée » (`?nouveau=1`, lien de l'écran React) reste ici.
-      return redirige_vers_react if params[:nouveau].blank?
+      # Le carnet et « Noter une idée » (`?nouveau=1`) sont en React (`/app/academy/idees`).
+      return if redirige_vers_react
 
       notes = current_hub.idea_notes
       @q = params[:q].to_s.strip
@@ -39,6 +39,7 @@ module Academio
 
     def edit
       @idea = current_hub.idea_notes.find(params[:id])
+      return if redirige_vers_react(id: @idea.id) # la modification d'une idée (éditeur riche) est en React
       # Une idée d'avant Lexxy : son texte brut ouvre l'éditeur, pour ne rien perdre.
       @idea.notes = @idea.notes_html if @idea.notes.blank? && @idea.content.present?
     end

@@ -65,7 +65,7 @@ const TACHES: TachesAcademy = {
   projets: [
     {
       id: 5, nom: "Équipe Academy", couleur: null, du: null, au: null,
-      ouvrir: { libelle: "Ouvrir le projet", url: "/app/projets/5/taches" }, nouvelle_liste: "/academio/tasks#academio-tasks-project-5",
+      ouvrir: { libelle: "Ouvrir le projet", url: "/app/projets/5/taches" },
       date: "2027-01-10",
       projet: { id: 5, name: "Équipe Academy", hub_id: 1, archived: false, read_only: false, outils: {} },
       todoset: {
@@ -76,7 +76,7 @@ const TACHES: TachesAcademy = {
     },
     {
       id: 7, nom: "Taille des fruitiers", couleur: "#EF4444", du: "2027-01-15", au: "2027-01-16",
-      ouvrir: { libelle: "Ouvrir la session", url: "/app/academy/sessions/3/taches" }, nouvelle_liste: null,
+      ouvrir: { libelle: "Ouvrir la session", url: "/app/academy/sessions/3/taches" },
       date: "2027-01-10",
       projet: { id: 7, name: "Taille des fruitiers", hub_id: 1, archived: false, read_only: true, outils: {} },
       todoset: {
@@ -351,7 +351,6 @@ describe("Academy › Tâches", () => {
     // Sous le titre de projet (h2), la liste descend d'un niveau.
     expect(within(equipe).getByRole("heading", { level: 3, name: "Communication" })).toBeInTheDocument();
     expect(within(equipe).getByRole("link", { name: "Ouvrir le projet Équipe Academy" })).toHaveAttribute("href", "/projets/5/taches");
-    expect(within(equipe).getByRole("link", { name: "Nouvelle liste dans Équipe Academy" })).toHaveAttribute("href", "/academio/tasks#academio-tasks-project-5");
 
     const taille = screen.getByRole("region", { name: /Taille des fruitiers/ });
     expect(within(taille).getByRole("heading", { level: 2 })).toHaveTextContent("Taille des fruitiers15 au 16 janv. 2027");

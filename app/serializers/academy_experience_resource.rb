@@ -5,7 +5,6 @@
 class AcademyExperienceResource
   include Alba::Resource
 
-  CHEMINS = Rails.application.routes.url_helpers
   RACINE = "/app/academy/experience".freeze
 
   root_key :academy_experience
@@ -17,7 +16,7 @@ class AcademyExperienceResource
   attribute(:annees, &:annees)
   attribute(:types) { |c| c.types.map { |t| { id: t.id, nom: t.name } } }
   attribute(:lieux) { |c| self.class.lieux(c) }
-  attribute(:liens) { |_| { types: CHEMINS.academio_types_path } }
+  attribute(:liens) { |_| { types: Academio::LiensReact.types } }
   attribute(:deuxiemes_samedis, &:deuxiemes_samedis?)
 
   # Le modèle d'une date à ouvrir : le prochain deuxième samedi libre, le lieu

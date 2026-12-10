@@ -1,7 +1,7 @@
 import { useAnnuaire, type Participants as DonneesParticipants } from "../../../api/academyAnnuaire";
 import { plageCourte } from "../../../lib/dates";
 import { ListeCherchable } from "../../../ui/ListeCherchable";
-import { Cadre, CelluleContact, CellulesIndicateurs, euros, focus, ligneTableau, Pagination, pluriel, Tableau, useLentille, Vide } from "./Cadre";
+import { Cadre, CelluleContact, Lien, CellulesIndicateurs, euros, focus, ligneTableau, Pagination, pluriel, Tableau, useLentille, Vide } from "./Cadre";
 import { BarreFiltres, Recherche, useFiltres } from "./Filtres";
 
 // Annuaire › Participant·es, d'après l'écran v1 `/academio/participants` :
@@ -73,9 +73,9 @@ function Contenu({ d, poser, chargement }: { d: DonneesParticipants; poser: (cle
                   <ul className="m-0 flex list-none flex-wrap items-center gap-1 p-0">
                     {p.activites.map((a) => (
                       <li key={a.id}>
-                        <a href={a.url} className={`inline-flex min-h-11 max-w-[14rem] items-center rounded-full px-2 text-xs text-loam-700 underline-offset-2 hover:underline ${focus}`}>
+                        <Lien url={a.url} className={`inline-flex min-h-11 max-w-[14rem] items-center rounded-full px-2 text-xs text-loam-700 underline-offset-2 hover:underline ${focus}`}>
                           <span className="rounded-full bg-loam-900/5 px-2 py-0.5">{a.nom}</span>
-                        </a>
+                        </Lien>
                       </li>
                     ))}
                     {p.activites_en_plus > 0 && (

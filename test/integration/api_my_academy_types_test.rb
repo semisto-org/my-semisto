@@ -96,7 +96,7 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
     assert_equal false, f.dig("modele_couts", "renseigne")
     assert_equal 2, f["sessions_rattachees"], "les sessions actives du hub qui portent le type, comme la confirmation v1"
     assert_equal "/app/academy/types/#{@type.id}/couts", f.dig("liens", "modele_couts")
-    assert_equal "/academio/types/#{@type.id}/edit", f.dig("liens", "edition_v1")
+    assert_not f.fetch("liens").key?("edition_v1"), "plus de renvoi vers l'écran v1"
   end
 
   test "le workflow : six phases, les étapes et leurs actions, les emails déjà en place" do
@@ -114,7 +114,7 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
     assert_equal "7 jours avant la 1re journée, à 9h", etape["moment_phrase"]
     assert_equal [ { "id" => step.actions.first.id, "genre" => "email", "genre_libelle" => "Email", "titre" => "Infos" } ],
                  etape["actions"].map { |a| a.slice("id", "genre", "genre_libelle", "titre") }
-    assert_equal "/academio/types/#{@type.id}/workflow?step=#{step.id}", etape["url_v1"]
+    assert_not etape.key?("url_v1"), "plus de renvoi vers l'éditeur v1"
     solde = avant["deja_en_place"].find { |e| e["cle"] == "balance" }
     assert_equal false, solde["actif"]
     rappel = avant["deja_en_place"].find { |e| e["cle"] == "reminder" }

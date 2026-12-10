@@ -7,8 +7,8 @@ module Academio
     self.interface_key = "academio"
 
     def index
-      # La liste est en React ; « Nouveau code » (`?nouveau=1`, lien de l'écran React) reste ici.
-      return redirige_vers_react if params[:nouveau].blank?
+      # La liste et « Nouveau code » (`?nouveau=1`) sont en React (`/app/academy/reglages/codes-promo`).
+      return if redirige_vers_react
 
       @promo_codes = current_hub.promo_codes.includes(:activities).order(active: :desc, created_at: :desc)
       @uses = Participant.where(promo_code_id: @promo_codes.map(&:id)).where.not(status: "cancelled")
@@ -28,6 +28,7 @@ module Academio
 
     def edit
       @promo_code = current_hub.promo_codes.find(params[:id])
+      return if redirige_vers_react(id: @promo_code.id) # la fiche d'un code, avec sa suppression, est en React
       @activities = academy_activities
       @uses_count = @promo_code.uses_count
     end

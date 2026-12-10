@@ -87,7 +87,6 @@ const EDITION: FormulaireContact = {
   notes_html: "<div>Préfère le matin</div>",
   organisations: [{ id: 20, nom: "Ferme Exemple" }],
   organisations_liees: [20],
-  edition_v1: "/contacto/contacts/5/edit",
 };
 
 const ACCES = {

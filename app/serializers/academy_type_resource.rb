@@ -10,7 +10,6 @@
 class AcademyTypeResource
   include Alba::Resource
 
-  CHEMINS = Rails.application.routes.url_helpers
 
   root_key :academy_type
 
@@ -58,13 +57,11 @@ class AcademyTypeResource
 
   attribute(:liens) do |f|
     {
-      catalogue: "/app/academy/types",
-      workflow: "/app/academy/types/#{f.type.id}/workflow",
-      activite: AcademyTypesResource.page(f.type.id),
+      catalogue: Academio::LiensReact.types,
+      workflow: Academio::LiensReact.type_workflow(f.type.id),
+      activite: Academio::LiensReact.type_sessions(f.type.id),
       # Le calculateur du modèle de coûts a son écran v2.
-      modele_couts: "/app/academy/types/#{f.type.id}/couts",
-      # Des notes avec un contenu que l'éditeur ne garde pas (tableau, filet…) se modifient encore en v1.
-      edition_v1: CHEMINS.edit_academio_type_path(f.type)
+      modele_couts: Academio::LiensReact.type_couts(f.type.id)
     }
   end
 

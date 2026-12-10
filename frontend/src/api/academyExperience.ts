@@ -97,7 +97,7 @@ export type PageDate = {
   } | null;
   propositions: Proposition[];
   supprimable: boolean;
-  liens: { calendrier: string; v1: string };
+  liens: { calendrier: string };
 };
 
 // Ce que le formulaire d'une date écrit (`ExperienceSlot::EDITABLE_ATTRIBUTES`).

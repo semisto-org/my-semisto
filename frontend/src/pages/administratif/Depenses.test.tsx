@@ -890,8 +890,12 @@ describe("Administratif, Dépenses", () => {
       await waitFor(() => expect(filtresEnvoyes(appels).at(-1)).toEqual({}));
 
       await router.navigate("/administratif/depenses?q=terreau&status=paid");
-      fireEvent.click(await screen.findByRole("link", { name: "Réinitialiser les filtres" }));
-      await waitFor(() => expect(router.state.location.search).toBe("?filtres=aucun"));
+      // « Réinitialiser » garde l'onglet (le statut n'est pas un filtre, cf. SANS_FILTRES) : on attend
+      // que le lien du nouveau rendu porte l'adresse, sinon le clic part sur celui du rendu d'avant.
+      const reinitialiser = await screen.findByRole("link", { name: "Réinitialiser les filtres" });
+      await waitFor(() => expect(reinitialiser).toHaveAttribute("href", "/administratif/depenses?status=paid"));
+      fireEvent.click(reinitialiser);
+      await waitFor(() => expect(router.state.location.search).toBe("?status=paid"));
     });
   });
 });

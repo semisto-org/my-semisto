@@ -612,9 +612,9 @@ function EmailsAuto({ page }: { page: PageSession }) {
       ) : (
         <span>Aucun e-mail automatique prévu pour l'instant.</span>
       )}
-      <a href={e.url} className={`ml-auto inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+      <Lien url={e.url} className={`ml-auto inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
         Voir les e-mails
-      </a>
+      </Lien>
     </div>
   );
 }

@@ -16,7 +16,6 @@ export type BlocTaches = TachesDuProjet & {
   du: string | null;
   au: string | null;
   ouvrir: { libelle: string; url: string } | null;
-  nouvelle_liste: string | null;
 };
 
 export type TachesAcademy = {

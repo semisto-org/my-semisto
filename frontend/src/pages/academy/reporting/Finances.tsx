@@ -80,12 +80,12 @@ function Contenu({ f }: { f: FinancesAcademy }) {
           <p className="m-0 text-loam-700">
             Les recettes viennent des inscriptions payées ; rattache des dépenses/recettes à une activité dans Administratif pour compléter le bilan.
           </p>
-          <a
-            href={f.liens.administratif_depenses}
+          <Lien
+            url={f.liens.administratif_depenses}
             className={`inline-flex min-h-11 items-center rounded-full border border-loam-900/20 px-4 font-bold text-loam-900 no-underline ${focus}`}
           >
             Rattacher une dépense dans Administratif
-          </a>
+          </Lien>
         </div>
       )}
 

@@ -54,7 +54,7 @@ const FICHE: FicheType = {
   },
   sessions_rattachees: 2,
   etapes: 9,
-  liens: { catalogue: "/app/academy/types", workflow: "/app/academy/types/4/workflow", activite: "/app/academy/types/4/sessions", modele_couts: "/app/academy/types/4/couts", edition_v1: "/academio/types/4/edit" },
+  liens: { catalogue: "/app/academy/types", workflow: "/app/academy/types/4/workflow", activite: "/app/academy/types/4/sessions", modele_couts: "/app/academy/types/4/couts" },
 };
 
 const NOUVEAU: NouveauType = {

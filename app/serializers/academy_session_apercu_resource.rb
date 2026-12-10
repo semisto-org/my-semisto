@@ -16,7 +16,6 @@
 class AcademySessionApercuResource
   include Alba::Resource
 
-  CHEMINS = Rails.application.routes.url_helpers
 
   root_key :academy_session_apercu
 
@@ -52,12 +51,12 @@ class AcademySessionApercuResource
         logistique: !s.cancelled? && s.logistics? ? true : false,
         debut: s.starts_at.iso8601,
         journee: s.all_day ? true : false,
-        url: p.lecture ? CHEMINS.schedule_entry_path(rec) : "/app/academy/sessions/#{p.list.id}/seances/#{rec.id}"
+        url: p.lecture ? Academio::LiensReact.evenement(rec.id) : Academio::LiensReact.seance(p.list.id, rec.id)
       }
     end
   end
 
-  attribute(:ajouter_seance) { |p| p.calendrier && !p.lecture ? "/app/academy/sessions/#{p.list.id}/seances/new" : nil }
+  attribute(:ajouter_seance) { |p| p.calendrier && !p.lecture ? Academio::LiensReact.seance_neuve(p.list.id) : nil }
 
   attribute :fiche do |p|
     a = p.activity

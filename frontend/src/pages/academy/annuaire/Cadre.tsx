@@ -205,9 +205,9 @@ export function CelluleProchaine({ prochaine, testId }: { prochaine: { nom: stri
     <td className="px-3 py-2 align-top" data-testid={testId}>
       {prochaine ? (
         <>
-          <a href={prochaine.url} className={`flex min-h-11 items-end font-medium text-loam-800 no-underline hover:underline ${focus}`}>
+          <Lien url={prochaine.url} className={`flex min-h-11 items-end font-medium text-loam-800 no-underline hover:underline ${focus}`}>
             {prochaine.nom}
-          </a>
+          </Lien>
           <span className="block text-xs text-loam-600">{plageCourte(prochaine.du, prochaine.au) ?? "date à fixer"}</span>
         </>
       ) : (

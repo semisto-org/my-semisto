@@ -13,7 +13,7 @@ import {
   type DateDuCalendrier,
 } from "../../api/academyExperience";
 import { useMe } from "../../api/me";
-import { ACCENT, AccesReserve, Ariane, bouton, carte, ErreurChargement, FormulaireDate, focus, heures, majuscule, messagesErreur, Onglets } from "./ExperienceCommun";
+import { ACCENT, Lien, AccesReserve, Ariane, bouton, carte, ErreurChargement, FormulaireDate, focus, heures, majuscule, messagesErreur, Onglets } from "./ExperienceCommun";
 
 // Semisto Experience, le calendrier des dates ouvertes aux formateur·rices,
 // d'après l'écran v1 `/academio/experience` : les années, l'ouverture d'une
@@ -102,9 +102,9 @@ export function Experience() {
                 Aucun type d'activité Semisto Experience
               </h2>
               <p className="mb-3 mt-2 text-loam-700">Coche « Semisto Experience » dans le type d'activité concerné pour ouvrir ses dates aux formateur·rices.</p>
-              <a href={c.liens.types} className={`${bouton} border border-loam-900/20 text-loam-900`}>
+              <Lien url={c.liens.types} className={`${bouton} border border-loam-900/20 text-loam-900`}>
                 Voir les types d'activité
-              </a>
+              </Lien>
             </section>
           ) : (
             <>

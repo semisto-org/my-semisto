@@ -80,7 +80,6 @@ const EDITION: FormulaireContact = {
   organisations: [{ id: 8, nom: "Ferme Exemple" }, { id: 9, nom: "Asbl Exemple" }],
   organisations_liees: [8],
   etiquettes_du_hub: ["academy", "Botanique"],
-  edition_v1: "/academio/contacts/5/edit",
 };
 
 const REGISTRE: RegistreTva = {

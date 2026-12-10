@@ -204,6 +204,55 @@ class ApiAcademyRicheTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  # ── Notes d'une idée du carnet ────────────────────────────────────────────
+
+  test "idée : le formulaire offre les notes avec leurs fichiers, l'écriture les garde, en ajoute et en retire" do
+    idee = @hub.idea_notes.create!(title: "Greffe", notes: "<div>Voir #{balise(fichier)}</div>")
+    get "/api/v1/my/academy/idees/#{idee.id}"
+    assert_response :success
+    f = JSON.parse(response.body).dig("academy_idee", "idee")
+    assert f["notes_editable"]
+    assert_equal "plan.png", Nokogiri::HTML5.fragment(f["notes_source_html"]).at_css("action-text-attachment")["filename"]
+
+    patch "/api/v1/academio/ideas/#{idee.id}", headers: ORIGINE, as: :json,
+          params: { notes: f["notes_source_html"] + %(<action-text-attachment signed-id="#{envoi}"></action-text-attachment>), content: "" }
+    assert_response :success
+    assert_equal %w[plan.png carte.txt], pieces(idee.notes)
+
+    patch "/api/v1/academio/ideas/#{idee.id}", headers: ORIGINE, as: :json, params: { notes: "<p>Sans fichier</p>", content: "" }
+    assert_response :success
+    assert_equal [], pieces(idee.notes)
+  end
+
+  test "idée : le fichier d'une autre personne ou d'un autre hub ne s'attache pas" do
+    idee = @hub.idea_notes.create!(title: "Greffe", notes: "<p>x</p>")
+    patch "/api/v1/academio/ideas/#{idee.id}", headers: ORIGINE, as: :json,
+          params: { notes: %(<p>x</p><action-text-attachment signed-id="#{envoi(user: users(:two))}"></action-text-attachment>) }
+    assert_response :unprocessable_content
+    assert_equal "invalid_signed_id", erreur
+    post "/api/v1/academio/ideas", headers: ORIGINE, as: :json,
+         params: { title: "Neuve", notes: %(<p>x</p><action-text-attachment signed-id="#{envoi(hub: hubs(:catalunya))}"></action-text-attachment>) }
+    assert_response :unprocessable_content
+    assert_equal "invalid_signed_id", erreur
+  end
+
+  test "idée : des notes avec une vidéo brute restent telles quelles, 422 notes_not_editable" do
+    idee = @hub.idea_notes.create!(title: "Greffe", notes: "<p>Avant</p>")
+    ActionText::RichText.where(record: idee, name: "notes").update_all(body: VIDEO)
+    get "/api/v1/my/academy/idees/#{idee.id}"
+    f = JSON.parse(response.body).dig("academy_idee", "idee")
+    assert_equal false, f["notes_editable"]
+    assert_nil f["notes_source_html"]
+
+    patch "/api/v1/academio/ideas/#{idee.id}", headers: ORIGINE, as: :json, params: { title: "Greffe bis", notes: "<p>Écrasé</p>" }
+    assert_response :unprocessable_content
+    assert_equal "notes_not_editable", erreur
+    assert_equal "Greffe", idee.reload.title, "rien n'est écrit"
+    assert_includes idee.notes.to_s, "video"
+    patch "/api/v1/academio/ideas/#{idee.id}", headers: ORIGINE, as: :json, params: { title: "Greffe bis" }
+    assert_response :success, "sans le champ notes, le reste se modifie"
+  end
+
   # ── Corps en lecture seule : refusés à l'écriture, comme à l'écran ────────
 
   VIDEO = %(<p>Avant</p><video src="https://exemple.org/v.mp4"></video>).freeze

@@ -34,7 +34,7 @@ function calendrier(annee: number, dates: DateDuCalendrier[], x: Partial<Calendr
     annee, annees: [2026, 2027],
     types: [{ id: 3, nom: "Semisto Experience" }],
     lieux: [{ id: 9, nom: "Jardins d'ici" }, { id: 10, nom: "Naninne" }],
-    liens: { types: "/academio/types" },
+    liens: { types: "/app/academy/types" },
     deuxiemes_samedis: true,
     modele: { date: "2027-01-09", debut: "09:30", fin: "15:30", type_id: 3, lieu_id: 9 },
     dates,
@@ -61,7 +61,7 @@ const PAGE = (x: Partial<PageDate> = {}): PageDate => ({
   session_retenue: null,
   propositions: [proposition(31, "Greffer ses fruitiers"), proposition(32, "Tailler en hiver")],
   supprimable: false,
-  liens: { calendrier: "/app/academy/experience?year=2027", v1: "/academio/experience/21/edit" },
+  liens: { calendrier: "/app/academy/experience?year=2027" },
   ...x,
 });
 
@@ -213,7 +213,7 @@ describe("Academy, Semisto Experience", () => {
     stub({ calendriers: { defaut: calendrier(2026, [], { types: [] }) }, page: PAGE() });
     renderPage("/academy/experience");
     expect(await screen.findByRole("heading", { name: "Aucun type d'activité Semisto Experience" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Voir les types d'activité" })).toHaveAttribute("href", "/academio/types");
+    expect(screen.getByRole("link", { name: "Voir les types d'activité" })).toHaveAttribute("href", "/academy/types");
     expect(screen.queryByRole("button", { name: "Ouvrir une date" })).not.toBeInTheDocument();
   });
 

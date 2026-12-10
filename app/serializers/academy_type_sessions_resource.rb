@@ -10,7 +10,6 @@
 class AcademyTypeSessionsResource
   include Alba::Resource
 
-  CHEMINS = Rails.application.routes.url_helpers
 
   root_key :academy_type_sessions
 

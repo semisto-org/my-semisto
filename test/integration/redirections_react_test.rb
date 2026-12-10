@@ -25,6 +25,8 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
     @type = @hub.training_types.create!(name: "Stage d'initiation")
     @lieu = @hub.training_locations.create!(name: "Naninne")
+    @code_promo = @hub.promo_codes.create!(code: "FOCUS790", discount_kind: "percent", percent_off: 10)
+    @idee = @hub.idea_notes.create!(title: "Atelier greffe")
     @slot = @hub.experience_slots.create!(training_type: @hub.training_types.create!(name: "Experience", experience: true),
                                           date: Date.new(2027, 2, 13), start_time: "09:30", end_time: "15:30")
     @contact = @hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Exemple", email: "lea@exemple.org")
@@ -58,6 +60,8 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       [ "academio/types#index", academio_types_path, "/app/academy/types" ],
       [ "academio/types#new", new_academio_type_path, "/app/academy/types/new" ],
       [ "academio/promo_codes#index", academio_promo_codes_path, "/app/academy/reglages/codes-promo" ],
+      [ "academio/promo_codes#edit", edit_academio_promo_code_path(@code_promo), "/app/academy/reglages/codes-promo/#{@code_promo.id}" ],
+      [ "academio/ideas#edit", edit_academio_idea_path(@idee), "/app/academy/idees/#{@idee.id}" ],
       [ "academio/ideas#index", academio_ideas_path(q: "serre", category: "Eau", tag: "mare"), "/app/academy/idees?category=Eau&q=serre&tag=mare" ],
       [ "academio/experience_slots#index", academio_experience_slots_path(year: 2027), "/app/academy/experience?year=2027" ],
       [ "academio/experience_slots#edit", edit_academio_experience_slot_path(@slot), "/app/academy/experience/#{@slot.id}" ],
@@ -629,6 +633,22 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "Academy : « Nouveau code » et « Noter une idée » de la v1 ouvrent leur formulaire React" do
+    get academio_promo_codes_path(nouveau: 1)
+    assert_redirected_to "/app/academy/reglages/codes-promo/nouveau"
+    get academio_ideas_path(nouveau: 1, q: "serre")
+    assert_redirected_to "/app/academy/idees/nouvelle"
+  end
+
+  test "Academy : le code promo ou l'idée d'un autre hub reste un 404, jamais une redirection" do
+    code = @other_hub.promo_codes.create!(code: "AILLEURS", discount_kind: "percent", percent_off: 10)
+    idee = @other_hub.idea_notes.create!(title: "Ailleurs")
+    [ edit_academio_promo_code_path(code), edit_academio_idea_path(idee) ].each do |chemin|
+      get chemin
+      assert_response :not_found, chemin
+    end
+  end
+
   test "la table RedirectionReact n'a pas d'entrée sans ligne ici, ni l'inverse (sauf les fils, testés à part)" do
     decor_projets
     assert_equal (RedirectionReact::ENTREES.keys.reject { |cle| cle.start_with?("my_semisto/") } - [ "academio/experience_conversations#show" ]).sort, (lignes + lignes_reglages + lignes_projets + lignes_gestes).map(&:first).sort
@@ -737,10 +757,6 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   end
 
   test "ce que l'écran React renvoie lui-même vers la v1 reste servi (pas de boucle)" do
-    get academio_promo_codes_path(nouveau: 1)
-    assert_response :success
-    get academio_ideas_path(nouveau: 1)
-    assert_response :success
     get edit_academio_type_path(@type)
     assert_response :success
     get edit_contacto_contact_path(@contact)
@@ -751,8 +767,8 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_response :success
     get academio_documents_path
     assert_response :success
-    # Les tâches d'Academy : l'écran React n'a pas renommer, glisser ni « Nouvelle liste »,
-    # et son lien « nouvelle liste » mène ici : rediriger ferait une boucle.
+    # Les tâches d'Academy : l'écran React n'a pas encore renommer, glisser ni les menus ···,
+    # la page reste servie (plus aucun lien de l'écran React n'y mène).
     get academio_tasks_path
     assert_response :success
   end

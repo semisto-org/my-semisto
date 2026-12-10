@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { ApiError } from "../../api/client";
 import type { Onglet } from "../../api/academy";
@@ -60,6 +60,8 @@ export function CadreAcademy<T extends Donnees>({
   const titre = useRef<HTMLHeadingElement>(null);
   const refuse = lentille === false || (requete.error instanceof ApiError && requete.error.status === 403);
   const donnees = requete.data;
+  // Retour d'une fiche (idée, code promo) : ce qui vient de se passer, annoncé aux lecteurs d'écran.
+  const annonce = (useLocation().state as { annonce?: string } | null)?.annonce;
 
   return (
     <div className="flex min-w-0 max-w-[1280px] flex-col gap-6">
@@ -83,6 +85,12 @@ export function CadreAcademy<T extends Donnees>({
         </h1>
         {donnees && !refuse && actions && <div className="flex flex-wrap items-center gap-2">{actions(donnees)}</div>}
       </header>
+
+      {annonce && (
+        <p role="status" className="m-0 rounded-lg bg-brand-50 px-3 py-2 text-sm font-bold text-brand-800" data-testid="annonce">
+          {annonce}
+        </p>
+      )}
 
       {refuse ? (
         <div role="alert" className={`${carte} p-6`}>

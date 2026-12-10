@@ -3842,13 +3842,13 @@ class OpenapiGenerator
                      "tarifs [{libelle, prix_cents, acompte_cents, places}] (the first one is the base price), packs [{nom, prix_cents, acompte_cents}], " \
                      "formateurs (contact ids), formateurs_proposables [{id, nom}], emails [{cle, libelle, actif}], " \
                      "modele_couts {renseigne, participants, marge_pourcent, cout_total_cents, cout_par_place_cents, prix_conseille_cents, prix_pratique_cents, seuil_participants}, " \
-                     "sessions_rattachees (active sessions of the hub carrying the type, detached on delete), etapes, liens {catalogue, workflow, activite, modele_couts, edition_v1}. " \
+                     "sessions_rattachees (active sessions of the hub carrying the type, detached on delete), etapes, liens {catalogue, workflow, activite, modele_couts} (React urls). " \
                      "Write with PATCH /academio/types/{id} (default_categories and default_packs as lines « label | price | deposit | spots »).",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/academy/types/{id}/workflow" => { "get" => {
         "summary" => "The workflow of an activity type, read only, as the v1 /academio/types/{id}/workflow canvas shows it. Requires academio; 404 for a type of another hub. " \
-                     "type {id, nom, couleur, url, url_activite}, url_v1, phases [{cle, libelle, indice, etapes [{id, titre, moment, moment_phrase, url_v1, " \
+                     "type {id, nom, couleur, url, url_activite}, phases [{cle, libelle, indice, etapes [{id, titre, moment, moment_phrase, " \
                      "actions [{id, genre, genre_libelle, titre, message, message_editable (false when the message holds something other than files), message_source_html (the message with its files as <action-text-attachment sgid>, sent back by the step write)}]}], deja_en_place [{cle, libelle, moment, texte, actif, remplace}]}] (six phases, in order).",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
@@ -3922,7 +3922,7 @@ class OpenapiGenerator
                        "derniere_visite {le (datetime or null), libelle} or null, stage (sentence) or null, adhesion_declinee (sentence) or null, etiquettes (names), " \
                        "liees {titre, contacts [{id, nom, url (null when that card is outside the Academy)}]}, notes_html (sanitized) or null, modifier_url (v2 edit form)}; " \
                        "historique {suivies [{session {id, nom, url}, du, au, statut, statut_libelle, retours, paye_cents, reste_cents, " \
-                       "echeancier [{id, montant_cents, echeance, libelle, etat (paid|overdue|partial|upcoming), etat_libelle}] or null, encaisser_url (v1) or null}], " \
+                       "echeancier [{id, montant_cents, echeance, libelle, etat (paid|overdue|partial|upcoming), etat_libelle}] or null, encaisser_url (the React session page, or the React project page without a Formation tool) or null}], " \
                        "animees [{id, nom, url, du, au}]} (academy sessions the bearer can access, archived included); commentable; " \
                        "commentaires [{id, auteur {id, nom}, cree_le, body_html}]; activite [{id, acteur, action, le}] (the 20 latest events).",
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
@@ -3942,7 +3942,7 @@ class OpenapiGenerator
                      "first_name, last_name, email, phone, tag_list, vat_number, street, postal_code, city, country, linkedin_url, region, internship_invited, " \
                      "send_internship_invitation (false)}, notes_html, notes_editable (false when the notes hold something other than files), notes_source_html (the notes with their files " \
                      "as <action-text-attachment sgid>, sent back by PATCH /my/academy/contacts/{id}), organisations [{id, nom}] and organisations_liees (ids) (people only, else empty), " \
-                     "etiquettes_du_hub, edition_v1}. Write with PATCH /my/academy/contacts/{id}.",
+                     "etiquettes_du_hub}. Write with PATCH /my/academy/contacts/{id}.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/academy/contacts/tva" => { "get" => {
@@ -4186,7 +4186,7 @@ class OpenapiGenerator
         "summary" => "One seance of an Academy session, to edit ({id} = the ParticipantList recording, {seance_id} = the ScheduleEntry recording, " \
                      "a seance of this session the person sees, not in the trash; 404 otherwise). Same guard as the « Aperçu » tab. " \
                      "id, session_id, projet_id, lecture, calendrier_id (the Schedule recording), entete {session, onglets, reglages}, retour (the v2 « Aperçu » tab), " \
-                     "liens {plus_options (the v1 composer: recurrence, meeting mode and type, organisers and participants), fiche (the v1 event page)}, " \
+                     "liens {plus_options (the React event composer: recurrence, meeting mode and type, organisers and participants), fiche (the React event page)}, " \
                      "champs {titre, debut_date, debut_heure, fin_date, fin_heure (server local time), journee, point_rdv, hebergement, repas (sanitised HTML), " \
                      "a_emporter (one item per line), animateurs (contact ids)}, serie (part of a series: the edit scope applies), regle (the series rule itself), " \
                      "annulation {annulee, motif, possible, retablir} (null on a new seance), animateurs_proposables [{id, nom}]. " \
@@ -4236,7 +4236,7 @@ class OpenapiGenerator
         "summary" => "The « Workflow » tab of an Academy session, as the v1 /participant_lists/{id}/workflow screen reads it ({id} = the ParticipantList recording; " \
                      "same guard as /my/academy/sessions/{id}: projecto and a list the bearer can open, no academio lens; 404 otherwise). Like the v1 screen, reading " \
                      "syncs the session's runs with its seances once the workflow is started. id, lecture (the bearer only reads: no gesture), entete {session, onglets, reglages}, " \
-                     "type {nom, workflow_url (v1 type editor), sous_titre} or null, lance_le, publiee_le (dates or null), " \
+                     "type {nom, workflow_url (the React type workflow editor), sous_titre} or null, lance_le, publiee_le (dates or null), " \
                      "etapes [{id, moment, titre, cree}] (the type's steps, only before the start), verifications [{cle, libelle, ok}] (publish prerequisites), " \
                      "roles [{cle, libelle, titulaire, choisi_id, defaut}], personnes [{id, nom}] (hub people, empty when lecture), " \
                      "phases [{cle, libelle, echeances [{id, genre, genre_libelle, titre, quand, echeance, en_retard, statut, statut_libelle, detail, decale, remarque, " \
@@ -4308,7 +4308,7 @@ class OpenapiGenerator
                      "(the session tabs; inscrits and attendance are v2 urls), reglages (v2 url or null), places {prises (deposit received), capacite (null = unlimited), " \
                      "libres, en_attente_acompte}, prix {base_cents, acompte_cents, tva, autres_tarifs, packs, modifier}, resume {inscriptions, confirmees, " \
                      "a_confirmer, liste_attente, encaisse_cents, attendu_cents, reste_cents, reste_partiel, reste_sans_paiement}, " \
-                     "inscriptions, a_traiter (nothing received for jours_a_traiter days), liste_attente, annulees: [{id, participant_id, nom, fiche (v1 url), statut, " \
+                     "inscriptions, a_traiter (nothing received for jours_a_traiter days), liste_attente, annulees: [{id, participant_id, nom, fiche (React url), statut, " \
                      "statut_libelle, email, telephone, covoiturage {cle, libelle, depart} or null, photos, tarif (only when the list mixes several), " \
                      "promo {code, remise_cents, avant_cents} or null, question, reponse, paiement {etat (settled|partial|unpaid|covered|free|refund_due|" \
                      "activity_cancelled), libelle, attente_jours, place_liberee, echeance_en_retard, paye_cents, du_cents}, echeancier {echeances " \
@@ -4326,7 +4326,7 @@ class OpenapiGenerator
                        "(403 insufficient_scope otherwise). onglets [{cle, libelle, url}], filtre {miennes, session_id}, " \
                        "sessions [{id, nom}] (the Academy pole project first, then the active academy sessions the bearer can access, by first day), " \
                        "destinations [{id, nom}] (those the bearer can write to), personnes [{id, nom}] (the hub's people, to assign a task), " \
-                       "projets [{id, nom, couleur, du, au, ouvrir {libelle, url} or null, nouvelle_liste (v1 url) or null, " \
+                       "projets [{id, nom, couleur, du, au, ouvrir {libelle, url} or null, " \
                        "date, projet {id, name, hub_id, archived, read_only, outils}, todoset (the same shape as GET /my/projects/{project_id}/todoset) or null}]. " \
                        "Without a session, a project with nothing to show is left out; filtre=miennes keeps the tasks assigned to the bearer. " \
                        "Checking and adding in a list go through PATCH /recordings/{id} and POST /todolists/{id}/todos, with the project's hub in X-Hub-Id.",
@@ -4547,8 +4547,8 @@ class OpenapiGenerator
       "/my/academy/idees" => { "get" => {
         "summary" => "The Academy ideas notebook in the current hub, as the v1 /academio/ideas screen reads it. Requires academio (403 insufficient_scope otherwise). " \
                      "onglets [{cle, libelle, url}], total (all ideas of the hub), filtres {q, categorie, tag, categories, tags} (values in use), mots (the searched words, " \
-                     "highlighted by the screen), actions {nouvelle, activite (v1 urls; activite has an {id} placeholder for the promoted activity)}, " \
-                     "idees [{id, titre, categorie, tags, apercu (plain text of the notes), modifier (v1 url)}], latest updated first. " \
+                     "highlighted by the screen), actions {nouvelle, activite (React urls; activite has an {id} placeholder for the promoted activity)}, " \
+                     "idees [{id, titre, categorie, tags, apercu (plain text of the notes), modifier (React url)}], latest updated first. " \
                      "Gestures go through DELETE /academio/ideas/{id} and POST /academio/ideas/{id}/promote.",
         "parameters" => [
           { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
@@ -4556,18 +4556,42 @@ class OpenapiGenerator
           { "name" => "tag", "in" => "query", "required" => false, "schema" => { "type" => "string" } }
         ]
       } },
+      "/my/academy/idees/nouvelle" => { "get" => {
+        "summary" => "The form of a new idea of the Academy notebook, for the React screen. Requires academio (403 insufficient_scope otherwise). " \
+                     "onglets, retour (React url of the notebook), categories and tags_du_carnet (values already in use), idee (null). " \
+                     "Writes go through POST /academio/ideas."
+      } },
+      "/my/academy/idees/{id}" => { "get" => {
+        "summary" => "The form of one idea of the current hub (404 for an idea of another hub). Requires academio. As /my/academy/idees/nouvelle, with " \
+                     "idee {id, titre, categorie, tags, notes (sanitized html), notes_editable (false when the notes hold something other than files), " \
+                     "notes_source_html (the notes with their files as <action-text-attachment sgid>; the legacy plain text of an idea without rich notes, in paragraphs)}. " \
+                     "Writes go through PATCH and DELETE /academio/ideas/{id}; PATCH with notes on notes that are not editable answers 422 notes_not_editable.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/academy/codes-promo" => { "get" => {
         "summary" => "The Academy promo codes in the current hub, as the v1 /academio/promo_codes screen reads them. Requires academio. " \
-                     "onglets, sous_onglets (the Réglages sub-tabs), actions {nouveau (v1 url)}, codes [{id, code, reduction, etat (valid|inactive|upcoming|expired|exhausted), " \
-                     "etat_libelle, activites (names), libelle, validite (sentence or null), utilisations (registrations not cancelled), utilisations_libelle, modifier (v1 url)}], " \
+                     "onglets, sous_onglets (the Réglages sub-tabs), actions {nouveau (React url)}, codes [{id, code, reduction, etat (valid|inactive|upcoming|expired|exhausted), " \
+                     "etat_libelle, activites (names), libelle, validite (sentence or null), utilisations (registrations not cancelled), utilisations_libelle, modifier (React url)}], " \
                      "active first, then latest created."
+      } },
+      "/my/academy/codes-promo/nouveau" => { "get" => {
+        "summary" => "The form of a new Academy promo code, for the React screen. Requires academio (403 insufficient_scope otherwise). " \
+                     "onglets, sous_onglets, retour (React url of the list), utilisations (0), activites_proposables [{id, nom}] (the active sessions of the hub), code (null). " \
+                     "Writes go through POST /academio/promo_codes."
+      } },
+      "/my/academy/codes-promo/{id}" => { "get" => {
+        "summary" => "The form of one Academy promo code of the current hub (404 for a code of another hub). Requires academio. " \
+                     "As /my/academy/codes-promo/nouveau, with code {id, code, libelle, genre (percent|amount|price), pourcentage, montant_retire (euros), prix_cible (euros), " \
+                     "du, au (dates or empty), max_utilisations, actif, activites [project ids], supprimable (false once registrations cite it: deactivate instead)} and utilisations. " \
+                     "Writes go through PATCH and DELETE /academio/promo_codes/{id}.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       # v2 : Semisto Experience de l'Academy, lentille `academio`.
       "/my/academy/experience" => { "get" => {
         "summary" => "The Semisto Experience calendar of the current hub, as the v1 /academio/experience screen reads it. Same guard: the academio lens " \
                      "(scope academio, re-read on each request); 403 insufficient_scope without it. onglets, sous_onglets (lens tabs, v2 url when it exists), " \
-                     "volets [{cle, libelle, url}] (dates in v2; trainers, agreement, shares and conversations are v1 urls), annee, annees, " \
-                     "types [{id, nom}] (training types marked Experience; empty: nothing to open), lieux [{id, nom}], liens {types (v1 url)}, " \
+                     "volets [{cle, libelle, url}] (React urls), annee, annees, " \
+                     "types [{id, nom}] (training types marked Experience; empty: nothing to open), lieux [{id, nom}], liens {types (React url)}, " \
                      "deuxiemes_samedis (true when the year can still get its second Saturdays), modele {date, debut, fin, type_id, lieu_id} (the slot form defaults), " \
                      "dates [{id, date, debut, fin, etat (open|deadline_passed|past|closed|assigned), etat_libelle, theme, lieu, propositions (submitted, " \
                      "0 once assigned), session {nom} or null, date_limite (while open or deadline passed), url}]. The gestures go through " \
@@ -4581,7 +4605,7 @@ class OpenapiGenerator
                      "session {nom, url} or null, session_retenue {proposition_id, titre, annulee_le, annulable, inscrits, minimum, sous_minimum} or null, " \
                      "propositions [{id, titre, formateur, adhesion {cle, libelle}, statut, statut_libelle, resume, details [{libelle, texte}], minimum, maximum, " \
                      "prix_cents, frais_cents, frais [{libelle, montant_cents}], remuneration, facturation_nom, facturation_numero, contact (the email only when " \
-                     "the trainer shows it), telephone, convention, minimum_reglable, retenable, declinable}], supprimable (no proposal yet), liens {calendrier, v1}. " \
+                     "the trainer shows it), telephone, convention, minimum_reglable, retenable, declinable}], supprimable (no proposal yet), liens {calendrier}. " \
                      "The gestures go through PATCH/DELETE /academio/experience_slots/{id}, PATCH /academio/experience_proposals/{id}, " \
                      "POST /academio/experience_proposals/{id}/select, /decline and /cancel.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]

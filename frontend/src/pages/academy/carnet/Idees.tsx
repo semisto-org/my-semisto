@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { ApiError } from "../../../api/client";
 import { usePromouvoirIdee, useIdees, useSupprimerIdee, type Idee, type Idees as DonneesIdees } from "../../../api/academyIdees";
 import { ListeCherchable } from "../../../ui/ListeCherchable";
-import { bouton, CadreAcademy, carte, focus, useLentille } from "../CadreAcademy";
+import { bouton, CadreAcademy, Lien, carte, focus, useLentille } from "../CadreAcademy";
 import { Dialogue } from "./Dialogue";
 
 // Academy › Idées, d'après l'écran v1 `/academio/ideas` : le carnet des
@@ -11,7 +11,7 @@ import { Dialogue } from "./Dialogue";
 // catégorie et les tags (les mots trouvés sont surlignés), filtres par
 // catégorie et par tag. Sur chaque idée : « En faire une activité » (la
 // modale qui confirme et laisse corriger le nom), « Supprimer » (après
-// confirmation). Noter une idée et la modifier (éditeur riche) restent en v1.
+// confirmation). Noter une idée et la modifier (éditeur riche) ouvrent `IdeeFiche`.
 export function Idees() {
   const lentille = useLentille();
   const [params] = useSearchParams();
@@ -24,9 +24,9 @@ export function Idees() {
       lentille={lentille}
       requete={requete}
       actions={(d) => (
-        <a href={d.actions.nouvelle} className={`${bouton} bg-encre text-white`} data-testid="nouvelle-idee">
+        <Lien url={d.actions.nouvelle} className={`${bouton} bg-encre text-white`} data-testid="nouvelle-idee">
           Nouvelle idée
-        </a>
+        </Lien>
       )}
     >
       {(d) => <Carnet d={d} chargement={requete.isPlaceholderData} />}
@@ -180,9 +180,9 @@ function Carnet({ d, chargement }: { d: DonneesIdees; chargement: boolean }) {
         <div className={`${carte} p-6`} data-testid="idees-vide">
           <h2 className="m-0 text-lg font-black text-loam-900">Aucune idée pour l'instant</h2>
           <p className="mb-4 mt-2 text-loam-700">Les formations, visites et activités qu'on aimerait monter un jour, avant qu'elles ne se perdent.</p>
-          <a href={d.actions.nouvelle} className={`${bouton} bg-encre text-white`}>
+          <Lien url={d.actions.nouvelle} className={`${bouton} bg-encre text-white`}>
             Nouvelle idée
-          </a>
+          </Lien>
         </div>
       )}
     </>
@@ -271,9 +271,9 @@ function Carte({ idee, mots, activite, onSupprimee }: { idee: Idee; mots: string
           En faire une activité
         </button>
         <span className="flex items-center gap-3">
-          <a href={idee.modifier} className={`inline-flex min-h-11 items-center font-medium text-brand-700 hover:underline ${focus}`}>
+          <Lien url={idee.modifier} className={`inline-flex min-h-11 items-center font-medium text-brand-700 hover:underline ${focus}`}>
             Modifier<span className="sr-only"> « {idee.titre} »</span>
-          </a>
+          </Lien>
           <button
             ref={supprimerBtn}
             type="button"
