@@ -33,11 +33,14 @@ module Api
           hub: { id: hub.id, name: hub.name },
           hubs: Current.user.memberships.includes(:hub).map(&:hub).sort_by(&:name).map { |h| { id: h.id, name: h.name } },
           no_project: cibles.empty?,
-          targets: [ { value: "hub", label: I18n.t("ui.cal_hub_calendar") } ] + cibles.map { |p| projet(p) },
+          targets: [ { value: "hub", label: I18n.t("ui.cal_hub_calendar"), academy: false } ] + cibles.map { |p| projet(p) },
           target: cible,
           starts: date_et_heure(debut),
           ends: date_et_heure(debut + 1.hour),
           people: personnes(cibles.flat_map(&:members).uniq),
+          # La logistique (v1 `_form`, `show_logistics`) : les animateurs proposables sont les contacts
+          # du hub ; chaque cible dit si elle est une activité Academy (`academy`).
+          facilitators: animateurs(hub),
           recurrences: recurrences,
           # « Planifier la prochaine » (v1 `next_editions#new`) : le type, le
           # titre, les organisateurs et les participants de l'édition donnée ; la
@@ -79,6 +82,16 @@ module Api
           can_write: projet_actuel.writable_by?(Current.user),
           projects: projets.map { |p| projet(p) },
           people: personnes(projet_actuel.people_candidates),
+          # La logistique d'une activité Academy : ce que le composer v1 posait sous « Logistique (facultatif) ».
+          # L'hébergement et les repas sont du texte riche (HTML assaini) ; « à emporter » une ligne par entrée.
+          logistics: {
+            meeting_point: entry.meeting_point.to_s,
+            accommodation_info: HtmlRiche.assaini(entry.accommodation_info),
+            meals_info: HtmlRiche.assaini(entry.meals_info),
+            packing_list: entry.packing_list.join("\n"),
+            facilitator_ids: entry.facilitator_ids
+          },
+          facilitators: animateurs(projet_actuel.hub, entry.facilitator_ids),
           **types_de_reunion(hub)
         } }
       end
@@ -124,7 +137,14 @@ module Api
         hub ? [ cible, hub ] : [ nil, nil ]
       end
 
-      def projet(p) = { value: p.id.to_s, label: p.name, pole: p.pole&.name }
+      # `academy` : la logistique (rendez-vous, hébergement, repas, à emporter, animateurs) ne concerne
+      # que les activités Academy (v1 `schedule_entries/_form`, décision du 2026-08-01).
+      def projet(p) = { value: p.id.to_s, label: p.name, pole: p.pole&.name, academy: p.academy? }
+
+      # Les animateurs sont des CONTACTS du hub (l'annuaire Academy, plus ceux déjà choisis), comme en v1.
+      def animateurs(hub, deja_choisis = [])
+        Contact.animateurs_proposables(hub, deja_choisis).map { |c| { id: c.id, name: c.display_name } }
+      end
 
       def personnes(users)
         users.select(&:human?).sort_by { |u| u.full_name.to_s.downcase }.map { |u| { id: u.id, name: u.full_name } }

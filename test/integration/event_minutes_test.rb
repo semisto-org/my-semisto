@@ -54,7 +54,7 @@ class EventMinutesTest < ActionDispatch::IntegrationTest
   # l'ordre du jour et les notes l'ont remplacé). Le compte rendu se retouche
   # depuis la page de l'événement.
   test "le composer n'expose plus le volet Compte-rendu" do
-    get new_schedule_schedule_entry_path(@schedule)
+    get new_schedule_schedule_entry_path(@schedule, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=action-minutes]", 0
     assert_select "[data-testid=event-minutes]", 0

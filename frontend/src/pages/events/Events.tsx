@@ -136,6 +136,7 @@ function Nouveau({ c, changerDeHub }: { c: EventComposerNew; changerDeHub: (id: 
       targets={c.targets}
       target={c.target}
       targetLabel="Calendrier cible"
+      facilitators={c.facilitators}
       submitLabel="Ajouter l'événement"
       submitting={creer.isPending}
       error={erreur}
@@ -225,6 +226,9 @@ function Edition({ e }: { e: EventComposerEdit }) {
         targets={e.projects}
         target={String(e.project_id)}
         targetLabel="Projet"
+        logistics={e.logistics}
+        facilitators={e.facilitators}
+        oldVersionUrl={`/schedule_entries/${e.id}/edit?ancienne=1`}
         submitLabel="Enregistrer"
         submitting={modifier.isPending}
         error={erreur}

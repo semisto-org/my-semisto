@@ -30,7 +30,7 @@ class ScheduleEntryMoveWebTest < ActionDispatch::IntegrationTest
   end
 
   test "l'édition porte le champ projet, présélectionné sur le projet actuel" do
-    get edit_schedule_entry_path(@recording)
+    get edit_schedule_entry_path(@recording, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=event-project-select]", 1
     assert_select "[data-testid=event-project-select] option[selected][value='#{@source.id}']", 1
@@ -38,7 +38,7 @@ class ScheduleEntryMoveWebTest < ActionDispatch::IntegrationTest
   end
 
   test "la création, elle, ne porte pas ce champ" do
-    get new_schedule_schedule_entry_path(@schedule)
+    get new_schedule_schedule_entry_path(@schedule, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=event-project-select]", 0
   end
@@ -112,7 +112,7 @@ class ScheduleEntryMoveWebTest < ActionDispatch::IntegrationTest
     sign_in_as @autre
     post switch_hub_path(@hub)
 
-    get edit_schedule_entry_path(@recording)
+    get edit_schedule_entry_path(@recording, ancienne: 1)
     assert_select "[data-testid=event-project-select] option[value='#{secret.id}']", 0
 
     patch schedule_entry_path(@recording), params: champs(schedule_entry: { title: "Piratée" }).merge(target_project_id: secret.id)

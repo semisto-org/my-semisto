@@ -417,6 +417,22 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     ]
   end
 
+  def decor_evenements
+    @projet_ev = Project.create!(hub: @hub, name: "Verger partagé", kind: "circle", creator: @user)
+    @projet_ev.project_memberships.create!(user: @user)
+    @calendrier = @projet_ev.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
+    @evenement = Recording.compose!(bucket: @projet_ev, creator: @user, parent: @calendrier,
+                                    recordable: ScheduleEntry.new(starts_at: Time.zone.local(2027, 3, 15, 9)), title: "Atelier taille")
+  end
+
+  def lignes_evenements
+    [
+      [ "schedule_entries#new", new_schedule_schedule_entry_path(@calendrier, date: "2027-03-15"),
+        "/app/events/new?date=2027-03-15&hub=#{@hub.id}&target_project_id=#{@projet_ev.id}" ],
+      [ "schedule_entries#edit", edit_schedule_entry_path(@evenement), "/app/events/#{@evenement.id}/edit" ]
+    ]
+  end
+
   test "les pages v1 des projets et de leurs outils (lots 1 à 5) redirigent vers leur écran React, avec l'adresse exacte" do
     decor_projets
     lignes_projets.each do |cle, v1, react|
@@ -764,9 +780,120 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "Événements : « Ajouter » depuis le calendrier d'un projet et « Modifier » redirigent vers le composer React, avec l'adresse exacte" do
+    decor_evenements
+    lignes_evenements.each do |cle, v1, react|
+      get v1
+      assert_redirected_to react, "#{cle} (#{v1})"
+    end
+  end
+
+  test "Événements : sans date, la redirection n'en invente pas ; une date mal formée n'est pas emportée" do
+    decor_evenements
+    get new_schedule_schedule_entry_path(@calendrier)
+    assert_redirected_to "/app/events/new?hub=#{@hub.id}&target_project_id=#{@projet_ev.id}"
+    get new_schedule_schedule_entry_path(@calendrier, date: "demain")
+    assert_redirected_to "/app/events/new?hub=#{@hub.id}&target_project_id=#{@projet_ev.id}"
+  end
+
+  test "Événements : le calendrier cible est celui de l'adresse, jamais celui de la requête" do
+    decor_evenements
+    autre = Project.create!(hub: @hub, name: "Potager", kind: "circle", creator: @user)
+    autre.project_memberships.create!(user: @user)
+    get new_schedule_schedule_entry_path(@calendrier, target_project_id: autre.id)
+    assert_redirected_to "/app/events/new?hub=#{@hub.id}&target_project_id=#{@projet_ev.id}"
+  end
+
+  test "Événements : une séance d'une activité Academy redirige aussi (l'écran React porte sa logistique)" do
+    decor_evenements
+    activite = Project.create!(hub: @hub, name: "Stage de taille", kind: "academy", creator: @user)
+    activite.project_memberships.create!(user: @user)
+    calendrier = activite.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
+    seance = Recording.compose!(bucket: activite, creator: @user, parent: calendrier,
+                                recordable: ScheduleEntry.new(starts_at: Time.zone.local(2027, 3, 15, 9)), title: "Jour 1")
+    get new_schedule_schedule_entry_path(calendrier)
+    assert_redirected_to "/app/events/new?hub=#{@hub.id}&target_project_id=#{activite.id}"
+    get edit_schedule_entry_path(seance)
+    assert_redirected_to "/app/events/#{seance.id}/edit"
+  end
+
+  test "Événements : le calendrier ou l'événement d'un autre hub, ou inconnu, reste un 404 sans Location, jamais une redirection" do
+    decor_evenements
+    ailleurs = Project.create!(hub: @other_hub, name: "Ailleurs", kind: "circle", creator: @user)
+    calendrier = ailleurs.install_tool!(kind: "schedule", name: "Calendari", creator: @user).root_recording
+    evenement = Recording.compose!(bucket: ailleurs, creator: @user, parent: calendrier,
+                                   recordable: ScheduleEntry.new(starts_at: Time.zone.local(2027, 3, 15, 9)), title: "Ailleurs")
+    [ new_schedule_schedule_entry_path(calendrier), edit_schedule_entry_path(evenement),
+      new_schedule_schedule_entry_path(schedule_id: 0), edit_schedule_entry_path(id: 0) ].each do |chemin|
+      get chemin
+      assert_response :not_found, chemin
+      assert_nil response.headers["Location"], "#{chemin} : un 404 ne dit pas que l'élément existe"
+    end
+  end
+
+  test "Événements : la modale Turbo du calendrier v1, `?ancienne=1` et un événement à la corbeille gardent leur page v1" do
+    decor_evenements
+    get new_schedule_schedule_entry_path(@calendrier), headers: { "Turbo-Frame" => "schedule_modal" }
+    assert_response :success
+    assert_select "[data-testid=schedule-composer-modal]", 1
+    get edit_schedule_entry_path(@evenement), headers: { "Turbo-Frame" => "schedule_modal" }
+    assert_response :success
+    assert_select "[data-testid=schedule-composer-modal]", 1
+
+    get new_schedule_schedule_entry_path(@calendrier, ancienne: 1)
+    assert_response :success
+    assert_select "[data-testid=schedule-entry-new-form]", 1
+    get edit_schedule_entry_path(@evenement, ancienne: 1)
+    assert_response :success
+    assert_select "[data-testid=schedule-entry-edit-form]", 1
+
+    # La garde passe avant le paramètre : un id inconnu reste un 404 avec lui aussi.
+    get edit_schedule_entry_path(id: 0, ancienne: 1)
+    assert_response :not_found
+
+    # Ce que l'API de l'écran React ne lit pas (corbeille) ne redirige pas vers un écran qui répondrait 404.
+    @evenement.update!(status: "trashed", trashed_at: Time.current)
+    get edit_schedule_entry_path(@evenement)
+    assert_not response.redirect?, "un événement à la corbeille ne mène pas à l'écran React"
+  end
+
+  test "Événements : en prise d'identité, le composer reste la page v1" do
+    decor_evenements
+    @user.update!(superadmin: true)
+    cible = users(:two)
+    @projet_ev.project_memberships.find_or_create_by!(user: cible)
+    post network_impersonations_path, params: { user_id: cible.id, hub_id: @hub.id }
+    get edit_schedule_entry_path(@evenement)
+    assert_response :success
+    assert_select "[data-testid=schedule-entry-edit-form]", 1
+    get new_schedule_schedule_entry_path(@calendrier)
+    assert_response :success
+    assert_select "[data-testid=schedule-entry-new-form]", 1
+  end
+
+  test "Événements : sans connexion, la porte d'entrée, jamais l'écran React" do
+    decor_evenements
+    sign_out
+    lignes_evenements.each do |cle, v1, _|
+      get v1
+      assert_redirected_to new_session_path, cle
+    end
+  end
+
+  test "Événements : les écritures du composer restent servies par la v1 (create, update, destroy)" do
+    decor_evenements
+    assert_difference -> { ScheduleEntry.count }, 1 do
+      post schedule_schedule_entries_path(@calendrier), params: { schedule_entry: { title: "Greffe", starts_at: "2027-03-20T10:00" } }
+    end
+    assert_response :redirect
+    patch schedule_entry_path(@evenement), params: { schedule_entry: { title: "Atelier taille 2", starts_at: "2027-03-15T09:00" } }
+    assert_equal "Atelier taille 2", @evenement.reload.title
+  end
+
   test "la table RedirectionReact n'a pas d'entrée sans ligne ici, ni l'inverse (sauf les fils, testés à part)" do
     decor_projets
-    assert_equal (RedirectionReact::ENTREES.keys.reject { |cle| cle.start_with?("my_semisto/") } - [ "academio/experience_conversations#show" ]).sort, (lignes + lignes_reglages + lignes_projets + lignes_gestes).map(&:first).sort
+    decor_evenements
+    assert_equal (RedirectionReact::ENTREES.keys.reject { |cle| cle.start_with?("my_semisto/") } - [ "academio/experience_conversations#show" ]).sort, (lignes + lignes_reglages + lignes_projets + lignes_gestes + lignes_evenements).map(&:first).sort
   end
 
   test "le fil d'une conversation Experience : id du hub redirigé vers son fil React" do

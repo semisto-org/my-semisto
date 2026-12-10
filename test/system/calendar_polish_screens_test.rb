@@ -110,7 +110,7 @@ class CalendarPolishScreensTest < ApplicationSystemTestCase
     end
 
     # 4. Composer plein écran (rythme du formulaire)
-    visit new_schedule_schedule_entry_path(cur)
+    visit new_schedule_schedule_entry_path(cur, ancienne: 1)
     assert_selector "[data-testid=schedule-entry-form]", wait: ATTENTE_SERVEUR
     screenshot_fullpage("cal-#{tag}-04-composer-full")
 

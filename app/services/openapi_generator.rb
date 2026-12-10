@@ -4064,9 +4064,9 @@ class OpenapiGenerator
       # v2 : la page d'une réunion.
       "/my/events/new" => { "get" => {
         "summary" => "What the v2 event composer reads to create an event, as the v1 /calendar/new screen does, in the current hub. composer {hub {id, name}, hubs [{id, name}] (the bearer's hubs, to pick another one with X-Hub-Id), " \
-                     "no_project (true when the bearer writes in no project with a calendar: v1 refuses the composer), targets [{value (\"hub\" for the hub agenda, else a project id), label, pole}], target (the preselected value: target_project_id when allowed, else \"hub\"), " \
+                     "no_project (true when the bearer writes in no project with a calendar: v1 refuses the composer), targets [{value (\"hub\" for the hub agenda, else a project id), label, pole, academy (true for an Academy activity, where the logistics section belongs)}], target (the preselected value: target_project_id when allowed, else \"hub\"), " \
                      "starts and ends {date (YYYY-MM-DD), time (HH:MM)} (date at 9:00 when given, else the next hour; ends one hour later), people [{id, name}] (humans who are members of the target projects), " \
-                     "recurrences [{value, label}] (the v1 « Répéter » menu, in order), meeting_types [{id, name}] (the hub's), meeting_types_admin}. " \
+                     "facilitators [{id, name}] (the hub's Academy directory contacts, for the logistics « Animateurs »), recurrences [{value, label}] (the v1 « Répéter » menu, in order), meeting_types [{id, name}] (the hub's), meeting_types_admin}. " \
                      "The event is then created with POST /calendar/events.",
         "parameters" => [
           { "name" => "date", "in" => "query", "required" => false, "schema" => { "type" => "string", "format" => "date" } },
@@ -4079,8 +4079,9 @@ class OpenapiGenerator
                      "in_series (an occurrence or a series rule: the edit and delete scopes apply), recurrence_label (of the series, read only: the update does not change the recurrence), " \
                      "series_starts and series_ends {date, time} (the series rule's own dates, null outside a series: the following and all scopes write " \
                      "them, with the person's shift applied, never the occurrence's dates), " \
-                     "meeting_mode, meeting_type_id, organizer_ids, participant_ids, project_id, can_write, projects [{value, label, pole}] (where the event can move, current first), " \
-                     "people [{id, name}] (the project's people candidates), meeting_types [{id, name}], meeting_types_admin}. " \
+                     "meeting_mode, meeting_type_id, organizer_ids, participant_ids, project_id, can_write, projects [{value, label, pole, academy}] (where the event can move, current first), " \
+                     "people [{id, name}] (the project's people candidates), logistics {meeting_point, accommodation_info and meals_info (sanitised HTML), packing_list (one entry per line), facilitator_ids} " \
+                     "(shown by the composer on an Academy activity only), facilitators [{id, name}] (hub contacts: the Academy directory plus those already chosen), meeting_types [{id, name}], meeting_types_admin}. " \
                      "The writes are PATCH and DELETE /recordings/{id}/schedule_entry.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },

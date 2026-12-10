@@ -406,7 +406,7 @@ function Formulaire({ page }: { page: PageSeance }) {
 // L'hébergement et les repas sont du texte riche. L'éditeur ne garde ni pièce
 // jointe, ni image, ni tableau : un texte qui en porte se lit ici et se modifie
 // dans le composer de l'agenda, sans repartir dans l'enregistrement.
-function Riche({
+export function Riche({
   id,
   libelle,
   initial,

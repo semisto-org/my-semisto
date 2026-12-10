@@ -1,10 +1,13 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import { ApiError } from "../../api/client";
-import type { DateTime, EventFields, MeetingTypeOption, PersonOption, ProjectOption, Scope } from "../../api/events";
+import type { DateTime, EventFields, EventLogistics, MeetingTypeOption, PersonOption, ProjectOption, Scope } from "../../api/events";
 import { ListeCherchable } from "../../ui/ListeCherchable";
 import { bouton, focus } from "../academy/CadreAcademy";
 import { ChampRechercheMultiple } from "../academy/nouvelle/ChampRecherche";
+import { ChoixPersonnes } from "../academy/Reglages";
+import { Riche } from "../academy/Seance";
+import { notesEditables } from "../academy/TypeFiche";
 
 // The event composer, after the v1 `schedule_entries/_form` partial (new and
 // edit). Its behaviour follows the v1 `schedule_form` and `composer_actions`
@@ -19,7 +22,11 @@ import { ChampRechercheMultiple } from "../academy/nouvelle/ChampRecherche";
 //   show according to the choice;
 // - a chosen organizer joins the participants at once, where they can be
 //   removed (`organizers_in_participants`);
-// - on an event of a series, the scope of the change.
+// - on an event of a series, the scope of the change;
+// - on an Academy activity (the chosen calendar is one), the logistics section of the
+//   v1 composer: meeting point, lodging, meals, what to bring, facilitators. The lodging
+//   and the meals are rich text; the editor keeps no attachment, image or table, so a
+//   text that carries one is shown as read, with a way to the old version, which keeps it.
 // The v1 composer has no Notes and no Lieu any more (Michael, 2026-10-28).
 // The recurrence is only chosen at creation: the v1 update path never writes it,
 // so the edit page shows it as text.
@@ -69,6 +76,8 @@ export type EventFormValues = {
 
 export type Submit = { fields: EventFields; target: string; scope: Scope };
 
+export const LOGISTIQUE_VIDE: EventLogistics = { meeting_point: "", accommodation_info: "", meals_info: "", packing_list: "", facilitator_ids: [] };
+
 export function EventForm({
   isNew,
   initial,
@@ -81,6 +90,9 @@ export function EventForm({
   targets,
   target: targetInitial,
   targetLabel,
+  logistics = LOGISTIQUE_VIDE,
+  facilitators = [],
+  oldVersionUrl,
   submitLabel,
   submitting,
   error,
@@ -99,6 +111,11 @@ export function EventForm({
   targets: ProjectOption[];
   target: string;
   targetLabel: string;
+  // The Academy logistics as they stand (empty on a new event), the contacts that can facilitate, and
+  // the v1 composer that keeps what the rich text editor cannot (an edited event only).
+  logistics?: EventLogistics;
+  facilitators?: PersonOption[];
+  oldVersionUrl?: string;
   submitLabel: string;
   submitting: boolean;
   // `tour` keys the alert: the same refusal said again is announced again.
@@ -128,6 +145,16 @@ export function EventForm({
   const [organizers, setOrganizers] = useState(initial.organizerIds);
   const [participants, setParticipants] = useState(initial.participantIds);
   const [scope, setScope] = useState<Scope>("this");
+  const [meetingPoint, setMeetingPoint] = useState(logistics.meeting_point);
+  const [packing, setPacking] = useState(logistics.packing_list);
+  const [facilitatorIds, setFacilitatorIds] = useState(logistics.facilitator_ids);
+  const accommodation = useRef(logistics.accommodation_info);
+  const meals = useRef(logistics.meals_info);
+  const accommodationEditable = useMemo(() => notesEditables(logistics.accommodation_info), [logistics.accommodation_info]);
+  const mealsEditable = useMemo(() => notesEditables(logistics.meals_info), [logistics.meals_info]);
+  const proposables = useMemo(() => facilitators.map((f) => ({ id: f.id, nom: f.name })), [facilitators]);
+  // The logistics belong to an Academy activity: the chosen calendar decides.
+  const academy = targets.find((t) => t.value === target)?.academy === true;
   const [titleError, setTitleError] = useState<string | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
   // A counter keys the error messages: each refusal mounts a new role=alert,
@@ -228,6 +255,16 @@ export function EventForm({
       ...(organizers.length > 0 ? { organizer_ids: organizers } : {}),
       participant_ids: participants,
       ...(meetingMode && meetingTypes.length > 0 ? { meeting_type_id: meetingType } : {}),
+      // The v1 form posts the logistics only on an Academy activity; a rich text it cannot keep is not sent back.
+      ...(academy
+        ? {
+            meeting_point: meetingPoint,
+            packing_list: packing,
+            facilitator_ids: facilitatorIds,
+            ...(accommodationEditable ? { accommodation_info: accommodation.current } : {}),
+            ...(mealsEditable ? { meals_info: meals.current } : {}),
+          }
+        : {}),
       // The v1 form posts the « Répéter » fields as they stand, the hidden ones included.
       ...(isNew ? { recurrence, interval, monthday, weekdays, recurrence_until: recurrence === "none" ? "" : until } : {}),
     };
@@ -451,6 +488,68 @@ export function EventForm({
             testid="event-participants"
           />
         </>
+      )}
+
+      {academy && (
+        <fieldset className="m-0 flex min-w-0 flex-col gap-4 rounded-xl border border-loam-200 p-3 sm:p-4" data-testid="event-logistics">
+          <legend className="px-1 font-bold text-loam-900">Logistique (facultatif)</legend>
+          <div className="flex flex-col gap-1">
+            <label htmlFor={`${id}-rdv`} className={etiquette}>
+              Point de rendez-vous
+            </label>
+            <input
+              id={`${id}-rdv`}
+              value={meetingPoint}
+              onChange={(e) => setMeetingPoint(e.target.value)}
+              placeholder="ex. 8h30 au parking de la ferme"
+              className={champ}
+              data-testid="event-meeting-point"
+            />
+          </div>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <Riche
+              id={`${id}-hebergement`}
+              libelle="Hébergement"
+              initial={logistics.accommodation_info}
+              editable={accommodationEditable}
+              plusOptions={oldVersionUrl ?? ""}
+              onChange={(h) => (accommodation.current = h)}
+            />
+            <Riche
+              id={`${id}-repas`}
+              libelle="Repas"
+              initial={logistics.meals_info}
+              editable={mealsEditable}
+              plusOptions={oldVersionUrl ?? ""}
+              onChange={(h) => (meals.current = h)}
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label htmlFor={`${id}-emporter`} className={etiquette}>
+              À emporter
+            </label>
+            <textarea
+              id={`${id}-emporter`}
+              value={packing}
+              onChange={(e) => setPacking(e.target.value)}
+              rows={3}
+              placeholder="Une entrée par ligne"
+              aria-describedby={`${id}-emporter-aide`}
+              className={`${champ} py-2`}
+              data-testid="event-packing-list"
+            />
+            <span id={`${id}-emporter-aide`} className="text-sm text-loam-600">
+              Une entrée par ligne.
+            </span>
+          </div>
+          <ChoixPersonnes
+            titre="Animateurs de la session"
+            aideTexte="Les contacts du Réseau Academy qui animent cette séance."
+            proposables={proposables}
+            choisis={facilitatorIds}
+            onChange={setFacilitatorIds}
+          />
+        </fieldset>
       )}
 
       {!isNew && inSeries && (

@@ -25,7 +25,7 @@ class ScheduleEndFollowsStartTest < ApplicationSystemTestCase
 
   test "a new event ends one hour after it starts, the same day, and follows the start" do
     sign_in_as @user
-    visit new_schedule_schedule_entry_path(@schedule, date: "2026-12-03")
+    visit new_schedule_schedule_entry_path(@schedule, date: "2026-12-03", ancienne: 1)
     assert_selector "[data-testid=schedule-entry-form]"
 
     assert_equal "2026-12-03", value_of("schedule_entry[ends_at_date]")
@@ -50,7 +50,7 @@ class ScheduleEndFollowsStartTest < ApplicationSystemTestCase
 
   test "the end date hides while the event fits in one day, like Google Calendar" do
     sign_in_as @user
-    visit new_schedule_schedule_entry_path(@schedule, date: "2026-12-03")
+    visit new_schedule_schedule_entry_path(@schedule, date: "2026-12-03", ancienne: 1)
     assert_no_field "schedule_entry[ends_at_date]"
     assert_field "schedule_entry[ends_at_time]"
 
@@ -68,7 +68,7 @@ class ScheduleEndFollowsStartTest < ApplicationSystemTestCase
 
     # Toute la journée, sur un seul jour : tout le champ Fin se replie.
     set_field "schedule_entry[ends_at_date]", "2026-12-03"
-    visit new_schedule_schedule_entry_path(@schedule, date: "2026-12-03")
+    visit new_schedule_schedule_entry_path(@schedule, date: "2026-12-03", ancienne: 1)
     check I18n.t("ui.cal_all_day")
     assert_no_text I18n.t("ui.cal_ends_at")
     assert_selector "[data-testid=multi-day-toggle]"
@@ -76,7 +76,7 @@ class ScheduleEndFollowsStartTest < ApplicationSystemTestCase
 
   test "an end time typed without a date takes the start day" do
     sign_in_as @user
-    visit new_schedule_schedule_entry_path(@schedule, date: "2026-12-03")
+    visit new_schedule_schedule_entry_path(@schedule, date: "2026-12-03", ancienne: 1)
     set_field "schedule_entry[ends_at_date]", ""
     set_field "schedule_entry[ends_at_time]", "12:00"
     assert_equal "2026-12-03", value_of("schedule_entry[ends_at_date]")

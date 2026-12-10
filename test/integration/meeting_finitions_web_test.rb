@@ -54,7 +54,7 @@ class MeetingFinitionsWebTest < ActionDispatch::IntegrationTest
   test "le composer d'un projet le porte aussi, et la création POSE le type" do
     type = @hub.meeting_types.create!(name: "Semisto Day")
     connecter @orga
-    get new_schedule_schedule_entry_path(@schedule)
+    get new_schedule_schedule_entry_path(@schedule, ancienne: 1)
     assert_select "[data-testid=meeting-type-row]", 1
 
     post schedule_schedule_entries_path(@schedule), params: {

@@ -17,7 +17,7 @@ class ScheduleComposerActionsTest < ApplicationSystemTestCase
   # reste « Répéter » et la bascule « Mettre en évidence dans le calendrier ».
   test "le composer projet présente la rangée d'actions Répéter + mise en évidence" do
     sign_in_as @user
-    visit new_schedule_schedule_entry_path(@schedule)
+    visit new_schedule_schedule_entry_path(@schedule, ancienne: 1)
     assert_selector "[data-testid='schedule-entry-form']", wait: ATTENTE_SERVEUR
 
     within "[data-testid='composer-actions']" do
@@ -35,7 +35,7 @@ class ScheduleComposerActionsTest < ApplicationSystemTestCase
 
   test "« Toute la journée » masque et désactive les heures" do
     sign_in_as @user
-    visit new_schedule_schedule_entry_path(@schedule)
+    visit new_schedule_schedule_entry_path(@schedule, ancienne: 1)
     assert_selector "input[name='schedule_entry[starts_at_time]']", wait: ATTENTE_SERVEUR
 
     js_click "[data-testid=all-day-toggle]"
@@ -53,7 +53,7 @@ class ScheduleComposerActionsTest < ApplicationSystemTestCase
     Membership.find_or_create_by!(user: autre, hub: @hub) { |m| m.role = "member" }
     @project.project_memberships.find_or_create_by!(user: autre)
     sign_in_as @user
-    visit new_schedule_schedule_entry_path(@schedule)
+    visit new_schedule_schedule_entry_path(@schedule, ancienne: 1)
     assert_selector "[data-testid=organizers-input]", wait: ATTENTE_SERVEUR
 
     find("[data-testid=organizers-input]").fill_in with: autre.display_name.first(4)

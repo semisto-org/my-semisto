@@ -103,7 +103,7 @@ class RichTextareasTest < ActionDispatch::IntegrationTest
     project.project_memberships.create!(user: @user)
     schedule = project.install_tool!(kind: "schedule", name: "Agenda", creator: @user).root_recording
 
-    get new_schedule_schedule_entry_path(schedule)
+    get new_schedule_schedule_entry_path(schedule, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=logistics-section]" do
       assert_select "lexxy-editor", minimum: 2 # accommodation_info + meals_info

@@ -24,7 +24,7 @@ class ScheduleEntryMoveTest < ApplicationSystemTestCase
 
   test "chercher « pepin », choisir, enregistrer : l'événement change de projet" do
     sign_in_as @user
-    visit edit_schedule_entry_path(@recording)
+    visit edit_schedule_entry_path(@recording, ancienne: 1)
     assert_selector "[data-testid=event-project-button]", text: "Cercle interne", wait: ATTENTE_SERVEUR
 
     js_click "[data-testid=event-project-button]"

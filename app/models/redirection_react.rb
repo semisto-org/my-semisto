@@ -61,8 +61,8 @@
 # `documents#edit` reste servi pour une note vocale ou une pièce non-fichier. « Nouveau projet » (sauf depuis une
 # lentille : `return_to`, `training_type_id`) et l'annuaire des projets (la vue « Tous les projets » de l'écran, groupée par
 # dossier puis par type) redirigent aussi. La page d'un projet `projects#show` redirige vers son accueil React (barre permanente, étoile, Chat, ajout d'outil, gestes) sauf gabarit, session Academy,
-# prise d'identité et `?ancienne=1`. Restent servis : l'accueil `projects#index` (ses sondes de lentilles : voir le corps de la PR), les composeurs d'événement (modales Turbo du calendrier
-# v1, qui reste servi), les racines d'outil (mesurées par les sondes de lentilles : barre permanente, état vide) et les
+# prise d'identité et `?ancienne=1`. Restent servis : l'accueil `projects#index` (ses sondes de lentilles : voir le corps de la PR), les composeurs d'événement dans la modale Turbo du calendrier
+# v1 (qui reste servi ; la page pleine `schedule_entries#new` et `#edit` redirige, voir plus bas), les racines d'outil (mesurées par les sondes de lentilles : barre permanente, état vide) et les
 # fragments Turbo. Voir le corps de la PR pour l'inventaire des lots suivants.
 # `test/integration/redirections_react_test.rb` parcourt cette table.
 module RedirectionReact
@@ -79,6 +79,7 @@ module RedirectionReact
   NOUVELLES = "/app/news".freeze
   REUNIONS = "/app/meetings".freeze
   PROJETS = "/app/projets".freeze
+  EVENEMENTS = "/app/events".freeze
   # Les paramètres d'une liste de pièces (Dépenses, Recettes), les mêmes des deux côtés ;
   # `filtres=aucun` dit « liste volontairement sans filtre » (la mémoire ne la remplace pas).
   LISTE_PIECES = %w[structure_id exercice status q quarter pole_id project_id justificatif montant_min montant_max piece filtres].freeze
@@ -171,6 +172,15 @@ module RedirectionReact
     "administratio/members#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/membres", p, "structure_id", "membership_type", "fee_status", "piece") },
     "administratio/members#new" => ->(_p, _id) { "#{ADMINISTRATIF}/membres?piece=nouveau" },
     "administratio/tva#listing" => ->(p, _id) { avec("#{ADMINISTRATIF}/tva/listing", p, "structure_id", "annee") },
+
+    # --- Le composer d'un événement ou d'une séance -----------------------------------
+    # « Ajouter » depuis le calendrier d'un projet : le composer React, avec ce projet pour calendrier cible
+    # (`target_project_id` est celui que la garde a retrouvé dans les cibles de la personne, jamais celui de la
+    # requête) et le hub courant. « Modifier » : le composer de l'événement. La modale Turbo du calendrier v1
+    # (`/calendar` reste servi), la prise d'identité et `?ancienne=1` (où l'écran React renvoie pour un texte
+    # d'hébergement ou de repas qui porte une pièce jointe) gardent la page v1.
+    "schedule_entries#new" => ->(p, _id) { avec("#{EVENEMENTS}/new", p, "hub", "date", "target_project_id") },
+    "schedule_entries#edit" => ->(_p, id) { "#{EVENEMENTS}/#{id}/edit" },
 
     # --- La page d'un projet -----------------------------------------------------------
     # L'accueil React du projet (jamais un gabarit ni une session Academy, jamais en prise d'identité :

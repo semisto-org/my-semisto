@@ -281,8 +281,8 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
 
       [ "schedules#show",          schedule_path(@schedule) ],
       [ "schedules#ical",          ical_schedule_path(@schedule) ],
-      [ "schedule_entries#new",    new_schedule_schedule_entry_path(@schedule) ],
-      [ "schedule_entries#edit",   edit_schedule_entry_path(@schedule_entry) ],
+      [ "schedule_entries#new",    new_schedule_schedule_entry_path(@schedule, ancienne: 1) ],
+      [ "schedule_entries#edit",   edit_schedule_entry_path(@schedule_entry, ancienne: 1) ],
 
       [ "questionnaires#show",     questionnaire_path(@questionnaire) ],
       [ "questions#show",          question_path(@question) ],
