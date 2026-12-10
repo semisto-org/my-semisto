@@ -26,7 +26,7 @@ import { Tiroir } from "./Tiroir";
 // tri ; mêmes paramètres d'adresse), le tableau aux colonnes choisies par la
 // personne avec ses totaux sur tout le filtre, et la fiche dans le tiroir
 // (`?contact=` ou `?nom=`, un lien qui se partage). La modification d'un
-// fournisseur reste dans sa page v1 : « Ouvrir en page » y mène.
+// fournisseur s'ouvre dans le tiroir, sa fiche de contact dans l'annuaire React.
 
 const lien = `font-bold text-[var(--color-pole-heroes)] underline ${focus}`;
 

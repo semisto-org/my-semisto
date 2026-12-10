@@ -70,10 +70,32 @@ class ApiMyAdministratifExercicesTest < ActionDispatch::IntegrationTest
     assert_equal 12_100, f.dig("dettes", "total_cents")
     assert_equal "/administratio/fiscal-years/#{y2025.id}/accounts", f.dig("comptes_annuels", "pdf", "url")
     assert_equal "Dépenses", f.dig("comptes_annuels", "etats", 0, "libelle")
+    # Les dettes fournisseurs (121,00) et les liquidités sont calculées, jamais saisies ; l'état au modèle légal
+    # range la dépense dans sa rubrique.
+    postes = f.dig("annexe", "patrimoine").flat_map { |c| c["postes"] }.index_by { |p| p["cle"] }
+    assert_equal [ true, 12_100 ], [ postes["dettes_fournisseurs"]["calcule"], postes["dettes_fournisseurs"]["cents"] ]
+    assert postes["liquidites"]["calcule"]
     assert_equal "to_close", f.dig("approbation", "etape")
     assert_equal({ "cloturer" => true, "rouvrir" => false, "annexe" => true, "approbation" => false }, f["gestes"])
     assert_includes f.dig("confirmations", "cloturer"), "Clôturer l'exercice 2025"
     assert_not_includes response.body, "—"
+  end
+
+  test "les comptes annuels au modèle légal rangent dépenses et recettes par rubrique, le PDF est un projet tant que l'exercice est ouvert" do
+    Current.user = @admin
+    @hub.expenses.create!(name: "Marchandises", amount_excl_vat_euros: "100", vat_rate: "21", structure: @structure,
+                          expense_type: "merchandise", status: "processing", invoice_date: Date.new(2025, 4, 2))
+    @hub.revenues.create!(name: "Cotisations 2025", category: "Cotisations", amount_excl_vat_cents: 30_000, vat_rate: "0", structure: @structure,
+                          status: "received", date: Date.new(2025, 2, 1), received_at: Date.new(2025, 2, 1))
+    Current.reset
+    connecter
+    lire
+    etats = fiche.dig("comptes_annuels", "etats").index_by { |e| e["cle"] }
+    ligne = ->(sorte, rubrique) { etats[sorte]["lignes"].find { |l| l["libelle"] == I18n.t("administratio.fiscal_years.pdf.rubrics.#{rubrique}") } }
+    assert_equal 10_000, ligne.call("expenses", "marchandises")["cents"]
+    assert_equal 30_000, ligne.call("revenues", "cotisations")["cents"]
+    assert_equal I18n.t("administratio.fiscal_years.download_draft"), fiche.dig("comptes_annuels", "pdf", "libelle")
+    assert fiche["gestes"]["annexe"]
   end
 
   test "clôturer, puis rouvrir avec un motif ; la pièce de l'exercice clôturé est figée" do
@@ -84,6 +106,7 @@ class ApiMyAdministratifExercicesTest < ActionDispatch::IntegrationTest
     assert_equal "closed", r.dig("exercice", "etat", "cle")
     assert_match "clôturé", r["message"]
     assert r.dig("exercice", "cloture", "sceau")
+    assert_equal 10_000, r.dig("exercice", "chiffres", "depenses_cents")
     assert_nil r.dig("exercice", "controles")
     assert_equal({ "cloturer" => false, "rouvrir" => true, "annexe" => false, "approbation" => true }, r.dig("exercice", "gestes"))
     assert_raises(ActiveRecord::RecordInvalid) { @terreau.reload.update!(name: "Autre") }
@@ -127,6 +150,9 @@ class ApiMyAdministratifExercicesTest < ActionDispatch::IntegrationTest
     poste = r.dig("exercice", "annexe", "patrimoine", 0, "postes").find { |p| p["cle"] == "machines" }
     assert_equal 123_450, poste["cents"]
     assert_equal 123_450, y2025.reload.annex_patrimoine["machines"]
+    avoirs = fiche.dig("comptes_annuels", "patrimoine").find { |c| c["cle"] == "avoirs" }
+    machines = avoirs["lignes"].find { |l| l["libelle"] == I18n.t("administratio.fiscal_years.pdf.patrimoine_items.machines") }
+    assert_equal 123_450, machines["cents"]
 
     %w[1.234 12,345 abc].each do |illisible|
       r = geste(:patch, "annexe", { annexe: { patrimoine: { machines: illisible } } })
@@ -152,6 +178,7 @@ class ApiMyAdministratifExercicesTest < ActionDispatch::IntegrationTest
 
     geste(:post, "cloturer")
     f = fiche
+    assert_equal "to_approve", f.dig("approbation", "etape")
     assert_equal [ { "cle" => ag.id.to_s, "libelle" => "AG ordinaire 2026" } ], f.dig("approbation", "assemblees")
 
     r = geste(:patch, "approbation", { approbation: { assemblee_id: ag.id, decharge_accordee: "1", depose_le: "2026-06-01" } })
