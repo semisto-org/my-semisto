@@ -95,10 +95,13 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
     Membership.find_or_create_by!(user: @admin, hub: @autre_hub) { |m| m.role = "admin" }
 
     connecte @admin, @hub
-    get hub_settings_projects_path
+    # La liste des projets est en React (la page v1 redirige) : c'est l'API qu'elle lit.
+    get "/api/v1/my/hub/reglages/projets"
     assert_response :success
-    assert_match ici.name, response.body
-    assert_no_match(/#{etranger.name}/, response.body, "aucune donnée d'un autre hub ne fuit")
+    p = JSON.parse(response.body)["hub_reglages_projets"]
+    noms = (p["ouverts"] + p["invitation"] + p["archives"]).map { |x| x["nom"] }
+    assert_includes noms, ici.name
+    assert_not_includes noms, etranger.name, "aucune donnée d'un autre hub ne fuit"
   end
 
   # ── Le tri, et les liens ───────────────────────────────────────────────────
