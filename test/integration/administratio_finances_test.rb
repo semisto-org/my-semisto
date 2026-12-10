@@ -22,12 +22,12 @@ class AdministratioFinancesTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/administratif"
   end
 
-  test "la caisse affiche le solde et le formulaire de saisie" do
+  # 2026-12-10 : la PAGE de la caisse est l'écran React. Ses lectures (carte de solde, saisie rapide, titre) sont prouvées
+  # par `Caisse.test.tsx` (« la carte de solde, les mouvements de l'exercice… », « la saisie… ») et par
+  # `api_my_administratif_caisse_test.rb` ; les gestes (POST de `transactions`) restent servis et sont prouvés ci-dessous.
+  test "la caisse mène à l'écran React, avec la structure du hub et l'exercice de la barre" do
     get administratio_caisse_path
-    assert_response :success
-    assert_select "[data-testid=caisse-balance]"
-    assert_select "[data-testid=caisse-quick-add] [data-testid=transaction-form]"
-    assert_select "h1", text: I18n.t("administratio.caisse.title")
+    assert_redirected_to "/app/administratif/caisse?exercice=#{Date.current.year}&structure_id=#{Structure.default_for(@hub).id}"
   end
 
   test "enregistrer un mouvement de sortie décrémente le solde de la caisse" do

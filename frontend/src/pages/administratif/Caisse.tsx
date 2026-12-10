@@ -20,7 +20,7 @@ import { CelluleEditable, type Editeur, type Valeur } from "./CelluleEditable";
 import { Tableau, type DefinitionColonne } from "./Tableau";
 import { Tiroir } from "./Tiroir";
 
-// v2 (A7) : la Caisse d'Administratif (v1 `administratio/caisse`). UNE
+// v2 (A7) : la Caisse d'Administratif (v1 `administratio/caisse`, dont la page redirige ici). UNE
 // structure à la fois (pas de « Toutes »), la carte de solde (toutes les
 // dates : le solde reste le solde), la saisie rapide d'un mouvement d'espèces,
 // et les mouvements de l'exercice au tableau partagé, entrée et sortie en deux

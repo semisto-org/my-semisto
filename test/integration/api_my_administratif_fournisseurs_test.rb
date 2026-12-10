@@ -360,6 +360,94 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     assert_equal "Liège", @brico.reload.city
   end
 
+  # ── Règles de la page v1 `administratio/suppliers#index` (retirée au profit de l'écran React) ──
+  # Le test d'intégration de la v1 lisait le HTML ; chaque règle est prouvée ici sur la donnée que l'écran lit.
+
+  def recette(contact:, euros: 50, date: Date.new(2026, 4, 2))
+    @hub.revenues.create!(name: "Vente", contact: contact, amount_excl_vat_euros: euros.to_s, vat_rate: "0", status: "received", date: date, structure: @asbl)
+  end
+
+  test "le répertoire regroupe le contact et son nom tapé, le plus lourd en tête, et la recherche le filtre" do
+    notion = @hub.contacts.create!(kind: "organisation", organisation_name: "Notion Labs")
+    depense(contact: notion, euros: 10)
+    depense(supplier: "Notion Labs", euros: 10)
+    depense(supplier: "Google", euros: 5)
+    l = lire(exercice: "tous")
+    assert_equal [ "Notion Labs", "Google" ], l["lignes"].map { _1["name"] }
+    assert_equal [ 2_000, 500 ], l["lignes"].map { _1["depenses"] }, "montants HTVA, les deux pièces de Notion sur une seule ligne"
+    assert_equal [ "Google" ], lire(exercice: "tous", q: "goog")["lignes"].map { _1["name"] }
+  end
+
+  test "montants HTVA, pied de totaux, et chaque tri de colonne (depenses, recettes, a_payer, derniere)" do
+    ana = @hub.contacts.create!(kind: "person", first_name: "Ana", last_name: "Client")
+    notion = @hub.contacts.create!(kind: "organisation", organisation_name: "Notion Labs")
+    depense(contact: notion, euros: 100, date: Date.new(2026, 3, 10)) # 121 TTC
+    depense(supplier: "Google", euros: 30, status: "ready_for_payment", date: Date.new(2026, 5, 1))
+    recette(contact: ana, euros: 60, date: Date.new(2026, 6, 1))
+
+    l = lire(exercice: "tous")
+    assert_equal "Notion Labs", l["lignes"].first["name"]
+    assert_equal 10_000, l["lignes"].first["depenses"], "HTVA, jamais le TTC"
+    assert_equal({ "depenses" => 13_000, "recettes" => 6_000, "a_payer" => 3_630 }, l["totaux"])
+    noms = ->(**filtres) { lire(exercice: "tous", **filtres)["lignes"].map { _1["name"] } }
+    assert_equal [ "Ana Client", "Google", "Notion Labs" ], noms.call(tri: "depenses", sens: "asc")
+    assert_equal "Ana Client", noms.call(tri: "recettes").first
+    assert_equal "Google", noms.call(tri: "a_payer").first
+    assert_equal [ "Ana Client", "Google", "Notion Labs" ], noms.call(tri: "derniere")
+    assert_equal [ "Notion Labs", "Google", "Ana Client" ], noms.call(tri: "derniere", sens: "asc")
+    assert_equal [ "derniere", "desc" ], lire(exercice: "tous", tri: "derniere")["filtres"].values_at("tri", "sens")
+  end
+
+  test "le filtre rôles accepte plusieurs rôles à la fois, un rôle inconnu ne filtre rien" do
+    ana = @hub.contacts.create!(kind: "person", first_name: "Ana", last_name: "Client")
+    notion = @hub.contacts.create!(kind: "organisation", organisation_name: "Notion Labs")
+    depense(supplier: "Google")
+    recette(contact: ana)
+    depense(contact: notion)
+    recette(contact: notion)
+    assert_equal [ "Ana Client" ], lire(exercice: "tous", roles: [ "client" ])["lignes"].map { _1["name"] }
+    l = lire(exercice: "tous", roles: %w[client les_deux])
+    assert_equal 2, l["total"]
+    assert_equal %w[client les_deux], l.dig("filtres", "roles")
+    assert_equal 3, lire(exercice: "tous", roles: [ "inconnu" ])["total"]
+  end
+
+  test "membre cotisant et portefeuille Semos, lus pour chaque contact" do
+    membre = members(:one_member)
+    ana = @hub.contacts.create!(kind: "person", first_name: "Ana", last_name: "Membre", email: " #{membre.email.upcase} ")
+    notion = @hub.contacts.create!(kind: "organisation", organisation_name: "Notion Labs")
+    recette(contact: ana)
+    depense(contact: notion)
+    adhesion = @hub.member_enrollments.find_by(member: membre) || @hub.member_enrollments.create!(member: membre, status: "active")
+    fin = Date.current + 300
+    adhesion.membership_fees.create!(hub: @hub, starts_on: Date.current - 30, ends_on: fin, amount_cents: 2000, source: "paid_manual", status: "paid")
+    @hub.semos_policies.create!(SemosPolicy::RATIFIED_2026_09_20.merge(effective_from: Date.new(2026, 1, 1)))
+    portefeuille = SemosAccount.wallet_of(membre) || SemosAccount.create!(hub: @hub, kind: "member", member: membre)
+    Semos::Ledger.post!(debit: SemosAccount.system!(@hub, :emission), credit: portefeuille, amount_cents: 750, kind: "volunteer_grant")
+
+    lignes = -> { lire(exercice: "tous")["lignes"].index_by { _1["name"] } }
+    assert_equal [ { "etat" => "en_ordre", "jusquau" => fin.iso8601 }, 750 ], lignes.call["Ana Membre"].values_at("membre", "semos")
+    assert_equal [ nil, nil ], lignes.call["Notion Labs"].values_at("membre", "semos")
+
+    adhesion.membership_fees.update_all(ends_on: Date.current - 1)
+    assert_equal "echue", lignes.call["Ana Membre"].dig("membre", "etat")
+  end
+
+  test "sans pagination : tout le répertoire, totaux en pied, colonnes choisies par personne" do
+    depense(contact: @brico, euros: 100, status: "ready_for_payment")
+    105.times { |i| depense(supplier: "Fournisseur #{i}", euros: 1) }
+    l = lire(exercice: "tous")
+    assert_equal [ 106, 106, false ], [ l["total"], l["lignes"].size, l["tronque"] ]
+    assert_equal({ "depenses" => 20_500, "recettes" => 0, "a_payer" => 12_100 }, l["totaux"])
+
+    ordre = %w[vat_number name] + (Administratio::TableColumns::TABLES["suppliers"][:columns] - %w[vat_number name])
+    patch "/api/v1/my/administratif/colonnes/suppliers", params: { order: ordre, hidden: %w[name semos] }, as: :json, headers: { "Origin" => "http://www.example.com" }
+    assert_response :success
+    c = lire(exercice: "tous")["colonnes"]
+    assert_equal ordre, c["ordre"]
+    assert_equal [ "semos" ], c["masquees"], "le libellé ne se masque pas"
+  end
+
   test "l'OpenAPI décrit le répertoire et la fiche" do
     get "/api/v1/openapi.json"
     paths = JSON.parse(response.body)["paths"]
