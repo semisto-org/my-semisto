@@ -1461,7 +1461,10 @@ class Recording < ApplicationRecord
   # toute la descendance (sous-tâches, commentaires) comme pour un message.
   # Elle atterrit au PIED de la destination, à la règle d'append de T-f : une
   # position seulement si la liste cible est déjà numérotée.
-  def move_to_list!(list, actor:)
+  # `borner_assignes: false` : réservé aux actions de réunion (ISC-1058), où « l'avertissement d'accès est
+  # un signal, pas une garde » : on assigne à quiconque du hub, on le dit, et la tâche rangée dans un projet
+  # fermé garde son porteur. Tout autre déménagement entre projets retire les non-membres.
+  def move_to_list!(list, actor:, borner_assignes: true)
     raise ArgumentError, "seule une tâche de liste se déplace ainsi" unless
       recordable_type == "Todo" && TODO_CONTAINER_TYPES.include?(parent&.recordable_type)
     raise ArgumentError, "la destination doit être une liste ou un groupe" unless
@@ -1470,7 +1473,7 @@ class Recording < ApplicationRecord
     transaction do
       if list.bucket_id != bucket_id
         reassign_bucket_to!(list.bucket)
-        retirer_assignes_hors_du_projet!(list.bucket)
+        retirer_assignes_hors_du_projet!(list.bucket) if borner_assignes
       end
       # Le pied N'EST le pied que si la destination est numérotée — règle
       # commune aux deux déménagements, tenue par `landing_position_for`.

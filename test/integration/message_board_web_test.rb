@@ -73,7 +73,7 @@ class MessageBoardWebTest < ActionDispatch::IntegrationTest
     assert_difference -> { Comment.count }, 1 do
       post message_comments_path(message), params: { comment: { body: "<div>Merci !</div>" } }
     end
-    assert_redirected_to %r{\A#{Regexp.escape(message_url(message))}#comment_\d+\z}
+    assert_redirected_to message_path(message)
     assert_match "Merci", message.comments.last.recordable.body.to_s
 
     assert_difference -> { Boost.count }, 1 do

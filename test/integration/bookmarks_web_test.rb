@@ -48,9 +48,9 @@ class BookmarksWebTest < ActionDispatch::IntegrationTest
     # On SUIT le lien : une destination qui a la bonne forme mais ne mène nulle
     # part serait exactement le genre de preuve creuse qui a laissé passer deux
     # tests menteurs cette nuit sur la My Bar.
+    # La page d'un message est celle de l'app React (#293) : le lien v1 y mène, pas au projet.
     get lien["href"]
-    assert_response :success
-    assert_includes response.body, @message.title
+    assert_redirected_to "/app/projets/#{@message.bucket_id}/messages/#{@message.id}"
   end
 
   # 1108 — retrait ✕ directement depuis la tray My Bookmarks.
