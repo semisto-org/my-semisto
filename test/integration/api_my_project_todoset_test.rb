@@ -236,6 +236,36 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "destinations : les autres projets où j'écris, jamais celui-ci, jamais un projet fermé" do
+    ouvert, = projet("Potager", membre: true)
+    projet("Fermé") # je n'en suis pas membre
+    noms = lire["todoset"]["destinations"].map { _1["name"] }
+    assert_includes noms, "Potager"
+    assert_not_includes noms, "Verger", "le projet de départ n'est pas une destination"
+    assert_not_includes noms, "Fermé"
+    assert_equal ouvert.id, lire["todoset"]["destinations"].find { _1["name"] == "Potager" }["id"]
+  end
+
+  test "destinations : vides pour un lecteur" do
+    ferme, = projet("Pépinière", access: "invite_only")
+    assert_equal [], lire(ferme.id)["todoset"]["destinations"]
+  end
+
+  test "déplacer l'outil vers une destination offerte, puis les groupes et l'ordre des listes passent par leurs portes" do
+    a = liste("Printemps")
+    b = liste("Hiver")
+    ecrire :post, "/api/v1/todolists/#{a.id}/todo_groups", { title: "Semis" }
+    assert_response :created
+    ecrire :patch, "/api/v1/todosets/#{@todoset.id}/todolists/reorder", { order: [ { id: b.id, position: 1 }, { id: a.id, position: 2 } ] }
+    assert_response :no_content
+    assert_equal %w[Hiver Printemps], titres(lire["todoset"]["listes"])
+    cible, = projet("Potager", membre: true)
+    assert_includes lire["todoset"]["destinations"].map { _1["id"] }, cible.id
+    ecrire :post, "/api/v1/todosets/#{@todoset.id}/move", { target_project_id: cible.id }
+    assert_response :success
+    assert_empty lire["todoset"]["listes"]
+  end
+
   test "un jeton sans le scope projecto est refusé" do
     delete session_path
     jeton = ApiToken.create!(user: @moi, hub: @hub, name: "Planto seul", scopes: %w[planto])

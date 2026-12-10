@@ -11,12 +11,14 @@ import {
   type TachesDuProjet,
   type TodosetProjet,
 } from "../../api/projectTodoset";
+import { deplacerDansLOrdre, useOrdonnerGroupes, useOrdonnerListes } from "../../api/projectTodoset";
 import { useCreateTodolist } from "../../api/projectTodolist";
 import { ecartEnJours, echeance } from "../../lib/dates";
 import { ouvrirRecording } from "../../lib/v1";
 import { Avatar } from "../../ui/Avatar";
 import { type EditeurHandle } from "../messagerie/EditeurRiche";
 import { Corps } from "./ecriture";
+import { AjouterGroupe, BoutonsOrdre, DeplacerLesListes, RenommerGroupe } from "./OrganisationTaches";
 
 // L'onglet « Tâches » d'un projet v2 : son todoset, comme l'écran v1
 // (todosets/show) : les tâches libres en tête, puis les listes dans l'ordre v1,
@@ -24,7 +26,7 @@ import { Corps } from "./ecriture";
 // entièrement terminées repliées sous les autres.
 // Gestes portés : cocher, décocher, ajouter une tâche (titre seul) en fin de
 // liste, de groupe ou en tâche libre, créer une liste ; chaque liste a sa page
-// (TodolistPage). Le Hill Chart et les modèles ont leur page ; le reste (déplacer, copier, groupes, ordre) s'ouvre en v1.
+// (TodolistPage). Le Hill Chart et les modèles ont leur page ; déplacer ou copier une liste est sur sa page ; les groupes, l'ordre des listes et le déplacement de l'outil sont ici (onglet du projet).
 
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
@@ -299,6 +301,33 @@ function Tableau({ donnees }: { donnees: TachesDuProjet }) {
   const libres = todoset.libres;
   const avecLibres = libres.taches.length > 0 || libres.terminees.length > 0;
   const rien = todoset.listes.length === 0 && !avecLibres;
+  // L'ordre des listes (v1 #738) : monter ou descendre parmi celles qu'on voit ;
+  // les listes terminées repliées gardent leur place relative.
+  const ordonner = useOrdonnerListes(ecran.projetId);
+  const [erreurOrdre, setErreurOrdre] = useState<string | null>(null);
+  const bouger = (liste: ListeTaches, vers: "haut" | "bas") => {
+    if (ordonner.isPending) return;
+    const ids = visibles.map((l) => l.id);
+    const nouveau = deplacerDansLOrdre(
+      todoset.listes.map((l) => l.id),
+      ids,
+      liste.id,
+      vers,
+    );
+    if (!nouveau) return;
+    const rang = ids.indexOf(liste.id) + (vers === "haut" ? -1 : 1);
+    setErreurOrdre(null);
+    ordonner.mutate(
+      { todosetId: todoset.id, ids: nouveau, hubId: ecran.hubId },
+      {
+        onSuccess: () => {
+          ecran.annoncer(`Liste « ${liste.title} » déplacée : ${rang + 1} sur ${ids.length}.`);
+          window.setTimeout(() => document.getElementById(`ordre-liste-${liste.id}-${vers === "haut" ? "haut" : "bas"}`)?.focus());
+        },
+        onError: (e) => setErreurOrdre(e instanceof ApiError && e.code === "read_only_project" ? "Tu lis ce projet sans pouvoir y écrire." : "L'ordre n'a pas pu être changé. Rien n'a été modifié."),
+      },
+    );
+  };
 
   return (
     <>
@@ -311,14 +340,31 @@ function Tableau({ donnees }: { donnees: TachesDuProjet }) {
             Utiliser un modèle de liste
           </Link>
         )}
-        <span className="text-loam-600">
-          Déplacer ou copier une liste, ajouter un groupe, changer l'ordre :{" "}
-          <a href={ouvrirRecording(todoset.id)} className={`font-bold text-brand-700 underline ${focusable}`}>
-            ouvrir dans l'ancienne version
-          </a>
-          .
-        </span>
+        {!ecran.enReact && (
+          <span className="text-loam-600">
+            Déplacer ou copier une liste, ajouter un groupe, changer l'ordre :{" "}
+            <a href={ouvrirRecording(todoset.id)} className={`font-bold text-brand-700 underline ${focusable}`}>
+              ouvrir dans l'ancienne version
+            </a>
+            .
+          </span>
+        )}
       </div>
+      {ecran.enReact && !ecran.lectureSeule && (
+        <DeplacerLesListes
+          todosetId={todoset.id}
+          hubId={ecran.hubId}
+          projetId={ecran.projetId}
+          nbListes={todoset.listes.length}
+          destinations={todoset.destinations ?? []}
+          annoncer={ecran.annoncer}
+        />
+      )}
+      {erreurOrdre && (
+        <p role="alert" className="m-0 text-sm font-bold text-danger-700">
+          {erreurOrdre}
+        </p>
+      )}
       {!ecran.lectureSeule && <NouvelleListe donnees={todoset} />}
 
       {avecLibres && (
@@ -355,15 +401,48 @@ function Tableau({ donnees }: { donnees: TachesDuProjet }) {
         </div>
       )}
 
-      {visibles.map((l) => (
-        <Liste key={l.id} liste={l} />
+      {visibles.map((l, i) => (
+        <Liste key={l.id} liste={l} rang={i} sur={visibles.length} occupe={ordonner.isPending} onBouger={(vers) => bouger(l, vers)} />
       ))}
     </>
   );
 }
 
-function Liste({ liste }: { liste: ListeTaches }) {
+function Liste({
+  liste,
+  rang,
+  sur,
+  occupe,
+  onBouger,
+}: {
+  liste: ListeTaches;
+  rang: number;
+  sur: number;
+  occupe: boolean;
+  onBouger: (vers: "haut" | "bas") => void;
+}) {
   const ecran = useEcran();
+  // Les gestes d'organisation (groupes, ordre) vivent dans l'onglet du projet.
+  const organiser = ecran.enReact && !ecran.lectureSeule;
+  const ordonnerGroupes = useOrdonnerGroupes(ecran.projetId);
+  const [erreurGroupes, setErreurGroupes] = useState<string | null>(null);
+  const bougerGroupe = (g: { id: number; title: string }, vers: "haut" | "bas") => {
+    if (ordonnerGroupes.isPending) return;
+    const ids = liste.groupes.map((x) => x.id);
+    const nouveau = deplacerDansLOrdre(ids, ids, g.id, vers);
+    if (!nouveau) return;
+    setErreurGroupes(null);
+    ordonnerGroupes.mutate(
+      { listeId: liste.id, ids: nouveau, hubId: ecran.hubId },
+      {
+        onSuccess: () => {
+          ecran.annoncer(`Groupe « ${g.title} » déplacé : ${nouveau.indexOf(g.id) + 1} sur ${ids.length}.`);
+          window.setTimeout(() => document.getElementById(`ordre-groupe-${g.id}-${vers === "haut" ? "haut" : "bas"}`)?.focus());
+        },
+        onError: () => setErreurGroupes("L'ordre des groupes n'a pas pu être changé. Rien n'a été modifié."),
+      },
+    );
+  };
   const titreId = `liste-${liste.id}`;
   const avecGroupes = liste.groupes.length > 0;
   const ajout = !ecran.lectureSeule && <Ajout conteneur={{ kind: "liste", id: liste.id }} nom={`la liste « ${liste.title} »`} />;
@@ -383,6 +462,19 @@ function Liste({ liste }: { liste: ListeTaches }) {
         )}
       </TitreListe>
       {liste.description && <p className="m-0 mt-1 text-sm text-loam-600 [overflow-wrap:anywhere]">{liste.description}</p>}
+      {ecran.enReact && (
+        <p className="m-0 text-sm">
+          <Link to={`/projets/${ecran.projetId}/todolists/${liste.id}#gestes-de-l-element`} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focusable}`}>
+            Déplacer ou copier <span className="sr-only">la liste {liste.title}</span>
+          </Link>
+        </p>
+      )}
+      {organiser && (
+        <div className="flex flex-wrap items-start gap-2">
+          <AjouterGroupe listeId={liste.id} listeTitre={liste.title} hubId={ecran.hubId} projetId={ecran.projetId} annoncer={ecran.annoncer} />
+          <BoutonsOrdre idBase={`ordre-liste-${liste.id}`} genre="liste" nom={liste.title} index={rang} total={sur} occupe={occupe} onBouger={onBouger} />
+        </div>
+      )}
       <Lignes taches={liste.taches} replis={[`ajout-${liste.id}`, `pli-${liste.id}`, titreId]} />
       {/* Comme la v1 : avec des groupes, l'ajout de la liste remonte sous ses tâches non groupées. */}
       {avecGroupes && ajout}
@@ -391,10 +483,29 @@ function Liste({ liste }: { liste: ListeTaches }) {
           <TitreGroupe id={`groupe-${g.id}`} tabIndex={-1} className={`m-0 text-base font-bold text-loam-800 [overflow-wrap:anywhere] ${titreFocus}`}>
             {g.title}
           </TitreGroupe>
+          {organiser && (
+            <div className="flex flex-wrap items-start gap-2">
+              <RenommerGroupe groupeId={g.id} titreActuel={g.title} hubId={ecran.hubId} projetId={ecran.projetId} annoncer={ecran.annoncer} />
+              <BoutonsOrdre
+                idBase={`ordre-groupe-${g.id}`}
+                genre="groupe"
+                nom={g.title}
+                index={liste.groupes.findIndex((x) => x.id === g.id)}
+                total={liste.groupes.length}
+                occupe={ordonnerGroupes.isPending}
+                onBouger={(vers) => bougerGroupe(g, vers)}
+              />
+            </div>
+          )}
           <Lignes taches={g.taches} replis={[`ajout-${g.id}`, `ajout-${liste.id}`, `pli-${liste.id}`, `groupe-${g.id}`]} />
           {!ecran.lectureSeule && <Ajout conteneur={{ kind: "liste", id: g.id }} nom={`le groupe « ${g.title} »`} />}
         </div>
       ))}
+      {erreurGroupes && (
+        <p role="alert" className="m-0 text-sm font-bold text-danger-700">
+          {erreurGroupes}
+        </p>
+      )}
       <Accomplies bloc={String(liste.id)} taches={liste.terminees} replis={[`ajout-${liste.id}`, titreId]} />
       {!avecGroupes && ajout}
     </section>

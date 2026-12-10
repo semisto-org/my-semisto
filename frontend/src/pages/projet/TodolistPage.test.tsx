@@ -99,6 +99,12 @@ function stub(options: { donnees?: ProjectTodolist; statut?: number; echecEcritu
         etat.fraction.total += 1;
         return repondre({}, 201);
       }
+      if (url.endsWith("/recordings/200/gestures")) {
+        return repondre({
+          recording_id: 200, writable: true, movable: true, copyable: true, spotlightable: false, spotlighted: false, unspotlightable: false,
+          shareable: false, minutes_only: false, public_link: null, destinations: [], events: [], notified: [],
+        });
+      }
       const coche = url.match(/\/recordings\/(\d+)$/);
       if (coche && method === "PATCH") {
         const i = etat.liste.taches.findIndex((t) => t.id === Number(coche[1]));
@@ -150,6 +156,16 @@ describe("Page d'une liste de tâches", () => {
     expect(within(accomplies).getByRole("link", { name: "Nettoyer les outils" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Suivre cette liste" })).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/200");
+  });
+
+  it("#gestes-de-l-element (lien « Déplacer ou copier » des tâches) : défile jusqu'aux gestes", async () => {
+    const defiler = vi.fn();
+    window.HTMLElement.prototype.scrollIntoView = defiler;
+    stub();
+    renderPage("/projets/7/todolists/200#gestes-de-l-element");
+    await waitFor(() => expect(defiler).toHaveBeenCalled(), { timeout: 4000 });
+    expect(defiler.mock.contexts[0]).toBe(document.getElementById("gestes-de-l-element"));
+    expect((defiler.mock.contexts[0] as HTMLElement).tagName).toBe("SECTION");
   });
 
   it("cocher et ajouter passent par les portes de l'onglet, avec le hub du projet", async () => {

@@ -6,6 +6,13 @@ import { makeQueryClient, routes } from "../../app/App";
 import type { ComposeurDocument, DocumentDuProjet } from "../../api/projectDocument";
 import { repondreSommaireVide } from "../../test/sommaireVide";
 import { attendreFocus } from "../../test/attentes";
+import { simulerMicro } from "../../test/noteVocale";
+
+// L'envoi direct (MD5, PUT XHR) a ses propres tests : ici, la note vocale rend un signed_id.
+vi.mock("../../api/envoiDirect", async (original) => ({
+  ...(await original<typeof import("../../api/envoiDirect")>()),
+  envoyerFichier: vi.fn(async (file: File) => `signe-${file.name}`),
+}));
 
 // La page d'un document, son composeur et sa modification. Chaque vue s'ouvre
 // par son URL ; les gestes passent dans le hub du projet (3), jamais le mien (1).
@@ -150,7 +157,7 @@ describe("La page d'un document", () => {
     stub({ document: vocal });
     renderPage("/projets/7/documents/document/301");
     await screen.findByRole("heading", { level: 1, name: "Plan de plantation" });
-    expect(screen.getByLabelText("Note vocale")).toHaveAttribute("src", "/rails/active_storage/blobs/note.webm");
+    expect(screen.getByLabelText("Note vocale", { selector: "audio" })).toHaveAttribute("src", "/rails/active_storage/blobs/note.webm");
   });
 
   it("suivre le document : bouton nommé pour un document, annoncé, dans le hub du projet", async () => {
@@ -389,5 +396,44 @@ describe("Modifier un document", () => {
     renderPage("/projets/7/documents/document/301/modifier");
     await screen.findByText(/Tu lis ce projet sans pouvoir y écrire/);
     expect(screen.queryByRole("button", { name: "Enregistrer" })).not.toBeInTheDocument();
+  });
+});
+
+describe("La note vocale du document", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("nouveau document : la note s'enregistre, se réécoute et part avec « Publier » ; pas dans un brouillon", async () => {
+    simulerMicro();
+    const appels = stub();
+    const router = renderPage("/projets/7/documents/nouveau?dossier=101");
+    await screen.findByRole("textbox", { name: "Titre" });
+    fireEvent.change(screen.getByRole("textbox", { name: "Titre" }), { target: { value: "Consigne parlée" } });
+    ecrire("<p>À écouter.</p>");
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer une note vocale" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Arrêter l'enregistrement" }));
+    await screen.findByLabelText("Ta note vocale");
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer le brouillon" }));
+    expect(await screen.findByText("Une note vocale ne se garde pas dans un brouillon : publie le document, ou retire la note.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Publier" }));
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/projets\/7\/documents\/document\//));
+    const post = appels.find((a) => a.method === "POST" && a.url.endsWith("/my/projects/7/documents"))!;
+    expect(post.body).toMatchObject({ title: "Consigne parlée", voice_note: "signe-voice-note.webm" });
+  });
+
+  it("corriger : la note actuelle se réécoute et se retire ; la demande part avec remove_voice_note", async () => {
+    simulerMicro();
+    const doc = structuredClone(DOCUMENT);
+    doc.document.note_vocale = { url: "https://app.exemple.org/rails/active_storage/blobs/note.webm", type: "audio/webm", taille: 4096 };
+    const appels = stub({ document: doc });
+    renderPage("/projets/7/documents/document/301/modifier");
+    await screen.findByRole("textbox", { name: "Titre" });
+    expect(screen.getByLabelText("Note vocale", { selector: "audio" }).tagName).toBe("AUDIO");
+    fireEvent.click(screen.getByRole("button", { name: "Retirer la note actuelle" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "PATCH")).toBe(true));
+    expect(appels.find((a) => a.method === "PATCH")?.body).toMatchObject({ remove_voice_note: true });
   });
 });

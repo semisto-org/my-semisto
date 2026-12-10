@@ -545,7 +545,9 @@ class OpenapiGenerator
         "get" => {
           "summary" => "State of the file's most recent server transcription — status " \
                        "(pending/processing/ready/failed/unavailable), slice progress, and, once ready, " \
-                       "`document_id` / `document_recording_id` of the Document it produced. " \
+                       "`document_id` / `document_recording_id` of the Document it produced, failure_message (the sentence " \
+                       "the screen shows for a failed one) and processing_elapsed_seconds. `documents` lists every ready " \
+                       "transcription's Document, newest first. " \
                        "Errors: 404 transcript_not_found (never transcribed), 404 outside your hub."
         },
         "post" => {
@@ -947,7 +949,10 @@ class OpenapiGenerator
                                                                        "(hub_id, read_only, archived, v1 tool roots), then its todoset (null without the tool): loose tasks, lists in v1 order with " \
                                                                        "their groups, open tasks and completed ones (folded). Gestures stay on PATCH /recordings/{id}, POST /todolists/{id}/todos " \
                                                                        "and POST /todosets/{id}/todos, with the project's hub in X-Hub-Id. listes_terminees_affichees " \
-                                                                       "is the bearer's remembered « show completed lists » choice.",
+                                                                       "is the bearer's remembered « show completed lists » choice. destinations lists the projects the bearer " \
+                                                                       "writes in (empty when read-only), the targets of POST /todosets/{id}/move ; groups are created, renamed " \
+                                                                       "and reordered by POST /todolists/{id}/todo_groups, PATCH /todo_groups/{id} and PATCH /todolists/{id}/todo_groups/reorder, " \
+                                                                       "lists by PATCH /todosets/{id}/todolists/reorder.",
                                                           "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true,
                                                                               "schema" => { "type" => "integer" } } ] } },
       "/my/marketplace" => { "get" => { "summary" => "The members' marketplace screen, every hub the bearer is an ASBL member of merged, as My Semisto shows it: " \
@@ -1069,7 +1074,8 @@ class OpenapiGenerator
               "notify" => { "type" => "string", "enum" => Draft::NOTIFY_MODES, "default" => "subscribers" },
               "notify_user_ids" => { "type" => "array", "items" => { "type" => "integer" } },
               "commit_action" => { "type" => "string", "enum" => %w[publish draft schedule], "default" => "publish" },
-              "publish_at" => { "type" => "string", "description" => "schedule only: date and time, in the hub's time zone." }
+              "publish_at" => { "type" => "string", "description" => "schedule only: date and time, in the hub's time zone." },
+              "voice_note" => { "type" => "string", "description" => "The body's voice note (v1 shared/_voice_recorder): the signed_id of an audio file from POST /direct_uploads, 25 MB at most (422 voice_note_too_large, invalid_voice_note, invalid_signed_id, upload_incomplete, with field voice_note). Publish only: with draft or schedule, 422 voice_note_publish_only (a draft keeps title and body, as v1)." }
             }
           } } } }
         } },
@@ -1123,7 +1129,9 @@ class OpenapiGenerator
           "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
             "type" => "object",
             "properties" => { "title" => { "type" => "string" }, "body" => { "type" => "string" },
-                              "category_id" => { "type" => "integer", "nullable" => true } }
+                              "category_id" => { "type" => "integer", "nullable" => true },
+                              "voice_note" => { "type" => "string", "description" => "The body's voice note (v1 shared/_voice_recorder): the signed_id of an audio file from POST /direct_uploads, 25 MB at most (422 voice_note_too_large, invalid_voice_note, invalid_signed_id, upload_incomplete, with field voice_note). Publish only: with draft or schedule, 422 voice_note_publish_only (a draft keeps title and body, as v1)." },
+                              "remove_voice_note" => { "type" => "boolean", "description" => "Remove the voice note; a new voice_note in the same call wins." } }
           } } } }
         } },
       "/my/projects/{project_id}/todolists/{id}" => { "get" => {
@@ -1288,7 +1296,8 @@ class OpenapiGenerator
             "notify" => { "type" => "string", "enum" => Draft::NOTIFY_MODES, "default" => "subscribers" },
             "notify_user_ids" => { "type" => "array", "items" => { "type" => "integer" } },
             "commit_action" => { "type" => "string", "enum" => %w[publish draft schedule], "default" => "publish" },
-            "publish_at" => { "type" => "string", "description" => "schedule only: date and time, in the hub's time zone." }
+            "publish_at" => { "type" => "string", "description" => "schedule only: date and time, in the hub's time zone." },
+            "voice_note" => { "type" => "string", "description" => "The body's voice note (v1 shared/_voice_recorder): the signed_id of an audio file from POST /direct_uploads, 25 MB at most (422 voice_note_too_large, invalid_voice_note, invalid_signed_id, upload_incomplete, with field voice_note). Publish only: with draft or schedule, 422 voice_note_publish_only (a draft keeps title and body, as v1)." }
           }
         } } } }
       } },
@@ -1325,7 +1334,9 @@ class OpenapiGenerator
           "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }, { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
           "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
             "type" => "object",
-            "properties" => { "title" => { "type" => "string" }, "body" => { "type" => "string" } }
+            "properties" => { "title" => { "type" => "string" }, "body" => { "type" => "string" },
+                              "voice_note" => { "type" => "string", "description" => "The body's voice note (v1 shared/_voice_recorder): the signed_id of an audio file from POST /direct_uploads, 25 MB at most (422 voice_note_too_large, invalid_voice_note, invalid_signed_id, upload_incomplete, with field voice_note). Publish only: with draft or schedule, 422 voice_note_publish_only (a draft keeps title and body, as v1)." },
+                              "remove_voice_note" => { "type" => "boolean", "description" => "Remove the voice note; a new voice_note in the same call wins." } }
           } } } }
         }
       },

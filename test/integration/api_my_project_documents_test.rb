@@ -255,4 +255,70 @@ class ApiMyProjectDocumentsTest < ActionDispatch::IntegrationTest
     get "#{base(p)}/#{d.id}"
     assert_response :unauthorized
   end
+
+  # ── La note vocale du corps (v1 `shared/_voice_recorder`) ────────────────────
+
+  def note_vocale(nom = "voice-note.webm", octets: "OggS audio", type: "audio/webm", user: @moi, hub: @hub)
+    blob = ApiDirectUpload.reserve!(user: user, hub: hub, filename: nom, byte_size: octets.bytesize,
+                                    checksum: OpenSSL::Digest::MD5.base64digest(octets), content_type: type)
+    blob.upload(StringIO.new(octets))
+    blob.signed_id
+  end
+
+  test "publier avec une note vocale : elle s'attache, la correction la remplace puis la retire" do
+    p = projet("Verger")
+    post base(p), params: { vault_id: @coffre.id, title: "Parlé", body: "<p>Écoute.</p>", notify: "none", voice_note: note_vocale },
+                  headers: ORIGINE, as: :json
+    assert_response :created
+    r = Recording.find(JSON.parse(response.body).dig("document", "id"))
+    assert r.recordable.voice_note.attached?
+    assert_not_nil lire(p, r).dig("document", "note_vocale")
+
+    ancienne = r.recordable.voice_note.blob.id
+    patch "#{base(p)}/#{r.id}", params: { voice_note: note_vocale("autre.webm", octets: "OggS autre") }, headers: ORIGINE, as: :json
+    assert_response :success
+    assert_not_equal ancienne, r.recordable.reload.voice_note.blob.id
+
+    patch "#{base(p)}/#{r.id}", params: { title: "Parlé encore" }, headers: ORIGINE, as: :json
+    assert r.recordable.reload.voice_note.attached?, "sans clé de note, elle ne bouge pas"
+
+    patch "#{base(p)}/#{r.id}", params: { remove_voice_note: true }, headers: ORIGINE, as: :json
+    assert_response :success
+    assert_not r.recordable.reload.voice_note.attached?
+    assert_nil lire(p, r).dig("document", "note_vocale")
+  end
+
+  test "une note vocale refusée ne publie rien : pas un son, celle d'un autre, brouillon" do
+    p = projet("Verger")
+    {
+      note_vocale("plan.txt", type: "text/plain") => "invalid_voice_note",
+      note_vocale(user: @autre) => "invalid_signed_id",
+      "n-importe-quoi" => "invalid_signed_id"
+    }.each do |signed_id, code|
+      assert_no_difference -> { Recording.where(recordable_type: "Document").count } do
+        post base(p), params: { vault_id: @coffre.id, title: "Refusé", body: "<p>x</p>", voice_note: signed_id }, headers: ORIGINE, as: :json
+      end
+      assert_response :unprocessable_content
+      assert_equal code, erreur
+      assert_equal "voice_note", JSON.parse(response.body).dig("error", "field")
+    end
+
+    %w[draft schedule].each do |action|
+      assert_no_difference -> { [ Draft.count, Recording.where(recordable_type: "Document").count ] } do
+        post base(p), params: { vault_id: @coffre.id, commit_action: action, title: "Brouillon", body: "<p>x</p>",
+                                publish_at: 2.days.from_now.iso8601, voice_note: note_vocale }, headers: ORIGINE, as: :json
+      end
+      assert_equal "voice_note_publish_only", erreur
+    end
+  end
+
+  test "un lecteur ne pose pas de note vocale sur un document" do
+    p = projet("Pépinière", membres: [])
+    d = document(p, "Plan")
+    patch "#{base(p)}/#{d.id}", params: { voice_note: note_vocale }, headers: ORIGINE, as: :json
+    assert_response :forbidden
+    assert_equal "read_only_project", erreur
+    assert_not d.recordable.reload.voice_note.attached?
+  end
+
 end

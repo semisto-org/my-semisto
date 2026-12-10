@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 
 // L'onglet Documents d'un projet : le coffre « Docs & fichiers » v1, lu par
@@ -67,6 +67,31 @@ export function useDossier(id: number | null, hubId: number | null) {
     queryKey: ["coffre-dossier", id, hubId],
     queryFn: ({ signal }) => api<LectureDossier>(`/vaults/${id}`, { signal, hubId }),
     enabled: id !== null && hubId !== null,
+  });
+}
+
+// Les gestes groupés sur une sélection (v1 `vault_items#bulk`, ISC-154) :
+// POST /vaults/:id/bulk { bulk_action, ids, target_folder_id, title, color }.
+// « Télécharger » (le zip) est écarté de l'API : il fabrique un fichier.
+export type GesteGroupe = "move" | "copy" | "rename" | "color" | "archive" | "trash";
+export type LotCoffre = { vaultId: number; hubId: number; action: GesteGroupe; ids: number[]; cible?: number | null; titre?: string; couleur?: string | null };
+
+export function useGesteGroupe() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (l: LotCoffre) =>
+      api<{ bulk_action: GesteGroupe; count: number }>(`/vaults/${l.vaultId}/bulk`, {
+        method: "POST",
+        hubId: l.hubId,
+        body: {
+          bulk_action: l.action,
+          ids: l.ids,
+          ...(l.cible ? { target_folder_id: l.cible } : {}),
+          ...(l.titre !== undefined ? { title: l.titre } : {}),
+          ...(l.action === "color" ? { color: l.couleur ?? null } : {}),
+        },
+      }),
+    onSettled: () => client.invalidateQueries({ queryKey: ["coffre-dossier"] }),
   });
 }
 

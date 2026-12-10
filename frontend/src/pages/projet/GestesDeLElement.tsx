@@ -119,7 +119,7 @@ function Corps({ gestes, recordingId, hubId, annoncer, nom, apresDeplacement }: 
   };
 
   return (
-    <section aria-label="Autres gestes sur l'élément" className="flex flex-col gap-2">
+    <section id="gestes-de-l-element" aria-label="Autres gestes sur l'élément" className="flex flex-col gap-2">
       <ul className="m-0 flex list-none flex-wrap items-center gap-2 p-0">
         {(gestes.spotlightable || (gestes.spotlighted && gestes.unspotlightable)) && (
           <li>

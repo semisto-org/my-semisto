@@ -116,6 +116,8 @@ export type NouveauMessage = {
   publishAt?: string;
   // Reprendre ce brouillon plutôt qu'en créer un.
   draftId?: number;
+  // La note vocale du corps (`signed_id` d'un envoi direct) : à la publication seulement.
+  noteVocale?: string | null;
 };
 
 // Publier, enregistrer le brouillon ou programmer : l'onglet se recharge
@@ -136,6 +138,7 @@ export function useEcrireMessage(projetId: number) {
           commit_action: m.action,
           publish_at: m.action === "schedule" ? m.publishAt : undefined,
           draft_id: m.draftId,
+          voice_note: m.noteVocale ?? undefined,
         },
       }),
     onSuccess: () => {
@@ -160,10 +163,16 @@ function useGeste<V>(projetId: number, messageId: number, appel: (v: V) => Promi
 }
 
 export function useModifierMessage(projetId: number, messageId: number) {
-  return useGeste(projetId, messageId, (m: { title: string; body?: string; categoryId: number | null }) =>
+  return useGeste(projetId, messageId, (m: { title: string; body?: string; categoryId: number | null; noteVocale?: string | null; retirerNote?: boolean }) =>
     api(`/my/projects/${projetId}/messages/${messageId}`, {
       method: "PATCH",
-      body: { title: m.title, category_id: m.categoryId, ...(m.body === undefined ? {} : { body: m.body }) },
+      body: {
+        title: m.title,
+        category_id: m.categoryId,
+        ...(m.body === undefined ? {} : { body: m.body }),
+        // Une nouvelle note remplace l'ancienne ; « Retirer » la supprime.
+        ...(m.noteVocale ? { voice_note: m.noteVocale } : m.retirerNote ? { remove_voice_note: true } : {}),
+      },
     }),
   );
 }

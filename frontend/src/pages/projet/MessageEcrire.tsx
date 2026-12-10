@@ -14,6 +14,7 @@ import { champDateHeure } from "../../lib/dates";
 import { type EditeurHandle } from "../messagerie/EditeurRiche";
 import { corpsVide, texteDe } from "../messagerie/riche";
 import { envoyerFichier } from "../../api/envoiDirect";
+import { ChampNoteVocale, useNoteDuCorps } from "./NoteVocaleDuCorps";
 import {
   ChampProgrammation,
   ChampTitre,
@@ -43,8 +44,8 @@ import {
 // nouveau message, « En publiant, prévenir… » (les abonnés du projet, des
 // personnes précises ou personne). Publier, enregistrer le brouillon ou
 // programmer la publication : les trois gestes de la v1, au même endroit.
-// La note vocale reste dans l'ancienne version (un message qui en porte une y garde
-// aussi sa correction). À la correction, les fichiers joints du texte se gardent,
+// La note vocale du corps (enregistrer, réécouter, retirer) est celle du commentaire ;
+// elle part avec « Publier » (un brouillon ne la garde pas, comme en v1). À la correction, les fichiers joints du texte se gardent,
 // se joignent (envoi direct) et se retirent ; seul un contenu que l'éditeur ne sait
 // pas garder (hors fichiers) renvoie le texte à l'ancienne version, le titre et la
 // catégorie se modifiant quand même.
@@ -190,6 +191,7 @@ function FormulaireNouveau({
   const [nErreurs, setNErreurs] = useState(0);
   const [alerte, setAlerte, nAlerte] = useAlerte();
   const [enCours, setEnCours] = useState<Envoi["action"] | null>(null);
+  const noteVocale = useNoteDuCorps(composeur.project.hub_id, "message");
   const occupe = ecrire.isPending;
 
   const envoyer = (action: Envoi["action"]) => {
@@ -209,6 +211,10 @@ function FormulaireNouveau({
     if (e.corps) return editeur.current?.focus();
     if (e.date) return champDate.current?.focus();
     if (editeur.current?.enCours()) return setAlerte("Un fichier est encore en cours d'envoi : attends qu'il soit joint avant d'enregistrer.");
+    if (noteVocale.attente) return setAlerte(noteVocale.attente);
+    if (action !== "publish" && noteVocale.signedId) {
+      return setAlerte("Une note vocale ne se garde pas dans un brouillon : publie le message, ou retire la note.");
+    }
 
     setEnCours(action);
     ecrire.mutate(
@@ -222,6 +228,7 @@ function FormulaireNouveau({
         action,
         publishAt: date,
         draftId: b?.id,
+        noteVocale: noteVocale.signedId,
       },
       {
         onSuccess: (r) => {
@@ -280,6 +287,7 @@ function FormulaireNouveau({
         onChange={setCorps}
         televerser={(f) => envoyerFichier(f, { hubId: composeur.project.hub_id })}
       />
+      <ChampNoteVocale etat={noteVocale} genre="message" publicationSeule />
 
       <ChoixNotification
         ids={ids}
@@ -401,6 +409,7 @@ function FormulaireModifier({
   const [erreurs, setErreurs] = useState<Erreurs>({});
   const [nErreurs, setNErreurs] = useState(0);
   const [alerte, setAlerte, nAlerte] = useAlerte();
+  const noteVocale = useNoteDuCorps(donnees.projet.hub_id, "message");
   const occupe = modifier.isPending;
   const pageDuMessage = `/projets/${projetId}/messages/${messageId}`;
 
@@ -420,9 +429,19 @@ function FormulaireModifier({
       setAlerte("Un fichier est encore en cours d'envoi : attends qu'il soit joint avant d'enregistrer.");
       return;
     }
+    if (noteVocale.attente) {
+      setAlerte(noteVocale.attente);
+      return;
+    }
     const html = edit.body_editable ? (editeur.current?.html() ?? initial) : undefined;
     modifier.mutate(
-      { title: titre.trim(), categoryId: categorie ? Number(categorie) : null, body: html === undefined ? undefined : corpsVide(html) ? "" : html },
+      {
+        title: titre.trim(),
+        categoryId: categorie ? Number(categorie) : null,
+        body: html === undefined ? undefined : corpsVide(html) ? "" : html,
+        noteVocale: noteVocale.signedId,
+        retirerNote: noteVocale.retirer,
+      },
       {
         onSuccess: () => navigate(pageDuMessage, { state: { annonce: "Message mis à jour." } }),
         onError: (err) => setAlerte(refusServeur(err, "Le message n'a pas pu être enregistré. Ton texte est gardé.", "message")),
@@ -456,6 +475,7 @@ function FormulaireModifier({
           </p>
         </div>
       )}
+      <ChampNoteVocale etat={noteVocale} existante={donnees.message.note_vocale} genre="message" />
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
           {occupe ? "Enregistrement…" : "Enregistrer"}
