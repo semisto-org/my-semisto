@@ -22,8 +22,9 @@ import { CelluleEditable, type Valeur } from "./CelluleEditable";
 import { Tableau, type DefinitionColonne } from "./Tableau";
 import { Tiroir } from "./Tiroir";
 
-// v2 : le répertoire des Fournisseurs d'Administratif en lecture (v1
-// `administratio/suppliers`). Une ligne par contrepartie (un contact du hub,
+// v2 : le répertoire des Fournisseurs d'Administratif (v1
+// `administratio/suppliers`, dont la liste et la page d'un fournisseur redirigent ici ;
+// `?piece=` de la v1 devient `?contact=`). Une ligne par contrepartie (un contact du hub,
 // ou un nom tapé sur des dépenses), les filtres de la v1 (recherche, rôles,
 // tri ; mêmes paramètres d'adresse), le tableau aux colonnes choisies par la
 // personne avec ses totaux sur tout le filtre, et la fiche dans le tiroir

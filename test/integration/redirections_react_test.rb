@@ -124,6 +124,14 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
         "/app/administratif/fournisseurs?contact=#{@fournisseur.id}&exercice=#{Date.current.year}" ],
       [ "administratio/suppliers#par_nom", par_nom_administratio_fournisseurs_path(nom: " Papeterie  Exemple ", annee: 2025, structure_id: @structure.id),
         "/app/administratif/fournisseurs?exercice=2025&nom=Papeterie+Exemple&structure_id=#{@structure.id}" ],
+      # La liste des Fournisseurs : `annee` devient `exercice`, `piece` devient `contact`, les rôles se croisent avec ceux du répertoire
+      # (`inconnu` tombe), le tri inconnu et la page (qui n'existe plus) ne s'emportent pas.
+      [ "administratio/suppliers#index", administratio_fournisseurs_path(annee: 2025, q: "pepiniere", roles: %w[client les_deux inconnu], tri: "depenses", sens: "asc",
+                                                                         structure_id: @structure.id, piece: @fournisseur.id, page: 2),
+        "/app/administratif/fournisseurs?contact=#{@fournisseur.id}&exercice=2025&q=pepiniere&sens=asc&structure_id=#{@structure.id}&tri=depenses&roles%5B%5D=client&roles%5B%5D=les_deux" ],
+      # La caisse : la structure et l'exercice sont ceux que la garde retient.
+      [ "administratio/caisse#show", administratio_caisse_path(exercice: 2026, structure_id: @structure.id),
+        "/app/administratif/caisse?exercice=2026&structure_id=#{@structure.id}" ],
       # La liste des Membres : filtres de la v1 et membre ouvert (`piece`) ; `page` n'existe plus (plus de pagination).
       [ "administratio/members#index", administratio_members_path(membership_type: "effectif", fee_status: "pending", structure_id: @structure.id,
                                                                   piece: member_enrollments(:one_wallonie).id, page: 2),
@@ -1036,13 +1044,13 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   end
 
   test "Administratio, partie 2 : ce que l'écran React n'offre pas encore reste servi (pas de boucle)" do
-    # Caisse : page de mesure des sondes de lentilles ; Rapprochement : raccourcis clavier ; Échéancier :
-    # obligations écartées « pour toujours » ; Exercices (la LISTE : seule la fiche d'un exercice redirige), Mouvements, Factures de vente, Subsides,
-    # Frais km, Fournisseurs (la liste ; la page d'UN fournisseur redirige) : parité non prouvée.
-    [ administratio_caisse_path, administratio_reconciliation_path, administratio_deadlines_path,
+    # Rapprochement : raccourcis clavier ; Échéancier (page de mesure des sondes de lentilles) : obligations écartées « pour toujours » ;
+    # Exercices (la LISTE : seule la fiche d'un exercice redirige), Mouvements, Factures de vente, Subsides,
+    # Frais km : parité non prouvée.
+    [ administratio_reconciliation_path, administratio_deadlines_path,
       administratio_fiscal_years_path, administratio_transactions_path, administratio_sales_invoices_path,
       administratio_subsidies_path, administratio_mileage_claims_path,
-      administratio_fournisseurs_path, new_administratio_sale_path, edit_administratio_sale_path(@vente),
+      new_administratio_sale_path, edit_administratio_sale_path(@vente),
       edit_administratio_general_assembly_path(@assemblee), edit_administratio_product_path(@produit) ].each do |chemin|
       get chemin
       assert_response :success, chemin
@@ -1112,6 +1120,32 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     # Un nom vide revient à la liste.
     get par_nom_administratio_fournisseurs_path(nom: " ")
     assert_redirected_to administratio_fournisseurs_path
+  end
+
+  test "Administratio : la liste des Fournisseurs ne s'emporte que ce que le hub connaît (structure, contact ouvert, rôles, tri)" do
+    ailleurs = @other_hub.structures.create!(name: "Ailleurs ASBL")
+    contact_ailleurs = @other_hub.contacts.create!(kind: "organisation", organisation_name: "Ailleurs SRL")
+    get administratio_fournisseurs_path(annee: "", structure_id: ailleurs.id, piece: contact_ailleurs.id, tri: "inconnu", sens: "asc", roles: %w[inconnu])
+    assert_redirected_to "/app/administratif/fournisseurs?exercice=tous"
+    get administratio_fournisseurs_path(annee: 2024, piece: @fournisseur.id, tri: "recettes")
+    assert_redirected_to "/app/administratif/fournisseurs?contact=#{@fournisseur.id}&exercice=2024&sens=desc&tri=recettes"
+    # Sans `annee`, l'exercice choisi dans la barre (`exercice=` de la requête).
+    get administratio_fournisseurs_path(exercice: 2023)
+    assert_redirected_to "/app/administratif/fournisseurs?exercice=2023"
+    # Le nom vide d'une page « par nom » revient à la liste, qui mène à l'écran React.
+    get par_nom_administratio_fournisseurs_path(nom: " ")
+    assert_redirected_to administratio_fournisseurs_path
+    follow_redirect!
+    assert_match %r{/app/administratif/fournisseurs\z}, response.location.to_s.sub(/\?.*/, "")
+  end
+
+  test "Administratio : la caisse retient la structure par défaut et l'exercice du hub, jamais ceux de la requête" do
+    ailleurs = @other_hub.structures.create!(name: "Ailleurs ASBL")
+    get administratio_caisse_path(structure_id: ailleurs.id, exercice: "tous")
+    assert_redirected_to "/app/administratif/caisse?exercice=tous&structure_id=#{@structure.id}"
+    autre = @hub.structures.create!(name: "Seconde ASBL", vat_regime: "franchise", position: 5)
+    get administratio_caisse_path(structure_id: autre.id, exercice: 2024)
+    assert_redirected_to "/app/administratif/caisse?exercice=2024&structure_id=#{autre.id}"
   end
 
   test "Administratio : la liste des Membres ne s'emporte que ce que le hub connaît ; ses panneaux, promotion et gestes restent servis" do

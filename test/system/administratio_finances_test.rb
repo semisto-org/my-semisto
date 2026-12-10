@@ -1,6 +1,6 @@
 require "application_system_test_case"
 
-# Administratio (finances) inc. 1 — caisse + grand livre. Rendu + capture PR.
+# Administratio (finances) inc. 1 : grand livre (la caisse est en React). Rendu + capture PR.
 class AdministratioFinancesTest < ApplicationSystemTestCase
   setup do
     @user = users(:one)
@@ -12,22 +12,14 @@ class AdministratioFinancesTest < ApplicationSystemTestCase
     @caisse.transactions.create!(date: Date.current - 3, amount_euros: "80", direction: "out", counterpart: "Quincaillerie", memo: "Outils", category: "Matériel")
   end
 
-  test "la caisse rend le solde, la saisie et les mouvements" do
+  # 2026-12-10 : la page de la caisse est l'écran React (`Caisse.test.tsx` prouve la carte de solde, la saisie et les
+  # mouvements ; `api_my_administratif_caisse_test.rb` la donnée). La saisie rapide du grand livre, qui partage le
+  # formulaire `transactions/_form` et le geste `POST /transactions`, reste servie par la v1 et se prouve ici.
+  test "enregistrer un mouvement depuis la saisie rapide du grand livre" do
     sign_in_as @user
-    visit administratio_caisse_path
-    assert_selector "[data-testid=caisse-balance]"
-    assert_selector "[data-testid=caisse-balance-amount]"
-    assert_selector "[data-testid=caisse-quick-add]"
-    assert_selector "[data-testid=movements-table]"
-    assert_text "Marché de Noël"
-    assert_text "Boulangerie Dupont"
-    screenshot_responsive("administratio-caisse")
-  end
-
-  test "enregistrer un mouvement depuis la caisse" do
-    sign_in_as @user
-    visit administratio_caisse_path
-    within "[data-testid=caisse-quick-add]" do
+    visit administratio_transactions_path
+    find("[data-testid=ledger-quick-add] summary").click
+    within "[data-testid=ledger-quick-add]" do
       select I18n.t("administratio.transactions.dir.in"), from: "transaction[direction]"
       fill_in "transaction[amount_euros]", with: "15"
       fill_in "transaction[counterpart]", with: "Adhésion Léa"

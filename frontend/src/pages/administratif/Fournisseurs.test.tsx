@@ -170,6 +170,29 @@ describe("Administratif, Fournisseurs", () => {
     expect(within(screen.getByRole("navigation", { name: "Sections d'Administratif" })).getByRole("link", { name: /^Fournisseurs/ })).toHaveAttribute("aria-current", "page");
   });
 
+  it("le membre cotisant : en ordre (jusqu'à quand), échue, ou sans cotisation ; le portefeuille Semos se lit en Semos", async () => {
+    const [premiere, seconde] = LISTE.lignes;
+    const liste: ListeFournisseurs = {
+      ...LISTE,
+      lignes: [
+        { ...premiere!, membre: { etat: "en_ordre", jusquau: "2027-03-31" }, semos: 750 },
+        { ...seconde!, name: "Ana Membre", cle: "c8", contact_id: 8, membre: { etat: "echue", jusquau: "2026-01-01" }, semos: 50 },
+        { ...seconde!, name: "Notion Exemple", cle: "c9", contact_id: 9, membre: null, semos: null },
+      ],
+    };
+    stub({ liste });
+    renderPage("/administratif/fournisseurs");
+    await screen.findByTestId("tableau");
+    const [en_ordre, echue, sans] = screen.getAllByTestId("rangee");
+    expect(within(en_ordre!).getByText(/^Oui/)).toHaveTextContent("Oui (jusqu'au 31/03/2027)");
+    expect(within(en_ordre!).getByText("7,5 Semos")).toBeInTheDocument();
+    expect(within(echue!).getByText("Échue")).toBeInTheDocument();
+    expect(within(echue!).getByText("0,5 Semos")).toBeInTheDocument();
+    expect(within(sans!).queryByText(/^Oui/)).toBeNull();
+    expect(within(sans!).queryByText("Échue")).toBeNull();
+    expect(within(sans!).queryByText(/Semos/)).toBeNull();
+  });
+
   it("les filtres de la v1 : recherche, rôles et tri partent au bouton Filtrer, avec les mêmes paramètres", async () => {
     const appels = stub();
     const router = renderPage("/administratif/fournisseurs?exercice=2026");

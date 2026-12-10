@@ -1,7 +1,7 @@
 require "test_helper"
 
 # #405 — écrans et API de la phase 2 des structures : sélecteurs/filtres structure
-# (AG, Membres, Caisse, Vue d'ensemble), et `structure_id` exposé par l'API.
+# (AG, Membres, Échéancier, Vue d'ensemble), et `structure_id` exposé par l'API.
 class AdministratioStructuresPhase2Test < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
@@ -16,7 +16,7 @@ class AdministratioStructuresPhase2Test < ActionDispatch::IntegrationTest
   # ── Sélecteurs visibles seulement si le hub tient plusieurs structures ───
   test "le sélecteur de structure n'apparaît pas dans un hub mono-structure" do
     @yggdrasil.destroy! # il ne reste que la structure par défaut
-    [ administratio_caisse_path ].each do |path|
+    [ administratio_deadlines_path ].each do |path|
       get path
       assert_response :success
       assert_select "details[data-testid=administratio-structure]", false, "pas de sélecteur attendu sur #{path}"
@@ -24,7 +24,7 @@ class AdministratioStructuresPhase2Test < ActionDispatch::IntegrationTest
   end
 
   test "le sélecteur de structure apparaît sur les écrans servis quand il y a plusieurs structures" do
-    [ administratio_caisse_path ].each do |path|
+    [ administratio_deadlines_path ].each do |path|
       get path
       assert_response :success
       assert_select "details[data-testid=administratio-structure]", true, "sélecteur attendu sur #{path}"
@@ -57,21 +57,10 @@ class AdministratioStructuresPhase2Test < ActionDispatch::IntegrationTest
   # du hub, jamais celle d'un autre (`redirections_react_test.rb`).
 
   # ── Caisse : une par structure ───────────────────────────────────────────
-  test "la caisse affichée est celle de la structure demandée" do
-    ygg_caisse = CashAccount.caisse_for(@hub, structure: @yggdrasil)
-    ygg_caisse.transactions.create!(date: Date.current, amount_cents: 4_200, source: "manual", currency: "EUR")
-    CashAccount.caisse_for(@hub, structure: @default)
-      .transactions.create!(date: Date.current, amount_cents: 1_100, source: "manual", currency: "EUR")
-
-    get administratio_caisse_path(structure_id: @yggdrasil.id)
-    assert_response :success
-    assert_match "42,00", response.body      # solde de la caisse Yggdrasil
-    assert_no_match(/11,00/, response.body)  # pas celui de la caisse par défaut
-
-    get administratio_caisse_path # sans paramètre : structure par défaut
-    assert_response :success
-    assert_match "11,00", response.body
-  end
+  # La caisse est l'écran React : « la caisse affichée est celle de la structure demandée » (le solde de chaque caisse)
+  # est prouvé par `api_my_administratif_caisse_test.rb`, la redirection qui emporte la structure du hub par
+  # `redirections_react_test.rb`. Les sélecteurs de la barre se mesurent sur l'Échéancier, qui regarde UNE structure
+  # comme la caisse (sans choix « toutes »).
 
   # ── Barème par structure ─────────────────────────────────────────────────
   test "créer un barème dans une structure choisie" do
