@@ -12,7 +12,8 @@ import {
   type Skill,
 } from "../../api/hubSettings";
 import { ApiError } from "../../api/client";
-import { EditeurRiche } from "../messagerie/EditeurRiche";
+import { envoyerFichier } from "../../api/envoiDirect";
+import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
 import { assainir } from "../messagerie/riche";
 import { Lien } from "../academy/CadreAcademy";
 import { bouton, CadreReglages, carte, champ, etiquette, focus, lienDiscret, useAdminDuHub, useFocusApres, useRefus } from "./CadreReglages";
@@ -341,6 +342,7 @@ function SkillForm({ d, editing, announce, close }: { d: NovaData; editing: NonN
   // Un corps que l'éditeur ne sait pas garder (une vidéo, un cadre) reste tel quel : il ne se réécrit pas.
   const bodyReadOnly = Boolean(s) && s?.body_source_html == null;
   const body = useRef(s?.body_source_html ?? "");
+  const editeur = useRef<EditeurHandle>(null);
   const [confirming, setConfirming] = useState(false);
   const save = useSaveSkill();
   const remove = useDeleteSkill();
@@ -356,6 +358,7 @@ function SkillForm({ d, editing, announce, close }: { d: NovaData; editing: NonN
     e.preventDefault();
     if (save.isPending) return;
     if (!title.trim()) return refusal.poser("Donne un titre.", "nova-title");
+    if (editeur.current?.enCours()) return refusal.poser("Un fichier est encore en cours d'envoi : attends qu'il soit joint avant d'enregistrer.");
     refusal.poser(null);
     save.mutate(
       {
@@ -446,11 +449,13 @@ function SkillForm({ d, editing, announce, close }: { d: NovaData; editing: NonN
         ) : (
           <div className="rounded-xl border border-loam-900/20 bg-white">
             <EditeurRiche
+              ref={editeur}
               id="nova-body"
               label={isTemplate ? "Le gabarit" : "Le savoir"}
               labelledBy="nova-body-label"
               describedBy="nova-body-help"
               initial={s?.body_source_html ?? ""}
+              televerser={(f) => envoyerFichier(f, { hubId: null })}
               onChange={(html) => {
                 body.current = html;
               }}

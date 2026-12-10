@@ -30,7 +30,7 @@ import { Avatar } from "../../ui/Avatar";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { ChoixPersonnes } from "../academy/Reglages";
 import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
-import { texteDe } from "../messagerie/riche";
+import { corpsVide, texteDe } from "../messagerie/riche";
 import { useAlertText } from "../../lib/announce";
 
 // The page of one to-do, after v1 (todos/show): title, completion, who added
@@ -787,7 +787,19 @@ function Repeat({ ctx }: { ctx: Ctx }) {
                 <label htmlFor={ids.until} className={label}>
                   Jusqu'au (facultatif)
                 </label>
-                <input id={ids.until} type="date" value={until} onChange={(e) => setUntil(e.target.value)} className={`${field} w-auto`} />
+                <input
+                  id={ids.until}
+                  type="date"
+                  value={until}
+                  onChange={(e) => setUntil(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") {
+                      e.preventDefault();
+                      close();
+                    }
+                  }}
+                  className={`${field} w-auto`}
+                />
               </div>
             )}
             <button type="submit" aria-disabled={pending || undefined} className={primary}>
@@ -870,7 +882,7 @@ function Notes({ ctx }: { ctx: Ctx }) {
                 if (pending) return;
                 if (editor.current?.enCours()) return setError("Un fichier est encore en cours d'envoi : attends qu'il soit joint avant d'enregistrer.");
                 const html = editor.current?.html() ?? "";
-                save({ notes: texteDe(html) ? html : "" }, "Notes enregistrées.", close, setError);
+                save({ notes: corpsVide(html) ? "" : html }, "Notes enregistrées.", close, setError);
               }}
               className={primary}
             >

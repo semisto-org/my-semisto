@@ -353,6 +353,33 @@ describe("Page d'une tâche", () => {
     expect(appels.find((a) => a.method === "PATCH")!.body).toEqual({ recurrence: "none", recurrence_until: "" });
   });
 
+  it("Échap ferme aussi le formulaire de répétition depuis le champ « Jusqu'au »", async () => {
+    const appels = stub();
+    renderPage("/projets/7/todos/101");
+    await screen.findByTestId("todo-repeat-current");
+    fireEvent.click(screen.getByRole("button", { name: "Répéter cette tâche" }));
+    fireEvent.change(screen.getByLabelText("Répéter"), { target: { value: "weekly" } });
+    fireEvent.keyDown(screen.getByLabelText("Jusqu'au (facultatif)"), { key: "Escape" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Répéter cette tâche" })).toHaveFocus());
+    expect(screen.queryByLabelText("Répéter")).toBeNull();
+    expect(appels.some((a) => a.method === "PATCH")).toBe(false);
+  });
+
+  it("des notes qui ne portent qu'un fichier s'enregistrent telles quelles : jamais envoyées vides", async () => {
+    const piece = '<action-text-attachment sgid="sgid-piece-1" content-type="application/pdf" filename="devis.pdf"></action-text-attachment>';
+    const appels = stub({ ...DONNEES, todo: { ...DONNEES.todo, notes_source_html: piece } });
+    renderPage("/projets/7/todos/101");
+    await screen.findByRole("heading", { level: 1, name: "Commander les plants" });
+    fireEvent.click(screen.getByRole("button", { name: "Modifier les notes" }));
+    await screen.findByLabelText("Notes de la tâche", { selector: "[contenteditable]" }).catch(() => undefined);
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "PATCH")).toBe(true));
+    const notes = (appels.find((a) => a.method === "PATCH")!.body as { notes: string }).notes;
+    expect(notes).not.toBe("");
+    expect(notes).toContain("action-text-attachment");
+    expect(notes).toContain("sgid-piece-1");
+  });
+
   it("sans échéance, sur une occurrence ou en lecture seule : pas de formulaire de répétition ; plus de renvoi vers l'ancienne version pour la règle", async () => {
     stub({ ...DONNEES, todo: { ...DONNEES.todo, repeat: null } });
     renderPage("/projets/7/todos/101");

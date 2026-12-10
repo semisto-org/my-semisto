@@ -2,6 +2,13 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderPage, skill, stub } from "../../test/hubSettings";
 import { attendreFocus } from "../../test/attentes";
+import { envoyerFichier } from "../../api/envoiDirect";
+
+// L'envoi direct : les octets ne partent pas en test. « attente… » ne finit jamais (un fichier encore en route).
+vi.mock("../../api/envoiDirect", async (original) => ({
+  ...(await original<typeof import("../../api/envoiDirect")>()),
+  envoyerFichier: vi.fn((file: File) => (file.name.startsWith("attente") ? new Promise<string>(() => {}) : Promise.resolve(`signed-${file.name}`))),
+}));
 
 const announcement = () => screen.getByTestId("settings-announcement");
 const writes = <T extends { method: string }>(calls: T[]) => calls.filter((a) => a.method !== "GET");
@@ -92,6 +99,21 @@ describe("Réglages du hub : Nova", () => {
       },
     ]);
     await waitFor(() => expect(screen.getByTestId("nova-add-skill")).toHaveFocus());
+  });
+
+  it("un fichier se joint au savoir du hub (envoi direct dans le hub de la session) ; encore en route, rien ne part", async () => {
+    const { calls } = stub();
+    renderPage("/hub/settings/nova");
+    fireEvent.click(await screen.findByTestId("nova-add-skill"));
+    await screen.findByRole("heading", { name: "Nouveau savoir" });
+    fireEvent.change(screen.getByLabelText("Titre"), { target: { value: "Plan du site" } });
+    fireEvent.change(screen.getByTestId("joindre-fichier"), { target: { files: [new File(["x"], "plan.png", { type: "image/png" })] } });
+    await waitFor(() => expect(envoyerFichier).toHaveBeenCalledWith(expect.objectContaining({ name: "plan.png" }), { hubId: null }));
+
+    fireEvent.change(screen.getByTestId("joindre-fichier"), { target: { files: [new File(["x"], "attente.png", { type: "image/png" })] } });
+    fireEvent.click(screen.getByTestId("nova-save"));
+    expect(await screen.findByTestId("nova-error")).toHaveTextContent("Un fichier est encore en cours d'envoi : attends qu'il soit joint avant d'enregistrer.");
+    expect(writes(calls)).toHaveLength(0);
   });
 
   it("un gabarit vise un type de réunion ; modifier une proposition ne l'active pas", async () => {

@@ -63,8 +63,16 @@ module Api
           champs = params.permit(:title, :usage, :enabled, :body)
           champs = champs.merge(params[:nova_skill].permit(:title, :usage, :enabled, :body)) if params[:nova_skill].respond_to?(:permit)
           # Le corps garde ses fichiers joints : gardés, neufs (envoi direct) ou retirés.
-          champs[:body] = CorpsRicheAvecPieces.resoudre(champs[:body].to_s, user: Current.user, hub: Current.hub, existants: existants) if champs[:body].present?
+          champs[:body] = CorpsRicheAvecPieces.resoudre(champs[:body].to_s, user: Current.user, hub: hub_des_envois, existants: existants) if champs[:body].present?
           champs.merge(hub_id: nil, kind: NovaSkill::SAVOIR)
+        end
+
+        # Le réseau saute `set_api_hub` : `Current.hub` est vide. Un fichier joint s'est
+        # pourtant réservé (`/direct_uploads`) pour le hub de la session, celui du jeton
+        # sans `X-Hub-Id` ; c'est le même ici, et seulement s'il est encore un rattachement.
+        def hub_des_envois
+          hub_id = @current_api_token.hub_id
+          hub_id && Current.user.memberships.find_by(hub_id: hub_id)&.hub
         end
 
         def corps_envoye? = params.key?(:body) || (params[:nova_skill].respond_to?(:key?) && params[:nova_skill].key?(:body))

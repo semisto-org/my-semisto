@@ -297,6 +297,7 @@ describe("Mes heures", () => {
     renderPage("/my/timesheets?projet=999");
     const autre = await screen.findByTestId("nouveau-timesheet-formulaire");
     expect(within(autre).getByLabelText("Projet")).toHaveValue("");
+    expect(within(autre).getByTestId("nouveau-timesheet-projet-introuvable")).toHaveTextContent(/pas dans ce hub|suivi du temps/);
   });
 
   it("deux timesheets identiques de suite : le second « enregistré » est redit, la région se vide puis se remplit", async () => {

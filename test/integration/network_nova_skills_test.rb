@@ -350,4 +350,28 @@ class NetworkNovaSkillsTest < ActionDispatch::IntegrationTest
     assert_includes html, "Bonjour"
     assert_no_match(/<script|onclick|javascript:/i, html)
   end
+
+  test "un fichier envoyé pour la session se joint au corps d'un savoir du réseau (sans hub dans la requête)" do
+    connecter_superadmin
+    octets = "%PDF-1.4 savoir"
+    post "/api/v1/direct_uploads", as: :json, headers: ecran,
+         params: { filename: "guide.pdf", byte_size: octets.bytesize, checksum: Digest::MD5.base64digest(octets), content_type: "application/pdf" }
+    assert_response :created, response.body
+    reservation = corps
+    put reservation["upload_url"], params: octets, headers: reservation["headers"]
+    assert_response :no_content
+
+    post "/api/v1/network/nova_skills", as: :json, headers: ecran,
+         params: { title: "Avec pièce", body: %(<p>Voir.</p><action-text-attachment signed-id="#{reservation["signed_id"]}"></action-text-attachment>) }
+    assert_response :created, response.body
+    assert_equal 1, NovaSkill.find(corps.dig("nova_skill", "id")).body.body.attachments.size
+  end
+
+  test "un signed_id étranger ne se joint pas au corps d'un savoir du réseau : 422 invalid_signed_id" do
+    connecter_superadmin
+    post "/api/v1/network/nova_skills", as: :json, headers: ecran,
+         params: { title: "Faux", body: %(<action-text-attachment signed-id="inconnu"></action-text-attachment>) }
+    assert_response :unprocessable_content
+    assert_equal "invalid_signed_id", corps.dig("error", "code")
+  end
 end

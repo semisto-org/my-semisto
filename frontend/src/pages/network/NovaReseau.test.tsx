@@ -5,7 +5,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { NovaReseau } from "../../api/networkNova";
 import { attendreFocus } from "../../test/attentes";
+import { envoyerFichier } from "../../api/envoiDirect";
 import { repondreSommaireVide } from "../../test/sommaireVide";
+
+// L'envoi direct : les octets ne partent pas en test. « attente… » ne finit jamais (un fichier encore en route).
+vi.mock("../../api/envoiDirect", async (original) => ({
+  ...(await original<typeof import("../../api/envoiDirect")>()),
+  envoyerFichier: vi.fn((file: File) => (file.name.startsWith("attente") ? new Promise<string>(() => {}) : Promise.resolve(`signed-${file.name}`))),
+}));
 
 const me = {
   me: {
@@ -125,6 +132,21 @@ describe("Les savoirs de Nova du réseau", () => {
       { url: "/api/v1/network/nova_skills", method: "POST", body: { nova_skill: { title: "Semisto en bref", usage: "Toujours", enabled: true, body: "" } } },
     ]);
     await attendreFocus("button", { name: "Ajouter un savoir global" });
+  });
+
+  it("un fichier se joint au savoir du réseau (envoi direct dans le hub de la session) ; encore en route, rien ne part", async () => {
+    const appels = stub({ ecrire: { status: 201, json: { nova_skill: { id: 9 } } } });
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Ajouter un savoir global" }));
+    await attendreFocus("heading", { name: "Nouveau savoir du réseau" });
+    fireEvent.change(screen.getByLabelText("Titre"), { target: { value: "Plan du réseau" } });
+    fireEvent.change(screen.getByTestId("joindre-fichier"), { target: { files: [new File(["x"], "plan.png", { type: "image/png" })] } });
+    await waitFor(() => expect(envoyerFichier).toHaveBeenCalledWith(expect.objectContaining({ name: "plan.png" }), { hubId: null }));
+
+    fireEvent.change(screen.getByTestId("joindre-fichier"), { target: { files: [new File(["x"], "attente.png", { type: "image/png" })] } });
+    fireEvent.click(within(screen.getByRole("form", { name: "Nouveau savoir du réseau" })).getByRole("button", { name: "Ajouter" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Un fichier est encore en cours d'envoi : attends qu'il soit joint avant d'enregistrer.");
+    expect(appels).toHaveLength(0);
   });
 
   it("modifier puis retirer un savoir : la question se pose dans la page, le retrait vaut pour tous les hubs", async () => {

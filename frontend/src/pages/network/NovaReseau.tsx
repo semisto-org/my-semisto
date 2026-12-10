@@ -15,7 +15,8 @@ import { Echec, echecInitial } from "../../ui/Echec";
 import { bouton, carte, champ, etiquette, focus, useFocusApres, useRefus } from "../hub/CadreReglages";
 import { Confirm } from "../hub/NovaSettings";
 import { Announcement, errorReason, useAnnouncement } from "../hub/SimpleSettings";
-import { EditeurRiche } from "../messagerie/EditeurRiche";
+import { envoyerFichier } from "../../api/envoiDirect";
+import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
 import { assainir } from "../messagerie/riche";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 
@@ -163,6 +164,7 @@ function FormulaireSavoir({
   // Un corps que l'éditeur ne sait pas garder (une vidéo, un cadre) reste tel quel : il ne se réécrit pas.
   const corpsEnLecture = Boolean(s) && s?.body_source_html == null;
   const corps = useRef(s?.body_source_html ?? "");
+  const editeur = useRef<EditeurHandle>(null);
   const [confirmer, setConfirmer] = useState(false);
   const enregistrer = useEnregistrerSavoirReseau();
   const retirer = useRetirerSavoirReseau();
@@ -175,6 +177,7 @@ function FormulaireSavoir({
     e.preventDefault();
     if (enregistrer.isPending) return;
     if (!titre.trim()) return refus.poser("Donne un titre.", "network-nova-title");
+    if (editeur.current?.enCours()) return refus.poser("Un fichier est encore en cours d'envoi : attends qu'il soit joint avant d'enregistrer.");
     refus.poser(null);
     enregistrer.mutate(
       { id: s?.id ?? null, fields: { title: titre.trim(), usage: usage.trim(), enabled: actif, ...(corpsEnLecture ? {} : { body: corps.current }) } },
@@ -235,11 +238,13 @@ function FormulaireSavoir({
         ) : (
           <div className="rounded-xl border border-loam-900/20 bg-white" data-testid="network-nova-skill-body">
             <EditeurRiche
+              ref={editeur}
               id="network-nova-body"
               label="Le savoir"
               labelledBy="network-nova-body-label"
               describedBy="network-nova-body-help"
               initial={s?.body_source_html ?? ""}
+              televerser={(f) => envoyerFichier(f, { hubId: null })}
               onChange={(html) => {
                 corps.current = html;
               }}

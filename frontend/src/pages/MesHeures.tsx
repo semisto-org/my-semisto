@@ -704,7 +704,9 @@ function Saisie({ f, annoncer, projetInitial }: { f: TimesheetForm; annoncer: (t
   const vide = { hours: "", kilometers: "", description: "", facturable: false, horsForfait: false };
   const [worked, setWorked] = useState(f.today);
   // Un projet demandé dans l'adresse n'est retenu que s'il a le suivi du temps activé ici (il est dans la liste).
-  const [projet, setProjet] = useState(() => (projetInitial !== null && f.groups.some((g) => g.projects.some((p) => p.id === projetInitial)) ? String(projetInitial) : ""));
+  const projetDemandeConnu = projetInitial !== null && f.groups.some((g) => g.projects.some((p) => p.id === projetInitial));
+  const projetIntrouvable = projetInitial !== null && !projetDemandeConnu;
+  const [projet, setProjet] = useState(() => (projetDemandeConnu ? String(projetInitial) : ""));
   const [filtre, setFiltre] = useState("");
   const [v, setV] = useState(vide);
   const erreurs = useErreurChamp();
@@ -793,6 +795,11 @@ function Saisie({ f, annoncer, projetInitial }: { f: TimesheetForm; annoncer: (t
         {erreurs.message(ids.kilometers)}
       </div>
 
+      {projetIntrouvable && (
+        <p role="alert" className="m-0 text-sm font-bold text-danger-700 sm:col-span-3" data-testid="nouveau-timesheet-projet-introuvable">
+          Le projet demandé n'est pas dans ce hub, ou son suivi du temps n'est pas activé : choisis un projet dans la liste.
+        </p>
+      )}
       <div className="flex min-w-0 flex-col gap-1 sm:col-span-3">
         {libelle(`${ids.project}-filtre`, "Chercher un projet")}
         <input
