@@ -93,8 +93,7 @@ describe("Messages d'un projet", () => {
     expect(activite).toHaveAttribute("href", "/projets/7/activite");
     expect(activite).not.toHaveAttribute("aria-current");
     expect(within(nav).getAllByRole("link").map((l) => l.textContent).slice(0, 2)).toEqual(["Accueil du projet", "Activité"]);
-    expect(within(nav).queryByRole("link", { name: "Ouvrir dans l'ancienne version" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/72");
+expect(screen.queryByRole("link", { name: /ancienne version/ })).toBeNull();
     expect(screen.getByRole("link", { name: /Nouveau message/ })).toHaveAttribute("href", "/projets/7/messages/nouveau");
 
     const epingles = screen.getByRole("region", { name: "Épinglés" });

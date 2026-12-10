@@ -3,7 +3,6 @@ import { Link, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useMessagesDuProjet, type MessageDuTableau, type MessagesDuProjet } from "../../api/projectMessages";
 import { FUSEAU } from "../../lib/dates";
-import { ouvrirRecording } from "../../lib/v1";
 import { Avatar } from "../../ui/Avatar";
 import { Icon } from "../../ui/Icon";
 import { useAnnonceDArrivee } from "./annonceDArrivee";
@@ -237,13 +236,6 @@ function Entete({ donnees, titre }: { donnees: MessagesDuProjet | undefined; tit
             </Link>
           )}
         </nav>
-      )}
-      {tableau && (
-        <p className="m-0 flex justify-end">
-          <a href={ouvrirRecording(tableau.id)} className="inline-flex min-h-11 items-center px-2 text-sm text-loam-600 underline focus-visible:outline-2 focus-visible:outline-brand-600">
-            Ouvrir dans l'ancienne version
-          </a>
-        </p>
       )}
     </header>
   );

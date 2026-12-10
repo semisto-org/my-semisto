@@ -12,7 +12,7 @@ import {
   useMettreALaCorbeille,
   type MessageDuProjet,
 } from "../../api/projectMessage";
-import { ouvrirRecording } from "../../lib/v1";
+import { LienCorbeille } from "./LienCorbeille";
 import { Avatar } from "../../ui/Avatar";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { useAnnonceDArrivee } from "./annonceDArrivee";
@@ -29,8 +29,6 @@ import { Abonnes, Boosts, Commentaires, Lecteurs, corpsRiche, dateEtHeure, type 
 
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
-const lienDiscret =
-  "inline-flex min-h-11 items-center px-2 text-sm text-loam-600 underline focus-visible:outline-2 focus-visible:outline-brand-600";
 
 // Le HTML rendu par ActionText, à la typographie de l'app. Ses titres arrivent
 // déjà abaissés sous ceux de la page (h2 dans le corps, h3 dans un commentaire).
@@ -107,13 +105,7 @@ export function Message() {
               {valide ? "Voir les messages du projet" : "Voir les projets"}
             </Link>
           </p>
-          {valide && (
-            <p className="m-0">
-              <a href={ouvrirRecording(msgId)} className={lienDiscret}>
-                Ouvrir dans l'ancienne version
-              </a>
-            </p>
-          )}
+          {valide && <LienCorbeille projetId={projetId} classe="font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600" />}
         </>
       ) : donnees ? (
         <Page donnees={donnees} titre={titre} annoncer={annoncer} texte={texte} setTexte={setTexte} />

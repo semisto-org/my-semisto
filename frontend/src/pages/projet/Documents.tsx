@@ -18,7 +18,6 @@ import { lienDuLienCloud, lienNouveauLienCloud } from "../../api/projectCloudLin
 import { lienModifierDossier, lienNouveauDossier } from "../../api/projectFolder";
 import { lienDuFichier, lienEnvoyerFichiers } from "../../api/projectUpload";
 import { dateLongue, heure, ilYa } from "../../lib/dates";
-import { ouvrirProjet } from "../../lib/v1";
 import { useAnnonceDArrivee } from "./annonceDArrivee";
 import { DocumentsEnTete } from "./DocumentsEnTete";
 import { BarreSelection } from "./SelectionCoffre";
@@ -254,9 +253,9 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
     contenu = (
       <p className="m-0 text-loam-700">
         Ce projet n'a pas d'outil Documents.{" "}
-        <a href={ouvrirProjet(projetId)} className="font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600">
-          Ouvrir le projet dans l'ancienne version
-        </a>
+        <Link to={`/projets/${projetId}`} className="font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600">
+          Retour au projet
+        </Link>
       </p>
     );
   } else if (cible === null || (outil && !outil.enabled)) {

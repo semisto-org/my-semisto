@@ -309,6 +309,65 @@ describe("Administratif, Rapprochement", () => {
     expect(within(form).getByRole("option", { name: "Octobre 2026" })).toBeInTheDocument();
   });
 
+  it("clavier : J et K parcourent la file, le focus va au détail et l'écran l'annonce", async () => {
+    stub();
+    const router = renderPage("/administratif/rapprochement");
+    await screen.findByTestId("detail");
+    expect(screen.getByTestId("raccourcis")).toHaveTextContent("J et K");
+    fireEvent.keyDown(document.body, { key: "j" });
+    await waitFor(() => expect(router.state.location.search).toContain("piece=2"));
+    expect(screen.getByTestId("annonce")).toHaveTextContent("Mouvement 2 sur 3 : Léa Martin");
+    await waitFor(() => expect(document.activeElement).toBe(within(screen.getByTestId("detail")).getByRole("heading", { level: 2 })));
+    expect(screen.getAllByTestId("file-mouvement")[1]).toHaveAttribute("aria-current", "true");
+    fireEvent.keyDown(document.body, { key: "K" });
+    await waitFor(() => expect(router.state.location.search).toContain("piece=1"));
+    // Premier de la file : K ne bouge plus, et le dit.
+    fireEvent.keyDown(document.body, { key: "k" });
+    expect(screen.getByTestId("annonce")).toHaveTextContent("Premier mouvement de la liste.");
+  });
+
+  it("clavier : jamais pendant une saisie, avec un modificateur ni dans une fenêtre ouverte", async () => {
+    stub();
+    const router = renderPage("/administratif/rapprochement");
+    await screen.findByTestId("detail");
+    const recherche = screen.getByRole("searchbox", { name: "Recherche" });
+    fireEvent.keyDown(recherche, { key: "j" });
+    fireEvent.keyDown(document.body, { key: "j", ctrlKey: true });
+    fireEvent.keyDown(document.body, { key: "J", shiftKey: true });
+    const fenetre = document.createElement("div");
+    fenetre.setAttribute("role", "dialog");
+    document.body.appendChild(fenetre);
+    fireEvent.keyDown(document.body, { key: "j" });
+    fenetre.remove();
+    expect(router.state.location.search).toBe("");
+  });
+
+  it("clavier : Entrée rapproche la meilleure proposition, E écarte", async () => {
+    const appels = stub({ apres: { to_process: sansLe(1) } });
+    renderPage("/administratif/rapprochement");
+    await screen.findByTestId("detail");
+    fireEvent.keyDown(document.body, { key: "Enter" });
+    await waitFor(() => expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/administratio/transactions/1/reconcile"))).toBe(true));
+    cleanup();
+    vi.unstubAllGlobals();
+    const appels2 = stub({ apres: { to_process: sansLe(1) } });
+    renderPage("/administratif/rapprochement");
+    await screen.findByTestId("detail");
+    fireEvent.keyDown(document.body, { key: "e" });
+    await waitFor(() => expect(appels2.some((a) => a.method === "POST" && a.url.endsWith("/administratio/transactions/1/ignore"))).toBe(true));
+  });
+
+  it("clavier : Entrée sans proposition nette ne rapproche rien ; N ouvre la création", async () => {
+    const appels = stub();
+    const router = renderPage("/administratif/rapprochement?piece=2");
+    await screen.findByTestId("detail");
+    fireEvent.keyDown(document.body, { key: "Enter" });
+    expect(appels.some((a) => a.method === "POST")).toBe(false);
+    fireEvent.keyDown(document.body, { key: "n" });
+    await waitFor(() => expect(router.state.location.pathname).toBe("/administratif/depenses"));
+    expect(router.state.location.search).toContain("depuis=2");
+  });
+
   it("sans la lentille : l'accès réservé, sans requête au rapprochement", async () => {
     const appels = stub({ grants: [] });
     renderPage("/administratif/rapprochement");

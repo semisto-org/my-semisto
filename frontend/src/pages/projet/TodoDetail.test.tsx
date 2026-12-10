@@ -173,7 +173,7 @@ describe("Page d'une tâche", () => {
     const fil = screen.getByRole("region", { name: "Commentaires" });
     expect(within(fil).getByText("demain").tagName).toBe("EM");
     expect(screen.getByText("1 personne sera prévenue quand quelqu'un commentera.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/101");
+    expect(screen.queryByRole("link", { name: /ancienne version/ })).toBeNull();
   });
 
   it("à l'impression : le fil d'Ariane et les boutons de modification ne sortent pas", async () => {
@@ -402,6 +402,8 @@ describe("Page d'une tâche", () => {
     renderPage("/projets/7/todos/999");
     await screen.findByRole("heading", { level: 1, name: "Tâche introuvable" });
     expect(screen.getByRole("link", { name: "Voir les tâches du projet" })).toHaveAttribute("href", "/projets/7/taches");
+    expect(screen.getByRole("link", { name: "la corbeille du projet" })).toHaveAttribute("href", "/projets/7/corbeille");
+    expect(screen.queryByRole("link", { name: /ancienne version/ })).toBeNull();
   });
 
   it("un refus d'écriture est dit en clair", async () => {

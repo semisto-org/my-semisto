@@ -12,11 +12,11 @@ import {
   type DocumentDuProjet,
 } from "../../api/projectDocument";
 import { useArchiverRecording, useCorbeilleRecording } from "../../api/recordingThread";
-import { ouvrirRecording } from "../../lib/v1";
+import { LienCorbeille } from "./LienCorbeille";
 import { Avatar } from "../../ui/Avatar";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { useAnnonceDArrivee } from "./annonceDArrivee";
-import { boutonSecondaire, bouton, focus, lienDiscret } from "./ecriture";
+import { boutonSecondaire, bouton, focus } from "./ecriture";
 import { GestesDeLElement } from "./GestesDeLElement";
 import { Abonnes, Boosts, Commentaires, corpsRiche, dateEtHeure, type Annoncer, type Cible } from "./FilDuRecording";
 
@@ -100,13 +100,7 @@ export function Document() {
               {valide ? "Voir les documents du projet" : "Voir les projets"}
             </Link>
           </p>
-          {valide && (
-            <p className="m-0">
-              <a href={ouvrirRecording(docId)} className={lienDiscret}>
-                Ouvrir dans l'ancienne version
-              </a>
-            </p>
-          )}
+          {valide && <LienCorbeille projetId={projetId} classe={`font-bold text-brand-700 underline ${focus}`} />}
         </>
       ) : donnees ? (
         <Page donnees={donnees} titre={titre} annoncer={annoncer} texte={texte} setTexte={setTexte} />
