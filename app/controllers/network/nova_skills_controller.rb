@@ -23,9 +23,10 @@ module Network
   #
   # v2 : la liste, l'ajout et les dépôts vivent dans l'app (`/app/network/nova`,
   # API `Api::V1::Network::NovaSkillsController`, gestes d'écran seulement).
-  # Restent ici l'édition, la mise à jour et le retrait d'un savoir dont le corps
-  # porte une pièce jointe, que l'éditeur de l'app ne sait pas garder (l'app y
-  # renvoie, `v1_edit_url`).
+  # Le corps d'un savoir, pièces jointes comprises, s'édite dans l'app et l'écran React
+  # ne renvoie plus ici. La page v1 d'édition reste pourtant servie, exprès : c'est la
+  # dernière page v1 de la lentille Réseau, celle que les sondes de lentilles mesurent
+  # (`cadre_ecrans_test`). Restent donc ici l'édition, la mise à jour et le retrait v1.
   class NovaSkillsController < InterfaceController
     self.interface_key = "network"
 

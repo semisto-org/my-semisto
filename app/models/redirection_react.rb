@@ -29,9 +29,11 @@
 # Factures de vente, Membres, Subsides et Frais km.
 # Réglages du hub : les groupes, les outils, les projets, les congés scolaires, les types de
 # réunion (liste et fiche : l'écran React n'a pas de page par type), Nova (savoirs et dépôts), les
-# débouchés Semos redirigent aussi. `nova_skills#new` et `#edit` restent servis (l'écran React y
-# renvoie quand le corps d'un savoir porte une pièce jointe). Restent en v1 : les personnes (leurs
-# tests de lecture prouvent des partiels partagés), la corbeille, les modèles, la réassignation
+# modèles de liste (liste et fiche), les débouchés Semos redirigent aussi. `nova_skills#new` et `#edit`
+# restent servis (le banc système `hub_settings_nova_savoirs_test` y prouve l'éditeur Lexxy de la v1),
+# comme `network/nova_skills#edit` (la page que mesurent les sondes de la lentille Réseau). La page d'un type de réunion (`meeting_types#show`, hors réglages) va à la page React
+# du type. Restent en v1 : les personnes (leurs
+# tests de lecture prouvent des partiels partagés), la corbeille, les modèles de projet, la réassignation
 # (préremplissage `person_id`/`project_id` absent de l'écran React), les catégories financières du
 # hub (l'écran React exige le grant `administratio`, que l'admin du hub n'a pas forcément) et le
 # tableau de bord (ses tuiles).
@@ -63,6 +65,7 @@ module RedirectionReact
   SEMOS = "/app/semos".freeze
   MARKETPLACE = "/app/marketplace".freeze
   NOUVELLES = "/app/news".freeze
+  REUNIONS = "/app/meetings".freeze
   PROJETS = "/app/projets".freeze
   # Les paramètres d'une liste de pièces (Dépenses, Recettes), les mêmes des deux côtés ;
   # `filtres=aucun` dit « liste volontairement sans filtre » (la mémoire ne la remplace pas).
@@ -205,6 +208,12 @@ module RedirectionReact
     "hub_settings/nova_skills#index" => ->(_p, _id) { "#{REGLAGES_SIMPLES}/nova" },
     "hub_settings/nova_skill_repos#index" => ->(_p, _id) { "#{REGLAGES_SIMPLES}/nova" },
     "hub_settings/semos_outlets#index" => ->(_p, _id) { "#{REGLAGES}/semos-outlets" },
+    # Gestes isolés : la bibliothèque des modèles de liste (liste, ajout, modification, suppression) et la
+    # page d'un type de réunion. Le modèle ou le type est celui que la garde a retrouvé dans le hub (un id
+    # étranger reste un 404).
+    "hub_settings/todolist_templates#index" => ->(_p, _id) { "#{REGLAGES}/modeles-listes" },
+    "hub_settings/todolist_templates#show" => ->(_p, _id) { "#{REGLAGES}/modeles-listes" },
+    "meeting_types#show" => ->(_p, id) { "#{REUNIONS}/types/#{id}" },
 
     # --- Portail My Semisto (session du portail : membres, Semos, marketplace) --
     "my_semisto/dashboard#show" => ->(_p, _id) { MEMBRE },

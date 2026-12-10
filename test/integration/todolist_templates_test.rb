@@ -151,14 +151,15 @@ class TodolistTemplatesTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=perma-crumbs] a[href=?]", todoset_path(todoset), 1
   end
 
-  # Les DEUX écrans de la bibliothèque portent les deux onglets : sans ça, le
-  # second n'existerait que pour qui connaît son chemin.
-  test "les deux écrans de la bibliothèque portent les deux onglets" do
-    [ hub_settings_todolist_templates_path, hub_settings_templates_path ].each do |chemin|
-      get chemin
-      assert_select "[data-testid=template-tabs] a[href=?]", hub_settings_templates_path, 1, chemin
-      assert_select "[data-testid=template-tabs] a[href=?]", hub_settings_todolist_templates_path, 1, chemin
-    end
+  # La bibliothèque des modèles de liste est en React (`/app/hub/reglages/modeles-listes`) : sa page v1
+  # y redirige. L'écran v1 des modèles de projet, lui, garde ses deux onglets, dont celui-ci.
+  test "la page v1 des modèles de projet porte les deux onglets, et celui des listes mène à l'écran React" do
+    get hub_settings_templates_path
+    assert_select "[data-testid=template-tabs] a[href=?]", hub_settings_templates_path, 1
+    assert_select "[data-testid=template-tabs] a[href=?]", hub_settings_todolist_templates_path, 1
+
+    get hub_settings_todolist_templates_path
+    assert_redirected_to "/app/hub/reglages/modeles-listes"
   end
 
   test "Adminland mène à la bibliothèque de modèles de liste" do
@@ -197,15 +198,10 @@ class TodolistTemplatesTest < ActionDispatch::IntegrationTest
     assert_equal [ "Commander les plants", "Planter", "Arroser", "Ranger le matériel" ], items.map(&:title)
     assert_equal [ -7, 0, 30, nil ], items.map(&:due_offset_days)
 
-    # Le champ REAFFICHE les décalages : sans ça, rouvrir le modèle pour en
-    # corriger le nom les effacerait à l'enregistrement suivant.
-    get hub_settings_todolist_template_path(modele)
-    assert_response :success
-    bloc = css_select("[data-testid=todolist-template-items]").sole.text
-    assert_includes bloc, "Commander les plants | J-7"
-    assert_includes bloc, "Planter | J"
-    assert_includes bloc, "Ranger le matériel"
-    assert_select "[data-testid=todolist-template-offset-hint]"
+    # Le champ REAFFICHE les décalages (l'écran React lit ces lignes par l'API, voir
+    # `api_my_hub_reglages_projets_test`) : sans ça, rouvrir le modèle pour en corriger le nom
+    # les effacerait à l'enregistrement suivant.
+    assert_equal [ "Commander les plants | J-7", "Planter | J", "Arroser | J+30", "Ranger le matériel" ], items.map(&:to_line)
   end
 
   test "déposer un modèle daté pose les échéances à ancrage + décalage" do
