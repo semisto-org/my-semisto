@@ -386,7 +386,7 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
     assert_equal "voice_note_too_large", erreur
 
     %w[draft schedule].each do |action|
-      assert_no_difference -> { [ Draft.count, Recording.where(recordable_type: "Message").count ] } do
+      assert_no_difference [ -> { Draft.count }, -> { Recording.where(recordable_type: "Message").count } ] do
         post base(p), params: { commit_action: action, title: "Brouillon", body: "<p>x</p>", publish_at: 2.days.from_now.iso8601, voice_note: note_vocale },
                       headers: ORIGINE, as: :json
       end

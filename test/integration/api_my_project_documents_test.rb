@@ -304,7 +304,7 @@ class ApiMyProjectDocumentsTest < ActionDispatch::IntegrationTest
     end
 
     %w[draft schedule].each do |action|
-      assert_no_difference -> { [ Draft.count, Recording.where(recordable_type: "Document").count ] } do
+      assert_no_difference [ -> { Draft.count }, -> { Recording.where(recordable_type: "Document").count } ] do
         post base(p), params: { vault_id: @coffre.id, commit_action: action, title: "Brouillon", body: "<p>x</p>",
                                 publish_at: 2.days.from_now.iso8601, voice_note: note_vocale }, headers: ORIGINE, as: :json
       end
