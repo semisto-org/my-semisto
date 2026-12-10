@@ -191,6 +191,31 @@ class ApiAdministratioMouvementsTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  # Règles de la page Mouvements v1 (redirigée vers l'écran React) : pas de
+  # pagination, totaux en pied, recherche, compte, rien d'un autre hub.
+  test "sans pagination : tous les mouvements, entrées et sorties totalisées sur tout le filtre" do
+    55.times { |i| mouvement("2", "out", counterpart: "Sortie #{i}") }
+    mouvement("100", "in", counterpart: "Don")
+    get "/api/v1/administratio/transactions", params: { all: true }, headers: @auth
+    assert_response :success
+    assert_equal 56, body["transactions"].size
+    assert_equal({ "count" => 56, "credit_cents" => 10_000, "debit_cents" => 11_000 }, body["totals"])
+  end
+
+  test "la recherche : contrepartie, note ou catégorie sans casse, avec le filtre de compte, jamais un autre hub" do
+    a = mouvement("5", "out", counterpart: "Brico Namur")
+    b = mouvement("6", "out", counterpart: "Autre", memo: "chez BRICO")
+    c = mouvement("7", "out", counterpart: "Divers", category: "Matériel brico")
+    d = mouvement("8", "out", counterpart: "Brico Banque", compte: @banque)
+    mouvement("9", "out", counterpart: "Brico Ailleurs", compte: CashAccount.caisse_for(@other_hub))
+    mouvement("4", "out", counterpart: "Sans rapport")
+
+    get "/api/v1/administratio/transactions", params: { q: "brico", all: true }, headers: @auth
+    assert_equal [ a.id, b.id, c.id, d.id ].sort, body["transactions"].pluck("id").sort
+    get "/api/v1/administratio/transactions", params: { q: "brico", cash_account_id: @banque.id, all: true }, headers: @auth
+    assert_equal [ d.id ], body["transactions"].pluck("id")
+  end
+
   test "le plafond de all=true se dit (capped)" do
     3.times { mouvement("1", "in") }
     Api::V1::Administratio::TransactionsController.plafond = 2

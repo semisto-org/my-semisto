@@ -21,6 +21,14 @@ module Administratio::EcranV2
     texte.to_s.strip.split(/\n{2,}/).map { |bloc| "<p>#{ERB::Util.html_escape(bloc).gsub("\n", "<br>")}</p>" }.join
   end
 
+  # Les notes d'une pièce : `notes_html` (l'éditeur riche de l'écran, ActionText nettoie au rendu) l'emporte sur
+  # `notes` (texte simple, d'un client d'API).
+  def notes_en_html!(attrs)
+    html = attrs.delete("notes_html")
+    attrs["notes"] = html.to_s if html
+    attrs["notes"] = texte_en_html(attrs["notes"]) if attrs.key?("notes") && html.nil?
+  end
+
   # 422 : `fiscal_year_closed` pour une pièce d'un exercice clôturé, sinon
   # `invalid` ; les messages, et pour une cellule le champ et son message.
   def refus_piece(record, field: nil)

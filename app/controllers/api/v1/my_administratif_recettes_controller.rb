@@ -107,7 +107,7 @@ module Api
       def recette_params
         attrs = params.permit(
           :name, :contact_id, :pole_id, :structure_id, :amount_excl_vat_euros, :amount_euros, :vat_included, :vat_rate,
-          :category, :legal_rubric, :status, :contribution_euros, :payment_method, :date, :received_at, :notes,
+          :category, :legal_rubric, :status, :contribution_euros, :payment_method, :date, :received_at, :notes, :notes_html,
           :registration_income,
           lines_attributes: %i[id label amount_euros vat_rate _destroy],
           allocations_attributes: %i[id project_id amount_euros note _destroy]
@@ -115,7 +115,7 @@ module Api
         current_hub.contacts.find(attrs["contact_id"]) if attrs["contact_id"].present?
         current_hub.structures.find(attrs["structure_id"]) if attrs["structure_id"].present?
         current_hub.poles.find(attrs["pole_id"]) if attrs["pole_id"].present?
-        attrs["notes"] = texte_en_html(attrs["notes"]) if attrs.key?("notes")
+        notes_en_html!(attrs)
         attrs
       end
     end

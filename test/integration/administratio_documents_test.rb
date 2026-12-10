@@ -39,55 +39,6 @@ class AdministratioDocumentsTest < ActionDispatch::IntegrationTest
     assert_equal [ "b.pdf" ], @expense.reload.documents.attachments.map { |a| a.filename.to_s }
   end
 
-  test "les pièces attachées sont listées dans le formulaire d'édition" do
-    attach(@expense, "facture.pdf")
-    attach(@expense, "preuve.pdf")
-    get edit_administratio_expense_path(@expense)
-    assert_response :success
-    assert_select "[data-testid=finance-document-item]", count: 2
-    assert_select "[data-testid=remove-finance-document]", count: 2
-  end
-
-  test "l'aperçu montre la première pièce, avec un sélecteur dès qu'il y en a deux" do
-    attach(@expense, "facture.pdf")
-    get edit_administratio_expense_path(@expense)
-    assert_response :success
-    assert_select "[data-testid=expense-document-preview]"
-    assert_select "[data-testid=document-preview-switcher]", count: 0 # une seule pièce
-
-    attach(@expense, "preuve.pdf")
-    get edit_administratio_expense_path(@expense)
-    assert_select "[data-testid=document-preview-switcher]"
-    assert_select "[data-testid=document-preview-tab]", count: 2
-    assert_match "facture.pdf", response.body # première pièce prévisualisée par défaut
-  end
-
-  test "le sélecteur d'aperçu bascule sur la pièce demandée" do
-    attach(@expense, "facture.pdf")
-    attach(@expense, "preuve.pdf")
-    second = @expense.reload.documents.attachments.last
-
-    get edit_administratio_expense_path(@expense, preview: second.id)
-    assert_response :success
-    assert_select "[data-testid=expense-document-preview]", /preuve\.pdf/
-  end
-
-  test "en modifiant une recette, le justificatif joint s'affiche à côté du formulaire" do
-    revenue = @hub.revenues.create!(name: "Formation", amount_excl_vat_euros: "100", vat_rate: "0", status: "confirmed")
-    get edit_administratio_revenue_path(revenue)
-    assert_select "[data-testid=revenue-document-preview]", false # rien de joint : formulaire seul
-
-    attach(revenue, "facture.pdf")
-    attach(revenue, "bon.pdf")
-    second = revenue.reload.documents.attachments.last
-    get edit_administratio_revenue_path(revenue)
-    assert_select "[data-testid=revenue-document-preview]", /facture\.pdf/
-    assert_select "[data-testid=revenue-document-preview] iframe"
-    assert_select "[data-testid=document-preview-tab]", count: 2
-    get edit_administratio_revenue_path(revenue, preview: second.id)
-    assert_select "[data-testid=revenue-document-preview]", /bon\.pdf/
-  end
-
   test "une recette porte aussi plusieurs pièces jointes" do
     revenue = @hub.revenues.create!(name: "Formation", amount_excl_vat_euros: "100",
                                     vat_rate: "6", status: "received")

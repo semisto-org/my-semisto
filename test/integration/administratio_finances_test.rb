@@ -54,16 +54,6 @@ class AdministratioFinancesTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "le grand livre liste les mouvements du hub" do
-    caisse = CashAccount.caisse_for(@hub)
-    caisse.transactions.create!(date: Date.current, amount_euros: "10", direction: "in", counterpart: "Don Alice")
-    get administratio_transactions_path
-    assert_response :success
-    assert_select "[data-testid=movements-table]"
-    assert_match "Don Alice", response.body
-    assert_select "h1", text: I18n.t("administratio.transactions.title")
-  end
-
   test "éditer un mouvement met à jour son montant et son sens" do
     caisse = CashAccount.caisse_for(@hub)
     tx = caisse.transactions.create!(date: Date.current, amount_euros: "50", direction: "out")
@@ -81,15 +71,6 @@ class AdministratioFinancesTest < ActionDispatch::IntegrationTest
     assert_difference -> { caisse.transactions.count }, -1 do
       delete administratio_transaction_path(tx), params: { deletion_reason: "Saisi sur le mauvais compte" }
     end
-  end
-
-  test "isolation hub : les mouvements d'un autre hub ne fuient pas" do
-    other = hubs(:catalunya)
-    other_caisse = CashAccount.caisse_for(other)
-    other_caisse.transactions.create!(date: Date.current, amount_euros: "999", direction: "in", counterpart: "SECRET-CATALUNYA")
-    get administratio_transactions_path
-    assert_response :success
-    assert_no_match "SECRET-CATALUNYA", response.body
   end
 
   test "isolation hub : éditer le mouvement d'un autre hub → 404" do

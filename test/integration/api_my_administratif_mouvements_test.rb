@@ -45,6 +45,19 @@ class ApiMyAdministratifMouvementsTest < ActionDispatch::IntegrationTest
     assert_includes corps.dig("colonnes", "requises"), "counterpart"
   end
 
+  test "les colonnes : retenues par personne, la contrepartie ne se masque pas, retour au défaut" do
+    ordre = %w[counterpart date] + (Administratio::TableColumns::TABLES["transactions"][:columns] - %w[counterpart date])
+    patch "/api/v1/my/administratif/colonnes/transactions", params: { order: ordre, hidden: %w[memo counterpart] }, as: :json, headers: MEME_ORIGINE
+    assert_response :success
+    assert_equal %w[memo], @user.reload.view_preference("administratio:columns:transactions")["hidden"], "la contrepartie ne se masque pas"
+    get URL
+    assert_equal %w[counterpart date], response.parsed_body.dig("administratif_mouvements", "colonnes", "ordre").first(2)
+
+    delete "/api/v1/my/administratif/colonnes/transactions", as: :json, headers: MEME_ORIGINE
+    assert_response :success
+    assert response.parsed_body.dig("colonnes", "defaut")
+  end
+
   test "le tiroir : journal et suppression (motif d'une saisie manuelle, refus d'un rapproché ou d'une pièce en espèces)" do
     tx = mouvement
     get "#{URL}/#{tx.id}"

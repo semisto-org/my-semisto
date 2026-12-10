@@ -206,7 +206,7 @@ module Api
         attrs = params.permit(
           :name, :supplier, :supplier_contact_id, :structure_id, :amount_euros, :vat_included, :vat_rate,
           :billing_zone, :expense_type, :category, :status, :payment_type,
-          :invoice_date, :payment_date, :reimbursed, :eu_vat_rate, :supply_nature, :notes,
+          :invoice_date, :payment_date, :reimbursed, :eu_vat_rate, :supply_nature, :notes, :notes_html,
           pole_ids: [],
           lines_attributes: %i[id label amount_euros vat_rate _destroy],
           allocations_attributes: %i[id project_id amount_euros note _destroy]
@@ -214,7 +214,7 @@ module Api
         current_hub.contacts.find(attrs["supplier_contact_id"]) if attrs["supplier_contact_id"].present?
         current_hub.structures.find(attrs["structure_id"]) if attrs["structure_id"].present?
         attrs["pole_ids"] = current_hub.poles.where(id: attrs["pole_ids"].compact_blank).pluck(:id) if attrs.key?("pole_ids")
-        attrs["notes"] = texte_en_html(attrs["notes"]) if attrs.key?("notes")
+        notes_en_html!(attrs)
         attrs
       end
 

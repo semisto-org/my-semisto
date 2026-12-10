@@ -2686,7 +2686,11 @@ class OpenapiGenerator
         "summary" => "Search the contacts of the current hub for a Client or Fournisseur field (v1 contact typeahead: names and e-mail, display-name order). " \
                      "Requires administratio. contacts [{cle, libelle}], at most 20; an empty q gives the first 20.",
         "parameters" => [ { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
-      } },
+      },
+        "post" => {
+          "summary" => "Create an organisation contact on the fly from a Client or Fournisseur field (v1 « créer un fournisseur à la volée »): body {label}. " \
+                       "Requires administratio, creates in the current hub only. 201 contact {cle, libelle}; 422 {error {code invalid, messages}} for a blank label."
+        } },
       "/my/administratif/filtres/{liste}" => { "get" => {
         "summary" => "The filters REMEMBERED for the expenses or revenues list (liste = depenses|recettes) in the current hub: the same memory as the v1 lists " \
                      "(browser session, per hub and per list). Requires administratio. filtres {q, quarter, pole_id, project_id, justificatif, montant_min, montant_max, status} " \
@@ -2709,7 +2713,7 @@ class OpenapiGenerator
       "/my/administratif/depenses/formulaire" => { "get" => {
         "summary" => "The expense form of the drawer (v1 administratio/expenses/_form) in the current hub. Requires administratio. formulaire {valeurs {id (null for a new one), " \
                      "name, structure_id, status, supplier, supplier_contact_id, supplier_contact (its name or null), vat_included, amount_euros (as typed, « 1234,50 »), vat_rate, billing_zone, eu_vat_rate, " \
-                     "supply_nature, expense_type, category, pole_ids, payment_type, invoice_date, payment_date, reimbursed, notes (plain text), lines [{id, label, amount_euros, vat_rate}], " \
+                     "supply_nature, expense_type, category, pole_ids, payment_type, invoice_date, payment_date, reimbursed, notes (plain text) or notes_html (rich text, wins over notes), lines [{id, label, amount_euros, vat_rate}], " \
                      "allocations [{id, project_id, projet (its name), amount_euros, note}], justificatifs [{id, nom}], verrouillee}, options {structures, statuts, taux, zones, taux_autoliquidation, " \
                      "natures, types, paiements, categories, poles} (each [{cle, libelle}], this hub only; contacts and projects are searched at /my/administratif/contacts and /projets)}. id: that expense; dupliquer: its copy " \
                      "(amounts empty, today's date); neither: a new expense with the v1 defaults; from_transaction: a new expense prefilled from a movement of this hub (label, supplier, dates, " \
@@ -3588,7 +3592,7 @@ class OpenapiGenerator
       "/my/administratif/recettes/formulaire" => { "get" => {
         "summary" => "The revenue form of the drawer (v1 administratio/revenues/_form) in the current hub. Requires administratio. formulaire {valeurs {id (null for a new one), " \
                      "name, structure_id, status, contact_id, contact (its name or null), category, legal_rubric (empty: follows the category), vat_included, amount_euros (as typed, « 1234,50 »), vat_rate, " \
-                     "pole_id, contribution_euros, registration_income, payment_method, date, received_at, notes (plain text), lines [{id, label, amount_euros, vat_rate}], " \
+                     "pole_id, contribution_euros, registration_income, payment_method, date, received_at, notes (plain text) or notes_html (rich text, wins over notes), lines [{id, label, amount_euros, vat_rate}], " \
                      "allocations [{id, project_id, projet (its name), amount_euros, note}], justificatifs [{id, nom}], verrouillee, peppol}, options {structures, statuts, taux, rubriques, " \
                      "encaissements, categories, poles} (this hub only; contacts and projects are searched at /my/administratif/contacts and /projets)}. id: that revenue; dupliquer: its copy (amounts empty, today's date, draft); " \
                      "neither: a new revenue with the v1 defaults; from_transaction: a new revenue prefilled from a movement of this hub (label, dates, bank transfer, received, its amount including VAT; " \

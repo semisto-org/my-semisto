@@ -3,6 +3,7 @@
 class Administratio::RevenuesController < Administratio::BaseController
   include Administratio::EditionEnLigne
   include Administratio::DrawerEditing
+  include Administratio::VersReact
   before_action :set_revenue, only: %i[show edit update destroy remove_document champ]
   before_action :set_referentials, only: %i[new create edit update]
 
@@ -23,6 +24,9 @@ class Administratio::RevenuesController < Administratio::BaseController
   def new
     # 2026-10-22 — « Dupliquer » : le formulaire part d'une copie de la pièce.
     @source = current_hub.revenues.find(params[:dupliquer]) if params[:dupliquer].present?
+    # Le formulaire est le tiroir React `?piece=nouvelle` : copie, mouvement de départ et Rapprochement de retour y voyagent.
+    return if redirige_vers_react(dupliquer: @source&.id, depuis: mouvement_de_depart&.id, retour: retour_react_du_rapprochement)
+
     @revenue = @source&.duplicata || current_hub.revenues.new(date: Date.current, status: "draft", vat_rate: "0")
     prefill_from_transaction
   end
@@ -40,7 +44,10 @@ class Administratio::RevenuesController < Administratio::BaseController
     render :new, status: :unprocessable_entity
   end
 
-  def edit; end
+  # Le formulaire de modification est le tiroir React (`mode=modifier`) ; le panneau (Turbo Frame) reste servi.
+  def edit
+    redirige_vers_react(id: @revenue.id) unless turbo_frame_request?
+  end
 
   def update
     @revenue.update!(revenue_params)

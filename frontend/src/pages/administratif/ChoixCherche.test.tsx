@@ -31,3 +31,27 @@ describe("ChoixCherche, la liste tient dans la fenêtre", () => {
     expect(liste.style.maxHeight).toBe("288px");
   });
 });
+
+describe("ChoixCherche, créer à la volée (v1 : créer un fournisseur)", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("propose « Créer le contact » quand rien ne porte ce nom, puis choisit le contact créé", async () => {
+    const creer = vi.fn().mockResolvedValue({ cle: "9", libelle: "Pépinière Neuve" });
+    const onChoisir = vi.fn();
+    render(<ChoixCherche valeur="" libelle={null} chercher={chercher} creer={creer} onChoisir={onChoisir} etiquette="Fournisseur" />);
+    const champ = screen.getByRole("combobox", { name: "Fournisseur" });
+    fireEvent.change(champ, { target: { value: "Pépinière Neuve" } });
+    const proposition = await screen.findByRole("option", { name: "Créer le contact « Pépinière Neuve »" });
+    fireEvent.click(proposition);
+    await waitFor(() => expect(onChoisir).toHaveBeenCalledWith("9", "Pépinière Neuve"));
+    expect(creer).toHaveBeenCalledWith("Pépinière Neuve");
+  });
+
+  it("ne le propose pas pour un nom déjà dans la liste, ni sans le prop creer", async () => {
+    const creer = vi.fn();
+    render(<ChoixCherche valeur="" libelle={null} chercher={chercher} creer={creer} onChoisir={() => {}} etiquette="Fournisseur" />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Fournisseur" }), { target: { value: "Ferme Exemple" } });
+    await screen.findByRole("option", { name: "Ferme Exemple" });
+    expect(screen.queryByRole("option", { name: /Créer le contact/ })).toBeNull();
+  });
+});

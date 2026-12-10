@@ -94,22 +94,6 @@ class LexxyMigrationTest < ApplicationSystemTestCase
     assert_operator body.scan(/<p[ >]/).size, :>=, 2
   end
 
-  test "legacy Trix HTML re-reads as-is on a migrated screen (expense notes)" do
-    grant!(@user, :administratio, hub: @hub)
-    expense = @hub.expenses.create!(name: "Paillage", supplier: "Ecosem", vat_rate: "21",
-                                    amount_excl_vat_cents: 10_000, invoice_date: Date.current)
-    expense.update!(notes: "<h1>Contexte</h1><div>Livré <strong>en vrac</strong>.</div><ul><li>big bag</li></ul>")
-
-    sign_in_as @user
-    visit edit_administratio_expense_path(expense)
-    assert_selector "lexxy-editor", wait: ATTENTE_SERVEUR
-    within "lexxy-editor" do
-      assert_text "Contexte"
-      assert_text "Livré en vrac"
-      assert_text "big bag"
-    end
-  end
-
   test "the card composer and the portal comments run on Lexxy too" do
     # Session Academy : la page v1 d'une carte n'y est pas redirigée vers React (#292).
     session = Project.create!(hub: @hub, name: "Session éditeur", kind: "academy", creator: @user)

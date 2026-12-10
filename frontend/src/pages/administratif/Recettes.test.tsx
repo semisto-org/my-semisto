@@ -100,7 +100,7 @@ const FICHE: FicheRecette = {
 const FORMULAIRE: FormulaireRecette = {
   valeurs: {
     id: null, name: "", structure_id: "1", status: "draft", contact_id: "", contact: null, category: "", legal_rubric: "", vat_included: false, amount_euros: "", vat_rate: "0",
-    pole_id: "", contribution_euros: "", registration_income: false, payment_method: "bank_transfer", date: "2026-12-02", received_at: null, notes: "",
+    pole_id: "", contribution_euros: "", registration_income: false, payment_method: "bank_transfer", date: "2026-12-02", received_at: null, notes: "", notes_html: "",
     lines: [], allocations: [], justificatifs: [], verrouillee: false, peppol: false,
   },
   options: {

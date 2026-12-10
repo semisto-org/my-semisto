@@ -99,7 +99,7 @@ const FORMULAIRE: FormulaireDepense = {
   valeurs: {
     id: null, name: "", structure_id: "1", status: "processing", supplier: "", supplier_contact_id: "", supplier_contact: null, vat_included: false, amount_euros: "", vat_rate: "21",
     billing_zone: "belgium", eu_vat_rate: "", supply_nature: "goods", expense_type: "services_and_goods", category: "", pole_ids: [], payment_type: "bank_transfer",
-    invoice_date: "2026-12-02", payment_date: null, reimbursed: false, notes: "", lines: [], allocations: [], justificatifs: [], verrouillee: false,
+    invoice_date: "2026-12-02", payment_date: null, reimbursed: false, notes: "", notes_html: "", lines: [], allocations: [], justificatifs: [], verrouillee: false,
   },
   options: {
     structures: [{ cle: "1", libelle: "Semisto ASBL" }],

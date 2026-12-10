@@ -47,10 +47,9 @@ class AdministratioDrawerEditingTest < ActionDispatch::IntegrationTest
     end
     assert_select "h1", count: 0
 
+    # Sans le cadre : l'écran React ouvre la pièce en modification dans son tiroir.
     get edit_administratio_expense_path(ex)
-    assert_select "h1", text: I18n.t("administratio.expenses.edit_title")
-    assert_select "dialog.tn-drawer", count: 0
-    assert_select "a[data-testid=expense-cancel][href=?]", administratio_expenses_path
+    assert_redirected_to "/app/administratif/depenses?mode=modifier&piece=#{ex.id}"
   end
 
   test "enregistrée depuis le panneau : la rangée et la fiche se redessinent" do

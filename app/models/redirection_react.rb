@@ -20,20 +20,18 @@
 # réserver un envoi direct : photo de profil, formulaires de mission et d'annonce, documents
 # d'un formateur, justificatifs de frais, manuscrit et PDF des carnets), la page d'une mission
 # (« Autres gestes dans le portail ») et, sur l'adresse dédiée du portail, tout (l'app n'y est pas servie).
-# Administratif : les listes et les fiches (en page) de Dépenses et de Recettes sont ici ;
-# leur « nouveau » et leur « modifier » ne le sont pas : le tiroir React sait désormais créer depuis
-# un mouvement (`depuis`), mais les écrans v1 du Rapprochement, des Mouvements et leurs partiels y
-# mènent encore, et leurs tests de lecture prouvent ces formulaires. La fiche en panneau (Turbo
-# Frame) reste servie. « Ajouter un membre » (tiroir de Membres), la liste des Membres (tiroir du membre, bandeau des demandes, envois groupés) et le listing annuel des clients de
+# Administratif : les listes et les fiches (en page) de Dépenses et de Recettes sont ici, avec leur « nouveau »
+# (copie `dupliquer`, mouvement `depuis`, retour au Rapprochement) et leur « modifier » (le tiroir en mode `modifier`) ;
+# le Rapprochement (filtres, onglets, mouvement choisi) et les Mouvements (liste, fiche, « nouveau », « modifier ») aussi.
+# Les panneaux (Turbo Frame `document_modal`, modale `reconcile_modal`) restent servis. « Ajouter un membre » (tiroir de Membres), la liste des Membres (tiroir du membre, bandeau des demandes, envois groupés) et le listing annuel des clients de
 # TVA (page React ; son fichier XML reste servi) redirigent. La page TVA d'un trimestre (`tva#show` : grilles, régularisations,
 # pièces corrigées en ligne, dépôt) redirige aussi ; le fichier Intervat, le listing XML et les gestes (POST, PATCH, DELETE) restent servis.
 # La fiche d'un exercice (`fiscal_years#show`) et son annexe (`#annex`) redirigent vers le tiroir de l'écran
 # Exercices (contrôles, clôture, comptes annuels, approbation) ; la LISTE des exercices reste servie.
 # La Caisse (`caisse#show`, structure et exercice retenus par la garde) et la LISTE des Fournisseurs (filtres, rôles, tri,
-# contact ouvert) redirigent aussi : les sondes de la lentille Administratif se mesurent désormais sur l'Échéancier. Restent aussi servis : le
-# Rapprochement (ses raccourcis clavier J, K, E et N n'existent pas en React), l'Échéancier (React ne
+# contact ouvert) redirigent aussi : les sondes de la lentille Administratif se mesurent désormais sur l'Échéancier. Restent aussi servis : l'Échéancier (React ne
 # rend pas les obligations écartées « pour toujours »), et, faute d'une parité
-# vérifiée, les Exercices, Mouvements, Factures de vente, Subsides et Frais km.
+# vérifiée, les Exercices, Factures de vente, Subsides et Frais km.
 # Réglages du hub : les groupes, les outils, les projets, les congés scolaires, les types de
 # réunion (liste et fiche : l'écran React n'a pas de page par type), Nova (savoirs et dépôts), les
 # modèles de liste (liste et fiche), les débouchés Semos redirigent aussi. `nova_skills#new` et `#edit`
@@ -157,6 +155,21 @@ module RedirectionReact
     "administratio/products#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/produits", p, "piece") },
     "administratio/sales#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/ventes", p, "exercice", "piece") },
     "administratio/sales#show" => ->(_p, id) { "#{ADMINISTRATIF}/ventes?#{{ piece: id }.to_query}" },
+
+    # Administratio, partie 5 : le Rapprochement, les Mouvements et les formulaires des pièces. Les filtres du
+    # Rapprochement (`account`, `direction`, `month`, `vue`, `tx`) sont ceux que la garde a BORNÉS au hub (voir
+    # `Administratio::VersReact`), jamais ceux de la requête. « Nouvelle » dépense ou recette est le tiroir
+    # `?piece=nouvelle` : `dupliquer` est une pièce du hub, `depuis` un mouvement du hub, `retour` le Rapprochement
+    # d'où l'on vient (le `return_to` v1, mappé et borné). « Modifier » est le tiroir en mode `modifier`.
+    "administratio/reconciliation#show" => ->(p, _id) { rapprochement(p) },
+    "administratio/transactions#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/mouvements", p, "exercice", "q", "status", "cash_account_id", "piece") },
+    "administratio/transactions#show" => ->(_p, id) { "#{ADMINISTRATIF}/mouvements?#{{ piece: id }.to_query}" },
+    "administratio/transactions#new" => ->(_p, _id) { "#{ADMINISTRATIF}/mouvements?piece=nouveau" },
+    "administratio/transactions#edit" => ->(_p, id) { "#{ADMINISTRATIF}/mouvements?#{{ piece: id }.to_query}" },
+    "administratio/expenses#new" => ->(p, _id) { avec("#{ADMINISTRATIF}/depenses", p.merge("piece" => "nouvelle"), "piece", "dupliquer", "depuis", "retour") },
+    "administratio/expenses#edit" => ->(_p, id) { "#{ADMINISTRATIF}/depenses?#{{ piece: id, mode: "modifier" }.to_query}" },
+    "administratio/revenues#new" => ->(p, _id) { avec("#{ADMINISTRATIF}/recettes", p.merge("piece" => "nouvelle"), "piece", "dupliquer", "depuis", "retour") },
+    "administratio/revenues#edit" => ->(_p, id) { "#{ADMINISTRATIF}/recettes?#{{ piece: id, mode: "modifier" }.to_query}" },
 
     # Administratio, partie 4 : la fiche d'un exercice est un tiroir de l'écran Exercices (`?fiche=`), l'annexe son
     # mode `annexe`. L'exercice est celui que la garde a retrouvé dans le hub, `structure_id` celle de l'exercice.
@@ -357,6 +370,13 @@ module RedirectionReact
       params = (params.respond_to?(:to_unsafe_h) ? params.to_unsafe_h : params.to_h).stringify_keys
       retenus.each { |nom, valeur| valeur.nil? ? params.delete(nom.to_s) : params[nom.to_s] = valeur.to_s }
       ENTREES.fetch(cle).call(params, id&.to_i)
+    end
+
+    # Le Rapprochement React d'après les paramètres de la page v1 (`vue`, `account`, `direction`, `month`, `q`, `page`,
+    # `tx`). `base` : `/app/administratif/rapprochement` pour une redirection, l'adresse du routeur de l'app
+    # (`/administratif/rapprochement`) pour le `retour` d'une pièce créée depuis un mouvement.
+    def rapprochement(params, base: "#{ADMINISTRATIF}/rapprochement")
+      avec(base, params, "q", "page", "exercice", "status" => "vue", "compte" => "account", "sens" => "direction", "mois" => "month", "piece" => "tx")
     end
 
     private

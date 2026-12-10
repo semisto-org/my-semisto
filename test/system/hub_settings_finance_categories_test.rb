@@ -1,7 +1,8 @@
 require "application_system_test_case"
 
-# #387 — parcours complet : on ajoute une catégorie dans les Réglages du hub, puis
-# elle est proposée à la saisie dans le formulaire de dépense.
+# #387 : on ajoute une catégorie dans les Réglages du hub. Qu'elle soit ensuite
+# proposée dans les formulaires de dépense et de recette (écran React) est prouvé
+# par `api_my_administratif_formulaires_regles_v1_test.rb`.
 class HubSettingsFinanceCategoriesTest < ApplicationSystemTestCase
   setup do
     @user = users(:one)
@@ -9,7 +10,7 @@ class HubSettingsFinanceCategoriesTest < ApplicationSystemTestCase
     InterfaceGrant.find_or_create_by!(user: @user, interface: "administratio", hub: @hub)
   end
 
-  test "ajouter une catégorie dans les réglages la propose ensuite dans le formulaire de dépense" do
+  test "ajouter une catégorie dans les réglages l'ajoute à la liste" do
     sign_in_as @user
     visit hub_settings_finance_categories_path
     # Le name finance_category[label] existe AUSSI sur chaque row d'edition —
@@ -20,9 +21,5 @@ class HubSettingsFinanceCategoriesTest < ApplicationSystemTestCase
     # d un input, pas du texte (#696, tri « perime »).
     assert_selector "[data-testid=finance-category-row] input[value=\"Semences et plants\"]", wait: ATTENTE_SERVEUR
     screenshot_responsive("hub-settings-categories-finances")
-
-    visit new_administratio_expense_path
-    assert_selector "[data-testid=expense-category-options] option[value='Semences et plants']", visible: :all
-    screenshot_responsive("administratio-depense-categorie-referentiel")
   end
 end
