@@ -47,7 +47,8 @@ class OpenapiGenerator
                        "exactly (no token; `curl` is ready to run), and pass `signed_id` in `documents` of an expense or revenue " \
                        "(POST/PATCH /administratio/expenses|revenues). 422 invalid_upload | invalid_purpose | too_large (#{ApiDirectUpload::MAX_BYTES / 1.megabyte} MB, " \
                        "#{ApiDirectUpload::PURPOSES.map { |k, v| "#{v / 1.megabyte} MB for purpose #{k}" }.join(", ")}); " \
-                       "a file reserved with a purpose attaches only to that use (training_document: POST /my/activities/{id}/documents); " \
+                       "a file reserved with a purpose attaches only to that use (training_document: POST /my/activities/{id}/documents; " \
+                       "project_upload, team only, up to the v1 cap: POST /my/projects/{id}/uploads and .../uploads/{id}/replace); " \
                        "on the piece, 422 invalid_signed_id (not reserved by you for this hub) | upload_incomplete (bytes not PUT yet). " \
                        "The member-space session (portal magic link, often with NO user) reserves too, in the name of the MEMBER and only with a `purpose` " \
                        "of the member list (#{ApiDirectUpload::MEMBER_PURPOSES.join(", ")}; 422 invalid_purpose otherwise, none included), " \
@@ -66,7 +67,7 @@ class OpenapiGenerator
                 "checksum" => { "type" => "string", "description" => "Base64 MD5 of the file (openssl md5 -binary file | base64)" },
                 "content_type" => { "type" => "string", "description" => "MIME type; guessed from the filename when absent" },
                 "purpose" => { "type" => "string", "enum" => ApiDirectUpload::PURPOSES.keys + ApiDirectUpload::MEMBER_PURPOSES,
-                               "description" => "Optional use of the file (raises the size cap for training_document); REQUIRED, from the member list, for a member-space session" }
+                               "description" => "Optional use of the file (raises the size cap for training_document and project_upload); REQUIRED, from the member list, for a member-space session" }
               }
             } } }
           }

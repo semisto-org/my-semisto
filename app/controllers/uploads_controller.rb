@@ -9,8 +9,9 @@ class UploadsController < ApplicationController
     @upload = visible_recording!("Upload", params[:id])
     # La page d'un fichier vit dans l'app React (`RedirectionReact`), sauf pour une session Academy, un
     # outil éteint, la corbeille ou un fichier hors d'un coffre visible. `?ancienne=1` garde la page v1 :
-    # c'est la porte des deux gestes que l'écran React renvoie ici (des notes qui portent une pièce que son
-    # éditeur ne garde pas, le remplacement d'un fichier de plus de 100 Mo, borne de l'envoi direct).
+    # c'est la porte du seul geste que l'écran React renvoie encore ici : des notes qui portent une pièce que son
+    # éditeur ne garde pas. Les fichiers de plus de 100 Mo s'envoient et se remplacent depuis React (envoi
+    # direct `project_upload`, jusqu'aux plafonds de `Upload`), ils n'en relèvent plus.
     return if params[:ancienne].blank? && redirige_recording_du_coffre_vers_react(@upload)
 
     @file = @upload.recordable.file

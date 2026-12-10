@@ -5,7 +5,7 @@ import { lienDuDossier, LISTES_DOCUMENTS, useMarquerDocumentLu } from "../../api
 import {
   lienDuFichier,
   projectUploadKey,
-  TAILLE_MAX,
+  TAILLE_MAX_FICHIER_PROJET,
   useFichierDuProjet,
   useModifierFichier,
   useRemplacerFichier,
@@ -22,6 +22,7 @@ import { useAnnonceDArrivee } from "./annonceDArrivee";
 import { useFocusApres } from "../hub/CadreReglages";
 import { aide, bouton, boutonSecondaire, champ, ChampTitre, Corps, etiquette, focus, lienDiscret, useAlerte } from "./ecriture";
 import { GestesDeLElement } from "./GestesDeLElement";
+import { BarreEnvoi } from "./BarreEnvoi";
 import { TranscriptionDuFichier } from "./TranscriptionDuFichier";
 import { Abonnes, Boosts, Commentaires, corpsRiche, dateEtHeure, type Annoncer, type Cible } from "./FilDuRecording";
 
@@ -47,7 +48,7 @@ const refusFichier = (e: unknown, defaut: string) => {
     case "notes_not_editable":
       return "Les notes de ce fichier portent des pièces jointes : modifie-les dans l'ancienne version.";
     case "too_large":
-      return `Ce fichier dépasse ${tailleLisible(TAILLE_MAX)} : envoie-le dans l'ancienne version.`;
+      return `Ce fichier dépasse ${tailleLisible(TAILLE_MAX_FICHIER_PROJET)}, le maximum pour un fichier du projet. Choisis-en un plus léger.`;
     case "upload_failed":
     case "upload_incomplete":
       return "L'envoi du fichier a échoué. Réessaie.";
@@ -505,6 +506,8 @@ function Remplacer({ donnees, annoncer }: { donnees: FichierDuProjet; annoncer: 
   const champFichier = useRef<HTMLInputElement>(null);
   const [choisi, setChoisi] = useState<File | null>(null);
   const [progres, setProgres] = useState(0);
+  const [preparation, setPreparation] = useState(false);
+  const arret = useRef<AbortController | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   // Le champ n'est marqué invalide que quand le refus le vise (aucun fichier
   // choisi, fichier trop lourd), pas pour une panne d'envoi ou du serveur.
@@ -524,19 +527,28 @@ function Remplacer({ donnees, annoncer }: { donnees: FichierDuProjet; annoncer: 
     e.preventDefault();
     if (occupe) return;
     if (!choisi) return echouer("Choisis le fichier qui remplace celui-ci.", true);
-    if (choisi.size > TAILLE_MAX) return echouer(refusFichier(new ApiError(422, "too_large"), ""), true);
+    if (choisi.size > TAILLE_MAX_FICHIER_PROJET) return echouer(refusFichier(new ApiError(422, "too_large"), ""), true);
     setErreur(null);
     setInvalide(false);
     setProgres(0);
+    setPreparation(true);
+    const controle = new AbortController();
+    arret.current = controle;
     remplacer.mutate(
-      { fichier: choisi, hubId: projet.hub_id, progres: setProgres },
+      { fichier: choisi, hubId: projet.hub_id, progres: setProgres, etape: (t) => setPreparation(t === "empreinte"), signal: controle.signal },
       {
         onSuccess: () => {
           setChoisi(null);
           if (champFichier.current) champFichier.current.value = "";
           annoncer("Nouvelle version enregistrée. L'ancienne est gardée dans les versions.");
         },
-        onError: (err) => echouer(refusFichier(err, "La nouvelle version n'a pas pu être enregistrée."), err instanceof ApiError && err.code === "too_large"),
+        onError: (err) => {
+          if (controle.signal.aborted) {
+            annoncer("Envoi annulé. Le fichier actuel n'a pas changé.");
+            return rendreFocus(() => champFichier.current);
+          }
+          echouer(refusFichier(err, "La nouvelle version n'a pas pu être enregistrée."), err instanceof ApiError && err.code === "too_large");
+        },
       },
     );
   };
@@ -547,10 +559,7 @@ function Remplacer({ donnees, annoncer }: { donnees: FichierDuProjet; annoncer: 
         Remplacer par une nouvelle version
       </h2>
       <p id={`${ids}-aide`} className={aide}>
-        Le fichier actuel reste téléchargeable dans les versions. {tailleLisible(TAILLE_MAX)} au plus ici.{" "}
-        <a href={ouvrirFichierAncienneVersion(fichier.id)} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
-          Plus lourd ? Remplace-le dans l'ancienne version
-        </a>
+        Le fichier actuel reste téléchargeable dans les versions. {tailleLisible(TAILLE_MAX_FICHIER_PROJET)} au plus.
       </p>
       <form noValidate onSubmit={envoyer} className="flex flex-wrap items-center gap-3">
         <label htmlFor={`${ids}-fichier`} className="sr-only">
@@ -580,8 +589,13 @@ function Remplacer({ donnees, annoncer }: { donnees: FichierDuProjet; annoncer: 
         <button type="submit" aria-disabled={occupe || undefined} className={boutonSecondaire}>
           {occupe ? "Envoi…" : "Remplacer"}
         </button>
+        {occupe && (
+          <button type="button" onClick={() => arret.current?.abort()} className={boutonSecondaire}>
+            Annuler l'envoi
+          </button>
+        )}
       </form>
-      {occupe && <progress value={progres} max={1} aria-label="Envoi de la nouvelle version" className="w-full" />}
+      {occupe && choisi && <BarreEnvoi nom={choisi.name} fraction={progres} preparation={preparation} annoncer={annoncer} />}
       {erreur && (
         <p key={nErreur} id={`${ids}-erreur`} role="alert" className="m-0 text-sm font-bold text-red-700">
           {erreur}

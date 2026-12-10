@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "./client";
-import { envoyerFichier, TAILLE_MAX } from "./envoiDirect";
+import { envoyerFichier, TAILLE_MAX_FICHIER_PROJET } from "./envoiDirect";
 import { LISTES_DOCUMENTS } from "./projectDocument";
 import type { FilDuRecording, Personne } from "./recordingThread";
 
@@ -46,7 +46,9 @@ export const lienDuFichier = (projetId: number, uploadId: number) => `/projets/$
 export const lienEnvoyerFichiers = (projetId: number, dossierId: number) => `/projets/${projetId}/documents/fichiers/nouveau?dossier=${dossierId}`;
 export const projectUploadKey = (projetId: number, uploadId: number) => ["project-upload", projetId, uploadId] as const;
 
-export { TAILLE_MAX };
+// Le plafond de la v1 (5 Go), par l'envoi direct `project_upload` réservé à l'équipe.
+export { TAILLE_MAX_FICHIER_PROJET };
+export type EtapeEnvoi = "empreinte" | "envoi";
 
 export function useFichierDuProjet(projetId: number, uploadId: number) {
   return useQuery<FichierDuProjet>({
@@ -75,8 +77,8 @@ export function useModifierFichier(projetId: number, uploadId: number) {
 }
 
 export function useRemplacerFichier(projetId: number, uploadId: number) {
-  return usePageDuFichier(projetId, uploadId, async (d: { fichier: File; hubId: number; progres?: (f: number) => void }) => {
-    const signedId = await envoyerFichier(d.fichier, { hubId: d.hubId, progres: d.progres });
+  return usePageDuFichier(projetId, uploadId, async (d: { fichier: File; hubId: number; progres?: (f: number) => void; etape?: (e: EtapeEnvoi) => void; signal?: AbortSignal }) => {
+    const signedId = await envoyerFichier(d.fichier, { hubId: d.hubId, progres: d.progres, etape: d.etape, signal: d.signal, usage: "project_upload" });
     return api<{ project_upload: FichierDuProjet }>(`/my/projects/${projetId}/uploads/${uploadId}/replace`, {
       method: "POST",
       body: { signed_id: signedId },
@@ -84,7 +86,16 @@ export function useRemplacerFichier(projetId: number, uploadId: number) {
   });
 }
 
-export type Depot = { vaultId: number; hubId: number; fichiers: File[]; caption: string; progres?: (index: number, fraction: number) => void };
+export type Depot = {
+  vaultId: number;
+  hubId: number;
+  fichiers: File[];
+  caption: string;
+  progres?: (index: number, fraction: number) => void;
+  etape?: (index: number, etape: EtapeEnvoi) => void;
+  // Annuler l'envoi : rien n'est posé dans le dossier (les octets déjà partis ne s'attachent à rien).
+  signal?: AbortSignal;
+};
 export type ResultatDepot = { poses: { id: number; title: string }[]; echecs: { nom: string; code: string }[] };
 
 // Chaque fichier part seul : un fichier trop lourd ou une coupure n'empêche pas
@@ -92,13 +103,17 @@ export type ResultatDepot = { poses: { id: number; title: string }[]; echecs: { 
 export function useDeposerFichiers(projetId: number) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async ({ vaultId, hubId, fichiers, caption, progres }: Depot): Promise<ResultatDepot> => {
+    mutationFn: async ({ vaultId, hubId, fichiers, caption, progres, etape, signal }: Depot): Promise<ResultatDepot> => {
       const envoyes: { signedId: string; nom: string }[] = [];
       const echecs: ResultatDepot["echecs"] = [];
       for (const [i, f] of fichiers.entries()) {
         try {
-          envoyes.push({ signedId: await envoyerFichier(f, { hubId, progres: (x) => progres?.(i, x) }), nom: f.name });
+          envoyes.push({
+            signedId: await envoyerFichier(f, { hubId, signal, usage: "project_upload", progres: (x) => progres?.(i, x), etape: (t) => etape?.(i, t) }),
+            nom: f.name,
+          });
         } catch (e) {
+          if (signal?.aborted) throw new DOMException("Envoi annulé", "AbortError");
           echecs.push({ nom: f.name, code: e instanceof ApiError ? e.code : "upload_failed" });
         }
       }
