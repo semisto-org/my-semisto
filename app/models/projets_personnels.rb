@@ -32,21 +32,31 @@ class ProjetsPersonnels
   end
 
   def projets
-    @projets ||= begin
-      lignes = hubs.flat_map { |hub| projets_du(hub).map { |p| [ p, hub ] } }
-      ids = lignes.map { |p, _| p.id }
-      @appartenances = ProjectMembership.where(user: user, project_id: ids).pluck(:project_id, :starred, :created_at)
-                                        .to_h { |id, etoile, depuis| [ id, { etoile: etoile, depuis: depuis } ] }
-      @activite = Event.where(bucket_id: ids).group(:bucket_id).maximum(:created_at)
-      @activite_des_autres = Event.where(bucket_id: ids).where.not(actor_id: user.id).group(:bucket_id).maximum(:created_at)
-      @visites = dernieres_visites(ids)
-      # Comme l'annuaire v1 : mes projets d'abord, puis la dernière activité.
-      lignes.map { |p, hub| ligne(p, hub) }
-            .sort_by { |l| [ l[:member] ? 0 : 1, -Time.iso8601(l[:derniere_activite]).to_f, l[:name].downcase ] }
-    end
+    @projets ||= construire(hubs.flat_map { |hub| projets_du(hub).map { |p| [ p, hub ] } })
+  end
+
+  # Les lignes d'une RELATION de projets d'un seul hub (la page d'un dossier) :
+  # la même ligne que la liste, avec la même règle d'écriture (`accessible_to`).
+  # La relation est celle de l'appelant, qui a déjà posé sa règle de lecture.
+  def lignes_du_hub(hub, relation)
+    @ecrivables ||= {}
+    @ecrivables[hub.id] ||= Project.accessible_to(user, hub).pluck(:id).to_set
+    construire(relation.with_rich_text_description.with_attached_icon.includes(:pole, :members).to_a.map { |p| [ p, hub ] })
   end
 
   private
+
+  def construire(lignes)
+    ids = lignes.map { |p, _| p.id }
+    @appartenances = ProjectMembership.where(user: user, project_id: ids).pluck(:project_id, :starred, :created_at)
+                                      .to_h { |id, etoile, depuis| [ id, { etoile: etoile, depuis: depuis } ] }
+    @activite = Event.where(bucket_id: ids).group(:bucket_id).maximum(:created_at)
+    @activite_des_autres = Event.where(bucket_id: ids).where.not(actor_id: user.id).group(:bucket_id).maximum(:created_at)
+    @visites = dernieres_visites(ids)
+    # Comme l'annuaire v1 : mes projets d'abord, puis la dernière activité.
+    lignes.map { |p, hub| ligne(p, hub) }
+          .sort_by { |l| [ l[:member] ? 0 : 1, -Time.iso8601(l[:derniere_activite]).to_f, l[:name].downcase ] }
+  end
 
   def projets_du(hub)
     rel = Project.readable_in_hub(user, hub)

@@ -256,13 +256,14 @@ class SpotlightsWebTest < ActionDispatch::IntegrationTest
     # ISC-883 (#1031) — CE BANC A CHANGÉ DE SURFACE, pas d'objet. Il lisait le
     # fil sur l'ACCUEIL ; l'accueil ne le rend plus (décision Michael du
     # 2026-09-02, on y accède par le lien « Activité »). Le partial, lui, vit
-    # toujours — sur la page d'un dossier, entre autres — et c'est là qu'on va
-    # lire la même phrase. Ranger le projet dans un dossier est le seul ajout.
+    # toujours, et la page d'un dossier (écran React) en sert la même phrase par
+    # son API : c'est là qu'on la lit. Ranger le projet dans un dossier est le seul ajout.
     dossier = @hub.folders.create!(name: "Chantiers")
     @project.update!(folder: dossier)
 
-    get folder_path(dossier)
+    get "/api/v1/my/folders/#{dossier.id}", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
-    assert_match(/a mis en avant/, response.body)
+    textes = JSON.parse(response.body).dig("my_folder", "activite").map { |a| a["texte"] }
+    assert(textes.any? { |t| t.match?(/a mis en avant/) }, textes.inspect)
   end
 end

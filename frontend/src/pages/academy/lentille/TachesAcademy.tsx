@@ -1,7 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type RefObject } from "react";
 import { Link, useSearchParams } from "react-router";
-import { useAjouterTacheAcademy, useTachesAcademy, type BlocTaches, type TachesAcademy as Donnees } from "../../../api/academyLentille";
+import { ApiError } from "../../../api/client";
+import { useAjouterTacheAcademy, useNouvelleListeAcademy, useTachesAcademy, type BlocTaches, type TachesAcademy as Donnees } from "../../../api/academyLentille";
 import { plageCourte } from "../../../lib/dates";
+import { corpsVide } from "../../messagerie/riche";
+import { type EditeurHandle } from "../../messagerie/EditeurRiche";
+import { Corps } from "../../projet/ecriture";
 import { OutilTaches } from "../../projet/Taches";
 import { bouton, carte, ChromeLentille, focus, Lien, Maillon } from "./Chrome";
 
@@ -10,8 +14,9 @@ import { bouton, carte, ChromeLentille, focus, Lien, Maillon } from "./Chrome";
 // « Toutes / Les miennes » et une session (bouton « Filtrer », jamais au
 // changement du menu). « Ajouter une tâche » demande où la poser.
 // Chaque projet se rend avec l'outil Tâches du projet v2 (cocher, ajouter dans
-// une liste ou en tâche libre). Renommer, glisser, « Nouvelle liste » et les
-// menus ··· restent des gestes v1.
+// une liste ou en tâche libre). « Nouvelle liste » d'un projet qui n'a pas encore
+// l'outil Tâches le crée avec sa première liste (comme la v1). Renommer, glisser
+// et les menus ··· restent des gestes v1.
 
 export function TachesAcademy() {
   const [params, setParams] = useSearchParams();
@@ -155,6 +160,7 @@ function FiltreSession({ sessions, choisie, onFiltrer }: { sessions: Donnees["se
 
 function BlocProjet({ bloc: b }: { bloc: BlocTaches }) {
   const titre = useRef<HTMLHeadingElement>(null);
+  const [annonce, setAnnonce] = useState("");
   const titreId = `academy-taches-projet-${b.id}`;
   const dates = plageCourte(b.du, b.au);
   return (
@@ -179,12 +185,148 @@ function BlocProjet({ bloc: b }: { bloc: BlocTaches }) {
           )}
         </div>
       </div>
+      <p role="status" className="sr-only">
+        {annonce}
+      </p>
       {b.todoset ? (
         <OutilTaches donnees={b} projetId={String(b.id)} titre={titre} niveau={3} />
       ) : (
-        <p className="m-0 text-sm text-loam-600">Aucune liste pour l'instant.</p>
+        <>
+          <p className="m-0 text-sm text-loam-600">Aucune liste pour l'instant.</p>
+          {!b.projet.read_only && <NouvelleListe bloc={b} titre={titre} annoncer={setAnnonce} />}
+        </>
       )}
     </section>
+  );
+}
+
+// « Nouvelle liste » dans un projet sans outil Tâches (v1 `academio/tasks#create_list`) :
+// un nom, une description facultative, le suivi sur la colline. L'outil Tâches
+// est installé avec la liste ; le focus rejoint le titre du projet, qui reste.
+function NouvelleListe({ bloc, titre, annoncer }: { bloc: BlocTaches; titre: RefObject<HTMLHeadingElement | null>; annoncer: (texte: string) => void }) {
+  const creer = useNouvelleListeAcademy();
+  const ids = useId();
+  const [ouvert, setOuvert] = useState(false);
+  const [nom, setNom] = useState("");
+  const [colline, setColline] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [nErreur, setNErreur] = useState(0);
+  const declencheur = useRef<HTMLButtonElement>(null);
+  const champ = useRef<HTMLInputElement>(null);
+  const editeur = useRef<EditeurHandle>(null);
+  const refermer = useRef(false);
+
+  useEffect(() => {
+    if (ouvert) champ.current?.focus();
+    else if (refermer.current) {
+      refermer.current = false;
+      declencheur.current?.focus();
+    }
+  }, [ouvert]);
+
+  const fermer = () => {
+    refermer.current = true;
+    setOuvert(false);
+    setNom("");
+    setColline(false);
+    setErreur(null);
+  };
+
+  const echouer = (texte: string) => {
+    setErreur(texte);
+    setNErreur((n) => n + 1);
+    champ.current?.focus();
+  };
+
+  const envoyer = (e: FormEvent) => {
+    e.preventDefault();
+    if (creer.isPending) return;
+    const intitule = nom.trim();
+    if (!intitule) return echouer("Donne un nom à la liste.");
+    setErreur(null);
+    const html = editeur.current?.html() ?? "";
+    creer.mutate(
+      { project_id: bloc.id, title: intitule, ...(corpsVide(html) ? {} : { description: html }), ...(colline ? { track_on_hill: true } : {}) },
+      {
+        onSuccess: () => {
+          // Le bloc se recharge avec son outil Tâches (ce formulaire disparaît) : l'annonce vit dans le bloc,
+          // et le focus se pose sur le titre du projet, qui reste.
+          setOuvert(false);
+          setNom("");
+          setColline(false);
+          annoncer(`Liste « ${intitule} » créée dans ${bloc.nom}.`);
+          titre.current?.focus();
+        },
+        onError: (err) =>
+          echouer(
+            err instanceof ApiError && err.code === "read_only_project"
+              ? "Tu lis ce projet sans pouvoir y écrire."
+              : "La liste n'a pas pu être créée. Réessaie.",
+          ),
+      },
+    );
+  };
+
+  if (!ouvert) {
+    return (
+      <div>
+        <button ref={declencheur} type="button" onClick={() => setOuvert(true)} className={`${bouton} bg-brand-600 text-white`}>
+          Nouvelle liste
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <form
+      noValidate
+      onSubmit={envoyer}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          fermer();
+        }
+      }}
+      aria-label={`Nouvelle liste dans ${bloc.nom}`}
+      className="flex flex-col gap-4 rounded-2xl border border-loam-900/10 bg-white px-4 py-4 shadow-sm sm:px-6"
+    >
+      <div className="flex flex-col gap-1">
+        <label htmlFor={`${ids}-nom`} className="text-sm font-bold text-loam-800">
+          Nom de la liste
+        </label>
+        <input
+          ref={champ}
+          id={`${ids}-nom`}
+          type="text"
+          value={nom}
+          autoComplete="off"
+          maxLength={500}
+          readOnly={creer.isPending}
+          aria-invalid={erreur ? true : undefined}
+          aria-describedby={erreur ? `${ids}-erreur` : undefined}
+          onChange={(e) => setNom(e.target.value)}
+          className={`min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-base font-bold text-loam-900 sm:text-[15px] ${focus}`}
+        />
+        {erreur && (
+          <p key={nErreur} id={`${ids}-erreur`} role="alert" className="m-0 text-sm font-bold text-red-700">
+            {erreur}
+          </p>
+        )}
+      </div>
+      <Corps ids={ids} editeur={editeur} initial="" libelle="Description (facultative)" />
+      <label className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-loam-800">
+        <input type="checkbox" checked={colline} onChange={(e) => setColline(e.target.checked)} className="size-5" />
+        Suivre cette liste sur la colline
+      </label>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="submit" aria-disabled={creer.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
+          {creer.isPending ? "Création…" : "Créer la liste"}
+        </button>
+        <button type="button" onClick={fermer} className={`${bouton} border border-loam-900/15 bg-white text-loam-700`}>
+          Annuler
+        </button>
+      </div>
+    </form>
   );
 }
 

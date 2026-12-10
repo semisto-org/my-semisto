@@ -22,8 +22,9 @@ const AVEC_CASE: Outil = { ...BASE, id: 73, kind: "campfire", name: "Salon", reg
 const REGLAGES = (outils: Outil[]): ReglagesDuProjet => ({
   projet: {
     id: 7, name: "Verger des Sources", hub_id: 2, kind: "Standard", access: "invite_only", hq: false, archived: false,
-    description_editable: true, description_html: null, starts_on: null, ends_on: null, nova_watch: false, pole_id: null, image_url: null,
+    description_editable: true, description_html: null, starts_on: null, ends_on: null, nova_watch: false, pole_id: null, folder_id: null, image_url: null,
   },
+  dossiers: [],
   poles: [], outils, ajoutables: [], peut_archiver: true, peut_jeter: false, corbeille_jours: 30,
 });
 

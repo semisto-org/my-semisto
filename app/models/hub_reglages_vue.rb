@@ -186,7 +186,7 @@ class HubReglagesVue
   def modeles
     modeles = hub.projects.where(is_template: true, status: %w[active archived]).includes(:tools).order(:name)
     actifs, archives = modeles.partition { |m| m.status == "active" }
-    ligne = ->(m) { { id: m.id, nom: m.name, page: "/projects/#{m.id}", outils: m.tools.select(&:enabled).sort_by(&:position).map(&:name) } }
+    ligne = ->(m) { { id: m.id, nom: m.name, page: "/app/hub/reglages/modeles/#{m.id}", outils: m.tools.select(&:enabled).sort_by(&:position).map(&:name) } }
     { modeles: actifs.map(&ligne), archives: archives.map(&ligne) }
   end
 

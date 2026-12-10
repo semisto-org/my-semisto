@@ -259,6 +259,37 @@ export const useDesarchiverProjet = () => useEcriture<number, unknown>((id) => a
 export const useCreerModele = () => useEcriture<string, { template: { id: number } }>((name) => api("/hub_settings/templates", { method: "POST", body: { name } }));
 export const useRenommerModele = () =>
   useEcriture<{ id: number; name: string }, unknown>(({ id, name }) => api(`/hub_settings/templates/${id}`, { method: "PATCH", body: { name } }));
+
+// La page d'un modèle (GET /hub_settings/templates/:id) : sa description, ses outils, ses listes de
+// tâches et leurs tâches. Un modèle n'est pas un projet : il n'a que cette porte.
+export type TacheDuModele = { id: number; title: string };
+export type ListeDuModele = { id: number; title: string; todos: TacheDuModele[] };
+export type PageModele = {
+  id: number;
+  name: string;
+  status: "active" | "archived" | string;
+  tools: { kind: string; name: string }[];
+  description_html: string;
+  description_editable: boolean;
+  description_source_html: string | null;
+  todoset_id: number | null;
+  listes: ListeDuModele[];
+};
+export const useModele = (id: number, enabled = true) =>
+  useQuery({
+    queryKey: [...CLE, "modele", id],
+    queryFn: ({ signal }) => api<{ template: PageModele }>(`/hub_settings/templates/${id}`, { signal }).then((r) => r.template),
+    enabled,
+  });
+export const useModifierModele = () =>
+  useEcriture<{ id: number; name?: string; description?: string }, unknown>(({ id, ...body }) => api(`/hub_settings/templates/${id}`, { method: "PATCH", body }));
+export const useAjouterListeAuModele = () =>
+  useEcriture<{ todosetId: number; title: string }, unknown>(({ todosetId, title }) =>
+    api(`/todosets/${todosetId}/todolists`, { method: "POST", body: { title } }),
+  );
+export const useAjouterTacheAuModele = () =>
+  useEcriture<{ listeId: number; title: string }, unknown>(({ listeId, title }) => api(`/todolists/${listeId}/todos`, { method: "POST", body: { title } }));
+
 export const useDupliquerModele = () =>
   useEcriture<number, { template: { id: number } }>((id) => api(`/hub_settings/templates/${id}/duplicate`, { method: "POST" }));
 export const useArchiverModele = () => useEcriture<number, unknown>((id) => api(`/hub_settings/templates/${id}/archive`, { method: "POST" }));

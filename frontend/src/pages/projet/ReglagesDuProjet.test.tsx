@@ -28,8 +28,9 @@ const REGLAGES = (extra: Partial<ReglagesDuProjet> = {}, projet: Partial<Reglage
   projet: {
     id: 7, name: "Verger des Sources", hub_id: 2, kind: "Standard", access: "invite_only", hq: false, archived: false,
     description_editable: true, description_html: "<p>Un verger <strong>haute tige</strong>.</p>",
-    starts_on: null, ends_on: null, nova_watch: false, pole_id: null, image_url: null, ...projet,
+    starts_on: null, ends_on: null, nova_watch: false, pole_id: null, folder_id: null, image_url: null, ...projet,
   },
+  dossiers: [],
   poles: [],
   ajoutables: [],
   outils: [
@@ -276,6 +277,40 @@ describe("Réglages du projet", () => {
     expect(appels.find((a) => a.method === "PATCH")!.body).toEqual({
       name: "Verger des Sources", starts_on: "2026-04-01", ends_on: "", pole_id: 4, nova_watch: true,
     });
+  });
+
+  it("le dossier se choisit dans une liste qui se cherche, et part avec le nom ; « Aucun dossier » sort le projet du dossier", async () => {
+    const dossiers = [{ id: 11, name: "Vergers" }, { id: 12, name: "Pépinière-école" }];
+    const appels = stub({ reglages: REGLAGES({ dossiers }) });
+    renderPage();
+    const liste = await screen.findByRole("combobox", { name: "Dossier" });
+    expect(liste).toHaveValue("Aucun dossier");
+    fireEvent.focus(liste);
+    fireEvent.change(liste, { target: { value: "pepi" } });
+    fireEvent.click(await screen.findByRole("option", { name: "Pépinière-école" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(appels.find((a) => a.method === "PATCH")).toBeDefined());
+    expect(appels.find((a) => a.method === "PATCH")!.body).toEqual({ name: "Verger des Sources", folder_id: 12 });
+  });
+
+  it("un projet déjà rangé montre son dossier ; le retirer envoie folder_id null", async () => {
+    const dossiers = [{ id: 11, name: "Vergers" }];
+    const appels = stub({ reglages: REGLAGES({ dossiers }, { folder_id: 11 }) });
+    renderPage();
+    const liste = await screen.findByRole("combobox", { name: "Dossier" });
+    expect(liste).toHaveValue("Vergers");
+    fireEvent.click(liste);
+    fireEvent.click(await screen.findByRole("option", { name: "Aucun dossier" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(appels.find((a) => a.method === "PATCH")).toBeDefined());
+    expect(appels.find((a) => a.method === "PATCH")!.body).toEqual({ name: "Verger des Sources", folder_id: null });
+  });
+
+  it("sans dossier dans le hub, aucune liste Dossier", async () => {
+    stub();
+    renderPage();
+    await screen.findByLabelText("Début du projet");
+    expect(screen.queryByRole("combobox", { name: "Dossier" })).toBeNull();
   });
 
   it("une fin avant le début : l'erreur est sur le champ, et rien ne part", async () => {

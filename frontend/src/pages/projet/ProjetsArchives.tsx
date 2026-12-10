@@ -62,9 +62,13 @@ export function ProjetsArchives() {
         {d?.dossier && (
           <>
             <span aria-hidden="true" className="text-loam-400">›</span>
-            <span aria-current="page" className="inline-flex min-h-11 items-center font-bold text-loam-800" data-testid="archives-dossier">
+            <Link
+              to={`/projets/dossiers/${d.dossier.id}?hub=${d.hub.id}`}
+              className={`inline-flex min-h-11 items-center font-bold text-brand-700 no-underline hover:underline ${focus}`}
+              data-testid="archives-dossier"
+            >
               Dossier : {d.dossier.name}
-            </span>
+            </Link>
           </>
         )}
       </nav>

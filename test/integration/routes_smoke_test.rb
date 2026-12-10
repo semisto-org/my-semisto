@@ -244,7 +244,6 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
       [ "projects#archived",       archived_project_path(@project) ],
       [ "projects/people#show",    project_people_path(@project) ],
       [ "reporting#show",          project_reporting_path(@project) ],
-      [ "folders#show",            folder_path(@folder) ],
 
       [ "message_boards#show",     message_board_path(@board) ],
       [ "messages#new",            new_message_board_message_path(@board) ],
@@ -392,7 +391,7 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
       "Doc partagé", parent: @vault
     )
 
-    # A hub-level Folder (grouping of projects) for FoldersController#show.
+    # A hub-level Folder (grouping of projects) : sa page v1 redirige vers l'écran React, hors balayage.
     @folder = @hub.folders.create!(name: "Dossier maraîchage", color: "#3B7A57")
     @project.update!(folder: @folder)
   end

@@ -9,6 +9,8 @@ class FoldersController < ApplicationController
 
   # Page dossier dédiée : liste les projets visibles du dossier (cartes riches).
   def show
+    return if redirige_vers_react(id: @folder.id, hub: current_hub.id)
+
     @projects = @folder.projects.active.where(is_template: false)
                        .includes(:pole, :members, :tools).order(:name)
                        .select { |p| visible?(p) }

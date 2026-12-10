@@ -2883,6 +2883,9 @@ end
       get "my/projects/new", to: "my_projects#new"
       # v2 : « Projets archivés » du hub (désarchiver : PATCH /projects/{id}).
       get "my/project_archives", to: "my_project_archives#index"
+      # v2 : les dossiers de projets (la rangée de l'accueil v1, la page d'un dossier).
+      get "my/folders", to: "my_folders#index"
+      get "my/folders/:id", to: "my_folders#show", constraints: { id: /\d+/ }
       # v2 : l'onglet « Tâches » d'un projet (son todoset), le projet pris dans mes hubs.
       get "my/projects/:project_id/todoset", to: "my_project_todosets#show"
       # v2 : le Hill Chart d'un projet (colline, mise à jour, suivi des listes).
@@ -3327,6 +3330,7 @@ end
       # v2 : les onglets « Tâches » et « Documents », et Réglages › Lieux, de l'Academy.
       get "my/academy/tasks", to: "my_academy_tasks#index"
       post "my/academy/tasks", to: "my_academy_tasks#create"
+      post "my/academy/tasks/lists", to: "my_academy_tasks#create_list"
       get "my/academy/documents", to: "my_academy_documents#show"
       get "my/academy/settings/locations", to: "my_academy_locations#index"
       get "my/academy/settings/locations/:id", to: "my_academy_locations#show", constraints: { id: /\d+/ }

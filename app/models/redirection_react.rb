@@ -227,6 +227,8 @@ module RedirectionReact
     "hub_settings/todolist_templates#index" => ->(_p, _id) { "#{REGLAGES}/modeles-listes" },
     "hub_settings/todolist_templates#show" => ->(_p, _id) { "#{REGLAGES}/modeles-listes" },
     "meeting_types#show" => ->(_p, id) { "#{REUNIONS}/types/#{id}" },
+    # La page d'un dossier de projets : le hub est retenu par la garde (le dossier est cherché dans le hub courant).
+    "folders#show" => ->(p, id) { avec("#{PROJETS}/dossiers/#{id}", p, "hub") },
 
     # --- Portail My Semisto (session du portail : membres, Semos, marketplace) --
     "my_semisto/dashboard#show" => ->(_p, _id) { MEMBRE },

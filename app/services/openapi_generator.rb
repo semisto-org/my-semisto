@@ -1552,6 +1552,19 @@ class OpenapiGenerator
                      "corbeille: trashed projects, hub admins only (restored from the hub trash).",
         "parameters" => [ { "name" => "folder_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/folders" => { "get" => {
+        "summary" => "The project folders of each of my hubs (the « Dossiers » row of the v1 projects home), in the order set by hand. " \
+                     "dossiers [{id, hub_id, name, icon (an emoji or null), color (hex), projets_total (the active non-template projects I can open in it)}]. " \
+                     "A folder that has projects but none I can open is left out (ISC-909); an empty folder stays, as a place to file into. " \
+                     "Create, rename and delete go through POST|PATCH|DELETE /folders; filing a project goes through PATCH /projects/{id} (folder_id)."
+      } },
+      "/my/folders/{id}" => { "get" => {
+        "summary" => "A folder page (v1 folders#show) in the hub chosen by X-Hub-Id; a folder of another hub is a 404. dossier {id, hub_id, name, icon, color, projets_total}, " \
+                     "hub {id, name}, projets (the lines of GET /my/projects: the active non-template projects of the folder I can open, by name), " \
+                     "activite [{id, acteur, texte, contexte, le, lien {app|v1} or null}] (the 12 latest events of those projects only), " \
+                     "archives_total (the archived projects of the folder I can open; open them with GET /my/project_archives?folder_id=).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/projects/{project_id}/settings" => { "get" => {
         "summary" => "The « Réglages du projet » screen (v1 projects#edit and the ··· toggles), resolved like the project home. " \
                      "Project admins and hub admins only (Project#manageable_by?), 403 project_admins_only otherwise. projet {id, name, " \
@@ -2814,7 +2827,11 @@ class OpenapiGenerator
       "/my/hub/reglages/modeles" => { "get" => {
         "summary" => "Hub settings, Project templates (v1 /hub_settings/templates): hub_reglages_modeles {hub, navigation, modeles and archives " \
                      "[{id, nom, page, outils [name]}]}. Write with /hub_settings/templates; create a project from one with POST /projects/from_template. " \
-                     "Hub ADMINS only (403 forbidden)."
+                     "`page` is the React page of the template (/app/hub/reglages/modeles/{id}), read with GET /hub_settings/templates/{id} " \
+                     "(template {id, name, status, tools, description_html, description_editable, description_source_html, todoset_id, listes [{id, title, todos [{id, title}]}]}; " \
+                     "a project that is not a template, or a template of another hub, is a 404). PATCH /hub_settings/templates/{id} takes name and/or description; " \
+                     "lists and tasks of a template are written with POST /todosets/{todoset_id}/todolists and POST /todolists/{id}/todos. " \
+                     "A template never appears among the projects (lists, search, my tasks). Hub ADMINS only (403 forbidden)."
       } },
       "/my/hub/reglages/modeles-listes" => { "get" => {
         "summary" => "Hub settings, To-do list templates (v1 /hub_settings/todolist_templates): hub_reglages_modeles_listes {hub, navigation, " \
@@ -4344,6 +4361,14 @@ class OpenapiGenerator
                               "assignee_ids" => { "type" => "array", "items" => { "type" => "integer" } } } } } } }
         }
       },
+      "/my/academy/tasks/lists" => { "post" => {
+        "summary" => "« Nouvelle liste » from the Academy « Tâches » tab, for a project of the tab the bearer can write to (404 / 403 read_only_project otherwise). " \
+                     "A session without a Tasks tool receives it here, then the list is created (Academio::SessionTasks.todoset! then Todolist.add_to!), as v1 academio/tasks#create_list. " \
+                     "Requires academio. Body: project_id, title (required, 422 title_required), description (optional rich text), track_on_hill (optional). 201 {liste {id, title, project_id, todoset_id}}.",
+        "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "required" => %w[project_id title],
+          "properties" => { "project_id" => { "type" => "integer" }, "title" => { "type" => "string" }, "description" => { "type" => "string" },
+                            "track_on_hill" => { "type" => "boolean" } } } } } }
+      } },
       # v2 : l'onglet « Documents » de l'Academy.
       "/my/academy/documents" => { "get" => {
         "summary" => "Where the Academy « Documents » tab reads from, as the v1 /academio/documents screen: the Docs & Files of the Academy pole's own project. " \
@@ -5132,6 +5157,9 @@ class OpenapiGenerator
               "description" => "Hub admins only — 403 time_tracking_admin_only otherwise." },
             { "name" => "pole_id", "in" => "query", "schema" => { "type" => "integer", "nullable" => true },
               "description" => "The project's pole — an id from GET /poles (same hub; another hub's pole is 422). Empty clears it." },
+            { "name" => "folder_id", "in" => "query", "schema" => { "type" => "integer", "nullable" => true },
+              "description" => "The project's folder: an id from GET /folders (same hub; another hub's folder is a 404). Empty takes the project out of its folder. " \
+                               "Project admins and hub admins only (403 project_admins_only otherwise)." },
             { "name" => "featured", "in" => "query", "schema" => { "type" => "boolean" },
               "description" => "Featured on the hub's home page, between the HQ band and the folders. " \
                                "Hub admins only — 403 featured_admin_only otherwise." },

@@ -45,6 +45,7 @@ export function useEpingler() {
     mutationFn: (p: { id: number; hubId: number; epingle: boolean }) =>
       api(`/projects/${p.id}/star`, { method: p.epingle ? "PATCH" : "DELETE", hubId: p.hubId }),
     // Rendre la promesse garde la mutation « en cours » jusqu'à la liste rechargée.
-    onSettled: () => client.invalidateQueries({ queryKey: base }),
+    // L'épingle se lit aussi sur la page d'un dossier.
+    onSettled: () => Promise.all([client.invalidateQueries({ queryKey: base }), client.invalidateQueries({ queryKey: ["project-folders"] })]),
   });
 }

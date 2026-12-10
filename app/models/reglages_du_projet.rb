@@ -42,8 +42,10 @@ class ReglagesDuProjet
         ends_on: projet.ends_on&.iso8601,
         nova_watch: projet.nova_watch,
         pole_id: projet.pole_id,
+        folder_id: projet.folder_id,
         image_url: image_url
       },
+      dossiers: hub.folders.ordered.map { |f| { id: f.id, name: f.name } },
       poles: hub.poles.where(enabled: true).order(:position).map { |po| { id: po.id, label: po.label } },
       outils: outils,
       ajoutables: ajoutables(outils),

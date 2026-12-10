@@ -48,10 +48,10 @@ const PROJETS: ReglagesProjets = {
 const MODELES: ReglagesModeles = {
   ...CADRE,
   modeles: [
-    { id: 20, nom: "Plantation type", page: "/projects/20", outils: ["Messages", "Tâches"] },
-    { id: 21, nom: "Formation type", page: "/projects/21", outils: [] },
+    { id: 20, nom: "Plantation type", page: "/app/hub/reglages/modeles/20", outils: ["Messages", "Tâches"] },
+    { id: 21, nom: "Formation type", page: "/app/hub/reglages/modeles/21", outils: [] },
   ],
-  archives: [{ id: 22, nom: "Ancien modèle", page: "/projects/22", outils: [] }],
+  archives: [{ id: 22, nom: "Ancien modèle", page: "/app/hub/reglages/modeles/22", outils: [] }],
 };
 const LISTES: ReglagesModelesListes = {
   ...CADRE,

@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
+import { ApiError } from "../api/client";
 import { useEpingler, useMesProjets, type Projet, type VueProjets } from "../api/myProjects";
+import { useCreerDossier, useMesDossiers, type DossierLigne } from "../api/projectFolders";
 import { ilYa } from "../lib/dates";
 import { Avatar } from "../ui/Avatar";
+import { ListeCherchable } from "../ui/ListeCherchable";
 import { useAnnonceDArrivee } from "./projet/annonceDArrivee";
 
 // La liste des projets v2, d'après la maquette : « Mes projets » par défaut
@@ -28,6 +31,10 @@ export function Projets() {
   const [focusEtoile, setFocusEtoile] = useState<{ id: number; starred: boolean } | null>(null);
   const titre = useRef<HTMLHeadingElement>(null);
   const epingler = useEpingler();
+  const dossiersRequete = useMesDossiers();
+  const [dossierOuvert, setDossierOuvert] = useState(false);
+  const [focusDossier, setFocusDossier] = useState<number | null>(null);
+  const declencheurDossier = useRef<HTMLButtonElement>(null);
 
   const donnees = requete.data;
   const plusieursHubs = (donnees?.hubs.length ?? 0) > 1;
@@ -39,6 +46,18 @@ export function Projets() {
       (p) => !hubsEteints.has(p.hub_id) && (!motif || plat(`${p.name} ${p.resume ?? ""}`).includes(motif)),
     );
   }, [donnees, recherche, hubsEteints]);
+
+  // Les dossiers de mes hubs, filtrés par les mêmes pastilles de hub que les projets.
+  const dossiers = (dossiersRequete.data ?? []).filter((f) => !hubsEteints.has(f.hub_id));
+
+  // Un dossier qu'on vient de créer prend le focus, une fois la rangée relue.
+  useEffect(() => {
+    if (focusDossier === null) return;
+    const lien = document.querySelector<HTMLAnchorElement>(`[data-dossier="${focusDossier}"]`);
+    if (!lien) return;
+    lien.focus();
+    setFocusDossier(null);
+  }, [dossiers, focusDossier]);
 
   const epingles = visibles.filter((p) => p.starred && !p.archived);
   const actifs = visibles.filter((p) => !p.starred && !p.archived);
@@ -95,10 +114,39 @@ export function Projets() {
         <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
           Projets
         </h1>
-        <Link to="/projets/nouveau" className={`${bouton} gap-2 bg-brand-600 px-4 text-white no-underline`}>
-          <span aria-hidden="true">+</span>Nouveau projet
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          {donnees && (
+            <button
+              ref={declencheurDossier}
+              type="button"
+              aria-expanded={dossierOuvert}
+              aria-controls="nouveau-dossier"
+              onClick={() => setDossierOuvert((o) => !o)}
+              className={`${bouton} gap-2 border border-loam-900/20 bg-white px-4 text-loam-800`}
+            >
+              <span aria-hidden="true">+</span>Nouveau dossier
+            </button>
+          )}
+          <Link to="/projets/nouveau" className={`${bouton} gap-2 bg-brand-600 px-4 text-white no-underline`}>
+            <span aria-hidden="true">+</span>Nouveau projet
+          </Link>
+        </div>
       </header>
+
+      {dossierOuvert && donnees && (
+        <NouveauDossier
+          hubs={donnees.hubs}
+          onFini={(dossier) => {
+            setAnnonce(`Dossier « ${dossier.name} » créé.`);
+            setDossierOuvert(false);
+            setFocusDossier(dossier.id);
+          }}
+          onAnnuler={() => {
+            setDossierOuvert(false);
+            requestAnimationFrame(() => declencheurDossier.current?.focus());
+          }}
+        />
+      )}
 
       <p role="status" className="sr-only">
         {annonce || resultat}
@@ -163,6 +211,21 @@ export function Projets() {
         </div>
       )}
 
+      {dossiers.length > 0 && (
+        <section aria-labelledby="t-dossiers" className="flex flex-col gap-3">
+          <h2 id="t-dossiers" className="m-0 text-xl font-black text-brand-800">
+            Dossiers
+          </h2>
+          <ul className="m-0 flex list-none flex-wrap gap-3 p-0" data-testid="home-folders">
+            {dossiers.map((f) => (
+              <li key={`${f.hub_id}-${f.id}`}>
+                <CarteDossier dossier={f} hub={nomDuHub(f.hub_id)} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {requete.isPending ? (
         <p role="status" className="text-loam-500">
           Chargement des projets…
@@ -221,7 +284,134 @@ function Vide({ vue, recherche, voirTous }: { vue: VueProjets; recherche: string
   );
 }
 
-type Commun = { nomDuHub: (id: number) => string | null; vue: VueProjets; basculerEpingle: (p: Projet) => void; occupe: boolean };
+// Une carte de la rangée « Dossiers » : la pastille de couleur (l'icône du dossier ou un repère),
+// le nom et le nombre de projets que je peux y ouvrir. Elle mène à la page du dossier.
+function CarteDossier({ dossier: f, hub }: { dossier: DossierLigne; hub: string | null }) {
+  return (
+    <Link
+      to={`/projets/dossiers/${f.id}?hub=${f.hub_id}`}
+      data-dossier={f.id}
+      className="flex min-h-11 min-w-[190px] items-center gap-3 rounded-xl border border-loam-900/10 bg-white px-4 py-3 no-underline shadow-sm hover:border-loam-900/25 focus-visible:outline-2 focus-visible:outline-brand-600"
+    >
+      <span aria-hidden="true" className="flex size-9 flex-none items-center justify-center rounded-lg text-lg text-white" style={{ background: f.color }}>
+        {f.icon ?? "▤"}
+      </span>
+      <span className="min-w-0">
+        <span className="block break-words text-sm font-bold text-loam-900 [overflow-wrap:anywhere]">{f.name}</span>
+        <span className="block text-xs text-loam-600">
+          {f.projets_total} projet{f.projets_total > 1 ? "s" : ""}
+          {hub ? ` · ${hub}` : ""}
+        </span>
+      </span>
+    </Link>
+  );
+}
+
+// « Nouveau dossier » (v1 : un nom et l'icône) : le dossier naît dans un hub à choisir si j'en ai plusieurs.
+function NouveauDossier({ hubs, onFini, onAnnuler }: { hubs: { id: number; name: string }[]; onFini: (d: { id: number; name: string }) => void; onAnnuler: () => void }) {
+  const creer = useCreerDossier();
+  const [hub, setHub] = useState(String(hubs[0]?.id ?? ""));
+  const [nom, setNom] = useState("");
+  const [icone, setIcone] = useState("");
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [nErreur, setNErreur] = useState(0);
+  const champNom = useRef<HTMLInputElement>(null);
+  useEffect(() => champNom.current?.focus(), []);
+
+  const echouer = (texte: string) => {
+    setErreur(texte);
+    setNErreur((n) => n + 1);
+    champNom.current?.focus();
+  };
+
+  return (
+    <form
+      id="nouveau-dossier"
+      noValidate
+      aria-label="Nouveau dossier"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (creer.isPending) return;
+        const intitule = nom.trim();
+        if (!intitule) return echouer("Donne un nom au dossier.");
+        setErreur(null);
+        creer.mutate(
+          { hubId: Number(hub), name: intitule, ...(icone.trim() ? { icon: icone.trim() } : {}) },
+          {
+            onSuccess: onFini,
+            onError: (e) => echouer(e instanceof ApiError && e.status === 422 ? "Le dossier n'a pas pu être créé : vérifie le nom et l'icône." : "Le dossier n'a pas pu être créé. Réessaie."),
+          },
+        );
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          onAnnuler();
+        }
+      }}
+      className="flex max-w-xl flex-col gap-4 rounded-2xl border border-loam-200 bg-white p-4 shadow-sm"
+    >
+      {hubs.length > 1 && (
+        <ListeCherchable
+          etiquette="Hub du dossier"
+          etiquetteVisible="text-sm font-bold text-loam-800"
+          options={hubs.map((h) => ({ valeur: String(h.id), libelle: h.name }))}
+          valeur={hub}
+          onChoisir={setHub}
+        />
+      )}
+      <div className="flex flex-wrap items-start gap-4">
+        <div className="flex min-w-0 flex-1 basis-56 flex-col gap-1">
+          <label htmlFor="nouveau-dossier-nom" className="text-sm font-bold text-loam-800">
+            Nom du dossier
+          </label>
+          <input
+            ref={champNom}
+            id="nouveau-dossier-nom"
+            type="text"
+            value={nom}
+            maxLength={200}
+            autoComplete="off"
+            aria-invalid={erreur ? true : undefined}
+            aria-describedby={erreur ? "nouveau-dossier-erreur" : undefined}
+            onChange={(e) => setNom(e.target.value)}
+            className="min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-base text-loam-900 focus-visible:outline-2 focus-visible:outline-brand-600 sm:text-[15px]"
+          />
+          {erreur && (
+            <p key={nErreur} id="nouveau-dossier-erreur" role="alert" className="m-0 text-sm font-bold text-red-700">
+              {erreur}
+            </p>
+          )}
+        </div>
+        <div className="flex flex-col gap-1">
+          <label htmlFor="nouveau-dossier-icone" className="text-sm font-bold text-loam-800">
+            Icône du dossier (emoji)
+          </label>
+          <input
+            id="nouveau-dossier-icone"
+            type="text"
+            value={icone}
+            maxLength={8}
+            placeholder="🌱"
+            autoComplete="off"
+            onChange={(e) => setIcone(e.target.value)}
+            className="min-h-11 w-28 rounded-lg border border-loam-400 bg-white px-3 text-center text-base text-loam-900 focus-visible:outline-2 focus-visible:outline-brand-600 sm:text-[15px]"
+          />
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="submit" aria-disabled={creer.isPending || undefined} className={`${bouton} bg-brand-600 px-4 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
+          {creer.isPending ? "Création…" : "Créer le dossier"}
+        </button>
+        <button type="button" onClick={onAnnuler} className={`${bouton} border border-loam-900/15 bg-white px-4 text-loam-700`}>
+          Annuler
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export type Commun = { nomDuHub: (id: number) => string | null; vue: VueProjets; basculerEpingle: (p: Projet) => void; occupe: boolean };
 
 function Groupe({ id, titre, projets, ...commun }: { id: string; titre: string; projets: Projet[] } & Commun) {
   return (
@@ -234,7 +424,7 @@ function Groupe({ id, titre, projets, ...commun }: { id: string; titre: string; 
   );
 }
 
-function Grille({ projets, ...commun }: { projets: Projet[] } & Commun) {
+export function Grille({ projets, ...commun }: { projets: Projet[] } & Commun) {
   return (
     <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 xl:grid-cols-3">
       {projets.map((p) => (

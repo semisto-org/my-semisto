@@ -23,15 +23,19 @@ class FoldersWebTest < ActionDispatch::IntegrationTest
     assert_equal "archived", @project.reload.status
   end
 
-  test "open a folder page and see its projects" do
+  test "the v1 folder page leads to the React folder page" do
     folder = @hub.folders.create!(name: "Pépinière-école", color: "#ef9b0d")
     @project.update!(folder: folder, access: "all_access")
 
     get folder_path(folder)
+    assert_redirected_to "/app/projets/dossiers/#{folder.id}?hub=#{@hub.id}"
+
+    # Le contenu de la page (nom, projets) se lit par l'API du même écran.
+    get "/api/v1/my/folders/#{folder.id}", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
-    assert_select "h1", text: "Pépinière-école"
-    assert_match "Jardin Dupont", response.body
-    assert_match "Accueil", response.body # fil d'Ariane
+    corps = JSON.parse(response.body)["my_folder"]
+    assert_equal "Pépinière-école", corps["dossier"]["name"]
+    assert_equal [ "Jardin Dupont" ], corps["projets"].map { |l| l["name"] }
   end
 
   test "rename a folder" do
@@ -48,11 +52,11 @@ class FoldersWebTest < ActionDispatch::IntegrationTest
     folder = Folder.order(:created_at).last
     assert_equal "🌱", folder.icon
 
-    # L'emoji se voit sur l'accueil ET sur la page du dossier.
+    # L'emoji se voit sur l'accueil ET sur la page du dossier (lue par l'API de l'écran).
     get root_path
     assert_match "🌱", response.body
-    get folder_path(folder)
-    assert_match "🌱", response.body
+    get "/api/v1/my/folders/#{folder.id}", headers: { "X-Hub-Id" => @hub.id.to_s }
+    assert_equal "🌱", JSON.parse(response.body).dig("my_folder", "dossier", "icon")
 
     # Il se modifie — et se retire — avec le nom et la couleur.
     patch folder_path(folder), params: { folder: { name: "Pépinière", icon: "🌳" } }
