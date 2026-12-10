@@ -1,7 +1,6 @@
 import { useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { LecteurNoteVocale, NoteDuComposer, noteEnAttente, useNoteVocale } from "../messagerie/Pieces";
 import { useEffect, useId, useRef, useState } from "react";
-import { useLocation } from "react-router";
 import { ApiError } from "../../api/client";
 import { envoyerFichier } from "../../api/envoiDirect";
 import {
@@ -16,6 +15,7 @@ import {
   type ReferenceDuRecording,
 } from "../../api/recordingThread";
 import { CommentCard } from "../../components/CommentCard";
+import { useAtteindreLeCommentaire } from "../../lib/atteindreLeCommentaire";
 import { FUSEAU } from "../../lib/dates";
 import { ouvrirRecording } from "../../lib/v1";
 import { NomDePersonne } from "../../components/NomDePersonne";
@@ -370,12 +370,7 @@ export function Abonnes({ cible, annoncer }: { cible: Cible; annoncer: Annoncer 
   );
 }
 
-// Un lien direct vers un commentaire : `#comment-<id>` (React) ou
-// `#comment_<id>` (liens de la v1, e-mails, notifications).
-export const idDuCommentaireDuLien = (hash: string): number | null => {
-  const m = /^#comment[-_](\d+)$/.exec(hash);
-  return m ? Number(m[1]) : null;
-};
+export { idDuCommentaireDuLien } from "../../lib/atteindreLeCommentaire";
 
 type PropsCommentaires = {
   cible: Cible;
@@ -431,25 +426,8 @@ export function Commentaires({ cible, annoncer, texte, setTexte, reponseA }: Pro
   const ecrire = cible.projet.writable;
   const [nature, setNature] = useState<"internal" | "reply">("internal");
 
-  // Le lien direct : une fois la liste rendue, la page défile jusqu'au
-  // commentaire désigné et lui donne le focus, une seule fois par lien.
-  const { hash } = useLocation();
-  const dejaAtteint = useRef<string | null>(null);
-  useEffect(() => {
-    const id = idDuCommentaireDuLien(hash);
-    if (id === null || dejaAtteint.current === hash) return;
-    if (!document.getElementById(`comment-${id}`)) return;
-    // Après la page : elle pose le focus sur son titre à l'arrivée, dans le
-    // même rendu, et le lien direct doit avoir le dernier mot.
-    const minuteur = window.setTimeout(() => {
-      const carte = document.getElementById(`comment-${id}`);
-      if (!carte) return;
-      dejaAtteint.current = hash;
-      carte.scrollIntoView?.({ block: "center" });
-      carte.focus({ preventScroll: true });
-    });
-    return () => window.clearTimeout(minuteur);
-  }, [hash, cible.commentaires]);
+  // Le lien direct `#comment-<id>` : défilement et focus sur le commentaire.
+  useAtteindreLeCommentaire(cible.commentaires);
 
   // Le commentaire publié, une fois la page rechargée : le focus va sur lui.
   useEffect(() => {
@@ -555,7 +533,7 @@ export function Commentaires({ cible, annoncer, texte, setTexte, reponseA }: Pro
           />
           <p id="aide-commentaire" className="m-0 text-xs text-loam-600">
             Une ligne vide sépare les paragraphes ; les adresses web deviennent des liens. Pour citer quelqu'un, écris @ suivi de son identifiant (le début de
-            son e-mail, avant le @), ou cite-le depuis l'ancienne version.
+            son e-mail, avant le @).
           </p>
           {reponseA && (
             <fieldset className="m-0 flex flex-col gap-1 border-0 p-0 text-[15px] text-loam-800">

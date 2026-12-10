@@ -153,6 +153,11 @@ class LienV2Test < ActiveSupport::TestCase
     assert_nil LienV2.app_path(deja_ancre), "une ancre n'en porte pas une seconde"
   end
 
+  test "un commentaire de fiche de contact ouvre l'onglet Commentaires, à son ancre" do
+    fiche = recording("Contact", id: 25, recordable: Contact.new(id: 99))
+    assert_equal "/contacts/99?onglet=commentaires#comment-26", LienV2.app_path(recording("Comment", id: 26, parent: fiche))
+  end
+
   test "Academy : la page de session suit l'outil Formation ; hors d'une activité Academy, v1" do
     liste = recording("ParticipantList", id: 90, bucket: ACTIVITE)
     assert_equal "/academy/sessions/90", LienV2.app_path(liste)

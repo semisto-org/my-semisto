@@ -291,7 +291,6 @@ export function MesBrouillons() {
                       <span className={pastille}>{genre(b)}</span>
                       {plusieursHubs && <span className={pastille}>{nomDuHub(b.hub_id)}</span>}
                       <span className="[overflow-wrap:anywhere]">{ou(b)}</span>
-                      {!b.v2 && <span>(ancienne version)</span>}
                     </span>
                     {b.extrait && <span className="break-words text-sm text-loam-700 [overflow-wrap:anywhere]">{b.extrait}</span>}
                   </>

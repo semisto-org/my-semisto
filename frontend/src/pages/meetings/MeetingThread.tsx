@@ -4,6 +4,7 @@ import { useBoostRecording, useCommentRecording, useUnboostRecording, type Meeti
 import { RichText } from "../../components/RichText";
 import { useAlertText } from "../../lib/announce";
 import { CommentCard } from "../../components/CommentCard";
+import { useAtteindreLeCommentaire } from "../../lib/atteindreLeCommentaire";
 import { SubscriptionBlock } from "../../components/SubscriptionBlock";
 import { bouton, focus } from "../academy/CadreAcademy";
 import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
@@ -218,6 +219,7 @@ export function MeetingComments({ m, feedback, place }: ThreadProps) {
   const refocus = useRefocus();
   const editeur = useRef<EditeurHandle>(null);
   const liste = useRef<HTMLOListElement>(null);
+  useAtteindreLeCommentaire(m.comments);
   const [erreur, setErreur, cle] = useAlertText();
   const [vide, setVide] = useState(false);
   // How many comments there were when one was posted: once the page is reread

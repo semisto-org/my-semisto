@@ -11,6 +11,8 @@ export type Projet = {
   id: number;
   name: string;
   hub_id: number;
+  // Le dossier où le projet est rangé (null : « Sans dossier »).
+  folder_id: number | null;
   kind: string;
   pole: PoleProjet | null;
   resume: string | null;
