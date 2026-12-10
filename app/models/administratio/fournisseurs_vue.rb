@@ -89,7 +89,7 @@ class Administratio::FournisseursVue
       vat_number: c&.vat_number.presence,
       email: c&.email.presence,
       city: c&.city.presence,
-      page: c ? CHEMINS.administratio_fournisseur_path(c) : CHEMINS.par_nom_administratio_fournisseurs_path(nom: l.nom)
+      page: c && Administratio::LiensReact.contact(c.id)
     }
   end
 end

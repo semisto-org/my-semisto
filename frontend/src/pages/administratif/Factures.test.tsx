@@ -47,7 +47,7 @@ const FICHE_BASE: FicheFacture = {
   buyer: { name: "Association Exemple", vat_number: "BE0123456749", street: "Rue des Tilleuls 1", postal_code: "5000", city: "Namur", country: "BE", email: "compta@exemple.org" },
   vat_breakdown: [{ rate: "21", base_cents: 20000, vat_cents: 4200 }],
   lines: [{ id: 21, kind: "item", description: "Atelier de greffe", quantity: "2.0", unit_price_cents: 10000, vat_rate: "21", amount_excl_vat_cents: 20000 }],
-  issue_blockers: [], send_blockers: [], structure: { id: 1, name: "Semisto ASBL" }, pole: null, contact: { id: 9, name: "Association Exemple" }, revenue: { id: 77, name: "Atelier", received: false, url: "/administratio/revenues/77" },
+  issue_blockers: [], send_blockers: [], structure: { id: 1, name: "Semisto ASBL" }, pole: null, contact: { id: 9, name: "Association Exemple" }, revenue: { id: 77, name: "Atelier", received: false, url: "/app/administratif/recettes?piece=77" },
   credited_invoice: null, credit_notes: [], creditable_cents: 24200, issue_blocker_codes: [], send_blocker_codes: [], sent_by: null, delivery_checked_at: null, direct_email: false,
   pdf_path: "/administratio/invoices/2/pdf", fiscal_locked: false, edit_fields: [], actions: ACTIONS,
   valeurs: { title: "Atelier", structure_id: "1", contact_id: "9", contact: "Association Exemple", pole_id: null, issue_date: "2026-11-20", due_date: "2026-12-20", buyer_reference: "", note: "", prices_include_vat: false, revenue_id: "77", revenue: "Atelier",

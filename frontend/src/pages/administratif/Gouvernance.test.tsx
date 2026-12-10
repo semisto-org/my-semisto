@@ -60,9 +60,9 @@ const GOUV: Gouvernance = {
     en_fonction: [mandat(1, { alertes: [{ cle: "to_publish", libelle: "À publier" }, { cle: "expiring", libelle: "À renouveler" }], nomme_par: "nommé·e par l'AG du 20/04/2026" })],
     termines: [mandat(2, { full_name: "Ancien Exemple", role: { cle: "president", libelle: "Président·e" }, starts_on: "2022-01-01", ended_on: "2025-06-30" })],
   },
-  comptes: [{ id: 5, titre: "Exercice 2025", etape: "to_approve", texte: "À approuver en AG avant le 30 juin 2026.", en_retard: true, url: "/administratio/fiscal_years/5#approbation" }],
+  comptes: [{ id: 5, titre: "Exercice 2025", etape: "to_approve", texte: "À approuver en AG avant le 30 juin 2026.", en_retard: true, url: "/app/administratif/exercices?fiche=5" }],
   ubo: { statut: "never", texte: "Aucune confirmation du registre UBO n'est encore inscrite.", confirme_le: null, echeance: null },
-  registre: { effectifs: 2, pdf: "/administratio/governance/registry?structure_id=1", sans_domicile: [{ id: 7, nom: "Zoé Exemple", url: "/administratio/members/7/edit_registry" }] },
+  registre: { effectifs: 2, pdf: "/administratio/governance/registry?structure_id=1", sans_domicile: [{ id: 7, nom: "Zoé Exemple", url: "/app/administratif/membres?piece=7" }] },
   options: {
     roles: [{ cle: "president", libelle: "Président·e" }, { cle: "tresorier", libelle: "Trésorier·ère" }, { cle: "administrateur", libelle: "Administrateur·rice" }],
     structures: [{ cle: "1", libelle: "Semisto ASBL" }],
@@ -150,13 +150,13 @@ describe("Administratif, Gouvernance", () => {
 
     const comptes = screen.getByTestId("comptes");
     const exercice = within(comptes).getByRole("link", { name: /^Exercice 2025/ });
-    expect(exercice).toHaveAttribute("href", "/administratio/fiscal_years/5#approbation");
+    expect(exercice).toHaveAttribute("href", "/administratif/exercices?fiche=5");
     expect(exercice).toHaveTextContent("Exercice 2025 En retard : À approuver en AG avant le 30 juin 2026.");
     expect(screen.getByTestId("ubo-texte")).toHaveTextContent("Aucune confirmation du registre UBO");
     const registre = screen.getByTestId("registre");
     expect(within(registre).getByText("2 membres effectifs")).toBeInTheDocument();
     expect(within(registre).getByRole("link", { name: "Registre des membres (PDF)" })).toHaveAttribute("href", "/administratio/governance/registry?structure_id=1");
-    expect(within(registre).getByRole("link", { name: "Zoé Exemple" })).toHaveAttribute("href", "/administratio/members/7/edit_registry");
+    expect(within(registre).getByRole("link", { name: "Zoé Exemple" })).toHaveAttribute("href", "/administratif/membres?piece=7");
   });
 
   it("sans structure : un état vide, sans geste", async () => {

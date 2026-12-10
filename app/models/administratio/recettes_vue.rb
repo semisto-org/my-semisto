@@ -38,7 +38,7 @@ class Administratio::RecettesVue
       tronque: total > plafond,
       totaux: { amount_excl_vat: filtre.sum(:amount_excl_vat_cents), total_incl_vat: filtre.sum(:total_incl_vat_cents) },
       aucune: !hub.revenues.exists?,
-      liens: { nouvelle: CHEMINS.new_administratio_revenue_path }
+      liens: { nouvelle: Administratio::LiensReact.recette_neuve }
     }
   end
 
@@ -129,7 +129,7 @@ class Administratio::RecettesVue
   def self.ligne_seule(r) = ligne(r, *D.rapprochements([ r ]).fetch(r.id, [ 0, [] ]))
 
   # Le client : le contact lié, dont la fiche (v1 « fournisseur ») s'ouvre.
-  def self.client(r) = r.contact && { nom: r.contact.display_name.to_s, url: CHEMINS.administratio_fournisseur_path(r.contact) }
+  def self.client(r) = r.contact && { nom: r.contact.display_name.to_s, url: Administratio::LiensReact.fournisseur(contact_id: r.contact.id) }
 
   def self.pole(r) = r.pole && { id: r.pole.id, nom: r.pole.label, couleur: H.pole_color_of(r.pole) }
 

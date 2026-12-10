@@ -17,6 +17,7 @@ import {
 import { bouton, focus, Lien } from "../academy/CadreAcademy";
 import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministratif";
 import { FormulaireRecette } from "./FormulaireRecette";
+import type { Rapprochee } from "./FormulaireDepense";
 import {
   ChargementFiche,
   Fermer,
@@ -40,6 +41,7 @@ import {
   type Aller,
   type Cellules,
   type Ecran,
+  retourRapprochement,
 } from "./PiecesCommunes";
 import { Tableau, type DefinitionColonne } from "./Tableau";
 import { Tiroir } from "./Tiroir";
@@ -81,6 +83,8 @@ export function Recettes() {
   const piece = nouvelle ? null : Number(params.get("piece")) || null;
   const modifier = params.get("mode") === "modifier";
   const dupliquer = Number(params.get("dupliquer")) || null;
+  // Le mouvement du Rapprochement dont on crée la recette (`?piece=nouvelle&depuis=`).
+  const depuis = nouvelle ? Number(params.get("depuis")) || null : null;
   const t = useTableauPieces({ ecran: ECRAN, liste: requete.data, cle: "recettes", cleFiche: "recette", enregistrerChamp: enregistrerChampRecette });
   const formulaire = useFormulaireRecette({ actif: lentille === true && t.listes });
   const cellule: Cellules<LigneRecette, OptionsRecette> = { ...t.cellule, options: formulaire.data?.options ?? null };
@@ -93,7 +97,7 @@ export function Recettes() {
       requete={requete}
       sousTitre={(l) => [l.contexte.structure?.nom ?? "Toutes les structures", l.contexte.exercice ? `Exercice ${l.contexte.exercice}` : "Tous les exercices"].join(" · ")}
       actions={() => (
-        <Link to={avec(params, { piece: "nouvelle", mode: null, dupliquer: null })} className={`${bouton} bg-[var(--color-pole-heroes)] text-white`}>
+        <Link to={avec(params, { piece: "nouvelle", mode: null, dupliquer: null, depuis: null })} className={`${bouton} bg-[var(--color-pole-heroes)] text-white`}>
           Nouvelle recette
         </Link>
       )}
@@ -136,8 +140,10 @@ export function Recettes() {
               id={piece}
               modifier={modifier}
               dupliquer={nouvelle ? dupliquer : null}
+              depuis={depuis}
               titre={l.lignes.find((d) => d.id === piece)?.name ?? null}
-              aller={(changements) => naviguer(avec(params, { mode: null, dupliquer: null, ...changements }), { replace: true })}
+              aller={(changements) => naviguer(avec(params, { mode: null, dupliquer: null, depuis: null, ...changements }), { replace: true })}
+              versRapprochement={(annonce) => naviguer(retourRapprochement(params), { replace: true, state: { annonce } })}
               annoncer={t.setAnnonce}
               onFermer={t.fermerTiroir}
               onSupprimee={t.supprimee}
@@ -161,9 +167,9 @@ function definitions(liste: ListeRecettes, params: URLSearchParams, cellule: Cel
     d.client || d.especes ? (
       <span className="flex min-w-0 items-center gap-1.5">
         {d.client && (
-          <a href={d.client.url} className={`inline-flex min-h-11 min-w-0 items-center truncate text-loam-800 underline decoration-loam-300 underline-offset-2 ${focus}`}>
+          <Lien url={d.client.url} className={`inline-flex min-h-11 min-w-0 items-center truncate text-loam-800 underline decoration-loam-300 underline-offset-2 ${focus}`}>
             {d.client.nom}
-          </a>
+          </Lien>
         )}
         {d.especes && <span className="flex-none rounded-md bg-humus-50 px-1.5 text-xs font-bold text-humus-700">Espèces</span>}
       </span>
@@ -242,8 +248,10 @@ function TiroirRecette({
   id,
   modifier,
   dupliquer,
+  depuis,
   titre,
   aller,
+  versRapprochement,
   annoncer,
   onFermer,
   onSupprimee,
@@ -252,8 +260,10 @@ function TiroirRecette({
   id: number | null;
   modifier: boolean;
   dupliquer: number | null;
+  depuis: number | null;
   titre: string | null;
   aller: Aller;
+  versRapprochement: (annonce: string) => void;
   annoncer: (texte: string) => void;
   onFermer: () => void;
   onSupprimee: (id: number) => void;
@@ -261,8 +271,20 @@ function TiroirRecette({
 }) {
   const requete = useRecette(id !== null && !modifier ? id : null);
   const titreId = useId();
-  const enregistree = (fiche: FicheRecette, creee: boolean) => {
-    annoncer(creee ? `Recette « ${fiche.libelle ?? "Sans libellé"} » créée.` : "Recette enregistrée.");
+  const enregistree = (fiche: FicheRecette, creee: boolean, rapprochement?: Rapprochee) => {
+    const nom = fiche.libelle ?? "Sans libellé";
+    if (rapprochement?.fait) {
+      // Née d'un mouvement et rapprochée : retour au Rapprochement, sur le mouvement suivant.
+      versRapprochement(`Recette « ${nom} » créée et rapprochée du mouvement.`);
+      return;
+    }
+    annoncer(
+      rapprochement
+        ? `Recette « ${nom} » créée, mais le rapprochement a échoué : ${rapprochement.message}`
+        : creee
+          ? `Recette « ${nom} » créée.`
+          : "Recette enregistrée.",
+    );
     aller({ piece: String(fiche.id) });
   };
   return (
@@ -271,6 +293,7 @@ function TiroirRecette({
         <FormulaireRecette
           id={id}
           dupliquer={dupliquer}
+          depuis={depuis}
           titreId={titreId}
           entete={<Fermer onFermer={onFermer} />}
           onEnregistree={enregistree}
@@ -311,9 +334,9 @@ function Fiche({
           {fiche.numero && <span className="font-mono">{fiche.numero}</span>}
           <span className={`rounded-full px-2 py-0.5 font-bold ${STATUTS[fiche.statut.cle] ?? STATUTS.draft}`}>{fiche.statut.libelle}</span>
           {fiche.client && (
-            <a href={fiche.client.url} className={`inline-flex min-h-11 min-w-0 items-center truncate underline ${focus}`}>
+            <Lien url={fiche.client.url} className={`inline-flex min-h-11 min-w-0 items-center truncate underline ${focus}`}>
               {fiche.client.nom}
-            </a>
+            </Lien>
           )}
           {fiche.especes && <span className="rounded-md bg-humus-50 px-1.5 font-bold text-humus-700">Espèces</span>}
           <span className="ml-auto">

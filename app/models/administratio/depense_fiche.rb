@@ -25,7 +25,7 @@ class Administratio::DepenseFiche
       statut: { cle: e.status, libelle: H.expense_status_badge(e.status).last },
       fournisseur: qui && {
         nom: qui,
-        url: e.supplier_contact ? CHEMINS.administratio_fournisseur_path(e.supplier_contact) : CHEMINS.par_nom_administratio_fournisseurs_path(nom: qui.squish)
+        url: Administratio::LiensReact.fournisseur(contact_id: e.supplier_contact&.id, nom: qui)
       },
       especes: e.cash?,
       libelle: e.name.presence,
@@ -46,7 +46,7 @@ class Administratio::DepenseFiche
       justificatif_requis: e.justificatif_requis?,
       mouvements: mouvements.map do |tx|
         { id: tx.id, date: tx.date&.iso8601, compte: tx.cash_account&.name, libelle: tx.memo.presence || tx.counterpart.presence,
-          montant_cents: tx.amount_cents.to_i, url: CHEMINS.edit_administratio_transaction_path(tx) }
+          montant_cents: tx.amount_cents.to_i, url: Administratio::LiensReact.mouvement(tx.id) }
       end,
       soldee: mouvements.any? && rapproche == e.total_incl_vat_cents.to_i.abs,
       comptes: mouvements.filter_map(&:cash_account).uniq.sort_by(&:id).map { |c| Administratio::DepensesVue.compte(c) },
@@ -60,9 +60,9 @@ class Administratio::DepenseFiche
       },
       journal: journal,
       liens: {
-        page: CHEMINS.administratio_expense_path(e),
-        modifier: CHEMINS.edit_administratio_expense_path(e),
-        dupliquer: CHEMINS.new_administratio_expense_path(dupliquer: e.id)
+        page: Administratio::LiensReact.depense(e.id),
+        modifier: Administratio::LiensReact.depense_a_modifier(e.id),
+        dupliquer: Administratio::LiensReact.depense_neuve(dupliquer: e.id)
       }
     }
   end

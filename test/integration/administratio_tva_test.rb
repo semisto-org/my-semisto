@@ -219,15 +219,16 @@ class AdministratioClientListingTest < ActionDispatch::IntegrationTest
     @params = { year: 2025, structure_id: @structure.id }
   end
 
-  test "l'écran liste les clients, ce qui manque, et donne le fichier" do
+  # La page est celle de l'écran React (`/app/administratif/tva/listing`) : ce que la v1 montrait
+  # (clients, à compléter, néant, fichier prêt ou non) est lu par `GET /my/administratif/tva/listing`
+  # (`api_my_administratif_tva_listing_test.rb`) et rendu par `TvaListing.test.tsx`. Ici, le lien
+  # de la page TVA, la redirection et le fichier XML, qui reste servi par la v1.
+  test "la page du listing mène à l'écran React ; le fichier XML reste servi" do
     get administratio_tva_path(structure_id: @structure.id)
     assert_select "[data-testid=tva-link-listing][href=?]", listing_administratio_tva_path(structure_id: @structure.id)
 
     get listing_administratio_tva_path(@params)
-    assert_response :success
-    assert_select "[data-testid=listing-client]", count: 1, text: /BE0412345614.*Commune d'Essai.*1 000,00/m
-    assert_select "[data-testid=listing-missing] a[href=?]", edit_contacto_contact_path(@asso)
-    assert_select "[data-testid=listing-kpis]", text: /31 mars 2026/
+    assert_redirected_to "/app/administratif/tva/listing?annee=2025&structure_id=#{@structure.id}"
 
     get listing_administratio_tva_path(@params.merge(format: :xml))
     assert_response :success
@@ -235,7 +236,7 @@ class AdministratioClientListingTest < ActionDispatch::IntegrationTest
     assert_includes response.body, %(<ns2:CompanyVATNumber issuedBy="BE">0412345614</ns2:CompanyVATNumber>)
 
     get listing_administratio_tva_path(year: 2024, structure_id: @structure.id)
-    assert_select "[data-testid=listing-nihil]"
+    assert_redirected_to "/app/administratif/tva/listing?annee=2024&structure_id=#{@structure.id}"
     get listing_administratio_tva_path(year: 2024, structure_id: @structure.id, format: :xml)
     assert_redirected_to listing_administratio_tva_path(year: 2024, structure_id: @structure.id)
   end

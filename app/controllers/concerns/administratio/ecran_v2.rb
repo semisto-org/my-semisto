@@ -30,6 +30,27 @@ module Administratio::EcranV2
     render_error(code, :unprocessable_content, messages: messages, field: field, champs: record.errors.to_hash.transform_keys(&:to_s))
   end
 
+  # `from_transaction` d'un formulaire de pièce neuve : le mouvement du hub à
+  # prérécrire (un mouvement d'ailleurs ou inconnu est ignoré en silence), refusé
+  # sous un code nommé quand l'écran ne le rapprocherait pas (déjà rapproché,
+  # écarté, né d'une pièce en espèces, ou de mauvais sens : `sens` est « out »
+  # pour une dépense, « in » pour une recette). Rend `[mouvement, refuse]` :
+  # `refuse` vaut true quand la réponse 422 est déjà rendue.
+  def mouvement_a_preremplir(sens)
+    return [ nil, false ] if params[:from_transaction].blank?
+    mouvement = current_hub.transactions.find_by(id: params[:from_transaction])
+    return [ nil, false ] unless mouvement
+    code =
+      if mouvement.cash_generated? then "cash_piece_movement"
+      elsif mouvement.reconciled? then "movement_reconciled"
+      elsif mouvement.status == "ignored" then "movement_ignored"
+      elsif mouvement.direction != sens then "direction_mismatch"
+      end
+    return [ mouvement, false ] unless code
+    render_error(code, :unprocessable_content)
+    [ nil, true ]
+  end
+
   # `structure_id` d'un AUTRE hub ne sélectionne rien (ISC-204) : « toutes ».
   def structure_demandee
     current_hub.structures.find_by(id: params[:structure_id]) if params[:structure_id].present?

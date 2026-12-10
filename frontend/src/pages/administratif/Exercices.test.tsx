@@ -62,7 +62,7 @@ const FICHE: FicheExercice = {
   approbation: {
     etape: "to_close", en_retard: false, texte: "À clôturer, puis à faire approuver par l'AG avant le 30 juin 2026.", decharge: null,
     aide: "L'assemblée générale approuve les comptes dans les six mois.", assemblee_id: null, decharge_accordee: false, depose_le: null,
-    assemblees: [], nouvelle_assemblee: "/administratio/general-assemblies/new",
+    assemblees: [], nouvelle_assemblee: "/app/administratif/assemblees?piece=nouvelle",
   },
   gestes: { cloturer: true, rouvrir: false, annexe: true, approbation: false },
   confirmations: { cloturer: "Clôturer l'exercice 2025 de Semisto ASBL ? Ses pièces ne pourront plus être modifiées ni supprimées.", rouvrir: "Rouvrir l'exercice 2025 ? Ses pièces redeviendront modifiables." },

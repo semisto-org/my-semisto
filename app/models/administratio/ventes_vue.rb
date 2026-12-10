@@ -61,7 +61,7 @@ class Administratio::VentesVue
   # le nom libre éventuel.
   def self.acheteur(s)
     if s.contact
-      { contact: true, nom: s.contact.display_name.to_s, url: CHEMINS.contacto_contact_path(s.contact) }
+      { contact: true, nom: s.contact.display_name.to_s, url: Administratio::LiensReact.fournisseur(contact_id: s.contact.id) }
     else
       { contact: false, nom: [ I18n.t("administratio.sales.buyer_kind.comptoir"), s.customer_label.presence ].compact.join(" · "), url: nil }
     end

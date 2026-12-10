@@ -54,7 +54,7 @@ const BUDGET: Budget = {
   confirmations: { preremplir: "Toutes les lignes du budget seront remplacées par le réalisé 2025. Continuer ?", retirer: "Le budget redeviendra un brouillon modifiable. Continuer ?" },
   preremplir: "Remplacer les lignes par le réalisé 2025",
   approbation: { aide: "L'assemblée générale vote le budget de l'année.", assemblee: null, assemblees: [{ cle: "5", libelle: "AG ordinaire" }],
-    nouvelle_assemblee: "/administratio/general-assemblies/new", admins_seulement: null },
+    nouvelle_assemblee: "/app/administratif/assemblees?piece=nouvelle", admins_seulement: null },
   poles: [{ cle: "3", libelle: "Academy" }],
   categories: { revenue: ["Formations"], expense: ["Réparations"] },
 };

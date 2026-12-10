@@ -84,12 +84,7 @@ module Api
         # Les cibles du badge v1 (`transactions/_movements.html.erb`,
         # `AdministratioRapprochementHelper#rapprochement_lien_piece`).
         def lien_piece(doc)
-          routes = Rails.application.routes.url_helpers
-          case doc
-          when ::Expense then routes.edit_administratio_expense_path(doc)
-          when ::Revenue then routes.edit_administratio_revenue_path(doc)
-          when ::VatDeclaration then routes.administratio_tva_path(quarter: doc.period.key, structure_id: doc.structure_id)
-          end
+          ::Administratio::LiensReact.piece_rapprochee(doc)
         end
       end
     end

@@ -8,11 +8,14 @@
 class Administratio::DepenseFormulaire
   H = ApplicationController.helpers
 
-  def initialize(hub:, expense: nil, source: nil)
+  # `transaction` : « Créer la dépense depuis ce mouvement » (Rapprochement, v1
+  # `expenses#new?from_transaction=`) : une pièce neuve préremplie du mouvement.
+  def initialize(hub:, expense: nil, source: nil, transaction: nil)
     @hub = hub
     @expense = expense || source&.duplicata ||
                hub.expenses.new(invoice_date: Date.current, status: "processing", vat_rate: hub.default_vat_rate)
     @persistee = expense.present?
+    depuis(transaction) if transaction && !@persistee && source.nil?
   end
 
   def as_json(*)
@@ -35,6 +38,18 @@ class Administratio::DepenseFormulaire
   end
 
   private
+
+  # Les libellés et dates du mouvement ; son TTC est saisi TVA comprise, au taux
+  # par défaut du hub (ajustable dans le formulaire) : la TVA s'en déduit et le
+  # TTC reste celui du relevé au cent près (comme la v1).
+  def depuis(tx)
+    @expense.assign_attributes(
+      name: tx.memo.presence || tx.counterpart.presence || "",
+      supplier: tx.counterpart.to_s, status: "paid", payment_type: "bank_transfer",
+      invoice_date: tx.date, payment_date: tx.date, vat_rate: @hub.default_vat_rate,
+      vat_included: true, total_incl_vat_cents: tx.amount_cents.abs
+    )
+  end
 
   def valeurs
     e = @expense
