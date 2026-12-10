@@ -193,6 +193,19 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     assert_not_includes response.location, "documents/new"
   end
 
+  test "la page d'un événement ne boucle pas : la porte mène à sa page v1, pas à l'écran React qui répond 404" do
+    projet, = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi ], titre: "Tailler")
+    agenda = Current.set(user: @moi, hub: @hub) { projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi).root_recording }
+    evenement = Recording.compose!(bucket: projet, creator: @moi, parent: agenda,
+                                   recordable: ScheduleEntry.new(starts_at: Time.current), title: "Atelier taille")
+    page = Recording.compose!(bucket: projet, creator: @moi, parent: evenement, recordable: Document.new, title: "Compte rendu")
+
+    get "/ouvrir/recording/#{page.id}"
+    assert_redirected_to document_path(page)
+    follow_redirect!
+    assert_response :success
+  end
+
   test "un geste sur un dossier d'un hub dont je ne suis pas membre : 404" do
     ailleurs = hubs(:catalunya)
     memberships(:one_catalunya).delete

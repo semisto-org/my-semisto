@@ -63,7 +63,7 @@ class EventPagesWebTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/projets/#{@project.id}/documents/document/#{doc.id}"
 
     # La v1 reste servie pour une session Academy : le retour vit dans le fil de la barre permanente, qui remonte
-    # TOUTE la chaîne d'ancêtres — ici « projet › Docs ».
+    # TOUTE la chaîne d'ancêtres : ici « projet › Docs ».
     session = session_academy!(hub: @hub, user: @user)
     coffre = session.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
     doc = Recording.compose!(bucket: session, creator: @user, parent: coffre, recordable: Document.new, title: "Charte")

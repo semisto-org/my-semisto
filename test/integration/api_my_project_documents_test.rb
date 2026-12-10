@@ -261,15 +261,17 @@ class ApiMyProjectDocumentsTest < ActionDispatch::IntegrationTest
 
   test "une image jointe reste rendue en image, et devient cliquable ; un type non rendable reste une pastille cliquable" do
     p = projet("Verger")
-    _d, _blob, image = document_avec_piece(p, "avatar.png", "image/png")
+    _d, blob_image, image = document_avec_piece(p, "avatar.png", "image/png")
+    href_image = rails_blob_path(blob_image, disposition: :inline, only_path: true)
     assert_equal 1, image.css("figure.attachment--preview img.attachment__image").size
-    assert_equal 1, image.css("a.attachment__preview-link").size
-    assert_equal 1, image.css("figcaption a.attachment__link").size
+    assert_equal [ href_image ], image.css("a.attachment__preview-link").map { _1["href"] }
+    assert_equal [ href_image ], image.css("figcaption a.attachment__link").map { _1["href"] }
 
-    _d, _blob, texte = document_avec_piece(p, "sample.txt", "text/plain")
+    _d, blob_texte, texte = document_avec_piece(p, "sample.txt", "text/plain")
+    href_texte = rails_blob_path(blob_texte, disposition: :inline, only_path: true)
     assert_equal 1, texte.css("figure.attachment--file").size
     assert_equal 0, texte.css("figure.attachment--file img").size
-    assert_equal 1, texte.css("figcaption a.attachment__link").size
+    assert_equal [ href_texte ], texte.css("figcaption a.attachment__link").map { _1["href"] }
   end
 
   test "un blob absent du disque ne casse pas la page : la pièce se dégrade, le texte autour ne bouge pas" do

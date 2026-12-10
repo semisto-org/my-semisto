@@ -63,6 +63,9 @@ class DocumentsController < ApplicationController
     # Un corps qui porte une pièce non-fichier (filet, fichier supprimé, image distante)
     # ne se réécrit qu'ici : l'éditeur de l'app ne saurait pas la garder.
     return unless FilDuRecording.source_editable_avec_pieces?(@document.recordable.body)
+    # La page d'un événement, la corbeille, un dossier à la corbeille ou un outil éteint : l'éditeur
+    # React répondrait 404, la v1 garde « Modifier ».
+    return unless recording_du_coffre_lisible_en_react?(@document)
 
     redirect_to "/app/projets/#{@document.bucket_id}/documents/document/#{@document.id}/modifier"
   end

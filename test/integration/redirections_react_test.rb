@@ -452,6 +452,14 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_response :success, "dans un dossier à la corbeille : hors de l'écran React"
     get new_vault_document_path(sous)
     assert_response :success
+
+    # « Modifier » suit la même règle : l'éditeur React répondrait 404 pour ce que l'écran ne lit pas.
+    get edit_document_path(page)
+    assert_response :success
+    get edit_document_path(jete)
+    assert_response :success
+    get edit_document_path(dans_dossier)
+    assert_response :success, "dans un dossier à la corbeille : « Modifier » reste en v1"
   end
 
   test "Projets : le composeur de lien ouvert depuis la lentille Academio (?retour=academio) garde sa page v1" do
