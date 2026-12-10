@@ -8,12 +8,41 @@
 # recopiée. Parité interface ↔ API (2026-10-05) : les deux portes appellent ce
 # point unique, et ne gardent que leur façon de RÉPONDRE.
 class TodoComposer
+  # 2e relecture #292 — assigner quelqu'un qui ne voit pas le projet lui poserait
+  # une tâche invisible, une Notification et un push avec son titre (voire d'un
+  # autre hub). Refusé AVANT toute écriture, comme `PATCH /recordings/:id/assignees`.
+  class NotProjectMembers < StandardError
+    attr_reader :user_ids
+
+    def initialize(user_ids)
+      @user_ids = user_ids
+      super("not_project_members: #{user_ids.join(', ')}")
+    end
+  end
+
+  # Les personnes demandées qui ne sont ni dans `bucket.assignable_users` ni
+  # déjà assignées (`deja`) lèvent `NotProjectMembers`. Un assigné déjà présent
+  # qui a quitté le projet reste accepté au renvoi du formulaire. Les clés
+  # d'ids sont lues telles qu'elles viennent du formulaire (blancs écartés).
+  def self.borner_assignes!(bucket, *listes, deja: [])
+    demandes = listes.flat_map { |l| Array(l) }.reject(&:blank?).map(&:to_i).uniq - Array(deja).map(&:to_i)
+    return if demandes.empty?
+
+    intrus = demandes - bucket.assignable_users.where(id: demandes).pluck(:id)
+    raise NotProjectMembers, intrus if intrus.any?
+  end
+
   # #598/#601 — la naissance complète. `attrs` porte les clés du formulaire :
   # title, due_on, notes, recurrence, recurrence_until, assignee_ids,
   # completion_watcher_ids, subtask_titles, subtask_assignee_ids, subtask_due_ons.
   # `apres` (T-f) insère SOUS une tâche, `en_tete` (T-l) en tête de liste.
-  def self.add!(list, creator:, attrs:, apres: nil, en_tete: false)
+  #
+  # `borner: false` : réservé à l'Academy, dont la lentille « Tâches » confie
+  # une tâche à n'importe quel humain du hub, projet fermé compris (v1 : tests
+  # `api_my_academy_lentille_test`). Tout autre appelant est borné au projet.
+  def self.add!(list, creator:, attrs:, apres: nil, en_tete: false, borner: true)
     attrs = attrs.to_h.with_indifferent_access
+    borner_assignes!(list.bucket, attrs[:assignee_ids], attrs[:subtask_assignee_ids]) if borner
     recording = Recording.compose!(
       bucket: list.bucket, creator: creator, parent: list,
       position: insertion_position(list, apres: apres, en_tete: en_tete),
@@ -46,6 +75,9 @@ class TodoComposer
   def self.revise!(recording, attrs, actor:)
     attrs = attrs.to_h.with_indifferent_access
     todo = recording.recordable
+    # Avant TOUTE écriture : un assigné déjà présent reste accepté.
+    borner_assignes!(recording.bucket, (attrs[:assignee_ids] if attrs.key?(:assignee_ids)), deja: todo.assignee_ids)
+    borner_assignes!(recording.bucket, attrs[:subtask_assignee_ids]) if attrs[:subtask_titles].present?
     recording.update!(title: attrs[:title]) if attrs.key?(:title) && attrs[:title].present?
     champs = {}
     champs[:due_on] = attrs[:due_on].presence if attrs.key?(:due_on)

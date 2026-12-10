@@ -651,6 +651,22 @@ describe("Page d'une carte", () => {
     expect(ecritures()).toHaveLength(0);
   });
 
+  it("Échap dans la recherche de personnes vide la recherche sans fermer la correction ; un second Échap la ferme", async () => {
+    const { ecritures } = stub({ carte: { ...page, personnes: [{ id: 5, name: "Julie Exemple" }, { id: 6, name: "Tom Dupont" }] } });
+    renderPage("/projets/7/cartes/2");
+    await attendreFocus("heading", { level: 1 });
+    await userEvent.click(screen.getByRole("button", { name: "Modifier la sous-tâche Affûter le sécateur" }));
+    const recherche = screen.getByLabelText(/Ajouter quelqu'un/);
+    await userEvent.type(recherche, "tom");
+    expect(recherche).toHaveValue("tom");
+    fireEvent.keyDown(recherche, { key: "Escape" });
+    expect(recherche).toHaveValue("");
+    expect(screen.getByLabelText("Titre de la sous-tâche")).toBeInTheDocument();
+    fireEvent.keyDown(recherche, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByLabelText("Titre de la sous-tâche")).not.toBeInTheDocument());
+    expect(ecritures()).toHaveLength(0);
+  });
+
   it("ajouter une sous-tâche avec son échéance et ses personnes : un seul POST /recordings/:id/subtasks", async () => {
     const { ecritures } = stub({ carte: page });
     renderPage("/projets/7/cartes/2");

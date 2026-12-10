@@ -32,7 +32,7 @@ module Academio
 
       root = Academio::SessionTasks.todoset!(project, creator: Current.user)
       list = root.loose_todolist!(creator: Current.user)
-      TodoComposer.add!(list, creator: Current.user, attrs: todo_params)
+      TodoComposer.add!(list, creator: Current.user, attrs: todo_params, borner: false)
       redirect_to academio_tasks_path(session_id: params[:session_id].presence, filtre: params[:filtre].presence),
                   notice: t("flash.todos.added")
     rescue ActiveRecord::RecordInvalid => e

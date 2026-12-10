@@ -8,6 +8,8 @@ class SubtaskComposer
   PARENT_TYPES = %w[Todo Card].freeze
 
   def self.add!(parent, creator:, title:, due_on: nil, assignee_ids: nil)
+    # 2e relecture #292 — bornés à qui voit le projet, avant toute écriture.
+    TodoComposer.borner_assignes!(parent.bucket, assignee_ids)
     position = parent.children.where(recordable_type: "Todo").count
     recording = Recording.compose!(
       bucket: parent.bucket, creator: creator, parent: parent,

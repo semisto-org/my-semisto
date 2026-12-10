@@ -4387,6 +4387,7 @@ fr:
       trashed: "Sous-tâche envoyée à la corbeille."
     todos:
       added: "Tâche ajoutée."
+      assignees_not_members: "Cette personne ne voit pas le projet : elle ne peut pas recevoir la tâche."
       updated: "Tâche mise à jour."
       # #823 — l'avertissement DOUX : la tâche est bien assignée, on le signale
       # seulement. Pluriel sur le nombre de personnes absentes.

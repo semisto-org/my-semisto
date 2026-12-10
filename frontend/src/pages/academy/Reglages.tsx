@@ -566,6 +566,14 @@ export function ChoixPersonnes({
           value={texte}
           onChange={(e) => setTexte(e.target.value)}
           onKeyDown={(e) => {
+            // Un premier Échap vide la recherche et s'arrête là : il ne doit pas
+            // refermer le formulaire qui porte le choix (ex. corriger une sous-tâche).
+            if (e.key === "Escape" && texte) {
+              e.preventDefault();
+              e.stopPropagation();
+              setTexte("");
+              return;
+            }
             if (e.key === "Enter") {
               e.preventDefault();
               if (!cherche) return;

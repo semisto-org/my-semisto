@@ -3,6 +3,12 @@ class SubtasksController < ApplicationController
 
   before_action :require_hub
 
+  # 2e relecture #292 : un assigné qui ne voit pas le projet est refusé avant
+  # toute écriture (l'écran n'offre que `assignable_users` ; ceci tient le forgé).
+  rescue_from TodoComposer::NotProjectMembers do
+    redirect_back fallback_location: root_path, alert: t("flash.todos.assignees_not_members")
+  end
+
   # Subtask of a to-do OR a card — both are a child Todo recording (one shared pattern).
   def create
     parent = visible_recording!(%w[Todo Card], params[:todo_id] || params[:card_id])
