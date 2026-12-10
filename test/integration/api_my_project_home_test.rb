@@ -290,9 +290,8 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
     assert chat["actif"]
     assert_equal [ { "id" => salon.id, "nom" => "Général", "non_lus" => 1 } ], chat["salons"]
 
-    Tool.stub(:hub_offers?, ->(kind, _hub = nil) { kind.to_s != "campfire" }) do
-      assert_equal({ "offert" => false, "actif" => false, "peut_gerer" => false, "salons" => [] }, lire(p)["chat"])
-    end
+    @hub.update!(disabled_tools: [ "campfire" ])
+    assert_equal({ "offert" => false, "actif" => false, "peut_gerer" => false, "salons" => [] }, lire(p)["chat"])
   end
 
   test "sans session : 401" do
