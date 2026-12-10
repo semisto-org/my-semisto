@@ -7,7 +7,9 @@ import { ilYa } from "../lib/dates";
 import { Avatar } from "../ui/Avatar";
 import { ListeCherchable } from "../ui/ListeCherchable";
 import { useAnnonceDArrivee } from "./projet/annonceDArrivee";
-import { BandeauQG, DepuisUnModele, MisEnAvant, PersonnesActives } from "./projet/BandeauxAccueil";
+import { ALire } from "./projet/ALire";
+import { BandeauQG, DepuisUnModele, MisEnAvant, PersonnesActives, RecemmentVisites } from "./projet/BandeauxAccueil";
+import { GoutteDeTeinte } from "./projet/Teinte";
 
 // La liste des projets v2, d'après la maquette : « Mes projets » par défaut
 // (ceux dont je fais partie), « Tous les projets » pour parcourir le reste en
@@ -19,6 +21,8 @@ import { BandeauQG, DepuisUnModele, MisEnAvant, PersonnesActives } from "./proje
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
 const discret = "m-0 text-sm text-loam-600";
+const raccourci =
+  "inline-flex min-h-11 items-center rounded-full px-3 text-sm font-medium text-loam-700 no-underline hover:bg-white hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600";
 
 const plat = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
@@ -78,6 +82,9 @@ export function Projets() {
   const enHaut = new Set([...qgs, ...enAvant].map((p) => p.id));
   const personnesActives = vue === "miens" ? duHubAllume(accueil?.actifs) : [];
   const modeles = vue === "miens" ? duHubAllume(accueil?.modeles) : [];
+  const recents = bandeaux ? duHubAllume(accueil?.recents) : [];
+  // « À lire » : la file de chaque hub allumé ; elle se tait pendant une recherche et dans l'annuaire, comme les bandeaux.
+  const hubsALire = bandeaux ? (donnees?.hubs ?? []).filter((h) => !hubsEteints.has(h.id)) : [];
   const epingles = visibles.filter((p) => p.starred && !p.archived && !enHaut.has(p.id));
   const actifs = visibles.filter((p) => !p.starred && !p.archived && !enHaut.has(p.id));
   const archives = visibles.filter((p) => p.archived);
@@ -232,8 +239,22 @@ export function Projets() {
           <Link to="/projets/nouveau" className={`${bouton} gap-2 bg-brand-600 px-4 text-white no-underline`}>
             <span aria-hidden="true">+</span>Nouveau projet
           </Link>
+          <GoutteDeTeinte onAnnonce={setAnnonce} />
         </div>
       </header>
+
+      {/* Les trois liens rapides de l'en-tête v1 : l'activité du compte, le calendrier du hub (encore servi par la v1) et l'annuaire. */}
+      <nav aria-label="Raccourcis" data-testid="home-quick-nav" className="-mt-2 flex flex-wrap items-center gap-1">
+        <Link to="/activity" className={raccourci}>
+          Activité
+        </Link>
+        <a href="/calendar" className={raccourci}>
+          Calendrier
+        </a>
+        <Link to="/projets?vue=tous" className={raccourci}>
+          Tous les projets
+        </Link>
+      </nav>
 
       {dossierOuvert && donnees && (
         <NouveauDossier
@@ -317,7 +338,9 @@ export function Projets() {
       {qgs.map((p) => (
         <BandeauQG key={p.id} projet={p} nomDuHub={nomDuHub} />
       ))}
+      <ALire hubs={hubsALire} nomDuHub={nomDuHub} />
       <MisEnAvant projets={enAvant} nomDuHub={nomDuHub} />
+      <RecemmentVisites projets={recents} nomDuHub={nomDuHub} />
 
       {dossiers.length > 0 && (
         <section aria-labelledby="t-dossiers" className="flex flex-col gap-3">

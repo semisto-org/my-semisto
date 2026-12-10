@@ -13,6 +13,7 @@ module Api
       #                             jamais le QG (#904) ni le projet du Builder ;
       #   · `save_as_template`    — COPIER en modèle (#809), l'original ne bouge pas ;
       #   · `remove_icon`         — retirer l'image du projet (ISC-596) ;
+      #   · `chat`                — allumer ou éteindre le Chat du projet (bouton « Chat » de la barre) ;
       #   · `merge`               — verser tout le projet dans un autre puis
       #                             l'archiver (`ProjectMerge`) : ADMIN seulement ;
       #   · `from_template`       — instancier un modèle du hub.
@@ -26,7 +27,7 @@ module Api
         # C0: copying as a template and the icon are settings, like on the
         # screen (`ProjectsController#require_manageable_project`). Filing stays
         # the home page's drag and drop, open to any reader as before.
-        before_action :require_manageable_project, only: %i[save_as_template remove_icon]
+        before_action :require_manageable_project, only: %i[save_as_template remove_icon chat]
 
         def star
           ProjectMembership.etoiler!(project: @project, user: Current.user, starred: true)
@@ -90,6 +91,20 @@ module Api
                                                           creator: Current.user)
           modele.update!(is_template: true)
           render json: ProjectResource.new(modele.reload).serialize, status: :created
+        end
+
+        # Le bouton « Chat » de la barre du projet (`Projects::ChatsController#update` en v1) : `enabled`
+        # allume (ou crée « Général ») ou éteint tous les salons, rien n'est détruit. Un réglage du
+        # projet : admins du projet et du hub. Un hub qui n'offre pas le Chat répond 403.
+        def chat
+          return render_error("chat_not_offered", :forbidden) unless Tool.hub_offers?("campfire", Current.hub)
+
+          if ActiveModel::Type::Boolean.new.cast(params[:enabled])
+            @project.enable_chat!(creator: Current.user)
+          else
+            @project.disable_chat!
+          end
+          render_project
         end
 
         def remove_icon

@@ -232,6 +232,67 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
     assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
   end
 
+  test "la barre du projet : étoile, appartenance, quitter, modèle" do
+    p = projet("Verger", membres: [ @moi ])
+    corps = lire(p)["projet"]
+    assert_equal @moi.id, corps["moi"]
+    assert corps["membre"]
+    assert_not corps["etoile"]
+    assert corps["peut_quitter"], "un membre qui n'est pas le dernier humain peut quitter"
+    assert_not corps["peut_modele"], "un membre simple n'enregistre pas de modèle (réglage du projet)"
+    assert_not corps["hq"]
+
+    ProjectMembership.etoiler!(project: p, user: @moi, starred: true)
+    assert lire(p)["projet"]["etoile"]
+  end
+
+  test "la barre du projet : l'admin du projet enregistre un modèle, pas sur le QG (un modèle n'a pas de page)" do
+    p = projet("Verger", membres: [ @moi ])
+    p.project_memberships.find_by!(user: @moi).update_column(:role, "admin")
+    assert lire(p)["projet"]["peut_modele"]
+
+    memberships(:one_wallonie).update_column(:role, "admin")
+    hq = @hub.ensure_hq!(@autre)
+    corps = lire(hq)["projet"]
+    assert corps["hq"]
+    assert_not corps["peut_modele"], "le QG ne s'enregistre pas en modèle"
+  end
+
+  test "la barre du projet : le dernier humain du projet ne le quitte pas, un lecteur non plus" do
+    seul = Current.set(user: @moi, hub: @hub) do
+      pr = Project.create!(hub: @hub, name: "Seul", kind: "circle", creator: @moi, access: "all_access")
+      pr.project_memberships.find_or_create_by!(user: @moi)
+      pr
+    end
+    assert_not lire(seul)["projet"]["peut_quitter"]
+
+    lecteur = projet("Fermé aux autres", membres: [])
+    lecteur.update!(access: "all_access")
+    corps = lire(lecteur)["projet"]
+    assert_not corps["membre"]
+    assert_not corps["peut_quitter"]
+    assert_not corps["etoile"]
+  end
+
+  test "le bouton Chat : salons allumés avec leur non-lu, éteint, ou hub qui n'offre pas le Chat" do
+    p = projet("Verger", membres: [ @moi ], outils: %w[message_board])
+    assert_equal({ "offert" => true, "actif" => false, "peut_gerer" => false, "salons" => [] }, lire(p)["chat"])
+
+    salon = Current.set(user: @autre, hub: @hub) do
+      t = p.install_tool!(kind: "campfire", name: "Général", creator: @autre)
+      t.update!(settings: { "auto_subscribe" => false })
+      t.root_recording
+    end
+    salon.recordable.lines.create!(creator: @autre, body: "Coucou")
+    chat = lire(p)["chat"]
+    assert chat["actif"]
+    assert_equal [ { "id" => salon.id, "nom" => "Général", "non_lus" => 1 } ], chat["salons"]
+
+    Tool.stub(:hub_offers?, ->(kind, _hub = nil) { kind.to_s != "campfire" }) do
+      assert_equal({ "offert" => false, "actif" => false, "peut_gerer" => false, "salons" => [] }, lire(p)["chat"])
+    end
+  end
+
   test "sans session : 401" do
     p = projet("Verger")
     reset!

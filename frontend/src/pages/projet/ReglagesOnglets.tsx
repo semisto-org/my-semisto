@@ -238,7 +238,7 @@ export function Onglets({ r, annoncer }: Section) {
   );
 }
 
-function AjouterUnOutil({ r, annoncer, rendreAuTitre }: Section & { rendreAuTitre: () => void }) {
+export function AjouterUnOutil({ r, annoncer, rendreAuTitre }: Section & { rendreAuTitre: () => void }) {
   const ids = useId();
   const ajouter = useAjouterOutil(r.projet.id, r.projet.hub_id);
   const champUrl = useRef<HTMLInputElement>(null);

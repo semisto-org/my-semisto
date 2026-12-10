@@ -62,8 +62,16 @@ class AccueilDuProjet
         access: projet.access,
         demande_acces: read_only ? demande_acces : nil,
         # « Réglages du projet » s'ouvre aux admins du projet et du hub.
-        gerer: projet.manageable_by?(user)
+        gerer: projet.manageable_by?(user),
+        # La barre permanente de la v1 (`projects/show` : étoile du titre, ··· des réglages).
+        etoile: etoile?, membre: membre?, moi: user.id,
+        # « Quitter ce projet » : membre, et pas le dernier humain (le serveur refuse sinon).
+        peut_quitter: membre? && !projet.last_human_member?(user),
+        # « Enregistrer comme modèle » : réglage du projet, jamais sur un modèle ni sur le QG.
+        peut_modele: projet.manageable_by?(user) && !(projet.is_template? || projet.hq?),
+        hq: projet.hq?
       },
+      chat: chat,
       outils: outils.filter_map { |t| outil(t) },
       mis_en_avant: mis_en_avant,
       membres: membres
@@ -71,6 +79,31 @@ class AccueilDuProjet
   end
 
   private
+
+  def membre? = projet.members.include?(user)
+
+  def etoile?
+    ProjectMembership.where(user: user, project: projet, starred: true).exists?
+  end
+
+  # Le bouton « Chat » de la barre du projet (`projects/_chat_button` en v1) : offert par le hub, ses
+  # salons (ouverts dans la Messagerie : `id` est celui du RECORDING) avec leur non-lu, et ce que je
+  # peux en faire : l'allumer ou l'éteindre est un réglage du projet (`manageable_by?`), jamais en
+  # lecture seule.
+  def chat
+    offert = Tool.hub_offers?("campfire", hub)
+    return { offert: false, actif: false, peut_gerer: false, salons: [] } unless offert
+
+    salons = projet.salons
+    allumes = salons.select(&:enabled)
+    non_lus = Campfire.unread_counts_by_tool_for(user, allumes)
+    {
+      offert: true,
+      actif: allumes.any?,
+      peut_gerer: !read_only && projet.manageable_by?(user),
+      salons: allumes.map { |t| { id: t.root_recording.id, nom: t.display_name, non_lus: non_lus[t.id].to_i } }
+    }
+  end
 
   def outils = projet.tab_tools(hub).includes(:root_recording).to_a
 

@@ -88,6 +88,16 @@ export function Shell() {
 
 function ShellEquipe() {
   const me = useMe();
+  // La teinte de fond personnelle (#894, choisie par la goutte de l'écran Projets) : le fond de la page
+  // et rien d'autre, comme en v1 ; sans teinte, le fond par défaut de la feuille de style.
+  const teinte = me.data?.teinte_couleur ?? null;
+  useEffect(() => {
+    if (!teinte) return;
+    document.body.style.backgroundColor = teinte;
+    return () => {
+      document.body.style.backgroundColor = "";
+    };
+  }, [teinte]);
   // L'entrée Messagerie ouvre son panneau sur place, sur tous les écrans v2.
   const barre = useBarreMessagerie();
   const actif = "bg-white/15 text-white";

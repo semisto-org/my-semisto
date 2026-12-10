@@ -50,6 +50,11 @@ module Api
             # ISC-239 : le bandeau permanent de l'app : pour QUI l'on agit, dans quel
             # hub, et s'il est replié (même état de session que la v1, ISC-1364).
             impersonation: impersonation_json,
+            # #894, la teinte de fond PERSONNELLE : la clé choisie (nil : le fond par défaut), sa couleur, et
+            # la palette fermée (clé, nom, couleur) que propose la goutte de l'écran Projets.
+            teinte: user.background_tint,
+            teinte_couleur: user.background_tint_color,
+            teintes: User::BACKGROUND_TINTS.map { |cle, couleur| { cle: cle, nom: I18n.t("ui.teintes.#{cle}"), couleur: couleur } },
             token: {
               name: current_api_token.name,
               hub_id: current_api_token.hub_id,

@@ -25,7 +25,7 @@ const jours = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString()
 const PROJETS: MesProjets = {
   vue: "tous",
   hubs: [{ id: 1, name: "Semisto Wallonie" }, { id: 2, name: "Semisto Catalunya" }],
-  types: [], dossiers: [], accueil: { qg: [], mis_en_avant: [], actifs: [], modeles: [] },
+  types: [], dossiers: [], accueil: { qg: [], mis_en_avant: [], actifs: [], modeles: [], recents: [] },
   projets: [
     {
       id: 7, name: "Forêt comestible d'Erpent", hub_id: 2, folder_id: null, kind: "Standard", kind_key: "circle", featured: false, ouvert: false, pole: null, resume: null, archived: false, hq: false,

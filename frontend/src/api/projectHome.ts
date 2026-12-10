@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 import type { PoleProjet } from "./myProjects";
 
@@ -37,7 +37,16 @@ export type AccueilDuProjet = {
     access: "invite_only" | "all_access";
     demande_acces: string | null; // le mailto pré-rédigé du bandeau de lecture seule
     gerer?: boolean; // « Réglages du projet » s'ouvre (admin du projet ou du hub)
+    // La barre permanente de la v1 : l'étoile du titre, les gestes du ··· (quitter, enregistrer comme modèle).
+    etoile: boolean;
+    membre: boolean;
+    moi: number;
+    peut_quitter: boolean;
+    peut_modele: boolean;
+    hq: boolean;
   };
+  // Le bouton « Chat » : offert par le hub, allumé ou non, ses salons (id du RECORDING, ouvert dans la Messagerie).
+  chat: { offert: boolean; actif: boolean; peut_gerer: boolean; salons: { id: number; nom: string; non_lus: number }[] };
   outils: OutilAccueil[];
   mis_en_avant: { id: number; title: string | null; type: string }[];
   membres: { id: number; name: string }[];
@@ -48,5 +57,53 @@ export function useAccueilDuProjet(id: number) {
     queryKey: ["project-home", id],
     queryFn: ({ signal }) => api<{ project_home: AccueilDuProjet }>(`/my/projects/${id}/home`, { signal }).then((r) => r.project_home),
     enabled: Number.isInteger(id) && id > 0,
+  });
+}
+
+// Après chaque geste, l'accueil du projet et la liste des projets se relisent.
+function useRelire(id: number) {
+  const client = useQueryClient();
+  return () =>
+    Promise.all([
+      client.invalidateQueries({ queryKey: ["project-home", id] }),
+      client.invalidateQueries({ queryKey: ["my-projects"] }),
+      client.invalidateQueries({ queryKey: ["project-folders"] }),
+    ]);
+}
+
+// L'étoile du titre : l'épingle personnelle, la même que celle de la liste des projets.
+export function useEtoileDuProjet(id: number, hubId: number) {
+  const relire = useRelire(id);
+  return useMutation({
+    mutationFn: (epingle: boolean) => api(`/projects/${id}/star`, { method: epingle ? "PATCH" : "DELETE", hubId }),
+    onSettled: relire,
+  });
+}
+
+// Le Chat du projet, allumé ou éteint (un réglage du projet : admins du projet et du hub).
+export function useChatDuProjet(id: number, hubId: number) {
+  const relire = useRelire(id);
+  return useMutation({
+    mutationFn: (enabled: boolean) => api(`/projects/${id}/chat`, { method: "PATCH", body: { enabled }, hubId }),
+    onSuccess: relire,
+  });
+}
+
+// « Enregistrer comme modèle » : une COPIE du projet, rangée dans les modèles du hub ; l'original ne bouge pas.
+export function useEnregistrerCommeModele(id: number, hubId: number) {
+  return useMutation({
+    mutationFn: () => api<{ project: { id: number; name: string } }>(`/projects/${id}/template`, { method: "POST", hubId }).then((r) => r.project),
+  });
+}
+
+// « Quitter ce projet » : me retirer de ses personnes.
+export function useQuitterLeProjet(id: number, hubId: number) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (moi: number) => api(`/projects/${id}/people/${moi}`, { method: "DELETE", hubId }),
+    onSuccess: () => {
+      client.removeQueries({ queryKey: ["project-home", id] });
+      return client.invalidateQueries({ queryKey: ["my-projects"] });
+    },
   });
 }

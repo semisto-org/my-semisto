@@ -78,7 +78,8 @@ class OpenapiGenerator
           "summary" => "Identity of the token bearer: hubs and role per hub, interface grants, " \
                        "and the token's effective scopes (carried ∩ bearer's real rights). " \
                        "`name` is the FULL name (« Prénom Nom »); `first_name` and `last_name` sit beside it. `espace_membre`: the person has a way into the member space (association member, garden holder or invited intern), like the v1 « Membre / Hub » switch. " \
-                       "`superadmin`: the bearer is a superadmin. `impersonation`: {target_name, hub_name, collapsed} while the screen session impersonates someone, else null."
+                       "`superadmin`: the bearer is a superadmin. `impersonation`: {target_name, hub_name, collapsed} while the screen session impersonates someone, else null. " \
+                       "`teinte` (my background tint key or null), `teinte_couleur` (its hex) and `teintes` [{cle, nom, couleur}] (the closed palette; set it with PATCH /account/background_tint)."
         }
       },
       "/recordings" => {
@@ -941,7 +942,7 @@ class OpenapiGenerator
       "/my/tasks/{id}/move" => { "patch" => { "summary" => "Move one of my to-dos (TaskMove#move_todo!) to a destination offered by /my/tasks/choices, in the hub of X-Hub-Id. 422 move_refused otherwise. Scope projecto." } },
       "/my/tasks/delegated" => { "get" => { "summary" => "Tasks I assigned to others, grouped by person, all hubs merged: open ones (groupes) and the 50 most recently completed (terminees)." } },
       "/agenda" => { "get" => { "summary" => "Personal agenda, all hubs merged: events between debut and fin (YYYY-MM-DD, at most 62 days), scope tout|moi, pole legend, school holidays and birthdays." } },
-      "/my/projects" => { "get" => { "summary" => "Projects list, all hubs merged: vue miens (member, default) or tous (everything readable, read_only flagged), with pole, pin, last activity and news dot; kind_key and featured per row; `types` (Project::KINDS order, for the directory groups) and `accueil` {qg, mis_en_avant, actifs, modeles} (the v1 home bands, hub by hub, on the accessible_to rule)." } },
+      "/my/projects" => { "get" => { "summary" => "Projects list, all hubs merged: vue miens (member, default) or tous (everything readable, read_only flagged), with pole, pin, last activity and news dot; kind_key and featured per row; `types` (Project::KINDS order, for the directory groups) and `accueil` {qg, mis_en_avant, actifs, modeles, recents} (the v1 home bands, hub by hub, on the accessible_to rule; recents = up to ten projects I opened, newest first, not pinned, not the HQ nor featured: {id, name, hub_id})." } },
       "/my/projects/new" => { "get" => { "summary" => "The « Nouveau projet » form of the current hub (v1 projects#new): hub {id, name}, plusieurs_hubs, types [{value, label}] " \
                                                    "(Project::FORM_KINDS), type_par_defaut, types_avec_timesheets (kinds born with time tracking ticked), outils " \
                                                    "[{kind, label}] (the picker, all ticked by default), outils_toujours (kinds always sent, never offered), modeles " \
@@ -1508,7 +1509,9 @@ class OpenapiGenerator
                      "anything not openable there: closed Academy session, trash, template, the Builder project). Requires projecto, " \
                      "checked before the lookup. projet {id, name, hub_id, kind, pole, description (plain text), archived, read_only, " \
                      "access, demande_acces (v1's access-request mailto when read only, else null), gerer (Project#manageable_by?: " \
-                     "the settings screen is open)}, outils (the v1 tabs only, in " \
+                     "the settings screen is open), etoile (my pin), membre, moi (my user id), peut_quitter (member and not the last human), " \
+                     "peut_modele (manageable, never the HQ), hq}, chat {offert (the hub offers Chat), actif (a room is on), " \
+                     "peut_gerer (switch it with PATCH /projects/{id}/chat), salons [{id (recording id), nom, non_lus}]}, outils (the v1 tabs only, in " \
                      "order; no schedule nor chat): id, kind, name, description, racine (root recording id or null), " \
                      "url (external links, http/https only), apercu (latest messages, unfinished todo lists with faites/total, latest vault items, " \
                      "card columns with total). mis_en_avant (spotlighted recordings: id, title, type), membres (human members, by name).",
@@ -4683,6 +4686,11 @@ class OpenapiGenerator
                                                    "directs (read ones), aucun_canal, aucun_direct, gardes_a_traiter, fils_non_lus (null without threads). " \
                                                    "A channel line: lieu canal, id (recording id of the Campfire), nom, projet_id, non_lus, sourdine; " \
                                                    "a direct line: lieu direct, id, nom, groupe, participants, couverture (or null), non_lus, sourdine. Requires projecto." } },
+      "/my/reading-queue" => { "get" => { "summary" => "The « À lire » block of the projects home (v1 projects#index), in the current hub (X-Hub-Id, sinon the session's): " \
+                                                       "what is waiting for the bearer, from the same measure as the header ball (ReadingQueue; muted channels excluded). " \
+                                                       "reading_queue {hub {id, name}, total (rows waiting), conversations (at most 8: id, nom, groupe, participants [{id, name}], couverture (or null), non_lus, auteur, extrait (90 characters of plain text, null for a file), at), " \
+                                                       "conversations_autres (more than shown), salons (at most 8: id (recording id of the Campfire), projet {id, name}, non_lus, auteur, extrait, at), salons_autres}. " \
+                                                       "Live updates: the MessagerieChannel « colonne » signal. Requires projecto." } },
       "/my/messaging/channels/{id}" => { "get" => {
         "summary" => "A channel (id = Campfire recording id, openable in the hub, not trashed, tool not disabled; 404 otherwise): " \
                      "conversation {lieu, id, nom, projet, archive, lecture_seule; for a direct conversation also groupe, nom_du_groupe, participants, couverture (the group's cover image, 96 px, or null)}, messages in the main flow, oldest first " \

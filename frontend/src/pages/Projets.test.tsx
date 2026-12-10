@@ -29,7 +29,7 @@ const MIENS: MesProjets = {
   hubs: [{ id: 1, name: "Semisto Wallonie" }, { id: 2, name: "Semisto Catalunya" }],
   types: [{ key: "circle", label: "Standard" }, { key: "design", label: "Design" }],
   dossiers: [],
-  accueil: { qg: [], mis_en_avant: [], actifs: [], modeles: [] },
+  accueil: { qg: [], mis_en_avant: [], actifs: [], modeles: [], recents: [] },
   projets: [
     projet(1, "Verger des Sources", { starred: true, pole: { key: "academy", label: "Academy", color: "#b01a19" } }),
     projet(2, "Forêt comestible d'Erpent", { nouveau: true, resume: "Plantation participative au printemps." }),
@@ -341,6 +341,7 @@ describe("Projets", () => {
       mis_en_avant: [AVANT],
       actifs: [{ hub_id: 1, total: 14, personnes: [{ id: 2, name: "Julie Dupont" }, { id: 3, name: "Tom Lambert" }] }],
       modeles: [{ id: 30, name: "Modèle verger", hub_id: 1 }, { id: 31, name: "Modèle catalan", hub_id: 2 }],
+      recents: [],
     },
   };
 
