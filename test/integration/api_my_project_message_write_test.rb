@@ -402,5 +402,4 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
     assert_equal "not_editable", erreur
     assert_not m.recordable.reload.voice_note.attached?
   end
-
 end

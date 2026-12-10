@@ -320,5 +320,4 @@ class ApiMyProjectDocumentsTest < ActionDispatch::IntegrationTest
     assert_equal "read_only_project", erreur
     assert_not d.recordable.reload.voice_note.attached?
   end
-
 end
