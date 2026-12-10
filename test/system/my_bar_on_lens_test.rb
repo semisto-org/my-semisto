@@ -158,7 +158,7 @@ class MyBarOnLensTest < ApplicationSystemTestCase
     sign_in_as @user
     poser_les_grants!
 
-    [ planto_root_path, academio_root_path, administratio_caisse_path ].each do |chemin|
+    [ planto_root_path, academio_root_path, administratio_deadlines_path ].each do |chemin|
       visit chemin
       assert_selector "footer.tn-my-bar"
 
@@ -213,7 +213,7 @@ class MyBarOnLensTest < ApplicationSystemTestCase
 
     { "planto" => planto_root_path,
       "academio" => academio_root_path,
-      "administratio" => administratio_caisse_path }.each do |nom, chemin|
+      "administratio" => administratio_deadlines_path }.each do |nom, chemin|
       visit chemin
       assert_selector "footer.tn-my-bar"
       screenshot_responsive("1257-my-bar-#{nom}").each { |label, path| puts "SHOT #{nom} #{label}: #{path}" }

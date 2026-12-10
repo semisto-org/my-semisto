@@ -29,10 +29,10 @@
 # pièces corrigées en ligne, dépôt) redirige aussi ; le fichier Intervat, le listing XML et les gestes (POST, PATCH, DELETE) restent servis.
 # La fiche d'un exercice (`fiscal_years#show`) et son annexe (`#annex`) redirigent vers le tiroir de l'écran
 # Exercices (contrôles, clôture, comptes annuels, approbation) ; la LISTE des exercices reste servie.
-# Restent aussi servis : la Caisse (page de mesure des sondes de lentilles), le
+# La Caisse (`caisse#show`, structure et exercice retenus par la garde) et la LISTE des Fournisseurs (filtres, rôles, tri,
+# contact ouvert) redirigent aussi : les sondes de la lentille Administratif se mesurent désormais sur l'Échéancier. Restent aussi servis : le
 # Rapprochement (ses raccourcis clavier J, K, E et N n'existent pas en React), l'Échéancier (React ne
-# rend pas les obligations écartées « pour toujours »), les Fournisseurs (la LISTE : seule la page d'un fournisseur redirige, vers le tiroir de
-# l'écran, qui porte désormais sa ventilation par période, pôle et catégorie, ses mouvements à rapprocher et toutes ses pièces), et, faute d'une parité
+# rend pas les obligations écartées « pour toujours »), et, faute d'une parité
 # vérifiée, les Exercices, Mouvements, Factures de vente, Subsides et Frais km.
 # Réglages du hub : les groupes, les outils, les projets, les congés scolaires, les types de
 # réunion (liste et fiche : l'écran React n'a pas de page par type), Nova (savoirs et dépôts), les
@@ -137,6 +137,8 @@ module RedirectionReact
     "administratio/expenses#show" => ->(_p, id) { "#{ADMINISTRATIF}/depenses?#{{ piece: id }.to_query}" },
     "administratio/revenues#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/recettes", p, *LISTE_PIECES) },
     "administratio/revenues#show" => ->(_p, id) { "#{ADMINISTRATIF}/recettes?#{{ piece: id }.to_query}" },
+    # La caisse : la structure et l'exercice sont ceux que la garde a retenus (l'écran React regarde UNE caisse à la fois).
+    "administratio/caisse#show" => ->(p, _id) { avec("#{ADMINISTRATIF}/caisse", p, "structure_id", "exercice") },
     "administratio/budgets#show" => ->(p, _id) { avec("#{ADMINISTRATIF}/budget", p, "structure_id", "annee") },
     "administratio/coda_imports#index" => ->(_p, _id) { "#{ADMINISTRATIF}/coda" },
     "administratio/coda_imports#show" => ->(_p, id) { "#{ADMINISTRATIF}/coda?#{{ import: id }.to_query}" },
@@ -167,6 +169,13 @@ module RedirectionReact
     # La page d'un fournisseur (contact du hub, ou nom tapé) est le tiroir de l'écran Fournisseurs
     # (`?contact=` ou `?nom=`) ; `exercice` et `structure_id` sont ceux que la garde a retenus. Le
     # panneau (Turbo Frame) des listes v1 reste servi.
+    # La liste : `annee` devient `exercice` (vide, `tous`), les rôles se croisent avec ceux du répertoire, le contact
+    # ouvert (`piece` en v1) est celui que la garde a retrouvé dans le hub.
+    "administratio/suppliers#index" => ->(p, _id) {
+      base = avec("#{ADMINISTRATIF}/fournisseurs", p, "structure_id", "exercice", "q", "tri", "sens", "contact" => "piece")
+      roles = Array(p["roles"]).grep(String) & AdministratioFournisseur::ROLES
+      roles.empty? ? base : "#{base}#{base.include?("?") ? "&" : "?"}#{{ "roles" => roles }.to_query}"
+    },
     "administratio/suppliers#show" => ->(p, id) { avec("#{ADMINISTRATIF}/fournisseurs", p.merge("contact" => id.to_s), "structure_id", "exercice", "contact") },
     "administratio/suppliers#par_nom" => ->(p, _id) { avec("#{ADMINISTRATIF}/fournisseurs", p, "structure_id", "exercice", "nom") },
     # La liste des Membres : les filtres de la v1 (`membership_type`, `fee_status`, `structure_id`) et le membre ouvert

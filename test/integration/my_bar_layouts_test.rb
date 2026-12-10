@@ -59,7 +59,7 @@ class MyBarLayoutsTest < ActionDispatch::IntegrationTest
   # les Documents (le coffre du pôle, que l'écran React ouvre en v1).
   def ecran_v1(key)
     return edit_network_nova_skill_path(NovaSkill.create!(hub: nil, title: "Savoir de sonde", body: "<p>Un savoir.</p>")) if key == "network"
-    return "/administratio/cash" if key == "administratio"
+    return "/administratio/deadlines" if key == "administratio"
     return edit_contacto_contact_path(@hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Sonde")) if key == "contacto"
     return academio_documents_path if key == "academio"
 
