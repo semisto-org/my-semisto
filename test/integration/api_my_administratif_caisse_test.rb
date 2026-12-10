@@ -78,6 +78,14 @@ class ApiMyAdministratifCaisseTest < ActionDispatch::IntegrationTest
     assert_equal 1, c["lignes"].size
   end
 
+  test "la caisse affichée est celle de la structure demandée : son solde, jamais celui de la caisse par défaut" do
+    ygg = @hub.structures.create!(name: "Yggdrasil ASBL", vat_regime: "franchise", position: 1)
+    mouvement("11", "in")
+    mouvement("42", "in", caisse: CashAccount.caisse_for(@hub, structure: ygg))
+    assert_equal 4_200, lire(structure_id: ygg.id).dig("solde", "cents")
+    assert_equal 1_100, lire.dig("solde", "cents"), "sans structure demandée : celle du hub"
+  end
+
   test "rien d'un autre hub : sa caisse ne compte pas dans la nôtre" do
     ailleurs = CashAccount.caisse_for(hubs(:catalunya))
     mouvement("7", "in", caisse: ailleurs)

@@ -171,10 +171,10 @@ class CadreTest < ActionDispatch::IntegrationTest
     InterfaceGrant.create!(user: @michael, interface: "administratio", hub: @hub)
     sign_in_as @michael
     post switch_hub_path(@hub)
-    get "/administratio/cash"
+    get "/administratio/deadlines"
     assert_response :success
     assert_select "[data-testid=administratio-barre]", minimum: 1
-    assert_select "[data-testid=administratio-tab-caisse][aria-current=page]", minimum: 1
+    assert_select "[data-testid=administratio-tab-deadlines][aria-current=page]", minimum: 1
     assert_select "[data-testid=administratio-retour]", minimum: 1
     assert_select "[data-testid=cadre-administratio]", 0
     assert_select "[data-testid=administratio-tab-reconciliation]", minimum: 1

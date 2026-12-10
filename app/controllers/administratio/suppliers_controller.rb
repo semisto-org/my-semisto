@@ -22,6 +22,11 @@ class Administratio::SuppliersController < Administratio::BaseController
 
   before_action :set_contact, only: %i[edit update champ]
 
+  # Le répertoire est l'écran React (`/app/administratif/fournisseurs`, API `my/administratif/fournisseurs`) :
+  # mêmes filtres (recherche, rôles, tri), mêmes totaux en pied, mêmes colonnes. La structure, l'exercice
+  # (« toutes les années » devient `exercice=tous`), le tri et le contact ouvert (`piece`) sont ceux que la
+  # garde retient : une structure ou un contact d'un autre hub ne s'emporte pas. Les rôles, eux, s'emportent
+  # depuis la requête (la table les croise avec `AdministratioFournisseur::ROLES`).
   def index
     set_structure_filter
     @query = params[:q].presence
@@ -31,6 +36,8 @@ class Administratio::SuppliersController < Administratio::BaseController
     @roles = Array(params[:roles]).map(&:to_s) & AdministratioFournisseur::ROLES
     @tri = params[:tri].presence_in(AdministratioFournisseur::TRIS.keys)
     @sens = @tri && params[:sens] == "asc" ? "asc" : "desc"
+    return if redirige_vers_react(structure_id: @filter_structure&.id, exercice: (@annee || "tous"), tri: @tri, sens: (@sens if @tri),
+                                  piece: current_hub.contacts.find_by(id: params[:piece])&.id)
     lignes = AdministratioFournisseur.repertoire(current_hub, structure: @filter_structure,
                periode: @annee && Date.new(@annee).all_year, q: @query, roles: @roles, tri: @tri, sens: @sens)
     # 2026-11-01 — plus de pagination : tout le répertoire, totaux en pied.

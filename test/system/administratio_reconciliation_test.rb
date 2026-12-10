@@ -99,7 +99,7 @@ class AdministratioReconciliationTest < ApplicationSystemTestCase
 
   test "le badge de la nav montre le nombre à rapprocher" do
     sign_in_as @user
-    visit administratio_caisse_path
+    visit administratio_deadlines_path
     assert_selector "[data-testid=reconcile-badge]", text: "2"
   end
 end
