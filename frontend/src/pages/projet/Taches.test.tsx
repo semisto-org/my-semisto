@@ -54,7 +54,7 @@ const BASE: TachesDuProjet = {
 
 type Appel = { url: string; method: string; hub: string | null; body: unknown };
 
-function stub(options: { donnees?: TachesDuProjet; statut?: number; echecEcriture?: boolean; retenir?: boolean } = {}) {
+function stub(options: { donnees?: TachesDuProjet; statut?: number; echecEcriture?: boolean; retenir?: boolean; priseIdentite?: boolean } = {}) {
   const appels: Appel[] = [];
   // `retenir` : la case cochée attend `liberer()`, pour agir pendant l'envoi.
   let liberer = () => {};
@@ -76,6 +76,7 @@ function stub(options: { donnees?: TachesDuProjet; statut?: number; echecEcritur
       const repondre = (corps: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(corps), { status: s }));
       if (url.endsWith("/me")) return repondre(ME);
       if (method !== "GET" && options.echecEcriture) return repondre({ error: { code: "read_only_project" } }, 403);
+      if (method !== "GET" && options.priseIdentite) return repondre({ error: { code: "impersonation_refused" } }, 403);
       const coche = url.match(/\/recordings\/(\d+)$/);
       if (coche && method === "PATCH") {
         return retenue.then(() => {
@@ -600,6 +601,17 @@ describe("Tâches d'un projet", () => {
       expect(bascule).toHaveAttribute("aria-expanded", "false");
       expect(screen.queryByRole("region", { name: "Hiver" })).toBeNull();
       expect(document.activeElement).toBe(bascule);
+    });
+    it("en prise d'identité, le choix n'est pas retenu mais la vue bascule quand même, sans alerte", async () => {
+      stub({ priseIdentite: true });
+      renderPage();
+      const bascule = await screen.findByRole("button", { name: "Afficher la liste terminée" });
+      fireEvent.click(bascule);
+      expect(await screen.findByRole("region", { name: "Hiver" })).toBeInTheDocument();
+      await waitFor(() => expect(screen.getByRole("button", { name: "Masquer la liste terminée" })).toHaveAttribute("aria-expanded", "true"));
+      await new Promise((r) => setTimeout(r, 20));
+      expect(screen.queryByText("Ton choix n'a pas pu être retenu. Réessaie.")).toBeNull();
+      expect(screen.getByRole("region", { name: "Hiver" })).toBeInTheDocument();
     });
   });
 

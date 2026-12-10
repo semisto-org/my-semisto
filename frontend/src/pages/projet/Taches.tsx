@@ -338,7 +338,9 @@ function Tableau({ donnees }: { donnees: TachesDuProjet }) {
     retenir.mutate(
       { affichees: voulu, hubId: ecran.hubId },
       {
-        onError: () => {
+        onError: (e) => {
+          // En prise d'identité le serveur refuse de retenir le choix (403) : la vue bascule quand même, sans rien retenir (v1).
+          if (e instanceof ApiError && e.code === "impersonation_refused") return;
           setAfficherTerminees(!voulu);
           setErreurTerminees("Ton choix n'a pas pu être retenu. Réessaie.");
         },
