@@ -58,7 +58,25 @@ module LienV2
     # Check-ins (outil caché, décision 2026-12-04) : pas d'écran React, la v1
     # redirige vers le projet. Le lien y mène directement.
     "Questionnaire"      => ->(r) { "/projets/#{r.bucket_id}" },
-    "Question"           => ->(r) { "/projets/#{r.bucket_id}" }
+    "Question"           => ->(r) { "/projets/#{r.bucket_id}" },
+    "Answer"             => ->(r) { "/projets/#{r.bucket_id}" },
+    # Un groupe de tâches se lit dans sa liste (la page React de la liste les montre).
+    "TodoGroup"          => ->(r) { app_path(r.parent) if r.parent&.recordable_type == "Todolist" },
+    # Un commentaire se lit dans le fil de ce qu'il commente : la page de l'élément, à l'ancre
+    # `#comment-<id>` que le fil React sait atteindre (focus et défilement). Un élément sans
+    # écran React donne nil : le commentaire garde alors sa page v1.
+    "Comment"            => ->(r) { ancrer_commentaire(app_path(r.parent), r) },
+    # La fiche d'un contact est clée par l'id du contact, pas par celui de son recording
+    # (rangé dans le projet HQ par commodité de stockage).
+    "Contact"            => ->(r) { "/contacts/#{r.recordable_id}" if r.recordable_id },
+    # Academy : les écrans React d'une session sont clés par le recording de sa liste de
+    # participants (`academy_session_v2_path`). Une liste, ses catégories, ses inscrit·es et ses
+    # packs s'ouvrent sur la page de la session ; un outil Formation éteint (ou masqué par le hub)
+    # répond 404 côté React, d'où la garde `outil_affiche?`.
+    "ParticipantList"     => ->(r) { page_de_session(r) },
+    "Participant"         => ->(r) { page_de_session(r) },
+    "ParticipantCategory" => ->(r) { page_de_session(r) },
+    "TrainingPack"        => ->(r) { page_de_session(r) }
   }.freeze
 
   # Les types à page v1 dédiée (`EverythingHelper::DEEP_LINKED_TYPES`) qui n'ont
@@ -69,10 +87,23 @@ module LienV2
     "BuilderRequest"    => "demande du Terranova Builder : lentille Builder, hors périmètre",
     "Concept"           => "Design (scène Concept) : hors périmètre de la v2",
     "Palette"           => "Design (palette) : hors périmètre de la v2",
-    "ParticipantList"   => "Academy (liste de participants) : ses écrans React sont clés par la session, pas par le recording",
     "Quote"             => "Design (devis) : hors périmètre de la v2",
     "Schedule"          => "l'agenda d'un projet n'a pas d'écran à lui : le calendrier du hub (v1) le remplace"
   }.freeze
+
+  # La page React de la session Academy dont la liste de participants est la racine de cet élément.
+  def self.page_de_session(recording)
+    racine = recording.root_recording
+    return nil unless racine.recordable_type == "ParticipantList" && recording.bucket.academy? && outil_affiche?(recording)
+
+    "/academy/sessions/#{racine.id}"
+  end
+
+  def self.ancrer_commentaire(chemin, commentaire)
+    return nil if chemin.nil? || chemin.include?("#")
+
+    "#{chemin}#comment-#{commentaire.id}"
+  end
 
   # Le chemin React (relatif à `/app`) de cet élément, ou nil.
   def self.app_path(recording)

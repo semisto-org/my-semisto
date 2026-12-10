@@ -304,10 +304,12 @@ describe("Page d'un message", () => {
     expect(screen.queryByLabelText("Ajouter un commentaire")).toBeNull();
   });
 
-  it("404 avec des ids valides : lien vers l'ancienne version", async () => {
+  it("404 avec des ids valides : retour aux messages et corbeille, jamais la v1", async () => {
     stub(404);
     renderPage("/projets/7/messages/999");
-    expect(await screen.findByRole("link", { name: "Ouvrir dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/999");
+    expect(await screen.findByRole("link", { name: "la corbeille du projet" })).toHaveAttribute("href", "/projets/7/corbeille");
+    expect(screen.getByRole("link", { name: "Voir les messages du projet" })).toHaveAttribute("href", "/projets/7/messages");
+    expect(screen.queryByRole("link", { name: /ancienne version/ })).toBeNull();
   });
 });
 

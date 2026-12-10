@@ -6,10 +6,9 @@ import { ApiError } from "../../api/client";
 import { envoyerFichier } from "../../api/envoiDirect";
 import { projectTodosetKey, type TachesDuProjet } from "../../api/projectTodoset";
 import { useArchiveTodolist, useProjectTodolist, useUpdateTodolist, type ProjectTodolist } from "../../api/projectTodolist";
-import { ouvrirRecording } from "../../lib/v1";
 import { type EditeurHandle } from "../messagerie/EditeurRiche";
 import { useAnnonceDArrivee } from "./annonceDArrivee";
-import { Corps, boutonSecondaire, champ, etiquette, lienDiscret } from "./ecriture";
+import { Corps, boutonSecondaire, champ, etiquette } from "./ecriture";
 import { Abonnes, Boosts, Commentaires, corpsRiche, type Annoncer, type Cible } from "./FilDuRecording";
 import { OutilTaches } from "./Taches";
 
@@ -193,12 +192,6 @@ function Page({ donnees, projetId, titre, annoncer, texte, setTexte }: PropsPage
       {projet.writable && <Gestes donnees={donnees} projetId={projetId} titre={titre} annoncer={annoncer} />}
 
       <GestesDeLElement recordingId={liste.id} hubId={projet.hub_id} annoncer={annoncer} nom="cette liste" />
-
-      <p className="m-0 flex justify-end">
-        <a href={ouvrirRecording(liste.id)} className={lienDiscret}>
-          Ouvrir dans l'ancienne version
-        </a>
-      </p>
 
       <Commentaires cible={cible} annoncer={annoncer} texte={texte} setTexte={setTexte} />
     </>

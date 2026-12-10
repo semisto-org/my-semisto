@@ -2,7 +2,6 @@ import { type RefObject, useRef } from "react";
 import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useActiviteDuProjet, type ActiviteDuProjet } from "../../api/projectActivity";
-import { ouvrirProjet } from "../../lib/v1";
 import { bouton, FilDeJours, recoller } from "./filActivite";
 
 // L'onglet « Activité » d'un projet, d'après le fil v1 du projet
@@ -114,13 +113,6 @@ export function EnTeteActivite({
         <Link to={`/projets/${premiere.projet.id}/activite`} className={`${lienSouligne} inline-flex min-h-11 items-center text-brand-700`}>
           <span aria-hidden="true">←</span>&nbsp;L'essentiel
         </Link>
-      </p>
-    )}
-    {premiere && (
-      <p className="m-0 flex justify-end">
-        <a href={ouvrirProjet(premiere.projet.id)} className="inline-flex min-h-11 items-center px-2 text-sm text-loam-600 underline focus-visible:outline-2 focus-visible:outline-brand-600">
-          Ouvrir dans l'ancienne version
-        </a>
       </p>
     )}
   </header>

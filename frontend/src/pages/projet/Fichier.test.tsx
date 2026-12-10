@@ -580,11 +580,12 @@ describe("La page d'un fichier", () => {
     expect(within(region).queryByRole("button")).not.toBeInTheDocument();
   });
 
-  it("404 : introuvable, avec la v1 en recours", async () => {
+  it("404 : introuvable, avec la corbeille du projet en recours, jamais la v1", async () => {
     stub();
     renderPage("/projets/7/documents/fichier/999");
     await screen.findByRole("heading", { level: 1, name: "Fichier introuvable" });
-    expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/999?ancienne=1");
+    expect(screen.getByRole("link", { name: "la corbeille du projet" })).toHaveAttribute("href", "/projets/7/corbeille");
+    expect(screen.queryByRole("link", { name: /ancienne version/ })).toBeNull();
   });
 });
 

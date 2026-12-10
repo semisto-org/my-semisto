@@ -13,7 +13,7 @@ import {
 } from "../../api/projectUpload";
 import { useArchiverRecording, useCorbeilleRecording } from "../../api/recordingThread";
 import { tailleLisible } from "../../api/envoiDirect";
-import { ouvrirFichierAncienneVersion } from "../../lib/v1";
+import { LienCorbeille } from "./LienCorbeille";
 import { Avatar } from "../../ui/Avatar";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { type EditeurHandle } from "../messagerie/EditeurRiche";
@@ -124,13 +124,7 @@ export function Fichier() {
               {valide ? "Voir les documents du projet" : "Voir les projets"}
             </Link>
           </p>
-          {valide && (
-            <p className="m-0">
-              <a href={ouvrirFichierAncienneVersion(fichierId)} className={lienDiscret}>
-                Ouvrir dans l'ancienne version
-              </a>
-            </p>
-          )}
+          {valide && <LienCorbeille projetId={projetId} classe={`font-bold text-brand-700 underline ${focus}`} />}
         </>
       ) : donnees ? (
         <Page key={donnees.fichier.id} donnees={donnees} titre={titre} annoncer={annoncer} texte={texte} setTexte={setTexte} />

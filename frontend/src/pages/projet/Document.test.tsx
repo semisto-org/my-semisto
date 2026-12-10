@@ -259,7 +259,8 @@ describe("La page d'un document", () => {
     renderPage("/projets/7/documents/document/999");
     await screen.findByRole("heading", { level: 1, name: "Document introuvable" });
     expect(screen.getByRole("link", { name: "Voir les documents du projet" })).toHaveAttribute("href", "/projets/7/documents");
-    expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/999");
+    expect(screen.getByRole("link", { name: "la corbeille du projet" })).toHaveAttribute("href", "/projets/7/corbeille");
+    expect(screen.queryByRole("link", { name: /ancienne version/ })).toBeNull();
   });
 });
 

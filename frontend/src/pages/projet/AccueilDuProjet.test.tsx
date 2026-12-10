@@ -88,7 +88,7 @@ describe("Accueil d'un projet", () => {
     expect(screen.getByText("Plantation participative au printemps.")).toBeInTheDocument();
     expect(screen.getByText("Food Forest Heroes")).toBeInTheDocument();
     expect(within(titre.closest("header")!).getByRole("link", { name: "Projets" })).toHaveAttribute("href", "/projets");
-    expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/projet/7");
+    expect(screen.queryByRole("link", { name: /ancienne version/ })).toBeNull();
     expect(screen.getByRole("link", { name: "Réglages du projet" })).toHaveAttribute("href", "/projets/7/reglages");
     expect(screen.queryByText("Lecture seule")).not.toBeInTheDocument();
     expect(screen.queryByText("Archivé")).not.toBeInTheDocument();
