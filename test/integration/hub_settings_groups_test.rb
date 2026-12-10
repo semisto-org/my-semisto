@@ -22,11 +22,11 @@ class HubSettingsGroupsTest < ActionDispatch::IntegrationTest
 
   # ── A — l'écran a déménagé, sans laisser de lien mort ──────────────────────
 
-  test "l'écran vit dans les Paramètres du hub" do
+  # L'écran est en React : la page v1 y redirige, et c'est l'API qui dit ce qu'il affiche
+  # (les groupes du hub, leurs membres : `api_my_hub_reglages_test`, « Groupes : … »).
+  test "la page v1 redirige vers l'écran React des groupes" do
     get hub_settings_groups_path
-    assert_response :success
-    assert_select "[data-testid=hub-settings-groups]", 1
-    assert_match "Cercle Design", response.body
+    assert_redirected_to "/app/hub/reglages/groupes"
   end
 
   test "l'ancienne URL d'Adminland redirige au lieu de mourir" do
@@ -47,24 +47,20 @@ class HubSettingsGroupsTest < ActionDispatch::IntegrationTest
     sign_in_as @membre
     post switch_hub_path(@hub)
     get hub_settings_groups_path
-    assert_response :redirect
+    assert_redirected_to root_path
   end
 
   test "le modèle Group n'a pas bougé — il reste scopé au hub" do
     assert_equal :hub, Group.scope_regime_value if Group.respond_to?(:scope_regime_value)
     etranger = @autre_hub.groups.create!(name: "Cercle Design") # même nom, autre hub : permis
     assert etranger.persisted?, "l'unicité est [hub_id, name], pas globale"
-    get hub_settings_groups_path
-    assert_select "[data-testid=group-card-#{etranger.id}]", 0, "aucun groupe d'un autre hub à l'écran"
+    get "/api/v1/my/hub/reglages/groupes"
+    ids = JSON.parse(response.body)["hub_reglages_groupes"]["groupes"].map { |g| g["id"] }
+    assert_includes ids, @groupe.id
+    assert_not_includes ids, etranger.id, "aucun groupe d'un autre hub à l'écran"
   end
 
   # ── B + C — le bouton qui manquait, et l'ajout en LOT ──────────────────────
-
-  test "le formulaire d'ajout a un bouton de soumission" do
-    get hub_settings_groups_path
-    assert_select "[data-testid=group-add-submit-#{@groupe.id}]", 1,
-                  "sans bouton, le geste d'ajout est littéralement impossible"
-  end
 
   test "on ajoute TROIS personnes en une seule requête" do
     troisieme = User.create!(email_address: "nadia-874@terranova.test", full_name: "Nadia Nouvelle",
@@ -161,10 +157,6 @@ class HubSettingsGroupsTest < ActionDispatch::IntegrationTest
       delete remove_member_hub_settings_group_path(@groupe, user_id: @membre.id)
     end
 
-    get hub_settings_groups_path
-    assert_select "form[data-testid=group-delete-#{@groupe.id}][data-turbo-confirm]", 1,
-                  "la suppression demande confirmation"
-
     assert_difference -> { @hub.groups.count }, -1 do
       delete hub_settings_group_path(@groupe)
     end
@@ -175,19 +167,5 @@ class HubSettingsGroupsTest < ActionDispatch::IntegrationTest
       post hub_settings_groups_path, params: { group: { name: "Cercle Pépinière" } }
     end
     assert_redirected_to hub_settings_groups_path
-  end
-
-  # ── Le repli sans JS ──────────────────────────────────────────────────────
-
-  test "sans JS, le <select multiple> de secours soumet le même lot" do
-    get hub_settings_groups_path
-    assert_select "[data-testid=group-people-#{@groupe.id}-fallback][multiple]", 1
-    assert_select "[data-testid=group-people-#{@groupe.id}-fallback][name=?]", "user_ids[]", 1,
-                  "le secours poste le MÊME paramètre que le sélecteur"
-  end
-
-  test "le sélecteur ne propose pas d'inviter une adresse — un groupe n'a que des membres du hub" do
-    get hub_settings_groups_path
-    assert_select "[data-testid=group-people-#{@groupe.id}-field][data-people-picker-invite-value=false]", 1
   end
 end

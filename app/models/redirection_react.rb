@@ -27,6 +27,14 @@
 # rend pas les obligations écartées « pour toujours »), la TVA (dépôt, Intervat et listing), les
 # Fournisseurs (la page d'un fournisseur), et, faute d'une parité vérifiée, les Exercices, Mouvements,
 # Factures de vente, Membres, Subsides et Frais km.
+# Réglages du hub : les groupes, les outils, les projets, les congés scolaires, les types de
+# réunion (liste et fiche : l'écran React n'a pas de page par type), Nova (savoirs et dépôts), les
+# débouchés Semos redirigent aussi. `nova_skills#new` et `#edit` restent servis (l'écran React y
+# renvoie quand le corps d'un savoir porte une pièce jointe). Restent en v1 : les personnes (leurs
+# tests de lecture prouvent des partiels partagés), la corbeille, les modèles, la réassignation
+# (préremplissage `person_id`/`project_id` absent de l'écran React), les catégories financières du
+# hub (l'écran React exige le grant `administratio`, que l'admin du hub n'a pas forcément) et le
+# tableau de bord (ses tuiles).
 # `test/integration/redirections_react_test.rb` parcourt cette table.
 module RedirectionReact
   ACADEMY = "/app/academy".freeze
@@ -34,6 +42,7 @@ module RedirectionReact
   COMPTE = "/app/account".freeze
   REGLAGES = "/app/hub/reglages".freeze
   REGLAGES_SIMPLES = "/app/hub/settings".freeze
+  CONGES_SCOLAIRES = "/app/conges-scolaires".freeze
   ADMINISTRATIF = "/app/administratif".freeze
   MEMBRE = "/app/member".freeze
   SEMOS = "/app/semos".freeze
@@ -129,6 +138,16 @@ module RedirectionReact
     "hub_settings/welcome_screen#show" => ->(_p, _id) { "#{REGLAGES_SIMPLES}/welcome-screen" },
     "hub_settings/google_calendar#index" => ->(_p, _id) { "#{REGLAGES_SIMPLES}/google-calendar" },
     "hub_settings/api_tokens#index" => ->(_p, _id) { "#{REGLAGES_SIMPLES}/api-tokens" },
+    # Réglages du hub, lot 3.
+    "hub_settings/groups#index" => ->(_p, _id) { "#{REGLAGES}/groupes" },
+    "hub_settings/tools#index" => ->(_p, _id) { "#{REGLAGES}/outils" },
+    "hub_settings/projects#index" => ->(_p, _id) { "#{REGLAGES}/projets" },
+    "hub_settings/school_holidays#index" => ->(_p, _id) { CONGES_SCOLAIRES },
+    "hub_settings/meeting_types#index" => ->(_p, _id) { "#{REGLAGES}/types-reunion" },
+    "hub_settings/meeting_types#show" => ->(_p, _id) { "#{REGLAGES}/types-reunion" },
+    "hub_settings/nova_skills#index" => ->(_p, _id) { "#{REGLAGES_SIMPLES}/nova" },
+    "hub_settings/nova_skill_repos#index" => ->(_p, _id) { "#{REGLAGES_SIMPLES}/nova" },
+    "hub_settings/semos_outlets#index" => ->(_p, _id) { "#{REGLAGES}/semos-outlets" },
 
     # --- Portail My Semisto (session du portail : membres, Semos, marketplace) --
     "my_semisto/dashboard#show" => ->(_p, _id) { MEMBRE },

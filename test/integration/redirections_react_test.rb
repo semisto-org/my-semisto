@@ -36,6 +36,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     @recette = @hub.revenues.create!(name: "Formation", amount_excl_vat_euros: "10", vat_rate: "0", status: "confirmed",
                                      payment_method: "bank_transfer", date: Date.current)
     @pole = @hub.poles.create!(label: "Design Lab", enabled: true)
+    @type_reunion = @hub.meeting_types.create!(name: "Comité")
     @facture_peppol = @hub.billit_invoices.create!(billit_order_id: "771", direction: "cost", counterparty: "UNDO SRL BV", total_incl_vat_cents: 1399)
     @produit = @hub.shop_products.create!(name: "Pommier", price_euros: "40", vat_rate: "6", stock_quantity: 10)
     @vente = @hub.shop_sales.create!(sold_at: Date.current, payment_method: "bank_card",
@@ -128,7 +129,17 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       [ "hub_settings/finances#show", hub_settings_finances_path, "/app/hub/settings/finances" ],
       [ "hub_settings/welcome_screen#show", hub_settings_welcome_screen_path, "/app/hub/settings/welcome-screen" ],
       [ "hub_settings/google_calendar#index", hub_settings_google_calendar_path, "/app/hub/settings/google-calendar" ],
-      [ "hub_settings/api_tokens#index", hub_settings_api_tokens_path, "/app/hub/settings/api-tokens" ]
+      [ "hub_settings/api_tokens#index", hub_settings_api_tokens_path, "/app/hub/settings/api-tokens" ],
+      # Lot 3 : l'organisation du hub, Nova, Semos et les congés scolaires.
+      [ "hub_settings/groups#index", hub_settings_groups_path, "/app/hub/reglages/groupes" ],
+      [ "hub_settings/tools#index", hub_settings_tools_path, "/app/hub/reglages/outils" ],
+      [ "hub_settings/projects#index", hub_settings_projects_path, "/app/hub/reglages/projets" ],
+      [ "hub_settings/school_holidays#index", hub_settings_school_holidays_path, "/app/conges-scolaires" ],
+      [ "hub_settings/meeting_types#index", hub_settings_meeting_types_path, "/app/hub/reglages/types-reunion" ],
+      [ "hub_settings/meeting_types#show", hub_settings_meeting_type_path(@type_reunion), "/app/hub/reglages/types-reunion" ],
+      [ "hub_settings/nova_skills#index", hub_settings_nova_skills_path, "/app/hub/settings/nova" ],
+      [ "hub_settings/nova_skill_repos#index", hub_settings_nova_skill_repos_path, "/app/hub/settings/nova" ],
+      [ "hub_settings/semos_outlets#index", hub_settings_semos_outlets_path, "/app/hub/reglages/semos-outlets" ]
     ]
   end
 
@@ -162,10 +173,23 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   test "Réglages du hub : ce que l'écran React ne couvre pas reste servi par la v1" do
     [ hub_settings_trash_path, hub_settings_templates_path, archived_hub_settings_templates_path,
       hub_settings_todolist_templates_path, hub_settings_new_reassignment_path,
-      hub_settings_people_path, hub_settings_groups_path,
-      hub_settings_projects_path, hub_settings_tools_path, hub_settings_finance_categories_path ].each do |chemin|
+      hub_settings_people_path, hub_settings_finance_categories_path,
+      new_hub_settings_nova_skill_path ].each do |chemin|
       get chemin
       assert_response :success, chemin
+    end
+
+    # L'écran React renvoie ici (v1_edit_url) quand le corps d'un savoir porte une pièce jointe.
+    savoir = @hub.nova_skills.create!(title: "Tarifs", body: "x")
+    get edit_hub_settings_nova_skill_path(savoir)
+    assert_response :success, "nova_skills#edit reste servi"
+  end
+
+  test "Réglages du hub : un type de réunion d'un autre hub ou inconnu reste un 404, jamais une redirection" do
+    etranger = @other_hub.meeting_types.create!(name: "Mañana")
+    [ hub_settings_meeting_type_path(etranger), hub_settings_meeting_type_path(0) ].each do |chemin|
+      get chemin
+      assert_response :not_found, chemin
     end
   end
 

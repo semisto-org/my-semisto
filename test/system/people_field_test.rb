@@ -2,8 +2,9 @@ require "application_system_test_case"
 
 # #876 — LE champ multi-membres, sur les surfaces qu'il unifie.
 #
-# Les événements ont leur propre banc (`schedule_participants_test`) et les
-# groupes le leur (`hub_settings_groups_test`) ; celui-ci couvre les deux
+# Les événements ont leur propre banc (`schedule_participants_test`) ; l'écran des
+# groupes est en React (sa page v1 redirige), et le geste au clavier qu'il prouvait
+# (filtrer sans accent, ↓, Entrée) vit ici, sur « Assigné à ». Ce banc couvre les deux
 # surfaces restantes — « Qui participe » d'un projet et « Assigné à » d'une
 # tâche — et le REPLI SANS JS, qui n'a de sens qu'au navigateur.
 class PeopleFieldTest < ApplicationSystemTestCase
@@ -98,6 +99,19 @@ class PeopleFieldTest < ApplicationSystemTestCase
     js_submit "[data-testid='todo-assignees-submit']"
     assert_selector "body", wait: ATTENTE_SERVEUR
     assert_eventually([ "Maïlys Vanloo", "Mohammad Weberling" ]) { @todo.recordable.reload.assignees.map(&:full_name).sort }
+  end
+
+  # Le geste au CLAVIER, que prouvait le banc des groupes avant qu'ils passent en React :
+  # filtrer sans accent, descendre sur l'option, valider avec Entrée pose le jeton.
+  test "« Assigné à » : au clavier, ↓ puis Entrée choisit l'option filtrée" do
+    sign_in_as @moi
+    visit todo_path(@todo)
+    champ = find("[data-testid='todo-assignees-input']", wait: ATTENTE_SERVEUR)
+    champ.click
+    champ.send_keys("mailys")
+    assert_selector "[data-testid='todo-assignees-list'] [role=option]", count: 1, text: "Maïlys", wait: ATTENTE_SERVEUR
+    champ.send_keys(:arrow_down, :enter)
+    assert_selector "[data-testid='todo-assignees-field'] [data-token]", count: 1, wait: ATTENTE_SERVEUR
   end
 
   # Saisie déterministe dans le combobox : on pose la valeur et on émet `input`,

@@ -16,6 +16,20 @@ class HubSettingsNovaSkillsTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
+  # L'index est en React : la page v1 y redirige, et l'API (`/my/hub/settings/nova`) dit ce
+  # qu'il affiche.
+  def nova_api
+    get "/api/v1/my/hub/settings/nova"
+    assert_response :success
+    JSON.parse(response.body)["hub_nova_settings"]
+  end
+
+  test "la page v1 de l'index redirige vers l'écran Nova en React" do
+    connecter @admin
+    get hub_settings_nova_skills_path
+    assert_redirected_to "/app/hub/settings/nova"
+  end
+
   test "l'écran liste savoirs et gabarits, et dit à quoi chaque gabarit s'applique" do
     NovaSkill.create!(hub: @hub, title: "Tarifs pépinière", body: "Un tarif.")
     NovaSkill.create!(hub: @hub, title: "Compte rendu Semisto", kind: NovaSkill::MINUTES_TEMPLATE, body: "## Plan")
@@ -23,13 +37,12 @@ class HubSettingsNovaSkillsTest < ActionDispatch::IntegrationTest
                       meeting_type: @type, body: "## Plan du jour")
 
     connecter @admin
-    get hub_settings_nova_skills_path
-    assert_response :success
-    assert_select "[data-testid=nova-skills-savoirs]", text: /Tarifs pépinière/
-    assert_select "[data-testid=nova-skills-gabarits] [data-testid=nova-gabarit]", count: 2
-    portees = css_select("[data-testid=nova-gabarit-portee]").map { |n| n.text.strip }
-    assert_includes portees, "Par défaut du hub"
-    assert_includes portees, "Pour « Semisto Day »"
+    nova = nova_api
+    assert_equal [ "Tarifs pépinière" ], nova["skills"].map { |k| k["title"] }
+    assert_equal 2, nova["templates"].size
+    portees = nova["templates"].map { |k| k["meeting_type"]&.fetch("name") }
+    assert_includes portees, nil, "le gabarit par défaut du hub n'a pas de type de réunion"
+    assert_includes portees, "Semisto Day"
   end
 
   test "un gabarit de compte rendu se crée, se corrige et se retire" do
@@ -66,7 +79,7 @@ class HubSettingsNovaSkillsTest < ActionDispatch::IntegrationTest
   test "l'écran est réservé aux admins du hub" do
     connecter @membre
     get hub_settings_nova_skills_path
-    assert_response :redirect
+    assert_redirected_to root_path
   end
 
   test "un savoir d'un autre hub reste introuvable ici" do
@@ -100,15 +113,12 @@ class HubSettingsNovaSkillsTest < ActionDispatch::IntegrationTest
     NovaSkill.create!(hub: @hub, title: "Brouillon", enabled: false, body: "Pas prêt.")
 
     connecter @admin
-    get hub_settings_nova_skills_path
-    assert_response :success
+    savoirs = nova_api["skills"].index_by { |k| k["title"] }
 
-    assert_select "[data-testid=nova-savoir]", count: 2
-    assert_select "[data-testid=nova-skills-savoirs]", text: /quand on demande un prix/
-    assert_select "[data-testid=nova-savoir-coupe]", count: 1
-    dates = css_select("[data-testid=nova-savoir-maj]").map { |n| n.text.strip }
-    assert_equal 2, dates.size
-    dates.each { |d| assert_match(/\AModifié le .+\z/, d, "chaque savoir dit quand il a bougé") }
+    assert_equal [ "Brouillon", "Tarifs pépinière" ], savoirs.keys.sort
+    assert_equal "quand on demande un prix", savoirs["Tarifs pépinière"]["usage"]
+    assert_equal [ false, true ], [ savoirs["Brouillon"]["enabled"], savoirs["Tarifs pépinière"]["enabled"] ]
+    savoirs.each_value { |k| assert_match(/\A\d{4}-\d{2}-\d{2}\z/, k["updated_on"], "chaque savoir dit quand il a bougé") }
   end
 
   test "les savoirs globaux se lisent ici, sans un seul geste d'édition" do
@@ -116,11 +126,12 @@ class HubSettingsNovaSkillsTest < ActionDispatch::IntegrationTest
                                usage: "quand on demande comment ça marche", body: "Tout est un recording.")
 
     connecter @admin
-    get hub_settings_nova_skills_path
-    assert_response :success
-    assert_select "[data-testid=nova-savoir-global]", text: /Comment fonctionne Terranova/
-    assert_select "[data-testid=nova-savoir-global]", text: /quand on demande comment ça marche/
-    assert_select "a[href=?]", edit_hub_settings_nova_skill_path(global), count: 0
+    globaux = nova_api["network_skills"]
+    assert_equal [ "Comment fonctionne Terranova" ], globaux.map { |k| k["title"] }
+    assert_equal "quand on demande comment ça marche", globaux.first["usage"]
+    assert_not_includes nova_api["skills"].map { |k| k["id"] }, global.id, "un savoir global ne se range pas parmi ceux du hub"
+    get edit_hub_settings_nova_skill_path(global)
+    assert_response :not_found
   end
 
   test "un savoir se coupe et se rallume depuis l'index, sans ouvrir le formulaire" do
@@ -147,8 +158,7 @@ class HubSettingsNovaSkillsTest < ActionDispatch::IntegrationTest
     assert_redirected_to hub_settings_nova_skills_path
     assert_equal "Tarifs pépinière 2027", skill.reload.title
 
-    get hub_settings_nova_skills_path
-    assert_select "[data-testid=nova-skills-savoirs]", text: /Tarifs pépinière 2027/
+    assert_equal [ "Tarifs pépinière 2027" ], nova_api["skills"].map { |k| k["title"] }
   end
 
   # Un savoir GLOBAL n'est à aucun hub : il ne s'édite pas d'ici, et l'URL
@@ -192,10 +202,7 @@ class HubSettingsNovaSkillsTest < ActionDispatch::IntegrationTest
     skill = NovaSkill.create!(hub: @hub, title: "Périmé", body: "…")
     connecter @admin
 
-    get edit_hub_settings_nova_skill_path(skill)
-    assert_includes response.body, %(data-turbo-confirm="Retirer ce savoir ?"),
-      "une suppression demande confirmation, règle du projet"
-
+    # La confirmation avant de retirer est dans l'écran React (`NovaSettings.test.tsx`).
     assert_difference -> { NovaSkill.count }, -1 do
       delete hub_settings_nova_skill_path(skill)
     end
@@ -241,9 +248,9 @@ class HubSettingsNovaSkillsTest < ActionDispatch::IntegrationTest
     a_refuser = NovaSkill.create!(hub: @hub, title: "Rumeur", body: "Passager", pending: true, enabled: false)
 
     connecter @admin
-    get hub_settings_nova_skills_path
-    assert_select "[data-testid=nova-skills-propositions] [data-testid=nova-proposition]", count: 2
-    assert_select "[data-testid=nova-skills-savoirs]", text: /Tarif régie/, count: 0
+    nova = nova_api
+    assert_equal [ "Tarif régie", "Rumeur" ], nova["proposals"].map { |k| k["title"] }
+    assert_not_includes nova["skills"].map { |k| k["title"] }, "Tarif régie"
 
     patch approve_hub_settings_nova_skill_path(a_valider)
     assert_redirected_to hub_settings_nova_skills_path
