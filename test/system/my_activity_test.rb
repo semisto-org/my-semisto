@@ -38,7 +38,7 @@ class MyActivityTest < ApplicationSystemTestCase
   end
 
   test "le panneau s'ouvre et rend la frise du relevé : badge du jour, extrait, silence" do
-    visit root_path
+    visit root_path(ancienne: 1)
     ouvrir_le_panneau
     assert_selector "[data-testid=my-activity-day-badge]", text: /AUJOURD'HUI/i
     assert_selector "[data-testid=my-activity-entry]", minimum: 1
@@ -58,7 +58,7 @@ class MyActivityTest < ApplicationSystemTestCase
   end
 
   test "le filtre du panneau réduit la frise SANS refermer le panneau" do
-    visit root_path
+    visit root_path(ancienne: 1)
     ouvrir_le_panneau
     # Portée à la FRISE : l'accueil porte aussi son propre widget « Activité du
     # compte », où « Trier les graines » figure légitimement.
@@ -74,7 +74,7 @@ class MyActivityTest < ApplicationSystemTestCase
   end
 
   test "« Voir tout » mène à la page complète, qui rend la même frise" do
-    visit root_path
+    visit root_path(ancienne: 1)
     ouvrir_le_panneau
     find("[data-testid=tray-see-all]").click
     assert_current_path my_activity_path

@@ -11,7 +11,7 @@ class NotesTabsTest < ApplicationSystemTestCase
 
   test "créer, nommer, écrire, changer d'onglet, supprimer avec confirmation" do
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
     ouvrir_le_tiroir! "[data-testid=tray-notes]"
     assert_selector "[data-testid=notes-tab-active]", text: "Mes notes", wait: ATTENTE_SERVEUR
 

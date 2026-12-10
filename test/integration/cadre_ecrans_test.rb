@@ -45,7 +45,7 @@ class CadreEcransTest < ActionDispatch::IntegrationTest
   end
 
   test "dans le cadre, la liste des projets et la page d'un projet replient l'en-tête" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "header[data-tn-entete=shell].lg\\:hidden", 1
     assert_select "[data-testid=cadre-services]", 1
 
@@ -148,7 +148,7 @@ class CadreEcransTest < ActionDispatch::IntegrationTest
   end
 
   test "avec le cadre, la My Bar couvre toute la largeur, barre latérale comprise" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=cadre]", 1
     assert_select "footer.tn-my-bar.inset-x-0", 1
     assert_select "footer.tn-my-bar.tn-cadre-decale", 0

@@ -48,7 +48,7 @@ class NetworkAccessTest < ActionDispatch::IntegrationTest
     sign_in_as @superadmin
     post switch_hub_path(@hub)
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid='cadre-network']", false
     assert_select "[data-testid='jump-impersonations']", { minimum: 1 }
 
@@ -62,7 +62,7 @@ class NetworkAccessTest < ActionDispatch::IntegrationTest
     sign_in_as @admin
     post switch_hub_path(@hub)
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid='cadre-network']", false
     assert_select "[data-testid='jump-impersonations']", false
 

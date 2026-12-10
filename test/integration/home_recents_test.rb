@@ -57,7 +57,7 @@ class HomeRecentsTest < ActionDispatch::IntegrationTest
       ProjectVisit.create!(user: @user, project: p, visited_at: (11 - i).hours.ago)
     end
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=home-recents]", 1 do |(grille)|
@@ -74,7 +74,7 @@ class HomeRecentsTest < ActionDispatch::IntegrationTest
     ProjectVisit.create!(user: @user, project: visite, visited_at: 1.day.ago)
     jamais = Project.create!(hub: @hub, name: "Cree a l'instant", kind: "circle", access: "all_access", creator: @user)
 
-    get root_path
+    get root_path(ancienne: 1)
 
     assert_select "[data-testid=home-recents]", 1 do |(grille)|
       hrefs = css_select(grille, "a[href^='/projects/']").map { |a| a["href"] }

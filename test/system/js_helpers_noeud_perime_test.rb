@@ -58,7 +58,7 @@ class JsHelpersNoeudPerimeTest < ApplicationSystemTestCase
   setup do
     @user = users(:one)
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
     # Le banc n'est posé qu'APRÈS la connexion : `sign_in_as` passe lui-même par
     # `js_fill`/`js_submit`, et une capture empoisonnée là n'éprouverait rien.
     page.execute_script(BANC)

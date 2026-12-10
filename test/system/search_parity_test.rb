@@ -56,7 +56,7 @@ class SearchParityTest < ApplicationSystemTestCase
 
   test "the jump menu opens app-wide via the wordmark and the global Cmd/Ctrl+J shortcut (ISC-173)" do
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
 
     # Le menu Jump est monté dans le layout, app-wide.
     assert_selector "[data-controller~='jump-menu']", wait: ATTENTE_SERVEUR
@@ -188,7 +188,7 @@ class SearchParityTest < ApplicationSystemTestCase
 
     # Le contrôleur qui porte ⌘/Ctrl+Enter (tous projets) et ⇧Enter (projet
     # courant) est monté sur le champ du jump menu (ISC-175).
-    visit root_path
+    visit root_path(ancienne: 1)
     assert_selector "[data-controller~='jump-to'][data-jump-to-url-value]", visible: :all
 
     # Le backend gère « Include archived projects » (ISC-179) : un recording

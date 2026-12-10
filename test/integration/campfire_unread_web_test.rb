@@ -71,7 +71,7 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
     chat = salon(projet)
     ligne(chat)
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=notif-launcher-dot]", 0, "un chat seul n'allume plus la cloche"
     assert_select "[data-testid=sidebar-pill-dot]", 0, "…ni la pastille du panneau"
     assert_select "[data-testid=my-bar-pings-badge]", text: "1"
@@ -82,7 +82,7 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
     ligne(chat)
     CampfireRead.touch_read(user: @moi, campfire: chat.recordable)
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=notif-launcher-dot]", 0
   end
 
@@ -94,7 +94,7 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
     chat = salon(projet)
     ligne(chat)
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=my-bar-pings-badge]", text: "1"
   end
 
@@ -102,7 +102,7 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
     chat = salon(projet)
     2.times { |i| ligne(chat, corps: "l#{i}") }
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=notif-launcher]" do |elements|
       assert_equal I18n.t("my_bar.notifications"), elements.first["title"]
     end
@@ -140,11 +140,11 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
     p = projet
     chat = salon(p)
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=card-tool-unread-dot]", 0
 
     2.times { |i| ligne(chat, corps: "l#{i}") }
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=card-tool-unread-dot]", 1
     # Sur une icône de 15 px, un chiffre ne se lit pas : le compte exact vit sur
     # la tuile de la page projet, la carte ne porte qu'un point.
@@ -162,7 +162,7 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
       next if charge[:name] == "SCHEMA"
       n += 1 if charge[:sql].to_s.include?("GROUP BY") && charge[:sql].to_s.include?("campfire_lines")
     end
-    get root_path
+    get root_path(ancienne: 1)
     ActiveSupport::Notifications.unsubscribe(abonnement)
 
     assert_response :success
@@ -182,11 +182,11 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
     p.project_memberships.create!(user: @moi).update_column(:created_at, 2.days.ago)
     ligne(Current.set(user: @autre) { salon(p) })
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=my-bar-pings-badge]", 0, "la Wallonie compte un non-lu de Catalunya"
 
     post switch_hub_path(ailleurs)
-    get root_path
+    get root_path(ancienne: 1)
     assert_equal "1", css_select("[data-testid=my-bar-pings-badge]").sole.text, "prémisse : le non-lu existe bien, ailleurs"
   end
 end

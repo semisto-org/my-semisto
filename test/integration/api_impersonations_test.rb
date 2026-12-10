@@ -164,7 +164,7 @@ class ApiImpersonationsTest < ActionDispatch::IntegrationTest
     get "/api/v1/me"
     assert_equal true, corps.dig("me", "impersonation", "collapsed")
     # La v1 lit le même état : la languette, pas le bandeau complet.
-    get root_path
+    get root_path(ancienne: 1)
     follow_redirect! while response.redirect?
     assert_select "[data-testid=impersonation-tab]"
 

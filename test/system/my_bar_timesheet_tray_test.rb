@@ -18,7 +18,7 @@ class MyBarTimesheetTraySystemTest < ApplicationSystemTestCase
 
   test "pointer depuis le panneau : il confirme, et il reste ouvert" do
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
 
     js_click "[data-testid=tray-toggle-timesheets]"
     assert_selector "[data-testid=tray-timesheet-form]", wait: ATTENTE_SERVEUR
@@ -60,7 +60,7 @@ class MyBarTimesheetTraySystemTest < ApplicationSystemTestCase
 
   test "un refus se voit aussi — il ne disparaît pas en silence" do
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
     js_click "[data-testid=tray-toggle-timesheets]"
     assert_selector "[data-testid=tray-timesheet-form]", wait: ATTENTE_SERVEUR
 

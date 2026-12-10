@@ -99,7 +99,7 @@ class UnreadRealtimeTest < ActionDispatch::IntegrationTest
   test "la page porte les DEUX adresses de la diffusion" do
     sign_in_as @moi
     post switch_hub_path(@hub)
-    get root_path
+    get root_path(ancienne: 1)
 
     assert_response :success
     assert_select "#notifications_launcher", 1

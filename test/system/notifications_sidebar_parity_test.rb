@@ -115,7 +115,7 @@ class NotificationsSidebarParityTest < ApplicationSystemTestCase
     PingConversation.one_on_one(hub: @hub, users: [ @user, @other ])
 
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
 
     # ISC-191 — relevé 2026-08-17 : « Pings et notifications » a quitté la barre
     # du bas ; le lanceur vit dans l'EN-TÊTE et porte un POINT rouge quand il y a
@@ -171,7 +171,7 @@ class NotificationsSidebarParityTest < ApplicationSystemTestCase
 
   test "Shift+S bascule l'overlay (ouvre puis ferme), sans quitter la page (ISC-191)" do
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
     current = current_path
 
     # Panneau masqué au départ.
@@ -190,7 +190,7 @@ class NotificationsSidebarParityTest < ApplicationSystemTestCase
   test "états vides — message « tu es à jour » (ISC-192)" do
     # users(:two) : membre wallonie, sans notif / ping / bubble-up seedés.
     sign_in_as @other
-    visit root_path
+    visit root_path(ancienne: 1)
     open_sidebar
 
     within "[data-testid=notifications-sidebar]" do
@@ -216,7 +216,7 @@ class NotificationsSidebarParityTest < ApplicationSystemTestCase
     seed_notification(r_there, kind: "comment", read: false)
 
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
     open_sidebar
 
     within "[data-testid=notifications-sidebar]" do
@@ -241,7 +241,7 @@ class NotificationsSidebarParityTest < ApplicationSystemTestCase
     seed_notification(r2, kind: "mention", read: false)
 
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
     open_sidebar
 
     within "[data-testid=notifications-sidebar]" do
@@ -297,7 +297,7 @@ class NotificationsSidebarParityTest < ApplicationSystemTestCase
 
     # Fonctionnel — marquer un item comme lu via son propre formulaire (button_to PATCH).
     n1.update!(read_at: nil) # re-non-lu pour exercer l'action par item
-    visit root_path
+    visit root_path(ancienne: 1)
     open_sidebar
     submit_form(notification_path(n1))
     wait_until { n1.reload.read? }
@@ -313,7 +313,7 @@ class NotificationsSidebarParityTest < ApplicationSystemTestCase
 
   test "bouton Shhh… bascule le silence ; le raccourci Shift+Z aussi (ISC-197)" do
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
     open_sidebar
 
     # État initial : pas silencé → bouton « Shhh… » présent.
@@ -333,7 +333,7 @@ class NotificationsSidebarParityTest < ApplicationSystemTestCase
     assert @user.reload.notifications_silenced?, "le bouton Shhh… doit activer le silence"
 
     # L'état muet propose la réactivation.
-    visit root_path
+    visit root_path(ancienne: 1)
     open_sidebar
     # Relevé 2026-08-17 : l'état muet se dit en ROUGE « Notifications en
     # silence » (silence_actif) — le clic dessus réactive.
@@ -348,7 +348,7 @@ class NotificationsSidebarParityTest < ApplicationSystemTestCase
   # fois la fermeture jouée, pour ne pas rester dans l'arbre d'accessibilité.
   test "la sidebar glisse à l'ouverture et à la fermeture (motion/panneaux.css)" do
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
 
     # Fermée par défaut : `hidden` posé par le serveur.
     assert page.evaluate_script("document.querySelector('[data-testid=notifications-sidebar]').hidden")

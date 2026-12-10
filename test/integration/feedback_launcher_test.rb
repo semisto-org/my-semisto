@@ -21,7 +21,7 @@ class FeedbackLauncherTest < ActionDispatch::IntegrationTest
 
   test "le déclencheur « Feedback » est dans le shell d'une page connectée" do
     sign_in_as @user
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=feedback-launcher]", text: /Feedback/
     assert_select "[data-testid=feedback-launcher][title=?]", "Écrire à Michael pour signaler un bug ou demander une amélioration"
@@ -29,7 +29,7 @@ class FeedbackLauncherTest < ActionDispatch::IntegrationTest
 
   test "Michael ne voit pas le bouton : il s'écrirait à lui-même" do
     sign_in_as @michael
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=feedback-launcher]", false
   end
@@ -37,7 +37,7 @@ class FeedbackLauncherTest < ActionDispatch::IntegrationTest
   test "sans destinataire, pas de bouton" do
     @michael.update!(email_address: "autre@exemple.org")
     sign_in_as @user
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=feedback-launcher]", false
   end
 
@@ -45,7 +45,7 @@ class FeedbackLauncherTest < ActionDispatch::IntegrationTest
   test "AUCUNE page du shell ne parle à tally.so" do
     sign_in_as @user
     contact = @hub.contacts.create!(kind: "person", first_name: "Léa", email: "lea@exemple.org")
-    [ root_path, edit_contacto_contact_path(contact), builder_root_path, new_builder_request_path ].each do |chemin|
+    [ root_path(ancienne: 1), edit_contacto_contact_path(contact), builder_root_path, new_builder_request_path ].each do |chemin|
       get chemin
       follow_redirect! while response.redirect?
       assert_response :success, chemin

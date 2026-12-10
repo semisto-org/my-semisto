@@ -82,7 +82,7 @@ class BuilderNotificationsTest < ActionDispatch::IntegrationTest
 
     sign_in_as @auteur
     post switch_hub_path(@wallonie)
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_equal 1, Notification.unread_count_for(@auteur)
   end

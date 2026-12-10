@@ -14,7 +14,7 @@ class CadreTiroirSystemTest < ApplicationSystemTestCase
   test "sur téléphone, le menu ouvre la navigation du cadre et mène à une entrée" do
     sign_in_as @user
     en_mobile do
-      visit root_path
+      visit root_path(ancienne: 1)
       assert_no_selector "[data-testid=cadre]"
       assert_no_selector "[data-testid=cadre-tiroir]"
 
@@ -36,7 +36,7 @@ class CadreTiroirSystemTest < ApplicationSystemTestCase
 
   test "sur grand écran, la barre est là et le bouton menu ne l'est pas" do
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
     assert_selector "[data-testid=cadre]"
     assert_no_selector "[data-testid=cadre-tiroir-ouvrir]"
   end

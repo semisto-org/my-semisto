@@ -142,7 +142,7 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
                    /adminland/message_categories /adminland/reassignments/new
                    /adminland/exports /adminland/groups /hub_settings/nova_usage]
 
-    [ root_path, hub_settings_root_path ].each do |page|
+    [ root_path(ancienne: 1), hub_settings_root_path ].each do |page|
       get page
       assert_response :success
       disparues.each do |morte|

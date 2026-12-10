@@ -39,7 +39,7 @@ class MySemistoAuthTest < ActionDispatch::IntegrationTest
 
   test "the dedicated host serves the dashboard at / (guarded → portal login)" do
     on_dedicated_host!
-    get "/"
+    get root_path(ancienne: 1)
     assert_response :redirect
     assert_match %r{/login\z}, response.location
   end
@@ -196,7 +196,7 @@ class MySemistoAuthTest < ActionDispatch::IntegrationTest
   test "on the dedicated host an app session changes nothing: portal login" do
     sign_in_as users(:one)
     on_dedicated_host!
-    get "/"
+    get root_path(ancienne: 1)
     assert_redirected_to "/login"
   end
 
@@ -261,7 +261,7 @@ class MySemistoAuthTest < ActionDispatch::IntegrationTest
   test "the authenticated shell renders the nav with a disabled Semos entry" do
     on_dedicated_host!
     get "/auth/verify", params: { token: MySemisto::Token.login_link(@member) }
-    get "/"
+    get root_path(ancienne: 1)
     assert_response :success
     body = response.body
     assert_match I18n.t("my_semisto.nav.home"), body

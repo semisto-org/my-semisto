@@ -85,7 +85,7 @@ class NotificationsSidebarTwoVoicesTest < ApplicationSystemTestCase
     # que sous la largeur `lg` (au-delà, le cadre range le lanceur dans sa
     # barre) et le porte en entier à partir de `sm` : une tablette.
     en_mobile(largeur: 800, hauteur: 1000) do
-      visit root_path
+      visit root_path(ancienne: 1)
       assert_selector "[data-testid=notif-launcher]", wait: 5
       capture("lanceur-nouveau")
 
@@ -104,7 +104,7 @@ class NotificationsSidebarTwoVoicesTest < ApplicationSystemTestCase
     Notification.create!(recipient: @moi, actor: @autre, recording: rec, kind: "comment")
 
     sign_in_as @moi
-    visit root_path
+    visit root_path(ancienne: 1)
     ouvrir_le_panneau
     assert_selector "[data-testid=notif-item]", wait: ATTENTE_SERVEUR
     capture("panneau-non-lu")

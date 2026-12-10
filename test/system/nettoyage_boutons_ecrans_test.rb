@@ -33,7 +33,7 @@ class NettoyageBoutonsEcransSystemTest < ApplicationSystemTestCase
   # plein de l'app ne porte : ils sont écrits en utilitaires.
   test "ISC-886 : « Nouveau projet » garde son encre blanche et ne se souligne pas au survol" do
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
     assert_selector "h1", wait: ATTENTE_SERVEUR
 
     bouton = find("a[href='#{new_project_path}']", match: :first)
@@ -74,7 +74,7 @@ class NettoyageBoutonsEcransSystemTest < ApplicationSystemTestCase
   # règle partout « réglerait » le défaut en supprimant la fonction.
   test "ISC-886 : un lien de contenu, lui, bleuit et se souligne toujours" do
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
     assert_selector "h1", wait: ATTENTE_SERVEUR
 
     lien = find("a[href='#{project_path(@project)}']", match: :first)

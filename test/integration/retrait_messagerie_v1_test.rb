@@ -57,7 +57,7 @@ class RetraitMessagerieV1Test < ActionDispatch::IntegrationTest
   end
 
   test "la My Bar mène à la Messagerie React" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_select "a[href=?]", Messagerie::Liens.accueil
     assert_select "#messagerie-panneau", false
@@ -88,7 +88,7 @@ class RetraitMessagerieV1Test < ActionDispatch::IntegrationTest
   end
 
   test "le gabarit des pages v1 porte le battement de cœur" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_select "[data-controller~=presence][data-presence-url-value='/presence']"
   end

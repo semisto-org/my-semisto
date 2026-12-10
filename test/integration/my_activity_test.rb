@@ -224,7 +224,7 @@ class MyActivityTest < ActionDispatch::IntegrationTest
 
   # ── La réconciliation du menu avatar ───────────────────────────────────
   test "« Mon activité » du menu avatar et « Voir tout » mènent à la MÊME page" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     liens = css_select("footer a").map { |a| a["href"] }
     assert_includes liens, my_activity_path

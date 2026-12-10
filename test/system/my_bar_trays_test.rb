@@ -18,7 +18,7 @@ class MyBarTraysTest < ApplicationSystemTestCase
 
   test "un panneau s'ouvre, charge son contenu, et se referme au second clic" do
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
 
     assert_selector "[data-testid=tray-toggle-events]"
     find("[data-testid=tray-toggle-events]").click
@@ -38,7 +38,7 @@ class MyBarTraysTest < ApplicationSystemTestCase
 
   test "ouvrir un panneau referme celui d'à côté" do
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
 
     find("[data-testid=tray-toggle-events]").click
     assert_selector "[data-testid=tray-events][open]", wait: ATTENTE_SERVEUR
@@ -52,7 +52,7 @@ class MyBarTraysTest < ApplicationSystemTestCase
 
   test "Échap referme le panneau et rend le focus à son onglet" do
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
 
     find("[data-testid=tray-toggle-events]").click
     assert_selector "[data-testid=tray-events][open]", wait: ATTENTE_SERVEUR
@@ -82,7 +82,7 @@ class MyBarTraysTest < ApplicationSystemTestCase
   test "une ligne de « Mes événements » ouvre la page de l'événement" do
     entree = evenement_a_venir!("Chantier au verger")
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
 
     ouvrir_panneau!("events")
     assert_selector "[data-testid=tray-row]", text: "Chantier au verger", wait: ATTENTE_SERVEUR
@@ -96,7 +96,7 @@ class MyBarTraysTest < ApplicationSystemTestCase
     marque = evenement_a_venir!("Bouture de cassis")
     Bookmark.create!(user: @user, bookmarkable: marque)
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
 
     ouvrir_panneau!("bookmarks")
     assert_selector "[data-testid=tray-row]", text: "Bouture de cassis", wait: ATTENTE_SERVEUR
@@ -119,7 +119,7 @@ class MyBarTraysTest < ApplicationSystemTestCase
     Event.create!(bucket: enregistrement.bucket, target: enregistrement,
                   actor: @user, action: "created", created_at: 1.minute.ago)
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
 
     ouvrir_panneau!("my-activity")
     assert_selector "[data-testid=my-activity-link]", wait: ATTENTE_SERVEUR
@@ -175,7 +175,7 @@ class MyBarTraysTest < ApplicationSystemTestCase
   test "sur téléphone, les panneaux sont atteignables et ne débordent pas" do
     page.driver.browser.manage.window.resize_to(*MOBILE)
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
 
     # Ces quatre-là étaient purement absents du téléphone avant (hidden sm:inline).
     assert_selector "[data-testid=tray-toggle-events]", visible: true

@@ -20,7 +20,7 @@ class ProjectFavoritesWebTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path
     assert membership.reload.starred?, "le favori doit être activé"
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_match "Favoris", response.body
     assert_match "Verger conservatoire", response.body

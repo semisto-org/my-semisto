@@ -67,7 +67,7 @@ class BuilderCaptureTest < ActionDispatch::IntegrationTest
   end
 
   test "le shell dépose la route et la lentille de la page COURANTE" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_select "body[data-builder-route][data-builder-interface]", 1
     corps = css_select("body").first

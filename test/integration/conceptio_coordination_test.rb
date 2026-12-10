@@ -575,7 +575,7 @@ class ConceptioCoordinationTest < ActionDispatch::IntegrationTest
     jeton = ApiToken.create!(user: user, hub: @hub, name: "spine-#{SecureRandom.hex(4)}", scopes: %w[projecto])
     auth = { "Authorization" => "Bearer #{jeton.raw_token}" }
 
-    get projects_path
+    get projects_path(ancienne: 1)
     projecto = css_select("[data-testid=project-card], [data-testid=project-row]").map { |n| n["data-project-id"] }.compact
     get search_path(q: "Beauvechain")
     recherche = response.body.scan(/Beauvechain/).size

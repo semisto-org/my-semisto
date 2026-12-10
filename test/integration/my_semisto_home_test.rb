@@ -188,7 +188,7 @@ class MySemistoHomeTest < ActionDispatch::IntegrationTest
     MissionThank.create!(mission: mission, from_member: lea, to_member: @member, note: "Merci !")
 
     get "/auth/verify", params: { token: MySemisto::Token.login_link(@member) }
-    get "/"
+    get root_path(ancienne: 1)
     assert_response :success
     %w[accueil-billet accueil-merci accueil-nouveau semos-wallet-card].each { assert_select "[data-testid=#{_1}]" }
     %w[href="/my/ href="/my" action="/my/ action="/my"].each do |leak|

@@ -169,7 +169,7 @@ class AdminlandTemplatesTest < ActionDispatch::IntegrationTest
     @wal_template.archive!
     sign_in_as @admin
     post switch_hub_path(@hub)
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_no_match(/Type : Formation 2j/, response.body)
   end

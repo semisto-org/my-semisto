@@ -23,7 +23,7 @@ class HomeDiscoverabilityTest < ActionDispatch::IntegrationTest
   # sur ⌘J n'importe où… » est devenue un badge à côté du nom de l'outil, dans
   # l'en-tête — donc sur toutes les pages, et cliquable : il ouvre le menu.
   test "le raccourci de recherche est un badge de l'en-tête, plus une phrase de l'accueil" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=jump-menu-trigger] kbd[data-testid=jump-hint]", 1
@@ -36,10 +36,10 @@ class HomeDiscoverabilityTest < ActionDispatch::IntegrationTest
   # Le libellé suit le CLAVIER de la personne : « ⌘J » sur Mac, « Ctrl+J »
   # ailleurs. Écrire « Cmd+J » sur un PC désigne une touche qui n'existe pas.
   test "le raccourci s'écrit selon le clavier" do
-    get root_path, headers: { "HTTP_USER_AGENT" => "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)" }
+    get root_path(ancienne: 1), headers: { "HTTP_USER_AGENT" => "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)" }
     assert_select "[data-testid=jump-hint]", text: "⌘J"
 
-    get root_path, headers: { "HTTP_USER_AGENT" => "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" }
+    get root_path(ancienne: 1), headers: { "HTTP_USER_AGENT" => "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" }
     assert_select "[data-testid=jump-hint]", text: "Ctrl+J"
   end
 
@@ -51,7 +51,7 @@ class HomeDiscoverabilityTest < ActionDispatch::IntegrationTest
   test "l'accueil ne propose plus d'inviter — même à un admin" do
     Membership.find_by(user: @user, hub: @hub)&.update!(role: "admin")
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=home-invite-people]", 0
 
     # Le chemin n'a pas disparu, il a seulement quitté cet écran.
@@ -69,7 +69,7 @@ class HomeDiscoverabilityTest < ActionDispatch::IntegrationTest
   test "le QG prend son bandeau et quitte la grille des projets" do
     qg = @hub.ensure_hq!(@user)
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=home-hq-band]", 1 do |(bandeau)|
@@ -83,7 +83,7 @@ class HomeDiscoverabilityTest < ActionDispatch::IntegrationTest
     qg = @hub.ensure_hq!(@user)
     qg.project_memberships.find_or_create_by!(user: @user).update!(starred: true)
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=home-hq-band]", 1
     assert_select "[data-testid=project-card-#{qg.id}]", 0,
       "l'étoile n'a plus d'endroit où le mettre — il reste dans son bandeau"
@@ -96,7 +96,7 @@ class HomeDiscoverabilityTest < ActionDispatch::IntegrationTest
     @hub.projects.where.not(kind: "hq").find_each { |p| p.update_columns(status: "archived") }
     @hub.ensure_hq!(@user)
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=home-hq-band]", 1
     # Assertion structurelle : le texte accentué traverse `response.body` échappé.
     assert_select "[data-testid=empty-state]", 1
@@ -120,7 +120,7 @@ class HomeDiscoverabilityTest < ActionDispatch::IntegrationTest
   # Ce que #1170 NE fait PAS : ajouter un seul projet aux listes de l'accueil
   # (ISC-1074, `projects_directory_test`).
   test "la nav rapide de l'accueil porte les destinations transverses, dans leur ordre" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
 
     assert_select "nav[data-testid=home-quick-nav]", 1 do |(nav)|
@@ -133,7 +133,7 @@ class HomeDiscoverabilityTest < ActionDispatch::IntegrationTest
   # pour les comptes en avant-première (ils restent dans le menu du compte).
   test "Reporting et La totale ne sont plus dans la nav rapide, même en avant-première" do
     @user.update_columns(email_address: User::PREVIEW_EMAILS.first)
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "nav[data-testid=home-quick-nav]", 1 do |(nav)|
       hrefs = css_select(nav, "a").map { |a| a["href"] }
       assert_equal [ activity_path, calendar_path, projects_directory_path ], hrefs

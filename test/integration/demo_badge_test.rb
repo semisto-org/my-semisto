@@ -31,7 +31,7 @@ class DemoBadgeTest < ActionDispatch::IntegrationTest
   end
 
   test "la carte du tableau de bord porte le badge, une seule fois, sur le bon projet" do
-    get projects_path
+    get projects_path(ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=project-card-#{@demo.id}] [data-testid=demo-badge]", 1

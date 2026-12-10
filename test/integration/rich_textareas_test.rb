@@ -35,7 +35,7 @@ class RichTextareasTest < ActionDispatch::IntegrationTest
     assert_select ".prose-sm strong", text: "jardin-forêt" # rendu, pas échappé
     assert_no_match "&lt;strong&gt;", response.body
 
-    get projects_path
+    get projects_path(ancienne: 1)
     assert_response :success # cartes : to_plain_text, pas de HTML brut
     assert_no_match "<strong>Un", response.body
   end
