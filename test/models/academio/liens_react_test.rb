@@ -68,7 +68,7 @@ class Academio::LiensReactTest < ActiveSupport::TestCase
     assert_operator fichiers.size, :>, 40
     fautes = fichiers.flat_map do |f|
       File.readlines(f).each_with_index.filter_map do |ligne, i|
-        code = ligne.sub(/#.*\z/, "")
+        code = ligne.chomp.sub(/#(?!\{).*\z/, "")
         trouves = code.scan(V1).reject { |m| AUTORISEES.include?(m) }
         "#{Pathname.new(f).relative_path_from(Rails.root)}:#{i + 1} #{trouves.join(", ")}" if trouves.any?
       end
@@ -81,7 +81,7 @@ class Academio::LiensReactTest < ActiveSupport::TestCase
                [ Rails.root.join("app/models/academio/liens_react.rb").to_s ]
     fautes = fichiers.flat_map do |f|
       File.readlines(f).each_with_index.filter_map do |ligne, i|
-        "#{Pathname.new(f).relative_path_from(Rails.root)}:#{i + 1}" if ligne.sub(/#.*\z/, "").match?(%r{"/(?:academio|participant_lists|schedule_entries|projects|administratio)/})
+        "#{Pathname.new(f).relative_path_from(Rails.root)}:#{i + 1}" if ligne.chomp.sub(/#(?!\{).*\z/, "").match?(%r{"/(?:academio|participant_lists|schedule_entries|projects|administratio)/})
       end
     end
     assert_empty fautes

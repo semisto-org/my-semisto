@@ -30,7 +30,7 @@ module Api
 
         racine = project.training_root
         render json: { session: { id: project.id, session_id: racine&.id,
-                                  url: Academio::LiensReact.session_ou_projet(project) } },
+                                  url: ::Academio::LiensReact.session_ou_projet(project) } },
                status: :created
       end
 
