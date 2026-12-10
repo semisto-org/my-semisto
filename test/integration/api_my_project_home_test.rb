@@ -234,6 +234,7 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
 
   test "la barre du projet : étoile, appartenance, quitter, modèle" do
     p = projet("Verger", membres: [ @moi ])
+    p.project_memberships.find_by!(user: @moi).update_column(:role, "member") # le rôle par défaut dépend de qui ajoute
     corps = lire(p)["projet"]
     assert_equal @moi.id, corps["moi"]
     assert corps["membre"]
@@ -276,6 +277,7 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
 
   test "le bouton Chat : salons allumés avec leur non-lu, éteint, ou hub qui n'offre pas le Chat" do
     p = projet("Verger", membres: [ @moi ], outils: %w[message_board])
+    p.project_memberships.find_by!(user: @moi).update_column(:role, "member")
     assert_equal({ "offert" => true, "actif" => false, "peut_gerer" => false, "salons" => [] }, lire(p)["chat"])
 
     salon = Current.set(user: @autre, hub: @hub) do

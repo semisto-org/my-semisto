@@ -13,7 +13,8 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
       post projects_path, params: { project: { name: "Jardin-forêt école", kind: "design" } }
     end
     project = Project.order(:created_at).last
-    follow_redirect!
+    assert_redirected_to project_path(project)
+    get project_path(project, ancienne: 1)
     assert_response :success
     assert_select "h1", text: "Jardin-forêt école"
 

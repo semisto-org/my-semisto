@@ -49,7 +49,7 @@ class ApiMyReadingQueueTest < ActionDispatch::IntegrationTest
   end
 
   def lire(**entetes)
-    get "/api/v1/my/reading-queue", headers: entetes
+    get "/api/v1/my/reading-queue", headers: { "X-Hub-Id" => @hub.id.to_s }.merge(entetes)
     assert_response :success
     JSON.parse(response.body)["reading_queue"]
   end

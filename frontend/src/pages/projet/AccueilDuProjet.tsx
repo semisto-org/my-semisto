@@ -117,7 +117,7 @@ export function AccueilDuProjet() {
             </Link>
           </p>
         )}
-        {donnees && <GestesDuProjet projet={donnees.projet} chat={donnees.chat} annoncer={annoncerArrivee} />}
+        {donnees && <GestesDuProjet projet={donnees.projet} chat={donnees.chat ?? SANS_CHAT} annoncer={annoncerArrivee} />}
       </header>
 
       {introuvable ? (
@@ -419,7 +419,7 @@ function BarreDuProjet({ donnees, annoncer }: { donnees: Donnees; annoncer: (t: 
           Inviter des personnes
         </Link>
       )}
-      <BoutonChat projet={projet} chat={donnees.chat} annoncer={annoncer} />
+      <BoutonChat projet={projet} chat={donnees.chat ?? SANS_CHAT} annoncer={annoncer} />
       {projet.gerer && ecrit && <AjouterUnOutilDeLaPage projet={projet} annoncer={annoncer} />}
     </div>
   );
@@ -427,6 +427,9 @@ function BarreDuProjet({ donnees, annoncer }: { donnees: Donnees; annoncer: (t: 
 
 // Le bouton « Chat » (v1 `projects/_chat_button`) : éteint, une pastille en pointillé qui s'allume d'un clic pour qui peut régler
 // le projet ; allumé, un lien par salon, dans la Messagerie du hub du projet, avec son non-lu. Rien si le hub n'offre pas le Chat.
+// Un accueil sans bloc `chat` (réponse d'une version antérieure) : pas de Chat à montrer.
+const SANS_CHAT: Donnees["chat"] = { offert: false, actif: false, peut_gerer: false, salons: [] };
+
 function BoutonChat({ projet, chat, annoncer }: { projet: Donnees["projet"]; chat: Donnees["chat"]; annoncer: (t: string) => void }) {
   const bascule = useChatDuProjet(projet.id, projet.hub_id);
   if (!chat.offert) return null;

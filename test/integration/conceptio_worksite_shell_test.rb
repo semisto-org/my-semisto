@@ -117,7 +117,11 @@ class ConceptioWorksiteShellTest < ActionDispatch::IntegrationTest
     get project_worksite_photos_path(@design)
     liens = css_select("[data-testid=perma-crumbs] a").map { |a| a["href"] }
 
+    # Le premier maillon est le projet : sa page ordinaire est l'accueil React, la v1 reste servie en `?ancienne=1`.
+    assert_equal project_path(@design), liens.first
     get liens.first
+    assert_redirected_to "/app/projets/#{@design.id}"
+    get liens.first, params: { ancienne: 1 }
     assert_response :success
     assert_select "h1", text: /Terranova/
 
