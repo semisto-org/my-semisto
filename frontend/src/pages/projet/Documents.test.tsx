@@ -378,7 +378,8 @@ describe("Documents d'un projet", () => {
     stub({ fiche: { tools: FICHE.tools.filter((t) => t.kind === "todoset") } });
     renderPage("/projets/7/documents");
     expect(await screen.findByText(/Ce projet n'a pas d'outil Documents\./)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Ouvrir le projet dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/projet/7");
+    expect(screen.getByRole("link", { name: "Retour au projet" })).toHaveAttribute("href", "/projets/7");
+    expect(screen.queryByRole("link", { name: /ancienne version/ })).toBeNull();
     const onglets = screen.getByRole("navigation", { name: "Outils du projet" });
     expect(within(onglets).queryByRole("link", { name: "Le fil" })).not.toBeInTheDocument();
     expect(within(onglets).getByRole("link", { name: "À faire" })).toBeInTheDocument();

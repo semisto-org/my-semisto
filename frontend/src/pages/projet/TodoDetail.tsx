@@ -24,7 +24,7 @@ import {
 } from "../../api/projectTodo";
 import { dateLongue, FUSEAU } from "../../lib/dates";
 import { Boosts, CloreLesCommentaires, References } from "./FilDuRecording";
-import { ouvrirRecording } from "../../lib/v1";
+import { LienCorbeille } from "./LienCorbeille";
 import { envoyerFichier } from "../../api/envoiDirect";
 import { Avatar } from "../../ui/Avatar";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
@@ -166,13 +166,7 @@ export function TodoDetail() {
               {valid ? "Voir les tâches du projet" : "Voir les projets"}
             </Link>
           </p>
-          {valid && (
-            <p className="m-0">
-              <a href={ouvrirRecording(tId)} className={quiet}>
-                Ouvrir dans l'ancienne version
-              </a>
-            </p>
-          )}
+          {valid && <LienCorbeille projetId={projectId} classe={quiet} />}
         </>
       ) : data ? (
         <Page key={data.todo.id} data={data} heading={heading} announce={announce} />
@@ -287,12 +281,6 @@ function Page({ data, heading, announce }: { data: ProjectTodo; heading: React.R
       {ctx.writable && <Gestures ctx={ctx} />}
 
       <GestesDeLElement recordingId={todo.id} hubId={ctx.hubId} annoncer={ctx.announce} nom="cette tâche" />
-
-      <p className="m-0 flex justify-end">
-        <a href={ouvrirRecording(todo.id)} className={quiet}>
-          Ouvrir dans l'ancienne version
-        </a>
-      </p>
 
       <Comments ctx={ctx} />
     </>

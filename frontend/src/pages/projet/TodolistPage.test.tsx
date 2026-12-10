@@ -155,7 +155,7 @@ describe("Page d'une liste de tâches", () => {
     const accomplies = within(taches).getByRole("region", { name: "Accomplies" });
     expect(within(accomplies).getByRole("link", { name: "Nettoyer les outils" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Suivre cette liste" })).toHaveAttribute("aria-pressed", "false");
-    expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/200");
+    expect(screen.queryByRole("link", { name: /ancienne version/ })).toBeNull();
   });
 
   it("#gestes-de-l-element (lien « Déplacer ou copier » des tâches) : défile jusqu'aux gestes", async () => {

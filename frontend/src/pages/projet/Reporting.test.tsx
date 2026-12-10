@@ -129,7 +129,7 @@ describe("Reporting d'un projet", () => {
         .map((l) => l.textContent),
     ).toEqual(["Accueil du projet", "Activité", "Messages", "Tâches", "Reporting"]);
     expect(within(nav).getByRole("link", { name: "Reporting" }).getAttribute("aria-current")).toBe("page");
-    expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version" }).getAttribute("href")).toBe("/ouvrir/projet/7?vers=rapports");
+    expect(screen.queryByRole("link", { name: /ancienne version/ })).toBeNull();
     // Lecture seule : aucun bouton.
     expect(within(screen.getByRole("main")).queryAllByRole("button")).toEqual([]);
   });

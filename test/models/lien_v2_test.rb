@@ -14,6 +14,8 @@ require "test_helper"
 # `LiensProfondsTest` (second todoset, outils éteints, mémo).
 class LienV2Test < ActiveSupport::TestCase
   PROJET = Project.new(id: 7, name: "Verger")
+  # Une activité Academy : même identifiant, donc même contexte d'outils.
+  ACTIVITE = Project.new(id: 7, name: "Greffe", kind: "academy")
   TOUS_AFFICHES = Object.new.tap { |o| def o.include?(_) = true }
 
   # Le mémo de requête (`Current.liens_v2`) posé à la main, comme le calcul le
@@ -24,9 +26,9 @@ class LienV2Test < ActiveSupport::TestCase
 
   setup { poser_contexte }
 
-  def recording(type, id:, parent: nil, recordable: nil)
+  def recording(type, id:, parent: nil, recordable: nil, bucket: PROJET)
     # `recordable: nil` remettrait `recordable_type` à nil : on ne le passe qu'avec un objet.
-    attributs = { id: id, bucket: PROJET, recordable_type: type, parent: parent }
+    attributs = { id: id, bucket: bucket, recordable_type: type, parent: parent }
     attributs[:recordable] = recordable if recordable
     Recording.new(attributs)
   end
@@ -37,8 +39,10 @@ class LienV2Test < ActiveSupport::TestCase
     liste = recording("Todolist", id: 21, parent: todoset, recordable: Todolist.new(loose: false))
     tableau_retro = recording("RetrospectiveBoard", id: 31)
     retro = recording("Retrospective", id: 30, parent: tableau_retro)
+    liste_academy = recording("ParticipantList", id: 90, bucket: ACTIVITE)
+    message = recording("Message", id: 10)
     {
-      "Message" => recording("Message", id: 10),
+      "Message" => message,
       "MessageBoard" => recording("MessageBoard", id: 11),
       "Document" => recording("Document", id: 12),
       "Upload" => recording("Upload", id: 13),
@@ -61,7 +65,15 @@ class LienV2Test < ActiveSupport::TestCase
       "CardColumn" => recording("CardColumn", id: 61, parent: recording("CardTable", id: 60)),
       "Card" => recording("Card", id: 62, parent: recording("CardColumn", id: 61)),
       "Campfire" => recording("Campfire", id: 70),
-      "HillChartSnapshot" => recording("HillChartSnapshot", id: 80, parent: todoset)
+      "HillChartSnapshot" => recording("HillChartSnapshot", id: 80, parent: todoset),
+      "Answer" => recording("Answer", id: 52, parent: recording("Question", id: 51)),
+      "TodoGroup" => recording("TodoGroup", id: 23, parent: liste),
+      "Comment" => recording("Comment", id: 24, parent: message),
+      "Contact" => recording("Contact", id: 25, recordable: Contact.new(id: 99)),
+      "ParticipantList" => liste_academy,
+      "Participant" => recording("Participant", id: 91, parent: liste_academy, bucket: ACTIVITE),
+      "ParticipantCategory" => recording("ParticipantCategory", id: 92, parent: liste_academy, bucket: ACTIVITE),
+      "TrainingPack" => recording("TrainingPack", id: 93, parent: liste_academy, bucket: ACTIVITE)
     }
   end
 
@@ -99,7 +111,7 @@ class LienV2Test < ActiveSupport::TestCase
     exemplaires.each do |type, recording|
       chemin = LienV2.app_path(recording)
       assert chemin, "#{type} : pas de chemin React"
-      sans_requete = chemin.split("?").first
+      sans_requete = chemin.split(/[?#]/).first
       assert routes.any? { _1.match?(sans_requete) }, "#{type} : #{chemin} ne correspond à aucune route de App.tsx"
       assert_equal "/app#{chemin}", LienV2.app_url_path(recording)
     end
@@ -119,7 +131,11 @@ class LienV2Test < ActiveSupport::TestCase
       "Questionnaire" => "/projets/7", "Question" => "/projets/7",
       "CardTable" => "/projets/7/tableaux/60", "CardColumn" => "/projets/7/colonnes/61",
       "Card" => "/projets/7/cartes/62", "Campfire" => "/messagerie/canal/70",
-      "HillChartSnapshot" => "/projets/7/taches/hill-chart/instantanes/80"
+      "HillChartSnapshot" => "/projets/7/taches/hill-chart/instantanes/80",
+      "Answer" => "/projets/7", "TodoGroup" => "/projets/7/todolists/21",
+      "Comment" => "/projets/7/messages/10#comment-24", "Contact" => "/contacts/99",
+      "ParticipantList" => "/academy/sessions/90", "Participant" => "/academy/sessions/90",
+      "ParticipantCategory" => "/academy/sessions/90", "TrainingPack" => "/academy/sessions/90"
     }
     exemplaires.each { |type, recording| assert_equal attendus.fetch(type), LienV2.app_path(recording), type }
   end
@@ -128,6 +144,26 @@ class LienV2Test < ActiveSupport::TestCase
     LienV2::SANS_ECRAN.each_key do |type|
       assert_nil LienV2.app_path(recording(type, id: 99)), type
     end
+  end
+
+  test "un commentaire s'ouvre dans le fil de ce qu'il commente ; sans écran React pour la cible : v1" do
+    sans_ecran = recording("Palette", id: 97)
+    assert_nil LienV2.app_path(recording("Comment", id: 98, parent: sans_ecran))
+    deja_ancre = recording("Comment", id: 99, parent: recording("Comment", id: 24, parent: recording("Message", id: 10)))
+    assert_nil LienV2.app_path(deja_ancre), "une ancre n'en porte pas une seconde"
+  end
+
+  test "Academy : la page de session suit l'outil Formation ; hors d'une activité Academy, v1" do
+    liste = recording("ParticipantList", id: 90, bucket: ACTIVITE)
+    assert_equal "/academy/sessions/90", LienV2.app_path(liste)
+    poser_contexte(racines: Set.new)
+    assert_nil LienV2.app_path(liste), "outil éteint"
+    poser_contexte
+    assert_nil LienV2.app_path(recording("ParticipantList", id: 90)), "un outil Participants d'un projet ordinaire n'a pas d'écran React"
+  end
+
+  test "un groupe de tâches hors d'une liste : v1" do
+    assert_nil LienV2.app_path(recording("TodoGroup", id: 23, parent: recording("Card", id: 5)))
   end
 
   test "une tâche hors todoset, une liste système : pas de page React" do

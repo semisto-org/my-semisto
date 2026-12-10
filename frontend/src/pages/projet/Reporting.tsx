@@ -2,7 +2,6 @@ import { useRef } from "react";
 import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useReportingDuProjet, type NaturePointage, type PointageDuProjet, type ReportingDuProjet } from "../../api/projectReporting";
-import { ouvrirProjet } from "../../lib/v1";
 import { Avatar } from "../../ui/Avatar";
 import { useFocusALArrivee } from "./annonceDArrivee";
 import { RapportDesign } from "./RapportDesign";
@@ -73,16 +72,6 @@ export function Reporting() {
           {donnees?.projet.archived && <span className={`${pastille} bg-loam-100 text-loam-700`}>Archivé</span>}
         </div>
         {donnees && <Onglets donnees={donnees} />}
-        {donnees && (
-          <p className="m-0 flex justify-end">
-            <a
-              href={`${ouvrirProjet(donnees.projet.id)}?vers=rapports`}
-              className="inline-flex min-h-11 items-center px-2 text-sm text-loam-600 underline focus-visible:outline-2 focus-visible:outline-brand-600"
-            >
-              Ouvrir dans l'ancienne version
-            </a>
-          </p>
-        )}
       </header>
 
       {introuvable ? (

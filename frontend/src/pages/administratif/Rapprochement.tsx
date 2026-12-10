@@ -130,7 +130,7 @@ export function Rapprochement() {
           <Progression liste={l} statut={statut} />
           <Filtres liste={l} />
           {l.view === "to_process" ? (
-            <ATraiter liste={l} viserDetail={viserDetail} traite={traite} />
+            <ATraiter liste={l} viserDetail={viserDetail} traite={traite} annoncer={setAnnonce} />
           ) : (
             <Traites liste={l} traite={traite} />
           )}
@@ -282,17 +282,58 @@ const indice = (m: MouvementARapprocher) => {
   return "aucune piste";
 };
 
+// Le clavier du Rapprochement (v1 `rapprochement_controller`) : J et K parcourent la file, Entrée
+// rapproche la meilleure proposition, E écarte, N crée la pièce. Jamais pendant une saisie, dans une
+// fenêtre ouverte, ni avec un modificateur (les raccourcis globaux restent à eux).
+export function toucheLibre(e: KeyboardEvent): boolean {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.defaultPrevented) return false;
+  const cible = e.target;
+  if (cible instanceof HTMLElement) {
+    if (cible.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(cible.tagName)) return false;
+    if (cible.closest("[contenteditable=true], .ProseMirror, lexxy-editor, trix-editor")) return false;
+  }
+  return !document.querySelector("[role=dialog], [role=alertdialog], dialog[open]");
+}
+
 function ATraiter({
   liste,
   viserDetail,
   traite,
+  annoncer,
 }: {
   liste: FileRapprochement;
   viserDetail: React.RefObject<boolean>;
   traite: (l: FileRapprochement, id: number, texte: string) => Promise<unknown>;
+  annoncer: (texte: string) => void;
 }) {
   const [params] = useSearchParams();
+  const naviguer = useNavigate();
   const choisi = liste.movements.find((m) => String(m.id) === params.get("piece")) ?? liste.movements[0] ?? null;
+  // J / K : le mouvement suivant ou précédent. Le focus va au titre du détail et l'écran le dit.
+  const courant = useRef({ liste, params, choisi });
+  courant.current = { liste, params, choisi };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase();
+      if (k !== "j" && k !== "k") return;
+      if (!toucheLibre(e)) return;
+      const { liste: l, params: p, choisi: c } = courant.current;
+      const i = l.movements.findIndex((m) => m.id === c?.id);
+      if (i < 0) return;
+      e.preventDefault();
+      const j = Math.min(Math.max(i + (k === "j" ? 1 : -1), 0), l.movements.length - 1);
+      if (j === i) {
+        annoncer(k === "j" ? "Dernier mouvement de la liste." : "Premier mouvement de la liste.");
+        return;
+      }
+      const cible = l.movements[j]!;
+      viserDetail.current = true;
+      annoncer(`Mouvement ${j + 1} sur ${l.movements.length} : ${nomDe(cible)}, ${signe(cible)}.`);
+      naviguer(avec(p, { piece: String(cible.id) }), { replace: true });
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [annoncer, naviguer, viserDetail]);
   // Le dernier mouvement traité, plus de détail où aller : le titre de l'écran.
   const vide = liste.movements.length === 0;
   useEffect(() => {
@@ -316,6 +357,10 @@ function ATraiter({
     );
 
   return (
+    <>
+    <p className="m-0 text-xs text-loam-700" data-testid="raccourcis">
+      Raccourcis : J et K pour parcourir la file, Entrée pour rapprocher la meilleure proposition, E pour écarter, N pour créer la pièce.
+    </p>
     <div className={`${carte} grid min-w-0 overflow-hidden lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]`}>
       <section aria-label="Mouvements à traiter" className="min-w-0 border-b border-loam-100 lg:border-b-0 lg:border-r">
         <ul className="m-0 max-h-[50vh] list-none overflow-y-auto p-0 lg:max-h-[calc(100vh-16rem)]" data-testid="file">
@@ -350,6 +395,7 @@ function ATraiter({
       </section>
       {choisi && <Detail key={choisi.id} liste={liste} mouvement={choisi} viserDetail={viserDetail} traite={traite} />}
     </div>
+    </>
   );
 }
 
@@ -406,6 +452,32 @@ function Detail({
   const retour = new URLSearchParams(useLocation().search);
   retour.delete("piece");
   const creer = `/administratif/${sortie ? "depenses" : "recettes"}?${new URLSearchParams({ piece: "nouvelle", depuis: String(m.id), retour: `${RAPPROCHEMENT}${retour.size ? `?${retour}` : ""}` })}`;
+  const naviguer = useNavigate();
+  // Entrée : la meilleure proposition, seulement quand elle est nette. E : écarter. N : créer la pièce.
+  const clavier = useRef<(e: KeyboardEvent) => void>(() => {});
+  clavier.current = (e) => {
+    if (!toucheLibre(e)) return;
+    if (e.key === "Enter") {
+      // Entrée sur un lien, un bouton ou un résumé garde son sens natif.
+      if (e.target instanceof HTMLElement && e.target.closest("a, button, summary")) return;
+      const meilleure = visibles.find((p) => p.obvious);
+      if (!meilleure || envoi || m.fiscal_locked) return;
+      e.preventDefault();
+      rapprocherAvec(meilleure);
+    } else if (e.key === "e" || e.key === "E") {
+      if (envoi || m.fiscal_locked) return;
+      e.preventDefault();
+      geste("ecarter", () => ecarterMouvement(m.id, true), `Mouvement « ${nomDe(m)} » écarté. Mouvement suivant affiché.`);
+    } else if (e.key === "n" || e.key === "N") {
+      e.preventDefault();
+      naviguer(creer);
+    }
+  };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => clavier.current(e);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
 
   return (
     <section aria-labelledby={`${id}-titre`} className="flex min-w-0 flex-col gap-5 px-4 pb-8 pt-5 sm:px-6" data-testid="detail">

@@ -95,9 +95,6 @@ export function AccueilDuProjet() {
             >
               Éléments archivés
             </Link>
-            <a href={ouvrirProjet(donnees.projet.id)} className="inline-flex min-h-11 items-center px-2 text-sm text-loam-600 underline focus-visible:outline-2 focus-visible:outline-brand-600">
-              Ouvrir dans l'ancienne version
-            </a>
           </p>
         )}
       </header>
