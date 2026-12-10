@@ -282,9 +282,15 @@ class ApiMyProjectDocumentsTest < ActionDispatch::IntegrationTest
     patch "#{base(p)}/#{r.id}", params: { title: "Parlé encore" }, headers: ORIGINE, as: :json
     assert r.recordable.reload.voice_note.attached?, "sans clé de note, elle ne bouge pas"
 
-    patch "#{base(p)}/#{r.id}", params: { remove_voice_note: true }, headers: ORIGINE, as: :json
+    blob_retire = r.recordable.reload.voice_note.blob
+    # Retirer la note se fait dans la transaction de la correction : le blob se purge APRÈS elle
+    # (`purge_later`), pas dedans (une transaction annulée ne détruirait pas un fichier).
+    assert_enqueued_with(job: ActiveStorage::PurgeJob) do
+      patch "#{base(p)}/#{r.id}", params: { remove_voice_note: true }, headers: ORIGINE, as: :json
+    end
     assert_response :success
     assert_not r.recordable.reload.voice_note.attached?
+    assert ActiveStorage::Blob.exists?(blob_retire.id), "le fichier n'est pas détruit dans la transaction : la file s'en charge"
     assert_nil lire(p, r).dig("document", "note_vocale")
   end
 

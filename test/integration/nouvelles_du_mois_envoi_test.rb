@@ -42,6 +42,32 @@ class NouvellesDuMoisEnvoiTest < ActionDispatch::IntegrationTest
     assert_includes mail.text_part.body.to_s, "/news/"
   end
 
+  test "le job ne part qu'APRÈS le commit de la transaction qui publie : un worker ne le prend pas avant" do
+    # `envoyer!` s'appelle dans la transaction de `Message.post!` ; la file (Solid Queue) est une
+    # autre base : un job parti avant le commit ne trouve pas la nouvelle, rend sans rien envoyer,
+    # et le verrou `members_emailed_at` étant posé, la nouvelle du mois ne partirait jamais.
+    assert_equal true, NouvelleDuMoisEnvoiJob.enqueue_after_transaction_commit
+
+    recording = nil
+    ApplicationRecord.transaction do
+      recording = publier(@nouvelles)
+      assert_no_enqueued_jobs(only: NouvelleDuMoisEnvoiJob)
+    end
+
+    assert_enqueued_with(job: NouvelleDuMoisEnvoiJob, args: [ recording.id ])
+    perform_enqueued_jobs
+    assert_equal %w[alice-nouvelles@example.org bruno-nouvelles@example.org], destinataires
+  end
+
+  test "une transaction annulée n'envoie rien" do
+    assert_no_enqueued_jobs(only: NouvelleDuMoisEnvoiJob) do
+      ApplicationRecord.transaction do
+        publier(@nouvelles)
+        raise ActiveRecord::Rollback
+      end
+    end
+  end
+
   test "corriger une nouvelle déjà envoyée ne la renvoie pas" do
     recording = perform_enqueued_jobs { publier(@nouvelles) }
     ActionMailer::Base.deliveries.clear

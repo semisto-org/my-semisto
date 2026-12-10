@@ -38,6 +38,33 @@ class ApiGestesDeLElementTest < ActionDispatch::IntegrationTest
     assert_not_includes json["destinations"].map { |d| d["id"] }, @project.id
   end
 
+  test "le signet (celui de la barre de la v1) se pose, se lit et se retire, y compris sur un projet qu'on ne fait que lire" do
+    get "/api/v1/recordings/#{@message.id}/gestures", headers: @auth, as: :json
+    assert_equal false, json["bookmarked"]
+
+    post "/api/v1/recordings/#{@message.id}/bookmark", headers: @auth, as: :json
+    assert_response :created
+    get "/api/v1/recordings/#{@message.id}/gestures", headers: @auth, as: :json
+    assert_equal true, json["bookmarked"]
+    assert @message.reload.bookmarked?(@user)
+    # Le signet est à moi : celui d'une autre personne ne se lit pas ici.
+    get "/api/v1/recordings/#{@message.id}/gestures", headers: auth_for(@autre), as: :json
+    assert_equal false, json["bookmarked"]
+
+    delete "/api/v1/recordings/#{@message.id}/bookmark", headers: @auth, as: :json
+    assert_response :success
+    get "/api/v1/recordings/#{@message.id}/gestures", headers: @auth, as: :json
+    assert_equal false, json["bookmarked"]
+
+    # Lecture seule : la v1 tolère le signet, et rien d'autre.
+    @project.update!(access: "invite_only")
+    @project.project_memberships.where(user: @autre).destroy_all
+    get "/api/v1/recordings/#{@message.id}/gestures", headers: auth_for(@autre), as: :json
+    assert_response :success
+    assert_not json["writable"]
+    assert_equal false, json["bookmarked"]
+  end
+
   test "le lien public et la mise en avant se lisent après coup" do
     post "/api/v1/recordings/#{@message.id}/public_link", params: { include_comments: true }, headers: @auth, as: :json
     post "/api/v1/recordings/#{@message.id}/spotlight", headers: @auth, as: :json

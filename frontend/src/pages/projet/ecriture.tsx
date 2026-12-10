@@ -44,10 +44,12 @@ export const DATE_MANQUANTE = "Choisis une date et une heure pour programmer la 
 
 // Le refus d'une note vocale (champ « voice_note » côté serveur) : il se dit sur
 // le champ de la note, pas dans l'alerte du formulaire.
+// `invalid_signed_id` et `upload_incomplete` disent la même chose d'un envoi : ils ne vont à la note que si le serveur nomme son champ.
+const CODES_SIGNES = ["invalid_signed_id", "upload_incomplete"];
 const CODES_NOTE = ["invalid_voice_note", "voice_note_too_large", "voice_note_publish_only"];
 export const champDuRefus = (e: ApiError) => (e.details as { error?: { field?: string } }).error?.field;
 export const refusDeLaNote = (e: unknown): e is ApiError =>
-  e instanceof ApiError && (CODES_NOTE.includes(e.code) || (e.code === "invalid_signed_id" && champDuRefus(e) === "voice_note"));
+  e instanceof ApiError && (CODES_NOTE.includes(e.code) || (CODES_SIGNES.includes(e.code) && champDuRefus(e) === "voice_note"));
 
 // Un refus du serveur, dit dans la langue de l'écran.
 export const refusServeur = (e: unknown, defaut: string, genre: Genre) => {
@@ -79,6 +81,7 @@ export const refusServeur = (e: unknown, defaut: string, genre: Genre) => {
       if (champDuRefus(e) === "voice_note") return "Cette note vocale n'est pas arrivée en entier. Enregistre-la de nouveau.";
       return "Un fichier joint n'est pas arrivé en entier. Retire-le puis joins-le de nouveau.";
     case "upload_incomplete":
+      if (champDuRefus(e) === "voice_note") return "Cette note vocale n'est pas arrivée en entier. Enregistre-la de nouveau.";
       return "Un fichier joint n'est pas arrivé en entier. Retire-le puis joins-le de nouveau.";
     default:
       return defaut;

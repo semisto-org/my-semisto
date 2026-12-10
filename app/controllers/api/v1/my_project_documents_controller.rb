@@ -116,7 +116,7 @@ module Api
               if note
                 doc.update!(voice_note: note)
               elsif retirer_la_note_vocale?
-                doc.voice_note.purge
+                doc.voice_note.purge_later
               end
             end
           end

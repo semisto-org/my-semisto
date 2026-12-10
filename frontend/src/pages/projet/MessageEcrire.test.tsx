@@ -552,6 +552,15 @@ describe("La note vocale du message", () => {
     expect(refusServeur(brouillon, "défaut", "document")).toBe("Une note vocale ne se garde pas dans un brouillon : publie le document, ou retire la note.");
   });
 
+  it("un upload_incomplete sur la note va au champ de la note, sur le corps à la phrase de fichier joint", () => {
+    const note = new ApiError(422, "upload_incomplete", { error: { code: "upload_incomplete", field: "voice_note" } });
+    expect(refusDeLaNote(note)).toBe(true);
+    expect(refusServeur(note, "défaut", "message")).toBe("Cette note vocale n'est pas arrivée en entier. Enregistre-la de nouveau.");
+    const corps = new ApiError(422, "upload_incomplete", { error: { code: "upload_incomplete", field: "body" } });
+    expect(refusDeLaNote(corps)).toBe(false);
+    expect(refusServeur(corps, "défaut", "message")).toBe("Un fichier joint n'est pas arrivé en entier. Retire-le puis joins-le de nouveau.");
+  });
+
   it("nouveau message : retirer la note la jette, et le micro revient", async () => {
     simulerMicro();
     const appels = stub();
