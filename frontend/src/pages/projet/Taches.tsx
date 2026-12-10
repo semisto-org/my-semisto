@@ -340,15 +340,6 @@ function Tableau({ donnees }: { donnees: TachesDuProjet }) {
             Utiliser un modèle de liste
           </Link>
         )}
-        {!ecran.enReact && (
-          <span className="text-loam-600">
-            Déplacer ou copier une liste, ajouter un groupe, changer l'ordre :{" "}
-            <a href={ouvrirRecording(todoset.id)} className={`font-bold text-brand-700 underline ${focusable}`}>
-              ouvrir dans l'ancienne version
-            </a>
-            .
-          </span>
-        )}
       </div>
       {ecran.enReact && !ecran.lectureSeule && (
         <DeplacerLesListes

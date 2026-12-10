@@ -121,10 +121,22 @@ class TodolistTemplatesTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # L'écran de choix du modèle est celui de l'app React pour un projet ordinaire : la v1 y redirige
+  # (`RedirectionReact`), et ses règles y sont tenues par `Colline.test.tsx` (« Utiliser un modèle
+  # de liste ») et `api_my_project_hill_chart_test.rb`. Pour une session Academy (écrans React clés
+  # par la session), la page v1 reste servie : les trois tests qui suivent la mesurent dans un
+  # todoset de session Academy.
+  def todoset_de_session_academy
+    session = Project.create!(hub: @hub, name: "Session de taille", kind: "academy", creator: @user)
+    session.project_memberships.create!(user: @user)
+    [ session, session.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording ]
+  end
+
   # Leur écran de choix explique quoi faire quand la bibliothèque est vide,
   # plutôt que de montrer une grille vide.
   test "sans modèle, l'écran de choix explique au lieu de se taire" do
-    get new_todoset_template_copy_path(@todoset)
+    _session, todoset = todoset_de_session_academy
+    get new_todoset_template_copy_path(todoset)
     assert_response :success
     assert_select "[data-testid=template-copy-blank]", 1
   end
@@ -132,10 +144,11 @@ class TodolistTemplatesTest < ActionDispatch::IntegrationTest
   # La barre remonte au projet ET au todoset : la page courante est le choix du
   # modèle, pas la liste. Chez eux : « Making a Podcast ‹ To-dos ».
   test "la barre de l'écran de choix remonte au todoset" do
-    get new_todoset_template_copy_path(@todoset)
+    session, todoset = todoset_de_session_academy
+    get new_todoset_template_copy_path(todoset)
 
-    assert_select "[data-testid=perma-crumbs] a[href=?]", project_path(@projet), 1
-    assert_select "[data-testid=perma-crumbs] a[href=?]", todoset_path(@todoset), 1
+    assert_select "[data-testid=perma-crumbs] a[href=?]", project_path(session), 1
+    assert_select "[data-testid=perma-crumbs] a[href=?]", todoset_path(todoset), 1
   end
 
   # Les DEUX écrans de la bibliothèque portent les deux onglets : sans ça, le
@@ -234,8 +247,9 @@ class TodolistTemplatesTest < ActionDispatch::IntegrationTest
   test "l'écran de dépose offre la date d'ancrage et montre les décalages" do
     modele = @hub.todolist_templates.create!(name: "Plantation", creator: @user)
     modele.items.create!(title: "Commander les plants", due_offset_days: -7, position: 0)
+    _session, todoset = todoset_de_session_academy
 
-    get new_todoset_template_copy_path(@todoset)
+    get new_todoset_template_copy_path(todoset)
     assert_response :success
     assert_select "[data-testid=template-anchor]", 1
     assert_equal Date.current.to_s, css_select("[data-testid=template-anchor-field]").sole["value"]

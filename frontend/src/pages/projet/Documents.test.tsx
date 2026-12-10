@@ -327,12 +327,13 @@ describe("Documents d'un projet", () => {
     expect(screen.getByText("Nouveau", { selector: "summary" })).toBeInTheDocument();
   });
 
-  it("dossier coupé par le serveur : on le dit, avec la v1 pour le reste", async () => {
+  it("dossier coupé par le serveur : on le dit, sans lien qui bouclerait vers cet écran", async () => {
     stub({ tronque: true });
     renderPage("/projets/7/documents");
     await dossierAffiche("Docs & fichiers");
     expect(screen.getByText(/La liste est coupée/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Tout voir dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/100");
+    // `/ouvrir/recording/:id` renvoie vers cet écran (`LienV2`) : plus de lien « ancienne version ».
+    expect(screen.queryByRole("link", { name: "Tout voir dans l'ancienne version" })).toBeNull();
   });
 
   it("erreur de chargement : Réessayer recharge et rend le focus au titre", async () => {

@@ -31,6 +31,10 @@ class HillChartsController < ApplicationController
   # se choisit pas — personne ne l'a demandé.
   def settings
     @todoset = find_todoset
+    # Les réglages (quelles listes sont suivies) sont une section de la page React de la
+    # colline (`RedirectionReact`), sauf pour une session Academy ou un outil éteint.
+    return if redirige_recording_vers_react(@todoset)
+
     @lists = @todoset.children.where(recordable_type: "Todolist").without_loose_todolist
                      .active.order(:position, :created_at)
   end

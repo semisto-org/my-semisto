@@ -62,6 +62,17 @@ class ApiGestesDeLElementTest < ActionDispatch::IntegrationTest
     assert_nil json["public_link"]
   end
 
+  test "un lien cloud ne propose pas de lien public : le rendu public ne le connaît pas" do
+    coffre = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    lien = Recording.compose!(bucket: @project, creator: @user, parent: coffre,
+                              recordable: CloudLink.new(url: "https://exemple.test/tableur"), title: "Le tableur")
+    get "/api/v1/recordings/#{lien.id}/gestures", headers: @auth, as: :json
+    assert_response :success
+    assert json["writable"]
+    assert_not json["shareable"], "ne pas proposer un partage dont l'URL répondra 404 à celui qui la reçoit"
+    assert_nil json["public_link"]
+  end
+
   test "« Prévenus » n'est pas offert à qui ne peut pas écrire (la v1 n'affiche pas les abonnés en lecture seule)" do
     Notification.create!(recipient: @autre, recording: @message, actor: @user, hub: @hub, kind: "mention")
     @project.update!(access: "invite_only")

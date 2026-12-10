@@ -43,23 +43,26 @@ class DocsFilesPagesTest < ApplicationSystemTestCase
     screenshot_responsive "docsfiles-file-page"
   end
 
-  # ── Page lien cloud : métadonnées + bouton vers le service ─────────────────
-  test "la page d'un lien cloud expose l'URL et un bouton vers le service d'origine (ISC-152)" do
+  # ── Page lien cloud : celle de l'app React (la v1 y redirige) ─────────────
+  # Le rendu à 390 px de l'ancienne page v1 (ISC-152) : la page React tient aussi sans déborder.
+  test "la page d'un lien cloud, dans l'app React, tient à 390 px sans déborder (ISC-152)" do
     cl = Recording.compose!(bucket: @project, creator: @user, parent: @vault,
-      recordable: CloudLink.new(url: "https://drive.google.com/file/d/abc123",
-        service: "google_drive", notes: "Devis fournisseur — v2"),
+      recordable: CloudLink.new(url: "https://drive.google.com/file/d/abc123/une-adresse-assez-longue-pour-tester-la-coupure",
+        service: "google_drive", notes: "Devis fournisseur, version 2"),
       title: "Doc partagé")
 
     sign_in_as @user
-    visit cloud_link_path(cl)
+    visit hubs_path
+    within("[data-testid=hub-list] li", text: @hub.name) { js_click("button", text: I18n.t("hubs.switch")) }
+    assert_no_current_path hubs_path, wait: ATTENTE_SERVEUR
 
-    assert_selector "h1", text: "Doc partagé", wait: ATTENTE_SERVEUR
-    assert_text "Google Drive"                                           # service humanisé
-    assert_text "Devis fournisseur — v2"                                 # notes
-    open = find("[data-testid='cloud-link-open']")
-    assert_equal "https://drive.google.com/file/d/abc123", open[:href]
-    assert_equal "_blank", open[:target]
-    assert_selector "[data-testid='cloud-link-url']"
-    screenshot_responsive "docsfiles-cloudlink-page"
+    en_mobile do
+      visit "/app/projets/#{@project.id}/documents/lien/#{cl.id}"
+      assert_selector "h1", text: "Doc partagé", wait: ATTENTE_SERVEUR
+      assert_text "Google Drive"
+      assert_equal 0, page.evaluate_script(
+        "document.documentElement.scrollWidth - document.documentElement.clientWidth"),
+        "la page du lien cloud ne déborde pas horizontalement à 390 px"
+    end
   end
 end
