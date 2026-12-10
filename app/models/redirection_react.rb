@@ -29,10 +29,13 @@
 # mènent encore, et leurs tests de lecture prouvent ces formulaires. La fiche en panneau (Turbo
 # Frame) reste servie. « Ajouter un membre » (tiroir de Membres) et le listing annuel des clients de
 # TVA (page React ; son fichier XML reste servi) redirigent.
+# La fiche d'un exercice (`fiscal_years#show`) et son annexe (`#annex`) redirigent vers le tiroir de l'écran
+# Exercices (contrôles, clôture, comptes annuels, approbation) ; la LISTE des exercices reste servie.
 # Restent aussi servis : la Caisse (page de mesure des sondes de lentilles), le
 # Rapprochement (ses raccourcis clavier J, K, E et N n'existent pas en React), l'Échéancier (React ne
 # rend pas les obligations écartées « pour toujours »), la page TVA (grilles et fichiers : sa parité
-# n'est pas rejouée page à page), les Fournisseurs (la page d'un fournisseur), et, faute d'une parité
+# n'est pas rejouée page à page), les Fournisseurs (la page d'un fournisseur : l'écran React n'a ni sa ventilation par
+# période, pôle et catégorie, ni ses mouvements à rapprocher, ni la liste complète de ses pièces), et, faute d'une parité
 # vérifiée, les Exercices, Mouvements, Factures de vente, Membres (liste), Subsides et Frais km.
 # Réglages du hub : les groupes, les outils, les projets, les congés scolaires, les types de
 # réunion (liste et fiche : l'écran React n'a pas de page par type), Nova (savoirs et dépôts), les
@@ -149,6 +152,11 @@ module RedirectionReact
     "administratio/products#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/produits", p, "piece") },
     "administratio/sales#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/ventes", p, "exercice", "piece") },
     "administratio/sales#show" => ->(_p, id) { "#{ADMINISTRATIF}/ventes?#{{ piece: id }.to_query}" },
+
+    # Administratio, partie 4 : la fiche d'un exercice est un tiroir de l'écran Exercices (`?fiche=`), l'annexe son
+    # mode `annexe`. L'exercice est celui que la garde a retrouvé dans le hub, `structure_id` celle de l'exercice.
+    "administratio/fiscal_years#show" => ->(p, id) { avec("#{ADMINISTRATIF}/exercices", p.merge("fiche" => id.to_s), "structure_id", "fiche") },
+    "administratio/fiscal_years#annex" => ->(p, id) { avec("#{ADMINISTRATIF}/exercices", p.merge("fiche" => id.to_s, "mode" => "annexe"), "structure_id", "fiche", "mode") },
 
     # Administratio, partie 3 : « Ajouter un membre » est un tiroir de l'écran Membres ; le listing annuel
     # des clients assujettis a sa page React (`annee` est celle que la garde a retenue ; le fichier XML,
