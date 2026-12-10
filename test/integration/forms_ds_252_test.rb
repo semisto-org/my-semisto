@@ -157,5 +157,4 @@ class FormsDs252Test < ActionDispatch::IntegrationTest
   # ── 4. Nouveau contact ────────────────────────────────────────────────────
 
   # ── 5 & 6. Transactions : saisie rapide + page « Formulaire complet » liée ─
-
 end

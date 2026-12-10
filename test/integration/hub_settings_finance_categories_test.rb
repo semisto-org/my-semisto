@@ -47,5 +47,4 @@ class HubSettingsFinanceCategoriesTest < ActionDispatch::IntegrationTest
     assert_equal "Catégorie inventée", @hub.expenses.order(:id).last.category
     assert_empty @hub.finance_categories.where(label: "Catégorie inventée")
   end
-
 end

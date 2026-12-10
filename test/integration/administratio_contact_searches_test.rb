@@ -85,5 +85,4 @@ class AdministratioContactSearchesTest < ActionDispatch::IntegrationTest
     } }
     assert_equal @verger.id, @hub.expenses.order(:id).last.supplier_contact_id
   end
-
 end
