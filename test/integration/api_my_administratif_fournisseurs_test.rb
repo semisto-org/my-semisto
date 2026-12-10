@@ -17,7 +17,7 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     InterfaceGrant.create!(user: @user, interface: "administratio", hub: @hub)
     @asbl = structures(:semisto_asbl)
     @brico = @hub.contacts.create!(kind: "organisation", organisation_name: "Brico Exemple", email: "compta@brico.exemple.org",
-                                   vat_number: "BE0123456749", street: "Rue des Saules 4", postal_code: "4000", city: "Liège", country: "BE")
+                                   vat_number: "BE0123456749", phone: "+32 4 000 00 00", street: "Rue des Saules 4", postal_code: "4000", city: "Liège", country: "BE")
   end
 
   teardown { Administratio::FournisseursVue.plafond = Administratio::FournisseursVue::PLAFOND }
@@ -132,7 +132,7 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     f = JSON.parse(response.body)["fournisseur"]
     assert_equal [ @brico.id, "Brico Exemple", "les_deux" ], [ f["contact_id"], f["nom"], f.dig("role", "cle") ]
     assert_equal [ 12_100, 1, 5_000, 1, 12_100 ], f["chiffres"].values_at("depenses_ttc", "depenses_nb", "recettes_ttc", "recettes_nb", "a_payer")
-    assert_equal({ "vat_number" => "BE0123456749", "email" => "compta@brico.exemple.org", "adresse" => "Rue des Saules 4, 4000 Liège, BE" }, f["facturation"])
+    assert_equal({ "vat_number" => "BE0123456749", "email" => "compta@brico.exemple.org", "phone" => "+32 4 000 00 00", "adresse" => "Rue des Saules 4, 4000 Liège, BE" }, f["facturation"])
     assert_equal %w[recette depense], f["pieces"].map { _1["type"] }
     assert_match %r{\A/app/administratif/depenses\?piece=\d+\z}, f["pieces"].last["url"]
     assert_match %r{\A/app/administratif/recettes\?piece=\d+\z}, f["pieces"].first["url"], "une recette s'ouvre dans le tiroir des Recettes v2"
@@ -204,6 +204,33 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     assert_equal [ 12_100, 1 ], f["chiffres"].values_at("a_payer", "sans_justificatif")
     assert_equal 0, f["chiffres"]["depenses_nb"], "la période choisie ne porte aucune pièce"
     assert_empty f["pieces"]
+  end
+
+  test "les indicateurs d'aujourd'hui ont leur nombre et leur lien vers la liste, sur toutes les périodes" do
+    depense(contact: @brico, euros: 100, status: "ready_for_payment", date: Date.new(2024, 1, 5))
+    depense(contact: @brico, euros: 50, status: "paid", date: Date.new(2026, 2, 5))
+    f = fiche(@brico.id, exercice: 2026)
+    assert_equal 1, f["chiffres"]["a_payer_nb"]
+    a_payer = URI.parse(f.dig("liens", "a_payer"))
+    assert_equal "/app/administratif/depenses", a_payer.path
+    q = Rack::Utils.parse_query(a_payer.query)
+    assert_equal [ "Brico Exemple", "tous", "ready_for_payment" ], q.values_at("q", "exercice", "status")
+    sans = Rack::Utils.parse_query(URI.parse(f.dig("liens", "sans_justificatif")).query)
+    assert_equal [ "Brico Exemple", "tous", "manquant" ], sans.values_at("q", "exercice", "justificatif")
+  end
+
+  test "les chiffres de la période portent aussi le HT des dépenses et des recettes (pour « dont TVA » et « HTVA »)" do
+    depense(contact: @brico, euros: 100, date: Date.new(2026, 3, 10))
+    recette(contact: @brico, euros: 50, date: Date.new(2026, 4, 2))
+    f = fiche(@brico.id, exercice: 2026)
+    assert_equal 10_000, f["chiffres"]["depenses_ht"]
+    assert_equal [ 5_000, 5_000 ], f["chiffres"].values_at("recettes_ht", "recettes_ttc")
+    assert_equal 2_100, f["chiffres"]["depenses_ttc"] - f["chiffres"]["depenses_ht"], "« dont TVA » se déduit du TTC et du HT"
+  end
+
+  test "un contact sans téléphone : la facturation le rend nul" do
+    @brico.update!(phone: "")
+    assert_nil fiche(@brico.id).dig("facturation", "phone")
   end
 
   test "la répartition HTVA : par pôle (une dépense sur deux pôles se partage), par catégorie" do

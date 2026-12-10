@@ -438,7 +438,7 @@ function Fiche({
             Pièces du {jour(fiche.premiere_piece)} au {jour(fiche.derniere_piece)}
           </p>
         )}
-        <NavPeriode annees={fiche.annees} />
+        <NavPeriode annees={fiche.annees} anneeFiche={fiche.par_periode.annee} />
         <div className="mt-3 flex flex-wrap gap-2">
           {fiche.contact && fiche.contact_id !== null && (
             <button
@@ -485,10 +485,12 @@ function Fiche({
             <div className="rounded-xl border border-loam-100 p-3">
               <dt className={dt}>Dépenses TTC · {plusieurs(c.depenses_nb, "pièce", "pièces")}</dt>
               <dd className={dd}>{euros(c.depenses_ttc)}</dd>
+              <dd className="m-0 text-xs text-loam-700" data-testid="fournisseur-dont-tva">dont {euros(c.depenses_ttc - c.depenses_ht)} de TVA</dd>
             </div>
             <div className="rounded-xl border border-loam-100 p-3">
               <dt className={dt}>Recettes TTC · {plusieurs(c.recettes_nb, "pièce", "pièces")}</dt>
               <dd className={dd}>{euros(c.recettes_ttc)}</dd>
+              <dd className="m-0 text-xs text-loam-700" data-testid="fournisseur-recettes-htva">{euros(c.recettes_ht)} HTVA</dd>
             </div>
           </dl>
         </section>
@@ -498,7 +500,16 @@ function Fiche({
           <dl className="m-0 grid grid-cols-2 gap-3">
             <div className="rounded-xl border border-loam-100 p-3">
               <dt className={dt}>Reste à payer</dt>
-              <dd className={`${dd} ${c.a_payer ? "text-danger-700" : ""}`}>{euros(c.a_payer)}</dd>
+              <dd className={`${dd} ${c.a_payer ? "text-danger-700" : ""}`}>
+                {c.a_payer_nb > 0 ? (
+                  <Lien url={fiche.liens.a_payer} className={`inline-flex min-h-11 flex-col justify-center no-underline ${focus}`}>
+                    <span>{euros(c.a_payer)}</span>
+                    <span className="text-xs font-bold underline">{plusieurs(c.a_payer_nb, "facture à payer", "factures à payer")}</span>
+                  </Lien>
+                ) : (
+                  euros(c.a_payer)
+                )}
+              </dd>
             </div>
             <div className="rounded-xl border border-loam-100 p-3">
               <dt className={dt}>Reste à encaisser</dt>
@@ -506,7 +517,11 @@ function Fiche({
             </div>
           </dl>
           {c.sans_justificatif > 0 && (
-            <p className="m-0 mt-2 text-sm font-bold text-danger-700">{plusieurs(c.sans_justificatif, "dépense sans justificatif", "dépenses sans justificatif")}.</p>
+            <p className="m-0 mt-2 text-sm font-bold">
+              <Lien url={fiche.liens.sans_justificatif} className={`inline-flex min-h-11 items-center text-danger-700 underline ${focus}`}>
+                {plusieurs(c.sans_justificatif, "dépense sans justificatif", "dépenses sans justificatif")}.
+              </Lien>
+            </p>
           )}
         </section>
 
@@ -521,6 +536,18 @@ function Fiche({
               <div>
                 <dt className={dt}>E-mail</dt>
                 <dd className="m-0 break-words">{fiche.facturation.email ?? <span className="text-loam-600">Non renseigné</span>}</dd>
+              </div>
+              <div>
+                <dt className={dt}>Téléphone</dt>
+                <dd className="m-0">
+                  {fiche.facturation.phone ? (
+                    <a href={`tel:${fiche.facturation.phone.replace(/[^\d+]/g, "")}`} className={`inline-flex min-h-11 items-center ${lien}`}>
+                      {fiche.facturation.phone}
+                    </a>
+                  ) : (
+                    <span className="text-loam-600">Non renseigné</span>
+                  )}
+                </dd>
               </div>
               <div>
                 <dt className={dt}>Adresse</dt>
@@ -555,9 +582,10 @@ const titreSection = "m-0 mb-2 text-sm font-black text-loam-900";
 
 // Les années où le fournisseur a des pièces : choisir l'une change l'exercice de l'écran
 // (comme la v1 alignait l'exercice de la barre), « Tout » les prend toutes.
-function NavPeriode({ annees }: { annees: number[] }) {
+function NavPeriode({ annees, anneeFiche }: { annees: number[]; anneeFiche: number | null }) {
   const [params] = useSearchParams();
-  const courante = params.get("exercice");
+  // Sans exercice dans l'adresse, la fiche a quand même été lue sur une année : c'est elle qu'on marque.
+  const courante = params.get("exercice") ?? (anneeFiche ? String(anneeFiche) : null);
   const choix: [string, string][] = [["tous", "Tout"], ...annees.slice(0, 5).map((a): [string, string] => [String(a), String(a)])];
   if (annees.length === 0) return null;
   return (
@@ -577,6 +605,7 @@ function NavPeriode({ annees }: { annees: number[] }) {
 }
 
 function ParPeriode({ fiche }: { fiche: FicheFournisseur }) {
+  const [params] = useSearchParams();
   const p = fiche.par_periode;
   const client = fiche.chiffres.recettes_nb > 0;
   const th = "px-3 py-2 text-right text-xs font-bold text-loam-700";
@@ -600,7 +629,15 @@ function ParPeriode({ fiche }: { fiche: FicheFournisseur }) {
           <tbody className="divide-y divide-loam-100">
             {p.lignes.map((r) => (
               <tr key={r.periode} data-testid="fournisseur-periode-ligne">
-                <th scope="row" className="px-3 py-2 text-left font-bold text-loam-900">{r.periode}</th>
+                <th scope="row" className="px-3 py-2 text-left font-bold text-loam-900">
+                  {r.annee ? (
+                    <Link to={avec(params, { exercice: String(r.annee) })} className={`inline-flex min-h-11 min-w-11 items-center ${lien}`}>
+                      {r.periode}
+                    </Link>
+                  ) : (
+                    r.periode
+                  )}
+                </th>
                 <td className={td}>{euros(r.depenses_ht)}</td>
                 <td className={`${td} text-loam-700`}>{euros(r.depenses_tva)}</td>
                 <td className={`${td} font-bold`}>{euros(r.depenses_ttc)}</td>
@@ -668,7 +705,8 @@ function Parts({ titre, aide, parts, testid }: { titre: string; aide?: string; p
 function ListePieces({ fiche, sorte }: { fiche: FicheFournisseur; sorte: "depense" | "recette" }) {
   const pieces = fiche.pieces.filter((p) => p.type === sorte);
   const total = sorte === "depense" ? fiche.pieces_total.depenses : fiche.pieces_total.recettes;
-  if (sorte === "recette" && pieces.length === 0) return null;
+  // Comme la v1 : une liste vide ne s'affiche pas.
+  if (pieces.length === 0) return null;
   const titre = sorte === "depense" ? "Dépenses" : "Recettes";
   return (
     <section data-testid={`fournisseur-${sorte === "depense" ? "depenses" : "recettes"}`}>
@@ -681,23 +719,19 @@ function ListePieces({ fiche, sorte }: { fiche: FicheFournisseur; sorte: "depens
           </Lien>
         )}
       </div>
-      {pieces.length ? (
-        <ul className="m-0 list-none divide-y divide-loam-100 rounded-xl border border-loam-100 p-0">
-          {pieces.map((p) => (
-            <li key={`${p.type}-${p.id}`}>
-              <Lien url={p.url} className={`flex min-h-11 items-center justify-between gap-3 px-3 py-2 text-sm no-underline hover:bg-loam-50 ${focus}`}>
-                <span className="min-w-0">
-                  <span className="block text-xs font-bold text-loam-700">{[titre.slice(0, -1), jour(p.date)].filter(Boolean).join(" · ")}</span>
-                  <span className="block truncate text-loam-800">{p.libelle ?? "Sans libellé"}</span>
-                </span>
-                <span className="flex-none font-bold tabular-nums">{euros(p.montant_cents)}</span>
-              </Lien>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="m-0 text-sm text-loam-700">Aucune dépense sur cette période.</p>
-      )}
+      <ul className="m-0 list-none divide-y divide-loam-100 rounded-xl border border-loam-100 p-0">
+        {pieces.map((p) => (
+          <li key={`${p.type}-${p.id}`}>
+            <Lien url={p.url} className={`flex min-h-11 items-center justify-between gap-3 px-3 py-2 text-sm no-underline hover:bg-loam-50 ${focus}`}>
+              <span className="min-w-0">
+                <span className="block text-xs font-bold text-loam-700">{[titre.slice(0, -1), jour(p.date)].filter(Boolean).join(" · ")}</span>
+                <span className="block truncate text-loam-800">{p.libelle ?? "Sans libellé"}</span>
+              </span>
+              <span className="flex-none font-bold tabular-nums">{euros(p.montant_cents)}</span>
+            </Lien>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

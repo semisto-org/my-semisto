@@ -366,14 +366,17 @@ export type FicheFournisseur = {
   derniere_piece: string | null;
   chiffres: {
     depenses_ttc: number;
+    depenses_ht: number;
     depenses_nb: number;
     recettes_ttc: number;
+    recettes_ht: number;
     recettes_nb: number;
     a_payer: number;
+    a_payer_nb: number;
     a_encaisser: number;
     sans_justificatif: number;
   };
-  facturation: { vat_number: string | null; email: string | null; adresse: string | null } | null;
+  facturation: { vat_number: string | null; email: string | null; phone: string | null; adresse: string | null } | null;
   // Les valeurs de la fiche de facturation (un contact du hub), pour « Modifier ».
   contact: ({ kind: string } & Record<ChampContact, string | null>) | null;
   // Toutes les pièces (100 de chaque sorte au plus, comme la page v1), la plus récente d'abord.
@@ -391,7 +394,7 @@ export type FicheFournisseur = {
   mouvements: { a_rapprocher: FournisseurMouvements; rapproches: FournisseurMouvements };
   // Les années où le fournisseur a au moins une pièce, la plus récente d'abord.
   annees: number[];
-  liens: { page: string | null; depenses: string; recettes: string };
+  liens: { page: string | null; depenses: string; recettes: string; a_payer: string; sans_justificatif: string };
 };
 
 export type FournisseurPeriode = {

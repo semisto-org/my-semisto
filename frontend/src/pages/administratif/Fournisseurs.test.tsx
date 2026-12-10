@@ -63,8 +63,8 @@ const LISTE: ListeFournisseurs = {
 
 const FICHE: FicheFournisseur = {
   contact_id: 3, nom: "Pépinière Exemple", role: ROLE.les_deux, premiere_piece: "2026-02-03", derniere_piece: "2026-11-20",
-  chiffres: { depenses_ttc: 12_100, depenses_nb: 2, recettes_ttc: 5_000, recettes_nb: 1, a_payer: 12_100, a_encaisser: 0, sans_justificatif: 1 },
-  facturation: { vat_number: "BE0123456749", email: "compta@pepiniere.exemple.org", adresse: "Rue des Saules 4, 4000 Liège, BE" },
+  chiffres: { depenses_ttc: 12_100, depenses_ht: 10_000, depenses_nb: 2, recettes_ttc: 5_000, recettes_ht: 4_132, recettes_nb: 1, a_payer: 12_100, a_payer_nb: 2, a_encaisser: 0, sans_justificatif: 1 },
+  facturation: { vat_number: "BE0123456749", email: "compta@pepiniere.exemple.org", phone: "+32 4 000 00 00", adresse: "Rue des Saules 4, 4000 Liège, BE" },
   contact: {
     kind: "organisation", organisation_name: "Pépinière Exemple", first_name: null, last_name: null, vat_number: "BE0123456749",
     email: "compta@pepiniere.exemple.org", street: "Rue des Saules 4", postal_code: "4000", city: "Liège", country: "BE",
@@ -95,7 +95,8 @@ const FICHE: FicheFournisseur = {
     rapproches: { total: 0, lignes: [] },
   },
   annees: [2026, 2025],
-  liens: { page: "/app/contacts/3", depenses: "/app/administratif/depenses?q=P%C3%A9pini%C3%A8re+Exemple&exercice=tous", recettes: "/app/administratif/recettes?q=P%C3%A9pini%C3%A8re+Exemple&exercice=tous" },
+  liens: { page: "/app/contacts/3", depenses: "/app/administratif/depenses?q=P%C3%A9pini%C3%A8re+Exemple&exercice=tous", recettes: "/app/administratif/recettes?q=P%C3%A9pini%C3%A8re+Exemple&exercice=tous",
+    a_payer: "/app/administratif/depenses?exercice=tous&q=P%C3%A9pini%C3%A8re+Exemple&status=ready_for_payment", sans_justificatif: "/app/administratif/depenses?exercice=tous&justificatif=manquant&q=P%C3%A9pini%C3%A8re+Exemple" },
 };
 import { trouverDialogue } from "../../test/attentes";
 
@@ -215,6 +216,37 @@ describe("Administratif, Fournisseurs", () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("link", { name: "Pépinière Exemple" })));
   });
 
+  it("le tiroir : le téléphone du contact (lien tel:), les indicateurs d'aujourd'hui mènent à leur liste, la TVA et le HTVA se lisent", async () => {
+    stub();
+    renderPage("/administratif/fournisseurs?contact=3&exercice=tous");
+    const fiche = await screen.findByTestId("fiche-fournisseur");
+    expect(within(fiche).getByRole("link", { name: "+32 4 000 00 00" })).toHaveAttribute("href", "tel:+3240000000");
+    const aPayer = within(fiche).getByRole("link", { name: /2 factures à payer/ });
+    expect(aPayer.getAttribute("href")).toContain("status=ready_for_payment");
+    expect(aPayer.getAttribute("href")).toContain("/administratif/depenses?");
+    expect(within(fiche).getByRole("link", { name: "1 dépense sans justificatif." }).getAttribute("href")).toContain("justificatif=manquant");
+    expect(within(fiche).getByTestId("fournisseur-dont-tva")).toHaveTextContent(/dont 21,00\s?€ de TVA/);
+    expect(within(fiche).getByTestId("fournisseur-recettes-htva")).toHaveTextContent(/41,32\s?€ HTVA/);
+  });
+
+  it("le tiroir sans exercice dans l'adresse marque l'année lue ; chaque année du tableau est un lien", async () => {
+    const lue = { ...FICHE, par_periode: { ...FICHE.par_periode, annee: 2026 } };
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => {
+      const ok = (corps: unknown) => Promise.resolve(new Response(JSON.stringify(corps), { status: 200 }));
+      if (url.endsWith("/me")) return ok(me(["administratio"]));
+      const sommaire = repondreSommaireVide(url);
+      if (sommaire) return sommaire;
+      if (url.includes("/my/administratif/colonnes/")) return ok({ colonnes: LISTE.colonnes });
+      if (/\/my\/administratif\/fournisseurs\/\d+/.test(url)) return ok({ fournisseur: lue });
+      return ok({ administratif_fournisseurs: LISTE });
+    }));
+    renderPage("/administratif/fournisseurs?contact=3");
+    const nav = await screen.findByRole("navigation", { name: "Période du fournisseur" });
+    expect(within(nav).getByRole("link", { name: "2026" })).toHaveAttribute("aria-current", "page");
+    const periode = screen.getByTestId("fournisseur-par-periode");
+    expect(within(periode).getByRole("link", { name: "2025" })).toHaveAttribute("href", "/administratif/fournisseurs?contact=3&exercice=2025");
+  });
+
   // Ce que montrait la page v1 d'un fournisseur (suppliers#show, redirigée vers ce tiroir).
   it("le tiroir porte la ventilation par année, par pôle et par catégorie de la page v1", async () => {
     stub();
@@ -297,6 +329,8 @@ describe("Administratif, Fournisseurs", () => {
     expect(await screen.findByTestId("fournisseur-vide")).toHaveTextContent("Aucune pièce pour ce fournisseur sur cette période.");
     expect(screen.queryByTestId("fournisseur-par-periode")).toBeNull();
     expect(screen.queryByTestId("fournisseur-mouvements")).toBeNull();
+    expect(screen.queryByTestId("fournisseur-depenses")).toBeNull();
+    expect(screen.queryByTestId("fournisseur-recettes")).toBeNull();
   });
 
   it("le tiroir d'un nom tapé : la fiche par nom, sans facturation", async () => {

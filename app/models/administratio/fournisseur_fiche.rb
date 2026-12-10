@@ -32,10 +32,10 @@ class Administratio::FournisseurFiche
       premiere_piece: f.premiere_piece&.iso8601,
       derniere_piece: f.derniere_piece&.iso8601,
       chiffres: {
-        depenses_ttc: f.depenses_ttc, depenses_nb: f.depenses_nb,
-        recettes_ttc: f.recettes_ttc, recettes_nb: f.recettes_nb,
+        depenses_ttc: f.depenses_ttc, depenses_ht: f.depenses_ht, depenses_nb: f.depenses_nb,
+        recettes_ttc: f.recettes_ttc, recettes_ht: f.recettes_ht, recettes_nb: f.recettes_nb,
         # Toutes périodes : ce qui reste dû aujourd'hui (comme la v1).
-        a_payer: f.a_payer_cents, a_encaisser: f.a_encaisser_cents,
+        a_payer: f.a_payer_cents, a_payer_nb: f.a_payer.count, a_encaisser: f.a_encaisser_cents,
         sans_justificatif: f.sans_justificatif_nb
       },
       facturation: c && facturation(c),
@@ -50,7 +50,10 @@ class Administratio::FournisseurFiche
       liens: {
         page: (c && Administratio::LiensReact.contact(c.id)),
         depenses: Administratio::LiensReact.vers("depenses", q: f.nom, structure_id: f.structure&.id, exercice: f.annee || "tous"),
-        recettes: Administratio::LiensReact.vers("recettes", q: f.nom, structure_id: f.structure&.id, exercice: f.annee || "tous")
+        recettes: Administratio::LiensReact.vers("recettes", q: f.nom, structure_id: f.structure&.id, exercice: f.annee || "tous"),
+        # Les indicateurs « Aujourd'hui » portent sur toutes les périodes : leurs listes aussi.
+        a_payer: Administratio::LiensReact.vers("depenses", q: f.nom, structure_id: f.structure&.id, exercice: "tous", status: "ready_for_payment"),
+        sans_justificatif: Administratio::LiensReact.vers("depenses", q: f.nom, structure_id: f.structure&.id, exercice: "tous", justificatif: "manquant")
       }
     }
   end
@@ -61,6 +64,7 @@ class Administratio::FournisseurFiche
     {
       vat_number: c.vat_number.presence,
       email: c.email.presence,
+      phone: c.phone.presence,
       adresse: [ c.street, [ c.postal_code, c.city ].compact_blank.join(" "), c.country ].compact_blank.join(", ").presence
     }
   end
