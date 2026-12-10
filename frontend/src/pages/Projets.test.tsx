@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../app/App";
 import type { MesProjets, Projet } from "../api/myProjects";
+import type { DossierLigne } from "../api/projectFolders";
 
 const ME = {
   me: {
@@ -40,8 +41,13 @@ const TOUS: MesProjets = {
   projets: [...MIENS.projets, projet(5, "Pépinière-école", { member: false, read_only: true })],
 };
 
-function stub(reponses: { miens?: MesProjets | null; tous?: MesProjets } = {}) {
-  const appels: { url: string; method: string; hub: string | null }[] = [];
+const DOSSIERS: DossierLigne[] = [
+  { id: 11, hub_id: 1, name: "Vergers", icon: "🍎", color: "#6d7a00", projets_total: 2 },
+  { id: 12, hub_id: 2, name: "Europe", icon: null, color: "#5b5781", projets_total: 1 },
+];
+
+function stub(reponses: { miens?: MesProjets | null; tous?: MesProjets; dossiers?: DossierLigne[] } = {}) {
+  const appels: { url: string; method: string; hub: string | null; body?: unknown }[] = [];
   // Des copies : épingler change l'état du « serveur », jamais celui des autres tests.
   const miens = reponses.miens === undefined ? structuredClone(MIENS) : reponses.miens;
   const tous = structuredClone(reponses.tous ?? TOUS);
@@ -49,8 +55,10 @@ function stub(reponses: { miens?: MesProjets | null; tous?: MesProjets } = {}) {
     "fetch",
     vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
       const headers = (init.headers ?? {}) as Record<string, string>;
-      appels.push({ url, method: init.method ?? "GET", hub: headers["X-Hub-Id"] ?? null });
+      appels.push({ url, method: init.method ?? "GET", hub: headers["X-Hub-Id"] ?? null, body: init.body ? JSON.parse(String(init.body)) : undefined });
       if (url.endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(ME), { status: 200 }));
+      if (url.endsWith("/my/folders")) return Promise.resolve(new Response(JSON.stringify({ my_folders: { dossiers: reponses.dossiers ?? [] } }), { status: 200 }));
+      if (url.endsWith("/folders") && init.method === "POST") return Promise.resolve(new Response(JSON.stringify({ folder: { id: 13, name: "Nouveau" } }), { status: 201 }));
       if (url.includes("/star")) {
         const id = Number(url.match(/projects\/(\d+)\/star/)?.[1]);
         for (const liste of [miens?.projets ?? [], tous.projets]) for (const p of liste) if (p.id === id) p.starred = init.method === "PATCH";
@@ -162,5 +170,54 @@ describe("Projets", () => {
     renderPage("/projets");
     expect(await screen.findByText("Impossible de charger les projets.", {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Réessayer" })).toBeInTheDocument();
+  });
+  it("la rangée « Dossiers » : un lien par dossier vers sa page, avec le hub ; la pastille de hub filtre aussi les dossiers", async () => {
+    stub({ dossiers: DOSSIERS });
+    renderPage("/projets");
+    const rangee = await screen.findByRole("region", { name: "Dossiers" });
+    const vergers = within(rangee).getByRole("link", { name: /Vergers/ });
+    expect(vergers).toHaveAttribute("href", "/projets/dossiers/11?hub=1");
+    expect(vergers).toHaveTextContent("2 projets");
+    expect(within(rangee).getByRole("link", { name: /Europe/ })).toHaveAttribute("href", "/projets/dossiers/12?hub=2");
+    expect(within(rangee).getByRole("link", { name: /Europe/ })).toHaveTextContent("1 projet · Semisto Catalunya");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Semisto Catalunya" }));
+    await waitFor(() => expect(within(screen.getByRole("region", { name: "Dossiers" })).queryByRole("link", { name: /Europe/ })).toBeNull());
+    expect(within(screen.getByRole("region", { name: "Dossiers" })).getByRole("link", { name: /Vergers/ })).toBeInTheDocument();
+  });
+
+  it("sans dossier, pas de rangée", async () => {
+    stub();
+    renderPage("/projets");
+    await screen.findByRole("heading", { name: "Épinglés" });
+    expect(screen.queryByRole("region", { name: "Dossiers" })).toBeNull();
+  });
+
+  it("« Nouveau dossier » : le nom est obligatoire (erreur sur le champ), le hub se choisit dans une liste qui se cherche, le dossier créé prend le focus", async () => {
+    const appels = stub({ dossiers: DOSSIERS });
+    renderPage("/projets");
+    const ouvrir = await screen.findByRole("button", { name: "Nouveau dossier" });
+    expect(ouvrir).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(ouvrir);
+    const formulaire = screen.getByRole("form", { name: "Nouveau dossier" });
+    const nom = within(formulaire).getByRole("textbox", { name: "Nom du dossier" });
+    await waitFor(() => expect(document.activeElement).toBe(nom));
+
+    fireEvent.click(within(formulaire).getByRole("button", { name: "Créer le dossier" }));
+    expect(await within(formulaire).findByRole("alert")).toHaveTextContent("Donne un nom au dossier.");
+    expect(nom).toHaveAttribute("aria-invalid", "true");
+    expect(nom).toHaveAccessibleDescription("Donne un nom au dossier.");
+    expect(document.activeElement).toBe(nom);
+    expect(appels.some((a) => a.method === "POST")).toBe(false);
+
+    const hub = within(formulaire).getByRole("combobox", { name: "Hub du dossier" });
+    fireEvent.click(hub);
+    fireEvent.click(await within(formulaire).findByRole("option", { name: "Semisto Catalunya" }));
+    fireEvent.change(nom, { target: { value: "  Pépinière  " } });
+    fireEvent.change(within(formulaire).getByRole("textbox", { name: "Icône du dossier (emoji)" }), { target: { value: " 🌱 " } });
+    fireEvent.click(within(formulaire).getByRole("button", { name: "Créer le dossier" }));
+    await waitFor(() => expect(appels.find((a) => a.method === "POST")).toMatchObject({ url: "/api/v1/folders", hub: "2", body: { name: "Pépinière", icon: "🌱" } }));
+    await waitFor(() => expect(screen.queryByRole("form", { name: "Nouveau dossier" })).toBeNull());
+    await waitFor(() => expect(screen.getAllByRole("status").some((s) => s.textContent === "Dossier « Nouveau » créé.")).toBe(true));
   });
 });

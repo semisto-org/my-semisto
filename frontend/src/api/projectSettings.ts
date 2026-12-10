@@ -46,9 +46,12 @@ export type ReglagesDuProjet = {
     ends_on: string | null;
     nova_watch: boolean;
     pole_id: number | null;
+    folder_id: number | null;
     // La variante carrée de l'image du projet, ou null : la pastille d'initiale reste le défaut.
     image_url: string | null;
   };
+  // Les dossiers de projets du hub, dans l'ordre posé à la main (le select « Dossier » de la v1).
+  dossiers: { id: number; name: string }[];
   poles: { id: number; label: string }[];
   outils: Outil[];
   // Les outils qu'on peut encore ajouter : messages, tâches, documents (un
@@ -78,6 +81,7 @@ function useRelire(id: number) {
       client.invalidateQueries({ queryKey: cle(id) }),
       client.invalidateQueries({ queryKey: ["project-home", id] }),
       client.invalidateQueries({ queryKey: ["my-projects"] }),
+      client.invalidateQueries({ queryKey: ["project-folders"] }),
     ]);
 }
 
@@ -90,6 +94,7 @@ export type ChampsProjet = {
   ends_on?: string;
   nova_watch?: boolean;
   pole_id?: number | null;
+  folder_id?: number | null;
 };
 
 export function useModifierProjet(id: number, hubId: number) {

@@ -118,6 +118,10 @@ function stub({
       }
       if (url.includes("/my/academy/settings/locations")) return ok({ academy_locations: lieux });
       if (url.endsWith("/academio/locations") && method === "POST") return ok({ location: { id: 3, name: body.name } }, 201);
+      if (url.endsWith("/my/academy/tasks/lists") && method === "POST") {
+        if (ecriture === 422) return ok({ error: { code: "read_only_project" } }, 403);
+        return ok({ liste: { id: 98, title: body.title, project_id: body.project_id, todoset_id: 97 } }, 201);
+      }
       if (url.includes("/my/academy/tasks") && method === "POST") return ok({ tache: { id: 99, title: body.title, project_id: body.project_id } }, 201);
       if (url.includes("/my/academy/tasks")) return ok({ academy_tasks: taches });
       if (/\/recordings\/\d+$/.test(url) && method === "PATCH") return ok({});
@@ -402,6 +406,55 @@ describe("Academy › Tâches", () => {
     await waitFor(() => expect(appels.find((a) => a.method === "POST")?.body).toEqual({ project_id: 7, title: "Commander les greffons", due_on: "2027-01-12", assignee_ids: [2] }));
     await waitFor(() => expect(screen.getAllByRole("status")[0]).toHaveTextContent("« Commander les greffons » ajoutée dans Taille des fruitiers."));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Ajouter une tâche" })));
+  });
+
+  it("« Nouvelle liste » d'une session sans outil Tâches : nom obligatoire, l'outil naît avec la liste, le focus rejoint le titre", async () => {
+    const sansOutil: TachesAcademy = {
+      ...TACHES,
+      projets: [
+        { ...TACHES.projets[0]!, id: 9, nom: "Session sans outil", todoset: null, projet: { ...TACHES.projets[0]!.projet, id: 9, name: "Session sans outil" } },
+        { ...TACHES.projets[1]!, id: 11, nom: "Session lue seulement", todoset: null, projet: { ...TACHES.projets[1]!.projet, id: 11, name: "Session lue seulement", read_only: true } },
+      ],
+    };
+    const appels = stub({ taches: sansOutil });
+    renderPage("/academy/taches");
+    const bloc = await screen.findByRole("region", { name: "Session sans outil" });
+    expect(within(bloc).getByText("Aucune liste pour l'instant.")).toBeInTheDocument();
+    // En lecture seule, aucun geste.
+    expect(within(screen.getByRole("region", { name: /Session lue seulement/ })).queryByRole("button", { name: "Nouvelle liste" })).toBeNull();
+
+    fireEvent.click(within(bloc).getByRole("button", { name: "Nouvelle liste" }));
+    const formulaire = within(bloc).getByRole("form", { name: "Nouvelle liste dans Session sans outil" });
+    const champ = within(formulaire).getByRole("textbox", { name: "Nom de la liste" });
+    await waitFor(() => expect(document.activeElement).toBe(champ));
+
+    // Sans nom : le refus est rattaché au champ, le focus y revient, rien ne part.
+    fireEvent.click(within(formulaire).getByRole("button", { name: "Créer la liste" }));
+    expect(await within(formulaire).findByRole("alert")).toHaveTextContent("Donne un nom à la liste.");
+    expect(champ).toHaveAttribute("aria-invalid", "true");
+    expect(champ).toHaveAccessibleDescription("Donne un nom à la liste.");
+    expect(document.activeElement).toBe(champ);
+    expect(appels.some((a) => a.method === "POST")).toBe(false);
+
+    fireEvent.change(champ, { target: { value: "  Avant la session  " } });
+    fireEvent.click(within(formulaire).getByRole("checkbox", { name: "Suivre cette liste sur la colline" }));
+    fireEvent.click(within(formulaire).getByRole("button", { name: "Créer la liste" }));
+    await waitFor(() => expect(appels.find((a) => a.method === "POST")).toMatchObject({ url: "/api/v1/my/academy/tasks/lists", body: { project_id: 9, title: "Avant la session", track_on_hill: true } }));
+    await waitFor(() => expect(screen.getAllByRole("status").some((s) => s.textContent === "Liste « Avant la session » créée dans Session sans outil.")).toBe(true));
+    await waitFor(() => expect(document.activeElement).toBe(within(bloc).getByRole("heading", { level: 2 })));
+  });
+
+  it("« Nouvelle liste » : un refus du serveur se dit sur le champ, la saisie est gardée", async () => {
+    const sansOutil: TachesAcademy = { ...TACHES, projets: [{ ...TACHES.projets[0]!, todoset: null }] };
+    stub({ taches: sansOutil, ecriture: 422 });
+    renderPage("/academy/taches");
+    fireEvent.click(await screen.findByRole("button", { name: "Nouvelle liste" }));
+    const champ = screen.getByRole("textbox", { name: "Nom de la liste" });
+    fireEvent.change(champ, { target: { value: "Liste refusée" } });
+    fireEvent.click(screen.getByRole("button", { name: "Créer la liste" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Tu lis ce projet sans pouvoir y écrire.");
+    expect(champ).toHaveValue("Liste refusée");
+    expect(champ).toHaveAttribute("aria-invalid", "true");
   });
 
   it("rien à faire : le dit", async () => {

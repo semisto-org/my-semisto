@@ -114,6 +114,7 @@ import { SettingsHome } from "../pages/hub/SettingsHome";
 import { ReassignWork } from "../pages/hub/ReassignWork";
 import { Emails as HubEmails, Exports as HubExports, Trash as HubTrash } from "../pages/hub/HubData";
 import { Modeles as HubReglagesModeles } from "../pages/hub/Modeles";
+import { ModeleDeProjet as HubReglagesModele } from "../pages/hub/ModeleDeProjet";
 import { ModelesListes as HubReglagesModelesListes } from "../pages/hub/ModelesListes";
 import { SemosOutlets as HubSettingsSemosOutlets } from "../pages/hub/SemosOutlets";
 import { Marketplace as HubSettingsMarketplace } from "../pages/hub/Marketplace";
@@ -152,6 +153,7 @@ import { MesBrouillons } from "../pages/MesBrouillons";
 import { PourToi } from "../pages/PourToi";
 import { HistoriqueNotifications } from "../pages/HistoriqueNotifications";
 import { NouveauProjet } from "../pages/NouveauProjet";
+import { DossierDeProjets } from "../pages/DossierDeProjets";
 import { Projets } from "../pages/Projets";
 import { PersonnesDuProjet } from "../pages/projet/PersonnesDuProjet";
 import { CorbeilleDuProjetPage, ElementsArchivesDuProjetPage } from "../pages/projet/ElementsDuProjet";
@@ -272,6 +274,7 @@ export const routes = [
       { path: "projets", element: <Projets /> },
       { path: "projets/nouveau", element: <NouveauProjet /> },
       { path: "projets/archives", element: <ProjetsArchives /> },
+      { path: "projets/dossiers/:id", element: <DossierDeProjets /> },
       { path: "projets/:id", element: <AccueilDuProjet /> },
       { path: "projets/:id/personnes", element: <PersonnesDuProjet /> },
       { path: "projets/:id/corbeille", element: <CorbeilleDuProjetPage /> },
@@ -537,6 +540,7 @@ export const routes = [
       { path: "hub/reglages/types-reunion", element: <HubReglagesTypesReunion /> },
       { path: "hub/reglages/projets", element: <HubReglagesProjets /> },
       { path: "hub/reglages/modeles", element: <HubReglagesModeles /> },
+      { path: "hub/reglages/modeles/:id", element: <HubReglagesModele /> },
       { path: "hub/reglages/modeles-listes", element: <HubReglagesModelesListes /> },
       { path: "hub/reglages/semos-outlets", element: <HubSettingsSemosOutlets /> },
       { path: "hub/reglages/marketplace", element: <HubSettingsMarketplace /> },

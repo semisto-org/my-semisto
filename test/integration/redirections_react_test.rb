@@ -39,6 +39,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
                                      payment_method: "bank_transfer", date: Date.current)
     @pole = @hub.poles.create!(label: "Design Lab", enabled: true)
     @type_reunion = @hub.meeting_types.create!(name: "Comité")
+    @dossier = @hub.folders.create!(name: "Jardins partagés")
     @modele_liste = @hub.todolist_templates.create!(name: "Plantation", creator: @user)
     @facture_peppol = @hub.billit_invoices.create!(billit_order_id: "771", direction: "cost", counterparty: "UNDO SRL BV", total_incl_vat_cents: 1399)
     @produit = @hub.shop_products.create!(name: "Pommier", price_euros: "40", vat_rate: "6", stock_quantity: 10)
@@ -157,7 +158,8 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   # [clé de la table, route v1, chemin React attendu] : les pages hors Réglages du hub (gardes propres).
   def lignes_gestes
     [
-      [ "meeting_types#show", meeting_type_path(@type_reunion), "/app/meetings/types/#{@type_reunion.id}" ]
+      [ "meeting_types#show", meeting_type_path(@type_reunion), "/app/meetings/types/#{@type_reunion.id}" ],
+      [ "folders#show", folder_path(@dossier), "/app/projets/dossiers/#{@dossier.id}?hub=#{@hub.id}" ]
     ]
   end
 
@@ -217,6 +219,14 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     end
     etranger = @other_hub.meeting_types.create!(name: "Mañana")
     [ meeting_type_path(etranger), meeting_type_path(0) ].each do |chemin|
+      get chemin
+      assert_response :not_found, chemin
+    end
+  end
+
+  test "la page v1 d'un dossier d'un autre hub, ou inconnu, reste un 404, jamais une redirection" do
+    etranger = @other_hub.folders.create!(name: "Ailleurs")
+    [ folder_path(etranger), folder_path(0) ].each do |chemin|
       get chemin
       assert_response :not_found, chemin
     end

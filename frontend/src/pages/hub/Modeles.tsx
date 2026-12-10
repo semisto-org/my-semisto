@@ -11,6 +11,7 @@ import {
   useRestaurerModele,
   type ModeleProjet,
 } from "../../api/hubReglages";
+import { Lien } from "../academy/CadreAcademy";
 import { bouton, CadreReglages, carte, champ, etiquette, focus, lienDiscret, raison, useAdminDuHub, useFocusApres, useRefus } from "./CadreReglages";
 
 // Les Modèles de projet, d'après les écrans v1 `/hub_settings/templates` et
@@ -223,9 +224,9 @@ function CarteModele({ modele, voisin, annoncer }: { modele: ModeleProjet; voisi
     <li className={`${carte} flex flex-col gap-3 p-4`} aria-labelledby={idT}>
       <div className="flex flex-col gap-1">
         <h3 id={idT} tabIndex={-1} className="m-0 break-words text-lg font-bold focus:outline-none">
-          <a href={modele.page} className={`inline-flex min-h-11 min-w-11 items-center text-loam-900 underline ${focus}`}>
+          <Lien url={modele.page} className={`inline-flex min-h-11 min-w-11 items-center text-loam-900 underline ${focus}`}>
             {modele.nom}
-          </a>
+          </Lien>
         </h3>
         {modele.outils.length > 0 && <p className="m-0 text-sm text-loam-600">Outils : {modele.outils.join(", ")}</p>}
       </div>

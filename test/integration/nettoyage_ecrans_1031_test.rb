@@ -27,7 +27,7 @@ class NettoyageEcrans1031Test < ActionDispatch::IntegrationTest
 
   # ── ISC-878 — la carte ne rend plus le descriptif ─────────────────────────
 
-  test "ISC-878 : la carte de projet ne rend plus le descriptif, sur l'accueil ET dans un dossier" do
+  test "ISC-878 : la carte de projet ne rend plus le descriptif sur l'accueil" do
     extrait = "Conception du jardin-forêt pédagogique"
 
     get root_path
@@ -36,14 +36,11 @@ class NettoyageEcrans1031Test < ActionDispatch::IntegrationTest
     assert_no_match extrait, carte_html(response.body, @project),
       "le descriptif a quitté la carte de l'accueil"
 
-    # Sur la page d'un dossier, la carte se rend SANS le local `filing:` (elle ne
-    # s'y glisse pas), donc sans son `data-testid` : on la retrouve par son lien.
-    get folder_path(@dossier)
+    # La page d'un dossier est celle de l'écran React (la v1 y redirige) : sa ligne de
+    # projet ne porte pas le descriptif non plus, l'API de l'écran ne le donne pas.
+    get "/api/v1/my/folders/#{@dossier.id}", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
-    carte = Nokogiri::HTML(response.body).at_css("a[href='#{project_path(@project)}']")
-    assert carte, "la même carte est rendue dans le dossier"
-    assert_no_match extrait, carte.to_html,
-      "le descriptif a quitté la carte de la page dossier"
+    assert_no_match extrait, response.body, "le descriptif n'est pas dans la page du dossier"
   end
 
   test "ISC-878 : le descriptif n'est ni supprimé, ni vidé, ni rendu inaccessible" do
@@ -109,13 +106,13 @@ class NettoyageEcrans1031Test < ActionDispatch::IntegrationTest
     assert_select "[data-testid=home-quick-nav] a[href='#{activity_path}']", 1
   end
 
-  test "ISC-883 : `shared/_activity_feed` n'est PAS supprimé — la page d'un dossier le rend" do
+  test "ISC-883 : `shared/_activity_feed` n'est PAS supprimé : la fiche de conception le rend" do
     evenement_recent!
 
-    get folder_path(@dossier)
+    get conception_tool_path(@project, creator: @user)
     assert_response :success
-    assert_select "[data-testid=folder-activity]", 1,
-      "le partial partagé vit toujours : la page d'un dossier et la fiche de conception l'utilisent"
+    assert_select "[data-testid=design-activity-feed]", 1,
+      "le partial partagé vit toujours : la fiche de conception l'utilise"
   end
 
   # ── ISC-905 — la barre du projet dit l'accès ──────────────────────────────

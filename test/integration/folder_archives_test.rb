@@ -18,13 +18,13 @@ class FolderArchivesTest < ActionDispatch::IntegrationTest
     @range_ailleurs.update!(status: "archived")
   end
 
-  test "la page dossier mène à ses archivés, seulement quand il y en a" do
-    get folder_path(@folder)
-    assert_select "[data-testid=folder-archived-link]", 1
+  test "la page dossier annonce ses archivés, seulement quand il y en a" do
+    get "/api/v1/my/folders/#{@folder.id}", headers: { "X-Hub-Id" => @hub.id.to_s }
+    assert_equal 1, JSON.parse(response.body).dig("my_folder", "archives_total")
 
     @range.update!(status: "active")
-    get folder_path(@folder)
-    assert_select "[data-testid=folder-archived-link]", 0
+    get "/api/v1/my/folders/#{@folder.id}", headers: { "X-Hub-Id" => @hub.id.to_s }
+    assert_equal 0, JSON.parse(response.body).dig("my_folder", "archives_total")
   end
 
   test "la page des archivés filtrée par dossier ne montre que les siens" do

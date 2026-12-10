@@ -191,6 +191,67 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
     assert_empty Recording.find(JSON.parse(response.body).dig("tache", "id")).recordable.assignee_ids
   end
 
+  test "nouvelle liste : une session sans outil Tâches le reçoit avec sa liste, en un geste (v1 create_list)" do
+    vide = session!("Session vide", jour: Date.current + 20)
+    assert_nil en_coulisse { Academio::SessionTasks.todoset(vide) }
+
+    assert_difference -> { Recording.where(recordable_type: "Todolist", bucket_id: vide.id).count }, 1 do
+      post "/api/v1/my/academy/tasks/lists", params: { project_id: vide.id, title: "  Avant   la session ", description: "<p>Le matériel</p>", track_on_hill: true },
+                                              headers: ORIGINE
+    end
+    assert_response :created
+    corps = JSON.parse(response.body)["liste"]
+    todoset = Academio::SessionTasks.todoset(vide)
+    assert_equal todoset.id, corps["todoset_id"]
+    liste = Recording.find(corps["id"])
+    assert_equal todoset.id, liste.parent_id
+    assert_equal "Avant la session", liste.title.squish
+    assert_includes liste.recordable.description.to_plain_text, "Le matériel"
+    assert liste.recordable.tracked_on_hill
+
+    t = lire("/api/v1/my/academy/tasks", session_id: vide.id)["academy_tasks"]
+    assert_equal [ "Avant la session" ], t["projets"].first.dig("todoset", "listes").map { |l| l["title"].squish }
+  end
+
+  test "nouvelle liste : un outil Tâches déjà installé n'est pas dupliqué" do
+    projet = session!("Taille d'hiver", jour: Date.current + 10)
+    racine = todoset!(projet)
+    post "/api/v1/my/academy/tasks/lists", params: { project_id: projet.id, title: "Après" }, headers: ORIGINE
+    assert_response :created
+    assert_equal 1, projet.tools.where(kind: "todoset").count
+    assert_equal racine.id, JSON.parse(response.body).dig("liste", "todoset_id")
+  end
+
+  test "nouvelle liste : sans titre, 422 et rien n'est créé, pas même l'outil" do
+    vide = session!("Session vide", jour: Date.current + 20)
+    post "/api/v1/my/academy/tasks/lists", params: { project_id: vide.id, title: "   " }, headers: ORIGINE
+    assert_response :unprocessable_content
+    assert_equal "title_required", JSON.parse(response.body).dig("error", "code")
+    assert_nil Academio::SessionTasks.todoset(vide)
+  end
+
+  test "nouvelle liste : 404 hors de l'onglet (session fermée, autre hub), refus d'une autre origine, 403 sans la lentille" do
+    vide = session!("Session vide", jour: Date.current + 20)
+    fermee = session!("Session fermée", jour: Date.current + 5, membre: false)
+    ailleurs = session!("Session catalane", jour: Date.current + 5, hub: @ailleurs)
+
+    [ fermee, ailleurs ].each do |p|
+      post "/api/v1/my/academy/tasks/lists", params: { project_id: p.id, title: "Intrusion" }, headers: ORIGINE
+      assert_response :not_found
+      assert_nil en_coulisse { Academio::SessionTasks.todoset(p) }
+    end
+
+    post "/api/v1/my/academy/tasks/lists", params: { project_id: vide.id, title: "Sans origine" }, headers: { "Origin" => "https://ailleurs.example" }
+    assert_response :forbidden
+    assert_nil Academio::SessionTasks.todoset(vide)
+
+    sans_lentille!
+    post "/api/v1/my/academy/tasks/lists", params: { project_id: vide.id, title: "x" }, headers: ORIGINE
+    assert_response :forbidden
+    assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
+    assert_nil Academio::SessionTasks.todoset(vide)
+  end
+
   # ── Documents ───────────────────────────────────────────────────────────
 
   test "documents : le coffre du projet du pôle Academy, et le dossier des formateur·rices" do

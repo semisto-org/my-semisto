@@ -75,7 +75,7 @@ namespace :hub_settings do
       post :unarchive
     end
   end
-  resources :templates, only: %i[index create update destroy] do
+  resources :templates, only: %i[index show create update destroy] do
     member do
       post :duplicate
       post :archive

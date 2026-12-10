@@ -25,7 +25,8 @@ import { aide, bouton, boutonSecondaire, carte, champ, Corps, etiquette, focus, 
 // du projet et du hub (`Project#manageable_by?`) ; la corbeille aux seuls
 // admins du hub, jamais pour le QG. L'ordre et le nom des onglets, l'ajout d'un
 // outil, la veille de Nova, le pôle, les dates et l'image du projet sont ici ;
-// les réglages propres à chaque outil ont leur écran (`ReglagesOutil`).
+// les réglages propres à chaque outil ont leur écran (`ReglagesOutil`). Le dossier
+// du projet se choisit avec le pôle (le select « Dossier » du menu v1).
 
 const erreurDeChamp = "m-0 text-sm font-bold text-red-700";
 const titreCarte = "m-0 text-lg font-black text-brand-800";
@@ -252,6 +253,7 @@ function NomEtDescription({ r, annoncer }: Section) {
   const [debut, setDebut] = useState(r.projet.starts_on ?? "");
   const [fin, setFin] = useState(r.projet.ends_on ?? "");
   const [pole, setPole] = useState(r.projet.pole_id ? String(r.projet.pole_id) : "");
+  const [dossier, setDossier] = useState(r.projet.folder_id ? String(r.projet.folder_id) : "");
   const [veille, setVeille] = useState(r.projet.nova_watch);
   const [erreurFin, setErreurFin] = useState<string | null>(null);
   const champFin = useRef<HTMLInputElement>(null);
@@ -292,6 +294,7 @@ function NomEtDescription({ r, annoncer }: Section) {
     if (debut !== (r.projet.starts_on ?? "")) champs.starts_on = debut;
     if (fin !== (r.projet.ends_on ?? "")) champs.ends_on = fin;
     if (pole !== (r.projet.pole_id ? String(r.projet.pole_id) : "")) champs.pole_id = pole ? Number(pole) : null;
+    if (dossier !== (r.projet.folder_id ? String(r.projet.folder_id) : "")) champs.folder_id = dossier ? Number(dossier) : null;
     if (veille !== r.projet.nova_watch) champs.nova_watch = veille;
     const avecDescription = r.projet.description_editable && descriptionTouchee.current;
     if (avecDescription) {
@@ -365,6 +368,15 @@ function NomEtDescription({ r, annoncer }: Section) {
             options={[{ valeur: "", libelle: "Aucun pôle" }, ...r.poles.map((p) => ({ valeur: String(p.id), libelle: p.label }))]}
             valeur={pole}
             onChoisir={setPole}
+          />
+        )}
+        {r.dossiers.length > 0 && (
+          <ListeCherchable
+            etiquette="Dossier"
+            etiquetteVisible={etiquette}
+            options={[{ valeur: "", libelle: "Aucun dossier" }, ...r.dossiers.map((f) => ({ valeur: String(f.id), libelle: f.name }))]}
+            valeur={dossier}
+            onChoisir={setDossier}
           />
         )}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
