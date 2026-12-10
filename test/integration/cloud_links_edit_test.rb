@@ -136,7 +136,8 @@ class CloudLinksEditTest < ActionDispatch::IntegrationTest
     assert_equal "Google Drive", @lien.recordable.service_label
   end
 
-  test "l'icône du service apparaît sur la carte du coffre et sur la page du lien" do
+  # Sur la page du lien (l'app React, la v1 y redirige), le service s'affiche : `LienCloud.test.tsx`.
+  test "l'icône du service apparaît sur la carte du coffre" do
     @lien.recordable.update!(url: "https://drive.google.com/file/d/x")
 
     get vault_path(@vault)
@@ -144,11 +145,6 @@ class CloudLinksEditTest < ActionDispatch::IntegrationTest
     badge = css_select("[data-testid=cloud-service-badge]").sole
     assert_equal "google_drive", badge["data-service"]
     assert_equal "Google Drive", badge["title"]
-
-    get cloud_link_path(@lien)
-    assert_response :success
-    assert_select "[data-testid=cloud-service-badge]", minimum: 1
-    assert_match "Google Drive", response.body
   end
 
   test "un service inconnu ne pose aucune pastille" do
