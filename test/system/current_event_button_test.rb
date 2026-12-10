@@ -18,7 +18,7 @@ class CurrentEventButtonSystemTest < ApplicationSystemTestCase
     recording = evenement(titre: "Journée de plantation à la pépinière")
 
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
 
     assert_selector "[data-testid=current-event-link]", text: "En cours", wait: ATTENTE_SERVEUR
     assert_selector "[data-testid=current-event-title]", text: "Journée de plantation à la pépinière"
@@ -59,7 +59,7 @@ class CurrentEventButtonSystemTest < ApplicationSystemTestCase
 
     sign_in_as @user
     decaler_l_horloge_du_navigateur!(-40 * 60 * 1000)
-    visit root_path
+    visit root_path(ancienne: 1)
     # La fenêtre est dans le HTML, mais pour le navigateur elle n'est pas encore
     # ouverte : il lui reste 30 minutes à attendre, et le bouton s'allume 20
     # minutes avant le début.
@@ -86,7 +86,7 @@ class CurrentEventButtonSystemTest < ApplicationSystemTestCase
     evenement(titre: "Réunion d'équipe")
 
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
     assert_selector "[data-testid=current-event-link]", wait: ATTENTE_SERVEUR
     figer_le_battement!
 
@@ -106,7 +106,7 @@ class CurrentEventButtonSystemTest < ApplicationSystemTestCase
     # Pour le navigateur, l'événement commence dans 5 minutes : la fenêtre
     # d'avance (20 min) est ouverte, l'heure n'est pas arrivée.
     decaler_l_horloge_du_navigateur!(-15 * 60 * 1000)
-    visit root_path
+    visit root_path(ancienne: 1)
     assert_selector "[data-testid=current-event-link][data-state=soon]", text: "Bientôt", wait: ATTENTE_SERVEUR
     assert_no_selector "[data-testid=current-event-live]", visible: true
 
@@ -132,7 +132,7 @@ class CurrentEventButtonSystemTest < ApplicationSystemTestCase
 
     sign_in_as @user
     emuler_mouvement!("reduce")
-    visit root_path
+    visit root_path(ancienne: 1)
     assert_selector "[data-testid=current-event-link]", wait: ATTENTE_SERVEUR
 
     assert_equal "none", page.evaluate_script(
@@ -157,7 +157,7 @@ class CurrentEventButtonSystemTest < ApplicationSystemTestCase
     # Sans ça, Chrome headless rend la page en mode « mouvement réduit » et il
     # n'y a tout simplement pas de battement à photographier.
     emuler_mouvement!("no-preference")
-    visit root_path
+    visit root_path(ancienne: 1)
     assert_selector "[data-testid=current-event-link]", wait: ATTENTE_SERVEUR
 
     figer_le_battement!(ms: 0)

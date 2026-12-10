@@ -44,7 +44,7 @@ class KeyboardTargetsTest < ActionDispatch::IntegrationTest
   # Un raccourci que personne ne peut découvrir n'existe pas : le panneau d'aide
   # doit les nommer.
   test "le panneau d'aide documente M et F" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=kbd-help]" do

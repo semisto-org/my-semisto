@@ -31,7 +31,7 @@ class DemoProjects893SystemTest < ApplicationSystemTestCase
 
   test "les deux projets s'annoncent comme démonstration sur l'accueil" do
     sign_in_as @user
-    visit projects_path
+    visit projects_path(ancienne: 1)
 
     @projets.each do |projet|
       assert_selector "[data-testid=project-card-#{projet.id}] [data-testid=demo-badge]",

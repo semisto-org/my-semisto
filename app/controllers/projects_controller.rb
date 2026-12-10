@@ -21,6 +21,12 @@ class ProjectsController < ApplicationController
   before_action :require_manageable_project, only: %i[edit update save_as_template remove_icon]
 
   def index
+    # L'accueil des projets est l'écran React (`/app/projets` : QG, « À lire », projets mis en avant, dossiers,
+    # favoris, récemment visités, personnes actives, modèles, archivés). Reste servie la page v1 en prise d'identité
+    # (l'écran React ne s'ouvre pas au nom de quelqu'un d'autre, #285) et sur `?ancienne=1`, que mesurent les sondes
+    # des lentilles (barre permanente, cadre, gabarits de page) et les bancs qui ont besoin d'une page v1 connectée.
+    return if params[:ancienne].blank? && !impersonating? && redirige_vers_react
+
     # ISC-878 (#1031) — `with_rich_text_description` est parti : la carte de
     # projet ne rend plus le descriptif, et plus rien sur cet écran ne le lit.
     # Un préchargement qui ne sert plus est une requête payée pour rien.

@@ -16,7 +16,7 @@ class FeedbackLauncherSystemTest < ApplicationSystemTestCase
 
   test "le clic ouvre la conversation avec Michael dans la Messagerie" do
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
     # Sur grand écran, le cadre range le bouton en bas de sa barre (étape 8).
     assert_selector "[data-testid=cadre-feedback]", wait: ATTENTE_SERVEUR
     js_click "[data-testid=cadre-feedback]"
@@ -28,7 +28,7 @@ class FeedbackLauncherSystemTest < ApplicationSystemTestCase
 
   test "à 390 px le bouton tient dans l'en-tête — aucun débordement horizontal" do
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
     en_mobile do |largeur|
       assert_equal 390, largeur
       assert_selector "[data-testid=feedback-launcher]", wait: ATTENTE_SERVEUR

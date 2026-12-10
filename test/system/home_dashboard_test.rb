@@ -49,7 +49,7 @@ class HomeDashboardTest < ApplicationSystemTestCase
 
   test "the home dashboard renders the epicenter and captures responsive screenshots" do
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
 
     assert_selector "h1", wait: ATTENTE_SERVEUR
     greetings = [ I18n.t("ui.bonjour"), I18n.t("ui.bon_apres_midi"), I18n.t("ui.bonsoir") ]

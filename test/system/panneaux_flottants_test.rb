@@ -242,7 +242,7 @@ class PanneauxFlottantsTest < ApplicationSystemTestCase
 
   test "#1314 — la goutte de teinte de l'accueil se referme au clic ailleurs et à Échap" do
     sign_in_as @user
-    visit projects_path
+    visit projects_path(ancienne: 1)
     assert_selector "[data-testid=tint-picker]", wait: ATTENTE_SERVEUR
 
     # Le titre de l'accueil : rien de cliquable.

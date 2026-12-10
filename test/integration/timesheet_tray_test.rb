@@ -89,7 +89,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
   end
 
   test "la My Bar porte le tray Timesheets, plus un lien qui s'en va" do
-    get root_path
+    get root_path(ancienne: 1)
 
     assert_select "[data-testid=tray-timesheets]", 1
     assert_select "[data-testid=tray-toggle-timesheets][aria-label=?]", I18n.t("my_bar.timesheets")
@@ -243,7 +243,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
 
   test "le bouton « Timesheet + » de la My Bar ne compte plus les heures du jour" do
     pointer!(hours: 2, billable: true)
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=tray-toggle-timesheets]", 1
     assert_select "[data-testid=my-bar-pointe]", 0
     assert_select "[data-testid=tray-toggle-timesheets]", text: /2 h/, count: 0

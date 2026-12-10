@@ -81,7 +81,7 @@ class MySemistoBridgeTest < ActionDispatch::IntegrationTest
   test "la barre mène de l'app à My Semisto et retour" do
     sign_in_as @user
     post switch_hub_path(@hub)
-    get root_path
+    get root_path(ancienne: 1)
     # 2026-10-28 — l'interrupteur « Membre / Hub » fait le passage.
     assert_select "[data-testid=cadre] [data-testid=cadre-interrupteur-membre][href=?]", "/my"
 

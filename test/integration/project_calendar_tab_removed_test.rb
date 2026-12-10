@@ -72,7 +72,7 @@ class ProjectCalendarTabRemovedTest < ActionDispatch::IntegrationTest
   end
 
   test "la carte d'un projet ne montre plus l'icône du Calendrier" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     titres = css_select("[data-testid=card-tool-icon]").map { |n| n["title"] }
     assert_not_includes titres, @calendar.name.presence || "schedule"

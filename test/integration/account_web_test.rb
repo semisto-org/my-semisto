@@ -32,7 +32,7 @@ class AccountWebTest < ActionDispatch::IntegrationTest
 
   test "the My Bar exposes a link to Account and settings" do
     sign_in_as @user
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=my-bar-account][href=?]", account_path
   end
@@ -74,7 +74,7 @@ class AccountWebTest < ActionDispatch::IntegrationTest
     # Session preserved: the user is still authenticated after the change.
     get account_path
     assert_redirected_to "/app/account"
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
 
     # The new password actually works (and the old one no longer does).
@@ -175,7 +175,7 @@ class AccountWebTest < ActionDispatch::IntegrationTest
   # La pastille du Dock compte ce qui m'est adressé (notifications + pings).
   test "the notifications launcher carries the app badge count" do
     sign_in_as @user
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "#notifications_launcher[data-controller~=app-badge][data-app-badge-count-value]"
   end
 

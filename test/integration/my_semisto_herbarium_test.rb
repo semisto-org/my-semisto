@@ -135,7 +135,7 @@ class MySemistoHerbariumTest < ActionDispatch::IntegrationTest
     get "/herbarium"
     assert_response :success
     %w[href="/my/ href="/my" action="/my/ action="/my"].each { assert_not_includes response.body, _1 }
-    get "/"
+    get root_path(ancienne: 1)
     %w[href="/my/ href="/my"].each { assert_not_includes response.body, _1 }
   ensure
     previous.nil? ? ENV.delete("MY_SEMISTO_HOST") : ENV["MY_SEMISTO_HOST"] = previous

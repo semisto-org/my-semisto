@@ -130,7 +130,7 @@ class BoostsParityTest < ApplicationSystemTestCase
 
     sign_in_as @user
     # Point d'entrée : le lien « Mes Boosts » du menu profil (My Bar) existe (ISC-188).
-    visit root_path
+    visit root_path(ancienne: 1)
     assert_selector "a[href='#{boosts_path}']", visible: :all
 
     visit boosts_path

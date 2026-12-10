@@ -63,7 +63,7 @@ class ProjectsDirectoryTest < ActionDispatch::IntegrationTest
   # Demande explicite de Michael. Si ce test rougit, ce n'est pas le test qu'il
   # faut corriger : c'est que quelqu'un a élargi l'accueil.
   test "la page d'accueil ne montre TOUJOURS que mes projets" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_match "Pépinière-école", response.body
     assert_match "Place du village", response.body, "un all_access reste de la spine"
@@ -72,7 +72,7 @@ class ProjectsDirectoryTest < ActionDispatch::IntegrationTest
   end
 
   test "l'accueil porte la porte de l'annuaire, sans y faire entrer un seul projet" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=home-quick-nav] a[href=?]", projects_directory_path, 1
   end
 

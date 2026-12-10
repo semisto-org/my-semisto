@@ -76,7 +76,7 @@ class EmptyStateRegistryTest < ActionDispatch::IntegrationTest
   test "l'accueil sans projet rend l'état vide du registre, action comprise" do
     @projet.update!(status: "trashed")
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=empty-state]", 1

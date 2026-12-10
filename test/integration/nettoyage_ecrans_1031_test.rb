@@ -30,7 +30,7 @@ class NettoyageEcrans1031Test < ActionDispatch::IntegrationTest
   test "ISC-878 : la carte de projet ne rend plus le descriptif sur l'accueil" do
     extrait = "Conception du jardin-forêt pédagogique"
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-card-#{@project.id}]", 1, "la carte est bien rendue sur l'accueil"
     assert_no_match extrait, carte_html(response.body, @project),
@@ -86,7 +86,7 @@ class NettoyageEcrans1031Test < ActionDispatch::IntegrationTest
   test "ISC-883 : l'accueil ne rend plus le fil du compte, et garde le reste" do
     evenement_recent!
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=home-activity]", 0, "le fil du compte a quitté l'accueil"
@@ -162,7 +162,7 @@ class NettoyageEcrans1031Test < ActionDispatch::IntegrationTest
     secret.project_memberships.create!(user: @user)
 
     # Michael (membre du projet sur invitation) voit les deux dossiers.
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=folder-card-#{@dossier.id}]", 1
     assert_select "[data-testid=folder-card-#{prive.id}]", 1
 
@@ -175,7 +175,7 @@ class NettoyageEcrans1031Test < ActionDispatch::IntegrationTest
     sign_in_as autre
     post switch_hub_path(@hub)
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=folder-card-#{prive.id}]", 0,
       "un dossier dont aucun projet n'est visible ne s'affiche pas"
@@ -196,7 +196,7 @@ class NettoyageEcrans1031Test < ActionDispatch::IntegrationTest
   test "ISC-909 : un dossier RÉELLEMENT vide reste visible — c'est la cible du glisser" do
     vide = @hub.folders.create!(name: "Dossier sans projet")
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=folder-card-#{vide.id}]", 1,
       "un dossier qu'on vient de créer doit rester atteignable pour qu'on puisse le remplir"
@@ -215,7 +215,7 @@ class NettoyageEcrans1031Test < ActionDispatch::IntegrationTest
     sign_in_as autre
     post switch_hub_path(@hub)
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=folder-card-#{prive.id}]", 0,
       "il a du contenu, mais rien qui te concerne : il ne s'affiche pas"

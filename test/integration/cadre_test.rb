@@ -17,7 +17,7 @@ class CadreTest < ActionDispatch::IntegrationTest
   test "par défaut, le cadre est allumé pour toute personne connectée" do
     sign_in_as @equipier
     post switch_hub_path(@hub)
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert Cadre.actif?(@equipier)
     assert_select "[data-testid=cadre]"
@@ -28,7 +28,7 @@ class CadreTest < ActionDispatch::IntegrationTest
   test "sur téléphone, la même navigation s'ouvre en tiroir depuis l'en-tête" do
     sign_in_as @equipier
     post switch_hub_path(@hub)
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "body[data-controller~=cadre-tiroir]"
     assert_select "header [data-testid=cadre-tiroir-ouvrir][data-action=?]", "cadre-tiroir#ouvrir"
     assert_select "[data-testid=cadre-tiroir].hidden.lg\\:hidden" do
@@ -47,7 +47,7 @@ class CadreTest < ActionDispatch::IntegrationTest
     assert Cadre.actif?(@michael.reload)
     sign_in_as @michael
     post switch_hub_path(@hub)
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=cadre]"
     assert_select "[data-testid=app-switcher-root]", 0
     assert_select "[data-testid=cadre-ancienne-interface]", 0
@@ -57,7 +57,7 @@ class CadreTest < ActionDispatch::IntegrationTest
   test "les apps gelées quittent la barre sans fermer leur porte" do
     sign_in_as @michael
     post switch_hub_path(@hub)
-    get root_path
+    get root_path(ancienne: 1)
     Interface::FROZEN_SHELLS.each do |cle|
       assert_select "[data-testid=cadre-#{cle}]", 0, cle
     end
@@ -69,7 +69,7 @@ class CadreTest < ActionDispatch::IntegrationTest
     InterfaceGrant.create!(user: @equipier, interface: "academio", hub: @hub)
     sign_in_as @equipier
     post switch_hub_path(@hub)
-    get root_path
+    get root_path(ancienne: 1)
 
     assert_select "[data-testid=cadre-section-travail]"
     assert_select "[data-testid=cadre-accueil][href=?][aria-current=page]", "/"
@@ -186,7 +186,7 @@ class CadreTest < ActionDispatch::IntegrationTest
     ENV["MY_SEMISTO_HOST"] = "my.example.com"
     host! "my.example.com"
     get "/auth/verify", params: { token: MySemisto::Token.login_link(member) }
-    get "/"
+    get root_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=cadre]", 0
   ensure
@@ -261,7 +261,7 @@ class CadreTest < ActionDispatch::IntegrationTest
     sign_in_as @equipier
     post switch_hub_path(@hub)
     cookies[:cadre_large] = "1"
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "html.tn-cadre-large", 0
     assert_select "[data-testid=cadre-bascule]", 0
     assert_select "[data-testid=cadre][data-controller~=cadre-infobulle]"

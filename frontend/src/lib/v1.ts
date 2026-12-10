@@ -12,7 +12,6 @@ export const pageV1DuType = (id: number) => `/academio/types/${id}/edit`;
 export const V1 = {
   mesTaches: "/my/tasks",
   agenda: "/calendar",
-  projets: "/projects",
   // « Mes heures » v1 : la plage de dates et le ratio sur n'importe quelle période.
   mesHeures: "/my/timesheets",
 } as const;

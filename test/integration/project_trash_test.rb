@@ -72,7 +72,7 @@ class ProjectTrashTest < ActionDispatch::IntegrationTest
   test "le projet corbeillé quitte l'accueil, sa page, et emporte ses recordings" do
     @project.trash!
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_no_match "Verger expérimental", response.body
 

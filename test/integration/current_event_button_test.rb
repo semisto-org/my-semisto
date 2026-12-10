@@ -69,7 +69,7 @@ class CurrentEventButtonTest < ActionDispatch::IntegrationTest
   test "pendant l'événement, le bouton est rendu sur une page quelconque" do
     recording = evenement(titre: "Chantier à la pépinière")
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=current-event-dock]"
@@ -90,7 +90,7 @@ class CurrentEventButtonTest < ActionDispatch::IntegrationTest
   # au-dessus de la page.
   test "la pastille est rendue dans la rangée de la My Bar" do
     evenement
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=my-bar] .tn-my-bar-rangee > [data-testid=current-event-dock] a[data-testid=current-event-link]"
     assert_select "[data-testid=current-event-dock]", 1
   end
@@ -100,7 +100,7 @@ class CurrentEventButtonTest < ActionDispatch::IntegrationTest
   test "avant l'heure prévue, dans la fenêtre d'avance, la pastille dit Bientôt" do
     recording = evenement(debut: 10.minutes.from_now, fin: 70.minutes.from_now, titre: "Réunion de 12h10")
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "a[data-testid=current-event-link][href=?]", schedule_entry_path(recording) do |liens|
       lien = liens.first
       assert_nil lien["hidden"], "la fenêtre est ouverte 20 minutes avant"
@@ -115,7 +115,7 @@ class CurrentEventButtonTest < ActionDispatch::IntegrationTest
 
   test "le bouton est un LIEN, pas un bouton JS" do
     evenement
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=current-event-dock] a[href]"
     assert_select "[data-testid=current-event-dock] button", 0
   end
@@ -128,7 +128,7 @@ class CurrentEventButtonTest < ActionDispatch::IntegrationTest
   test "avant la fenêtre, le lien est rendu mais masqué — c'est l'horloge locale qui l'ouvrira" do
     recording = evenement(debut: 3.hours.from_now, fin: 4.hours.from_now)
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_select "a[data-testid=current-event-link][href=?]", schedule_entry_path(recording) do |liens|
       assert_equal "hidden", liens.first["hidden"], "hors fenêtre, le lien ne s'affiche pas"
@@ -138,7 +138,7 @@ class CurrentEventButtonTest < ActionDispatch::IntegrationTest
   test "après la fin, plus rien du tout dans le HTML — une fenêtre refermée ne rouvre pas" do
     evenement(debut: 4.hours.ago, fin: 3.hours.ago)
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=current-event-dock]", 0
   end
@@ -180,7 +180,7 @@ class CurrentEventButtonTest < ActionDispatch::IntegrationTest
     recent = evenement(debut: 5.minutes.ago, fin: 2.hours.from_now, titre: "Le plus récent")
     evenement(debut: 1.hour.ago, fin: 2.hours.from_now, titre: "Celui du milieu")
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
 
     visibles = css_select("a[data-testid=current-event-link]").reject { |a| a["hidden"] }
@@ -256,13 +256,13 @@ class CurrentEventButtonTest < ActionDispatch::IntegrationTest
   # lecture indexée `LIMIT 1`, pas un balayage. Le choix est assumé — une seule
   # règle d'accès pour toute l'app vaut mieux qu'un `exists?` de moins.
   test "le rendu du bouton ne fait QU'UN aller-retour vers le calendrier, et le coût est constant" do
-    get root_path # première visite : caches de schéma et de vue chauds
-    sans_evenement, _ = mesurer { get root_path }
+    get root_path(ancienne: 1) # première visite : caches de schéma et de vue chauds
+    sans_evenement, _ = mesurer { get root_path(ancienne: 1) }
 
     evenement(titre: "Première")
     evenement(debut: 5.minutes.ago, fin: 40.minutes.from_now, titre: "Deuxième")
     evenement(debut: 2.hours.from_now, fin: 3.hours.from_now, titre: "Troisième")
-    avec_evenements, requetes = mesurer { get root_path }
+    avec_evenements, requetes = mesurer { get root_path(ancienne: 1) }
 
     assert_select "[data-testid=current-event-dock]", 1, "le décor doit bien rendre le bouton"
 

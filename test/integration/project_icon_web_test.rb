@@ -18,7 +18,7 @@ class ProjectIconWebTest < ActionDispatch::IntegrationTest
   end
 
   test "sans image, la carte et le menu de saut gardent leur pastille, l'en-tête rien" do
-    get projects_path
+    get projects_path(ancienne: 1)
     assert_response :success
     # La carte ET le menu de saut passent par le registre — au moins deux replis,
     # aucune image.
@@ -58,7 +58,7 @@ class ProjectIconWebTest < ActionDispatch::IntegrationTest
     assert_redirected_to project_path(@project)
     assert @project.reload.icon.attached?, "l'image doit être attachée au projet"
 
-    get projects_path
+    get projects_path(ancienne: 1)
     assert_response :success
     # Carte + menu de saut : l'image du registre, avec son repli rendu en dessous
     # (révélé par avatar_controller si le chargement échoue côté client).
@@ -77,7 +77,7 @@ class ProjectIconWebTest < ActionDispatch::IntegrationTest
     assert_response :redirect
     assert_not @project.reload.icon.attached?, "l'image doit être purgée"
 
-    get projects_path
+    get projects_path(ancienne: 1)
     assert_select "[data-testid=project-icon-image]", 0
     assert_select "[data-testid=project-icon-fallback]", minimum: 2
   end

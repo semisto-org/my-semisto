@@ -53,7 +53,7 @@ class FoldersWebTest < ActionDispatch::IntegrationTest
     assert_equal "🌱", folder.icon
 
     # L'emoji se voit sur l'accueil ET sur la page du dossier (lue par l'API de l'écran).
-    get root_path
+    get root_path(ancienne: 1)
     assert_match "🌱", response.body
     get "/api/v1/my/folders/#{folder.id}", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_equal "🌱", JSON.parse(response.body).dig("my_folder", "dossier", "icon")
@@ -128,7 +128,7 @@ class FoldersWebTest < ActionDispatch::IntegrationTest
     assert_equal [ c, a, b ], @hub.folders.ordered.reload.to_a
 
     # Et l'ordre survit au rechargement de l'accueil.
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_operator response.body.index("Gamma"), :<, response.body.index("Alpha")
   end

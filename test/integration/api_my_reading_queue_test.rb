@@ -9,7 +9,10 @@ require "test_helper"
 #   - une sourdine retire la ligne ;
 #   - le hub est celui de X-Hub-Id : rien d'un autre hub ne fuit ; un hub qui n'est pas le mien
 #     est refusé ;
-#   - huit lignes au plus par liste, le reste dit dans `*_autres` ;
+#   - huit lignes au plus par liste, le reste dit dans `*_autres` ; le plus récent en tête ;
+#   - sans texte (un fichier partagé), l'extrait est nul et le contenu du fichier ne fuit jamais
+#     (l'écran dit « a partagé un fichier », `ALire.test.tsx`) ;
+#   - le coût ne suit pas le nombre de lignes (aucun N+1) ;
 #   - sans session 401 ; un jeton sans `projecto` 403.
 class ApiMyReadingQueueTest < ActionDispatch::IntegrationTest
   setup do
@@ -46,6 +49,20 @@ class ApiMyReadingQueueTest < ActionDispatch::IntegrationTest
 
   def poster(conv, corps: "Tu as vu ?")
     conv.ping_messages.create!(creator: @autre, body: corps)
+  end
+
+  def compte_requetes
+    n = 0
+    abonnement = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, charge|
+      next if charge[:name] == "SCHEMA"
+      next if charge[:sql].to_s.match?(/\A\s*(BEGIN|COMMIT|ROLLBACK|SAVEPOINT|RELEASE)/i)
+
+      n += 1
+    end
+    yield
+    n
+  ensure
+    ActiveSupport::Notifications.unsubscribe(abonnement)
   end
 
   def lire(**entetes)
@@ -103,6 +120,37 @@ class ApiMyReadingQueueTest < ActionDispatch::IntegrationTest
     assert_equal ReadingQueue::LIMITE, f["conversations"].size
     assert_equal 2, f["conversations_autres"]
     assert_equal 10, f["total"]
+  end
+
+  test "l'ordre suit le dernier message : le plus récent en tête" do
+    10.times { |i| poster(groupe("Groupe #{i}"), corps: "Message #{i}").update_column(:created_at, i.minutes.ago) }
+    f = lire
+    assert_equal "Groupe 0", f["conversations"].first["nom"], "le plus récent en tête"
+    assert_equal %w[Groupe\ 0 Groupe\ 1 Groupe\ 2], f["conversations"].first(3).map { _1["nom"] }
+  end
+
+  test "sans texte, l'extrait est nul et le contenu du fichier ne fuit jamais" do
+    conv = groupe("Devis serre")
+    m = conv.ping_messages.new(creator: @autre)
+    m.files.attach(io: StringIO.new("secret du fichier"), filename: "notes.txt", content_type: "text/plain")
+    m.save!
+
+    f = lire
+    assert_nil f["conversations"].sole["extrait"]
+    assert_not_includes response.body, "secret du fichier"
+  end
+
+  test "aucun N+1 : passer de 3 à 16 lignes ne coûte pas treize requêtes de plus" do
+    2.times { |i| poster(groupe("Petit #{i}")) }
+    ligne(salon(projet("Petit chat")))
+    lire # préchauffage : schéma chargé
+    petite = compte_requetes { lire }
+
+    6.times { |i| poster(groupe("Encore #{i}")) }
+    7.times { |i| ligne(salon(projet("Chat #{i}")), corps: "L#{i}") }
+    grande = compte_requetes { lire }
+
+    assert_operator grande - petite, :<=, 12, "le coût ne doit pas suivre le nombre de lignes"
   end
 
   test "le hub est celui de X-Hub-Id : rien d'un autre hub ne fuit" do

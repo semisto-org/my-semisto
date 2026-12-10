@@ -44,7 +44,7 @@ class FolderActivityTest < ActionDispatch::IntegrationTest
   # ISC-883 (#1031) : le fil du compte a quitté l'accueil, mais le partial partagé
   # `shared/_activity_feed` vit toujours (la fiche de conception le rend).
   test "le fil du compte a quitté l'accueil, sans emporter le partial partagé" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=home-activity]", 0,
       "l'accueil ne rend plus le fil du compte (ISC-883)"

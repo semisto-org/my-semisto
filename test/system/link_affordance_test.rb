@@ -58,14 +58,14 @@ class LinkAffordanceTest < ApplicationSystemTestCase
 
   test "un lien PORTANT un utilitaire de couleur reçoit quand même l'affordance" do
     # C'est LE cas qui échoue quand la règle est écrite dans une couche.
-    visit root_path
+    visit root_path(ancienne: 1)
     lien = "a[class*='text-loam-'], a[class*='text-brand-']"
     assert_selector lien, match: :first
     assert_affordance releve_au_survol(lien), "lien à utilitaire de couleur (accueil)"
   end
 
   test "l'affordance vaut sur plusieurs écrans" do
-    [ [ root_path, "accueil" ],
+    [ [ root_path(ancienne: 1), "accueil" ],
       [ project_path(@project), "projet" ],
       [ my_tasks_path, "mes tâches" ],
       [ my_activity_path, "mon activité" ],
@@ -78,7 +78,7 @@ class LinkAffordanceTest < ApplicationSystemTestCase
   end
 
   test "le focus clavier reçoit le MÊME signalement que la souris" do
-    visit root_path
+    visit root_path(ancienne: 1)
     # `:focus-visible` ne s'accorde qu'à un focus dont Chrome juge la MODALITÉ
     # clavier. Un `element.focus()` scripté ne suffit pas — on pose donc le focus
     # sur l'élément, puis on en SORT et on y REVIENT par de vraies frappes Tab :
@@ -106,7 +106,7 @@ class LinkAffordanceTest < ApplicationSystemTestCase
 
   test "les entrées de menu et les onglets gardent leur traitement propre" do
     # Exceptions ASSUMÉES : bleuir un menu ··· en ferait un champ de mines.
-    visit root_path
+    visit root_path(ancienne: 1)
     %w[menuitem tab button].each do |role|
       next unless has_selector?("a[role=#{role}]", match: :first, wait: 1)
       releve = releve_au_survol("a[role=#{role}]")

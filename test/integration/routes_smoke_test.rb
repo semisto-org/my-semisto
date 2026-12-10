@@ -213,8 +213,8 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
   def route_checks
     [
       # ── Global / account ──
-      [ "root",                    root_path ],
-      [ "projects#index",          projects_path ],
+      [ "root",                    root_path(ancienne: 1) ],
+      [ "projects#index",          projects_path(ancienne: 1) ],
       [ "projects#new",            new_project_path(return_to: "conceptio") ], # sans return_to, la page est celle de l'app React
       [ "hubs#index",              hubs_path ],
       [ "mentions#index",          mentions_path ],

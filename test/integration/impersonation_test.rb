@@ -165,7 +165,7 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
     get network_root_path
     assert_redirected_to "/app/network/hubs"
     # Et plus de bandeau.
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=impersonation-banner]", false
   end
 
@@ -372,7 +372,7 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
     end
 
     test "le bandeau arrive DÉPLIÉ, avec sa réduction et sa sortie" do
-      get root_path
+      get root_path(ancienne: 1)
       assert_select "[data-testid=impersonation-banner]", 1
       assert_select "[data-testid=impersonation-collapse]", 1
       assert_select "[data-testid=impersonation-quit]", 1
@@ -390,7 +390,7 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
 
     test "la page SUIVANTE arrive déjà repliée — aucun flash du bandeau complet" do
       replier!
-      get root_path
+      get root_path(ancienne: 1)
       assert_select "[data-testid=impersonation-banner]", false
       assert_select "[data-testid=impersonation-tab]", 1
       # La languette dit toujours POUR QUI l'on agit (ISC-239 reste vrai).
@@ -404,7 +404,7 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
       replier!
       assert_match "impersonation-quit", response.body
 
-      get root_path
+      get root_path(ancienne: 1)
       assert_select "[data-testid=impersonation-banner]", 1
       assert_select "[data-testid=impersonation-tab]", false
     end
@@ -414,7 +414,7 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
       patch impersonation_banner_path, headers: { "Referer" => account_url }
       assert_redirected_to account_url
 
-      get root_path # une page v1 qui rend encore la languette
+      get root_path(ancienne: 1) # une page v1 qui rend encore la languette
       assert_select "[data-testid=impersonation-tab]", 1
     end
 
@@ -424,7 +424,7 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
       assert_response :redirect
 
       post network_impersonations_path, params: { user_id: @target.id, hub_id: @hub.id }
-      get root_path
+      get root_path(ancienne: 1)
       assert_select "[data-testid=impersonation-banner]", 1, "le bandeau doit repartir DÉPLIÉ"
       assert_select "[data-testid=impersonation-tab]", false
     end
@@ -439,7 +439,7 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
       delete impersonation_path
       patch impersonation_banner_path
       assert_response :redirect
-      get root_path
+      get root_path(ancienne: 1)
       assert_select "[data-testid=impersonation-banner]", false
       assert_select "[data-testid=impersonation-tab]", false
     end

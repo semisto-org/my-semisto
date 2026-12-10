@@ -62,7 +62,7 @@ class ToolToggleTest < ActionDispatch::IntegrationTest
   test "la carte d'accueil tait les icônes d'un outil éteint" do
     @calendar.update!(enabled: false)
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=card-tool-icon]", 1
   end

@@ -24,7 +24,7 @@ class HomePulseRemovedTest < ActionDispatch::IntegrationTest
   end
 
   def home!
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     # La preuve que la page VIT, sans quoi l'absence ne prouverait rien.
     assert_select "h1", minimum: 1

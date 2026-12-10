@@ -503,12 +503,22 @@ function GroupesAnnuaire({ projets, dossiers, types, nomDuHub, commun }: { proje
 function Vide({ vue, recherche, voirTous }: { vue: VueProjets; recherche: string; voirTous: () => void }) {
   if (recherche) return <p className="m-0 text-loam-700">Aucun projet ne correspond à « {recherche} ».</p>;
   if (vue === "tous") return <p className="m-0 text-loam-700">Aucun projet à afficher.</p>;
+  // L'état vide de l'accueil v1 : la phrase chaleureuse du design et son geste (« Nouveau projet »), plus la porte
+  // vers « Tous les projets », où l'on voit ce que le hub ouvre à chacun.
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <p className="m-0 text-loam-700">Tu ne fais encore partie d'aucun projet.</p>
-      <button type="button" onClick={voirTous} className={`${bouton} border border-loam-900/15 bg-white text-brand-700`}>
-        Voir tous les projets
-      </button>
+    <div data-testid="home-empty" className="flex flex-col items-start gap-3 rounded-2xl border border-loam-900/10 bg-white p-6">
+      <p className="m-0 text-lg font-bold text-loam-900">Tu ne fais encore partie d'aucun projet.</p>
+      <p className="m-0 max-w-prose text-loam-700">
+        Un projet, c'est là que vit le travail d'un chantier, d'une formation ou d'une saison. Crée le premier et invite ton monde.
+      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <Link to="/projets/nouveau" className={`${bouton} gap-2 bg-brand-600 px-4 text-white no-underline`}>
+          <span aria-hidden="true">+</span>Nouveau projet
+        </Link>
+        <button type="button" onClick={voirTous} className={`${bouton} border border-loam-900/15 bg-white text-brand-700`}>
+          Voir tous les projets
+        </button>
+      </div>
     </div>
   );
 }

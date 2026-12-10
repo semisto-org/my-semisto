@@ -202,7 +202,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       [ "folders#show", folder_path(@dossier), "/app/projets/dossiers/#{@dossier.id}?hub=#{@hub.id}" ],
       # « Nouveau projet » : le type (`kind`) devient `type`, le hub est celui de la garde. L'annuaire est la vue « Tous les projets ».
       [ "projects#new", new_project_path(kind: "design"), "/app/projets/nouveau?hub=#{@hub.id}&type=design" ],
-      [ "projects#directory", projects_directory_path, "/app/projets?vue=tous" ]
+      [ "projects#directory", projects_directory_path, "/app/projets?vue=tous" ],
+      # L'accueil des projets : la racine. `/projects` (même action) mène au même endroit, voir le test dédié.
+      [ "projects#index", root_path, "/app/projets" ]
     ]
   end
 
@@ -324,9 +326,52 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_select "input[name='project[training_type_id]']", 0
   end
 
-  test "Projets : l'accueil de la v1 (file « À lire », sondes des lentilles) reste servi" do
-    get projects_path
+  test "Projets : l'accueil de la v1 (la racine et /projects) mène à l'accueil React, sans emporter ce que la requête forge" do
+    [ root_path, projects_path, root_path(hub: @other_hub.id, vue: "tous", q: "x") ].each do |chemin|
+      get chemin
+      assert_redirected_to "/app/projets", chemin
+    end
+  end
+
+  test "Projets : sans connexion, la racine garde la porte d'entrée, jamais l'écran React" do
+    sign_out
+    [ root_path, projects_path ].each do |chemin|
+      get chemin
+      assert_redirected_to new_session_path, chemin
+    end
+  end
+
+  test "Projets : ?ancienne=1 garde la page v1 de l'accueil servie (sondes des lentilles, bancs de la barre permanente)" do
+    [ root_path(ancienne: 1), projects_path(ancienne: 1) ].each do |chemin|
+      get chemin
+      assert_response :success, chemin
+      assert_select "[data-testid=home-quick-nav]", 1
+    end
+  end
+
+  test "Projets : en prise d'identité, l'accueil reste la page v1 (l'écran React ne s'ouvre pas au nom d'un autre)" do
+    @user.update!(superadmin: true)
+    cible = users(:two)
+    post network_impersonations_path, params: { user_id: cible.id, hub_id: @hub.id }
+    get root_path
     assert_response :success
+    assert_select "[data-testid=impersonation-banner]"
+  end
+
+  test "Projets : le message d'un geste qui renvoie à la racine traverse la redirection et se lit dans l'app React" do
+    html_avant = SpaController.html_path
+    SpaController.html_path = file_fixture("spa.html")
+    post folders_path, params: { folder: { name: "Clients 2026" } }
+    assert_redirected_to root_path
+    message = flash[:notice]
+    assert_predicate message, :present?
+    follow_redirect!
+    assert_redirected_to "/app/projets"
+    follow_redirect!
+    assert_response :success
+    assert_equal message, Nokogiri::HTML(response.body).at_css('meta[name="flash-notice"]')["content"]
+  ensure
+    SpaController.html_path = html_avant
   end
 
   test "Projets : la page d'un projet ordinaire mène à son accueil React ; ?ancienne=1 garde la page v1 servie" do

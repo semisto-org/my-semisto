@@ -17,7 +17,7 @@ class PrintWebTest < ActionDispatch::IntegrationTest
   end
 
   test "the shell chrome carries print:hidden on internal pages" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     # Header (bouton Accueil / jump menu) et footer (My Bar) retirés à l'impression.
     assert_select "header.print\\:hidden", { minimum: 1 }, "le header doit porter print:hidden"

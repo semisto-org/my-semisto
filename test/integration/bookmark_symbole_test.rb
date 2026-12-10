@@ -24,7 +24,7 @@ class BookmarkSymboleTest < ActionDispatch::IntegrationTest
   def trace_du_signet = ApplicationController.helpers.dash_icon("bookmark").to_s[/ d="([^"]+)"/, 1]
 
   test "l'onglet des bookmarks de la My Bar porte le signet, pas une étoile" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
 
     onglet = css_select("[data-testid=tray-toggle-bookmarks]").first.to_s
@@ -59,7 +59,7 @@ class BookmarkSymboleTest < ActionDispatch::IntegrationTest
   end
 
   test "l'étoile garde son sens propre : elle épingle un PROJET en favori" do
-    get root_path
+    get root_path(ancienne: 1)
     # Le geste « favori » n'est pas le geste « signet » : lui garde son étoile,
     # et ce test le fixe pour qu'une future passe ne les fusionne pas par erreur.
     assert_select "[aria-label=?]", I18n.t("ui.ajouter_aux_favoris")

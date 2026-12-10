@@ -34,7 +34,7 @@ class ReportsEverythingTest < ActionDispatch::IntegrationTest
       assert_select ":match('href', ?)", %r{/projects/}, false, "le lanceur ne liste pas les projets"
     end
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_match "Jardin Dupont", response.body
   end

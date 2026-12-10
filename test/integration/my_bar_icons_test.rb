@@ -34,7 +34,7 @@ class MyBarIconsTest < ActionDispatch::IntegrationTest
     @user = users(:one)
     sign_in_as @user
     post switch_hub_path(hubs(:wallonie))
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
   end
 

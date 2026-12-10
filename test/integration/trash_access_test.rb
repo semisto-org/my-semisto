@@ -67,7 +67,8 @@ class TrashAccessTest < ActionDispatch::IntegrationTest
 
     get hub_settings_trash_path
     assert_redirected_to root_path
-    follow_redirect!
+    get root_path(ancienne: 1) # la racine redirige vers l'écran React : on lit la page v1 que la personne aurait vue
+    assert_response :success
     assert_no_match "Secret du cercle fermé", response.body
   end
 

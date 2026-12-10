@@ -71,7 +71,7 @@ class ProjectMenuLeaveTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=project-readonly-banner]", 1
     assert_not @project.writable_by?(@autre), "quitter, c'est perdre l'écriture"
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_no_match "Verger nord", response.body
   end

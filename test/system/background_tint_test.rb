@@ -42,7 +42,7 @@ class BackgroundTintSystemTest < ApplicationSystemTestCase
 
   test "cliquer une pastille change le fond, et le retour au défaut le rend" do
     sign_in_as @michael
-    visit projects_path
+    visit projects_path(ancienne: 1)
 
     defaut = fond_du_body
     capture_ecran("894-avant-fond-par-defaut")
@@ -70,12 +70,12 @@ class BackgroundTintSystemTest < ApplicationSystemTestCase
     @autre.update!(background_tint: "lin")
 
     sign_in_as @michael
-    visit projects_path
+    visit projects_path(ancienne: 1)
     assert_equal rgb_de("prune"), fond_du_body
     capture_ecran("894-compte-michael-prune")
 
     sign_in_as @autre
-    visit projects_path
+    visit projects_path(ancienne: 1)
     assert_equal rgb_de("lin"), fond_du_body
     capture_ecran("894-compte-nadia-lin")
   end
@@ -88,7 +88,7 @@ class BackgroundTintSystemTest < ApplicationSystemTestCase
     projet.project_memberships.find_or_create_by!(user: @michael)
 
     sign_in_as @michael
-    visit projects_path
+    visit projects_path(ancienne: 1)
     carte_avant = page.evaluate_script(
       "getComputedStyle(document.querySelector('[data-testid=project-card-#{projet.id}] a')).backgroundColor")
 

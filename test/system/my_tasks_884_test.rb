@@ -57,7 +57,7 @@ class MyTasks884SystemTest < ApplicationSystemTestCase
 
   test "archiver depuis la popup : la tâche part, la popup reste" do
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
     js_click "[data-testid=tray-toggle-tasks]"
     assert_selector "[data-testid=up-next]", wait: ATTENTE_SERVEUR
     assert_text "Préparer la session de septembre"

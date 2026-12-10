@@ -46,13 +46,13 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
   # La carte d'accueil passe par `Tool#shown?` (collection préchargée) et non par
   # le scope : la même règle, à l'instance. Elle doit perdre l'icône elle aussi.
   test "désactiver retire aussi les icônes de la carte d'accueil" do
-    get root_path
+    get root_path(ancienne: 1)
     avant = css_select("[data-testid=card-tool-icon]").size
     assert avant.positive?, "sans icône avant, le test ne prouverait rien"
 
     desactive "card_table"
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_operator css_select("[data-testid=card-tool-icon]").size, :<, avant
   end

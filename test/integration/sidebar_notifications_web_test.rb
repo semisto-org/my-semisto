@@ -23,7 +23,7 @@ class SidebarNotificationsWebTest < ActionDispatch::IntegrationTest
   # layout). Toggling is client-side (Shift+S), so we assert the structural anchors
   # exist; the open/close animation is Michael's.
   test "ISC-191 — the sidebar overlay is rendered in the shell" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=notifications-sidebar]", 1, "the overlay panel itself"
     assert_select "[data-controller~=notifications-sidebar]", 1, "Stimulus controller wired"
@@ -34,7 +34,7 @@ class SidebarNotificationsWebTest < ActionDispatch::IntegrationTest
   # droite ouvre la barre latérale, la barre du bas ne porte plus ce lien. Le test
   # épingle les deux retraits ET le nouveau chemin visible.
   test "le lanceur vit dans l'en-tête, ni bouton flottant ni lien de barre" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=notifications-opener]", 0, "le bouton flottant ne doit plus exister"
     assert_select "header [data-testid=notif-launcher]", 1, "le lanceur de l'en-tête est le chemin visible"
@@ -213,7 +213,7 @@ class SidebarNotificationsWebTest < ActionDispatch::IntegrationTest
 
   # ISC-199 — free-text Filter… field at the bottom of the panel.
   test "ISC-199 — a free-text Filter field is present" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=notif-filter]", 1, "Filter… text field"
   end
@@ -226,7 +226,7 @@ class SidebarNotificationsWebTest < ActionDispatch::IntegrationTest
     assert_no_difference -> { Notification.where(recipient: @one).count } do
       @message.record_event!(actor: @two, action: "commented", details: {})
     end
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     # The sidebar's 'new for you' shows pushed notifications only — none here.
     assert_equal 0, Notification.where(recipient: @one, read_at: nil).count
@@ -237,7 +237,7 @@ class SidebarNotificationsWebTest < ActionDispatch::IntegrationTest
   # section « New for you ».
   test "1150 — Shhh est sous le Filter et Mark-all-read est dans New for you" do
     @message.notify!(kind: "comment", actor: @two, recipients: [ @one ])
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
 
     # Shhh présent et positionné APRÈS le champ Filter dans le DOM (rangée du bas).
@@ -255,7 +255,7 @@ class SidebarNotificationsWebTest < ActionDispatch::IntegrationTest
   # ISC-197 / art. 1131 — les raccourcis livrés ce soir sont DOCUMENTÉS dans le
   # panneau d'aide : un raccourci que personne ne peut découvrir n'existe pas.
   test "the shortcuts help lists Shift+Z (Shhh) and Shift+P (new ping)" do
-    get root_path
+    get root_path(ancienne: 1)
 
     assert_response :success
     assert_select "[data-testid=kbd-help]" do

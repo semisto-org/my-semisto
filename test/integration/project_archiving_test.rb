@@ -125,13 +125,13 @@ class ProjectArchivingTest < ActionDispatch::IntegrationTest
   end
 
   test "l'accueil mène aux archivés quand il y en a, et seulement alors" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=home-archived-link]", 0
 
     range = Project.create!(hub: @hub, name: "Range", kind: "circle", access: "all_access", creator: @user)
     range.update!(status: "archived")
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=home-archived-link]", 1
   end
 end
