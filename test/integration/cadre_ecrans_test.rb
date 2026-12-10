@@ -88,7 +88,7 @@ class CadreEcransTest < ActionDispatch::IntegrationTest
 
   test "dans le cadre, la Gestion (Contacts, Réseau) replie l'en-tête" do
     %w[contacto].each { |i| InterfaceGrant.find_or_create_by!(user: @michael, interface: i, hub: @hub) }
-    # Réseau : la liste des savoirs est en React ; l'édition d'un savoir reste un écran v1.
+    # Réseau : la liste des savoirs est en React ; la page d'édition d'un savoir reste servie en v1, pour que la lentille ait une page à mesurer.
     savoir = NovaSkill.create!(hub: nil, title: "Savoir de sonde", body: "<p>Un savoir.</p>")
     contact = @hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Sonde")
     [ edit_contacto_contact_path(contact), edit_network_nova_skill_path(savoir) ].each do |chemin|

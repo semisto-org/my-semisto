@@ -4,11 +4,16 @@ module HubSettings
   class TodolistTemplatesController < BaseController
     before_action :set_template, only: %i[show update destroy]
 
+    # La bibliothèque de modèles de liste (liste, ajout, modification, suppression) est en React
+    # (`/app/hub/reglages/modeles-listes`) : les deux pages v1 y redirigent, les écritures v1 restent.
     def index
+      return if redirige_vers_react
+
       @templates = current_hub.todolist_templates.ordered.includes(:items, :creator)
     end
 
     def show
+      redirige_vers_react
     end
 
     def create

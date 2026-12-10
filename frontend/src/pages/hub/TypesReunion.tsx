@@ -12,6 +12,7 @@ import {
   type LienUtile,
   type TypeReunion,
 } from "../../api/hubReglages";
+import { Lien } from "../academy/CadreAcademy";
 import { bouton, CadreReglages, carte, champ, etiquette, focus, lienDiscret, raison, useAdminDuHub, useFocusApres, useRefus } from "./CadreReglages";
 
 // Les Types de réunion des Réglages du hub, d'après les écrans v1
@@ -284,9 +285,9 @@ function CarteType({ type, suivant, annoncer }: { type: TypeReunion; suivant?: T
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1">
-          <a href={type.page} className={`${lienDiscret} px-2 font-bold text-brand-700`}>
+          <Lien url={type.page} className={`${lienDiscret} px-2 font-bold text-brand-700`}>
             Voir la page du type
-          </a>
+          </Lien>
           {mode !== "modifier" && (
             <button
               ref={boutonModifier}

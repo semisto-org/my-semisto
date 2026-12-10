@@ -110,7 +110,11 @@ export function MesHeures() {
   const ouvrir = useRef<HTMLButtonElement>(null);
   useFocusALArrivee(requete.data ? "mes-heures" : null, h1);
   const d = requete.data;
-  const [nouveau, setNouveau] = useState(false);
+  // `?projet=` (le bouton « Saisir du temps » du Reporting d'un projet) ouvre « Nouveau timesheet »
+  // déjà réglé sur ce projet.
+  const projetDemande = Number(params.get("projet"));
+  const projetInitial = Number.isInteger(projetDemande) && projetDemande > 0 ? projetDemande : null;
+  const [nouveau, setNouveau] = useState(projetInitial !== null);
   // Une seule annonce pour la page : enregistré, modifié, supprimé.
   // `useAnnouncer` vide puis remplit la région : un deuxième « enregistré »
   // identique au premier est lu à nouveau.
@@ -139,6 +143,7 @@ export function MesHeures() {
 
       {nouveau && (
         <NouveauTimesheet
+          projetInitial={projetInitial}
           annoncer={setAnnonce}
           fermer={() => {
             setNouveau(false);
@@ -632,7 +637,7 @@ function Correction({ l, fermer, corrige }: { l: TimesheetEntry; fermer: () => v
 // « Nouveau timesheet » : le panneau v1 de la barre du bas (#770). Pas de projet
 // présélectionné (2026-09-06), Semos par défaut (2026-10-28), la case « hors
 // forfait » seulement sur du facturable, et ce qui est déjà saisi aujourd'hui.
-function NouveauTimesheet({ annoncer, fermer }: { annoncer: (t: string) => void; fermer: () => void }) {
+function NouveauTimesheet({ annoncer, fermer, projetInitial }: { annoncer: (t: string) => void; fermer: () => void; projetInitial: number | null }) {
   const formulaire = useTimesheetForm(true);
   const f = formulaire.data;
   return (
@@ -685,7 +690,7 @@ function NouveauTimesheet({ annoncer, fermer }: { annoncer: (t: string) => void;
               Aucun projet n'a le suivi du temps activé ici.
             </p>
           ) : (
-            <Saisie f={f} annoncer={annoncer} />
+            <Saisie f={f} annoncer={annoncer} projetInitial={projetInitial} />
           )}
         </>
       )}
@@ -693,12 +698,15 @@ function NouveauTimesheet({ annoncer, fermer }: { annoncer: (t: string) => void;
   );
 }
 
-function Saisie({ f, annoncer }: { f: TimesheetForm; annoncer: (t: string) => void }) {
+function Saisie({ f, annoncer, projetInitial }: { f: TimesheetForm; annoncer: (t: string) => void; projetInitial: number | null }) {
   const id = useId();
   const ids = { worked_on: `${id}-date`, project: `${id}-projet`, hours: `${id}-heures`, kilometers: `${id}-km`, description: `${id}-note`, nature: `${id}-nature` };
   const vide = { hours: "", kilometers: "", description: "", facturable: false, horsForfait: false };
   const [worked, setWorked] = useState(f.today);
-  const [projet, setProjet] = useState("");
+  // Un projet demandé dans l'adresse n'est retenu que s'il a le suivi du temps activé ici (il est dans la liste).
+  const projetDemandeConnu = projetInitial !== null && f.groups.some((g) => g.projects.some((p) => p.id === projetInitial));
+  const projetIntrouvable = projetInitial !== null && !projetDemandeConnu;
+  const [projet, setProjet] = useState(() => (projetDemandeConnu ? String(projetInitial) : ""));
   const [filtre, setFiltre] = useState("");
   const [v, setV] = useState(vide);
   const erreurs = useErreurChamp();
@@ -787,6 +795,11 @@ function Saisie({ f, annoncer }: { f: TimesheetForm; annoncer: (t: string) => vo
         {erreurs.message(ids.kilometers)}
       </div>
 
+      {projetIntrouvable && (
+        <p role="alert" className="m-0 text-sm font-bold text-danger-700 sm:col-span-3" data-testid="nouveau-timesheet-projet-introuvable">
+          Le projet demandé n'est pas dans ce hub, ou son suivi du temps n'est pas activé : choisis un projet dans la liste.
+        </p>
+      )}
       <div className="flex min-w-0 flex-col gap-1 sm:col-span-3">
         {libelle(`${ids.project}-filtre`, "Chercher un projet")}
         <input

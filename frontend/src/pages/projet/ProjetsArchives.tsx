@@ -62,9 +62,9 @@ export function ProjetsArchives() {
         {d?.dossier && (
           <>
             <span aria-hidden="true" className="text-loam-400">›</span>
-            <a href={`/folders/${d.dossier.id}`} className={`inline-flex min-h-11 items-center font-bold text-brand-700 hover:underline ${focus}`}>
-              {d.dossier.name}
-            </a>
+            <span aria-current="page" className="inline-flex min-h-11 items-center font-bold text-loam-800" data-testid="archives-dossier">
+              Dossier : {d.dossier.name}
+            </span>
           </>
         )}
       </nav>

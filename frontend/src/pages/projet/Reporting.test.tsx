@@ -148,7 +148,7 @@ describe("Reporting d'un projet", () => {
     expect(screen.queryByText(/Academy/)).toBeNull();
   });
 
-  it("« Temps passé » : qui, quand, quoi, combien et la nature, comme la v1 ; la saisie reste en v1", async () => {
+  it("« Temps passé » : qui, quand, quoi, combien et la nature, comme la v1 ; la saisie ouvre « Mes heures » réglé sur le projet", async () => {
     stub(RAPPORT);
     renderPage();
     const lignes = await screen.findAllByTestId("reporting-pointage");
@@ -157,7 +157,8 @@ describe("Reporting d'un projet", () => {
       "TETom Exemple · 28/11/2026 · Taille2 h · Facturable · hors forfait",
       "TETom Exemple · 02/11/20266 h · facturable",
     ]);
-    expect(screen.getByRole("link", { name: "Saisir du temps dans l'ancienne version" }).getAttribute("href")).toBe("/ouvrir/projet/7?vers=rapports");
+    // Plus de renvoi vers la v1 : « Mes heures » (Nouveau timesheet), réglé sur ce projet.
+    expect(screen.getByRole("link", { name: "Saisir du temps" }).getAttribute("href")).toBe("/my/timesheets?projet=7");
   });
 
   it("sans pointage, et le suivi coupé : la phrase de la v1, pas de saisie", async () => {
@@ -167,7 +168,7 @@ describe("Reporting d'un projet", () => {
     expect(screen.getByTestId("reporting-suivi-desactive").textContent).toBe(
       "Le suivi du temps est désactivé pour ce projet. Un·e admin peut l'activer dans les réglages du projet.",
     );
-    expect(screen.queryByRole("link", { name: "Saisir du temps dans l'ancienne version" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Saisir du temps" })).toBeNull();
   });
 
   it("un projet de design : pas de tuiles de compta, son rapport (argent et temps) à la place", async () => {

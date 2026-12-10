@@ -91,9 +91,9 @@ export function ModelesDeListe() {
           </p>
           {donnees.can_manage &&
             (me.data?.current_hub?.id === donnees.projet.hub_id ? (
-              <a href="/hub_settings/todolist_templates" className={`inline-flex min-h-11 items-center self-start font-bold text-brand-700 underline ${focus}`}>
+              <Link to="/hub/reglages/modeles-listes" className={`inline-flex min-h-11 items-center self-start font-bold text-brand-700 underline ${focus}`}>
                 Créer un modèle dans les réglages du hub
-              </a>
+              </Link>
             ) : (
               <p className="m-0 max-w-xl text-sm text-loam-600">
                 Les modèles se créent dans les réglages du hub du projet, après être passé sur ce hub.

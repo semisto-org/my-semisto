@@ -26,6 +26,12 @@ const LEA = { id: 1, name: "Léa Martin" };
 const JULIE = { id: 2, name: "Julie Exemple" };
 const TOM = { id: 4, name: "Tom Dupont" };
 
+const OPTIONS = [
+  { value: "none", label: "Ne pas répéter" },
+  { value: "daily", label: "Tous les jours" },
+  { value: "weekly", label: "Toutes les semaines" },
+];
+
 const DONNEES: ProjectTodo = {
   project: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 3, archived: false, writable: true },
   todoset: { id: 70, title: "Tâches" },
@@ -44,9 +50,11 @@ const DONNEES: ProjectTodo = {
     due_on: "2026-12-15",
     notes_html: "<div><p>Voir <strong>la pépinière</strong>.</p></div>",
     notes_editable: true,
+    notes_source_html: "<div><p>Voir <strong>la pépinière</strong>.</p></div>",
     assignees: [JULIE],
     completion_watchers: [],
     recurrence: null,
+    repeat: { rule: "none", until: null, options: OPTIONS },
   },
   subtasks: [{ id: 111, title: "Faire la liste", completed: true, due_on: null, assignees: [] }],
   comments: [{ id: 201, author: JULIE, created_at: "2026-11-21T08:30:00Z", body_html: "<p>J'appelle <em>demain</em>.</p>", voice_note: null, boosts: [], can_boost: true, can_edit: false, can_trash: false, bookmarked: false, notified: [] }],
@@ -300,6 +308,93 @@ describe("Page d'une tâche", () => {
     await screen.findByRole("heading", { level: 1, name: "Commander les plants" });
     expect(screen.queryByRole("button", { name: "Marquer comme accomplie" })).toBeNull();
     expect(screen.getAllByText("Chaque lundi").length).toBeGreaterThan(0);
+    expect(document.body.textContent).not.toContain("dans l'ancienne version.");
+  });
+
+  it("changer la règle de répétition : le choix et la date de fin partent dans PATCH /todos/:id, annoncés, le focus revient au bouton", async () => {
+    const appels = stub();
+    renderPage("/projets/7/todos/101");
+    expect(await screen.findByTestId("todo-repeat-current")).toHaveTextContent("Ne se répète pas");
+    fireEvent.click(screen.getByRole("button", { name: "Répéter cette tâche" }));
+    const regle = screen.getByLabelText("Répéter");
+    await waitFor(() => expect(regle).toHaveFocus());
+    expect(within(regle).getAllByRole("option").map((o) => o.textContent)).toEqual(["Ne pas répéter", "Tous les jours", "Toutes les semaines"]);
+    expect(screen.queryByLabelText("Jusqu'au (facultatif)")).toBeNull();
+    fireEvent.change(regle, { target: { value: "weekly" } });
+    fireEvent.change(screen.getByLabelText("Jusqu'au (facultatif)"), { target: { value: "2027-06-30" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await annonce("Répétition : toutes les semaines, jusqu'au mercredi 30 juin.");
+    expect(appels.find((a) => a.method === "PATCH")!.body).toEqual({ recurrence: "weekly", recurrence_until: "2027-06-30" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Répéter cette tâche" })).toHaveFocus());
+  });
+
+  it("arrêter la série : « Ne pas répéter » part avec une fin vide ; Échap annule sans écrire", async () => {
+    const appels = stub({
+      ...DONNEES,
+      todo: {
+        ...DONNEES.todo,
+        recurrence: { role: "series", label: "Toutes les semaines", series: null, instances: [] },
+        repeat: { rule: "weekly", until: "2027-06-30", options: OPTIONS },
+      },
+    });
+    renderPage("/projets/7/todos/101");
+    expect(await screen.findByTestId("todo-repeat-current")).toHaveTextContent("Toutes les semaines, jusqu'au mercredi 30 juin");
+    fireEvent.click(screen.getByRole("button", { name: /Modifier la répétition/ }));
+    const regle = screen.getByLabelText("Répéter");
+    expect(regle).toHaveValue("weekly");
+    fireEvent.keyDown(regle, { key: "Escape" });
+    await waitFor(() => expect(screen.getByRole("button", { name: /Modifier la répétition/ })).toHaveFocus());
+    expect(appels.some((a) => a.method === "PATCH")).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: /Modifier la répétition/ }));
+    fireEvent.change(screen.getByLabelText("Répéter"), { target: { value: "none" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await annonce("La tâche ne se répète plus.");
+    expect(appels.find((a) => a.method === "PATCH")!.body).toEqual({ recurrence: "none", recurrence_until: "" });
+  });
+
+  it("Échap ferme aussi le formulaire de répétition depuis le champ « Jusqu'au »", async () => {
+    const appels = stub();
+    renderPage("/projets/7/todos/101");
+    await screen.findByTestId("todo-repeat-current");
+    fireEvent.click(screen.getByRole("button", { name: "Répéter cette tâche" }));
+    fireEvent.change(screen.getByLabelText("Répéter"), { target: { value: "weekly" } });
+    fireEvent.keyDown(screen.getByLabelText("Jusqu'au (facultatif)"), { key: "Escape" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Répéter cette tâche" })).toHaveFocus());
+    expect(screen.queryByLabelText("Répéter")).toBeNull();
+    expect(appels.some((a) => a.method === "PATCH")).toBe(false);
+  });
+
+  it("des notes qui ne portent qu'un fichier s'enregistrent telles quelles : jamais envoyées vides", async () => {
+    const piece = '<action-text-attachment sgid="sgid-piece-1" content-type="application/pdf" filename="devis.pdf"></action-text-attachment>';
+    const appels = stub({ ...DONNEES, todo: { ...DONNEES.todo, notes_source_html: piece } });
+    renderPage("/projets/7/todos/101");
+    await screen.findByRole("heading", { level: 1, name: "Commander les plants" });
+    fireEvent.click(screen.getByRole("button", { name: "Modifier les notes" }));
+    await screen.findByLabelText("Notes de la tâche", { selector: "[contenteditable]" }).catch(() => undefined);
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "PATCH")).toBe(true));
+    const notes = (appels.find((a) => a.method === "PATCH")!.body as { notes: string }).notes;
+    expect(notes).not.toBe("");
+    expect(notes).toContain("action-text-attachment");
+    expect(notes).toContain("sgid-piece-1");
+  });
+
+  it("sans échéance, sur une occurrence ou en lecture seule : pas de formulaire de répétition ; plus de renvoi vers l'ancienne version pour la règle", async () => {
+    stub({ ...DONNEES, todo: { ...DONNEES.todo, repeat: null } });
+    renderPage("/projets/7/todos/101");
+    await screen.findByRole("heading", { level: 1, name: "Commander les plants" });
+    expect(screen.queryByRole("button", { name: "Répéter cette tâche" })).toBeNull();
+    expect(screen.queryByTestId("todo-repeat-current")).toBeNull();
+  });
+
+  it("des notes avec fichiers se reprennent dans l'éditeur par leur source ; un corps que l'éditeur ne garde pas reste tel quel, sans renvoi v1", async () => {
+    stub({ ...DONNEES, todo: { ...DONNEES.todo, notes_editable: false, notes_source_html: null } });
+    renderPage("/projets/7/todos/101");
+    await screen.findByRole("heading", { level: 1, name: "Commander les plants" });
+    expect(screen.getByText(/elles restent telles quelles/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Modifier les notes" })).toBeNull();
+    expect(document.body.textContent).not.toContain("elles se modifient dans");
   });
 
   it("une tâche introuvable le dit et renvoie aux tâches du projet", async () => {

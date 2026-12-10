@@ -2,8 +2,9 @@ require "test_helper"
 
 # ISC-1566 — la section « Liens utiles » d'une réunion. Pas d'interrupteur :
 # zéro lien, la section n'est PAS dans le DOM ; un lien, elle apparaît — sur la
-# page, dans la modale du calendrier et sur la page du type. Interne : même
-# onglet ; externe : nouvel onglet, `noopener noreferrer`.
+# page et dans la modale du calendrier. Interne : même onglet ; externe : nouvel
+# onglet, `noopener noreferrer`. La page du type est en React : ses liens voyagent
+# par l'API (`api_meeting_type_links_test`) et l'écran les rend (`Meetings.test.tsx`).
 class MeetingTypeLinksDisplayTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
@@ -19,11 +20,8 @@ class MeetingTypeLinksDisplayTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  test "sans lien, la section n'existe pas — ni sur la page, ni dans la modale, ni sur la page du type" do
+  test "sans lien, la section n'existe pas dans la modale" do
     get schedule_entry_path(@recording), headers: { "Turbo-Frame" => "modal" }
-    assert_select "[data-testid=meeting-type-links-section]", count: 0
-
-    get meeting_type_path(@type)
     assert_select "[data-testid=meeting-type-links-section]", count: 0
   end
 
@@ -33,9 +31,6 @@ class MeetingTypeLinksDisplayTest < ActionDispatch::IntegrationTest
     @type.links.create!(label: "Sur notre hôte", url: "https://www.example.com/projects/#{@project.id}")
 
     get schedule_entry_path(@recording), headers: { "Turbo-Frame" => "modal" }
-    assert_select "[data-testid=meeting-type-links-section] [data-testid=meeting-type-link]", count: 3
-
-    get meeting_type_path(@type)
     assert_select "[data-testid=meeting-type-links-section] [data-testid=meeting-type-link]", count: 3
   end
 end

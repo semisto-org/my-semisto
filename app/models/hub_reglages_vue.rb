@@ -160,7 +160,7 @@ class HubReglagesVue
       types: types.map do |t|
         { id: t.id, nom: t.name, description: t.description.to_s,
           appel_sujets: t.topics_call_enabled, rappel_organisateurs: t.organizer_reminder_enabled,
-          reunions: reunions[t.id].to_i, page: "/meeting_types/#{t.id}",
+          reunions: reunions[t.id].to_i, page: "/app/meetings/types/#{t.id}",
           liens: t.links.map { |l| { id: l.id, libelle: l.label, url: l.url, interne: l.internal?(hote) } } }
       end
     }
@@ -240,7 +240,7 @@ class HubReglagesVue
     humains = p.members.select(&:human?).sort_by { |u| u.display_name.to_s.downcase }
     roles = p.project_memberships.to_h { |pm| [ pm.user_id, pm.role ] }
     {
-      id: p.id, nom: p.name, page: "/app/projets/#{p.id}", reglages_url: CHEMINS.edit_project_path(p), pole: p.pole&.label,
+      id: p.id, nom: p.name, page: "/app/projets/#{p.id}", reglages_url: "/app/projets/#{p.id}/reglages", pole: p.pole&.label,
       acces: p.access, membres: humains.map { |u| { id: u.id, nom: u.display_name, role: roles[u.id] } },
       nova_watch: p.nova_watch, suivi_temps: p.time_tracking_enabled,
       # Le QG a déjà son bandeau d'accueil : pas de mise en avant (null).

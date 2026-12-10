@@ -253,9 +253,9 @@ function CarteProjet({ projet, voisin, section, annoncer }: { projet: ProjetHub;
         >
           {ouvert ? "Passer sur invitation" : "Ouvrir à tout le hub"}
         </button>
-        <a href={projet.reglages_url} className={`${lienDiscret} px-2 font-bold text-brand-700`}>
+        <Lien url={projet.reglages_url} className={`${lienDiscret} px-2 font-bold text-brand-700`}>
           Réglages du projet
-        </a>
+        </Lien>
         {projet.archivable && !confirmer && (
           <button
             id={`projet-${projet.id}-archiver`}
