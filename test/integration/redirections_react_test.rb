@@ -118,9 +118,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       [ "administratio/sales#index", administratio_sales_path(exercice: "tous", piece: @vente.id),
         "/app/administratif/ventes?exercice=tous&piece=#{@vente.id}" ],
       [ "administratio/sales#show", administratio_sale_path(@vente), "/app/administratif/ventes?piece=#{@vente.id}" ],
-      # La page d'un fournisseur : le tiroir de l'écran Fournisseurs. Sans `annee`, l'exercice est celui du hub (l'année courante) ;
-      # `annee` vide (« toutes les années ») devient `exercice=tous`.
-      [ "administratio/suppliers#show", administratio_fournisseur_path(@fournisseur),
+      # La page d'un fournisseur : le tiroir de l'écran Fournisseurs. `annee` devient `exercice` ; vide (« toutes les années »),
+      # `exercice=tous` ; absent, l'exercice retenu en session (testé à part, car il dépend des lignes qui précèdent).
+      [ "administratio/suppliers#show", administratio_fournisseur_path(@fournisseur, annee: Date.current.year),
         "/app/administratif/fournisseurs?contact=#{@fournisseur.id}&exercice=#{Date.current.year}" ],
       [ "administratio/suppliers#par_nom", par_nom_administratio_fournisseurs_path(nom: " Papeterie  Exemple ", annee: 2025, structure_id: @structure.id),
         "/app/administratif/fournisseurs?exercice=2025&nom=Papeterie+Exemple&structure_id=#{@structure.id}" ],
