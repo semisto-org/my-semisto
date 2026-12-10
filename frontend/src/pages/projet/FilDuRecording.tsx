@@ -118,7 +118,7 @@ export function CloreLesCommentaires({ cible, clos, annoncer }: { cible: CibleDu
         type="button"
         aria-disabled={clore.isPending || undefined}
         onClick={basculer}
-        className={`${bouton} bg-white text-loam-800 ring-1 ring-inset ring-loam-300 aria-disabled:opacity-60`}
+        className={`${bouton} bg-white text-loam-800 ring-1 ring-inset ring-loam-300 aria-disabled:opacity-60 print:hidden`}
       >
         {clos ? "Rouvrir les commentaires" : "Clore les commentaires"}
       </button>
@@ -208,7 +208,7 @@ export function Boosts({ boosts, cible, annoncer }: { boosts: FilDuRecording["bo
                     type="button"
                     aria-disabled={occupe || undefined}
                     onClick={() => enlever(b.id, b.content)}
-                    className="-my-1 -mr-2.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-loam-600 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-brand-600"
+                    className="-my-1 -mr-2.5 inline-flex h-11 w-11 shrink-0 print:hidden items-center justify-center rounded-full text-loam-600 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-brand-600"
                   >
                     <span aria-hidden="true">✕</span>
                     <span className="sr-only">Retirer ton boost {b.content}</span>
@@ -226,7 +226,7 @@ export function Boosts({ boosts, cible, annoncer }: { boosts: FilDuRecording["bo
               setOuvert(true);
               window.setTimeout(() => premier.current?.focus());
             }}
-            className={`${bouton} gap-1 bg-white text-loam-800 ring-1 ring-inset ring-loam-300`}
+            className={`${bouton} gap-1 bg-white text-loam-800 ring-1 ring-inset ring-loam-300 print:hidden`}
           >
             <span aria-hidden="true">🚀</span>Booster
           </button>
@@ -237,7 +237,7 @@ export function Boosts({ boosts, cible, annoncer }: { boosts: FilDuRecording["bo
           role="group"
           aria-label={`Booster ${cible ? ceGenre(cible.genre) : "cet élément"}`}
           noValidate
-          className="flex flex-col gap-2 rounded-xl bg-loam-50 px-4 py-3"
+          className="flex flex-col gap-2 rounded-xl bg-loam-50 px-4 py-3 print:hidden"
           onSubmit={(e) => {
             e.preventDefault();
             booster(texte);
@@ -337,7 +337,7 @@ export function Abonnes({ cible, annoncer }: { cible: Cible; annoncer: Annoncer 
             aria-pressed={cible.abonne}
             aria-disabled={suivre.isPending || undefined}
             onClick={basculer}
-            className={`${bouton} gap-2 ${cible.abonne ? "bg-brand-600 text-white" : "bg-white text-brand-800 ring-1 ring-inset ring-brand-300"} aria-disabled:opacity-60`}
+            className={`${bouton} gap-2 ${cible.abonne ? "bg-brand-600 text-white" : "bg-white text-brand-800 ring-1 ring-inset ring-brand-300"} aria-disabled:opacity-60 print:hidden`}
           >
             {cible.abonne && <span aria-hidden="true">✓</span>}
             Suivre {ceGenre(cible.genre)}
@@ -538,7 +538,7 @@ export function Commentaires({ cible, annoncer, texte, setTexte, reponseA }: Pro
           Les commentaires sont clos.
         </p>
       ) : (
-        <form onSubmit={envoyer} className="flex flex-col gap-2" noValidate>
+        <form onSubmit={envoyer} className="flex flex-col gap-2 print:hidden" noValidate>
           <label htmlFor="nouveau-commentaire" className="text-sm font-bold text-loam-800">
             Ajouter un commentaire
           </label>

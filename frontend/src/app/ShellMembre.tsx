@@ -78,14 +78,14 @@ export function ShellMembre() {
       <a
         data-shell-fond=""
         href="#contenu"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-40 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-40 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2 print:hidden"
       >
         Aller au contenu
       </a>
       <nav
         data-shell-fond=""
         aria-label="Navigation principale"
-        className="fixed inset-y-4 left-4 z-10 hidden w-14 flex-col items-center gap-2 rounded-[28px] bg-encre py-3 md:flex"
+        className="fixed inset-y-4 left-4 z-10 hidden w-14 flex-col items-center gap-2 rounded-[28px] bg-encre py-3 md:flex print:hidden"
       >
         <span aria-hidden="true" className="mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-white text-lg font-bold text-encre">S</span>
         {liens}
@@ -95,7 +95,7 @@ export function ShellMembre() {
         </div>
       </nav>
 
-      <main data-shell-fond="" id="contenu" tabIndex={-1} className="w-full px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-6 md:pl-28 md:pr-10">
+      <main data-shell-fond="" id="contenu" tabIndex={-1} className="w-full px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-6 md:pl-28 md:pr-10 print:p-0">
         {me.data?.portal_impersonation && (
           <p role="status" data-testid="bandeau-lecture-seule" className="mx-auto mb-4 max-w-[1280px] rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">
             Tu consultes l'espace de {me.data.name}, en lecture seule. Aucun geste ne se fait à sa place. Pour quitter, déconnecte-toi.
@@ -113,7 +113,7 @@ export function ShellMembre() {
       <nav
         data-shell-fond=""
         aria-label="Navigation principale"
-        className="fixed inset-x-1.5 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-10 flex justify-around rounded-2xl bg-encre px-1 py-1.5 sm:inset-x-3 sm:px-2 md:hidden"
+        className="fixed inset-x-1.5 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-10 flex justify-around rounded-2xl bg-encre px-1 py-1.5 sm:inset-x-3 sm:px-2 md:hidden print:hidden"
       >
         {liens}
         {profil}

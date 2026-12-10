@@ -273,8 +273,8 @@ function Panneau({ barre }: { barre: Barre }) {
       data-mode={modal ? "plein-ecran" : "cote"}
       className={
         modal
-          ? "fixed inset-0 z-30 flex flex-col bg-loam-50 pb-[env(safe-area-inset-bottom)]"
-          : "fixed inset-y-4 right-4 z-30 flex w-[26rem] max-w-[calc(100vw-8rem)] flex-col overflow-hidden rounded-[28px] border border-loam-900/10 bg-loam-50 shadow-2xl"
+          ? "fixed inset-0 z-30 flex flex-col bg-loam-50 pb-[env(safe-area-inset-bottom)] print:hidden"
+          : "fixed inset-y-4 right-4 z-30 flex w-[26rem] max-w-[calc(100vw-8rem)] flex-col overflow-hidden rounded-[28px] border border-loam-900/10 bg-loam-50 shadow-2xl print:hidden"
       }
     >
       <div className="flex flex-none items-center gap-1 border-b border-loam-900/10 py-1 pl-4 pr-1">

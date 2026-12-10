@@ -81,7 +81,7 @@ export function Message() {
 
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
-      <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
+      <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm print:hidden">
         <Link to={retour} className="inline-flex min-h-11 items-center gap-1 font-bold text-brand-700 no-underline hover:underline focus-visible:outline-2 focus-visible:outline-brand-600">
           <span aria-hidden="true">←</span>
           {donnees ? donnees.tableau.title : "Messages"}
@@ -242,7 +242,7 @@ function Gestes({ donnees, titre, annoncer }: { donnees: MessageDuProjet; titre:
   };
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2 print:hidden">
       <ul aria-label="Gestes sur le message" className="m-0 flex list-none flex-wrap items-center gap-2 p-0">
         {donnees.edit && (
           <li>

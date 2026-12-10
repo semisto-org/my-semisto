@@ -8,9 +8,7 @@ class MessageReadersTest < ActionDispatch::IntegrationTest
     @admin = users(:one)
     @auteur = users(:two)
     @hub = hubs(:wallonie)
-    # Session Academy : la page v1 d'un message d'un projet ordinaire est celle de l'app React (#293) ;
-    # « Vu par » s'y prouve dans `api_fil_gestes_commentaire_test` et `FilDuRecording.test.tsx`.
-    @projet = Project.create!(hub: @hub, name: "Session lecteurs", kind: "academy",
+    @projet = Project.create!(hub: @hub, name: "Cercle lecteurs", kind: "circle",
                               access: "all_access", creator: @admin)
     @board = @projet.install_tool!(kind: "message_board", name: "Annonces", creator: @admin).root_recording
     @message = Recording.compose!(bucket: @projet, creator: @auteur, parent: @board,
@@ -20,6 +18,12 @@ class MessageReadersTest < ActionDispatch::IntegrationTest
     [ @lectrice, @absent ].each { |u| @hub.memberships.create!(user: u, role: "member") }
     [ @admin, @auteur, @lectrice, @absent ].each { |u| @projet.project_memberships.find_or_create_by!(user: u) }
   end
+
+  # La page v1 d'un message d'un projet ordinaire est celle de l'app React (#293) ; « Vu par » s'y prouve dans
+  # `api_fil_gestes_commentaire_test` et `FilDuRecording.test.tsx`. Seuls les tests de la page v1 passent
+  # le projet en session Academy, la seule dont la page est encore servie ; les tests de modèle restent
+  # sur un projet ordinaire.
+  def en_session_academy! = @projet.update_columns(kind: "academy")
 
   def connecte(user)
     sign_in_as user
@@ -83,6 +87,7 @@ class MessageReadersTest < ActionDispatch::IntegrationTest
     ajoute.call(2...48)
     assert_equal peu, requetes_du_bloc.call, "le bloc fait autant de requêtes pour 52 membres que pour 4"
 
+    en_session_academy!
     connecte @lectrice
     get message_path(@message)
     assert_select "[data-testid=readers] summary", text: /Vu par 25 personnes · 26 pas encore/
@@ -92,6 +97,7 @@ class MessageReadersTest < ActionDispatch::IntegrationTest
   end
 
   test "ouvrir la page marque la lecture et affiche le bloc" do
+    en_session_academy!
     connecte @lectrice
     get message_path(@message)
     assert_response :success
@@ -103,6 +109,7 @@ class MessageReadersTest < ActionDispatch::IntegrationTest
   end
 
   test "un préchargement Turbo (survol) n'est pas une lecture" do
+    en_session_academy!
     connecte @lectrice
     get message_path(@message), headers: { "Sec-Purpose" => "prefetch" }
     assert_response :success

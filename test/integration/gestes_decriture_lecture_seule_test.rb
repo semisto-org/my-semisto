@@ -262,8 +262,8 @@ class GestesDecritureLectureSeuleTest < ActionDispatch::IntegrationTest
     # (Page d'une carte, lecture seule).
     #
     # Le message non plus (#293) : sa page v1 redirige vers l'app React, y compris pour un lecteur. Sa règle se
-    # prouve dans `api_my_project_message_write_test` (lecteur : 403 `read_only_project` partout, et `edit` absent
-    # de la page), `api_my_project_message_test` (lecteur : lit, mais ne commente ni ne suit) et le vitest
+    # prouve dans `api_my_project_message_write_test` (lecteur : 403 `read_only_project` partout), `project_read_only_test`
+    # (`edit` absent de la page d'un message pour un lecteur), `api_my_project_message_test` (lecteur : lit, mais ne commente ni ne suit) et le vitest
     # `Message.test.tsx` (projet en lecture seule : ni composeur, ni Suivre, ni gestes, ni Modifier).
     def ecrans_delement
       {

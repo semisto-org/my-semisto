@@ -92,6 +92,36 @@ class AssignesInterProjetsTest < ActionDispatch::IntegrationTest
     assert_equal [ @membre.id, @dehors.id ].sort, @todo.reload.recordable.assignee_ids.sort
   end
 
+  test "déplacer une liste vers un projet sur invitation : ses tâches et sous-tâches perdent les non-membres, sans notification" do
+    sous = Recording.compose!(bucket: @ouvert, creator: @admin, parent: @todo, recordable: Todo.new, title: "Scier le porte-greffe")
+    Current.set(user: @admin, hub: @hub) { sous.recordable.assignee_ids = [ @membre.id, @dehors.id ] }
+
+    assert_no_difference -> { Notification.where(recipient: @dehors).count } do
+      @liste_ouverte.move_to_project!(@ferme, actor: @admin)
+    end
+
+    assert_equal [ @ferme.id ] * 3, [ @liste_ouverte, @todo, sous ].map { |r| r.reload.bucket_id }
+    assert_equal [ @membre.id ], @todo.recordable.assignee_ids
+    assert_equal [ @membre.id ], sous.recordable.assignee_ids
+  end
+
+  test "déplacer l'outil To-dos vers un projet sur invitation : même borne, tâches libres comprises" do
+    libre = Recording.compose!(bucket: @ouvert, creator: @admin, parent: @ouvert.tools.find_by(kind: "todoset").root_recording.loose_todolist!(creator: @admin),
+                               recordable: Todo.new, title: "Tâche libre")
+    Current.set(user: @admin, hub: @hub) { libre.recordable.assignee_ids = [ @membre.id, @dehors.id ] }
+
+    @ouvert.tools.find_by(kind: "todoset").root_recording.move_tool_contents_to!(@ferme, actor: @admin)
+
+    assert_equal [ @membre.id ], @todo.reload.recordable.assignee_ids
+    assert_equal @ferme.id, libre.reload.bucket_id
+    assert_equal [ @membre.id ], libre.recordable.assignee_ids
+  end
+
+  test "déplacer une liste dans le même projet ne touche à aucune assignation" do
+    @liste_ouverte.move_to_project!(@ouvert, actor: @admin)
+    assert_equal [ @membre.id, @dehors.id ].sort, @todo.reload.recordable.assignee_ids.sort
+  end
+
   test "imbriquer sous une tâche d'un projet sur invitation : le non-membre perd son assignation, le membre la garde" do
     hote = Recording.compose!(bucket: @ferme, creator: @admin, parent: @liste_fermee, recordable: Todo.new, title: "Hôte")
 

@@ -1338,7 +1338,11 @@ class Recording < ApplicationRecord
       # `requeue_instances` de la règle.
       recordable.detach_from_series! if recordable_type == "ScheduleEntry" && recordable.instance?
       landing = landing_parent_in(target, actor: actor)
+      depart = bucket_id
       reassign_bucket_to!(target)
+      # Une LISTE qui change de projet perd, comme une tâche seule, les assignés que le projet d'arrivée
+      # ne voit pas (sous-tâches comprises, sans notification). Le déplacement de l'outil To-dos passe par ici.
+      retirer_assignes_hors_du_projet!(target) if recordable_type == "Todolist" && depart != target.id
       if recordable_type == "ScheduleEntry" && recordable.series?
         # Une SÉRIE part avec toutes ses occurrences — ce sont des recordings
         # FRÈRES de la règle (même calendrier), pas ses enfants : sans ce pas,
@@ -1463,7 +1467,8 @@ class Recording < ApplicationRecord
   # position seulement si la liste cible est déjà numérotée.
   # `borner_assignes: false` : réservé aux actions de réunion (ISC-1058), où « l'avertissement d'accès est
   # un signal, pas une garde » : on assigne à quiconque du hub, on le dit, et la tâche rangée dans un projet
-  # fermé garde son porteur. Tout autre déménagement entre projets retire les non-membres.
+  # fermé garde son porteur. Tout autre déménagement entre projets (une tâche, une sous-tâche, une liste ou
+  # l'outil To-dos entier, via `move_to_project!`) retire les assignés que le projet d'arrivée ne voit pas.
   def move_to_list!(list, actor:, borner_assignes: true)
     raise ArgumentError, "seule une tâche de liste se déplace ainsi" unless
       recordable_type == "Todo" && TODO_CONTAINER_TYPES.include?(parent&.recordable_type)
