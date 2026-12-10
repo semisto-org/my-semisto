@@ -55,8 +55,10 @@ class MyBarLayoutsTest < ActionDispatch::IntegrationTest
   # Réseau : la table des hubs et la liste des savoirs de Nova sont en React ;
   # l'édition d'un savoir global reste un écran v1 (voir `ecran_v1`).
   # Contacto et Academio : leurs pages de lecture mènent à React ; l'écran v1
-  # encore servi est l'édition d'une fiche (contact, type d'activité).
+  # encore servi est l'édition d'une fiche (contact, type d'activité). Projecto :
+  # l'accueil des projets mène à React, sa page v1 se lit en `?ancienne=1`.
   def ecran_v1(key)
+    return root_path(ancienne: 1) if key == "projecto" # l'accueil des projets est l'écran React : sa page v1 se lit en ?ancienne=1
     return edit_network_nova_skill_path(NovaSkill.create!(hub: nil, title: "Savoir de sonde", body: "<p>Un savoir.</p>")) if key == "network"
     return "/administratio/deadlines" if key == "administratio"
     return edit_contacto_contact_path(@hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Sonde")) if key == "contacto"
