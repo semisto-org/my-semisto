@@ -14,9 +14,9 @@ import {
   type ListeDepenses,
   type OptionsDepense,
 } from "../../api/administratif";
-import { bouton, focus } from "../academy/CadreAcademy";
+import { bouton, focus, Lien } from "../academy/CadreAcademy";
 import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministratif";
-import { FormulaireDepense } from "./FormulaireDepense";
+import { FormulaireDepense, type Rapprochee } from "./FormulaireDepense";
 import {
   ChargementFiche,
   Fermer,
@@ -81,6 +81,8 @@ export function Depenses() {
   const piece = nouvelle ? null : Number(params.get("piece")) || null;
   const modifier = params.get("mode") === "modifier";
   const dupliquer = Number(params.get("dupliquer")) || null;
+  // Le mouvement du Rapprochement dont on crée la dépense (`?piece=nouvelle&depuis=`).
+  const depuis = nouvelle ? Number(params.get("depuis")) || null : null;
   const t = useTableauPieces({ ecran: ECRAN, liste: requete.data, cle: "depenses", cleFiche: "depense", enregistrerChamp });
   const formulaire = useFormulaireDepense({ actif: lentille === true && t.listes });
   const cellule: Cellules<LigneDepense, OptionsDepense> = { ...t.cellule, options: formulaire.data?.options ?? null };
@@ -110,7 +112,7 @@ export function Depenses() {
           <a href={l.liens.peppol} className={`${bouton} border border-[var(--color-pole-heroes)]/30 bg-[var(--color-pole-heroes-teinte)] text-[var(--color-pole-heroes)]`}>
             {l.peppol_a_traiter === 0 ? "Factures Peppol" : l.peppol_a_traiter === 1 ? "1 facture Peppol à traiter" : `${l.peppol_a_traiter} factures Peppol à traiter`}
           </a>
-          <Link to={avec(params, { piece: "nouvelle", mode: null, dupliquer: null })} className={`${bouton} bg-[var(--color-pole-heroes)] text-white`}>
+          <Link to={avec(params, { piece: "nouvelle", mode: null, dupliquer: null, depuis: null })} className={`${bouton} bg-[var(--color-pole-heroes)] text-white`}>
             Nouvelle dépense
           </Link>
         </>
@@ -154,8 +156,10 @@ export function Depenses() {
               id={piece}
               modifier={modifier}
               dupliquer={nouvelle ? dupliquer : null}
+              depuis={depuis}
               titre={l.lignes.find((d) => d.id === piece)?.name ?? null}
-              aller={(changements) => naviguer(avec(params, { mode: null, dupliquer: null, ...changements }), { replace: true })}
+              aller={(changements) => naviguer(avec(params, { mode: null, dupliquer: null, depuis: null, ...changements }), { replace: true })}
+              versRapprochement={() => naviguer("/administratif/rapprochement")}
               annoncer={t.setAnnonce}
               onFermer={t.fermerTiroir}
               onSupprimee={t.supprimee}
@@ -179,9 +183,9 @@ function definitions(liste: ListeDepenses, params: URLSearchParams, cellule: Cel
     d.supplier || d.especes ? (
       <span className="flex min-w-0 items-center gap-1.5">
         {d.supplier && (
-          <a href={d.supplier.url} className={`inline-flex min-h-11 min-w-0 items-center truncate text-loam-800 underline decoration-loam-300 underline-offset-2 ${focus}`}>
+          <Lien url={d.supplier.url} className={`inline-flex min-h-11 min-w-0 items-center truncate text-loam-800 underline decoration-loam-300 underline-offset-2 ${focus}`}>
             {d.supplier.nom}
-          </a>
+          </Lien>
         )}
         {d.especes && <span className="flex-none rounded-md bg-humus-50 px-1.5 text-xs font-bold text-humus-700">Espèces</span>}
       </span>
@@ -265,8 +269,10 @@ function TiroirDepense({
   id,
   modifier,
   dupliquer,
+  depuis,
   titre,
   aller,
+  versRapprochement,
   annoncer,
   onFermer,
   onSupprimee,
@@ -275,8 +281,10 @@ function TiroirDepense({
   id: number | null;
   modifier: boolean;
   dupliquer: number | null;
+  depuis: number | null;
   titre: string | null;
   aller: Aller;
+  versRapprochement: () => void;
   annoncer: (texte: string) => void;
   onFermer: () => void;
   onSupprimee: (id: number) => void;
@@ -284,8 +292,21 @@ function TiroirDepense({
 }) {
   const requete = useDepense(id !== null && !modifier ? id : null);
   const titreId = useId();
-  const enregistree = (fiche: FicheDepense, creee: boolean) => {
-    annoncer(creee ? `Dépense « ${fiche.libelle ?? "Sans libellé"} » créée.` : "Dépense enregistrée.");
+  const enregistree = (fiche: FicheDepense, creee: boolean, rapprochement?: Rapprochee) => {
+    const nom = fiche.libelle ?? "Sans libellé";
+    if (rapprochement?.fait) {
+      // Née d'un mouvement et rapprochée : retour au Rapprochement, sur le mouvement suivant.
+      annoncer(`Dépense « ${nom} » créée et rapprochée du mouvement.`);
+      versRapprochement();
+      return;
+    }
+    annoncer(
+      rapprochement
+        ? `Dépense « ${nom} » créée, mais le rapprochement a échoué : ${rapprochement.message}`
+        : creee
+          ? `Dépense « ${nom} » créée.`
+          : "Dépense enregistrée.",
+    );
     aller({ piece: String(fiche.id) });
   };
   return (
@@ -294,6 +315,7 @@ function TiroirDepense({
         <FormulaireDepense
           id={id}
           dupliquer={dupliquer}
+          depuis={depuis}
           titreId={titreId}
           entete={<Fermer onFermer={onFermer} />}
           onEnregistree={enregistree}
@@ -332,9 +354,9 @@ function Fiche({
           {fiche.numero && <span className="font-mono">{fiche.numero}</span>}
           <span className={`rounded-full px-2 py-0.5 font-bold ${STATUTS[fiche.statut.cle] ?? STATUTS.planned}`}>{fiche.statut.libelle}</span>
           {fiche.fournisseur && (
-            <a href={fiche.fournisseur.url} className={`inline-flex min-h-11 min-w-0 items-center truncate underline ${focus}`}>
+            <Lien url={fiche.fournisseur.url} className={`inline-flex min-h-11 min-w-0 items-center truncate underline ${focus}`}>
               {fiche.fournisseur.nom}
-            </a>
+            </Lien>
           )}
           {fiche.especes && <span className="rounded-md bg-humus-50 px-1.5 font-bold text-humus-700">Espèces</span>}
           <span className="ml-auto">

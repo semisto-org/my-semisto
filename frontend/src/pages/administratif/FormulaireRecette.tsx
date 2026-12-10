@@ -4,6 +4,8 @@ import {
   chercherContacts,
   enregistrerRecette,
   messageRefus,
+  messageRefusRapprochement,
+  rapprocherPiece,
   refusDe,
   retirerJustificatifRecette,
   useFormulaireRecette,
@@ -16,7 +18,7 @@ import {
 } from "../../api/administratif";
 import { envoyerFichier } from "../../api/envoiDirect";
 import { focus } from "../academy/CadreAcademy";
-import { Choix, ChoixProjet, apresRetrait, champ, etiquette, secondaire } from "./FormulaireDepense";
+import { Choix, ChoixProjet, apresRetrait, champ, etiquette, secondaire, type Rapprochee } from "./FormulaireDepense";
 import { ChoixCherche } from "./ChoixCherche";
 
 // Le formulaire d'une recette dans le tiroir (v1 `administratio/revenues/_form`) :
@@ -30,6 +32,7 @@ import { ChoixCherche } from "./ChoixCherche";
 export function FormulaireRecette({
   id,
   dupliquer,
+  depuis = null,
   titreId,
   entete,
   onEnregistree,
@@ -37,13 +40,15 @@ export function FormulaireRecette({
 }: {
   id: number | null;
   dupliquer: number | null;
+  // Le mouvement dont on crée la recette (Rapprochement) : la pièce s'y rapproche à l'enregistrement.
+  depuis?: number | null;
   titreId: string;
   entete: ReactNode;
-  onEnregistree: (fiche: FicheRecette, creee: boolean) => void;
+  onEnregistree: (fiche: FicheRecette, creee: boolean, rapprochement?: Rapprochee) => void;
   onAnnuler: () => void;
 }) {
-  const requete = useFormulaireRecette({ id, dupliquer });
-  const titre = id ? "Modifier la recette" : dupliquer ? "Dupliquer la recette" : "Nouvelle recette";
+  const requete = useFormulaireRecette({ id, dupliquer, depuis });
+  const titre = id ? "Modifier la recette" : dupliquer ? "Dupliquer la recette" : depuis ? "Nouvelle recette depuis un mouvement" : "Nouvelle recette";
   return (
     <div className="flex flex-col">
       <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-loam-100 bg-white px-6 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
@@ -53,7 +58,7 @@ export function FormulaireRecette({
         {entete}
       </header>
       {requete.data ? (
-        <Champs key={`${id}-${dupliquer}`} id={id} initial={requete.data.valeurs} options={requete.data.options} onEnregistree={onEnregistree} onAnnuler={onAnnuler} />
+        <Champs key={`${id}-${dupliquer}-${depuis}`} id={id} depuis={id || dupliquer ? null : depuis} initial={requete.data.valeurs} options={requete.data.options} onEnregistree={onEnregistree} onAnnuler={onAnnuler} />
       ) : requete.isError ? (
         <p role="alert" className="m-0 px-6 py-5">
           {messageRefus(refusDe(requete.error), "Impossible de charger le formulaire.")}
@@ -74,15 +79,17 @@ const nettoyerVentilations = (v: VentilationSaisie[]) =>
 
 function Champs({
   id,
+  depuis,
   initial,
   options,
   onEnregistree,
   onAnnuler,
 }: {
   id: number | null;
+  depuis: number | null;
   initial: ValeursRecette;
   options: OptionsRecette;
-  onEnregistree: (fiche: FicheRecette, creee: boolean) => void;
+  onEnregistree: (fiche: FicheRecette, creee: boolean, rapprochement?: Rapprochee) => void;
   onAnnuler: () => void;
 }) {
   const uid = useId();
@@ -142,8 +149,19 @@ function Champs({
       if (v.notes !== initial.notes) corps.notes = v.notes;
       if (documents.length) corps.documents = documents;
       const fiche = await enregistrerRecette(id, corps);
+      // Née d'un mouvement : la pièce s'y rapproche tout de suite. Si le rapprochement
+      // est refusé, la recette existe : on le dit, sans la recréer.
+      let rapprochement: Rapprochee | undefined;
+      if (depuis && id === null) {
+        try {
+          await rapprocherPiece(depuis, "Revenue", fiche.id);
+          rapprochement = { fait: true };
+        } catch (err) {
+          rapprochement = { fait: false, message: messageRefusRapprochement(refusDe(err)) };
+        }
+      }
       client.invalidateQueries({ queryKey: ["administratif"] });
-      onEnregistree(fiche, id === null);
+      onEnregistree(fiche, id === null, rapprochement);
     } catch (err) {
       setEnvoi(false);
       setRefus(refusDe(err));
@@ -187,6 +205,11 @@ function Champs({
         </p>
       )}
       {initial.peppol && <p className="m-0 rounded-xl bg-loam-50 px-4 py-3 text-sm text-loam-700">Cette recette est rattachée à une facture de vente Billit : la synchro ne la proposera plus.</p>}
+      {depuis && (
+        <p className="m-0 rounded-xl bg-loam-50 px-4 py-3 text-sm text-loam-700" data-testid="depuis-mouvement">
+          La recette part des libellés, de la date et du montant du mouvement ; elle y sera rapprochée à l'enregistrement.
+        </p>
+      )}
       {refus && (
         <div id={`${uid}-refus`} ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-danger-50 px-4 py-3 text-sm font-bold text-danger-700 focus:outline-none">
           {messageRefus(refus)}

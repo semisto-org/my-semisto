@@ -57,7 +57,7 @@ const TVA: Tva = {
   },
   completude: {
     prete: false, message: null,
-    controles: [{ cle: "missing_documents", libelle: "Dépenses sans justificatif joint", nombre: 1, elements: [{ sorte: "depense", id: 1, libelle: "Plants de haie", montant: 12_100, url: "/administratio/expenses/1/edit" }], autres: 0 }],
+    controles: [{ cle: "missing_documents", libelle: "Dépenses sans justificatif joint", nombre: 1, elements: [{ sorte: "depense", id: 1, libelle: "Plants de haie", montant: 12_100, url: "/app/administratif/depenses?mode=modifier&piece=1" }], autres: 0 }],
   },
   grilles: {
     sorties: [{ code: "01", libelle: "Opérations à 6 %", montant: 20_001, total: false }, { code: "54", libelle: "TVA due sur les sorties", montant: 1_200, total: true }],
@@ -111,8 +111,8 @@ const TVA: Tva = {
   },
   gestes: { corriger_pieces: true, deposer: true },
   liens: {
-    depenses: "/app/administratif/depenses?quarter=2026-T3", recettes: "/app/administratif/recettes?quarter=2026-T3", listing: "/administratio/vat/listing?structure_id=1",
-    intervat: "/administratio/vat/intervat?quarter=2026-T3&structure_id=1", intervat_restitution: "/administratio/vat/intervat?quarter=2026-T3&restitution=1&structure_id=1", depot: "/administratio/vat?quarter=2026-T3&structure_id=1#depot", structures: "/administratio/structures",
+    depenses: "/app/administratif/depenses?quarter=2026-T3", recettes: "/app/administratif/recettes?quarter=2026-T3", listing: "/app/administratif/tva/listing?structure_id=1",
+    intervat: "/api/v1/administratio/vat/intervat?quarter=2026-T3&structure_id=1", intervat_restitution: "/api/v1/administratio/vat/intervat?quarter=2026-T3&restitution=1&structure_id=1", structures: "/app/administratif/structures",
   },
 };
 
@@ -195,11 +195,11 @@ describe("Administratif, TVA du trimestre", () => {
     expect(within(screen.getByTestId("ventilation")).getByRole("rowheader", { name: "TVA non déductible" })).toBeInTheDocument();
     expect(screen.getByTestId("echeance")).toHaveTextContent("L'échéance du 25 octobre 2026 est passée");
     const fichier = screen.getByRole("link", { name: "Télécharger le fichier Intervat" });
-    expect(fichier).toHaveAttribute("href", "/administratio/vat/intervat?quarter=2026-T3&structure_id=1");
+    expect(fichier).toHaveAttribute("href", "/api/v1/administratio/vat/intervat?quarter=2026-T3&structure_id=1");
     // Un crédit : la case de la v1 demande la restitution dans le fichier.
     fireEvent.click(screen.getByRole("checkbox", { name: "Demander la restitution du crédit" }));
-    expect(fichier).toHaveAttribute("href", "/administratio/vat/intervat?quarter=2026-T3&restitution=1&structure_id=1");
-    expect(screen.getByRole("link", { name: "Inscrire le dépôt" })).toHaveAttribute("href", "/administratio/vat?quarter=2026-T3&structure_id=1#depot");
+    expect(fichier).toHaveAttribute("href", "/api/v1/administratio/vat/intervat?quarter=2026-T3&restitution=1&structure_id=1");
+    expect(screen.getByRole("button", { name: "Inscrire le dépôt" })).toBeInTheDocument();
   });
 
   it("le tableau des pièces : repère, cellule Pièce de la v1, autoliquidation belge « Aucune », totaux du pied", async () => {
@@ -208,7 +208,7 @@ describe("Administratif, TVA du trimestre", () => {
     await screen.findByTestId("synthese");
     const plants = rangee("Plants de haie");
     expect(within(plants).getByTestId("repere")).toHaveTextContent("Sans justificatif");
-    expect(within(plants).getByRole("link", { name: /Manquant/ })).toHaveAttribute("href", "/app/administratif/depenses?piece=1");
+    expect(within(plants).getByRole("link", { name: /Manquant/ })).toHaveAttribute("href", "/administratif/depenses?piece=1");
     expect(within(plants).getByRole("button", { name: /Aucune, Autoliquidation de « Plants de haie », modifier/ })).toBeInTheDocument();
     const google = rangee("Google Workspace");
     expect(within(google).getByRole("link", { name: /Justificatif/ })).toHaveAttribute("href", "/rails/active_storage/blobs/x/facture.pdf");
@@ -328,14 +328,39 @@ describe("Administratif, TVA du trimestre", () => {
       tva: {
         ...TVA,
         depot: { ...TVA.depot!, declaration: { id: 1, filed_on: "2026-10-20", paid_on: null, balance_cents: -1392, restitution_requested: true, notes: null, due_on: "2026-10-25", en_retard: false, a_payer: false, payee: false, ecarts: [] } },
-        liens: { ...TVA.liens, intervat: "/administratio/vat/intervat?quarter=2026-T3&restitution=1&structure_id=1", intervat_restitution: null },
+        liens: { ...TVA.liens, intervat: "/api/v1/administratio/vat/intervat?quarter=2026-T3&restitution=1&structure_id=1", intervat_restitution: null },
       },
     });
     renderPage("/administratif/tva?quarter=2026-T3&structure_id=1");
     await screen.findByTestId("synthese");
-    expect(screen.getByRole("link", { name: "Retélécharger le fichier Intervat" })).toHaveAttribute("href", "/administratio/vat/intervat?quarter=2026-T3&restitution=1&structure_id=1");
+    expect(screen.getByRole("link", { name: "Retélécharger le fichier Intervat" })).toHaveAttribute("href", "/api/v1/administratio/vat/intervat?quarter=2026-T3&restitution=1&structure_id=1");
     expect(screen.queryByRole("checkbox", { name: "Demander la restitution du crédit" })).toBeNull();
     expect(screen.getByTestId("depot")).toHaveTextContent("en ta faveur · restitution demandée");
+  });
+
+  it("inscrire le dépôt dans la page : la date et les notes partent à l'API, sans quitter l'écran, et l'inscription s'annonce", async () => {
+    const appels = stub({ tva: { ...TVA, depot: { ...TVA.depot!, declaration: null } } });
+    renderPage("/administratif/tva?quarter=2026-T3&structure_id=1");
+    await screen.findByTestId("synthese");
+    const formulaire = screen.getByRole("form", { name: "Inscrire le dépôt" });
+    fireEvent.change(within(formulaire).getByLabelText("Déposée le"), { target: { value: "2026-10-20" } });
+    fireEvent.change(within(formulaire).getByLabelText("Notes"), { target: { value: "Dépôt en ligne" } });
+    fireEvent.click(within(formulaire).getByRole("button", { name: "Inscrire le dépôt" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/administratio/vat-declarations"))).toBe(true));
+    const post = appels.find((a) => a.method === "POST" && a.url.endsWith("/administratio/vat-declarations"))!;
+    expect(JSON.parse(post.body!)).toMatchObject({ structure_id: 1, quarter: "2026-T3", filed_on: "2026-10-20", notes: "Dépôt en ligne" });
+    await waitFor(() => expect(within(screen.getByTestId("gestes-depot")).getByText("Dépôt du T3 2026 inscrit.")).toBeInTheDocument());
+  });
+
+  it("retirer l'inscription du dépôt : une confirmation d'abord, rien n'est envoyé avant elle", async () => {
+    const declaration = { id: 5, filed_on: "2026-10-20", paid_on: "2026-10-22", balance_cents: 1_000, restitution_requested: false, notes: null, due_on: "2026-10-25", en_retard: false, a_payer: false, payee: true, ecarts: [] };
+    const appels = stub({ tva: { ...TVA, depot: { ...TVA.depot!, declaration } } });
+    renderPage("/administratif/tva?quarter=2026-T3&structure_id=1");
+    await screen.findByTestId("synthese");
+    fireEvent.click(screen.getByRole("button", { name: "Retirer l'inscription du dépôt" }));
+    expect(appels.some((a) => a.method === "DELETE")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Confirmer le retrait" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "DELETE" && a.url.endsWith("/administratio/vat-declarations/5"))).toBe(true));
   });
 
   it("un membre voit les régularisations sans les gestes ; une recette interne porte son badge", async () => {
@@ -355,7 +380,7 @@ describe("Administratif, TVA du trimestre", () => {
     const bloc = screen.getByTestId("regularisations");
     expect(within(bloc).queryByRole("button", { name: /Retirer/ })).toBeNull();
     expect(within(bloc).queryByRole("form")).toBeNull();
-    expect(screen.queryByRole("link", { name: "Inscrire le dépôt" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Inscrire le dépôt" })).toBeNull();
     const r = rangee("Inscription atelier");
     expect(within(r).getByTestId("interne")).toHaveTextContent("Interne, Pièce interne : paiement d'inscription");
     expect(within(r).getByRole("button", { name: /Cotisations, Rubrique/ })).toBeInTheDocument();

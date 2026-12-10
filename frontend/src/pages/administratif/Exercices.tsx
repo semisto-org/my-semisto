@@ -710,9 +710,9 @@ function Approbation({ fiche, poser }: { fiche: FicheExercice; poser: (r: Result
             {a.assemblees.length === 0 && (
               <p className="m-0 text-xs text-loam-700">
                 Aucune AG de cette structure après la fin de l'exercice.{" "}
-                <a href={a.nouvelle_assemblee} className={`inline-flex min-h-11 items-center ${lien}`}>
+                <Lien url={a.nouvelle_assemblee} className={`inline-flex min-h-11 items-center ${lien}`}>
                   Ajouter l'AG
-                </a>
+                </Lien>
               </p>
             )}
           </div>

@@ -2688,8 +2688,9 @@ class OpenapiGenerator
                      "supply_nature, expense_type, category, pole_ids, payment_type, invoice_date, payment_date, reimbursed, notes (plain text), lines [{id, label, amount_euros, vat_rate}], " \
                      "allocations [{id, project_id, projet (its name), amount_euros, note}], justificatifs [{id, nom}], verrouillee}, options {structures, statuts, taux, zones, taux_autoliquidation, " \
                      "natures, types, paiements, categories, poles} (each [{cle, libelle}], this hub only; contacts and projects are searched at /my/administratif/contacts and /projets)}. id: that expense; dupliquer: its copy " \
-                     "(amounts empty, today's date); neither: a new expense with the v1 defaults. 404 for another hub.",
-        "parameters" => %w[id dupliquer].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "integer" } } }
+                     "(amounts empty, today's date); neither: a new expense with the v1 defaults; from_transaction: a new expense prefilled from a movement of this hub (label, supplier, dates, " \
+                     "bank transfer, paid, its amount including VAT; another hub's movement is ignored). 404 for another hub.",
+        "parameters" => %w[id dupliquer from_transaction].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "integer" } } }
       } },
       "/my/administratif/depenses/{id}/champ" => { "patch" => {
         "summary" => "Inline edit of ONE cell of the expenses table (v1 PATCH /administratio/expenses/:id/champ, same whitelist and gestures): field in category, status, " \
@@ -3558,8 +3559,9 @@ class OpenapiGenerator
                      "pole_id, contribution_euros, registration_income, payment_method, date, received_at, notes (plain text), lines [{id, label, amount_euros, vat_rate}], " \
                      "allocations [{id, project_id, projet (its name), amount_euros, note}], justificatifs [{id, nom}], verrouillee, peppol}, options {structures, statuts, taux, rubriques, " \
                      "encaissements, categories, poles} (this hub only; contacts and projects are searched at /my/administratif/contacts and /projets)}. id: that revenue; dupliquer: its copy (amounts empty, today's date, draft); " \
-                     "neither: a new revenue with the v1 defaults. 404 for another hub.",
-        "parameters" => %w[id dupliquer].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "integer" } } }
+                     "neither: a new revenue with the v1 defaults; from_transaction: a new revenue prefilled from a movement of this hub (label, dates, bank transfer, received, its amount including VAT; " \
+                     "another hub's movement is ignored). 404 for another hub.",
+        "parameters" => %w[id dupliquer from_transaction].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "integer" } } }
       } },
       "/my/administratif/recettes/{id}/champ" => { "patch" => {
         "summary" => "Inline edit of ONE cell of the revenues table (v1 PATCH /administratio/revenues/:id/champ, same whitelist and gestures): field in category, status, " \
@@ -4379,10 +4381,18 @@ class OpenapiGenerator
                      "opens), justificatif_requis, origine_interne (comptoir|inscription|cotisation, the « Interne » badge) and origine_interne_libelle, " \
                      "manques [{cle, niveau, libelle, aide, champs}], verrouillee, champs: the cells it may correct), vide}, options (cell choices; " \
                      "autoliquidation for a piece outside Belgium, autoliquidation_belgique for a Belgian one), gestes {corriger_pieces, deposer (hub admin)}, " \
-                     "liens {depenses (the v2 screen), recettes, listing, intervat (with restitution=1 when the filed declaration asked for it), intervat_restitution (before filing, a credit balance: the file that asks for the restitution; null otherwise), depot, structures (v1 urls)}; pieces.colonnes is the person's column " \
+                     "liens {depenses (the v2 screen), recettes, listing (the React listing screen), intervat (an API file url, with restitution=1 when the filed declaration asked for it), intervat_restitution (before filing, a credit balance: the file that asks for the restitution; null otherwise), structures (the React screen)}; pieces.colonnes is the person's column " \
                      "choice for the table (tva_depenses or tva_recettes, written by PATCH /my/administratif/colonnes/{table}); contexte and barre are the " \
                      "Administratif shell, as on the other screens.",
         "parameters" => %w[structure_id exercice trimestre onglet a_corriger].map { |n| { "name" => n, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
+      } },
+      "/my/administratif/tva/listing" => { "get" => {
+        "summary" => "The yearly listing of VAT-registered clients (v1 /administratio/vat/listing, ClientListing), for the React screen. Requires administratio " \
+                     "(403 insufficient_scope otherwise). structure_id (another hub's is ignored: the hub's default structure), annee (default: the past year). " \
+                     "tva_listing {contexte, barre, year, structure {id, nom}, structure_id, due_on, nihil, turnover_sum_cents, vat_sum_cents, clients [{vat_number, name, contact_id, " \
+                     "turnover_cents, vat_cents, revenue_ids}], below_threshold [same], missing [{label, contact_id, turnover_cents, revenue_ids}], ready, blockers [code], " \
+                     "blocages [text] (why the file is not ready), fichier (the XML file url, only when ready), years [int]}.",
+        "parameters" => %w[structure_id annee].map { |n| { "name" => n, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
       } },
       "/my/administratif/tva/pieces/{sorte}/{id}" => { "patch" => {
         "summary" => "Correct ONE field of a piece of the quarter, as a v1 TVA page cell (same whitelist, written by update!: validations, journal, " \

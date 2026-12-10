@@ -82,7 +82,7 @@ class ApiAdministratioMouvementsTest < ActionDispatch::IntegrationTest
     assert_equal({ "id" => @banque.id, "name" => "Compte courant", "kind" => "bank" }, banque["cash_account"])
     assert_equal [ "bank", "out", "bank", "Plants" ], banque.values_at("source_kind", "direction", "frozen", "category")
     assert_equal({ "type" => "Expense", "id" => rapproche.reconciled_document_id, "name" => nom,
-                   "url" => Rails.application.routes.url_helpers.edit_administratio_expense_path(rapproche.reconciled_document_id) },
+                   "url" => "/app/administratif/depenses?piece=#{rapproche.reconciled_document_id}" },
                  banque["reconciled_document"])
     assert_equal %w[counterpart memo category], banque["edit_fields"]
     assert_equal false, banque["deletable"]

@@ -162,7 +162,7 @@ export type Tva = Pick<AccueilAdministratif, "contexte" | "barre"> & {
   gestes: { corriger_pieces: boolean; deposer: boolean };
   // intervat : avec restitution=1 quand le dépôt inscrit l'a demandée ; intervat_restitution :
   // avant le dépôt, le même fichier qui demande la restitution d'un crédit (null sans crédit).
-  liens: { depenses: string; recettes: string; listing: string; intervat: string; intervat_restitution: string | null; depot: string; structures: string };
+  liens: { depenses: string; recettes: string; listing: string; intervat: string; intervat_restitution: string | null; structures: string };
 };
 
 // L'adresse de l'écran garde les noms de la v1 (`quarter`, comme les liens de
@@ -208,6 +208,60 @@ export function ajouterRegularisation(corps: { structure_id: number | null; quar
   return api<unknown>("/administratio/vat-adjustments", { method: "POST", body: corps });
 }
 
+// Le dépôt du trimestre (v1 `tva#declare`, `update_declaration`, `destroy_declaration`) :
+// les gestes de /administratio/vat-declarations, réservés aux admins du hub.
+export function inscrireDepot(corps: { structure_id: number | null; quarter: string; filed_on: string; notes: string; restitution: boolean }) {
+  return api<unknown>("/administratio/vat-declarations", { method: "POST", body: corps });
+}
+
+export function noterPaiementDepot(id: number, corps: { paid_on?: string; notes: string }) {
+  return api<unknown>(`/administratio/vat-declarations/${id}`, { method: "PATCH", body: corps });
+}
+
+export function retirerDepot(id: number) {
+  return api<void>(`/administratio/vat-declarations/${id}`, { method: "DELETE" });
+}
+
 export function retirerRegularisation(id: number) {
   return api<void>(`/administratio/vat-adjustments/${id}`, { method: "DELETE" });
+}
+
+// ── Le listing annuel des clients assujettis (v1 `tva#listing`) ──────────────
+
+export type ClientListing = { vat_number: string; name: string; contact_id: number | null; turnover_cents: number; vat_cents: number; revenue_ids: number[] };
+
+export type ListingClients = Pick<AccueilAdministratif, "contexte" | "barre"> & {
+  year: number;
+  years: number[];
+  structure: { id: number; nom: string } | null;
+  structure_id: number | null;
+  due_on: string;
+  nihil: boolean;
+  turnover_sum_cents: number;
+  vat_sum_cents: number;
+  clients: ClientListing[];
+  below_threshold: ClientListing[];
+  missing: { label: string; contact_id: number | null; turnover_cents: number; revenue_ids: number[] }[];
+  ready: boolean;
+  blockers: string[];
+  // Pourquoi le fichier n'est pas prêt, en français ; « néant » n'est pas une panne.
+  blocages: string[];
+  // Le fichier XML pour Intervat (un fichier rendu par l'API), seulement s'il est prêt.
+  fichier?: string;
+};
+
+// L'adresse de l'écran dit `structure_id` et `annee` ; l'API lit les mêmes noms.
+export function useListingTva(params: URLSearchParams, actif: boolean) {
+  const p = new URLSearchParams();
+  for (const cle of ["structure_id", "annee"]) {
+    const v = params.get(cle);
+    if (v) p.set(cle, v);
+  }
+  const q = p.toString();
+  return useQuery<ListingClients>({
+    queryKey: ["administratif", "tva-listing", q],
+    queryFn: ({ signal }) => api<{ tva_listing: ListingClients }>(`/my/administratif/tva/listing${q ? `?${q}` : ""}`, { signal }).then((r) => r.tva_listing),
+    enabled: actif,
+    placeholderData: keepPreviousData,
+  });
 }

@@ -25,7 +25,7 @@ const ROLE = { fournisseur: { cle: "fournisseur", libelle: "Fournisseur" }, clie
 const ligne = (cle: string, name: string, extra: Partial<LigneFournisseur> = {}): LigneFournisseur => ({
   cle, contact_id: cle.startsWith("c") ? Number(cle.slice(1)) : null, name, role: ROLE.fournisseur, pieces: 2, depenses: 10_000, depenses_nb: 2,
   recettes: 0, recettes_nb: 0, a_payer: 0, derniere: "2026-11-20", membre: null, semos: null, vat_number: null, email: null, city: null,
-  page: cle.startsWith("c") ? `/administratio/fournisseurs/${cle.slice(1)}` : `/administratio/fournisseurs/par-nom?nom=${encodeURIComponent(name)}`, ...extra,
+  page: cle.startsWith("c") ? `/app/contacts/${cle.slice(1)}` : null, ...extra,
 });
 
 const LISTE: ListeFournisseurs = {
@@ -73,7 +73,7 @@ const FICHE: FicheFournisseur = {
     { type: "recette", id: 9, date: "2026-11-20", libelle: "Atelier", montant_cents: 5_000, url: "/app/administratif/recettes?piece=9" },
     { type: "depense", id: 7, date: "2026-11-19", libelle: "Plants de haie", montant_cents: 12_100, url: "/app/administratif/depenses?piece=7" },
   ],
-  liens: { page: "/administratio/fournisseurs/3" },
+  liens: { page: "/app/contacts/3" },
 };
 import { trouverDialogue } from "../../test/attentes";
 
@@ -101,7 +101,7 @@ function stub({
       if (sommaire) return sommaire;
       if (url.includes("/my/administratif/colonnes/")) return ok({ colonnes: liste.colonnes });
       if (url.includes("/my/administratif/fournisseurs/par-nom"))
-        return ok({ fournisseur: { ...FICHE, contact_id: null, nom: "Papeterie Exemple", role: ROLE.fournisseur, facturation: null, contact: null, liens: { page: "/administratio/fournisseurs/par-nom?nom=Papeterie+Exemple" } } });
+        return ok({ fournisseur: { ...FICHE, contact_id: null, nom: "Papeterie Exemple", role: ROLE.fournisseur, facturation: null, contact: null, liens: { page: null } } });
       if (/\/my\/administratif\/fournisseurs\/\d+/.test(url)) return ficheEnAttente ? new Promise(() => {}) : ok({ fournisseur: FICHE });
       if (url.includes("/my/administratif/fournisseurs")) return ok({ administratif_fournisseurs: filtree && url.includes("q=") ? filtree : liste });
       return ok({});
@@ -181,10 +181,10 @@ describe("Administratif, Fournisseurs", () => {
     expect(within(fiche).getByText("1 dépense sans justificatif.")).toBeInTheDocument();
     expect(within(fiche).getByText("compta@pepiniere.exemple.org")).toBeInTheDocument();
     expect(within(fiche).getByText("Rue des Saules 4, 4000 Liège, BE")).toBeInTheDocument();
-    // Une dépense s'ouvre dans l'écran v2, une recette en v1.
+    // Une dépense et une recette s'ouvrent dans leur tiroir React.
     expect(within(fiche).getByRole("link", { name: /Plants de haie/ })).toHaveAttribute("href", "/administratif/depenses?piece=7");
     expect(within(fiche).getByRole("link", { name: /Atelier/ })).toHaveAttribute("href", "/administratif/recettes?piece=9");
-    expect(within(fiche).getByRole("link", { name: "Ouvrir en page" })).toHaveAttribute("href", "/administratio/fournisseurs/3");
+    expect(within(fiche).getByRole("link", { name: "Fiche du contact" })).toHaveAttribute("href", "/contacts/3");
     expect(screen.getAllByTestId("rangee")[0]).toHaveAttribute("aria-current", "true");
 
     fireEvent.click(within(fiche).getByRole("button", { name: "Fermer" }));

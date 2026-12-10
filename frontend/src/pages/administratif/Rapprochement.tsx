@@ -14,7 +14,7 @@ import {
   type MouvementARapprocher,
   type PropositionRapprochement,
 } from "../../api/administratif";
-import { bouton, carte, focus } from "../academy/CadreAcademy";
+import { bouton, carte, focus, Lien } from "../academy/CadreAcademy";
 import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministratif";
 import { champ, etiquette, secondaire } from "./FormulaireDepense";
 import { Onglets, avec as avecBase, jour, lien, voisine, type Ecran } from "./PiecesCommunes";
@@ -66,11 +66,11 @@ function ecart(piece: string | null, mouvement: string) {
   return ans === 1 ? `plus d'un an ${sens} le mouvement` : `${ans} ans ${sens} le mouvement`;
 }
 
-// La pièce d'une proposition : l'écran v2 quand il existe, sinon la page donnée.
+// La pièce d'une proposition : son tiroir React (dépense, recette), ou l'adresse que l'API donne (la TVA du trimestre).
 function LienPiece({ kind, id, url, children, className }: { kind: string; id: number; url: string | null; children: ReactNode; className: string }) {
   if (kind === "expense") return <Link to={`/administratif/depenses?piece=${id}`} className={className}>{children}</Link>;
   if (kind === "revenue") return <Link to={`/administratif/recettes?piece=${id}`} className={className}>{children}</Link>;
-  if (url) return <a href={url} className={className}>{children}</a>;
+  if (url) return <Lien url={url} className={className}>{children}</Lien>;
   return <span>{children}</span>;
 }
 
@@ -389,7 +389,9 @@ function Detail({
   const visibles = propositions.filter((p) => p.level !== "faible");
   const faibles = propositions.filter((p) => p.level === "faible");
   const sortie = m.direction === "out";
-  const creer = `/administratio/${sortie ? "expenses" : "revenues"}/new?${new URLSearchParams({ from_transaction: String(m.id), return_to: "/app/administratif/rapprochement" })}`;
+  // Le tiroir de la dépense (ou de la recette) neuve s'ouvre préremplie de ce mouvement ;
+  // à l'enregistrement la pièce s'y rapproche et l'écran revient ici.
+  const creer = `/administratif/${sortie ? "depenses" : "recettes"}?${new URLSearchParams({ piece: "nouvelle", depuis: String(m.id) })}`;
 
   return (
     <section aria-labelledby={`${id}-titre`} className="flex min-w-0 flex-col gap-5 px-4 pb-8 pt-5 sm:px-6" data-testid="detail">
@@ -463,9 +465,9 @@ function Detail({
           Ou bien
         </h3>
         <div className="flex flex-wrap gap-2">
-          <a href={creer} className={secondaire}>
+          <Link to={creer} className={secondaire}>
             {sortie ? "Créer la dépense depuis ce mouvement" : "Créer la recette depuis ce mouvement"}
-          </a>
+          </Link>
           <button
             type="button"
             aria-disabled={envoi !== null || Boolean(verrou) || undefined}

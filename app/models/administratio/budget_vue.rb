@@ -78,7 +78,7 @@ class Administratio::BudgetVue
       aide: t("approval_hint"),
       assemblee: budget.approved_by_assembly && { cle: budget.approved_by_assembly_id.to_s, libelle: libelle_assemblee(budget.approved_by_assembly) },
       assemblees: assemblees.map { |a| { cle: a.id.to_s, libelle: libelle_assemblee(a) } },
-      nouvelle_assemblee: CHEMINS.new_administratio_general_assembly_path,
+      nouvelle_assemblee: Administratio::LiensReact.assemblee_neuve(structure_id: structure&.id),
       admins_seulement: admin ? nil : t("admins_approve")
     }
   end

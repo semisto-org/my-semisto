@@ -43,8 +43,7 @@ class Administratio::PeppolVue
       colonnes: colonnes,
       lignes: lignes.map { |f| vue == "traitees" ? ligne_traitee(f) : ligne_a_traiter(f) },
       total: total, plafond: PLAFOND, tronque: total > lignes.size,
-      totaux: { ttc_cents: scope.unscope(:order, :includes).sum(:total_incl_vat_cents).to_i },
-      liens: { v1: CHEMINS.administratio_peppol_invoices_path }
+      totaux: { ttc_cents: scope.unscope(:order, :includes).sum(:total_incl_vat_cents).to_i }
     }
   end
 

@@ -23,7 +23,7 @@ const LIBELLES: Record<string, string> = {
 
 const ligne = (id: number, name: string, extra: Partial<LigneRecette> = {}): LigneRecette => ({
   id, date: "2026-11-20", number: `R-2026-${id}`, allocation: false, pole: null, amount_excl_vat: 10_000, category: "Ventes", name,
-  client: { nom: "Ferme Exemple", url: "/administratio/suppliers/3" }, especes: false, project: [], vat_rate: "6 %", multi_taux: false, cloture: null,
+  client: { nom: "Ferme Exemple", url: "/app/administratif/fournisseurs?contact=3" }, especes: false, project: [], vat_rate: "6 %", multi_taux: false, cloture: null,
   status: { cle: "confirmed", libelle: "À encaisser" }, received_at: null, payment_method: "Virement", total_incl_vat: 10_600, contribution: null,
   piece: { etat: "manquant", nombre: 0, url: null }, rapprochements: 0, comptes: [],
   valeurs: {
@@ -82,19 +82,19 @@ const LISTE: ListeRecettes = {
   tronque: false,
   totaux: { amount_excl_vat: 20_000, total_incl_vat: 21_200 },
   aucune: false,
-  liens: { nouvelle: "/administratio/revenues/new" },
+  liens: { nouvelle: "/app/administratif/recettes?piece=nouvelle" },
 };
 
 const FICHE: FicheRecette = {
-  id: 1, numero: "R-2026-1", statut: { cle: "confirmed", libelle: "À encaisser" }, client: { nom: "Ferme Exemple", url: "/administratio/suppliers/3" },
+  id: 1, numero: "R-2026-1", statut: { cle: "confirmed", libelle: "À encaisser" }, client: { nom: "Ferme Exemple", url: "/app/administratif/fournisseurs?contact=3" },
   especes: false, libelle: "Vente de plants", ttc_cents: 10_600, ht_cents: 10_000, tva_cents: 600, taux: "6 %", contribution_cents: 1_000,
-  facture: { libelle: "Facture F-2026-7", url: "/administratio/invoices/7", avoir: false, envoi: { canal: "Peppol", statut: { cle: "delivered", libelle: "Livrée" } } },
+  facture: { libelle: "Facture F-2026-7", url: "/app/administratif/factures?piece=7", avoir: false, envoi: { canal: "Peppol", statut: { cle: "delivered", libelle: "Livrée" } } },
   emettre_facture: null, peppol: false, lignes: [], date: "2026-11-20", date_encaissement: null, mode_encaissement: "Virement", categorie: "Ventes",
   rubrique: null, pole: { id: 4, nom: "Pépinière", couleur: "#88aa44" }, structure: null, inscriptions: false,
   ventilation: [{ projet: "Forêt comestible d'Erpent", montant_cents: 10_000 }], justificatifs: [], justificatif_requis: true, origine_interne: null,
   mouvements: [], soldee: false, comptes: [], verrouillee: false, suppression: { possible: false, motif_requis: true, refus: "facturee" },
   journal: [],
-  liens: { page: "/administratio/revenues/1", dupliquer_facture: "/administratio/invoices/new?duplicate=7" },
+  liens: { page: "/app/administratif/recettes?piece=1", dupliquer_facture: "/app/administratif/factures?piece=nouvelle&dupliquer=7" },
 };
 
 const FORMULAIRE: FormulaireRecette = {
@@ -210,7 +210,7 @@ describe("Administratif, Recettes", () => {
     expect(entetes()).toEqual(["Date", "N° pièce", "Pôle", "Montant HTVA", "Catégorie", "Libellé", "Client", "Projet", "TVA", "Statut", "Encaissée le", "Pièce", "TTC"]);
     const [plants, comptoir] = screen.getAllByTestId("rangee");
     expect(within(plants!).getByRole("link", { name: "Vente de plants" })).toHaveAttribute("href", "/administratif/recettes?piece=1");
-    expect(within(plants!).getByRole("link", { name: "Ferme Exemple" })).toHaveAttribute("href", "/administratio/suppliers/3");
+    expect(within(plants!).getByRole("link", { name: "Ferme Exemple" })).toHaveAttribute("href", "/administratif/fournisseurs?contact=3");
     expect(within(plants!).getByText(/dont 10,00\s?€ de contribution/)).toBeInTheDocument();
     expect(within(comptoir!).getByText("Espèces")).toBeInTheDocument();
     expect(within(comptoir!).getByText(/Interne/)).toHaveTextContent("Interne (Pièce interne : vente du comptoir)");
@@ -236,9 +236,9 @@ describe("Administratif, Recettes", () => {
     const fiche = await screen.findByTestId("fiche-recette");
     expect(screen.getByRole("dialog", { name: "Vente de plants" })).toBeInTheDocument();
     const facture = within(fiche).getByTestId("facture");
-    expect(within(facture).getByRole("link", { name: "Facture F-2026-7" })).toHaveAttribute("href", "/administratio/invoices/7");
+    expect(within(facture).getByRole("link", { name: "Facture F-2026-7" })).toHaveAttribute("href", "/administratif/factures?piece=7");
     expect(facture).toHaveTextContent("Peppol : Livrée");
-    expect(within(fiche).getByRole("link", { name: "Dupliquer la facture" })).toHaveAttribute("href", "/administratio/invoices/new?duplicate=7");
+    expect(within(fiche).getByRole("link", { name: "Dupliquer la facture" })).toHaveAttribute("href", "/administratif/factures?piece=nouvelle&dupliquer=7");
     expect(within(fiche).queryByRole("button", { name: "Dupliquer" })).toBeNull();
     expect(within(fiche).getByText("Contribution au fonctionnement").nextElementSibling?.textContent).toMatch(/10,00\s?€/);
     expect(within(fiche).getByText("Pépinière")).toBeInTheDocument();
@@ -248,11 +248,11 @@ describe("Administratif, Recettes", () => {
 
   it("sans facture : Émettre une facture, et Dupliquer ouvre une copie dans le tiroir ; une pièce interne n'attend pas de justificatif", async () => {
     stub({
-      fiche: { ...FICHE, facture: null, emettre_facture: "/administratio/invoices/new?revenue_id=1", origine_interne: "Pièce interne : vente du comptoir", justificatif_requis: false, liens: { ...FICHE.liens, dupliquer_facture: null } },
+      fiche: { ...FICHE, facture: null, emettre_facture: "/app/administratif/factures?piece=nouvelle&recette=1", origine_interne: "Pièce interne : vente du comptoir", justificatif_requis: false, liens: { ...FICHE.liens, dupliquer_facture: null } },
     });
     const router = renderPage("/administratif/recettes?piece=1");
     const fiche = await screen.findByTestId("fiche-recette");
-    expect(within(fiche).getByRole("link", { name: "Émettre une facture" })).toHaveAttribute("href", "/administratio/invoices/new?revenue_id=1");
+    expect(within(fiche).getByRole("link", { name: "Émettre une facture" })).toHaveAttribute("href", "/administratif/factures?piece=nouvelle&recette=1");
     expect(within(fiche).getByText("Pièce interne : vente du comptoir. Pas de justificatif attendu.")).toBeInTheDocument();
     fireEvent.click(within(fiche).getByRole("button", { name: "Dupliquer" }));
     await waitFor(() => expect(router.state.location.search).toBe("?piece=nouvelle&dupliquer=1"));

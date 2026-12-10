@@ -19,14 +19,16 @@
 # d'un formateur, justificatifs de frais, manuscrit et PDF des carnets), la page d'une mission
 # (« Autres gestes dans le portail ») et, sur l'adresse dédiée du portail, tout (l'app n'y est pas servie).
 # Administratif : les listes et les fiches (en page) de Dépenses et de Recettes sont ici ;
-# leur « nouveau » et leur « modifier » ne le sont pas (Rapprochement, TVA et la Caisse y
-# mènent avec `from_transaction`, que le tiroir React n'a pas). La fiche en panneau (Turbo
-# Frame) reste servie.
-# Restent aussi servis en partie 2 : la Caisse (page de mesure des sondes de lentilles), le
+# leur « nouveau » et leur « modifier » ne le sont pas : le tiroir React sait désormais créer depuis
+# un mouvement (`depuis`), mais les écrans v1 du Rapprochement, des Mouvements et leurs partiels y
+# mènent encore, et leurs tests de lecture prouvent ces formulaires. La fiche en panneau (Turbo
+# Frame) reste servie. « Ajouter un membre » (tiroir de Membres) et le listing annuel des clients de
+# TVA (page React ; son fichier XML reste servi) redirigent.
+# Restent aussi servis : la Caisse (page de mesure des sondes de lentilles), le
 # Rapprochement (ses raccourcis clavier J, K, E et N n'existent pas en React), l'Échéancier (React ne
-# rend pas les obligations écartées « pour toujours »), la TVA (dépôt, Intervat et listing), les
-# Fournisseurs (la page d'un fournisseur), et, faute d'une parité vérifiée, les Exercices, Mouvements,
-# Factures de vente, Membres, Subsides et Frais km.
+# rend pas les obligations écartées « pour toujours »), la page TVA (grilles et fichiers : sa parité
+# n'est pas rejouée page à page), les Fournisseurs (la page d'un fournisseur), et, faute d'une parité
+# vérifiée, les Exercices, Mouvements, Factures de vente, Membres (liste), Subsides et Frais km.
 # Réglages du hub : les groupes, les outils, les projets, les congés scolaires, les types de
 # réunion (liste et fiche : l'écran React n'a pas de page par type), Nova (savoirs et dépôts), les
 # débouchés Semos redirigent aussi. `nova_skills#new` et `#edit` restent servis (l'écran React y
@@ -129,6 +131,12 @@ module RedirectionReact
     "administratio/products#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/produits", p, "piece") },
     "administratio/sales#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/ventes", p, "exercice", "piece") },
     "administratio/sales#show" => ->(_p, id) { "#{ADMINISTRATIF}/ventes?#{{ piece: id }.to_query}" },
+
+    # Administratio, partie 3 : « Ajouter un membre » est un tiroir de l'écran Membres ; le listing annuel
+    # des clients assujettis a sa page React (`annee` est celle que la garde a retenue ; le fichier XML,
+    # lui, reste servi par la v1 et par l'API).
+    "administratio/members#new" => ->(_p, _id) { "#{ADMINISTRATIF}/membres?piece=nouveau" },
+    "administratio/tva#listing" => ->(p, _id) { avec("#{ADMINISTRATIF}/tva/listing", p, "structure_id", "annee") },
 
     # --- Projets et leurs outils (lot 1) ------------------------------------------
     # `projet` est celui du RECORDING que la garde a retrouvé dans le hub (jamais celui

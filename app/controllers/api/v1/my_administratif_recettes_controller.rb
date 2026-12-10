@@ -29,7 +29,9 @@ module Api
       def formulaire
         revenue = current_hub.revenues.find(params[:id]) if params[:id].present?
         source = current_hub.revenues.find(params[:dupliquer]) if params[:dupliquer].present?
-        render json: { formulaire: ::Administratio::RecetteFormulaire.new(hub: current_hub, revenue: revenue, source: source).as_json }
+        # `from_transaction` : une pièce neuve préremplie d'un mouvement du hub (un mouvement d'ailleurs est ignoré).
+        mouvement = current_hub.transactions.find_by(id: params[:from_transaction]) if params[:from_transaction].present?
+        render json: { formulaire: ::Administratio::RecetteFormulaire.new(hub: current_hub, revenue: revenue, source: source, transaction: mouvement).as_json }
       end
 
       # Les champs du formulaire v1 (`amount_euros` saisi HT ou TTC selon

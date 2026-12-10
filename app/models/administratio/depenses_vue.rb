@@ -43,7 +43,7 @@ class Administratio::DepensesVue
       totaux: { amount_excl_vat: filtre.sum(:amount_excl_vat_cents), total_incl_vat: filtre.sum(:total_incl_vat_cents) },
       aucune: !hub.expenses.exists?,
       peppol_a_traiter: hub.billit_invoices.cost.pending.count,
-      liens: { nouvelle: CHEMINS.new_administratio_expense_path, peppol: "/app/administratif/peppol" }
+      liens: { nouvelle: Administratio::LiensReact.depense_neuve, peppol: "/app/administratif/peppol" }
     }
   end
 
@@ -192,7 +192,7 @@ class Administratio::DepensesVue
       allocation: e.allocations.any?,
       supplier: qui && {
         nom: qui,
-        url: e.supplier_contact ? CHEMINS.administratio_fournisseur_path(e.supplier_contact) : CHEMINS.par_nom_administratio_fournisseurs_path(nom: qui.squish)
+        url: Administratio::LiensReact.fournisseur(contact_id: e.supplier_contact&.id, nom: qui)
       },
       especes: e.cash?,
       name: e.name.presence,

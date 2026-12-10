@@ -22,7 +22,7 @@ const LIBELLES: Record<string, string> = {
 };
 
 const ligne = (id: number, name: string, extra: Partial<LigneDepense> = {}): LigneDepense => ({
-  id, date: "2026-11-20", number: `D-2026-${id}`, allocation: false, supplier: { nom: "Pépinière Exemple", url: "/administratio/fournisseurs/3" }, especes: false,
+  id, date: "2026-11-20", number: `D-2026-${id}`, allocation: false, supplier: { nom: "Pépinière Exemple", url: "/app/administratif/fournisseurs?contact=3" }, especes: false,
   name, category: "Plants", poles: [], project: [], amount_excl_vat: 10_000, vat_rate: "6 %", multi_taux: false, cloture: null,
   status: { cle: "ready_for_payment", libelle: "À payer" }, payment_date: null, payment_type: "Virement",
   piece: { etat: "manquant", nombre: 0, url: null }, rapprochements: 0, comptes: [], total_incl_vat: 10_600,
@@ -69,12 +69,12 @@ const LISTE: ListeDepenses = {
   totaux: { amount_excl_vat: 20_000, total_incl_vat: 21_200 },
   aucune: false,
   peppol_a_traiter: 0,
-  liens: { nouvelle: "/administratio/expenses/new", peppol: "/administratio/peppol_invoices" },
+  liens: { nouvelle: "/app/administratif/depenses?piece=nouvelle", peppol: "/app/administratif/peppol" },
 };
 import { trouverDialogue } from "../../test/attentes";
 
 const FICHE: FicheDepense = {
-  id: 1, numero: "D-2026-1", statut: { cle: "ready_for_payment", libelle: "À payer" }, fournisseur: { nom: "Pépinière Exemple", url: "/administratio/fournisseurs/3" },
+  id: 1, numero: "D-2026-1", statut: { cle: "ready_for_payment", libelle: "À payer" }, fournisseur: { nom: "Pépinière Exemple", url: "/app/administratif/fournisseurs?contact=3" },
   especes: false, libelle: "Plants de haie", ttc_cents: 10_600, ht_cents: 10_000, tva_cents: 600, taux: "6 %", lignes: [], date_facture: "2026-11-20", date_paiement: null,
   categorie: "Plants", poles: [], structure: null, ventilation: [{ projet: "Forêt comestible d'Erpent", montant_cents: 10_000 }], justificatifs: [], justificatif_requis: true,
   mouvements: [], soldee: false, comptes: [], verrouillee: false, suppression: { possible: true, motif_requis: true, refus: null },
@@ -484,6 +484,46 @@ describe("Administratif, Dépenses", () => {
     await waitFor(() => expect(router.state.location.search).toBe("?piece=42"));
     expect(await screen.findByTestId("fiche-depense")).toBeInTheDocument();
     expect(screen.getByTestId("annonce")).toHaveTextContent("Dépense « Godets » créée.");
+  });
+
+  it("Créer la dépense depuis un mouvement : le formulaire est lu avec le mouvement, la dépense est créée puis rapprochée, et on revient au rapprochement", async () => {
+    const appels = stub({
+      ecrire: (url, init) =>
+        init.method === "POST" && /\/my\/administratif\/depenses$/.test(url)
+          ? Promise.resolve(new Response(JSON.stringify({ depense: { ...FICHE, id: 42, libelle: "Godets" } }), { status: 201 }))
+          : undefined,
+    });
+    const router = renderPage("/administratif/depenses?piece=nouvelle&depuis=5");
+    const formulaire = await screen.findByTestId("formulaire-depense");
+    expect(appels.some((a) => a.url.includes("/depenses/formulaire") && a.url.includes("from_transaction=5"))).toBe(true);
+    expect(screen.getByRole("dialog", { name: "Nouvelle dépense depuis un mouvement" })).toBeInTheDocument();
+    expect(screen.getByTestId("depuis-mouvement")).toBeInTheDocument();
+    fireEvent.change(within(formulaire).getByRole("textbox", { name: "Objet" }), { target: { value: "Godets" } });
+    fireEvent.change(within(formulaire).getByRole("textbox", { name: "Montant, en euros" }), { target: { value: "12,50" } });
+    fireEvent.click(within(formulaire).getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/administratio/transactions/5/reconcile"))).toBe(true));
+    const rapproche = appels.find((a) => a.method === "POST" && a.url.endsWith("/administratio/transactions/5/reconcile"))!;
+    expect(JSON.parse(rapproche.body!)).toEqual({ document_type: "Expense", document_id: 42 });
+    await waitFor(() => expect(router.state.location.pathname).toBe("/administratif/rapprochement"));
+  });
+
+  it("Créer la dépense depuis un mouvement : si le rapprochement est refusé, la dépense existe et on l'ouvre avec le message", async () => {
+    const appels = stub({
+      ecrire: (url, init) => {
+        if (init.method === "POST" && /\/my\/administratif\/depenses$/.test(url)) return Promise.resolve(new Response(JSON.stringify({ depense: { ...FICHE, id: 42, libelle: "Godets" } }), { status: 201 }));
+        if (init.method === "POST" && url.endsWith("/reconcile")) return Promise.resolve(new Response(JSON.stringify({ error: { code: "invalid", messages: ["Ce mouvement est déjà rapproché."] } }), { status: 422 }));
+        return undefined;
+      },
+    });
+    const router = renderPage("/administratif/depenses?piece=nouvelle&depuis=5");
+    const formulaire = await screen.findByTestId("formulaire-depense");
+    fireEvent.change(within(formulaire).getByRole("textbox", { name: "Objet" }), { target: { value: "Godets" } });
+    fireEvent.change(within(formulaire).getByRole("textbox", { name: "Montant, en euros" }), { target: { value: "12,50" } });
+    fireEvent.click(within(formulaire).getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(appels.filter((a) => a.method === "POST" && a.url.endsWith("/depenses")).length).toBe(1));
+    await waitFor(() => expect(router.state.location.search).toBe("?piece=42"));
+    expect(router.state.location.pathname).toBe("/administratif/depenses");
+    expect(await screen.findByTestId("annonce")).toHaveTextContent(/créée/);
   });
 
   it("Modifier : le formulaire s'ouvre sur la pièce ; un refus s'affiche et prend le focus", async () => {

@@ -170,12 +170,7 @@ module Api
 
         # La cible des liens de l'écran Rapprochement (`rapprochement_lien_piece`).
         def lien_piece(record)
-          routes = Rails.application.routes.url_helpers
-          case record
-          when ::Expense then routes.administratio_expense_path(record)
-          when ::Revenue then routes.administratio_revenue_path(record)
-          when ::VatDeclaration then routes.administratio_tva_path(quarter: record.period.key, structure_id: record.structure_id)
-          end
+          Administratio::LiensReact.piece_rapprochee(record)
         end
 
         # Les exercices clôturés du hub, par structure, lus une fois par requête.

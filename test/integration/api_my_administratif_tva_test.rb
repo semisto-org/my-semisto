@@ -177,8 +177,8 @@ class ApiMyAdministratifTvaTest < ActionDispatch::IntegrationTest
   test "Intervat : un crédit offre le fichier qui demande la restitution ; après le dépôt, le retéléchargement reprend la restitution demandée" do
     depense(amount_excl_vat_euros: "100", vat_rate: "21") # TVA déductible : solde en faveur du hub
     connecter(@admin)
-    base = "/administratio/vat/intervat?quarter=2026-T3&structure_id=#{@structure.id}"
-    avec = "/administratio/vat/intervat?quarter=2026-T3&restitution=1&structure_id=#{@structure.id}"
+    base = "/api/v1/administratio/vat/intervat?quarter=2026-T3&structure_id=#{@structure.id}"
+    avec = "/api/v1/administratio/vat/intervat?quarter=2026-T3&restitution=1&structure_id=#{@structure.id}"
     l = lire["liens"]
     assert_equal [ base, avec ], l.values_at("intervat", "intervat_restitution")
 

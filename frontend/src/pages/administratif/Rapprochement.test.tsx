@@ -141,10 +141,9 @@ describe("Administratif, Rapprochement", () => {
     expect(within(cartes[0]!).getByText("Meilleure proposition")).toBeInTheDocument();
     expect(within(cartes[0]!).getByText("2 jours avant le mouvement", { exact: false })).toBeInTheDocument();
     expect(screen.getByText("1 autre pièce du même montant, peu probable")).toBeInTheDocument();
-    // La création renvoie à la v1, qui revient ici.
+    // La création ouvre le tiroir de dépense, prérempli depuis le mouvement.
     const creer = within(detail).getByRole("link", { name: "Créer la dépense depuis ce mouvement" });
-    expect(creer.getAttribute("href")).toContain("/administratio/expenses/new?from_transaction=1");
-    expect(creer.getAttribute("href")).toContain("return_to=%2Fapp%2Fadministratif%2Frapprochement");
+    expect(creer.getAttribute("href")).toBe("/administratif/depenses?piece=nouvelle&depuis=1");
   });
 
   it("choisir un mouvement dans la file : son détail, le focus sur son titre", async () => {

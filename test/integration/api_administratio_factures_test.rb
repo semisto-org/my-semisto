@@ -121,7 +121,7 @@ class ApiAdministratioFacturesTest < ActionDispatch::IntegrationTest
     assert_equal 1, fiche["lines"].size
     assert_equal routes.pdf_administratio_sales_invoice_path(emise), fiche["pdf_path"]
     assert_equal({ "id" => emise.revenue_id, "name" => emise.revenue.name, "received" => false,
-                   "url" => routes.administratio_revenue_path(emise.revenue_id) }, fiche["revenue"])
+                   "url" => "/app/administratif/recettes?piece=#{emise.revenue_id}" }, fiche["revenue"])
     assert_equal 12_100, fiche["creditable_cents"]
     assert_equal({ "update" => false, "destroy" => false, "issue" => false, "credit_note" => true, "duplicate" => true,
                    "mark_sent" => true, "unmark_sent" => false, "deliver" => true, "refresh_delivery" => false }, fiche["actions"])

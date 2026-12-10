@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { messageRefus, refusDe, type GroupeOptions, type Option } from "../../api/administratif";
 import { confirmerUbo, enregistrerMandat, supprimerMandat, useGouvernance, type Gouvernance as DonneesGouvernance, type Mandat, type SaisieMandat } from "../../api/administratifGouvernance";
-import { bouton, carte, focus } from "../academy/CadreAcademy";
+import { bouton, carte, focus, Lien } from "../academy/CadreAcademy";
 import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministratif";
 import { ChoixCherche } from "./ChoixCherche";
 import { champ, etiquette, secondaire } from "./FormulaireDepense";
@@ -238,8 +238,8 @@ function Comptes({ g }: { g: Tenue }) {
         <ul className={`${carte} m-0 flex list-none flex-col divide-y divide-loam-100 p-0`}>
           {g.comptes.map((y) => (
             <li key={y.id}>
-              <a
-                href={y.url}
+              <Lien
+                url={y.url}
                 data-etape={y.etape}
                 className={`flex min-h-11 flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm no-underline hover:bg-loam-50 ${focus}`}
               >
@@ -249,7 +249,7 @@ function Comptes({ g }: { g: Tenue }) {
                   {y.en_retard && <span className="sr-only">En retard : </span>}
                   {y.texte}
                 </span>
-              </a>
+              </Lien>
             </li>
           ))}
         </ul>
@@ -366,9 +366,9 @@ function Registre({ g }: { g: Tenue }) {
             <ul className="m-0 flex list-none flex-wrap gap-x-3 p-0 text-sm" aria-labelledby="gouv-sans-domicile">
               {manque.map((r) => (
                 <li key={r.id}>
-                  <a href={r.url} className={`inline-flex min-h-11 items-center font-bold text-[var(--color-pole-heroes)] underline ${focus}`}>
+                  <Lien url={r.url} className={`inline-flex min-h-11 items-center font-bold text-[var(--color-pole-heroes)] underline ${focus}`}>
                     {r.nom}
-                  </a>
+                  </Lien>
                 </li>
               ))}
             </ul>

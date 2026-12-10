@@ -10,11 +10,14 @@ class Administratio::RecetteFormulaire
   H = ApplicationController.helpers
   D = Administratio::DepensesVue
 
-  def initialize(hub:, revenue: nil, source: nil)
+  # `transaction` : « Créer la recette depuis ce mouvement » (Rapprochement, v1
+  # `revenues#new?from_transaction=`) : une pièce neuve préremplie du mouvement.
+  def initialize(hub:, revenue: nil, source: nil, transaction: nil)
     @hub = hub
     @source = source
     @revenue = revenue || source&.duplicata || hub.revenues.new(date: Date.current, status: "draft", vat_rate: "0")
     @persistee = revenue.present?
+    depuis(transaction) if transaction && !@persistee && source.nil?
   end
 
   def as_json(*)
@@ -34,6 +37,16 @@ class Administratio::RecetteFormulaire
   end
 
   private
+
+  # Le TTC du relevé est saisi TVA comprise : il reste exact au cent (comme la v1).
+  def depuis(tx)
+    @revenue.assign_attributes(
+      name: tx.memo.presence || tx.counterpart.presence || "",
+      status: "received", payment_method: "bank_transfer",
+      date: tx.date, received_at: tx.date, vat_rate: @hub.default_vat_rate,
+      vat_included: true, total_incl_vat_cents: tx.amount_cents.abs
+    )
+  end
 
   def valeurs
     r = @revenue

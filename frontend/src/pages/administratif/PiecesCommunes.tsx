@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { chercherProjets, euros, lireFiltresRetenus, retenirFiltres, type ListeMemorisee, messageRefus, refusDe, type Colonnes, type EvenementJournal, type ExerciceClos, type JustificatifLigne, type ListePieces } from "../../api/administratif";
-import { bouton, carte, focus } from "../academy/CadreAcademy";
+import { bouton, carte, focus, Lien } from "../academy/CadreAcademy";
 import { CelluleEditable, type Editeur, type Valeur } from "./CelluleEditable";
 import { ChoixCherche } from "./ChoixCherche";
 import { LogoCompte, nomsDesComptes } from "./LogoCompte";
@@ -231,7 +231,7 @@ export function useTableauPieces<L extends { id: number; name?: string | null }>
 
   // Le choix de colonnes suit tout de suite, sans relire la liste.
   const poserColonnes = (c: Colonnes) => client.setQueriesData<ListeRangees<L>>({ queryKey: cleListes }, (d) => (d ? { ...d, colonnes: c } : d));
-  const fermerTiroir = () => naviguer(avec(ecran.base, params, { piece: null, mode: null, dupliquer: null }), { replace: true });
+  const fermerTiroir = () => naviguer(avec(ecran.base, params, { piece: null, mode: null, dupliquer: null, depuis: null }), { replace: true });
 
   const cellule: Omit<Cellules<L, never>, "options"> = {
     edition,
@@ -782,13 +782,13 @@ export function Mouvements({ fiche }: { fiche: FichePiece }) {
         <ul className="m-0 list-none divide-y divide-loam-100 rounded-xl border border-loam-100 p-0">
           {fiche.mouvements.map((m) => (
             <li key={m.id}>
-              <a href={m.url} className={`flex min-h-11 items-center justify-between gap-3 px-3 py-2 text-sm no-underline hover:bg-loam-50 ${focus}`}>
+              <Lien url={m.url} className={`flex min-h-11 items-center justify-between gap-3 px-3 py-2 text-sm no-underline hover:bg-loam-50 ${focus}`}>
                 <span className="min-w-0">
                   <span className="block text-xs font-bold text-loam-700">{[jour(m.date), m.compte].filter(Boolean).join(" · ")}</span>
                   {m.libelle && <span className="block truncate text-loam-800">{m.libelle}</span>}
                 </span>
                 <span className="flex-none font-bold tabular-nums">{euros(m.montant_cents)}</span>
-              </a>
+              </Lien>
             </li>
           ))}
         </ul>
