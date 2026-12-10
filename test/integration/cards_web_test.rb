@@ -13,6 +13,7 @@ class CardsWebTest < ActionDispatch::IntegrationTest
     # React (#292), elle reste la page mesurée par ces tests. Les gestes (PATCH, POST) sont les mêmes.
     @project = Project.create!(hub: @hub, name: "Session IT", kind: "academy", creator: @user)
     @project.project_memberships.create!(user: @user)
+    @project.project_memberships.create!(user: @other) # assignable : la borne exige un membre (3e relecture #292)
     @table = @project.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
     cols = @table.children.where(recordable_type: "CardColumn").order(:position)
     @triage = cols.first

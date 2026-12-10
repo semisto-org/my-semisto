@@ -58,6 +58,7 @@ class FormsDs252Test < ActionDispatch::IntegrationTest
   def build_card_world
     project = Project.create!(hub: @hub, name: "Session IT", kind: "academy", creator: @user) # la page v1 d'une carte n'est servie qu'en session Academy (#292)
     project.project_memberships.create!(user: @user)
+    project.project_memberships.create!(user: @other) # assignable : la borne exige un membre (3e relecture #292)
     table = project.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
     column = table.children.where(recordable_type: "CardColumn").order(:position).first
     post card_column_cards_path(column), params: { card: {
