@@ -36,7 +36,8 @@ class TachesDuProjet
   def todoset
     return @todoset if defined?(@todoset)
 
-    outil = projet.tools.enabled.find_by(kind: "todoset")
+    # Le premier outil Tâches installé (ordre d'id) : sans ordre, PostgreSQL rend l'un ou l'autre.
+    outil = projet.tools.enabled.where(kind: "todoset").order(:id).first
     @todoset = outil && Tool.hub_offers?("todoset", projet.hub) ? outil.root_recording : nil
     @todoset = nil if @todoset && @todoset.status != "active"
     @todoset
