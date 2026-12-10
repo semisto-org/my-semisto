@@ -54,7 +54,7 @@ module Academio
     def self.evenement_neuf(projet_id:, date: nil) = "#{EVENEMENTS}/new?#{{ target_project_id: projet_id, date: date }.compact.to_query}"
 
     # Une dépense à enregistrer : l'écran d'Administratif, dont le droit est vérifié par le serveur.
-    def self.depense_neuve = "#{ADMINISTRATIF}/depenses?piece=nouvelle"
+    def self.depense_neuve = Administratio::LiensReact.depense_neuve
     def self.depenses = "#{ADMINISTRATIF}/depenses"
   end
 end
