@@ -206,6 +206,6 @@ class ApiMyAdministratifEcheancierTest < ActionDispatch::IntegrationTest
 
     assert_match %r{\A/app/administratif/gouvernance\?}, ligne(e, "ubo_confirmation")["lien"], "la gouvernance a son écran v2"
     assert_match %r{\A/app/administratif/tva/listing\?}, ligne(e, "client_listing")["lien"], "le listing TVA a son écran React"
-    assert_not_match %r{/administratio/}, ligne(e, "client_listing")["lien"]
+    assert_no_match %r{/administratio/}, ligne(e, "client_listing")["lien"]
   end
 end
