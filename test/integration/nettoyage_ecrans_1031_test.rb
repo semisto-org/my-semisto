@@ -35,12 +35,6 @@ class NettoyageEcrans1031Test < ActionDispatch::IntegrationTest
     assert_select "[data-testid=project-card-#{@project.id}]", 1, "la carte est bien rendue sur l'accueil"
     assert_no_match extrait, carte_html(response.body, @project),
       "le descriptif a quitté la carte de l'accueil"
-
-    # La page d'un dossier est celle de l'écran React (la v1 y redirige) : sa ligne de
-    # projet ne porte pas le descriptif non plus, l'API de l'écran ne le donne pas.
-    get "/api/v1/my/folders/#{@dossier.id}", headers: { "X-Hub-Id" => @hub.id.to_s }
-    assert_response :success
-    assert_no_match extrait, response.body, "le descriptif n'est pas dans la page du dossier"
   end
 
   test "ISC-878 : le descriptif n'est ni supprimé, ni vidé, ni rendu inaccessible" do

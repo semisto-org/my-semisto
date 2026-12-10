@@ -44,15 +44,24 @@ class ApiMyFoldersTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # Un projet sur invitation sans @autre refuse l'écriture : on l'y admet le temps du geste.
+  def en_ecrivain(projet)
+    provisoire = !projet.project_memberships.exists?(user: @autre)
+    adhesion = projet.project_memberships.create!(user: @autre) if provisoire
+    Current.set(user: @autre, hub: projet.hub) { yield }
+  ensure
+    adhesion&.destroy
+  end
+
   def racine(projet, kind)
-    Current.set(user: @autre, hub: projet.hub) do
+    en_ecrivain(projet) do
       (projet.tools.find_by(kind: kind) || projet.install_tool!(kind: kind, creator: @autre)).root_recording
     end
   end
 
   # Un élément à sa place (document au coffre, message au tableau, tâche dans une liste) et son événement.
   def evenement(projet, titre, genre: :document, action: "updated", il_y_a: 1.hour)
-    cible = Current.set(user: @autre, hub: projet.hub) do
+    cible = en_ecrivain(projet) do
       case genre
       when :document then Recording.compose!(bucket: projet, creator: @autre, parent: racine(projet, "vault"), recordable: Document.new, title: titre)
       when :message then Recording.compose!(bucket: projet, creator: @autre, parent: racine(projet, "message_board"), recordable: Message.new, title: titre)

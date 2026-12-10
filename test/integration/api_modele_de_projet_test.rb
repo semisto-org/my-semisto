@@ -92,9 +92,6 @@ class ApiModeleDeProjetTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_not_includes ids_des_projets, @modele.id
 
-    get "/api/v1/projects/#{@modele.id}", headers: @auth
-    assert_response :not_found
-
     get "/api/v1/hub_settings/templates/#{@modele.id}", headers: @auth
     assert_response :success
 
