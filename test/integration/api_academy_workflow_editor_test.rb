@@ -84,6 +84,42 @@ class ApiAcademyWorkflowEditorTest < ActionDispatch::IntegrationTest
     assert_equal "invalid_direction", JSON.parse(response.body).dig("error", "code")
   end
 
+  test "créer une étape avec insert_after_id : elle se glisse juste après, la phase est renumérotée" do
+    post "/api/v1/academio/types/#{@type.id}/workflow/steps", headers: ORIGINE, as: :json,
+         params: { title: "Entre", phase: "before", anchor: "first_day", offset_days: -5, at_time: "09:00", insert_after_id: @a.id }
+    assert_response :created, response.body
+    assert_equal %w[Annoncer Entre Confirmer Relancer], ordre
+    assert_equal [ 0, 1, 2, 3 ], @type.workflow_steps.where(phase: "before").order(:position, :id).pluck(:position)
+
+    post "/api/v1/academio/types/#{@type.id}/workflow/steps", headers: ORIGINE, as: :json,
+         params: { title: "Fin", phase: "before", anchor: "first_day", offset_days: 0, at_time: "09:00", insert_after_id: @c.id }
+    assert_response :created
+    assert_equal %w[Annoncer Entre Confirmer Relancer Fin], ordre
+
+    post "/api/v1/academio/types/#{@type.id}/workflow/steps", headers: ORIGINE, as: :json,
+         params: { title: "Sans repère", phase: "before", anchor: "first_day", offset_days: 0, at_time: "09:00" }
+    assert_response :created
+    assert_equal "Sans repère", ordre.last, "sans insert_after_id : en fin de phase"
+  end
+
+  test "insert_after_id d'un autre type ou d'un autre hub : 422, rien n'est créé" do
+    autre_type = @hub.training_types.create!(name: "Greffe", color: "#22C55E")
+    ailleurs = autre_type.workflow_steps.create!(title: "Ailleurs", phase: "before", anchor: "first_day", offset_days: 0, at_time: "09:00", position: 0)
+    hub_etranger = hubs(:catalunya)
+    etranger = hub_etranger.training_types.create!(name: "Poda", color: "#EF4444")
+    etrangere = etranger.workflow_steps.create!(title: "Étrangère", phase: "before", anchor: "first_day", offset_days: 0, at_time: "09:00", position: 0)
+
+    [ ailleurs, etrangere ].each do |intruse|
+      assert_no_difference -> { WorkflowStep.unscoped.count } do
+        post "/api/v1/academio/types/#{@type.id}/workflow/steps", headers: ORIGINE, as: :json,
+             params: { title: "Intruse", phase: "before", anchor: "first_day", offset_days: 0, at_time: "09:00", insert_after_id: intruse.id }
+      end
+      assert_response :unprocessable_content
+      assert_equal "invalid_insert_after", JSON.parse(response.body).dig("error", "code")
+    end
+    assert_equal %w[Annoncer Confirmer Relancer], ordre
+  end
+
   test "les rôles par défaut : rôles connus, membres du hub seulement ; vide revient à la règle" do
     etranger = User.create!(email_address: "etranger@exemple.org", password: "password-tres-long")
     patch "/api/v1/academio/types/#{@type.id}/workflow/roles", headers: ORIGINE, as: :json,

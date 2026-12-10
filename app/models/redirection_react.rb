@@ -14,7 +14,9 @@
 # encore renommer, glisser ni les menus). Academy : le carnet d'idées et les codes promo
 # (liste, « nouveau », fiche) sont ici ; restent servis le gabarit d'un type, son
 # workflow, l'édition d'un contact et les tâches (leurs écrans React existent, mais leur
-# parité n'est pas vérifiée page à page).
+# parité n'est pas vérifiée page à page). Depuis, la parité du workflow d'un type et de l'édition
+# d'un contact de l'annuaire est vérifiée : ils redirigent aussi ; restent servis le gabarit d'un type
+# (sondes des lentilles, calculateur de prix) et les tâches.
 # Portail My Semisto (`my_semisto/*`) : l'écran React s'ouvre par la session du portail
 # (`MemberApiToken`). Restent en v1 : la pépinière, « Mon jardin », la base botanique, les
 # pages dont l'écran React dépose un fichier (une session du portail n'a pas de `User` pour
@@ -103,6 +105,10 @@ module RedirectionReact
     "academio/contacts#index" => ->(p, _id) { avec("#{ACADEMY}/annuaire/reseau", p, "q", "tag_id", "page") },
     "academio/contacts#show" => ->(_p, id) { "#{ACADEMY}/contacts/#{id}" },
     "academio/contacts#new" => ->(p, _id) { avec("#{ACADEMY}/contacts/new", p, "role") },
+    "academio/contacts#edit" => ->(_p, id) { "#{ACADEMY}/contacts/#{id}/edit" },
+    # Le workflow d'un type : l'écran React est l'éditeur (étapes, actions, emails déjà en place, rôles) ;
+    # `?step=` et `?new=` (étape ouverte dans le panneau v1) ne s'emportent pas, il ouvre ses formulaires à sa place.
+    "academio/workflows#show" => ->(_p, id) { "#{ACADEMY}/types/#{id}/workflow" },
     "academio/participants#index" => ->(p, _id) { avec("#{ACADEMY}/annuaire", p, "type_id", "session_id", "q", "page") },
     "academio/facilitators#index" => ->(p, _id) { avec("#{ACADEMY}/annuaire/formateurs", p, "q", "page") },
     "academio/venues#index" => ->(p, _id) { avec("#{ACADEMY}/annuaire/lieux", p, "q", "page") },
@@ -133,6 +139,8 @@ module RedirectionReact
     # d'un élément que la garde a retrouvé dans le hub.
     "administratio/membership_fee_rates#index" => ->(_p, _id) { "#{ADMINISTRATIF}/membres/bareme" },
     "administratio/general_assemblies#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/assemblees", p, "structure_id", "exercice") },
+    # « Nouvelle assemblée » est le tiroir `?piece=nouvelle` de la liste ; `structure_id` est celui que la garde a retenu.
+    "administratio/general_assemblies#new" => ->(p, _id) { avec("#{ADMINISTRATIF}/assemblees", p.merge("piece" => "nouvelle"), "structure_id", "piece") },
     "administratio/invoice_email_templates#index" => ->(_p, _id) { "#{ADMINISTRATIF}/modeles-factures" },
     "administratio/invoice_email_templates#edit" => ->(p, _id) { avec("#{ADMINISTRATIF}/modeles-factures", p, "structure" => "structure_id", "pole" => "pole_id") },
     "administratio/peppol_invoices#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/peppol", p, "vue", "facture") },

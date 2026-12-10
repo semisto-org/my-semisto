@@ -12,6 +12,10 @@ module Academio
     # `?step=` ouvre une étape dans le panneau ; `?new=<phase>` (et `after=`,
     # `add=`) y ouvre une étape neuve, posée après une autre si on l'a dit.
     def show
+      # Le workflow est en React (`/app/academy/types/:id/workflow`) : l'éditeur y ouvre ses formulaires
+      # à sa place. Le type est celui du hub courant (`set_type`) : un autre hub reste un 404.
+      return if redirige_vers_react(id: @type.id)
+
       load_canvas(selected: selected_step)
     end
 

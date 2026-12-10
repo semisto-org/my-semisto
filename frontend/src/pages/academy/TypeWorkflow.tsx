@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import {
@@ -18,6 +18,7 @@ import {
   type WorkflowDuType,
 } from "../../api/academyTypes";
 import { useMe } from "../../api/me";
+import { ListeCherchable } from "../../ui/ListeCherchable";
 import { EditeurRiche } from "../messagerie/EditeurRiche";
 import { envoyerFichier } from "../../api/envoiDirect";
 import { assainir, corpsGardable } from "../messagerie/riche";
@@ -51,7 +52,8 @@ const majuscule = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const pluriel = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? plusieurs : un}`;
 
 // Le formulaire ouvert : une étape existante, ou une neuve au bout d'une phase.
-type Ouvert = { id: number } | { phase: string };
+// `apres` : l'étape d'avant, quand la neuve s'insère entre deux étapes (le « + » de la toile v1).
+type Ouvert = { id: number } | { phase: string; apres?: number };
 
 // Les boutons qu'on retrouve après un geste, par clé : « modifier-12 »,
 // « haut-12 », « ajouter-before », « interrupteur-balance »…
@@ -212,18 +214,15 @@ function Remplir({ workflow, annoncer, focaliser, pageBlanche }: { workflow: Wor
         </button>
         {workflow.copier_depuis.length > 0 && (
           <div className="flex flex-wrap items-end gap-2">
-            <div className="flex flex-col gap-1">
-              <label htmlFor="copier-depuis" className={etiquette}>
-                ou copier celui de
-              </label>
-              <select id="copier-depuis" value={source} onChange={(e) => setSource(e.target.value)} className={champ}>
-                {workflow.copier_depuis.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.nom}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <ListeCherchable
+              etiquette="ou copier celui de"
+              etiquetteVisible={etiquette}
+              inputId="copier-depuis"
+              className="min-w-56"
+              options={workflow.copier_depuis.map((s) => ({ valeur: String(s.id), libelle: s.nom }))}
+              valeur={source}
+              onChoisir={setSource}
+            />
             <button type="button" onClick={() => lancer(Number(source))} aria-disabled={remplir.isPending || undefined} className={petitBouton}>
               Copier
             </button>
@@ -253,7 +252,8 @@ type PropsPhase = {
 function Phase({ phase, numero, workflow, ouvert, ouvrir, annoncer, focaliser, cible }: PropsPhase) {
   const n = phase.etapes.length;
   const deplacer = useDeplacerEtape(workflow.type.id);
-  const neuveIci = ouvert !== null && "phase" in ouvert && ouvert.phase === phase.cle;
+  const neuveIci = ouvert !== null && "phase" in ouvert && ouvert.phase === phase.cle && ouvert.apres === undefined;
+  const apresOuverte = ouvert !== null && "phase" in ouvert && ouvert.phase === phase.cle ? ouvert.apres : undefined;
 
   const bouger = (etape: EtapeType, sens: "up" | "down", bloque: boolean) => {
     if (bloque || deplacer.isPending) return;
@@ -293,33 +293,61 @@ function Phase({ phase, numero, workflow, ouvert, ouvrir, annoncer, focaliser, c
         )}
 
         <ul className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
-          {phase.etapes.map((e, i) =>
-            ouvert && "id" in ouvert && ouvert.id === e.id ? (
-              <li key={e.id}>
-                <FormulaireEtape
-                  workflow={workflow}
+          {phase.etapes.map((e, i) => (
+            <Fragment key={e.id}>
+              {ouvert && "id" in ouvert && ouvert.id === e.id ? (
+                <li>
+                  <FormulaireEtape
+                    workflow={workflow}
+                    etape={e}
+                    phase={phase.cle}
+                    fermer={(cle) => {
+                      ouvrir(null);
+                      focaliser(cle ?? `modifier-${e.id}`);
+                    }}
+                    annoncer={annoncer}
+                  />
+                </li>
+              ) : (
+                <Etape
                   etape={e}
-                  phase={phase.cle}
-                  fermer={(cle) => {
-                    ouvrir(null);
-                    focaliser(cle ?? `modifier-${e.id}`);
-                  }}
-                  annoncer={annoncer}
+                  premier={i === 0}
+                  dernier={i === n - 1}
+                  occupe={deplacer.isPending}
+                  modifier={() => ouvrir({ id: e.id })}
+                  bouger={bouger}
+                  cible={cible}
                 />
-              </li>
-            ) : (
-              <Etape
-                key={e.id}
-                etape={e}
-                premier={i === 0}
-                dernier={i === n - 1}
-                occupe={deplacer.isPending}
-                modifier={() => ouvrir({ id: e.id })}
-                bouger={bouger}
-                cible={cible}
-              />
-            ),
-          )}
+              )}
+              {apresOuverte === e.id ? (
+                <li>
+                  <FormulaireEtape
+                    workflow={workflow}
+                    etape={null}
+                    phase={phase.cle}
+                    apres={e.id}
+                    fermer={(cle) => {
+                      ouvrir(null);
+                      focaliser(cle ?? `inserer-${e.id}`);
+                    }}
+                    annoncer={annoncer}
+                  />
+                </li>
+              ) : (
+                <li className="flex justify-center">
+                  <button
+                    ref={cible(`inserer-${e.id}`)}
+                    type="button"
+                    onClick={() => ouvrir({ phase: phase.cle, apres: e.id })}
+                    aria-label={`Insérer une étape ici, après « ${e.titre} »`}
+                    className={`inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-sm font-bold text-loam-600 hover:text-brand-700 ${focus}`}
+                  >
+                    <span aria-hidden="true">+</span> Insérer une étape ici
+                  </button>
+                </li>
+              )}
+            </Fragment>
+          ))}
           {phase.deja_en_place.map((d) => (
             <Automatique key={d.cle} typeId={workflow.type.id} email={d} annoncer={annoncer} cible={cible} />
           ))}
@@ -529,11 +557,13 @@ type PropsFormulaire = {
   workflow: WorkflowDuType;
   etape: EtapeType | null;
   phase: string;
+  // L'étape d'avant, quand la neuve s'insère juste après elle.
+  apres?: number;
   fermer: (cleFocus?: string) => void;
   annoncer: (s: string) => void;
 };
 
-function FormulaireEtape({ workflow, etape, phase: phaseDepart, fermer, annoncer }: PropsFormulaire) {
+function FormulaireEtape({ workflow, etape, phase: phaseDepart, apres, fermer, annoncer }: PropsFormulaire) {
   const o = workflow.options;
   const typeId = workflow.type.id;
   const [titre, setTitre] = useState(etape?.titre ?? "");
@@ -553,7 +583,7 @@ function FormulaireEtape({ workflow, etape, phase: phaseDepart, fermer, annoncer
   const ajoutTache = useRef<HTMLButtonElement>(null);
   const champTitre = useRef<HTMLInputElement>(null);
   const titreConfirmation = useRef<HTMLHeadingElement>(null);
-  const prefixe = etape ? `etape-${etape.id}` : `etape-neuve-${phaseDepart}`;
+  const prefixe = etape ? `etape-${etape.id}` : `etape-neuve-${phaseDepart}${apres ? `-apres-${apres}` : ""}`;
 
   useEffect(() => {
     champTitre.current?.focus();
@@ -574,7 +604,7 @@ function FormulaireEtape({ workflow, etape, phase: phaseDepart, fermer, annoncer
     const decalage = (sens === "before" ? -1 : 1) * Math.abs(Number(jours) || 0);
     const ecrites = actions.filter((a) => a.id || !a.retiree).map((a, i) => versApi(a, i));
     enregistrer.mutate(
-      { id: etape?.id ?? null, etape: { title: titre, phase, anchor: ancre, offset_days: decalage, at_time: heure, actions: ecrites } },
+      { id: etape?.id ?? null, etape: { title: titre, phase, anchor: ancre, offset_days: decalage, at_time: heure, actions: ecrites, ...(!etape && apres ? { insert_after_id: apres } : {}) } },
       {
         onSuccess: (r) => {
           annoncer(etape ? "Étape enregistrée." : "Étape ajoutée.");
@@ -1002,16 +1032,15 @@ function Roles({ workflow, annoncer }: { workflow: WorkflowDuType; annoncer: (s:
       <form onSubmit={envoyer} className="flex flex-col gap-3">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {workflow.roles.map((r) => (
-            <Champ key={r.cle} id={`role-${r.cle}`} label={r.libelle}>
-              <select id={`role-${r.cle}`} value={choix[r.cle] ?? ""} onChange={(e) => setChoix({ ...choix, [r.cle]: e.target.value })} className={champ}>
-                <option value="">{r.vide}</option>
-                {workflow.personnes.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.nom}
-                  </option>
-                ))}
-              </select>
-            </Champ>
+            <ListeCherchable
+              key={r.cle}
+              etiquette={r.libelle}
+              etiquetteVisible={etiquette}
+              inputId={`role-${r.cle}`}
+              options={[{ valeur: "", libelle: r.vide }, ...workflow.personnes.map((p) => ({ valeur: String(p.id), libelle: p.nom }))]}
+              valeur={choix[r.cle] ?? ""}
+              onChoisir={(v) => setChoix({ ...choix, [r.cle]: v })}
+            />
           ))}
         </div>
         {erreur && (

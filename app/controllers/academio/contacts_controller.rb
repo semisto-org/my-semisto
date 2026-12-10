@@ -36,12 +36,20 @@ module Academio
     # sessions suivies (statut, payé, dû, retours) et celles qu'elle anime.
     def show
       # `set_contact` (hub courant, 404 sinon) a déjà tourné. La fiche est en React
-      # (`/app/academy/contacts/:id`) ; l'édition reste ici (`edition_v1` : notes riches).
+      # (`/app/academy/contacts/:id`), et l'édition aussi (voir `edit`).
       return redirige_vers_react(id: @contact.id)
 
       super
       @participations = people_history.participations([ @contact.id ])[@contact.id] || []
       @facilitations = people_history.facilitations([ @contact.id ])[@contact.id] || []
+    end
+
+    # « Modifier le contact » est en React (`/app/academy/contacts/:id/edit`) : mêmes champs, notes dans
+    # l'éditeur riche (pièces comprises). `set_contact` (hub courant, 404 sinon) a déjà tourné.
+    def edit
+      return if redirige_vers_react(id: @contact.id)
+
+      super
     end
 
     def new

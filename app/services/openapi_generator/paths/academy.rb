@@ -126,7 +126,8 @@ class OpenapiGenerator
             "post" => { "summary" => "Add a step. actions: [{kind, title, assignee_role (#{WorkflowAction::ROLES.join('|')}), due_offset_days, " \
                                      "auto_check (#{WorkflowAction::AUTO_CHECKS.join('|')}), recipients [#{WorkflowAction::RECIPIENTS.join('|')}], subject, body (HTML), " \
                                      "send_mode (auto|review), catch_up, duration_minutes}]. 422 invalid (an email needs subject and recipients).",
-                        "parameters" => [ id_param("type_id") ] + step_fields }
+                        "parameters" => [ id_param("type_id") ] + step_fields +
+                                        [ param("insert_after_id", type: "integer", description: "Place the new step right after this step of the same type and phase (the « + » between two cards). 422 invalid_insert_after if it is not a step of this type; omitted: end of the phase.") ] }
           },
           "/academio/types/{type_id}/workflow/steps/{id}" => {
             "patch" => { "summary" => "Update a step (only the keys sent are written). In actions, send id to change an action, _destroy: true to remove it, no id to add one.",
