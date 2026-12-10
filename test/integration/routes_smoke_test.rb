@@ -270,6 +270,10 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
       [ "documents#new",           new_vault_document_path(@vault) ],
       [ "cloud_links#new",         new_vault_cloud_link_path(@vault) ],
       [ "documents#show",          document_path(@document) ],
+      # Les pages v1 d'un document d'un projet ordinaire redirigent vers l'app React (#294) : celles d'une
+      # session Academy restent servies, et c'est leur gabarit que le balayage rend.
+      [ "documents#new (Academy)",  new_vault_document_path(@activity_vault) ],
+      [ "documents#show (Academy)", document_path(@activity_document) ],
       [ "documents#edit",          edit_document_path(@document) ],
       [ "uploads#show",            upload_path(@upload) ],       # ISC-151/152 — file page (built)
       [ "cloud_links#show",        cloud_link_path(@cloud_link) ], # ISC-152 — cloud-link page (built)
@@ -397,6 +401,8 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
     @training = @activity.participant_list_root(creator: @user) # l'outil « Formation »
     @activity_board = @activity.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
     @activity_message = compose(Message.new, "Infos pratiques", parent: @activity_board, bucket: @activity)
+    @activity_vault = @activity.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    @activity_document = compose(Document.new, "Programme", parent: @activity_vault, bucket: @activity)
     sched = @activity.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
     compose(
       ScheduleEntry.new(starts_at: 5.days.from_now.change(hour: 9), ends_at: 5.days.from_now.change(hour: 17), location: "Verger"),

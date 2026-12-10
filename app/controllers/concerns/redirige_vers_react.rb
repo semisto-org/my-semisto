@@ -34,6 +34,17 @@ module RedirigeVersReact
     redirige_vers_react(id: recording.id, projet: recording.bucket_id, **retenus)
   end
 
+  # Un élément du coffre « Docs & fichiers » (document, dossier) : l'écran React ne lit que ce qui
+  # remonte, hors corbeille, jusqu'à la racine d'un coffre visible du projet (`CoffresDuProjet`) ;
+  # le reste y répondrait 404, d'où la page v1 gardée. Même garde de session Academy et d'outil que
+  # `redirige_recording_vers_react`.
+  def redirige_recording_du_coffre_vers_react(recording, **retenus)
+    return false if recording.status == "trashed" || !recording.bucket.is_a?(Project)
+    return false unless CoffresDuProjet.new(recording.bucket, current_hub).rattache?(recording)
+
+    redirige_recording_vers_react(recording, **retenus)
+  end
+
   # Par défaut, toute page v1 peut renvoyer vers l'app. Un contrôleur dont l'hôte
   # ne sert pas l'app (le portail sur son adresse dédiée) le redéfinit.
   def redirection_react_possible? = true

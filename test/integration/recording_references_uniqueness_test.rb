@@ -49,10 +49,14 @@ class RecordingReferencesUniquenessTest < ActionDispatch::IntegrationTest
   # L'AUTRE PORTEUR DU FIL. Si la correction s'était contentée de déplacer le
   # rendu en clair d'une vue à l'autre, ce compte-ci le dirait.
   test "la page d'un document rend elle aussi le bloc des références une seule fois" do
-    document = Recording.compose!(bucket: @project, creator: @user, parent: @vault,
+    # Session Academy : la page v1 d'un document d'un projet ordinaire est celle de l'app React (#294), dont
+    # le bloc « Référencé dans » est celui de `FilDuRecording.test.tsx` et de `api_fil_gestes_commentaire_test`.
+    session = session_academy!(hub: @hub, user: @user)
+    coffre = session.install_tool!(kind: "vault", name: "Docs & Files", creator: @user).root_recording
+    document = Recording.compose!(bucket: session, creator: @user, parent: coffre,
                                   recordable: Document.new, title: "Plan de gestion")
     document.recordable.update!(body: "<div>corps</div>")
-    source = compose_message("Suite du plan de gestion")
+    source = compose_message("Suite du plan de gestion", academy: true)
     RecordingReference.create!(source_recording: source, target_recording: document)
 
     get document_path(document)

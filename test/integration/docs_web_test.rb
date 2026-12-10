@@ -15,8 +15,10 @@ class DocsWebTest < ActionDispatch::IntegrationTest
     assert_difference -> { Document.count }, 1 do
       post vault_documents_path(@vault), params: { document: { title: "Charte", body: "<div>Les règles</div>" } }
     end
-    follow_redirect!
-    assert_select "h1", text: "Charte"
+    # La page du document (titre en h1) est celle de l'app React (#294) : `Document.test.tsx`.
+    document = Recording.where(recordable_type: "Document").order(:created_at).last
+    assert_equal "Charte", document.title
+    assert_redirected_to document_path(document)
   end
 
   test "upload a file via the web" do
@@ -170,11 +172,11 @@ class DocsWebTest < ActionDispatch::IntegrationTest
     other = users(:two)
     @project.project_memberships.create!(user: other)
 
+    # Le bloc « En publiant, prévenir… » du composeur est celui de l'app React (#294) : `Document.test.tsx`
+    # (« prévient des personnes précises ») et `api_my_project_documents_test` (le composeur dit les abonnés
+    # et les personnes à choisir). Le composeur v1 reste servi en session Academy (`notify_chooser_web_test`).
     get new_vault_document_path(@vault)
-    assert_response :success
-    assert_select "[data-testid=notify-chooser]", 1
-    assert_select "input[name=notify][value=selected]", 1
-    assert_select "[data-testid=notify-picker] [data-testid=notify-user-field]", minimum: 1
+    assert_redirected_to "/app/projets/#{@project.id}/documents/nouveau?dossier=#{@vault.id}"
 
     # Publier en ciblant `other` → seul `other` reçoit la notification.
     assert_difference -> { Notification.where(recipient: other).count }, 1 do

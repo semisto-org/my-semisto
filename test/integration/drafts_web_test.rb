@@ -58,8 +58,12 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
 
   # --- #114 : brouillon inline depuis le composer de document ------------------
 
+  # Le composeur d'un projet ordinaire est celui de l'app React (#294) : `Document.test.tsx` (brouillon : un
+  # corps est exigé, puis retour au dossier) et `api_my_project_documents_test` (brouillon). Le composeur v1
+  # reste servi pour une session Academy, où cette sonde le mesure.
   test "the document composer offers a save-as-draft button" do
-    vault = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    session = session_academy!(hub: @hub, user: @user)
+    vault = session.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
     get new_vault_document_path(vault)
     assert_response :success
     assert_select "[data-testid=save-draft]"

@@ -38,6 +38,26 @@ class ApiGestesDeLElementTest < ActionDispatch::IntegrationTest
     assert_not_includes json["destinations"].map { |d| d["id"] }, @project.id
   end
 
+  test "un document d'un coffre offre les gestes de la page (déplacer, copier, lien public, signet) ; le lien public n'est pas offert à un lecteur" do
+    coffre = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    doc = Recording.compose!(bucket: @project, creator: @user, parent: coffre,
+                             recordable: Document.new, title: "Charte du jardin")
+    get "/api/v1/recordings/#{doc.id}/gestures", headers: @auth, as: :json
+    assert_response :success
+    assert json["writable"]
+    assert json["movable"]
+    assert json["copyable"]
+    assert json["shareable"]
+    assert_equal false, json["bookmarked"]
+    assert_includes json["destinations"].map { |d| d["id"] }, @cible.id
+    assert_not_includes json["destinations"].map { |d| d["id"] }, @project.id
+
+    @project.update!(access: "invite_only")
+    get "/api/v1/recordings/#{doc.id}/gestures", headers: auth_for(@autre), as: :json
+    assert_response :success
+    assert_not json["shareable"], "un lecteur ne propose pas le lien public"
+  end
+
   test "l'Agenda du hub (le QG) est la première destination, signalé hq" do
     hq = @hub.ensure_hq!(@user)
     get "/api/v1/recordings/#{@message.id}/gestures", headers: @auth, as: :json

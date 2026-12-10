@@ -119,6 +119,21 @@ class ApiMyProjectDocumentsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "le composeur : qui a coupé ses notifications n'est pas prévenu, ni Nova, ni moi (le bloc « qui est prévenu »)" do
+    p = projet("Verger")
+    silence = User.create!(email_address: "silence@exemple.org", password: "password", full_name: "Silence Exemple")
+    Membership.find_or_create_by!(user: silence, hub: @hub) { |m| m.role = "member" }
+    p.project_memberships.create!(user: silence, notify: false)
+    assert_includes p.members, User.nova, "Nova est bien membre du projet"
+
+    get "#{base(p)}/new"
+    assert_response :success
+    c = JSON.parse(response.body)["document_composer"]
+    assert_equal [ @autre.id ], c["subscribers"].map { _1["id"] }
+    assert_not_includes c["subscribers"].map { _1["id"] }, silence.id
+    assert_not_includes c["subscribers"].map { _1["id"] }, User.nova.id
+  end
+
   test "publier : dans le dossier, seules les personnes choisies sont prévenues" do
     p = projet("Verger")
     plans = dossier(p, "Plans")
@@ -206,6 +221,66 @@ class ApiMyProjectDocumentsTest < ActionDispatch::IntegrationTest
     patch "#{base(p)}/#{d.id}", params: { body: %(<action-text-attachment signed-id="#{envoi(user: @autre)}"></action-text-attachment>) }, headers: ORIGINE, as: :json
     assert_response :unprocessable_content
     assert_equal "invalid_signed_id", erreur
+  end
+
+  # ISC-367 (portés de `document_attachments_test`, dont la page v1 est devenue celle de l'app React) : le
+  # corps rendu de la page vient du même point unique que le v1 (`active_storage/blobs/_blob`), donc ces
+  # sondes gardent d'un coup tous les documents. Elles portent sur les CLASSES et les `href` : le corps passe
+  # par le désinfectant d'ActionText, qui retire les `data-*`.
+  def document_avec_piece(p, nom, type, supprimer: false)
+    blob = ActiveStorage::Blob.create_and_upload!(io: file_fixture(nom).open, filename: nom, content_type: type)
+    d = document(p, "Carte du bar", corps: %(<div>Voici la carte.</div><action-text-attachment sgid="#{blob.attachable_sgid}"></action-text-attachment>))
+    blob.service.delete(blob.key) if supprimer
+    [ d, blob, Nokogiri::HTML5.fragment(lire(p, d).dig("document", "body_html")) ]
+  end
+
+  test "un PDF joint est rendu en aperçu dans le corps de la page, et son nom mène au fichier" do
+    p = projet("Verger")
+    _d, blob, corps = document_avec_piece(p, "document.pdf", "application/pdf")
+
+    assert_equal 1, corps.css("figure.attachment--preview img.attachment__pdf-page").size
+    lien = corps.css("a.attachment__preview-link").first
+    assert lien.present?, "l'aperçu ouvre le PDF"
+    legende = corps.css("figcaption a.attachment__link").first
+    assert legende.present?, "le nom du fichier doit être un lien"
+    assert_equal lien["href"], legende["href"]
+    assert_includes legende["href"], "/rails/active_storage/blobs/"
+    assert_includes legende["href"], blob.filename.to_s
+    assert_includes legende.text, "document.pdf"
+  end
+
+  test "le lien d'une pièce jointe de la page est résolvable" do
+    p = projet("Verger")
+    _d, _blob, corps = document_avec_piece(p, "document.pdf", "application/pdf")
+
+    get corps.css("figcaption a.attachment__link").first["href"]
+    assert_response :redirect # ActiveStorage redirige vers le service de stockage
+    follow_redirect!
+    assert_response :success
+  end
+
+  test "une image jointe reste rendue en image, et devient cliquable ; un type non rendable reste une pastille cliquable" do
+    p = projet("Verger")
+    _d, _blob, image = document_avec_piece(p, "avatar.png", "image/png")
+    assert_equal 1, image.css("figure.attachment--preview img.attachment__image").size
+    assert_equal 1, image.css("a.attachment__preview-link").size
+    assert_equal 1, image.css("figcaption a.attachment__link").size
+
+    _d, _blob, texte = document_avec_piece(p, "sample.txt", "text/plain")
+    assert_equal 1, texte.css("figure.attachment--file").size
+    assert_equal 0, texte.css("figure.attachment--file img").size
+    assert_equal 1, texte.css("figcaption a.attachment__link").size
+  end
+
+  test "un blob absent du disque ne casse pas la page : la pièce se dégrade, le texte autour ne bouge pas" do
+    p = projet("Verger")
+    _d, _blob, corps = document_avec_piece(p, "document.pdf", "application/pdf", supprimer: true)
+
+    assert_equal 1, corps.css("figcaption .attachment__unavailable").size
+    assert_equal 0, corps.css("a.attachment__link").size
+    assert_equal 0, corps.css("figure.attachment--preview").size
+    assert_includes corps.text, "Voici la carte."
+    assert_equal "document.pdf", corps.css("figcaption .attachment__name").text.strip
   end
 
   test "le filtre des pièces ne se contourne pas : figure Trix, balise en majuscules, url javascript" do

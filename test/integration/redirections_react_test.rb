@@ -253,6 +253,8 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       [ "cloud_links#new", new_vault_cloud_link_path(@coffre), "#{base}/documents/liens/nouveau?dossier=#{@coffre.id}" ],
       [ "messages#show", message_path(@message), "#{base}/messages/#{@message.id}" ],
       [ "messages#new", new_message_board_message_path(@tableau), "#{base}/messages/nouveau?tableau=#{@tableau.id}" ],
+      [ "documents#show", document_path(@document), "#{base}/documents/document/#{@document.id}" ],
+      [ "documents#new", new_vault_document_path(@coffre), "#{base}/documents/nouveau?dossier=#{@coffre.id}" ],
       [ "card_columns#show", card_column_path(@colonne), "#{base}/colonnes/#{@colonne.id}" ],
       [ "cards#show", card_path(@carte), "#{base}/cartes/#{@carte.id}" ],
       [ "inbox_forwards#show", inbox_forward_path(@transfert), "#{base}/forwards/#{@transfert.id}" ],
@@ -262,7 +264,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     ]
   end
 
-  test "les pages v1 des projets et de leurs outils (lots 1 et 2) redirigent vers leur écran React, avec l'adresse exacte" do
+  test "les pages v1 des projets et de leurs outils (lots 1 à 4) redirigent vers leur écran React, avec l'adresse exacte" do
     decor_projets
     lignes_projets.each do |cle, v1, react|
       get v1
@@ -339,6 +341,10 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/projets/#{@projet.id}/cartes/#{@carte.id}"
     get message_path(@message, projet: autre.id)
     assert_redirected_to "/app/projets/#{@projet.id}/messages/#{@message.id}"
+    get document_path(@document, projet: autre.id)
+    assert_redirected_to "/app/projets/#{@projet.id}/documents/document/#{@document.id}"
+    get new_vault_document_path(@coffre, projet: autre.id)
+    assert_redirected_to "/app/projets/#{@projet.id}/documents/nouveau?dossier=#{@coffre.id}"
     get new_message_board_message_path(@tableau, projet: autre.id)
     assert_redirected_to "/app/projets/#{@projet.id}/messages/nouveau?tableau=#{@tableau.id}"
     get retrospective_path(@retro, projet: autre.id, board: 0)
@@ -418,6 +424,36 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "Projets : un document que l'écran React ne lit pas (corbeille, dossier à la corbeille, page d'un événement) garde sa page v1" do
+    decor_projets
+    sous = Recording.compose!(bucket: @projet, creator: @user, parent: @coffre, recordable: Vault.new, title: "Archives")
+    dans_dossier = Recording.compose!(bucket: @projet, creator: @user, parent: sous, recordable: Document.new, title: "Rangé")
+    jete = Recording.compose!(bucket: @projet, creator: @user, parent: @coffre, recordable: Document.new, title: "Jeté")
+    agenda = @projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
+    evenement = Recording.compose!(bucket: @projet, creator: @user, parent: agenda,
+                                   recordable: ScheduleEntry.new(starts_at: Time.current), title: "Atelier taille")
+    page = Recording.compose!(bucket: @projet, creator: @user, parent: evenement, recordable: Document.new, title: "Compte rendu")
+
+    # Un document d'un sous-dossier se lit en React, et son composeur lit ce sous-dossier.
+    get document_path(dans_dossier)
+    assert_redirected_to "/app/projets/#{@projet.id}/documents/document/#{dans_dossier.id}"
+    get new_vault_document_path(sous)
+    assert_redirected_to "/app/projets/#{@projet.id}/documents/nouveau?dossier=#{sous.id}"
+
+    # La page d'un événement n'est sous aucun coffre : l'écran React répondrait 404.
+    get document_path(page)
+    assert_response :success
+    # La corbeille se lit en v1 (bandeau, restauration) : l'écran React ne lit pas ce qui y est.
+    jete.update!(status: "trashed", trashed_at: Time.current)
+    get document_path(jete)
+    assert_response :success
+    sous.update!(status: "trashed", trashed_at: Time.current)
+    get document_path(dans_dossier)
+    assert_response :success, "dans un dossier à la corbeille : hors de l'écran React"
+    get new_vault_document_path(sous)
+    assert_response :success
+  end
+
   test "Projets : le composeur de lien ouvert depuis la lentille Academio (?retour=academio) garde sa page v1" do
     decor_projets
     get new_vault_cloud_link_path(@coffre, retour: "academio")
@@ -426,11 +462,11 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/projets/#{@projet.id}/documents/liens/nouveau?dossier=#{@coffre.id}"
   end
 
-  test "Projets : ce qui reste en v1 reste servi (racines d'outil, annuaire des projets, documents et fichiers : lot suivant)" do
+  test "Projets : ce qui reste en v1 reste servi (racines d'outil, annuaire des projets, fichiers : lot suivant)" do
     decor_projets
     [ vault_path(@coffre), message_board_path(@tableau), todoset_path(@todoset), card_table_path(@cartes),
       inbox_path(@boite), retrospective_board_path(@retros), projects_directory_path,
-      document_path(@document), new_vault_document_path(@coffre), upload_path(@fichier) ].each do |chemin|
+      upload_path(@fichier) ].each do |chemin|
       get chemin
       assert_response :success, chemin
     end

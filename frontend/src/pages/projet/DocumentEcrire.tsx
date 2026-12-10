@@ -46,9 +46,10 @@ import {
 // riche de l'app, puis, pour un nouveau document, « En publiant, prévenir… ».
 // Publier, enregistrer le brouillon ou programmer la publication, comme en v1.
 // La note vocale du corps (enregistrer, réécouter, retirer) part avec « Publier » (un
-// brouillon ne la garde pas, comme en v1). Les pièces jointes restent dans l'ancienne version ; un document qui en porte
-// garde son corps hors de l'éditeur (le titre se modifie quand même). Chaque
-// modification garde la version d'avant dans l'historique du document.
+// brouillon ne la garde pas, comme en v1). Les fichiers se joignent dans l'éditeur ; un document dont le corps porte une pièce
+// d'une autre nature garde son corps hors de l'éditeur (le titre se modifie quand même, le texte dans l'ancienne version).
+// La v1 redirige ici (`RedirectionReact`), sauf pour une session Academy ; sa page « Modifier » reste servie pour une
+// note vocale ou une pièce que l'éditeur ne garde pas. Chaque modification garde la version d'avant dans l'historique du document.
 
 export function NouveauDocument() {
   const { id } = useParams();

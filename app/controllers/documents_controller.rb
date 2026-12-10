@@ -3,6 +3,10 @@ class DocumentsController < ApplicationController
 
   def new
     @vault = visible_recording!("Vault", params[:vault_id])
+    # Le composeur vit dans l'app React (`RedirectionReact`), sauf pour une session Academy, un outil
+    # éteint ou un dossier que l'écran React ne lit pas : la page v1 reste alors servie.
+    return if redirige_recording_du_coffre_vers_react(@vault)
+
     @document = Document.new
     @members = @vault.bucket.assignable_users.to_a
   end
@@ -44,6 +48,10 @@ class DocumentsController < ApplicationController
 
   def show
     @document = visible_recording!("Document", params[:id])
+    # La page d'un document vit dans l'app React (`RedirectionReact`), sauf pour une session Academy,
+    # un outil éteint, la corbeille ou un document hors d'un coffre visible : la page v1 reste alors servie.
+    return if redirige_recording_du_coffre_vers_react(@document)
+
     @comments = @document.comments.includes(:recordable, :creator) # ISC-365
   end
 

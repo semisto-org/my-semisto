@@ -10,7 +10,10 @@ class NotifyChooserTest < ApplicationSystemTestCase
     @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @user)
     @project.project_memberships.create!(user: @user)
     @project.project_memberships.create!(user: @two)
-    @vault = @project.install_tool!(kind: "vault", name: "Docs & Files", creator: @user).root_recording
+    # Le composeur d'un projet ordinaire est celui de l'app React (#294) : le v1 se mesure dans une session Academy.
+    session = session_academy!(hub: @hub, user: @user)
+    session.project_memberships.create!(user: @two)
+    @vault = session.install_tool!(kind: "vault", name: "Docs & Files", creator: @user).root_recording
   end
 
   test "choosing precise people reveals the member picker" do
