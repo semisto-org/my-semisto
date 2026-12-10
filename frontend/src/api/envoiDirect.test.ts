@@ -29,7 +29,7 @@ describe("envoyerFichier", () => {
   });
 
   it("les usages membres portent la borne commune de 100 Mo", () => {
-    for (const usage of ["member_avatar", "marketplace_photo", "mission_update_photo", "expense_receipt", "notebook_manuscript"] as const) {
+    for (const usage of ["member_avatar", "marketplace_photo", "mission_update_photo", "mission_photo", "expense_receipt", "notebook_manuscript"] as const) {
       expect(TAILLES_PAR_USAGE[usage]).toBe(100 * 1024 * 1024);
     }
   });

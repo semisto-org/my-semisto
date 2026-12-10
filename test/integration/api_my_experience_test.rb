@@ -323,7 +323,7 @@ class ApiMyExperienceTest < ActionDispatch::IntegrationTest
     assert_match(/Pépinière X · 5 octobre 2026 · en traitement/, item["meta"])
 
     assert_enqueued_emails 1 do
-      post url, headers: origin, as: :json, params: { planned_cost: "unplanned", name: "Ficelle", amount: "6", document: televerser("ficelle.jpg", "jpeg", "image/jpeg") }
+      post url, headers: origin, as: :json, params: { planned_cost: "unplanned", name: "Ficelle", amount: "6", document: televerser("ficelle.jpg", "\xFF\xD8\xFF\xE0\x00\x10JFIF".b, "image/jpeg") }
     end
     assert Expense.last.experience_unplanned?
     assert_equal "non prévu", body.dig("experience_expenses", "items", 1, "unplanned")
@@ -335,6 +335,9 @@ class ApiMyExperienceTest < ActionDispatch::IntegrationTest
     assert_equal [ "invalid_expense", %w[planned_cost amount document] ], [ body.dig("error", "code"), body.dig("error", "fields") ]
     # Un justificatif qui n'est ni une image ni un PDF, ou déjà attaché ailleurs : refusé.
     post url, headers: origin, as: :json, params: { planned_cost: "0", amount: "5", document: televerser("note.txt", "texte", "text/plain") }
+    assert_equal %w[document], body.dig("error", "fields")
+    # Un HTML déclaré image/png n'en est pas une : on relit les octets, pas le type annoncé.
+    post url, headers: origin, as: :json, params: { planned_cost: "0", amount: "5", document: televerser("faux.png", "<html><script>alert(1)</script></html>", "image/png") }
     assert_equal %w[document], body.dig("error", "fields")
     post url, headers: origin, as: :json, params: { planned_cost: "0", amount: "5", document: expense.documents.first.blob.signed_id }
     assert_equal %w[document], body.dig("error", "fields")
