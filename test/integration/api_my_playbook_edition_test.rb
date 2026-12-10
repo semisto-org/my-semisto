@@ -237,7 +237,7 @@ class ApiMyPlaybookEditionTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_equal "description_not_editable", json.dig("error", "code")
     assert_equal "Notre gouvernance", @chapitre.reload.title, "rien n'est écrit"
-    assert_includes @chapitre.recordable.reload.description.to_s, "iframe"
+    assert_includes @chapitre.recordable.reload.description.body.to_html, "iframe"
   end
 
   test "la corbeille : l'admin la lit et restaure, rien d'autre n'en sort" do
