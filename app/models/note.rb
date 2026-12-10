@@ -72,7 +72,10 @@ class Note < ApplicationRecord
     contenu = body&.body
     return true if contenu.nil?
 
-    Nokogiri::HTML5.fragment(contenu.to_html.to_s).css("*").reject { _1.name == ActionText::Attachment.tag_name }.all? { |element| editor_keeps?(element) }
+    fragment = Nokogiri::HTML5.fragment(contenu.to_html.to_s)
+    return false if CorpsRicheAvecPieces.piece_perdue?(fragment)
+
+    fragment.css("*").reject { _1.name == ActionText::Attachment.tag_name }.all? { |element| editor_keeps?(element) }
   end
 
   def display_title

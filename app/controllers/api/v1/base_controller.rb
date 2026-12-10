@@ -62,7 +62,35 @@ module Api
       # un mensonge sur ce qu'il vient de lire.
       rescue_from Project::ReadOnlyAccess, with: :render_read_only_project
 
+      # Un corps que l'éditeur de l'écran ne sait pas garder (une vidéo, un cadre, une
+      # pièce que `CorpsRicheAvecPieces` supprimerait) reste tel quel : l'écran le
+      # montre en lecture seule, et l'écriture portée par la session de l'écran le
+      # refuse (422 `body_not_editable`, `description_not_editable`,
+      # `notes_not_editable`), au lieu d'écrire un corps abîmé. Un jeton Bearer écrit
+      # le HTML qu'il veut, en connaissance de cause.
+      class CorpsEnLectureSeule < StandardError
+        attr_reader :code, :champ
+
+        def initialize(code, champ)
+          @code = code
+          @champ = champ
+          super(code)
+        end
+      end
+      rescue_from CorpsEnLectureSeule do |e|
+        render_error(e.code, :unprocessable_content, field: e.champ)
+      end
+
       private
+
+      # Lève `CorpsEnLectureSeule` quand `champ` est envoyé par l'écran alors que le
+      # corps actuel (`rich_text`) n'est pas relisible par l'éditeur.
+      def exiger_corps_relisible!(code, champ, envoye, rich_text)
+        return unless envoye && @current_api_token.is_a?(SessionApiToken)
+        return if EditeurRiche.relisible_avec_pieces?(rich_text)
+
+        raise CorpsEnLectureSeule.new(code, champ)
+      end
 
       def authenticate_api_token!
         raw = request.headers["Authorization"].to_s[/\ABearer (.+)\z/, 1]

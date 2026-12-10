@@ -27,7 +27,8 @@ const urlSure = (url: string) => /^(https?:\/\/|\/rails\/active_storage\/)/i.tes
 function nettoyerPiece(el: Element, doc: Document): Node[] {
   const avecFichier = Boolean(el.getAttribute("sgid") || el.getAttribute("signed-id"));
   const type = el.getAttribute("content-type") ?? "";
-  const contenu = !avecFichier && TYPE_CONTENU.test(type) && !/action-text-attachment/i.test(el.getAttribute("content") ?? "");
+  // Même règle que `CorpsRicheAvecPieces.piece_sans_sgid_gardable?` : un `content` présent.
+  const contenu = !avecFichier && TYPE_CONTENU.test(type) && Boolean(el.getAttribute("content")) && !/action-text-attachment/i.test(el.getAttribute("content") ?? "");
   const distante = !avecFichier && !contenu && /^image\//i.test(type) && urlSure(el.getAttribute("url") ?? "");
   if (!avecFichier && !contenu && !distante) return [];
   const piece = doc.createElement("action-text-attachment");
@@ -155,11 +156,13 @@ export const plier = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").to
 // Un corps que l'éditeur sait garder : seul ce que `assainir` jetterait avec son
 // contenu (une image brute, une vidéo, un cadre, un formulaire…) en est exclu, ainsi
 // qu'une pièce sans sgid qui n'est ni un contenu de l'éditeur v1 ni une image web.
-// Repli de la règle serveur (`EditeurRiche.relisible_avec_pieces?`) quand elle manque.
+// Repli de la règle serveur (`EditeurRiche.relisible_avec_pieces?`) quand elle manque :
+// même règle, un `<img>` brut doit lui aussi avoir une adresse web ou du stockage.
 const BRUT = /<(video|audio|iframe|object|embed|details|dl)\b/i;
 export function corpsGardable(html: string): boolean {
   if (!html.trim()) return true;
   if (BRUT.test(html)) return false;
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
+  if ([...doc.body.querySelectorAll("img")].some((i) => !urlSure(i.getAttribute("src") ?? ""))) return false;
   return [...doc.body.querySelectorAll("action-text-attachment")].every((p) => nettoyerPiece(p, document).length === 1);
 }

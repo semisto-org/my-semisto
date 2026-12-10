@@ -197,6 +197,26 @@ class ApiMyNotesV1MarkupTest < ActionDispatch::IntegrationTest
     assert_includes @pad.body.body.to_html, "Après"
   end
 
+  test "a note whose attachment the editor would drop (text/html divider, typeless remote image, relative img) is read-only and refused" do
+    {
+      "text/html divider" => %(<p>x</p><action-text-attachment content-type="text/html" content="&lt;hr&gt;"></action-text-attachment>),
+      "remote image without an image type" => %(<p>x</p><action-text-attachment url="https://exemple.org/pomme.png" content-type="image"></action-text-attachment>),
+      "remote image without a type" => %(<p>x</p><action-text-attachment url="https://exemple.org/pomme.png"></action-text-attachment>),
+      "relative img" => %(<p>x</p><img src="pomme.png">),
+      "data: img" => %(<p>x</p><img src="data:image/png;base64,AAAA">)
+    }.each do |cas, html|
+      ActionText::RichText.where(record: @pad, name: "body").update_all(body: html)
+      before = @pad.reload.body.body.to_html
+      get BASE, as: :json
+      assert_response :success
+      assert_equal false, tab(@pad.id)["editable_here"], cas
+      put BASE, params: { id: @pad.id, body: "<p>écrasé</p>" }, headers: ORIGIN, as: :json
+      assert_response :unprocessable_content, cas
+      assert_equal "not_editable_here", json.dig("error", "code"), cas
+      assert_equal before, @pad.reload.body.body.to_html, cas
+    end
+  end
+
   test "a read-only note is refused to the screen session, by either door, and survives" do
     @pad.update!(body: %(<p style="text-align: center">centré</p><ul><li role="checkbox" aria-checked="true">fait</li></ul>))
     before = @pad.reload.body.body.to_html

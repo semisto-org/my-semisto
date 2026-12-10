@@ -10,6 +10,9 @@
 # Reste à la lecture seule ce que l'éditeur dépouillerait avec son contenu : une
 # vidéo ou un son bruts, un cadre intégré, un formulaire (`details`, `dl`…). Le
 # passer par l'éditeur le perdrait en silence, et l'enregistrer écrirait le corps abîmé.
+# Même sort pour une pièce que `CorpsRicheAvecPieces` supprimerait à l'enregistrement
+# (filet `text/html`, image distante sans type d'image) et pour un `<img>` brut dont
+# l'adresse n'est pas web ou du stockage (`PiecesRichesSures::ADRESSE_SURE`).
 #
 # Partagé par les descriptions, notes et corps des écrans de projet, d'Academy et du
 # Playbook, la description du projet (`ReglagesDuProjet`) et la reprise d'un brouillon
@@ -29,7 +32,8 @@ module EditeurRiche
     contenu = contenu.body if contenu.is_a?(ActionText::RichText)
     return true if contenu.nil?
 
-    Nokogiri::HTML5.fragment(contenu.to_html).css("*").none? { |n| REFUSEES.include?(n.name) }
+    fragment = Nokogiri::HTML5.fragment(contenu.to_html)
+    fragment.css("*").none? { |n| REFUSEES.include?(n.name) } && !CorpsRicheAvecPieces.piece_perdue?(fragment)
   end
 
   # Même règle : les pièces de toute nature passent (voir plus haut).

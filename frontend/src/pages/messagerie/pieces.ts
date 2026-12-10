@@ -13,7 +13,7 @@ const BOUTON = "inline-flex h-11 min-w-11 flex-none items-center justify-center 
 
 // Ce qu'est une pièce : un fichier (image, son, document), ou un contenu d'une autre
 // nature de l'éditeur v1 (un filet horizontal…), qui n'a ni nom ni fichier.
-const contenuDeLEditeur = (piece: Element) => !piece.getAttribute("sgid") && !piece.getAttribute("signed-id") && TYPE_CONTENU.test(piece.getAttribute("content-type") ?? "");
+export const contenuDeLEditeur = (piece: Element) => !piece.getAttribute("sgid") && !piece.getAttribute("signed-id") && TYPE_CONTENU.test(piece.getAttribute("content-type") ?? "");
 
 // Le nom que dit un lecteur d'écran, et que porte le bouton « Retirer ».
 export const nomDeLaPiece = (piece: Element) => {

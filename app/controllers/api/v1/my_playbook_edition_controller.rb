@@ -46,6 +46,7 @@ module Api
         titre = params[:title]
         return titre_requis if !titre.nil? && titre.to_s.strip.blank?
 
+        exiger_corps_relisible!("description_not_editable", "description", params.key?(:description), @chapter.recordable.description)
         @chapter.update!(title: titre.to_s.strip) unless titre.nil?
         @chapter.recordable.update!(description: corps_resolu(params[:description], @chapter.recordable.description)) if params.key?(:description)
         @chapter.record_event!(actor: Current.user, action: "updated")
@@ -104,6 +105,7 @@ module Api
         reglages = reglages_de_page or return
 
         page = @page.recordable
+        exiger_corps_relisible!("body_not_editable", "body", params.key?(:body), page.body)
         page.revise!(author: Current.user, title: titre&.to_s&.strip, body: params.key?(:body) ? corps_resolu(params[:body], page.body) : nil, **reglages)
         page.set_authors!(edition.auteurs_choisis(params[:author_ids])) if params.key?(:author_ids)
         render json: { lien: "/app/playbook/pages/#{@page.id}", notice: I18n.t("playbook.flash.page_modifiee") }

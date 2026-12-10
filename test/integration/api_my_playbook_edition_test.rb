@@ -221,6 +221,25 @@ class ApiMyPlaybookEditionTest < ActionDispatch::IntegrationTest
     assert_nil edit["corps"]["source_html"]
   end
 
+  test "un chapitre ou une page en lecture seule se refuse à l'écriture : 422 description_not_editable, body_not_editable" do
+    ActionText::RichText.where(record: @publiee.recordable, name: "body").update_all(body: %(<p>Avant</p><video src="https://exemple.org/v.mp4"></video>))
+    @chapitre.recordable.update!(description: "<p>Avant</p>")
+    ActionText::RichText.where(record: @chapitre.recordable, name: "description").update_all(body: %(<p>Avant</p><iframe src="https://exemple.org"></iframe>))
+    connecter @admin
+    ecrire :patch, "/pages/#{@publiee.id}", { title: "Autre titre", body: "<p>Écrasé</p>" }
+    assert_response :unprocessable_content
+    assert_equal "body_not_editable", json.dig("error", "code")
+    assert_includes @publiee.recordable.reload.body.to_s, "video"
+    ecrire :patch, "/pages/#{@publiee.id}", { title: "Autre titre" }
+    assert_response :success, "sans le champ body, la page se modifie"
+
+    ecrire :patch, "/chapters/#{@chapitre.id}", { title: "Autre chapitre", description: "<p>Écrasé</p>" }
+    assert_response :unprocessable_content
+    assert_equal "description_not_editable", json.dig("error", "code")
+    assert_equal "Notre gouvernance", @chapitre.reload.title, "rien n'est écrit"
+    assert_includes @chapitre.recordable.reload.description.to_s, "iframe"
+  end
+
   test "la corbeille : l'admin la lit et restaure, rien d'autre n'en sort" do
     @seconde.trash!
     connecter @admin

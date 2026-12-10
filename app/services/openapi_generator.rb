@@ -1110,7 +1110,7 @@ class OpenapiGenerator
                      "commentaires_clos, boosts [{id, content, auteur, mine (my own, removable)}], abonnes [{id, name}], abonne (the bearer), references [{id, titre, genre, projet}] (where this record is linked, only from projects the bearer can open), " \
                      "lecteurs {vus [{id, name, first_seen_at}], pas_vus [{id, name}]} (who read the message, author and Nova excluded, as the v1 \"Vu par\"), " \
                      "edit (null unless I may edit it: author or hub admin, in a project I can write; else {body_editable (false only when " \
-                     "the body carries a non-file attachment, kept in v1), body_source_html (sanitized, attached files kept as " \
+                     "the body carries an element the editor cannot keep, which stays as is), body_source_html (sanitized, attached files kept as " \
                      "<action-text-attachment sgid filename ...>, or null), categories " \
                      "[{id, label, news}]}). Gestures stay on POST /recordings/{id}/comments, /read, /subscription, /archive, /restore and " \
                      "DELETE /recordings/{id} (trash), with the project's hub in X-Hub-Id.",
@@ -1120,7 +1120,7 @@ class OpenapiGenerator
         "patch" => {
           "summary" => "Edit a message (v1 messages#update, Message#revise!): only the keys sent change. Author or hub admin only " \
                        "(403 not_editable); 403 read_only_project, 403 category_reserved, 422 title_required for an empty title, " \
-                       "422 body_not_editable when body is sent for a message whose body carries a non-file attachment (edit.body_editable false). " \
+                       "422 body_not_editable when body is sent for a message whose body carries an element the editor cannot keep, such as a raw video, an embedded frame or an attachment it would drop (edit.body_editable false). " \
                        "The body keeps its attached files (<action-text-attachment sgid>), takes new ones (<action-text-attachment " \
                        "signed-id> from POST /direct_uploads; 422 invalid_signed_id / upload_incomplete if not the bearer's in this hub) " \
                        "and drops the ones it no longer carries. " \
@@ -1219,7 +1219,7 @@ class OpenapiGenerator
       } },
       "/my/projects/{project_id}/cards/{id}" => { "get" => {
         "summary" => "One card (the v1 card page): carte {id, title, due_on, on_hold, done, completed_at, auteur, assignees, content_html " \
-                     "(rendered by ActionText, sanitized), content_editable (false only when the notes carry a non-file attachment), content_source_html " \
+                     "(rendered by ActionText, sanitized), content_editable (false only when the notes carry an element the editor cannot keep), content_source_html " \
                      "(attached files kept as <action-text-attachment sgid filename ...>)}, colonne, destinations (columns and On hold " \
                      "zones to move to), position, sous_taches, evenements (dated moves), the thread, personnes (empty when read only). " \
                      "Gestures stay on PATCH /cards/{id} (content keeps, takes via <action-text-attachment signed-id> and drops attached files; 422 invalid_signed_id / upload_incomplete), PATCH /recordings/{id}/column, /recordings/{id}/subtasks, PATCH /todos/{id}, " \
@@ -1319,7 +1319,7 @@ class OpenapiGenerator
                        "{id, name, hub_id, archived, writable}, dossier {id, title} (its folder), document {id, title, status, auteur, " \
                        "created_at, body_html (rendered by ActionText, sanitized), note_vocale ({url, type, taille} or null)}, versions [{id, auteur, created_at, " \
                        "body_html}] (newest first), commentaires, commentaires_clos, boosts, abonnes, abonne, references [{id, titre, genre, projet}] (where this record is linked, only from projects the bearer can open), edit (null unless I can " \
-                       "write in the project; else {body_editable (false only when the body carries a non-file attachment), body_source_html (attached files kept " \
+                       "write in the project; else {body_editable (false only when the body carries an element the editor cannot keep), body_source_html (attached files kept " \
                        "as <action-text-attachment sgid ...>)}). " \
                        "Gestures stay on POST /recordings/{id}/comments, /read, /subscription, /archive, /restore and DELETE " \
                        "/recordings/{id}, with the project's hub in X-Hub-Id.",
@@ -1328,7 +1328,7 @@ class OpenapiGenerator
         "patch" => {
           "summary" => "Edit a document (v1 documents#update, Document#revise!: the previous version is kept). 403 " \
                        "read_only_project, 422 title_required for an empty title, 422 body_not_editable when body is sent for a document " \
-                       "whose body carries a non-file attachment. The body keeps its attached files (<action-text-attachment sgid>), " \
+                       "whose body carries an element the editor cannot keep. The body keeps its attached files (<action-text-attachment sgid>), " \
                        "takes new ones (<action-text-attachment signed-id> from POST /direct_uploads; 422 invalid_signed_id / " \
                        "upload_incomplete if not the bearer's in this hub) and drops the ones it no longer carries. " \
                        "Answers the document page, as GET.",
@@ -1463,7 +1463,7 @@ class OpenapiGenerator
                        "their value. The notes keep their attached files (<action-text-attachment sgid>), take new ones (<action-text-attachment " \
                        "signed-id> from POST /direct_uploads; 422 invalid_signed_id / upload_incomplete if not the bearer's in this hub) and drop the " \
                        "ones they no longer carry. 403 read_only_project; 422 url_required, url_invalid, invalid (service), notes_not_editable " \
-                       "(notes with a non-file attachment, kept in v1). Answers the link page, as GET.",
+                       "(notes with an element the editor cannot keep, which stay as they are). Answers the link page, as GET.",
           "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }, { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
           "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
             "type" => "object",

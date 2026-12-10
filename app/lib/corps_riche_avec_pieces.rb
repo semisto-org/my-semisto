@@ -117,18 +117,34 @@ module CorpsRicheAvecPieces
   end
   private_class_method :localiser
 
-  # Une pièce sans sgid : un contenu de l'éditeur v1 (son `content` ne porte pas une
-  # autre pièce) ou une image distante d'adresse sûre ; le reste part.
-  def self.decrire_une_piece_sans_sgid(noeud)
+  # Le prédicat COMMUN d'une pièce sans sgid (ni signed-id) : gardable si c'est un
+  # contenu de l'éditeur v1 (`TYPE_CONTENU`, son `content` présent et sans pièce
+  # imbriquée) ou une image `image/…` d'adresse sûre. Tout le reste (un filet
+  # `text/html`, une image distante sans type d'image) est supprimé à l'enregistrement
+  # (`decrire_une_piece_sans_sgid`) : `EditeurRiche.relisible_avec_pieces?` et
+  # `Note#editable_in_app?` refusent donc le corps qui en porte, plutôt que de le perdre.
+  def self.piece_sans_sgid_gardable?(noeud)
     type = noeud["content-type"].to_s
     contenu = noeud["content"].to_s
-    url = noeud["url"].to_s.strip
-    valide = if type.match?(TYPE_CONTENU)
+    if type.match?(TYPE_CONTENU)
       contenu.present? && !contenu.match?(/action-text-attachment/i)
     else
-      type.start_with?("image/") && url.match?(PiecesRichesSures::ADRESSE_SURE)
+      type.start_with?("image/") && noeud["url"].to_s.strip.match?(PiecesRichesSures::ADRESSE_SURE)
     end
-    return noeud.remove unless valide
+  end
+
+  # Un `<img>` brut (vieux corps ActionText) que l'éditeur garde : adresse sûre.
+  def self.image_brute_gardable?(noeud) = noeud["src"].to_s.strip.match?(PiecesRichesSures::ADRESSE_SURE)
+
+  # Ce corps (HTML) porte-t-il une pièce ou une image que l'éditeur perdrait ?
+  def self.piece_perdue?(fragment)
+    fragment.css(TAG).any? { |n| n["sgid"].blank? && n["signed-id"].blank? && !piece_sans_sgid_gardable?(n) } ||
+      fragment.css("img").any? { |n| !image_brute_gardable?(n) }
+  end
+
+  # Une pièce sans sgid : voir `piece_sans_sgid_gardable?` ; le reste part.
+  def self.decrire_une_piece_sans_sgid(noeud)
+    return noeud.remove unless piece_sans_sgid_gardable?(noeud)
 
     noeud.attribute_nodes.each { noeud.remove_attribute(_1.name) unless GARDES_CONTENU.include?(_1.name) }
   end

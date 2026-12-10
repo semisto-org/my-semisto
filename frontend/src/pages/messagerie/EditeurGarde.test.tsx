@@ -87,7 +87,7 @@ describe("chaque pièce est un bloc atomique, nommé, que l'on peut retirer", ()
     const restantes = pieces(ref.current!.html());
     expect(restantes).toHaveLength(1);
     expect(restantes[0]!.getAttribute("sgid")).toBe("BAhfichier");
-    expect(screen.getByRole("status")).toHaveTextContent("Fichier retiré : Filet horizontal.");
+    expect(screen.getByRole("status")).toHaveTextContent("Retiré : Filet horizontal.");
   });
 });
 
@@ -123,5 +123,14 @@ describe("corpsGardable : le repli quand le serveur ne dit rien", () => {
     expect(corpsGardable(`<video src="https://exemple.org/v.mp4"></video>`)).toBe(false);
     expect(corpsGardable(`<iframe src="https://exemple.org"></iframe>`)).toBe(false);
     expect(corpsGardable(`<action-text-attachment content-type="text/html" content="x"></action-text-attachment>`)).toBe(false);
+  });
+
+  it("refuse la même chose que le serveur : image distante sans type d'image, contenu vide, img brute d'adresse relative ou data:", () => {
+    expect(corpsGardable(`<action-text-attachment url="https://exemple.org/a.png" content-type="image"></action-text-attachment>`)).toBe(false);
+    expect(corpsGardable(`<action-text-attachment url="https://exemple.org/a.png"></action-text-attachment>`)).toBe(false);
+    expect(corpsGardable(`<action-text-attachment content-type="application/vnd.actiontext.horizontal-divider"></action-text-attachment>`)).toBe(false);
+    expect(corpsGardable(`<p>x</p><img src="pomme.png">`)).toBe(false);
+    expect(corpsGardable(`<p>x</p><img src="data:image/png;base64,AAAA">`)).toBe(false);
+    expect(corpsGardable(`<p>x</p><img src="https://exemple.org/a.png">`)).toBe(true);
   });
 });

@@ -306,6 +306,25 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
     assert_equal "body_not_editable", erreur
   end
 
+  test "un corps dont une pièce serait supprimée à l'enregistrement reste en lecture : 422 body_not_editable" do
+    memberships(:one_wallonie).update_column(:role, "admin")
+    p = projet("Verger")
+    {
+      "filet text/html" => %(<p>Avant</p><action-text-attachment content-type="text/html" content="&lt;hr&gt;"></action-text-attachment>),
+      "image distante sans type image" => %(<p>Avant</p><action-text-attachment url="https://exemple.org/pomme.png" content-type="image"></action-text-attachment>),
+      "image distante sans type" => %(<p>Avant</p><action-text-attachment url="https://exemple.org/pomme.png"></action-text-attachment>),
+      "img relative" => %(<p>Avant</p><img src="pomme.png">)
+    }.each do |cas, html|
+      m = poster(p, "Pièce #{cas}")
+      ActionText::RichText.where(record: m.recordable).update_all(body: html)
+      get "#{base(p)}/#{m.id}"
+      assert_equal false, JSON.parse(response.body).dig("project_message", "edit", "body_editable"), cas
+      patch "#{base(p)}/#{m.id}", params: { body: "<p>Écrasé</p>" }, headers: ORIGINE, as: :json
+      assert_response :unprocessable_content, cas
+      assert_equal "body_not_editable", erreur, cas
+    end
+  end
+
   test "épingler et désépingler, dix au plus par tableau" do
     p = projet("Verger")
     messages = 11.times.map { poster(p, "Message #{_1}") }

@@ -2,7 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, us
 import type { Mentionnable } from "../../api/messagerie";
 import { ApiError } from "../../api/client";
 import { assainir, corpsVide, plier } from "./riche";
-import { depouiller, habillerTout, nomDeLaPiece, nouvellePiece, SELECTEUR_PIECE } from "./pieces";
+import { contenuDeLEditeur, depouiller, habillerTout, nomDeLaPiece, nouvellePiece, SELECTEUR_PIECE } from "./pieces";
 
 // L'éditeur riche de la Messagerie, l'équivalent du composer Lexxy de la v1 :
 // la barre de mise en forme repliée derrière « A » (Gras, Italique, Barré,
@@ -206,10 +206,11 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
     const piece = bouton.closest(SELECTEUR_PIECE);
     if (!piece) return;
     const nom = nomDeLaPiece(piece);
+    const contenu = contenuDeLEditeur(piece);
     piece.remove();
     signaler();
     zone.current?.focus();
-    setDit(`Fichier retiré : ${nom}.`);
+    setDit(contenu ? `Retiré : ${nom}.` : `Fichier retiré : ${nom}.`);
   };
 
   useImperativeHandle(ref, () => ({

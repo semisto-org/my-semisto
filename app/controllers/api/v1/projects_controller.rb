@@ -142,6 +142,7 @@ module Api
           return render_error("icon_conflict", :unprocessable_content)
         end
         attributs = update_params.to_h
+        exiger_corps_relisible!("description_not_editable", "description", attributs.key?(:description), project.description)
         # La description garde ses fichiers joints (l'éditeur de l'app) : les pièces
         # gardées, neuves ou retirées passent par la même porte que les messages.
         if attributs[:description].present?

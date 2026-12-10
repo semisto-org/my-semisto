@@ -80,6 +80,7 @@ module Api
         def update_card
           card = recording_of!("Card", params[:id])
           champs = present_keys(:title, :due_on, :content, :assignee_ids)
+          exiger_corps_relisible!("body_not_editable", "content", champs.key?(:content), card.recordable.content)
           if champs.key?(:content)
             champs[:content] = CorpsRicheAvecPieces.resoudre(champs[:content], user: Current.user, hub: Current.hub,
                                                                                existants: CorpsRicheAvecPieces.sgids_de(card.recordable.content))
