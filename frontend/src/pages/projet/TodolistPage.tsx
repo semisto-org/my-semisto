@@ -11,6 +11,7 @@ import { useAnnonceDArrivee } from "./annonceDArrivee";
 import { Corps, boutonSecondaire, champ, etiquette } from "./ecriture";
 import { Abonnes, Boosts, Commentaires, corpsRiche, type Annoncer, type Cible } from "./FilDuRecording";
 import { OutilTaches } from "./Taches";
+import { TACHES_ACADEMY, useDepuisAcademy } from "./depuisAcademy";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 
 // La page d'une liste de tâches (v1 todolists/show) : son nom (modifiable avec
@@ -23,6 +24,9 @@ const READ_ONLY = "Tu lis ce projet sans pouvoir y écrire.";
 
 export function TodolistPage() {
   const { id = "", todolistId = "" } = useParams();
+  // Ouverte depuis Academy › Tâches : le fil et les retours y reviennent.
+  const depuisAcademy = useDepuisAcademy();
+  const retour = depuisAcademy ? TACHES_ACADEMY : `/projets/${id}/taches`;
   const valide = [id, todolistId].every((n) => /^[1-9]\d*$/.test(n));
   const requete = useProjectTodolist(valide ? id : "", valide ? todolistId : "");
   const titre = useRef<HTMLHeadingElement>(null);
@@ -56,11 +60,11 @@ export function TodolistPage() {
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
         <Link
-          to={valide ? `/projets/${id}/taches` : "/projets"}
+          to={valide || depuisAcademy ? retour : "/projets"}
           className="inline-flex min-h-11 items-center gap-1 font-bold text-brand-700 no-underline hover:underline focus-visible:outline-2 focus-visible:outline-brand-600"
         >
           <span aria-hidden="true">←</span>
-          {donnees ? donnees.todoset.title : "Tâches"}
+          {depuisAcademy ? "Academy › Tâches" : donnees ? donnees.todoset.title : "Tâches"}
         </Link>
         {donnees && <span className="min-w-0 text-loam-600 [overflow-wrap:anywhere]">{donnees.projet.name}</span>}
       </nav>
@@ -77,15 +81,15 @@ export function TodolistPage() {
           <p className="m-0 text-loam-700">
             Cette liste est introuvable, ou tu n'y as pas accès.{" "}
             <Link
-              to={valide ? `/projets/${id}/taches` : "/projets"}
+              to={valide || depuisAcademy ? retour : "/projets"}
               className="font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600"
             >
-              {valide ? "Voir les tâches du projet" : "Voir les projets"}
+              {depuisAcademy ? "Voir les tâches d'Academy" : valide ? "Voir les tâches du projet" : "Voir les projets"}
             </Link>
           </p>
         </>
       ) : donnees ? (
-        <Page donnees={donnees} projetId={id} titre={titre} annoncer={annoncer} texte={texte} setTexte={setTexte} />
+        <Page donnees={donnees} projetId={id} titre={titre} annoncer={annoncer} texte={texte} setTexte={setTexte} depuisAcademy={depuisAcademy} />
       ) : requete.isError ? (
         <>
           <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-brand-600 focus:outline-none">
@@ -114,9 +118,10 @@ type PropsPage = {
   annoncer: Annoncer;
   texte: string;
   setTexte: (t: string) => void;
+  depuisAcademy: boolean;
 };
 
-function Page({ donnees, projetId, titre, annoncer, texte, setTexte }: PropsPage) {
+function Page({ donnees, projetId, titre, annoncer, texte, setTexte, depuisAcademy }: PropsPage) {
   const { liste, projet, fraction } = donnees;
   const [edition, setEdition] = useState(false);
   const modifier = useRef<HTMLButtonElement>(null);
@@ -187,10 +192,10 @@ function Page({ donnees, projetId, titre, annoncer, texte, setTexte }: PropsPage
       </article>
 
       <section aria-label="Tâches de la liste" className="rounded-2xl border border-loam-900/10 bg-white px-4 py-3 shadow-sm sm:px-6">
-        <OutilTaches donnees={outil} projetId={projetId} titre={titre} pageTache pageListe />
+        <OutilTaches donnees={outil} projetId={projetId} titre={titre} pageTache pageListe depuisAcademy={depuisAcademy} />
       </section>
 
-      {projet.writable && <Gestes donnees={donnees} projetId={projetId} titre={titre} annoncer={annoncer} />}
+      {projet.writable && <Gestes donnees={donnees} projetId={projetId} titre={titre} annoncer={annoncer} depuisAcademy={depuisAcademy} />}
 
       <GestesDeLElement recordingId={liste.id} hubId={projet.hub_id} annoncer={annoncer} nom="cette liste" />
 
@@ -340,11 +345,13 @@ function Gestes({
   projetId,
   titre,
   annoncer,
+  depuisAcademy,
 }: {
   donnees: ProjectTodolist;
   projetId: string;
   titre: React.RefObject<HTMLHeadingElement | null>;
   annoncer: Annoncer;
+  depuisAcademy: boolean;
 }) {
   const { liste, projet } = donnees;
   const navigate = useNavigate();
@@ -411,7 +418,7 @@ function Gestes({
           onConfirmer={() => {
             if (corbeille.isPending) return;
             corbeille.mutate(projet.hub_id, {
-              onSuccess: () => navigate(`/projets/${projetId}/taches`, { state: { annonce: "Liste mise à la corbeille. Elle se restaure depuis la corbeille du projet." } }),
+              onSuccess: () => navigate(depuisAcademy ? TACHES_ACADEMY : `/projets/${projetId}/taches`, { state: { annonce: "Liste mise à la corbeille. Elle se restaure depuis la corbeille du projet." } }),
               onError: (e) => {
                 setConfirmer(false);
                 if (e instanceof ApiError && e.code === "read_only_project") {

@@ -53,6 +53,10 @@ export type ProjectTodo = {
     completion_watchers: Person[];
     recurrence: TodoRecurrence | null;
     repeat: TodoRepeat | null;
+    // « Tâche prioritaire » (v1 menu de la ligne) : offerte à qui écrit, sur une tâche ni cochée ni série.
+    up_next: { on: boolean } | null;
+    // « Ranger sous une tâche » : les voisines qui peuvent l'accueillir (vide : le geste n'est pas offert).
+    nest_hosts: { id: number; title: string }[];
   };
   subtasks: TodoSubtask[];
   comments: TodoComment[];
@@ -155,6 +159,27 @@ export function useFollowTodo(projectId: number, todoId: number) {
 export function useMoveTodo(projectId: number, todoId: number) {
   return useGesture(projectId, todoId, (m: { hubId: number; destinationId: number }) =>
     api(`/recordings/${todoId}/move`, { method: "PATCH", body: { destination_parent_id: m.destinationId }, hubId: m.hubId }),
+  );
+}
+
+// Archiver ou restaurer la tâche (v1 « Archiver » du menu de la ligne) : POST /recordings/:id/archive|restore.
+export function useArchiveTodo(projectId: number, todoId: number) {
+  return useGesture(projectId, todoId, (a: { hubId: number; archiver: boolean }) =>
+    api(`/recordings/${todoId}/${a.archiver ? "archive" : "restore"}`, { method: "POST", hubId: a.hubId }),
+  );
+}
+
+// « Tâche prioritaire » : POST pose, DELETE retire (la même bascule que « Mes tâches »).
+export function useUpNextTodo(projectId: number, todoId: number) {
+  return useGesture(projectId, todoId, (u: { hubId: number; dedans: boolean }) =>
+    api(`/recordings/${todoId}/up_next`, { method: u.dedans ? "POST" : "DELETE", hubId: u.hubId }),
+  );
+}
+
+// « Ranger sous une tâche » : POST /todos/:id/nest { host_id }.
+export function useNestTodo(projectId: number, todoId: number) {
+  return useGesture(projectId, todoId, (n: { hubId: number; hostId: number }) =>
+    api(`/todos/${todoId}/nest`, { method: "POST", body: { host_id: n.hostId }, hubId: n.hubId }),
   );
 }
 
