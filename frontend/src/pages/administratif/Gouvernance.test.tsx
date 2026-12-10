@@ -312,6 +312,22 @@ describe("Administratif, Assemblées générales", () => {
     expect(screen.getByTestId("annonce")).toHaveTextContent("AG du 20/03/2027 créée.");
   });
 
+  it("deux structures : ouvrir ?piece=nouvelle, choisir la seconde dans le sélecteur, le POST porte son structure_id", async () => {
+    const appels = stub({
+      assemblees: { ...ASSEMBLEES, structures: [{ id: 1, nom: "Semisto ASBL" }, { id: 2, nom: "Yggdrasil ASBL" }], structure_defaut: 1 },
+    });
+    renderPage("/administratif/assemblees?piece=nouvelle");
+    const fiche = await screen.findByTestId("fiche-assemblee");
+    const structure = within(fiche).getByLabelText("Structure");
+    expect(structure).toHaveValue("1");
+    fireEvent.change(structure, { target: { value: "2" } });
+    fireEvent.change(within(fiche).getByLabelText("Date de l'AG"), { target: { value: "2027-05-08" } });
+    fireEvent.click(within(fiche).getByRole("button", { name: "Créer l'AG" }));
+    await waitFor(() => expect(ecritures(appels)).toHaveLength(1));
+    expect(ecritures(appels)[0]).toMatchObject({ url: "/api/v1/administratio/general_assemblies", method: "POST" });
+    expect(JSON.parse(ecritures(appels)[0]!.body!)).toMatchObject({ held_on: "2027-05-08", structure_id: "2" });
+  });
+
   it("supprimer l'AG puis annuler : le focus revient au bouton « Supprimer l'AG »", async () => {
     stub();
     renderPage("/administratif/assemblees?piece=1");

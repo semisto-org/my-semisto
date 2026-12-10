@@ -106,7 +106,9 @@ function stub(depart: EtapeType[], { grants = ["academio"] }: { grants?: string[
         return ok({ workflow: {} });
       }
       if (url === `${base}/steps` && method === "POST") {
-        etapes = [...etapes, etape(77, body.title)];
+        const neuve = etape(77, body.title);
+        const apres = etapes.findIndex((e) => e.id === body.insert_after_id);
+        etapes = apres < 0 ? [...etapes, neuve] : [...etapes.slice(0, apres + 1), neuve, ...etapes.slice(apres + 1)];
         return ok({ step: { id: 77 } }, 201);
       }
       const une = url.match(/steps\/(\d+)$/);
@@ -165,7 +167,11 @@ describe("Academy, éditeur du workflow d'un type", () => {
     renderPage();
     expect(await screen.findByRole("heading", { name: "Pas encore de workflow pour cette activité" })).toBeInTheDocument();
     // Choisir la source ne copie rien : seul le bouton copie.
-    fireEvent.change(screen.getByLabelText("ou copier celui de"), { target: { value: "8" } });
+    const source = screen.getByRole("combobox", { name: "ou copier celui de" });
+    expect(source).toHaveValue("Greffe de fruitiers");
+    fireEvent.click(source);
+    fireEvent.change(source, { target: { value: "douce" } });
+    fireEvent.click(within(screen.getByRole("listbox", { name: "ou copier celui de" })).getByRole("option", { name: "Taille douce" }));
     expect(appels.some((a) => a.method === "POST")).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Copier" }));
     expect(await screen.findByText("Le workflow de « Taille douce » a été copié.")).toHaveAttribute("role", "status");
@@ -299,6 +305,26 @@ describe("Academy, éditeur du workflow d'un type", () => {
     await attendreFocus("button", { name: "Modifier « Fin de journée »" });
   });
 
+  it("insérer une étape entre deux autres : le « + » ouvre le formulaire à sa place, l'étape d'avant part avec, le focus est sur le nom puis sur la neuve", async () => {
+    const appels = stub([etape(1, "Annoncer"), etape(2, "Confirmer"), etape(3, "Relancer")]);
+    renderPage();
+    const inserer = await screen.findByRole("button", { name: "Insérer une étape ici, après « Annoncer »" });
+    fireEvent.click(inserer);
+    const formulaire = screen.getByRole("form", { name: "Nouvelle étape" });
+    await waitFor(() => expect(within(formulaire).getByLabelText("Nom de l'étape")).toHaveFocus());
+    expect(appels.some((a) => a.method === "POST")).toBe(false);
+    fireEvent.change(within(formulaire).getByLabelText("Nom de l'étape"), { target: { value: "Entre les deux" } });
+    fireEvent.change(within(formulaire).getByLabelText("Tâche à faire"), { target: { value: "Vérifier" } });
+    fireEvent.click(within(formulaire).getByRole("button", { name: "Enregistrer" }));
+    expect(await screen.findByText("Étape ajoutée.")).toBeInTheDocument();
+    expect(appels.find((a) => a.method === "POST")).toMatchObject({
+      url: "/api/v1/academio/types/4/workflow/steps",
+      body: { title: "Entre les deux", phase: "before", insert_after_id: 1 },
+    });
+    await waitFor(() => expect(titres()).toEqual(["Annoncer", "Entre les deux", "Confirmer", "Relancer"]));
+    await attendreFocus("button", { name: "Modifier « Entre les deux »" });
+  });
+
   it("supprimer une étape : une confirmation sur place, Garder rend le focus, confirmer supprime", async () => {
     const appels = stub([INFOS()]);
     renderPage();
@@ -329,8 +355,11 @@ describe("Academy, éditeur du workflow d'un type", () => {
   it("les rôles par défaut : choisir n'enregistre rien, le bouton enregistre", async () => {
     const appels = stub([]);
     renderPage();
-    fireEvent.change(await screen.findByLabelText("Coordination"), { target: { value: "22" } });
-    expect(screen.getByLabelText("Animation")).toHaveDisplayValue("Comme la coordination");
+    const coordination = await screen.findByRole("combobox", { name: "Coordination" });
+    fireEvent.click(coordination);
+    fireEvent.change(coordination, { target: { value: "hugo" } });
+    fireEvent.click(within(screen.getByRole("listbox", { name: "Coordination" })).getByRole("option", { name: "Hugo Exemple" }));
+    expect(screen.getByRole("combobox", { name: "Animation" })).toHaveValue("Comme la coordination");
     expect(appels.some((a) => a.method === "PATCH")).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer les rôles" }));
     expect(await screen.findByText("Les rôles sont enregistrés.")).toBeInTheDocument();

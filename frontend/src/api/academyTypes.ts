@@ -169,7 +169,7 @@ export type ActionEcrite = {
   catch_up?: boolean;
   duration_minutes?: number | null;
 };
-export type EtapeEcrite = { title: string; phase: string; anchor: string; offset_days: number; at_time: string; actions: ActionEcrite[] };
+export type EtapeEcrite = { title: string; phase: string; anchor: string; offset_days: number; at_time: string; actions: ActionEcrite[]; insert_after_id?: number };
 
 // Ce que PATCH /academio/types/:id accepte (TrainingType::EDITABLE_ATTRIBUTES).
 // Tarifs et packs voyagent en lignes « libellé | prix | acompte | places »,

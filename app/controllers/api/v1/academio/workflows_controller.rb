@@ -33,8 +33,17 @@ module Api
 
         def create_step
           step = @type.workflow_steps.new(step_params)
-          step.position = (@type.workflow_steps.where(phase: step.phase).maximum(:position) || -1) + 1
-          step.save!
+          after = nil
+          if params[:insert_after_id].present?
+            # Le « + » entre deux étapes (v1 `place_new_step`) : l'étape d'avant doit
+            # être de CE type (donc de ce hub) ; sinon 422, jamais une fuite.
+            after = @type.workflow_steps.find_by(id: params[:insert_after_id])
+            return render_error("invalid_insert_after", :unprocessable_content, field: "insert_after_id") unless after
+          end
+          WorkflowStep.transaction do
+            place_new_step(step, after)
+            step.save!
+          end
           render json: { step: serialize_step(step) }, status: :created
         end
 
@@ -79,6 +88,17 @@ module Api
         end
 
         private
+
+        # La neuve se glisse juste après `after` si elle est dans la même phase ;
+        # sinon, en fin de phase. Les positions de la phase sont renumérotées.
+        def place_new_step(step, after)
+          siblings = @type.workflow_steps.where(phase: step.phase).order(:position, :id).to_a
+          index = after && siblings.include?(after) ? siblings.index(after) + 1 : siblings.size
+          siblings.insert(index, step)
+          siblings.each_with_index do |s, i|
+            s.persisted? ? (s.update_column(:position, i) unless s.position == i) : s.position = i
+          end
+        end
 
         def set_type = @type = Current.hub.training_types.find(params[:type_id])
         def find_step = @type.workflow_steps.find(params[:id])

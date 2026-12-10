@@ -573,6 +573,24 @@ class ApiPariteAdministratioTest < ActionDispatch::IntegrationTest
     assert_response :no_content
   end
 
+  # La règle d'interface : l'AG se crée dans la structure choisie dans le
+  # sélecteur, pas dans celle par défaut. Un hub à deux structures.
+  test "general assemblies: created in the second structure of the hub when it is chosen" do
+    seconde = structures(:yggdrasil)
+    post "/api/v1/administratio/general_assemblies", headers: @auth, as: :json,
+         params: { held_on: "2026-09-12", title: "AG Yggdrasil", structure_id: seconde.id }
+    assert_response :created
+    assert_equal seconde.id, JSON.parse(response.body).dig("assembly", "structure_id")
+    assembly = @hub.general_assemblies.find(JSON.parse(response.body).dig("assembly", "id"))
+    assert_equal seconde, assembly.structure
+    assert_not_equal structures(:semisto_asbl), assembly.structure
+
+    get "/api/v1/my/administratif/assemblees", headers: @auth
+    assert_response :success
+    ligne = JSON.parse(response.body).dig("administratif_assemblees", "lignes").find { |l| l["id"] == assembly.id }
+    assert_equal seconde.id, ligne.dig("structure", "id")
+  end
+
   # ── Demandes « devenir effectif » ────────────────────────────────────────────
 
   test "accept a pending effectif request at the GA date; a decided request is no longer found" do
