@@ -161,6 +161,8 @@ module Api
       def t_exp(key) = I18n.t("my_semisto.experience.expenses.#{key}")
 
       RECEIPT_MAX_BYTES = 15.megabytes
+      # Image ou PDF, jugés sur les octets (le SVG, qui porte du script, n'en est pas une).
+      RECEIPT_TYPES = %w[image/jpeg image/png image/webp image/gif image/heic image/heif application/pdf].freeze
       # Garde-fous d'un geste d'argent : un frais de plus de 100 000 €, ou daté
       # d'avant 2000 ou de plus d'un an à venir, est une faute de frappe.
       EXPENSE_MAX_CENTS = 100_000 * 100
@@ -180,10 +182,14 @@ module Api
         return refus["document"] = t_exp("document_required") if params[:document].blank?
 
         blob = ApiDirectUpload.blob_for!(params[:document], **upload_owner, hub: Current.hub, purpose: "expense_receipt")
+        # On relit les octets : ni le type annoncé ni le nom ne font foi (un HTML
+        # déclaré image/png se servirait ensuite sous ce type).
+        sniffed = ApiDirectUpload.sniffed_type(blob) unless blob.byte_size > RECEIPT_MAX_BYTES
         if ActiveStorage::Attachment.exists?(blob_id: blob.id) || blob.byte_size > RECEIPT_MAX_BYTES ||
-           !blob.content_type.to_s.match?(%r{\A(image/|application/pdf\z)})
+           !RECEIPT_TYPES.include?(sniffed)
           return refus["document"] = t_exp("document_invalid")
         end
+        blob.update!(content_type: sniffed) if blob.content_type != sniffed
         blob
       rescue ApiDirectUpload::Refused
         refus["document"] = t_exp("document_invalid")

@@ -17,6 +17,8 @@ module Api
     # Ce qui reste à l'écran : confier une mission (le membre accepte lui-même
     # son engagement), la pause, le relais et le retrait d'un Hero.
     class MissionsController < BaseController
+      include MissionPhotoUploads
+
       before_action :set_mission_member
       before_action -> { require_scope!(:projecto) }, except: %i[index show]
       before_action :set_mission, except: %i[index create]
@@ -50,7 +52,10 @@ module Api
           Mission.new(attributes(Mission::PROPOSAL_ATTRIBUTES).merge(hub: current_hub, created_by: @member,
                                                                      status: "proposed", proposed_at: Time.current))
         end
-        mission.assign_rows(**rows) if admin?
+        if admin?
+          resolved = with_resolved_photos(mission, rows) or return
+          mission.assign_rows(**resolved)
+        end
         return render_invalid(mission) unless mission.save
         remember_default_referent(mission) if admin?
         MissionMailer.proposal(mission).deliver_later if mission.proposed?
@@ -62,7 +67,8 @@ module Api
       # une photo nouvelle porte `image` (un `signed_id` de /direct_uploads).
       def update
         @mission.assign_attributes(attributes(Mission::EDITABLE_ATTRIBUTES))
-        @mission.assign_rows(**rows)
+        resolved = with_resolved_photos(@mission, rows) or return
+        @mission.assign_rows(**resolved)
         return render_invalid(@mission) unless @mission.save
         remember_default_referent(@mission)
         render json: { mission: mission_json(@mission.reload, detail: true) }

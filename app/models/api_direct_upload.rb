@@ -23,7 +23,13 @@ class ApiDirectUpload
   # Même borne que pour l'équipe (`MAX_BYTES`) ; la borne propre à chaque écran
   # (image, 15 Mo de justificatif…) se relit à l'attache, comme pour l'équipe.
   # Un blob réservé pour l'un d'eux ne s'attache qu'à cet usage.
-  MEMBER_PURPOSES = %w[member_avatar marketplace_photo mission_update_photo expense_receipt notebook_manuscript].freeze
+  MEMBER_PURPOSES = %w[member_avatar marketplace_photo mission_update_photo mission_photo expense_receipt notebook_manuscript].freeze
+
+  # La clé de métadonnées qui prouve qu'un blob a été réservé par `reserve!`
+  # (cadence, plafond, propriétaire). Le point d'entrée natif d'ActiveStorage
+  # (`/rails/active_storage/direct_uploads`) la retire de ce que dit le client :
+  # voir `config/initializers/active_storage_direct_uploads.rb`.
+  MARKER = "api_upload".freeze
 
   # Combien de réservations un membre fait en 10 minutes avant le refus 429
   # (voir `DirectUploadsController`) : un téléversement d'écran en fait quelques-unes.
@@ -75,8 +81,14 @@ class ApiDirectUpload
     ActiveStorage::Blob.create_before_direct_upload!(
       filename: filename.to_s, byte_size: byte_size, checksum: checksum.to_s,
       content_type: content_type.presence || Marcel::MimeType.for(name: filename.to_s),
-      metadata: { "api_upload" => owner }
+      metadata: { MARKER => owner }
     )
+  end
+
+  # Le type des OCTETS d'un blob (les 4 premiers Ko), jamais celui que le client
+  # a annoncé ni celui du nom : Marcel lit les signatures de fichier.
+  def self.sniffed_type(blob)
+    Marcel::MimeType.for(StringIO.new(blob.service.download_chunk(blob.key, 0...4096)))
   end
 
   # Le blob d'un `signed_id` reçu par l'API — réservé par CETTE personne pour CE
@@ -93,7 +105,7 @@ class ApiDirectUpload
     raise Refused, "invalid_signed_id" if user && hub.nil?
 
     blob = ActiveStorage::Blob.find_signed(signed_id.to_s)
-    owner = blob&.metadata&.dig("api_upload")
+    owner = blob&.metadata&.dig(MARKER)
     raise Refused, "invalid_signed_id" unless owner
     mine = user ? owner["user_id"] == user.id : owner["member_id"] == member.id
     raise Refused, "invalid_signed_id" unless mine && owner["hub_id"] == hub&.id
