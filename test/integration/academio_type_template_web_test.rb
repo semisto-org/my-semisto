@@ -1,9 +1,10 @@
 require "test_helper"
 
-# Phase 6b (parité Academy, inc. 1) — le type d'activité est un GABARIT : écran
-# d'édition riche (catégories/packs par défaut, formateurs). Les gabarits de
-# checklist et de tâches et la galerie ont été retirés le 2026-10-28 (les
-# workflows les remplacent). Grant-gated academio, hub-scopé.
+# Phase 6b (parité Academy, inc. 1), le type d'activité est un GABARIT : catégories/packs
+# par défaut, formateurs. Les gabarits de checklist et de tâches et la galerie ont été retirés
+# le 2026-10-28 (les workflows les remplacent). Grant-gated academio, hub-scopé. L'écran
+# d'édition est la fiche React (`api_my_academy_types_test` lit et écrit les mêmes champs) ;
+# ici, l'écriture v1 (PATCH) qui reste servie.
 class AcademioTypeTemplateWebTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
@@ -12,19 +13,6 @@ class AcademioTypeTemplateWebTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     InterfaceGrant.create!(user: @user, interface: "academio", hub: @hub)
     @type = @hub.training_types.create!(name: "Stage d'initiation")
-  end
-
-  test "l'éditeur de gabarit rend tous les champs" do
-    get edit_academio_type_path(@type)
-    assert_response :success
-    assert_select "[data-testid=training-type-form]"
-    %w[tt-categories tt-packs tt-trainers-field].each do |tid|
-      assert_select "[data-testid=#{tid}]", 1
-    end
-    %w[tt-checklist tt-tasks tt-gallery].each do |tid|
-      assert_select "[data-testid=#{tid}]", 0
-    end
-    assert_select "label", text: "Page web du type d'activité"
   end
 
   test "enregistre le gabarit complet (catégories, packs, formateurs)" do
@@ -44,21 +32,15 @@ class AcademioTypeTemplateWebTest < ActionDispatch::IntegrationTest
     assert_equal [ formatrice.id ], @type.trainer_ids
   end
 
-  test "notes du type : éditeur riche, enregistrées en texte riche" do
-    get edit_academio_type_path(@type)
-    assert_select "lexxy-editor[data-testid=type-notes][name=?]", "training_type[notes]"
-    assert_select "lexxy-editor[data-testid=type-notes][placeholder]", 0
-
+  test "notes du type : enregistrées en texte riche" do
     patch academio_type_path(@type), params: { training_type: {
       notes: "<p>Prévoir des <strong>bottes</strong> si pluie.</p>"
     } }
     assert_response :redirect
     assert_includes @type.reload.notes.body.to_html, "<strong>bottes</strong>"
-
-    get edit_academio_type_path(@type)
-    assert_includes response.body, "bottes"
   end
 
+  # La page de gabarit mène à la fiche React ; le type d'un autre hub reste un 404 (jamais une redirection).
   test "isolation hub : on n'édite pas le type d'un autre hub" do
     other = hubs(:catalunya).training_types.create!(name: "Autre")
     get edit_academio_type_path(other)

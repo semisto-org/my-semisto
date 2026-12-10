@@ -24,26 +24,15 @@ class PriceEstimateWebTest < ActionDispatch::IntegrationTest
     @activity.participant_list_root(creator: @user)
   end
 
-  test "le modèle de coûts du type s'enregistre depuis sa fiche" do
-    get edit_academio_type_path(@type)
-    assert_response :success
-    assert_select "[data-testid=type-cost-model] [data-testid=price-apply]", 0
-    assert_select "[data-testid=type-cost-model] [data-per] [data-testid=price-line]", PriceEstimate::PRESETS.size
-
+  # La fiche du type est en React ; son calculateur (lignes proposées d'office : api_my_academy_type_couts_test) s'écrit
+  # par cette porte v1, qui reste servie.
+  test "le modèle de coûts du type s'enregistre" do
     patch academio_type_cost_model_path(@type), params: { price_estimate: { participants: "12", margin_percent: "30", lines: LINES } }
     assert_redirected_to edit_academio_type_path(@type, anchor: "price-calculator")
     model = @type.reload.cost_model
     assert_equal 12, model["participants"]
     assert_equal 5, model["lines"].size
     assert_equal 15_000, PriceEstimate.for_type(@type).price_incl_vat_cents
-  end
-
-  test "la page de l'activité mène au modèle de coûts, avec son prix" do
-    get academio_activity_path(@type)
-    assert_redirected_to "/app/academy/types/#{@type.id}/sessions" # le prix TVAC du modèle sur la page : api_my_academy_type_sessions_test
-    @type.save_cost_model!(participants: 12, margin_percent: 30, lines: LINES)
-    get edit_academio_type_path(@type)
-    assert_select "[data-testid=jump-cost-model][href=?]", "#price-calculator"
   end
 
   test "la session part du modèle de son type, l'enregistre, applique le prix, puis repart du modèle" do

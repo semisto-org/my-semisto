@@ -143,9 +143,6 @@ class AcademyCalendarVitrineTest < ActionDispatch::IntegrationTest
     sign_in_as @patron
     post switch_hub_path(@hub)
 
-    get edit_academio_type_path(@type)
-    assert_select "[data-testid=type-website-url][value=?]", PAGE
-
     patch academio_type_path(@type), params: { training_type: { name: @type.name, website_url: "  https://semisto.org/greffe  " } }
     assert_equal "https://semisto.org/greffe", @type.reload.website_url
 

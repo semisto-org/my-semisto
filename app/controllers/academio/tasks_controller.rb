@@ -22,6 +22,10 @@ module Academio
       @projects = projects
       @project = @projects.find { |p| p.id == params[:session_id].to_i } if params[:session_id].present?
       @mine = params[:filtre] == "miennes"
+      # Les tâches d'Academy sont en React (`/app/academy/taches`) : la session est celle que `projects` a retrouvée
+      # parmi les projets ouverts à la personne (jamais celle de la requête), le filtre seulement « miennes ».
+      return if redirige_vers_react(session_id: @project&.id, filtre: (@mine ? "miennes" : nil))
+
       @boards = boards(@project ? [ @project ] : @projects)
       @people = current_hub.users.where(kind: "human").order(:first_name, :last_name).to_a
     end

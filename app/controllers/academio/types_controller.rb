@@ -44,6 +44,9 @@ module Academio
     # formateurs, galerie) — écran dédié, trop riche pour la ligne inline.
     def edit
       @type = current_hub.training_types.find(params[:id])
+      # Le gabarit est la fiche React (`/app/academy/types/:id`) ; le type est celui du hub courant (404 sinon).
+      return if redirige_vers_react(id: @type.id)
+
       @trainer_candidates = Contact.animateurs_proposables(current_hub, @type.trainer_ids)
       # Le COÛT de la suppression : supprimer un type DÉTACHE les activités qui le portent
       # (`dependent: :nullify`) — elles perdent leur type et leur couleur de repérage dans

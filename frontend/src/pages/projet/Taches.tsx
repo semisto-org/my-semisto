@@ -51,6 +51,7 @@ type Ecran = {
   // Le chemin d'une tâche : la page React sous l'onglet du projet, la v1 ailleurs.
   versTache: (id: number) => string;
   enReact: boolean;
+  deplacerLOutil: boolean;
 };
 const EcranCtx = createContext<Ecran | null>(null);
 const useEcran = () => useContext(EcranCtx)!;
@@ -151,6 +152,7 @@ export function OutilTaches({
   niveau = 2,
   pageTache = false,
   pageListe = false,
+  deplacerLOutil = true,
 }: {
   donnees: TachesDuProjet;
   projetId: string;
@@ -158,6 +160,9 @@ export function OutilTaches({
   niveau?: 2 | 3;
   pageTache?: boolean;
   pageListe?: boolean;
+  // « Déplacer les listes » (tout l'outil vers un autre projet) : l'onglet Tâches d'un projet l'offre, l'écran
+  // Tâches de l'Academy, qui empile les outils de plusieurs projets, non (la v1 ne l'y offrait pas).
+  deplacerLOutil?: boolean;
 }) {
   const cocher = useCocherTache(projetId);
   const [annonce, setAnnonce] = useState("");
@@ -237,6 +242,7 @@ export function OutilTaches({
         niveau,
         versTache: (tache: number) => (pageTache ? `/projets/${projetId}/todos/${tache}` : ouvrirRecording(tache)),
         enReact: pageTache,
+        deplacerLOutil,
       }}
     >
       <p role="status" className="sr-only">
@@ -341,7 +347,7 @@ function Tableau({ donnees }: { donnees: TachesDuProjet }) {
           </Link>
         )}
       </div>
-      {ecran.enReact && !ecran.lectureSeule && (
+      {ecran.enReact && ecran.deplacerLOutil && !ecran.lectureSeule && (
         <DeplacerLesListes
           todosetId={todoset.id}
           hubId={ecran.hubId}

@@ -10,13 +10,10 @@
 # Ne figurent PAS ici, et restent servies par la v1 : les écritures (POST, PATCH,
 # DELETE), les exports et fichiers, les fragments Turbo, les pages ouvertes depuis
 # un e-mail sans connexion, et les pages dont l'écran React renvoie lui-même vers
-# la v1 (texte riche avec pièces jointes, tâches d'Academy : l'écran React n'a pas
-# encore renommer, glisser ni les menus). Academy : le carnet d'idées et les codes promo
-# (liste, « nouveau », fiche) sont ici ; restent servis le gabarit d'un type, son
-# workflow, l'édition d'un contact et les tâches (leurs écrans React existent, mais leur
-# parité n'est pas vérifiée page à page). Depuis, la parité du workflow d'un type et de l'édition
-# d'un contact de l'annuaire est vérifiée : ils redirigent aussi ; restent servis le gabarit d'un type
-# (sondes des lentilles, calculateur de prix) et les tâches.
+# la v1 (texte riche avec pièces jointes). Academy : le carnet d'idées et les codes promo
+# (liste, « nouveau », fiche), le workflow d'un type, l'édition d'un contact de l'annuaire, le gabarit
+# d'un type (`types#edit`) et les tâches (`tasks#index`) sont ici ; il ne reste servi, côté Academy, que
+# `academio/documents` (le coffre du pôle), que mesurent désormais les sondes de la lentille.
 # Portail My Semisto (`my_semisto/*`) : l'écran React s'ouvre par la session du portail
 # (`MemberApiToken`). Restent en v1 : la pépinière, « Mon jardin », la base botanique, les
 # pages dont l'écran React dépose un fichier (une session du portail n'a pas de `User` pour
@@ -97,6 +94,11 @@ module RedirectionReact
     "academio/locations#edit" => ->(_p, id) { "#{ACADEMY}/reglages/lieux/#{id}" },
     "academio/types#index" => ->(_p, _id) { "#{ACADEMY}/types" },
     "academio/types#new" => ->(_p, _id) { "#{ACADEMY}/types/new" },
+    # Le gabarit d'un type : la fiche React (formulaire, modèle de coûts, suppression). `?retour=activite` (ouvert depuis
+    # la page de l'activité) s'emporte : le fil, « Annuler » et l'enregistrement y ramènent. Le type est celui du hub (404 sinon).
+    "academio/types#edit" => ->(p, id) { p["retour"] == "activite" ? "#{ACADEMY}/types/#{id}?retour=activite" : "#{ACADEMY}/types/#{id}" },
+    # Les tâches d'Academy : `session_id` (la session que la garde a retrouvée parmi les projets ouverts) et `filtre=miennes`.
+    "academio/tasks#index" => ->(p, _id) { avec("#{ACADEMY}/taches", p, "session_id", "filtre") },
     "academio/promo_codes#index" => ->(p, _id) { p["nouveau"].present? ? "#{ACADEMY}/reglages/codes-promo/nouveau" : "#{ACADEMY}/reglages/codes-promo" },
     "academio/promo_codes#edit" => ->(_p, id) { "#{ACADEMY}/reglages/codes-promo/#{id}" },
     "academio/ideas#index" => ->(p, _id) { p["nouveau"].present? ? "#{ACADEMY}/idees/nouvelle" : avec("#{ACADEMY}/idees", p, "q", "category", "tag") },

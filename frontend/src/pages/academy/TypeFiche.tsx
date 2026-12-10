@@ -1,5 +1,5 @@
 import { useId, useMemo, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import {
   euros,
@@ -58,6 +58,11 @@ export function TypeFiche() {
   const lentille = me.data ? me.data.grants.includes("academio") : null;
   const fiche = useFicheType(id, lentille === true && Number.isInteger(id));
   const titre = useRef<HTMLHeadingElement>(null);
+  // Ouverte depuis la page de l'activité (« Modifier la fiche », v1 `?retour=activite`) : le fil, « Annuler »
+  // et l'enregistrement y ramènent ; sinon, comme la v1, au catalogue.
+  const [recherche] = useSearchParams();
+  const depuisActivite = recherche.get("retour") === "activite";
+  const retour = depuisActivite ? `/academy/types/${id}/sessions` : "/academy/types";
 
   const refuse = lentille === false || (fiche.error instanceof ApiError && fiche.error.status === 403);
   const absent = !Number.isInteger(id) || (fiche.error instanceof ApiError && fiche.error.status === 404);
@@ -67,8 +72,10 @@ export function TypeFiche() {
       <Ariane
         miettes={[
           { libelle: "Academy", vers: "/academy" },
-          { libelle: "Types d'activité", vers: "/academy/types" },
-          { libelle: fiche.data?.nom ?? "Type d'activité" },
+          depuisActivite
+            ? { libelle: fiche.data?.nom ?? "Activité", vers: retour }
+            : { libelle: "Types d'activité", vers: "/academy/types" },
+          { libelle: depuisActivite ? "Gabarit du type d'activité" : (fiche.data?.nom ?? "Type d'activité") },
         ]}
       />
       {refuse ? (
@@ -109,7 +116,7 @@ export function TypeFiche() {
               </li>
             </ul>
           </header>
-          <Formulaire key={fiche.data.id} fiche={fiche.data} />
+          <Formulaire key={fiche.data.id} fiche={fiche.data} retour={depuisActivite ? retour : undefined} />
           <ModeleDeCouts modele={fiche.data.modele_couts} lien={fiche.data.liens.modele_couts} />
           <Suppression fiche={fiche.data} />
         </>
@@ -174,7 +181,8 @@ function Case({ label, indice, coche, onChange, id }: { label: string; indice?: 
 
 // Le formulaire du gabarit, partagé avec « Ajouter un type d'activité »
 // (`TypeNouveau`) : sans `id`, il crée le type (POST), puis `onCree` dit où aller.
-export function Formulaire({ fiche, onCree }: { fiche: GabaritType; onCree?: (id: number) => void }) {
+export function Formulaire({ fiche, onCree, retour }: { fiche: GabaritType; onCree?: (id: number) => void; retour?: string }) {
+  const navigate = useNavigate();
   const creation = fiche.id === undefined;
   const base = fiche.tarifs[0];
   const [nom, setNom] = useState(fiche.nom);
@@ -272,7 +280,11 @@ export function Formulaire({ fiche, onCree }: { fiche: GabaritType; onCree?: (id
     if (creation) {
       creer.mutate(corps, { onSuccess: (r) => onCree?.(r.type.id), onError: surErreur });
     } else {
-      modifier.mutate(corps, { onSuccess: () => setAnnonce("Type d'activité enregistré."), onError: surErreur });
+      modifier.mutate(corps, {
+        // Depuis la page de l'activité, l'enregistrement y ramène (v1 : `retour=activite`), annonce à l'appui.
+        onSuccess: () => (retour ? navigate(retour, { state: { annonce: "Type d'activité enregistré." } }) : setAnnonce("Type d'activité enregistré.")),
+        onError: surErreur,
+      });
     }
   };
 
@@ -597,7 +609,7 @@ export function Formulaire({ fiche, onCree }: { fiche: GabaritType; onCree?: (id
         <button type="submit" aria-disabled={enCours || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
           {enCours ? "Enregistrement…" : creation ? "Créer le type d'activité" : "Enregistrer"}
         </button>
-        <Link to="/academy/types" className={`inline-flex min-h-11 items-center text-[15px] text-loam-700 underline ${focus}`}>
+        <Link to={retour ?? "/academy/types"} className={`inline-flex min-h-11 items-center text-[15px] text-loam-700 underline ${focus}`}>
           Annuler
         </Link>
         <p role="status" className="m-0 text-sm font-bold text-loam-800">

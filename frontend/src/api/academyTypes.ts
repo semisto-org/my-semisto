@@ -52,7 +52,7 @@ export type FicheType = {
   nom: string;
   description: string;
   notes: string;
-  // Les notes avec leurs fichiers joints, que l'éditeur reprend ; faux : les notes se modifient en v1.
+  // Les notes avec leurs fichiers joints, que l'éditeur reprend ; faux : l'écran les garde telles quelles.
   notes_editable?: boolean;
   notes_source_html?: string | null;
   site_web: string;
@@ -109,7 +109,7 @@ export type ActionWorkflow = {
   destinataires: string[];
   objet: string;
   message: string;
-  // Le message avec ses fichiers joints (`<action-text-attachment sgid>`), que l'éditeur reprend ; faux : le message se modifie en v1.
+  // Le message avec ses fichiers joints (`<action-text-attachment sgid>`), que l'éditeur reprend ; faux : l'écran le garde tel quel.
   message_editable?: boolean;
   message_source_html?: string | null;
   envoi: string;
