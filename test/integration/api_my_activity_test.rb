@@ -152,8 +152,8 @@ class ApiMyActivityTest < ActionDispatch::IntegrationTest
 
   # Le lien est celui de l'écran React quand il existe (`LienV2`), sinon celui de
   # la frise v1 (`activity_item_path`), pas la porte /ouvrir : elle refuse un
-  # élément archivé (404), et ne connaît pas l'annuaire.
-  test "un élément archivé ouvre sa page React ; une fiche de l'annuaire mène à Contacto" do
+  # élément archivé (404). La fiche d'un contact est clée par l'id du contact (`LienV2`).
+  test "un élément archivé ouvre sa page React ; une fiche de l'annuaire mène à sa fiche React" do
     p = projet("Archives")
     liste = element(p, racine(p, "Todoset"), Todolist.new, "Vieille liste", il_y_a: 2.hours)
     liste.update_column(:status, "archived")
@@ -165,7 +165,7 @@ class ApiMyActivityTest < ActionDispatch::IntegrationTest
     entrees = lire["jours"].flat_map { |j| j["entrees"] }
     assert_equal({ "app" => "/projets/#{p.id}/todolists/#{liste.id}" }, entrees.find { |e| e["phrase"].include?("Vieille liste") }["lien"])
     fiche = entrees.find { |e| e["contexte"] == "Annuaire" }
-    assert_equal({ "v1" => "/contacto/contacts/#{contact.id}" }, fiche["lien"])
+    assert_equal({ "app" => "/contacts/#{contact.id}" }, fiche["lien"])
   end
 
   test "l'extrait d'un commentaire mis à la corbeille ne remonte pas" do

@@ -65,7 +65,7 @@ class OuvrirTypesReactTest < ActionDispatch::IntegrationTest
     session_a = session_academy!(hub: @hub, user: @moi)
     liste = Current.set(user: @moi, hub: @hub) { session_a.install_tool!(kind: "participant_list", name: "Participants", creator: @moi).root_recording }
     categorie = Current.set(user: @moi, hub: @hub) do
-      Recording.compose!(bucket: session_a, creator: @moi, parent: liste, recordable: ParticipantCategory.new(name: "Plein tarif"), title: "Plein tarif")
+      Recording.compose!(bucket: session_a, creator: @moi, parent: liste, recordable: ParticipantCategory.new(label: "Plein tarif", price_cents: 9000), title: "Plein tarif")
     end
     [ liste, categorie ].each do |element|
       get "/ouvrir/recording/#{element.id}"
