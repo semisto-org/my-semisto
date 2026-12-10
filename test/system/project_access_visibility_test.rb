@@ -13,7 +13,7 @@ class ProjectAccessVisibilityTest < ApplicationSystemTestCase
   end
 
   test "le header dit le mode et mène à « Personnes »" do
-    visit project_path(@project)
+    visit project_path(@project, ancienne: 1)
     assert_selector "[data-testid=pt-project-access][data-state=invite_only]", text: "Sur invitation"
     screenshot_fullpage("744-header-sur-invitation")
 

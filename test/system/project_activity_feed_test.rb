@@ -39,7 +39,7 @@ class ProjectActivityFeedTest < ApplicationSystemTestCase
 
   test "le fil du projet arrive sous les onglets, et sa suite se charge en descendant" do
     sign_in_as @user
-    visit project_path(@project)
+    visit project_path(@project, ancienne: 1)
 
     # Les ONGLETS d'abord : c'est par eux qu'on va dans un outil, et le fil ne
     # doit pas les faire attendre.
@@ -69,7 +69,7 @@ class ProjectActivityFeedTest < ApplicationSystemTestCase
   test "à 390 px, le fil ne déborde pas de l'écran" do
     sign_in_as @user
     page.driver.browser.manage.window.resize_to(390, 844)
-    visit project_path(@project)
+    visit project_path(@project, ancienne: 1)
     page.execute_script("window.scrollTo(0, document.body.scrollHeight)")
     find("[data-testid=digest-feed-link]").click
     assert_selector "[data-testid=activity-day]", minimum: 1

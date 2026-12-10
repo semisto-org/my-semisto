@@ -44,7 +44,7 @@ class NettoyageEcrans1031Test < ActionDispatch::IntegrationTest
     assert @project.reload.description.present?, "la donnée est intacte"
 
     # 2. La page du projet le rend.
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success
     assert_match extrait, response.body, "la page du projet porte toujours son descriptif"
 
@@ -68,7 +68,7 @@ class NettoyageEcrans1031Test < ActionDispatch::IntegrationTest
   test "ISC-879 : la page projet ne titre plus « Outils »" do
     %w[message_board schedule card_table].each { |k| @project.install_tool!(kind: k, creator: @user) }
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success
     doc = Nokogiri::HTML(response.body)
 
@@ -112,7 +112,7 @@ class NettoyageEcrans1031Test < ActionDispatch::IntegrationTest
   # ── ISC-905 — la barre du projet dit l'accès ──────────────────────────────
 
   test "ISC-905 : un seul lien porte les avatars ET le mode d'accès" do
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success
     doc = Nokogiri::HTML(response.body)
 
@@ -131,12 +131,12 @@ class NettoyageEcrans1031Test < ActionDispatch::IntegrationTest
 
   test "ISC-905 : le libellé suit le mode d'accès et change avec lui" do
     @project.update!(access: "invite_only")
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_select "[data-testid=pt-project-access][data-state=invite_only]", 1
     assert_match I18n.t("ui.pt_access_invite_only"), response.body
 
     @project.update!(access: "all_access")
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_select "[data-testid=pt-project-access][data-state=all_access]", 1
     assert_match I18n.t("ui.pt_access_all"), response.body
   end
@@ -144,7 +144,7 @@ class NettoyageEcrans1031Test < ActionDispatch::IntegrationTest
   test "ISC-905 : le QG, dont l'accès ne se change pas, reste correct" do
     qg = @hub.hq_project || @hub.ensure_hq!(@user)
 
-    get project_path(qg)
+    get project_path(qg, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=pt-project-access]", 1, "le QG dit son accès comme les autres"
   end

@@ -18,7 +18,7 @@ class ProjectRenameTest < ApplicationSystemTestCase
   end
 
   test "renommer un projet depuis son menu ···, et le voir en titre" do
-    visit project_path(@project)
+    visit project_path(@project, ancienne: 1)
     assert_selector "h1", text: "Abbaye de Leffe"
 
     js_click "[data-testid=project-settings-menu] summary, [data-testid=project-settings-menu] button"

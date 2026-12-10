@@ -34,7 +34,7 @@ class NeedleWebTest < ActionDispatch::IntegrationTest
   test "la page projet n'offre plus de poser la santé, ni à un membre ni à un visiteur" do
     @project.needle_updates.create!(person: @user, status: "concerned", note: "Sols pauvres")
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=needle-trigger]", 0
     NeedleUpdate::STATUSES.each do |status|

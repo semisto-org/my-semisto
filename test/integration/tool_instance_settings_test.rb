@@ -32,7 +32,7 @@ class ToolInstanceSettingsTest < ActionDispatch::IntegrationTest
     assert_redirected_to edit_project_path(@project, anchor: "project-tabs-settings")
     assert_equal "Le tableau des annonces", @board.reload.name
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_match "Le tableau des annonces", response.body
 
     # Le nom par défaut du hub n'a pas bougé — c'est un override LOCAL.
@@ -153,7 +153,7 @@ class ToolInstanceSettingsTest < ActionDispatch::IntegrationTest
     assert_equal "https://exemple.test/b", lien.url
     assert_equal "Les devis 2026.", lien.description
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_select "a[data-testid=project-tab-#{lien.id}][title=?]", "Les devis 2026.", text: /Drive Semisto/
   end
 

@@ -14,7 +14,7 @@ class ProjectSettingsMenuTest < ApplicationSystemTestCase
 
   test "les réglages du projet sont accessibles via le menu •••" do
     sign_in_as @user
-    visit project_path(@project)
+    visit project_path(@project, ancienne: 1)
 
     # En-tête épuré : le ••• des réglages est présent, panneau fermé au départ.
     within "[data-testid=project-settings-menu]" do
@@ -46,7 +46,7 @@ class ProjectSettingsMenuTest < ApplicationSystemTestCase
   test "le menu ••• du QG n'offre ni modèle, ni archivage, ni corbeille" do
     qg = @hub.ensure_hq!(@user)
     sign_in_as @user
-    visit project_path(qg)
+    visit project_path(qg, ancienne: 1)
 
     ouvrir_le_menu!
     within "[data-testid=overflow-panel]" do

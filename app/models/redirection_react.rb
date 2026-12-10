@@ -60,8 +60,8 @@
 # l'éditeur de l'app ne garde pas, et le remplacement d'un fichier de plus de 100 Mo (borne de l'envoi direct).
 # `documents#edit` reste servi pour une note vocale ou une pièce non-fichier. « Nouveau projet » (sauf depuis une
 # lentille : `return_to`, `training_type_id`) et l'annuaire des projets (la vue « Tous les projets » de l'écran, groupée par
-# dossier puis par type) redirigent aussi. Restent servis : l'accueil `projects#index` (la file « À lire » n'a pas d'écran
-# React) et la page d'un projet `projects#show` (la porte /ouvrir/projet y ramène), les composeurs d'événement (modales Turbo du calendrier
+# dossier puis par type) redirigent aussi. La page d'un projet `projects#show` redirige vers son accueil React (barre permanente, étoile, Chat, ajout d'outil, gestes) sauf gabarit, session Academy,
+# prise d'identité et `?ancienne=1`. Restent servis : l'accueil `projects#index` (ses sondes de lentilles : voir le corps de la PR), les composeurs d'événement (modales Turbo du calendrier
 # v1, qui reste servi), les racines d'outil (mesurées par les sondes de lentilles : barre permanente, état vide) et les
 # fragments Turbo. Voir le corps de la PR pour l'inventaire des lots suivants.
 # `test/integration/redirections_react_test.rb` parcourt cette table.
@@ -163,6 +163,11 @@ module RedirectionReact
     # lui, reste servi par la v1 et par l'API).
     "administratio/members#new" => ->(_p, _id) { "#{ADMINISTRATIF}/membres?piece=nouveau" },
     "administratio/tva#listing" => ->(p, _id) { avec("#{ADMINISTRATIF}/tva/listing", p, "structure_id", "annee") },
+
+    # --- La page d'un projet -----------------------------------------------------------
+    # L'accueil React du projet (jamais un gabarit ni une session Academy, jamais en prise d'identité :
+    # voir `ProjectsController#projet_a_son_accueil_react?`).
+    "projects#show" => ->(_p, id) { "#{PROJETS}/#{id}" },
 
     # --- Projets et leurs outils (lot 1) ------------------------------------------
     # `projet` est celui du RECORDING que la garde a retrouvé dans le hub (jamais celui

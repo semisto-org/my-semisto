@@ -28,7 +28,7 @@ class ProjectMenuLeaveTest < ActionDispatch::IntegrationTest
 
   # ── Copier le lien ──────────────────────────────────────────────────────────
   test "le menu du projet porte « Copier le lien », vers l'URL du projet" do
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success
     bloc = css_select("[data-testid=project-copy-link]").sole
     assert_equal project_url(@project), bloc.css("input[data-clipboard-target=source]").sole["value"]
@@ -37,7 +37,7 @@ class ProjectMenuLeaveTest < ActionDispatch::IntegrationTest
 
   # ── Quitter ─────────────────────────────────────────────────────────────────
   test "le menu porte « Quitter ce projet », avec sa confirmation" do
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success
     bouton = css_select("[data-testid=project-leave]").sole
     formulaire = bouton.ancestors("form").first
@@ -52,7 +52,7 @@ class ProjectMenuLeaveTest < ActionDispatch::IntegrationTest
     sign_in_as @autre
     post switch_hub_path(@hub)
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success, "membre, il y entre"
 
     assert_difference -> { @project.project_memberships.count }, -1 do
@@ -66,7 +66,7 @@ class ProjectMenuLeaveTest < ActionDispatch::IntegrationTest
     # banc garde désormais : la page n'offre plus aucun geste, et l'ACCUEIL ne le
     # montre plus (ISC-1074 — « l'utilisateur ne doit pas être perdu avec les
     # autres projets »).
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-readonly-banner]", 1
     assert_not @project.writable_by?(@autre), "quitter, c'est perdre l'écriture"
@@ -116,7 +116,7 @@ class ProjectMenuLeaveTest < ActionDispatch::IntegrationTest
   test "le menu n'offre pas le départ à la dernière personne" do
     @project.project_memberships.find_by(user: @autre).destroy!
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-leave]", 0
     assert_select "[data-testid=project-copy-link]", 1, "le lien se copie toujours"
@@ -125,7 +125,7 @@ class ProjectMenuLeaveTest < ActionDispatch::IntegrationTest
   test "un admin du hub non-membre n'a rien à quitter" do
     @project.project_memberships.find_by(user: @createur).destroy!
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-leave]", 0
   end

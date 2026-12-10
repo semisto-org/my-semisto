@@ -69,7 +69,7 @@ class ProjectTemplatesCloneTest < ActionDispatch::IntegrationTest
   end
 
   test "le menu porte le geste de copie, et plus la bascule is_template" do
-    get project_path(@source)
+    get project_path(@source, ancienne: 1)
     assert_response :success
     bouton = css_select("[data-testid=project-save-as-template]").sole
     formulaire = bouton.ancestors("form").first
@@ -83,7 +83,7 @@ class ProjectTemplatesCloneTest < ActionDispatch::IntegrationTest
   test "un projet qui est déjà un modèle n'offre pas le geste" do
     @source.update!(is_template: true)
 
-    get project_path(@source)
+    get project_path(@source, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-save-as-template]", 0
   end

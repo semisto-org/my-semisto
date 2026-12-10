@@ -25,7 +25,7 @@ class ProjectTabsTest < ActionDispatch::IntegrationTest
   end
 
   test "la page du projet rend « Activité » puis les outils, dans l'ordre, sans grille" do
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success
 
     assert_equal [ "project-tab-activity", "project-tab-#{@board.id}", "project-tab-#{@todos.id}", "project-tab-#{@calendar.id}" ], onglets
@@ -67,7 +67,7 @@ class ProjectTabsTest < ActionDispatch::IntegrationTest
     assert_equal "Archives du verger", @calendar.root_recording.reload.title, "la page de l'outil porte le nom de son onglet"
     assert_not @todos.reload.enabled
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_equal [ "project-tab-activity", "project-tab-#{@calendar.id}", "project-tab-#{@board.id}" ], onglets
     assert_select "a[data-testid=project-tab-#{@calendar.id}]", text: "Archives du verger"
   end
@@ -100,7 +100,7 @@ class ProjectTabsTest < ActionDispatch::IntegrationTest
     end
     assert_select "[data-testid=project-icon-input]", 1
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     menu = css_select("[data-testid=project-settings-menu]").first
     assert menu.css("select[name='project[folder_id]']").any?, "le dossier reste dans le menu du projet"
     assert menu.css("select[name='project[pole_id]']").none?, "le pôle est parti dans les réglages"
@@ -124,7 +124,7 @@ class ProjectTabsTest < ActionDispatch::IntegrationTest
     assert_redirected_to edit_project_path(@project, anchor: "project-tabs-settings")
 
     table = @project.tools.find_by!(kind: "card_table")
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_equal "project-tab-#{table.id}", onglets.last
   end
 

@@ -261,12 +261,60 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_select "input[name='project[training_type_id]']", 0
   end
 
-  test "Projets : l'accueil de la v1 (file « À lire ») et la page d'un projet (porte /ouvrir/projet) restent servis" do
+  test "Projets : l'accueil de la v1 (file « À lire », sondes des lentilles) reste servi" do
+    get projects_path
+    assert_response :success
+  end
+
+  test "Projets : la page d'un projet ordinaire mène à son accueil React ; ?ancienne=1 garde la page v1 servie" do
     decor_projets
-    [ projects_path, project_path(@projet) ].each do |chemin|
+    get project_path(@projet)
+    assert_redirected_to "/app/projets/#{@projet.id}"
+    get project_path(@projet, ancienne: 1)
+    assert_response :success
+  end
+
+  test "Projets : un lecteur d'un projet ouvert à tout le hub est redirigé vers l'accueil React (lecture seule)" do
+    decor_projets
+    @projet.update!(access: "all_access")
+    lecteur = users(:two)
+    Membership.find_by!(user: lecteur, hub: @hub).update!(role: "member", projects_access: "own")
+    sign_out
+    sign_in_as lecteur
+    post switch_hub_path(@hub)
+    get project_path(@projet)
+    assert_redirected_to "/app/projets/#{@projet.id}"
+  end
+
+  test "Projets : la page d'un projet d'un autre hub, ou inconnu, reste un 404 sans Location" do
+    ailleurs = Project.create!(hub: @other_hub, name: "Ailleurs", kind: "circle", creator: @user)
+    [ project_path(ailleurs), project_path(0) ].each do |chemin|
       get chemin
-      assert_response :success, chemin
+      assert_response :not_found, chemin
+      assert_nil response.headers["Location"], "#{chemin} : un 404 ne dit pas que le projet existe"
     end
+  end
+
+  test "Projets : un modèle et une session Academy gardent leur page v1 (l'écran React répondrait 404)" do
+    modele = Project.create!(hub: @hub, name: "Modèle verger", kind: "circle", creator: @user, is_template: true)
+    modele.project_memberships.create!(user: @user)
+    session = Project.create!(hub: @hub, name: "Session de taille", kind: "academy", creator: @user)
+    session.project_memberships.create!(user: @user)
+    [ modele, session ].each do |projet|
+      get project_path(projet)
+      assert_response :success, projet.name
+    end
+  end
+
+  test "Projets : en prise d'identité, la page d'un projet reste la page v1" do
+    decor_projets
+    superadmin = users(:one)
+    superadmin.update!(superadmin: true)
+    cible = users(:two)
+    @projet.project_memberships.find_or_create_by!(user: cible)
+    post network_impersonations_path, params: { user_id: cible.id, hub_id: @hub.id }
+    get project_path(@projet)
+    assert_response :success
   end
 
   test "la page v1 d'un dossier d'un autre hub, ou inconnu, reste un 404, jamais une redirection" do
@@ -338,6 +386,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   def lignes_projets
     base = "/app/projets/#{@projet.id}"
     [
+      [ "projects#show", project_path(@projet), base ],
       [ "cloud_links#show", cloud_link_path(@lien), "#{base}/documents/lien/#{@lien.id}" ],
       [ "hill_charts#settings", hill_chart_settings_path(@todoset), "#{base}/taches/hill-chart#colline-reglages" ],
       [ "todolist_template_copies#new", new_todoset_template_copy_path(@todoset), "#{base}/taches/modeles" ],

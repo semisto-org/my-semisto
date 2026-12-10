@@ -66,7 +66,7 @@ class ProjectArchivingTest < ActionDispatch::IntegrationTest
     assert_redirected_to project_path(projet)
     assert_equal I18n.t("flash.projects.archived"), flash[:notice]
 
-    follow_redirect!
+    get project_path(projet, ancienne: 1)
     assert_select "[data-testid=project-archived-banner]", text: /#{I18n.t("ui.projet_archive")}/
     assert_select "[data-testid=project-archived-banner] form[action=?]", project_path(projet), 1
 
@@ -117,7 +117,7 @@ class ProjectArchivingTest < ActionDispatch::IntegrationTest
     range.project_memberships.create!(user: @user)
     range.update!(status: "archived")
 
-    get project_path(range)
+    get project_path(range, ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=project-unarchive]", 1

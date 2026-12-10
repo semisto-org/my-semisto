@@ -298,6 +298,12 @@ class ProjectsController < ApplicationController
     # ne figure ne diraient rien de ce qui s'y passe.
     return redirect_to builder_root_path if @project.builder?
 
+    # La page d'un projet ordinaire est l'accueil React. Jamais pour un gabarit ni une session
+    # Academy (leurs écrans ne sont pas ceux-là), jamais en prise d'identité, et `?ancienne=1`
+    # garde la page v1 servie (la porte /ouvrir y mène pour les éléments sans écran React, ce qui
+    # évite la boucle). La garde (`set_openable_project`) a déjà tranché : un autre hub est un 404.
+    return if projet_a_son_accueil_react? && redirige_vers_react(id: @project.id)
+
     # H4 (1159) — la trace « j'étais là » qui nourrit « Récemment visités ».
     # Un upsert idempotent, et JAMAIS une adhésion (contrôle d'accès).
     # #1170 — pas de trace pour un LECTEUR : « Récemment visités » est une liste
@@ -529,6 +535,10 @@ class ProjectsController < ApplicationController
   #
   # Ce qui reste fermé à tout le monde : la corbeille (#807) et les gabarits,
   # exclus par `readable_in_hub` lui-même.
+  def projet_a_son_accueil_react?
+    params[:ancienne].blank? && !impersonating? && !@project.is_template? && !@project.academy?
+  end
+
   def set_openable_project
     @project = openable_projects.find_by(id: params[:id])
     return head :not_found if @project.nil?

@@ -30,7 +30,7 @@ class RichTextareasTest < ActionDispatch::IntegrationTest
     project = Project.order(:created_at).last
     assert_equal "Un jardin-forêt nourricier", project.description.to_plain_text
 
-    get project_path(project)
+    get project_path(project, ancienne: 1)
     assert_response :success
     assert_select ".prose-sm strong", text: "jardin-forêt" # rendu, pas échappé
     assert_no_match "&lt;strong&gt;", response.body

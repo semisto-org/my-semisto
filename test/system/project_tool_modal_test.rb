@@ -29,7 +29,7 @@ class ProjectToolModalTest < ApplicationSystemTestCase
     end
     assert_selector "[data-testid=project-tabs-settings] input[value=Loomio]"
 
-    visit project_path(@project)
+    visit project_path(@project, ancienne: 1)
     assert_selector "[data-testid=project-tabs] a", text: "Loomio"
   end
 

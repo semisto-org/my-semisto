@@ -29,7 +29,7 @@ class ProjectChatButtonTest < ActionDispatch::IntegrationTest
     @projet.install_tool!(kind: "message_board", creator: @autre)
     salon = @projet.install_tool!(kind: "campfire", creator: @autre)
 
-    get project_path(@projet)
+    get project_path(@projet, ancienne: 1)
 
     assert_response :success
     assert_select ".tn-tools-grid a[href='#{campfire_path(salon.root_recording)}']", 0
@@ -43,7 +43,7 @@ class ProjectChatButtonTest < ActionDispatch::IntegrationTest
     a = @projet.install_tool!(kind: "campfire", name: "general", creator: @autre)
     b = @projet.install_tool!(kind: "campfire", name: "life", creator: @autre)
 
-    get project_path(@projet)
+    get project_path(@projet, ancienne: 1)
 
     assert_select "[data-testid='project-chat-open']", 0
     assert_select "[data-testid='project-chat-menu-trigger']"
@@ -56,13 +56,13 @@ class ProjectChatButtonTest < ActionDispatch::IntegrationTest
     ProjectMembership.find_by(project: @projet, user: @moi).update_column(:created_at, 2.days.ago)
     2.times { salon.root_recording.recordable.lines.create!(creator: @autre, body: "Coucou") }
 
-    get project_path(@projet)
+    get project_path(@projet, ancienne: 1)
 
     assert_select "[data-testid='project-chat-unread']", text: "2"
   end
 
   test "un projet sans chat montre « Chat désactivé · Activer »" do
-    get project_path(@projet)
+    get project_path(@projet, ancienne: 1)
 
     assert_select "[data-testid='project-chat'][data-state='off']", text: /Chat désactivé/
   end
@@ -124,7 +124,7 @@ class ProjectChatButtonTest < ActionDispatch::IntegrationTest
   test "« Ajouter un outil » ne propose plus le Chat, et un POST forgé est refusé" do
     @projet.install_tool!(kind: "message_board", creator: @autre)
 
-    get project_path(@projet)
+    get project_path(@projet, ancienne: 1)
     assert_select "[data-testid='add-tool-modal'] select option[value='campfire']", 0
 
     post project_tools_path(@projet), params: { kind: "campfire" }
@@ -148,7 +148,7 @@ class ProjectChatButtonTest < ActionDispatch::IntegrationTest
   test "le Chat n'a plus de ligne dans « Outils de la page » du ···" do
     salon = @projet.install_tool!(kind: "campfire", creator: @autre)
 
-    get project_path(@projet)
+    get project_path(@projet, ancienne: 1)
     assert_select "[data-testid='tool-toggle-#{salon.id}']", 0
   end
 
@@ -156,7 +156,7 @@ class ProjectChatButtonTest < ActionDispatch::IntegrationTest
     @projet.install_tool!(kind: "campfire", creator: @autre)
     @hub.update!(disabled_tools: [ "campfire" ])
 
-    get project_path(@projet)
+    get project_path(@projet, ancienne: 1)
     assert_select "[data-testid='project-chat']", 0
   end
 end

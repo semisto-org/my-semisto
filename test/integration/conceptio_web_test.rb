@@ -81,7 +81,7 @@ class ConceptioWebTest < ActionDispatch::IntegrationTest
     %w[message_board card_table todoset].each { |kind| projet.install_tool!(kind: kind, creator: @user) }
     assert projet.tools.all? { |t| t.name.blank? }, "le repli n'est éprouvé que si aucun outil n'a de nom propre"
 
-    get project_path(projet)
+    get project_path(projet, ancienne: 1)
     assert_response :success
     assert_no_match(/Message Board/, response.body)
     assert_no_match(/Card Table/, response.body)
@@ -151,7 +151,7 @@ class ConceptioWebTest < ActionDispatch::IntegrationTest
     palette = @design.install_tool!(kind: "palette", name: "Palette végétale", creator: @user)
     plan = @design.install_tool!(kind: "plan", creator: @user)
 
-    get project_path(@design)
+    get project_path(@design, ancienne: 1)
 
     assert_response :success
     assert_select "[data-tool-kind=plan]", count: 0
@@ -177,7 +177,7 @@ class ConceptioWebTest < ActionDispatch::IntegrationTest
     docs = @design.install_tool!(kind: "vault", name: "Docs et fichiers", creator: @user)
     @design.install_tool!(kind: "message_board", name: "Messages", creator: @user)
 
-    get project_path(@design)
+    get project_path(@design, ancienne: 1)
 
     assert_response :success
     assert_select "[data-tool-kind=todoset]", count: 0
@@ -221,7 +221,7 @@ class ConceptioWebTest < ActionDispatch::IntegrationTest
     @autre.install_tool!(kind: "todoset", name: "To-dos", creator: @user)
     @autre.install_tool!(kind: "vault", name: "Docs et fichiers", creator: @user)
 
-    get project_path(@autre)
+    get project_path(@autre, ancienne: 1)
 
     assert_response :success
     assert_select "[data-tool-kind=todoset]", count: 1
@@ -245,7 +245,7 @@ class ConceptioWebTest < ActionDispatch::IntegrationTest
   test "a non-design project keeps its palette tile" do
     @autre.install_tool!(kind: "palette", name: "Palette végétale", creator: @user)
 
-    get project_path(@autre)
+    get project_path(@autre, ancienne: 1)
 
     assert_response :success
     palette = @autre.tools.find_by(kind: "palette")

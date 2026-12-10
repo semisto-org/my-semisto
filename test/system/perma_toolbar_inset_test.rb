@@ -38,7 +38,7 @@ class PermaToolbarInsetTest < ApplicationSystemTestCase
 
   test "the left variant (project page) gets the same inset" do
     sign_in_as @user
-    visit project_path(@project)
+    visit project_path(@project, ancienne: 1)
     assert_selector "[data-testid=perma-left]"
 
     inset = page.evaluate_script(<<~JS)

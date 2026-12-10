@@ -155,7 +155,10 @@ class OuvrirController < ApplicationController
     elsif recording.recordable_type.in?(%w[Todo Card])
       helpers.my_task_open_path(recording)
     else
-      helpers.everything_item_path(recording)
+      chemin = helpers.everything_item_path(recording)
+      # Un type sans page propre se replie sur son projet : dont l'accueil est l'écran React, qui
+      # renverrait ici (carte « Mis en avant »). `?ancienne=1` garde la page v1 du projet servie : pas de boucle.
+      recording.bucket && chemin == helpers.project_path(recording.bucket) ? helpers.project_path(recording.bucket, ancienne: 1) : chemin
     end
   end
 end

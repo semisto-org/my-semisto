@@ -50,7 +50,7 @@ class TemplatesWebTest < ActionDispatch::IntegrationTest
     project.project_memberships.create!(user: @user)
     assert_not project.is_template?
 
-    get project_path(project)
+    get project_path(project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-save-as-template]"
 

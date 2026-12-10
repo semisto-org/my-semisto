@@ -18,7 +18,7 @@ class ProjectSaveAsTemplateTest < ApplicationSystemTestCase
   end
 
   test "enregistrer un projet comme modèle, sans perdre le projet" do
-    visit project_path(@project)
+    visit project_path(@project, ancienne: 1)
     js_click "[data-testid=project-settings-menu] summary, [data-testid=project-settings-menu] button"
     assert_selector "[data-testid=project-save-as-template]"
 

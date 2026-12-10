@@ -18,7 +18,7 @@ class ProjectRenameTest < ActionDispatch::IntegrationTest
   end
 
   test "le menu du projet mène à l'écran « Réglages du projet »" do
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success
     lien = css_select("[data-testid=project-rename]").sole
     assert_equal edit_project_path(@project), lien["href"]
@@ -47,7 +47,7 @@ class ProjectRenameTest < ActionDispatch::IntegrationTest
     assert_redirected_to project_path(@project)
     assert_equal "Abbaye de Maredsous", @project.reload.name
 
-    follow_redirect!
+    get project_path(@project, ancienne: 1)
     assert_select "h1", text: "Abbaye de Maredsous"
   end
 

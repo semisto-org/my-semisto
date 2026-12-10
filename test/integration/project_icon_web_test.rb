@@ -25,14 +25,14 @@ class ProjectIconWebTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=project-icon-fallback]", minimum: 2
     assert_select "[data-testid=project-icon-image]", 0
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-header-icon]", 0
   end
 
   # 2026-10-28 — l'image quitte le ··· pour « Réglages du projet ».
   test "les réglages du projet offrent l'upload, et le retrait seulement s'il y a une image" do
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_select "[data-testid=project-icon-input]", 0
 
     get edit_project_path(@project)
@@ -64,7 +64,7 @@ class ProjectIconWebTest < ActionDispatch::IntegrationTest
     # (révélé par avatar_controller si le chargement échoue côté client).
     assert_select "[data-testid=project-icon-image]", minimum: 2
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-header-icon]", 1
     assert_select "[data-testid=project-header-icon] img[alt=?]", "Verger"

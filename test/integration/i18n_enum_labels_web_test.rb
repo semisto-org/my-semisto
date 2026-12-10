@@ -53,7 +53,7 @@ class I18nEnumLabelsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "Projet : eyebrow kind en FR + select « Ajouter un outil » 100 % FR" do
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success
     # ISC-900 — l'eyebrow passe par la MÊME clé que le sélecteur, donc il suit le
     # renommage sans qu'on le touche. C'est l'une des surfaces relevées dans la PR.

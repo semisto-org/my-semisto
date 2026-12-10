@@ -20,14 +20,14 @@ class HomeRecentsTest < ActionDispatch::IntegrationTest
     project = Project.create!(hub: @hub, name: "Verger", kind: "circle", access: "all_access", creator: @user)
 
     assert_difference "ProjectVisit.count", 1 do
-      get project_path(project)
+      get project_path(project, ancienne: 1)
       assert_response :success
     end
 
     premiere = ProjectVisit.find_by!(user: @user, project: project).visited_at
     travel 10.minutes do
       assert_no_difference "ProjectVisit.count" do
-        get project_path(project)
+        get project_path(project, ancienne: 1)
       end
     end
     assert_operator ProjectVisit.find_by!(user: @user, project: project).visited_at, :>, premiere
@@ -41,7 +41,7 @@ class HomeRecentsTest < ActionDispatch::IntegrationTest
     project = Project.create!(hub: @hub, name: "Prairie", kind: "circle", access: "all_access", creator: users(:two))
 
     assert_no_difference "ProjectMembership.count" do
-      get project_path(project)
+      get project_path(project, ancienne: 1)
       assert_response :success
     end
   end
