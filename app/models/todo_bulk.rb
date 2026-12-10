@@ -53,8 +53,14 @@ class TodoBulk
     ids = Array(ids).reject(&:blank?).map(&:to_i)
     return 0 if ids.empty?
 
+    # Borné AVANT toute écriture (`NotProjectMembers`) : un assigné déjà présent
+    # reste accepté, un intrus fait tout refuser, sans assignation partielle.
+    @selection.each do |todo|
+      TodoComposer.borner_assignes!(todo.bucket, ids, deja: todo.recordable.assignee_ids)
+    end
+
     @selection.count do |todo|
-      todo.recordable.assignee_ids = ids # le bornage aux membres vit sur Todo
+      todo.recordable.assignee_ids = ids
       @absents |= TodoComposer.absent_assignees(todo.recordable)
       journaliser(todo, "updated")
     end

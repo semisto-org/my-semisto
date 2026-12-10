@@ -13,6 +13,12 @@ module Api
         TODO_FIELDS = %i[title due_on notes recurrence recurrence_until assignee_ids
                          completion_watcher_ids subtask_titles subtask_assignee_ids subtask_due_ons].freeze
 
+        # 422 not_project_members : un assigné qui ne voit pas le projet, refusé
+        # avant toute écriture (même code que PATCH /recordings/{id}/assignees).
+        rescue_from TodoComposer::NotProjectMembers do |e|
+          render_error("not_project_members", :unprocessable_content, user_ids: e.user_ids)
+        end
+
         # POST /todolists/{id}/todos — le conteneur est une liste OU un groupe
         # (#649). `apres` (id d'une tâche) insère dessous ; `en_tete` en tête.
         def create

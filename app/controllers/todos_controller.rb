@@ -2,6 +2,12 @@ class TodosController < ApplicationController
   include TodoLineFrame
 
   before_action :require_hub
+
+  # 2e relecture #292 : un assigné qui ne voit pas le projet est refusé avant
+  # toute écriture (l'écran n'offre que `assignable_users` ; ceci tient le forgé).
+  rescue_from TodoComposer::NotProjectMembers do
+    redirect_back fallback_location: root_path, alert: t("flash.todos.assignees_not_members")
+  end
   after_action :poser_avertissement_absence, only: %i[create update bulk]
 
   # #598 — le formulaire de création porte désormais les MÊMES champs que la page

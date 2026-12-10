@@ -218,17 +218,49 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     @lien = Recording.compose!(bucket: @projet, creator: @user, parent: @coffre,
                                recordable: CloudLink.new(url: "https://exemple.test/x", service: "other"), title: "Tableur")
     @todoset = @projet.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    # Lot 2 : un élément de chaque outil dont la page v1 redirige.
+    @tableau = @projet.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    @message = Recording.compose!(bucket: @projet, creator: @user, parent: @tableau, recordable: Message.new, title: "Point météo")
+    @document = Recording.compose!(bucket: @projet, creator: @user, parent: @coffre, recordable: Document.new, title: "Charte")
+    @document.recordable.update!(body: "<div>corps</div>")
+    @fichier = fichier_dans(@projet, @coffre)
+    @cartes = @projet.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
+    @colonne = @cartes.children.where(recordable_type: "CardColumn").order(:position).first
+    @carte = Recording.compose!(bucket: @projet, creator: @user, parent: @colonne, recordable: Card.new, title: "Commander les plants")
+    @boite = @projet.install_tool!(kind: "inbox", name: "Transferts", creator: @user).root_recording
+    @transfert = Recording.compose!(bucket: @projet, creator: @user, parent: @boite, title: "Devis",
+                                    recordable: InboxForward.new(from_name: "Client X", from_email: "client@exemple.org", subject: "Devis"))
+    @retros = @projet.install_tool!(kind: "retrospective", name: "Rétro", creator: @user).root_recording
+    @retro = Retrospective.start!(@retros, creator: @user, title: "Bilan")
+    @post_it = @retro.recordable.add_note!(kind: "keep", text: "Garder la serre", creator: @user)
+  end
+
+  def fichier_dans(projet, coffre, notes: nil)
+    upload = Upload.new
+    rec = Recording.compose!(bucket: projet, creator: @user, parent: coffre, recordable: upload, title: "Plan")
+    upload.file.attach(io: file_fixture("sample.txt").open, filename: "sample.txt", content_type: "text/plain")
+    upload.update!(notes: notes) if notes
+    rec
   end
 
   def lignes_projets
+    base = "/app/projets/#{@projet.id}"
     [
-      [ "cloud_links#show", cloud_link_path(@lien), "/app/projets/#{@projet.id}/documents/lien/#{@lien.id}" ],
-      [ "hill_charts#settings", hill_chart_settings_path(@todoset), "/app/projets/#{@projet.id}/taches/hill-chart#colline-reglages" ],
-      [ "todolist_template_copies#new", new_todoset_template_copy_path(@todoset), "/app/projets/#{@projet.id}/taches/modeles" ]
+      [ "cloud_links#show", cloud_link_path(@lien), "#{base}/documents/lien/#{@lien.id}" ],
+      [ "hill_charts#settings", hill_chart_settings_path(@todoset), "#{base}/taches/hill-chart#colline-reglages" ],
+      [ "todolist_template_copies#new", new_todoset_template_copy_path(@todoset), "#{base}/taches/modeles" ],
+      [ "hill_charts#history", hill_chart_history_path(@todoset), "#{base}/taches/hill-chart#colline-historique" ],
+      [ "cloud_links#new", new_vault_cloud_link_path(@coffre), "#{base}/documents/liens/nouveau?dossier=#{@coffre.id}" ],
+      [ "card_columns#show", card_column_path(@colonne), "#{base}/colonnes/#{@colonne.id}" ],
+      [ "cards#show", card_path(@carte), "#{base}/cartes/#{@carte.id}" ],
+      [ "inbox_forwards#show", inbox_forward_path(@transfert), "#{base}/forwards/#{@transfert.id}" ],
+      [ "retrospectives#new", new_retrospective_board_retrospective_path(@retros), "#{base}/retrospectives/new?board=#{@retros.id}" ],
+      [ "retrospectives#show", retrospective_path(@retro), "#{base}/retrospectives/#{@retro.id}?board=#{@retros.id}" ],
+      [ "retro_notes#show", retro_note_path(@post_it), "#{base}/retrospectives/#{@retro.id}?board=#{@retros.id}&step=kiss#retro_note_#{@post_it.id}" ]
     ]
   end
 
-  test "les pages v1 d'un lien cloud, des réglages de la colline et du choix d'un modèle de liste redirigent vers leur écran React" do
+  test "les pages v1 des projets et de leurs outils (lots 1 et 2) redirigent vers leur écran React, avec l'adresse exacte" do
     decor_projets
     lignes_projets.each do |cle, v1, react|
       get v1
@@ -243,10 +275,32 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     lien = Recording.compose!(bucket: ailleurs, creator: @user, parent: coffre,
                               recordable: CloudLink.new(url: "https://exemple.test/y", service: "other"), title: "Autre")
     todoset = ailleurs.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    tableau = ailleurs.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    message = Recording.compose!(bucket: ailleurs, creator: @user, parent: tableau, recordable: Message.new, title: "Ailleurs")
+    document = Recording.compose!(bucket: ailleurs, creator: @user, parent: coffre, recordable: Document.new, title: "Ailleurs")
+    fichier = fichier_dans(ailleurs, coffre)
+    cartes = ailleurs.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
+    colonne = cartes.children.where(recordable_type: "CardColumn").order(:position).first
+    carte = Recording.compose!(bucket: ailleurs, creator: @user, parent: colonne, recordable: Card.new, title: "Ailleurs")
+    boite = ailleurs.install_tool!(kind: "inbox", name: "Transferts", creator: @user).root_recording
+    transfert = Recording.compose!(bucket: ailleurs, creator: @user, parent: boite, title: "Ailleurs",
+                                   recordable: InboxForward.new(from_name: "X", from_email: "x@exemple.org", subject: "Ailleurs"))
+    retros = ailleurs.install_tool!(kind: "retrospective", name: "Rétro", creator: @user).root_recording
+    retro = Retrospective.start!(retros, creator: @user, title: "Ailleurs")
+    post_it = retro.recordable.add_note!(kind: "keep", text: "Ailleurs", creator: @user)
     [ cloud_link_path(lien), hill_chart_settings_path(todoset), new_todoset_template_copy_path(todoset),
-      cloud_link_path(id: 0), hill_chart_settings_path(todoset_id: 0), new_todoset_template_copy_path(todoset_id: 0) ].each do |chemin|
+      hill_chart_history_path(todoset), message_path(message), new_message_board_message_path(tableau),
+      document_path(document), new_vault_document_path(coffre), new_vault_cloud_link_path(coffre),
+      upload_path(fichier), card_column_path(colonne), card_path(carte), inbox_forward_path(transfert),
+      new_retrospective_board_retrospective_path(retros), retrospective_path(retro), retro_note_path(post_it),
+      cloud_link_path(id: 0), hill_chart_settings_path(todoset_id: 0), new_todoset_template_copy_path(todoset_id: 0),
+      hill_chart_history_path(todoset_id: 0), message_path(id: 0), new_message_board_message_path(message_board_id: 0),
+      document_path(id: 0), new_vault_document_path(vault_id: 0), new_vault_cloud_link_path(vault_id: 0),
+      upload_path(id: 0), card_column_path(id: 0), card_path(id: 0), inbox_forward_path(id: 0),
+      new_retrospective_board_retrospective_path(retrospective_board_id: 0), retrospective_path(id: 0), retro_note_path(id: 0) ].each do |chemin|
       get chemin
       assert_response :not_found, chemin
+      assert_nil response.headers["Location"], "#{chemin} : un 404 ne dit pas que l'élément existe"
     end
   end
 
@@ -277,6 +331,23 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/projets/#{@projet.id}/taches/hill-chart#colline-reglages"
     get new_todoset_template_copy_path(@todoset, projet: autre.id)
     assert_redirected_to "/app/projets/#{@projet.id}/taches/modeles"
+    get new_vault_cloud_link_path(@coffre, projet: autre.id)
+    assert_redirected_to "/app/projets/#{@projet.id}/documents/liens/nouveau?dossier=#{@coffre.id}"
+    get card_path(@carte, projet: autre.id)
+    assert_redirected_to "/app/projets/#{@projet.id}/cartes/#{@carte.id}"
+    get retrospective_path(@retro, projet: autre.id, board: 0)
+    assert_redirected_to "/app/projets/#{@projet.id}/retrospectives/#{@retro.id}?board=#{@retros.id}"
+  end
+
+  test "Projets : une rétrospective garde l'étape demandée, un post-it celle de sa rétro" do
+    decor_projets
+    get retrospective_path(@retro, step: "aar")
+    assert_redirected_to "/app/projets/#{@projet.id}/retrospectives/#{@retro.id}?board=#{@retros.id}&step=aar"
+    get retrospective_path(@retro, step: [ "x" ])
+    assert_redirected_to "/app/projets/#{@projet.id}/retrospectives/#{@retro.id}?board=#{@retros.id}"
+    timeline = @retro.recordable.add_note!(kind: "high", text: "Belle journée", creator: @user)
+    get retro_note_path(timeline, step: "kiss")
+    assert_redirected_to "/app/projets/#{@projet.id}/retrospectives/#{@retro.id}?board=#{@retros.id}&step=timeline#retro_note_#{timeline.id}"
   end
 
   test "Projets : sans connexion, la porte d'entrée, jamais l'écran React" do
@@ -296,27 +367,65 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     lien = Recording.compose!(bucket: session, creator: @user, parent: coffre,
                               recordable: CloudLink.new(url: "https://exemple.test/z", service: "other"), title: "Programme")
     todoset_academy = session.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    tableau = session.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    message = Recording.compose!(bucket: session, creator: @user, parent: tableau, recordable: Message.new, title: "Infos")
+    document = Recording.compose!(bucket: session, creator: @user, parent: coffre, recordable: Document.new, title: "Programme")
+    document.recordable.update!(body: "<div>corps</div>")
+    fichier = fichier_dans(session, coffre)
+    cartes = session.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
+    colonne = cartes.children.where(recordable_type: "CardColumn").order(:position).first
+    carte = Recording.compose!(bucket: session, creator: @user, parent: colonne, recordable: Card.new, title: "À faire")
+    boite = session.install_tool!(kind: "inbox", name: "Transferts", creator: @user).root_recording
+    transfert = Recording.compose!(bucket: session, creator: @user, parent: boite, title: "Devis",
+                                   recordable: InboxForward.new(from_name: "X", from_email: "x@exemple.org", subject: "Devis"))
+    retros = session.install_tool!(kind: "retrospective", name: "Rétro", creator: @user).root_recording
+    retro = Retrospective.start!(retros, creator: @user, title: "Bilan")
+    post_it = retro.recordable.add_note!(kind: "keep", text: "Garder", creator: @user)
     # Les pages React de tâches lisent LE premier outil Tâches du projet : un second reste en v1.
     second = @projet.install_tool!(kind: "todoset", name: "À faire aussi", creator: @user).root_recording
 
     [ cloud_link_path(lien), hill_chart_settings_path(todoset_academy), new_todoset_template_copy_path(todoset_academy),
-      hill_chart_settings_path(second), new_todoset_template_copy_path(second) ].each do |chemin|
+      hill_chart_history_path(todoset_academy), hill_chart_settings_path(second), new_todoset_template_copy_path(second),
+      hill_chart_history_path(second), message_path(message), new_message_board_message_path(tableau),
+      document_path(document), new_vault_document_path(coffre), new_vault_cloud_link_path(coffre), upload_path(fichier),
+      card_column_path(colonne), card_path(carte), inbox_forward_path(transfert),
+      new_retrospective_board_retrospective_path(retros), retrospective_path(retro) ].each do |chemin|
+      get chemin
+      assert_response :success, chemin
+    end
+    # Un post-it n'a pas de page : en session Academy, il mène à la page v1 de sa rétro.
+    get retro_note_path(post_it)
+    assert_redirected_to retrospective_path(retro, step: "kiss", anchor: "retro_note_#{post_it.id}")
+  end
+
+  test "Projets : un outil éteint par le projet garde sa page v1 (l'écran React répondrait 404)" do
+    decor_projets
+    %w[message_board vault card_table inbox retrospective].each do |genre|
+      @projet.tools.find_by!(kind: genre).update!(enabled: false)
+    end
+    [ message_path(@message), new_message_board_message_path(@tableau), document_path(@document),
+      new_vault_document_path(@coffre), new_vault_cloud_link_path(@coffre), upload_path(@fichier),
+      card_column_path(@colonne), card_path(@carte), inbox_forward_path(@transfert),
+      new_retrospective_board_retrospective_path(@retros), retrospective_path(@retro) ].each do |chemin|
       get chemin
       assert_response :success, chemin
     end
   end
 
-  test "Projets : ce que l'écran React ne couvre pas reste servi (historique de la colline, message, document)" do
+  test "Projets : le composeur de lien ouvert depuis la lentille Academio (?retour=academio) garde sa page v1" do
     decor_projets
-    tableau = @projet.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-    message = Recording.compose!(bucket: @projet, creator: @user, parent: tableau, recordable: Message.new, title: "Point météo")
-    document = Recording.compose!(bucket: @projet, creator: @user, parent: @coffre, recordable: Document.new, title: "Charte")
-    document.recordable.update!(body: "<div>corps</div>")
+    get new_vault_cloud_link_path(@coffre, retour: "academio")
+    assert_response :success, "le formulaire ouvert depuis la lentille Academio y revient : React ne connaît pas `retour`"
+    get new_vault_cloud_link_path(@coffre)
+    assert_redirected_to "/app/projets/#{@projet.id}/documents/liens/nouveau?dossier=#{@coffre.id}"
+  end
 
-    # L'historique : le ••• de chaque entrée offre « Copier le lien », que l'écran React n'a pas.
-    # Le message et le document : lot 2 (parité à vérifier, tests v1 de contenu à porter un par un).
-    [ hill_chart_history_path(@todoset), message_path(message), document_path(document),
-      vault_path(@coffre), message_board_path(tableau), todoset_path(@todoset) ].each do |chemin|
+  test "Projets : ce qui reste en v1 reste servi (racines d'outil, annuaire des projets, messages, documents et fichiers : lot suivant)" do
+    decor_projets
+    [ vault_path(@coffre), message_board_path(@tableau), todoset_path(@todoset), card_table_path(@cartes),
+      inbox_path(@boite), retrospective_board_path(@retros), projects_directory_path,
+      message_path(@message), new_message_board_message_path(@tableau), document_path(@document),
+      new_vault_document_path(@coffre), upload_path(@fichier) ].each do |chemin|
       get chemin
       assert_response :success, chemin
     end

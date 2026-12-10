@@ -105,8 +105,11 @@ class SpineCoverageTest < ActionDispatch::IntegrationTest
   def detail_page_for(type)
     case type
     when "Message"
-      board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-      rec = Recording.compose!(bucket: @project, creator: @user, parent: board, recordable: Message.new, title: "M")
+      # Les pages v1 de ces types redirigent vers l'app React (`RedirectionReact`), sauf pour une
+      # session Academy : c'est là que la probe mesure la page v1 (fil, références, •••).
+      session = session_academy!(hub: @hub, user: @user)
+      board = session.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+      rec = Recording.compose!(bucket: session, creator: @user, parent: board, recordable: Message.new, title: "M")
       [ rec, message_path(rec) ]
     when "Todo", "Todolist"
       set = @project.install_tool!(kind: "todoset", name: "Tâches", creator: @user).root_recording
@@ -115,10 +118,11 @@ class SpineCoverageTest < ActionDispatch::IntegrationTest
       rec = Recording.compose!(bucket: @project, creator: @user, parent: list, recordable: Todo.new, title: "T")
       [ rec, todo_path(rec) ]
     when "Card", "CardColumn"
-      table = @project.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
+      session = session_academy!(hub: @hub, user: @user)
+      table = session.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
       column = table.children.where(recordable_type: "CardColumn").order(:position).first
       return [ column, card_column_path(column) ] if type == "CardColumn"
-      rec = Recording.compose!(bucket: @project, creator: @user, parent: column, recordable: Card.new, title: "C")
+      rec = Recording.compose!(bucket: session, creator: @user, parent: column, recordable: Card.new, title: "C")
       [ rec, card_path(rec) ]
     when "ScheduleEntry"
       sched = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
@@ -126,15 +130,17 @@ class SpineCoverageTest < ActionDispatch::IntegrationTest
                                recordable: ScheduleEntry.new(starts_at: Time.utc(2026, 8, 3, 9)), title: "E")
       [ rec, schedule_entry_path(rec) ]
     when "InboxForward"
-      inbox = @project.install_tool!(kind: "inbox", name: "Transferts", creator: @user).root_recording
-      rec = Recording.compose!(bucket: @project, creator: @user, parent: inbox,
+      session = session_academy!(hub: @hub, user: @user)
+      inbox = session.install_tool!(kind: "inbox", name: "Transferts", creator: @user).root_recording
+      rec = Recording.compose!(bucket: session, creator: @user, parent: inbox,
                                recordable: InboxForward.new(from_name: "Client X", from_email: "client@exemple.be",
                                                             subject: "FWD: Devis"),
                                title: "FWD: Devis")
       rec.recordable.update!(body: "<div>le devis</div>")
       [ rec, inbox_forward_path(rec) ]
     when "Retrospective"
-      board = @project.install_tool!(kind: "retrospective", name: "Rétro", creator: @user).root_recording
+      session = session_academy!(hub: @hub, user: @user)
+      board = session.install_tool!(kind: "retrospective", name: "Rétro", creator: @user).root_recording
       rec = Retrospective.start!(board, creator: @user, title: "R")
       [ rec, retrospective_path(rec) ]
     when "BuilderRequest"
@@ -146,23 +152,19 @@ class SpineCoverageTest < ActionDispatch::IntegrationTest
       rec.recordable.update!(body: "<div>corps</div>")
       [ rec, builder_request_path(rec) ]
     when "Document", "Upload", "CloudLink"
-      # La page v1 d'un lien cloud redirige vers l'app React (`RedirectionReact`), sauf pour une
-      # session Academy, dont les écrans React sont clés par la session : c'est là que la page v1
-      # (fil, abonnés, •••) reste servie, donc là que la probe la mesure.
-      projet = @project
-      if type == "CloudLink"
-        projet = Project.create!(hub: @hub, name: "Session de taille", kind: "academy", creator: @user)
-        projet.project_memberships.create!(user: @user)
-      end
+      # La page v1 d'un document, d'un fichier et d'un lien cloud redirige vers l'app React
+      # (`RedirectionReact`), sauf pour une session Academy, dont les écrans React sont clés par la
+      # session : c'est là que la page v1 (fil, abonnés, •••) reste servie, donc là que la probe la mesure.
+      projet = session_academy!(hub: @hub, user: @user, name: "Session de taille")
       vault = projet.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
       case type
       when "Document"
-        rec = Recording.compose!(bucket: @project, creator: @user, parent: vault, recordable: Document.new, title: "D")
+        rec = Recording.compose!(bucket: projet, creator: @user, parent: vault, recordable: Document.new, title: "D")
         rec.recordable.update!(body: "<div>corps</div>")
         [ rec, document_path(rec) ]
       when "Upload"
         upload = Upload.new
-        rec = Recording.compose!(bucket: @project, creator: @user, parent: vault, recordable: upload, title: "F")
+        rec = Recording.compose!(bucket: projet, creator: @user, parent: vault, recordable: upload, title: "F")
         upload.file.attach(io: file_fixture("sample.txt").open, filename: "sample.txt", content_type: "text/plain")
         [ rec, upload_path(rec) ]
       else

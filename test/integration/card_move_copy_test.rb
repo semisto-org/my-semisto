@@ -64,7 +64,7 @@ class CardMoveCopyTest < ActionDispatch::IntegrationTest
   # que c'est elle qui a coûté le plus de chemin (`COPYABLE_TYPES` + `duplicable?`
   # + le Triage d'atterrissage). Les deux se prouvent maintenant.
   test "le ••• d'une carte offre désormais Déplacer et Copier" do
-    get card_path(@card)
+    get card_path(carte_en_session)
     assert_response :success
     assert_select "[data-testid=spine-move]"
     assert_select "[data-testid=spine-copy]"
@@ -78,8 +78,9 @@ class CardMoveCopyTest < ActionDispatch::IntegrationTest
   # une carte copiable DANS son propre projet est une décision produit ouverte
   # (Basecamp le permet), pas un correctif que ce lot peut trancher seul.
   test "hub d'un seul projet : le ••• n'offre ni Déplacer ni Copier (caractérisation)" do
-    Project.accessible_to(@user, @hub).where.not(id: @source.id).update_all(status: "trashed")
-    get card_path(@card)
+    carte = carte_en_session
+    Project.accessible_to(@user, @hub).where.not(id: carte.bucket_id).update_all(status: "trashed")
+    get card_path(carte)
     assert_response :success
     assert_select "[data-testid=spine-move]", false
     assert_select "[data-testid=spine-copy]", false
@@ -87,8 +88,18 @@ class CardMoveCopyTest < ActionDispatch::IntegrationTest
 
   private
 
-  def project_with_table(nom)
-    projet = Project.create!(hub: @hub, name: nom, kind: "circle", creator: @user)
+  # La page v1 d'une carte n'est servie que pour une session Academy (ailleurs, l'app React la
+  # remplace, #292) : une carte de session, avec son tableau, pour les tests qui lisent le •••.
+  def carte_en_session
+    @carte_en_session ||= begin
+      session = project_with_table("Session de départ", kind: "academy")
+      Recording.compose!(bucket: session, creator: @user, parent: column_of(session, "normal"),
+                         recordable: Card.new, title: "Carte de session")
+    end
+  end
+
+  def project_with_table(nom, kind: "circle")
+    projet = Project.create!(hub: @hub, name: nom, kind: kind, creator: @user)
     projet.project_memberships.create!(user: @user)
     projet.install_tool!(kind: "card_table", creator: @user)
     projet

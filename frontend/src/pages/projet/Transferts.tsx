@@ -17,6 +17,8 @@ import { Avatar } from "../../ui/Avatar";
 import { Echec, echecInitial } from "../../ui/Echec";
 import { useAnnonceDArrivee, useFocusALArrivee } from "./annonceDArrivee";
 import { boutonSecondaire, focus } from "./ecriture";
+import { ArchiverEtCorbeille } from "./ArchiverEtCorbeille";
+import { GestesDeLElement } from "./GestesDeLElement";
 import { Abonnes, Boosts, Commentaires, dateEtHeure, type Annoncer, type Cible } from "./FilDuRecording";
 
 // Les « Transferts d'e-mails » d'un projet, d'après la v1 (#47, ISC-21) :
@@ -315,6 +317,19 @@ function Lecteur({ donnees, titre, annoncer, texte, setTexte }: PropsLecteur) {
         <Boosts boosts={donnees.boosts} cible={cible} annoncer={annoncer} />
         <Abonnes cible={cible} annoncer={annoncer} />
       </article>
+      <ArchiverEtCorbeille
+        recordingId={forward.id}
+        hubId={project.hub_id}
+        writable={project.writable}
+        genre="e-mail"
+        feminin={false}
+        archive={forward.status === "archived"}
+        page={projectForwardKey(project.id, forward.id)}
+        listes={donnees.inbox ? [projectInboxKey(project.id, donnees.inbox.id)] : []}
+        sortie={donnees.inbox ? lienDeLaBoite(project.id, donnees.inbox.id) : `/projets/${project.id}`}
+        annoncer={annoncer}
+      />
+      <GestesDeLElement recordingId={forward.id} hubId={project.hub_id} annoncer={annoncer} nom="cet e-mail" />
       <Commentaires cible={cible} annoncer={annoncer} texte={texte} setTexte={setTexte} reponseA={donnees.can_reply ? forward.from_email : null} />
     </>
   );

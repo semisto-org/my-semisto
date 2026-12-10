@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
+import type { GestesDuRecording } from "../../api/gestesDuRecording";
 import type { BoiteDuProjet, TransfertDuProjet } from "../../api/projectInbox";
 import { repondreSommaireVide } from "../../test/sommaireVide";
 
@@ -64,6 +65,23 @@ const TRANSFERT: TransfertDuProjet = {
   abonne: false,
 };
 
+const GESTES: GestesDuRecording = {
+  recording_id: 61,
+  writable: true,
+  movable: true,
+  copyable: true,
+  spotlightable: true,
+  spotlighted: false,
+  unspotlightable: false,
+  shareable: false,
+  minutes_only: false,
+  bookmarked: false,
+  public_link: null,
+  destinations: [{ id: 8, name: "Verger d'Erpent", hq: false }],
+  notified: [],
+  events: [{ id: 1, action: "forwarded", actor: "Julie Exemple", created_at: "2026-11-20T10:00:00Z" }],
+};
+
 type Appel = { url: string; method: string; body?: Record<string, unknown>; hub?: string };
 
 function stub({
@@ -71,7 +89,8 @@ function stub({
   transfert = TRANSFERT,
   statut = 200,
   echecs = 0,
-}: { boite?: BoiteDuProjet; transfert?: TransfertDuProjet; statut?: number; echecs?: number } = {}) {
+  gestes = GESTES,
+}: { boite?: BoiteDuProjet; transfert?: TransfertDuProjet; statut?: number; echecs?: number; gestes?: GestesDuRecording } = {}) {
   const appels: Appel[] = [];
   let restants = echecs;
   vi.stubGlobal(
@@ -95,6 +114,9 @@ function stub({
         return json({ project_inbox_forward: transfert });
       }
       if (method === "POST" && url.endsWith("/recordings/61/comments")) return json({ id: 99 }, 201);
+      if (method === "GET" && url.endsWith("/recordings/61/gestures")) return json(gestes);
+      if (method === "POST" && /\/recordings\/61\/(archive|restore|bookmark)$/.test(url)) return json({ id: 61 });
+      if (method === "DELETE" && url.endsWith("/recordings/61")) return json({ id: 61 });
       return json({ error: { code: "not_found" } }, 404);
     }),
   );
@@ -207,5 +229,56 @@ describe("Les transferts d'e-mails d'un projet", () => {
     const h1 = await screen.findByRole("heading", { level: 1, name: "E-mail introuvable" });
     await waitFor(() => expect(h1).toHaveFocus());
     expect(screen.getByRole("link", { name: "Revenir au projet" })).toHaveAttribute("href", "/projets/7");
+  });
+
+  it("les gestes de la v1 sont portés : signet, copier le lien, historique, mise en avant, déplacer, copier", async () => {
+    const appels = stub();
+    renderPage("/projets/7/forwards/61");
+    await screen.findByRole("heading", { level: 1, name: "Devis haie fruitière" });
+    fireEvent.click(await screen.findByRole("button", { name: "Mettre un signet" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/recordings/61/bookmark"))).toBe(true));
+    expect(appels.find((a) => a.url.endsWith("/recordings/61/gestures"))?.hub).toBe("3");
+    expect(screen.getByRole("button", { name: "Copier le lien" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Historique des modifications" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Mettre en avant" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Déplacer vers un autre projet" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Copier vers un autre projet" })).toBeInTheDocument();
+  });
+
+  it("archiver puis mettre l'e-mail à la corbeille : /recordings/61/archive, puis DELETE et retour à la boîte", async () => {
+    const appels = stub();
+    const router = renderPage("/projets/7/forwards/61");
+    await screen.findByRole("heading", { level: 1, name: "Devis haie fruitière" });
+    fireEvent.click(screen.getByRole("button", { name: "Archiver cet e-mail" }));
+    await waitFor(() => expect(appels.find((a) => a.method === "POST" && a.url.endsWith("/recordings/61/archive"))?.hub).toBe("3"));
+    await waitFor(() => expect(statut()).toHaveTextContent("E-mail archivé."));
+
+    fireEvent.click(screen.getByRole("button", { name: "Mettre cet e-mail à la corbeille" }));
+    const confirmation = await screen.findByRole("group", { name: "Mettre cet e-mail à la corbeille ?" });
+    fireEvent.click(within(confirmation).getByRole("button", { name: "Mettre cet e-mail à la corbeille" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "DELETE" && a.url.endsWith("/recordings/61"))).toBe(true));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/inboxes/50"));
+  });
+
+  it("un e-mail archivé propose « Restaurer cet e-mail »", async () => {
+    const appels = stub({ transfert: { ...TRANSFERT, forward: { ...TRANSFERT.forward, status: "archived" } } });
+    renderPage("/projets/7/forwards/61");
+    await screen.findByRole("heading", { level: 1, name: "Devis haie fruitière" });
+    fireEvent.click(screen.getByRole("button", { name: "Restaurer cet e-mail" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/recordings/61/restore"))).toBe(true));
+    await waitFor(() => expect(statut()).toHaveTextContent("E-mail restauré."));
+  });
+
+  it("en lecture seule : ni archiver ni corbeille, mais le signet, le lien et l'historique restent", async () => {
+    stub({
+      transfert: { ...TRANSFERT, project: { ...PROJET, writable: false }, can_reply: false },
+      gestes: { ...GESTES, writable: false, movable: false, copyable: false, spotlightable: false, notified: null, bookmarked: true },
+    });
+    renderPage("/projets/7/forwards/61");
+    await screen.findByRole("heading", { level: 1, name: "Devis haie fruitière" });
+    expect(await screen.findByRole("button", { name: "Retirer le signet" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Copier le lien" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Archiver cet e-mail" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Mettre cet e-mail à la corbeille" })).toBeNull();
   });
 });

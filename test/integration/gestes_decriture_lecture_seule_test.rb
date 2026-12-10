@@ -128,8 +128,6 @@ class GestesDecritureLectureSeuleTest < ActionDispatch::IntegrationTest
     @todolist = composer(@racines["todoset"], Todolist.new, "Préparer le cursus")
     @todo = composer(@todolist, Todo.new, "Écrire le programme")
     @document = composer(@racines["vault"], Document.new, "Charte du verger")
-    colonne = @racines["card_table"].children.where(recordable_type: "CardColumn").first
-    @carte = composer(colonne, Card.new, "Trouver un lieu")
     @evenement = composer(@racines["schedule"],
                           ScheduleEntry.new(starts_at: 2.days.from_now, ends_at: 2.days.from_now + 1.hour),
                           "Journée de terrain")
@@ -257,13 +255,17 @@ class GestesDecritureLectureSeuleTest < ActionDispatch::IntegrationTest
       end
     end
 
+    # La carte n'est plus ici : sa page v1 n'est servie qu'à une session Academy, que seul un membre lit
+    # (`Project.readable_in_hub`). La carte en lecture seule d'un projet ordinaire vit en React, et sa règle se
+    # prouve dans `api_my_project_card_table_test` (lecteur d'un projet invite_only : aucune écriture),
+    # `api_gestes_de_l_element_test` (le signet seul reste permis) et le vitest `TableauDeCartes.test.tsx`
+    # (Page d'une carte, lecture seule).
     def ecrans_delement
       {
         "message" => message_path(@message),
         "liste de tâches" => todolist_path(@todolist),
         "tâche" => todo_path(@todo),
-        "document" => document_path(@document),
-        "carte" => card_path(@carte)
+        "document" => document_path(@document)
       }.to_a
     end
 

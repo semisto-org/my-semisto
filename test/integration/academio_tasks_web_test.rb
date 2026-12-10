@@ -118,6 +118,26 @@ class AcademioTasksWebTest < ActionDispatch::IntegrationTest
     assert rec.recordable.reload.completed?
   end
 
+  # 3e relecture #292 : la lentille confie à n'importe quel humain DU HUB, pas
+  # d'un autre. Un id forgé d'un autre hub : tâche créée, aucune assignation,
+  # aucune Notification pour lui.
+  test "un utilisateur d'un autre hub n'est pas assigné ni notifié par la lentille" do
+    etranger = User.create!(email_address: "etrangere@exemple.org", first_name: "Etrangere", last_name: "Exemple",
+                            password: "secret-secret-1")
+    hubs(:catalunya).memberships.create!(user: etranger, role: "member")
+    collegue = User.create!(email_address: "collegue@exemple.org", first_name: "Collegue", last_name: "Exemple",
+                            password: "secret-secret-1")
+    @hub.memberships.create!(user: collegue, role: "member")
+
+    assert_no_difference -> { Notification.where(recipient: etranger).count } do
+      post academio_tasks_path, params: { project_id: @greffe.id,
+                                          todo: { title: "Etiqueter", assignee_ids: [ etranger.id, collegue.id ] } }
+    end
+    rec = Recording.where(bucket: @greffe, recordable_type: "Todo").find_by!(title: "Etiqueter")
+    assert_equal [ collegue.id ], rec.recordable.assignee_ids
+    assert_empty TodoAssignment.where(user: etranger)
+  end
+
   test "un projet hors Academy ne reçoit pas de tâche d'ici" do
     autre = Project.create!(hub: @hub, name: "Jardin des Sources", kind: "design", creator: @user)
     autre.project_memberships.create!(user: @user)

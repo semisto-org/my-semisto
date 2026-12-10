@@ -111,9 +111,12 @@ class LexxyMigrationTest < ApplicationSystemTestCase
   end
 
   test "the card composer and the portal comments run on Lexxy too" do
-    board = @project.install_tool!(kind: "card_table", creator: @user).root_recording
+    # Session Academy : la page v1 d'une carte n'y est pas redirigée vers React (#292).
+    session = Project.create!(hub: @hub, name: "Session éditeur", kind: "academy", creator: @user)
+    session.project_memberships.create!(user: @user)
+    board = session.install_tool!(kind: "card_table", creator: @user).root_recording
     colonne = board.children.find_by(recordable_type: "CardColumn")
-    carte = Recording.compose!(bucket: @project, creator: @user, parent: colonne,
+    carte = Recording.compose!(bucket: session, creator: @user, parent: colonne,
                                recordable: Card.new, title: "Carte à noter")
 
     sign_in_as @user

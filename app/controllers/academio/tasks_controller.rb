@@ -32,7 +32,7 @@ module Academio
 
       root = Academio::SessionTasks.todoset!(project, creator: Current.user)
       list = root.loose_todolist!(creator: Current.user)
-      TodoComposer.add!(list, creator: Current.user, attrs: todo_params)
+      TodoComposer.add!(list, creator: Current.user, attrs: todo_params, borner: false)
       redirect_to academio_tasks_path(session_id: params[:session_id].presence, filtre: params[:filtre].presence),
                   notice: t("flash.todos.added")
     rescue ActiveRecord::RecordInvalid => e
@@ -115,7 +115,12 @@ module Academio
     end
 
     def todo_params
-      params.require(:todo).permit(:title, :due_on, assignee_ids: [])
+      permis = params.require(:todo).permit(:title, :due_on, assignee_ids: [])
+      # `borner: false` (la lentille confie à tout humain du hub) : le hub reste
+      # la borne. Un id d'un autre hub, d'une IA ou inconnu est écarté ici, comme
+      # `@people` (index) et `attributs_de_la_tache` côté API.
+      demandes = Array(permis[:assignee_ids]).reject(&:blank?).map(&:to_i)
+      permis.merge(assignee_ids: current_hub.users.where(kind: "human", id: demandes).pluck(:id))
     end
   end
 end

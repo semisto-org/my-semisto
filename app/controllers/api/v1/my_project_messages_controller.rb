@@ -119,7 +119,7 @@ module Api
               if note
                 message.recordable.update!(voice_note: note)
               elsif retirer_la_note_vocale?
-                message.recordable.voice_note.purge
+                message.recordable.voice_note.purge_later
               end
             end
           end

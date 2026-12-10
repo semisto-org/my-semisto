@@ -32,7 +32,7 @@ module Api
 
         racine = ::Academio::SessionTasks.todoset!(projet, creator: Current.user)
         liste = racine.loose_todolist!(creator: Current.user)
-        tache = TodoComposer.add!(liste, creator: Current.user, attrs: attributs_de_la_tache)
+        tache = TodoComposer.add!(liste, creator: Current.user, attrs: attributs_de_la_tache, borner: false)
         render json: { tache: { id: tache.id, title: tache.title, project_id: projet.id } }, status: :created
       end
 

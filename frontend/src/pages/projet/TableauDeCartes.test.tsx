@@ -84,7 +84,7 @@ const BASE: Tableau = {
 
 type Appel = { url: string; method: string; hub: string | null; body: Record<string, unknown> | undefined };
 
-function stub(options: { tableau?: Tableau; colonne?: PageDeColonne; carte?: PageDeCarte; echecEcriture?: string; apresEcriture?: (t: Tableau, url: string, method: string) => void } = {}) {
+function stub(options: { tableau?: Tableau; colonne?: PageDeColonne; carte?: PageDeCarte; gestes?: Record<string, unknown>; echecEcriture?: string; apresEcriture?: (t: Tableau, url: string, method: string) => void } = {}) {
   const appels: Appel[] = [];
   const tableau = structuredClone(options.tableau ?? BASE);
   vi.stubGlobal(
@@ -96,6 +96,7 @@ function stub(options: { tableau?: Tableau; colonne?: PageDeColonne; carte?: Pag
       appels.push({ url, method, hub: headers["X-Hub-Id"] ?? null, body });
       const repondre = (corps: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(corps), { status: s }));
       if (url.endsWith("/me")) return repondre(ME);
+      if (url.endsWith("/gestures") && options.gestes) return repondre(options.gestes);
       if (method !== "GET" && options.echecEcriture) return repondre({ error: { code: options.echecEcriture } }, 403);
       if (method !== "GET") options.apresEcriture?.(tableau, url, method);
       if (url.includes("/my/projects/7/card_tables/50")) return repondre({ project_card_table: tableau });
@@ -511,6 +512,17 @@ describe("Page d'une colonne", () => {
     expect(screen.getByRole("link", { name: "Sans aucune date" })).toBeInTheDocument();
   });
 
+  it("la barre de la v1 : le signet et « Copier le lien » de la colonne (pas de déplacement d'une colonne)", async () => {
+    const gestes = { recording_id: 64, writable: true, movable: false, copyable: false, spotlightable: false, spotlighted: false, unspotlightable: false, shareable: false, minutes_only: false, bookmarked: false, public_link: null, destinations: [], events: [], notified: [] };
+    const { appels } = stub({ colonne: page, gestes });
+    renderPage("/projets/7/colonnes/64");
+    await attendreFocus("heading", { level: 1, name: "Terminé" });
+    await userEvent.click(await screen.findByRole("button", { name: "Mettre un signet" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/recordings/64/bookmark"))).toBe(true));
+    expect(screen.getByRole("button", { name: "Copier le lien" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Déplacer/ })).not.toBeInTheDocument();
+  });
+
   it("une colonne vide dit « Rien ici, pour l'instant. »", async () => {
     stub({ colonne: { ...page, colonne: { ...page.colonne, id: 63, kind: "not_now", name: "Pas maintenant", cartes: [] } } });
     renderPage("/projets/7/colonnes/63");
@@ -597,6 +609,127 @@ describe("Page d'une carte", () => {
     expect(ecritures()[2]).toMatchObject({ url: expect.stringContaining("/recordings/2/subtasks"), method: "POST", body: { title: "Brûler les rémanents" } });
   });
 
+  it("une sous-tâche se corrige en place : titre, échéance et personnes (liste avec recherche), un PATCH /todos/:id", async () => {
+    const { ecritures } = stub({ carte: { ...page, personnes: [{ id: 5, name: "Julie Exemple" }, { id: 6, name: "Tom Dupont" }] } });
+    renderPage("/projets/7/cartes/2");
+    await attendreFocus("heading", { level: 1 });
+    await userEvent.click(screen.getByRole("button", { name: "Modifier la sous-tâche Ramasser les branches" }));
+    const titre = screen.getByLabelText("Titre de la sous-tâche");
+    await waitFor(() => expect(titre).toHaveFocus());
+    expect(titre).toHaveValue("Ramasser les branches");
+    expect(screen.getByLabelText("Échéance de la sous-tâche")).toHaveValue("2026-12-22");
+    await userEvent.clear(titre);
+    await userEvent.click(screen.getByRole("button", { name: "Enregistrer la sous-tâche" }));
+    expect(titre).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("alert")).toHaveTextContent("Le titre ne peut pas être vide.");
+    expect(ecritures()).toHaveLength(0);
+
+    await userEvent.type(titre, "Brûler les branches");
+    fireEvent.change(screen.getByLabelText("Échéance de la sous-tâche"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText(/Ajouter quelqu'un/), { target: { value: "tom" } });
+    await userEvent.click(screen.getByRole("button", { name: "Ajouter Tom Dupont" }));
+    await userEvent.click(screen.getByRole("button", { name: "Enregistrer la sous-tâche" }));
+    await waitFor(() => expect(ecritures()).toHaveLength(1));
+    expect(ecritures()[0]).toMatchObject({
+      url: expect.stringContaining("/todos/91"),
+      method: "PATCH",
+      hub: "2",
+      body: { title: "Brûler les branches", due_on: "", assignee_ids: [5, 6] },
+    });
+    await waitFor(() => expect(screen.queryByLabelText("Titre de la sous-tâche")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Modifier la sous-tâche Ramasser les branches" })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Sous-tâche « Brûler les branches » enregistrée."));
+  });
+
+  it("Échap referme la correction d'une sous-tâche sans rien écrire et rend le focus à « Modifier »", async () => {
+    const { ecritures } = stub({ carte: page });
+    renderPage("/projets/7/cartes/2");
+    await attendreFocus("heading", { level: 1 });
+    await userEvent.click(screen.getByRole("button", { name: "Modifier la sous-tâche Affûter le sécateur" }));
+    fireEvent.keyDown(screen.getByLabelText("Titre de la sous-tâche"), { key: "Escape" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Modifier la sous-tâche Affûter le sécateur" })).toHaveFocus());
+    expect(ecritures()).toHaveLength(0);
+  });
+
+  it("Échap dans la recherche de personnes vide la recherche sans fermer la correction ; un second Échap la ferme", async () => {
+    const { ecritures } = stub({ carte: { ...page, personnes: [{ id: 5, name: "Julie Exemple" }, { id: 6, name: "Tom Dupont" }] } });
+    renderPage("/projets/7/cartes/2");
+    await attendreFocus("heading", { level: 1 });
+    await userEvent.click(screen.getByRole("button", { name: "Modifier la sous-tâche Affûter le sécateur" }));
+    const recherche = screen.getByLabelText(/Ajouter quelqu'un/);
+    await userEvent.type(recherche, "tom");
+    expect(recherche).toHaveValue("tom");
+    fireEvent.keyDown(recherche, { key: "Escape" });
+    expect(recherche).toHaveValue("");
+    expect(screen.getByLabelText("Titre de la sous-tâche")).toBeInTheDocument();
+    fireEvent.keyDown(recherche, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByLabelText("Titre de la sous-tâche")).not.toBeInTheDocument());
+    expect(ecritures()).toHaveLength(0);
+  });
+
+  it("ajouter une sous-tâche avec son échéance et ses personnes : un seul POST /recordings/:id/subtasks", async () => {
+    const { ecritures } = stub({ carte: page });
+    renderPage("/projets/7/cartes/2");
+    await attendreFocus("heading", { level: 1 });
+    await userEvent.type(screen.getByLabelText("Ajouter une sous-tâche"), "Brûler les rémanents");
+    fireEvent.change(screen.getByLabelText("Échéance de la nouvelle sous-tâche"), { target: { value: "2026-12-30" } });
+    await userEvent.click(screen.getByRole("button", { name: "Assigner la nouvelle sous-tâche" }));
+    fireEvent.change(screen.getByLabelText(/Ajouter quelqu'un/), { target: { value: "jul" } });
+    await userEvent.click(screen.getByRole("button", { name: "Ajouter Julie Exemple" }));
+    await userEvent.click(screen.getByRole("button", { name: "Ajouter" }));
+    await waitFor(() => expect(ecritures()).toHaveLength(1));
+    expect(ecritures()[0]).toMatchObject({
+      url: expect.stringContaining("/recordings/2/subtasks"),
+      method: "POST",
+      body: { title: "Brûler les rémanents", due_on: "2026-12-30", assignee_ids: [5] },
+    });
+    await waitFor(() => expect(screen.getByLabelText("Ajouter une sous-tâche")).toHaveValue(""));
+    expect(screen.getByLabelText("Échéance de la nouvelle sous-tâche")).toHaveValue("");
+  });
+
+  it("réordonner au clavier : Descendre écrit l'ordre complet, annonce la position et garde le focus sur le bouton", async () => {
+    const { ecritures } = stub({ carte: page });
+    renderPage("/projets/7/cartes/2");
+    await attendreFocus("heading", { level: 1 });
+    const premier = screen.getByRole("button", { name: "Monter la sous-tâche Affûter le sécateur" });
+    expect(premier).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(premier);
+    expect(ecritures()).toHaveLength(0);
+
+    const descendre = screen.getByRole("button", { name: "Descendre la sous-tâche Affûter le sécateur" });
+    descendre.focus();
+    await userEvent.click(descendre);
+    await waitFor(() => expect(ecritures()).toHaveLength(1));
+    expect(ecritures()[0]).toMatchObject({
+      url: expect.stringContaining("/recordings/2/subtasks/reorder"),
+      method: "PATCH",
+      hub: "2",
+      body: { order: [{ id: 91, position: 0 }, { id: 90, position: 1 }] },
+    });
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Sous-tâche « Affûter le sécateur » déplacée : position 2 sur 2."));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Descendre la sous-tâche Affûter le sécateur" })).toHaveFocus());
+    expect(screen.getByRole("button", { name: "Descendre la sous-tâche Ramasser les branches" })).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("un refus du serveur sur l'ordre est annoncé et le focus reste sur le bouton", async () => {
+    stub({ carte: page, echecEcriture: "read_only_project" });
+    renderPage("/projets/7/cartes/2");
+    await attendreFocus("heading", { level: 1 });
+    await userEvent.click(screen.getByRole("button", { name: "Descendre la sous-tâche Affûter le sécateur" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Tu lis ce projet sans pouvoir y écrire.");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Descendre la sous-tâche Affûter le sécateur" })).toHaveFocus());
+  });
+
+  it("lecture seule : ni correction, ni ordre, ni retrait des sous-tâches", async () => {
+    stub({ carte: { ...page, projet: { ...page.projet, read_only: true, writable: false }, personnes: [] } });
+    renderPage("/projets/7/cartes/2");
+    await attendreFocus("heading", { level: 1 });
+    expect(screen.queryByRole("button", { name: /Modifier la sous-tâche/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Monter la sous-tâche/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Descendre la sous-tâche/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Retirer la sous-tâche/ })).not.toBeInTheDocument();
+  });
+
   it("modifier le titre et retirer l'échéance : un PATCH /cards/:id par clé présente", async () => {
     const { ecritures } = stub({ carte: page });
     renderPage("/projets/7/cartes/2");
@@ -647,6 +780,20 @@ describe("Page d'une carte", () => {
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Ajouter une sous-tâche")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Mettre la carte à la corbeille" })).not.toBeInTheDocument();
+  });
+
+  it("lecture seule : le signet reste offert (le seul geste que la v1 tolère), et se pose par /recordings/:id/bookmark", async () => {
+    const { ecritures } = stub({
+      carte: { ...page, projet: { ...page.projet, read_only: true, writable: false }, personnes: [] },
+      gestes: { recording_id: 2, writable: false, movable: false, copyable: false, spotlightable: false, spotlighted: false, unspotlightable: false, shareable: false, minutes_only: false, bookmarked: false, public_link: null, destinations: [], events: [], notified: null },
+    });
+    renderPage("/projets/7/cartes/2");
+    await attendreFocus("heading", { level: 1 });
+    await userEvent.click(await screen.findByRole("button", { name: "Mettre un signet" }));
+    await waitFor(() => expect(ecritures()).toHaveLength(1));
+    expect(ecritures()[0]).toMatchObject({ url: expect.stringContaining("/recordings/2/bookmark"), method: "POST" });
+    expect(screen.queryByRole("button", { name: "Modifier le titre" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Déplacer/ })).not.toBeInTheDocument();
   });
 
   it("archiver puis restaurer la carte passent par /recordings/:id/archive et /restore", async () => {

@@ -121,7 +121,7 @@ function Column({ data, kind, label, tone, feedback, vote }: { data: Retrospecti
       ) : (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {notes.map((n) => (
-            <li key={n.id} className={`flex min-w-0 flex-col gap-1 rounded-md border px-3 py-2 shadow-sm ${TINTS[kind] ?? "border-alerte-bg bg-alerte-bg"}`} data-testid="retro-note">
+            <li key={n.id} id={`retro_note_${n.id}`} className={`scroll-mt-4 flex min-w-0 flex-col gap-1 rounded-md border px-3 py-2 shadow-sm ${TINTS[kind] ?? "border-alerte-bg bg-alerte-bg"}`} data-testid="retro-note">
               <p className="m-0 whitespace-pre-line text-[15px] text-loam-900 [overflow-wrap:anywhere]">{n.text}</p>
               <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-loam-700">
                 <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{n.author ?? "Quelqu'un"}</span>

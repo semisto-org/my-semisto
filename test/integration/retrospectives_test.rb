@@ -9,8 +9,12 @@ class RetrospectivesTest < ActionDispatch::IntegrationTest
     @user = users(:one)
     @autre = users(:two)
     @hub = hubs(:wallonie)
-    @project = Project.create!(hub: @hub, name: "Jardin de l'école", kind: "design", creator: @user,
+    # La page v1 d'une rétro, son formulaire « nouvelle » et ses post-its redirigent vers l'app React
+    # (`RedirectionReact`, prouvé dans `redirections_react_test.rb` ; `Retrospective*.test.tsx` pour
+    # l'écran), SAUF pour une session Academy : c'est là que ce banc mesure la page v1.
+    @project = Project.create!(hub: @hub, name: "Jardin de l'école", kind: "academy", creator: @user,
                                starts_on: Date.new(2026, 3, 1), ends_on: Date.new(2026, 9, 30))
+    @project.project_memberships.find_or_create_by!(user: @user)
     @project.project_memberships.find_or_create_by!(user: @autre)
     @tool = @project.install_tool!(kind: "retrospective", creator: @user)
     @board = @tool.root_recording
@@ -24,13 +28,17 @@ class RetrospectivesTest < ActionDispatch::IntegrationTest
     assert_includes Tool.dock_installable_kinds_for(@hub), "retrospective"
     assert_equal "Rétrospective", @board.title
 
-    get project_path(@project)
+    # La tuile se lit sur la page d'un projet ordinaire (celle d'une session Academy est celle de sa lentille).
+    projet = Project.create!(hub: @hub, name: "Verger de l'école", kind: "design", creator: @user)
+    projet.project_memberships.create!(user: @user)
+    tableau = projet.install_tool!(kind: "retrospective", creator: @user).root_recording
+    get project_path(projet)
     assert_response :success
-    assert_select "a[href=?]", retrospective_board_path(@board)
+    assert_select "a[href=?]", retrospective_board_path(tableau)
 
-    get retrospective_board_path(@board)
+    get retrospective_board_path(tableau)
     assert_response :success
-    assert_select "[data-testid=retro-new][href=?]", new_retrospective_board_retrospective_path(@board)
+    assert_select "[data-testid=retro-new][href=?]", new_retrospective_board_retrospective_path(tableau)
   end
 
   test "créer une rétro préremplit la fiche projet et ouvre la page guidée" do

@@ -302,6 +302,63 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
     assert_empty c.recordable.assignees
   end
 
+  test "les étapes d'une carte se naissent avec échéance et assignés, se corrigent en place et se réordonnent" do
+    c = card(work, "Planter")
+    write :post, "/api/v1/recordings/#{c.id}/subtasks", { title: "Creuser", due_on: "2026-12-05", assignee_ids: [ @me.id ] }
+    assert_response :created
+    write :post, "/api/v1/recordings/#{c.id}/subtasks", { title: "Arroser" }
+    assert_response :created
+    creuser, arroser = c.children.where(recordable_type: "Todo").order(:position, :id).to_a
+    assert_equal "Creuser", creuser.title
+    assert_equal Date.new(2026, 12, 5), creuser.recordable.due_on
+    assert_equal [ @me.id ], creuser.recordable.assignees.map(&:id)
+
+    # La page donne les personnes qu'on peut assigner et chaque étape avec ses champs.
+    get "/api/v1/my/projects/#{@project.id}/cards/#{c.id}"
+    page = JSON.parse(response.body)["project_card"]
+    assert_includes page["personnes"].map { _1["id"] }, @me.id
+    assert_equal [ "Creuser", "Arroser" ], page["sous_taches"].map { _1["title"] }
+    assert_equal "2026-12-05", page["sous_taches"].first["due_on"]
+
+    write :patch, "/api/v1/todos/#{creuser.id}", { title: "Creuser les trous", due_on: "", assignee_ids: [] }
+    assert_response :success
+    assert_equal "Creuser les trous", creuser.reload.title
+    assert_nil creuser.recordable.due_on
+    assert_empty creuser.recordable.assignees
+
+    write :patch, "/api/v1/recordings/#{c.id}/subtasks/reorder",
+          { order: [ { id: arroser.id, position: 0 }, { id: creuser.id, position: 1 } ] }
+    assert_response :no_content
+    get "/api/v1/my/projects/#{@project.id}/cards/#{c.id}"
+    assert_equal [ "Arroser", "Creuser les trous" ], JSON.parse(response.body).dig("project_card", "sous_taches").map { _1["title"] }
+  end
+
+  test "les étapes d'une carte d'un projet qu'on ne fait que lire : ni édition, ni ajout, ni ordre" do
+    closed, table = project("Fermé pour les étapes")
+    c = card(work(table), "Lire seulement", project: closed, subtasks: [ { title: "Étape A" }, { title: "Étape B" } ])
+    a, b = c.children.where(recordable_type: "Todo").order(:position, :id).to_a
+    [
+      [ :patch, "/api/v1/todos/#{a.id}", { title: "Intrus", due_on: "2026-12-05" } ],
+      [ :post, "/api/v1/recordings/#{c.id}/subtasks", { title: "Intrus" } ],
+      [ :patch, "/api/v1/recordings/#{c.id}/subtasks/reorder", { order: [ { id: a.id, position: 5 }, { id: b.id, position: 0 } ] } ]
+    ].each do |verb, path, body|
+      write verb, path, body
+      assert_includes [ 403, 404 ], response.status, "#{verb} #{path}"
+    end
+    assert_equal "Étape A", a.reload.title
+    assert_nil a.recordable.due_on
+    assert_equal [ "Étape A", "Étape B" ], c.children.where(recordable_type: "Todo").order(:position, :id).map(&:title)
+  end
+
+  test "une étape d'un autre hub ne se corrige pas par la porte du hub courant" do
+    secret, table = project("Autre hub", hub: hubs(:catalunya), member: true)
+    c = card(work(table), "Ailleurs", project: secret, subtasks: [ { title: "Étape" } ])
+    etape = c.children.where(recordable_type: "Todo").sole
+    write :patch, "/api/v1/todos/#{etape.id}", { title: "Intrus" }, hub: @hub
+    assert_includes [ 403, 404 ], response.status
+    assert_equal "Étape", etape.reload.title
+  end
+
   def envoi(user: @me, hub: @hub, octets: "carte du verger")
     blob = ApiDirectUpload.reserve!(user: user, hub: hub, filename: "carte.txt", byte_size: octets.bytesize,
                                     checksum: OpenSSL::Digest::MD5.base64digest(octets), content_type: "text/plain")
@@ -370,5 +427,149 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
     carte = JSON.parse(response.body).dig("project_card", "carte")
     assert_equal false, carte["content_editable"]
     assert_nil carte["content_source_html"]
+  end
+
+  # 2e relecture #292 : assigner quelqu'un qui ne voit pas le projet lui poserait
+  # une Notification (et un push) avec le titre. Refusé AVANT toute écriture,
+  # comme PATCH /recordings/:id/assignees.
+  def personne!(prenom, hub:)
+    user = User.create!(email_address: "#{prenom.downcase}@exemple.org", first_name: prenom, last_name: "Exemple",
+                        password: "secret-secret-1")
+    hub.memberships.create!(user: user, role: "member")
+    user
+  end
+
+  def tache_du_projet(titre)
+    backstage do
+      racine = @project.install_tool!(kind: "todoset", name: "Tâches", creator: @other).root_recording
+      liste = Recording.compose!(bucket: @project, creator: @other, parent: racine, recordable: Todolist.new, title: "Liste")
+      Recording.compose!(bucket: @project, creator: @other, parent: liste, recordable: Todo.new, title: titre)
+    end
+  end
+
+  test "PATCH /todos/:id refuse un utilisateur d'un autre hub : 422, aucune assignation, aucune notification" do
+    etranger = personne!("Etrangere", hub: hubs(:catalunya))
+    t = tache_du_projet("Tailler")
+    assert_no_difference -> { Notification.where(recipient: etranger).count } do
+      write :patch, "/api/v1/todos/#{t.id}", { assignee_ids: [ etranger.id ] }
+    end
+    assert_response :unprocessable_content
+    assert_equal "not_project_members", erreur
+    assert_equal [ etranger.id ], JSON.parse(response.body).dig("error", "user_ids")
+    assert_empty t.reload.recordable.assignee_ids
+  end
+
+  test "PATCH /todos/:id refuse aussi un étranger glissé dans les sous-tâches à ajouter, sans rien écrire" do
+    etranger = personne!("Etrangere", hub: hubs(:catalunya))
+    t = tache_du_projet("Tailler")
+    assert_no_difference -> { t.children.count } do
+      write :patch, "/api/v1/todos/#{t.id}", { title: "Renommée", subtask_titles: [ "Affûter" ], subtask_assignee_ids: [ etranger.id ] }
+    end
+    assert_response :unprocessable_content
+    assert_equal "not_project_members", erreur
+    assert_equal "Tailler", t.reload.title
+    assert_equal 0, Notification.where(recipient: etranger).count
+  end
+
+  test "POST /recordings/:id/subtasks refuse un utilisateur d'un autre hub : 422, aucune sous-tâche, aucune notification" do
+    etranger = personne!("Etrangere", hub: hubs(:catalunya))
+    c = card(work, "Planter")
+    assert_no_difference -> { c.children.where(recordable_type: "Todo").count } do
+      assert_no_difference -> { Notification.where(recipient: etranger).count } do
+        write :post, "/api/v1/recordings/#{c.id}/subtasks", { title: "Creuser", assignee_ids: [ etranger.id ] }
+      end
+    end
+    assert_response :unprocessable_content
+    assert_equal "not_project_members", erreur
+    assert_equal [ etranger.id ], JSON.parse(response.body).dig("error", "user_ids")
+  end
+
+  test "un assigné déjà présent qui a quitté le projet reste accepté au renvoi, un nouvel intrus non" do
+    parti = personne!("Partie", hub: @hub) # membre du hub, pas du projet fermé
+    etranger = personne!("Etrangere", hub: hubs(:catalunya))
+    t = tache_du_projet("Tailler")
+    t.recordable.update!(assignee_ids: [ parti.id ])
+
+    write :patch, "/api/v1/todos/#{t.id}", { title: "Tailler tôt", assignee_ids: [ parti.id, @me.id ] }
+    assert_response :success
+    assert_equal [ parti.id, @me.id ].sort, t.reload.recordable.assignee_ids.sort
+
+    write :patch, "/api/v1/todos/#{t.id}", { assignee_ids: [ parti.id, @me.id, etranger.id ] }
+    assert_response :unprocessable_content
+    assert_equal [ etranger.id ], JSON.parse(response.body).dig("error", "user_ids")
+    assert_equal [ parti.id, @me.id ].sort, t.reload.recordable.assignee_ids.sort
+  end
+
+  # 3e relecture #292 : les portes de l'écran carte (carte, sous-tâche de carte,
+  # assignation en masse) passent par la même borne que les tâches.
+  test "POST /card_columns/:id/cards refuse un utilisateur d'un autre hub : 422, aucune carte, aucune notification" do
+    etranger = personne!("Etrangere", hub: hubs(:catalunya))
+    assert_no_difference -> { Recording.where(bucket: @project, recordable_type: "Card").count } do
+      assert_no_difference -> { Notification.where(recipient: etranger).count } do
+        write :post, "/api/v1/card_columns/#{work.id}/cards", { title: "Planter", assignee_ids: [ etranger.id ] }
+      end
+    end
+    assert_response :unprocessable_content
+    assert_equal "not_project_members", erreur
+    assert_equal [ etranger.id ], JSON.parse(response.body).dig("error", "user_ids")
+    assert_empty TodoAssignment.where(user: etranger)
+    assert_empty CardAssignment.where(user: etranger)
+  end
+
+  test "POST /card_columns/:id/cards refuse aussi un étranger glissé dans une sous-tâche, sans rien écrire" do
+    etranger = personne!("Etrangere", hub: hubs(:catalunya))
+    assert_no_difference -> { Recording.where(bucket: @project, recordable_type: %w[Card Todo]).count } do
+      assert_no_difference -> { Notification.where(recipient: etranger).count } do
+        write :post, "/api/v1/card_columns/#{work.id}/cards",
+              { title: "Planter", subtasks: [ { title: "Creuser", assignee_ids: [ etranger.id ] } ] }
+      end
+    end
+    assert_response :unprocessable_content
+    assert_equal "not_project_members", erreur
+    assert_empty TodoAssignment.where(user: etranger)
+  end
+
+  test "PATCH /cards/:id refuse un utilisateur d'un autre hub : 422, aucune assignation, aucune notification" do
+    etranger = personne!("Etrangere", hub: hubs(:catalunya))
+    c = card(work, "Planter")
+    assert_no_difference -> { Notification.where(recipient: etranger).count } do
+      write :patch, "/api/v1/cards/#{c.id}", { title: "Renommée", assignee_ids: [ etranger.id ] }
+    end
+    assert_response :unprocessable_content
+    assert_equal "not_project_members", erreur
+    assert_equal "Planter", c.reload.title
+    assert_empty c.recordable.assignee_ids
+  end
+
+  test "PATCH /cards/:id garde un assigné déjà présent qui a quitté le projet, refuse un nouvel intrus" do
+    parti = personne!("Partie", hub: @hub)
+    etranger = personne!("Etrangere", hub: hubs(:catalunya))
+    c = card(work, "Planter")
+    c.recordable.update!(assignee_ids: [ parti.id ])
+
+    write :patch, "/api/v1/cards/#{c.id}", { assignee_ids: [ parti.id, @me.id ] }
+    assert_response :success
+    assert_equal [ parti.id, @me.id ].sort, c.reload.recordable.assignee_ids.sort
+
+    write :patch, "/api/v1/cards/#{c.id}", { assignee_ids: [ parti.id, etranger.id ] }
+    assert_response :unprocessable_content
+    assert_equal [ etranger.id ], JSON.parse(response.body).dig("error", "user_ids")
+    assert_equal [ parti.id, @me.id ].sort, c.reload.recordable.assignee_ids.sort
+  end
+
+  test "POST /todosets/:id/todos/bulk assign refuse un utilisateur d'un autre hub : 422, aucune assignation, aucune notification" do
+    etranger = personne!("Etrangere", hub: hubs(:catalunya))
+    a = tache_du_projet("Tailler")
+    b = tache_du_projet("Greffer")
+    todoset = a.parent.parent
+    assert_no_difference -> { Notification.where(recipient: etranger).count } do
+      write :post, "/api/v1/todosets/#{todoset.id}/todos/bulk",
+            { bulk_action: "assign", ids: [ a.id, b.id ], assignee_ids: [ @me.id, etranger.id ] }
+    end
+    assert_response :unprocessable_content
+    assert_equal "not_project_members", erreur
+    assert_equal [ etranger.id ], JSON.parse(response.body).dig("error", "user_ids")
+    assert_empty a.reload.recordable.assignee_ids
+    assert_empty b.reload.recordable.assignee_ids
   end
 end

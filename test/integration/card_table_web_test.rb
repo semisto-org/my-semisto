@@ -6,7 +6,9 @@ class CardTableWebTest < ActionDispatch::IntegrationTest
     @hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(@hub)
-    @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @user)
+    # Session Academy : les pages v1 d'une colonne et d'une carte n'y sont pas redirigées vers l'app
+    # React (#292) ; ce sont elles que ces tests mesurent.
+    @project = Project.create!(hub: @hub, name: "Session IT", kind: "academy", creator: @user)
     @project.project_memberships.create!(user: @user)
     @table = @project.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
     @columns = @table.children.where(recordable_type: "CardColumn").order(:position)

@@ -38,11 +38,11 @@ const ACTIONS: Record<string, string> = {
 
 // Copie dans le presse-papiers et l'annonce : un seul chemin pour l'adresse de
 // l'élément et pour celle du lien public.
-function copierTexte(texte: string, annoncer: Annoncer) {
-  void navigator.clipboard?.writeText(texte).then(
-    () => annoncer("Lien copié."),
-    () => annoncer("Le lien n'a pas pu être copié : copie-le à la main."),
-  );
+export function copierTexte(texte: string, annoncer: Annoncer) {
+  const impossible = () => annoncer("Le lien n'a pas pu être copié : copie-le à la main.");
+  // Sans presse-papiers (page non sécurisée, vieux navigateur), la personne est prévenue au lieu de ne rien entendre.
+  if (!navigator.clipboard?.writeText) return impossible();
+  navigator.clipboard.writeText(texte).then(() => annoncer("Lien copié."), impossible);
 }
 
 const phrase = (e: EvenementDeLElement) => `${e.actor ?? "Quelqu'un"} ${ACTIONS[e.action] ?? "a modifié l'élément"}`;
@@ -118,9 +118,29 @@ function Corps({ gestes, recordingId, hubId, annoncer, nom, apresDeplacement }: 
     );
   };
 
+  // Le signet (v1 : « Signet » dans la barre de l'élément) : posé ou retiré par la même route que
+  // la liste « Signets », aussi sur un projet qu'on ne fait que lire.
+  const signet = () => {
+    if (geste.isPending) return;
+    setErreur(null);
+    const voulu = !gestes.bookmarked;
+    geste.mutate(
+      { hubId, chemin: "bookmark", method: voulu ? "POST" : "DELETE" },
+      {
+        onSuccess: () => annoncer(voulu ? "Signet posé." : "Signet retiré."),
+        onError: (e) => refus(e, "Le signet n'a pas pu être enregistré."),
+      },
+    );
+  };
+
   return (
     <section id="gestes-de-l-element" aria-label="Autres gestes sur l'élément" className="flex flex-col gap-2">
       <ul className="m-0 flex list-none flex-wrap items-center gap-2 p-0">
+        <li>
+          <button type="button" aria-pressed={gestes.bookmarked ?? false} aria-disabled={geste.isPending || undefined} onClick={signet} className={bouton}>
+            {gestes.bookmarked ? "Retirer le signet" : "Mettre un signet"}
+          </button>
+        </li>
         {(gestes.spotlightable || (gestes.spotlighted && gestes.unspotlightable)) && (
           <li>
             <button type="button" aria-pressed={gestes.spotlighted} aria-disabled={geste.isPending || undefined} onClick={miseEnAvant} className={bouton}>

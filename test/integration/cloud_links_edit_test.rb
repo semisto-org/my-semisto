@@ -154,7 +154,7 @@ class CloudLinksEditTest < ActionDispatch::IntegrationTest
   end
 
   test "le formulaire de création porte lui aussi le choix du service" do
-    get new_vault_cloud_link_path(@vault)
+    get new_vault_cloud_link_path(@vault, retour: "academio") # le composeur v1 ; sans `retour`, React le sert
     assert_response :success
     assert_select "[data-testid=cloud-link-service]", 1
     assert_select "[data-testid=cloud-link-url]", 1

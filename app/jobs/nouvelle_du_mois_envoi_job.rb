@@ -5,6 +5,12 @@
 class NouvelleDuMoisEnvoiJob < ApplicationJob
   queue_as :default
 
+  # `NouvellesDuMois.envoyer!` s'appelle dans la transaction qui publie ou catégorise le
+  # message : sans ceci, un worker pouvait prendre le job AVANT le commit, ne pas trouver la
+  # nouvelle (`nouvelle?` faux) et rendre sans rien envoyer, le verrou `members_emailed_at`
+  # étant déjà posé : la nouvelle du mois ne partait jamais.
+  self.enqueue_after_transaction_commit = true
+
   def perform(recording_id)
     recording = Recording.find_by(id: recording_id)
     return unless MySemisto::NouvellesDuMois.nouvelle?(recording)

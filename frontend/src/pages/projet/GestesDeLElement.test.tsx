@@ -94,6 +94,23 @@ describe("Gestes communs d'un élément", () => {
     expect(appels.some((a) => a.method === "DELETE")).toBe(true);
   });
 
+  it("pose puis retire mon signet sur l'élément, et l'annonce, même sans droit d'écriture", async () => {
+    const appels = stub({ ...BASE, writable: false, movable: false, copyable: false, spotlightable: false, shareable: false, notified: null }, (etat, a) => {
+      etat.bookmarked = a.method === "POST";
+    });
+    const annoncer = rendre();
+    const pose = await screen.findByRole("button", { name: "Mettre un signet" });
+    expect(pose).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(pose);
+    await waitFor(() => expect(annoncer).toHaveBeenCalledWith("Signet posé."));
+    expect(appels.find((a) => a.method === "POST")?.url).toMatch(/\/recordings\/55\/bookmark$/);
+    const retire = await screen.findByRole("button", { name: "Retirer le signet" });
+    expect(retire).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(retire);
+    await waitFor(() => expect(annoncer).toHaveBeenCalledWith("Signet retiré."));
+    expect(appels.some((a) => a.method === "DELETE" && /\/recordings\/55\/bookmark$/.test(a.url))).toBe(true);
+  });
+
   it("déplace vers un projet choisi dans une liste avec recherche, puis ouvre ce projet", async () => {
     const appels = stub(BASE);
     rendre();

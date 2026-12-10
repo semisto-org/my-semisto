@@ -16,6 +16,12 @@ class RetroNotesController < ApplicationController
   # Un post-it n'a pas de page à lui : il vit sur sa rétro.
   def show
     note = visible_recording!("RetroNote", params[:id])
+    # Un post-it vit sur son étape de la rétro : l'écran React l'ouvre (`RedirectionReact`), sauf
+    # pour une session Academy ou un outil éteint, où la page v1 de la rétro reste servie.
+    return if note.parent&.recordable_type == "Retrospective" && redirige_recording_vers_react(
+      note, board: note.parent.parent_id, step: note.recordable.step, retro: note.parent_id
+    )
+
     redirect_to retrospective_path(note.parent, step: note.recordable.step, anchor: "retro_note_#{note.id}")
   end
 

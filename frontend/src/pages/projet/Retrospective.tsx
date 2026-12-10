@@ -10,8 +10,11 @@ import { Frame, lien, primaire, retrosPath, titre, useBoardId } from "./Retrospe
 import { champ, etiquette, TextField, type Autosave } from "./retroFields";
 import { Aar, Kiss, Timeline } from "./RetrospectiveSteps";
 import { Decisions, Follow, Observations } from "./RetrospectiveClosing";
+import { useDefilerVersLeHash } from "../../lib/defilerVersLeHash";
+import { ArchiverEtCorbeille } from "./ArchiverEtCorbeille";
+import { GestesDeLElement } from "./GestesDeLElement";
 import { MeetingBoosts, MeetingComments } from "../meetings/MeetingThread";
-import { retrospectiveKey } from "../../api/projectRetrospectives";
+import { retrospectiveKey, retrospectivesKey } from "../../api/projectRetrospectives";
 
 // One retrospective, after v1 `retrospectives#show`: the guided session, one
 // screen per step (`?step=`), the steps strip saying where we are and
@@ -124,6 +127,8 @@ function Session({ data, feedback }: { data: RetrospectivePage; feedback: Feedba
   const { autosave, state } = useAutosave(data, feedback);
   useAnnonceDArrivee(true, h1, feedback.announce);
   useFocusALArrivee(r.id, h1);
+  // `retro_notes#show` de la v1 mène à `#retro_note_<id>` : le post-it de l'étape demandée.
+  useDefilerVersLeHash(true);
 
   // A step reached by the strip or the pager puts the focus on its heading.
   useEffect(() => {
@@ -260,6 +265,19 @@ function Thread({ data, feedback }: { data: RetrospectivePage; feedback: Feedbac
   return (
     <>
       <MeetingBoosts m={r} feedback={feedback} place={place} subject="la rétro" />
+      <ArchiverEtCorbeille
+        recordingId={r.id}
+        hubId={data.project.hub_id}
+        writable={data.project.writable}
+        genre="rétrospective"
+        feminin
+        archive={null}
+        page={retrospectiveKey(data.project.id, r.id)}
+        listes={[retrospectivesKey(data.project.id)]}
+        sortie={retrosPath(data.project.id, data.board.id)}
+        annoncer={feedback.announce}
+      />
+      <GestesDeLElement recordingId={r.id} hubId={data.project.hub_id} annoncer={feedback.announce} nom="cette rétrospective" />
       <MeetingComments m={r} feedback={feedback} place={place} />
     </>
   );

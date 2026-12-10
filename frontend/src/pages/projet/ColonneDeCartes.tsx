@@ -5,6 +5,7 @@ import { colonneKey, tableauKey, usePageDeColonne, type CarteResume } from "../.
 import { useAnnouncer } from "../../lib/announce";
 import { Echec, echecInitial } from "../../ui/Echec";
 import { Abonnes, Boosts, Commentaires, type Cible } from "./FilDuRecording";
+import { GestesDeLElement } from "./GestesDeLElement";
 import { Assignes, champ, echeanceCourte, enRetard, etiquette, focus, principal, sansAccents } from "./cartes";
 import { FUSEAU } from "../../lib/dates";
 
@@ -162,6 +163,8 @@ function Fil({ donnees, projetId, annoncer, texte, setTexte }: { donnees: NonNul
     <section aria-label="Discussion de la colonne" className="flex flex-col gap-4">
       <Boosts boosts={donnees.boosts} cible={cible} annoncer={annoncer} />
       <Abonnes cible={cible} annoncer={annoncer} />
+      {/* Le signet et « Copier le lien » de la barre de la v1 (le reste, selon ce que le serveur offre pour une colonne). */}
+      <GestesDeLElement recordingId={donnees.colonne.id} hubId={donnees.projet.hub_id} annoncer={annoncer} nom="cette colonne" />
       <Commentaires cible={cible} annoncer={annoncer} texte={texte} setTexte={setTexte} />
     </section>
   );

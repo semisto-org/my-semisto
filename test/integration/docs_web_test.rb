@@ -190,7 +190,7 @@ class DocsWebTest < ActionDispatch::IntegrationTest
     other = users(:two)
     @project.project_memberships.create!(user: other)
 
-    get new_vault_cloud_link_path(@vault)
+    get new_vault_cloud_link_path(@vault, retour: "academio") # le composeur v1 ; sans `retour`, React le sert (#290/#292)
     assert_response :success
     assert_select "[data-testid=notify-chooser]", 1
     assert_select "[data-testid=notify-picker] [data-testid=notify-user-field]", minimum: 1
