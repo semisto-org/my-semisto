@@ -42,8 +42,8 @@
 # modèles de liste (liste et fiche), les débouchés Semos redirigent aussi. `nova_skills#new` et `#edit`
 # restent servis (le banc système `hub_settings_nova_savoirs_test` y prouve l'éditeur Lexxy de la v1),
 # comme `network/nova_skills#edit` (la page que mesurent les sondes de la lentille Réseau). La page d'un type de réunion (`meeting_types#show`, hors réglages) va à la page React
-# du type. Restent en v1 : les personnes (leurs
-# tests de lecture prouvent des partiels partagés), la corbeille, les modèles de projet, la réassignation
+# du type. Les personnes (liste et étape « dans quels
+# projets ? » après une invitation) redirigent aussi ; restent en v1 : la corbeille, les modèles de projet, la réassignation
 # (préremplissage `person_id`/`project_id` absent de l'écran React), les catégories financières du
 # hub (l'écran React exige le grant `administratio`, que l'admin du hub n'a pas forcément) et le
 # tableau de bord (ses tuiles).
@@ -276,6 +276,11 @@ module RedirectionReact
     "hub_settings/nova_skills#index" => ->(_p, _id) { "#{REGLAGES_SIMPLES}/nova" },
     "hub_settings/nova_skill_repos#index" => ->(_p, _id) { "#{REGLAGES_SIMPLES}/nova" },
     "hub_settings/semos_outlets#index" => ->(_p, _id) { "#{REGLAGES}/semos-outlets" },
+    # Personnes et rôles : l'écran React porte la liste (nom, connexion, dernière visite, rôle, niveau Projets, accès aux
+    # lentilles, menu), l'invitation en lot et l'étape « dans quels projets ? ». Cette étape (`invitation_assignments#new`)
+    # est `?affecter=` de la même page : `user_ids` est celui que la garde a borné au hub (jamais celui de la requête).
+    "hub_settings/people#index" => ->(_p, _id) { "#{REGLAGES}/personnes" },
+    "hub_settings/invitation_assignments#new" => ->(p, _id) { avec("#{REGLAGES}/personnes", p, "affecter" => "user_ids") },
     # Gestes isolés : la bibliothèque des modèles de liste (liste, ajout, modification, suppression) et la
     # page d'un type de réunion. Le modèle ou le type est celui que la garde a retrouvé dans le hub (un id
     # étranger reste un 404).

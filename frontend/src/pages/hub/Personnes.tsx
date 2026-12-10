@@ -14,7 +14,7 @@ import {
   useRetirerPersonne,
   type Lentille,
   type Personne,
-  type Projet,
+  type ProjetAffectable,
   type ProjectsAccess,
   useSetProjectsAccess,
 } from "../../api/hubReglages";
@@ -25,7 +25,7 @@ import { bouton, CadreReglages, carte, champ, etiquette, focus, lienDiscret, use
 const PROJECTS_ACCESS_LABELS: Record<ProjectsAccess, string> = { own: "Ses projets", all: "Tous les projets" };
 
 // « Personnes et rôles » des Réglages du hub, d'après l'écran v1
-// `/hub_settings/people` : la liste des personnes du hub (nom, adresse de
+// `/hub_settings/people` (qui redirige ici, comme l'étape `invitation_assignments/new` vers `?affecter=`) : la liste des personnes du hub (nom, adresse de
 // connexion, dernière visite), leur rôle, leurs lentilles, et par personne le
 // lien de connexion, l'avatar et le retrait du hub. Puis l'invitation de
 // plusieurs personnes avec un mot d'accompagnement, suivie de l'étape « Et
@@ -139,8 +139,10 @@ function NoteLentilles({ lentilles }: { lentilles: Lentille[] }) {
   );
 }
 
+// L'image de l'avatar, et ses initiales quand elle ne charge pas (fichier absent du disque : repli de la v1, #254).
 function Pastille({ p }: { p: Personne }) {
-  if (p.avatar_url) return <img src={p.avatar_url} alt="" className="h-11 w-11 flex-none rounded-full object-cover" />;
+  const [cassee, setCassee] = useState(false);
+  if (p.avatar_url && !cassee) return <img src={p.avatar_url} alt="" onError={() => setCassee(true)} className="h-11 w-11 flex-none rounded-full object-cover" />;
   return (
     <span aria-hidden="true" className="inline-flex h-11 w-11 flex-none items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white">
       {initials(p.nom)}
@@ -564,7 +566,7 @@ export function AccesLentilles({
 type Rangee = { cle: number; first_name: string; last_name: string; email_address: string };
 const vide = (cle: number): Rangee => ({ cle, first_name: "", last_name: "", email_address: "" });
 
-function Inviter({ projets, personnes, periodeCalme, annoncer }: { projets: Projet[]; personnes: Personne[]; periodeCalme: boolean; annoncer: (t: string) => void }) {
+function Inviter({ projets, personnes, periodeCalme, annoncer }: { projets: ProjetAffectable[]; personnes: Personne[]; periodeCalme: boolean; annoncer: (t: string) => void }) {
   const inviter = useInviter();
   const [rangees, setRangees] = useState<Rangee[]>([vide(0)]);
   const [note, setNote] = useState("");
@@ -784,7 +786,7 @@ function Inviter({ projets, personnes, periodeCalme, annoncer }: { projets: Proj
   );
 }
 
-function EtapeProjets({ etape, projets, fin }: { etape: { ids: number[]; noms: string[]; resume: string }; projets: Projet[]; fin: (annonce: string) => void }) {
+function EtapeProjets({ etape, projets, fin }: { etape: { ids: number[]; noms: string[]; resume: string }; projets: ProjetAffectable[]; fin: (annonce: string) => void }) {
   const affecter = useAffecter();
   const [choisis, setChoisis] = useState<number[]>([]);
   const [recherche, setRecherche] = useState("");
@@ -798,7 +800,7 @@ function EtapeProjets({ etape, projets, fin }: { etape: { ids: number[]; noms: s
 
   const q = sansAccents(recherche.trim());
   const visibles = q ? projets.filter((p) => sansAccents(p.nom).includes(q)) : projets;
-  const qui = etape.noms.length === 1 ? etape.noms[0] : `ces ${etape.noms.length} personnes`;
+  const qui = new Intl.ListFormat("fr", { type: "conjunction" }).format(etape.noms);
 
   const valider = (e: FormEvent) => {
     e.preventDefault();
@@ -847,6 +849,7 @@ function EtapeProjets({ etape, projets, fin }: { etape: { ids: number[]; noms: s
                         onChange={(e) => setChoisis((c) => (e.target.checked ? [...c, p.id] : c.filter((x) => x !== p.id)))}
                         className="h-4 w-4 flex-none focus:outline-none"
                       />
+                      <span aria-hidden="true" className="h-2.5 w-2.5 flex-none rounded-full" style={{ backgroundColor: p.couleur }} />
                       <span className="min-w-0 break-words">{p.nom}</span>
                     </label>
                   </li>

@@ -67,12 +67,6 @@ class UserNameSurfacesTest < ActionDispatch::IntegrationTest
     assert_equal "Michaël Brasseur-Dupont", @moi.full_name
   end
 
-  test "Adminland → Personnes affiche le NOM COMPLET" do
-    get hub_settings_people_path
-    assert_response :success
-    assert_includes Nokogiri::HTML(response.body).text, "Marie-Claire Van den Berg"
-  end
-
   # ── ISC-966 — l'invitation en masse accepte les deux formes ───────────────
 
   test "l'invitation accepte Prénom et Nom séparés" do
@@ -99,13 +93,6 @@ class UserNameSurfacesTest < ActionDispatch::IntegrationTest
          params: { user: { name: "Louis Berger", email_address: "louis-1063@terranova.test" }, role: "member" }
     invitee = User.find_by(email_address: "louis-1063@terranova.test")
     assert_equal [ "Louis", "Berger" ], [ invitee.first_name, invitee.last_name ]
-  end
-
-  test "le formulaire d'invitation présente les deux champs" do
-    get hub_settings_people_path
-    doc = Nokogiri::HTML(response.body)
-    assert doc.at_css("[data-testid=invitee-first-name]"), "le champ Prénom"
-    assert doc.at_css("[data-testid=invitee-last-name]"), "le champ Nom"
   end
 
   # ── ISC-968 (b) — ce qui SORT de l'application ────────────────────────────

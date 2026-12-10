@@ -81,15 +81,11 @@ class AdminlandTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/hub/settings/api-tokens"
   end
 
-  # 1185 — "Send a login link": the people screen exposes a per-person button
-  # that emails a password-reset/login link (reuses PasswordsMailer.reset).
+  # 1185 : "Send a login link": le geste v1 (le bouton est dans l'écran React) envoie
+  # le lien de réinitialisation (réutilise PasswordsMailer.reset).
   test "an admin can send a login link to a person" do
     sign_in_as users(:one)
     post switch_hub_path(hubs(:wallonie))
-
-    get hub_settings_people_path
-    assert_response :success
-    assert_select "[data-testid=send-login-link]"
 
     member = hubs(:wallonie).memberships.find_by(user: users(:two))
     assert_enqueued_email_with PasswordsMailer, :reset, args: [ users(:two), { from_admin: true } ] do
@@ -98,14 +94,10 @@ class AdminlandTest < ActionDispatch::IntegrationTest
     assert_redirected_to hub_settings_people_path
   end
 
-  # 1093 — the people screen exposes a "Retirer" button that removes a hub membership.
+  # 1093 : le geste v1 « Retirer » (le bouton est dans l'écran React) retire l'adhésion au hub.
   test "an admin can remove a person from the hub" do
     sign_in_as users(:one)
     post switch_hub_path(hubs(:wallonie))
-
-    get hub_settings_people_path
-    assert_response :success
-    assert_select "[data-testid=remove-person]"
 
     member = hubs(:wallonie).memberships.find_by(user: users(:two))
     assert_difference -> { hubs(:wallonie).memberships.count }, -1 do

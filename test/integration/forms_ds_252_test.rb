@@ -15,35 +15,7 @@ class FormsDs252Test < ActionDispatch::IntegrationTest
   end
 
   # ── 1. Personnes et rôles ──────────────────────────────────────────────────
-
-  test "personnes & rôles : avatar cliquable (input caché), actions destructives en menu, un seul primaire" do
-    get hub_settings_people_path
-    assert_response :success
-
-    # L'input file existe (testid épinglé) mais n'est plus le widget natif visible.
-    assert_select "input[type=file][data-testid=person-avatar-input].sr-only"
-    assert_select "[data-testid=person-avatar-submit]", 0 # l'envoi part au choix du fichier
-
-    # Les actions destructives / secondaires vivent dans le menu ··· par ligne.
-    assert_select "[data-testid=overflow-trigger]"
-    assert_select "[data-overflow-menu-target=panel] form[data-testid=remove-person]"
-    assert_select "[data-overflow-menu-target=panel] form[data-testid=send-login-link]"
-
-    # L'ajout de membre a des labels au-dessus des champs (plus de placeholders-labels).
-    # #812 — les champs se nomment `invitees[][…]` depuis que le formulaire
-    # accepte PLUSIEURS invités d'un coup. La règle DS épinglée ici est
-    # inchangée — label au-dessus, aucun placeholder-label — seuls les noms de
-    # champs ont bougé, et les assertions les suivent plutôt que de disparaître.
-    # #1063 — le champ unique est devenu Prénom + Nom ; la règle DS ne bouge pas.
-    assert_select "label.field-label[for=invitees_0_first_name]"
-    assert_select "label.field-label[for=invitees_0_last_name]"
-    assert_select "label.field-label[for=invitees_0_email]"
-    assert_select "input[name='invitees[][first_name]']:not([placeholder])"
-    assert_select "input[name='invitees[][last_name]']:not([placeholder])"
-
-    # Un seul bouton primaire sur l'écran : « Ajouter au hub ».
-    assert_select "main .btn-primary", 1
-  end
+  # La page est l'écran React (la v1 y renvoie) ; son envoi d'avatar par la v1 reste un geste servi.
 
   test "personnes & rôles : l'upload d'avatar via le formulaire cliquable fonctionne toujours" do
     membership = @hub.memberships.find_by!(user: @other)

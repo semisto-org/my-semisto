@@ -2797,7 +2797,7 @@ class OpenapiGenerator
                      "navigation [{cle, libelle, entrees [{cle, libelle, url}]}], personnes [{membership_id, user_id, nom, email, role (admin|member), " \
                      "projects_access (own: « Ses projets », reads only the projects they can write; all: « Tous les projets », reads every project of the hub), seul_admin, " \
                      "moi, avatar_url or null, vu, lentilles [cle]}], lentilles [{cle, libelle}] (financio administratio contacto conceptio academio), " \
-                     "projets [{id, nom}] (active, non-template: the « in which projects? » step), periode_calme}. Hub ADMINS only (403 forbidden), scope projecto."
+                     "projets [{id, nom, couleur}] (active, non-template: the « in which projects? » step; couleur = the hex of the project's pole, the dot before its name), periode_calme}. Hub ADMINS only (403 forbidden), scope projecto."
       } },
       "/my/hub/reglages/groupes" => { "get" => {
         "summary" => "Hub settings, Groups (v2 /app/hub/reglages/groupes, v1 /hub_settings/groups): hub_reglages_groupes {hub, navigation, groupes [{id, nom, " \

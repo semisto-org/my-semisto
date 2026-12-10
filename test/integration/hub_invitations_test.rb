@@ -128,19 +128,16 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
   end
 
   # ── L'étape « dans quels projets ? » ────────────────────────────────────────
-  test "après l'invitation, on atterrit sur l'étape d'affectation aux projets" do
+  test "après l'invitation, on atterrit sur l'étape d'affectation aux projets, dans l'écran React, avec le message" do
     post hub_settings_people_path, params: {
       invitees: [ { name: "Anne Dubois", email_address: "anne@example.com" } ], role: "member"
     }
     anne = User.find_by!(email_address: "anne@example.com")
     assert_redirected_to new_hub_settings_invitation_assignment_path(user_ids: [ anne.id ])
 
-    projet = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @admin)
     follow_redirect!
-    assert_response :success
-    assert_select "[data-testid=invite-assign-project]", minimum: 1
-    assert_match projet.name, response.body
-    assert_select "[data-testid=invite-assign-skip]", 1, "l'étape est toujours sautable"
+    assert_redirected_to "/app/hub/reglages/personnes?affecter=#{anne.id}"
+    assert flash[:notice].present?, "le message de l'invitation survit à la redirection"
   end
 
   test "cocher des projets y pose les nouveaux venus" do
@@ -179,14 +176,6 @@ class HubInvitationsTest < ActionDispatch::IntegrationTest
 
     get new_hub_settings_invitation_assignment_path(user_ids: [ users(:two).id ])
     assert_response :redirect
-  end
-
-  test "le formulaire d'invitation porte plusieurs lignes et la note" do
-    get hub_settings_people_path
-    assert_response :success
-    assert_select "[data-testid=invitee-add]", 1
-    assert_select "[data-testid=invite-note]", 1
-    assert_select "[data-testid=invitee-email]", minimum: 1
   end
 
   # ── #1187 — le lien d'invitation vit 10 jours ───────────────────────────────

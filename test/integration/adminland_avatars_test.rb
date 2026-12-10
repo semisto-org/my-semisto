@@ -44,12 +44,4 @@ class AdminlandAvatarsTest < ActionDispatch::IntegrationTest
     assert_response :redirect # require_admin bounces to root
     assert_not @member.reload.avatar.attached?
   end
-
-  test "the people screen renders per-person avatar controls for an admin" do
-    sign_in_as @admin
-    post switch_hub_path(@hub)
-    get hub_settings_people_path
-    assert_response :success
-    assert_select "[data-testid=person-avatar-input]"
-  end
 end
