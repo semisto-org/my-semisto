@@ -37,7 +37,7 @@ class DocsWebTest < ActionDispatch::IntegrationTest
       io: File.open(Rails.root.join("test/fixtures/files/avatar.png")),
       filename: "avatar.png", content_type: "image/png")
 
-    get upload_path(up)
+    get upload_path(up, ancienne: 1)
     assert_response :success
     assert_select "h1", text: /avatar\.png/
     assert_select "[data-testid=upload-preview]"
@@ -60,8 +60,12 @@ class DocsWebTest < ActionDispatch::IntegrationTest
     assert_redirected_to upload_path(up)
     assert_equal "avatar.png", up.recordable.reload.file.filename.to_s
 
-    # L'historique liste la version archivée, téléchargeable.
+    # La page de l'écran React (`/app/.../fichier/:id`) lit l'historique : sa règle est prouvée dans
+    # `api_my_project_uploads_test` (« remplacer : la version d'avant est gardée, téléchargeable ») ; la
+    # page v1, gardée par `?ancienne=1`, liste la version archivée, téléchargeable.
     follow_redirect!
+    assert_response :redirect
+    get upload_path(up, ancienne: 1)
     assert_select "[data-testid=upload-versions] [data-testid=version-download]"
   end
 

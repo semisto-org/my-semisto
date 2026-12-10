@@ -57,7 +57,7 @@ class PublicLinkShareTest < ActionDispatch::IntegrationTest
                                   filename: "avatar.png", content_type: "image/png")
     assert_not_includes Public::RecordingsController::VIEWABLE_TYPES, "Upload"
 
-    get upload_path(upload)
+    get upload_path(upload, ancienne: 1)
     assert_response :success
     assert_select "[data-testid='public-link-control']", 0,
                   "offrir le partage ici enverrait un lien qui répond 404 chez le destinataire"

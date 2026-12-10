@@ -165,6 +165,20 @@ class LienV2Test < ActiveSupport::TestCase
     assert_equal "/projets/7/documents/document/92", LienV2.app_path(dans_dossier)
   end
 
+  test "un fichier glissé dans un document, ou dans un dossier à la corbeille, garde sa v1 (l'écran React répondrait 404)" do
+    document = recording("Document", id: 93)
+    piece = recording("Upload", id: 94, parent: document)
+    assert_nil LienV2.app_path(piece), "une pièce d'un document n'est sous aucun coffre"
+
+    dossier = recording("Vault", id: 95)
+    dossier.status = "trashed"
+    dans_dossier = recording("Upload", id: 96, parent: dossier)
+    assert_nil LienV2.app_path(dans_dossier), "dans un dossier à la corbeille"
+
+    dossier.status = "active"
+    assert_equal "/projets/7/documents/fichier/96", LienV2.app_path(dans_dossier)
+  end
+
   test "un élément dont le bucket n'est pas un projet n'a pas de lien React" do
     r = Recording.new(id: 10, recordable_type: "Message")
     assert_nil LienV2.app_path(r)

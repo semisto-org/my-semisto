@@ -6,8 +6,14 @@ class UploadsController < ApplicationController
   # new version" (Upload#replace_with!) and "See all versions" (UploadVersion
   # history, newest-first). Fixes the reachable dead link from Everything/spine.
   def show
-    @upload   = visible_recording!("Upload", params[:id])
-    @file     = @upload.recordable.file
+    @upload = visible_recording!("Upload", params[:id])
+    # La page d'un fichier vit dans l'app React (`RedirectionReact`), sauf pour une session Academy, un
+    # outil éteint, la corbeille ou un fichier hors d'un coffre visible. `?ancienne=1` garde la page v1 :
+    # c'est la porte des deux gestes que l'écran React renvoie ici (des notes qui portent une pièce que son
+    # éditeur ne garde pas, le remplacement d'un fichier de plus de 100 Mo, borne de l'envoi direct).
+    return if params[:ancienne].blank? && redirige_recording_du_coffre_vers_react(@upload)
+
+    @file = @upload.recordable.file
     @versions = @upload.recordable.upload_versions # already ordered created_at: :desc
     @comments = @upload.comments.includes(:recordable, :creator) # ISC-365
     @previous_upload, @next_upload = voisins(@upload) # #970

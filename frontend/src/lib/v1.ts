@@ -2,6 +2,9 @@
 // couche perso peut venir de n'importe lequel de mes hubs : la porte /ouvrir
 // pose son hub dans la session avant de rediriger (OuvrirController).
 export const ouvrirRecording = (id: number) => `/ouvrir/recording/${id}`;
+// La page v1 d'un fichier, que `?ancienne=1` garde servie (`UploadsController#show`) : les notes qui
+// portent une pièce jointe et le remplacement d'un fichier de plus de 100 Mo n'ont pas d'écran React.
+export const ouvrirFichierAncienneVersion = (id: number) => `/ouvrir/recording/${id}?ancienne=1`;
 // Une mention : la suivre la marque lue (comme `notifications#open` en v1).
 export const ouvrirMention = (id: number) => `/ouvrir/notification/${id}`;
 export const ouvrirProjet = (id: number) => `/ouvrir/projet/${id}`;

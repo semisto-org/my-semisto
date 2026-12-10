@@ -38,6 +38,21 @@ class ApiGestesDeLElementTest < ActionDispatch::IntegrationTest
     assert_not_includes json["destinations"].map { |d| d["id"] }, @project.id
   end
 
+  test "un fichier d'un coffre offre déplacer, signet et le fil, mais pas de lien public (le rendu public ne lit pas les fichiers)" do
+    coffre = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    fichier = Recording.compose!(bucket: @project, creator: @user, parent: coffre, recordable: Upload.new, title: "avatar.png")
+    fichier.recordable.file.attach(io: File.open(Rails.root.join("test/fixtures/files/avatar.png")), filename: "avatar.png", content_type: "image/png")
+    get "/api/v1/recordings/#{fichier.id}/gestures", headers: @auth, as: :json
+    assert_response :success
+    assert json["writable"]
+    assert json["movable"]
+    assert_not json["copyable"], "« Copier » n'est offert qu'aux messages, documents et cartes"
+    assert_not json["shareable"], "offrir le partage enverrait un lien qui répond 404 chez le destinataire"
+    assert_nil json["public_link"]
+    assert_equal false, json["bookmarked"]
+    assert_includes json["destinations"].map { |d| d["id"] }, @cible.id
+  end
+
   test "un document d'un coffre offre les gestes de la page (déplacer, copier, lien public, signet) ; le lien public n'est pas offert à un lecteur" do
     coffre = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
     doc = Recording.compose!(bucket: @project, creator: @user, parent: coffre,

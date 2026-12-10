@@ -35,7 +35,7 @@
 # (préremplissage `person_id`/`project_id` absent de l'écran React), les catégories financières du
 # hub (l'écran React exige le grant `administratio`, que l'admin du hub n'a pas forcément) et le
 # tableau de bord (ses tuiles).
-# Projets et leurs outils (lots 1 à 4) : la page d'un lien cloud, d'un message, d'un document, d'un
+# Projets et leurs outils (lots 1 à 5) : la page d'un lien cloud, d'un message, d'un document, d'un
 # fichier, d'une colonne, d'une carte, d'une rétrospective et d'un transfert d'e-mail, les composeurs
 # de message, de document, de lien cloud et de rétrospective, la colline (réglages, historique) et le
 # choix d'un modèle de liste. Ce sont des pages d'un RECORDING : `redirige_recording_vers_react` ne
@@ -43,11 +43,10 @@
 # que le projet n'est pas une session Academy. Un document ou un dossier de coffre exige de plus
 # `redirige_recording_du_coffre_vers_react` : l'écran React ne lit que ce qui remonte, hors corbeille, jusqu'à
 # la racine d'un coffre visible (la page d'un événement, un document à la corbeille restent en v1). La page
-# d'un fichier (`uploads#show`) reste servie : son formulaire de notes et son remplacement vivent dans la
-# page, et l'écran React renvoie lui-même vers la v1 pour des notes à pièce ou un fichier de plus de 100 Mo
-# (lot suivant). `documents#edit` reste servi pour une note vocale ou une pièce non-fichier. Restent servis : les pages dont l'écran React
-# renvoie lui-même vers la v1 (un fichier dont les notes portent une pièce que l'éditeur de l'app ne
-# garde pas, ou `?ancienne=1` : remplacer un fichier de plus de 100 Mo), l'annuaire des projets (React
+# d'un fichier (`uploads#show`) suit la même règle ; `?ancienne=1` la garde servie, et l'écran React y mène par
+# « Modifier dans l'ancienne version » pour deux gestes qu'il n'a pas : des notes qui portent une pièce que
+# l'éditeur de l'app ne garde pas, et le remplacement d'un fichier de plus de 100 Mo (borne de l'envoi direct).
+# `documents#edit` reste servi pour une note vocale ou une pièce non-fichier. Restent servis : l'annuaire des projets (React
 # n'a pas ses groupes par dossier et par type), les composeurs d'événement (modales Turbo du calendrier
 # v1, qui reste servi), les racines d'outil (mesurées par les sondes de lentilles : barre permanente, état vide) et les
 # fragments Turbo. Voir le corps de la PR pour l'inventaire des lots suivants.
@@ -167,6 +166,10 @@ module RedirectionReact
     # le lit en `?dossier=`). `projet` est celui du recording retrouvé dans le hub.
     "documents#show" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/documents/document/#{id}" },
     "documents#new" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/documents/nouveau?#{{ dossier: id }.to_query}" },
+
+    # --- Projets et leurs outils (lot 5 : fichiers) -------------------------------------
+    # La page d'un fichier du coffre. `?ancienne=1` la garde en v1 (voir `UploadsController#show`).
+    "uploads#show" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/documents/fichier/#{id}" },
 
     # --- Compte ----------------------------------------------------------------
     "account#show" => ->(_p, _id) { COMPTE },

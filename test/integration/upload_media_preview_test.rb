@@ -28,7 +28,7 @@ class UploadMediaPreviewTest < ActionDispatch::IntegrationTest
     TYPES_AUDIO.each do |type|
       fichier = attach_upload("note.mp3", type)
 
-      get upload_path(fichier)
+      get upload_path(fichier, ancienne: 1)
       assert_response :success
 
       assert_select "[data-testid=upload-preview] audio[data-testid=upload-audio]", 1 do |(lecteur)|
@@ -46,7 +46,7 @@ class UploadMediaPreviewTest < ActionDispatch::IntegrationTest
     TYPES_VIDEO.each do |type|
       fichier = attach_upload("note.mp3", type)
 
-      get upload_path(fichier)
+      get upload_path(fichier, ancienne: 1)
       assert_response :success
 
       assert_select "[data-testid=upload-preview] video[data-testid=upload-video]", 1 do |(lecteur)|
@@ -65,7 +65,7 @@ class UploadMediaPreviewTest < ActionDispatch::IntegrationTest
   test "la barre de vitesse porte ses trois taux, en français, un seul par bouton" do
     fichier = attach_upload("note.mp3", "audio/mp4")
 
-    get upload_path(fichier)
+    get upload_path(fichier, ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=upload-playback-rate]", 1
@@ -91,7 +91,7 @@ class UploadMediaPreviewTest < ActionDispatch::IntegrationTest
   test "sans JavaScript, le lecteur natif suffit et la barre de vitesse reste cachée" do
     fichier = attach_upload("note.mp3", "audio/mp4")
 
-    get upload_path(fichier)
+    get upload_path(fichier, ancienne: 1)
     assert_response :success
 
     lecteur = css_select("audio[data-testid=upload-audio]").first
@@ -108,18 +108,18 @@ class UploadMediaPreviewTest < ActionDispatch::IntegrationTest
   # les types non lisibles gardent leur refus, et la ligne « Type » reste brute.
   test "image, PDF et type inconnu gardent exactement leur rendu" do
     image = attach_upload("avatar.png", "image/png")
-    get upload_path(image)
+    get upload_path(image, ancienne: 1)
     assert_select "[data-testid=upload-preview] img", 1
     assert_select "[data-testid=upload-audio]", 0
     assert_select "[data-testid=upload-video]", 0
 
     pdf = attach_upload("document.pdf", "application/pdf")
-    get upload_path(pdf)
+    get upload_path(pdf, ancienne: 1)
     assert_select "[data-testid=upload-preview] embed[type='application/pdf']", 1
     assert_select "[data-testid=upload-playback-rate]", 0
 
     archive = attach_upload("sample.txt", "application/zip")
-    get upload_path(archive)
+    get upload_path(archive, ancienne: 1)
     assert_select "[data-testid=upload-preview]", text: /Aperçu indisponible/
     assert_select "[data-testid=upload-audio]", 0
   end
@@ -129,13 +129,13 @@ class UploadMediaPreviewTest < ActionDispatch::IntegrationTest
   # convertit rien côté serveur — hors périmètre déclaré de #1260.
   test "un format audio exotique rend le lecteur, sans conversion serveur" do
     caf = attach_upload("note.mp3", "audio/x-caf")
-    get upload_path(caf)
+    get upload_path(caf, ancienne: 1)
     assert_select "audio[data-testid=upload-audio]", 1
   end
 
   test "la ligne « Type » des métadonnées garde le content_type brut" do
     fichier = attach_upload("note.mp3", "audio/mp4")
-    get upload_path(fichier)
+    get upload_path(fichier, ancienne: 1)
     assert_select "dd", text: "audio/mp4", count: 1
   end
 

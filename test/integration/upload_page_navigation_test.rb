@@ -49,7 +49,7 @@ class UploadPageNavigationTest < ActionDispatch::IntegrationTest
     milieu  = attach_upload("document.pdf", "application/pdf")
     dernier = attach_upload("sample.txt", "text/plain")
 
-    get upload_path(milieu)
+    get upload_path(milieu, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=upload-neighbours]", 1
     assert_select "a[data-testid=upload-prev][href=?]", upload_path(premier), 1
@@ -60,12 +60,12 @@ class UploadPageNavigationTest < ActionDispatch::IntegrationTest
     premier = attach_upload("avatar.png", "image/png")
     dernier = attach_upload("document.pdf", "application/pdf")
 
-    get upload_path(premier)
+    get upload_path(premier, ancienne: 1)
     assert_response :success
     assert_select "a[data-testid=upload-prev]", 0
     assert_select "a[data-testid=upload-next][href=?]", upload_path(dernier), 1
 
-    get upload_path(dernier)
+    get upload_path(dernier, ancienne: 1)
     assert_response :success
     assert_select "a[data-testid=upload-prev][href=?]", upload_path(premier), 1
     assert_select "a[data-testid=upload-next]", 0
@@ -74,7 +74,7 @@ class UploadPageNavigationTest < ActionDispatch::IntegrationTest
   test "un fichier seul dans son dossier ne rend aucune flèche" do
     seul = attach_upload("avatar.png", "image/png")
 
-    get upload_path(seul)
+    get upload_path(seul, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=upload-neighbours]", 0
   end
@@ -88,7 +88,7 @@ class UploadPageNavigationTest < ActionDispatch::IntegrationTest
                                       recordable: Vault.new, title: "Chantier nord")
     range = attach_upload("document.pdf", "application/pdf", parent: sous_dossier)
 
-    get upload_path(range)
+    get upload_path(range, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=upload-neighbours]", 0
   end
@@ -102,7 +102,7 @@ class UploadPageNavigationTest < ActionDispatch::IntegrationTest
     liste = css_select("a[data-testid=vault-item-title]").map { |a| a["href"] }
     assert_equal trois.map { |r| upload_path(r) }, liste
 
-    get upload_path(trois[1])
+    get upload_path(trois[1], ancienne: 1)
     assert_select "a[data-testid=upload-prev][href=?]", upload_path(trois[0]), 1
     assert_select "a[data-testid=upload-next][href=?]", upload_path(trois[2]), 1
   end
@@ -127,7 +127,7 @@ class UploadPageNavigationTest < ActionDispatch::IntegrationTest
                                  recordable: Message.new(body: "Voir le plan"), title: "Plan du chantier")
     RecordingReference.create!(source_recording: message, target_recording: fichier)
 
-    get upload_path(fichier)
+    get upload_path(fichier, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=recording-references] [data-testid=recording-reference]", minimum: 1
   end
@@ -140,7 +140,7 @@ class UploadPageNavigationTest < ActionDispatch::IntegrationTest
                                  recordable: Upload.new, title: "secret.png")
 
     # Hub courant = wallonie → le fichier de catalunya est hors de portée (404).
-    get upload_path(fichier)
+    get upload_path(fichier, ancienne: 1)
     assert_response :not_found
   end
 

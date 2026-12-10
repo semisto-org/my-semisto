@@ -13,7 +13,7 @@ import {
 } from "../../api/projectUpload";
 import { useArchiverRecording, useCorbeilleRecording } from "../../api/recordingThread";
 import { tailleLisible } from "../../api/envoiDirect";
-import { ouvrirRecording } from "../../lib/v1";
+import { ouvrirFichierAncienneVersion, ouvrirRecording } from "../../lib/v1";
 import { Avatar } from "../../ui/Avatar";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { type EditeurHandle } from "../messagerie/EditeurRiche";
@@ -300,19 +300,87 @@ function Apercu({ fichier }: { fichier: FichierDuProjet["fichier"] }) {
         <embed src={src} type="application/pdf" title={fichier.title} className="h-[32rem] w-full" />
       </div>
     );
-  if (type.startsWith("audio/"))
+  if (type.startsWith("audio/") || type.startsWith("video/"))
     return (
       <div className={cadre}>
-        <audio controls preload="metadata" src={src} aria-label={`Écouter ${fichier.title}`} className="w-full" />
-      </div>
-    );
-  if (type.startsWith("video/"))
-    return (
-      <div className={cadre}>
-        <video controls preload="metadata" src={src} aria-label={`Regarder ${fichier.title}`} className="max-h-[32rem] w-full rounded-lg" />
+        <LecteurMedia genre={type.startsWith("audio/") ? "audio" : "video"} src={src} titre={fichier.title} />
       </div>
     );
   return <p className={`${cadre} m-0 text-loam-600`}>Aperçu indisponible.</p>;
+}
+
+// La vitesse de lecture de la v1 (#1260) : ×1, ×1,5 ou ×2, posée sur l'élément vivant sans couper le son,
+// et gardée pour toute l'app (une seule clé : qui écoute ses notes vocales à ×2 les écoute toutes à ×2).
+// `localStorage` est toujours sous try/catch : en navigation privée, il peut jeter.
+const CLE_VITESSE = "terranova:playback-rate";
+const VITESSES = [
+  { taux: 1, libelle: "×1" },
+  { taux: 1.5, libelle: "×1,5" },
+  { taux: 2, libelle: "×2" },
+];
+function vitesseMemorisee(): number {
+  try {
+    const taux = parseFloat(window.localStorage.getItem(CLE_VITESSE) ?? "");
+    return VITESSES.some((v) => v.taux === taux) ? taux : 1;
+  } catch {
+    return 1;
+  }
+}
+
+function LecteurMedia({ genre, src, titre }: { genre: "audio" | "video"; src: string; titre: string }) {
+  const media = useRef<HTMLMediaElement>(null);
+  const [taux, setTaux] = useState(vitesseMemorisee);
+  useEffect(() => {
+    if (!media.current) return;
+    media.current.playbackRate = taux;
+    // `defaultPlaybackRate` tient le cap si le navigateur recharge la source.
+    media.current.defaultPlaybackRate = taux;
+  }, [taux, src]);
+  const choisir = (t: number) => {
+    setTaux(t);
+    try {
+      window.localStorage.setItem(CLE_VITESSE, String(t));
+    } catch {
+      // Navigation privée : la vitesse vaut pour cette page, et c'est tout.
+    }
+  };
+  return (
+    <div className="w-full">
+      {genre === "audio" ? (
+        <audio ref={media as React.RefObject<HTMLAudioElement>} controls preload="metadata" src={src} aria-label={`Écouter ${titre}`} className="w-full" />
+      ) : (
+        <video
+          ref={media as React.RefObject<HTMLVideoElement>}
+          controls
+          playsInline
+          preload="metadata"
+          src={src}
+          aria-label={`Regarder ${titre}`}
+          className="mx-auto max-h-[32rem] w-full rounded-lg bg-black"
+        />
+      )}
+      <div role="group" aria-label="Vitesse de lecture" className="mt-3 flex flex-wrap items-center justify-center gap-2 print:hidden">
+        <span className="text-sm text-loam-600" aria-hidden="true">
+          Vitesse de lecture
+        </span>
+        <div className="inline-flex items-center overflow-hidden rounded-full border border-loam-200 bg-white">
+          {VITESSES.map((v) => (
+            <button
+              key={v.taux}
+              type="button"
+              aria-pressed={taux === v.taux}
+              onClick={() => choisir(v.taux)}
+              className={`inline-flex min-h-11 min-w-11 items-center justify-center px-3 text-sm font-semibold hover:bg-loam-50 ${focus} ${
+                taux === v.taux ? "bg-brand-600 text-white hover:bg-brand-600" : "text-loam-700"
+              }`}
+            >
+              {v.libelle}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 // « Renommer ou annoter » : le nom, la légende et les notes, en place. Le
@@ -400,7 +468,10 @@ function Annoter({ donnees, edit, annoncer }: { donnees: FichierDuProjet; edit: 
             <Corps ids={ids} editeur={editeur} initial={initial} libelle="Notes" />
           ) : (
             <p className="m-0 rounded-xl border border-loam-200 bg-loam-50 px-4 py-3 text-sm text-loam-700">
-              Les notes de ce fichier portent des pièces jointes : elles se modifient dans l'ancienne version, pour ne pas les perdre.
+              Les notes de ce fichier portent des pièces jointes : elles se modifient dans l'ancienne version, pour ne pas les perdre.{" "}
+              <a href={ouvrirFichierAncienneVersion(fichier.id)} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+                Modifier les notes dans l'ancienne version
+              </a>
             </p>
           )}
           <div className="flex flex-wrap items-center gap-3">
@@ -473,7 +544,10 @@ function Remplacer({ donnees, annoncer }: { donnees: FichierDuProjet; annoncer: 
         Remplacer par une nouvelle version
       </h2>
       <p id={`${ids}-aide`} className={aide}>
-        Le fichier actuel reste téléchargeable dans les versions. {tailleLisible(TAILLE_MAX)} au plus.
+        Le fichier actuel reste téléchargeable dans les versions. {tailleLisible(TAILLE_MAX)} au plus ici.{" "}
+        <a href={ouvrirFichierAncienneVersion(fichier.id)} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+          Plus lourd ? Remplace-le dans l'ancienne version
+        </a>
       </p>
       <form noValidate onSubmit={envoyer} className="flex flex-wrap items-center gap-3">
         <label htmlFor={`${ids}-fichier`} className="sr-only">

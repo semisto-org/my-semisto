@@ -275,7 +275,9 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
       [ "documents#new (Academy)",  new_vault_document_path(@activity_vault) ],
       [ "documents#show (Academy)", document_path(@activity_document) ],
       [ "documents#edit",          edit_document_path(@document) ],
-      [ "uploads#show",            upload_path(@upload) ],       # ISC-151/152 — file page (built)
+      # La page v1 d'un fichier redirige vers l'app React (lot 5) ; `?ancienne=1` la garde servie
+      # (notes à pièce jointe, remplacement de plus de 100 Mo) : c'est elle que le balayage rend.
+      [ "uploads#show",            upload_path(@upload, ancienne: 1) ], # ISC-151/152 — file page (built)
       [ "cloud_links#show",        cloud_link_path(@cloud_link) ], # ISC-152 — cloud-link page (built)
 
       [ "schedules#show",          schedule_path(@schedule) ],
