@@ -170,6 +170,8 @@ function Formulaire({ page }: { page: PageSeance }) {
   const repas = useRef(c.repas);
   const hebergementEditable = useMemo(() => notesEditables(c.hebergement), [c.hebergement]);
   const repasEditable = useMemo(() => notesEditables(c.repas), [c.repas]);
+  // Un texte que l'éditeur ne garde pas se modifie dans la page v1 de la séance, en UN saut (pas par le composer React).
+  const plusOptions = hebergementEditable && repasEditable ? page.liens.plus_options : (page.liens.ancienne ?? page.liens.plus_options);
   const [portee, setPortee] = useState<Portee>(page.regle ? "all" : "this");
   const [erreurs, setErreurs] = useState<{ titre?: string; debut?: string }>({});
   const [refus, setRefus] = useState<string | null>(null);
@@ -336,8 +338,8 @@ function Formulaire({ page }: { page: PageSeance }) {
           <input value={pointRdv} onChange={(e) => setPointRdv(e.target.value)} placeholder="ex. 8h30 au parking de la ferme" className={champ} />
         </label>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <Riche id={`${ident}-hebergement`} libelle="Hébergement" initial={c.hebergement} editable={hebergementEditable} plusOptions={page.liens.plus_options} onChange={(h) => (hebergement.current = h)} />
-          <Riche id={`${ident}-repas`} libelle="Repas" initial={c.repas} editable={repasEditable} plusOptions={page.liens.plus_options} onChange={(h) => (repas.current = h)} />
+          <Riche id={`${ident}-hebergement`} libelle="Hébergement" initial={c.hebergement} editable={hebergementEditable} plusOptions={plusOptions} onChange={(h) => (hebergement.current = h)} />
+          <Riche id={`${ident}-repas`} libelle="Repas" initial={c.repas} editable={repasEditable} plusOptions={plusOptions} onChange={(h) => (repas.current = h)} />
         </div>
         <div className={etiquette}>
           <label htmlFor={`${ident}-a-emporter`}>À emporter</label>
@@ -394,7 +396,7 @@ function Formulaire({ page }: { page: PageSeance }) {
         <Link to={page.retour.replace(/^\/app/, "")} className={secondaire}>
           Annuler
         </Link>
-        <Lien url={page.liens.plus_options} className={`${lien} sm:ml-auto`}>
+        <Lien url={plusOptions} className={`${lien} sm:ml-auto`}>
           Plus d'options{" "}
           <span className="sr-only">: répétition, réunion, organisateurs et participants, dans le Calendrier</span>
         </Lien>
@@ -406,7 +408,7 @@ function Formulaire({ page }: { page: PageSeance }) {
 // L'hébergement et les repas sont du texte riche. L'éditeur ne garde ni pièce
 // jointe, ni image, ni tableau : un texte qui en porte se lit ici et se modifie
 // dans le composer de l'agenda, sans repartir dans l'enregistrement.
-function Riche({
+export function Riche({
   id,
   libelle,
   initial,

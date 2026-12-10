@@ -95,6 +95,10 @@ class ScheduleEntriesController < ApplicationController
   # s'ouvre prérempli à ce jour (9 h par défaut), parité Basecamp art. 1120.
   def new
     @schedule = visible_recording!("Schedule", params[:schedule_id])
+    cible = cible_du_composer_react(@schedule) if composer_react_possible?
+    return if cible && redirige_vers_react(hub: current_hub.id, target_project_id: cible, date: date_du_composer_react,
+                                                       retour: calendar_path(project_ids: [ cible ]))
+
     @entry = ScheduleEntry.new(starts_at: start_for(params[:date]))
     @members = @schedule.bucket.people_candidates # #876
   end
@@ -107,6 +111,8 @@ class ScheduleEntriesController < ApplicationController
   end
 
   def edit
+    return if composer_react_possible? && evenement_lisible_en_react?(@recording) && redirige_vers_react(id: @recording.id)
+
     @schedule = @recording.parent
     @members  = @schedule.bucket.people_candidates # #876
     @move_projects = move_target_projects
@@ -145,6 +151,31 @@ class ScheduleEntriesController < ApplicationController
   end
 
   private
+
+  # Le composer React (`/app/events/new`, `/app/events/:id/edit`) remplace la PAGE v1. Restent servis : la
+  # modale Turbo du calendrier v1 (une requête Turbo Frame), la prise d'identité (l'écran React écrit « en son
+  # nom ») et `?ancienne=1` (l'écran React y renvoie pour un texte d'hébergement ou de repas qui porte une
+  # pièce jointe, que son éditeur ne garde pas).
+  def composer_react_possible?
+    !turbo_frame_request? && !impersonating? && params[:ancienne].blank?
+  end
+
+  # Le calendrier cible du composer React : le projet de ce calendrier, quand la personne l'a parmi ses cibles
+  # (sinon l'écran retomberait en silence sur l'Agenda du hub, et l'événement atterrirait ailleurs que prévu :
+  # la page v1 reste servie). nil : pas de redirection.
+  def cible_du_composer_react(schedule)
+    Project.calendar_targets_for(Current.user, current_hub).where(id: schedule.bucket_id).pick(:id)
+  end
+
+  def date_du_composer_react
+    params[:date].to_s if params[:date].to_s.match?(/\A\d{4}-\d{2}-\d{2}\z/)
+  end
+
+  # L'API que lit l'écran (`GET /my/events/:id/edit`) cherche l'événement avec la garde de lecture de
+  # l'API, hors corbeille : ce qu'elle ne rendrait pas répondrait 404 dans l'écran React.
+  def evenement_lisible_en_react?(recording)
+    Recording.visible_to(Current.user, current_hub).where(status: %w[active archived]).exists?(recording.id)
+  end
 
   # Les projets où l'événement peut aller : ceux où l'on ÉCRIT (la même porte
   # que la création depuis le calendrier du hub — `CalendarController#

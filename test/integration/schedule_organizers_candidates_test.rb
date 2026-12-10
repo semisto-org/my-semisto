@@ -48,7 +48,7 @@ class ScheduleOrganizersCandidatesTest < ActionDispatch::IntegrationTest
   end
 
   test "l'écran d'un événement de calendrier de hub propose Michael" do
-    get new_schedule_schedule_entry_path(@schedule)
+    get new_schedule_schedule_entry_path(@schedule, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=organizers-field]", 1
     assert_match @moi.display_name, response.body

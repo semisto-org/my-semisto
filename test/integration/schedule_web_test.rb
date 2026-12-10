@@ -34,7 +34,7 @@ class ScheduleWebTest < ActionDispatch::IntegrationTest
                              title: "Atelier sécateur")
 
     # La page d'édition s'affiche, préremplie.
-    get edit_schedule_entry_path(rec)
+    get edit_schedule_entry_path(rec, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=schedule-entry-edit-form]", 1
     assert_select "input[name=?][value=?]", "schedule_entry[title]", "Atelier sécateur"
@@ -56,7 +56,7 @@ class ScheduleWebTest < ActionDispatch::IntegrationTest
   # depuis la décision Michael du 2026-08-01 : c'est là qu'un point de rendez-vous
   # et un « à emporter » veulent dire quelque chose.
   test "le composer expose la section logistique sur une activité Academy" do
-    get new_schedule_schedule_entry_path(academy_schedule)
+    get new_schedule_schedule_entry_path(academy_schedule, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=logistics-section]"
     %w[meeting-point accommodation-info meals-info packing-list session-facilitators-field].each do |tid|
@@ -66,7 +66,7 @@ class ScheduleWebTest < ActionDispatch::IntegrationTest
 
   test "le composer de Projecto n'expose PAS la logistique" do
     # Le projet de ce test est un cercle : ni RDV, ni hébergement, ni à-emporter.
-    get new_schedule_schedule_entry_path(@schedule)
+    get new_schedule_schedule_entry_path(@schedule, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=logistics-section]", 0
     %w[meeting-point accommodation-info meals-info packing-list session-facilitators-field].each do |tid|
@@ -106,7 +106,7 @@ class ScheduleWebTest < ActionDispatch::IntegrationTest
 
   # 1120/1109/1166 — le composer plein expose tous les champs gérés par le backend.
   test "le composer d'événement expose participants et récurrence custom, sans « Mettre en évidence »" do
-    get new_schedule_schedule_entry_path(@schedule)
+    get new_schedule_schedule_entry_path(@schedule, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=schedule-entry-form]", 1
     # 2026-11-27 — « Mettre en évidence » supprimé (Michael).
@@ -159,7 +159,7 @@ class ScheduleWebTest < ActionDispatch::IntegrationTest
                                 recordable: ScheduleEntry.new(starts_at: Time.utc(2026, 7, 6, 10),
                                                               recurrence: "weekly", recurrence_role: "series"),
                                 title: "Point hebdo")
-    get edit_schedule_entry_path(series)
+    get edit_schedule_entry_path(series, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=scope-selector]", 1
     assert_select "input[name=recurring_scope][value=all]", 1
@@ -188,7 +188,7 @@ class ScheduleWebTest < ActionDispatch::IntegrationTest
   # ── La rangée d'actions du composer (relevée sur le Basecamp de Michael) ────
 
   test "le composer propose ses actions en pastilles, sections repliées" do
-    get new_schedule_schedule_entry_path(@schedule)
+    get new_schedule_schedule_entry_path(@schedule, ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=composer-chips]", 1
@@ -205,7 +205,7 @@ class ScheduleWebTest < ActionDispatch::IntegrationTest
     rec = Recording.compose!(bucket: @project, creator: @user, parent: @schedule,
                              recordable: entry, title: "Atelier")
 
-    get edit_schedule_entry_path(rec)
+    get edit_schedule_entry_path(rec, ancienne: 1)
     assert_response :success
 
     # `data-filled` porte l'information ; le contrôleur Stimulus l'ouvre au connect.
@@ -233,7 +233,7 @@ class ScheduleWebTest < ActionDispatch::IntegrationTest
   # Basecamp n'a pas ce champ ; la saisie structurée suffit.
 
   test "le composer ne propose plus de champ en langage naturel" do
-    get new_schedule_schedule_entry_path(@schedule)
+    get new_schedule_schedule_entry_path(@schedule, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=when-natural]", 0
     assert_select "#schedule_entry_starts_at_date", 1, "la saisie structurée reste, elle"

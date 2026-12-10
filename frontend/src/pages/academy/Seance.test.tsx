@@ -36,7 +36,7 @@ const NOUVELLE: PageSeance = {
   calendrier_id: 9,
   entete: ENTETE,
   retour: "/app/academy/sessions/3/apercu",
-  liens: { plus_options: "/schedules/9/schedule_entries/new", fiche: null },
+  liens: { plus_options: "/schedules/9/schedule_entries/new", fiche: null, ancienne: null },
   champs: {
     titre: "", debut_date: "2027-03-15", debut_heure: "11:00", fin_date: "2027-03-15", fin_heure: "12:00", journee: false,
     point_rdv: "", hebergement: "", repas: "", a_emporter: "", animateurs: [],
@@ -50,7 +50,7 @@ const NOUVELLE: PageSeance = {
 const EXISTANTE: PageSeance = {
   ...NOUVELLE,
   id: 42,
-  liens: { plus_options: "/schedule_entries/42/edit", fiche: "/schedule_entries/42" },
+  liens: { plus_options: "/schedule_entries/42/edit", fiche: "/schedule_entries/42", ancienne: "/schedule_entries/42/edit?ancienne=1" },
   champs: {
     titre: "Jour 1", debut_date: "2027-03-15", debut_heure: "09:00", fin_date: "2027-03-15", fin_heure: "17:00", journee: false,
     point_rdv: "8h30 au parking", hebergement: "<p>Gîte sur place</p>", repas: '<p>Voir <img src="x.png"></p>', a_emporter: "Bottes\nGants", animateurs: [21],
@@ -223,7 +223,9 @@ describe("Academy, ajouter ou modifier une séance", () => {
     expect(screen.getByText("Fanny EXEMPLE")).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Hébergement" })).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "Repas" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Le modifier dans le Calendrier" })).toHaveAttribute("href", "/schedule_entries/42/edit");
+    expect(screen.getByRole("link", { name: "Le modifier dans le Calendrier" })).toHaveAttribute("href", "/schedule_entries/42/edit?ancienne=1");
+    // « Plus d'options » prend le même chemin direct : un seul saut vers la page v1, pas par le composer React.
+    expect(screen.getByRole("link", { name: /Plus d'options/ })).toHaveAttribute("href", "/schedule_entries/42/edit?ancienne=1");
 
     fireEvent.change(screen.getByLabelText("Titre"), { target: { value: "Jour un" } });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));

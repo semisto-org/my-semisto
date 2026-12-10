@@ -33,7 +33,7 @@ class ModeReunionWebTest < ActionDispatch::IntegrationTest
 
   test "le composer porte la case, cochée par défaut sur un événement neuf" do
     connecte(@organisateur)
-    get new_schedule_schedule_entry_path(@schedule)
+    get new_schedule_schedule_entry_path(@schedule, ancienne: 1)
 
     assert_select "[data-testid=meeting-mode-row]"
     assert_select "[data-testid=meeting-mode-toggle][checked=checked]",
@@ -54,7 +54,7 @@ class ModeReunionWebTest < ActionDispatch::IntegrationTest
     @entry.agenda_items.create!(kind: "point", title: "Budget", position: 0)
     connecte(@organisateur)
 
-    get edit_schedule_entry_path(@recording)
+    get edit_schedule_entry_path(@recording, ancienne: 1)
     assert_select "[data-testid=meeting-mode-toggle][checked=checked]"
 
     patch schedule_entry_path(@recording), params: {
@@ -65,7 +65,7 @@ class ModeReunionWebTest < ActionDispatch::IntegrationTest
     assert_equal 1, @entry.agenda_items.count, "la bascule ne supprime rien"
 
     # Et la case revient DÉCOCHÉE — l'écran dit l'état réel.
-    get edit_schedule_entry_path(@recording)
+    get edit_schedule_entry_path(@recording, ancienne: 1)
     assert_select "[data-testid=meeting-mode-toggle][checked=checked]", count: 0
     # ISC-1257 — le type n'est ni affiché, ni assignable hors mode réunion.
     assert_select "[data-testid=meeting-type-row]",

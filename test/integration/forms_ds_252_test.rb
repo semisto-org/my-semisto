@@ -158,7 +158,7 @@ class FormsDs252Test < ActionDispatch::IntegrationTest
 
   test "composer projet : composant date+heure du DS, heure vide = 00:00" do
     schedule = build_schedule_world
-    get new_schedule_schedule_entry_path(schedule)
+    get new_schedule_schedule_entry_path(schedule, ancienne: 1)
     assert_response :success
     assert_select "input[type=datetime-local]", 0
     assert_select "input[type=date][name='schedule_entry[starts_at_date]']"

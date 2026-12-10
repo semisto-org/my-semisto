@@ -30,7 +30,7 @@ class ScheduleEntryMeetingWebTest < ActionDispatch::IntegrationTest
   test "le composer offre les types existants, sans création ; le choix pose le type et la fiche l'affiche" do
     type = @hub.meeting_types.create!(name: "Semisto Day")
     connecte(@organisateur)
-    get new_schedule_schedule_entry_path(@schedule)
+    get new_schedule_schedule_entry_path(@schedule, ancienne: 1)
     assert_select "[data-testid=meeting-type-row]"
     assert_select "[data-testid=meeting-type-select] option", text: "Semisto Day"
     assert_select "[data-testid=meeting-type-new]", count: 0

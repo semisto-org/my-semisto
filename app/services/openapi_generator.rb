@@ -4064,9 +4064,9 @@ class OpenapiGenerator
       # v2 : la page d'une réunion.
       "/my/events/new" => { "get" => {
         "summary" => "What the v2 event composer reads to create an event, as the v1 /calendar/new screen does, in the current hub. composer {hub {id, name}, hubs [{id, name}] (the bearer's hubs, to pick another one with X-Hub-Id), " \
-                     "no_project (true when the bearer writes in no project with a calendar: v1 refuses the composer), targets [{value (\"hub\" for the hub agenda, else a project id), label, pole}], target (the preselected value: target_project_id when allowed, else \"hub\"), " \
+                     "no_project (true when the bearer writes in no project with a calendar: v1 refuses the composer), targets [{value (\"hub\" for the hub agenda, else a project id), label, pole, academy (true for an Academy activity, where the logistics section belongs)}], target (the preselected value: target_project_id when allowed, else \"hub\"), " \
                      "starts and ends {date (YYYY-MM-DD), time (HH:MM)} (date at 9:00 when given, else the next hour; ends one hour later), people [{id, name}] (humans who are members of the target projects), " \
-                     "recurrences [{value, label}] (the v1 « Répéter » menu, in order), meeting_types [{id, name}] (the hub's), meeting_types_admin}. " \
+                     "facilitators [{id, name}] (the hub's Academy directory contacts, for the logistics « Animateurs »; [] when none of the targets is an Academy activity), recurrences [{value, label}] (the v1 « Répéter » menu, in order), meeting_types [{id, name}] (the hub's), meeting_types_admin}. " \
                      "The event is then created with POST /calendar/events.",
         "parameters" => [
           { "name" => "date", "in" => "query", "required" => false, "schema" => { "type" => "string", "format" => "date" } },
@@ -4079,8 +4079,9 @@ class OpenapiGenerator
                      "in_series (an occurrence or a series rule: the edit and delete scopes apply), recurrence_label (of the series, read only: the update does not change the recurrence), " \
                      "series_starts and series_ends {date, time} (the series rule's own dates, null outside a series: the following and all scopes write " \
                      "them, with the person's shift applied, never the occurrence's dates), " \
-                     "meeting_mode, meeting_type_id, organizer_ids, participant_ids, project_id, can_write, projects [{value, label, pole}] (where the event can move, current first), " \
-                     "people [{id, name}] (the project's people candidates), meeting_types [{id, name}], meeting_types_admin}. " \
+                     "meeting_mode, meeting_type_id, organizer_ids, participant_ids, project_id, can_write, projects [{value, label, pole, academy}] (where the event can move, current first), " \
+                     "people [{id, name}] (the project's people candidates), logistics {meeting_point, accommodation_info and meals_info (sanitised HTML), packing_list (one entry per line), facilitator_ids} " \
+                     "(shown by the composer on an Academy activity only), facilitators [{id, name}] (hub contacts: the Academy directory plus those already chosen; [] when neither the event's project nor any project it can move to is an Academy activity), meeting_types [{id, name}], meeting_types_admin}. " \
                      "The writes are PATCH and DELETE /recordings/{id}/schedule_entry.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
@@ -4211,7 +4212,7 @@ class OpenapiGenerator
         "summary" => "One seance of an Academy session, to edit ({id} = the ParticipantList recording, {seance_id} = the ScheduleEntry recording, " \
                      "a seance of this session the person sees, not in the trash; 404 otherwise). Same guard as the « Aperçu » tab. " \
                      "id, session_id, projet_id, lecture, calendrier_id (the Schedule recording), entete {session, onglets, reglages}, retour (the v2 « Aperçu » tab), " \
-                     "liens {plus_options (the React event composer: recurrence, meeting mode and type, organisers and participants), fiche (the React event page)}, " \
+                     "liens {plus_options (the React event composer: recurrence, meeting mode and type, organisers and participants), fiche (the React event page), ancienne (the v1 edit page kept by ?ancienne=1, for a lodging or meals text the React editor cannot keep; null on a new session)}, " \
                      "champs {titre, debut_date, debut_heure, fin_date, fin_heure (server local time), journee, point_rdv, hebergement, repas (sanitised HTML), " \
                      "a_emporter (one item per line), animateurs (contact ids)}, serie (part of a series: the edit scope applies), regle (the series rule itself), " \
                      "annulation {annulee, motif, possible, retablir} (null on a new seance), animateurs_proposables [{id, nom}]. " \

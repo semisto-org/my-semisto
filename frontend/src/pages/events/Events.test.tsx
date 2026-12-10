@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { EventComposerEdit, EventComposerNew } from "../../api/events";
+import { retourBorne } from "./Events";
 import { attendreFocus } from "../../test/attentes";
 import { repondreSommaireVide } from "../../test/sommaireVide";
 
@@ -40,12 +41,17 @@ const NEW: EventComposerNew = {
   targets: [
     { value: "hub", label: "Agenda du hub" },
     { value: "11", label: "Verger partagé", pole: "Projets" },
+    { value: "21", label: "Stage de taille", pole: "Academy", academy: true },
   ],
   target: "hub",
   starts: { date: "2026-12-10", time: "09:00" },
   ends: { date: "2026-12-10", time: "10:00" },
   people: PEOPLE,
   recurrences: RECURRENCES,
+  facilitators: [
+    { id: 31, name: "Fanny Exemple" },
+    { id: 32, name: "Noé Exemple" },
+  ],
   meeting_types: [{ id: 5, name: "Réunion d'équipe" }],
   meeting_types_admin: false,
 };
@@ -73,8 +79,35 @@ const EDIT: EventComposerEdit = {
     { value: "12", label: "Pépinière" },
   ],
   people: PEOPLE,
+  logistics: { meeting_point: "", accommodation_info: "", meals_info: "", packing_list: "", facilitator_ids: [] },
+  facilitators: [],
   meeting_types: [],
   meeting_types_admin: false,
+};
+
+// An Academy session: the logistics belong to it, the meals carry an image the editor cannot keep.
+const ACADEMY: EventComposerEdit = {
+  ...EDIT,
+  project_id: 21,
+  in_series: false,
+  series_starts: null,
+  series_ends: null,
+  recurrence_label: null,
+  projects: [
+    { value: "21", label: "Stage de taille", academy: true },
+    { value: "11", label: "Verger partagé" },
+  ],
+  logistics: {
+    meeting_point: "8h30 au parking",
+    accommodation_info: "<p>Gîte sur place</p>",
+    meals_info: '<p>Voir <img src="x.png"></p>',
+    packing_list: "Bottes\nGants",
+    facilitator_ids: [31],
+  },
+  facilitators: [
+    { id: 31, name: "Fanny Exemple" },
+    { id: 32, name: "Noé Exemple" },
+  ],
 };
 
 type Call = { method: string; path: string; body: unknown; hub: string | null };
@@ -304,6 +337,126 @@ describe("Ajouter l'événement", () => {
     renderAt("/events/new");
     expect(await screen.findByText("Crée d'abord un projet pour y ajouter un événement.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Ajouter l'événement" })).not.toBeInTheDocument();
+  });
+});
+
+describe("Annuler après une redirection depuis le calendrier d'un projet", () => {
+  it("revient au calendrier du projet quand le retour est une adresse interne", async () => {
+    serve();
+    renderAt("/events/new?retour=%2Fcalendar%3Fproject_ids%255B%255D%3D11");
+    await screen.findByLabelText("Titre");
+    expect(screen.getByRole("link", { name: "Annuler" })).toHaveAttribute("href", "/calendar?project_ids%5B%5D=11");
+  });
+
+  it("un retour dans l'app React reste dans le routeur", async () => {
+    serve();
+    renderAt("/events/new?retour=%2Fapp%2Fprojets%2F11");
+    await screen.findByLabelText("Titre");
+    expect(screen.getByRole("link", { name: "Annuler" })).toHaveAttribute("href", "/projets/11");
+  });
+
+  it("un retour externe ou forgé est ignoré : Annuler garde l'agenda", async () => {
+    serve();
+    renderAt("/events/new?retour=https%3A%2F%2Fexemple.org%2F");
+    await screen.findByLabelText("Titre");
+    expect(screen.getByRole("link", { name: "Annuler" })).toHaveAttribute("href", "/agenda");
+  });
+
+  it("retourBorne n'accepte que /app/… et /calendar", () => {
+    expect(retourBorne("/app/projets/3")).toBe("/projets/3");
+    expect(retourBorne("/calendar?project_ids[]=3")).toBe("/calendar?project_ids[]=3");
+    for (const mauvais of ["//exemple.org", "https://exemple.org", "/app/../admin", "/app//x", "javascript:alert(1)", "/autre", "/app/x\\y", "", null])
+      expect(retourBorne(mauvais)).toBeNull();
+  });
+});
+
+describe("Logistique d'une activité Academy", () => {
+  it("is not offered on the hub agenda or an ordinary project, only once the chosen calendar is an Academy activity", async () => {
+    serve();
+    renderAt("/events/new");
+    const cible = await screen.findByRole("combobox", { name: "Calendrier cible" });
+    expect(screen.queryByTestId("event-logistics")).not.toBeInTheDocument();
+    fireEvent.change(cible, { target: { value: "verger" } });
+    fireEvent.click(screen.getByRole("option", { name: "Verger partagé (Projets)" }));
+    expect(screen.queryByTestId("event-logistics")).not.toBeInTheDocument();
+    fireEvent.change(cible, { target: { value: "stage" } });
+    fireEvent.click(screen.getByRole("option", { name: "Stage de taille (Academy)" }));
+    const logistique = screen.getByTestId("event-logistics");
+    // Comme en v1 : vide, la section est repliée (le résumé la nomme et l'ouvre).
+    expect(logistique.tagName).toBe("DETAILS");
+    expect(logistique).not.toHaveAttribute("open");
+    expect(within(logistique).getByText("Logistique (facultatif)").tagName).toBe("SUMMARY");
+    expect(within(logistique).getByLabelText("Point de rendez-vous")).toBeInTheDocument();
+    expect(within(logistique).getByRole("textbox", { name: "Hébergement" })).toBeInTheDocument();
+    expect(within(logistique).getByRole("textbox", { name: "Repas" })).toBeInTheDocument();
+    expect(within(logistique).getByLabelText("À emporter")).toBeInTheDocument();
+    expect(within(logistique).getByText("Animateurs de la session")).toBeInTheDocument();
+  });
+
+  it("une séance qui porte déjà de la logistique ouvre la section", async () => {
+    serve({ edition: ACADEMY });
+    renderAt("/events/40/edit");
+    await screen.findByLabelText("Titre");
+    expect(screen.getByTestId("event-logistics")).toHaveAttribute("open");
+  });
+
+  it("creating on an Academy activity sends the meeting point, what to bring and the facilitators (hub contacts)", async () => {
+    const calls = serve({ nouveau: { ...NEW, target: "21" } });
+    renderAt("/events/new?target_project_id=21");
+    fireEvent.change(await screen.findByLabelText("Titre"), { target: { value: "Jour 1" } });
+    fireEvent.change(screen.getByLabelText("Point de rendez-vous"), { target: { value: "Gare" } });
+    fireEvent.change(screen.getByLabelText("À emporter"), { target: { value: "Bottes\nGants" } });
+    fireEvent.change(screen.getByLabelText(/Ajouter quelqu'un/), { target: { value: "fanny" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter Fanny Exemple" }));
+    press(screen.getByRole("button", { name: "Ajouter l'événement" }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0]!.body).toMatchObject({
+      target_project_id: "21",
+      schedule_entry: { title: "Jour 1", meeting_point: "Gare", packing_list: "Bottes\nGants", facilitator_ids: [31], accommodation_info: "", meals_info: "" },
+    });
+  });
+
+  it("an ordinary project sends no logistics at all (the v1 form does not render them there)", async () => {
+    const calls = serve({ nouveau: { ...NEW, target: "11" } });
+    renderAt("/events/new?target_project_id=11");
+    fireEvent.change(await screen.findByLabelText("Titre"), { target: { value: "Plantation" } });
+    press(screen.getByRole("button", { name: "Ajouter l'événement" }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    const entree = (calls[0]!.body as { schedule_entry: Record<string, unknown> }).schedule_entry;
+    for (const cle of ["meeting_point", "packing_list", "facilitator_ids", "accommodation_info", "meals_info"]) expect(entree).not.toHaveProperty(cle);
+  });
+
+  it("editing an Academy session shows what is set; a rich text with an image is read, not sent back, with the way to the old version", async () => {
+    const calls = serve({ edition: ACADEMY });
+    renderAt("/events/40/edit");
+    expect(await screen.findByLabelText("Point de rendez-vous")).toHaveValue("8h30 au parking");
+    expect(screen.getByLabelText("À emporter")).toHaveValue("Bottes\nGants");
+    expect(screen.getByText("Fanny Exemple")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Hébergement" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Repas" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Le modifier dans le Calendrier" })).toHaveAttribute("href", "/schedule_entries/40/edit?ancienne=1");
+
+    fireEvent.change(screen.getByLabelText("Point de rendez-vous"), { target: { value: "Gare" } });
+    press(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    const entree = (calls[0]!.body as { schedule_entry: Record<string, unknown> }).schedule_entry;
+    expect(entree).toMatchObject({ meeting_point: "Gare", packing_list: "Bottes\nGants", facilitator_ids: [31] });
+    expect(entree).toHaveProperty("accommodation_info");
+    expect(entree).not.toHaveProperty("meals_info");
+  });
+
+  it("moving a session out of the Academy hides the logistics and sends none", async () => {
+    const calls = serve({ edition: ACADEMY });
+    renderAt("/events/40/edit");
+    const projet = await screen.findByRole("combobox", { name: "Projet" });
+    fireEvent.change(projet, { target: { value: "verger" } });
+    fireEvent.click(screen.getByRole("option", { name: "Verger partagé" }));
+    expect(screen.queryByTestId("event-logistics")).not.toBeInTheDocument();
+    press(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    const entree = (calls[0]!.body as { schedule_entry: Record<string, unknown> }).schedule_entry;
+    expect(entree).not.toHaveProperty("meeting_point");
+    expect(entree).not.toHaveProperty("facilitator_ids");
   });
 });
 
