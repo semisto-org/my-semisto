@@ -85,7 +85,11 @@ class EverythingReuseTest < ActionDispatch::IntegrationTest
   end
 
   test "un COMMENTAIRE est rendu par la ligne de commentaire de la spine" do
-    get message_path(@message)
+    # La page d'un message est celle de l'app React (#293) : le fil v1 se lit sur la page d'une tâche,
+    # qui rend la même ligne de commentaire.
+    Recording.compose!(bucket: @projet, creator: @user, parent: @tache,
+                       recordable: Comment.new(body: "À tailler en février"), title: "Comment")
+    get todo_path(@tache)
     assert_match(/data-testid="comment"/, response.body, "outil")
 
     get everything_comments_path

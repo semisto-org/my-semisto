@@ -59,7 +59,8 @@ class BuilderEditorFrameTest < ApplicationSystemTestCase
     @demande.recordable.update!(body: "<div>Vu ce matin sur mobile.</div>")
 
     # La RÉFÉRENCE : le composeur de commentaire d'un message, dans un projet.
-    @projet_reference = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @batisseur)
+    # Session Academy : la page v1 d'un message d'un projet ordinaire est celle de l'app React (#293).
+    @projet_reference = Project.create!(hub: @hub, name: "Session IT", kind: "academy", creator: @batisseur)
     @projet_reference.project_memberships.create!(user: @batisseur)
     tableau = @projet_reference.install_tool!(kind: "message_board", name: "Annonces",
                                               creator: @batisseur).root_recording

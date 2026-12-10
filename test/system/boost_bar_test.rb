@@ -6,7 +6,8 @@ class BoostBarTest < ApplicationSystemTestCase
   setup do
     @user = users(:one)
     @hub = @user.memberships.order(:created_at, :id).first.hub
-    @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @user)
+    # Session Academy : la page v1 d'un message d'un projet ordinaire est celle de l'app React (#293).
+    @project = Project.create!(hub: @hub, name: "Session IT", kind: "academy", creator: @user)
     @project.project_memberships.create!(user: @user)
     board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
     @message = Recording.compose!(bucket: @project, creator: @user, parent: board, recordable: Message.new, title: "Belle récolte")

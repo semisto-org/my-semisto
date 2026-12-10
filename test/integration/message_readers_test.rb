@@ -8,7 +8,9 @@ class MessageReadersTest < ActionDispatch::IntegrationTest
     @admin = users(:one)
     @auteur = users(:two)
     @hub = hubs(:wallonie)
-    @projet = Project.create!(hub: @hub, name: "Cercle lecteurs", kind: "circle",
+    # Session Academy : la page v1 d'un message d'un projet ordinaire est celle de l'app React (#293) ;
+    # « Vu par » s'y prouve dans `api_fil_gestes_commentaire_test` et `FilDuRecording.test.tsx`.
+    @projet = Project.create!(hub: @hub, name: "Session lecteurs", kind: "academy",
                               access: "all_access", creator: @admin)
     @board = @projet.install_tool!(kind: "message_board", name: "Annonces", creator: @admin).root_recording
     @message = Recording.compose!(bucket: @projet, creator: @auteur, parent: @board,

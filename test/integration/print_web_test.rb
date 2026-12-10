@@ -25,8 +25,10 @@ class PrintWebTest < ActionDispatch::IntegrationTest
   end
 
   test "a message renders with print markers and a print-hidden action bar" do
-    board   = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-    message = Recording.compose!(bucket: @project, creator: @user, parent: board,
+    # Session Academy : la page v1 d'un message d'un projet ordinaire est celle de l'app React (#293).
+    session = session_academy!(hub: @hub, user: @user)
+    board   = session.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    message = Recording.compose!(bucket: session, creator: @user, parent: board,
                                  recordable: Message.new, title: "Lancement du projet")
     message.recordable.update!(body: "On démarre la conception du jardin-forêt.")
 

@@ -251,6 +251,8 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       [ "todolist_template_copies#new", new_todoset_template_copy_path(@todoset), "#{base}/taches/modeles" ],
       [ "hill_charts#history", hill_chart_history_path(@todoset), "#{base}/taches/hill-chart#colline-historique" ],
       [ "cloud_links#new", new_vault_cloud_link_path(@coffre), "#{base}/documents/liens/nouveau?dossier=#{@coffre.id}" ],
+      [ "messages#show", message_path(@message), "#{base}/messages/#{@message.id}" ],
+      [ "messages#new", new_message_board_message_path(@tableau), "#{base}/messages/nouveau?tableau=#{@tableau.id}" ],
       [ "card_columns#show", card_column_path(@colonne), "#{base}/colonnes/#{@colonne.id}" ],
       [ "cards#show", card_path(@carte), "#{base}/cartes/#{@carte.id}" ],
       [ "inbox_forwards#show", inbox_forward_path(@transfert), "#{base}/forwards/#{@transfert.id}" ],
@@ -335,6 +337,10 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/projets/#{@projet.id}/documents/liens/nouveau?dossier=#{@coffre.id}"
     get card_path(@carte, projet: autre.id)
     assert_redirected_to "/app/projets/#{@projet.id}/cartes/#{@carte.id}"
+    get message_path(@message, projet: autre.id)
+    assert_redirected_to "/app/projets/#{@projet.id}/messages/#{@message.id}"
+    get new_message_board_message_path(@tableau, projet: autre.id)
+    assert_redirected_to "/app/projets/#{@projet.id}/messages/nouveau?tableau=#{@tableau.id}"
     get retrospective_path(@retro, projet: autre.id, board: 0)
     assert_redirected_to "/app/projets/#{@projet.id}/retrospectives/#{@retro.id}?board=#{@retros.id}"
   end
@@ -420,12 +426,11 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/projets/#{@projet.id}/documents/liens/nouveau?dossier=#{@coffre.id}"
   end
 
-  test "Projets : ce qui reste en v1 reste servi (racines d'outil, annuaire des projets, messages, documents et fichiers : lot suivant)" do
+  test "Projets : ce qui reste en v1 reste servi (racines d'outil, annuaire des projets, documents et fichiers : lot suivant)" do
     decor_projets
     [ vault_path(@coffre), message_board_path(@tableau), todoset_path(@todoset), card_table_path(@cartes),
       inbox_path(@boite), retrospective_board_path(@retros), projects_directory_path,
-      message_path(@message), new_message_board_message_path(@tableau), document_path(@document),
-      new_vault_document_path(@coffre), upload_path(@fichier) ].each do |chemin|
+      document_path(@document), new_vault_document_path(@coffre), upload_path(@fichier) ].each do |chemin|
       get chemin
       assert_response :success, chemin
     end

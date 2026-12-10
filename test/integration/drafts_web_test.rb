@@ -36,8 +36,10 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
         post publish_draft_path(draft), params: { message_board_id: @board.id }
       end
     end
-    follow_redirect!
-    assert_match "Idée", response.body
+    # La page du message est celle de l'app React (#293) : le brouillon publié y mène.
+    message = Recording.where(recordable_type: "Message").order(:created_at).last
+    assert_equal "Idée", message.title
+    assert_redirected_to message_path(message)
   end
 
   # 1130 — the message composer's "Enregistrer le brouillon" posts message[…] here.
@@ -50,12 +52,9 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
     assert_equal "message", draft.kind
   end
 
-  # 1130 — the composer offers the "save as draft" button.
-  test "the message composer offers a save-as-draft button" do
-    get new_message_board_message_path(@board)
-    assert_response :success
-    assert_select "[data-testid=save-draft]"
-  end
+  # 1130 : le composeur offre « Enregistrer le brouillon » : l'écran de rédaction est celui de l'app React
+  # (#293), prouvé par `MessageEcrire.test.tsx` (enregistrer le brouillon : un corps est exigé) et, côté
+  # serveur, par `api_my_project_message_write_test` (le brouillon retient tableau et catégorie).
 
   # --- #114 : brouillon inline depuis le composer de document ------------------
 

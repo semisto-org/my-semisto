@@ -130,8 +130,10 @@ class CommentGesturesTest < ActionDispatch::IntegrationTest
   end
 
   test "fil des annotations (page de message) : la MÊME ligne, sans plus de 🙌 en dur" do
-    board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-    message = Recording.compose!(bucket: @project, creator: @user, parent: board,
+    # Session Academy : la page v1 d'un message d'un projet ordinaire est celle de l'app React (#293).
+    session = session_academy!(hub: @hub, user: @user)
+    board = session.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    message = Recording.compose!(bucket: session, creator: @user, parent: board,
                                  recordable: Message.new, title: "Bonjour")
     c = message.comment!(creator: @user, body: "<div>Salut</div>")
     get message_path(message)

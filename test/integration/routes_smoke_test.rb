@@ -249,6 +249,10 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
       [ "message_boards#show",     message_board_path(@board) ],
       [ "messages#new",            new_message_board_message_path(@board) ],
       [ "messages#show",           message_path(@message) ],
+      # Les pages v1 d'un message d'un projet ordinaire redirigent vers l'app React (#293) : celles d'une
+      # session Academy restent servies, et c'est leur gabarit que le balayage rend.
+      [ "messages#new (Academy)",  new_message_board_message_path(@activity_board) ],
+      [ "messages#show (Academy)", message_path(@activity_message) ],
 
       [ "todosets#show",           todoset_path(@todoset) ],
       [ "hill_charts#composer",    hill_chart_composer_path(@todoset) ],
@@ -391,6 +395,8 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
     @activity = Project.create!(hub: @hub, name: "Formation taille douce", kind: "academy", creator: @user)
     @activity.project_memberships.create!(user: @user)
     @training = @activity.participant_list_root(creator: @user) # l'outil « Formation »
+    @activity_board = @activity.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    @activity_message = compose(Message.new, "Infos pratiques", parent: @activity_board, bucket: @activity)
     sched = @activity.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
     compose(
       ScheduleEntry.new(starts_at: 5.days.from_now.change(hour: 9), ends_at: 5.days.from_now.change(hour: 17), location: "Verger"),

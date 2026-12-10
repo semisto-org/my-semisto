@@ -5,6 +5,10 @@ class MessagesController < ApplicationController
 
   def new
     @board = visible_recording!("MessageBoard", params[:message_board_id])
+    # Le composeur vit dans l'app React (`RedirectionReact`), sauf pour une session Academy ou un
+    # outil éteint : la page v1 reste alors servie.
+    return if redirige_recording_vers_react(@board)
+
     MessageCategory.seed_defaults!(@board.bucket)
     @categories = MySemisto::NouvellesDuMois.proposees(MessageCategory.where(bucket: @board.bucket).ordered.to_a,
                                                        Current.user)
@@ -93,6 +97,10 @@ class MessagesController < ApplicationController
 
   def show
     @message = visible_recording!("Message", params[:id])
+    # La page d'un message vit dans l'app React (`RedirectionReact`), sauf pour une session Academy
+    # ou un outil éteint : la page v1 reste alors servie.
+    return if redirige_recording_vers_react(@message)
+
     @comments = @message.comments.includes(:recordable)
     @move_targets = current_hub.projects.active.where.not(id: @message.bucket_id).order(:name)
     # Un préchargement Turbo (survol du lien) n'est pas une lecture : sans

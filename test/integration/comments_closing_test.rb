@@ -20,6 +20,16 @@ class CommentsClosingTest < ActionDispatch::IntegrationTest
                                   recordable: Message.new(body: "<div>Point météo</div>"), title: "Point météo")
   end
 
+  # Session Academy : la page v1 d'un message d'un projet ordinaire est celle de l'app React (#293) ; le fil
+  # v1 se mesure sur la page d'un message de session.
+  def message_servi_en_v1
+    session = session_academy!(hub: @hub, user: @user)
+    session.project_memberships.find_or_create_by!(user: @autre)
+    tableau = session.install_tool!(kind: "message_board", name: "Messages", creator: @user).root_recording
+    Recording.compose!(bucket: session, creator: @user, parent: tableau,
+                       recordable: Message.new(body: "<div>Point météo</div>"), title: "Point météo")
+  end
+
   # ── La règle, au modèle ─────────────────────────────────────────────────────
 
   test "clore ferme la porte à la NAISSANCE d'un commentaire — comment!, POST forgé et API pareil" do
@@ -53,9 +63,10 @@ class CommentsClosingTest < ActionDispatch::IntegrationTest
   end
 
   test "un fil clos reste LISIBLE — clore n'est pas effacer" do
-    @message.comment!(creator: @autre, body: "Vu, merci !")
-    @message.close_comments!(by: @user)
-    get message_path(@message)
+    message = message_servi_en_v1
+    message.comment!(creator: @autre, body: "Vu, merci !")
+    message.close_comments!(by: @user)
+    get message_path(message)
     assert_response :success
     assert_includes response.body, "Vu, merci !"
   end
@@ -63,8 +74,9 @@ class CommentsClosingTest < ActionDispatch::IntegrationTest
   # ── L'écran ─────────────────────────────────────────────────────────────────
 
   test "fil clos : le composeur disparaît, l'avis le remplace — message ET page tâche" do
-    @message.close_comments!(by: @user)
-    get message_path(@message)
+    message = message_servi_en_v1
+    message.close_comments!(by: @user)
+    get message_path(message)
     assert_select "[data-testid=comment-form]", 0, "un composeur sur un fil clos est un bouton qui ment"
     assert_includes response.body, I18n.t("ui.commentaires_clos")
 
@@ -78,14 +90,15 @@ class CommentsClosingTest < ActionDispatch::IntegrationTest
   end
 
   test "le ··· porte le geste, et il BASCULE — Clore puis Rouvrir" do
-    get message_path(@message)
-    assert_select "form[action='#{close_comments_recording_path(@message)}']", 1
-    assert_select "form[action='#{reopen_comments_recording_path(@message)}']", 0
+    message = message_servi_en_v1
+    get message_path(message)
+    assert_select "form[action='#{close_comments_recording_path(message)}']", 1
+    assert_select "form[action='#{reopen_comments_recording_path(message)}']", 0
 
-    @message.close_comments!(by: @user)
-    get message_path(@message)
-    assert_select "form[action='#{reopen_comments_recording_path(@message)}']", 1
-    assert_select "form[action='#{close_comments_recording_path(@message)}']", 0
+    message.close_comments!(by: @user)
+    get message_path(message)
+    assert_select "form[action='#{reopen_comments_recording_path(message)}']", 1
+    assert_select "form[action='#{close_comments_recording_path(message)}']", 0
   end
 
   test "les routes web basculent l'état, dans le hub seulement" do

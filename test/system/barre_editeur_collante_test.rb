@@ -18,9 +18,9 @@ class BarreEditeurCollanteTest < ApplicationSystemTestCase
     @user = users(:one)
     @hub = @user.memberships.order(:created_at, :id).first.hub
     @user.update!(full_name: "Michael Brasseur")
-    @project = Project.create!(hub: @hub, name: "Jardin-forêt école", kind: "design",
-                               creator: @user, pole: @hub.poles.first)
-    @project.project_memberships.create!(user: @user)
+    # Session Academy : le composeur d'un projet ordinaire est celui de l'app React (#293) ; celui de la v1,
+    # que ce banc mesure (barre collante de l'éditeur partagé), reste servi pour une session.
+    @project = session_academy!(hub: @hub, user: @user, name: "Session jardin-forêt école")
     @project.install_tool!(kind: "message_board", creator: @user)
     @board = @project.tools.find_by(kind: "message_board").root_recording
   end

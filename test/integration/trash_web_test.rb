@@ -44,9 +44,8 @@ class TrashWebTest < ActionDispatch::IntegrationTest
 
   # 1133 — archiver (distinct de la corbeille) + vue des archivés + restauration.
   test "archive a recording, see it in the project archive, then restore it" do
-    # Le message expose un bouton Archiver.
-    get message_path(@message)
-    assert_select "[data-testid=spine-archive]", 1
+    # Le bouton « Archiver » de la page du message est celui de l'app React (#293) : `Message.test.tsx`
+    # (gestes du message), et `api_my_project_message_write_test` pour l'archivage par la spine.
 
     patch archive_recording_path(@message)
     assert_equal "archived", @message.reload.status

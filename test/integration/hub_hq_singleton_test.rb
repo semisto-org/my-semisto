@@ -91,21 +91,14 @@ class HubHqSingletonTest < ActionDispatch::IntegrationTest
 
   # ── Déplacer vers l'Agenda du hub ──────────────────────────────────────────
 
-  test "the move menu offers Agenda du hub first and the move lands in the HQ" do
+  # La page d'un message est celle de l'app React (#293) : « Agenda du hub en tête des destinations » se
+  # prouve dans `api_gestes_de_l_element_test` (destinations, QG signalé `hq` et premier) ; ici, le geste v1.
+  test "the move lands in the HQ" do
     projet = Project.create!(hub: @hub, name: "Cercle source", kind: "circle", creator: @user)
     projet.project_memberships.create!(user: @user)
     board = projet.install_tool!(kind: "message_board", creator: @user).root_recording
     message = Recording.compose!(bucket: projet, creator: @user, parent: board,
                                  recordable: Message.new, title: "Annonce à hisser")
-
-    get message_path(message)
-    assert_response :success
-    assert_select "[data-testid=spine-move] optgroup[label=?]", "Agenda du hub" do
-      assert_select "option[value=?]", @hq.id.to_s
-    end
-    # L'optgroup QG vient AVANT la liste des projets.
-    body = response.body
-    assert_operator body.index("Agenda du hub"), :<, body.index("Tous les projets")
 
     patch move_recording_path(message), params: { target_project_id: @hq.id }
     assert_equal @hq.id, message.reload.bucket_id

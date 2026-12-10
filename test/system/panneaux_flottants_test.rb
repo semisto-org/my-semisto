@@ -29,8 +29,11 @@ class PanneauxFlottantsTest < ApplicationSystemTestCase
     @project.project_memberships.find_or_create_by!(user: @user)
     @chat = @project.install_tool!(kind: "campfire", name: "Chat", creator: @user).root_recording
     @chat.recordable.lines.create!(creator: @user, body: "Premier message du salon")
-    board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-    @message = Recording.compose!(bucket: @project, creator: @user, parent: board, recordable: Message.new, title: "Belle récolte")
+    # Le message vit dans une session Academy : la page v1 d'un message d'un projet ordinaire est celle de
+    # l'app React (#293).
+    session = session_academy!(hub: @hub, user: @user)
+    board = session.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    @message = Recording.compose!(bucket: session, creator: @user, parent: board, recordable: Message.new, title: "Belle récolte")
   end
 
   MENU_SALON = "[data-testid=campfire-line-menu]".freeze
