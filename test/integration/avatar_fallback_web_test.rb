@@ -1,6 +1,6 @@
 require "test_helper"
 
-# #254 — fallback universel d'avatar : câblage client (onerror → initiales) et,
+# #254 : fallback universel d'avatar : câblage client (onerror → initiales) et,
 # côté serveur, un blob absent du disque ne fait plus 500 la page au rendu (URL de
 # variante paresseuse, pas de N+1 disque).
 class AvatarFallbackWebTest < ActionDispatch::IntegrationTest
