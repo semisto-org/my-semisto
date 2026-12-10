@@ -109,7 +109,7 @@ const CAISSE: Caisse = {
         type: "Expense",
         id: 41,
         name: "Facture papeterie",
-        url: "/administratio/expenses/41/edit",
+        url: "/app/administratif/depenses?piece=41",
       },
       frozen: "reconciled",
     }),
@@ -118,7 +118,7 @@ const CAISSE: Caisse = {
   tronque: false,
   clotures: [{ du: "2025-01-01", au: "2025-12-31", libelle: "2025" }],
   categories: ["Fournitures", "Ventes"],
-  grand_livre_url: "/administratio/transactions?cash_account_id=7",
+  grand_livre_url: "/app/administratif/mouvements?cash_account_id=7",
 };
 
 type Appel = { url: string; method: string; body?: string };
@@ -204,7 +204,7 @@ describe("Administratif, Caisse", () => {
         name: "Rapproché · Facture papeterie",
       }),
     ).toHaveAttribute("href", "/administratif/depenses?piece=41");
-    expect(screen.getByRole("link", { name: "Voir dans le grand livre" })).toHaveAttribute("href", "/administratio/transactions?cash_account_id=7");
+    expect(screen.getByRole("link", { name: "Voir dans le grand livre" })).toHaveAttribute("href", "/administratif/mouvements?cash_account_id=7");
     // La structure est requise : pas de « Toutes les structures ».
     expect(screen.queryByRole("option", { name: /Toutes/ })).toBeNull();
   });

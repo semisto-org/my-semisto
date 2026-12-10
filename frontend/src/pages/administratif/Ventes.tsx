@@ -10,7 +10,7 @@ import {
   type LigneVente,
   type ListeVentes,
 } from "../../api/administratifComptoir";
-import { bouton, carte, focus } from "../academy/CadreAcademy";
+import { bouton, carte, focus, Lien } from "../academy/CadreAcademy";
 import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministratif";
 import { FormulaireVente } from "./FormulaireVente";
 import {
@@ -158,9 +158,9 @@ function definitions(liste: ListeVentes, params: URLSearchParams, cellule: Cellu
     buyer: {
       rendu: (d) =>
         d.buyer.url ? (
-          <a href={d.buyer.url} className={`inline-flex min-h-11 min-w-0 items-center truncate text-loam-800 underline decoration-loam-300 underline-offset-2 ${focus}`}>
+          <Lien url={d.buyer.url} className={`inline-flex min-h-11 min-w-0 items-center truncate text-loam-800 underline decoration-loam-300 underline-offset-2 ${focus}`}>
             {d.buyer.nom}
-          </a>
+          </Lien>
         ) : (
           <span className="text-loam-700">{d.buyer.nom}</span>
         ),
@@ -246,9 +246,9 @@ function Fiche({
         <div className="flex flex-wrap items-center gap-2 text-xs text-loam-700">
           <span>{fiche.paiement.libelle}</span>
           {fiche.acheteur.url ? (
-            <a href={fiche.acheteur.url} className={`inline-flex min-h-11 min-w-0 items-center truncate underline ${focus}`}>
+            <Lien url={fiche.acheteur.url} className={`inline-flex min-h-11 min-w-0 items-center truncate underline ${focus}`}>
               {fiche.acheteur.nom}
-            </a>
+            </Lien>
           ) : (
             <span>{fiche.acheteur.nom}</span>
           )}

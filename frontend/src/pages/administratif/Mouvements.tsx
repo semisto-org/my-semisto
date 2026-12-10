@@ -19,7 +19,7 @@ import {
   type Refus,
 } from "../../api/administratif";
 import { versSaisie } from "../../lib/montantSaisi";
-import { bouton, carte, focus } from "../academy/CadreAcademy";
+import { bouton, carte, focus, Lien } from "../academy/CadreAcademy";
 import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministratif";
 import { champ, etiquette, secondaire } from "./FormulaireDepense";
 import {
@@ -340,9 +340,9 @@ function Rapprochement({ ligne }: { ligne: LigneMouvement }) {
   const doc = ligne.reconciled_document;
   if (doc)
     return doc.url ? (
-      <a href={doc.url} className={`inline-flex min-h-11 max-w-56 items-center truncate text-xs font-bold text-lichen-700 underline ${focus}`}>
+      <Lien url={doc.url} className={`inline-flex min-h-11 max-w-56 items-center truncate text-xs font-bold text-lichen-700 underline ${focus}`}>
         Rapproché · {doc.name || "Sans libellé"}
-      </a>
+      </Lien>
     ) : (
       <span className="text-xs font-bold text-lichen-700">Rapproché · {doc.name || "Sans libellé"}</span>
     );
@@ -678,9 +678,9 @@ function Fiche({
             <p className="m-0 text-sm text-loam-700">
               Rapproché avec{" "}
               {doc.url ? (
-                <a href={doc.url} className={lien}>
+                <Lien url={doc.url} className={lien}>
                   {doc.name || "Sans libellé"}
-                </a>
+                </Lien>
               ) : (
                 (doc.name ?? "Sans libellé")
               )}

@@ -141,10 +141,31 @@ describe("Administratif, Rapprochement", () => {
     expect(within(cartes[0]!).getByText("Meilleure proposition")).toBeInTheDocument();
     expect(within(cartes[0]!).getByText("2 jours avant le mouvement", { exact: false })).toBeInTheDocument();
     expect(screen.getByText("1 autre pièce du même montant, peu probable")).toBeInTheDocument();
-    // La création renvoie à la v1, qui revient ici.
+    // La création ouvre le tiroir de dépense, prérempli depuis le mouvement.
     const creer = within(detail).getByRole("link", { name: "Créer la dépense depuis ce mouvement" });
-    expect(creer.getAttribute("href")).toContain("/administratio/expenses/new?from_transaction=1");
-    expect(creer.getAttribute("href")).toContain("return_to=%2Fapp%2Fadministratif%2Frapprochement");
+    expect(creer.getAttribute("href")).toBe("/administratif/depenses?piece=nouvelle&depuis=1&retour=%2Fadministratif%2Frapprochement");
+  });
+
+  it("Créer la dépense garde les filtres du Rapprochement pour le retour (retour=)", async () => {
+    stub();
+    renderPage("/administratif/rapprochement?q=ferme&piece=2");
+    const detail = await screen.findByTestId("detail");
+    const creer = within(detail).getAllByRole("link", { name: /Créer la (dépense|recette) depuis ce mouvement/ })[0]!;
+    const retour = new URL(creer.getAttribute("href")!, "http://x").searchParams.get("retour");
+    expect(retour).toBe("/administratif/rapprochement?q=ferme");
+  });
+
+  it("revenu d'une pièce créée depuis un mouvement : l'annonce de l'état de navigation est dite une fois la liste chargée, le focus va au mouvement suivant", async () => {
+    stub();
+    const router = createMemoryRouter(routes, { initialEntries: [{ pathname: "/administratif/rapprochement", state: { annonce: "Dépense « Godets » créée et rapprochée du mouvement." } }] });
+    render(
+      <QueryClientProvider client={makeQueryClient()}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+    const detail = await screen.findByTestId("detail");
+    await waitFor(() => expect(screen.getByTestId("annonce")).toHaveTextContent("Dépense « Godets » créée et rapprochée du mouvement."));
+    await waitFor(() => expect(document.activeElement).toBe(within(detail).getByRole("heading", { level: 2 })));
   });
 
   it("choisir un mouvement dans la file : son détail, le focus sur son titre", async () => {

@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { euros, messageRefus, refusDe, type Option } from "../../api/administratif";
 import {
   ajouterAdresse,
+  ajouterMembre,
   changerType,
   creerCompte,
   enregistrerChampMembre,
@@ -88,7 +89,8 @@ export function Membres() {
   const naviguer = useNavigate();
   const lentille = useLentilleAdministratif();
   const requete = useMembres(params, lentille === true);
-  const piece = Number(params.get("piece")) || null;
+  const nouveau = params.get("piece") === "nouveau";
+  const piece = nouveau ? null : Number(params.get("piece")) || null;
   const t = useTableauPieces<LigneMembre>({
     ecran: ECRAN,
     liste: requete.data,
@@ -125,9 +127,9 @@ export function Membres() {
               Promouvoir des contacts
             </Lien>
           )}
-          <a href={l.liens.nouveau} className={`${bouton} bg-[var(--color-pole-heroes)] text-white`}>
+          <Link to={avec(params, { piece: "nouveau" })} className={`${bouton} bg-[var(--color-pole-heroes)] text-white`}>
             Ajouter un membre
-          </a>
+          </Link>
         </>
       )}
     >
@@ -176,6 +178,14 @@ export function Membres() {
               onColonnes={t.poserColonnes}
               onOuvrir={(d) => naviguer(avec(params, { piece: String(d.id) }))}
               ouvrir={(d) => <OuvrirDetail to={avec(params, { piece: String(d.id) })} nom={d.member} />}
+            />
+          )}
+          {nouveau && (
+            <TiroirNouveauMembre
+              liste={l}
+              onFermer={t.fermerTiroir}
+              retour={t.retour}
+              onCree={(id) => naviguer(avec(params, { piece: String(id) }), { replace: true })}
             />
           )}
           {piece !== null && (
@@ -338,6 +348,103 @@ function TiroirMembre({
       ) : (
         <ChargementFiche titreId={titreId} titre={titre ?? "Membre"} erreur={requete.isError ? "Impossible de charger ce membre." : null} onFermer={onFermer} />
       )}
+    </Tiroir>
+  );
+}
+
+// Ajouter un membre (v1 `members#new`) : nom, e-mail, type d'adhésion et date. Le
+// membre global est créé ou retrouvé par son e-mail, puis inscrit au hub ; la
+// fiche du nouveau membre s'ouvre ensuite dans le même tiroir.
+function TiroirNouveauMembre({
+  liste,
+  onFermer,
+  retour,
+  onCree,
+}: {
+  liste: ListeMembres;
+  onFermer: () => void;
+  retour: () => HTMLElement | null;
+  onCree: (id: number) => void;
+}) {
+  const client = useQueryClient();
+  const titreId = useId();
+  const uid = useId();
+  const [nom, setNom] = useState("");
+  const [email, setEmail] = useState("");
+  const [type, setType] = useState(liste.options.types.find((o) => o.cle === "adherent")?.cle ?? liste.options.types[0]?.cle ?? "adherent");
+  const [date, setDate] = useState(aujourdhui);
+  const [envoi, setEnvoi] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const alerte = useRef<HTMLParagraphElement>(null);
+  const premier = useRef<HTMLInputElement>(null);
+  useEffect(() => premier.current?.focus(), []);
+  useEffect(() => {
+    if (erreur) alerte.current?.focus();
+  }, [erreur]);
+  const aria = erreur ? { "aria-invalid": true as const, "aria-describedby": `${uid}-erreur` } : {};
+
+  const envoyer = async (e: FormEvent) => {
+    e.preventDefault();
+    if (envoi) return;
+    if (!nom.trim() || !email.trim()) {
+      setErreur("Le nom et l'adresse e-mail sont obligatoires.");
+      return;
+    }
+    setEnvoi(true);
+    setErreur(null);
+    try {
+      const adhesion = await ajouterMembre({ name: nom.trim(), email: email.trim(), membership_type: type, joined_on: date });
+      await client.invalidateQueries({ queryKey: ["administratif"] });
+      onCree(adhesion.id);
+    } catch (err) {
+      setEnvoi(false);
+      setErreur(messageRefus(refusDe(err), "Le membre n'a pas pu être ajouté. Vérifie l'adresse e-mail et réessaie."));
+    }
+  };
+
+  return (
+    <Tiroir titreId={titreId} onFermer={onFermer} retour={retour}>
+      <div className="flex flex-col">
+        <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-loam-100 bg-white px-6 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
+          <h2 id={titreId} tabIndex={-1} className="m-0 text-lg font-black text-loam-900 focus:outline-none">
+            Ajouter un membre
+          </h2>
+          <Fermer onFermer={onFermer} />
+        </header>
+        <form onSubmit={envoyer} aria-labelledby={titreId} className="flex flex-col gap-4 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5" noValidate data-testid="nouveau-membre">
+          {erreur && (
+            <p ref={alerte} id={`${uid}-erreur`} role="alert" tabIndex={-1} className="m-0 rounded-xl bg-danger-50 px-3 py-2 text-sm text-danger-700 focus:outline-none">
+              {erreur}
+            </p>
+          )}
+          <label className={etiquette}>
+            Nom
+            <input ref={premier} required value={nom} onChange={(e) => setNom(e.target.value)} autoComplete="off" className={`${champ} border-loam-200`} {...aria} />
+          </label>
+          <label className={etiquette}>
+            Adresse e-mail
+            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" className={`${champ} border-loam-200`} {...aria} />
+          </label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className={etiquette}>
+              Type d'adhésion
+              <select value={type} onChange={(e) => setType(e.target.value)} className={`${champ} border-loam-200`}>
+                {liste.options.types.map((o) => (
+                  <option key={o.cle} value={o.cle}>
+                    {o.libelle}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className={etiquette}>
+              Membre depuis le
+              <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={`${champ} border-loam-200`} />
+            </label>
+          </div>
+          <p className="m-0 text-xs text-loam-600">Si cette adresse e-mail est déjà connue (un autre hub, un compte), la personne est retrouvée et seule son adhésion à ce hub est créée.</p>
+          <Boutons envoi={envoi} libelle="Ajouter le membre" onAnnuler={onFermer} />
+        </form>
+      </div>
     </Tiroir>
   );
 }

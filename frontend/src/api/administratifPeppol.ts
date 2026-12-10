@@ -49,7 +49,6 @@ export type ListePeppol = Pick<AccueilAdministratif, "contexte" | "barre"> & {
   plafond: number;
   tronque: boolean;
   totaux: { ttc_cents: number };
-  liens: { v1: string };
 };
 
 export type DepenseCandidate = {

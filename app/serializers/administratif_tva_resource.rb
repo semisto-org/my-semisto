@@ -33,16 +33,15 @@ class AdministratifTvaResource
       options: options_json,
       gestes: { corriger_pieces: true, deposer: @admin },
       liens: {
-        # Les dépenses et les recettes ont leur écran v2 ; le reste ouvre la v1, au même trimestre.
+        # Tout est en React : les listes du trimestre, le listing annuel des clients et la
+        # structure. Le fichier Intervat est un fichier, rendu par Rails (`/api/v1/administratio/vat/intervat`).
         depenses: "/app/administratif/depenses?#{{ quarter: quarter.key, exercice: quarter.year, structure_id: structure&.id }.compact.to_query}",
         recettes: "/app/administratif/recettes?#{{ quarter: quarter.key, exercice: quarter.year, structure_id: structure&.id }.compact.to_query}",
-        listing: "/administratio/vat/listing?structure_id=#{structure&.id}",
-        # Le fichier Intervat et l'inscription du dépôt restent des gestes de la v1.
+        listing: Administratio::LiensReact.vers("tva/listing", structure_id: structure&.id, annee: quarter.year),
         # Retélécharger reprend la restitution demandée au dépôt ; avant le dépôt,
         # un crédit (solde en faveur du hub) peut la demander, comme la case v1.
         intervat: intervat_url(restitution: @vat.declaration&.restitution_requested?),
         intervat_restitution: (intervat_url(restitution: true) if @vat.declaration.nil? && @vat.balance.negative?),
-        depot: "/administratio/vat?#{{ quarter: quarter.key, structure_id: structure&.id }.compact.to_query}#depot",
         structures: "/app/administratif/structures"
       }
     }
@@ -54,7 +53,7 @@ class AdministratifTvaResource
   private
 
   def intervat_url(restitution:)
-    "/administratio/vat/intervat?#{{ quarter: quarter.key, structure_id: structure&.id, restitution: ("1" if restitution) }.compact.to_query}"
+    "/api/v1/administratio/vat/intervat?#{{ quarter: quarter.key, structure_id: structure&.id, restitution: ("1" if restitution) }.compact.to_query}"
   end
 
   def quarter = @vat.quarter
@@ -120,14 +119,14 @@ class AdministratifTvaResource
     case item
     when Expense
       { sorte: "depense", id: item.id, libelle: item.name.presence || tr("administratio.tva.untitled"), montant: item.total_incl_vat_cents,
-        url: "/administratio/expenses/#{item.id}/edit" }
+        url: Administratio::LiensReact.depense_a_modifier(item.id) }
     when Revenue
       { sorte: "recette", id: item.id, libelle: item.name.presence || tr("administratio.tva.untitled"), montant: item.total_incl_vat_cents,
-        url: "/administratio/revenues/#{item.id}/edit" }
+        url: Administratio::LiensReact.recette_a_modifier(item.id) }
     else # Transaction : à rapprocher
       { sorte: "mouvement", id: item.id, libelle: item.counterpart.presence || item.memo.presence || tr("administratio.tva.untitled"),
         date: item.date&.iso8601, compte: item.cash_account&.name, memo: (item.memo if item.memo.present? && item.memo != item.counterpart),
-        montant: item.amount_cents, url: "/administratio/reconciliation" }
+        montant: item.amount_cents, url: Administratio::LiensReact.rapprochement(piece: item.id, exercice: quarter.year, structure_id: structure&.id) }
     end
   end
 
@@ -248,7 +247,7 @@ class AdministratifTvaResource
       ht: e.amount_excl_vat_cents, tva: e.vat_cents, tva_autoliquidee: e.eu_vat_cents.to_i, ttc: e.total_incl_vat_cents,
       numero: (e.piece_reference if e.numbered?),
       manques: manques(e), verrouillee: e.fiscal_locked?, champs: champs(e, "expense"),
-      url: "/app/administratif/depenses?piece=#{e.id}"
+      url: Administratio::LiensReact.depense(e.id)
     }
   end
 
@@ -264,7 +263,7 @@ class AdministratifTvaResource
       ht: r.amount_excl_vat_cents, tva: r.vat_cents, ttc: r.total_incl_vat_cents,
       numero: (r.piece_reference if r.numbered?),
       manques: manques(r), verrouillee: r.fiscal_locked?, champs: champs(r, "revenue"),
-      url: "/app/administratif/recettes?piece=#{r.id}"
+      url: Administratio::LiensReact.recette(r.id)
     }
   end
 

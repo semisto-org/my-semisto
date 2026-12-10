@@ -33,7 +33,7 @@ class Administratio::FournisseurFiche
       # Les valeurs de la fiche de facturation, pour le formulaire « Modifier ».
       contact: c && { kind: c.kind, **Administratio::SuppliersController::CHAMPS_CONTACT.index_with { |k| c.public_send(k) } },
       pieces: pieces,
-      liens: { page: c ? CHEMINS.administratio_fournisseur_path(c) : CHEMINS.par_nom_administratio_fournisseurs_path(nom: f.nom) }
+      liens: { page: (c && Administratio::LiensReact.contact(c.id)) }
     }
   end
 
@@ -48,7 +48,7 @@ class Administratio::FournisseurFiche
   end
 
   # Les dernières pièces, dépenses et recettes mêlées, la plus récente d'abord.
-  # Une dépense s'ouvre dans le tiroir de la liste v2, une recette en v1.
+  # Une dépense et une recette s'ouvrent dans le tiroir de leur liste.
   def pieces
     depenses = @f.depenses.recent.limit(PIECES).to_a
     recettes = @f.recettes.recent.limit(PIECES).to_a
@@ -62,7 +62,7 @@ class Administratio::FournisseurFiche
           date: (depense ? p.invoice_date : p.date)&.iso8601,
           libelle: p.name.presence,
           montant_cents: p.total_incl_vat_cents.to_i,
-          url: "#{depense ? DEPENSES_V2 : RECETTES_V2}?piece=#{p.id}"
+          url: depense ? Administratio::LiensReact.depense(p.id) : Administratio::LiensReact.recette(p.id)
         }
       end
   end

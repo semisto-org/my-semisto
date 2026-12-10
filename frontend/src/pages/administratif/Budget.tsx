@@ -35,7 +35,7 @@ import {
   type Sens,
 } from "../../api/administratifBudget";
 import { versSaisieCourte } from "../../lib/montantSaisi";
-import { carte, focus } from "../academy/CadreAcademy";
+import { carte, focus, Lien } from "../academy/CadreAcademy";
 import {
   CadreAdministratif,
   useLentilleAdministratif,
@@ -906,12 +906,9 @@ function Approbation({
           {a.assemblees.length === 0 && (
             <p className="m-0 text-xs text-loam-700">
               Aucune AG pour cette structure.{" "}
-              <a
-                href={a.nouvelle_assemblee}
-                className={`inline-flex min-h-11 items-center ${lien}`}
-              >
+              <Lien url={a.nouvelle_assemblee} className={`inline-flex min-h-11 items-center ${lien}`}>
                 Ajouter l'AG
-              </a>
+              </Lien>
             </p>
           )}
           <Refus

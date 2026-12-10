@@ -5,6 +5,9 @@ import {
   chercherProjets,
   enregistrerDepense,
   messageRefus,
+  messageRefusMouvement,
+  messageRefusRapprochement,
+  rapprocherPiece,
   refusDe,
   retirerJustificatif,
   useFormulaireDepense,
@@ -31,6 +34,7 @@ export const secondaire = `inline-flex min-h-11 items-center rounded-full border
 export function FormulaireDepense({
   id,
   dupliquer,
+  depuis = null,
   titreId,
   entete,
   onEnregistree,
@@ -38,13 +42,15 @@ export function FormulaireDepense({
 }: {
   id: number | null;
   dupliquer: number | null;
+  // Le mouvement dont on crée la dépense (Rapprochement) : la pièce s'y rapproche à l'enregistrement.
+  depuis?: number | null;
   titreId: string;
   entete: ReactNode;
-  onEnregistree: (fiche: FicheDepense, creee: boolean) => void;
+  onEnregistree: (fiche: FicheDepense, creee: boolean, rapprochement?: Rapprochee) => void;
   onAnnuler: () => void;
 }) {
-  const requete = useFormulaireDepense({ id, dupliquer });
-  const titre = id ? "Modifier la dépense" : dupliquer ? "Dupliquer la dépense" : "Nouvelle dépense";
+  const requete = useFormulaireDepense({ id, dupliquer, depuis });
+  const titre = id ? "Modifier la dépense" : dupliquer ? "Dupliquer la dépense" : depuis ? "Nouvelle dépense depuis un mouvement" : "Nouvelle dépense";
   return (
     <div className="flex flex-col">
       <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-loam-100 bg-white px-6 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
@@ -54,10 +60,10 @@ export function FormulaireDepense({
         {entete}
       </header>
       {requete.data ? (
-        <Champs key={`${id}-${dupliquer}`} id={id} initial={requete.data.valeurs} options={requete.data.options} onEnregistree={onEnregistree} onAnnuler={onAnnuler} />
+        <Champs key={`${id}-${dupliquer}-${depuis}`} id={id} depuis={id || dupliquer ? null : depuis} initial={requete.data.valeurs} options={requete.data.options} onEnregistree={onEnregistree} onAnnuler={onAnnuler} />
       ) : requete.isError ? (
         <p role="alert" className="m-0 px-6 py-5">
-          {messageRefus(refusDe(requete.error), "Impossible de charger le formulaire.")}
+          {messageRefusMouvement(refusDe(requete.error), "Impossible de charger le formulaire.")}
         </p>
       ) : (
         <p role="status" className="m-0 px-6 py-5 text-loam-600">
@@ -70,17 +76,22 @@ export function FormulaireDepense({
 
 type Options = NonNullable<ReturnType<typeof useFormulaireDepense>["data"]>["options"];
 
+// Le sort du rapprochement quand la pièce naît d'un mouvement.
+export type Rapprochee = { fait: true } | { fait: false; message: string };
+
 function Champs({
   id,
+  depuis,
   initial,
   options,
   onEnregistree,
   onAnnuler,
 }: {
   id: number | null;
+  depuis: number | null;
   initial: ValeursDepense;
   options: Options;
-  onEnregistree: (fiche: FicheDepense, creee: boolean) => void;
+  onEnregistree: (fiche: FicheDepense, creee: boolean, rapprochement?: Rapprochee) => void;
   onAnnuler: () => void;
 }) {
   const uid = useId();
@@ -138,8 +149,19 @@ function Champs({
       if (v.notes !== initial.notes) corps.notes = v.notes;
       if (documents.length) corps.documents = documents;
       const fiche = await enregistrerDepense(id, corps);
+      // Née d'un mouvement : la pièce s'y rapproche tout de suite. Si le rapprochement
+      // est refusé, la dépense existe : on le dit, sans la recréer.
+      let rapprochement: Rapprochee | undefined;
+      if (depuis && id === null) {
+        try {
+          await rapprocherPiece(depuis, "Expense", fiche.id);
+          rapprochement = { fait: true };
+        } catch (err) {
+          rapprochement = { fait: false, message: messageRefusRapprochement(refusDe(err)) };
+        }
+      }
       client.invalidateQueries({ queryKey: ["administratif"] });
-      onEnregistree(fiche, id === null);
+      onEnregistree(fiche, id === null, rapprochement);
     } catch (err) {
       setEnvoi(false);
       setRefus(refusDe(err));
@@ -180,6 +202,11 @@ function Champs({
       {initial.verrouillee && (
         <p className="m-0 rounded-xl bg-humus-50 px-4 py-3 text-sm text-humus-700">
           Cette pièce est dans un exercice clôturé : seuls le suivi du paiement et l'affectation (pôles, projets) se modifient encore.
+        </p>
+      )}
+      {depuis && (
+        <p className="m-0 rounded-xl bg-loam-50 px-4 py-3 text-sm text-loam-700" data-testid="depuis-mouvement">
+          La dépense part des libellés, de la date et du montant du mouvement ; elle y sera rapprochée à l'enregistrement.
         </p>
       )}
       {refus && (

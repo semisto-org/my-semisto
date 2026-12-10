@@ -337,7 +337,7 @@ export type LigneFournisseur = {
   vat_number: string | null;
   email: string | null;
   city: string | null;
-  page: string;
+  page: string | null;
 };
 
 export type ListeFournisseurs = Pick<AccueilAdministratif, "contexte" | "barre"> & {
@@ -377,7 +377,7 @@ export type FicheFournisseur = {
   // Les valeurs de la fiche de facturation (un contact du hub), pour « Modifier ».
   contact: ({ kind: string } & Record<ChampContact, string | null>) | null;
   pieces: { type: "depense" | "recette"; id: number; date: string | null; libelle: string | null; montant_cents: number; url: string }[];
-  liens: { page: string };
+  liens: { page: string | null };
 };
 
 // Les paramètres de l'écran, ceux de la v1 (`roles[]` à choix multiple), sans
@@ -505,13 +505,21 @@ export type FormulaireDepense = { valeurs: ValeursDepense; options: OptionsDepen
 
 // `id` : Modifier ; `dupliquer` : la copie ; ni l'un ni l'autre : une pièce neuve
 // (et les listes que les cellules éditables proposent).
-export function useFormulaireDepense({ id = null, dupliquer = null, actif = true }: { id?: number | null; dupliquer?: number | null; actif?: boolean } = {}) {
+// `depuis` : l'id d'un mouvement (Rapprochement : « Créer la dépense depuis ce
+// mouvement ») ; la pièce neuve part de ses libellés, de ses dates et de son TTC.
+export function useFormulaireDepense({
+  id = null,
+  dupliquer = null,
+  depuis = null,
+  actif = true,
+}: { id?: number | null; dupliquer?: number | null; depuis?: number | null; actif?: boolean } = {}) {
   const p = new URLSearchParams();
   if (id) p.set("id", String(id));
   if (dupliquer) p.set("dupliquer", String(dupliquer));
+  if (depuis && !id && !dupliquer) p.set("from_transaction", String(depuis));
   const q = p.toString();
   return useQuery<FormulaireDepense>({
-    queryKey: ["administratif", "formulaire-depense", id, dupliquer],
+    queryKey: ["administratif", "formulaire-depense", id, dupliquer, depuis],
     queryFn: ({ signal }) => api<{ formulaire: FormulaireDepense }>(`/my/administratif/depenses/formulaire${q ? `?${q}` : ""}`, { signal }).then((r) => r.formulaire),
     enabled: actif,
     staleTime: id ? 0 : 60_000,
@@ -684,13 +692,19 @@ export type ValeursRecette = {
 
 export type FormulaireRecette = { valeurs: ValeursRecette; options: OptionsRecette };
 
-export function useFormulaireRecette({ id = null, dupliquer = null, actif = true }: { id?: number | null; dupliquer?: number | null; actif?: boolean } = {}) {
+export function useFormulaireRecette({
+  id = null,
+  dupliquer = null,
+  depuis = null,
+  actif = true,
+}: { id?: number | null; dupliquer?: number | null; depuis?: number | null; actif?: boolean } = {}) {
   const p = new URLSearchParams();
   if (id) p.set("id", String(id));
   if (dupliquer) p.set("dupliquer", String(dupliquer));
+  if (depuis && !id && !dupliquer) p.set("from_transaction", String(depuis));
   const q = p.toString();
   return useQuery<FormulaireRecette>({
-    queryKey: ["administratif", "formulaire-recette", id, dupliquer],
+    queryKey: ["administratif", "formulaire-recette", id, dupliquer, depuis],
     queryFn: ({ signal }) => api<{ formulaire: FormulaireRecette }>(`/my/administratif/recettes/formulaire${q ? `?${q}` : ""}`, { signal }).then((r) => r.formulaire),
     enabled: actif,
     staleTime: id ? 0 : 60_000,
@@ -859,6 +873,8 @@ export function messageRefusMouvement(r: Refus, defaut?: string): string {
   if (r.code === "movement_reconciled") return "Ce mouvement est rapproché d'une pièce : défais d'abord le rapprochement.";
   if (r.code === "cash_piece_movement") return "Ce mouvement est né d'une pièce payée en espèces : il suit sa pièce.";
   if (r.code === "movement_not_ignored") return "Ce mouvement n'est pas écarté.";
+  if (r.code === "movement_ignored") return "Ce mouvement est écarté : remets-le en attente avant d'en créer une pièce.";
+  if (r.code === "direction_mismatch") return "Ce mouvement va dans l'autre sens : une dépense se crée depuis une sortie, une recette depuis une entrée.";
   return messageRefus(r, defaut);
 }
 
@@ -976,6 +992,12 @@ export function chercherPieces(transactionId: number, q: string) {
 // inscription) : le chemin et les paramètres viennent de l'API.
 export function rapprocher(p: PropositionRapprochement) {
   return api<unknown>(p.action.path, { method: "POST", body: p.action.params });
+}
+
+// Rapprocher un mouvement d'une pièce qu'on vient de créer depuis lui : le même
+// geste que « Rapprocher » d'une proposition (mêmes gardes : sens, exercice clôturé).
+export function rapprocherPiece(mouvement: number, type: "Expense" | "Revenue", pieceId: number) {
+  return api<unknown>(`/administratio/transactions/${mouvement}/reconcile`, { method: "POST", body: { document_type: type, document_id: pieceId } });
 }
 
 export function defaireRapprochement(id: number) {

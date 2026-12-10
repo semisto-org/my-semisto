@@ -80,7 +80,7 @@ const STRUCTURES: VueStructures = {
     { cle: "normal", libelle: "Assujettie (normal)" },
     { cle: "franchise", libelle: "Franchise de la taxe" },
   ],
-  liens: { messages_factures: "/administratio/invoice_emails" },
+  liens: { messages_factures: "/app/administratif/modeles-factures" },
 };
 
 const cat = (id: number, label: string, extra = {}) => ({

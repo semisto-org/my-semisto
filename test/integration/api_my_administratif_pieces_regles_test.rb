@@ -390,9 +390,9 @@ class ApiMyAdministratifPiecesReglesTest < ActionDispatch::IntegrationTest
     depense("Abonnement", supplier_contact: notion)
     recette("Vente", contact: notion)
     par_nom = depenses["lignes"].index_by { _1["name"] }
-    assert_equal Rails.application.routes.url_helpers.par_nom_administratio_fournisseurs_path(nom: "Google"), par_nom["Facture"].dig("supplier", "url")
-    assert_equal Rails.application.routes.url_helpers.administratio_fournisseur_path(notion), par_nom["Abonnement"].dig("supplier", "url")
-    assert_equal Rails.application.routes.url_helpers.administratio_fournisseur_path(notion), recettes["lignes"].first.dig("client", "url")
+    assert_equal "/app/administratif/fournisseurs?nom=Google", par_nom["Facture"].dig("supplier", "url")
+    assert_equal "/app/administratif/fournisseurs?contact=#{notion.id}", par_nom["Abonnement"].dig("supplier", "url")
+    assert_equal "/app/administratif/fournisseurs?contact=#{notion.id}", recettes["lignes"].first.dig("client", "url")
   end
 
   test "la TVA non déductible se lit dans la colonne TVA" do

@@ -7,7 +7,10 @@ import { euros, type Colonnes } from "../../api/administratif";
 import {
   ajouterRegularisation,
   corrigerPiece,
+  inscrireDepot,
+  noterPaiementDepot,
   requeteTva,
+  retirerDepot,
   retirerRegularisation,
   useTva,
   type Choix,
@@ -159,12 +162,12 @@ export function Tva() {
               <Lien url={t.liens.depenses} className={`${bouton} border border-loam-200 bg-white text-loam-800`}>
                 Dépenses du trimestre
               </Lien>
-              <a href={t.liens.recettes} className={`${bouton} border border-loam-200 bg-white text-loam-800`}>
+              <Lien url={t.liens.recettes} className={`${bouton} border border-loam-200 bg-white text-loam-800`}>
                 Recettes du trimestre
-              </a>
-              <a href={t.liens.listing} className={`${bouton} border border-loam-200 bg-white text-loam-800`}>
+              </Lien>
+              <Lien url={t.liens.listing} className={`${bouton} border border-loam-200 bg-white text-loam-800`}>
                 Listing clients annuel
-              </a>
+              </Lien>
             </nav>
             {ouverte && (
               <TiroirPiece piece={piece} ctx={ctx} onFermer={() => naviguer(avec(params, { piece: null }), { replace: true })} />
@@ -268,12 +271,12 @@ function Completude({ tva }: { tva: DonneesTva }) {
                 <ul className="m-0 list-none divide-y divide-loam-100 border-t border-loam-100 px-4 py-1 text-sm">
                   {k.elements.map((e) => (
                     <li key={`${e.sorte}-${e.id}`} className="flex items-center justify-between gap-3">
-                      <a href={e.url} className={`flex min-h-11 min-w-0 flex-1 flex-col justify-center py-1 no-underline ${focus}`}>
+                      <Lien url={e.url} className={`flex min-h-11 min-w-0 flex-1 flex-col justify-center py-1 no-underline ${focus}`}>
                         <span className="truncate font-bold text-[var(--color-pole-heroes)] underline">{e.libelle}</span>
                         {e.sorte === "mouvement" && (
                           <span className="truncate text-xs text-loam-600">{[jour(e.date), e.compte, e.memo].filter(Boolean).join(" · ")}</span>
                         )}
-                      </a>
+                      </Lien>
                       <span className="flex-none tabular-nums text-loam-700">{euros(e.montant)}</span>
                     </li>
                   ))}
@@ -457,10 +460,10 @@ function Justificatif({ piece }: { piece: Piece }) {
     );
   if (piece.justificatif_requis)
     return (
-      <a href={piece.url} className={`inline-flex min-h-11 items-center ${focus}`}>
+      <Lien url={piece.url} className={`inline-flex min-h-11 items-center ${focus}`}>
         <span className="rounded-md bg-danger-50 px-1.5 text-xs font-bold leading-5 text-danger-700">Manquant</span>
         <span className="sr-only"> : ouvrir la pièce pour l'ajouter</span>
-      </a>
+      </Lien>
     );
   if (piece.origine_interne)
     return (
@@ -617,10 +620,10 @@ function Cellule({ piece, champ, ctx }: { piece: Piece; champ: string; ctx: Cont
 
   if (champ === "vat_rate" && piece.taux.multi)
     return (
-      <a href={`${piece.url}/edit`} className={`inline-flex min-h-11 items-center gap-1 text-xs text-loam-800 underline ${focus}`}>
+      <Lien url={`${piece.url}&mode=modifier`} className={`inline-flex min-h-11 items-center gap-1 text-xs text-loam-800 underline ${focus}`}>
         {piece.taux.libelle}
         <span className="rounded-md bg-brand-50 px-1.5 font-bold text-brand-700">Plusieurs taux</span>
-      </a>
+      </Lien>
     );
   if (!editable || champ === "pole_ids")
     return (
@@ -827,9 +830,9 @@ function TiroirPiece({ piece, ctx, onFermer }: { piece: Piece | null; ctx: Conte
             HT {euros(piece.ht)} · TVA {euros(piece.tva)}
             {d && d.tva_autoliquidee !== 0 && ` · autoliquidée ${euros(d.tva_autoliquidee)}`}
           </p>
-          <a href={piece.url} className={`mt-2 inline-flex min-h-11 items-center text-sm ${lien}`}>
+          <Lien url={piece.url} className={`mt-2 inline-flex min-h-11 items-center text-sm ${lien}`}>
             Ouvrir la pièce
-          </a>
+          </Lien>
         </header>
         <div className="flex flex-col gap-6 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5">
           {piece.verrouillee && (
@@ -1238,7 +1241,7 @@ function Depot({ tva }: { tva: DonneesTva }) {
   const [restitution, setRestitution] = useState(false);
   return (
     <section aria-labelledby="tva-depot" className="flex min-w-0 flex-col gap-3">
-      <h2 id="tva-depot" className={titreSection}>
+      <h2 id="tva-depot" tabIndex={-1} className={`${titreSection} focus:outline-none`}>
         Dépôt sur Intervat
       </h2>
       <div className={`${carte} flex flex-col gap-3 p-4 text-sm`} data-testid="depot">
@@ -1279,9 +1282,9 @@ function Depot({ tva }: { tva: DonneesTva }) {
         {d.intervat.pret ? null : (
           <p className="m-0 text-danger-700" data-testid="intervat-manques">
             {d.intervat.manques.join(" ")}{" "}
-            <a href={tva.liens.structures} className={`inline-flex min-h-11 items-center ${lien}`}>
+            <Lien url={tva.liens.structures} className={`inline-flex min-h-11 items-center ${lien}`}>
               Compléter la structure
-            </a>
+            </Lien>
           </p>
         )}
         <div className="flex flex-wrap gap-2">
@@ -1296,13 +1299,134 @@ function Depot({ tva }: { tva: DonneesTva }) {
               Demander la restitution du crédit
             </label>
           )}
-          {tva.gestes.deposer && (
-            <a href={tva.liens.depot} className={`${bouton} border border-loam-200 bg-white text-loam-800`}>
-              {decl ? "Modifier le dépôt" : "Inscrire le dépôt"}
-            </a>
-          )}
         </div>
+        {tva.gestes.deposer && <GestesDepot tva={tva} restitution={restitution && !decl && tva.synthese.solde < 0} />}
       </div>
     </section>
+  );
+}
+
+// Inscrire le dépôt (grilles figées), noter le paiement, retirer une inscription
+// erronée : les gestes de la v1 (`tva#declare`, `update_declaration`,
+// `destroy_declaration`), réservés aux admins du hub, ici dans la page.
+function messageErreurDepot(err: unknown, defaut: string) {
+  const corps = err instanceof ApiError ? (err.details.error as { messages?: string[]; message?: string } | undefined) : undefined;
+  return corps?.messages?.join(" ") ?? corps?.message ?? defaut;
+}
+
+const aujourdhuiIso = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
+function GestesDepot({ tva, restitution }: { tva: DonneesTva; restitution: boolean }) {
+  const decl = tva.depot!.declaration;
+  const client = useQueryClient();
+  const id = useId();
+  const [date, setDate] = useState(() => (decl ? (decl.paid_on ?? "") : aujourdhuiIso()));
+  const [notes, setNotes] = useState(decl?.notes ?? "");
+  // Le formulaire reste monté quand le dépôt s'inscrit ou se retire (son annonce
+  // et son focus avec) : la date et les notes repartent alors de la déclaration
+  // (v1 : « Payée le » montre `paid_on`, vide tant que la TVA n'est pas payée).
+  const [declVue, setDeclVue] = useState(decl?.id ?? null);
+  if (declVue !== (decl?.id ?? null)) {
+    setDeclVue(decl?.id ?? null);
+    setDate(decl ? (decl.paid_on ?? "") : aujourdhuiIso());
+    setNotes(decl?.notes ?? "");
+  }
+  const [envoi, setEnvoi] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [annonce, setAnnonce] = useState("");
+  const [retrait, setRetrait] = useState(false);
+  const alerte = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (erreur) alerte.current?.focus();
+  }, [erreur]);
+  const aria = erreur ? { "aria-invalid": true as const, "aria-describedby": `${id}-erreur` } : {};
+  const champ = `min-h-11 w-full rounded-xl border border-loam-200 bg-white px-3 text-[15px] text-loam-900 ${focus}`;
+  const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-loam-600";
+  // Le formulaire change de nature avec le dépôt (il s'inscrit, puis se suit) : le focus
+  // va au titre de la section, jamais au BODY.
+  const versTitre = () => requestAnimationFrame(() => document.getElementById("tva-depot")?.focus());
+
+  const agir = async (geste: () => Promise<unknown>, reussite: string, defaut: string) => {
+    if (envoi) return;
+    setEnvoi(true);
+    setErreur(null);
+    try {
+      await geste();
+      await client.invalidateQueries({ queryKey: ["administratif", "tva"] });
+      setAnnonce(reussite);
+      setRetrait(false);
+      versTitre();
+    } catch (err) {
+      setErreur(messageErreurDepot(err, defaut));
+    } finally {
+      setEnvoi(false);
+    }
+  };
+
+  const envoyer = (e: FormEvent) => {
+    e.preventDefault();
+    if (decl) {
+      void agir(
+        () => noterPaiementDepot(decl.id, decl.a_payer && date ? { paid_on: date, notes } : { notes }),
+        "Dépôt mis à jour.",
+        "Le dépôt n'a pas pu être mis à jour. Réessaie.",
+      );
+    } else {
+      void agir(
+        () => inscrireDepot({ structure_id: tva.filtres.structure_id, quarter: tva.filtres.trimestre.cle, filed_on: date, notes, restitution }),
+        `Dépôt du ${tva.filtres.trimestre.libelle} inscrit.`,
+        "Le dépôt n'a pas pu être inscrit. Réessaie.",
+      );
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-3 border-t border-loam-100 pt-4" data-testid="gestes-depot">
+      <p role="status" className="sr-only">
+        {annonce}
+      </p>
+      <form onSubmit={envoyer} aria-label={decl ? "Suivre le dépôt" : "Inscrire le dépôt"} noValidate className="grid items-end gap-4 sm:grid-cols-3">
+        {erreur && (
+          <p ref={alerte} id={`${id}-erreur`} role="alert" tabIndex={-1} className="m-0 rounded-xl bg-danger-50 px-3 py-2 text-sm font-bold text-danger-700 focus:outline-none sm:col-span-3">
+            {erreur}
+          </p>
+        )}
+        {(!decl || decl.a_payer) && (
+          <label className={etiquette}>
+            {decl ? "Payée le" : "Déposée le"}
+            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={champ} {...aria} />
+          </label>
+        )}
+        <label className={`${etiquette} ${!decl || decl.a_payer ? "sm:col-span-2" : "sm:col-span-3"}`}>
+          Notes
+          <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={decl ? undefined : "Référence du dépôt, remarque"} className={champ} />
+        </label>
+        <div className="flex flex-wrap items-center gap-3 sm:col-span-3">
+          <button type="submit" aria-disabled={envoi || undefined} className={`${bouton} bg-brand-700 text-white aria-disabled:opacity-60`}>
+            {envoi ? "Enregistrement…" : decl ? "Enregistrer" : "Inscrire le dépôt"}
+          </button>
+          {!decl && <span className="text-xs text-loam-600">Les grilles d'aujourd'hui sont figées à l'inscription : ce qui change ensuite se régularise au trimestre suivant.</span>}
+        </div>
+      </form>
+      {decl &&
+        (retrait ? (
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Retirer l'inscription du dépôt">
+            <span className="text-sm text-loam-800">Retirer l'inscription du dépôt du {tva.filtres.trimestre.libelle} ? Les grilles figées sont perdues.</span>
+            <button type="button" onClick={() => void agir(() => retirerDepot(decl.id), "Inscription du dépôt retirée.", "L'inscription n'a pas pu être retirée. Réessaie.")} className={`${bouton} bg-danger-600 text-white`}>
+              Confirmer le retrait
+            </button>
+            <button type="button" onClick={() => setRetrait(false)} className={`${bouton} border border-loam-200 bg-white text-loam-800`}>
+              Garder
+            </button>
+          </div>
+        ) : (
+          <button type="button" onClick={() => setRetrait(true)} className={`inline-flex min-h-11 items-center self-start px-2 text-xs font-bold text-danger-700 underline ${focus}`}>
+            Retirer l'inscription du dépôt
+          </button>
+        ))}
+    </div>
   );
 }

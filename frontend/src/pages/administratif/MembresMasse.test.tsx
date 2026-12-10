@@ -46,7 +46,7 @@ const liste = (extra: Partial<ListeMembres> = {}): ListeMembres => ({
   ],
   prochaine_ag: "2027-03-20",
   envois: { campagne: { jusqu_au: "2026-12-31", nombre: 4 }, valeur: 3, invitation: 2, invitation_en_attente: 1 },
-  liens: { nouveau: "/administratio/members/new", promouvoir: "/app/administratif/membres/promouvoir", bareme: "/app/administratif/membres/bareme" },
+  liens: { nouveau: "/app/administratif/membres?piece=nouveau", promouvoir: "/app/administratif/membres/promouvoir", bareme: "/app/administratif/membres/bareme" },
   ...extra,
 });
 

@@ -39,7 +39,9 @@ class Administratio::TvaController < Administratio::BaseController
     annee ||= (exercice_periode && exercice_annee) || ClientListing.default_year
     @listing = ClientListing.new(current_hub, annee, structure: @structure)
     respond_to do |format|
-      format.html
+      # La page est celle de l'écran React (l'année et la structure que la garde a retenues) ;
+      # le fichier XML reste servi ici.
+      format.html { redirige_vers_react(structure_id: @structure&.id, annee: @listing.year) }
       format.xml do
         unless @listing.ready?
           return redirect_to listing_administratio_tva_path(year: @listing.year, structure_id: @structure&.id),

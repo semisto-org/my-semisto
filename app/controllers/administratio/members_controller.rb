@@ -93,7 +93,11 @@ class Administratio::MembersController < Administratio::BaseController
     render turbo_stream: flux, status: (erreur ? :unprocessable_entity : :ok)
   end
 
+  # « Ajouter un membre » est un tiroir de l'écran React (nom, e-mail, type, date : les
+  # quatre champs de ce formulaire). Un échec de `create` rend `new` sans passer ici.
   def new
+    return if redirige_vers_react
+
     @enrollment = current_hub.member_enrollments.new(membership_type: "adherent", joined_on: Date.current)
   end
 

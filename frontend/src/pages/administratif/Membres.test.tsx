@@ -64,7 +64,7 @@ const LISTE: ListeMembres = {
   demandes: [],
   prochaine_ag: null,
   envois: null,
-  liens: { nouveau: "/administratio/members/new", promouvoir: "/app/administratif/membres/promouvoir", bareme: "/app/administratif/membres/bareme" },
+  liens: { nouveau: "/app/administratif/membres?piece=nouveau", promouvoir: "/app/administratif/membres/promouvoir", bareme: "/app/administratif/membres/bareme" },
 };
 
 const fiche = (extra: Partial<FicheMembre> = {}): FicheMembre => ({
@@ -99,6 +99,7 @@ function stub({
       if (sommaire) return sommaire;
       if (url.includes("/my/administratif/colonnes/")) return ok({ colonnes: liste.colonnes });
       if (method !== "GET" && refus) return ok({ error: refus }, 422);
+      if (method === "POST" && url.endsWith("/administratio/members")) return ok({ member_enrollment: { id: 2 } }, 201);
       if (url.includes("/champ")) return ok({ ligne: { ...liste.lignes[0]!, joined_on: "2025-09-20", valeurs: { ...liste.lignes[0]!.valeurs, joined_on: "2025-09-20" } } });
       if (url.includes("/adresses")) return ok({ membre }, method === "POST" && /adresses$/.test(url) ? 201 : 200);
       if (url.includes("/administratio/members/")) return ok({});
@@ -129,6 +130,32 @@ describe("Administratif, Membres", () => {
     vi.unstubAllGlobals();
   });
 
+  it("Ajouter un membre : le tiroir se remplit, part à l'API, puis ouvre la fiche du nouveau membre", async () => {
+    const appels = stub();
+    const router = renderPage("/administratif/membres?piece=nouveau");
+    const formulaire = await screen.findByTestId("nouveau-membre");
+    expect(screen.getByRole("heading", { level: 2, name: "Ajouter un membre" })).toBeInTheDocument();
+    fireEvent.change(within(formulaire).getByLabelText("Nom"), { target: { value: "Camille Exemple" } });
+    fireEvent.change(within(formulaire).getByLabelText("Adresse e-mail"), { target: { value: "camille@exemple.org" } });
+    fireEvent.click(within(formulaire).getByRole("button", { name: "Ajouter le membre" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/administratio/members"))).toBe(true));
+    const post = appels.find((a) => a.method === "POST" && a.url.endsWith("/administratio/members"))!;
+    expect(JSON.parse(post.body!)).toMatchObject({ name: "Camille Exemple", email: "camille@exemple.org" });
+    await waitFor(() => expect(router.state.location.search).toContain("piece=2"));
+  });
+
+  it("Ajouter un membre : un refus du serveur se lit dans une alerte, le tiroir reste ouvert", async () => {
+    stub({ refus: { code: "invalid", messages: ["Adresse e-mail invalide"] } });
+    const router = renderPage("/administratif/membres?piece=nouveau");
+    const formulaire = await screen.findByTestId("nouveau-membre");
+    fireEvent.change(within(formulaire).getByLabelText("Nom"), { target: { value: "Camille Exemple" } });
+    fireEvent.change(within(formulaire).getByLabelText("Adresse e-mail"), { target: { value: "camille@exemple.org" } });
+    fireEvent.click(within(formulaire).getByRole("button", { name: "Ajouter le membre" }));
+    expect(await within(formulaire).findByRole("alert")).toBeInTheDocument();
+    expect(within(formulaire).getByLabelText("Nom")).toHaveAttribute("aria-invalid", "true");
+    expect(router.state.location.search).toContain("piece=nouveau");
+  });
+
   it("le tableau : colonnes choisies, cotisation et suivi, à régler en pied, filtres de la v1", async () => {
     stub();
     const router = renderPage("/administratif/membres");
@@ -141,7 +168,7 @@ describe("Administratif, Membres", () => {
     expect(within(premiere!).getByText("Demande envoyée le 02/10/2026")).toBeInTheDocument();
     expect(within(seconde!).getByText("Payée le 01/02/2026")).toBeInTheDocument();
     expect(screen.getByTestId("pied").textContent).toMatch(/20,00\s?€/);
-    expect(screen.getByRole("link", { name: "Ajouter un membre" })).toHaveAttribute("href", "/administratio/members/new");
+    expect(screen.getByRole("link", { name: "Ajouter un membre" })).toHaveAttribute("href", "/administratif/membres?piece=nouveau");
     expect(screen.getByRole("link", { name: "Barème des cotisations" })).toHaveAttribute("href", "/administratif/membres/bareme");
     // Pas admin du hub : ni promotion, ni envois groupés, ni demandes à décider.
     expect(screen.queryByRole("link", { name: "Promouvoir des contacts" })).not.toBeInTheDocument();

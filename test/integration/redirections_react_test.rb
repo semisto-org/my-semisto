@@ -109,6 +109,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       [ "administratio/sales#index", administratio_sales_path(exercice: "tous", piece: @vente.id),
         "/app/administratif/ventes?exercice=tous&piece=#{@vente.id}" ],
       [ "administratio/sales#show", administratio_sale_path(@vente), "/app/administratif/ventes?piece=#{@vente.id}" ],
+      [ "administratio/members#new", new_administratio_member_path, "/app/administratif/membres?piece=nouveau" ],
+      [ "administratio/tva#listing", listing_administratio_tva_path(structure_id: @structure.id, year: 2025),
+        "/app/administratif/tva/listing?annee=2025&structure_id=#{@structure.id}" ],
       [ "account#show", account_path, "/app/account" ],
       [ "account#password", password_account_path, "/app/account/password" ],
       [ "account#language", language_account_path, "/app/account/language" ],
@@ -739,7 +742,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   test "Administratio, partie 2 : ce que l'écran React n'offre pas encore reste servi (pas de boucle)" do
     # Caisse : page de mesure des sondes de lentilles ; Rapprochement : raccourcis clavier ; Échéancier :
     # obligations écartées « pour toujours » ; Exercices, Mouvements, Factures de vente, Membres, Subsides,
-    # Frais km, Fournisseurs : parité non prouvée, ou page de fournisseur qu'« Ouvrir en page » atteint.
+    # Frais km, Fournisseurs : parité non prouvée, ou page de fournisseur que la v1 sert encore.
     [ administratio_caisse_path, administratio_reconciliation_path, administratio_deadlines_path,
       administratio_fiscal_years_path, administratio_transactions_path, administratio_sales_invoices_path,
       administratio_members_path, administratio_subsidies_path, administratio_mileage_claims_path,
@@ -778,6 +781,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/administratif/volontaires?exercice=2025"
     get administratio_expenses_path(structure_id: ailleurs.id, q: "terreau")
     assert_redirected_to "/app/administratif/depenses?q=terreau"
+    # Le listing de TVA retient la structure par défaut du hub, jamais celle d'un autre hub.
+    get listing_administratio_tva_path(structure_id: ailleurs.id, year: 2025)
+    assert_redirected_to "/app/administratif/tva/listing?annee=2025&structure_id=#{@structure.id}"
     get administratio_revenues_path(structure_id: @structure.id)
     assert_redirected_to "/app/administratif/recettes?structure_id=#{@structure.id}"
   end
@@ -797,7 +803,8 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_response :success
     get administratio_revenue_path(@recette), headers: frame
     assert_response :success
-    # Le Rapprochement et la TVA y mènent avec `from_transaction` : le tiroir React ne l'a pas.
+    # Le tiroir React sait créer depuis un mouvement (`depuis`), mais les écrans v1 (Rapprochement,
+    # Mouvements, pièces rapprochées) et leurs partiels y mènent encore : ils restent servis.
     get new_administratio_expense_path
     assert_response :success
     get new_administratio_revenue_path
@@ -813,6 +820,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     get administratio_volunteers_path(format: :csv)
     assert_response :success
     assert_equal "text/csv", response.media_type
+    # Le fichier XML du listing de TVA est un fichier : jamais renvoyé vers l'écran React.
+    get listing_administratio_tva_path(year: 2025, structure_id: @structure.id, format: :xml)
+    assert_no_match %r{/app/}, response.location.to_s
     # Le dépôt d'un extrait CODA rend son aperçu v1 (POST).
     post administratio_coda_imports_path, params: { cash_account_id: @import.cash_account_id, content: coda_extrait }
     assert_response :success

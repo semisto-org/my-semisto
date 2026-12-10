@@ -123,7 +123,8 @@ class ApiMyAdministratifDepensesTest < ActionDispatch::IntegrationTest
     f = JSON.parse(response.body)["depense"]
     assert_equal [ "Plants de haie", 10_000, "Payée" ], [ f["libelle"], f["ttc_cents"], f.dig("statut", "libelle") ]
     assert_equal [ "facture.pdf" ], f["justificatifs"].map { |j| j["nom"] }
-    assert_equal "/administratio/expenses/#{piece.id}/edit", f.dig("liens", "modifier")
+    assert_equal "/app/administratif/depenses?mode=modifier&piece=#{piece.id}", f.dig("liens", "modifier")
+    assert_equal "/app/administratif/depenses?piece=#{piece.id}", f.dig("liens", "page")
     assert_equal @asbl.name, f["structure"]
 
     ailleurs = hubs(:catalunya).expenses.create!(name: "Ailleurs", amount_excl_vat_euros: "5", vat_rate: "0", status: "planned",

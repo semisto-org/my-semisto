@@ -27,6 +27,7 @@ import { Mouvements as AdministratifMouvements } from "../pages/administratif/Mo
 import { Rapprochement as AdministratifRapprochement } from "../pages/administratif/Rapprochement";
 import { Subsides as AdministratifSubsides } from "../pages/administratif/Subsides";
 import { Tva as AdministratifTva } from "../pages/administratif/Tva";
+import { TvaListing as AdministratifTvaListing } from "../pages/administratif/TvaListing";
 import { Budget as AdministratifBudget } from "../pages/administratif/Budget";
 import { Volontaires as AdministratifVolontaires } from "../pages/administratif/Volontaires";
 import { Produits as AdministratifProduits } from "../pages/administratif/Produits";
@@ -491,6 +492,7 @@ export const routes = [
       { path: "administratif/mouvements", element: <AdministratifMouvements /> },
       { path: "administratif/rapprochement", element: <AdministratifRapprochement /> },
       { path: "administratif/tva", element: <AdministratifTva /> },
+      { path: "administratif/tva/listing", element: <AdministratifTvaListing /> },
       { path: "administratif/budget", element: <AdministratifBudget /> },
       { path: "administratif/echeancier", element: <AdministratifEcheancier /> },
       { path: "administratif/produits", element: <AdministratifProduits /> },

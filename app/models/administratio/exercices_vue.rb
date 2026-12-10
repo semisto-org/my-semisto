@@ -260,7 +260,7 @@ class Administratio::ExercicesVue
       assemblees: assemblees.map do |a|
         { cle: a.id.to_s, libelle: a.display_title || I18n.t("administratio.governance.assembly_of", date: I18n.l(a.held_on)) }
       end,
-      nouvelle_assemblee: CHEMINS.new_administratio_general_assembly_path
+      nouvelle_assemblee: Administratio::LiensReact.assemblee_neuve(structure_id: fy.structure_id)
     }
   end
 end

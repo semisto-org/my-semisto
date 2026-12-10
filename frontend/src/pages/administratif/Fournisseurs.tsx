@@ -448,9 +448,11 @@ function Fiche({
               Modifier
             </button>
           )}
-          <Lien url={fiche.liens.page} className={`${bouton} border border-loam-200 bg-white text-loam-800`}>
-            Ouvrir en page
-          </Lien>
+          {fiche.liens.page && (
+            <Lien url={fiche.liens.page} className={`${bouton} border border-loam-200 bg-white text-loam-800`}>
+              Fiche du contact
+            </Lien>
+          )}
         </div>
       </header>
       {modifier && fiche.contact && fiche.contact_id !== null && (
