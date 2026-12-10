@@ -32,8 +32,10 @@ import { Empty } from "../../ui/Empty";
 // cellule qui pèse sur la déclaration), les grilles et les régularisations
 // 61 et 62, la ventilation par taux et le dépôt. Les montants viennent tous de
 // l'API (`VatReturn`, au cent de la v1) : l'écran n'en calcule aucun, sauf les
-// totaux du pied du tableau. Le fichier Intervat et l'inscription du dépôt
-// restent des gestes de la v1 : des liens y mènent.
+// totaux du pied du tableau. Le fichier Intervat est un fichier rendu par Rails ;
+// l'inscription du dépôt, le paiement, son retrait et les régularisations se font
+// dans la page (API `vat-declarations`, `vat-adjustments`). La page v1
+// `administratio/tva#show` mène ici (`RedirectionReact`).
 
 const lien = `font-bold text-[var(--color-pole-heroes)] underline ${focus}`;
 const titreSection = "m-0 text-lg font-black text-loam-900";
@@ -1275,6 +1277,9 @@ function Depot({ tva }: { tva: DonneesTva }) {
               {d.echeance_passee
                 ? `L'échéance du ${jourLong(d.echeance)} est passée : la déclaration n'est pas inscrite comme déposée.`
                 : `À déposer et à payer au plus tard le ${jourLong(d.echeance)}.`}
+            </p>
+            <p className="m-0 max-w-3xl text-loam-600" data-testid="aide-depot">
+              Télécharge le fichier, charge-le sur Intervat (« Déposer une déclaration », puis « Charger un fichier »), relis et envoie. Inscris ensuite le dépôt ici : les grilles sont figées telles qu'elles sont parties.
             </p>
             {!tva.completude.prete && <p className="m-0 text-humus-700">Des contrôles restent ouverts : à regarder avant de déposer.</p>}
           </>

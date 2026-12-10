@@ -1,8 +1,9 @@
 require "application_system_test_case"
 
-# Administratio : rattachement des pièces à une structure + TVA par structure.
+# Administratio : rattachement des pièces à une structure.
 # (La liste des structures est en React : sa gestion se prouve par
-# `api_my_administratif_reglages_test.rb`.)
+# `api_my_administratif_reglages_test.rb`. La TVA d'une structure en franchise, sans grilles, est lue par
+# `api_my_administratif_tva_test.rb` et `Tva.test.tsx`.)
 class AdministratioStructuresTest < ApplicationSystemTestCase
   setup do
     @user = users(:one)
@@ -24,14 +25,5 @@ class AdministratioStructuresTest < ApplicationSystemTestCase
     js_submit "[data-testid=expense-submit]"
     assert_text "Terreau pépinière"
     assert_equal @franchise, @hub.expenses.find_by(name: "Terreau pépinière").structure
-  end
-
-  test "le dashboard TVA d'une structure en franchise masque les grilles" do
-    sign_in_as @user
-    visit administratio_tva_path(structure_id: @franchise.id)
-    assert_selector "[data-testid=tva-franchise]"
-    assert_no_selector "[data-testid=tva-grids-out]"
-    assert_no_selector "[data-testid=tva-callout]"
-    screenshot_responsive("administratio-structures-tva-franchise")
   end
 end

@@ -428,6 +428,84 @@ describe("Administratif, TVA du trimestre", () => {
     expect(within(bloc).queryByRole("button", { name: /Ajouter/ })).toBeNull();
   });
 
+  it("avant le dépôt : l'aide pour Intervat, l'échéance à venir, et ce qui manque au fichier avec le lien vers la structure", async () => {
+    stub({
+      tva: {
+        ...TVA,
+        depot: { ...TVA.depot!, echeance_passee: false, intervat: { pret: false, manques: ["Le numéro d'entreprise de Semisto ASBL manque."], url: "" } },
+      },
+    });
+    renderPage("/administratif/tva?quarter=2026-T3&structure_id=1");
+    await screen.findByTestId("synthese");
+    expect(screen.getByTestId("echeance")).toHaveTextContent("À déposer et à payer au plus tard le 25 octobre 2026.");
+    expect(screen.getByTestId("aide-depot")).toHaveTextContent("charge-le sur Intervat");
+    expect(screen.getByTestId("intervat-manques")).toHaveTextContent("Le numéro d'entreprise de Semisto ASBL manque.");
+    expect(screen.getByRole("link", { name: "Compléter la structure" })).toHaveAttribute("href", "/administratif/structures");
+    expect(screen.queryByRole("link", { name: "Télécharger le fichier Intervat" })).toBeNull();
+    // Les contrôles ouverts sont rappelés au moment de déposer.
+    expect(screen.getByText("Des contrôles restent ouverts : à regarder avant de déposer.")).toBeInTheDocument();
+  });
+
+  it("un dépôt inscrit, payé, dont les pièces ont changé : l'écart par grille, la date de paiement et le retard", async () => {
+    const declaration = {
+      id: 3, filed_on: "2026-10-30", paid_on: "2026-10-31", balance_cents: 21_000, restitution_requested: false, notes: "Accusé 123", due_on: "2026-10-25",
+      en_retard: true, a_payer: true, payee: true,
+      ecarts: [{ code: "03", libelle: "Opérations à 21 %", depose: 100_000, calcule: 110_000 }],
+    };
+    stub({ tva: { ...TVA, depot: { ...TVA.depot!, declaration } } });
+    renderPage("/administratif/tva?quarter=2026-T3&structure_id=1");
+    await screen.findByTestId("synthese");
+    const depot = screen.getByTestId("depot");
+    expect(depot).toHaveTextContent("Déposée le 30 octobre 2026, après l'échéance du 25 octobre 2026.");
+    expect(depot).toHaveTextContent("Solde déposé : 210,00 € à payer · payée le 31 octobre 2026");
+    expect(within(screen.getByTestId("ecarts")).getByText(/\[03\] Opérations à 21 % : 1[  ]000,00 € déposés, 1[  ]100,00 € aujourd'hui/)).toBeInTheDocument();
+    // Pas de bouton de téléchargement « avant dépôt » : le fichier se retélécharge.
+    expect(screen.getByRole("link", { name: "Retélécharger le fichier Intervat" })).toBeInTheDocument();
+  });
+
+  it("à payer : le verdict rappelle le compte du SPF Finances ; en franchise, ni grilles ni dépôt", async () => {
+    stub({
+      tva: {
+        ...TVA,
+        synthese: { ...TVA.synthese, solde: 21_000, sens: "a_payer", solde_libelle: "TVA due à l'État [71]", verdict: { texte: "TVA à payer pour T3 2026 : 210,00 €", compte: "Compte SPF Finances : BE00 0000 0000 0000" } },
+      },
+    });
+    renderPage("/administratif/tva?quarter=2026-T3&structure_id=1");
+    await screen.findByTestId("synthese");
+    const verdict = screen.getByTestId("verdict");
+    expect(verdict).toHaveTextContent("TVA à payer pour T3 2026 : 210,00 €");
+    expect(verdict).toHaveTextContent("Solde en faveur de l'État (grille 71)");
+    expect(verdict).toHaveTextContent("Compte SPF Finances : BE00 0000 0000 0000");
+    cleanup();
+    vi.unstubAllGlobals();
+
+    stub({ tva: { ...TVA, franchise: { titre: "Pépinière-école ASBL est en franchise de TVA.", aide: "Pas de déclaration périodique." }, grilles: null, depot: null } });
+    renderPage("/administratif/tva?quarter=2026-T3&structure_id=2");
+    await screen.findByTestId("franchise");
+    expect(screen.getByTestId("franchise")).toHaveTextContent("Pas de déclaration périodique.");
+    expect(screen.queryByTestId("grilles-sorties")).toBeNull();
+    expect(screen.queryByTestId("verdict")).toBeNull();
+    expect(screen.queryByTestId("depot")).toBeNull();
+    expect(screen.queryByTestId("regularisations")).toBeNull();
+    // La ventilation par taux reste.
+    expect(screen.getByTestId("ventilation")).toBeInTheDocument();
+  });
+
+  it("les onglets et le filtre « À corriger » gardent l'adresse ; un onglet vide dit pourquoi ; les listes du trimestre sont à un lien", async () => {
+    const vide = { ...TVA.pieces, onglet: "shop" as const, lignes: [], vide: "Aucune vente shop dans ce trimestre." };
+    stub({ tva: { ...TVA, pieces: vide } });
+    renderPage("/administratif/tva?quarter=2026-T3&structure_id=1&onglet=shop");
+    await screen.findByTestId("synthese");
+    expect(screen.getByTestId("pieces-vide")).toHaveTextContent("Aucune vente shop dans ce trimestre.");
+    const onglets = screen.getByRole("navigation", { name: "Sorte de pièces" });
+    expect(within(onglets).getByRole("link", { name: /Dépenses/ })).toHaveAttribute("href", "/administratif/tva?quarter=2026-T3&structure_id=1");
+    expect(within(onglets).getByRole("link", { name: /Recettes/ })).toHaveAttribute("href", "/administratif/tva?quarter=2026-T3&structure_id=1&onglet=recettes");
+    expect(screen.getByRole("link", { name: "À corriger seulement" })).toHaveAttribute("href", "/administratif/tva?quarter=2026-T3&structure_id=1&onglet=shop&a_corriger=1");
+    const liste = screen.getByRole("navigation", { name: "Listes du trimestre" });
+    expect(within(liste).getByRole("link", { name: "Dépenses du trimestre" })).toHaveAttribute("href", "/administratif/depenses?quarter=2026-T3");
+    expect(within(liste).getByRole("link", { name: "Listing clients annuel" })).toBeInTheDocument();
+  });
+
   it("sans la lentille : l'accès réservé, sans requête", async () => {
     const appels = stub({ grants: [] });
     renderPage("/administratif/tva");
