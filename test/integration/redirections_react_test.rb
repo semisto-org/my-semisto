@@ -256,7 +256,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       [ "inbox_forwards#show", inbox_forward_path(@transfert), "#{base}/forwards/#{@transfert.id}" ],
       [ "retrospectives#new", new_retrospective_board_retrospective_path(@retros), "#{base}/retrospectives/new?board=#{@retros.id}" ],
       [ "retrospectives#show", retrospective_path(@retro), "#{base}/retrospectives/#{@retro.id}?board=#{@retros.id}" ],
-      [ "retro_notes#show", retro_note_path(@post_it), "#{base}/retrospectives/#{@retro.id}?board=#{@retros.id}&step=kiss" ]
+      [ "retro_notes#show", retro_note_path(@post_it), "#{base}/retrospectives/#{@retro.id}?board=#{@retros.id}&step=kiss#retro_note_#{@post_it.id}" ]
     ]
   end
 
@@ -347,7 +347,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/projets/#{@projet.id}/retrospectives/#{@retro.id}?board=#{@retros.id}"
     timeline = @retro.recordable.add_note!(kind: "high", text: "Belle journée", creator: @user)
     get retro_note_path(timeline, step: "kiss")
-    assert_redirected_to "/app/projets/#{@projet.id}/retrospectives/#{@retro.id}?board=#{@retros.id}&step=timeline"
+    assert_redirected_to "/app/projets/#{@projet.id}/retrospectives/#{@retro.id}?board=#{@retros.id}&step=timeline#retro_note_#{timeline.id}"
   end
 
   test "Projets : sans connexion, la porte d'entrée, jamais l'écran React" do

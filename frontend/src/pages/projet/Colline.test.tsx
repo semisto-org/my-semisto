@@ -121,6 +121,15 @@ describe("Hill Chart d'un projet", () => {
     expect(await screen.findByText("Lien copié.")).toBeInTheDocument();
   });
 
+  it("« Copier le lien » sans presse-papiers : la personne en est prévenue au lieu de ne rien entendre", async () => {
+    Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
+    stub();
+    renderPage();
+    await screen.findByTestId("hill-author");
+    fireEvent.click(screen.getAllByRole("button", { name: /Copier le lien/ })[0]!);
+    expect(await screen.findByText("Le lien n'a pas pu être copié : copie-le à la main.")).toBeInTheDocument();
+  });
+
   it("l'ancre #colline-reglages (redirection de la v1) : défile jusqu'aux réglages et leur donne le focus", async () => {
     const defiler = vi.fn();
     window.HTMLElement.prototype.scrollIntoView = defiler;

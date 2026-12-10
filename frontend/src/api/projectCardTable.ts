@@ -219,8 +219,24 @@ export const useCorrigerCarte = (p: string) =>
   );
 
 export const useAjouterSousTache = (p: string) =>
-  useGesteDeCartes(p, (a: { hubId: number; carteId: number; title: string }) =>
-    api(`/recordings/${a.carteId}/subtasks`, { method: "POST", body: { title: a.title }, hubId: a.hubId }),
+  useGesteDeCartes(p, (a: { hubId: number; carteId: number; title: string; due_on?: string; assignee_ids?: number[] }) =>
+    api(`/recordings/${a.carteId}/subtasks`, {
+      method: "POST",
+      body: { title: a.title, ...(a.due_on ? { due_on: a.due_on } : {}), ...(a.assignee_ids?.length ? { assignee_ids: a.assignee_ids } : {}) },
+      hubId: a.hubId,
+    }),
+  );
+
+// Corriger une étape en place : titre, échéance (vide = retirée) et assignés, par la porte des tâches.
+export const useCorrigerSousTache = (p: string) =>
+  useGesteDeCartes(p, (a: { hubId: number; id: number; title: string; due_on: string; assignee_ids: number[] }) =>
+    api(`/todos/${a.id}`, { method: "PATCH", body: { title: a.title, due_on: a.due_on, assignee_ids: a.assignee_ids }, hubId: a.hubId }),
+  );
+
+// L'ordre COMPLET des étapes d'une carte, écrit d'un coup.
+export const useOrdonnerSousTaches = (p: string) =>
+  useGesteDeCartes(p, (a: { hubId: number; carteId: number; ids: number[] }) =>
+    api(`/recordings/${a.carteId}/subtasks/reorder`, { method: "PATCH", body: { order: a.ids.map((id, position) => ({ id, position })) }, hubId: a.hubId }),
   );
 
 export const useCocherSousTache = (p: string) =>

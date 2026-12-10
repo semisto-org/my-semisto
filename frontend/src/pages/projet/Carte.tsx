@@ -1,18 +1,16 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { GestesDeLElement } from "./GestesDeLElement";
+import { SousTaches } from "./SousTachesDeCarte";
 import { Link, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import {
   carteKey,
   lireDestination,
   tableauKey,
-  useAjouterSousTache,
-  useCocherSousTache,
   useCorrigerCarte,
   useDeplacer,
   useJeterCarte,
   usePageDeCarte,
-  useRetirerSousTache,
   type ChampsDeCarte,
   type PageDeCarte,
 } from "../../api/projectCardTable";
@@ -534,137 +532,6 @@ function Notes({ ctx }: { ctx: Ctx }) {
         </>
       )}
     </Rangee>
-  );
-}
-
-function SousTaches({ ctx }: { ctx: Ctx }) {
-  const { sous_taches: sous, carte } = ctx.page;
-  const ajouter = useAjouterSousTache(ctx.projetId);
-  const cocher = useCocherSousTache(ctx.projetId);
-  const retirer = useRetirerSousTache(ctx.projetId);
-  const [titre, setTitre] = useState("");
-  const [erreur, setErreur, cle] = useAlertText();
-  const champRef = useRef<HTMLInputElement>(null);
-  const apres = useFocusApres();
-  const id = useId();
-  const faites = sous.filter((s) => s.completed).length;
-
-  return (
-    <section aria-labelledby={`${id}-t`} className="mt-6">
-      <h2 id={`${id}-t`} className="m-0 text-base font-bold text-loam-900">
-        Sous-tâches{" "}
-        {sous.length > 0 && (
-          <span className="text-sm font-normal text-loam-700">
-            ({faites}/{sous.length})
-          </span>
-        )}
-      </h2>
-      {sous.length === 0 && <p className="m-0 mt-2 text-sm text-loam-700">Aucune sous-tâche.</p>}
-      <ul className="m-0 mt-2 flex list-none flex-col p-0">
-        {sous.map((s) => (
-          <li key={s.id} className="flex flex-wrap items-center gap-x-2">
-            {ctx.writable ? (
-              <label className={`inline-flex min-h-11 items-center gap-2 text-[15px] ${s.completed ? "text-loam-600 line-through" : "text-loam-900"}`}>
-                <input
-                  type="checkbox"
-                  checked={s.completed}
-                  onChange={() => {
-                    if (cocher.isPending) return;
-                    cocher.mutate(
-                      { hubId: ctx.hubId, id: s.id, completed: !s.completed },
-                      {
-                        onSuccess: () => ctx.annoncer(s.completed ? `Sous-tâche « ${s.title} » rouverte.` : `Sous-tâche « ${s.title} » faite.`),
-                        onError: (e) => setErreur(refus(e, "La sous-tâche n'a pas pu être cochée.")),
-                      },
-                    );
-                  }}
-                  className="h-5 w-5"
-                />
-                {s.title}
-              </label>
-            ) : (
-              <span className={`inline-flex min-h-11 items-center text-[15px] ${s.completed ? "text-loam-600 line-through" : "text-loam-900"}`}>
-                <span aria-hidden="true">{s.completed ? "☑ " : "☐ "}</span>
-                {s.title}
-                <span className="sr-only">{s.completed ? " (faite)" : " (à faire)"}</span>
-              </span>
-            )}
-            {s.due_on && <span className="text-sm text-loam-700">{echeanceLongue(s.due_on)}</span>}
-            {s.assignees.length > 0 && <span className="text-sm text-loam-700">{s.assignees.map((p) => p.name).join(", ")}</span>}
-            {ctx.writable && (
-              <button
-                type="button"
-                onClick={() =>
-                  retirer.mutate(
-                    { hubId: ctx.hubId, carteId: carte.id, id: s.id },
-                    {
-                      onSuccess: () => {
-                        ctx.annoncer(`Sous-tâche « ${s.title} » retirée.`);
-                        apres(() => champRef.current);
-                      },
-                      onError: (e) => setErreur(refus(e, "La sous-tâche n'a pas pu être retirée.")),
-                    },
-                  )
-                }
-                className={discret}
-              >
-                Retirer{" "}<span className="sr-only">la sous-tâche {s.title}</span>
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
-      {ctx.writable && (
-        <form
-          noValidate
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (ajouter.isPending) return;
-            if (!titre.trim()) {
-              setErreur("Donne un titre à la sous-tâche.");
-              champRef.current?.focus();
-              return;
-            }
-            setErreur(null);
-            ajouter.mutate(
-              { hubId: ctx.hubId, carteId: carte.id, title: titre.trim() },
-              {
-                onSuccess: () => {
-                  ctx.annoncer(`Sous-tâche « ${titre.trim()} » ajoutée.`);
-                  setTitre("");
-                  champRef.current?.focus();
-                },
-                onError: (er) => setErreur(refus(er, "La sous-tâche n'a pas pu être ajoutée.")),
-              },
-            );
-          }}
-          className="mt-2 flex flex-wrap items-end gap-2"
-        >
-          <div className="flex min-w-48 flex-1 flex-col gap-1">
-            <label htmlFor={`${id}-nouvelle`} className={etiquette}>
-              Ajouter une sous-tâche
-            </label>
-            <input
-              id={`${id}-nouvelle`}
-              ref={champRef}
-              value={titre}
-              onChange={(e) => setTitre(e.target.value)}
-              aria-invalid={erreur ? true : undefined}
-              aria-describedby={erreur ? `${id}-erreur` : undefined}
-              className={champ}
-            />
-          </div>
-          <button type="submit" aria-disabled={ajouter.isPending || undefined} className={secondaire}>
-            Ajouter
-          </button>
-          {erreur && (
-            <p id={`${id}-erreur`} key={cle} role="alert" className="m-0 basis-full text-sm font-bold text-red-700">
-              {erreur}
-            </p>
-          )}
-        </form>
-      )}
-    </section>
   );
 }
 

@@ -16,6 +16,7 @@ import { ilYa, jourDe } from "../../lib/dates";
 import { useDefilerVersLeHash } from "../../lib/defilerVersLeHash";
 import { type EditeurHandle } from "../messagerie/EditeurRiche";
 import { corpsRiche } from "./FilDuRecording";
+import { copierTexte } from "./GestesDeLElement";
 import { ChoixNotification, Corps, bouton, boutonSecondaire, carte, focus } from "./ecriture";
 
 // Le Hill Chart d'un projet (v1 hill_charts + le tableau de bord de todosets/show) :
@@ -399,10 +400,7 @@ const heureCourte = (iso: string) => new Intl.DateTimeFormat("fr-BE", { hour: "2
 // « Copier le lien » du ••• de chaque entrée de la v1 : l'adresse de la page de discussion de la mise à jour.
 function copierLeLien(projetId: string, instantaneId: number, annoncer: (t: string) => void) {
   const adresse = `${window.location.origin}/app${lienDeLInstantane(projetId, instantaneId)}`;
-  void navigator.clipboard?.writeText(adresse).then(
-    () => annoncer("Lien copié."),
-    () => annoncer("Le lien n'a pas pu être copié : copie-le à la main."),
-  );
+  copierTexte(adresse, annoncer);
 }
 
 function Historique({ instantanes, projetId, annoncer }: { instantanes: Instantane[]; projetId: string; annoncer: (t: string) => void }) {

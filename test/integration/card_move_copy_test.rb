@@ -78,8 +78,9 @@ class CardMoveCopyTest < ActionDispatch::IntegrationTest
   # une carte copiable DANS son propre projet est une décision produit ouverte
   # (Basecamp le permet), pas un correctif que ce lot peut trancher seul.
   test "hub d'un seul projet : le ••• n'offre ni Déplacer ni Copier (caractérisation)" do
-    Project.accessible_to(@user, @hub).where.not(id: @source.id).update_all(status: "trashed")
-    get card_path(carte_en_session)
+    carte = carte_en_session
+    Project.accessible_to(@user, @hub).where.not(id: [ @source.id, carte.bucket_id ]).update_all(status: "trashed")
+    get card_path(carte)
     assert_response :success
     assert_select "[data-testid=spine-move]", false
     assert_select "[data-testid=spine-copy]", false

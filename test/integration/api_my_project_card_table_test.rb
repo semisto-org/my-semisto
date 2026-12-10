@@ -302,6 +302,63 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
     assert_empty c.recordable.assignees
   end
 
+  test "les étapes d'une carte se naissent avec échéance et assignés, se corrigent en place et se réordonnent" do
+    c = card(work, "Planter")
+    write :post, "/api/v1/recordings/#{c.id}/subtasks", { title: "Creuser", due_on: "2026-12-05", assignee_ids: [ @me.id ] }
+    assert_response :created
+    write :post, "/api/v1/recordings/#{c.id}/subtasks", { title: "Arroser" }
+    assert_response :created
+    creuser, arroser = c.children.where(recordable_type: "Todo").order(:position, :id).to_a
+    assert_equal "Creuser", creuser.title
+    assert_equal Date.new(2026, 12, 5), creuser.recordable.due_on
+    assert_equal [ @me.id ], creuser.recordable.assignees.map(&:id)
+
+    # La page donne les personnes qu'on peut assigner et chaque étape avec ses champs.
+    get "/api/v1/my/projects/#{@project.id}/cards/#{c.id}"
+    page = JSON.parse(response.body)["project_card"]
+    assert_includes page["personnes"].map { _1["id"] }, @me.id
+    assert_equal [ "Creuser", "Arroser" ], page["sous_taches"].map { _1["title"] }
+    assert_equal "2026-12-05", page["sous_taches"].first["due_on"]
+
+    write :patch, "/api/v1/todos/#{creuser.id}", { title: "Creuser les trous", due_on: "", assignee_ids: [] }
+    assert_response :success
+    assert_equal "Creuser les trous", creuser.reload.title
+    assert_nil creuser.recordable.due_on
+    assert_empty creuser.recordable.assignees
+
+    write :patch, "/api/v1/recordings/#{c.id}/subtasks/reorder",
+          { order: [ { id: arroser.id, position: 0 }, { id: creuser.id, position: 1 } ] }
+    assert_response :no_content
+    get "/api/v1/my/projects/#{@project.id}/cards/#{c.id}"
+    assert_equal [ "Arroser", "Creuser les trous" ], JSON.parse(response.body).dig("project_card", "sous_taches").map { _1["title"] }
+  end
+
+  test "les étapes d'une carte d'un projet qu'on ne fait que lire : ni édition, ni ajout, ni ordre" do
+    closed, table = project("Fermé pour les étapes")
+    c = card(work(table), "Lire seulement", project: closed, subtasks: [ { title: "Étape A" }, { title: "Étape B" } ])
+    a, b = c.children.where(recordable_type: "Todo").order(:position, :id).to_a
+    [
+      [ :patch, "/api/v1/todos/#{a.id}", { title: "Intrus", due_on: "2026-12-05" } ],
+      [ :post, "/api/v1/recordings/#{c.id}/subtasks", { title: "Intrus" } ],
+      [ :patch, "/api/v1/recordings/#{c.id}/subtasks/reorder", { order: [ { id: a.id, position: 5 }, { id: b.id, position: 0 } ] } ]
+    ].each do |verb, path, body|
+      write verb, path, body
+      assert_includes [ 403, 404 ], response.status, "#{verb} #{path}"
+    end
+    assert_equal "Étape A", a.reload.title
+    assert_nil a.recordable.due_on
+    assert_equal [ "Étape A", "Étape B" ], c.children.where(recordable_type: "Todo").order(:position, :id).map(&:title)
+  end
+
+  test "une étape d'un autre hub ne se corrige pas par la porte du hub courant" do
+    secret, table = project("Autre hub", hub: hubs(:catalunya), member: true)
+    c = card(work(table), "Ailleurs", project: secret, subtasks: [ { title: "Étape" } ])
+    etape = c.children.where(recordable_type: "Todo").sole
+    write :patch, "/api/v1/todos/#{etape.id}", { title: "Intrus" }, hub: @hub
+    assert_includes [ 403, 404 ], response.status
+    assert_equal "Étape", etape.reload.title
+  end
+
   def envoi(user: @me, hub: @hub, octets: "carte du verger")
     blob = ApiDirectUpload.reserve!(user: user, hub: hub, filename: "carte.txt", byte_size: octets.bytesize,
                                     checksum: OpenSSL::Digest::MD5.base64digest(octets), content_type: "text/plain")

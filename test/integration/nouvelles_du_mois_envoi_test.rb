@@ -55,6 +55,7 @@ class NouvellesDuMoisEnvoiTest < ActionDispatch::IntegrationTest
     end
 
     assert_enqueued_with(job: NouvelleDuMoisEnvoiJob, args: [ recording.id ])
+    perform_enqueued_jobs(only: NouvelleDuMoisEnvoiJob)
     perform_enqueued_jobs
     assert_equal %w[alice-nouvelles@example.org bruno-nouvelles@example.org], destinataires
   end

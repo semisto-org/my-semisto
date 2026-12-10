@@ -145,7 +145,8 @@ module RedirectionReact
     "cards#show" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/cartes/#{id}" },
     "retrospectives#new" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/retrospectives/new?#{{ board: id }.to_query}" },
     "retrospectives#show" => ->(p, id) { avec("#{PROJETS}/#{p["projet"].to_i}/retrospectives/#{id}", p, "board", "step") },
-    "retro_notes#show" => ->(p, _id) { avec("#{PROJETS}/#{p["projet"].to_i}/retrospectives/#{p["retro"].to_i}", p, "board", "step") },
+    # L'ancre du post-it (`#retro_note_<id>`, celle de la v1) est gardée : l'écran React y fait défiler.
+    "retro_notes#show" => ->(p, id) { "#{avec("#{PROJETS}/#{p["projet"].to_i}/retrospectives/#{p["retro"].to_i}", p, "board", "step")}#retro_note_#{id.to_i}" },
     "inbox_forwards#show" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/forwards/#{id}" },
     # L'historique de la colline est une section de sa page React (« Historique de la progression »).
     "hill_charts#history" => ->(p, _id) { "#{PROJETS}/#{p["projet"].to_i}/taches/hill-chart#colline-historique" },

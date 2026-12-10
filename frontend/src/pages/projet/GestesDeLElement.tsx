@@ -38,11 +38,11 @@ const ACTIONS: Record<string, string> = {
 
 // Copie dans le presse-papiers et l'annonce : un seul chemin pour l'adresse de
 // l'élément et pour celle du lien public.
-function copierTexte(texte: string, annoncer: Annoncer) {
-  void navigator.clipboard?.writeText(texte).then(
-    () => annoncer("Lien copié."),
-    () => annoncer("Le lien n'a pas pu être copié : copie-le à la main."),
-  );
+export function copierTexte(texte: string, annoncer: Annoncer) {
+  const impossible = () => annoncer("Le lien n'a pas pu être copié : copie-le à la main.");
+  // Sans presse-papiers (page non sécurisée, vieux navigateur), la personne est prévenue au lieu de ne rien entendre.
+  if (!navigator.clipboard?.writeText) return impossible();
+  navigator.clipboard.writeText(texte).then(() => annoncer("Lien copié."), impossible);
 }
 
 const phrase = (e: EvenementDeLElement) => `${e.actor ?? "Quelqu'un"} ${ACTIONS[e.action] ?? "a modifié l'élément"}`;
