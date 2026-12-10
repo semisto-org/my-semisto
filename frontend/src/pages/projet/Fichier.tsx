@@ -13,7 +13,7 @@ import {
 } from "../../api/projectUpload";
 import { useArchiverRecording, useCorbeilleRecording } from "../../api/recordingThread";
 import { tailleLisible } from "../../api/envoiDirect";
-import { ouvrirFichierAncienneVersion, ouvrirRecording } from "../../lib/v1";
+import { ouvrirFichierAncienneVersion } from "../../lib/v1";
 import { Avatar } from "../../ui/Avatar";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { type EditeurHandle } from "../messagerie/EditeurRiche";
@@ -125,7 +125,7 @@ export function Fichier() {
           </p>
           {valide && (
             <p className="m-0">
-              <a href={ouvrirRecording(fichierId)} className={lienDiscret}>
+              <a href={ouvrirFichierAncienneVersion(fichierId)} className={lienDiscret}>
                 Ouvrir dans l'ancienne version
               </a>
             </p>
@@ -314,9 +314,9 @@ function Apercu({ fichier }: { fichier: FichierDuProjet["fichier"] }) {
 // `localStorage` est toujours sous try/catch : en navigation privée, il peut jeter.
 const CLE_VITESSE = "terranova:playback-rate";
 const VITESSES = [
-  { taux: 1, libelle: "×1" },
-  { taux: 1.5, libelle: "×1,5" },
-  { taux: 2, libelle: "×2" },
+  { taux: 1, libelle: "×1", nom: "Vitesse 1 fois" },
+  { taux: 1.5, libelle: "×1,5", nom: "Vitesse 1,5 fois" },
+  { taux: 2, libelle: "×2", nom: "Vitesse 2 fois" },
 ];
 function vitesseMemorisee(): number {
   try {
@@ -369,8 +369,9 @@ function LecteurMedia({ genre, src, titre }: { genre: "audio" | "video"; src: st
               key={v.taux}
               type="button"
               aria-pressed={taux === v.taux}
+              aria-label={v.nom}
               onClick={() => choisir(v.taux)}
-              className={`inline-flex min-h-11 min-w-11 items-center justify-center px-3 text-sm font-semibold hover:bg-loam-50 ${focus} ${
+              className={`inline-flex min-h-11 min-w-11 items-center justify-center px-3 text-sm font-semibold hover:bg-loam-50 ${focus} focus-visible:outline-offset-[-3px] ${
                 taux === v.taux ? "bg-brand-600 text-white hover:bg-brand-600" : "text-loam-700"
               }`}
             >

@@ -259,9 +259,10 @@ describe("La page d'un fichier", () => {
     const boutons = within(groupe).getAllByRole("button");
     expect(boutons.map((b) => b.textContent)).toEqual(["×1", "×1,5", "×2"]);
     expect(boutons.map((b) => b.getAttribute("aria-pressed"))).toEqual(["true", "false", "false"]);
-    boutons.forEach((b) => expect(b).toHaveClass("min-h-11", "min-w-11"));
-    fireEvent.click(within(groupe).getByRole("button", { name: "×1,5" }));
-    expect(within(groupe).getByRole("button", { name: "×1,5" })).toHaveAttribute("aria-pressed", "true");
+    boutons.forEach((b) => expect(b).toHaveClass("min-h-11", "min-w-11", "focus-visible:outline-offset-[-3px]"));
+    expect(boutons.map((b) => b.getAttribute("aria-label"))).toEqual(["Vitesse 1 fois", "Vitesse 1,5 fois", "Vitesse 2 fois"]);
+    fireEvent.click(within(groupe).getByRole("button", { name: "Vitesse 1,5 fois" }));
+    expect(within(groupe).getByRole("button", { name: "Vitesse 1,5 fois" })).toHaveAttribute("aria-pressed", "true");
     expect(v?.playbackRate).toBe(1.5);
     expect(window.localStorage.getItem("terranova:playback-rate")).toBe("1.5");
     cleanup();
@@ -270,13 +271,13 @@ describe("La page d'un fichier", () => {
     stub({ fichier: video });
     renderPage("/projets/7/documents/fichier/202");
     await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
-    expect(within(screen.getByRole("group", { name: "Vitesse de lecture" })).getByRole("button", { name: "×1,5" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(screen.getByRole("group", { name: "Vitesse de lecture" })).getByRole("button", { name: "Vitesse 1,5 fois" })).toHaveAttribute("aria-pressed", "true");
     cleanup();
     window.localStorage.setItem("terranova:playback-rate", "7");
     stub({ fichier: video });
     renderPage("/projets/7/documents/fichier/202");
     await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
-    expect(within(screen.getByRole("group", { name: "Vitesse de lecture" })).getByRole("button", { name: "×1" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(screen.getByRole("group", { name: "Vitesse de lecture" })).getByRole("button", { name: "Vitesse 1 fois" })).toHaveAttribute("aria-pressed", "true");
     window.localStorage.removeItem("terranova:playback-rate");
   });
 
@@ -534,7 +535,7 @@ describe("La page d'un fichier", () => {
     stub();
     renderPage("/projets/7/documents/fichier/999");
     await screen.findByRole("heading", { level: 1, name: "Fichier introuvable" });
-    expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/999");
+    expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/999?ancienne=1");
   });
 });
 

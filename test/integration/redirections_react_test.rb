@@ -533,6 +533,38 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/projets/#{@projet.id}/documents/fichier/#{@fichier.id}"
   end
 
+  test "Projets : le fichier d'un projet modèle garde sa page v1 (l'écran React répondrait 404), sans boucle par /ouvrir" do
+    decor_projets
+    modele = Project.create!(hub: @hub, name: "Modèle verger", kind: "circle", creator: @user, is_template: true)
+    modele.project_memberships.create!(user: @user)
+    coffre = modele.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    fichier = fichier_dans(modele, coffre)
+    assert_nil LienV2.app_path(fichier)
+
+    get upload_path(fichier)
+    assert_response :success
+
+    get "/ouvrir/recording/#{fichier.id}"
+    assert_redirected_to upload_path(fichier)
+    get "/ouvrir/recording/#{fichier.id}", params: { ancienne: 1 }
+    assert_redirected_to upload_path(fichier, ancienne: 1)
+  end
+
+  test "Projets : /ouvrir/recording?ancienne=1 depuis un autre hub choisit le hub du projet et mène à la page v1 ; 404 pour un non-membre" do
+    decor_projets
+    assert @user.memberships.exists?(hub: @other_hub), "le décor suppose un utilisateur membre des deux hubs"
+    post switch_hub_path(@other_hub)
+    get "/ouvrir/recording/#{@fichier.id}", params: { ancienne: 1 }
+    assert_redirected_to upload_path(@fichier, ancienne: 1)
+    follow_redirect! # le hub du projet est posé dans la session : la page v1 est servie, pas un 404
+    assert_response :success
+    assert_select "[data-testid=upload-edit-form]", 1
+
+    sign_in_as users(:two) # membre du hub, ni membre du projet
+    get "/ouvrir/recording/#{@fichier.id}", params: { ancienne: 1 }
+    assert_response :not_found
+  end
+
   test "Projets : enregistrer le formulaire v1 d'un fichier ramène à l'écran React, avec son message" do
     decor_projets
     html_avant = SpaController.html_path

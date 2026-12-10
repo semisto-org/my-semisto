@@ -83,6 +83,8 @@ module LienV2
 
     construire = CHEMINS[recording.recordable_type]
     return nil unless construire && recording.bucket.is_a?(Project)
+    # Un projet modèle (gabarit) n'a aucun écran React : ses pages répondraient 404. L'élément garde sa page v1.
+    return nil if recording.bucket.is_template?
 
     construire.call(recording)
   end
