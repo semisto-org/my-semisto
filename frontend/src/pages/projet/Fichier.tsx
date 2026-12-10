@@ -377,7 +377,7 @@ function Annoter({ donnees, edit, annoncer }: { donnees: FichierDuProjet; edit: 
   };
 
   return (
-    <section aria-labelledby={`${ids}-t`} className="flex flex-col gap-3">
+    <section aria-labelledby={`${ids}-t`} className="flex flex-col gap-3 print:hidden">
       <h2 id={`${ids}-t`} className="sr-only">
         Renommer ou annoter
       </h2>
@@ -468,7 +468,7 @@ function Remplacer({ donnees, annoncer }: { donnees: FichierDuProjet; annoncer: 
   };
 
   return (
-    <section aria-labelledby={`${ids}-t`} className="flex flex-col gap-2 rounded-2xl border border-loam-200/70 bg-white p-5 shadow-sm sm:p-7">
+    <section aria-labelledby={`${ids}-t`} className="flex flex-col gap-2 print:hidden rounded-2xl border border-loam-200/70 bg-white p-5 shadow-sm sm:p-7">
       <h2 id={`${ids}-t`} className="m-0 text-lg font-black text-brand-800">
         Remplacer par une nouvelle version
       </h2>
@@ -574,7 +574,7 @@ function Gestes({ donnees, titre, annoncer }: { donnees: FichierDuProjet; titre:
 
   return (
     <div className="flex flex-col gap-2">
-      <ul aria-label="Gestes sur le fichier" className="m-0 flex list-none flex-wrap items-center gap-2 p-0">
+      <ul aria-label="Gestes sur le fichier" className="print:hidden m-0 flex list-none flex-wrap items-center gap-2 p-0">
         <li>
           <button
             type="button"

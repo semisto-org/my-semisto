@@ -1013,7 +1013,7 @@ function Gestures({ ctx }: { ctx: Ctx }) {
   };
 
   return (
-    <section aria-label="Gestes sur la tâche" className="flex flex-col gap-3">
+    <section aria-label="Gestes sur la tâche" className="flex flex-col gap-3 print:hidden">
       <div className="flex flex-wrap gap-2">
         {(
           [

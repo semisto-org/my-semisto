@@ -263,7 +263,7 @@ function Modifier({ donnees, edit, annoncer }: { donnees: LienCloudDuProjet; edi
   };
 
   return (
-    <section aria-labelledby={`${ids}-t`} className="flex flex-col gap-3">
+    <section aria-labelledby={`${ids}-t`} className="flex flex-col gap-3 print:hidden">
       <h2 id={`${ids}-t`} className="sr-only">
         Modifier ce lien
       </h2>
@@ -335,7 +335,7 @@ function Gestes({ donnees, titre, annoncer }: { donnees: LienCloudDuProjet; titr
 
   return (
     <div className="flex flex-col gap-2">
-      <ul aria-label="Gestes sur le lien" className="m-0 flex list-none flex-wrap items-center gap-2 p-0">
+      <ul aria-label="Gestes sur le lien" className="print:hidden m-0 flex list-none flex-wrap items-center gap-2 p-0">
         <li>
           <button
             type="button"

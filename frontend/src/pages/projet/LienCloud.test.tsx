@@ -154,6 +154,14 @@ describe("La page d'un lien cloud", () => {
     await waitFor(() => expect(appels.find((a) => a.url.endsWith("/recordings/303/read"))?.hub).toBe("3"));
   });
 
+  it("à l'impression, ne restent que le lien et son contenu : fil d'Ariane, gestes et formulaire de modification masqués", async () => {
+    stub();
+    renderPage("/projets/7/documents/lien/303");
+    await screen.findByRole("heading", { level: 1, name: "Relevé du géomètre" });
+    expect(screen.getByRole("list", { name: "Gestes sur le lien" })).toHaveClass("print:hidden");
+    expect(screen.getByRole("region", { name: "Modifier ce lien" })).toHaveClass("print:hidden");
+  });
+
   it("le fil de l'élément : commentaires, « Commenter », références, abonnés et gestes communs (le lien cloud n'a plus de page v1)", async () => {
     const l = structuredClone(LIEN);
     l.commentaires = [

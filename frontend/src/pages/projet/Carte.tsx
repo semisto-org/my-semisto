@@ -564,7 +564,7 @@ function Archiver({ ctx, cles }: { ctx: Ctx; cles: Cible["cles"] }) {
   const archiver = useArchiverRecording(carte.id, cles);
   const [erreur, setErreur, cle] = useAlertText();
   return (
-    <div className="flex flex-col items-start gap-2">
+    <div className="flex flex-col items-start gap-2 print:hidden">
       <button
         type="button"
         aria-disabled={archiver.isPending || undefined}
@@ -600,7 +600,7 @@ function Corbeille({ ctx }: { ctx: Ctx }) {
   const apres = useFocusApres();
   const [erreur, setErreur, cle] = useAlertText();
   return (
-    <div className="flex flex-col items-start gap-2">
+    <div className="flex flex-col items-start gap-2 print:hidden">
       {confirmer ? (
         <ConfirmationEnLigne
           texte="Mettre cette carte à la corbeille ?"
