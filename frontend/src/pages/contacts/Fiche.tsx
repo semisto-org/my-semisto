@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { ancreDuCommentaire, lienVersUnCommentaire, useAtteindreLeCommentaire } from "../../lib/atteindreLeCommentaire";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useCommenterContactCrm, useFicheCrm, useSupprimerContactCrm, type FicheContactCrm } from "../../api/contacts";
@@ -72,6 +73,7 @@ export function Fiche() {
 function Contenu({ d, titre }: { d: FicheContactCrm; titre: React.RefObject<HTMLHeadingElement | null> }) {
   const c = d.contact;
   const [params] = useSearchParams();
+  const { hash } = useLocation();
   const onglets: { cle: Onglet; libelle: string }[] = [
     { cle: "fiche", libelle: "Fiche" },
     ...(d.academy ? [{ cle: "academy" as const, libelle: "Academy" }] : []),
@@ -83,7 +85,9 @@ function Contenu({ d, titre }: { d: FicheContactCrm; titre: React.RefObject<HTML
       : []),
     ...(d.onglet_acces ? [{ cle: "acces" as const, libelle: "Accès" }] : []),
   ];
-  const demande = params.get("onglet");
+  // Un lien vers un commentaire (`#comment-<id>`) ouvre l'onglet qui les montre,
+  // même sans `?onglet=commentaires`.
+  const demande = params.get("onglet") ?? (lienVersUnCommentaire(hash) ? "commentaires" : null);
   const actif: Onglet = onglets.find((o) => o.cle === demande)?.cle ?? "fiche";
 
   return (
@@ -322,6 +326,7 @@ function Commentaires({ d }: { d: FicheContactCrm }) {
   const [annonce, setAnnonce] = useState("");
   const [focusDernier, setFocusDernier] = useState(false);
   const liste = useRef<HTMLOListElement>(null);
+  useAtteindreLeCommentaire(d.commentaires);
 
   useEffect(() => {
     if (!focusDernier) return;
@@ -367,7 +372,7 @@ function Commentaires({ d }: { d: FicheContactCrm }) {
           {d.commentaires.map((c) => {
             const auteur = c.auteur?.nom ?? "Quelqu'un";
             return (
-              <li key={c.id} tabIndex={-1} className={`flex gap-3 rounded-xl border border-loam-200 bg-white p-4 ${focus}`}>
+              <li key={c.id} id={ancreDuCommentaire(c.id)} tabIndex={-1} className={`flex gap-3 rounded-xl border border-loam-200 bg-white p-4 ${focus}`}>
                 <span aria-hidden="true" className="flex-none">
                   <Avatar name={auteur} size={32} />
                 </span>

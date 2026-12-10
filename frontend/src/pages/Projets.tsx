@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ApiError } from "../api/client";
 import { useEpingler, useMesProjets, type Projet, type VueProjets } from "../api/myProjects";
-import { useCreerDossier, useMesDossiers, type DossierLigne } from "../api/projectFolders";
+import { useCreerDossier, useMesDossiers, useOrdonnerDossiers, useRanger, type DossierLigne } from "../api/projectFolders";
 import { ilYa } from "../lib/dates";
 import { Avatar } from "../ui/Avatar";
 import { ListeCherchable } from "../ui/ListeCherchable";
@@ -35,6 +35,13 @@ export function Projets() {
   const [dossierOuvert, setDossierOuvert] = useState(false);
   const [focusDossier, setFocusDossier] = useState<number | null>(null);
   const declencheurDossier = useRef<HTMLButtonElement>(null);
+  const ranger = useRanger();
+  const ordonner = useOrdonnerDossiers();
+  // La carte dont le panneau « Ranger dans… » est ouvert, et celle qu'on glisse.
+  const [rangementOuvert, setRangementOuvert] = useState<number | null>(null);
+  const [glisse, setGlisse] = useState<Projet | null>(null);
+  const [erreurRangement, setErreurRangement] = useState<{ id: number; texte: string; n: number } | null>(null);
+  const [focusOrdre, setFocusOrdre] = useState<{ id: number; sens: "avant" | "apres" } | null>(null);
 
   const donnees = requete.data;
   const plusieursHubs = (donnees?.hubs.length ?? 0) > 1;
@@ -99,6 +106,68 @@ export function Projets() {
     );
   };
 
+  const tousLesDossiers = dossiersRequete.data ?? [];
+  const dossiersDuHub = (hubId: number) => tousLesDossiers.filter((f) => f.hub_id === hubId);
+
+  // Ranger (ou sortir : `dossier` null). Le geste est celui de la v1 : tout membre
+  // qui voit le projet. Un double envoi pendant l'attente est ignoré.
+  const rangerDans = (p: Projet, dossier: DossierLigne | null, depuisPanneau: boolean) => {
+    if (ranger.isPending) return;
+    if ((p.folder_id ?? null) === (dossier?.id ?? null)) {
+      if (depuisPanneau) setRangementOuvert(null);
+      return;
+    }
+    ranger.mutate(
+      { projetId: p.id, hubId: p.hub_id, dossierId: dossier?.id ?? null },
+      {
+        onSuccess: () => {
+          setErreurRangement(null);
+          setAnnonce(dossier ? `${p.name} rangé dans le dossier ${dossier.name}.` : `${p.name} sorti de son dossier.`);
+          setRangementOuvert(null);
+          // Le panneau se referme : le focus revient au bouton qui l'a ouvert.
+          requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(`[data-rangement="${p.id}"]`)?.focus());
+        },
+        onError: (e) => {
+          const texte =
+            e instanceof ApiError && e.status === 404
+              ? "Ce dossier ou ce projet n'existe plus : la liste vient d'être relue."
+              : "Le rangement n'a pas pu être enregistré. Réessaie.";
+          if (depuisPanneau) setErreurRangement({ id: p.id, texte, n: (erreurRangement?.n ?? 0) + 1 });
+          else setAnnonce(texte);
+        },
+      },
+    );
+  };
+
+  // Avancer ou reculer un dossier dans la rangée de son hub (v1 : glisser les cartes).
+  const deplacerDossier = (f: DossierLigne, sens: "avant" | "apres") => {
+    if (ordonner.isPending) return;
+    const duHub = dossiers.filter((x) => x.hub_id === f.hub_id);
+    const i = duHub.findIndex((x) => x.id === f.id);
+    const j = sens === "avant" ? i - 1 : i + 1;
+    setFocusOrdre({ id: f.id, sens });
+    if (j < 0 || j >= duHub.length) {
+      setAnnonce(sens === "avant" ? `${f.name} est déjà le premier dossier.` : `${f.name} est déjà le dernier dossier.`);
+      return;
+    }
+    const ids = duHub.map((x) => x.id);
+    [ids[i], ids[j]] = [ids[j]!, ids[i]!];
+    ordonner.mutate(
+      { hubId: f.hub_id, ids },
+      {
+        onSuccess: () => setAnnonce(`Dossier ${f.name} : position ${j + 1} sur ${duHub.length}.`),
+        onError: () => setAnnonce(`Le dossier ${f.name} n'a pas pu être déplacé. Réessaie.`),
+      },
+    );
+  };
+
+  // Le focus suit le dossier déplacé, une fois la rangée relue.
+  useEffect(() => {
+    if (focusOrdre === null || ordonner.isPending) return;
+    document.querySelector<HTMLButtonElement>(`[data-ordre="${focusOrdre.id}-${focusOrdre.sens}"]`)?.focus();
+    setFocusOrdre(null);
+  }, [dossiersRequete.data, focusOrdre, ordonner.isPending]);
+
   const choisirVue = (v: VueProjets) => {
     const suivant = new URLSearchParams(params);
     if (v === "miens") suivant.delete("vue");
@@ -106,7 +175,28 @@ export function Projets() {
     setParams(suivant, { replace: true });
   };
 
-  const commun: Commun = { nomDuHub, vue, basculerEpingle, occupe: epingler.isPending };
+  const commun: Commun = {
+    nomDuHub,
+    vue,
+    basculerEpingle,
+    occupe: epingler.isPending,
+    rangement: {
+      ouvert: rangementOuvert,
+      ouvrir: (id) => {
+        setErreurRangement(null);
+        setRangementOuvert(id);
+      },
+      fermer: (id) => {
+        setRangementOuvert(null);
+        requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(`[data-rangement="${id}"]`)?.focus());
+      },
+      dossiersDuHub,
+      ranger: (p, dossier) => rangerDans(p, dossier, true),
+      occupe: ranger.isPending,
+      erreur: erreurRangement,
+      glisser: setGlisse,
+    },
+  };
 
   return (
     <div className="flex max-w-[1280px] flex-col gap-5 pb-10">
@@ -217,12 +307,65 @@ export function Projets() {
             Dossiers
           </h2>
           <ul className="m-0 flex list-none flex-wrap gap-3 p-0" data-testid="home-folders">
-            {dossiers.map((f) => (
-              <li key={`${f.hub_id}-${f.id}`}>
-                <CarteDossier dossier={f} hub={nomDuHub(f.hub_id)} />
-              </li>
-            ))}
+            {dossiers.map((f) => {
+              const duHub = dossiers.filter((x) => x.hub_id === f.hub_id);
+              const rang = duHub.findIndex((x) => x.id === f.id);
+              return (
+                <li key={`${f.hub_id}-${f.id}`} className="flex flex-col gap-1">
+                  <CarteDossier
+                    dossier={f}
+                    hub={nomDuHub(f.hub_id)}
+                    cible={glisse !== null && glisse.hub_id === f.hub_id && glisse.folder_id !== f.id}
+                    onDepose={() => {
+                      if (glisse) rangerDans(glisse, f, false);
+                      setGlisse(null);
+                    }}
+                  />
+                  {duHub.length > 1 && (
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        data-ordre={`${f.id}-avant`}
+                        aria-label={`Avancer le dossier ${f.name}`}
+                        aria-disabled={ordonner.isPending || rang === 0 || undefined}
+                        onClick={() => deplacerDossier(f, "avant")}
+                        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-loam-900/15 bg-white text-loam-700 focus-visible:outline-2 focus-visible:outline-brand-600 aria-disabled:opacity-40"
+                      >
+                        <span aria-hidden="true">←</span>
+                      </button>
+                      <button
+                        type="button"
+                        data-ordre={`${f.id}-apres`}
+                        aria-label={`Reculer le dossier ${f.name}`}
+                        aria-disabled={ordonner.isPending || rang === duHub.length - 1 || undefined}
+                        onClick={() => deplacerDossier(f, "apres")}
+                        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-loam-900/15 bg-white text-loam-700 focus-visible:outline-2 focus-visible:outline-brand-600 aria-disabled:opacity-40"
+                      >
+                        <span aria-hidden="true">→</span>
+                      </button>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
           </ul>
+          {glisse && glisse.folder_id !== null && (
+            <div
+              data-testid="zone-sans-dossier"
+              onDragOver={(e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = "move";
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                rangerDans(glisse, null, false);
+                setGlisse(null);
+              }}
+              className="rounded-xl border-2 border-dashed border-loam-400 bg-loam-50 px-4 py-3 text-sm font-bold text-loam-700"
+            >
+              Sans dossier : lâche ici pour sortir {glisse.name} de son dossier.
+            </div>
+          )}
         </section>
       )}
 
@@ -286,12 +429,23 @@ function Vide({ vue, recherche, voirTous }: { vue: VueProjets; recherche: string
 
 // Une carte de la rangée « Dossiers » : la pastille de couleur (l'icône du dossier ou un repère),
 // le nom et le nombre de projets que je peux y ouvrir. Elle mène à la page du dossier.
-function CarteDossier({ dossier: f, hub }: { dossier: DossierLigne; hub: string | null }) {
+// `cible` : un projet est en train d'être glissé et peut y être rangé.
+function CarteDossier({ dossier: f, hub, cible, onDepose }: { dossier: DossierLigne; hub: string | null; cible: boolean; onDepose: () => void }) {
   return (
     <Link
       to={`/projets/dossiers/${f.id}?hub=${f.hub_id}`}
       data-dossier={f.id}
-      className="flex min-h-11 min-w-[190px] items-center gap-3 rounded-xl border border-loam-900/10 bg-white px-4 py-3 no-underline shadow-sm hover:border-loam-900/25 focus-visible:outline-2 focus-visible:outline-brand-600"
+      onDragOver={(e) => {
+        if (!cible) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "move";
+      }}
+      onDrop={(e) => {
+        if (!cible) return;
+        e.preventDefault();
+        onDepose();
+      }}
+      className={`flex min-h-11 min-w-[190px] items-center gap-3 rounded-xl border bg-white px-4 py-3 no-underline shadow-sm hover:border-loam-900/25 focus-visible:outline-2 focus-visible:outline-brand-600 ${cible ? "border-dashed border-brand-600" : "border-loam-900/10"}`}
     >
       <span aria-hidden="true" className="flex size-9 flex-none items-center justify-center rounded-lg text-lg text-white" style={{ background: f.color }}>
         {f.icon ?? "▤"}
@@ -411,7 +565,25 @@ function NouveauDossier({ hubs, onFini, onAnnuler }: { hubs: { id: number; name:
   );
 }
 
-export type Commun = { nomDuHub: (id: number) => string | null; vue: VueProjets; basculerEpingle: (p: Projet) => void; occupe: boolean };
+// Le rangement d'un projet dans un dossier : absent sur la page d'un dossier.
+export type Rangement = {
+  ouvert: number | null;
+  ouvrir: (id: number) => void;
+  fermer: (id: number) => void;
+  dossiersDuHub: (hubId: number) => DossierLigne[];
+  ranger: (p: Projet, dossier: DossierLigne | null) => void;
+  occupe: boolean;
+  erreur: { id: number; texte: string; n: number } | null;
+  glisser: (p: Projet | null) => void;
+};
+
+export type Commun = {
+  nomDuHub: (id: number) => string | null;
+  vue: VueProjets;
+  basculerEpingle: (p: Projet) => void;
+  occupe: boolean;
+  rangement?: Rangement;
+};
 
 function Groupe({ id, titre, projets, ...commun }: { id: string; titre: string; projets: Projet[] } & Commun) {
   return (
@@ -434,11 +606,23 @@ export function Grille({ projets, ...commun }: { projets: Projet[] } & Commun) {
   );
 }
 
-function Carte({ p, nomDuHub, vue, basculerEpingle, occupe }: { p: Projet } & Commun) {
+function Carte({ p, nomDuHub, vue, basculerEpingle, occupe, rangement }: { p: Projet } & Commun) {
   const hub = nomDuHub(p.hub_id);
   const couleur = p.pole?.color ?? "#5b5781";
+  // Ranger est le geste de la v1 (porte ouverte à qui voit le projet) : pas sur un
+  // archivé, ni en lecture seule, ni sans dossier dans le hub.
+  const dossiers = rangement?.dossiersDuHub(p.hub_id) ?? [];
+  const rangeable = Boolean(rangement) && !p.archived && !p.read_only && dossiers.length > 0;
   return (
-    <li className="relative flex flex-col overflow-hidden rounded-2xl border border-loam-900/10 bg-white shadow-sm">
+    <li
+      draggable={rangeable || undefined}
+      onDragStart={rangeable ? (e) => {
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", String(p.id));
+        rangement?.glisser(p);
+      } : undefined}
+      onDragEnd={rangeable ? () => rangement?.glisser(null) : undefined}
+      className="relative flex flex-col overflow-hidden rounded-2xl border border-loam-900/10 bg-white shadow-sm">
       <span aria-hidden="true" className="block h-1.5 w-full" style={{ background: couleur }} />
       <div className="flex flex-1 flex-col gap-3 px-5 pb-4 pt-4">
         <div className="flex items-start gap-3">
@@ -476,6 +660,22 @@ function Carte({ p, nomDuHub, vue, basculerEpingle, occupe }: { p: Projet } & Co
 
         {p.resume && <p className="m-0 line-clamp-2 text-sm text-loam-700">{p.resume}</p>}
 
+        {rangement && rangeable && (
+          <div className="relative z-10 flex flex-col items-start gap-2">
+            <button
+              type="button"
+              data-rangement={p.id}
+              aria-expanded={rangement.ouvert === p.id}
+              aria-label={`Ranger ${p.name} dans un dossier`}
+              onClick={() => (rangement.ouvert === p.id ? rangement.fermer(p.id) : rangement.ouvrir(p.id))}
+              className="inline-flex min-h-11 items-center rounded-lg border border-loam-900/15 bg-white px-3 text-sm font-bold text-loam-800 focus-visible:outline-2 focus-visible:outline-brand-600"
+            >
+              Ranger dans…
+            </button>
+            {rangement.ouvert === p.id && <PanneauRangement p={p} dossiers={dossiers} rangement={rangement} />}
+          </div>
+        )}
+
         {(hub || p.read_only || p.archived || (vue === "tous" && p.member)) && (
           <p className="m-0 flex flex-wrap gap-2">
             {vue === "tous" && p.member && <span className="rounded-full bg-feuille-500/15 px-2 py-0.5 text-xs font-bold text-feuille-700">Membre</span>}
@@ -491,6 +691,55 @@ function Carte({ p, nomDuHub, vue, basculerEpingle, occupe }: { p: Projet } & Co
         </div>
       </div>
     </li>
+  );
+}
+
+// « Ranger dans… » : une liste cherchable des dossiers du hub du projet, et
+// « Sans dossier » pour l'en sortir. Échap referme et rend le focus au bouton.
+function PanneauRangement({ p, dossiers, rangement }: { p: Projet; dossiers: DossierLigne[]; rangement: Rangement }) {
+  const options = [{ valeur: "", libelle: "Sans dossier" }, ...dossiers.map((f) => ({ valeur: String(f.id), libelle: f.name }))];
+  const idErreur = `rangement-erreur-${p.id}`;
+  const champ = `rangement-champ-${p.id}`;
+  const erreur = rangement.erreur?.id === p.id ? rangement.erreur : null;
+  useEffect(() => document.getElementById(champ)?.focus(), [champ]);
+  return (
+    <div
+      role="group"
+      aria-label={`Ranger ${p.name} dans un dossier`}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && !e.defaultPrevented) {
+          e.preventDefault();
+          rangement.fermer(p.id);
+        }
+      }}
+      className="flex w-full flex-col gap-2 rounded-xl border border-loam-200 bg-loam-50 p-3"
+    >
+      <ListeCherchable
+        etiquette="Dossier"
+        etiquetteVisible="text-sm font-bold text-loam-800"
+        options={options}
+        valeur={p.folder_id === null ? "" : String(p.folder_id)}
+        inputId={champ}
+        invalid={erreur ? true : undefined}
+        describedBy={erreur ? idErreur : undefined}
+        onChoisir={(v) => {
+          if (rangement.occupe) return;
+          rangement.ranger(p, v === "" ? null : (dossiers.find((f) => String(f.id) === v) ?? null));
+        }}
+      />
+      {erreur && (
+        <p key={erreur.n} id={idErreur} role="alert" className="m-0 text-sm font-bold text-red-700">
+          {erreur.texte}
+        </p>
+      )}
+      <button
+        type="button"
+        onClick={() => rangement.fermer(p.id)}
+        className="inline-flex min-h-11 items-center self-start rounded-lg px-3 text-sm font-bold text-loam-700 underline focus-visible:outline-2 focus-visible:outline-brand-600"
+      >
+        Fermer
+      </button>
+    </div>
   );
 }
 

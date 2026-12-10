@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { GestesDeLElement } from "./GestesDeLElement";
 import { useDefilerVersLeHash } from "../../lib/defilerVersLeHash";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { envoyerFichier } from "../../api/envoiDirect";
 import { projectTodosetKey, type TachesDuProjet } from "../../api/projectTodoset";
-import { useArchiveTodolist, useProjectTodolist, useUpdateTodolist, type ProjectTodolist } from "../../api/projectTodolist";
+import { useArchiveTodolist, useMettreLaListeALaCorbeille, useProjectTodolist, useUpdateTodolist, type ProjectTodolist } from "../../api/projectTodolist";
 import { type EditeurHandle } from "../messagerie/EditeurRiche";
 import { useAnnonceDArrivee } from "./annonceDArrivee";
 import { Corps, boutonSecondaire, champ, etiquette } from "./ecriture";
 import { Abonnes, Boosts, Commentaires, corpsRiche, type Annoncer, type Cible } from "./FilDuRecording";
 import { OutilTaches } from "./Taches";
+import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 
 // La page d'une liste de tâches (v1 todolists/show) : son nom (modifiable avec
 // sa description), la fraction accomplie, la description, les boosts et les
@@ -331,11 +332,9 @@ function Edition({ donnees, projetId, annoncer, fermer }: { donnees: ProjectTodo
   );
 }
 
-// Le menu ••• de la page de liste v1, réduit ici à archiver ou restaurer. Ce
-// menu v1 offre aussi la Corbeille (déplacer, copier et l'historique viennent de
-// `GestesDeLElement`) : la Corbeille reste
-// dans l'ancienne version, que le lien « Ouvrir dans l'ancienne version »
-// ouvre même quand la liste est archivée (`/ouvrir` accepte un objet archivé).
+// Le menu ••• de la page de liste v1 : archiver ou restaurer, et mettre à la
+// corbeille (déplacer, copier et l'historique viennent de `GestesDeLElement`).
+// La liste mise à la corbeille se restaure depuis la corbeille du projet.
 function Gestes({
   donnees,
   projetId,
@@ -348,7 +347,11 @@ function Gestes({
   annoncer: Annoncer;
 }) {
   const { liste, projet } = donnees;
+  const navigate = useNavigate();
   const archiver = useArchiveTodolist(projetId, liste.id);
+  const corbeille = useMettreLaListeALaCorbeille(projetId, liste.id);
+  const [confirmer, setConfirmer] = useState(false);
+  const declencheur = useRef<HTMLButtonElement>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [nErreur, setNErreur] = useState(0);
   const archivee = liste.status === "archived";
@@ -386,7 +389,48 @@ function Gestes({
             {archivee ? "Restaurer" : "Archiver"}
           </button>
         </li>
+        <li>
+          <button
+            ref={declencheur}
+            type="button"
+            aria-expanded={confirmer}
+            onClick={() => setConfirmer(true)}
+            className={`${bouton} bg-white text-red-800 ring-1 ring-inset ring-red-200`}
+          >
+            Mettre à la corbeille
+          </button>
+        </li>
       </ul>
+      {confirmer && (
+        <ConfirmationEnLigne
+          texte="Mettre cette liste à la corbeille ? Ses tâches partent avec elle ; tu pourras la restaurer depuis la corbeille du projet."
+          libelle="Mettre à la corbeille"
+          nommeeParLaQuestion
+          danger
+          envoi={corbeille.isPending}
+          onConfirmer={() => {
+            if (corbeille.isPending) return;
+            corbeille.mutate(projet.hub_id, {
+              onSuccess: () => navigate(`/projets/${projetId}/taches`, { state: { annonce: "Liste mise à la corbeille. Elle se restaure depuis la corbeille du projet." } }),
+              onError: (e) => {
+                setConfirmer(false);
+                if (e instanceof ApiError && e.code === "read_only_project") {
+                  annoncer(READ_ONLY);
+                  window.setTimeout(() => titre.current?.focus());
+                  return;
+                }
+                setErreur("La liste n'a pas pu être mise à la corbeille.");
+                setNErreur((n) => n + 1);
+                window.setTimeout(() => declencheur.current?.focus());
+              },
+            });
+          }}
+          onAnnuler={() => {
+            setConfirmer(false);
+            window.setTimeout(() => declencheur.current?.focus());
+          }}
+        />
+      )}
       {erreur && (
         <p key={nErreur} role="alert" className="m-0 text-sm font-bold text-red-700">
           {erreur}

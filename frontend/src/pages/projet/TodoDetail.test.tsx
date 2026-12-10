@@ -137,6 +137,15 @@ describe("Page d'une tâche", () => {
     vi.unstubAllGlobals();
   });
 
+  it("lien direct #comment-<id> (LienV2) : défilement et focus sur le commentaire de la tâche", async () => {
+    const defile = vi.fn();
+    Element.prototype.scrollIntoView = defile;
+    stub();
+    renderPage("/projets/7/todos/101#comment-201");
+    await waitFor(() => expect(document.activeElement?.id).toBe("comment-201"));
+    expect(defile).toHaveBeenCalledTimes(1);
+  });
+
   it("booster et clore les commentaires s'offrent sur la tâche ; un fil clos ne montre plus le formulaire", async () => {
     stub();
     renderPage("/projets/7/todos/101");

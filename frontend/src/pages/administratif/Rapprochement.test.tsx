@@ -357,6 +357,20 @@ describe("Administratif, Rapprochement", () => {
     await waitFor(() => expect(appels2.some((a) => a.method === "POST" && a.url.endsWith("/administratio/transactions/1/ignore"))).toBe(true));
   });
 
+  it("clavier : une touche tenue (e.repeat) ne rapproche ni n'écarte : Entrée et E sont des gestes d'argent", async () => {
+    const appels = stub({ apres: { to_process: sansLe(1) } });
+    renderPage("/administratif/rapprochement");
+    await screen.findByTestId("detail");
+    fireEvent.keyDown(document.body, { key: "Enter", repeat: true });
+    fireEvent.keyDown(document.body, { key: "e", repeat: true });
+    fireEvent.keyDown(document.body, { key: "E", repeat: true });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(appels.some((a) => a.method === "POST")).toBe(false);
+    // La même touche sans répétition garde son effet.
+    fireEvent.keyDown(document.body, { key: "Enter" });
+    await waitFor(() => expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/administratio/transactions/1/reconcile"))).toBe(true));
+  });
+
   it("clavier : Entrée sans proposition nette ne rapproche rien ; N ouvre la création", async () => {
     const appels = stub();
     const router = renderPage("/administratif/rapprochement?piece=2");

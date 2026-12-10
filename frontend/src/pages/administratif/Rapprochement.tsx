@@ -460,12 +460,15 @@ function Detail({
     if (e.key === "Enter") {
       // Entrée sur un lien, un bouton ou un résumé garde son sens natif.
       if (e.target instanceof HTMLElement && e.target.closest("a, button, summary")) return;
+      // Entrée et E sont des gestes d'argent : une touche tenue (répétition
+      // automatique) ne rapproche ni n'écarte le mouvement suivant à la volée.
+      if (e.repeat) return;
       const meilleure = visibles.find((p) => p.obvious);
       if (!meilleure || envoi || m.fiscal_locked) return;
       e.preventDefault();
       rapprocherAvec(meilleure);
     } else if (e.key === "e" || e.key === "E") {
-      if (envoi || m.fiscal_locked) return;
+      if (e.repeat || envoi || m.fiscal_locked) return;
       e.preventDefault();
       geste("ecarter", () => ecarterMouvement(m.id, true), `Mouvement « ${nomDe(m)} » écarté. Mouvement suivant affiché.`);
     } else if (e.key === "n" || e.key === "N") {

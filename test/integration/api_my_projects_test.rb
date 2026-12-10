@@ -97,6 +97,15 @@ class ApiMyProjectsTest < ActionDispatch::IntegrationTest
     assert v["derniere_activite"].present?
   end
 
+  test "le dossier où le projet est rangé (le geste « Ranger dans… » part de là)" do
+    dossier = @hub.folders.create!(name: "Chantiers")
+    @verger.update!(folder: dossier)
+    ligne = lire["projets"].find { _1["name"] == "Verger" }
+    assert_equal dossier.id, ligne["folder_id"]
+    @verger.update!(folder: nil)
+    assert_nil lire["projets"].find { _1["name"] == "Verger" }["folder_id"]
+  end
+
   test "le point nouveau : un autre a agi depuis ma dernière visite, pas moi" do
     ProjectVisit.touch_visit(user: @moi, project: @verger)
     assert_not lire["projets"].find { _1["name"] == "Verger" }["nouveau"]

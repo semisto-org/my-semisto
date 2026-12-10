@@ -18,7 +18,7 @@ const ME = {
 const il_y_a_deux_jours = new Date(Date.now() - 2 * 86_400_000).toISOString();
 
 const projet = (id: number, name: string, extra: Partial<Projet> = {}): Projet => ({
-  id, name, hub_id: 1, kind: "Standard", pole: null, resume: null, archived: false, hq: false,
+  id, name, hub_id: 1, folder_id: null, kind: "Standard", pole: null, resume: null, archived: false, hq: false,
   member: true, starred: false, read_only: false,
   membres: [{ id: 2, name: "Julie" }, { id: 3, name: "Tom" }, { id: 4, name: "Zoé" }], membres_total: 5,
   derniere_activite: il_y_a_deux_jours, nouveau: false, ...extra,
@@ -59,6 +59,13 @@ function stub(reponses: { miens?: MesProjets | null; tous?: MesProjets; dossiers
       if (url.endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(ME), { status: 200 }));
       if (url.endsWith("/my/folders")) return Promise.resolve(new Response(JSON.stringify({ my_folders: { dossiers: reponses.dossiers ?? [] } }), { status: 200 }));
       if (url.endsWith("/folders") && init.method === "POST") return Promise.resolve(new Response(JSON.stringify({ folder: { id: 13, name: "Nouveau" } }), { status: 201 }));
+      if (url.endsWith("/filing")) {
+        const id = Number(url.match(/projects\/(\d+)\/filing/)?.[1]);
+        const corps = init.body ? JSON.parse(String(init.body)) : {};
+        for (const liste of [miens?.projets ?? [], tous.projets]) for (const p of liste) if (p.id === id) p.folder_id = corps.folder_id === "" ? null : corps.folder_id;
+        return Promise.resolve(new Response(JSON.stringify({}), { status: 200 }));
+      }
+      if (url.endsWith("/folders/reorder")) return Promise.resolve(new Response(null, { status: 204 }));
       if (url.includes("/star")) {
         const id = Number(url.match(/projects\/(\d+)\/star/)?.[1]);
         for (const liste of [miens?.projets ?? [], tous.projets]) for (const p of liste) if (p.id === id) p.starred = init.method === "PATCH";
@@ -219,5 +226,102 @@ describe("Projets", () => {
     await waitFor(() => expect(appels.find((a) => a.method === "POST")).toMatchObject({ url: "/api/v1/folders", hub: "2", body: { name: "Pépinière", icon: "🌱" } }));
     await waitFor(() => expect(screen.queryByRole("form", { name: "Nouveau dossier" })).toBeNull());
     await waitFor(() => expect(screen.getAllByRole("status").some((s) => s.textContent === "Dossier « Nouveau » créé.")).toBe(true));
+  });
+
+  it("ranger dans un dossier : liste cherchable des dossiers du hub, PATCH /filing avec le hub du projet, annonce, focus rendu au bouton", async () => {
+    const appels = stub({ dossiers: DOSSIERS });
+    renderPage("/projets");
+    const declencheur = await screen.findByRole("button", { name: "Ranger Forêt comestible d'Erpent dans un dossier" });
+    expect(declencheur).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(declencheur);
+    const panneau = screen.getByRole("group", { name: "Ranger Forêt comestible d'Erpent dans un dossier" });
+    const champ = within(panneau).getByRole("combobox", { name: "Dossier" });
+    await waitFor(() => expect(document.activeElement).toBe(champ));
+    expect(champ).toHaveValue("Sans dossier");
+    fireEvent.click(champ);
+    // Les dossiers d'un autre hub ne sont pas offerts.
+    expect(within(panneau).queryByRole("option", { name: "Europe" })).toBeNull();
+    fireEvent.change(champ, { target: { value: "verg" } });
+    fireEvent.click(await within(panneau).findByRole("option", { name: "Vergers" }));
+    await waitFor(() => expect(appels.find((a) => a.url.endsWith("/projects/2/filing"))).toMatchObject({ method: "PATCH", hub: "1", body: { folder_id: 11 } }));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Forêt comestible d'Erpent rangé dans le dossier Vergers."));
+    await waitFor(() => expect(screen.queryByRole("group", { name: /Ranger Forêt/ })).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Ranger Forêt comestible d'Erpent dans un dossier" })));
+  });
+
+  it("sortir d'un dossier : « Sans dossier » envoie un folder_id vide ; Échap referme et rend le focus", async () => {
+    const miens = structuredClone(MIENS);
+    miens.projets[1]!.folder_id = 11;
+    const appels = stub({ dossiers: DOSSIERS, miens });
+    renderPage("/projets");
+    fireEvent.click(await screen.findByRole("button", { name: "Ranger Forêt comestible d'Erpent dans un dossier" }));
+    const panneau = screen.getByRole("group", { name: "Ranger Forêt comestible d'Erpent dans un dossier" });
+    const champ = within(panneau).getByRole("combobox", { name: "Dossier" });
+    expect(champ).toHaveValue("Vergers");
+    fireEvent.keyDown(panneau, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("group", { name: /Ranger Forêt/ })).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Ranger Forêt comestible d'Erpent dans un dossier" })));
+    fireEvent.click(screen.getByRole("button", { name: "Ranger Forêt comestible d'Erpent dans un dossier" }));
+    fireEvent.click(within(screen.getByRole("group", { name: /Ranger Forêt/ })).getByRole("combobox", { name: "Dossier" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Sans dossier" }));
+    await waitFor(() => expect(appels.find((a) => a.url.endsWith("/projects/2/filing"))).toMatchObject({ body: { folder_id: "" } }));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Forêt comestible d'Erpent sorti de son dossier."));
+  });
+
+  it("pas de « Ranger dans… » sur un projet archivé, en lecture seule, ou sans dossier dans son hub", async () => {
+    stub({ dossiers: [DOSSIERS[1]!] });
+    renderPage("/projets?vue=tous");
+    await screen.findByRole("link", { name: "Pépinière-école" });
+    expect(screen.queryByRole("button", { name: /Ranger Pépinière-école/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Ranger Ancien chantier/ })).toBeNull();
+    // Le hub 1 n'a aucun dossier : rien à proposer à ses projets ; Europe est du hub 2.
+    expect(screen.queryByRole("button", { name: /Ranger Verger des Sources/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Ranger Coordination Europe dans un dossier" })).toBeInTheDocument();
+  });
+
+  it("glisser un projet sur un dossier du même hub le range ; « Sans dossier » apparaît pendant le geste", async () => {
+    const miens = structuredClone(MIENS);
+    miens.projets[1]!.folder_id = 11;
+    const appels = stub({ dossiers: DOSSIERS, miens });
+    renderPage("/projets");
+    const carte = (await screen.findByRole("link", { name: "Forêt comestible d'Erpent" })).closest("li")!;
+    const donnees = { setData: vi.fn(), effectAllowed: "", dropEffect: "" };
+    expect(screen.queryByTestId("zone-sans-dossier")).toBeNull();
+    fireEvent.dragStart(carte, { dataTransfer: donnees });
+    const zone = await screen.findByTestId("zone-sans-dossier");
+    // Un dossier d'un autre hub n'accepte pas le projet.
+    fireEvent.drop(screen.getByRole("link", { name: /^Europe/ }), { dataTransfer: donnees });
+    expect(appels.some((a) => a.url.endsWith("/filing"))).toBe(false);
+    fireEvent.drop(zone, { dataTransfer: donnees });
+    await waitFor(() => expect(appels.find((a) => a.url.endsWith("/projects/2/filing"))).toMatchObject({ hub: "1", body: { folder_id: "" } }));
+    await waitFor(() => expect(screen.queryByTestId("zone-sans-dossier")).toBeNull());
+  });
+
+  it("glisser un projet sur la carte d'un dossier", async () => {
+    const appels = stub({ dossiers: DOSSIERS });
+    renderPage("/projets");
+    const carte = (await screen.findByRole("link", { name: "Forêt comestible d'Erpent" })).closest("li")!;
+    const donnees = { setData: vi.fn(), effectAllowed: "", dropEffect: "" };
+    fireEvent.dragStart(carte, { dataTransfer: donnees });
+    fireEvent.drop(await screen.findByRole("link", { name: /Vergers/ }), { dataTransfer: donnees });
+    await waitFor(() => expect(appels.find((a) => a.url.endsWith("/projects/2/filing"))).toMatchObject({ body: { folder_id: 11 } }));
+  });
+
+  it("réordonner les dossiers d'un hub : avancer et reculer, ordre posé entier, focus et annonce", async () => {
+    const dossiers: DossierLigne[] = [
+      { id: 11, hub_id: 1, name: "Vergers", icon: null, color: "#6d7a00", projets_total: 2 },
+      { id: 13, hub_id: 1, name: "Pépinière", icon: null, color: "#6d7a00", projets_total: 1 },
+      { id: 12, hub_id: 2, name: "Europe", icon: null, color: "#5b5781", projets_total: 1 },
+    ];
+    const appels = stub({ dossiers });
+    renderPage("/projets");
+    const reculer = await screen.findByRole("button", { name: "Reculer le dossier Vergers" });
+    // Un hub à un seul dossier n'offre pas de déplacement.
+    expect(screen.queryByRole("button", { name: /le dossier Europe/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Avancer le dossier Vergers" })).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(reculer);
+    await waitFor(() => expect(appels.find((a) => a.url.endsWith("/folders/reorder"))).toMatchObject({ method: "PATCH", hub: "1", body: { order: [{ id: 13, position: 0 }, { id: 11, position: 1 }] } }));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Dossier Vergers : position 2 sur 2."));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Reculer le dossier Vergers" })));
   });
 });

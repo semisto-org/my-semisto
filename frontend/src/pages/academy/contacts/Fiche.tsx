@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { ancreDuCommentaire, useAtteindreLeCommentaire } from "../../../lib/atteindreLeCommentaire";
 import { useLocation, useParams } from "react-router";
 import { ApiError } from "../../../api/client";
 import { useCommenterContact, useFicheContact, type FicheContact, type SessionSuivie } from "../../../api/academyContact";
@@ -312,6 +313,7 @@ function Commentaires({ d }: { d: FicheContact }) {
   const [annonce, setAnnonce] = useState("");
   const [focusDernier, setFocusDernier] = useState(false);
   const liste = useRef<HTMLOListElement>(null);
+  useAtteindreLeCommentaire(d.commentaires);
   const champ = useRef<HTMLTextAreaElement>(null);
 
   // Le commentaire publié, une fois la fiche relue : le focus va sur lui.
@@ -355,7 +357,7 @@ function Commentaires({ d }: { d: FicheContact }) {
           {d.commentaires.map((c) => {
             const auteur = c.auteur?.nom ?? "Quelqu'un";
             return (
-              <li key={c.id} tabIndex={-1} className={`flex gap-3 rounded-xl border border-loam-200 bg-white p-4 ${focus}`}>
+              <li key={c.id} id={ancreDuCommentaire(c.id)} tabIndex={-1} className={`flex gap-3 rounded-xl border border-loam-200 bg-white p-4 ${focus}`}>
                 <span aria-hidden="true" className="flex-none">
                   <Avatar name={auteur} size={32} />
                 </span>

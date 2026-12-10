@@ -87,6 +87,7 @@ function stub(options: { donnees?: ProjectTodolist; statut?: number; echecEcritu
         if (body.description !== undefined) etat.liste.description_html = body.description;
         return repondre({ id: 200 });
       }
+      if (url.endsWith("/recordings/200") && method === "DELETE") return repondre({});
       const archive = url.match(/\/recordings\/200\/(archive|restore)$/);
       if (archive) {
         etat.liste.status = archive[1] === "archive" ? "archived" : "active";
@@ -251,12 +252,35 @@ describe("Page d'une liste de tâches", () => {
     await waitFor(() => expect(screen.queryByText("Archivée")).not.toBeInTheDocument());
   });
 
+  it("mettre à la corbeille : confirmation, DELETE avec le hub du projet, retour aux tâches avec l'annonce", async () => {
+    const { appels } = stub();
+    const router = renderPage();
+    const declencheur = await screen.findByRole("button", { name: "Mettre à la corbeille" });
+    fireEvent.click(declencheur);
+    expect(appels.some((a) => a.method === "DELETE")).toBe(false);
+    const groupe = await screen.findByRole("group", { name: /Mettre cette liste à la corbeille/ });
+    fireEvent.click(within(groupe).getByRole("button", { name: "Mettre à la corbeille" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/taches"));
+    expect(appels.some((a) => a.url.endsWith("/recordings/200") && a.method === "DELETE" && a.hub === "2")).toBe(true);
+  });
+
+  it("mettre à la corbeille puis annuler : rien ne part et le focus revient au bouton", async () => {
+    const { appels } = stub();
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Mettre à la corbeille" }));
+    const groupe = await screen.findByRole("group", { name: /Mettre cette liste à la corbeille/ });
+    fireEvent.click(within(groupe).getByRole("button", { name: "Annuler" }));
+    await attendreFocus("button", { name: "Mettre à la corbeille" });
+    expect(appels.some((a) => a.method === "DELETE")).toBe(false);
+  });
+
   it("projet en lecture seule : ni modifier, ni archiver, ni case, ni ajout", async () => {
     stub({ donnees: { ...BASE, projet: { ...BASE.projet, read_only: true, writable: false }, edit: null } });
     renderPage();
     await screen.findByRole("heading", { level: 1, name: "Printemps" });
     expect(screen.queryByRole("button", { name: "Modifier la liste" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Archiver" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Mettre à la corbeille" })).not.toBeInTheDocument();
     expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
     expect(screen.queryByRole("button", { name: /Ajouter une tâche/ })).not.toBeInTheDocument();
   });
