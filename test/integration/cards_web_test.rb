@@ -502,6 +502,8 @@ class CardsWebTest < ActionDispatch::IntegrationTest
     post card_column_cards_path(@triage), params: { card: { title: "Carte" } }
     card = Recording.where(recordable_type: "Card").order(:created_at).last
     sub = seed_subtasks(card, "Titre initial").first
+    # L'assigné doit voir le projet (borne `assignable_users`, 2e relecture #292).
+    @project.project_memberships.find_or_create_by!(user: @other)
 
     get card_path(card)
     assert_select "[data-testid=subtask-edit-form][action=?]", todo_path(sub)
