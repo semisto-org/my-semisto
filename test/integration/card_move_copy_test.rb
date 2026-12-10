@@ -79,7 +79,7 @@ class CardMoveCopyTest < ActionDispatch::IntegrationTest
   # (Basecamp le permet), pas un correctif que ce lot peut trancher seul.
   test "hub d'un seul projet : le ••• n'offre ni Déplacer ni Copier (caractérisation)" do
     carte = carte_en_session
-    Project.accessible_to(@user, @hub).where.not(id: [ @source.id, carte.bucket_id ]).update_all(status: "trashed")
+    Project.accessible_to(@user, @hub).where.not(id: carte.bucket_id).update_all(status: "trashed")
     get card_path(carte)
     assert_response :success
     assert_select "[data-testid=spine-move]", false
