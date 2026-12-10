@@ -29,11 +29,13 @@ export type Personne = {
 export type ProjectsAccess = "own" | "all";
 export type Lentille = { cle: string; libelle: string };
 export type Projet = { id: number; nom: string };
+// L'étape « dans quels projets ? » : `couleur` = le #hex du pôle du projet (la pastille de la v1).
+export type ProjetAffectable = Projet & { couleur: string };
 
 export type ReglagesPersonnes = CadreReglages & {
   personnes: Personne[];
   lentilles: Lentille[];
-  projets: Projet[];
+  projets: ProjetAffectable[];
   periode_calme: boolean;
 };
 

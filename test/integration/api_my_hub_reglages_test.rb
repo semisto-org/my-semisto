@@ -112,6 +112,17 @@ class ApiMyHubReglagesTest < ActionDispatch::IntegrationTest
     assert_not_includes ids, ailleurs.id
   end
 
+  test "Personnes : chaque projet de l'étape porte la couleur de son pôle (la pastille de la v1), prune sans pôle" do
+    pole = @hub.poles.find_by(canonical_key: "academy") || @hub.poles.create!(label: "Academy", canonical_key: "academy")
+    avec_pole = Project.create!(hub: @hub, name: "Cursus 2027", kind: "circle", creator: @admin, pole: pole)
+    sans_pole = Project.create!(hub: @hub, name: "Sans pôle", kind: "circle", creator: @admin)
+
+    get "#{BASE}/personnes"
+    lignes = corps["hub_reglages_personnes"]["projets"].index_by { |pr| pr["id"] }
+    assert_equal DashboardHelper::POLE_HEX["academy"], lignes[avec_pole.id]["couleur"]
+    assert_equal "#5b5781", lignes[sans_pole.id]["couleur"]
+  end
+
   test "Personnes : un avatar dont le fichier manque sur le disque ne fait pas échouer la liste (la pastille d'initiales prend le relais)" do
     @membre.avatar.attach(io: file_fixture("avatar.png").open, filename: "avatar.png", content_type: "image/png")
     blob = @membre.avatar.blob

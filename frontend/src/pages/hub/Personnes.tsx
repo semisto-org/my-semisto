@@ -14,7 +14,7 @@ import {
   useRetirerPersonne,
   type Lentille,
   type Personne,
-  type Projet,
+  type ProjetAffectable,
   type ProjectsAccess,
   useSetProjectsAccess,
 } from "../../api/hubReglages";
@@ -566,7 +566,7 @@ export function AccesLentilles({
 type Rangee = { cle: number; first_name: string; last_name: string; email_address: string };
 const vide = (cle: number): Rangee => ({ cle, first_name: "", last_name: "", email_address: "" });
 
-function Inviter({ projets, personnes, periodeCalme, annoncer }: { projets: Projet[]; personnes: Personne[]; periodeCalme: boolean; annoncer: (t: string) => void }) {
+function Inviter({ projets, personnes, periodeCalme, annoncer }: { projets: ProjetAffectable[]; personnes: Personne[]; periodeCalme: boolean; annoncer: (t: string) => void }) {
   const inviter = useInviter();
   const [rangees, setRangees] = useState<Rangee[]>([vide(0)]);
   const [note, setNote] = useState("");
@@ -786,7 +786,7 @@ function Inviter({ projets, personnes, periodeCalme, annoncer }: { projets: Proj
   );
 }
 
-function EtapeProjets({ etape, projets, fin }: { etape: { ids: number[]; noms: string[]; resume: string }; projets: Projet[]; fin: (annonce: string) => void }) {
+function EtapeProjets({ etape, projets, fin }: { etape: { ids: number[]; noms: string[]; resume: string }; projets: ProjetAffectable[]; fin: (annonce: string) => void }) {
   const affecter = useAffecter();
   const [choisis, setChoisis] = useState<number[]>([]);
   const [recherche, setRecherche] = useState("");
@@ -800,7 +800,7 @@ function EtapeProjets({ etape, projets, fin }: { etape: { ids: number[]; noms: s
 
   const q = sansAccents(recherche.trim());
   const visibles = q ? projets.filter((p) => sansAccents(p.nom).includes(q)) : projets;
-  const qui = etape.noms.length === 1 ? etape.noms[0] : `ces ${etape.noms.length} personnes`;
+  const qui = new Intl.ListFormat("fr", { type: "conjunction" }).format(etape.noms);
 
   const valider = (e: FormEvent) => {
     e.preventDefault();
@@ -849,6 +849,7 @@ function EtapeProjets({ etape, projets, fin }: { etape: { ids: number[]; noms: s
                         onChange={(e) => setChoisis((c) => (e.target.checked ? [...c, p.id] : c.filter((x) => x !== p.id)))}
                         className="h-4 w-4 flex-none focus:outline-none"
                       />
+                      <span aria-hidden="true" className="h-2.5 w-2.5 flex-none rounded-full" style={{ backgroundColor: p.couleur }} />
                       <span className="min-w-0 break-words">{p.nom}</span>
                     </label>
                   </li>

@@ -37,10 +37,14 @@ class HubInvitationsTest < ApplicationSystemTestCase
     fill_in "invite-1-email", with: "luc@exemple.org"
 
     fill_in "Un mot d'accompagnement", with: "On se voit lundi aux 4 Sources pour la mise en route."
+    screenshot_responsive("812-inviter-plusieurs")
     click_button "Ajouter au hub"
 
     # L'étape « dans quels projets ? » enchaîne.
     assert_selector "h2", text: "Et maintenant, dans quels projets ?", wait: ATTENTE_SERVEUR
+    assert_text "Anne Dubois et Luc Martin", wait: ATTENTE_SERVEUR
+    assert_selector "label span[aria-hidden=true]", wait: ATTENTE_SERVEUR
+    screenshot_responsive("812-dans-quels-projets")
     assert User.exists?(email_address: "anne@exemple.org")
     assert User.exists?(email_address: "luc@exemple.org")
 

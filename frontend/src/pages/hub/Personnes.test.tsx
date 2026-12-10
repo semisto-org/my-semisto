@@ -38,7 +38,7 @@ const BASE: ReglagesPersonnes = {
     { cle: "conceptio", libelle: "Design Labs Dashboard" },
     { cle: "academio", libelle: "Academy" },
   ],
-  projets: [{ id: 100, nom: "Forêt comestible de Namur" }, { id: 101, nom: "Verger partagé" }],
+  projets: [{ id: 100, nom: "Forêt comestible de Namur", couleur: "#234766" }, { id: 101, nom: "Verger partagé", couleur: "#ef9b0d" }],
   periode_calme: false,
 };
 
@@ -322,6 +322,20 @@ describe("Réglages du hub : Personnes et rôles", () => {
     await waitFor(() => expect(annonce()).toHaveTextContent("Projets rejoints : 1."));
     expect(appels.find((a) => a.url.endsWith("/invitation_assignments"))?.body).toEqual({ user_ids: [2], project_ids: [101] });
     await attendreFocus("heading", { name: "Ajouter des personnes au hub" });
+  });
+
+  it("l'étape nomme chaque personne (comme la v1) et pose la pastille du pôle devant chaque projet", async () => {
+    stub();
+    renderPage("/hub/reglages/personnes?affecter=2,3");
+    const titre = await screen.findByRole("heading", { name: "Et maintenant, dans quels projets ?" });
+    expect(screen.getByText("2 personnes du hub.")).toBeInTheDocument();
+    expect(screen.getByText("Coche les projets où mettre Tom Dupont et Zoé Leroy. Tu peux aussi passer cette étape.")).toBeInTheDocument();
+    expect(titre).toBeInTheDocument();
+    const etiquette = screen.getByRole("checkbox", { name: "Verger partagé" }).closest("label") as HTMLElement;
+    const pastille = etiquette.querySelector("span[aria-hidden='true']") as HTMLElement;
+    expect(pastille).not.toBeNull();
+    expect(pastille.style.backgroundColor).toBe("rgb(239, 155, 13)");
+    expect((screen.getByRole("checkbox", { name: "Forêt comestible de Namur" }).closest("label") as HTMLElement).querySelector("span[aria-hidden='true']")).toHaveStyle({ backgroundColor: "#234766" });
   });
 
   it("l'adresse ?affecter= ignore une personne qui n'est pas du hub", async () => {

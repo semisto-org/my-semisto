@@ -382,7 +382,10 @@ class HubReglagesVue
   # Les projets où l'on met quelqu'un après l'invitation : ACTIFS et non-modèles,
   # comme l'étape v1 « et maintenant, dans quels projets ? ».
   def projets_affectables
-    hub.projects.active.where(is_template: false).order(:name).map { |p| { id: p.id, nom: p.name } }
+    hub.projects.active.where(is_template: false).includes(:pole).order(:name).map do |p|
+      # `couleur` : la pastille du pôle de l'étape (v1 `pole_color(projet)`, même palette, même repli).
+      { id: p.id, nom: p.name, couleur: DashboardHelper::POLE_HEX[p.pole&.canonical_key] || "#5b5781" }
+    end
   end
 
   # Même règle que `InterfaceGrant.gouverne_par`, lue sur les grants déjà chargés.
