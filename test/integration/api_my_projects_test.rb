@@ -179,6 +179,26 @@ class ApiMyProjectsTest < ActionDispatch::IntegrationTest
     assert_not_includes noms_dossiers, "Dossier catalan"
   end
 
+  test "un nom de dossier ne fuit pas : celui qui ne porte que des projets que je ne lis pas n'est pas envoyé, un dossier vide si" do
+    session = @hub.folders.create!(name: "Dossier des sessions fermées")
+    projet("Session fermée", kind: "academy", access: "invite_only").update!(folder: session)
+    vide = @hub.folders.create!(name: "Dossier vide")
+    mixte = @hub.folders.create!(name: "Dossier mixte")
+    projet("Fermé mixte", access: "invite_only").update!(folder: mixte)
+    projet("Ouvert mixte", access: "all_access").update!(folder: mixte)
+    noms_dossiers = lire(vue: "tous")["dossiers"].map { _1["name"] }
+    assert_not_includes noms_dossiers, "Dossier des sessions fermées"
+    assert_includes noms_dossiers, vide.name
+    assert_includes noms_dossiers, mixte.name
+
+    memberships(:one_wallonie).update_column(:projects_access, "own")
+    prive = @hub.folders.create!(name: "Dossier réservé")
+    projet("Réservé aux autres", access: "invite_only").update!(folder: prive)
+    noms_own = lire(vue: "tous")["dossiers"].map { _1["name"] }
+    assert_not_includes noms_own, "Dossier réservé"
+    assert_includes noms_own, vide.name
+  end
+
   test "le badge de l'annuaire : ouvert à tous se lit sur le projet, le membre aussi, l'archivé aussi" do
     projet("Place du village", access: "all_access")
     projet("Réservé", access: "invite_only")

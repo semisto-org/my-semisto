@@ -38,12 +38,18 @@ class ProjetsPersonnels
     Project::KINDS.map { |k| { key: k, label: I18n.t("enums.project_kind.#{k}", default: k) } }
   end
 
-  # Les dossiers de mes hubs dans l'ordre posé à la main (`Folder.ordered`), tous, comme
-  # l'annuaire v1 (`grouper_pour_annuaire`) : le groupe d'un dossier n'existe que s'il porte un
-  # projet que je lis, mais son nom se lit sans avoir à ouvrir le dossier. (La rangée « Dossiers »,
-  # elle, vient de `/my/folders` et ne montre que ce que j'ouvre.)
+  # Les dossiers de mes hubs dans l'ordre posé à la main (`Folder.ordered`), comme l'annuaire v1
+  # (`grouper_pour_annuaire`) : le groupe d'un dossier n'existe que s'il porte un projet que je lis.
+  # Un nom de dossier ne fuit jamais : sur la règle de `DossiersDesProjets#rangee`, hub par hub, un
+  # dossier qui porte des projets actifs dont AUCUN ne m'est lisible (`readable_in_hub`) n'est pas
+  # envoyé ; un dossier vide reste envoyé. (La rangée « Dossiers » vient de `/my/folders`.)
   def dossiers
-    hubs.flat_map { |hub| hub.folders.ordered.map { |f| { id: f.id, hub_id: hub.id, name: f.name, icon: f.icon.presence } } }
+    hubs.flat_map do |hub|
+      lisibles = Project.readable_in_hub(user, hub).where.not(folder_id: nil).distinct.pluck(:folder_id).to_set
+      peuples = hub.projects.active.where(is_template: false).where.not(folder_id: nil).distinct.pluck(:folder_id).to_set
+      hub.folders.ordered.reject { |f| peuples.include?(f.id) && !lisibles.include?(f.id) }
+         .map { |f| { id: f.id, hub_id: hub.id, name: f.name, icon: f.icon.presence } }
+    end
   end
 
   # Ce que l'accueil v1 (`projects#index`) montre au-dessus des listes, hub par hub, sur la MÊME
@@ -58,13 +64,14 @@ class ProjetsPersonnels
       hubs.each do |hub|
         visibles = Project.accessible_to(user, hub).active.where(is_template: false)
                           .with_rich_text_description.with_attached_icon.includes(:pole, :members).to_a
+        ids = visibles.map(&:id).to_set
         @ecrivables ||= {}
-        @ecrivables[hub.id] = visibles.map(&:id).to_set
+        @ecrivables[hub.id] ||= Project.accessible_to(user, hub).pluck(:id).to_set
         qg = visibles.find(&:hq?)
         en_avant = visibles.select { |p| p.featured? && !p.hq? }.sort_by { |p| p.name.to_s.downcase }
         sortie[:qg].concat(construire([ qg ].compact.map { |p| [ p, hub ] }))
         sortie[:mis_en_avant].concat(construire(en_avant.map { |p| [ p, hub ] }).sort_by { |l| en_avant.index { |p| p.id == l[:id] } })
-        actifs = Event.where(bucket_id: @ecrivables[hub.id].to_a).where("created_at > ?", 24.hours.ago).distinct.pluck(:actor_id)
+        actifs = Event.where(bucket_id: ids.to_a).where("created_at > ?", 24.hours.ago).distinct.pluck(:actor_id)
         if actifs.any?
           gens = User.where(id: actifs).limit(ACTIFS_MAX).to_a
           sortie[:actifs] << { hub_id: hub.id, total: actifs.size, personnes: gens.map { |u| { id: u.id, name: u.display_name } } }

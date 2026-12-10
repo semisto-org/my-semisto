@@ -388,6 +388,25 @@ describe("Projets", () => {
     expect(screen.queryByRole("region", { name: "Créer à partir d'un modèle" })).not.toBeInTheDocument();
   });
 
+  it("l'annuaire : mes projets restent en tête dans leur groupe", async () => {
+    const tous: MesProjets = {
+      ...AVEC_ACCUEIL,
+      vue: "tous",
+      dossiers: [{ id: 11, hub_id: 1, name: "Vergers", icon: null }],
+      projets: [
+        projet(1, "Zone humide", { folder_id: 11 }),
+        projet(2, "Allée des noyers", { folder_id: 11, member: false, read_only: true }),
+        projet(3, "Bosquet", { folder_id: 11, member: false, read_only: true }),
+      ],
+    };
+    stub({ tous });
+    renderPage("/projets?vue=tous");
+    const groupe = await screen.findByRole("region", { name: /Vergers/ });
+    const liens = within(groupe).getAllByRole("link").map((a) => a.textContent);
+    expect(liens.indexOf("Zone humide")).toBeLessThan(liens.indexOf("Allée des noyers"));
+    expect(liens.indexOf("Zone humide")).toBeLessThan(liens.indexOf("Bosquet"));
+  });
+
   it("l'annuaire : « Tous les projets » range par dossier (ordre posé à la main) puis par type, avec le compte, sans bandeaux", async () => {
     const tous: MesProjets = {
       ...AVEC_ACCUEIL,
