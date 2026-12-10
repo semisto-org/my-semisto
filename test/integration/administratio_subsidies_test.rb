@@ -46,9 +46,14 @@ class AdministratioSubsidiesTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=subsidy-row]", text: /Haies 2026/
 
     fy = FiscalYear.ensure_for(@structure).find { |y| y.starts_on.year == @year }
+    # L'annexe est un tiroir de l'écran React : sa page v1 y mène, l'API donne le texte pré-rempli des subsides.
     get annexe_administratio_fiscal_year_path(fy)
-    assert_select "[data-testid=annex-subsidies-prefill]"
-    assert_select "[data-testid=annex-droits_engagements]", text: /Haies 2026/
+    assert_redirected_to "/app/administratif/exercices?fiche=#{fy.id}&mode=annexe&structure_id=#{@structure.id}"
+    get "/api/v1/my/administratif/exercices/#{fy.id}"
+    assert_response :success
+    droits = response.parsed_body.dig("exercice", "annexe", "textes").find { |t| t["cle"] == "droits_engagements" }
+    assert_match "Haies 2026", droits["valeur"]
+    assert_match I18n.t("administratio.fiscal_years.annex.fields.droits_engagements_subsidies"), droits["aide"]
 
     delete unlink_administratio_subsidy_path(subsidy), params: { kind: "expenses", piece_id: @depense.id }
     assert_nil @depense.reload.subsidy_id

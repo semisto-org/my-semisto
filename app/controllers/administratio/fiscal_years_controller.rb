@@ -27,6 +27,9 @@ class Administratio::FiscalYearsController < Administratio::BaseController
     aligner_exercice_sur(@fiscal_year.starts_on.year)
     @exercice_lu = true
     @filter_structure = @structure = @fiscal_year.structure
+    # La fiche de l'exercice est un tiroir de l'écran React (bilan, contrôles, comptes annuels, approbation,
+    # clôture) ; l'exercice est celui que la garde a retrouvé dans le hub, sa structure aussi.
+    return if redirige_vers_react(id: @fiscal_year.id, structure_id: @fiscal_year.structure_id)
     @report = @fiscal_year.report
     @bilan = @fiscal_year.closed? ? @fiscal_year.closing : @report.to_snapshot
     @legal = @fiscal_year.legal
@@ -44,6 +47,7 @@ class Administratio::FiscalYearsController < Administratio::BaseController
   # L'annexe : ce que les pièces ne savent pas (biens durables, stocks, dettes
   # hors pièces, règles d'évaluation, droits et engagements).
   def annex
+    return if redirige_vers_react(id: @fiscal_year.id, structure_id: @fiscal_year.structure_id)
     @filter_structures = current_hub.structures.ordered
     @filter_structure = @structure = @fiscal_year.structure
     @legal = @fiscal_year.legal

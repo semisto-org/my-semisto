@@ -46,6 +46,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     @vente = @hub.shop_sales.create!(sold_at: Date.current, payment_method: "bank_card",
                                      items_attributes: [ { shop_product_id: @produit.id, quantity: 1 } ])
     @assemblee = @hub.general_assemblies.create!(held_on: Date.current, title: "AG ordinaire")
+    @exercice = @hub.fiscal_years.create!(structure: @structure, starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31))
   end
 
   # [clé de la table, route v1, chemin React attendu]
@@ -117,6 +118,10 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
         "/app/administratif/ventes?exercice=tous&piece=#{@vente.id}" ],
       [ "administratio/sales#show", administratio_sale_path(@vente), "/app/administratif/ventes?piece=#{@vente.id}" ],
       [ "administratio/members#new", new_administratio_member_path, "/app/administratif/membres?piece=nouveau" ],
+      [ "administratio/fiscal_years#show", administratio_fiscal_year_path(@exercice),
+        "/app/administratif/exercices?fiche=#{@exercice.id}&structure_id=#{@structure.id}" ],
+      [ "administratio/fiscal_years#annex", annexe_administratio_fiscal_year_path(@exercice),
+        "/app/administratif/exercices?fiche=#{@exercice.id}&mode=annexe&structure_id=#{@structure.id}" ],
       [ "administratio/tva#listing", listing_administratio_tva_path(structure_id: @structure.id, year: 2025),
         "/app/administratif/tva/listing?annee=2025&structure_id=#{@structure.id}" ],
       [ "account#show", account_path, "/app/account" ],
@@ -716,10 +721,13 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
                                                    payment_type: "bank_transfer")
     recette_ailleurs = @other_hub.revenues.create!(name: "Ailleurs", amount_excl_vat_euros: "1", vat_rate: "0", status: "draft",
                                                   payment_method: "bank_transfer")
+    structure_ailleurs = @other_hub.structures.create!(name: "Ailleurs ASBL")
+    exercice_ailleurs = @other_hub.fiscal_years.create!(structure: structure_ailleurs, starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31))
     [ academio_activity_path(type), edit_academio_location_path(lieu), academio_contact_path(autre),
       edit_academio_contact_path(autre), academio_type_workflow_path(type), contacto_contact_path(autre), edit_academio_experience_slot_path(creneau),
       new_contacto_merge_path(contact_id: autre.id), administratio_coda_import_path(@import),
-      administratio_expense_path(depense_ailleurs), administratio_revenue_path(recette_ailleurs) ].each do |chemin|
+      administratio_expense_path(depense_ailleurs), administratio_revenue_path(recette_ailleurs),
+      administratio_fiscal_year_path(exercice_ailleurs), annexe_administratio_fiscal_year_path(exercice_ailleurs) ].each do |chemin|
       get chemin
       assert_response :not_found, chemin
     end
@@ -759,7 +767,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
   test "Administratio, partie 2 : ce que l'écran React n'offre pas encore reste servi (pas de boucle)" do
     # Caisse : page de mesure des sondes de lentilles ; Rapprochement : raccourcis clavier ; Échéancier :
-    # obligations écartées « pour toujours » ; Exercices, Mouvements, Factures de vente, Membres, Subsides,
+    # obligations écartées « pour toujours » ; Exercices (la LISTE : seule la fiche d'un exercice redirige), Mouvements, Factures de vente, Membres, Subsides,
     # Frais km, Fournisseurs : parité non prouvée, ou page de fournisseur que la v1 sert encore.
     [ administratio_caisse_path, administratio_reconciliation_path, administratio_deadlines_path,
       administratio_fiscal_years_path, administratio_transactions_path, administratio_sales_invoices_path,
