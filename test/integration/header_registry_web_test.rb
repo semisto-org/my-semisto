@@ -32,7 +32,7 @@ class HeaderRegistryWebTest < ActionDispatch::IntegrationTest
 
   test "les 9 écrans adoptent le registre d'en-tête canon (eyebrow + grand titre plum)" do
     [
-      new_project_path,
+      new_project_path(return_to: "conceptio"), # sans return_to, la page est celle de l'app React
       document_path(@document),
       reports_path,
       my_timesheets_path,

@@ -15,6 +15,7 @@ class ProjetsPersonnels
   VUES = %w[miens tous].freeze
   RESUME_MAX = 160
   VISAGES = 3
+  ACTIFS_MAX = 12
 
   attr_reader :user, :vue
 
@@ -28,7 +29,57 @@ class ProjetsPersonnels
   end
 
   def as_json(*)
-    { vue: vue, hubs: hubs.map { |h| { id: h.id, name: h.name } }, projets: projets }
+    { vue: vue, hubs: hubs.map { |h| { id: h.id, name: h.name } }, types: types, dossiers: dossiers, projets: projets, accueil: accueil }
+  end
+
+  # Les types de projet, dans l'ordre de `Project::KINDS` : l'annuaire range les projets sans
+  # dossier par type, dans cet ordre (`ProjectsController#grouper_pour_annuaire`).
+  def types
+    Project::KINDS.map { |k| { key: k, label: I18n.t("enums.project_kind.#{k}", default: k) } }
+  end
+
+  # Les dossiers de mes hubs dans l'ordre posé à la main (`Folder.ordered`), comme l'annuaire v1
+  # (`grouper_pour_annuaire`) : le groupe d'un dossier n'existe que s'il porte un projet que je lis.
+  # Un nom de dossier ne fuit jamais : sur la règle de `DossiersDesProjets#rangee`, hub par hub, un
+  # dossier qui porte des projets actifs dont AUCUN ne m'est lisible (`readable_in_hub`) n'est pas
+  # envoyé ; un dossier vide reste envoyé. (La rangée « Dossiers » vient de `/my/folders`.)
+  def dossiers
+    hubs.flat_map do |hub|
+      lisibles = Project.readable_in_hub(user, hub).where.not(folder_id: nil).distinct.pluck(:folder_id).to_set
+      peuples = hub.projects.active.where(is_template: false).where.not(folder_id: nil).distinct.pluck(:folder_id).to_set
+      hub.folders.ordered.reject { |f| peuples.include?(f.id) && !lisibles.include?(f.id) }
+         .map { |f| { id: f.id, hub_id: hub.id, name: f.name, icon: f.icon.presence } }
+    end
+  end
+
+  # Ce que l'accueil v1 (`projects#index`) montre au-dessus des listes, hub par hub, sur la MÊME
+  # règle de lecture que lui (`accessible_to`, actifs, hors gabarits) : le QG du hub, les projets mis
+  # en avant (un par pôle), les personnes actives des dernières 24 h (acteurs d'un événement dans un
+  # de ces projets, douze au plus) et les modèles actifs du hub (« à partir d'un modèle », ouverts à
+  # tout membre comme en v1). Rien d'un hub dont je ne suis pas membre : `hubs` est borné à mes
+  # appartenances.
+  def accueil
+    @accueil ||= begin
+      sortie = { qg: [], mis_en_avant: [], actifs: [], modeles: [] }
+      hubs.each do |hub|
+        visibles = Project.accessible_to(user, hub).active.where(is_template: false)
+                          .with_rich_text_description.with_attached_icon.includes(:pole, :members).to_a
+        ids = visibles.map(&:id).to_set
+        @ecrivables ||= {}
+        @ecrivables[hub.id] ||= Project.accessible_to(user, hub).pluck(:id).to_set
+        qg = visibles.find(&:hq?)
+        en_avant = visibles.select { |p| p.featured? && !p.hq? }.sort_by { |p| p.name.to_s.downcase }
+        sortie[:qg].concat(construire([ qg ].compact.map { |p| [ p, hub ] }))
+        sortie[:mis_en_avant].concat(construire(en_avant.map { |p| [ p, hub ] }).sort_by { |l| en_avant.index { |p| p.id == l[:id] } })
+        actifs = Event.where(bucket_id: ids.to_a).where("created_at > ?", 24.hours.ago).distinct.pluck(:actor_id)
+        if actifs.any?
+          gens = User.where(id: actifs).limit(ACTIFS_MAX).to_a
+          sortie[:actifs] << { hub_id: hub.id, total: actifs.size, personnes: gens.map { |u| { id: u.id, name: u.display_name } } }
+        end
+        sortie[:modeles].concat(hub.projects.active.where(is_template: true).order(:name).map { |m| { id: m.id, name: m.name, hub_id: hub.id } })
+      end
+      sortie
+    end
   end
 
   def projets
@@ -85,6 +136,9 @@ class ProjetsPersonnels
       hub_id: projet.hub_id, # `readable_in_hub` est borné au hub lu : c'est toujours le mien
       folder_id: projet.folder_id, # le dossier où il est rangé (le geste « Ranger dans… » en part)
       kind: I18n.t("enums.project_kind.#{projet.kind}", default: projet.kind),
+      kind_key: projet.kind,
+      featured: projet.featured? && !projet.hq?,
+      ouvert: projet.access == "all_access", # le badge « Ouvert à tous » de l'annuaire
       pole: pole(projet.pole),
       resume: projet.description.to_plain_text.to_s.squish.truncate(RESUME_MAX).presence,
       archived: projet.status == "archived",

@@ -147,6 +147,10 @@ class ProjectsController < ApplicationController
   # La porte est `readable_in_hub` — jamais `accessible_to` élargi. La corbeille
   # (#807) et les gabarits n'y sont pas, le scope les exclut lui-même.
   def directory
+    # L'annuaire est la vue « Tous les projets » de l'écran React (groupes par dossier puis par type) ;
+    # « Mes projets » (`scope=mine`) en est la vue par défaut.
+    return if redirige_vers_react
+
     base = Project.readable_in_hub(Current.user, current_hub)
                   .with_rich_text_description
                   .with_attached_icon
@@ -228,6 +232,14 @@ class ProjectsController < ApplicationController
                     "academio"  => ->(project) { project.academy? } }.freeze
 
   def new
+    # « Nouveau projet » vit dans l'app React (`/app/projets/nouveau`), qui lit le type (`kind`) et le
+    # hub dans l'adresse. Reste servie ici la création lancée DEPUIS UNE LENTILLE (`return_to`, et
+    # `training_type_id` pour une session d'Academy) : le type y est figé et la création ramène à la
+    # lentille (`RETURN_LENSES`, `after_create_path`), deux gestes que l'écran React n'a pas. Plus aucun
+    # lien de l'app ne les construit (Academy a sa propre « Nouvelle activité » React) ; l'adresse écrite
+    # à la main fonctionne encore.
+    return if params[:return_to].blank? && params[:training_type_id].blank? && redirige_vers_react(hub: current_hub.id)
+
     # Le type peut ARRIVER PAR L'URL. Sans ça, une lentille qui veut offrir
     # « nouveau … » à son propre type n'a aucun chemin : Conceptio listait les
     # jardins-forêts du hub sans le moindre geste pour en commencer un, et le

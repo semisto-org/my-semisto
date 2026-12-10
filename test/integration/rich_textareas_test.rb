@@ -19,8 +19,11 @@ class RichTextareasTest < ActionDispatch::IntegrationTest
   test "projet : description en éditeur riche, HTML legacy rendu (fiche, cartes)" do
     # Le formulaire de création n'a plus de description (Michael, 2026-10-28) :
     # elle se renseigne ensuite, dans « Nom et description ».
-    get new_project_path
-    assert_select "lexxy-editor#project_description", 0
+    # (L'écran de création est celui de l'app React : son absence de champ « Description » est tenue par
+    # `NouveauProjet.test.tsx`, « pas de description à la création ».)
+    get "/api/v1/my/projects/new", headers: { "X-Hub-Id" => @hub.id.to_s }
+    assert_response :success
+    assert_not_includes JSON.parse(response.body)["new_project"].keys, "description"
 
     post projects_path, params: { project: { name: "Forêt gourmande", kind: "design",
                                              description: "<div>Un <strong>jardin-forêt</strong> nourricier</div>" } }

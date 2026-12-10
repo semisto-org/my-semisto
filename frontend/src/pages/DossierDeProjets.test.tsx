@@ -19,7 +19,7 @@ const ME = {
 const maintenant = new Date().toISOString();
 
 const projet = (id: number, name: string, extra: Partial<Projet> = {}): Projet => ({
-  id, name, hub_id: 2, folder_id: null, kind: "Standard", pole: null, resume: null, archived: false, hq: false,
+  id, name, hub_id: 2, folder_id: null, kind: "Standard", kind_key: "circle", featured: false, ouvert: false, pole: null, resume: null, archived: false, hq: false,
   member: true, starred: false, read_only: false, membres: [{ id: 2, name: "Julie" }], membres_total: 1,
   derniere_activite: maintenant, nouveau: false, ...extra,
 });

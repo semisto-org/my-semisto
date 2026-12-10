@@ -18,7 +18,7 @@ const ME = {
 const il_y_a_deux_jours = new Date(Date.now() - 2 * 86_400_000).toISOString();
 
 const projet = (id: number, name: string, extra: Partial<Projet> = {}): Projet => ({
-  id, name, hub_id: 1, folder_id: null, kind: "Standard", pole: null, resume: null, archived: false, hq: false,
+  id, name, hub_id: 1, folder_id: null, kind: "Standard", kind_key: "circle", featured: false, ouvert: false, pole: null, resume: null, archived: false, hq: false,
   member: true, starred: false, read_only: false,
   membres: [{ id: 2, name: "Julie" }, { id: 3, name: "Tom" }, { id: 4, name: "Zoé" }], membres_total: 5,
   derniere_activite: il_y_a_deux_jours, nouveau: false, ...extra,
@@ -27,6 +27,9 @@ const projet = (id: number, name: string, extra: Partial<Projet> = {}): Projet =
 const MIENS: MesProjets = {
   vue: "miens",
   hubs: [{ id: 1, name: "Semisto Wallonie" }, { id: 2, name: "Semisto Catalunya" }],
+  types: [{ key: "circle", label: "Standard" }, { key: "design", label: "Design" }],
+  dossiers: [],
+  accueil: { qg: [], mis_en_avant: [], actifs: [], modeles: [] },
   projets: [
     projet(1, "Verger des Sources", { starred: true, pole: { key: "academy", label: "Academy", color: "#b01a19" } }),
     projet(2, "Forêt comestible d'Erpent", { nouveau: true, resume: "Plantation participative au printemps." }),
@@ -323,5 +326,127 @@ describe("Projets", () => {
     await waitFor(() => expect(appels.find((a) => a.url.endsWith("/folders/reorder"))).toMatchObject({ method: "PATCH", hub: "1", body: { order: [{ id: 13, position: 0 }, { id: 11, position: 1 }] } }));
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Dossier Vergers : position 2 sur 2."));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Reculer le dossier Vergers" })));
+  });
+
+  // --- L'accueil v1 (`projects#index`) : QG, mis en avant, personnes actives, modèles -------------
+
+  const QG = projet(20, "QG Semisto", { hq: true, membres: [{ id: 2, name: "Julie Dupont" }], membres_total: 9, kind: "Quartier général", kind_key: "hq" });
+  const AVANT = projet(21, "Academy", { featured: true, pole: { key: "academy", label: "Academy", color: "#b01a19" } });
+
+  const AVEC_ACCUEIL: MesProjets = {
+    ...MIENS,
+    projets: [...MIENS.projets, QG, AVANT],
+    accueil: {
+      qg: [QG],
+      mis_en_avant: [AVANT],
+      actifs: [{ hub_id: 1, total: 14, personnes: [{ id: 2, name: "Julie Dupont" }, { id: 3, name: "Tom Lambert" }] }],
+      modeles: [{ id: 30, name: "Modèle verger", hub_id: 1 }, { id: 31, name: "Modèle catalan", hub_id: 2 }],
+    },
+  };
+
+  it("l'accueil : le bandeau du QG, les projets mis en avant, les personnes actives et les modèles coiffent mes projets, sans doublon dans les listes", async () => {
+    stub({ miens: structuredClone(AVEC_ACCUEIL) });
+    renderPage("/projets");
+    const bandeau = await screen.findByTestId("home-hq-band");
+    expect(bandeau).toHaveAttribute("href", "/projets/20");
+    expect(within(bandeau).getByText("Accessible à toutes et tous · Semisto Wallonie")).toBeInTheDocument();
+    expect(within(bandeau).getByRole("img", { name: "Membres : Julie Dupont et 8 autres" })).toBeInTheDocument();
+    const avant = screen.getByTestId("home-featured");
+    expect(within(avant).getByTestId("featured-project-21")).toHaveAttribute("href", "/projets/21");
+    expect(within(avant).getByText("Pôle")).toBeInTheDocument();
+    expect(screen.getByTestId("home-active-people")).toHaveTextContent("14 personnes actives ces dernières 24 h (Semisto Wallonie)");
+    // Ni le QG ni le projet mis en avant ne reviennent dans la grille.
+    const autres = screen.getByRole("region", { name: "Les autres" });
+    expect(within(autres).queryByRole("link", { name: "QG Semisto" })).not.toBeInTheDocument();
+    expect(within(autres).queryByRole("link", { name: "Academy" })).not.toBeInTheDocument();
+    const modeles = screen.getByRole("region", { name: "Créer à partir d'un modèle" });
+    expect(within(modeles).getByRole("link", { name: /Utiliser « Modèle verger »/ })).toHaveAttribute("href", "/projets/nouveau?hub=1&modele=30");
+    expect(within(modeles).getByRole("link", { name: /Utiliser « Modèle catalan »/ })).toHaveAttribute("href", "/projets/nouveau?hub=2&modele=31");
+  });
+
+  it("l'accueil : le filtre de hub retire aussi les bandeaux de ce hub ; une recherche les remet dans les listes", async () => {
+    stub({ miens: structuredClone(AVEC_ACCUEIL) });
+    renderPage("/projets");
+    await screen.findByTestId("home-hq-band");
+    fireEvent.click(within(screen.getByRole("group", { name: "Hubs affichés" })).getByRole("button", { name: "Semisto Wallonie" }));
+    expect(screen.queryByTestId("home-hq-band")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("home-active-people")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Utiliser « Modèle verger »/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Utiliser « Modèle catalan »/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Tout afficher" }));
+    fireEvent.change(screen.getByRole("searchbox", { name: "Chercher un projet" }), { target: { value: "academy" } });
+    expect(screen.queryByTestId("home-hq-band")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("home-featured")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Academy" }).length).toBe(1);
+  });
+
+  it("l'accueil : sans QG, sans mis en avant, sans personne active ni modèle, rien de ces blocs", async () => {
+    stub();
+    renderPage("/projets");
+    await screen.findByRole("region", { name: "Les autres" });
+    for (const id of ["home-hq-band", "home-featured", "home-active-people"]) expect(screen.queryByTestId(id)).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Créer à partir d'un modèle" })).not.toBeInTheDocument();
+  });
+
+  it("l'annuaire : mes projets restent en tête dans leur groupe", async () => {
+    const tous: MesProjets = {
+      ...AVEC_ACCUEIL,
+      vue: "tous",
+      dossiers: [{ id: 11, hub_id: 1, name: "Vergers", icon: null }],
+      projets: [
+        projet(1, "Zone humide", { folder_id: 11 }),
+        projet(2, "Allée des noyers", { folder_id: 11, member: false, read_only: true }),
+        projet(3, "Bosquet", { folder_id: 11, member: false, read_only: true }),
+      ],
+    };
+    stub({ tous });
+    renderPage("/projets?vue=tous");
+    const groupe = await screen.findByRole("region", { name: /Vergers/ });
+    const liens = within(groupe).getAllByRole("link").map((a) => a.textContent);
+    expect(liens.indexOf("Zone humide")).toBeLessThan(liens.indexOf("Allée des noyers"));
+    expect(liens.indexOf("Zone humide")).toBeLessThan(liens.indexOf("Bosquet"));
+  });
+
+  it("l'annuaire : « Tous les projets » range par dossier (ordre posé à la main) puis par type, avec le compte, sans bandeaux", async () => {
+    const tous: MesProjets = {
+      ...AVEC_ACCUEIL,
+      vue: "tous",
+      dossiers: [
+        { id: 12, hub_id: 2, name: "Europe", icon: null },
+        { id: 11, hub_id: 1, name: "Vergers", icon: "🍎" },
+        { id: 13, hub_id: 1, name: "Dossier vide", icon: null },
+      ],
+      projets: [
+        projet(1, "Verger des Sources", { folder_id: 11 }),
+        projet(2, "Forêt comestible d'Erpent", { folder_id: 11 }),
+        projet(3, "Coordination Europe", { hub_id: 2, folder_id: 12 }),
+        projet(5, "Pépinière-école", { member: false, read_only: true, kind: "Design", kind_key: "design" }),
+        projet(6, "Haie de Ciney", { member: false, ouvert: true }),
+        projet(4, "Ancien chantier", { archived: true }),
+      ],
+    };
+    stub({ tous });
+    renderPage("/projets?vue=tous");
+    await screen.findByRole("link", { name: "Pépinière-école" });
+    const groupes = screen.getAllByTestId("annuaire-groupe");
+    expect(groupes.map((g) => g.getAttribute("data-group"))).toEqual(["folder-12", "folder-11", "kind-circle", "kind-design"]);
+    const vergers = screen.getByRole("region", { name: /Vergers/ });
+    expect(vergers).toHaveTextContent("🍎");
+    expect(vergers).toHaveTextContent("(2)");
+    expect(within(vergers).getByRole("link", { name: "Forêt comestible d'Erpent" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /Europe · Semisto Catalunya/ })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /Dossier vide/ })).not.toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: /Standard/ })).getByRole("link", { name: "Haie de Ciney" })).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: /Design/ })).getByRole("link", { name: "Pépinière-école" })).toBeInTheDocument();
+    // Le badge de l'annuaire dit ce que le projet est pour moi : membre, ouvert à tous, lecture seule.
+    const haie = screen.getByRole("link", { name: "Haie de Ciney" }).closest("li")!;
+    expect(within(haie).getByText("Ouvert à tous")).toBeInTheDocument();
+    expect(within(haie).queryByText("Lecture seule")).not.toBeInTheDocument();
+    expect(within(screen.getByRole("link", { name: "Pépinière-école" }).closest("li")!).getByText("Lecture seule")).toBeInTheDocument();
+    expect(within(screen.getByRole("link", { name: "Verger des Sources" }).closest("li")!).getByText("Membre")).toBeInTheDocument();
+    // L'archivé reste replié, ni QG ni bandeaux dans l'annuaire.
+    expect(screen.getByText("Projets archivés").closest("details")).not.toHaveAttribute("open");
+    expect(screen.queryByTestId("home-hq-band")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("home-featured")).not.toBeInTheDocument();
   });
 });

@@ -37,9 +37,13 @@ class HubHqSingletonTest < ActionDispatch::IntegrationTest
   # ── Le formulaire et les deux surfaces de création ─────────────────────────
 
   test "the new-project form does not offer hq and a forged hq POST falls back to circle" do
-    get new_project_path
+    # Le formulaire est celui de l'app React : la page v1 y redirige, et la liste des types qu'il
+    # propose (GET /api/v1/my/projects/new) n'a ni le QG ni la formation.
+    get "/api/v1/my/projects/new", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
-    assert_select "select#project_kind option[value=hq]", 0
+    types = JSON.parse(response.body).dig("new_project", "types").map { _1["value"] }
+    assert_not_includes types, "hq"
+    assert_equal Project::FORM_KINDS, types
 
     post projects_path, params: { project: { name: "Tentative QG", kind: "hq" } }
     assert_equal "circle", Project.find_by(name: "Tentative QG").kind

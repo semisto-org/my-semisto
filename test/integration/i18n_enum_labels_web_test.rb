@@ -19,17 +19,20 @@ class I18nEnumLabelsWebTest < ActionDispatch::IntegrationTest
   # veille. L'assertion porte donc sur le COUPLE : on interroge l'option par sa
   # valeur technique, inchangée, et on lit le nouveau libellé dessus.
   test "Nouveau projet : le select Type affiche des libellés FR, pas les valeurs brutes" do
-    get new_project_path
+    # Le select est celui de l'app React (la page v1 y redirige) : ses types viennent de
+    # GET /api/v1/my/projects/new, valeur technique et libellé FR.
+    get "/api/v1/my/projects/new", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
-    assert_select "option[value=circle]", text: "Standard"
+    types = JSON.parse(response.body).dig("new_project", "types").to_h { [ _1["value"], _1["label"] ] }
+    assert_equal "Standard", types["circle"]
     # « Formation » a quitté ce select : une session naît depuis Academy.
-    assert_select "option[value=academy]", count: 0
-    assert_select "option[value=design]", text: "Design"
-    assert_select "option", text: "Cercle", count: 0
+    assert_not_includes types.keys, "academy"
+    assert_equal "Design", types["design"]
+    assert_not_includes types.values, "Cercle"
     # #731 — `hq` a QUITTÉ le sélecteur (le QG est un singleton né de
     # ensure_hq!) : son absence est désormais l'assertion.
-    assert_select "option[value=hq]", count: 0
-    assert_select "option", text: "circle", count: 0
+    assert_not_includes types.keys, "hq"
+    assert_not_includes types.values, "circle"
   end
 
   # L'autre moitié d'ISC-900, et c'est celle qui compte le plus : renommer un

@@ -132,8 +132,12 @@ class ProjectChatButtonTest < ActionDispatch::IntegrationTest
   end
 
   test "un projet neuf naît sans chat, et le picker ne le propose plus" do
-    get new_project_path
-    assert_select "[data-testid='project-tool-campfire']", 0
+    get "/api/v1/my/projects/new", headers: { "X-Hub-Id" => @hub.id.to_s }
+    assert_response :success
+    formulaire = JSON.parse(response.body)["new_project"]
+    kinds = formulaire["outils"].map { _1["kind"] }
+    assert_not_includes kinds, "campfire"
+    assert_not_includes formulaire["outils_toujours"], "campfire"
 
     post projects_path, params: { project: { name: "Neuf", kind: "circle" }, tools: %w[message_board campfire] }
     neuf = Project.find_by!(name: "Neuf")

@@ -60,7 +60,7 @@ class RetoursMotionTest < ApplicationSystemTestCase
 
   test "le flash de création de projet monte après le montage" do
     sign_in_as @user
-    visit new_project_path
+    visit new_project_path(return_to: "conceptio") # sans return_to, la page est celle de l'app React
     fill_in "Nom", with: "Cercle Toast"
     click_button I18n.t("ui.creer_le_projet")
 
