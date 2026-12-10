@@ -107,6 +107,18 @@ describe("Hill Chart d'un projet", () => {
     expect(screen.getByRole("link", { name: /Discuter \(2 commentaires\)/ })).toHaveAttribute("href", "/projets/7/taches/hill-chart/instantanes/900");
   });
 
+  it("l'ancre #colline-reglages (redirection de la v1) : défile jusqu'aux réglages et leur donne le focus", async () => {
+    const defiler = vi.fn();
+    window.HTMLElement.prototype.scrollIntoView = defiler;
+    stub();
+    renderPage("/projets/7/taches/hill-chart#colline-reglages");
+    const titre = await screen.findByRole("heading", { name: "Listes suivies" });
+    expect(titre.id).toBe("colline-reglages");
+    await waitFor(() => expect(titre).toHaveFocus());
+    expect(defiler).toHaveBeenCalled();
+    expect(titre).toHaveAttribute("tabindex", "-1");
+  });
+
   it("prévient quand la dernière mise à jour est ancienne", async () => {
     const d = structuredClone(BASE);
     d.instantanes = [d.instantanes[1]!];

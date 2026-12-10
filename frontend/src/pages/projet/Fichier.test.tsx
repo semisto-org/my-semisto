@@ -85,11 +85,32 @@ const COMPOSEUR: ComposeurDocument = {
 };
 
 type Appel = { url: string; method: string; body?: Record<string, unknown>; hub?: string };
-type Options = { fichier?: FichierDuProjet; composeur?: ComposeurDocument | number; refus?: Record<string, { status: number; code: string; extra?: object }> };
+type Transcrit = { transcript: Record<string, unknown>; documents: { id: number; document_recording_id: number; created_at: string }[] };
+type Options = {
+  fichier?: FichierDuProjet;
+  composeur?: ComposeurDocument | number;
+  refus?: Record<string, { status: number; code: string; extra?: object }>;
+  // La transcription du fichier : rien (404 transcript_not_found) ou son état.
+  transcription?: Transcrit | null;
+};
 
-function stub({ fichier = FICHIER, composeur = COMPOSEUR, refus = {} }: Options = {}) {
+const TRANSCRIPT = (surcharge: Record<string, unknown> = {}) => ({
+  id: 9,
+  status: "pending",
+  error_code: null,
+  failure_message: null,
+  processing_elapsed_seconds: null,
+  duration_seconds: null,
+  slices_done: 0,
+  slices_total: 0,
+  document_recording_id: null,
+  ...surcharge,
+});
+
+function stub({ fichier = FICHIER, composeur = COMPOSEUR, refus = {}, transcription = null }: Options = {}) {
   const appels: Appel[] = [];
   const etat = structuredClone(fichier);
+  let tr: Transcrit | null = transcription ? structuredClone(transcription) : null;
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
@@ -105,6 +126,13 @@ function stub({ fichier = FICHIER, composeur = COMPOSEUR, refus = {} }: Options 
       const r = refus[`${method} ${url.replace(/^.*\/api\/v1/, "")}`];
       if (r) return json({ error: { code: r.code }, ...r.extra }, r.status);
       if (url.endsWith("/read")) return vide();
+      if (url.includes("/uploads/202/transcript")) {
+        if (method === "POST") {
+          tr = { transcript: TRANSCRIPT({ status: "pending" }), documents: tr?.documents ?? [] };
+          return json({ transcript: tr.transcript }, 201);
+        }
+        return tr ? json(tr) : json({ error: { code: "transcript_not_found" } }, 404);
+      }
       if (url.includes("/documents/new"))
         return typeof composeur === "number" ? json({ error: { code: "read_only_project" } }, composeur) : json({ document_composer: composeur });
       if (method === "POST" && url.endsWith("/my/projects/7/uploads")) {
@@ -342,15 +370,91 @@ describe("La page d'un fichier", () => {
     expect(screen.queryByRole("region", { name: "Remplacer par une nouvelle version" })).not.toBeInTheDocument();
   });
 
-  it("audio transcriptible : la transcription renvoie à l'ancienne version", async () => {
+  const audio = (writable = true) => {
     const f = structuredClone(FICHIER);
     f.fichier.file = signe("note.m4a", "audio/mp4");
     f.fichier.transcribable = true;
-    stub({ fichier: f });
+    f.projet.writable = writable;
+    return f;
+  };
+
+  it("audio transcriptible : on lance la transcription, l'état se suit, le focus reste dans la page", async () => {
+    const appels = stub({ fichier: audio() });
     renderPage("/projets/7/documents/fichier/202");
     await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
     expect(document.querySelector("audio")).toHaveAttribute("src", signe("note.m4a").preview_url);
-    expect(screen.getByRole("link", { name: "ouvre-le dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/202");
+    expect(screen.queryByRole("link", { name: "ouvre-le dans l'ancienne version" })).not.toBeInTheDocument();
+    const region = await screen.findByRole("region", { name: "Transcription" });
+    await within(region).findByText("Ce fichier n'a pas encore été transcrit.");
+
+    fireEvent.click(within(region).getByRole("button", { name: "Transcrire ce fichier audio" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/uploads/202/transcript"))).toBe(true));
+    expect(appels.find((a) => a.method === "POST")?.hub).toBe("3");
+    const etat = await within(region).findByText("en attente de transcription");
+    await waitFor(() => expect(etat).toHaveFocus());
+    await waitFor(() => expect(statut()).toHaveTextContent("Transcription lancée : le serveur s'en occupe."));
+    // Une transcription en vol : le geste se grise (aria-disabled), il ne se redouble pas.
+    const bouton = within(region).getByRole("button", { name: "Transcrire ce fichier audio" });
+    expect(bouton).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(bouton);
+    expect(appels.filter((a) => a.method === "POST" && a.url.includes("/transcript"))).toHaveLength(1);
+  });
+
+  it("transcription prête : le document s'ouvre, « Retranscrire » en lance une autre, les prêtes se listent", async () => {
+    const appels = stub({
+      fichier: audio(),
+      transcription: {
+        transcript: TRANSCRIPT({ status: "ready", duration_seconds: 754, document_recording_id: 700 }),
+        documents: [
+          { id: 9, document_recording_id: 700, created_at: "2026-12-03T10:00:00Z" },
+          { id: 8, document_recording_id: 650, created_at: "2026-12-01T10:00:00Z" },
+        ],
+      },
+    });
+    renderPage("/projets/7/documents/fichier/202");
+    const region = await screen.findByRole("region", { name: "Transcription" });
+    const lien = await within(region).findByRole("link", { name: /Transcription : voir le document/ });
+    expect(lien).toHaveAttribute("href", "/projets/7/documents/document/700");
+    expect(lien).toHaveTextContent("transcrit sur le serveur · 12 min 34 s");
+    const liste = within(region).getByRole("list", { name: "Transcriptions prêtes" });
+    expect(within(liste).getAllByRole("link")).toHaveLength(2);
+    expect(within(liste).getAllByRole("link")[1]).toHaveAttribute("href", "/projets/7/documents/document/650");
+
+    fireEvent.click(within(region).getByRole("button", { name: "Retranscrire" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/uploads/202/transcript"))).toBe(true));
+  });
+
+  it("transcription en échec : la phrase de l'écran, et « Relancer la transcription » passe par /retry", async () => {
+    const appels = stub({
+      fichier: audio(),
+      transcription: {
+        transcript: TRANSCRIPT({ status: "failed", error_code: "whisper_failed", failure_message: "La reconnaissance de la parole s'est arrêtée en route." }),
+        documents: [],
+      },
+    });
+    renderPage("/projets/7/documents/fichier/202");
+    const region = await screen.findByRole("region", { name: "Transcription" });
+    await within(region).findByText("la transcription a échoué");
+    expect(within(region).getByText("La reconnaissance de la parole s'est arrêtée en route.")).toBeInTheDocument();
+    fireEvent.click(within(region).getByRole("button", { name: "Relancer la transcription" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/uploads/202/transcript/retry"))).toBe(true));
+  });
+
+  it("transcription refusée par le serveur : l'erreur est dite, rien ne se perd", async () => {
+    stub({ fichier: audio(), refus: { "POST /uploads/202/transcript": { status: 422, code: "not_transcribable" } } });
+    renderPage("/projets/7/documents/fichier/202");
+    const region = await screen.findByRole("region", { name: "Transcription" });
+    await within(region).findByText("Ce fichier n'a pas encore été transcrit.");
+    fireEvent.click(within(region).getByRole("button", { name: "Transcrire ce fichier audio" }));
+    await waitFor(() => expect(within(region).getByRole("alert")).toHaveTextContent("Ce fichier n'a pas de piste sonore lisible"));
+  });
+
+  it("lecteur : la transcription se lit, mais aucun geste ne la lance", async () => {
+    stub({ fichier: audio(false) });
+    renderPage("/projets/7/documents/fichier/202");
+    const region = await screen.findByRole("region", { name: "Transcription" });
+    await within(region).findByText("Ce fichier n'a pas été transcrit.");
+    expect(within(region).queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("404 : introuvable, avec la v1 en recours", async () => {

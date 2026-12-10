@@ -7,6 +7,15 @@ import type { ComposeurMessage, MessageDuProjet } from "../../api/projectMessage
 import type { MessagesDuProjet } from "../../api/projectMessages";
 import { repondreSommaireVide } from "../../test/sommaireVide";
 import { attendreFocus } from "../../test/attentes";
+import { simulerMicro } from "../../test/noteVocale";
+import { ApiError } from "../../api/client";
+import { refusDeLaNote, refusServeur } from "./ecriture";
+
+// L'envoi direct (MD5, PUT XHR) a ses propres tests : ici, la note vocale rend un signed_id.
+vi.mock("../../api/envoiDirect", async (original) => ({
+  ...(await original<typeof import("../../api/envoiDirect")>()),
+  envoyerFichier: vi.fn(async (file: File) => `signe-${file.name}`),
+}));
 
 const ME = {
   me: {
@@ -72,7 +81,7 @@ const TABLEAU: MessagesDuProjet = {
 };
 
 type Appel = { url: string; method: string; body?: Record<string, unknown>; hub?: string };
-type Options = { composeur?: ComposeurMessage | number; message?: MessageDuProjet; refus?: Record<string, { status: number; code: string }> };
+type Options = { composeur?: ComposeurMessage | number; message?: MessageDuProjet; refus?: Record<string, { status: number; code: string; field?: string }> };
 
 function stub({ composeur = COMPOSEUR, message = MESSAGE, refus = {} }: Options = {}) {
   const appels: Appel[] = [];
@@ -89,7 +98,7 @@ function stub({ composeur = COMPOSEUR, message = MESSAGE, refus = {} }: Options 
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
       const r = refus[`${method} ${url.replace(/^.*\/api\/v1/, "")}`];
-      if (r) return json({ error: { code: r.code } }, r.status);
+      if (r) return json({ error: { code: r.code, field: r.field } }, r.status);
       if (url.endsWith("/read")) return vide();
       if (url.includes("/messages/new"))
         return typeof composeur === "number" ? json({ error: { code: "read_only_project" } }, composeur) : json({ message_composer: composeur });
@@ -473,5 +482,130 @@ describe("Gestes sur un message", () => {
     renderPage("/projets/7/messages/101");
     await screen.findByRole("heading", { level: 1, name: "Plantation samedi" });
     expect(screen.queryByRole("list", { name: "Gestes sur le message" })).not.toBeInTheDocument();
+  });
+});
+
+describe("La note vocale du message", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("nouveau message : enregistrer, réécouter, publier avec la note ; un brouillon ne la garde pas", async () => {
+    simulerMicro();
+    const appels = stub();
+    const router = renderPage("/projets/7/messages/nouveau");
+    await screen.findByRole("textbox", { name: "Titre" });
+    fireEvent.change(screen.getByRole("textbox", { name: "Titre" }), { target: { value: "Parlé" } });
+    ecrire("<p>Écoute la note.</p>");
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer une note vocale" }));
+    // Pendant l'enregistrement, le focus est sur « Arrêter » ; publier attend.
+    await screen.findByRole("button", { name: "Arrêter l'enregistrement" });
+    fireEvent.click(screen.getByRole("button", { name: "Publier" }));
+    expect(await screen.findByText("Arrête d'abord l'enregistrement.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Arrêter l'enregistrement" }));
+    const lecteur = await screen.findByLabelText("Ta note vocale");
+    expect(lecteur.tagName).toBe("AUDIO");
+    await screen.findByRole("button", { name: "Retirer la note" });
+    expect(document.activeElement).not.toBe(document.body);
+    // Un brouillon ne garde pas la note : on le dit, rien ne part.
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer le brouillon" }));
+    expect(await screen.findByText("Une note vocale ne se garde pas dans un brouillon : publie le message, ou retire la note.")).toBeInTheDocument();
+    expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/my/projects/7/messages"))).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "Publier" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/messages/101"));
+    const post = appels.find((a) => a.method === "POST" && a.url.endsWith("/my/projects/7/messages"))!;
+    expect(post.body).toMatchObject({ title: "Parlé", voice_note: "signe-voice-note.webm" });
+  });
+
+  it.each([
+    ["invalid_voice_note", undefined, "Cette note vocale n'est pas un son que l'on sait lire. Enregistre-la de nouveau."],
+    ["voice_note_too_large", undefined, "Cette note vocale est trop longue (25 Mo au plus). Enregistre-en une plus courte."],
+    ["invalid_signed_id", "voice_note", "Cette note vocale n'est pas arrivée en entier. Enregistre-la de nouveau."],
+  ])("un refus %s sur la note : dit sur le champ de la note, qui prend le focus, pas dans l'alerte du formulaire", async (code, field, phrase) => {
+    simulerMicro();
+    const appels = stub({ refus: { "POST /my/projects/7/messages": { status: 422, code, field: field ?? "voice_note" } } });
+    renderPage("/projets/7/messages/nouveau");
+    await screen.findByRole("textbox", { name: "Titre" });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer une note vocale" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Arrêter l'enregistrement" }));
+    await screen.findByLabelText("Ta note vocale");
+    fireEvent.change(screen.getByRole("textbox", { name: "Titre" }), { target: { value: "Parlé" } });
+    ecrire("<p>Écoute.</p>");
+    fireEvent.click(screen.getByRole("button", { name: "Publier" }));
+    const note = within(screen.getByRole("region", { name: "Note vocale" }));
+    const alerte = await note.findByRole("alert");
+    expect(alerte).toHaveTextContent(phrase);
+    expect(alerte).toHaveFocus();
+    expect(screen.getByRole("region", { name: "Note vocale" })).toHaveAccessibleDescription(phrase);
+    expect(screen.queryByText("Le message n'a pas pu être publié. Ton texte est gardé.")).not.toBeInTheDocument();
+    expect(appels.filter((a) => a.method === "POST" && a.url.endsWith("/my/projects/7/messages"))).toHaveLength(1);
+  });
+
+  it("un invalid_signed_id sur le corps (pas sur la note) garde sa phrase de fichier joint", () => {
+    const e = new ApiError(422, "invalid_signed_id", { error: { code: "invalid_signed_id", field: "body" } });
+    expect(refusDeLaNote(e)).toBe(false);
+    expect(refusServeur(e, "défaut", "message")).toBe("Un fichier joint n'est pas arrivé en entier. Retire-le puis joins-le de nouveau.");
+    const brouillon = new ApiError(422, "voice_note_publish_only", { error: { code: "voice_note_publish_only", field: "voice_note" } });
+    expect(refusDeLaNote(brouillon)).toBe(true);
+    expect(refusServeur(brouillon, "défaut", "document")).toBe("Une note vocale ne se garde pas dans un brouillon : publie le document, ou retire la note.");
+  });
+
+  it("nouveau message : retirer la note la jette, et le micro revient", async () => {
+    simulerMicro();
+    const appels = stub();
+    renderPage("/projets/7/messages/nouveau");
+    await screen.findByRole("textbox", { name: "Titre" });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer une note vocale" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Arrêter l'enregistrement" }));
+    await screen.findByLabelText("Ta note vocale");
+    fireEvent.click(screen.getByRole("button", { name: "Retirer la note" }));
+    await screen.findByRole("button", { name: "Enregistrer une note vocale" });
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body));
+    fireEvent.change(screen.getByRole("textbox", { name: "Titre" }), { target: { value: "Sans son" } });
+    ecrire("<p>Texte seul.</p>");
+    fireEvent.click(screen.getByRole("button", { name: "Publier" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/my/projects/7/messages"))).toBe(true));
+    expect(appels.find((a) => a.method === "POST" && a.url.endsWith("/my/projects/7/messages"))?.body).not.toHaveProperty("voice_note");
+  });
+
+  it("corriger : la note actuelle se réécoute, se remplace par une nouvelle, ou se retire (annulable)", async () => {
+    simulerMicro();
+    const message = structuredClone(MESSAGE);
+    message.message.note_vocale = { url: "https://app.exemple.org/rails/active_storage/blobs/note.webm", type: "audio/webm", taille: 4096 };
+    const appels = stub({ message });
+    renderPage("/projets/7/messages/101/modifier");
+    await screen.findByRole("textbox", { name: "Titre" });
+    expect(screen.getByLabelText("Note vocale", { selector: "audio" }).tagName).toBe("AUDIO");
+    // Retirer, changer d'avis, retirer.
+    fireEvent.click(screen.getByRole("button", { name: "Retirer la note actuelle" }));
+    expect(screen.getByText("La note actuelle sera retirée à l'enregistrement.")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Garder la note" })).toHaveFocus());
+    fireEvent.click(screen.getByRole("button", { name: "Garder la note" }));
+    expect(screen.getByLabelText("Note vocale", { selector: "audio" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Retirer la note actuelle" })).toHaveFocus());
+    fireEvent.click(screen.getByRole("button", { name: "Retirer la note actuelle" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Garder la note" })).toHaveFocus());
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "PATCH")).toBe(true));
+    const retrait = appels.find((a) => a.method === "PATCH")!;
+    expect(retrait.body).toMatchObject({ remove_voice_note: true });
+    expect(retrait.body).not.toHaveProperty("voice_note");
+  });
+
+  it("corriger : une nouvelle note remplace l'ancienne et part avec son signed_id", async () => {
+    simulerMicro();
+    const message = structuredClone(MESSAGE);
+    message.message.note_vocale = { url: "https://app.exemple.org/rails/active_storage/blobs/note.webm", type: "audio/webm", taille: 4096 };
+    const appels = stub({ message });
+    renderPage("/projets/7/messages/101/modifier");
+    await screen.findByRole("textbox", { name: "Titre" });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer une nouvelle note vocale" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Arrêter l'enregistrement" }));
+    await screen.findByLabelText("Ta note vocale");
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "PATCH")).toBe(true));
+    expect(appels.find((a) => a.method === "PATCH")?.body).toMatchObject({ voice_note: "signe-voice-note.webm" });
   });
 });

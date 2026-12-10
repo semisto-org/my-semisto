@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { GestesDeLElement } from "./GestesDeLElement";
+import { useDefilerVersLeHash } from "../../lib/defilerVersLeHash";
 import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { envoyerFichier } from "../../api/envoiDirect";
@@ -47,6 +48,9 @@ export function TodolistPage() {
     focusPose.current = true;
     titre.current?.focus();
   }, [pret]);
+  // `#gestes-de-l-element` (« Déplacer ou copier » de l'onglet Tâches) : la liste
+  // se charge après coup, on défile jusqu'aux gestes une fois affichée.
+  useDefilerVersLeHash(pret);
 
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">

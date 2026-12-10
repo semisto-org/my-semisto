@@ -18,16 +18,19 @@ import { lienDuLienCloud, lienNouveauLienCloud } from "../../api/projectCloudLin
 import { lienModifierDossier, lienNouveauDossier } from "../../api/projectFolder";
 import { lienDuFichier, lienEnvoyerFichiers } from "../../api/projectUpload";
 import { dateLongue, heure, ilYa } from "../../lib/dates";
-import { ouvrirProjet, ouvrirRecording } from "../../lib/v1";
+import { ouvrirProjet } from "../../lib/v1";
 import { useAnnonceDArrivee } from "./annonceDArrivee";
 import { DocumentsEnTete } from "./DocumentsEnTete";
+import { BarreSelection } from "./SelectionCoffre";
 
 // L'onglet Documents d'un projet : son coffre « Docs & fichiers », d'après
 // l'écran v1 (vaults/show). Les dossiers s'ouvrent ici, un par un, comme les
 // documents, les fichiers et les liens cloud (leur page, et les quatre entrées
 // du menu « + Nouveau »). Un dossier qui n'est pas la racine se renomme et se
 // déplace par « Renommer ou déplacer ». Les quatre tris de la v1, « Par type »
-// par défaut : l'ordre rendu par le serveur.
+// par défaut : l'ordre rendu par le serveur. « Sélectionner » ouvre les gestes
+// groupés de la v1 (déplacer, copier, renommer, colorer, archiver, corbeille) ;
+// seul le zip du dossier n'est pas porté (il fabrique un fichier).
 
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-[15px] font-bold no-underline focus-visible:outline-2 focus-visible:outline-brand-600";
@@ -117,6 +120,11 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
   const titre = useRef<HTMLHeadingElement>(null);
   const cadre = useRef<HTMLDivElement>(null);
   const titreDossier = useRef<HTMLHeadingElement>(null);
+  // La sélection des gestes groupés : null hors du mode « Sélectionner ».
+  const [selection, setSelection] = useState<number[] | null>(null);
+  const [retourGeste, setRetourGeste] = useState("");
+  const declencheurSelection = useRef<HTMLButtonElement>(null);
+  const barreSelection = useRef<HTMLDivElement>(null);
 
   const projets = useMesProjets("tous");
   const ligne = projets.data?.projets.find((p) => p.id === projetId) ?? null;
@@ -168,6 +176,11 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
     cibleFocus.current = cible;
   }, [demande]);
   const vue = courant?.id ?? null;
+  // Un autre dossier repart sans sélection.
+  useEffect(() => {
+    setSelection(null);
+    setRetourGeste("");
+  }, [vue]);
 
   // « Document mis à la corbeille. », « Brouillon enregistré. » : l'écran d'avant
   // laisse sa phrase, dite ici une fois le dossier affiché, focus au titre.
@@ -307,6 +320,26 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
                   Renommer ou déplacer <span className="sr-only">ce dossier</span>
                 </Link>
               )}
+              {toutes.length > 0 && (
+                <button
+                  ref={declencheurSelection}
+                  type="button"
+                  aria-pressed={selection !== null}
+                  onClick={() => {
+                    if (selection === null) {
+                      setSelection([]);
+                      setRetourGeste("Sélection ouverte : coche des éléments, puis choisis un geste.");
+                      window.setTimeout(() => barreSelection.current?.focus());
+                    } else {
+                      setSelection(null);
+                      setRetourGeste("Sélection fermée.");
+                    }
+                  }}
+                  className={`${bouton} border border-loam-900/15 bg-white text-brand-700`}
+                >
+                  Sélectionner
+                </button>
+              )}
               <MenuNouveau projetId={projetId} dossierId={courant.id} />
             </div>
           )}
@@ -351,6 +384,33 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
           </div>
         )}
 
+        {selection !== null && ecrivable && hubId !== null && (
+          <div ref={barreSelection} tabIndex={-1} className="focus:outline-none">
+            <BarreSelection
+              vaultId={courant.id}
+              hubId={hubId}
+              ids={selection}
+              nbDossiers={lignes.filter((l) => selection.includes(l.r.id) && l.type === "dossier").length}
+              nom={selection.length === 1 ? (toutes.find((l) => l.r.id === selection[0])?.r.title ?? null) : null}
+              sousDossiers={courant.folders.filter((d) => !selection.includes(d.id)).map((d) => ({ id: d.id, title: d.title }))}
+              parent={chemin.length > 1 ? { id: chemin[chemin.length - 2]!.id, title: chemin[chemin.length - 2]!.title } : null}
+              tout={lignes.length > 0 && lignes.every((l) => selection.includes(l.r.id))}
+              onTout={() => setSelection(lignes.every((l) => selection.includes(l.r.id)) ? [] : lignes.map((l) => l.r.id))}
+              onFini={(phrase) => {
+                setSelection([]);
+                setRetourGeste(phrase);
+                window.setTimeout(() => barreSelection.current?.focus());
+              }}
+              onAnnuler={() => {
+                setSelection(null);
+                setRetourGeste("Sélection fermée.");
+                window.setTimeout(() => declencheurSelection.current?.focus());
+              }}
+              annoncer={setRetourGeste}
+            />
+          </div>
+        )}
+
         {lignes.length === 0 ? (
           <p className="m-0 text-loam-700">
             {motif ? (
@@ -372,16 +432,13 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
                 lienFichier={(f) => lienDuFichier(projetId, f)}
                 lienLien={(x) => lienDuLienCloud(projetId, x)}
                 ouvrirDossier={viderFiltre}
+                coche={selection === null ? null : selection.includes(l.r.id)}
+                onCocher={(v) => setSelection((cur) => (cur ?? []).filter((x) => x !== l.r.id).concat(v ? [l.r.id] : []))}
               />
             ))}
           </ul>
         )}
 
-        <p className="m-0">
-          <a href={ouvrirRecording(courant.id)} className="inline-flex min-h-11 items-center text-sm font-bold text-loam-600 underline hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600">
-            Ouvrir dans l'ancienne version
-          </a>
-        </p>
       </section>
     );
   }
@@ -401,7 +458,7 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
         />
       )}
       <p role="status" className="sr-only">
-        {arrivee || annonce}
+        {retourGeste || arrivee || annonce}
       </p>
       {contenu}
     </div>
@@ -520,9 +577,12 @@ type PropsLigne = {
   lienFichier: (id: number) => string;
   lienLien: (id: number) => string;
   ouvrirDossier: () => void;
+  // En mode « Sélectionner » : la case de la ligne (null hors du mode).
+  coche: boolean | null;
+  onCocher: (v: boolean) => void;
 };
 
-function LigneCoffre({ ligne, lienDossier, lienDocument, lienFichier, lienLien, ouvrirDossier }: PropsLigne) {
+function LigneCoffre({ ligne, lienDossier, lienDocument, lienFichier, lienLien, ouvrirDossier, coche, onCocher }: PropsLigne) {
   const r = ligne.r;
   let genre: string;
   let detail: string | null = null;
@@ -545,6 +605,17 @@ function LigneCoffre({ ligne, lienDossier, lienDocument, lienFichier, lienLien, 
 
   return (
     <li className="relative flex min-h-16 flex-wrap items-center gap-x-3 gap-y-1 border-b border-loam-900/10 py-3 hover:bg-loam-50" data-type={r.recordable_type}>
+      {coche !== null && (
+        <label className="relative z-10 inline-flex h-11 w-11 flex-none cursor-pointer items-center justify-center">
+          <input
+            type="checkbox"
+            checked={coche}
+            onChange={(e) => onCocher(e.target.checked)}
+            aria-label={`Sélectionner ${r.title}`}
+            className="h-5 w-5 accent-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+          />
+        </label>
+      )}
       <IconeType type={r.recordable_type} />
       <div className="min-w-0 flex-1">
         <p className="m-0 font-bold leading-snug [overflow-wrap:anywhere]">

@@ -83,6 +83,9 @@ class TachesDuProjet
       title: todoset.title,
       # #792 : « Afficher les listes terminées », retenu par personne et par outil.
       listes_terminees_affichees: user.view_preference("todoset:#{todoset.id}:completed_lists") == "1",
+      # « Déplacer… » du ••• de la page (v1 `todosets#move`, ISC-889) : les projets
+      # où l'on écrit, le même choix que `gestures` de la spine. Vide en lecture seule.
+      destinations: destinations,
       libres: {
         list_id: board.loose_list&.id,
         taches: board.loose_todos.map { ligne(_1) },
@@ -90,6 +93,13 @@ class TachesDuProjet
       },
       listes: listes.map { |l| liste(l, groupes.fetch(l.id, []), taches, board.completed_list_ids.include?(l.id)) }
     }
+  end
+
+  def destinations
+    return [] if projet.read_only_for?(user)
+
+    Project.accessible_to(user, projet.hub).where.not(id: projet.id).order(:name)
+           .map { |p| { id: p.id, name: p.name, hq: p.hq? } }.sort_by { |d| d[:hq] ? 0 : 1 }
   end
 
   def liste(recording, groupes, taches, terminee)

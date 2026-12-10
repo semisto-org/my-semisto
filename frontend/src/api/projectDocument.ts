@@ -89,6 +89,8 @@ export type NouveauDocument = {
   publishAt?: string;
   // Reprendre ce brouillon plutôt qu'en créer un.
   draftId?: number;
+  // La note vocale du corps (`signed_id` d'un envoi direct) : à la publication seulement.
+  noteVocale?: string | null;
 };
 
 export function useEcrireDocument(projetId: number) {
@@ -106,6 +108,7 @@ export function useEcrireDocument(projetId: number) {
           commit_action: d.action,
           publish_at: d.action === "schedule" ? d.publishAt : undefined,
           draft_id: d.draftId,
+          voice_note: d.noteVocale ?? undefined,
         },
       }),
     onSuccess: () => Promise.all(LISTES_DOCUMENTS.map((queryKey) => client.invalidateQueries({ queryKey }))),
@@ -115,10 +118,14 @@ export function useEcrireDocument(projetId: number) {
 export function useModifierDocument(projetId: number, documentId: number) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (d: { title: string; body?: string }) =>
+    mutationFn: (d: { title: string; body?: string; noteVocale?: string | null; retirerNote?: boolean }) =>
       api(`/my/projects/${projetId}/documents/${documentId}`, {
         method: "PATCH",
-        body: { title: d.title, ...(d.body === undefined ? {} : { body: d.body }) },
+        body: {
+          title: d.title,
+          ...(d.body === undefined ? {} : { body: d.body }),
+          ...(d.noteVocale ? { voice_note: d.noteVocale } : d.retirerNote ? { remove_voice_note: true } : {}),
+        },
       }),
     onSettled: () => Promise.all([projectDocumentKey(projetId, documentId), ...LISTES_DOCUMENTS].map((queryKey) => client.invalidateQueries({ queryKey }))),
   });

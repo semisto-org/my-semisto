@@ -87,22 +87,27 @@ const BROUILLONS: Brouillon[] = [
   { id: 43, kind: "message", title: "Un message", body: "<div>Non</div>", publish_at: null, scheduled: false, destination_id: 100 },
 ];
 
-type Options = { fiche?: Partial<FicheProjet>; tronque?: boolean; panne?: { fois: number } };
+type Options = { fiche?: Partial<FicheProjet>; tronque?: boolean; panne?: { fois: number }; refus?: string };
 
 function stub(o: Options = {}) {
-  const appels: { url: string; hub: string | null }[] = [];
+  const appels: { url: string; hub: string | null; method: string; body?: Record<string, unknown> }[] = [];
   const fiche = { ...structuredClone(FICHE), ...structuredClone(o.fiche ?? {}) };
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
       const headers = (init.headers ?? {}) as Record<string, string>;
-      appels.push({ url, hub: headers["X-Hub-Id"] ?? null });
+      appels.push({ url, hub: headers["X-Hub-Id"] ?? null, method: init.method ?? "GET", body: init.body ? JSON.parse(init.body as string) : undefined });
       const ok = (corps: unknown) => Promise.resolve(new Response(JSON.stringify(corps), { status: 200 }));
       const absent = () => Promise.resolve(new Response(JSON.stringify({ error: { code: "not_found" } }), { status: 404 }));
       if (url.endsWith("/me")) return ok(ME);
       if (url.includes("/my/projects")) return ok({ my_projects: structuredClone(PROJETS) });
       if (url.endsWith("/projects/7")) return ok({ project: fiche });
       if (url.endsWith("/drafts")) return ok({ drafts: structuredClone(BROUILLONS) });
+      if (/\/vaults\/\d+\/bulk$/.test(url)) {
+        if (o.refus) return Promise.resolve(new Response(JSON.stringify({ error: { code: o.refus } }), { status: 403 }));
+        const corps = JSON.parse(init.body as string) as { bulk_action: string; ids: number[] };
+        return ok({ bulk_action: corps.bulk_action, count: corps.ids.length });
+      }
       const v = /\/vaults\/(\d+)$/.exec(url);
       if (v) {
         if (o.panne && o.panne.fois > 0) {
@@ -179,7 +184,9 @@ describe("Documents d'un projet", () => {
     expect(externe).toHaveAttribute("rel", "noopener noreferrer");
     expect(screen.queryByRole("link", { name: /Ouvrir le lien Lien douteux/ })).not.toBeInTheDocument();
 
-    expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/100");
+    // Plus de renvoi à l'ancienne version au bas d'un dossier : les gestes groupés y sont.
+    expect(screen.queryByRole("link", { name: "Ouvrir dans l'ancienne version" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sélectionner" })).toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "Dossiers" })).not.toBeInTheDocument();
     expect(screen.queryByText("Lecture seule")).not.toBeInTheDocument();
   });
@@ -375,6 +382,122 @@ describe("Documents d'un projet", () => {
     const onglets = screen.getByRole("navigation", { name: "Outils du projet" });
     expect(within(onglets).queryByRole("link", { name: "Le fil" })).not.toBeInTheDocument();
     expect(within(onglets).getByRole("link", { name: "À faire" })).toBeInTheDocument();
+  });
+});
+
+describe("gestes groupés d'un dossier", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  const ouvrir = async () => {
+    const appels = stub();
+    renderPage("/projets/7/documents");
+    await dossierAffiche("Docs & fichiers");
+    fireEvent.click(screen.getByRole("button", { name: "Sélectionner" }));
+    // Le focus arrive sur la barre : on l'attend avant d'agir, comme le ferait une personne.
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body));
+    return appels;
+  };
+  const bulk = (appels: { url: string; method: string; body?: Record<string, unknown> }[]) => appels.filter((a) => a.url.endsWith("/vaults/100/bulk"));
+
+  it("sélectionner : la barre apparaît, le compte est dit, et Annuler rend le focus au bouton", async () => {
+    await ouvrir();
+    const barre = screen.getByRole("region", { name: "Actions sur la sélection" });
+    expect(within(barre).getByRole("status")).toHaveTextContent("Aucun élément sélectionné");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Sélectionner Bilan 2026.pdf" }));
+    expect(within(barre).getByRole("status")).toHaveTextContent("1 élément sélectionné");
+    fireEvent.click(within(barre).getByRole("button", { name: "Tout sélectionner" }));
+    expect(within(barre).getByRole("status")).toHaveTextContent("7 éléments sélectionnés");
+    fireEvent.click(within(barre).getByRole("button", { name: "Annuler la sélection" }));
+    expect(screen.queryByRole("region", { name: "Actions sur la sélection" })).not.toBeInTheDocument();
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body));
+  });
+
+  it("archiver puis renommer : le geste part avec les ids et le hub du projet, le retour est annoncé", async () => {
+    const appels = await ouvrir();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Sélectionner Bilan 2026.pdf" }));
+    fireEvent.click(screen.getByRole("button", { name: "Archiver" }));
+    expect(await screen.findByText("1 élément archivé.")).toBeInTheDocument();
+    expect(bulk(appels)[0]!).toMatchObject({ method: "POST", hub: "2", body: { bulk_action: "archive", ids: [202] } });
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Sélectionner Notes brutes" }));
+    const nom = screen.getByRole("textbox", { name: "Nouveau nom (1 élément)" });
+    fireEvent.change(nom, { target: { value: "Notes de terrain" } });
+    fireEvent.click(screen.getByRole("button", { name: "Renommer" }));
+    expect(await screen.findByText("Élément renommé.")).toBeInTheDocument();
+    expect(bulk(appels)[1]!.body).toMatchObject({ bulk_action: "rename", ids: [205], title: "Notes de terrain" });
+  });
+
+  it("sans sélection : l'erreur est annoncée et prend le focus, rien ne part", async () => {
+    const appels = await ouvrir();
+    fireEvent.click(screen.getByRole("button", { name: "Archiver" }));
+    const alerte = await screen.findByRole("alert");
+    expect(alerte).toHaveTextContent("Choisis au moins un élément.");
+    await waitFor(() => expect(document.activeElement).toBe(alerte));
+    expect(bulk(appels)).toHaveLength(0);
+  });
+
+  it("renommer sans nom : l'erreur est rattachée au champ, qui a le focus", async () => {
+    const appels = await ouvrir();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Sélectionner Notes brutes" }));
+    const nom = screen.getByRole("textbox", { name: "Nouveau nom (1 élément)" });
+    fireEvent.change(nom, { target: { value: " " } });
+    fireEvent.click(screen.getByRole("button", { name: "Renommer" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Écris le nouveau nom.");
+    expect(nom).toHaveAttribute("aria-invalid", "true");
+    expect(nom).toHaveFocus();
+    expect(nom.getAttribute("aria-describedby")).toBe(screen.getByRole("alert").id);
+    expect(bulk(appels)).toHaveLength(0);
+  });
+
+  it("corbeille : confirmer d'abord, puis le geste part", async () => {
+    const appels = await ouvrir();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Sélectionner Bilan 2026.pdf" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mettre à la corbeille" }));
+    expect(bulk(appels)).toHaveLength(0);
+    await attendreFocus("button", { name: "Mettre à la corbeille" });
+    fireEvent.click(screen.getAllByRole("button", { name: "Mettre à la corbeille" })[0]!);
+    expect(await screen.findByText("1 élément mis à la corbeille.")).toBeInTheDocument();
+    expect(bulk(appels)[0]!.body).toMatchObject({ bulk_action: "trash", ids: [202] });
+  });
+
+  it("corbeille : Annuler referme la confirmation et rend le focus au bouton « Mettre à la corbeille »", async () => {
+    const appels = await ouvrir();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Sélectionner Bilan 2026.pdf" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mettre à la corbeille" }));
+    const groupe = await screen.findByRole("group", { name: "Mettre à la corbeille" });
+    fireEvent.click(within(groupe).getByRole("button", { name: "Annuler" }));
+    expect(screen.queryByRole("group", { name: "Mettre à la corbeille" })).not.toBeInTheDocument();
+    await attendreFocus("button", { name: "Mettre à la corbeille" });
+    expect(screen.getByRole("button", { name: "Mettre à la corbeille" })).toHaveFocus();
+    expect(bulk(appels)).toHaveLength(0);
+  });
+
+  it("déplacer vers un sous-dossier choisi dans la liste cherchable", async () => {
+    const appels = await ouvrir();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Sélectionner Bilan 2026.pdf" }));
+    const champ = screen.getByRole("combobox", { name: "Dossier de destination" });
+    fireEvent.focus(champ);
+    fireEvent.change(champ, { target: { value: "Plans" } });
+    fireEvent.click(await screen.findByRole("option", { name: "Plans" }));
+    fireEvent.click(screen.getByRole("button", { name: "Déplacer" }));
+    expect(await screen.findByText("1 élément déplacé.")).toBeInTheDocument();
+    expect(bulk(appels)[0]!.body).toMatchObject({ bulk_action: "move", ids: [202], target_folder_id: 101 });
+  });
+
+  it("refus du serveur : dit en clair, sans rien annoncer comme fait", async () => {
+    const appels = stub({ refus: "read_only_project" });
+    renderPage("/projets/7/documents");
+    await dossierAffiche("Docs & fichiers");
+    fireEvent.click(screen.getByRole("button", { name: "Sélectionner" }));
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Sélectionner Bilan 2026.pdf" }));
+    fireEvent.click(screen.getByRole("button", { name: "Archiver" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Tu lis ce projet sans pouvoir y écrire.");
+    expect(screen.queryByText("1 élément archivé.")).not.toBeInTheDocument();
+    expect(bulk(appels)).toHaveLength(1);
   });
 });
 

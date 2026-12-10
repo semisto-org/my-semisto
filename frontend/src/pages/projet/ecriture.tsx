@@ -42,6 +42,13 @@ export const titreManquant = (genre: Genre) => `Donne un titre à ton ${genre}.`
 export const corpsManquant = (genre: Genre) => `Écris ton ${genre} avant de l'enregistrer.`;
 export const DATE_MANQUANTE = "Choisis une date et une heure pour programmer la publication.";
 
+// Le refus d'une note vocale (champ « voice_note » côté serveur) : il se dit sur
+// le champ de la note, pas dans l'alerte du formulaire.
+const CODES_NOTE = ["invalid_voice_note", "voice_note_too_large", "voice_note_publish_only"];
+export const champDuRefus = (e: ApiError) => (e.details as { error?: { field?: string } }).error?.field;
+export const refusDeLaNote = (e: unknown): e is ApiError =>
+  e instanceof ApiError && (CODES_NOTE.includes(e.code) || (e.code === "invalid_signed_id" && champDuRefus(e) === "voice_note"));
+
 // Un refus du serveur, dit dans la langue de l'écran.
 export const refusServeur = (e: unknown, defaut: string, genre: Genre) => {
   if (!(e instanceof ApiError)) return defaut;
@@ -62,7 +69,15 @@ export const refusServeur = (e: unknown, defaut: string, genre: Genre) => {
       return "Cette date est déjà passée : choisis une date et une heure à venir.";
     case "body_not_editable":
       return `Le texte de ce ${genre} porte un contenu que cet éditeur ne sait pas garder : modifie-le dans l'ancienne version.`;
+    case "invalid_voice_note":
+      return "Cette note vocale n'est pas un son que l'on sait lire. Enregistre-la de nouveau.";
+    case "voice_note_too_large":
+      return "Cette note vocale est trop longue (25 Mo au plus). Enregistre-en une plus courte.";
+    case "voice_note_publish_only":
+      return "Une note vocale ne se garde pas dans un brouillon : publie le " + genre + ", ou retire la note.";
     case "invalid_signed_id":
+      if (champDuRefus(e) === "voice_note") return "Cette note vocale n'est pas arrivée en entier. Enregistre-la de nouveau.";
+      return "Un fichier joint n'est pas arrivé en entier. Retire-le puis joins-le de nouveau.";
     case "upload_incomplete":
       return "Un fichier joint n'est pas arrivé en entier. Retire-le puis joins-le de nouveau.";
     default:

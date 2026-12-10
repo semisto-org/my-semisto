@@ -9,6 +9,7 @@ module Api
     # projet ; un autre identifiant répond 404.
     class MyProjectMessagesController < BaseController
       include RepriseDeBrouillon
+      include NoteVocaleDuCorps
 
       before_action -> { require_scope!(:projecto) }
 
@@ -58,9 +59,14 @@ module Api
           next reprendre_brouillon(draft, hub, publie: :message, destination: composer.board) if draft
 
           resoudre_les_fichiers_du_corps(hub)
+          # Une note vocale ne survit qu'à la publication directe (le brouillon n'a
+          # que titre et corps, comme en v1) : on le dit au lieu de la perdre.
+          note = note_vocale_demandee(hub)
+          action = params[:commit_action].presence || "publish"
+          next render_error("voice_note_publish_only", :unprocessable_content, field: "voice_note") if note && action != "publish"
 
-          case params[:commit_action].presence || "publish"
-          when "publish" then publish(composer)
+          case action
+          when "publish" then publish(composer, note)
           when "draft" then save_draft(composer, hub, publish_at: nil)
           when "schedule"
             publish_at = Draft.publish_time_in(hub, params[:publish_at])
@@ -75,6 +81,10 @@ module Api
           render_read_only_project
         rescue Message::CategoryReserved
           render_error("category_reserved", :forbidden)
+        rescue NoteVocaleDuCorps::Refusee => e
+          render_error(e.code, :unprocessable_content, field: "voice_note")
+        rescue ActiveRecord::RecordInvalid => e
+          refus_de_validation_de_la_note(e)
         rescue ApiDirectUpload::Refused => e
           render_error(e.code, :unprocessable_content, field: "body")
         end
@@ -93,6 +103,7 @@ module Api
           # v1) ne se réécrit que dans la v1 : refusé, comme l'écran.
           next render_error("body_not_editable", :unprocessable_content) if params.key?(:body) && !vue.body_editable?
 
+          note = note_vocale_demandee(hub)
           attrs = params.permit(:title, :body, :category_id).to_h
           if attrs.key?("body")
             # Les fichiers joints : gardés, neufs (envoi direct) ou retirés.
@@ -100,10 +111,25 @@ module Api
                                                           existants: CorpsRicheAvecPieces.sgids_de(message.recordable.body))
           end
           attrs[:message_category_id] = attrs.delete(:category_id) if attrs.key?(:category_id)
-          message.recordable.revise!(actor: Current.user, attrs: attrs)
+          # Comme la v1 : une nouvelle note remplace l'ancienne (has_one) et gagne sur
+          # « Retirer » ; « Retirer » seul la purge.
+          # Tout ou rien : une note que le modèle refuse ne laisse pas la correction à moitié faite.
+          ApplicationRecord.transaction do
+            message.recordable.revise!(actor: Current.user, attrs: attrs) do
+              if note
+                message.recordable.update!(voice_note: note)
+              elsif retirer_la_note_vocale?
+                message.recordable.voice_note.purge
+              end
+            end
+          end
           render json: { project_message: MessageDuProjet.new(Current.user, projet, hub, message.id).as_json }
         rescue Message::CategoryReserved
           render_error("category_reserved", :forbidden)
+        rescue NoteVocaleDuCorps::Refusee => e
+          render_error(e.code, :unprocessable_content, field: "voice_note")
+        rescue ActiveRecord::RecordInvalid => e
+          refus_de_validation_de_la_note(e)
         rescue ApiDirectUpload::Refused => e
           render_error(e.code, :unprocessable_content, field: "body")
         end
@@ -139,12 +165,17 @@ module Api
         params[:body] = CorpsRicheAvecPieces.resoudre(params[:body], user: Current.user, hub: hub)
       end
 
-      def publish(composer)
+      def publish(composer, note = nil)
         return render_error("title_required", :unprocessable_content) if params[:title].blank?
 
-        recording = Message.post!(composer.board, creator: Current.user, title: params[:title], body: params[:body].to_s,
-                                                  category_id: params[:category_id], notify: params[:notify],
-                                                  notify_user_ids: params[:notify_user_ids])
+        # Tout ou rien : une note que le modèle refuse ne laisse pas un message publié.
+        recording = ApplicationRecord.transaction do
+          Message.post!(composer.board, creator: Current.user, title: params[:title], body: params[:body].to_s,
+                                        category_id: params[:category_id], notify: params[:notify],
+                                        notify_user_ids: params[:notify_user_ids]) do |rec|
+            rec.recordable.update!(voice_note: note) if note
+          end
+        end
         render json: { message: { id: recording.id } }, status: :created
       end
 

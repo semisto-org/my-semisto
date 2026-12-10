@@ -22,6 +22,7 @@ import { useAnnonceDArrivee } from "./annonceDArrivee";
 import { useFocusApres } from "../hub/CadreReglages";
 import { aide, bouton, boutonSecondaire, champ, ChampTitre, Corps, etiquette, focus, lienDiscret, useAlerte } from "./ecriture";
 import { GestesDeLElement } from "./GestesDeLElement";
+import { TranscriptionDuFichier } from "./TranscriptionDuFichier";
 import { Abonnes, Boosts, Commentaires, corpsRiche, dateEtHeure, type Annoncer, type Cible } from "./FilDuRecording";
 
 // La page d'un fichier d'un coffre « Docs & fichiers », d'après la v1
@@ -31,8 +32,8 @@ import { Abonnes, Boosts, Commentaires, corpsRiche, dateEtHeure, type Annoncer, 
 // une nouvelle version », les versions d'avant, les boosts, les abonnés et le
 // fil. Les liens de fichier sont signés et expirent : la page les relit.
 // Chaque commentaire a son menu ••• (modifier, réagir, signet, lien, corbeille).
-// La transcription d'un fichier audio et les notes vocales restent dans l'ancienne
-// version ; booster et clore les commentaires viennent du fil (déplacer, copier,
+// La transcription d'un fichier audio (lancer, suivre, relancer, retranscrire) a son
+// bloc ; booster et clore les commentaires viennent du fil (déplacer, copier,
 // lien public et historique, de `GestesDeLElement`).
 
 const NOM_MANQUANT = "Donne un nom à ce fichier.";
@@ -255,13 +256,7 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
         {fichier.notes_html && <div className={`${corpsRiche} mt-4`} dangerouslySetInnerHTML={{ __html: fichier.notes_html }} />}
 
         {fichier.transcribable && (
-          <p className="m-0 mt-3 text-sm text-loam-700">
-            Pour transcrire ce fichier audio,{" "}
-            <a href={ouvrirRecording(fichier.id)} className={`font-bold text-brand-700 underline ${focus}`}>
-              ouvre-le dans l'ancienne version
-            </a>
-            .
-          </p>
+          <TranscriptionDuFichier projetId={projet.id} uploadId={fichier.id} hubId={projet.hub_id} writable={projet.writable} annoncer={annoncer} />
         )}
 
         <Boosts boosts={donnees.boosts} cible={cible} annoncer={annoncer} />

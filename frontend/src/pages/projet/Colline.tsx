@@ -13,6 +13,7 @@ import {
   type PointColline,
 } from "../../api/projectHillChart";
 import { ilYa, jourDe } from "../../lib/dates";
+import { useDefilerVersLeHash } from "../../lib/defilerVersLeHash";
 import { type EditeurHandle } from "../messagerie/EditeurRiche";
 import { corpsRiche } from "./FilDuRecording";
 import { ChoixNotification, Corps, bouton, boutonSecondaire, carte, focus } from "./ecriture";
@@ -128,6 +129,9 @@ export function CollinePage() {
     pose.current = true;
     titre.current?.focus();
   }, [pret]);
+  // `#colline-reglages` (redirection de `hill_charts#settings`) : le contenu se
+  // charge après coup ; on défile jusqu'aux réglages quand ils sont là.
+  useDefilerVersLeHash(pret);
 
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
@@ -346,7 +350,7 @@ function Reglages({ donnees, projetId, annoncer }: { donnees: CollineDuProjet; p
   };
   return (
     <section aria-labelledby="colline-reglages" className="flex flex-col gap-2">
-      <h2 id="colline-reglages" className="m-0 text-lg font-bold text-loam-900">
+      <h2 id="colline-reglages" tabIndex={-1} className="m-0 rounded text-lg font-bold text-loam-900 focus:outline-2 focus:outline-offset-2 focus:outline-brand-600">
         Listes suivies
       </h2>
       <p className="m-0 text-sm text-loam-700">Seules les listes suivies apparaissent sur la colline.</p>
