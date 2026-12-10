@@ -9,7 +9,9 @@ class CardsWebTest < ActionDispatch::IntegrationTest
     @hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(@hub)
-    @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @user)
+    # Une session Academy : la page v1 d'une carte (`cards#show`) n'y est PAS redirigée vers l'app
+    # React (#292), elle reste la page mesurée par ces tests. Les gestes (PATCH, POST) sont les mêmes.
+    @project = Project.create!(hub: @hub, name: "Session IT", kind: "academy", creator: @user)
     @project.project_memberships.create!(user: @user)
     @table = @project.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
     cols = @table.children.where(recordable_type: "CardColumn").order(:position)
@@ -196,9 +198,15 @@ class CardsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "l'écran de modification d'une carte est celui de l'app React" do
-    post card_column_cards_path(@triage), params: { card: { title: "Bug", due_on: "2026-07-02" } }
+    cercle = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @user)
+    cercle.project_memberships.create!(user: @user)
+    table = cercle.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
+    colonne = table.children.where(recordable_type: "CardColumn").order(:position).first
+    post card_column_cards_path(colonne), params: { card: { title: "Bug", due_on: "2026-07-02" } }
     card = Recording.where(recordable_type: "Card").order(:created_at).last
     get edit_card_path(card)
+    assert_redirected_to "/app/projets/#{card.bucket_id}/cartes/#{card.id}"
+    get card_path(card)
     assert_redirected_to "/app/projets/#{card.bucket_id}/cartes/#{card.id}"
   end
 

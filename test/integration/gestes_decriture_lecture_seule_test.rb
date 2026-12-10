@@ -128,8 +128,15 @@ class GestesDecritureLectureSeuleTest < ActionDispatch::IntegrationTest
     @todolist = composer(@racines["todoset"], Todolist.new, "Préparer le cursus")
     @todo = composer(@todolist, Todo.new, "Écrire le programme")
     @document = composer(@racines["vault"], Document.new, "Charte du verger")
-    colonne = @racines["card_table"].children.where(recordable_type: "CardColumn").first
-    @carte = composer(colonne, Card.new, "Trouver un lieu")
+    # La page v1 d'une carte est redirigée vers l'app React (#292) hors session Academy : la carte
+    # mesurée ici vit donc dans une session Academy (même accès, mêmes droits), dont la page reste v1.
+    @session = Project.create!(hub: @hub, name: "Session 2026", kind: "academy",
+                               creator: @proprio, access: "invite_only")
+    @session.project_memberships.find_or_create_by!(user: @proprio)
+    table = @session.install_tool!(kind: "card_table", creator: @proprio).root_recording
+    colonne = table.children.where(recordable_type: "CardColumn").first
+    @carte = Recording.compose!(bucket: @session, creator: @proprio, parent: colonne,
+                                recordable: Card.new, title: "Trouver un lieu")
     @evenement = composer(@racines["schedule"],
                           ScheduleEntry.new(starts_at: 2.days.from_now, ends_at: 2.days.from_now + 1.hour),
                           "Journée de terrain")

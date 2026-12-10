@@ -35,13 +35,16 @@
 # (préremplissage `person_id`/`project_id` absent de l'écran React), les catégories financières du
 # hub (l'écran React exige le grant `administratio`, que l'admin du hub n'a pas forcément) et le
 # tableau de bord (ses tuiles).
-# Projets et leurs outils (lot 1) : la page d'un lien cloud, les réglages de la colline et le choix
-# d'un modèle de liste. Ce sont des pages d'un RECORDING : `redirige_recording_vers_react` ne
+# Projets et leurs outils (lots 1 et 2) : la page d'un lien cloud, d'un message, d'un document, d'un
+# fichier, d'une colonne, d'une carte, d'une rétrospective et d'un transfert d'e-mail, les composeurs
+# de message, de document, de lien cloud et de rétrospective, la colline (réglages, historique) et le
+# choix d'un modèle de liste. Ce sont des pages d'un RECORDING : `redirige_recording_vers_react` ne
 # redirige que si `LienV2` dit que l'écran React le lit (outil allumé, premier outil Tâches) et
 # que le projet n'est pas une session Academy. Restent servis : les pages dont l'écran React
-# renvoie lui-même vers la v1 (transcription d'un fichier ; le message et le document sont au lot 2 :
-# parité à vérifier et tests v1 de contenu à porter), les
-# racines d'outil (mesurées par les sondes de lentilles : barre permanente, état vide) et les
+# renvoie lui-même vers la v1 (un fichier dont les notes portent une pièce que l'éditeur de l'app ne
+# garde pas, ou `?ancienne=1` : remplacer un fichier de plus de 100 Mo), l'annuaire des projets (React
+# n'a pas ses groupes par dossier et par type), les composeurs d'événement (modales Turbo du calendrier
+# v1, qui reste servi), les racines d'outil (mesurées par les sondes de lentilles : barre permanente, état vide) et les
 # fragments Turbo. Voir le corps de la PR pour l'inventaire des lots suivants.
 # `test/integration/redirections_react_test.rb` parcourt cette table.
 module RedirectionReact
@@ -131,6 +134,21 @@ module RedirectionReact
     "cloud_links#show" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/documents/lien/#{id}" },
     "hill_charts#settings" => ->(p, _id) { "#{PROJETS}/#{p["projet"].to_i}/taches/hill-chart#colline-reglages" },
     "todolist_template_copies#new" => ->(p, _id) { "#{PROJETS}/#{p["projet"].to_i}/taches/modeles" },
+
+    # --- Projets et leurs outils (lot 2) --------------------------------------------
+    # Même règle : `projet` est celui du recording retrouvé dans le hub. Pour un « nouveau », `id`
+    # est celui du tableau, du dossier ou de l'outil où l'on écrit (l'écran React le lit en
+    # `?tableau=`, `?dossier=` ou `?board=`). Une rétro et ses post-its portent leur tableau
+    # (`board`) et l'étape (`step`) que la garde a retrouvés.
+    "cloud_links#new" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/documents/liens/nouveau?#{{ dossier: id }.to_query}" },
+    "card_columns#show" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/colonnes/#{id}" },
+    "cards#show" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/cartes/#{id}" },
+    "retrospectives#new" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/retrospectives/new?#{{ board: id }.to_query}" },
+    "retrospectives#show" => ->(p, id) { avec("#{PROJETS}/#{p["projet"].to_i}/retrospectives/#{id}", p, "board", "step") },
+    "retro_notes#show" => ->(p, _id) { avec("#{PROJETS}/#{p["projet"].to_i}/retrospectives/#{p["retro"].to_i}", p, "board", "step") },
+    "inbox_forwards#show" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/forwards/#{id}" },
+    # L'historique de la colline est une section de sa page React (« Historique de la progression »).
+    "hill_charts#history" => ->(p, _id) { "#{PROJETS}/#{p["projet"].to_i}/taches/hill-chart#colline-historique" },
 
     # --- Compte ----------------------------------------------------------------
     "account#show" => ->(_p, _id) { COMPTE },

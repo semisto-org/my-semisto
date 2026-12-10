@@ -9,6 +9,10 @@ class CardsController < ApplicationController
 
   def show
     @card = visible_recording!("Card", params[:id])
+    # La page d'une carte vit dans l'app React (`RedirectionReact`), sauf pour une session Academy
+    # ou un outil éteint : la page v1 reste alors servie.
+    return if redirige_recording_vers_react(@card)
+
     @table = @card.parent.parent
     @columns = @table.children.where(recordable_type: "CardColumn").active.order(:position, :created_at)
     @members = @card.bucket.assignable_users

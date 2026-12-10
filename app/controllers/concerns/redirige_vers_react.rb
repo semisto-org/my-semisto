@@ -27,6 +27,9 @@ module RedirigeVersReact
   # répondrait 404). Le projet est celui du recording, jamais celui de la requête.
   def redirige_recording_vers_react(recording, **retenus)
     return false if recording.bucket&.kind == "academy" || LienV2.app_path(recording).nil?
+    # Rétrospectives : `LienV2` ne regarde pas l'outil, mais l'écran React répond 404 quand il est
+    # éteint (ou masqué par le hub) : la page v1 reste alors servie.
+    return false unless LienV2.outil_affiche?(recording)
 
     redirige_vers_react(id: recording.id, projet: recording.bucket_id, **retenus)
   end

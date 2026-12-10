@@ -8,7 +8,7 @@ class LexxyMigrationTest < ApplicationSystemTestCase
   setup do
     @user = users(:one)
     @hub = @user.memberships.order(:created_at, :id).first.hub
-    @project = Project.create!(hub: @hub, name: "Cercle éditeur", kind: "circle", creator: @user)
+    @project = Project.create!(hub: @hub, name: "Cercle éditeur", kind: "academy", creator: @user) # session Academy : la page v1 d'une carte ou d'une colonne n'y est pas redirigée vers React (#292)
     @project.project_memberships.create!(user: @user)
     @schedule = @project.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
     @entry = Recording.compose!(bucket: @project, creator: @user, parent: @schedule,

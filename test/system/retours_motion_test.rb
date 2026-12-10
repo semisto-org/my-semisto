@@ -76,7 +76,7 @@ class RetoursMotionTest < ApplicationSystemTestCase
 
   test "cocher une sous-tâche pose la longueur réelle du tracé (jamais codée en dur)" do
     hub = @user.memberships.order(:created_at, :id).first.hub
-    project = Project.create!(hub: hub, name: "Cercle IT", kind: "circle", creator: @user)
+    project = Project.create!(hub: hub, name: "Cercle IT", kind: "academy", creator: @user) # session Academy : la page v1 d'une carte ou d'une colonne n'y est pas redirigée vers React (#292)
     project.project_memberships.create!(user: @user)
     table = project.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
     triage = table.children.where(recordable_type: "CardColumn").active.order(:position, :created_at).first

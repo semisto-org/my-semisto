@@ -6,6 +6,11 @@ class CloudLinksController < ApplicationController
 
   def new
     @vault = visible_recording!("Vault", params[:vault_id])
+    # Le composeur vit dans l'app React (`RedirectionReact`), sauf pour une session Academy, un
+    # outil éteint, ou un lien ouvert depuis la lentille Academy (`retour=academio`) : la page v1
+    # reste alors servie.
+    return if params[:retour].blank? && redirige_recording_vers_react(@vault)
+
     @cloud_link = CloudLink.new
     @members = @vault.bucket.assignable_users.to_a
   end

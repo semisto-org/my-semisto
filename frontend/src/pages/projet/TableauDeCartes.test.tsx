@@ -84,7 +84,7 @@ const BASE: Tableau = {
 
 type Appel = { url: string; method: string; hub: string | null; body: Record<string, unknown> | undefined };
 
-function stub(options: { tableau?: Tableau; colonne?: PageDeColonne; carte?: PageDeCarte; echecEcriture?: string; apresEcriture?: (t: Tableau, url: string, method: string) => void } = {}) {
+function stub(options: { tableau?: Tableau; colonne?: PageDeColonne; carte?: PageDeCarte; gestes?: Record<string, unknown>; echecEcriture?: string; apresEcriture?: (t: Tableau, url: string, method: string) => void } = {}) {
   const appels: Appel[] = [];
   const tableau = structuredClone(options.tableau ?? BASE);
   vi.stubGlobal(
@@ -96,6 +96,7 @@ function stub(options: { tableau?: Tableau; colonne?: PageDeColonne; carte?: Pag
       appels.push({ url, method, hub: headers["X-Hub-Id"] ?? null, body });
       const repondre = (corps: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(corps), { status: s }));
       if (url.endsWith("/me")) return repondre(ME);
+      if (url.endsWith("/gestures") && options.gestes) return repondre(options.gestes);
       if (method !== "GET" && options.echecEcriture) return repondre({ error: { code: options.echecEcriture } }, 403);
       if (method !== "GET") options.apresEcriture?.(tableau, url, method);
       if (url.includes("/my/projects/7/card_tables/50")) return repondre({ project_card_table: tableau });
@@ -509,6 +510,17 @@ describe("Page d'une colonne", () => {
     expect(jours[0]).toMatch(/3 décembre/);
     expect(jours).toContain("Date inconnue");
     expect(screen.getByRole("link", { name: "Sans aucune date" })).toBeInTheDocument();
+  });
+
+  it("la barre de la v1 : le signet et « Copier le lien » de la colonne (pas de déplacement d'une colonne)", async () => {
+    const gestes = { recording_id: 64, writable: true, movable: false, copyable: false, spotlightable: false, spotlighted: false, unspotlightable: false, shareable: false, minutes_only: false, bookmarked: false, public_link: null, destinations: [], events: [], notified: [] };
+    const { appels } = stub({ colonne: page, gestes });
+    renderPage("/projets/7/colonnes/64");
+    await attendreFocus("heading", { level: 1, name: "Terminé" });
+    await userEvent.click(await screen.findByRole("button", { name: "Mettre un signet" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/recordings/64/bookmark"))).toBe(true));
+    expect(screen.getByRole("button", { name: "Copier le lien" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Déplacer/ })).not.toBeInTheDocument();
   });
 
   it("une colonne vide dit « Rien ici, pour l'instant. »", async () => {

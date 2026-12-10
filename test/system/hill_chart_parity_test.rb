@@ -232,6 +232,9 @@ class HillChartParityTest < ApplicationSystemTestCase
   # ---- ISC-142 / 145 : historique + Discuss (spine) ------------------------
 
   test "See history opens the Hill Chart Progress page; Discuss threads on the snapshot via the shared spine (ISC-142/145)" do
+    # La page v1 de l'historique est redirigée vers l'app React (#292) sauf en session Academy :
+    # ce test mesure la page v1 (et son lien « Discuter »), il se passe donc dans une session.
+    @project.update!(kind: "academy")
     list = track!(seed_list("Conception"), position: 40)
     seed_snapshot(positions: { list.id.to_s => 40 }, note: "Étape clé franchie", at: 3.hours.ago)
     sign_in_as @user

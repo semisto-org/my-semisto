@@ -107,6 +107,20 @@ describe("Hill Chart d'un projet", () => {
     expect(screen.getByRole("link", { name: /Discuter \(2 commentaires\)/ })).toHaveAttribute("href", "/projets/7/taches/hill-chart/instantanes/900");
   });
 
+  it("« Copier le lien » d'une entrée de l'historique copie l'adresse de sa discussion et l'annonce", async () => {
+    const ecrire = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: ecrire }, configurable: true });
+    stub();
+    renderPage();
+    await screen.findByTestId("hill-author");
+    const boutons = screen.getAllByRole("button", { name: /Copier le lien/ });
+    expect(boutons).toHaveLength(2);
+    fireEvent.click(boutons[0]!);
+    await waitFor(() => expect(ecrire).toHaveBeenCalledTimes(1));
+    expect(ecrire.mock.calls[0]![0]).toMatch(/^https?:\/\/[^/]+\/app\/projets\/7\/taches\/hill-chart\/instantanes\/\d+$/);
+    expect(await screen.findByText("Lien copié.")).toBeInTheDocument();
+  });
+
   it("l'ancre #colline-reglages (redirection de la v1) : défile jusqu'aux réglages et leur donne le focus", async () => {
     const defiler = vi.fn();
     window.HTMLElement.prototype.scrollIntoView = defiler;

@@ -249,7 +249,7 @@ function Page({ donnees, projetId, titre, annoncer }: { donnees: CollineDuProjet
       </section>
 
       <Reglages donnees={donnees} projetId={projetId} annoncer={annoncer} />
-      <Historique instantanes={instantanes} projetId={projetId} />
+      <Historique instantanes={instantanes} projetId={projetId} annoncer={annoncer} />
     </>
   );
 }
@@ -396,7 +396,16 @@ const jourEnClair = (iso: string) => {
 };
 const heureCourte = (iso: string) => new Intl.DateTimeFormat("fr-BE", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Brussels" }).format(new Date(iso));
 
-function Historique({ instantanes, projetId }: { instantanes: Instantane[]; projetId: string }) {
+// « Copier le lien » du ••• de chaque entrée de la v1 : l'adresse de la page de discussion de la mise à jour.
+function copierLeLien(projetId: string, instantaneId: number, annoncer: (t: string) => void) {
+  const adresse = `${window.location.origin}/app${lienDeLInstantane(projetId, instantaneId)}`;
+  void navigator.clipboard?.writeText(adresse).then(
+    () => annoncer("Lien copié."),
+    () => annoncer("Le lien n'a pas pu être copié : copie-le à la main."),
+  );
+}
+
+function Historique({ instantanes, projetId, annoncer }: { instantanes: Instantane[]; projetId: string; annoncer: (t: string) => void }) {
   const jours = new Map<string, Instantane[]>();
   for (const s of instantanes) jours.set(jourDe(s.created_at), [...(jours.get(jourDe(s.created_at)) ?? []), s]);
   return (
@@ -419,10 +428,13 @@ function Historique({ instantanes, projetId }: { instantanes: Instantane[]; proj
                 </p>
                 {s.points.length > 0 && <Colline points={depuisInstantane(s.points)} compact />}
                 {s.note_html && <div className={corpsRiche} dangerouslySetInnerHTML={{ __html: s.note_html }} />}
-                <p className="m-0 text-sm">
+                <p className="m-0 flex flex-wrap items-center gap-x-4 text-sm">
                   <Link to={lienDeLInstantane(projetId, s.id)} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
                     Discuter{s.commentaires > 0 ? ` (${s.commentaires} ${s.commentaires > 1 ? "commentaires" : "commentaire"})` : ""}
                   </Link>
+                  <button type="button" onClick={() => copierLeLien(projetId, s.id, annoncer)} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+                    Copier le lien<span className="sr-only"> de la mise à jour de {heureCourte(s.created_at)}</span>
+                  </button>
                 </p>
               </article>
             ))}

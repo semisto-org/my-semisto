@@ -15,12 +15,23 @@ class HillChartsWebTest < ActionDispatch::IntegrationTest
     @list = Recording.compose!(bucket: @project, creator: @user, parent: @set, recordable: Todolist.new, title: "Conception")
   end
 
+  # L'historique est une section de la page React de la colline (`RedirectionReact`,
+  # `Colline.test.tsx` : « Historique de la progression », « Copier le lien ») ; sa page v1 reste
+  # servie pour une session Academy, dont les écrans React sont clés par la session.
+  def todoset_academy
+    session = session_academy!(hub: @hub, user: @user)
+    set = session.install_tool!(kind: "todoset", name: "To-dos", creator: @user).root_recording
+    liste = Recording.compose!(bucket: session, creator: @user, parent: set, recordable: Todolist.new, title: "Conception")
+    [ session, set, liste ]
+  end
+
   # #8 — chaque entrée d'historique porte un ••• (Discuter + Copier le lien).
   test "l'historique du hill chart expose un ••• par entrée" do
-    snapshot = Recording.compose!(bucket: @project, creator: @user, parent: @set,
-                                  recordable: HillChartSnapshot.new(positions: { @list.id.to_s => 40 }),
+    session, set, liste = todoset_academy
+    snapshot = Recording.compose!(bucket: session, creator: @user, parent: set,
+                                  recordable: HillChartSnapshot.new(positions: { liste.id.to_s => 40 }),
                                   title: "Point d'étape")
-    get hill_chart_history_path(@set)
+    get hill_chart_history_path(set)
     assert_response :success
     assert_select "[data-testid=hill-history-entry]" do
       assert_select "[data-testid=overflow-trigger]"
@@ -131,9 +142,10 @@ class HillChartsWebTest < ActionDispatch::IntegrationTest
 
   # ISC-142 — the history page groups dated entries with a Discuss link.
   test "the history page lists snapshots with a Discuss link" do
-    post track_on_hill_todolist_path(@list)
-    post hill_chart_updates_path(@set), params: { positions: { @list.id.to_s => "40" }, note: "Étape", notify: "none" }
-    get hill_chart_history_path(@set)
+    _session, set, liste = todoset_academy
+    post track_on_hill_todolist_path(liste)
+    post hill_chart_updates_path(set), params: { positions: { liste.id.to_s => "40" }, note: "Étape", notify: "none" }
+    get hill_chart_history_path(set)
     assert_response :success
     assert_match "Historique du Hill Chart", response.body
     assert_match "Mettre à jour le Hill Chart", response.body

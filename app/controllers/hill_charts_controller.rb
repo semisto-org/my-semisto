@@ -44,6 +44,10 @@ class HillChartsController < ApplicationController
   # a "Discuss" button and a ••• menu.
   def history
     @todoset = find_todoset
+    # L'historique est une section de la page React de la colline (`RedirectionReact`), sauf pour
+    # une session Academy ou un outil éteint : la page v1 reste alors servie.
+    return if redirige_recording_vers_react(@todoset)
+
     @snapshots = @todoset.children.where(recordable_type: "HillChartSnapshot")
                          .active.includes(:creator)
                          .order(created_at: :desc)

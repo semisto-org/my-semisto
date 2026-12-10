@@ -16,7 +16,7 @@ class CardtableHillchartGapsTest < ApplicationSystemTestCase
     @user  = users(:one)
     @other = users(:two)
     @hub   = @user.memberships.order(:created_at, :id).first.hub
-    @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @user)
+    @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "academy", creator: @user) # session Academy : la page v1 d'une carte ou d'une colonne n'y est pas redirigée vers React (#292)
     @project.project_memberships.create!(user: @user)
     @project.project_memberships.create!(user: @other)
   end
