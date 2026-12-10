@@ -156,7 +156,7 @@ export const plier = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").to
 // contenu (une image brute, une vidéo, un cadre, un formulaire…) en est exclu, ainsi
 // qu'une pièce sans sgid qui n'est ni un contenu de l'éditeur v1 ni une image web.
 // Repli de la règle serveur (`EditeurRiche.relisible_avec_pieces?`) quand elle manque.
-const BRUT = /<(video|audio|iframe|object|embed|svg|math|form|input|button|select|textarea|canvas|details|dl)\b/i;
+const BRUT = /<(video|audio|iframe|object|embed|details|dl)\b/i;
 export function corpsGardable(html: string): boolean {
   if (!html.trim()) return true;
   if (BRUT.test(html)) return false;

@@ -23,16 +23,16 @@ class PiecesRichesV1Test < ActionDispatch::IntegrationTest
     ActionText::RichText.where(record: @document.recordable).update_all(body: FILET)
   end
 
-  test "un message au filet horizontal se modifie en v1 : 200, pas de renvoi vers React" do
+  test "un message au filet horizontal se modifie dans l'app React : l'éditeur garde le filet" do
     assert Message.find(@message.recordable.id).body.body.attachments.any?
     get edit_message_path(@message)
-    assert_response :success
+    assert_redirected_to "/app/projets/#{@project.id}/messages/#{@message.id}/modifier"
   end
 
-  test "un document au filet horizontal se modifie en v1 : 200, pas de renvoi vers React" do
+  test "un document au filet horizontal se modifie dans l'app React : l'éditeur garde le filet" do
     assert Document.find(@document.recordable.id).body.body.attachments.any?
     get edit_document_path(@document)
-    assert_response :success
+    assert_redirected_to "/app/projets/#{@project.id}/documents/document/#{@document.id}/modifier"
   end
 
   test "sans pièce non-fichier, la modification d'un message ou d'un document reste dans l'app" do

@@ -17,9 +17,11 @@
 module EditeurRiche
   BALISES = %w[p br div strong b em i s u del strike a blockquote pre code ul ol li h1 h2 h3 h4 h5 h6 sup sub hr
                table thead tbody tfoot tr th td mark img].freeze
-  # Des enveloppes de thème de l'éditeur v1 (tableau dans une `figure`, surlignage dans
-  # un `span`) : l'éditeur les déballe, leur contenu reste.
-  ENVELOPPES = %w[figure figcaption span].freeze
+  # Ce que l'éditeur dépouillerait avec son contenu, et que l'assainisseur d'ActionText
+  # garde au rendu : seul cela rend un corps illisible pour lui. Tout autre balise
+  # inconnue (enveloppe de thème comme `figure` ou `span`, balise que l'assainisseur
+  # efface comme `script`) est déballée ou écartée sans perdre un contenu.
+  REFUSEES = %w[video audio source iframe object embed details summary dl dt dd].freeze
   PIECE = ActionText::Attachment.tag_name
 
   # `contenu` : un ActionText::RichText, son ActionText::Content, ou nil.
@@ -27,8 +29,7 @@ module EditeurRiche
     contenu = contenu.body if contenu.is_a?(ActionText::RichText)
     return true if contenu.nil?
 
-    admises = BALISES + ENVELOPPES + [ PIECE ]
-    Nokogiri::HTML5.fragment(contenu.to_html).css("*").all? { |n| admises.include?(n.name) }
+    Nokogiri::HTML5.fragment(contenu.to_html).css("*").none? { |n| REFUSEES.include?(n.name) }
   end
 
   # Même règle : les pièces de toute nature passent (voir plus haut).

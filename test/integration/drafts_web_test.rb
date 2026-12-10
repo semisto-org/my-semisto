@@ -250,7 +250,7 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
   test "un brouillon de document se rouvre lui aussi, et publie dans SON coffre" do
     vault = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
     draft = Draft.create!(hub: @hub, user: @user, kind: "document", vault_recording: vault,
-                          title: "Note", body: "<div>début</div><hr>")
+                          title: "Note", body: %(<div>début</div><video src="https://exemple.org/v.mp4"></video>))
 
     get edit_draft_path(draft)
     assert_response :success

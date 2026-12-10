@@ -1,7 +1,8 @@
 require "test_helper"
 
 class CardsWebTest < ActionDispatch::IntegrationTest
-  FILET_HORIZONTAL = %(<p>Avant</p><action-text-attachment content-type="application/vnd.actiontext.horizontal-divider" content="&lt;hr&gt;"></action-text-attachment>).freeze
+  # Ce que l'éditeur de l'app ne sait pas garder : une vidéo brute (un filet, lui, se reprend dans l'app).
+  FILET_HORIZONTAL = %(<p>Avant</p><video src="https://exemple.org/v.mp4"></video>).freeze
 
   setup do
     @user = users(:one)
