@@ -61,7 +61,7 @@ class ApiMyHubReglagesProjetsTest < ActionDispatch::IntegrationTest
     ligne = p["ouverts"].find { |x| x["id"] == @ouvert.id }
     assert_equal [ @admin.display_name ], ligne["membres"].map { |m| m["nom"] }
     assert ligne["archivable"]
-    assert_equal "/projects/#{@ouvert.id}/edit", ligne["reglages_url"]
+    assert_equal "/app/projets/#{@ouvert.id}/reglages", ligne["reglages_url"]
   end
 
   test "Projets : un réglage en un geste, l'accès, archiver puis désarchiver" do
