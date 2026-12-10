@@ -4,6 +4,7 @@ import { GestesDeLElement } from "./GestesDeLElement";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { CommentCard } from "../../components/CommentCard";
+import { useAtteindreLeCommentaire } from "../../lib/atteindreLeCommentaire";
 import {
   useAddSubtask,
   useCommentTodo,
@@ -1292,6 +1293,7 @@ function Comments({ ctx }: { ctx: Ctx }) {
   const comment = useCommentTodo(data.project.id, data.todo.id);
   const editor = useRef<EditeurHandle>(null);
   const list = useRef<HTMLOListElement>(null);
+  useAtteindreLeCommentaire(data.comments);
   const [error, setError, alertKey] = useAlertText();
   const [focusLast, setFocusLast] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);

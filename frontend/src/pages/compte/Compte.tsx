@@ -434,7 +434,7 @@ function LangueFormulaire({ a, c }: { a: Account; c: AccountChoices }) {
             ))}
           </select>
           <p id={`${id}-aide`} className={aide}>
-            La langue des écrans de l'ancienne interface et des e-mails que tu reçois.
+            La langue des e-mails que tu reçois et des pages qu'ils ouvrent.
           </p>
         </div>
         <Announcement message={message} alertRef={alertRef} />

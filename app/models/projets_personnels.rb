@@ -83,6 +83,7 @@ class ProjetsPersonnels
     {
       id: projet.id, name: projet.name,
       hub_id: projet.hub_id, # `readable_in_hub` est borné au hub lu : c'est toujours le mien
+      folder_id: projet.folder_id, # le dossier où il est rangé (le geste « Ranger dans… » en part)
       kind: I18n.t("enums.project_kind.#{projet.kind}", default: projet.kind),
       pole: pole(projet.pole),
       resume: projet.description.to_plain_text.to_s.squish.truncate(RESUME_MAX).presence,

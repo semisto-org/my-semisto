@@ -104,7 +104,7 @@ const ACCES = {
 
 type Appel = { url: string; method: string; body: unknown };
 
-function stub({ grants = ["contacto"], fiche = 200, deleteStatus = 200 }: { grants?: string[]; fiche?: number; deleteStatus?: number } = {}) {
+function stub({ grants = ["contacto"], fiche = 200, deleteStatus = 200, commentaires = [] }: { grants?: string[]; fiche?: number; deleteStatus?: number; commentaires?: FicheContactCrm["commentaires"] } = {}) {
   const appels: Appel[] = [];
   vi.stubGlobal(
     "fetch",
@@ -124,7 +124,7 @@ function stub({ grants = ["contacto"], fiche = 200, deleteStatus = 200 }: { gran
       if (url.endsWith("/my/contacts") && method === "POST")
         return ok({ contact: { id: 9, nom: "Ferme Nouvelle", url: "/app/contacts/9" }, message: "Contact créé." }, 201);
       if (url.endsWith("/my/contacts/5/acces")) return ok({ contact_acces: ACCES });
-      if (url.endsWith("/my/contacts/5")) return fiche === 200 ? ok({ contacts_fiche: FICHE }) : ok({ error: { code: "not_found" } }, fiche);
+      if (url.endsWith("/my/contacts/5")) return fiche === 200 ? ok({ contacts_fiche: { ...FICHE, commentaires } }) : ok({ error: { code: "not_found" } }, fiche);
       if (url.endsWith("/my/contacts/9")) return ok({ contacts_fiche: { ...FICHE, contact: { ...FICHE.contact, id: 9, nom: "Ferme Nouvelle" } } });
       if (url.includes("/my/contacts")) return ok({ contacts_liste: null }, 500);
       return ok({});
@@ -220,6 +220,21 @@ describe("Contacts, la fiche et son formulaire", () => {
     fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
     await waitFor(() => expect(screen.getByRole("alert")).not.toBe(first));
     expect(screen.getByRole("alert")).toHaveTextContent("Écris ton commentaire avant de le publier.");
+  });
+
+  it("#comment-<id> : l'onglet Commentaires s'ouvre sans ?onglet, défile jusqu'au commentaire et lui donne le focus", async () => {
+    const defile = vi.fn();
+    Element.prototype.scrollIntoView = defile;
+    stub({
+      commentaires: [
+        { id: 301, auteur: { id: 1, nom: "Julie Exemple" }, cree_le: "2026-12-01T10:00:00Z", body_html: "<div>Premier</div>" },
+        { id: 302, auteur: { id: 2, nom: "Léa Martin" }, cree_le: "2026-12-02T10:00:00Z", body_html: "<div>Second</div>" },
+      ],
+    });
+    renderPage("/contacts/5#comment-302");
+    await waitFor(() => expect(document.activeElement?.id).toBe("comment-302"));
+    expect(defile).toHaveBeenCalledTimes(1);
+    expect(document.getElementById("comment-301")).not.toBeNull();
   });
 
   it("commenter : un commentaire vide n'est pas envoyé", async () => {

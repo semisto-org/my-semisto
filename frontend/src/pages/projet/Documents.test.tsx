@@ -27,7 +27,7 @@ const PROJETS: MesProjets = {
   hubs: [{ id: 1, name: "Semisto Wallonie" }, { id: 2, name: "Semisto Catalunya" }],
   projets: [
     {
-      id: 7, name: "Forêt comestible d'Erpent", hub_id: 2, kind: "Standard", pole: null, resume: null, archived: false, hq: false,
+      id: 7, name: "Forêt comestible d'Erpent", hub_id: 2, folder_id: null, kind: "Standard", pole: null, resume: null, archived: false, hq: false,
       member: true, starred: false, read_only: false, membres: [], membres_total: 0, derniere_activite: jours(1), nouveau: false,
     },
   ],

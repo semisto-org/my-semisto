@@ -153,6 +153,7 @@ function NomEtDescription({ m, annoncer }: { m: PageModele; annoncer: (t: string
 
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
+    if (modifier.isPending) return;
     setAlerte(null);
     if (!nom.trim()) {
       setErreur("Donne un nom au modèle.");
@@ -277,6 +278,7 @@ function NouvelleListe({ todosetId, annoncer }: { todosetId: number; annoncer: (
 
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
+    if (ajouter.isPending) return;
     if (!titre.trim()) {
       setErreur("Donne un nom à la liste.");
       return;
@@ -335,6 +337,7 @@ function Liste({ liste, annoncer }: { liste: ListeDuModele; annoncer: (t: string
 
   const envoyer = (e: FormEvent) => {
     e.preventDefault();
+    if (ajouter.isPending) return;
     if (!titre.trim()) {
       setErreur("Donne un titre à la tâche.");
       return;

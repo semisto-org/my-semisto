@@ -19,7 +19,7 @@ const ME = {
 const maintenant = new Date().toISOString();
 
 const projet = (id: number, name: string, extra: Partial<Projet> = {}): Projet => ({
-  id, name, hub_id: 2, kind: "Standard", pole: null, resume: null, archived: false, hq: false,
+  id, name, hub_id: 2, folder_id: null, kind: "Standard", pole: null, resume: null, archived: false, hq: false,
   member: true, starred: false, read_only: false, membres: [{ id: 2, name: "Julie" }], membres_total: 1,
   derniere_activite: maintenant, nouveau: false, ...extra,
 });
@@ -169,6 +169,8 @@ describe("Dossier de projets", () => {
     fireEvent.click(within(screen.getByRole("group", { name: "Supprimer le dossier" })).getByRole("button", { name: "Supprimer le dossier" }));
     await waitFor(() => expect(appels.find((a) => a.method === "DELETE")).toMatchObject({ url: "/api/v1/folders/12", hub: "2" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/projets"));
+    // La page du dossier supprimé n'est pas relue (elle répondrait 404) : retirée du cache avant l'invalidation.
+    expect(appels.filter((a) => a.method === "GET" && a.url.endsWith("/my/folders/12"))).toHaveLength(1);
   });
 
   it("épingler un projet du dossier part avec le hub du projet", async () => {

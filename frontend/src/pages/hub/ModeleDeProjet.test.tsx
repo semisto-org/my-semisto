@@ -110,4 +110,44 @@ describe("Page d'un modèle de projet", () => {
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(appels.find((a) => a.method === "PATCH" && a.url === "/api/v1/hub_settings/templates/20")?.body).toEqual({ name: "Plantation d'automne" }));
   });
+
+  // Une écriture lente : un second envoi (Entrée tenue, double clic) ne repart pas.
+  it("un second envoi pendant l'écriture est ignoré : une liste, une tâche, un renommage, une seule requête chacun", async () => {
+    const appels = stub();
+    const normal = (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).getMockImplementation()!;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+        const methode = init?.method ?? "GET";
+        if (methode === "GET") return normal(url, init);
+        appels.push({ url, method: methode, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+        return new Promise<Response>(() => {});
+      }),
+    );
+    renderPage();
+    const ecritures = () => appels.filter((a) => a.method !== "GET");
+
+    const liste = await screen.findByLabelText("Nom de la nouvelle liste");
+    fireEvent.change(liste, { target: { value: "Après" } });
+    fireEvent.submit(liste.closest("form")!);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Nouvelle liste" })).toHaveAttribute("aria-disabled", "true"));
+    fireEvent.submit(liste.closest("form")!);
+    await waitFor(() => expect(ecritures().filter((a) => a.url.endsWith("/todosets/500/todolists"))).toHaveLength(1));
+
+    const tache = screen.getByLabelText("Nouvelle tâche");
+    fireEvent.change(tache, { target: { value: "Préparer le sol" } });
+    fireEvent.submit(tache.closest("form")!);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Ajouter la tâche" })).toHaveAttribute("aria-disabled", "true"));
+    fireEvent.submit(tache.closest("form")!);
+    await waitFor(() => expect(ecritures().filter((a) => a.url.endsWith("/todolists/600/todos"))).toHaveLength(1));
+
+    const nom = screen.getByLabelText("Nom du modèle");
+    fireEvent.change(nom, { target: { value: "Plantation d'automne" } });
+    fireEvent.submit(nom.closest("form")!);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Enregistrer" })).toHaveAttribute("aria-disabled", "true"));
+    fireEvent.submit(nom.closest("form")!);
+    await waitFor(() => expect(ecritures().filter((a) => a.url.endsWith("/hub_settings/templates/20"))).toHaveLength(1));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(ecritures()).toHaveLength(3);
+  });
 });

@@ -52,6 +52,25 @@ class ApiPariteProjetsTest < ActionDispatch::IntegrationTest
     assert_equal dossier.id, @projet.reload.folder_id
   end
 
+  test "filing est ouvert à tout membre qui voit le projet (pas au folder_id d'un admin) : ranger puis sortir, en JSON" do
+    dossier = @hub.folders.create!(name: "Chantiers")
+    patch "/api/v1/projects/#{@projet.id}/filing", params: { folder_id: dossier.id }, as: :json, headers: @auth_membre
+    assert_response :success
+    assert_equal dossier.id, @projet.reload.folder_id
+    patch "/api/v1/projects/#{@projet.id}/filing", params: { folder_id: "" }, as: :json, headers: @auth_membre
+    assert_response :success
+    assert_nil @projet.reload.folder_id
+  end
+
+  test "filing : un projet sur invitation dont on n'est pas membre est un 404 pour un simple membre du hub" do
+    ferme = Project.create!(hub: @hub, name: "Réservé", kind: "circle", creator: @admin, access: "invite_only")
+    ferme.project_memberships.find_or_create_by!(user: @admin)
+    dossier = @hub.folders.create!(name: "Chantiers")
+    patch "/api/v1/projects/#{ferme.id}/filing", params: { folder_id: dossier.id }, headers: @auth_membre
+    assert_response :not_found
+    assert_nil ferme.reload.folder_id
+  end
+
   test "trash est un geste d'admin, et le QG ne se jette pas" do
     post "/api/v1/projects/#{@projet.id}/trash", headers: @auth_membre
     assert_response :forbidden
