@@ -42,7 +42,7 @@ class ApiMyAcademyNouvelleTest < ActionDispatch::IntegrationTest
     assert_empty n["lieux"]
     assert_equal %w[open invite closed], n["modes_inscription"].map { |m| m["cle"] }
     assert_equal "Ouverte", n["modes_inscription"].first["libelle"]
-    assert_equal "/academio/types/new", n.dig("liens", "nouveau_type")
+    assert_equal "/app/academy/types/new", n.dig("liens", "nouveau_type")
   end
 
   test "avec un type : le formulaire pré-rempli comme en v1, lieux compatibles d'abord, animateur·rices" do

@@ -259,7 +259,7 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
 
   test "une session sans son outil Formation mène au projet, pas à une page qui n'existe pas" do
     orpheline = session!("Atelier sans outil", jours: [ Date.current + 10 ])
-    assert_equal Rails.application.routes.url_helpers.project_path(orpheline), lire["a_venir"].first["url"]
+    assert_equal "/app/projets/#{orpheline.id}", lire["a_venir"].first["url"]
   end
 
   test "sans le grant academio dans ce hub : 403, rien ne sort" do

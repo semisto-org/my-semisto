@@ -1,16 +1,13 @@
 # v2 : l'accueil « Activités » de l'Academy (`GET /api/v1/my/academy/activities`),
-# sérialisé depuis `Academio::AccueilActivites`. La page d'une session et celle
-# d'un type d'activité mènent à leur version React ; les autres liens mènent
-# aux écrans v1 tant que leur version React n'existe pas.
+# sérialisé depuis `Academio::AccueilActivites`. Tous les liens mènent à un écran
+# React (`Academio::LiensReact`) : aucun ne renvoie à une page v1.
 #
 # Les libellés qui viennent de la v1 (phases du workflow, conflits, genres
 # d'échéance) sortent déjà traduits : l'écran ne réinvente pas le vocabulaire.
 class AcademyActivitiesResource
   include Alba::Resource
 
-  CHEMINS = Rails.application.routes.url_helpers
-
-  # L'onglet de la v2 quand il existe ; sinon l'écran v1.
+  # L'écran React de chaque onglet.
   V2 = {
     activities: "/app/academy",
     tasks: "/app/academy/taches",
@@ -60,38 +57,14 @@ class AcademyActivitiesResource
   end
 
   def self.onglet(cle, libelle)
-    { cle: cle.to_s, libelle: libelle, url: V2[cle] || section(cle) }
-  end
-
-  # Le premier sous-onglet d'un onglet, comme `AcademioHelper#academio_section_path`.
-  def self.section(cle)
-    cle = AcademioHelper::ACADEMIO_TABS.dig(cle, :subs)&.first || cle
-    case cle
-    when :activities then CHEMINS.academio_activities_path
-    when :types then CHEMINS.academio_types_path
-    when :experience then CHEMINS.academio_experience_slots_path
-    when :tasks then CHEMINS.academio_tasks_path
-    when :participants then CHEMINS.academio_participants_path
-    when :facilitators then CHEMINS.academio_facilitators_path
-    when :venues then CHEMINS.academio_venues_path
-    when :directory then CHEMINS.academio_contacts_path
-    when :ideas then CHEMINS.academio_ideas_path
-    when :finances then CHEMINS.academio_finances_path
-    when :filling then CHEMINS.academio_reporting_path
-    when :documents then CHEMINS.academio_documents_path
-    when :locations then CHEMINS.academio_locations_path
-    when :promo_codes then CHEMINS.academio_promo_codes_path
-    end
+    { cle: cle.to_s, libelle: libelle, url: V2.fetch(cle) }
   end
 
   def self.couleur(projet) = projet.training_type&.color.presence || ApplicationHelper::POLE_HEX[projet.kind.to_s] || "#5b5781"
 
   # La page d'une session : sa page v2 (`/app/academy/sessions/:id`, l'outil
-  # « Formation » du projet) ; sans outil Formation, le projet en v1.
-  def self.lien_session(projet)
-    racine = projet.training_root
-    racine ? "/app/academy/sessions/#{racine.id}" : CHEMINS.project_path(projet)
-  end
+  # « Formation » du projet) ; sans outil Formation, la page React du projet.
+  def self.lien_session(projet) = Academio::LiensReact.session_ou_projet(projet)
 
   def self.session(accueil, projet)
     type = projet.training_type
@@ -143,7 +116,7 @@ class AcademyActivitiesResource
       statut: run.display_status,
       statut_libelle: (I18n.t("academio.workflow.session.statuses.#{run.display_status}") unless run.planned?),
       session: run.project.name,
-      url: racine ? CHEMINS.participant_list_workflow_path(racine) : CHEMINS.project_path(run.project)
+      url: racine ? Academio::LiensReact.workflow_de_session(racine.id) : Academio::LiensReact.projet(run.project.id)
     }
   end
 

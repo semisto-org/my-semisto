@@ -27,7 +27,7 @@ const action = (a: Partial<ActionWorkflow> & Pick<ActionWorkflow, "id" | "genre"
 
 const etape = (id: number, titre: string, actions: ActionWorkflow[] = []): EtapeType => ({
   id, titre, phase: "before", ancre: "first_day", decalage: -14, heure: "09:00", moment: "J-14 · 9h",
-  moment_phrase: "14 jours avant la 1re journée, à 9h", url_v1: `/academio/types/4/workflow?step=${id}`, actions,
+  moment_phrase: "14 jours avant la 1re journée, à 9h", actions,
 });
 
 const PHASES = [choix("prepare", "Préparer"), choix("before", "Avant")];
@@ -35,7 +35,6 @@ const PHASES = [choix("prepare", "Préparer"), choix("before", "Avant")];
 function workflow(etapes: EtapeType[]): WorkflowDuType {
   return {
     type: { id: 4, nom: "Concevoir sa forêt comestible", couleur: "#22C55E", url: "/app/academy/types/4", url_activite: "/app/academy/types/4/sessions" },
-    url_v1: "/academio/types/4/workflow",
     copier_depuis: [{ id: 7, nom: "Greffe de fruitiers" }, { id: 8, nom: "Taille douce" }],
     roles: [
       { cle: "coordination", libelle: "Coordination", choisi: null, vide: "Qui a créé la session" },

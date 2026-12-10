@@ -3238,7 +3238,11 @@ end
       get "my/academy/activities", to: "my_academy#activities"
       # v2 : « Idées » et « Réglages › Codes promo » de l'Academy (lentille `academio`).
       get "my/academy/idees", to: "my_academy_idees#index"
+      get "my/academy/idees/nouvelle", to: "my_academy_idees#nouvelle"
+      get "my/academy/idees/:id", to: "my_academy_idees#show", constraints: { id: /\d+/ }
       get "my/academy/codes-promo", to: "my_academy_codes_promo#index"
+      get "my/academy/codes-promo/nouveau", to: "my_academy_codes_promo#nouveau"
+      get "my/academy/codes-promo/:id", to: "my_academy_codes_promo#show", constraints: { id: /\d+/ }
       # v2 : « Ajouter une activité », le formulaire d'une nouvelle session.
       get "my/academy/nouvelle", to: "my_academy_nouvelle#show"
       post "my/academy/nouvelle", to: "my_academy_nouvelle#create"

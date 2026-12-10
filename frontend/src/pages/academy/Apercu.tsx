@@ -14,7 +14,7 @@ import { ChoixPersonnes, messageEchec } from "./Reglages";
 // écritures passent par les portes des Réglages : PATCH /projects/:id (nom,
 // dates) et PATCH /projects/:id/training (le reste). Une séance s'ajoute et
 // se modifie dans l'écran v2 des séances (`/academy/sessions/:id/seances/…`),
-// d'où l'on revient ici avec une annonce ; qui ne fait que lire l'ouvre en v1.
+// d'où l'on revient ici avec une annonce ; qui ne fait que lire l'ouvre dans la fiche de l'agenda (`/events/:id`).
 // Rien ne s'enregistre au changement d'un champ : « Enregistrer » le fait.
 // Pas de texte d'intro sur les pages Academy.
 
@@ -140,9 +140,9 @@ function EmailsAuto({ page }: { page: PageApercu }) {
       ) : (
         <span>Aucun e-mail automatique prévu pour l'instant.</span>
       )}
-      <a href={e.url} className={`ml-auto inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+      <Lien url={e.url} className={`ml-auto inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
         Voir les e-mails
-      </a>
+      </Lien>
     </div>
   );
 }

@@ -14,7 +14,7 @@ import { AccesReserve, ACCENT, Ariane, Message, OngletsAcademy } from "./Commun"
 // liées, les notes, l'historique dans l'Academy (sessions suivies avec statut,
 // payé, reste dû, retours et échéancier ; sessions animées), les commentaires et
 // le journal d'activité. On lit et on commente ; « Modifier » ouvre le
-// formulaire v2, « Encaisser » reste en v1.
+// formulaire v2, « Encaisser » ouvre la session ou le projet de l'inscription.
 
 export const dateEtHeure = (iso: string) => {
   const d = new Date(iso);
@@ -289,16 +289,16 @@ function Suivie({ s }: { s: SessionSuivie }) {
             ))}
           </ul>
           {s.encaisser_url && (
-            <a href={s.encaisser_url} className={`inline-flex min-h-11 items-center font-semibold text-brand-700 underline underline-offset-2 ${focus}`}>
+            <Lien url={s.encaisser_url} className={`inline-flex min-h-11 items-center font-semibold text-brand-700 underline underline-offset-2 ${focus}`}>
               Gérer dans la formation
-            </a>
+            </Lien>
           )}
         </div>
       ) : s.encaisser_url ? (
         <div className="text-right text-xs">
-          <a href={s.encaisser_url} className={`inline-flex min-h-11 items-center font-semibold text-brand-700 underline underline-offset-2 ${focus}`}>
+          <Lien url={s.encaisser_url} className={`inline-flex min-h-11 items-center font-semibold text-brand-700 underline underline-offset-2 ${focus}`}>
             Proposer un échéancier
-          </a>
+          </Lien>
         </div>
       ) : null}
     </li>

@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { useCreerSession, useNouvelleActivite, type FormulaireSession, type NouvelleActivite } from "../../../api/academyNouvelle";
 import { ApiError } from "../../../api/client";
 import { useMe } from "../../../api/me";
+import { Lien } from "../CadreAcademy";
 import { ChampRecherche, ChampRechercheMultiple, type Choix } from "./ChampRecherche";
 
 // « Ajouter une activité » (une nouvelle session), d'après l'écran v1
@@ -128,9 +129,9 @@ function Page({ d, chargement, choisirType }: { d: NouvelleActivite; chargement:
       <p className="m-0 text-loam-700">Aucun type d'activité pour l'instant.</p>
     );
   const lienType = (
-    <a href={d.liens.nouveau_type} className={`inline-flex min-h-11 items-center self-start font-bold text-brand-700 underline underline-offset-2 ${focus}`}>
+    <Lien url={d.liens.nouveau_type} className={`inline-flex min-h-11 items-center self-start font-bold text-brand-700 underline underline-offset-2 ${focus}`}>
       Ajouter un type d'activité
-    </a>
+    </Lien>
   );
 
   // Le nom suit le type choisi (le gabarit le propose), puis reste à la main.

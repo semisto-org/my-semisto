@@ -4,7 +4,7 @@ import { useGesteSeance, useSeance, type GesteSeance, type PageSeance, type Port
 import { ApiError } from "../../api/client";
 import { assainir } from "../messagerie/riche";
 import { EditeurRiche } from "../messagerie/EditeurRiche";
-import { EnteteSession } from "./EnteteSession";
+import { EnteteSession, Lien } from "./EnteteSession";
 import { FilSession } from "./Presences";
 import { ChoixPersonnes } from "./Reglages";
 import { notesEditables } from "./TypeFiche";
@@ -14,8 +14,8 @@ import { notesEditables } from "./TypeFiche";
 // entière, sur plusieurs jours, la logistique (point de rendez-vous,
 // hébergement, repas, à emporter, animateurs) et, sur une série, la portée de
 // la modification. La répétition, le mode et le type de réunion, les
-// organisateurs et les participants restent dans le composer v1 (« Plus
-// d'options »). Une séance existante s'annule (avec un motif), se rétablit et
+// organisateurs et les participants restent dans le composer de l'agenda
+// (`/events/:id/edit`, « Plus d'options »). Une séance existante s'annule (avec un motif), se rétablit et
 // se supprime, comme depuis le ··· de la fiche v1.
 // Rien ne s'enregistre au changement d'un champ : « Enregistrer » le fait.
 
@@ -133,9 +133,9 @@ function Contenu({ page, titrePage }: { page: PageSeance; titrePage: string }) {
         <p className="m-0 text-loam-700">
           Tu ne fais que lire cette session : ses séances ne se changent pas d'ici.{" "}
           {page.liens.fiche && (
-            <a href={page.liens.fiche} className={lien}>
+            <Lien url={page.liens.fiche} className={lien}>
               Voir la séance dans le Calendrier
-            </a>
+            </Lien>
           )}
         </p>
       ) : (
@@ -394,10 +394,10 @@ function Formulaire({ page }: { page: PageSeance }) {
         <Link to={page.retour.replace(/^\/app/, "")} className={secondaire}>
           Annuler
         </Link>
-        <a href={page.liens.plus_options} className={`${lien} sm:ml-auto`}>
+        <Lien url={page.liens.plus_options} className={`${lien} sm:ml-auto`}>
           Plus d'options{" "}
           <span className="sr-only">: répétition, réunion, organisateurs et participants, dans le Calendrier</span>
-        </a>
+        </Lien>
       </div>
     </form>
   );
@@ -405,7 +405,7 @@ function Formulaire({ page }: { page: PageSeance }) {
 
 // L'hébergement et les repas sont du texte riche. L'éditeur ne garde ni pièce
 // jointe, ni image, ni tableau : un texte qui en porte se lit ici et se modifie
-// dans le composer v1, sans repartir dans l'enregistrement.
+// dans le composer de l'agenda, sans repartir dans l'enregistrement.
 function Riche({
   id,
   libelle,
@@ -440,9 +440,9 @@ function Riche({
           />
           <p className={aide}>
             Ce texte porte des pièces jointes, des images ou des tableaux que cet écran ne sait pas encore garder.{" "}
-            <a href={plusOptions} className={lien}>
+            <Lien url={plusOptions} className={lien}>
               Le modifier dans le Calendrier
-            </a>
+            </Lien>
           </p>
         </>
       )}

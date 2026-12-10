@@ -113,7 +113,7 @@ class ApiMyAcademyReportingTest < ActionDispatch::IntegrationTest
     assert_not f["argent_a_circule"]
     assert_empty f["par_activite"]
     assert_empty f["par_type"]
-    assert_equal "/administratio/expenses", f.dig("liens", "administratif_depenses")
+    assert_equal "/app/administratif/depenses", f.dig("liens", "administratif_depenses")
   end
 
   test "finances : le reste à encaisser, quand rien n'est encore payé" do

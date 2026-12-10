@@ -15,8 +15,6 @@
 # (`/app/academy/contacts/…`) ; la fiche d'un lieu et son ajout aussi
 # (`/app/academy/reglages/lieux/…`).
 class AcademyAnnuaireResource
-  CHEMINS = Rails.application.routes.url_helpers
-
   # Ce que `Academio::ContactsDirectory` a posé pour une page de contacts.
   Contexte = Data.define(:contacts, :total, :page, :pages, :membres_par_email, :membres_asbl, :commentaires)
 

@@ -5,8 +5,8 @@
 # Les champs sont ceux du composer v1 (`schedule_entries/_form`) sur un projet
 # Academy : titre, début, fin, journée entière, et la logistique (point de
 # rendez-vous, hébergement, repas, à emporter, animateurs). La récurrence, le
-# mode et le type de réunion, les organisateurs et les participants restent
-# dans le composer v1 (« Plus d'options »).
+# mode et le type de réunion, les organisateurs et les participants se règlent
+# dans le composer de l'agenda (« Plus d'options », `/app/events/…`).
 #
 # Les dates sortent en heure locale du serveur, déjà coupées en date et heure :
 # l'écran les renvoie telles quelles (`2027-03-15T09:00`), et le composer de
@@ -17,8 +17,6 @@
 # `PATCH` et `DELETE /recordings/:id/schedule_entry`, `POST` et `DELETE /recordings/:id/cancel`.
 class AcademySeanceResource
   include Alba::Resource
-
-  CHEMINS = Rails.application.routes.url_helpers
 
   root_key :academy_seance
 
@@ -37,9 +35,9 @@ class AcademySeanceResource
 
   attribute :liens do |p|
     if p.recording
-      { plus_options: CHEMINS.edit_schedule_entry_path(p.recording), fiche: CHEMINS.schedule_entry_path(p.recording) }
+      { plus_options: Academio::LiensReact.evenement_a_modifier(p.recording.id), fiche: Academio::LiensReact.evenement(p.recording.id) }
     else
-      { plus_options: CHEMINS.new_schedule_schedule_entry_path(p.calendrier), fiche: nil }
+      { plus_options: Academio::LiensReact.evenement_neuf(projet_id: p.activity.id), fiche: nil }
     end
   end
 

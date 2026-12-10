@@ -34,12 +34,10 @@ class AcademioBreadcrumbWebTest < ActionDispatch::IntegrationTest
   def pages
     [
       [ academio_tasks_path, %w[Academy Tâches] ],
-      [ edit_academio_idea_path(@idee), %w[Academy Idées] ],
       [ edit_academio_contact_path(@contact), [ "Academy", "Annuaire", @contact.display_name ] ],
       [ academio_documents_path, %w[Academy Documents] ],
       [ edit_academio_type_path(@type), [ "Academy", "Activités", "Types d'activité" ] ],
-      [ edit_academio_type_path(@type, retour: "activite"), [ "Academy", "Activités", "Taille douce" ] ],
-      [ edit_academio_promo_code_path(@code), [ "Academy", "Réglages", "Codes promo" ] ]
+      [ edit_academio_type_path(@type, retour: "activite"), [ "Academy", "Activités", "Taille douce" ] ]
     ]
   end
 

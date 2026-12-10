@@ -168,11 +168,6 @@ function BlocProjet({ bloc: b }: { bloc: BlocTaches }) {
           {dates && <span className="text-xs font-bold uppercase tracking-[0.08em] text-loam-600">{dates}</span>}
         </h2>
         <div className="flex flex-wrap items-center gap-x-3">
-          {b.nouvelle_liste && (
-            <a href={b.nouvelle_liste} aria-label={`Nouvelle liste dans ${b.nom}`} className={`inline-flex min-h-11 items-center text-sm font-bold text-brand-700 underline ${focus}`}>
-              Nouvelle liste
-            </a>
-          )}
           {b.ouvrir && (
             <Lien
               url={b.ouvrir.url}

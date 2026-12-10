@@ -52,7 +52,7 @@ class ApiMyAcademySeanceTest < ActionDispatch::IntegrationTest
       assert_equal [ "", "", "", "", [] ], s["champs"].values_at("point_rdv", "hebergement", "repas", "a_emporter", "animateurs")
       assert_nil s["annulation"]
       assert_equal "/app/academy/sessions/#{@liste.id}/apercu", s["retour"]
-      assert_equal "/schedules/#{cal.id}/schedule_entries/new", s.dig("liens", "plus_options")
+      assert_equal "/app/events/new?target_project_id=#{@session.id}", s.dig("liens", "plus_options")
       assert_equal "Taille d'hiver", s.dig("entete", "session", "nom")
     end
   end
@@ -76,7 +76,7 @@ class ApiMyAcademySeanceTest < ActionDispatch::IntegrationTest
     assert_includes s["animateurs_proposables"], { "id" => contact.id, "nom" => contact.display_name }
     assert_equal({ "annulee" => false, "motif" => nil, "possible" => true, "retablir" => false }, s["annulation"])
     assert_equal [ false, false ], s.values_at("serie", "regle")
-    assert_equal [ "/schedule_entries/#{rec.id}/edit", "/schedule_entries/#{rec.id}" ], s["liens"].values_at("plus_options", "fiche")
+    assert_equal [ "/app/events/#{rec.id}/edit", "/app/events/#{rec.id}" ], s["liens"].values_at("plus_options", "fiche")
   end
 
   test "la règle d'une série ne s'annule pas ; la portée s'offre" do

@@ -75,6 +75,8 @@ import { Session as AcademySession } from "../pages/academy/Session";
 import { Registration as AcademyRegistration } from "../pages/academy/Registration";
 import { CodesPromo as AcademyCodesPromo } from "../pages/academy/carnet/CodesPromo";
 import { Idees as AcademyIdees } from "../pages/academy/carnet/Idees";
+import { IdeeFiche as AcademyIdeeFiche } from "../pages/academy/carnet/IdeeFiche";
+import { CodePromoFiche as AcademyCodePromoFiche } from "../pages/academy/carnet/CodePromoFiche";
 import { Experience as AcademyExperience } from "../pages/academy/Experience";
 import { ExperienceDate as AcademyExperienceDate } from "../pages/academy/ExperienceDate";
 import { ExperienceConvention as AcademyExperienceConvention } from "../pages/academy/ExperienceConvention";
@@ -457,7 +459,11 @@ export const routes = [
       { path: "academy/reglages/lieux", element: <AcademyReglagesLieux /> },
       { path: "academy/reglages/lieux/:id", element: <AcademyLieuFiche /> },
       { path: "academy/idees", element: <AcademyIdees /> },
+      { path: "academy/idees/nouvelle", element: <AcademyIdeeFiche /> },
+      { path: "academy/idees/:id", element: <AcademyIdeeFiche /> },
       { path: "academy/reglages/codes-promo", element: <AcademyCodesPromo /> },
+      { path: "academy/reglages/codes-promo/nouveau", element: <AcademyCodePromoFiche /> },
+      { path: "academy/reglages/codes-promo/:id", element: <AcademyCodePromoFiche /> },
       { path: "academy/experience", element: <AcademyExperience /> },
       { path: "academy/experience/formateurs", element: <AcademyExperienceFormateurs /> },
       { path: "academy/experience/convention", element: <AcademyExperienceConvention /> },

@@ -60,16 +60,10 @@ class AcademioIdeasWebTest < ActionDispatch::IntegrationTest
     assert_equal "Atelier vannerie", @hub.training_types.order(:id).last.name
   end
 
-  # « Description » devient « Notes », en éditeur riche (Lexxy).
-  test "les notes d'une idée s'éditent en éditeur riche, et reprennent l'ancien texte brut" do
+  # « Description » devient « Notes », en éditeur riche. Le formulaire est en React : l'ancien texte
+  # brut qu'il reprend en paragraphes est prouvé dans `api_my_academy_idees_codes_promo_test`.
+  test "les notes riches d'une idée remplacent l'ancien texte brut, qui est vidé" do
     idea = @hub.idea_notes.create!(title: "Idée", content: "Première ligne\nseconde <b>ligne</b>\n\nAutre paragraphe")
-    get edit_academio_idea_path(idea)
-    assert_select "label", text: "Notes"
-    assert_select "lexxy-editor[data-testid=idea-notes]" do |editeur|
-      valeur = editeur.first["value"]
-      assert_includes valeur, "<p>Première ligne<br>seconde &lt;b&gt;ligne&lt;/b&gt;</p>"
-      assert_includes valeur, "<p>Autre paragraphe</p>"
-    end
 
     patch academio_idea_path(idea), params: { idea_note: { title: "Idée", notes: "<p>Notes <em>riches</em></p>" } }
     idea.reload
@@ -93,9 +87,8 @@ class AcademioIdeasWebTest < ActionDispatch::IntegrationTest
   test "liste + création d'une idée (titre, catégorie, tags, contenu)" do
     get academio_ideas_path
     assert_redirected_to "/app/academy/idees"
-    get academio_ideas_path(nouveau: 1) # « Noter une idée » reste ici : l'écran React y renvoie
-    assert_response :success
-    assert_select "[data-testid=idea-new-form]"
+    get academio_ideas_path(nouveau: 1) # « Noter une idée » ouvre le formulaire React
+    assert_redirected_to "/app/academy/idees/nouvelle"
 
     assert_difference -> { IdeaNote.count }, 1 do
       post academio_ideas_path, params: { idea_note: {
@@ -114,8 +107,7 @@ class AcademioIdeasWebTest < ActionDispatch::IntegrationTest
   test "édition d'une idée" do
     idea = @hub.idea_notes.create!(title: "Idée", tags: [ "a" ])
     get edit_academio_idea_path(idea)
-    assert_response :success
-    assert_select "[data-testid=idea-form]"
+    assert_redirected_to "/app/academy/idees/#{idea.id}" # le formulaire est en React
 
     patch academio_idea_path(idea), params: { idea_note: { title: "Idée affinée", tags: "b, c" } }
     assert_response :redirect

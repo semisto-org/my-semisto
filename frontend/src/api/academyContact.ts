@@ -111,7 +111,6 @@ export type FormulaireContact = {
   notes_source_html?: string | null;
   organisations?: { id: number; nom: string }[];
   organisations_liees?: number[];
-  edition_v1?: string;
 };
 
 export function useFormulaireContact(params: URLSearchParams, enabled = true) {

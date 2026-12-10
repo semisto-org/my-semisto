@@ -9,7 +9,7 @@ import { BarreFiltres, Recherche, useFiltres } from "./Filtres";
 // partenaires), avec leurs étiquettes, membre de l'ASBL, dernière visite et
 // nombre de commentaires. Une recherche cherche AUSSI dans les autres contacts
 // du hub : « Ajouter à Academy » range la personne dans le Réseau sans créer de
-// doublon. La fiche et la création d'un contact sont en React ; l'édition reste en v1.
+// doublon. La fiche et la création d'un contact sont en React ; l'édition aussi.
 export function Reseau() {
   const lentille = useLentille();
   const { params, poser } = useFiltres();

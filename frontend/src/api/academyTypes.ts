@@ -68,14 +68,14 @@ export type FicheType = {
   modele_couts: ModeleCouts;
   sessions_rattachees: number;
   etapes: number;
-  liens: { catalogue: string; workflow: string; activite: string; modele_couts: string; edition_v1: string };
+  liens: { catalogue: string; workflow: string; activite: string; modele_couts: string };
 };
 
 // Ce que le formulaire du gabarit lit : la fiche d'un type existant, ou le
 // formulaire vide de « Ajouter un type d'activité » (sans `id`).
 export type GabaritType = Omit<FicheType, "id" | "liens" | "modele_couts" | "sessions_rattachees" | "etapes"> & {
   id?: number;
-  liens: { edition_v1?: string };
+  liens?: Record<string, string>;
 };
 
 // GET /my/academy/types/new : le formulaire vide, pré-rempli comme l'écran v1
@@ -126,7 +126,6 @@ export type EtapeType = {
   heure: string;
   moment: string;
   moment_phrase: string;
-  url_v1: string;
   actions: ActionWorkflow[];
 };
 export type DejaEnPlace = { cle: string; libelle: string; moment: string; texte: string; actif: boolean; remplace: boolean };
@@ -135,7 +134,6 @@ export type Choix = { cle: string; libelle: string };
 
 export type WorkflowDuType = {
   type: { id: number; nom: string; couleur: string; url: string; url_activite: string };
-  url_v1: string;
   copier_depuis: { id: number; nom: string }[];
   roles: { cle: string; libelle: string; choisi: number | null; vide: string }[];
   personnes: { id: number; nom: string }[];

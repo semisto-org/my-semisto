@@ -4,7 +4,7 @@ import { ApiError } from "../../api/client";
 import { useGesteWorkflow, useWorkflow, type EcheanceWorkflow, type GesteWorkflow, type PageWorkflow } from "../../api/academyWorkflow";
 import { ouvrirRecording } from "../../lib/v1";
 import { assainir } from "../messagerie/riche";
-import { EnteteSession } from "./EnteteSession";
+import { EnteteSession, Lien } from "./EnteteSession";
 import { FilSession } from "./Presences";
 
 // L'onglet « Workflow » d'une session Academy, d'après l'écran v1
@@ -13,7 +13,7 @@ import { FilSession } from "./Presences";
 // prérequis, qui tient quel rôle, puis les échéances datées, phase par phase,
 // avec leurs gestes (envoyer un email à relire ou réessayer, décaler d'un jour,
 // passer, rétablir). Qui ne fait que lire voit tout, sans geste.
-// Éditer le workflow du type reste l'écran v1, comme ouvrir l'email parti.
+// Éditer le workflow du type s'ouvre dans son écran React, comme l'email parti.
 
 const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
 const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
@@ -169,9 +169,9 @@ function Contenu({ page, id }: { page: PageWorkflow; id: string | undefined }) {
             {page.type ? (
               <>
                 {page.type.sous_titre}{" "}
-                <a href={page.type.workflow_url} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+                <Lien url={page.type.workflow_url} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
                   Modifier le workflow de l'activité
-                </a>
+                </Lien>
               </>
             ) : (
               "Cette session n'est rattachée à aucune activité : elle n'a pas de workflow."
@@ -416,9 +416,9 @@ function Echeance({
             </a>
           )}
           {e.message_url && (
-            <a href={e.message_url} aria-label={`Voir l'email ${nom}`} className={`${petit} text-brand-700 underline`}>
+            <Lien url={e.message_url} aria-label={`Voir l'email ${nom}`} className={`${petit} text-brand-700 underline`}>
               Voir l'email
-            </a>
+            </Lien>
           )}
           {!lecture && g.envoyer && (
             <button
