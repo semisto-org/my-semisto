@@ -343,7 +343,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     decor_projets
     get retrospective_path(@retro, step: "aar")
     assert_redirected_to "/app/projets/#{@projet.id}/retrospectives/#{@retro.id}?board=#{@retros.id}&step=aar"
-    get retrospective_path(@retro, step: ["x"])
+    get retrospective_path(@retro, step: [ "x" ])
     assert_redirected_to "/app/projets/#{@projet.id}/retrospectives/#{@retro.id}?board=#{@retros.id}"
     timeline = @retro.recordable.add_note!(kind: "high", text: "Belle journée", creator: @user)
     get retro_note_path(timeline, step: "kiss")
