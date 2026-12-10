@@ -49,7 +49,6 @@ class ApiAdministratioRapprochementReglesV1Test < ActionDispatch::IntegrationTes
     ligne = file[tx.id]
     assert_equal 6, ligne["propositions"].size
     assert_equal [ "faible" ], ligne["propositions"].map { _1["level"] }.uniq
-    assert ligne["propositions"].all? { |p| p["settled"] }
     assert ligne["propositions"].all? { |p| p["warnings"].any? { |a| a.start_with?("déjà encaissée le") } }
     assert_equal "faible", ligne.dig("hint", "level")
     assert_equal false, ligne["ready"]

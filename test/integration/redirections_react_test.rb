@@ -153,7 +153,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       [ "administratio/tva#listing", listing_administratio_tva_path(structure_id: @structure.id, year: 2025),
         "/app/administratif/tva/listing?annee=2025&structure_id=#{@structure.id}" ],
       # Rapprochement, Mouvements et formulaires des pièces : compte, mouvement et exercice sont ceux que la garde retient.
-      [ "administratio/reconciliation#show", administratio_reconciliation_path(vue: "ecartes", q: "loxam", account: @caisse.id, direction: "out", month: "2026-03", page: 2, tx: @mouvement.id),
+      [ "administratio/reconciliation#show", administratio_reconciliation_path(vue: "ecartes", q: "loxam", account: @caisse.id, direction: "out", month: "2026-03", page: 2, tx: @mouvement.id, exercice: @annee),
         "/app/administratif/rapprochement?compte=#{@caisse.id}&exercice=#{@annee}&mois=2026-03&page=2&piece=#{@mouvement.id}&q=loxam&sens=out&status=ecartes" ],
       [ "administratio/transactions#index", administratio_transactions_path(status: "ignored", q: "loxam", cash_account_id: @caisse.id, piece: @mouvement.id),
         "/app/administratif/mouvements?cash_account_id=#{@caisse.id}&exercice=#{@annee}&piece=#{@mouvement.id}&q=loxam&status=ignored" ],
@@ -1349,22 +1349,25 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert flash[:alert].present?, "le message du geste traverse la redirection"
   end
 
-  test "Administratio : la fiche en panneau (Turbo Frame), « nouveau » et « modifier » restent servis" do
+  test "Administratio : la fiche et « modifier » en panneau (Turbo Frame) restent servis, « nouveau » et la page entière vont au tiroir React" do
     frame = { "Turbo-Frame" => "document_modal" }
     get administratio_expense_path(@depense), headers: frame
     assert_response :success
     get administratio_revenue_path(@recette), headers: frame
     assert_response :success
-    # Le tiroir React sait créer depuis un mouvement (`depuis`), mais les écrans v1 (Rapprochement,
-    # Mouvements, pièces rapprochées) et leurs partiels y mènent encore : ils restent servis.
+    # « Modifier » dans le panneau (Turbo Frame) reste servi ; la page entière, comme « nouveau », va au tiroir React.
+    get edit_administratio_expense_path(@depense), headers: frame
+    assert_response :success
+    get edit_administratio_revenue_path(@recette), headers: frame
+    assert_response :success
     get new_administratio_expense_path
-    assert_response :success
+    assert_redirected_to "/app/administratif/depenses?piece=nouvelle"
     get new_administratio_revenue_path
-    assert_response :success
+    assert_redirected_to "/app/administratif/recettes?piece=nouvelle"
     get edit_administratio_expense_path(@depense)
-    assert_response :success
+    assert_redirected_to "/app/administratif/depenses?mode=modifier&piece=#{@depense.id}"
     get edit_administratio_revenue_path(@recette)
-    assert_response :success
+    assert_redirected_to "/app/administratif/recettes?mode=modifier&piece=#{@recette.id}"
   end
 
   test "Administratio : ce que l'écran React n'offre pas encore reste servi (export, geste de dépôt)" do

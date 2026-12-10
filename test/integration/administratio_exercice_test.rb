@@ -68,7 +68,7 @@ class AdministratioExerciceTest < ActionDispatch::IntegrationTest
     passe = structure.fiscal_years.find_by(starts_on: Date.new(@annee - 1, 1, 1)) ||
             FiscalYear.create!(hub: @hub, structure: structure, starts_on: Date.new(@annee - 1, 1, 1), ends_on: Date.new(@annee - 1, 12, 31))
     passe.update_columns(status: "closed")
-    get administratio_subsidies_path(exercice: @annee - 1)
+    get administratio_fiscal_year_path(passe)
     assert_select "[data-testid=administratio-exercice]", text: /Clôturé/
   end
 
