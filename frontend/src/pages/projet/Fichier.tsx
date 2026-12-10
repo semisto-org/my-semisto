@@ -46,7 +46,7 @@ const refusFichier = (e: unknown, defaut: string) => {
     case "title_required":
       return NOM_MANQUANT;
     case "notes_not_editable":
-      return "Les notes de ce fichier portent des pièces jointes : modifie-les dans l'ancienne version.";
+      return "Les notes de ce fichier portent un élément que cet éditeur ne sait pas garder (une vidéo ou un cadre intégré) : elles restent telles quelles.";
     case "too_large":
       return `Ce fichier dépasse ${tailleLisible(TAILLE_MAX_FICHIER_PROJET)}, le maximum pour un fichier du projet. Choisis-en un plus léger.`;
     case "upload_failed":
@@ -472,10 +472,7 @@ function Annoter({ donnees, edit, annoncer }: { donnees: FichierDuProjet; edit: 
             <Corps ids={ids} editeur={editeur} initial={initial} libelle="Notes" />
           ) : (
             <p className="m-0 rounded-xl border border-loam-200 bg-loam-50 px-4 py-3 text-sm text-loam-700">
-              Les notes de ce fichier portent des pièces jointes : elles se modifient dans l'ancienne version, pour ne pas les perdre.{" "}
-              <a href={ouvrirFichierAncienneVersion(fichier.id)} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
-                Modifier les notes dans l'ancienne version
-              </a>
+              Les notes de ce fichier portent un élément que cet éditeur ne sait pas garder (une vidéo ou un cadre intégré) : elles restent telles quelles.
             </p>
           )}
           <div className="flex flex-wrap items-center gap-3">

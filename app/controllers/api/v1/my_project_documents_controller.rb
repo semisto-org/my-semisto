@@ -92,7 +92,7 @@ module Api
       # kept). The body keeps its attached files, takes new ones (a direct upload,
       # `<action-text-attachment signed-id>`) and drops the ones the editor
       # removed (422 invalid_signed_id / upload_incomplete for a file that is not
-      # the bearer's in this hub). A body with a non-file attachment (v1 editor
+      # the bearer's in this hub). A body with an element the editor cannot keep (v1 editor
       # content) stays in v1: 422 body_not_editable.
       def update
         in_project_hub do |project, hub|

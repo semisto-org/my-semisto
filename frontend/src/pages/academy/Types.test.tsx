@@ -202,13 +202,13 @@ describe("Academy, Types d'activité", () => {
     });
   });
 
-  it("la fiche : des notes avec pièce jointe se lisent ici, se modifient en v1, et ne repartent pas", async () => {
-    const notes = '<div>Plan du site</div><action-text-attachment sgid="x" content-type="image/png" filename="plan.png"></action-text-attachment>';
+  it("la fiche : des notes avec une vidéo brute se lisent ici, restent telles quelles, et ne repartent pas", async () => {
+    const notes = '<div>Plan du site</div><video src="https://exemple.org/v.mp4"></video>';
     const appels = stub({ fiche: { ...FICHE, notes } });
     renderPage("/academy/types/4");
     expect(await screen.findByRole("group", { name: "Notes" })).toHaveTextContent("Plan du site");
     expect(screen.queryByRole("textbox", { name: "Notes" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Modifier les notes dans l'ancienne interface" })).toHaveAttribute("href", "/academio/types/4/edit");
+    expect(screen.queryByRole("link", { name: "Modifier les notes dans l'ancienne interface" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await screen.findByText("Type d'activité enregistré.");
     const patch = appels.find((a) => a.method === "PATCH")!;
@@ -230,10 +230,11 @@ describe("Academy, Types d'activité", () => {
     expect((patch.body as { notes: string }).notes).toContain('sgid="BAh7sgid"');
   });
 
-  it("la fiche : des notes que le serveur dit illisibles pour l'éditeur restent à la v1", async () => {
+  it("la fiche : des notes que le serveur dit illisibles pour l'éditeur restent telles quelles", async () => {
     const appels = stub({ fiche: { ...FICHE, notes: "<table><tr><td>x</td></tr></table>", notes_editable: false, notes_source_html: null } });
     renderPage("/academy/types/4");
-    expect(await screen.findByRole("link", { name: "Modifier les notes dans l'ancienne interface" })).toHaveAttribute("href", "/academio/types/4/edit");
+    expect(await screen.findByText(/elles restent telles quelles/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Modifier les notes dans l'ancienne interface" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await screen.findByText("Type d'activité enregistré.");
     expect(appels.find((a) => a.method === "PATCH")!.body).not.toHaveProperty("notes");

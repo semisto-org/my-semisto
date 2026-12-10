@@ -141,6 +141,7 @@ module Api
 
       def contact_params
         attributs = super
+        exiger_corps_relisible!("notes_not_editable", "notes", attributs.key?(:notes), @contact.notes) if @contact&.persisted?
         if attributs[:notes].present?
           attributs[:notes] = CorpsRicheAvecPieces.resoudre(attributs[:notes].to_s, user: Current.user, hub: current_hub,
                                                             existants: CorpsRicheAvecPieces.sgids_de(@contact&.notes))

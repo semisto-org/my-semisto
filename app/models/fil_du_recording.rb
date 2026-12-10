@@ -30,14 +30,13 @@ module FilDuRecording
       type: piece.content_type.to_s, taille: piece.byte_size }
   end
 
-  # Un corps riche qui se reprend AVEC ses pièces jointes (messages et documents
-  # de projet) : l'éditeur de l'app garde les fichiers existants, en insère et en
-  # retire. Il suffit que chaque pièce soit un fichier du stockage ; une pièce
-  # d'une autre nature (un contenu de l'éditeur v1) reste réservée à la v1.
-  # Méthode de module : les écrans v1 (redirection vers l'éditeur) la partagent.
+  # Un corps riche se reprend dans l'éditeur de l'app avec ses pièces jointes, de
+  # n'importe quelle nature : l'éditeur les garde, en insère et en retire (voir
+  # `EditeurRiche`). Seul un contenu qu'il dépouillerait (une vidéo brute, un cadre
+  # intégré) reste en lecture seule. Méthode de module : les écrans v1 (redirection
+  # vers l'éditeur) la partagent.
   def self.source_editable_avec_pieces?(rich_text)
-    contenu = rich_text&.body
-    contenu.nil? || contenu.attachments.all? { _1.attachable.is_a?(ActiveStorage::Blob) }
+    EditeurRiche.relisible_avec_pieces?(rich_text)
   end
 
 

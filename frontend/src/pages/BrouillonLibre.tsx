@@ -64,17 +64,9 @@ export function BrouillonLibre() {
           {entete}
           <div className={`${carte} flex flex-col gap-3`} data-testid="brouillon-lecture">
             <p id="brouillon-lecture-pourquoi" className="m-0 rounded-lg bg-loam-50 px-3 py-2 text-sm text-loam-800">
-              Ce brouillon contient une mise en forme que l'éditeur de l'app ne sait pas encore garder : tu le lis ici et tu le modifies
-              dans l'ancienne version.
+              Ce brouillon contient un élément que l'éditeur ne sait pas garder (une vidéo ou un cadre intégré) : tu le lis ici et il
+              reste tel quel.
             </p>
-            <a
-              href={`/drafts/${requete.data.id}/edit`}
-              aria-describedby="brouillon-lecture-pourquoi"
-              className={`${boutonSecondaire} self-start ${focus}`}
-              data-testid="brouillon-modifier-v1"
-            >
-              Modifier dans l'ancienne version
-            </a>
             {requete.data.title && <h2 className="m-0 text-lg font-bold text-loam-900">{requete.data.title}</h2>}
             <RichText html={requete.data.body} level={3} data-testid="brouillon-lecture-corps" />
           </div>

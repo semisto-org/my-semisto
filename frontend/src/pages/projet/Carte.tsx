@@ -481,6 +481,7 @@ function Notes({ ctx }: { ctx: Ctx }) {
               describedBy={erreur ? "carte-notes-erreur" : undefined}
               onEchap={() => (fermer(), true)}
               televerser={(f) => envoyerFichier(f, { hubId: ctx.hubId })}
+              avance
             />
           </div>
           {erreur && (
@@ -525,9 +526,7 @@ function Notes({ ctx }: { ctx: Ctx }) {
                 )}
               </button>
             ) : (
-              <a href={`/cards/${carte.id}/edit`} className={discret}>
-                Ces notes portent un contenu que cet éditeur ne sait pas garder : les modifier dans l'ancienne version
-              </a>
+              <p className="m-0 text-sm text-loam-700">Ces notes portent un élément que l'éditeur ne sait pas garder (une vidéo ou un cadre intégré) : elles restent telles quelles.</p>
             ))}
         </>
       )}

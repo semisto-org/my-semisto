@@ -25,7 +25,7 @@ class ReglagesDuProjetTest < ActiveSupport::TestCase
     assert editable?("<h2>Étapes</h2><ul><li>Planter</li><li>Pailler</li></ul><blockquote>Note</blockquote>")
   end
 
-  test "une balise que l'éditeur perdrait : renvoyé vers l'ancienne version, la description reste lisible assainie" do
+  test "tableaux, surlignage, titres h5, exposants, filets et enveloppes de thème : l'éditeur les garde, modifiable à l'écran" do
     [
       "<p>Avant</p><hr><p>Après</p>",
       "<p>Un mot <mark>surligné</mark>.</p>",
@@ -33,10 +33,13 @@ class ReglagesDuProjetTest < ActiveSupport::TestCase
       "<h5>Petit titre</h5>",
       "<p>CO<sub>2</sub> et m<sup>2</sup></p>",
       "<p><span style=\"color: red\">Rouge</span></p>"
-    ].each do |html|
-      assert_not editable?(html), html
-      assert_nil ReglagesDuProjet.new(@moi, @projet).as_json.dig(:projet, :description_source_html), html
-      assert_not_nil ReglagesDuProjet.new(@moi, @projet).as_json.dig(:projet, :description_html), html
-    end
+    ].each { |html| assert editable?(html), html }
+  end
+
+  test "une balise que l'éditeur perdrait (vidéo brute) : en lecture, la description reste lisible assainie" do
+    html = "<p>Avant</p><video src=\"https://exemple.org/v.mp4\"></video><p>Après</p>"
+    assert_not editable?(html), html
+    assert_nil ReglagesDuProjet.new(@moi, @projet).as_json.dig(:projet, :description_source_html), html
+    assert_not_nil ReglagesDuProjet.new(@moi, @projet).as_json.dig(:projet, :description_html), html
   end
 end

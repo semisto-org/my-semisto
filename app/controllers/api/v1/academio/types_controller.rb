@@ -24,6 +24,7 @@ module Api
 
         def update
           type = find_type
+          exiger_corps_relisible!("notes_not_editable", "notes", params.key?(:notes), type.notes)
           type.update!(type_params(type))
           render json: { type: serialize(type) }
         end

@@ -343,8 +343,8 @@ describe("La page d'un fichier", () => {
     await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
     fireEvent.click(screen.getByRole("button", { name: "Renommer ou annoter" }));
     expect(screen.queryByRole("textbox", { name: "Notes" })).not.toBeInTheDocument();
-    // Le renvoi vers la v1 a un lien : la page v1 du fichier, que `?ancienne=1` garde servie.
-    expect(screen.getByRole("link", { name: "Modifier les notes dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/202?ancienne=1");
+    expect(screen.queryByRole("link", { name: "Modifier les notes dans l'ancienne version" })).not.toBeInTheDocument();
+    expect(screen.getByText(/elles restent telles quelles/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(appels.some((a) => a.method === "PATCH")).toBe(true));
     expect(appels.find((a) => a.method === "PATCH")?.body).not.toHaveProperty("notes");

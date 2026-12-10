@@ -1,34 +1,41 @@
 # Ce que l'éditeur riche des écrans React sait relire et renvoyer (`BALISES` de
-# frontend/src/pages/messagerie/riche.ts). Un corps qui porte autre chose (pièce
-# qui n'est pas un fichier, filet, surlignage, tableau, h5, exposant, span stylé de Lexxy)
-# se modifie dans l'ancienne version : le passer par l'éditeur le dépouillerait
-# en silence, et l'enregistrer écrirait le corps abîmé.
+# frontend/src/pages/messagerie/riche.ts). Il garde TOUT ce que l'éditeur v1 écrit :
+# le texte et ses titres (h1 à h6), exposants, filets, tableaux, surlignage, cases à
+# cocher, et chaque pièce jointe, de n'importe quelle nature (fichier, image, note
+# vocale, fichier devenu introuvable, contenu de l'éditeur v1 comme un filet
+# horizontal, image distante). Une pièce traverse l'éditeur comme un bloc atomique
+# et ressort intacte (`CorpsRicheAvecPieces`) : seule une pièce déjà portée par le
+# corps se garde, un sgid ou un contenu étranger ne s'attache jamais.
 #
-# Partagé par la description du projet (`ReglagesDuProjet`) et la reprise d'un
-# brouillon (`MesBrouillons`, `RepriseDeBrouillon`).
+# Reste à la lecture seule ce que l'éditeur dépouillerait avec son contenu : une
+# vidéo ou un son bruts, un cadre intégré, un formulaire (`details`, `dl`…). Le
+# passer par l'éditeur le perdrait en silence, et l'enregistrer écrirait le corps abîmé.
+# Même sort pour une pièce que `CorpsRicheAvecPieces` supprimerait à l'enregistrement
+# (filet `text/html`, image distante sans type d'image) et pour un `<img>` brut dont
+# l'adresse n'est pas web ou du stockage (`PiecesRichesSures::ADRESSE_SURE`).
+#
+# Partagé par les descriptions, notes et corps des écrans de projet, d'Academy et du
+# Playbook, la description du projet (`ReglagesDuProjet`) et la reprise d'un brouillon
+# (`MesBrouillons`, `RepriseDeBrouillon`).
 module EditeurRiche
-  BALISES = %w[p br div strong b em i s u del strike a blockquote pre code ul ol li h1 h2 h3 h4].freeze
+  BALISES = %w[p br div strong b em i s u del strike a blockquote pre code ul ol li h1 h2 h3 h4 h5 h6 sup sub hr
+               table thead tbody tfoot tr th td mark img].freeze
+  # Ce que l'éditeur dépouillerait avec son contenu, et que l'assainisseur d'ActionText
+  # garde au rendu : seul cela rend un corps illisible pour lui. Tout autre balise
+  # inconnue (enveloppe de thème comme `figure` ou `span`, balise que l'assainisseur
+  # efface comme `script`) est déballée ou écartée sans perdre un contenu.
+  REFUSEES = %w[video audio source iframe object embed details summary dl dt dd].freeze
+  PIECE = ActionText::Attachment.tag_name
 
   # `contenu` : un ActionText::RichText, son ActionText::Content, ou nil.
-  def self.relisible?(contenu)
-    contenu = contenu.body if contenu.is_a?(ActionText::RichText)
-    return true if contenu.nil?
-    # Un fichier joint (une pièce du stockage) traverse l'éditeur : il le garde,
-    # en joint et en retire. Une pièce d'une autre nature reste en v1.
-    return false unless contenu.attachments.all? { _1.attachable.is_a?(ActiveStorage::Blob) }
-
-    Nokogiri::HTML5.fragment(contenu.to_html).css("*").all? { |n| BALISES.include?(n.name) || n.name == ActionText::Attachment.tag_name }
-  end
-
-  # Même relecture, mais l'éditeur garde les fichiers joints (`CorpsRicheAvecPieces`) :
-  # chaque pièce doit être un fichier du stockage, tout le reste suit la règle de
-  # `relisible?`. Une pièce d'une autre nature (contenu de l'éditeur v1) reste à la v1.
   def self.relisible_avec_pieces?(contenu)
     contenu = contenu.body if contenu.is_a?(ActionText::RichText)
     return true if contenu.nil?
-    return false unless contenu.attachments.all? { _1.attachable.is_a?(ActiveStorage::Blob) }
 
-    balises = BALISES + [ ActionText::Attachment.tag_name ]
-    Nokogiri::HTML5.fragment(contenu.to_html).css("*").all? { |n| balises.include?(n.name) }
+    fragment = Nokogiri::HTML5.fragment(contenu.to_html)
+    fragment.css("*").none? { |n| REFUSEES.include?(n.name) } && !CorpsRicheAvecPieces.piece_perdue?(fragment)
   end
+
+  # Même règle : les pièces de toute nature passent (voir plus haut).
+  def self.relisible?(contenu) = relisible_avec_pieces?(contenu)
 end

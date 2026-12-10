@@ -319,10 +319,7 @@ function Edition({ donnees, projetId, annoncer, fermer }: { donnees: ProjectTodo
         />
       ) : (
         <p className="m-0 text-sm text-loam-700">
-          La description porte un contenu que cet écran ne sait pas garder : modifie-la dans l'ancienne version.{" "}
-          <a href={ouvrirRecording(liste.id)} className="font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600">
-            Ouvrir dans l'ancienne version
-          </a>
+          La description porte un élément que cet écran ne sait pas garder (une vidéo ou un cadre intégré) : elle reste telle quelle.
         </p>
       )}
       <div className="flex flex-wrap items-center gap-2">

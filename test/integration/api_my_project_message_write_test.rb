@@ -252,18 +252,77 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
     assert_nil piece.node["content"]
   end
 
-  test "une pièce qui n'est pas un fichier garde le corps à la v1 : 422 body_not_editable" do
+  FILET = %(<action-text-attachment content-type="application/vnd.actiontext.horizontal-divider" content="&lt;hr&gt;"></action-text-attachment>)
+
+  test "un contenu de l'éditeur v1 (filet) se reprend dans l'éditeur et ressort intact après la correction d'un mot" do
     memberships(:one_wallonie).update_column(:role, "admin")
     p = projet("Verger")
     m = poster(p, "Filet")
-    # Un corps déjà stocké (écrit avant le tri des pièces) : posé sous la garde, sans valider.
-    ActionText::RichText.where(record: m.recordable).update_all(body: %(<p>Avant</p><action-text-attachment content-type="application/vnd.actiontext.horizontal-divider" content="&lt;hr&gt;"></action-text-attachment>))
-    m.recordable.body.body.attachments.each { |a| assert_not a.attachable.is_a?(ActiveStorage::Blob) }
+    # Un corps déjà stocké (écrit avant le tri des pièces) : posé sans valider.
+    ActionText::RichText.where(record: m.recordable).update_all(body: "<p>Avant</p>#{FILET}")
+    get "#{base(p)}/#{m.id}"
+    edit = JSON.parse(response.body).dig("project_message", "edit")
+    assert edit["body_editable"]
+    source = Nokogiri::HTML5.fragment(edit["body_source_html"]).at_css("action-text-attachment")
+    assert_equal "application/vnd.actiontext.horizontal-divider", source["content-type"]
+    assert_equal "<hr>", source["content"]
+
+    patch "#{base(p)}/#{m.id}", params: { body: edit["body_source_html"].sub("Avant", "Après") }, headers: ORIGINE, as: :json
+    assert_response :success
+    corps = m.recordable.reload.body.body
+    assert_includes corps.to_html, "Après"
+    assert_equal 1, corps.attachments.size
+    assert_equal "application/vnd.actiontext.horizontal-divider", corps.attachments.first.node["content-type"]
+  end
+
+  test "un contenu sans sgid inventé par l'appelant n'est jamais gardé, seul celui que le corps portait déjà l'est" do
+    memberships(:one_wallonie).update_column(:role, "admin")
+    p = projet("Verger")
+    m = poster(p, "Sans filet")
+    patch "#{base(p)}/#{m.id}", params: { body: "<p>Texte</p>#{FILET}" }, headers: ORIGINE, as: :json
+    assert_response :success
+    assert_equal 0, m.recordable.reload.body.body.attachments.size
+  end
+
+  test "un sgid d'un fichier d'un autre hub, glissé dans un corps, ne s'attache jamais" do
+    memberships(:one_wallonie).update_column(:role, "admin")
+    p = projet("Verger")
+    m = poster(p, "Sans intrus")
+    etranger = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("secret"), filename: "secret.txt", content_type: "text/plain")
+    patch "#{base(p)}/#{m.id}", params: { body: %(<p>ok</p><action-text-attachment sgid="#{etranger.attachable_sgid}"></action-text-attachment>) }, headers: ORIGINE, as: :json
+    assert_response :success
+    assert_equal [], pieces(m)
+  end
+
+  test "un corps avec une vidéo brute reste en lecture : 422 body_not_editable" do
+    memberships(:one_wallonie).update_column(:role, "admin")
+    p = projet("Verger")
+    m = poster(p, "Vidéo")
+    ActionText::RichText.where(record: m.recordable).update_all(body: %(<p>Avant</p><video src="https://exemple.org/v.mp4"></video>))
     get "#{base(p)}/#{m.id}"
     assert_equal false, JSON.parse(response.body).dig("project_message", "edit", "body_editable")
     patch "#{base(p)}/#{m.id}", params: { body: "<p>Écrasé</p>" }, headers: ORIGINE, as: :json
     assert_response :unprocessable_content
     assert_equal "body_not_editable", erreur
+  end
+
+  test "un corps dont une pièce serait supprimée à l'enregistrement reste en lecture : 422 body_not_editable" do
+    memberships(:one_wallonie).update_column(:role, "admin")
+    p = projet("Verger")
+    {
+      "filet text/html" => %(<p>Avant</p><action-text-attachment content-type="text/html" content="&lt;hr&gt;"></action-text-attachment>),
+      "image distante sans type image" => %(<p>Avant</p><action-text-attachment url="https://exemple.org/pomme.png" content-type="image"></action-text-attachment>),
+      "image distante sans type" => %(<p>Avant</p><action-text-attachment url="https://exemple.org/pomme.png"></action-text-attachment>),
+      "img relative" => %(<p>Avant</p><img src="pomme.png">)
+    }.each do |cas, html|
+      m = poster(p, "Pièce #{cas}")
+      ActionText::RichText.where(record: m.recordable).update_all(body: html)
+      get "#{base(p)}/#{m.id}"
+      assert_equal false, JSON.parse(response.body).dig("project_message", "edit", "body_editable"), cas
+      patch "#{base(p)}/#{m.id}", params: { body: "<p>Écrasé</p>" }, headers: ORIGINE, as: :json
+      assert_response :unprocessable_content, cas
+      assert_equal "body_not_editable", erreur, cas
+    end
   end
 
   test "épingler et désépingler, dix au plus par tableau" do

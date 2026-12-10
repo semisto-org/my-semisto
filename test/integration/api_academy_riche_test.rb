@@ -80,14 +80,22 @@ class ApiAcademyRicheTest < ActionDispatch::IntegrationTest
     assert_equal [], pieces(@type.notes), "un sgid qui n'est pas déjà dans ces notes est écarté sans bruit"
   end
 
-  test "type : des notes qui portent autre chose qu'un fichier restent à la v1" do
+  test "type : des notes qui portent autre chose qu'un fichier (un filet) se reprennent avec leur pièce" do
     @type.update!(notes: "<p>x</p>")
     ActionText::RichText.where(record: @type, name: "notes").update_all(body: DIVISEUR)
     get "/api/v1/my/academy/types/#{@type.id}"
     fiche = JSON.parse(response.body).fetch("academy_type")
+    assert fiche["notes_editable"]
+    assert_includes fiche["notes_source_html"], "vnd.actiontext"
+  end
+
+  test "type : des notes avec une vidéo brute restent en lecture" do
+    @type.update!(notes: "<p>x</p>")
+    ActionText::RichText.where(record: @type, name: "notes").update_all(body: %(<video src="https://exemple.org/v.mp4"></video>))
+    get "/api/v1/my/academy/types/#{@type.id}"
+    fiche = JSON.parse(response.body).fetch("academy_type")
     assert_equal false, fiche["notes_editable"]
     assert_nil fiche["notes_source_html"]
-    assert_equal "/academio/types/#{@type.id}/edit", fiche.dig("liens", "edition_v1")
   end
 
   test "type : sans le grant academio, l'écriture est refusée" do
@@ -168,9 +176,9 @@ class ApiAcademyRicheTest < ActionDispatch::IntegrationTest
     assert_equal [], pieces(@contact.notes)
   end
 
-  test "contact : des notes qui portent autre chose qu'un fichier restent à la v1" do
+  test "contact : des notes avec une vidéo brute restent en lecture" do
     @contact.update!(notes: "<p>x</p>")
-    ActionText::RichText.where(record: @contact, name: "notes").update_all(body: DIVISEUR)
+    ActionText::RichText.where(record: @contact, name: "notes").update_all(body: %(<video src="https://exemple.org/v.mp4"></video>))
     get "/api/v1/my/academy/contacts/#{@contact.id}/edit"
     f = JSON.parse(response.body).fetch("academy_contact_form")
     assert_equal false, f["notes_editable"]
@@ -194,5 +202,55 @@ class ApiAcademyRicheTest < ActionDispatch::IntegrationTest
     ailleurs = hubs(:catalunya).contacts.create!(kind: "person", first_name: "Ailleurs", last_name: "Exemple")
     patch "/api/v1/my/academy/contacts/#{ailleurs.id}", headers: ORIGINE, as: :json, params: { contact: { notes: "<p>Volé</p>" } }
     assert_response :not_found
+  end
+
+  # ── Corps en lecture seule : refusés à l'écriture, comme à l'écran ────────
+
+  VIDEO = %(<p>Avant</p><video src="https://exemple.org/v.mp4"></video>).freeze
+
+  test "type : des notes avec une vidéo brute restent telles quelles, 422 notes_not_editable" do
+    @type.update!(notes: "<p>Avant</p>")
+    ActionText::RichText.where(record: @type, name: "notes").update_all(body: VIDEO)
+    patch "/api/v1/academio/types/#{@type.id}", headers: ORIGINE, as: :json, params: { name: "Taille bis", notes: "<p>Écrasé</p>" }
+    assert_response :unprocessable_content
+    assert_equal "notes_not_editable", erreur
+    assert_equal "Taille", @type.reload.name, "rien n'est écrit"
+    assert_includes @type.notes.to_s, "video"
+    patch "/api/v1/academio/types/#{@type.id}", headers: ORIGINE, as: :json, params: { name: "Taille bis" }
+    assert_response :success, "sans le champ notes, le reste se modifie"
+  end
+
+  test "workflow : le message d'une action avec une vidéo brute reste tel quel, 422 body_not_editable" do
+    etape = @type.workflow_steps.create!(title: "Infos", phase: "before", anchor: "first_day", offset_days: -7, at_time: "09:00")
+    action = etape.actions.create!(kind: "email", title: "Infos", subject: "On se voit", body: "<p>Le plan</p>", recipients: %w[participants])
+    ActionText::RichText.where(record: action, name: "body").update_all(body: VIDEO)
+    patch "/api/v1/academio/types/#{@type.id}/workflow/steps/#{etape.id}", headers: ORIGINE, as: :json,
+          params: { actions: [ { id: action.id, kind: "email", title: "Infos", subject: "On se voit", recipients: %w[participants], body: "<p>Écrasé</p>" } ] }
+    assert_response :unprocessable_content
+    assert_equal "body_not_editable", erreur
+    assert_includes action.reload.body.to_s, "video"
+    patch "/api/v1/academio/types/#{@type.id}/workflow/steps/#{etape.id}", headers: ORIGINE, as: :json,
+          params: { actions: [ { id: action.id, kind: "email", title: "Infos", subject: "Autre objet", recipients: %w[participants] } ] }
+    assert_response :success, "sans le champ body, l'action se modifie"
+    assert_includes action.reload.body.to_s, "video"
+  end
+
+  test "contact Academy : des notes avec une vidéo brute restent telles quelles, 422 notes_not_editable" do
+    @contact.update!(notes: "<p>Avant</p>")
+    ActionText::RichText.where(record: @contact, name: "notes").update_all(body: VIDEO)
+    patch "/api/v1/my/academy/contacts/#{@contact.id}", headers: ORIGINE, as: :json, params: { contact: { notes: "<p>Écrasé</p>" } }
+    assert_response :unprocessable_content
+    assert_equal "notes_not_editable", erreur
+    assert_includes @contact.reload.notes.to_s, "video"
+  end
+
+  test "contact du carnet : des notes avec une vidéo brute restent telles quelles, 422 notes_not_editable" do
+    InterfaceGrant.find_or_create_by!(user: @moi, hub: @hub, interface: "contacto") { |g| g.granted_by = @moi }
+    @contact.update!(notes: "<p>Avant</p>")
+    ActionText::RichText.where(record: @contact, name: "notes").update_all(body: VIDEO)
+    patch "/api/v1/my/contacts/#{@contact.id}", headers: ORIGINE, as: :json, params: { contact: { notes: "<p>Écrasé</p>" } }
+    assert_response :unprocessable_content
+    assert_equal "notes_not_editable", erreur
+    assert_includes @contact.reload.notes.to_s, "video"
   end
 end

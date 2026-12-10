@@ -72,6 +72,19 @@ class ApiMyProjectSettingsTest < ActionDispatch::IntegrationTest
     assert_equal "all_access", ouvert.reload.access
   end
 
+  test "PATCH /projects/{id} : une description avec une vidéo brute reste telle quelle, 422 description_not_editable" do
+    @projet.update!(description: "<p>Avant</p>")
+    ActionText::RichText.where(record: @projet, name: "description").update_all(body: %(<p>Avant</p><video src="https://exemple.org/v.mp4"></video>))
+    assert_not lire(@projet).dig("project_settings", "projet", "description_editable")
+    ecrire(:patch, "/projects/#{@projet.id}", name: "Verger bis", description: "<p>Écrasé</p>")
+    assert_response :unprocessable_content
+    assert_equal "description_not_editable", JSON.parse(response.body).dig("error", "code")
+    assert_equal "Verger", @projet.reload.name, "rien n'est écrit"
+    assert_includes @projet.description.to_s, "video"
+    ecrire(:patch, "/projects/#{@projet.id}", name: "Verger bis")
+    assert_response :success
+  end
+
   test "PATCH /projects/{id} : écrire access est un geste de l'écran, un jeton Bearer est refusé" do
     memberships(:one_wallonie).update_column(:role, "admin")
     ouvert = projet("Ouvert", access: "all_access")

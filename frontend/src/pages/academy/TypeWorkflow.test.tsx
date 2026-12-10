@@ -240,15 +240,15 @@ describe("Academy, éditeur du workflow d'un type", () => {
     await attendreFocus("button", { name: "Modifier « Infos pratiques et covoiturage »" });
   });
 
-  it("un email avec pièce jointe : le message se lit, se modifie en v1, et ne repart pas", async () => {
-    const piece = '<div>Le plan</div><action-text-attachment sgid="x" content-type="image/png"></action-text-attachment>';
+  it("un email avec une vidéo brute : le message se lit, reste tel quel, et ne repart pas", async () => {
+    const piece = '<div>Le plan</div><video src="https://exemple.org/v.mp4"></video>';
     const appels = stub([etape(31, "Infos pratiques", [action({ id: 50, genre: "email", titre: "Infos", destinataires: ["participants"], message: piece })])]);
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Modifier « Infos pratiques »" }));
     const email = screen.getByRole("group", { name: "Email 1" });
     expect(within(email).getByRole("group", { name: "Message" })).toHaveTextContent("Le plan");
     expect(within(email).queryByRole("textbox", { name: "Message" })).not.toBeInTheDocument();
-    expect(within(email).getByRole("link", { name: "Modifier le message dans l'ancienne interface" })).toHaveAttribute("href", "/academio/types/4/workflow");
+    expect(within(email).queryByRole("link", { name: /ancienne/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await screen.findByText("Étape enregistrée.");
     const ecrite = (appels.find((a) => a.method === "PATCH")!.body as { actions: Record<string, unknown>[] }).actions[0]!;

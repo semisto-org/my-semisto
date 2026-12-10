@@ -28,6 +28,7 @@ module Api
         def update
           list = recording_of!("Todolist", params[:id])
           renommage = present_keys(:title, :description)
+          exiger_corps_relisible!("description_not_editable", "description", params.key?(:description), list.recordable.description)
           # La description garde ses fichiers joints : gardés, neufs (envoi
           # direct) ou retirés, comme un message de projet.
           if renommage[:description].present?

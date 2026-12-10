@@ -20,8 +20,7 @@ import {
 import { useMe } from "../../api/me";
 import { EditeurRiche } from "../messagerie/EditeurRiche";
 import { envoyerFichier } from "../../api/envoiDirect";
-import { notesEditables } from "./TypeFiche";
-import { assainir } from "../messagerie/riche";
+import { assainir, corpsGardable } from "../messagerie/riche";
 import { ACCENT, AccesReserve, Ariane, bouton, carte, ErreurChargement, focus, Introuvable } from "./Entete";
 
 // Le workflow d'un type d'activité, d'après la toile de l'écran v1
@@ -470,7 +469,7 @@ type ActionSaisie = {
   destinataires: string[];
   objet: string;
   message: string;
-  // Un message que l'éditeur ne sait pas garder (tableau, image collée du v1…) : lu ici, modifié en v1.
+  // Un message que l'éditeur ne sait pas garder (une vidéo ou un cadre intégré) : lu ici, laissé tel quel.
   messageFige: boolean;
   envoi: string;
   rattrapage: boolean;
@@ -509,7 +508,7 @@ const depuisApi = (a: ActionWorkflow): ActionSaisie => ({
   destinataires: a.destinataires,
   objet: a.objet,
   message: a.message_source_html ?? a.message,
-  messageFige: a.message_editable === undefined ? !notesEditables(a.message) : !a.message_editable,
+  messageFige: a.message_editable === undefined ? !corpsGardable(a.message) : !a.message_editable,
   envoi: a.envoi || "auto",
   rattrapage: a.rattrapage,
   duree: a.duree_minutes === null ? "" : String(a.duree_minutes),
@@ -905,13 +904,10 @@ function BlocAction({ action: a, numero, nomGenre, prefixe, workflow, maj, retir
                   role="group"
                   aria-labelledby={`${prefixe}-message-label`}
                   className="break-words rounded-xl border border-loam-900/10 bg-loam-50/60 px-3 py-2 text-[15px] text-loam-900"
-                  dangerouslySetInnerHTML={{ __html: assainir(a.message) }}
+                  dangerouslySetInnerHTML={{ __html: assainir(a.message, true) }}
                 />
                 <p className={aide}>
-                  Ce message porte une mise en forme ou un contenu que cet écran ne sait pas garder.{" "}
-                  <a href={workflow.url_v1} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
-                    Modifier le message dans l'ancienne interface
-                  </a>
+                  Ce message porte un élément que cet écran ne sait pas garder (une vidéo ou un cadre intégré) : il reste tel quel.
                 </p>
               </>
             ) : (
@@ -923,6 +919,7 @@ function BlocAction({ action: a, numero, nomGenre, prefixe, workflow, maj, retir
                   initial={a.message}
                   describedBy={`${prefixe}-variables`}
                   televerser={(f) => envoyerFichier(f, { hubId: null })}
+                  avance
                   onChange={(html) => maj({ message: html })}
                 />
               </div>

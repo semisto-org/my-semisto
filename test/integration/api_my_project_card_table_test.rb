@@ -418,15 +418,27 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
     assert_equal "invalid_signed_id", erreur
   end
 
-  test "des notes à pièce non-fichier (filet) ne s'offrent pas à l'éditeur de l'app" do
+  test "des notes à pièce non-fichier (filet) s'offrent à l'éditeur de l'app, avec leur pièce" do
     c = card(work, "Greffer", content: "<p>Avant</p>")
     ActionText::RichText.where(record: c.recordable).update_all(
       body: %(<p>Avant</p><action-text-attachment content-type="application/vnd.actiontext.horizontal-divider" content="&lt;hr&gt;"></action-text-attachment>)
     )
     get "/api/v1/my/projects/#{@project.id}/cards/#{c.id}"
     carte = JSON.parse(response.body).dig("project_card", "carte")
-    assert_equal false, carte["content_editable"]
-    assert_nil carte["content_source_html"]
+    assert carte["content_editable"]
+    assert_includes carte["content_source_html"], "horizontal-divider"
+  end
+
+  test "des notes avec une vidéo brute restent telles quelles : 422 body_not_editable" do
+    c = card(work, "Greffer", content: "<p>Avant</p>")
+    ActionText::RichText.where(record: c.recordable).update_all(body: %(<p>Avant</p><video src="https://exemple.org/v.mp4"></video>))
+    write :patch, "/api/v1/cards/#{c.id}", { title: "Autre", content: "<p>Écrasé</p>" }
+    assert_response :unprocessable_content
+    assert_equal "body_not_editable", erreur
+    assert_equal "Greffer", c.reload.title, "rien n'est écrit"
+    assert_includes c.recordable.reload.content.to_s, "video"
+    write :patch, "/api/v1/cards/#{c.id}", { title: "Autre" }
+    assert_response :success
   end
 
   # 2e relecture #292 : assigner quelqu'un qui ne voit pas le projet lui poserait

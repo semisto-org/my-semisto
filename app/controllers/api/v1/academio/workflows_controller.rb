@@ -102,9 +102,10 @@ module Api
         # Le message d'une action : ses pièces gardées (celles de CETTE action),
         # neuves ou retirées.
         def corps_avec_pieces(action, step)
+          gardee = step && action[:id].present? ? step.actions.find_by(id: action[:id]) : nil
+          exiger_corps_relisible!("body_not_editable", "body", action.key?(:body), gardee&.body) if gardee
           return action unless action[:body].present?
 
-          gardee = step && action[:id].present? ? step.actions.find_by(id: action[:id]) : nil
           action[:body] = CorpsRicheAvecPieces.resoudre(action[:body].to_s, user: Current.user, hub: Current.hub,
                                                         existants: CorpsRicheAvecPieces.sgids_de(gardee&.body))
           action
