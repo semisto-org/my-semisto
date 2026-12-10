@@ -135,4 +135,17 @@ class TodosBulkTest < ActionDispatch::IntegrationTest
     get todoset_path(@todoset)
     assert_select "[data-testid=todo-select-box]", 2
   end
+
+  # 3e relecture #292 : l'assignation en masse tient la borne AVANT d'écrire.
+  test "assigner en masse un utilisateur d'un autre hub : alerte, aucune assignation, aucune notification" do
+    etranger = User.create!(email_address: "etrangere@exemple.org", first_name: "Etrangere", last_name: "Exemple",
+                            password: "secret-secret-1")
+    hubs(:catalunya).memberships.create!(user: etranger, role: "member")
+    assert_no_difference -> { Notification.where(recipient: etranger).count } do
+      bulk("assign", assignee_ids: [ @user.id, etranger.id ])
+    end
+    assert_response :redirect
+    assert_equal I18n.t("flash.todos.assignees_not_members"), flash[:alert]
+    assert(@taches.all? { |t| t.recordable.reload.assignee_ids.empty? })
+  end
 end

@@ -63,6 +63,9 @@ class Card < ApplicationRecord
   # `subtasks` : une liste de `{ title:, due_on:, assignee_ids: [] }`, dans
   # l'ordre de l'auteur ; une ligne sans titre est ignorée.
   def self.post!(column, creator:, title:, due_on: nil, content: nil, assignee_ids: nil, subtasks: [])
+    # 3e relecture #292 : avant TOUTE écriture, la carte ET ses sous-tâches sont
+    # bornées aux personnes qui voient le projet (`NotProjectMembers`, 422 / alerte).
+    TodoComposer.borner_assignes!(column.bucket, assignee_ids, *subtask_assignee_lists(subtasks))
     recording = Recording.compose!(
       bucket: column.bucket, creator: creator, parent: column,
       recordable: new(due_on: due_on.presence, content: content), title: title
@@ -85,10 +88,24 @@ class Card < ApplicationRecord
     recording
   end
 
+  # Les `assignee_ids` des lignes de sous-tâches qui seront réellement posées
+  # (une ligne sans titre est ignorée).
+  def self.subtask_assignee_lists(subtasks)
+    Array(subtasks).filter_map do |attrs|
+      next if attrs.blank?
+
+      attrs = attrs.to_h.with_indifferent_access
+      attrs[:assignee_ids] if attrs[:title].present?
+    end
+  end
+  private_class_method :subtask_assignee_lists
+
   # #252 — corriger une carte PAR CLÉ PRÉSENTE : un patch partiel n'écrase jamais
   # les clés absentes (le contenu passait à nil sur un patch d'échéance seule).
   def revise!(attrs)
     attrs = attrs.to_h.with_indifferent_access
+    # Avant TOUTE écriture : un assigné déjà présent reste accepté au renvoi.
+    TodoComposer.borner_assignes!(recording.bucket, attrs[:assignee_ids], deja: assignee_ids) if attrs.key?(:assignee_ids)
     recording.update!(title: attrs[:title]) if attrs.key?(:title)
     updates = {}
     updates[:due_on]  = attrs[:due_on].presence if attrs.key?(:due_on)

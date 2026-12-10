@@ -1,6 +1,12 @@
 class CardsController < ApplicationController
   before_action :require_hub
 
+  # 3e relecture #292 : un assigné qui ne voit pas le projet est refusé avant
+  # toute écriture (carte ou sous-tâche ; l'écran n'offre que `assignable_users`).
+  rescue_from TodoComposer::NotProjectMembers do
+    redirect_back fallback_location: root_path, alert: t("flash.cards.assignees_not_members")
+  end
+
   def new
     @column = visible_recording!("CardColumn", params[:card_column_id])
     @card = Card.new

@@ -4270,6 +4270,7 @@ fr:
       archived: "Colonne archivée avec ses cartes : consultable dans les archivés du projet."
     cards:
       added: "Carte ajoutée."
+      assignees_not_members: "Cette personne ne voit pas le projet : elle ne peut pas recevoir la carte."
     timesheets:
       saved: "Temps enregistré."
       updated: "Heures mises à jour."

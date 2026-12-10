@@ -499,4 +499,77 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
     assert_equal [ etranger.id ], JSON.parse(response.body).dig("error", "user_ids")
     assert_equal [ parti.id, @me.id ].sort, t.reload.recordable.assignee_ids.sort
   end
+
+  # 3e relecture #292 : les portes de l'écran carte (carte, sous-tâche de carte,
+  # assignation en masse) passent par la même borne que les tâches.
+  test "POST /card_columns/:id/cards refuse un utilisateur d'un autre hub : 422, aucune carte, aucune notification" do
+    etranger = personne!("Etrangere", hub: hubs(:catalunya))
+    assert_no_difference -> { Recording.where(bucket: @project, recordable_type: "Card").count } do
+      assert_no_difference -> { Notification.where(recipient: etranger).count } do
+        write :post, "/api/v1/card_columns/#{work.id}/cards", { title: "Planter", assignee_ids: [ etranger.id ] }
+      end
+    end
+    assert_response :unprocessable_content
+    assert_equal "not_project_members", erreur
+    assert_equal [ etranger.id ], JSON.parse(response.body).dig("error", "user_ids")
+    assert_empty TodoAssignment.where(user: etranger)
+    assert_empty CardAssignment.where(user: etranger)
+  end
+
+  test "POST /card_columns/:id/cards refuse aussi un étranger glissé dans une sous-tâche, sans rien écrire" do
+    etranger = personne!("Etrangere", hub: hubs(:catalunya))
+    assert_no_difference -> { Recording.where(bucket: @project, recordable_type: %w[Card Todo]).count } do
+      assert_no_difference -> { Notification.where(recipient: etranger).count } do
+        write :post, "/api/v1/card_columns/#{work.id}/cards",
+              { title: "Planter", subtasks: [ { title: "Creuser", assignee_ids: [ etranger.id ] } ] }
+      end
+    end
+    assert_response :unprocessable_content
+    assert_equal "not_project_members", erreur
+    assert_empty TodoAssignment.where(user: etranger)
+  end
+
+  test "PATCH /cards/:id refuse un utilisateur d'un autre hub : 422, aucune assignation, aucune notification" do
+    etranger = personne!("Etrangere", hub: hubs(:catalunya))
+    c = card(work, "Planter")
+    assert_no_difference -> { Notification.where(recipient: etranger).count } do
+      write :patch, "/api/v1/cards/#{c.id}", { title: "Renommée", assignee_ids: [ etranger.id ] }
+    end
+    assert_response :unprocessable_content
+    assert_equal "not_project_members", erreur
+    assert_equal "Planter", c.reload.title
+    assert_empty c.recordable.assignee_ids
+  end
+
+  test "PATCH /cards/:id garde un assigné déjà présent qui a quitté le projet, refuse un nouvel intrus" do
+    parti = personne!("Partie", hub: @hub)
+    etranger = personne!("Etrangere", hub: hubs(:catalunya))
+    c = card(work, "Planter")
+    c.recordable.update!(assignee_ids: [ parti.id ])
+
+    write :patch, "/api/v1/cards/#{c.id}", { assignee_ids: [ parti.id, @me.id ] }
+    assert_response :success
+    assert_equal [ parti.id, @me.id ].sort, c.reload.recordable.assignee_ids.sort
+
+    write :patch, "/api/v1/cards/#{c.id}", { assignee_ids: [ parti.id, etranger.id ] }
+    assert_response :unprocessable_content
+    assert_equal [ etranger.id ], JSON.parse(response.body).dig("error", "user_ids")
+    assert_equal [ parti.id, @me.id ].sort, c.reload.recordable.assignee_ids.sort
+  end
+
+  test "POST /todosets/:id/todos/bulk assign refuse un utilisateur d'un autre hub : 422, aucune assignation, aucune notification" do
+    etranger = personne!("Etrangere", hub: hubs(:catalunya))
+    a = tache_du_projet("Tailler")
+    b = tache_du_projet("Greffer")
+    todoset = a.parent.parent
+    assert_no_difference -> { Notification.where(recipient: etranger).count } do
+      write :post, "/api/v1/todosets/#{todoset.id}/todos/bulk",
+            { bulk_action: "assign", ids: [ a.id, b.id ], assignee_ids: [ @me.id, etranger.id ] }
+    end
+    assert_response :unprocessable_content
+    assert_equal "not_project_members", erreur
+    assert_equal [ etranger.id ], JSON.parse(response.body).dig("error", "user_ids")
+    assert_empty a.reload.recordable.assignee_ids
+    assert_empty b.reload.recordable.assignee_ids
+  end
 end

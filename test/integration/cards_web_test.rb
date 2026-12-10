@@ -667,4 +667,47 @@ class CardsWebTest < ActionDispatch::IntegrationTest
     assert_includes response.body, I18n.t("ui.card_moved_to", column: @done.recordable.display_name)
     assert_includes response.body, "Enfin terminé"
   end
+
+  # 3e relecture #292 : la v1 de l'écran carte tient la même borne que l'API.
+  def etranger_au_projet
+    user = User.create!(email_address: "etrangere@exemple.org", first_name: "Etrangere", last_name: "Exemple",
+                        password: "secret-secret-1")
+    hubs(:catalunya).memberships.create!(user: user, role: "member")
+    user
+  end
+
+  test "creer une carte avec un utilisateur d'un autre hub : alerte, aucune carte, aucune notification" do
+    etranger = etranger_au_projet
+    assert_no_difference -> { Card.count } do
+      assert_no_difference -> { Notification.where(recipient: etranger).count } do
+        post card_column_cards_path(@triage), params: { card: { title: "Intrus", assignee_ids: [ etranger.id ] } }
+      end
+    end
+    assert_redirected_to root_path
+    assert_equal I18n.t("flash.cards.assignees_not_members"), flash[:alert]
+    assert_empty TodoAssignment.where(user: etranger)
+  end
+
+  test "creer une carte avec une sous-tache confiee a un utilisateur d'un autre hub : rien n'est ecrit" do
+    etranger = etranger_au_projet
+    assert_no_difference -> { Recording.where(bucket: @project, recordable_type: %w[Card Todo]).count } do
+      post card_column_cards_path(@triage), params: {
+        card: { title: "Intrus" },
+        subtasks: { "0" => { title: "Creuser", assignee_ids: [ etranger.id ] } }
+      }
+    end
+    assert_equal I18n.t("flash.cards.assignees_not_members"), flash[:alert]
+    assert_equal 0, Notification.where(recipient: etranger).count
+  end
+
+  test "modifier une carte avec un utilisateur d'un autre hub : alerte, aucune assignation" do
+    etranger = etranger_au_projet
+    card = Card.post!(@triage, creator: @user, title: "Planter")
+    assert_no_difference -> { Notification.where(recipient: etranger).count } do
+      patch card_path(card), params: { card: { title: "Renommee", assignee_ids: [ etranger.id ] } }
+    end
+    assert_equal I18n.t("flash.cards.assignees_not_members"), flash[:alert]
+    assert_equal "Planter", card.reload.title
+    assert_empty card.recordable.assignee_ids
+  end
 end
